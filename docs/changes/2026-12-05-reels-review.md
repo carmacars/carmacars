@@ -27,7 +27,7 @@ Not built here: the SEO and polish items belong to their threads and are only re
 | DgdSX1uK6rm | Built: the pay button pinned in the thumb zone on a phone (`web/src/styles/ui-kit.css`, REQ-235). |
 | DgdKLNQuBQ3, DfN_Zw2iQtY | Built: migration 7092 adds the AI visibility listings missing from the work list (Wikidata item, Crunchbase profile); the others were there since 5825. |
 | DgVC5Uoougw | (1) Built: migration 7092 adds "Competitor backlink gap" for Sales; the weekly job opens it again on its first run of each month. (2) Built: the content calendar's "How renting works" pillar (3263). |
-| DZSy9P-syvl | Built: alt text on every car photo (`web/src/features/seo/photo-meta.ts` photoAlt), WebP at the width the screen needs (`web/src/lib/photo-sizes.ts`, the cutout route). Keyword file names declined: storage keys are built by the server from ids (docs/engineering-rules.md, uploads), never from words. |
+| DZSy9P-syvl | Built: alt text on every car photo (`web/src/features/seo/photo-meta.ts` photoAlt), WebP at the width the screen needs (`web/src/lib/photo-sizes.ts`, the cutout route). Keyword file names: built Dec 24 (REQ-1333) in the public address (`/photos/<width>/<photo>/<what it shows>.webp`, `web/src/lib/photo-fit.ts`); the storage keys stay ids (docs/engineering-rules.md, uploads). |
 | DgQxJdGICPO | REQ-676 (visitor map look). |
 | DgYqNXOR27g | Built: the app's launch screen (`apps/carmacars-native/app.config.ts`, expo-splash-screen with the mark). |
 | DgXMk-3olLf | Built in part: the refer-a-friend free day and the wallet card code (`web/src/features/wallet`); the Apple and Google Wallet pass waits on the wallet keys (REQ-351). |

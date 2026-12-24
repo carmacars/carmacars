@@ -19311,5 +19311,65 @@
     "live_checks": [
       "sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')"
     ]
+  },
+  {
+    "id": "REQ-1331",
+    "title": "Business listings with identical details and LocalBusiness data (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "\"Do this\" (queue doc section 236). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "about 20 listing platforms carry the same name, address and phone.",
+    "done_when": "a tracked list of the platforms shows each listing live with matching details, and the site has LocalBusiness data.",
+    "proof": "supabase/migrations/7545_req1331_req1334_web_presence.sql (all 20 platforms and the ChatGPT profile on one list, the words from Site settings, a weekly check, an Admin To do when a listing is wrong); web/src/features/web-presence/WebPresence.tsx (Listings, Text to paste); web/src/features/seo/business.ts businessLd (LocalBusiness data on every page). Live today: website, Instagram, TikTok. Wikipedia, Angi and Thumbtack do not take us, with the reason. The other sites wait for the owner's sign-in.",
+    "test": "supabase/tests/99_req785_crawler_errors.sql (section 14)",
+    "live_checks": [
+      "sql select count(*) = 20 from web_presence_targets where name in ('CarmaCars website', 'Google Business Profile', 'Google Reviews', 'Facebook Page', 'Instagram', 'LinkedIn company page', 'YouTube channel', 'Yelp for Business', 'Trustpilot', 'Tripadvisor for owners', 'Better Business Bureau', 'Apple Business Connect', 'Bing Places for Business', 'Wikipedia', 'Reddit account', 'Threads', 'Angi', 'Thumbtack', 'Yellow Pages Canada', 'ChatGPT business profile')"
+    ]
+  },
+  {
+    "id": "REQ-1332",
+    "title": "Borrowed authority posts for renter search questions (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "no direct quote; recorded from the queue doc section 246. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "20 renter search questions each get an honest article, deck and answer on large sites.",
+    "done_when": "the 20 pieces are written and posted, or ready to post with the account named.",
+    "proof": "supabase/migrations/7546_req1332_renter_posts.sql (20 searches, each with a LinkedIn article, a Gamma deck and a Reddit answer that says it is from CarmaCars); Marketing > Web presence > Posts (text to copy, the account needed, Google position, ChatGPT and Google AI answers). Nothing is posted: that waits for the owner's go-ahead and accounts.",
+    "test": "supabase/tests/99_req785_crawler_errors.sql (section 14)",
+    "live_checks": [
+      "sql select count(*) = 60 from web_presence_targets where kind = 'post'"
+    ]
+  },
+  {
+    "id": "REQ-1333",
+    "title": "Image search: file names, small WebP, alt text and a baseline (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "\"implement later\" (queue doc section 244). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "public images have keyword file names, are WebP under 200 KB and have alt text.",
+    "done_when": "a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.",
+    "proof": "web/src/lib/photo-fit.ts, web/src/server/photo-copy.ts and web/src/app/photos/[w]/[...p]/route.ts (every stored photo as WebP under 200 KB at an address named by its alt text; the copies used to sit under /api/, which robots.txt closes); the same address in the page, the structured data and the sitemap; web/src/lib/cutout-sizes.ts; web/src/features/seo/image-audit.ts with web/tests/lint/image-seo.mjs every night (audits.yml); supabase/migrations/7544_req1333_image_search.sql with gsc.yml (Google's image results by day). Before, Dec 24 2026 on the live site: 0 of 190 pictures without an alt attribute, 52 over 200 KB.",
+    "test": "web/src/lib/car-fit.test.ts; web/src/features/listing/cutout-edit.test.ts; web/tests/lint/image-seo.mjs",
+    "live_checks": [
+      "sql select exists (select 1 from app.gsc_image_daily)"
+    ]
+  },
+  {
+    "id": "REQ-1334",
+    "title": "Monthly backlink report and weekly ChatGPT profile check (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+    "owner_quote": "no direct quote; recorded from the queue doc sections 12 and 36. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
+    "rule": "links gained are reported each month; the business profile in ChatGPT is checked each week.",
+    "done_when": "a monthly report and a weekly check run on their own and reach Admin.",
+    "proof": "supabase/migrations/7545_req1331_req1334_web_presence.sql (app.job_web_presence_month on the 1st, kept and on Admin's To do; app.presence_check_due and presence_check_store); web/scripts/presence-check.mjs in gsc.yml (each live page read once a week); office-agent/briefs/growth.md (the ChatGPT profile and the pages a server cannot read, once a week); Marketing > Web presence > Report. The ChatGPT profile itself waits for the owner to claim it.",
+    "test": "supabase/tests/99_req785_crawler_errors.sql (section 14); web/src/lib/car-fit.test.ts",
+    "live_checks": [
+      "sql select to_regprocedure('app.job_web_presence_month(timestamptz)') is not null"
+    ]
   }
 ]

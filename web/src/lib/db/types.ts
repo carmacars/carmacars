@@ -42108,6 +42108,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      web_phrase_answers: {
+        Row: {
+          checked_on: string;
+          engine: string;
+          phrase_no: number;
+          named: boolean;
+          by_user: string | null;
+          created_at: string;
+        };
+        Insert: {
+          checked_on: string;
+          engine: string;
+          phrase_no: number;
+          named: boolean;
+          by_user?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          checked_on?: string;
+          engine?: string;
+          phrase_no?: number;
+          named?: boolean;
+          by_user?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       web_presence_log: {
         Row: {
           id: number;
@@ -42138,6 +42165,24 @@ export type Database = {
           note?: string | null;
           by_user?: string | null;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      web_presence_months: {
+        Row: {
+          month: string;
+          ran_at: string;
+          report: Json;
+        };
+        Insert: {
+          month: string;
+          ran_at?: string;
+          report: Json;
+        };
+        Update: {
+          month?: string;
+          ran_at?: string;
+          report?: Json;
         };
         Relationships: [];
       };
@@ -42185,6 +42230,14 @@ export type Database = {
           updated_by: string | null;
           created_at: string;
           updated_at: string;
+          check_result: string | null;
+          checked_at: string | null;
+          check_note: string | null;
+          read_at: string | null;
+          phrase_no: number | null;
+          phrase: string | null;
+          channel: string | null;
+          body: string | null;
         };
         Insert: {
           id?: string;
@@ -42202,6 +42255,14 @@ export type Database = {
           updated_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          check_result?: string | null;
+          checked_at?: string | null;
+          check_note?: string | null;
+          read_at?: string | null;
+          phrase_no?: number | null;
+          phrase?: string | null;
+          channel?: string | null;
+          body?: string | null;
         };
         Update: {
           id?: string;
@@ -42219,6 +42280,14 @@ export type Database = {
           updated_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          check_result?: string | null;
+          checked_at?: string | null;
+          check_note?: string | null;
+          read_at?: string | null;
+          phrase_no?: number | null;
+          phrase?: string | null;
+          channel?: string | null;
+          body?: string | null;
         };
         Relationships: [];
       };

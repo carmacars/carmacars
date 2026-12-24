@@ -11668,5 +11668,45 @@
   "done_when": "on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.",
   "reason": "",
   "test": "supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)"
+ },
+ {
+  "id": "REQ-1331",
+  "title": "Business listings with identical details and LocalBusiness data (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "a tracked list of the platforms shows each listing live with matching details, and the site has LocalBusiness data.",
+  "reason": "migrations/7545_req1331_req1334_web_presence.sql (all 20 platforms and the ChatGPT profile on one list, the words from Site settings, a weekly check, an Admin To do when a listing is wrong); web/src/features/web-presence/WebPresence.tsx (Listings, Text to paste); web/...",
+  "test": "supabase/tests/99_req785_crawler_errors.sql (section 14)"
+ },
+ {
+  "id": "REQ-1332",
+  "title": "Borrowed authority posts for renter search questions (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "the 20 pieces are written and posted, or ready to post with the account named.",
+  "reason": "migrations/7546_req1332_renter_posts.sql (20 searches, each with a LinkedIn article, a Gamma deck and a Reddit answer that says it is from CarmaCars); Marketing > Web presence > Posts (text to copy, the account needed, search engine position, ChatGPT and search engine AI answers). ...",
+  "test": "supabase/tests/99_req785_crawler_errors.sql (section 14)"
+ },
+ {
+  "id": "REQ-1333",
+  "title": "Image search: file names, small WebP, alt text and a baseline (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.",
+  "reason": "web/src/lib/photo-fit.ts, web/src/server/photo-copy.ts and web/src/app/photos/[w]/[...p]/route.ts (every stored photo as WebP under 200 KB at an address named by its alt text; the copies used to sit under /api/, which robots.txt closes); the same address in the page, the struc...",
+  "test": "web/src/lib/car-fit.test.ts; web/src/features/listing/cutout-edit.test.ts; web/tests/lint/image-seo.mjs"
+ },
+ {
+  "id": "REQ-1334",
+  "title": "Monthly backlink report and weekly ChatGPT profile check (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026, found by the REQ-1223 sweep",
+  "done_when": "a monthly report and a weekly check run on their own and reach Admin.",
+  "reason": "migrations/7545_req1331_req1334_web_presence.sql (app.job_web_presence_month on the 1st, kept and on Admin's To do; app.presence_check_due and presence_check_store); web/scripts/presence-check.mjs in gsc.yml (each live page read once a week); office-agent/briefs/growt...",
+  "test": "supabase/tests/99_req785_crawler_errors.sql (section 14); web/src/lib/car-fit.test.ts"
  }
 ]
