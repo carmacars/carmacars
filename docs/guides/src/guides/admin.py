@@ -57,7 +57,7 @@ def build():
     g.steps([
         'Type a booking number (CC-1042), a car code (CC-7F3A, on every car page and fleet card), a plate, a VIN, or a name or email address.',
         f'Press {B("Search")} (or Enter). Results come in groups: bookings, cars, owners, partners and renters. Open one to go to its page.',
-        f'To go to a page instead, press Ctrl+K (Cmd+K on a Mac) or {B("Jump to a page")} under the search box, type a few letters (Payouts, Program settings) and press Enter. The first line searches the records for what you typed.',
+        f'To go to a page instead, press Ctrl+K (Cmd+K on a Mac) or {B("Jump to a page")} under the search box, type a few letters (Payouts, Program settings) and press Enter. The first line searches every record for what you typed, and the best matches (bookings, cars, people) are listed under it: press one to open it.',
     ], shot=S('admin/32-search-desktop', 0, 0, 1440, 420, pins=[(1, 107, 190), (2, 1368, 197)]))
     g.task('Keyboard shortcuts', 'Press g, then a letter. Press / to jump to the search box, and Ctrl+K to jump to any page.')
     g.table([
@@ -114,7 +114,7 @@ def build():
         'Search by table, record id or value.',
     ], shot=S('admin/29-audit-desktop', 0, 0, 1440, 560, pins=[(1, 325, 174), (2, 562, 260), (3, 1290, 116)]))
 
-    g.task('Staff and roles', f'{P("People", "Staff")} opens Staff and roles.')
+    g.task('Staff and roles', f'{P("People", "Staff")} opens Staff and roles. Press a name for that person\'s page: their open tasks, pay and commissions, documents and expenses.')
     g.steps([
         f'Invite staff here too: Role, Name, Email, Main function and Also covers, then {B("Invite")}.',
         f'Each row has {B("Send password link")}, {B("View as (...)")} and Limits (how much they may approve or refund).',
@@ -281,7 +281,8 @@ def build():
         'At the top, one summary: the dates and places, the car, the renter, the days, the total and who pays. Overview shows it once; the price lines are folded (the Money tab has the payments).',
         'Edit the booking (with its versions), Renter details, the Billing schedule and the request with its offers are folded sections: open the one you need. Open tasks for this booking show only when there are some.',
         f'The Protection card says how damage to the car is covered. {B("Change protection")} shows the three options side by side, each with its price change and the new total. Pick one, add what it needs (the card and the renter\'s confirmation, or the OPCF 27 confirmation) and the reason, then press the Switch to button.',
-        f'Top right: {B("Email the renter")} and {B("More actions")}, the menu with {B("Edit the offer")}, {B("Stop blocking the calendar")}, {B("Cancel for the renter")}, {B("Cancel by CarmaCars")} and the rest.',
+        f'Top right: {B("Email the renter")} and {B("More actions")}, the menu with {B("Edit the offer")}, {B("Stop blocking the calendar")}, {B("Cancel for the renter")}, {B("Cancel by CarmaCars")} and the rest. The two Cancel buttons are for a confirmed booking; before it is paid, press {B("Withdraw the offer")}.',
+        f'From sale to pickup shows the step to do now. Press {B("Show all 8 steps")} to see the rest.',
         f'Under the booking number: {B("Next step")}, what happens next and who does it, with one button for that step (for example {B("Send the offer")}, {B("Sign on this device")} or {B("Check in the car")}); then where the booking is on its way, from Request to Closed, with the dates, the days, the total and who pays.',
     ], shot=S('admin/04-booking-desktop', 0, 0, 1440, 960, pins=[(2, 720, 447), (4, 1230, 139), (5, 330, 257)]))
 

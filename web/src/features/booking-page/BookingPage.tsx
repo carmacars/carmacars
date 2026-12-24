@@ -331,7 +331,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   const step = nextStep({ status: b.status, base, now: new Date(), pickupAt: b.pickup_at, returnAt: b.return_at, offerExpiresAt: b.offer_expires_at,
     dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
     paidCents: (payments ?? []).filter((r) => r.kind === 'charge' && r.status === 'succeeded').reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
-    awaitingSignature: b.readiness?.awaiting_signature === true, licenceOk: (b.readiness?.all_drivers_verified as boolean | undefined) ?? null, depositCents: Number(b.deposit_cents ?? 0), depositStatus: (b.deposit?.status as string | undefined) ?? null,
+    awaitingSignature: b.readiness?.awaiting_signature === true, agreementDone: (b.readiness?.agreement_completed as boolean | undefined) ?? null, licenceOk: (b.readiness?.all_drivers_verified as boolean | undefined) ?? null, depositCents: Number(b.deposit_cents ?? 0), depositStatus: (b.deposit?.status as string | undefined) ?? null,
     insurerBilled: b.bill_to !== 'renter', renterLeft: renterWords?.left ?? null, renterStep: renterRule?.step ?? null,
     ...(can.admin ? {} : { can: { offer: can.offer, money: can.money, sign: can.sign, handover: can.handover, settle: can.settleDeposit } }) });
   const renterContact = b.renter && can.admin
@@ -387,10 +387,11 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
             { name: 'reason', label: 'Why it started before payment', type: 'text', required: true },
             { name: 'odometer_km', label: 'Odometer (km)', type: 'number', min: 0 }, { name: 'fuel_pct', label: 'Fuel (%)', type: 'number', min: 0, max: 100 }]} />}
         {can.admin && !b.placeholder?.on && ['confirmed', 'on_rent', 'requested', 'offered', 'pending_payment'].includes(b.status) && <Act action="blocks_calendar" payload={{ ...P, blocks: !b.blocks_calendar }} label={b.blocks_calendar ? 'Stop blocking the calendar' : 'Block the calendar'} fields={[{ name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={refresh} />}
-        {can.cancelForRenter && ['confirmed', 'pending_payment'].includes(b.status) && <Act action="cancel_booking" payload={{ ...P, reason: 'renter_request' }} label="Cancel for the renter" variant="danger" fields={[
+        {/* not paid yet: Withdraw the offer above ends it; the database cancels only a confirmed booking */}
+        {can.cancelForRenter && b.status === 'confirmed' && <Act action="cancel_booking" payload={{ ...P, reason: 'renter_request' }} label="Cancel for the renter" variant="danger" fields={[
           { name: 'channel', label: 'Received by', type: 'select', required: true, options: [['email', 'Email'], ['portal', 'Portal'], ['phone', 'Phone']], value: 'email' },
           { name: 'at', label: 'Received at', type: 'datetime', required: true, value: new Date().toISOString() }, { name: 'note', label: 'Note', type: 'text' }]} refresh={refresh} />}
-        {can.admin && ['confirmed', 'pending_payment'].includes(b.status) && <Act action="cancel_booking" payload={{ ...P, reason: 'carmacars_cancelled', channel: 'email' }} label="Cancel by CarmaCars" variant="danger" fields={[{ name: 'note', label: 'Reason (no vehicle, driver not verifiable, pricing error, other)', type: 'text', required: true }]} refresh={refresh} />}
+        {can.admin && b.status === 'confirmed' && <Act action="cancel_booking" payload={{ ...P, reason: 'carmacars_cancelled', channel: 'email' }} label="Cancel by CarmaCars" variant="danger" fields={[{ name: 'note', label: 'Reason (no vehicle, driver not verifiable, pricing error, other)', type: 'text', required: true }]} refresh={refresh} />}
         {/* REQ-293: keep the same price (the default) or adjust it, with the new total previewed */}
         {carOpts && !carOpts.refusal && <CarChange booking={b.id} refresh={refresh} />}
         {can.admin && b.status === 'on_rent' && <Act action="swap_vehicle" payload={P} label="Swap car" fields={[{ name: 'vehicle', label: 'The car the renter moves to', type: 'select', required: true, options: [['', swapCars.length ? 'Choose the car' : 'No car is free right now'], ...swapCars.map((v) => [v.id, `${v.year} ${v.make} ${v.model}${v.plate ? `, ${v.plate}` : ''}`] as [string, string])] }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={refresh} />}
@@ -421,16 +422,11 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         return (
           <div id="booking-readiness"><Card title="From sale to pickup" testId="sale-steps" aside={showReadiness(b.status) ? <span className="small" data-testid="booking-readiness-summary">{readinessSummary(readinessLines(facts))}</span> : undefined}>
             <Milestones steps={saleSteps(facts, base)}
-              storageKey={`sale-${b.booking_number}`} testId="sale-steps-ms" label={`Steps from the sale to the pickup of ${b.booking_number}`} finish="Customer on the road" />
+              storageKey={`sale-${b.booking_number}`} testId="sale-steps-ms" label={`Steps from the sale to the pickup of ${b.booking_number}`} finish="Customer on the road" fold />
           </Card></div>);
       })()}
       <ClaimBanner />
       <ReplacedNote chain={chain} portal={portal} />
-      {/* r35a (1300): the coverage the renter chose and its proof, at the top */}
-      {/* REQ-685: ONE protection card: the coverage strip (its proof and its last change) sits inside it; alone only where the card is not shown */}
-      {near && hist && !(protection && (on('overview') || on('money'))) && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} />}
-      {protection && (on('overview') || on('money')) && <Card title="Protection" testId="protection-card">
-        {near && hist && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} last={[...protection.history].sort((a, b) => b.at.localeCompare(a.at))[0] ?? null} />}<ProtectionChange x={protection} cards={protectionCards} proofUrl={protectionProof} admin={!!can.admin} /></Card>}
       {near && !notOwner && <p className="alert alert--info" role="note" data-testid="owner-trip-note"><span className="alert__title">Owner booking ($0)</span><span>The owner booked their own car for their own use: no charge, nothing to price or send. Get the car ready for the dates.</span></p>}
       {noShift.length > 0 && <p className="alert alert--warn" role="status" data-testid="no-shift-warning">{noShift.map((w) => `${w.leg === 'handover' ? 'The handover' : 'The return'} is on ${w.day}, a day with no field shifts${w.work_day ? `: its job is planned for ${w.work_day}` : ''}.`).join(' ')} Someone must cover it, or the booking time must move.</p>}
 
@@ -438,6 +434,11 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {can.photoReview && ['on_rent', 'returned', 'closed'].includes(b.status) && <p className="small"><Link prefetch={false} className="link" href={`/staff/review/${encodeURIComponent(n)}`} data-testid="photo-review-link">Photo review: pickup and return side by side</Link></p>}
       {/* the six sections right under the summary */}
       <Tabs current={`${base}?tab=${section}`} items={tabs} />
+      {/* r35a (1300): the coverage the renter chose and its proof, at the top */}
+      {/* REQ-685: ONE protection card: the coverage strip (its proof and its last change) sits inside it; alone only where the card is not shown */}
+      {near && hist && !(protection && (on('overview') || on('money'))) && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} />}
+      {protection && (on('overview') || on('money')) && <Card title="Protection" testId="protection-card">
+        {near && hist && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} last={[...protection.history].sort((a, b) => b.at.localeCompare(a.at))[0] ?? null} />}<ProtectionChange x={protection} cards={protectionCards} proofUrl={protectionProof} admin={!!can.admin} /></Card>}
       {(section === 'overview' || section === 'car') && ['confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && <PickupIdentityMark booking={b.id} userId={user.id} />}
       {/* 0770: what stops the pickup or the return, the Admin override (staff ask), a past trip, the requests waiting */}
       {(section === 'overview' || section === 'car') && (can.handover || can.admin) && ['offered', 'pending_payment', 'confirmed', 'on_rent'].includes(b.status) && <HandoverOverride booking={b.id} userId={user.id} aal={aal} refresh={[base]} />}
@@ -606,7 +607,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
                 done="Waived. It is in the booking history. Nothing is sent to the renter."
                 fields={[{ name: 'amount_cents', label: 'Amount to waive (empty: all that is still owed)', type: 'money' }, { name: 'reason', label: 'Why it is waived', type: 'text', required: true }]} />}
               {!['cancelled', 'no_show', 'expired', 'declined'].includes(b.status) && <DepositChange key="dep-change" number={b.booking_number} nowCents={Number(b.deposit_cents ?? 0)} held={moneyByPart.deposit_pay_method === 'card'} refresh />}
-              <MoreActions key="deposit-more" start label="More" testId="deposit-more">
+              <MoreActions key="deposit-more" label="More" testId="deposit-more">
               {/* 0262: the deposit with a debit or prepaid card, for this booking */}
               {moneyByPart.debit_deposit?.takes && <Act key="dep-debitdep" action="booking_debit_deposit" payload={{ booking: b.booking_number }} label="Change the debit deposit" refresh={refresh} testId="booking-debit-deposit"
                 fields={[{ name: 'amount_cents', label: 'Deposit with a debit or prepaid card (empty: the standard multiple)', type: 'money' }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} />}
@@ -708,7 +709,7 @@ function SalesCreditLine({ c, booking, refresh }: { c: SalesCredit; booking: str
   const opts: Array<[string, string]> = [['', 'Choose who'], ...c.options.map((o) => [o.id, `${o.name} (${label(o.function)})`] as [string, string]), ['none', 'Nobody']];
   return (
     <span data-testid="booking-sales-credit">
-      {c.staff_id ? <><Link prefetch={false} className="link" href={`/admin/staff/${c.staff_id}/sales`}>{c.name}</Link>, {HOW[c.how ?? ''] ?? ''}{c.how === 'admin' && c.by ? ` (${c.by})` : ''}; counts {$(c.revenue_cents)}</>
+      {c.staff_id ? <><Link prefetch={false} className="link" href={`/admin/staff/${c.staff_id}`}>{c.name}</Link>, {HOW[c.how ?? ''] ?? ''}{c.how === 'admin' && c.by ? ` (${c.by})` : ''}; counts {$(c.revenue_cents)}</>
         : c.how === 'admin' ? 'Nobody (an Admin removed the credit)' : 'Nobody yet: the first offer sent credits its sender'}
       {c.staff_id ? <span data-testid="booking-sourced">{c.sourced ? '; sourced the client (earns the commission)' : '; entered for CarmaCars (no commission)'}</span> : null}{' '}
       <Act action="sales_reassign" payload={{ booking }} label="Reassign" testId="booking-sales-reassign" refresh={refresh} done="Reassigned."

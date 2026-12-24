@@ -120,6 +120,9 @@ a.adm-tile:hover { border-color: var(--black); }
 /* a long address in a list (Admin access holders) wraps instead of widening the page on a phone (crawl of run 39319314247) */
 .adm-list > li > * { min-width: 0; overflow-wrap: break-word; }
 .adm-list .adm-sub { grid-column: 1 / -1; font-size: var(--fs-2xs); color: var(--text-2); }
+/* a phone: how late it is on its own line, never squeezing the time and the name */
+@media (max-width: 47.99rem) { .due-list > li { grid-template-columns: minmax(0, 1fr); } }
+.adm-list .due-acts { grid-column: 1 / -1; justify-content: flex-start; }
 .adm-kv > div { padding-block: 0.4rem; font-size: var(--fs-sm); }
 
 /* badges */
@@ -420,6 +423,7 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .adm-next__list li[data-done="no"] { font-weight: 600; }
 .adm-next__say { font-size: var(--fs-body); font-weight: 600; margin: 0 0 2px; overflow-wrap: break-word; }
 .adm-more { position: relative; }
+@media (min-width: 48rem) { .task-acts .adm-actions { flex-wrap: nowrap; } }
 .adm-more > summary { list-style: none; cursor: pointer; }
 .adm-more > summary::-webkit-details-marker { display: none; }
 .adm-more > summary::after { content: ""; display: inline-block; margin-left: 6px; border: 4px solid transparent; border-top-color: currentColor; transform: translateY(2px); }

@@ -8,6 +8,7 @@ import { SourcedChoice, type Choice } from '@/features/sales/SourcedChoice';
 import { PRICE_TAX_OPTIONS } from '@/features/sales/priceTax';
 import { DateInput } from '@/components/DateInput';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { instantOfTorontoInput } from '@/lib/dates';
 
 // A quote from a phone, email or WhatsApp lead (05-va.md section 5, /va/sales/quotes/new): the staff request
 // form. It becomes a request (the database prices it and checks the car, the ages and the licence), then
@@ -21,7 +22,7 @@ export function QuoteForm({ vehicles }: { vehicles: Array<{ id: string; name: st
   const [choice, setChoice] = useState<Choice>('');
   return (
     <form className="adm-form" data-testid="quote-form" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); start(async () => {
-      const iso = (k: string) => { const v = String(fd.get(k) ?? ''); return v ? new Date(v).toISOString() : null; };
+      const iso = (k: string) => instantOfTorontoInput(String(fd.get(k) ?? ''));
       if (!choice) { setErr('Choose "I sourced this client" or "Entered for CarmaCars".'); return; }
       const price = String(fd.get('rental_charge') ?? '').replace(/[$,\s]/g, '');
       if (price && !String(fd.get('price_reason') ?? '').trim()) { setErr('Give the reason for the price you typed.'); return; }

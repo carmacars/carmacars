@@ -1,5 +1,5 @@
 'use client';
-import { Fragment, Suspense, type ReactNode } from 'react';
+import { Fragment, Suspense, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { parseSort, sortItems, SORT_LABEL, type SortKey, type SortValues } from '@/lib/sort';
 
@@ -13,16 +13,20 @@ function useSort(def: SortKey | null): SortKey | null {
   return parseSort(sp.get('sort')) ?? def;
 }
 
-function Rows({ items, def }: { items: SortItem[]; def: SortKey | null }) {
+function Rows({ items, def, limit, cols }: { items: SortItem[]; def: SortKey | null; limit?: number; cols?: number }) {
   const sort = useSort(def);
-  return <>{sortItems(items, sort, (i) => i.v).map((i) => <Fragment key={i.k}>{i.node}</Fragment>)}</>;
+  const [all, setAll] = useState(false);
+  const sorted = sortItems(items, sort, (i) => i.v);
+  const cut = limit !== undefined && !all;
+  return <>{(cut ? sorted.slice(0, limit) : sorted).map((i) => <Fragment key={i.k}>{i.node}</Fragment>)}
+    {cut && <tr role="row"><td role="cell" colSpan={cols}><button type="button" className="btn btn--ghost btn--sm" onClick={() => setAll(true)} data-testid="table-show-all">Show all {items.length}</button></td></tr>}</>;
 }
 
 /** The table body in the chosen order (the admin and staff pages are dynamic, so the server already reads ?sort=).
  *  R48: no Suspense boundary inside the tbody: with the pages streamed (loading.tsx), a boundary there completed into
  *  table rows that were gone ("Cannot read properties of null (reading 'parentNode')", the rows drawn twice). */
-export function SortedBody({ items, def }: { items: SortItem[]; def: SortKey | null }) {
-  return <tbody role="rowgroup"><Rows items={items} def={def} /></tbody>;
+export function SortedBody({ items, def, limit, cols }: { items: SortItem[]; def: SortKey | null; /** rows shown before Show all */ limit?: number; cols?: number }) {
+  return <tbody role="rowgroup"><Rows items={items} def={def} limit={limit} cols={cols} /></tbody>;
 }
 
 function Select({ options, def, label }: { options: SortKey[]; def: SortKey | null; label: string }) {

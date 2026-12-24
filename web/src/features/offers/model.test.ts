@@ -234,3 +234,15 @@ test('REQ-1189: one fee table, in the order a lower price cuts them; the rental 
   assert.deepEqual(rows.map((r) => r.key), ['young_driver_21_25', 'coverage_sold', 'delivery', 'addon:gps']);
   assert.deepEqual(rows.map((r) => r.plan), [false, true, false, false]);
 });
+
+test('REQ-1297: the typed pickup is Toronto time, whatever time zone the computer is in', () => {
+  const was = process.env.TZ;
+  try {
+    for (const tz of ['UTC', 'Asia/Manila', 'America/Vancouver']) {
+      process.env.TZ = tz;
+      const p = offerPayload(base({ pickup_at: '2026-11-02T10:00', return_at: '2026-11-05T10:00' }), 'admin', 3);
+      assert.equal(p.pickup_at, '2026-11-02T15:00:00.000Z', tz);
+      assert.equal(p.return_at, '2026-11-05T15:00:00.000Z', tz);
+    }
+  } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
+});

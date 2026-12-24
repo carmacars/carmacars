@@ -30,6 +30,7 @@ import { ManualCar, NotInsured } from './ManualCar';
 import { SUPPLY_FILTERS, filterBySupply, supplyFilter, type PartnerCheck as Check } from '@/features/partner/supply';
 import { CarPicker } from '@/features/car-picker/CarPicker';
 import { ourPlace } from '@/features/portal/our-place';
+import { addDays, instantOfTorontoInput, torontoToday } from '@/lib/dates';
 // Send an offer without a request (migration 0129): one screen for an Admin, customer service and sales. The customer
 // found by name, phone or email (or added; one person, one record), the car with whether it is free, the dates, the
 // places, the price (the rate sheet, a total or a rate per day), fees, the deposit, the Protection Plan, how the rental
@@ -54,8 +55,6 @@ type Sent = { booking_number: string; version: number; total_cents: number; due_
   /** 0770: Book it now: approved at once (an Admin) or waiting for an Admin (staff) */
   book_now?: { status: 'approved' | 'requested' | 'already' } | null };
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const local = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const fmt = (c: number | null | undefined) => money(Number(c ?? 0), { cents: true });
 const lineLabel = (l: Line) => l.description || l.charge_type.replace(/_/g, ' ');
 const PLAN_TYPES = PLAN_LINE_TYPES;
@@ -66,16 +65,17 @@ export interface OcDraft { f?: Partial<OfferForm>; addons?: AddonChoice[]; custo
   tax_mode?: TaxMode; total?: string }
 
 // r44: initialFrom / initialTo (YYYY-MM-DDTHH:MM, from the availability view's "Offer these dates") fill the dates
+const plusDays = (at: string, n: number) => `${addDays(at.slice(0, 10), n)}${at.slice(10)}`;
 const LOCAL_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 export function OfferComposer({ base, initialCar = null, initialFrom = null, initialTo = null, draft = null, owner = null, ourAddr = null }: { base: '/admin' | '/staff'; initialCar?: string | null; initialFrom?: string | null; initialTo?: string | null; draft?: { id: string; data: OcDraft } | null; owner?: OwnerDefaults | null; ourAddr?: string | null }) {
   // 0156: what the car's owner sees of the booking
   const [ownerChoice, setOwnerChoice] = useState(() => ownerChoiceInitial(owner));
-  const start = useMemo(() => { const d = new Date(Date.now() + 86_400_000); d.setMinutes(0, 0, 0); d.setHours(10); return d; }, []);
+  const start = useMemo(() => `${addDays(torontoToday(), 1)}T10:00`, []);
   const [form, setForm] = useState<Form | null>(null);
   const [f, setF] = useState<OfferForm>(() => ({
     renter_id: null, full_name: '', email: '', mobile: '', date_of_birth: '',
-    vehicle_id: initialCar ?? '', pickup_at: initialFrom && LOCAL_AT.test(initialFrom) ? initialFrom : local(start),
-    return_at: initialTo && LOCAL_AT.test(initialTo) && (!initialFrom || initialTo > initialFrom) ? initialTo : local(new Date((initialFrom && LOCAL_AT.test(initialFrom) ? new Date(initialFrom) : start).getTime() + 3 * 86_400_000)),
+    vehicle_id: initialCar ?? '', pickup_at: initialFrom && LOCAL_AT.test(initialFrom) ? initialFrom : start,
+    return_at: initialTo && LOCAL_AT.test(initialTo) && (!initialFrom || initialTo > initialFrom) ? initialTo : plusDays(initialFrom && LOCAL_AT.test(initialFrom) ? initialFrom : start, 3),
     pickup_kind: 'our_location', pickup_address: '', pickup_km: '', return_kind: 'our_location', return_address: '', return_km: '',
     price_mode: 'sheet', price_total: '', price_day: '', price_tax: 'plus', price_reason: '',
     deposit: '', discount: '', discount_reason: '', promo_code: '', km: '', coverage_option: '1', plan_price: '', fees: {}, fee_reason: '',
@@ -136,7 +136,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   // the cars, with whether each is free for the dates (again when the dates change)
   useEffect(() => {
     const t = setTimeout(async () => {
-      const r = await offersRead<Form>('offer_form', { pickup_at: f.pickup_at ? new Date(f.pickup_at).toISOString() : null, return_at: f.return_at ? new Date(f.return_at).toISOString() : null });
+      const r = await offersRead<Form>('offer_form', { pickup_at: instantOfTorontoInput(f.pickup_at), return_at: instantOfTorontoInput(f.return_at) });
       if (r.ok) { setForm(r.data); setF((s) => (s.hours === '24' && r.data.offer_hours ? { ...s, hours: String(r.data.role === 'admin' ? r.data.offer_hours : Math.min(r.data.offer_hours, 48)) } : s)); }
       else setErr(r.message);
     }, 250);
@@ -163,7 +163,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   useEffect(() => {
     if (!f.vehicle_id) { setAddonOptions([]); return; }
     let live = true;
-    supplyRead<AddonOption[]>('addons_for_car', { vehicle_id: f.vehicle_id, pickup_at: f.pickup_at ? new Date(f.pickup_at).toISOString() : null, return_at: f.return_at ? new Date(f.return_at).toISOString() : null })
+    supplyRead<AddonOption[]>('addons_for_car', { vehicle_id: f.vehicle_id, pickup_at: instantOfTorontoInput(f.pickup_at), return_at: instantOfTorontoInput(f.return_at) })
       .then((r) => { if (live && r.ok) setAddonOptions(r.data ?? []); });
     return () => { live = false; };
   }, [f.vehicle_id, f.pickup_at, f.return_at]);
@@ -478,7 +478,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
           </div>
           {car?.outside_fleet && <NotInsured />}
           <ManualCar onAdded={async (id) => {
-            const r = await offersRead<Form>('offer_form', { pickup_at: f.pickup_at ? new Date(f.pickup_at).toISOString() : null, return_at: f.return_at ? new Date(f.return_at).toISOString() : null });
+            const r = await offersRead<Form>('offer_form', { pickup_at: instantOfTorontoInput(f.pickup_at), return_at: instantOfTorontoInput(f.return_at) });
             if (r.ok) setForm(r.data);
             setSupply('all'); set('vehicle_id')(id);
           }} />

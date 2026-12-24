@@ -1,6 +1,7 @@
 // Copied from web/src/features/offers/model.ts (REQ-842 slice 2, trips): a pure rule file, kept the same as the website's. Change both together.
 // Offers without a request and rentals input fast (migration 0129): the choices and the payload the database takes.
 // Pure, so the screens and the unit tests share it.
+import { instantOfTorontoInput } from './format.ts';
 import { linesBeforeTax } from './tax-included.ts';
 
 export type Role = 'admin' | 'cs' | 'sales';
@@ -47,14 +48,12 @@ export const cents = (s: string): number | null => {
   const n = Number(t);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 };
-const iso = (local: string): string | null => {
-  if (!local) return null;
-  const d = new Date(local);
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
-};
+// a typed pickup or return is Toronto time, whatever the phone's own time zone is
+const iso = instantOfTorontoInput;
 /** Rental days as the dates make them (24-hour periods, at least one); the database's count is shown once priced. */
 export function daysBetween(from: string, to: string): number {
-  const a = new Date(from).getTime(); const b = new Date(to).getTime();
+  const at = (x: string) => new Date(instantOfTorontoInput(x) ?? x).getTime();
+  const a = at(from); const b = at(to);
   if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return 0;
   return Math.max(1, Math.ceil((b - a) / 86_400_000));
 }

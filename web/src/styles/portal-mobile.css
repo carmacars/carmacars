@@ -12,6 +12,9 @@
   /* Dec 12 (Abbas: "Why does this look like this"): the To do tiles are white here, so their words are dark (a count that
      was white on the black board vanished), the red bar is clipped to the card's corners, and a tile never grows past its cell */
   html .adm-board > li { min-width: 0; }
+  /* REQ-817: a count of nothing takes no room on a phone, so Needs you is near the top (its page is in the menu) */
+  html .adm-board > li.is-none { display: none; }
+  html .adm-board > li:last-child { grid-column: auto; }
   html .adm-board__tile { min-width: 0; height: 100%; overflow: hidden; color: var(--text); }
   html .adm-board__tile:hover { background: var(--white); }
   html .adm-board__label, html .adm-board__note { color: var(--text-2); }

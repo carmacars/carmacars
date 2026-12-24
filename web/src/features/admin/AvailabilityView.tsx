@@ -19,6 +19,7 @@ export interface AvailData { from: string; to: string; cars: AvailCar[] }
 
 export const AVAIL_CLASSES = ['economy', 'standard', 'premium', 'suv', 'luxury', 'exotic'];
 const fmt = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '');
+const AVAIL_FIRST = 6;
 const BLOCKING = new Set(['booked', 'on_rent', 'placeholder', 'maintenance', 'blocked', 'out_of_service', 'exit']);
 
 export function AvailabilityView({ data, from, to, base, canOffer, error }: { data: AvailData | null; from: string; to: string; base: '/admin' | '/staff'; canOffer: boolean; error?: string | null }) {
@@ -35,7 +36,10 @@ export function AvailabilityView({ data, from, to, base, canOffer, error }: { da
     for (const [k, v] of Object.entries(next)) { if (v) q.set(k, v); else q.delete(k); }
     start(() => router.replace(`?${q.toString()}`, { scroll: false }));
   };
-  const cars = (data?.cars ?? []).filter((c) => !onlyFree || c.available);
+  const [all, setAll] = useState(false);
+  const match = (data?.cars ?? []).filter((c) => !onlyFree || c.available);
+  // the calendar is under this list: a few cars first (the free ones lead), the rest on a tap
+  const cars = all ? match : match.slice(0, AVAIL_FIRST);
   const free = (data?.cars ?? []).filter((c) => c.available).length;
   return (
     <section className="av" aria-labelledby={`${id}-h`} data-testid="availability">
@@ -73,8 +77,9 @@ export function AvailabilityView({ data, from, to, base, canOffer, error }: { da
             </li>
           );
         })}
-        {data && cars.length === 0 && <li className="av__none">No car matches. Change the dates or the filters.</li>}
+        {data && match.length === 0 && <li className="av__none">No car matches. Change the dates or the filters.</li>}
       </ul>
+      {match.length > AVAIL_FIRST && <button type="button" className="btn btn--ghost btn--sm av__all" aria-expanded={all} onClick={() => setAll(!all)} data-testid="av-all">{all ? 'Show fewer cars' : `Show all ${match.length} cars`}</button>}
     </section>
   );
 }
