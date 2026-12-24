@@ -153,3 +153,5 @@
 .vc-bar__b--end { background: var(--vc-end); }
 .vc-bar__b--end .vc-ic { transform: rotate(135deg); }
 @media (min-width: 48rem) { .vc-bar { top: auto; right: auto; left: 16px; bottom: 16px; width: 22rem; } }
+/* REQ-1178: the notification pill comes under the call's buttons at the top of a phone, never over them */
+@media (max-width: 47.99rem) { body:has(.vc, .vc-bar) .pill { top: calc(72px + env(safe-area-inset-top, 0px)); } }

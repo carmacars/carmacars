@@ -1,13 +1,14 @@
 'use client';
 import './caller.css';
 import Link from '@/components/Link';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { poller } from '@/lib/poll/poll';
 import { useLayerDrag } from '@/components/useLayerDrag';
 import { useLive } from '@/features/live/realtime/useLive';
 import { clock } from '@/features/live/staff';
 import { phoneDo, phoneRead } from '@/features/phone/client';
+import { subscribeVoice, voiceState } from '@/features/phone/voice';
 import { RenterNotes } from './RenterNotes';
 import { HelperGreeting, HelperTools } from './CallHelper';
 import { InsurerBody } from './InsurerCall';
@@ -111,6 +112,8 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
     const ids = openIds.split(' ');
     const onDown = (e: PointerEvent) => {
       const t = e.target;
+      // REQ-1178: the phone, the guide and the pill float beside the notes: using them keeps the notes open
+      if (t instanceof Element && t.closest('.vc, .vc-bar, .gm-card, .pill')) return;
       if (t instanceof Node && region.current && !region.current.contains(t)) minimize(ids, false);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -132,7 +135,8 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
   }, [minimized]);
 
   const newest = shown[0];
-  const { ref: dragRef, style: dragStyle, handle: dragHandle } = useLayerDrag('call-panel');
+  const phone = useSyncExternalStore(subscribeVoice, () => `${voiceState().phase}${voiceState().min ? ' bar' : ''}`, () => 'idle');
+  const { ref: dragRef, style: dragStyle, handle: dragHandle } = useLayerDrag('call-panel', phone);
   return (
     <div className="cpop" ref={region} data-testid="caller-popup-region">
       <p className="cpop-sr" role="status" data-testid="caller-announce">{newest ? `${callState(newest)}: ${callerTitle(newest)}` : ''}</p>

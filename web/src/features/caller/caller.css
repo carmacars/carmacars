@@ -12,7 +12,9 @@
 .cpop-panel { display: grid; gap: 10px; width: 100%; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; border-radius: var(--ui-r-card); }
 .cpop-card { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: var(--ui-r-card); box-shadow: var(--cp-shadow);
   padding: var(--s-4); display: grid; gap: var(--s-3); overflow-wrap: break-word; min-width: 0; }
-.cpop-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-2); }
+/* the head stays in view while the notes scroll: Minimize, Close and the place to drag by are always there */
+.cpop-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-2); position: sticky; top: 0; z-index: 1; background: var(--bg);
+  margin-top: calc(-1 * var(--s-4)); padding-top: var(--s-4); border-radius: var(--ui-r-card) var(--ui-r-card) 0 0; }
 .cpop-head p { margin: 0; }
 .cpop-who { min-width: 0; display: grid; gap: 2px; }
 .cpop-title { margin: 0; font-family: var(--font-display); font-size: 1.25rem; line-height: var(--lh-tight); letter-spacing: -0.01em; }
@@ -97,6 +99,7 @@
   /* at most half the screen, so the page's own menu and buttons stay reachable under a ringing call */
   .cpop-panel { max-height: 50vh; max-height: 50dvh; }
   .cpop-card { padding: var(--s-3); }
+  .cpop-head { margin-top: calc(-1 * var(--s-3)); padding-top: var(--s-3); }
 }
 
 .rn { display: grid; gap: 10px; }

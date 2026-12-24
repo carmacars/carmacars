@@ -1,8 +1,9 @@
 'use client';
 import './guide-me.css';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
+import { useLayerDrag } from '@/components/useLayerDrag';
 import { FLOWS, flowById } from './flows';
 import { back as goBack, baseOf, canNext, currentStep, flowsFor, next as goNext, onPage, place, progress, routeMatches, selectorOf, skip as goSkip, startFor, startRun, sync, pageFirst, GUIDE_START_EVENT,
   type Box, type Flow, type Place, type Portal, type Probe, type Run } from './engine';
@@ -17,6 +18,8 @@ const OFFERED = 'cc-guide-me-offered';
 const GUIDE_HREF: Record<string, string> = { admin: '/admin/guide', va: '/staff/guide', field: '/staff/field/guide', owner: '/owner/guide', renter: '/account/guide', investor: '/investor/guide' };
 // never over Report a bug, the field tabs, or a primary button other than the one it points at
 const AVOID = '[data-testid="bug-report-open"], [data-bug-report-ui], .fp-tabs, .btn--primary';
+// REQ-1178: the call panel, its chips and the phone lie over the card: the card goes beside them
+const CALL = '.cpop-panel, .cpop-chip, .vc, .vc-bar';
 const NONE: string[] = [];
 
 const store = {
@@ -57,6 +60,13 @@ const localRun = (portal: Portal): View => {
   return local && f && local.portal === portal && Array.isArray(local.steps) ? { flow: f, run: local } : null;
 };
 const sameUi = (a: Ui | null, b: Ui) => !!a && a.key === b.key && a.here === b.here && a.nextOk === b.nextOk && JSON.stringify([a.ring, a.card]) === JSON.stringify([b.ring, b.card]);
+
+/** The card of one step (keyed by it): dragged aside by any part that is not a button; the next step is at its own place. */
+function GuideCard({ boxRef, at, style, ...p }: ComponentProps<'div'> & { boxRef: RefObject<HTMLDivElement | null>; at: string }) {
+  const { ref, style: moved, handle } = useLayerDrag<HTMLDivElement>(null, at);
+  const both = useCallback((n: HTMLDivElement | null) => { boxRef.current = n; const off = ref(n); return () => { off?.(); boxRef.current = null; }; }, [boxRef, ref]);
+  return <div {...p} {...handle} ref={both} style={{ ...handle.style, ...style, ...moved }} />;
+}
 
 export function GuideMe({ portal, admin = false, functions = NONE }: { portal: Portal; admin?: boolean; functions?: string[] }) {
   const pathname = usePathname();
@@ -170,9 +180,9 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
     const vw = document.documentElement.clientWidth; const vh = window.innerHeight;
     const rb = el?.getBoundingClientRect();
     const ring = rb ? { x: rb.left - 4, y: rb.top - 4, w: rb.width + 8, h: rb.height + 8 } : null;
-    const avoid = [...document.querySelectorAll(AVOID)].filter((e) => visible(e) && !(el && (e === el || e.contains(el) || el.contains(e))) && e.getBoundingClientRect().bottom > 0 && e.getBoundingClientRect().top < vh).slice(0, 24).map((e) => { const r = e.getBoundingClientRect(); return { x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12 }; });
+    const boxes = (sel: string) => [...document.querySelectorAll(sel)].filter((e) => visible(e) && !(el && (e === el || e.contains(el) || el.contains(e))) && e.getBoundingClientRect().bottom > 0 && e.getBoundingClientRect().top < vh).slice(0, 24).map((e) => { const r = e.getBoundingClientRect(); return { x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12 }; });
     const ch = card.current?.getBoundingClientRect().height || 170;
-    const next: Ui = { key: `${v.flow.id}:${o.run.index}`, here, nextOk: canNext(s, pr, o.run.base), ring, card: card.current ? place(ring, { w: Math.min(352, vw - 32), h: ch }, { w: vw, h: vh }, avoid) : null };
+    const next: Ui = { key: `${v.flow.id}:${o.run.index}`, here, nextOk: canNext(s, pr, o.run.base), ring, card: card.current ? place(ring, { w: Math.min(352, vw - 32), h: ch }, { w: vw, h: vh }, boxes(AVOID), boxes(CALL)) : null };
     setUi((old) => (sameUi(old, next) ? old : next));
   }, [finish, save]);
 
@@ -271,7 +281,7 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
     {mounted && createPortal(<>
       {view && step && pos?.ring && <div className="gm-ring" aria-hidden="true" style={{ transform: `translate(${pos.ring.x}px, ${pos.ring.y}px)`, width: pos.ring.w, height: pos.ring.h }} data-guide-me-ui />}
       {view && step && pg && (
-        <div ref={card} key={stepKey} className={`gm-card gm-card--${pos?.card.side ?? 'float'}`} role="dialog" aria-modal="false" aria-labelledby="gm-text" data-guide-me-ui data-testid="guide-me-card"
+        <GuideCard boxRef={card} at={pos ? `${pos.card.x} ${pos.card.y}` : ''} key={stepKey} className={`gm-card gm-card--${pos?.card.side ?? 'float'}`} role="dialog" aria-modal="false" aria-labelledby="gm-text" data-guide-me-ui data-testid="guide-me-card"
           data-step={step.id} style={pos ? { transform: `translate(${pos.card.x}px, ${pos.card.y}px)` } : { visibility: 'hidden' }}>
           {pos?.card.arrowX != null && <span className="gm-card__arrow" style={{ left: pos.card.arrowX }} aria-hidden="true" />}
           <p className="gm-card__top"><span className="gm-card__flow">{view.flow.title}</span><span className="gm-card__n" data-testid="guide-me-progress">Step {pg.at} of {pg.of}</span></p>
@@ -288,7 +298,7 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
               <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
           </div>
           {guide && <p className="gm-card__more small"><a className="link" href={guide} target="_blank" rel="noopener">Read the guide chapter</a></p>}
-        </div>)}
+        </GuideCard>)}
       {!view && offer && (
         <div className="gm-card gm-card--offer" role="dialog" aria-modal="false" aria-label="Guide me" data-guide-me-ui data-testid="guide-me-offer">
           <p className="gm-card__text"><b>Guide me through {offer.title.charAt(0).toLowerCase() + offer.title.slice(1)}?</b></p>

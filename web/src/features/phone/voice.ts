@@ -6,6 +6,7 @@
 
 import { httpReason, voiceErrorText } from './twilio.ts';
 import { startHoldMusic, type HoldMusic } from './hold-music.ts';
+import { desktopNotice } from '../sounds/desktop.ts';
 import { tabLead, type LeadMsg, type TabLead } from '../../lib/tabs/lead.ts';
 
 export const VOICE_SDK = '/vendor/twilio-voice-sdk-2.18.5/twilio.min.js';
@@ -174,6 +175,8 @@ async function ensureDevice(first?: TokenAnswer): Promise<TwilioDevice | null> {
       if (current || incoming || othersBusy()) { call.reject(); return; }
       incoming = call; minimized = false; watch(call, whoOf(call));
       set({ phase: 'ringing_in', who: whoOf(call), ring: ringing });
+      // REQ-1192: a ring in a tab behind other windows also shows on the computer
+      if (document.visibilityState === 'hidden') void desktopNotice(`Incoming call: ${whoOf(call)}`, 'cc-incoming-call');
     });
     d.on('error', (e: unknown) => { if (state.phase === 'starting' || state.phase === 'calling') set({ phase: 'problem', message: problemText(e), ring: ringing }); });
     device = d;
