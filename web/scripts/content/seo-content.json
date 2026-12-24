@@ -470,7 +470,7 @@
      },
      {
       "question": "How do I pay?",
-      "answer": "After we confirm the car and the price, you approve the offer, sign the agreement online and pay with a credit card in your name."
+      "answer": "After we confirm the car and the price, you approve the offer, sign the agreement online and pay with a credit or debit card in your name."
      },
      {
       "question": "Is there a deposit?",
@@ -555,7 +555,7 @@
      },
      {
       "question": "Who can rent?",
-      "answer": "Drivers {{minAge}} and older with an Ontario {{licence}} licence and a credit card in their name."
+      "answer": "Drivers {{minAge}} and older with an Ontario {{licence}} licence and a credit or debit card in their name."
      }
     ]
    }
@@ -709,7 +709,7 @@
      },
      {
       "question": "What do I need at pickup?",
-      "answer": "Your original licence and the credit card you paid with. We check both before we hand over the keys."
+      "answer": "Your original licence and the card you paid with. We check both before we hand over the keys."
      }
     ]
    }
@@ -787,7 +787,7 @@
      },
      {
       "question": "Do I need a credit card?",
-      "answer": "Yes, a credit card in the renter's name, for the payment and the deposit."
+      "answer": "No. With a credit card the deposit is lowest; a debit card in the renter's name works too, with a higher deposit and a fee."
      }
     ]
    }
@@ -1128,7 +1128,7 @@
      },
      {
       "question": "What do I need to bring?",
-      "answer": "Your original licence and the credit card you paid with."
+      "answer": "Your original licence and the card you paid with."
      },
      {
       "question": "Can I take the car to Montreal?",
@@ -1404,7 +1404,7 @@
      },
      {
       "heading": "What to bring",
-      "body": "Your Ontario {{licence}} licence, valid for the whole rental, and a credit card in your own name for the payment and the deposit. Before pickup you upload photos of your licence and a selfie, and at the handover we check the original licence and the card. For damage to the car you choose one of the three coverage options before pickup."
+      "body": "Your Ontario {{licence}} licence, valid for the whole rental, and a credit or debit card in your own name for the payment and the deposit. Before pickup you upload photos of your licence and a selfie, and at the handover we check the original licence and the card. For damage to the car you choose one of the three coverage options before pickup."
      },
      {
       "heading": "Keeping the cost down",
@@ -1471,7 +1471,7 @@
      },
      {
       "heading": "What you need",
-      "body": "An Ontario {{licence}} licence, valid for the whole rental, and a credit card in your own name for the payment and the deposit. Before pickup we check your licence and identity with photos you upload, and at the handover we check the original licence and card. For damage to the car you need one of three coverage options before pickup, described on our requirements page."
+      "body": "An Ontario {{licence}} licence, valid for the whole rental, and a credit or debit card in your own name for the payment and the deposit. Before pickup we check your licence and identity with photos you upload, and at the handover we check the original licence and card. For damage to the car you need one of three coverage options before pickup, described on our requirements page."
      },
      {
       "heading": "Tips for a first rental",
@@ -1696,7 +1696,7 @@
      },
      {
       "heading": "What we need from you",
-      "body": "The same as any rental: a valid Ontario {{licence}} licence, a credit card in your name for the deposit, and your signature on the rental agreement. If the repair takes longer than the approval, tell us and your adjuster early. Extra days are yours to pay unless the insurer extends the approval."
+      "body": "The same as any rental: a valid Ontario {{licence}} licence, a credit or debit card in your name for the deposit, and your signature on the rental agreement. If the repair takes longer than the approval, tell us and your adjuster early. Extra days are yours to pay unless the insurer extends the approval."
      },
      {
       "heading": "Delivery to you or the shop",
@@ -1897,7 +1897,7 @@
     "sections": [
      {
       "heading": "What is different about a luxury rental",
-      "body": "Premium and luxury cars carry a higher deposit, shown on each car's page and taken about {{depLead}} before pickup, never when you book. The same rules for drivers apply: an Ontario {{licence}} licence, a credit card in your name, and one of the three coverage options for damage before pickup."
+      "body": "Premium and luxury cars carry a higher deposit, shown on each car's page and taken about {{depLead}} before pickup, never when you book. The same rules for drivers apply: an Ontario {{licence}} licence, a credit or debit card in your name, and one of the three coverage options for damage before pickup."
      },
      {
       "heading": "Weddings and events",
@@ -1956,7 +1956,7 @@
     "sections": [
      {
       "heading": "Before you book an exotic car",
-      "body": "Read the car's page for its deposit, its kilometres included and the driver rules that apply to it. You need an Ontario {{licence}} licence, a credit card in your name for the payment and the deposit, and one of the three coverage options for damage to the car before pickup. Some cars take only older drivers, and the page says so."
+      "body": "Read the car's page for its deposit, its kilometres included and the driver rules that apply to it. You need an Ontario {{licence}} licence, a credit or debit card in your name for the payment and the deposit, and one of the three coverage options for damage to the car before pickup. Some cars take only older drivers, and the page says so."
      },
      {
       "heading": "Delivered in person",
@@ -2202,7 +2202,7 @@
     },
     {
      "question": "Can my parents pay with their card?",
-     "answer": "No. The credit card must be in the renter's name, because it also holds the deposit."
+     "answer": "No. The card must be in the renter's name, because it also holds the deposit."
     }
    ],
    "links": [
@@ -2276,7 +2276,7 @@
    "faq": [
     {
      "question": "Can I rent a car without a credit card?",
-     "answer": "No. A credit card in the renter's name is needed for the payment and the deposit."
+     "answer": "Yes. A debit card in the renter's name works too, with a higher deposit and a fee, both shown before you pay. You can also pay by e-Transfer, with a higher deposit."
     },
     {
      "question": "Do I need my own car insurance to rent?",
@@ -2444,7 +2444,7 @@
    "seo_title": "A Replacement Rental While Your Car Is Repaired",
    "description": "How a replacement rental works in Ontario when your car is in the shop after a claim, what your adjuster may approve, and how CarmaCars bills your insurer.",
    "summary": "When your own car is off the road after a claim, your auto policy may pay for a rental. Here is how it usually works.",
-   "body_md": "After a collision or a theft, the repair can take days or weeks. Your auto policy may pay for a replacement car in the meantime, and CarmaCars can bill your insurer directly for the part it approves. This guide explains how it usually works in Ontario and what to ask your adjuster. Your own policy and your adjuster have the final word on what is covered.\n\n## Is a rental covered?\n\nIt depends on the claim and your policy:\n\n- **If another driver was at fault**, your own insurer usually handles your claim for the damage to your car, and that can include a replacement car while it is repaired.\n- **If you were at fault, or no other driver was involved**, a rental is usually covered only if your policy includes loss of use coverage, an optional endorsement many drivers add.\n\nAsk your adjuster early: whether a rental is covered, for how many days, and up to what amount a day. Those three answers decide how much the insurer pays.\n\n## What to send us\n\nWhen you send your request, add in the notes:\n\n- your insurance company and the claim number,\n- your adjuster's name and how to reach them,\n- the number of days approved and the daily amount, if you know them.\n\nWe confirm the car and the dates with you, contact the adjuster if needed, and send the invoice for the approved part to the insurer.\n\n## What you still provide\n\nA replacement rental is still a rental. You need an Ontario {{licence}} licence, a credit card in your name for the deposit, and your signature on the rental agreement. You also need coverage for damage to our car before pickup, one of the three options on our requirements page; your adjuster can tell you whether your own policy extends to the rental.\n\n## What you may pay yourself\n\nThe insurer pays what it approves. You pay anything beyond that, for example:\n\n- days after the approval ends, if the repair runs late and the approval is not extended,\n- a car above the daily amount the insurer allows,\n- fuel, tolls, tickets and other charges during the rental.\n\nIf the repair is taking longer, tell your adjuster and us before the approval ends. Extra days are yours to pay unless the insurer extends the approval.\n\n## Choosing the car\n\nAdjusters often approve a car of a size similar to yours, up to a daily amount. Tell us the amount, and we suggest cars within it. If you want a larger car, you can pay the difference yourself; the offer shows what the insurer pays and what you pay.\n\n## Delivery to you or the body shop\n\nWe can deliver the car to your home, your work or the body shop, so you are not left without a car between drop-off and pickup. When your own car is ready, we collect ours from wherever suits you, or you bring it back to our location at no charge.\n\n## Returning the car\n\nReturn the car with the fuel it had at pickup, and take your things out. We check it with you and photograph it, as at pickup. Charges that arrive later, such as tolls or parking tickets, are yours, not the insurer's, and are charged to the card on file with their administration fees.\n",
+   "body_md": "After a collision or a theft, the repair can take days or weeks. Your auto policy may pay for a replacement car in the meantime, and CarmaCars can bill your insurer directly for the part it approves. This guide explains how it usually works in Ontario and what to ask your adjuster. Your own policy and your adjuster have the final word on what is covered.\n\n## Is a rental covered?\n\nIt depends on the claim and your policy:\n\n- **If another driver was at fault**, your own insurer usually handles your claim for the damage to your car, and that can include a replacement car while it is repaired.\n- **If you were at fault, or no other driver was involved**, a rental is usually covered only if your policy includes loss of use coverage, an optional endorsement many drivers add.\n\nAsk your adjuster early: whether a rental is covered, for how many days, and up to what amount a day. Those three answers decide how much the insurer pays.\n\n## What to send us\n\nWhen you send your request, add in the notes:\n\n- your insurance company and the claim number,\n- your adjuster's name and how to reach them,\n- the number of days approved and the daily amount, if you know them.\n\nWe confirm the car and the dates with you, contact the adjuster if needed, and send the invoice for the approved part to the insurer.\n\n## What you still provide\n\nA replacement rental is still a rental. You need an Ontario {{licence}} licence, a credit or debit card in your name for the deposit, and your signature on the rental agreement. You also need coverage for damage to our car before pickup, one of the three options on our requirements page; your adjuster can tell you whether your own policy extends to the rental.\n\n## What you may pay yourself\n\nThe insurer pays what it approves. You pay anything beyond that, for example:\n\n- days after the approval ends, if the repair runs late and the approval is not extended,\n- a car above the daily amount the insurer allows,\n- fuel, tolls, tickets and other charges during the rental.\n\nIf the repair is taking longer, tell your adjuster and us before the approval ends. Extra days are yours to pay unless the insurer extends the approval.\n\n## Choosing the car\n\nAdjusters often approve a car of a size similar to yours, up to a daily amount. Tell us the amount, and we suggest cars within it. If you want a larger car, you can pay the difference yourself; the offer shows what the insurer pays and what you pay.\n\n## Delivery to you or the body shop\n\nWe can deliver the car to your home, your work or the body shop, so you are not left without a car between drop-off and pickup. When your own car is ready, we collect ours from wherever suits you, or you bring it back to our location at no charge.\n\n## Returning the car\n\nReturn the car with the fuel it had at pickup, and take your things out. We check it with you and photograph it, as at pickup. Charges that arrive later, such as tolls or parking tickets, are yours, not the insurer's, and are charged to the card on file with their administration fees.\n",
    "faq": [
     {
      "question": "Will my insurance pay for a rental while my car is repaired?",
@@ -2456,7 +2456,7 @@
     },
     {
      "question": "Do I still need a credit card?",
-     "answer": "Yes, in your name, for the deposit and any charges the insurer does not cover."
+     "answer": "No, a debit card in your own name works too, with a higher deposit and a fee. The card holds the deposit and pays any charges the insurer does not cover."
     },
     {
      "question": "What if the repair takes longer than approved?",

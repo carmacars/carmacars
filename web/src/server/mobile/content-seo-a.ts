@@ -6,7 +6,6 @@ import { getEntityFacts } from '@/features/seo/facts';
 import { keyFacts, summary } from '@/features/seo/llms';
 import type { Trail } from '@/features/seo/meta';
 import { hubAnswerLead } from '@/features/seo/landing-ld';
-import { napAddress } from '@/features/seo/business';
 import { getPlaceRoots, hubPath, type Hub, type Vertical } from '@/features/places/data';
 import { isAutoService } from '@/features/places/copy';
 import { alsoSearched } from '@/features/places/synonyms';

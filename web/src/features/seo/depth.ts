@@ -265,7 +265,7 @@ export function buildDepth(x: DepthInput): DepthText {
       else table = { head: ['Nearby', 'Kind', 'Distance'], rows: lists.slice(0, 20).map((q) => [q.name, `${POI_LABEL[q.kind].replace(/s$/, '').replace(/ stop$/, ' stop')}${q.agency && q.kind !== 'hotel' ? `, ${q.agency}` : ''}`, `${km1(q.km)} km`]) };
       for (const a of new Set(lists.map((q) => q.attribution))) attributions.push(a);
       const hotels = lists.filter((q) => q.kind === 'hotel');
-      if (hotels[0]) faq.push({ question: `Can you deliver the car to a hotel in ${where}?`, answer: T(lean ? `Yes, for example to ${list(hotels.slice(0, 3).map((h) => h.name))}.` : `Yes, within our delivery area: give the hotel's address in your request. Hotels near the centre of ${where} include ${list(hotels.slice(0, 3).map((h) => h.name))}.`) });
+      if (hotels[0] && (!lean || p.inReach)) faq.push({ question: `Can you deliver the car to a hotel in ${where}?`, answer: T(lean ? `Yes, for example to ${list(hotels.slice(0, 3).map((h) => h.name))}.` : `Yes, within our delivery area: give the hotel's address in your request. Hotels near the centre of ${where} include ${list(hotels.slice(0, 3).map((h) => h.name))}.`) });
     }
     const cityLink = !cityOwn && cf ? [{ href: p.parentPath!, label: `Highways and parking rules in ${p.parentCity}` }] : undefined;
     if (paras.length || table || cityLink || (lean && stats.length)) sections.push({ id: 'logistics', heading: `Getting around ${where}`, paras, table, stats, links: cityLink });
