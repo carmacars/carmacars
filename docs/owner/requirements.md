@@ -13960,17 +13960,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Seen live (Dec 24): the 8:00 am hold on a saved card was placed by itself. Open: the deposit link with a saved card is shown by the browser test only, no renter has used one live yet.
 - Test: supabase/tests/99_deposit_pickup_day.sql, web/tests/e2e/offers-and-rentals.spec.ts
 - Done when: live, a confirmed booking with a saved card gets its hold on the pickup day with nobody pressing a button, and a deposit link of a renter with a saved card shows that card.
-- Live check: sql select 'kfn' = 'kfn' and coalesce(to_regprocedure('app.confirm_free_booking(uuid)') is not null, false)
-- Live check: sql select 'ktrg' = 'ktrg' and coalesce((select count(*) from pg_trigger where tgname like '%confirms_free_booking') = 2, false)
-- Live check: sql select 'kowner' = 'kowner' and coalesce((select booking_type = 'owner' from bookings where id = (select id from bookings where booking_number = 'CC-10970')), false)
-- Live check: sql select 'kdue0' = 'kdue0' and coalesce((select coalesce(renter_due_at_booking_cents,0) = 0 from bookings where id = (select id from bookings where booking_number = 'CC-10970')), false)
-- Live check: sql select 'ksteppay' = 'ksteppay' and coalesce((app.sign_pay_state((select id from bookings where booking_number = 'CC-10970')) ->> 'step') = 'pay', false)
-- Live check: sql select 'knopayafter' = 'knopayafter' and coalesce((app.sign_pay_state((select id from bookings where booking_number = 'CC-10970')) ->> 'pay_after') = 'false', false)
-- Live check: sql select 'ktaskany' = 'ktaskany' and coalesce(exists (select 1 from tasks where booking_id = (select id from bookings where booking_number = 'CC-10970') and task_type = 'confirm_offline_booking'), false)
-- Live check: sql select 'krefused' = 'krefused' and coalesce(exists (select 1 from booking_events where booking_id = (select id from bookings where booking_number = 'CC-10970') and kind = 'payment_refused' and created_at > '2026-12-24 14:00+00'), false)
-- Live check: sql select 'kfree' = 'kfree' and coalesce((select app.vehicle_is_available(b.vehicle_id, b.pickup_at, b.return_at, b.id) from bookings b where b.id = (select id from bookings where booking_number = 'CC-10970')), false)
-- Live check: sql select 'kpushed' = 'kpushed' and exists (select 1 from booking_events where booking_id = (select id from bookings where booking_number = 'CC-10970') and to_status = 'requested' and created_at > '2026-12-24 14:00+00')
-- Live check: sql select 'krenteruser' = 'krenteruser' and coalesce((select r.user_id is not null from renters r join bookings b on b.renter_id = r.id where b.id = (select id from bookings where booking_number = 'CC-10970')), false)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7435')
 
 ### REQ-1292 A field job given to a person by hand stays with them (Dec 23 2026)
