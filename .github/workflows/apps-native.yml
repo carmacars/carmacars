@@ -34,13 +34,18 @@ on:
         description: voip-push only, the VoIP Services certificate Apple made (the .cer file in base64; public, not a secret)
         type: string
         default: ''
+      mac:
+        description: sim-widgets only, the Mac to use (GitHub is often out of xcode-27 Macs; the store build stays on Xcode 27)
+        type: choice
+        options: [xcode-27, macos-26]
+        default: xcode-27
 
 # The workflow's token only reads the repository.
 permissions:
   contents: read
 
 concurrency:
-  group: apps-native-${{ github.ref }}-${{ inputs.platform }}
+  group: apps-native-${{ github.ref }}-${{ inputs.platform }}-${{ inputs.mac }}
   cancel-in-progress: false
 
 env:
@@ -630,7 +635,7 @@ jobs:
   # start stood still for half an hour. "before" is the same app with the storage every build up to 1.0.31 had.
   sim-widgets-build:
     if: inputs.platform == 'sim-widgets'
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 75
     defaults:
       run:
@@ -651,7 +656,7 @@ jobs:
 
   sim-widgets:
     needs: sim-widgets-build
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 90
     permissions:
       contents: write   # the pictures go to the app-shots branch
