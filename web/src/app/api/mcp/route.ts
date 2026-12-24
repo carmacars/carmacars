@@ -76,6 +76,9 @@ export async function POST(req: Request) {
       return json(fail(null, -32002, `Too many calls at once from this key (at most ${KEY_CALLS}): wait for the answers, then try again`), 429, { 'retry-after': '5' });
     }
     throw e;
+  } finally {
+    // an idle key leaves no lane behind (REQ-1359)
+    if (!lane.inUse && !lane.waiting && keyLanes.get(hash) === lane) keyLanes.delete(hash);
   }
 }
 async function handle(req: Request, hash: string): Promise<Response> {
