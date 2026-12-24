@@ -9455,7 +9455,7 @@
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 19:02 UTC",
-  "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.",
+  "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and once the final pay is paid sees only the pay statements.",
   "reason": "",
   "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)"
  },
@@ -11576,7 +11576,7 @@
   "status": "in progress",
   "asked": "Dec 22 2026 20:58 UTC, Abbas",
   "done_when": "on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.",
-  "reason": "migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx",
+  "reason": "migrations/7446_req1283_leavers_keep_their_pay_statements.sql; migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx",
   "test": "supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)"
  },
  {
