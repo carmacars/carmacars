@@ -17,6 +17,10 @@ begin
   execute format('grant execute on function %s to service_role', p_new);
 end $$;
 
+-- 0. Two messages people act on that reached the inbox only
+update notification_catalogue set push_topic = 'payments' where code = 'owner_weekly_summary' and push_topic is null;
+update notification_catalogue set push_topic = 'alerts' where code = 'renter_game_code_reminder' and push_topic is null;
+
 -- 1. The facts of the cards
 create function app.live_facts(p_user uuid) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
@@ -199,7 +203,3 @@ begin
   return v;
 end $$;
 select pg_temp.copy_grants('app.alert_path_for(uuid, text, text, text, uuid, bigint)'::regprocedure, 'app.alert_path_for_pre7583(uuid, text, text, text, uuid, bigint)'::regprocedure);
-
--- 5. Two messages people act on that reached the inbox only
-update notification_catalogue set push_topic = 'payments' where code = 'owner_weekly_summary' and push_topic is null;
-update notification_catalogue set push_topic = 'alerts' where code = 'renter_game_code_reminder' and push_topic is null;
