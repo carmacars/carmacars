@@ -1321,6 +1321,7 @@
      "You get an urgent alert when a client cannot pay an invoice link by card.",
      "Marketing > Web presence now has every business listing, the text to paste, 20 ready posts and a monthly backlink report.",
      "A business listing that is wrong or gone becomes a To do by itself.",
+     "The investor deck now covers the December features and marks what is not switched on yet.",
      "Every claim now has a parts list: search for each part, compare quotes, choose one. Open Our claims, then Parts to find.",
      "Our claims opens again when it holds a claim.",
      "The investor deck, Live sheets and their downloads describe both investment options the way the agreement does.",
@@ -1331,6 +1332,7 @@
      "Alerts stay on when the browser drops them"
     ],
     "investors": [
+     "The investor deck has a new slide with what runs today and what is still being built.",
      "The two investment options now say when returns start, the smallest amount, and that the profit share is not open yet."
     ]
    }
