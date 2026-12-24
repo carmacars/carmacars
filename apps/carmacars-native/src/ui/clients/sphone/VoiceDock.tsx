@@ -297,6 +297,6 @@ const s = StyleSheet.create({
   go: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.ok, alignItems: 'center', justifyContent: 'center' },
   chip: { minHeight: TOUCH, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, justifyContent: 'center', maxWidth: '100%' },
   acts: { flexDirection: 'row', gap: space.sm, justifyContent: 'flex-end', flexWrap: 'wrap' },
-  problemBack: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
+  problemBack: { flex: 1, justifyContent: 'flex-end', backgroundColor: color.scrim },
   problem: { backgroundColor: color.white, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.xl }
 });

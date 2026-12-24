@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Appear, Button, Card, Check, Field, H3, Notice, Row, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
-import { color, radius, space, type } from '@/theme';
+import { color, font, radius, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { useAct } from '../act';
 import { Choice } from './bits';
@@ -76,7 +76,7 @@ export const Practice: ClientComp<{ run: Run; base: string; done: boolean }> = (
   if (finished) return (
     <Card testID="practice-done">
       <H3>{finished === 'error' ? 'Not recorded' : 'Practice done'}</H3>
-      {msg?.tone === 'ok' ? <Text style={[type.body, { fontFamily: 'inter-600' }]}>{msg.text}</Text> : null}
+      {msg?.tone === 'ok' ? <Text style={[type.body, { fontFamily: font.semi }]}>{msg.text}</Text> : null}
       <Text style={type.body}>{run.title}: {mistakes === 0 ? 'no mistakes' : `${mistakes} mistake${mistakes === 1 ? '' : 's'}`}, {mode === 'own' ? 'on your own' : 'with each step shown'}.</Text>
       {finished === 'saving' ? <Small>Recording that you finished it…</Small> : null}
       {finished === 'error' ? <Notice tone="bad">Your run could not be recorded. Check your connection and press Try again.</Notice> : null}
@@ -125,7 +125,7 @@ export const Practice: ClientComp<{ run: Run; base: string; done: boolean }> = (
 function Toast({ m, onClose }: { m: Inbox; onClose: () => void }) {
   return (
     <Appear><View testID="practice-toast" accessibilityLiveRegion="polite" style={{ backgroundColor: color.field, padding: space.md, borderBottomWidth: 1, borderColor: color.line }}>
-      <Text style={type.body}><Text style={{ fontFamily: 'inter-600' }}>{m.via === 'text' ? 'Text' : m.via === 'email' ? 'Email' : 'Incoming call'}</Text> · {m.from}</Text>
+      <Text style={type.body}><Text style={{ fontFamily: font.semi }}>{m.via === 'text' ? 'Text' : m.via === 'email' ? 'Email' : 'Incoming call'}</Text> · {m.from}</Text>
       {m.subject ? <Text style={[type.label]}>{m.subject}</Text> : null}
       <Text style={type.body}>{m.body}</Text>
       {m.code ? <Text testID="practice-code" style={[type.h3, { color: color.red }]}>Code: {m.code}</Text> : null}
@@ -166,7 +166,7 @@ function WidgetView({ w, v, set, pick, on, hint, wrong }: { w: Widget; v: Values
     case 'changes': return (
       <Card>
         <H3>{w.heading}</H3>
-        {w.rows.map(([k, a, b]) => <View key={k} style={{ marginBottom: space.xs }}><Small>{k}</Small><Text style={type.body}><Text style={{ textDecorationLine: 'line-through', color: color.muted }}>{a}</Text>  changed to  <Text style={{ fontFamily: 'inter-600' }}>{b}</Text></Text></View>)}
+        {w.rows.map(([k, a, b]) => <View key={k} style={{ marginBottom: space.xs }}><Small>{k}</Small><Text style={type.body}><Text style={{ textDecorationLine: 'line-through', color: color.muted }}>{a}</Text>  changed to  <Text style={{ fontFamily: font.semi }}>{b}</Text></Text></View>)}
       </Card>);
     case 'late': return frame(<Choice label={`Late return: ${w.late.late_text}`} value={String(v[w.id] ?? '')} onChange={(x) => set(w.id, x)}
       options={w.late.options.map((o) => ({ v: o.key, l: LATE_LABEL[o.key] ?? o.key }))} />);

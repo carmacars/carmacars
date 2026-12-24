@@ -168,7 +168,7 @@ function Tile({ label, n, note, urgent }: { label: string; n: number; note: stri
   return (
     <View accessible accessibilityLabel={`${label}: ${n}. ${urgent ? 'Needs you: ' : ''}${note}`} style={[st.tile, urgent && st.urgent]}>
       <Text style={st.tileK} numberOfLines={2}>{label}</Text>
-      <Text style={[st.tileN, n === 0 && { color: '#6E6E73' }, urgent && { color: '#FF453A' }]}>{n}</Text>
+      <Text style={[st.tileN, n === 0 && { color: color.groupedText }, urgent && { color: '#FF453A' }]}>{n}</Text>
       <Text style={[st.tileK, { fontFamily: font.text, fontSize: 12 }, urgent && { color: '#FF6961' }]}>{note}</Text>
     </View>
   );

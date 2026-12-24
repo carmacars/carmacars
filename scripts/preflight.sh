@@ -95,6 +95,8 @@ step guides-published node scripts/check-guides-published.mjs --base "$GBASE"
 if [ "$DBONLY" = 0 ]; then
   ( cd web && npm ci --no-audit --no-fund > "$LOGS/npm-ci.log" 2>&1 ) || { echo "  FAIL  npm ci"; FAIL=1; }
   step lint bash -c 'cd web && npm run lint'
+  # REQ-328: the phone app's design rules; after web's npm ci, whose TypeScript it reads the screens with
+  step app-style node apps/carmacars-native/scripts/style-rules.mjs
   step typecheck bash -c 'cd web && npm run typecheck'
   step unit bash -c 'cd web && npm run test:unit'
 fi

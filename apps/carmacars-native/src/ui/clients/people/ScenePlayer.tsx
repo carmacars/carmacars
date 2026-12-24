@@ -6,7 +6,7 @@ import * as Speech from 'expo-speech';
 import { Linking, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Appear, Badge, Button, Row, Small } from '@/ui/kit';
-import { color, radius, space, type } from '@/theme';
+import { color, font, radius, space, type } from '@/theme';
 import { Choice, siteUrl } from './bits';
 import { guideHref, sceneMs, shotSrc, words, type Lesson, type Scene } from './rules';
 
@@ -117,7 +117,7 @@ function SceneView({ scene, admin }: { scene: Scene; admin: boolean }) {
       {(v.kind === 'list' || v.kind === 'steps') && <>{head(v.heading)}{v.items.map((x, i) => item(x, i, v.kind === 'steps' ? `${i + 1}.` : '•'))}</>}
       {v.kind === 'money' && <>{head(v.heading)}{v.rows.map(([k, x], i) => <Row key={i} style={{ justifyContent: 'space-between' }}><Text style={[type.body, W]}>{k}</Text><Text style={[type.body, W]}>{x}</Text></Row>)}
         {v.total ? <Row style={{ justifyContent: 'space-between', marginTop: space.sm }}><Text style={[type.h3, W]}>{v.total[0]}</Text><Text style={[type.h3, W]}>{v.total[1]}</Text></Row> : null}</>}
-      {v.kind === 'chat' && v.lines.map((l, i) => <Text key={i} style={[type.body, W, { marginBottom: space.xs }]}><Text style={{ fontFamily: 'inter-600' }}>{l.who}: </Text>{l.text}</Text>)}
+      {v.kind === 'chat' && v.lines.map((l, i) => <Text key={i} style={[type.body, W, { marginBottom: space.xs }]}><Text style={{ fontFamily: font.semi }}>{l.who}: </Text>{l.text}</Text>)}
       {v.kind === 'shot' && <>{head(v.heading)}{v.img ? img(shotSrc(v.img), `${v.heading}: the screen in the guide`, 16, 10) : null}
         {v.text ? <Text style={[type.small, { color: color.quiet, marginTop: space.xs }]}>{v.text}</Text> : null}
         <Button label="Open this page of the guide" variant="outline" testID="scene-guide-link" onPress={() => void Linking.openURL(siteUrl(guideHref(v.guide, admin)))} /></>}

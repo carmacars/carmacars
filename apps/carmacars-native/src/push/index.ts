@@ -7,6 +7,7 @@ import { getInitialNotification, getMessaging, getToken, onMessage, onNotificati
 import type { Client } from '../api/client.ts';
 import { Msg, type Portal } from '../shared.ts';
 import { deviceLabel, getFlag, PLATFORM, setFlag } from '../native.ts';
+import { color } from '@/theme';
 
 const FLAG = 'push.token';
 /** the alert's buttons; the site sends it as the alert's category (web lib/push/fcm.ts) */
@@ -44,7 +45,7 @@ export async function enablePush(api: Client, portal: Portal): Promise<{ ok: tru
   const asked = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowBadge: true, allowSound: true } }).catch(() => null);
   if (!asked?.granted) return { ok: false, message: 'Alerts are blocked for CarmaCars. Allow notifications in the phone\'s Settings, then try again.' };
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('alerts', { name: 'CarmaCars alerts', importance: Notifications.AndroidImportance.HIGH, lightColor: '#D0111B', vibrationPattern: [0, 200, 120, 200] }).catch(() => undefined);
+    await Notifications.setNotificationChannelAsync('alerts', { name: 'CarmaCars alerts', importance: Notifications.AndroidImportance.HIGH, lightColor: color.red, vibrationPattern: [0, 200, 120, 200] }).catch(() => undefined);
   }
   let token: string;
   try { token = await getToken(m); } catch { return { ok: false, message: 'This phone gave no push address. Check the connection and try again.' }; }
