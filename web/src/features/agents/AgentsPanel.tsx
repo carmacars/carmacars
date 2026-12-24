@@ -11,7 +11,7 @@ import { DESK_ORDER, SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agent
 // Admin: every request with what the agent did (each connector call with the values before and after), retry, undo, and the setup of each agent.
 type Say = { kind: 'idle' | 'busy' | 'ok' | 'error'; text: string };
 
-async function post(body: Record<string, unknown>): Promise<{ ok: boolean; message?: string; number?: string; lines?: string[] }> {
+export async function post(body: Record<string, unknown>): Promise<{ ok: boolean; message?: string; number?: string; lines?: string[] }> {
   const r = await fetch('/api/agents', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
   return (await r?.json().catch(() => null)) ?? { ok: false, message: 'The site did not answer. Try again.' };
 }

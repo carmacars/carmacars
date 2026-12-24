@@ -19480,14 +19480,16 @@
     "id": "REQ-1341",
     "title": "Agent activity view with undo (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc section 14. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "what each agent did can be seen and undone where possible.",
     "done_when": "Admin sees each agent action, escalation and failure, and can undo those that can be undone.",
-    "proof": "none yet; build state not checked in code",
-    "test": "GAP",
-    "live_checks": []
+    "proof": "supabase/migrations/7560_req1341_agent_activity_undo.sql, web/src/app/admin/agents/page.tsx (Activity tab), web/src/features/agents/AgentActivity.tsx, web/src/features/agents/UndoAction.tsx, web/src/features/agents/activity.ts, web/src/server/agents.ts, apps/carmacars-native/src/ui/clients/ops/UndoAction.tsx",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (99 req1341), web/src/features/agents/model.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7560') and to_regclass('public.agent_undos') is not null"
+    ]
   },
   {
     "id": "REQ-1342",

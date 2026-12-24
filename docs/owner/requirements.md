@@ -14316,13 +14316,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each product shows every supplier quote and payment method, unasked quotes apart, and products with no quote are listed.
 
 ### REQ-1341 Agent activity view with undo (Dec 24 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 14. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: what each agent did can be seen and undone where possible.
-- Proof: none yet; build state not checked in code
-- Test: GAP
+- Proof: supabase/migrations/7560_req1341_agent_activity_undo.sql, web/src/app/admin/agents/page.tsx (Activity tab), web/src/features/agents/AgentActivity.tsx, web/src/features/agents/UndoAction.tsx, web/src/features/agents/activity.ts, web/src/server/agents.ts, apps/carmacars-native/src/ui/clients/ops/UndoAction.tsx
+- Test: supabase/tests/99_req556_manager_invite_door.sql (99 req1341), web/src/features/agents/model.test.ts
 - Done when: Admin sees each agent action, escalation and failure, and can undo those that can be undone.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7560') and to_regclass('public.agent_undos') is not null
 
 ### REQ-1342 Home page sections are not too tall (Dec 24 2026)
 - Status: not started
