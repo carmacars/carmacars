@@ -1,0 +1,18 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-24 21:18:57.376 E  CarmaCars[10375:437e8] [com.facebook.react.log:javascript] '[expo-notifications] Error reading persisted server registration info: ', { [Error: Calling the 'getRegistrationInfoAsync' function has failed
+→ Caused by: Keychain access failed: A required entitlement isn't present.] code: '-34018' }
+2026-12-24 21:18:57.475 E  CarmaCars[10375:437e4] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
+2026-12-24 21:18:57.475 F  CarmaCars[10375:437e4] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
+2026-12-24 21:18:57.749 E  CarmaCars[10375:437d3] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2026-12-24 21:18:59.140 E  CarmaCars[10375:4376a] [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 21:18:59.396 E  CarmaCars[10375:4376a] [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 21:18:59.761 E  CarmaCars[10375:437da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C5] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-24 21:18:59.761 E  CarmaCars[10375:437da] [com.apple.network:connection] nw_connection_copy_protocol_metadata_internal_block_invoke [C5] Client called nw_connection_copy_protocol_metadata_internal on unconnected nw_connection
+2026-12-24 21:18:59.762 E  CarmaCars[10375:437da] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C5] Client called nw_connection_copy_connected_local_endpoint on unconnected nw_connection
+2026-12-24 21:18:59.762 E  CarmaCars[10375:437da] [com.apple.network:connection] nw_connection_copy_connected_remote_endpoint_block_invoke [C5] Client called nw_connection_copy_connected_remote_endpoint on unconnected nw_connection
+2026-12-24 21:18:59.762 E  CarmaCars[10375:437da] [com.apple.network:] nw_protocol_instance_set_output_handler Not calling remove_input_handler on 0x11436e200:socket
+2026-12-24 21:18:59.763 E  CarmaCars[10375:437da] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C3] Connection has no local endpoint
+2026-12-24 21:18:59.763 E  CarmaCars[10375:437da] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C3] Connection has no local endpoint
+2026-12-24 21:19:02.166 E  CarmaCars[10375:437db] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000003] The default Firebase app has not yet been configured. Add `FirebaseApp.configure()` to your application initialization. This can be done in in the App Delegate's application(_:didFinishLaunchingWithOptions:)` (or the `@main` struct's initializer in SwiftUI). Read more: https://firebase.google.com/docs/ios/setup#initialize_firebase_in_your_app
+2026-12-24 21:19:03.347 E  CarmaCars[10375:437db] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000005] No app has been configured yet.

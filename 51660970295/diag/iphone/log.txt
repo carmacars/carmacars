@@ -1,0 +1,12 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-24 21:08:16.063 E  CarmaCars[85028:32e68] [com.facebook.react.log:javascript] '[expo-notifications] Error reading persisted server registration info: ', { [Error: Calling the 'getRegistrationInfoAsync' function has failed
+→ Caused by: Keychain access failed: A required entitlement isn't present.] code: '-34018' }
+2026-12-24 21:08:16.160 E  CarmaCars[85028:32e4c] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
+2026-12-24 21:08:16.160 F  CarmaCars[85028:32e4c] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
+2026-12-24 21:08:16.491 E  CarmaCars[85028:32e7e] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2026-12-24 21:08:17.149 E  CarmaCars[85028:32e0f] [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 21:08:17.391 E  CarmaCars[85028:32e7e] [com.apple.network:] nw_protocol_instance_set_output_handler Not calling remove_input_handler on 0x11845d600:socket
+2026-12-24 21:08:17.397 E  CarmaCars[85028:32e7e] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C3] Connection has no local endpoint
+2026-12-24 21:08:17.397 E  CarmaCars[85028:32e7e] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C3] Connection has no local endpoint
+2026-12-24 21:08:17.497 E  CarmaCars[85028:32e0f] [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
