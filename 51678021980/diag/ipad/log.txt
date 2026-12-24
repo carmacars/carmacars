@@ -1,0 +1,19 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-24 23:35:36.152 E  CarmaCars[11125:43503] [com.apple.UIKit:TrackingElementWindowController] <compose failure [shared UUID]>
+2026-12-24 23:35:37.088 E  CarmaCars[11125:43503] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-24 23:35:37.113 E  CarmaCars[11125:43503] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-24 23:35:37.241 E  CarmaCars[11125:43503] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-24 23:35:37.538 E  CarmaCars[11125:4355a] [com.facebook.react.log:javascript] '[expo-notifications] Error reading persisted server registration info: ', { [Error: Calling the 'getRegistrationInfoAsync' function has failed
+→ Caused by: Keychain access failed: A required entitlement is not present.] code: '-34018' }
+2026-12-24 23:35:37.680 E  CarmaCars[11125:43554] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-24 23:35:37.680 F  CarmaCars[11125:43554] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-24 23:35:37.725 E  CarmaCars[11125:43503] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-24 23:35:37.859 E  CarmaCars[11125:43503] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-24 23:35:37.859 E  CarmaCars[11125:43503] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-24 23:35:37.895 E  CarmaCars[11125:43503] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
+2026-12-24 23:35:37.898 E  CarmaCars[11125:43553] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2026-12-24 23:35:39.437 E  CarmaCars[11125:43503] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-24 23:35:39.518 E  CarmaCars[11125:43596] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-24 23:35:39.518 E  CarmaCars[11125:43596] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-24 23:35:39.712 E  CarmaCars[11125:43503] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>

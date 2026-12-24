@@ -1,0 +1,18 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-24 23:19:37.137 E  CarmaCars[87230:333df] [com.apple.app_launch_measurement:General] <compose failure [shared UUID]>
+2026-12-24 23:19:37.164 E  CarmaCars[87230:333df] [com.apple.app_launch_measurement:General] <compose failure [shared UUID]>
+2026-12-24 23:19:37.897 E  CarmaCars[87230:33362] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-24 23:19:37.911 E  CarmaCars[87230:33362] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-24 23:19:38.027 E  CarmaCars[87230:33362] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-24 23:19:38.346 E  CarmaCars[87230:333ef] [com.facebook.react.log:javascript] '[expo-notifications] Error reading persisted server registration info: ', { [Error: Calling the 'getRegistrationInfoAsync' function has failed
+→ Caused by: Keychain access failed: A required entitlement is not present.] code: '-34018' }
+2026-12-24 23:19:38.500 E  CarmaCars[87230:333df] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-24 23:19:38.501 F  CarmaCars[87230:333df] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-24 23:19:38.806 E  CarmaCars[87230:33362] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
+2026-12-24 23:19:38.815 E  CarmaCars[87230:333e1] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2026-12-24 23:19:38.828 E  CarmaCars[87230:33362] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-24 23:19:39.005 E  CarmaCars[87230:33362] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-24 23:19:39.005 E  CarmaCars[87230:33362] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-24 23:19:39.777 E  CarmaCars[87230:33362] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-24 23:19:40.242 E  CarmaCars[87230:33362] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
