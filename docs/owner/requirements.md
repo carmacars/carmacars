@@ -6017,7 +6017,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-542 Every open bug report and every site error group is addressed
 - Status: in progress
-- Proof: branch be14 (not live yet). Nov 29 read: 5 open reports, 25 error clusters of the last 14 days. Already fixed before this pass: sitemap timeouts (5430), ads job timeout, marketplace retry loop and ops-watch race (ddfd7354), job locks. Fixed here: a read that the Visitors pages or the Live map catch is kept in the site's errors (web/src/lib/caught-read.ts, web/src/server/caught.ts), so BR-442 shows its cause next time. Open: BR-441 (call failure, cause unknown, needs the screenshot and a Test call), React #418 hydration on portal pages, the /cars replaceState loop, BR-7 agreement typing (REQ-201). Dec 23: BR-447 and BR-484 closed (their fixes are live). BR-479 and BR-500 had one cause, an ad blocker hiding our class names: REQ-1126. BR-503 is REQ-1280. Dec 24: one open report, BR-503, and its fix is live (REQ-1280). The error groups of 14 days each have a cause: payment start (REQ-1271, REQ-1290, live), database busy and "Unknown error" on sign-in (REQ-1059), React #418 (being diagnosed with the hints of REQ-1059). Fixed here: a closed card window, a card the bank declined and a foreign frame error opened false "Website crash" To dos (7540). Left: an Admin marks BR-503 fixed in Admin > Bug reports, and the cause of React #418.
+- Proof: branch be14 (not live yet). Nov 29 read: 5 open reports, 25 error clusters of the last 14 days. Already fixed before this pass: sitemap timeouts (5430), ads job timeout, marketplace retry loop and ops-watch race (ddfd7354), job locks. Fixed here: a read that the Visitors pages or the Live map catch is kept in the site's errors (web/src/lib/caught-read.ts, web/src/server/caught.ts), so BR-442 shows its cause next time. Open: BR-441 (call failure, cause unknown, needs the screenshot and a Test call), React #418 hydration on portal pages, the /cars replaceState loop, BR-7 agreement typing (REQ-201). Dec 23: BR-447 and BR-484 closed (their fixes are live). BR-479 and BR-500 had one cause, an ad blocker hiding our class names: REQ-1126. BR-503 is REQ-1280. Dec 24: one open report, BR-503, and its fix is live (REQ-1280). The error groups of 14 days each have a cause: payment start (REQ-1271, REQ-1290, live), database busy and "Unknown error" on sign-in (REQ-1059), React #418 (being diagnosed with the hints of REQ-1059). Fixed here: a closed card window, a card the bank declined and a foreign frame error opened false "Website crash" To dos (7516). Left: an Admin marks BR-503 fixed in Admin > Bug reports, and the cause of React #418.
 - Test: supabase/tests/99_req785_crawler_errors.sql (9d, 9e); web/src/lib/caught-read.test.ts
 - Asked: Nov 29 15:50
 - Owner: "check all errors and bug reports, and make sure they're all addressed."
@@ -8497,7 +8497,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-669 Promo calendar: a holiday sale to every contact, and promos for every holiday, sale and GTA event
 - Status: in progress
-- Proof: supabase/migrations/5823_req669_promo_calendar.sql (calendar of every holiday, sale and GTA event; code, rewards, social draft, email to every contact not unsubscribed; /deals pages); web/src/app/deals; web/src/app/admin/marketing/promos. Checked Dec 24: the Holiday sale is live since Dec 15 (code, reward on every account, email, /deals/holiday-sale) and the later holiday promos went out by themselves. Of 19 events 8 have dates and a promo; 11 have no dates yet. 7530: the To do now names an undated event 120 days before its usual month, and the email keeps the capitals of a holiday or event name. Left: enter the dates on Admin > Marketing > Event pages when each organiser announces them; the promo then sets itself up.
+- Proof: supabase/migrations/5823_req669_promo_calendar.sql (calendar of every holiday, sale and GTA event; code, rewards, social draft, email to every contact not unsubscribed; /deals pages); web/src/app/deals; web/src/app/admin/marketing/promos. Checked Dec 24: the Holiday sale is live since Dec 15 (code, reward on every account, email, /deals/holiday-sale) and the later holiday promos went out by themselves. Of 19 events 8 have dates and a promo; 11 have no dates yet. 7515: the To do now names an undated event 120 days before its usual month, and the email keeps the capitals of a holiday or event name. Left: enter the dates on Admin > Marketing > Event pages when each organiser announces them; the promo then sets itself up.
 - Test: supabase/tests/07_notifications.sql; supabase/tests/99_r50_heal.sql
 - Asked: Nov 29, Nov 30 and Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "we need to do Black Friday sales and email every single contact we have and tell them about our sale. And not only that, we have to give them extra rewards into their accounts, and we have to create SEO pages, AEO and GEO pages about our Black Friday sales. / Sure, yeah, you can call it a holiday sale or something. ... Every single contact is fine to email. / add in that you should be setting up promos for all future holidays and all future sales as well, and all future events, because there's a lot of events that happen in Toronto and the GTA. / holiday pricing ... as well as marketing campaigns for them with emails and rewards and social media content."
@@ -10608,7 +10608,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-864 Fix every open staff bug report (Dec 11 2026)
 - Status: in progress
-- Proof: Live: supabase/migrations/6390_req864_staff_bug_reports.sql, 6391_req864_no_deposit_owed_handover.sql; web/src/lib/nav/same-page.ts; booking-page/BookingPage.tsx. Left: the reports marked in Admin Dec 24: read live: no report of Dec 11 or earlier is open (the one open report is newer); 6390 and 6391 are live. Found: Today showed only the 10 oldest onboarding cars that miss photos, and 17 cars are in onboarding, so the Taurus could still be left out; 7541 shows up to 50. Left: the release with 7541.
+- Proof: Live: supabase/migrations/6390_req864_staff_bug_reports.sql, 6391_req864_no_deposit_owed_handover.sql; web/src/lib/nav/same-page.ts; booking-page/BookingPage.tsx. Left: the reports marked in Admin Dec 24: read live: no report of Dec 11 or earlier is open (the one open report is newer); 6390 and 6391 are live. Found: Today showed only the 10 oldest onboarding cars that miss photos, and 17 cars are in onboarding, so the Taurus could still be left out; 7517 shows up to 50. Left: the release with 7517.
 - Test: supabase/tests/99_r35t_field_assign_gate.sql (REQ-864); supabase/tests/99_req575_waive_deposit.sql; web/src/lib/nav/nav.test.ts
 - Asked: Dec 11 2026 15:17 UTC
 - Owner: "Are you also fixing all the bug reports and implementing the stuff in Mahad's artifact?"
@@ -10619,7 +10619,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6390')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6391')
 - Live check: sql select not exists (select 1 from bug_reports where status in ('new', 'triaged') and created_at < '2026-12-12')
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7541')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7517')
 
 
 ### REQ-861 AI spend alert at US$5 a month (Dec 11 2026)
@@ -13096,7 +13096,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner after the release: a Sales person signs in and, without reloading, makes and takes five test calls on Chrome and on Safari with sound both ways
 
 ### REQ-1173 Automatic replies on text, chat, email and social: code first, then AI, then a human
-- Proof: Built Dec 18 (7224, live in 4z15): /admin/reply-channels matrix, daily probe job reply-probe, alert rule reply_channel_dead; code first (FAQ), then assistant, then a person (REQ-1145 6780). WhatsApp, Messenger and Instagram show Not connected until the owner connects them (REQ-660): owner click Checked Dec 24: text, email and chat answer by code, then the assistant, then a person. Quo refuses every text since that day (no prepaid credits), and the matrix still said connected. 7530: Text shows Not connected with the reason, and a person whose answer only waits in the paused queue is flagged. Left: the owner adds credits in Quo (Settings, Billing) and connects WhatsApp, Messenger and Instagram (REQ-660).
+- Proof: Built Dec 18 (7224, live in 4z15): /admin/reply-channels matrix, daily probe job reply-probe, alert rule reply_channel_dead; code first (FAQ), then assistant, then a person (REQ-1145 6780). WhatsApp, Messenger and Instagram show Not connected until the owner connects them (REQ-660): owner click Checked Dec 24: text, email and chat answer by code, then the assistant, then a person. Quo refuses every text since that day (no prepaid credits), and the matrix still said connected. 7515: Text shows Not connected with the reason, and a person whose answer only waits in the paused queue is flagged. Left: the owner adds credits in Quo (Settings, Billing) and connects WhatsApp, Messenger and Instagram (REQ-660).
 - Status: in progress
 - Test: supabase/tests/99_req556_manager_invite_door.sql (the matrix and the probe); supabase/tests/99_phone_gate.sql (unanswered people are flagged, also while Quo is paused)
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
@@ -13104,7 +13104,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Every channel answers a test message within 2 minutes by code, else AI, else flags a human; unanswered messages show on an Admin channel matrix; missing credentials are on the click list. Extends REQ-044 and REQ-1145. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: A test message on every channel gets a reply or a flag.
 - Live check: sql select (select count(distinct channel) from reply_probes where ok and channel in ('sms', 'email', 'chat') and created_at > now() - interval '3 days') = 3
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7530')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7515')
 
 ### REQ-1174 A clear way to tell the agents about a booking to enter (WhatsApp idea)
 - Test: supabase/tests/99_req556_manager_invite_door.sql (Tell an agent, WhatsApp request)
