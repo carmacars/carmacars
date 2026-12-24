@@ -1156,9 +1156,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5245')
 
 ### REQ-151 One clean design across every portal
-- Status: in progress
-- Note: the code and its guard are done; the phone and desktop screenshot pass runs in the release's CI (no e2e on the shared machine).
-- Proof: The guard (ui-kit.test.ts) was cut by REQ-789 and the sheets drifted. Branch lszb3a-w07: web/tests/lint/ui-kit-rules.mjs (in npm run lint) and 13 sheets back on kit tokens. Left: the phone and desktop screenshot pass over every portal Dec 23: 363 pages of Admin, staff and owner portals opened at 375 and 1440 on a full local copy: no sideways scroll, no page error; seven pages with a part that had lost its styles are fixed.
+- Status: done
+- Proof: The guard (ui-kit.test.ts) was cut by REQ-789 and the sheets drifted. Branch lszb3a-w07: web/tests/lint/ui-kit-rules.mjs (in npm run lint) and 13 sheets back on kit tokens. Dec 23: 363 pages of Admin, staff and owner portals opened at 375 and 1440 on a full local copy: no sideways scroll, no page error; seven pages with a part that had lost its styles are fixed. Dec 24: the same pass on a full local copy for the renter (11 pages), investor (10), field staff (22) and owner (23) portals at 375 and 1440: no sideways scroll, no page error. Two faults on the investor home at 375 fixed: Documents ran into Updates in the menu, and a long name was cut in the hero (web/src/styles/portal-revamp.css, web/src/components/portal-ui/portal-ui.css). Every portal has now had its pass.
 - Test: web/tests/lint/ui-kit-rules.mjs
 - Asked: Nov 28 11:14
 - Owner: "the UI across all the portals isn't the exact same. Like, this looks really hideous right now when it should look very clean, like the rest of the design styles that you've described."
@@ -12477,7 +12476,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 14:10 UTC (Abbas)
 - Owner: "The live visitor map should have every single person that is currently in a booking, and it should have all of the people that are currently on the website. And all of the active leads." Then: "We've worked very hard on the live visitor map, and it feels like a lot of the changes you did aren't even live."
 - Rule: the Admin and staff Live map draws three layers at once, each with its own marker look and a filter chip: people in a booking (placed on the rented car's tracker, else the visit or home city), people on the website now, and active leads. Tapping a pin opens the booking, visitor or lead. Same on the website and in the app. Staff only. Earlier map REQs are audited against the live release.
-- Proof: web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md. Dec 24: the code and migration 6673 are live. Left: an Admin opens Visitors > the map on a phone and on a computer while a car is on rent, sees the renter on their car, and presses each of the three chips.
+- Proof: web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md. Dec 24: the code and migration 6673 are live, and the same map code on a full local copy at 375 and 1440 draws the renter on their rented car's tracker, and the In a booking chip takes them off; the Leads and On the website now chips switch (no such people in that copy). Left: an Admin opens Visitors > the map on a phone and on a computer while a car is on rent, sees the renter on their car, and presses each of the three chips.
 - Test: web/src/lib/track/shared.test.ts
 - Done when: after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.
 - Live check: code supabase/migrations/6673_req1086_live_map_window.sql has "REQ-1086"
