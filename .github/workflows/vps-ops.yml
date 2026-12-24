@@ -437,15 +437,18 @@ jobs:
           docker exec -i carmacars-web node - <<'JS'
           const key = process.env.AI_API_KEY, acct = process.env.CLOUDFLARE_ACCOUNT_ID;
           const base = (process.env.AI_API_BASE || (acct ? `https://api.cloudflare.com/client/v4/accounts/${acct}/ai/v1` : '')).replace(/\/$/, '');
-          const model = process.env.AI_TEXT_MODEL || '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
           if (!key || !base) { console.log('test call: SKIPPED, key or base missing'); process.exit(0); }
-          const t0 = Date.now();
-          try {
-            const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-              body: JSON.stringify({ model, max_tokens: 5, reasoning_effort: 'none', messages: [{ role: 'user', content: 'Say OK' }] }), signal: AbortSignal.timeout(60000) });
-            const b = await r.text();
-            console.log(`test call: HTTP ${r.status} in ${Date.now() - t0} ms; model ${model}; body ${b.replace(/\s+/g, ' ').slice(0, 300)}`);
-          } catch (e) { console.log(`test call: FAILED in ${Date.now() - t0} ms: ${String(e?.cause?.code || e?.message || e).slice(0, 200)}`); }
+          // the second line is the stand-in that answers text while the account is on the Workers Free plan (api.ts, freeStandIn)
+          for (const [name, model, off] of [['test call', process.env.AI_TEXT_MODEL || '@cf/deepseek-ai/deepseek-v4.1-flash-1017', { reasoning_effort: 'none' }],
+            ['stand-in text call', process.env.AI_VISION_MODEL || '@cf/qwen/qwen3.8-27b', { chat_template_kwargs: { enable_thinking: false } }]]) {
+            const t0 = Date.now();
+            try {
+              const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+                body: JSON.stringify({ model, max_tokens: 5, ...off, messages: [{ role: 'user', content: 'Say OK' }] }), signal: AbortSignal.timeout(60000) });
+              const b = await r.text();
+              console.log(`${name}: HTTP ${r.status} in ${Date.now() - t0} ms; model ${model}; body ${b.replace(/\s+/g, ' ').slice(0, 300)}`);
+            } catch (e) { console.log(`${name}: FAILED in ${Date.now() - t0} ms: ${String(e?.cause?.code || e?.message || e).slice(0, 200)}`); }
+          }
           JS
           echo "== image test (a plain red square, never a person's photo): as the site asked until REQ-931's photo fix, then with thinking off"
           docker exec -i carmacars-web node - <<'JS'
@@ -473,7 +476,7 @@ jobs:
           })();
           JS
           REMOTE
-          echo "::notice title=ai-check::$(grep -m1 '^test call' /tmp/ai.txt); AI_API_KEY $(grep -m1 '^AI_API_KEY' /tmp/ai.txt | cut -d' ' -f2-); last call $(sed -n '/== last AI call/{n;p}' /tmp/ai.txt)"
+          echo "::notice title=ai-check::$(grep -m1 '^test call' /tmp/ai.txt); $(grep -m1 '^stand-in' /tmp/ai.txt | cut -d';' -f1); AI_API_KEY $(grep -m1 '^AI_API_KEY' /tmp/ai.txt | cut -d' ' -f2-); last call $(sed -n '/== last AI call/{n;p}' /tmp/ai.txt)"
 
   field-route-check:
     # REQ-1224: why the hourly routing left a job with nobody. Counts, times and id prefixes only (public logs).

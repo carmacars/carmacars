@@ -30,6 +30,8 @@ export interface ChatIn {
   format: Record<string, unknown> | 'json';
   maxTokens: number;
   temperature: number;
+  /** REQ-836: never answered by the stand-in model of a Workers Free account (freeStandIn) */
+  noStandIn?: boolean;
   /** Waits in the API lane behind earlier calls, people first; without it the call runs at once (tests). */
   priority?: Priority;
 }
@@ -96,6 +98,12 @@ async function apiNow(conf: ApiConf, model: string, c: ChatIn, timeoutMs: number
   return { ok: false, reason: 'unavailable', message: r.message };
 }
 
+/** REQ-836 (Dec 24): Workers Paid lapsed on Dec 21 and Cloudflare then refused every text call (403 "not available on the
+ *  Workers Free plan"), while the image model kept answering inside the free daily allowance. It also writes text, so it
+ *  answers until the plan is back; the text model is asked first every time, so nothing has to be switched back. */
+const freeStandIn = (conf: ApiConf, model: string, err: string): string | null =>
+  conf.provider === 'workers_ai' && model === conf.textModel && model !== conf.visionModel && /not available on the Workers Free plan/i.test(err) ? conf.visionModel : null;
+
 type Busy = { ok: false; reason: 'unavailable'; message: string; busy: true };
 
 async function apiOnce(conf: ApiConf, model: string, c: ChatIn, timeoutMs: number, f: Fetch, signal?: AbortSignal): Promise<ChatOut | Busy> {
@@ -104,7 +112,7 @@ async function apiOnce(conf: ApiConf, model: string, c: ChatIn, timeoutMs: numbe
   const user = c.images?.length
     ? [{ type: 'text', text: c.user }, ...c.images.map((b64) => ({ type: 'image_url', image_url: { url: b64.startsWith('data:') ? b64 : `data:image/jpeg;base64,${b64}` } }))]
     : c.user;
-  const ask = async (schema: boolean): Promise<ChatOut | Busy | { refused: true }> => {
+  const ask = async (schema: boolean): Promise<ChatOut | Busy | { refused: true } | { standIn: string }> => {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), timeoutMs);
     const stop = () => ctl.abort();
@@ -119,7 +127,7 @@ async function apiOnce(conf: ApiConf, model: string, c: ChatIn, timeoutMs: numbe
           ...(conf.provider === 'workers_ai' && model === conf.textModel ? { reasoning_effort: 'none' } : {}),
           // Dec 22: the image model reasons too, and every licence and dashboard read since Dec 15 ran out of tokens the same way. It
           // refuses reasoning_effort "none" (400); its own switch is enable_thinking (checked live with vps-ops ai-check).
-          ...(conf.provider === 'workers_ai' && model !== conf.textModel && c.images?.length ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+          ...(conf.provider === 'workers_ai' && model !== conf.textModel ? { chat_template_kwargs: { enable_thinking: false } } : {}),
           messages: [{ role: 'system', content: c.system }, ...(c.turns?.length ? c.turns : [{ role: 'user', content: user }])],
           ...(schema ? { response_format: c.format === 'json' ? { type: 'json_object' } : { type: 'json_schema', json_schema: { name: 'answer', schema: c.format } } } : {})
         })
@@ -127,13 +135,15 @@ async function apiOnce(conf: ApiConf, model: string, c: ChatIn, timeoutMs: numbe
       const j = (await r.json().catch(() => null)) as { choices?: Array<{ message?: { content?: unknown; reasoning_content?: unknown } }>; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: unknown; errors?: Array<{ message?: string }> } | null;
       const err = (typeof j?.error === 'string' ? j.error : (j?.error as { message?: string } | undefined)?.message) ?? j?.errors?.[0]?.message ?? '';
       if (r.status === 429 || r.status === 503 || r.status === 529) return { ok: false, reason: 'unavailable', busy: true, message: `${name} answered ${r.status}${err ? `: ${err.slice(0, 160)}` : ''}` };
+      const standIn = r.status === 403 && !c.noStandIn ? freeStandIn(conf, model, err) : null;
+      if (standIn) return { standIn };
       // a refused key is not an outage to wait out: invalid_output passes the call on without opening the lane's breaker
       if (r.status === 401 || r.status === 403) return { ok: false, reason: 'invalid_output', message: `${name} refused the key or the model (${r.status}): check AI_API_KEY and the Workers Paid plan${err ? `: ${err.slice(0, 120)}` : ''}` };
       // only a request the provider could not read (its schema) is asked again without one: anything else would be billed twice
       if (!r.ok) return schema && (r.status === 400 || r.status === 422) ? { refused: true } : { ok: false, reason: 'unavailable', message: `${name} answered ${r.status}${err ? `: ${err.slice(0, 160)}` : ''}` };
       // with thinking off, Workers AI may file the whole answer under reasoning_content and leave content empty
       const m = j?.choices?.[0]?.message;
-      const raw = m?.content || (c.images?.length ? m?.reasoning_content : null);
+      const raw = m?.content || (c.images?.length || model !== conf.textModel ? m?.reasoning_content : null);
       // some models answer the object itself when a schema is asked
       const content = typeof raw === 'string' ? raw : raw && typeof raw === 'object' ? JSON.stringify(raw) : '';
       return { ok: true, content, promptTokens: j?.usage?.prompt_tokens ?? Math.ceil((c.system.length + c.user.length) / 4), outputTokens: j?.usage?.completion_tokens ?? Math.ceil(content.length / 4), model: tag };
@@ -143,7 +153,8 @@ async function apiOnce(conf: ApiConf, model: string, c: ChatIn, timeoutMs: numbe
     } finally { clearTimeout(t); signal?.removeEventListener('abort', stop); }
   };
   const first = await ask(true);
-  if ('refused' in first) { const again = await ask(false); return 'refused' in again ? { ok: false, reason: 'unavailable', message: `${name} refused the request` } : again; }
+  if ('standIn' in first) return apiOnce(conf, first.standIn, c, timeoutMs, f, signal);
+  if ('refused' in first) { const again = await ask(false); return 'refused' in again || 'standIn' in again ? { ok: false, reason: 'unavailable', message: `${name} refused the request` } : again; }
   return first;
 }
 
@@ -156,7 +167,9 @@ export function apiText(conf: ApiConf, timeoutMs = 0, f: Fetch = fetch): TextGen
     async generate<T>(req: GenerateRequest): Promise<GenerateResult<T>> {
       const r = await apiChat(conf, conf.textModel, {
         system: `${req.system}\nReply with one JSON object only.`, user: req.prompt, format: schemaOf(req.schema),
-        maxTokens: req.maxOutputTokens, temperature: req.temperature ?? 0.4, priority: priorityOf(TASK_PURPOSE[req.task] ?? req.task)
+        maxTokens: req.maxOutputTokens, temperature: req.temperature ?? 0.4, priority: priorityOf(TASK_PURPOSE[req.task] ?? req.task),
+        // a pass can hire a Sales applicant by itself: only the model chosen for it scores (staff read the answers meanwhile)
+        noStandIn: req.task === 'interview_score'
       }, wait, f);
       if (!r.ok) return r;
       const usage = { inputTokens: r.promptTokens, outputTokens: r.outputTokens, neurons: 0, usd: usdOf(conf.price.text, r.promptTokens, r.outputTokens) };
