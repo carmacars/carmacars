@@ -23,7 +23,7 @@ export function TuroImport() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   return (
-    <form className="ad-form" data-testid="turo-import" data-guide="turo-import" onSubmit={(e) => { e.preventDefault(); start(async () => {
+    <form className="adm-form" data-testid="turo-import" data-guide="turo-import" onSubmit={(e) => { e.preventDefault(); start(async () => {
       const rows = parse(text).map((r) => ({ turo_trip_ref: r.trip_ref, plate: r.plate, starts_at: r.start ? new Date(r.start).toISOString() : null, ends_at: r.end ? new Date(r.end).toISOString() : null,
         gross_cents: cents(r.gross), turo_fees_cents: cents(r.turo_fees), company_extras_cents: cents(r.extras), damage_payment_cents: cents(r.damage) }));
       if (!rows.length) { setMsg({ ok: false, text: 'Paste the CSV first.' }); return; }
@@ -32,8 +32,8 @@ export function TuroImport() {
       setMsg({ ok: r.data.errors.length === 0, text: `${r.data.saved} saved.${r.data.errors.length ? ' Not saved: ' + r.data.errors.map((x) => `row ${x.row} (${x.ref ?? 'no reference'}): ${x.message}`).join('; ') : ''}` });
       router.refresh();
     }); }}>
-      <div className="field ad-field--wide"><label className="label" htmlFor="turo-csv">CSV rows</label>
-        <textarea className="input ad-textarea pt-mono" id="turo-csv" rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="trip_ref,plate,start,end,gross,turo_fees,extras,damage" aria-describedby="turo-csv-hint" />
+      <div className="field adm-field--wide"><label className="label" htmlFor="turo-csv">CSV rows</label>
+        <textarea className="input adm-textarea pt-mono" id="turo-csv" rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="trip_ref,plate,start,end,gross,turo_fees,extras,damage" aria-describedby="turo-csv-hint" />
         <p className="hint" id="turo-csv-hint">Columns: trip_ref, plate, start, end, gross, turo_fees, extras, damage. Amounts in dollars; dates as 2026-09-02 14:00.</p></div>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <button className="btn btn--ghost btn--sm" type="submit" disabled={pending}>{pending ? 'Importing' : 'Import'}</button>

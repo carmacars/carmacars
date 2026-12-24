@@ -47,7 +47,25 @@ export async function generationOf(make: string, model: string, year: number): P
 export async function toGeneration(base: string, make: string, model: string, year: string, tail: string[]): Promise<void> {
   if (!ok(make, model) || !/^(19|20)\d\d$/.test(year)) return;
   const g = await generationOf(make, model, Number(year));
-  if (g && g.last !== Number(year)) permanentRedirect([base, make, model, String(g.last), ...tail].join('/'));
+  // incident 696: another spelling of a catalog model ("f-150" for the catalog's "f150") has no years of its own: the same page under the catalog's slug
+  if (!g && !(await generations(make, model)).length) {
+    const m = (await rpc('vehicle_model_page', { p_make: make, p_model: model })) as unknown as { redirect?: string } | null;
+    const slug = m?.redirect?.split('/').pop();
+    if (slug && slug !== model && ok(slug)) permanentRedirect(await movedTo(base, make, slug, String((await generationOf(make, slug, Number(year)))?.last ?? year), tail));
+  }
+  if (g && g.last !== Number(year)) permanentRedirect(await movedTo(base, make, model, String(g.last), tail));
+}
+/** Where an address of another spelling or an older year ends, in one redirect: an old trim, place or colour tail (two or more
+ *  segments) goes straight to its final page, never to an address that redirects again. */
+async function movedTo(base: string, make: string, model: string, year: string, tail: string[]): Promise<string> {
+  const to = tail.length > 1 ? await oldTrimPath(make, model, year, tail) : null;
+  return to ? `${base}${to.slice('/cars'.length)}` : [base, make, model, year, ...tail].join('/');
+}
+/** The live page of an old address below a year (<trim>/<place>[/<colour>], <trim>/colour/<colour>): the year in that place, else closestPath. */
+export async function oldTrimPath(make: string, model: string, year: string, tail: string[]): Promise<string | null> {
+  const place = tail[1];
+  const p = place && place !== 'colour' ? await yearPlacePage(make, model, year, place) : null;
+  return p && !('redirect' in p) ? p.path : closestPath(make, model, year);
 }
 
 /** 2000 (demand steering): the popular cars' ids, once a request; a failed read steers nothing. */
@@ -80,6 +98,16 @@ export const yearPage = cache(async (make: string, model: string, year: string):
   if (!p) notFound();
   return steered(p);
 });
+/** REQ-858 and incident 696: the closest live page of an old address below a year (a trim, place or colour of a car): its year page,
+ *  else its model page (or where that redirects to), else its make page; null when none exists (a real 404). */
+export async function closestPath(make: string, model: string, year: string): Promise<string | null> {
+  if (!ok(make, model) || !/^(19|20)\d\d$/.test(year)) return null;
+  const y = (await rpc('vehicle_year_page', { p_make: make, p_model: model, p_year: Number(year) })) as unknown as { path: string } | null;
+  if (y) return y.path;
+  const m = (await rpc('vehicle_model_page', { p_make: make, p_model: model })) as unknown as (ModelPage & { redirect?: string }) | null;
+  if (m) return m.redirect ?? m.path;
+  return (await makePage(make)) ? `/cars/${make}` : null;
+}
 export const trimPage = cache(async (make: string, model: string, year: string, trim: string): Promise<TrimPage> => {
   if (!ok(make, model, trim) || !/^(19|20)\d\d$/.test(year)) notFound();
   const p = (await rpc('vehicle_trim_page', { p_make: make, p_model: model, p_year: Number(year), p_trim: trim })) as unknown as TrimPage | null;

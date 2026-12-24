@@ -4,7 +4,7 @@ import { auth } from '@/lib/auth';
 import { env } from '@/lib/env';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
-import { ipKey } from '@/lib/track/shared';
+import { ipKey, storedPage } from '@/lib/track/shared';
 import { realUser } from '@/server/portal/data';
 import { requestMeta } from '@/server/request';
 import { DRAFT_COOKIE } from '@/features/owner/apply-schema';
@@ -99,7 +99,7 @@ export async function capture(input: { form?: unknown; ref?: unknown; draftToken
   const meta = await requestMeta();
   const r = (await rpc('server_capture_contact', { p: {
     visitor_id: vid, form, ref, draft_token: draftToken, name: f.name, email: f.email, phone: f.phone,
-    page: typeof input.page === 'string' ? input.page.slice(0, 300) : null, browser: true,
+    page: storedPage(input.page) ?? null, browser: true,
     ip_key: await ipKey(meta.ip, (env().SUPABASE_SERVICE_ROLE_KEY ?? 'local').slice(-24)).catch(() => null),
     session_token: await pendingToken(), signed_in: user?.id ?? null
   } as unknown as Json }, SR)) as unknown as DbReply;

@@ -10,6 +10,7 @@ import { SlotCars } from '@/components/SlotCars';
 import { Reviews } from '@/components/Reviews';
 import { SearchForm } from '@/features/home/SearchForm';
 import { Rail } from '@/features/home/Rail';
+import { railPool } from '@/features/home/rail-pool';
 import { businessLd } from '@/features/seo/business';
 import { getSeoPages } from '@/features/seo/data';
 import { homeAreaLinks } from '@/features/home/area-links';
@@ -84,7 +85,7 @@ export default async function Home() {
           <Rail
             head={<div><h2 className="d1" id="h-fleet">{HOME.fleetH}</h2><p className="lead muted">{F(HOME.fleetLead)}</p></div>}
             count={7} random={s.featured_mode === 'random'}
-            items={fleet.map((c) => ({ key: c.slug, featured: c.is_featured, node: <CarCard c={c} labels={labels} photosMax={cardPhotoCap(f.phone_gate)} /> }))}
+            items={railPool(fleet, s.featured_mode === 'random').map((c) => ({ key: c.slug, featured: c.is_featured, edited: !!c.cover?.generated, node: <CarCard c={c} labels={labels} photosMax={cardPhotoCap(f.phone_gate)} /> }))}
             end={<Link href="/cars"><span className="d2">See every car</span><span className="link--go">Open the fleet <Icon name="arrow" /></span></Link>}
           />
         ) : (

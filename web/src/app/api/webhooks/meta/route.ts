@@ -4,6 +4,7 @@ import { env } from '@/lib/env';
 import { incomingCalls, incomingMedia, incomingMessages, sendMetaReply, verifyMetaSignature } from '@/integrations/meta-messaging';
 import { vendorInvoiceFromWhatsApp } from '@/server/vendor-invoice-bot';
 import { autoReply, inboundAck } from '@/server/auto-reply';
+import { agentTellWhatsapp } from '@/server/agents';
 import { sameSecret } from '@/lib/security/same-origin';
 
 // AI auto-replies on Messenger, Instagram and WhatsApp (release 36, migration 2110): Meta's webhook. GET is Meta's check
@@ -64,6 +65,11 @@ export async function POST(req: Request) {
         const send = (text: string) => sendMetaReply({ channel: m.channel, to: m.sender, text, version: cfg.graph_version, pageToken: cfg.page_token,
           whatsappToken: env().WHATSAPP_TOKEN ?? null, whatsappPhoneId: cfg.whatsapp_phone_id });
         try {
+          // REQ-1174 (7221): an Admin's own WhatsApp number tells an agent what to do; the reply says where it went
+          if (m.channel === 'whatsapp') {
+            const t = await agentTellWhatsapp(m.sender, m.text).catch(() => ({ handled: false }) as { handled: boolean; reply?: string });
+            if (t.handled) { if (t.reply) await send(t.reply); continue; }
+          }
           // REQ-1145: 1. the instant fixed line (once a day), 2. the answer, 3. the hand-over To do when unsure
           const ack = await inboundAck(m.channel, m.sender, null, m.text);
           if (ack.sent && ack.text) {

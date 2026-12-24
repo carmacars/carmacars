@@ -1,9 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 // @ts-expect-error a plain script, no types
 import { VENDOR, BOARD_VENDOR, check, sentences } from '../../../scripts/check-vendor-names.mjs';
 // @ts-expect-error a plain script, no types
 import { neutral } from '../../scripts/requirements-board.mjs';
+// @ts-expect-error a plain script, no types
+import { safeSqlDetail } from '../../../scripts/req-live-safe.mjs';
+
+// REQ-1296: the live audit's log is public, so no database value reaches it.
+test('live audit: a database check prints true, false, null or an error code, never a value', () => {
+  assert.equal(safeSqlDetail('error: invalid input syntax for type integer: "Sam Example $1,647.26"'), 'error (its text is hidden: this log is public)');
+  assert.equal(safeSqlDetail('returned Sam Example'), 'error (its text is hidden: this log is public)');
+  for (const d of ['returned false', 'returned null', 'error 42703']) assert.equal(safeSqlDetail(d), d);
+  assert.match(readFileSync(new URL('../../../scripts/req-live-audit.mjs', import.meta.url), 'utf8'), /detail: safeSqlDetail\(o\.detail\)/);
+});
 
 // REQ-198: customers and staff never read the name of a software vendor.
 test('vendor names: flags the company, not the verb', () => {
@@ -62,4 +73,40 @@ test('live audit: {car} is the first car of the fleet, not a make', () => {
   assert.equal(fleetCarSlug(makes + ld), '2022-toyota-corolla-le');
   assert.equal(fleetCarSlug(makes + '<a href="/cars/2021-honda-civic">Civic</a>'), '2021-honda-civic');
   assert.equal(fleetCarSlug(makes), null);
+});
+
+// Almash REQ-042: no document the partner reads names the owner's other businesses.
+// @ts-expect-error a plain script, no types
+import { hitsIn, check as checkPartnerDocs } from '../../../scripts/check-partner-docs.mjs';
+test('partner docs: the brand names and domains are found, the English words are not', () => {
+  for (const s of ['the Almash kit', 'see boook.ca', 'Ajar uRent', 'a BuyBack offer', 'buybackprogram.ca', 'Clean Guys crew', 'TokenRocket', 'piggybank.cards', 'AdRunners', 'zillions.ink', 'ajar.rent'])
+    assert.equal(hitsIn(s).length, 1, s);
+  for (const s of ['the door was ajar', 'the owner buyback of the car'])
+    assert.equal(hitsIn(s).length, 0, s);
+});
+test('partner docs: no document in the scanned set names another business', () => {
+  assert.deepEqual(checkPartnerDocs(), []);
+});
+
+// REQ-530: the progress board lists every requirement, and no not-done item lacks a reason. The 21 below had none on Dec 22
+// 2026; the list only shrinks (give the item a Proof line that says why it is not done, then delete its id here).
+const NO_REASON_YET = new Set(['REQ-120', 'REQ-122', 'REQ-125', 'REQ-212', 'REQ-270', 'REQ-291', 'REQ-302', 'REQ-334', 'REQ-526', 'REQ-527', 'REQ-529', 'REQ-538',
+  'REQ-1237']);
+test('progress board: lists every requirement; each not-done item has a reason (REQ-530)', () => {
+  const board = JSON.parse(readFileSync(new URL('../generated/requirements-board.json', import.meta.url), 'utf8')) as Array<{ id: string; status: string; reason: string }>;
+  const reqs = JSON.parse(readFileSync(new URL('../../../docs/owner/requirements.json', import.meta.url), 'utf8')) as Array<{ id: string }>;
+  const ids = new Set(board.map((b) => b.id));
+  assert.deepEqual(reqs.filter((r) => !ids.has(r.id)).map((r) => r.id), []);
+  const bare = board.filter((b) => b.status !== 'done' && !String(b.reason ?? '').trim()).map((b) => b.id);
+  assert.deepEqual(bare.filter((id) => !NO_REASON_YET.has(id)), [], 'a new not-done item has no reason: add a Proof line');
+  assert.deepEqual([...NO_REASON_YET].filter((id) => !bare.includes(id)), [], 'these now have a reason: delete them from NO_REASON_YET');
+});
+
+// REQ-286: each click on the owner's laptop list says the page, the button and what happens after it
+test('laptop list: every owner click names its page, its button and what happens after (REQ-286)', () => {
+  const md = readFileSync(new URL('../../../docs/owner/laptop.md', import.meta.url), 'utf8');
+  const clicks = (md.split(/^## /m).find((x) => x.startsWith('Abbas clicks')) ?? '').split('\n').filter((l) => /^\d+\. /.test(l));
+  assert.ok(clicks.length > 0, 'the list "Abbas clicks" is missing');
+  const unclear = clicks.filter((l) => !/Page: https:\/\//.test(l) || (l.match(/\*\*[^*]+\*\*/g) ?? []).length < 2 || !/After: /.test(l));
+  assert.deepEqual(unclear.map((l) => l.slice(0, 60)), []);
 });

@@ -7,6 +7,7 @@ import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal, VA_FN_COOKIE } from '@/server/door';
 import { payments } from '@/integrations/payments';
+import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { siteUrl } from '@/lib/site';
 import { newPayToken, payTokenHash } from '@/server/pay-token';
 import { autoHoldStep } from '@/server/deposit-auto';
@@ -72,7 +73,7 @@ export async function startCardRequest(p: { booking: string; kind: 'charge' | 'h
     const { back, ...req } = p;
     const q = await door<PayreqRow>(user.id, 'ops_do', 'payreq_create', withFn({ ...req, token_sha256: await payTokenHash(token) }, va), aal);
     const pay = await payments();
-    const customerId = q.renter.customer_id ?? (await pay.createCustomer({ email: q.renter.email ?? '', name: q.renter.legal_name, renterId: q.renter.id, idempotencyKey: `customer:${q.renter.id}` })).id;
+    const customerId = await renterCustomer(pay, q.renter);
     const metadata = { booking_id: q.booking_id, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: q.covers };
     const intent = q.kind === 'setup'
       ? await pay.createCardSetup({ customerId, description: `CarmaCars booking ${q.booking_number}: card on file`, metadata, idempotencyKey: `payreq:${q.id}` })

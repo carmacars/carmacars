@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { $ } from '@/features/admin/ui';
-import { AskCommission, CopyLink, InviteOwner } from './SalesOwnersClient';
+import { AskCommission, InviteOwner } from './SalesOwnersClient';
+import { CopyLink } from '@/features/portal/CopyLink';
 
 // Owners you bring in (migration 0340), on My sales for Sales staff: invite an owner (their own link, or the form that sends
 // it) or start the application for them; the pipeline (invited, applied, approved, car live, first paid rental); and for
@@ -34,7 +35,7 @@ export function SalesOwners({ data, link }: { data: SalesOwnersData; link: strin
   const rows = [...data.invites.map((i) => ({ key: `l-${i.lead_id}`, invite: i, owner: null as SalesOwnerRow | null, since: i.since })),
     ...data.owners.map((o) => ({ key: `o-${o.owner_id}`, invite: null, owner: o, since: o.since }))].sort((a, b) => b.since.localeCompare(a.since));
   return (
-    <section className="pt-card ad-card so" id="owners" aria-labelledby="so-title" data-testid="sales-owners">
+    <section className="pt-card adm-card so" id="owners" aria-labelledby="so-title" data-testid="sales-owners">
       <div className="pt-card__head"><h2 className="d4" id="so-title">Owners you bring in</h2></div>
       <p className="small muted so__lead">Invite a car owner or start their application. Each owner is credited to you; ask for your commission on each one and an Admin approves it.</p>
       <ol className="so-funnel" aria-label="Your owners by stage" data-testid="so-funnel">
@@ -43,7 +44,7 @@ export function SalesOwners({ data, link }: { data: SalesOwnersData; link: strin
       <div className="so-actions">
         <InviteOwner />
         <Link prefetch={false} className="btn btn--sm btn--ghost" href="/staff/owners/add-car" data-testid="so-start">Start an application</Link>
-        <CopyLink url={link} />
+        <CopyLink url={link} label="Copy my owner link" done="Link copied" testId="so-copy-link" title={link} resetMs={2500} />
       </div>
       {rows.length ? (
         <ul className="so-list" data-testid="so-list">
@@ -51,7 +52,7 @@ export function SalesOwners({ data, link }: { data: SalesOwnersData; link: strin
             if (r.invite) return (
               <li key={r.key} className="so-row" data-testid="so-invite">
                 <div className="so-row__main"><b>{r.invite.name}</b><span className="small muted">{r.invite.email}</span></div>
-                <span className={`ad-pill${r.invite.stage === 'lost' ? ' ad-pill--red' : ''}`}>{STAGE_LABEL[r.invite.stage]}</span>
+                <span className={`adm-pill${r.invite.stage === 'lost' ? ' adm-pill--red' : ''}`}>{STAGE_LABEL[r.invite.stage]}</span>
                 <div className="so-row__pay"><span className="small muted">{r.invite.stage === 'lead' ? `Your lead since ${day(r.invite.since)}. Not applied yet.` : `Invitation sent ${day(r.invite.since)}. Waiting for them to apply.`}</span></div>
               </li>);
             const o = r.owner!;
@@ -60,7 +61,7 @@ export function SalesOwners({ data, link }: { data: SalesOwnersData; link: strin
             return (
               <li key={r.key} className="so-row" data-testid={`so-owner-${o.owner_id}`}>
                 <div className="so-row__main"><b>{o.name}</b><span className="small muted">{cars || 'No car yet'}</span></div>
-                <span className={`ad-pill${o.stage === 'first_paid_rental' || o.stage === 'car_live' ? ' ad-pill--ok' : o.stage === 'declined' ? ' ad-pill--red' : ''}`} data-testid="so-stage">{STAGE_LABEL[o.stage]}</span>
+                <span className={`adm-pill${o.stage === 'first_paid_rental' || o.stage === 'car_live' ? ' adm-pill--ok' : o.stage === 'declined' ? ' adm-pill--red' : ''}`} data-testid="so-stage">{STAGE_LABEL[o.stage]}</span>
                 <div className="so-row__pay">
                   {o.blocked ? <span className="small muted">{o.blocked}</span> : <>
                     <span className={`small${line.tone === 'red' ? ' so-red' : ''}`} data-testid="so-request">{line.text}{o.earned_cents ? <> · <b>{$(o.earned_cents)}</b> earned</> : null}</span>

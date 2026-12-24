@@ -57,7 +57,7 @@ export function AddressFields({ idp, value, onChange, errors = {}, keys = DEFAUL
 export function AddressLookup({ idp, onParts, label = ADDRESS.lookup, hint = ADDRESS.lookupHintFields }: { idp: string; onParts: (p: AddressParts, label: string) => void; label?: string; hint?: string }) {
   const [look, setLook] = useState<AddressValue>({ label: '', placeId: '' });
   return (
-    <div className="field ad-field--wide" data-testid={`${idp}-lookup-field`}>
+    <div className="field adm-field--wide" data-testid={`${idp}-lookup-field`}>
       <label className="label" htmlFor={`${idp}-lookup`}>{label}</label>
       <AddressInput id={`${idp}-lookup`} name={`${idp}-lookup`} value={look} onChange={setLook} onParts={onParts} describedBy={`${idp}-lookup-hint`} placeholder={ADDRESS.lookupPlaceholder} testId={`${idp}-lookup`} />
       <p className="hint" id={`${idp}-lookup-hint`}>{hint}</p>

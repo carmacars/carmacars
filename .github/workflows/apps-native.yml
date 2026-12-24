@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, crash-reports, sim-tour, sim-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -30,13 +30,25 @@ on:
         description: Also send the store listing texts (after the app exists in each store)
         type: boolean
         default: false
+      cert:
+        description: voip-push only, the VoIP Services certificate Apple made (the .cer file in base64; public, not a secret)
+        type: string
+        default: ''
+      mac:
+        description: sim-widgets only, the Mac to use (GitHub is often out of xcode-27 Macs; the store build stays on Xcode 27)
+        type: choice
+        options: [xcode-27, macos-26]
+        default: xcode-27
+      apps_run:
+        description: sim-widgets only, the run whose built apps to use again (kept one day), so a change to the check itself needs no new build
+        default: ''
 
 # The workflow's token only reads the repository.
 permissions:
   contents: read
 
 concurrency:
-  group: apps-native-${{ github.ref }}-${{ inputs.platform }}
+  group: apps-native-${{ github.ref }}-${{ inputs.platform }}-${{ inputs.mac }}
   cancel-in-progress: false
 
 env:
@@ -79,6 +91,10 @@ jobs:
       - uses: actions/setup-java@v4
         if: steps.has.outputs.keystore == '1'
         with: { distribution: temurin, java-version: '21' }
+      # fastlane: the ubuntu image has Ruby but no bundler on the path (Dec 13: "bundle: command not found")
+      - uses: ruby/setup-ruby@v1
+        if: steps.has.outputs.keystore == '1'
+        with: { ruby-version: '3.3' }
       - name: Install and check
         if: steps.has.outputs.keystore == '1'
         run: |
@@ -96,6 +112,11 @@ jobs:
           printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
           if [ -n "$FB" ]; then printf '%s' "$FB" | base64 -d > google-services.json; fi
           npx expo prebuild --platform android --clean --no-install
+          # Dec 14-15: R8 on the release bundle ran the 16 GB runner out of memory twice ("runner has received a shutdown
+          # signal"); cap the Gradle heap and workers and add swap
+          sed -i '/^org.gradle.jvmargs=/d;/^org.gradle.workers.max=/d' android/gradle.properties
+          printf '\norg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g\norg.gradle.workers.max=2\n' >> android/gradle.properties
+          sudo fallocate -l 8G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 >/dev/null && sudo swapon /swapfile2 || true
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
       - name: Signed App Bundle
@@ -257,6 +278,9 @@ jobs:
           printf '%s' "$ASC_KEY_P8" > "$ASC_KEY_PATH"
           bundle exec fastlane ios build
           rm -f "$ASC_KEY_PATH" GoogleService-Info.plist
+      - name: Entitlements of the signed app (the widget's shared storage, push) before any upload
+        if: steps.has.outputs.ok == '1'
+        run: scripts/check-ipa-entitlements.sh build/CarmaCars.ipa
       - name: Upload to TestFlight
         if: steps.has.outputs.ok == '1' && inputs.upload
         env:
@@ -286,6 +310,8 @@ jobs:
     if: inputs.platform == 'screenshots'
     runs-on: xcode-27
     timeout-minutes: 120
+    permissions:
+      contents: write   # the pictures go to the app-shots branch (raw.githubusercontent.com/carmacars/carmacars/app-shots/<run id>/)
     defaults:
       run:
         working-directory: apps/carmacars-native
@@ -304,6 +330,18 @@ jobs:
           npx expo prebuild --platform ios --clean
       - name: Screenshots
         run: scripts/sim-shots.sh
+      - name: Pictures to the app-shots branch (to look at the real iOS layout)
+        if: always()
+        env:
+          REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+        run: |
+          d=$(mktemp -d)
+          if git clone -q --depth 1 -b app-shots "$REPO" "$d" 2>/dev/null; then :; else git init -q "$d"; git -C "$d" checkout -q -b app-shots; fi
+          cp -R build/shots "$d/$GITHUB_RUN_ID"
+          git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" add -A
+          git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" commit -qm "app shots $GITHUB_RUN_ID [skip ci]"
+          git -C "$d" push -q "$REPO" app-shots:app-shots
+          echo "::notice title=shots::https://raw.githubusercontent.com/${{ github.repository }}/app-shots/$GITHUB_RUN_ID/"
       - name: Screenshots to App Store Connect (the version being prepared; they replace the old ones)
         if: inputs.upload
         env:
@@ -323,9 +361,9 @@ jobs:
 
   listing:
     # Only the App Store listing texts (apps/carmacars/store/ios) to the version being prepared, without a new build
-    if: inputs.platform == 'listing'
+    if: inputs.platform == 'listing' || inputs.platform == 'submit'
     runs-on: xcode-27
-    timeout-minutes: 20
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: apps/carmacars-native
@@ -339,8 +377,106 @@ jobs:
         run: |
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
-          bundle exec fastlane ios listing
+          bundle exec fastlane ios ${{ inputs.platform == 'submit' && 'submit' || 'listing' }}
 
+
+  voip:
+    # REQ-844 staff calls in the app: Twilio rings the phone through Apple's VoIP push (iOS) and Firebase (Android).
+    # voip-csr: a new private key, kept only in the server's vault (twilio_voip_key), and its certificate request, pushed to
+    #   the app-shots branch (voip/carmacars-voip.certSigningRequest; a request is public) for Apple's VoIP Services
+    #   certificate page. voip-push (input cert = the .cer Apple made, base64): the Twilio push credentials, iOS from that
+    #   certificate and the vault key, Android from FCM_SERVICE_ACCOUNT; their SIDs are printed (SIDs are not secrets) for
+    #   TWILIO_PUSH_CREDENTIAL_IOS and TWILIO_PUSH_CREDENTIAL_ANDROID. Nobody sees or types the key.
+    if: inputs.platform == 'voip-csr' || inputs.platform == 'voip-push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write   # voip-csr: the request goes to the app-shots branch
+    env:
+      DB_BACKEND: ${{ vars.DB_BACKEND }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      TW_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+      TW_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+      FCM: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+      CERT: ${{ inputs.cert }}
+      REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Key and certificate request
+        if: inputs.platform == 'voip-csr'
+        run: |
+          set -euo pipefail
+          umask 077
+          . scripts/deploy/lib.sh
+          k="$RUNNER_TEMP/voip.key"
+          openssl genrsa -out "$k" 2048 2>/dev/null
+          openssl req -new -key "$k" -out "$RUNNER_TEMP/carmacars-voip.certSigningRequest" -subj "/emailAddress=rent@carmacars.ca/CN=CarmaCars VoIP/C=CA"
+          vault_set twilio_voip_key "$(cat "$k")" "Private key of the Apple VoIP Services certificate for Twilio call push (apps-native voip-csr)"
+          rm -f "$k"
+          d=$(mktemp -d)
+          git clone -q --depth 1 -b app-shots "$REPO" "$d" 2>/dev/null || { git init -q "$d"; git -C "$d" checkout -q -b app-shots; }
+          mkdir -p "$d/voip"; cp "$RUNNER_TEMP/carmacars-voip.certSigningRequest" "$d/voip/"
+          git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" add -A
+          git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" commit -qm "VoIP certificate request $GITHUB_RUN_ID [skip ci]"
+          git -C "$d" push -q "$REPO" app-shots:app-shots
+          echo "::notice title=voip::request at https://raw.githubusercontent.com/${{ github.repository }}/app-shots/voip/carmacars-voip.certSigningRequest"
+      - name: Twilio push credentials
+        if: inputs.platform == 'voip-push'
+        run: |
+          set -euo pipefail
+          umask 077
+          [ -n "$CERT" ] || { echo "::error::set the cert input (the .cer in base64)"; exit 1; }
+          . scripts/deploy/lib.sh
+          key=$(vault_get twilio_voip_key)
+          [ -n "$key" ] || { echo "::error::no twilio_voip_key in the vault: run voip-csr first"; exit 1; }
+          while IFS= read -r l; do [ ${#l} -ge 8 ] && echo "::add-mask::$l"; done <<<"$key"
+          printf '%s' "$CERT" | tr -d '\n\r ' | base64 -d > "$RUNNER_TEMP/voip.cer"
+          pem=$(openssl x509 -inform der -in "$RUNNER_TEMP/voip.cer" 2>/dev/null || openssl x509 -in "$RUNNER_TEMP/voip.cer")
+          openssl x509 -noout -subject <<<"$pem"
+          # the key must belong to the certificate
+          [ "$(openssl x509 -noout -modulus <<<"$pem")" = "$(openssl rsa -noout -modulus <<<"$key" 2>/dev/null)" ] || { echo "::error::the certificate was not made from the voip-csr request"; exit 1; }
+          ios=$(curl -fsS -u "$TW_SID:$TW_TOKEN" https://chat.twilio.com/v2/Credentials \
+            --data-urlencode "Type=apn" --data-urlencode "FriendlyName=CarmaCars app VoIP (iOS)" --data-urlencode "Sandbox=false" \
+            --data-urlencode "Certificate=$pem" --data-urlencode "PrivateKey=$key" | jq -r .sid)
+          echo "TWILIO_PUSH_CREDENTIAL_IOS=$ios"
+          if [ -n "$FCM" ]; then
+            v=$FCM; jq -e . >/dev/null 2>&1 <<<"$v" || v=$(printf '%s' "$FCM" | tr -d '\n\r ' | base64 -d)
+            while IFS= read -r l; do [ ${#l} -ge 8 ] && echo "::add-mask::$l"; done <<<"$v"
+            and=$(curl -fsS -u "$TW_SID:$TW_TOKEN" https://chat.twilio.com/v2/Credentials \
+              --data-urlencode "Type=fcm" --data-urlencode "FriendlyName=CarmaCars app calls (Android)" --data-urlencode "Secret=$v" | jq -r .sid)
+            echo "TWILIO_PUSH_CREDENTIAL_ANDROID=$and"
+          fi
+          echo "::notice title=voip::Twilio push credentials made: set the two SIDs above as repository secrets TWILIO_PUSH_CREDENTIAL_IOS and TWILIO_PUSH_CREDENTIAL_ANDROID"
+
+  push-key:
+    # App alerts (REQ-1133): the Firebase service account from the repository secret FCM_SERVICE_ACCOUNT (its JSON, or the
+    # JSON in base64) into the server's vault as deploy_fcm_service_account, where every website deploy reads it
+    # (scripts/deploy/supabase.sh secrets). Studio is on the server only, so this is how the key gets there without a paste.
+    if: inputs.platform == 'push-key'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DB_BACKEND: ${{ vars.DB_BACKEND }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      FCM: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Firebase key into the vault
+        run: |
+          set -euo pipefail
+          [ -n "$FCM" ] || { echo "::error::the repository secret FCM_SERVICE_ACCOUNT is not set"; exit 1; }
+          v=$FCM
+          jq -e . >/dev/null 2>&1 <<<"$v" || v=$(printf '%s' "$FCM" | tr -d '\n\r ' | base64 -d)
+          while IFS= read -r l; do [ ${#l} -ge 8 ] && echo "::add-mask::$l"; done <<<"$v"
+          jq -e '.project_id and .client_email and .private_key' >/dev/null <<<"$v" || { echo "::error::FCM_SERVICE_ACCOUNT is not a Firebase service account JSON"; exit 1; }
+          . scripts/deploy/lib.sh
+          [ "$(vault_get deploy_fcm_service_account)" = "$v" ] && { echo "the vault already holds this key"; exit 0; }
+          vault_set deploy_fcm_service_account "$v" "Firebase service account for app alerts (apps-native push-key, from the repository secret)"
+          echo "::notice title=push-key::deploy_fcm_service_account is in the vault: the next website deploy turns app alerts on"
 
   review-account:
     # The App Review demo renter (verify-appreview@carmacars.ca, a verification account: hidden from staff lists, no email
@@ -388,3 +524,168 @@ jobs:
           vault_set app_review_password "$PW" "App Review demo renter verify-appreview@carmacars.ca (apps-native review-account)"
           cd apps/carmacars-native
           APP_REVIEW_PASSWORD="$PW" bundle exec fastlane ios review
+
+  # REQ-1281 (Abbas Dec 22: "A bunch of the stuff on the Karma Cars app results in the app crashing"): what crashed on the
+  # testers' phones, from App Store Connect. Logs are public: only the version, the iOS version and the stack are printed.
+  crash-reports:
+    if: inputs.platform == 'crash-reports'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Crashes from TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node apps/carmacars-native/scripts/crash-reports.mjs
+
+  # REQ-1281: the crash check. The real iOS app, built for the Simulator against a site and a seeded database on the same
+  # Mac, opens the screens of each portal; it fails on every screen that closes the app. No secrets, no real data.
+  # the site is built on Linux: next dev beside a Simulator took all the Mac's memory and the runner dropped out twice (Dec 22)
+  tour-site:
+    if: inputs.platform == 'sim-tour'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: node emails/build.mjs > /dev/null
+      - uses: ./.github/actions/full-stack
+      - run: tar -czf "$RUNNER_TEMP/site.tgz" --exclude=.next/cache --exclude=.next/standalone -C web .next
+      - uses: actions/upload-artifact@v4
+        with: { name: tour-site, retention-days: 1, path: "${{ runner.temp }}/site.tgz" }
+
+  sim-tour:
+    if: inputs.platform == 'sim-tour'
+    needs: tour-site
+    runs-on: xcode-27
+    timeout-minutes: 100
+    permissions:
+      contents: write   # the pictures of the seeded screens go to the app-shots branch
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      DATABASE_URL: postgresql://postgres@127.0.0.1:54322/tour
+      CARMACARS_LOCAL_DB: tour
+      APP_API_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - name: Newest Xcode on the runner
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: The local site, its database and the app, side by side
+        run: |
+          mkdir -p build
+          (
+            set -e
+            brew list postgresql@16 >/dev/null 2>&1 || brew install -q postgresql@16
+            export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
+            cd ../../web
+            npm ci --no-audit --no-fund
+            cp .env.example .env.local
+            bash scripts/local-db.sh up
+          ) > build/site.log 2>&1 &
+          site=$!
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean > build/prebuild.log 2>&1 || { tail -40 build/prebuild.log; exit 1; }
+          ws=$(ls -d ios/*.xcworkspace | head -1)
+          xcodebuild -workspace "$ws" -scheme "$(basename "$ws" .xcworkspace)" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY=- ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet || exit 1
+          killall XCBBuildService SourceKitService java 2>/dev/null || true
+          wait $site || { echo "::error::the local site did not build"; tail -60 build/site.log; exit 1; }
+          tail -3 build/site.log
+      - uses: actions/download-artifact@v4
+        with: { name: tour-site, path: "${{ runner.temp }}/site" }
+      # the first look has its result out before the long part starts
+      - name: First look, renter
+        timeout-minutes: 30
+        env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
+        run: |
+          (cd ../../web && tar -xzf "$RUNNER_TEMP/site/site.tgz" && PORT=3000 NODE_OPTIONS=--max-old-space-size=1500 nohup node scripts/serve.mjs > ../apps/carmacars-native/build/web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -fsS -m 60 http://localhost:3000/api/m/v1/config >/dev/null 2>&1 && break; sleep 3; done
+          app=$(ls -d build/sim/Build/Products/Release-iphonesimulator/*.app | head -1)
+          id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
+          sudo mdutil -a -i off >/dev/null 2>&1 || true
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
+          # a Simulator's first start put the Mac at a load of 700 for ten minutes and the app looked stuck (Dec 23): wait for it
+          for i in $(seq 1 60); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$l" -lt 20 ] && break; sleep 15; done; echo "load $l"
+          xcrun simctl install "$id" "$app"
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          # what the Mac is doing, sent every minute: when it drops out, its own log is lost
+          (while sleep 60; do bash scripts/tour-shots.sh "${{ github.run_id }}" || true; done) > /dev/null 2>&1 &
+          node scripts/sim-tour.mjs --udid "$id" --out build/tour --who renter --max 12 --minutes 6
+      - name: Its pictures
+        if: always()
+        env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}"
+      - name: Tour
+        if: always() && env.SIM != ''
+        timeout-minutes: 40
+        run: node scripts/sim-tour.mjs --udid "$SIM" --out build/tour --who renter,sales,admin,owner,field --minutes 30
+      - name: Pictures and result to the app-shots branch
+        if: always()
+        env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}"
+
+  # REQ-1123: seen with data, not judged from the code (Abbas Dec 23: the widgets still said "Sign in", and a black box). The
+  # app talks to a few saved answers (scripts/widget-check/api.json), not to a site and a database: with those beside it the
+  # Simulator did not get through its first start in 30 minutes.
+  # The app is built on one Mac and tried on another (Dec 23): these Macs have 7 GB, and a build beside the Simulator's first
+  # start stood still for half an hour. "before" is the same app with the storage every build up to 1.0.31 had.
+  sim-widgets-build:
+    if: inputs.platform == 'sim-widgets' && inputs.apps_run == ''
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      APP_API_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean
+          bash scripts/sim-widgets.sh build
+      - uses: actions/upload-artifact@v4
+        with: { name: sim-widgets, path: apps/carmacars-native/build/apps.tgz, retention-days: 1 }
+
+  sim-widgets:
+    needs: sim-widgets-build
+    if: inputs.platform == 'sim-widgets' && !cancelled() && (needs.sim-widgets-build.result == 'success' || inputs.apps_run != '')
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 90
+    permissions:
+      contents: write   # the pictures go to the app-shots branch
+      actions: read     # the built apps of an earlier run
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: sim-widgets, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: Newest Xcode and the Simulator
+        run: |
+          tar -xzf build/apps.tgz -C build
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo mdutil -a -i off >/dev/null 2>&1 || true
+          id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+          (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}" || true; done) > /dev/null 2>&1 &
+      - name: The widget and the Live Activity, with data
+        timeout-minutes: 60
+        run: bash scripts/sim-widgets.sh "$SIM" build/tour
+      - name: Its pictures
+        if: always()
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}"

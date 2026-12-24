@@ -1,4 +1,5 @@
 'use client';
+import { ResultMsg } from '@/components/ui/Alerts';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { seoAct } from '@/server/actions/seo';
@@ -7,7 +8,6 @@ import { seoAct } from '@/server/actions/seo';
 // and kept by every rewrite), ask for a new version, and the business listings checklist with the exact name,
 // address and phone to paste into each platform.
 type Res = { ok: boolean; text: string } | null;
-const Msg = ({ r }: { r: Res }) => (r ? <p className={`alert ${r.ok ? 'alert--ok' : 'alert--error'}`} role={r.ok ? 'status' : 'alert'}><span>{r.text}</span></p> : null);
 
 function useRun() {
   const router = useRouter();
@@ -40,14 +40,14 @@ export function PageEditor({ p }: { p: PageRow }) {
     run('seo_page_save', { slug: p.slug, is_active: v.active, facts, copy: { seo_title: v.seo_title, meta_description: v.meta_description, h1: v.h1, intro: v.intro, sections, faq } }, [p.path, '/car-rental'], 'Saved. Edited fields are locked.');
   };
   const T = (k: 'seo_title' | 'meta_description' | 'h1' | 'intro' | 'sections' | 'faq' | 'facts', label: string, rows = 1, hint?: string) => (
-    <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-${k}`}>{label}{p.locked.includes(k) ? ' (locked)' : ''}</label>
-      {rows > 1 ? <textarea className="input ad-textarea" id={`${id}-${k}`} rows={rows} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />
+    <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`${id}-${k}`}>{label}{p.locked.includes(k) ? ' (locked)' : ''}</label>
+      {rows > 1 ? <textarea className="input adm-textarea" id={`${id}-${k}`} rows={rows} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />
         : <input className="input" id={`${id}-${k}`} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}
       {hint && <p className="xs muted">{hint}</p>}</div>);
   return (
     <div className="stack" data-testid={`page-editor-${p.slug}`}>
       <p className="small muted">Text may use tokens such as {'{{minAge}}'} or {'{{tollFee}}'}, filled from settings. Prices of cars are shown by the page itself: never type them.</p>
-      <div className="ad-fields">
+      <div className="adm-fields">
         {T('seo_title', 'Search title (60 characters at most)')}{T('meta_description', 'Search description (155 at most)', 2)}{T('h1', 'Heading')}
         {T('intro', 'Introduction', 4)}{T('sections', 'Sections', 10, 'Each section starts with "## " and its heading, then its text.')}{T('faq', 'Questions', 5, 'One a line: question | answer.')}
         {T('facts', 'Facts the writer may use (JSON)', 6, 'Places, roads, transit, rules. A change here has the page written again (locked fields are kept).')}
@@ -58,7 +58,7 @@ export function PageEditor({ p }: { p: PageRow }) {
         <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => run('seo_page_save', { slug: p.slug, regenerate: true }, [p.path], 'Asked for: a new version is written within minutes. Locked fields are kept.')}>Write again</button>
         {p.locked.length > 0 && <button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => run('seo_page_save', { slug: p.slug, regenerate: true, unlock: true }, [p.path], 'Unlocked and asked for a new version.')}>Unlock all and write again</button>}
       </p>
-      <Msg r={res} />
+      <ResultMsg res={res} />
     </div>
   );
 }
@@ -72,8 +72,8 @@ export function ArticleEditor({ a }: { a: ArticleRow }) {
     faq: a.faq.map((q) => `${q.question} | ${q.answer}`).join('\n'), author_name: a.author_name ?? '', brief: a.brief ?? '', published: a.is_published });
   const id = `ae-${a.slug}`;
   const T = (k: keyof Omit<typeof v, 'published'>, label: string, rows = 1, hint?: string) => (
-    <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-${k}`}>{label}{a.locked.includes(k) ? ' (locked)' : ''}</label>
-      {rows > 1 ? <textarea className="input ad-textarea" id={`${id}-${k}`} rows={rows} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />
+    <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`${id}-${k}`}>{label}{a.locked.includes(k) ? ' (locked)' : ''}</label>
+      {rows > 1 ? <textarea className="input adm-textarea" id={`${id}-${k}`} rows={rows} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />
         : <input className="input" id={`${id}-${k}`} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}
       {hint && <p className="xs muted">{hint}</p>}</div>);
   const save = () => run('article_save', { slug: a.slug, title: v.title, seo_title: v.seo_title, description: v.description, summary: v.summary, body_md: v.body_md,
@@ -81,7 +81,7 @@ export function ArticleEditor({ a }: { a: ArticleRow }) {
     author_name: v.author_name, brief: v.brief, is_published: v.published }, [a.path, '/guides'], 'Saved. Edited fields are locked.');
   return (
     <div className="stack" data-testid={`article-editor-${a.slug}`}>
-      <div className="ad-fields">
+      <div className="adm-fields">
         {T('title', 'Title')}{T('seo_title', 'Search title (60 at most; empty: the title)')}{T('description', 'Search description (160 at most)', 2)}{T('summary', 'Summary under the title', 2)}
         {T('body_md', 'Article (Markdown)', 18, 'Sections start with "## ". Fees and rules as tokens, for example {{tollFee}} or {{minAge}}, so they follow the settings.')}
         {T('faq', 'Questions', 5, 'One a line: question | answer.')}{T('author_name', 'Author (empty: the CarmaCars team)')}
@@ -92,7 +92,7 @@ export function ArticleEditor({ a }: { a: ArticleRow }) {
         <button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={save}>Save</button>
         <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => run('article_save', { slug: a.slug, regenerate: true, brief: v.brief }, [a.path], 'Asked for: a new version is written within minutes and published when it passes the checks.')}>Write again</button>
       </p>
-      <Msg r={res} />
+      <ResultMsg res={res} />
     </div>
   );
 }
@@ -116,7 +116,7 @@ export function BusinessListings({ nap, listings }: { nap: Array<[string, string
       <p className="small">Use exactly the same name, address and phone everywhere. Search engines compare them across the web, and a difference (a suite written another way, an old phone number) weakens the local listing. Paste these:</p>
       <dl className="cc-fields">{nap.map(([k, v]) => (
         <div key={k} className="cc-field"><dt><b>{k}</b></dt><dd><span style={{ whiteSpace: 'pre-line' }}>{v || 'Not set: fill it in above'}</span>{v && <> <button type="button" className="btn btn--quiet btn--sm" onClick={() => copy(k, v)}>{copied === k ? 'Copied' : 'Copy'}</button></>}</dd></div>))}</dl>
-      <table className="ad-table"><thead><tr><th scope="col">Platform</th><th scope="col">Listing address</th><th scope="col">Done</th></tr></thead><tbody>
+      <table className="adm-table"><thead><tr><th scope="col">Platform</th><th scope="col">Listing address</th><th scope="col">Done</th></tr></thead><tbody>
         {PLATFORMS.map(([k, label, href]) => {
           return (
             <tr key={k} data-testid={`listing-${k}`}>
@@ -126,7 +126,7 @@ export function BusinessListings({ nap, listings }: { nap: Array<[string, string
             </tr>);
         })}
       </tbody></table>
-      <Msg r={res} />
+      <ResultMsg res={res} />
     </div>
   );
 }

@@ -77,13 +77,13 @@
 .ow-vin .btn { min-height: 50px; }
 
 /* admin */
-.ad-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); background: var(--white); }
-.ad-table th, .ad-table td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--grey-200); vertical-align: top; }
-.ad-table th { font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-2); }
-.ad-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-.ad-grid { display: grid; gap: var(--s-4); }
-@media (min-width: 48rem) { .ad-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ad-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ad-tag { display: inline-block; font-size: var(--fs-2xs); font-weight: 600; padding: 0.15em 0.45em; background: var(--grey-200); margin: 0 0.25rem 0.25rem 0; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); background: var(--white); }
+.adm-table th, .adm-table td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--grey-200); vertical-align: top; }
+.adm-table th { font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-2); }
+.adm-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.adm-grid { display: grid; gap: var(--s-4); }
+@media (min-width: 48rem) { .adm-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .adm-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.adm-tag { display: inline-block; font-size: var(--fs-2xs); font-weight: 600; padding: 0.15em 0.45em; background: var(--grey-200); margin: 0 0.25rem 0.25rem 0; }
 
 /* bookings calendar */
 .ow-cal { display: grid; gap: 2px; font-size: var(--fs-2xs); }
@@ -302,3 +302,6 @@
 .ow-fee-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem var(--s-3); align-items: center; cursor: pointer; list-style: none; }
 .ow-fee-sum::-webkit-details-marker { display: none; }
 .ow-fee-sum .ow-meta { grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--text-2); display: flex; flex-wrap: wrap; gap: 0.2rem var(--s-3); }
+
+/* the choices of a form an owner signs (OwnerForms), as on the field pages */
+.fd-choices { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s-2); }

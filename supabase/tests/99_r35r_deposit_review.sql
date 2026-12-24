@@ -148,6 +148,13 @@ select test.eq('countdowns: one booking, sorted by the hold',
   (select jsonb_array_length(v -> 'rows') || ':' || (v ->> 'sort') from (select test.rr_read('rr_admin', 'finance_countdowns', '{"booking": "RR-1", "sort": "hold"}') v) x), '1:hold');
 
 -- the alerts: once at 48 hours, once at 24, never twice; an overdue payment once
+-- 7318 (REQ-1100): no hold alerts while cards are off, so this block runs with card payments on
+update program_settings set card_payments = true;
+update card_processor_state set charges_enabled = true;
+-- and a booking still out: a returned booking gets no hold alert (7318)
+set session_replication_role = replica;
+update bookings set status = 'on_rent' where id = test.dgb('RR-1');
+reset session_replication_role;
 select app.drr_alerts(now());
 select app.drr_alerts(now());
 select test.eq('alerts: the hold (48 hours) and the overdue payment, each once',
@@ -159,6 +166,9 @@ select test.eq('alerts: normal tier (held through the quiet hours) for Finance o
 update deposits set hold_expires_at = now() + interval '20 hours' where booking_id = test.dgb('RR-1');
 select app.drr_alerts(now());
 select test.eq('alerts: inside 24 hours, a second alert', (select count(*) from app_events where code like 'staff_alert_%' and payload ->> 'rule' = 'finance_hold_expiring' and entity_id = test.dgb('RR-1')), 2::bigint);
+set session_replication_role = replica;
+update bookings set status = 'returned' where id = test.dgb('RR-1');
+reset session_replication_role;
 select test.ok('digest: the Finance morning lines (from 5:00 Toronto)', extract(hour from now() at time zone 'America/Toronto') < 5
   or (select count(*) >= 2 from staff_digest_items where dedupe_key like 'drr:%:va_finance:' || to_char(app.local_date(now()), 'YYYY-MM-DD')));
 
@@ -171,6 +181,59 @@ select test.eq('sweep: not on Tuesday', app.drr_sweep(test.base(2)), null::uuid)
 select test.ok('sweep: Wednesday again', app.drr_sweep(test.base(3)) is not null);
 select test.ok('sweep: Wednesday''s counts from Monday''s sweep', (select since is not null from deposit_review_sweeps where run_on = app.local_date(test.base(3))));
 select test.eq('sweep: the list for the page groups by plate', (select jsonb_typeof(test.rr_read('rr_fin', 'deposit_reviews', '{"view": "sweep"}') -> 'sweep')), 'array');
+-- REQ-1231 (7410): the agent checks the sweep with two tools, no portal page; what is left, what is refused, what is kept
+create temp table rr_pl as select id, deposit_review_ticket_places p from program_settings;
+create temp table rr_ar as select role, user_id, enabled from agent_roles where role = 'finance';
+create function test.rr_plates() returns jsonb language sql as $$ select jsonb_agg(y ->> 'plate') from (select plates from deposit_review_sweeps order by run_on desc limit 1) w, jsonb_array_elements(w.plates) y where y ->> 'plate' <> '(no plate)' $$;
+create function test.rr_check(p jsonb, p_user text default 'rr_fin') returns jsonb language sql as $$ select test.rr_do(p_user, 'ticket_sweep_record', p) $$;
+select test.eq('ticket sweep: a place searched by plate and one not known yet are left, one that needs the ticket number is not',
+  (select string_agg(x ->> 'key' || ':' || (x ->> 'lookup'), ',' order by x ->> 'key') from jsonb_array_elements(app.ticket_sweep_state(test.id('rr_fin')) -> 'places_left') x where x ->> 'key' in ('burlington', 'ajax', 'vaughan')),
+  'ajax:unknown,burlington:plate');
+select test.throws('ticket sweep: Finance only', $$select test.rr_check('{"place": "burlington", "result": "none_found"}', 'rr_cs')$$, 'Finance or an Admin');
+select test.throws('ticket sweep: nothing found is refused where a plate cannot be searched', $$select test.rr_check(jsonb_build_object('place', 'vaughan', 'result', 'none_found', 'plates', test.rr_plates()))$$, 'not searched by plate');
+select test.throws('ticket sweep: only plates of the sweep', $$select test.rr_check('{"place": "burlington", "result": "none_found", "plates": ["NOTOURS1"]}')$$, 'Not a plate of this sweep');
+select test.throws('ticket sweep: a place left out says why', $$select test.rr_check('{"place": "ajax", "result": "number_needed"}')$$, 'Say in note');
+select test.rr_check(jsonb_build_object('place', 'burlington', 'result', 'none_found', 'plates', test.rr_plates()));
+create temp table rr_k1 as select test.rr_check(jsonb_build_object('place', 'ajax', 'result', 'ticket', 'plates', jsonb_build_array((select plate from vehicles where id = test.id('vehicle:RRA'))),
+  'notice_number', 'AJ-77', 'amount_cents', 3000, 'occurred_at', (select pickup_at + interval '5 hours' from bookings where id = test.dgb('RR-1')))) r;
+create temp table rr_k2 as select test.rr_check(jsonb_build_object('place', 'ajax', 'result', 'ticket', 'plates', jsonb_build_array((select plate from vehicles where id = test.id('vehicle:RRA'))),
+  'notice_number', 'aj 77', 'amount_cents', 3000, 'occurred_at', (select pickup_at + interval '5 hours' from bookings where id = test.dgb('RR-1')))) r;
+select test.eq('ticket sweep: a ticket is logged once, tied to the booking that had the car, and the same number again is not a second one',
+  (select (r ->> 'already_logged') from rr_k1) || '/' || (select (r ->> 'already_logged') from rr_k2) || '/' || (select count(*) from toll_tickets where notice_number ilike 'aj%77') || '/' ||
+  (select c.result from deposit_review_ticket_checks c where c.booking_id = test.dgb('RR-1') and c.place_key = 'ajax' and c.toll_ticket_id = (select (r ->> 'toll_ticket_id')::uuid from rr_k1)), 'false/true/1/ticket');
+select test.rr_check(jsonb_build_object('place', 'mississauga', 'result', 'none_found', 'plates', test.rr_plates()));
+select test.eq('ticket sweep: a ticket already recorded for a booking is kept',
+  (select result || ':' || (toll_ticket_id is not null) from deposit_review_ticket_checks where booking_id = test.dgb('RR-1') and place_key = 'mississauga'), 'ticket:true');
+select test.throws('ticket sweep: a place already searched by plate is not switched off for good', $$select test.rr_check('{"place": "burlington", "result": "number_needed", "note": "x"}')$$, 'is searched by plate');
+select test.rr_check('{"place": "hamilton", "result": "blocked", "note": "The page is down"}');
+select test.eq('ticket sweep: a page that is down is over for this sweep only',
+  (select count(*) from jsonb_array_elements(app.ticket_sweep_state(test.id('rr_fin')) -> 'places_left') x where x ->> 'key' = 'hamilton') || '/' ||
+  (select coalesce(x ->> 'lookup', 'unknown') from jsonb_array_elements((app.settings()).deposit_review_ticket_places) x where x ->> 'key' = 'hamilton'), '0/unknown');
+select test.eq('ticket sweep: the notice of a ticket already logged, under the issuer''s longer name, is the same ticket',
+  app.toll_intake_row(jsonb_build_object('kind', 'parking', 'authority', 'Town of Ajax', 'notice_number', 'AJ-77', 'plate', (select plate from vehicles where id = test.id('vehicle:RRA')),
+    'occurred_at', now() - interval '3 days', 'amount_cents', 3500), test.id('rr_fin')) ->> 'result', 'duplicate');
+-- a run that stopped half way goes on by itself; one that recorded nothing does not
+update agent_roles set enabled = true, user_id = test.id('rr_fin') where role = 'finance';
+delete from agent_escalations where role = 'finance' and source = 'todo';
+insert into agent_escalations (role, source, source_ref, title, status, claimed_at, finished_at)
+select 'finance', 'todo', w.task_id::text, 'Sweep', 'failed', now() + interval '1 minute', now() from deposit_review_sweeps w order by run_on desc limit 1;
+select test.eq('ticket sweep: a run that recorded nothing is not repeated', app.ticket_sweep_continue(now()), null::uuid);
+update agent_escalations set claimed_at = now() - interval '1 hour' where role = 'finance' and source = 'todo';
+select test.ok('ticket sweep: a run that recorded something goes on, once at a time', app.ticket_sweep_continue(now()) is not null and app.ticket_sweep_continue(now()) is null);
+delete from agent_escalations where role = 'finance' and source = 'todo';
+do $$ declare k text; begin
+  for k in select x ->> 'key' from jsonb_array_elements(app.ticket_sweep_state(test.id('rr_fin')) -> 'places_left') x where x ->> 'lookup' = 'unknown' loop
+    perform test.rr_check(jsonb_build_object('place', k, 'result', 'number_needed', 'note', 'Asks for the ticket number'));
+  end loop;
+  for k in select x ->> 'key' from jsonb_array_elements(app.ticket_sweep_state(test.id('rr_fin')) -> 'places_left') x loop
+    perform test.rr_check(jsonb_build_object('place', k, 'result', 'none_found', 'plates', test.rr_plates()));
+  end loop; end $$;
+select test.eq('ticket sweep: with no place left every open sweep To do is done, with a result per place',
+  (select count(*) from tasks where task_type = 'deposit_review_sweep' and status in ('open', 'in_progress', 'waiting')) || ' ' ||
+  (select (t.completion_note like 'Searched by plate: %Burlington (nothing)%' and t.completion_note like '%Ajax (1 found)%' and t.completion_note like '%only the mailed notice%Vaughan%' and t.completion_note like '%next sweep: Hamilton.%')::text
+     from tasks t where t.task_type = 'deposit_review_sweep' and t.status = 'done' order by t.completed_at desc limit 1), '0 true');
+update program_settings s set deposit_review_ticket_places = x.p from rr_pl x where x.id = s.id;
+update agent_roles a set user_id = r.user_id, enabled = r.enabled from rr_ar r where r.role = a.role;
 delete from deposit_review_sweeps where run_on >= app.local_date(test.base(1));
 delete from tasks where task_type = 'deposit_review_sweep';
 

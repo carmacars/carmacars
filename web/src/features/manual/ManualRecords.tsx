@@ -1,4 +1,5 @@
 'use client';
+import { ProblemMsg } from '@/components/ui/Alerts';
 import { useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAct } from '@/features/portal/useAct';
@@ -14,9 +15,7 @@ const PURPOSES: Array<[string, string]> = [['post_rental', 'Charges after the re
 const REF_HINT: Record<string, string> = { e_transfer: 'The e-Transfer reference number.', cheque: 'The cheque number.', bank_transfer: 'The bank transfer reference.', cash: 'A receipt number, if you gave one (optional).', other: 'Any reference (optional).' };
 const day = (iso: string | null | undefined) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`)) : '');
 
-type Res = { ok: true } | { ok: false; message: string; fieldErrors?: Record<string, string> } | null;
-const Problem = ({ res }: { res: Res }) => (res && !res.ok ? <p className="alert alert--error" role="alert"><span>{res.message}</span></p> : null);
-function Field({ id, label, err, hint, children }: { id: string; label: string; err?: string; hint?: string; children: React.ReactNode }) {
+function ManualRecordsField({ id, label, err, hint, children }: { id: string; label: string; err?: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className={`field${err ? ' has-error' : ''}`}>
       <label className="label" htmlFor={id}>{label}</label>
@@ -28,7 +27,7 @@ function Field({ id, label, err, hint, children }: { id: string; label: string; 
 }
 
 /** Record a payment received another way on an owner invoice (invoice) or a renter booking (booking). */
-export function ManualPaymentForm({ invoice, booking, number, balance, today, refresh = [], purpose, settlesPayment, label = 'Record payment', startOpen = false, prefix = 'ad-off' }: {
+export function ManualPaymentForm({ invoice, booking, number, balance, today, refresh = [], purpose, settlesPayment, label = 'Record payment', startOpen = false, prefix = 'adm-off' }: {
   prefix?: string; invoice?: string; booking?: string; number: string; balance: number; today: string; refresh?: string[]; purpose?: string; settlesPayment?: string; label?: string; startOpen?: boolean;
 }) {
   const router = useRouter();
@@ -38,7 +37,7 @@ export function ManualPaymentForm({ invoice, booking, number, balance, today, re
   const form = useRef<HTMLFormElement>(null);
   const id = (k: string) => `${prefix}-${number}-${k}`;
   const desc = (k: string, hint = false) => `${id(k)}-err${hint ? ` ${id(k)}-hint` : ''}`;
-  if (!open) return <button className="btn btn--ghost btn--sm" type="button" onClick={() => setOpen(true)} data-testid={prefix === 'ad-off' ? `offline-${number}` : `${prefix}-${number}`}>{label}</button>;
+  if (!open) return <button className="btn btn--ghost btn--sm" type="button" onClick={() => setOpen(true)} data-testid={prefix === 'adm-off' ? `offline-${number}` : `${prefix}-${number}`}>{label}</button>;
   return (
     <form ref={form} className="stack pt-sheet" noValidate aria-label={`Record a payment for ${number}`} data-testid="manual-payment-form"
       onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); a.run(() => recordManualPayment(fd), (r) => { if (r.ok) { router.refresh(); form.current?.reset(); } }); }}>
@@ -46,28 +45,28 @@ export function ManualPaymentForm({ invoice, booking, number, balance, today, re
       {booking && <input type="hidden" name="booking" value={booking} />}
       {purpose && <input type="hidden" name="purpose" value={purpose} />}
       {booking && !purpose && !settlesPayment && (
-        <Field id={id('for')} label="What it pays" err={a.err('purpose')}>
+        <ManualRecordsField id={id('for')} label="What it pays" err={a.err('purpose')}>
           <select className="select" id={id('for')} name="purpose" defaultValue="post_rental">{PURPOSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-        </Field>
+        </ManualRecordsField>
       )}
       {settlesPayment && <input type="hidden" name="settles_payment" value={settlesPayment} />}
       <input type="hidden" name="refresh" value={refresh.join(',')} />
       <div className="field-row">
-        <Field id={id('m')} label="Paid by" err={a.err('method')}>
+        <ManualRecordsField id={id('m')} label="Paid by" err={a.err('method')}>
           <select className="select" id={id('m')} name="method" value={method} onChange={(e) => setMethod(e.target.value)}>{METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-        </Field>
-        <Field id={id('on')} label="Date received" err={a.err('received_on')}><DateInput className="input" id={id('on')} name="received_on" type="date" defaultValue={today} max={today} aria-describedby={desc('on')} /></Field>
+        </ManualRecordsField>
+        <ManualRecordsField id={id('on')} label="Date received" err={a.err('received_on')}><DateInput className="input" id={id('on')} name="received_on" type="date" defaultValue={today} max={today} aria-describedby={desc('on')} /></ManualRecordsField>
       </div>
       <div className="field-row">
-        <Field id={id('ref')} label={method === 'cheque' ? 'Cheque number' : 'Reference'} err={a.err('reference')} hint={REF_HINT[method]}><input className="input" id={id('ref')} name="reference" aria-describedby={desc('ref', true)} /></Field>
-        <Field id={id('amt')} label="Amount ($)" err={a.err('amount')} hint={balance > 0 ? `Leave empty for the full ${invoice ? 'balance' : 'amount'}, ${money(balance, { cents: true })}. A smaller amount is a partial payment.` : 'The amount received.'}>
-          <input className="input" id={id('amt')} name="amount" inputMode="decimal" placeholder={balance > 0 ? (balance / 100).toFixed(2) : undefined} aria-describedby={desc('amt', true)} /></Field>
+        <ManualRecordsField id={id('ref')} label={method === 'cheque' ? 'Cheque number' : 'Reference'} err={a.err('reference')} hint={REF_HINT[method]}><input className="input" id={id('ref')} name="reference" aria-describedby={desc('ref', true)} /></ManualRecordsField>
+        <ManualRecordsField id={id('amt')} label="Amount ($)" err={a.err('amount')} hint={balance > 0 ? `Leave empty for the full ${invoice ? 'balance' : 'amount'}, ${money(balance, { cents: true })}. A smaller amount is a partial payment.` : 'The amount received.'}>
+          <input className="input" id={id('amt')} name="amount" inputMode="decimal" placeholder={balance > 0 ? (balance / 100).toFixed(2) : undefined} aria-describedby={desc('amt', true)} /></ManualRecordsField>
       </div>
-      <Field id={id('proof')} label="Proof (optional)" err={a.err('proof')} hint="A screenshot of the e-Transfer or a photo of the cheque. PDF, JPEG or PNG."><input className="input" id={id('proof')} name="proof" type="file" accept="application/pdf,image/jpeg,image/png" aria-describedby={desc('proof', true)} /></Field>
-      <Field id={id('note')} label={method === 'other' ? 'How it was paid' : 'Note (optional)'} err={a.err('note')}><input className="input" id={id('note')} name="note" aria-describedby={desc('note')} /></Field>
+      <ManualRecordsField id={id('proof')} label="Proof (optional)" err={a.err('proof')} hint="A screenshot of the e-Transfer or a photo of the cheque. PDF, JPEG or PNG."><input className="input" id={id('proof')} name="proof" type="file" accept="application/pdf,image/jpeg,image/png" aria-describedby={desc('proof', true)} /></ManualRecordsField>
+      <ManualRecordsField id={id('note')} label={method === 'other' ? 'How it was paid' : 'Note (optional)'} err={a.err('note')}><input className="input" id={id('note')} name="note" aria-describedby={desc('note')} /></ManualRecordsField>
       {/* REQ-1011 (6397): a back-entry the renter or owner must not hear about: no email, text or notice goes to them */}
       <label className="check small" htmlFor={id('silent')}><input id={id('silent')} name="silent" type="checkbox" data-testid={`${prefix}-silent`} /> Don&apos;t notify the renter or owner</label>
-      <Problem res={a.res} />
+      <ProblemMsg res={a.res} />
       {a.res?.ok && <p className="alert alert--ok" role="status" data-testid="manual-payment-done"><span>{a.res.data.repeat ? 'That payment was already recorded.' : a.res.data.invoice_status === 'paid' || a.res.data.balance_cents === 0 ? (invoice ? 'Recorded. The invoice is paid and the owner gets a receipt.' : 'Recorded.') : `Recorded. ${money(a.res.data.balance_cents ?? 0, { cents: true })} is still owing.`}</span></p>}
       <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={a.pending}>{a.pending ? 'Recording' : 'Record payment'}</button><button className="btn btn--quiet btn--sm" type="button" onClick={() => setOpen(false)}>Close</button></div>
     </form>
@@ -132,28 +131,28 @@ export function PaperSignatureForm({ docs, today, refresh = [], label = 'Record 
       <input type="hidden" name="target_id" value={doc.target_id} />
       <input type="hidden" name="refresh" value={refresh.join(',')} />
       {docs.length > 1
-        ? <Field id={id('doc')} label="Document" err={a.err('doc_type')}><select className="select" id={id('doc')} value={pick} onChange={(e) => setPick(Number(e.target.value))}>{docs.map((d, i) => <option key={`${d.doc_type}-${d.target_id}-${i}`} value={i}>{d.label}</option>)}</select></Field>
+        ? <ManualRecordsField id={id('doc')} label="Document" err={a.err('doc_type')}><select className="select" id={id('doc')} value={pick} onChange={(e) => setPick(Number(e.target.value))}>{docs.map((d, i) => <option key={`${d.doc_type}-${d.target_id}-${i}`} value={i}>{d.label}</option>)}</select></ManualRecordsField>
         : <p className="small"><b>{doc.label}</b></p>}
       <div className="field-row">
-        <Field id={id('who')} label="Signed by" err={a.err('signer_name')}><input key={`who-${pick}`} className="input" id={id('who')} name="signer_name" defaultValue={doc.signer ?? ''} autoComplete="off" /></Field>
-        <Field id={id('on')} label="Date signed" err={a.err('signed_on')}><DateInput className="input" id={id('on')} name="signed_on" type="date" defaultValue={today} max={today} /></Field>
+        <ManualRecordsField id={id('who')} label="Signed by" err={a.err('signer_name')}><input key={`who-${pick}`} className="input" id={id('who')} name="signer_name" defaultValue={doc.signer ?? ''} autoComplete="off" /></ManualRecordsField>
+        <ManualRecordsField id={id('on')} label="Date signed" err={a.err('signed_on')}><DateInput className="input" id={id('on')} name="signed_on" type="date" defaultValue={today} max={today} /></ManualRecordsField>
       </div>
       {(doc.witnesses ?? 0) > 0 && (
         <div className="field-row">
-          <Field id={id('w1')} label={doc.witnesses === 2 ? 'First witness' : 'Witness'} err={a.err('witness_1_name')}><input className="input" id={id('w1')} name="witness_1_name" /></Field>
-          {doc.witnesses === 2 && <Field id={id('w2')} label="Second witness" err={a.err('witness_2_name')}><input className="input" id={id('w2')} name="witness_2_name" /></Field>}
+          <ManualRecordsField id={id('w1')} label={doc.witnesses === 2 ? 'First witness' : 'Witness'} err={a.err('witness_1_name')}><input className="input" id={id('w1')} name="witness_1_name" /></ManualRecordsField>
+          {doc.witnesses === 2 && <ManualRecordsField id={id('w2')} label="Second witness" err={a.err('witness_2_name')}><input className="input" id={id('w2')} name="witness_2_name" /></ManualRecordsField>}
         </div>
       )}
-      {(doc.witnesses ?? 0) === 0 && <Field id={id('w1')} label="Witness (optional)"><input className="input" id={id('w1')} name="witness_1_name" /></Field>}
+      {(doc.witnesses ?? 0) === 0 && <ManualRecordsField id={id('w1')} label="Witness (optional)"><input className="input" id={id('w1')} name="witness_1_name" /></ManualRecordsField>}
       {doc.doc_type === 'investment_agreement' && (
         <div className="field-row">
-          <Field id={id('ex')} label="Exemption"><select className="select" id={id('ex')} name="exemption_category" defaultValue=""><option value="">As on the agreement</option><option value="accredited_investor">Accredited investor</option><option value="offering_memorandum_eligible">Offering memorandum, eligible investor</option></select></Field>
-          <Field id={id('la')} label="Legal advice"><select className="select" id={id('la')} name="legal_advice_choice" defaultValue=""><option value="">As on the agreement</option><option value="obtained">Obtained</option><option value="declined">Chose not to</option></select></Field>
+          <ManualRecordsField id={id('ex')} label="Exemption"><select className="select" id={id('ex')} name="exemption_category" defaultValue=""><option value="">As on the agreement</option><option value="accredited_investor">Accredited investor</option><option value="offering_memorandum_eligible">Offering memorandum, eligible investor</option></select></ManualRecordsField>
+          <ManualRecordsField id={id('la')} label="Legal advice"><select className="select" id={id('la')} name="legal_advice_choice" defaultValue=""><option value="">As on the agreement</option><option value="obtained">Obtained</option><option value="declined">Chose not to</option></select></ManualRecordsField>
         </div>
       )}
-      <Field id={id('scan')} label="Scan of the signed document" err={a.err('scan')} hint="Every signed page, as one PDF, or a photo. Kept privately with the person's documents."><input className="input" id={id('scan')} name="scan" type="file" accept="application/pdf,image/jpeg,image/png" aria-describedby={`${id('scan')}-hint`} /></Field>
-      <Field id={id('note')} label="Note (optional)"><input className="input" id={id('note')} name="note" /></Field>
-      <Problem res={a.res} />
+      <ManualRecordsField id={id('scan')} label="Scan of the signed document" err={a.err('scan')} hint="Every signed page, as one PDF, or a photo. Kept privately with the person's documents."><input className="input" id={id('scan')} name="scan" type="file" accept="application/pdf,image/jpeg,image/png" aria-describedby={`${id('scan')}-hint`} /></ManualRecordsField>
+      <ManualRecordsField id={id('note')} label="Note (optional)"><input className="input" id={id('note')} name="note" /></ManualRecordsField>
+      <ProblemMsg res={a.res} />
       {a.res?.ok && <p className="alert alert--ok" role="status" data-testid="paper-signature-done"><span>Recorded. It now counts as signed.</span></p>}
       <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={a.pending}>{a.pending ? 'Recording' : 'Record signature'}</button><button className="btn btn--quiet btn--sm" type="button" onClick={() => setOpen(false)}>Close</button></div>
     </form>

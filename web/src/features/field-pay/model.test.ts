@@ -37,16 +37,16 @@ test('a CSV cell is quoted when it needs to be and never starts a formula', () =
 });
 
 const row = (o: Partial<PayCsvRow>): PayCsvRow => ({ statement: 'PS-1001', name: 'Ann Field', minutes: 510, overtime_minutes: 0, rate_cents: 1800, wage_cents: 15300, overtime_cents: 0, vacation_cents: 0,
-  commission_cents: 3600, gross_cents: 18900, status: 'paid', paid_on: '2026-11-06', method: 'e_transfer', reference: 'CA123', ...o });
+  commission_cents: 3600, gross_cents: 18900, net_cents: 18592, deductions: { cpp_cents: 0, ei_cents: 308, tax_cents: 0, total_cents: 308 }, status: 'paid', paid_on: '2026-11-06', method: 'e_transfer', reference: 'CA123', ...o });
 
 test('the pay run CSV has a header, a row for each person and a total', () => {
-  const csv = payRunCsv({ start: '2026-10-18', end: '2026-10-31' }, [row({}), row({ statement: 'PS-1002', name: 'Bob, Jr', minutes: 330, wage_cents: 11000, rate_cents: 2000, commission_cents: 0, gross_cents: 11000, status: 'pending', paid_on: null, method: null, reference: null })]);
+  const csv = payRunCsv({ start: '2026-10-18', end: '2026-10-31' }, [row({}), row({ statement: 'PS-1002', name: 'Bob, Jr', minutes: 330, wage_cents: 11000, rate_cents: 2000, commission_cents: 0, gross_cents: 11000, net_cents: 11000, deductions: null, status: 'pending', paid_on: null, method: null, reference: null })]);
   const lines = csv.trimEnd().split('\r\n');
   assert.equal(lines.length, 4);
   assert.match(lines[0]!, /^Statement,Staff member,Period start,Period end,Hours,/);
-  assert.equal(lines[1], 'PS-1001,Ann Field,2026-10-18,2026-10-31,8.50,0.00,18.00,153.00,0.00,0.00,36.00,189.00,paid,2026-11-06,e_transfer,CA123');
+  assert.equal(lines[1], 'PS-1001,Ann Field,2026-10-18,2026-10-31,8.50,0.00,18.00,153.00,0.00,0.00,36.00,189.00,0.00,3.08,0.00,185.92,paid,2026-11-06,e_transfer,CA123');
   assert.match(lines[2]!, /^PS-1002,"Bob, Jr",/);
-  assert.equal(lines[3], ',Total,2026-10-18,2026-10-31,14.00,0.00,,263.00,0.00,0.00,36.00,299.00,,,,');
+  assert.equal(lines[3], ',Total,2026-10-18,2026-10-31,14.00,0.00,,263.00,0.00,0.00,36.00,299.00,0.00,3.08,0.00,295.92,,,,');
   assert.ok(csv.endsWith('\r\n'));
 });
 

@@ -29,15 +29,15 @@ export function ClaimForm({ c, cars, staff, base }: { c?: ClaimIn; cars: Array<{
     setMsg(null); router.push(`${base}?claim=${r.data.claim_number}`, scrollOption(`${base}?claim=${r.data.claim_number}`)); router.refresh();
   });
   const sel = (k: keyof typeof f, label: string, opts: Array<[string, string]>) => (
-    <div className="field ad-field"><label className="label" htmlFor={`cc-${k}`}>{label}</label><select className="select" id={`cc-${k}`} value={f[k]} onChange={(e) => set(k)(e.target.value)} data-testid={`cc-${k}`}>{opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>);
+    <div className="field adm-field"><label className="label" htmlFor={`cc-${k}`}>{label}</label><select className="select" id={`cc-${k}`} value={f[k]} onChange={(e) => set(k)(e.target.value)} data-testid={`cc-${k}`}>{opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>);
   const inp = (k: keyof typeof f, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <div className="field ad-field"><label className="label" htmlFor={`cc-${k}`}>{label}</label><input className="input" id={`cc-${k}`} value={f[k]} onChange={(e) => set(k)(e.target.value)} data-testid={`cc-${k}`} {...props} /></div>);
+    <div className="field adm-field"><label className="label" htmlFor={`cc-${k}`}>{label}</label><input className="input" id={`cc-${k}`} value={f[k]} onChange={(e) => set(k)(e.target.value)} data-testid={`cc-${k}`} {...props} /></div>);
   return (
-    <form className="stack ad-form" onSubmit={(e) => { e.preventDefault(); save(); }} data-testid="cc-form">
-      <div className="ad-fields">
+    <form className="stack adm-form" onSubmit={(e) => { e.preventDefault(); save(); }} data-testid="cc-form">
+      <div className="adm-fields">
         {inp('booking', 'Booking (optional: fills the car and the renter)', { placeholder: 'CC-10000' })}
         {sel('vehicle_id', 'Car', [['', 'From the booking'], ...cars.map((x) => [x.id, x.name] as [string, string])])}
-        <div className="field ad-field"><label className="label" htmlFor="cc-on">Date it happened</label><DateInput className="input" id="cc-on" type="date" value={f.occurred_on} onChange={(e) => set('occurred_on')(e.target.value)} /></div>
+        <div className="field adm-field"><label className="label" htmlFor="cc-on">Date it happened</label><DateInput className="input" id="cc-on" type="date" value={f.occurred_on} onChange={(e) => set('occurred_on')(e.target.value)} /></div>
         {sel('kind', 'Type', KINDS)}
         {sel('status', 'Status', STATUSES)}
         {sel('handler_id', 'Handled by', [['', 'Me'], ...staff.map((x) => [x.id, x.name] as [string, string])])}
@@ -46,7 +46,7 @@ export function ClaimForm({ c, cars, staff, base }: { c?: ClaimIn; cars: Array<{
         {inp('expected', 'Expect to recover ($)', { inputMode: 'decimal' })}
         {sel('recover_from', 'Recover from', [['none', 'Nobody'], ['renter', 'The renter'], ['insurer', 'The insurer'], ['owner', 'The owner'], ['several', 'Several']])}
       </div>
-      <div className="field ad-field ad-field--wide"><label className="label" htmlFor="cc-desc">What happened</label><textarea className="input ad-textarea" id="cc-desc" value={f.description} onChange={(e) => set('description')(e.target.value)} data-testid="cc-description" /></div>
+      <div className="field adm-field adm-field--wide"><label className="label" htmlFor="cc-desc">What happened</label><textarea className="input adm-textarea" id="cc-desc" value={f.description} onChange={(e) => set('description')(e.target.value)} data-testid="cc-description" /></div>
       {msg && <p className="alert alert--error" role="alert"><span>{msg}</span></p>}
       <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="cc-save">{pending ? 'Saving' : c?.id ? 'Save the claim' : 'Open the claim'}</button></div>
     </form>
@@ -71,16 +71,16 @@ export function ClaimItemForm({ claim }: { claim: string }) {
     router.refresh();
   });
   return (
-    <form className="stack ad-form" onSubmit={(e) => { e.preventDefault(); add(); }} data-testid="cc-item">
-      <div className="ad-fields">
-        <div className="field ad-field"><label className="label" htmlFor="ci-kind">Add</label><select className="select" id="ci-kind" value={f.kind} onChange={(e) => set('kind')(e.target.value)} data-testid="ci-kind">{ITEMS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-        {money && <div className="field ad-field"><label className="label" htmlFor="ci-amount">Amount ($, with tax)</label><input className="input" id="ci-amount" inputMode="decimal" value={f.amount} onChange={(e) => set('amount')(e.target.value)} data-testid="ci-amount" /></div>}
-        {f.kind === 'recovery' && <div className="field ad-field"><label className="label" htmlFor="ci-from">Recovered from</label><select className="select" id="ci-from" value={f.from_party} onChange={(e) => set('from_party')(e.target.value)}>
+    <form className="stack adm-form" onSubmit={(e) => { e.preventDefault(); add(); }} data-testid="cc-item">
+      <div className="adm-fields">
+        <div className="field adm-field"><label className="label" htmlFor="ci-kind">Add</label><select className="select" id="ci-kind" value={f.kind} onChange={(e) => set('kind')(e.target.value)} data-testid="ci-kind">{ITEMS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+        {money && <div className="field adm-field"><label className="label" htmlFor="ci-amount">Amount ($, with tax)</label><input className="input" id="ci-amount" inputMode="decimal" value={f.amount} onChange={(e) => set('amount')(e.target.value)} data-testid="ci-amount" /></div>}
+        {f.kind === 'recovery' && <div className="field adm-field"><label className="label" htmlFor="ci-from">Recovered from</label><select className="select" id="ci-from" value={f.from_party} onChange={(e) => set('from_party')(e.target.value)}>
           <option value="renter">The renter</option><option value="insurer">The insurer</option><option value="owner">The owner</option><option value="other">Someone else</option></select></div>}
-        <div className="field ad-field"><label className="label" htmlFor="ci-on">Date</label><DateInput className="input" id="ci-on" type="date" value={f.on_date} onChange={(e) => set('on_date')(e.target.value)} /></div>
-        {money && f.kind !== 'recovery' && <div className="field ad-field"><label className="label" htmlFor="ci-vendor">Shop or vendor</label><input className="input" id="ci-vendor" value={f.vendor} onChange={(e) => set('vendor')(e.target.value)} /></div>}
-        <div className="field ad-field ad-field--wide"><label className="label" htmlFor="ci-desc">{f.kind === 'note' ? 'Note' : 'Description (optional)'}</label><input className="input" id="ci-desc" value={f.description} onChange={(e) => set('description')(e.target.value)} /></div>
-        <div className="field ad-field ad-field--wide"><label className="label" htmlFor="ci-file">File (photo or PDF{f.kind === 'photo' ? '' : ', optional'})</label><input className="input" id="ci-file" type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
+        <div className="field adm-field"><label className="label" htmlFor="ci-on">Date</label><DateInput className="input" id="ci-on" type="date" value={f.on_date} onChange={(e) => set('on_date')(e.target.value)} /></div>
+        {money && f.kind !== 'recovery' && <div className="field adm-field"><label className="label" htmlFor="ci-vendor">Shop or vendor</label><input className="input" id="ci-vendor" value={f.vendor} onChange={(e) => set('vendor')(e.target.value)} /></div>}
+        <div className="field adm-field adm-field--wide"><label className="label" htmlFor="ci-desc">{f.kind === 'note' ? 'Note' : 'Description (optional)'}</label><input className="input" id="ci-desc" value={f.description} onChange={(e) => set('description')(e.target.value)} /></div>
+        <div className="field adm-field adm-field--wide"><label className="label" htmlFor="ci-file">File (photo or PDF{f.kind === 'photo' ? '' : ', optional'})</label><input className="input" id="ci-file" type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
       </div>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="ci-add">{pending ? 'Adding' : 'Add to the claim'}</button></div>

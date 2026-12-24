@@ -62,7 +62,14 @@ export function heldFunctions(fns: readonly string[] | null | undefined): StaffF
 export function staffHubs(fns: readonly string[] | null | undefined): Hub[] {
   const held = heldFunctions(fns);
   const office = held.some((f) => f !== 'field');
-  return hubsFor(STAFF_HUBS, held).map((h) => ({ ...h, tabs: h.tabs.filter((t) => !(office && FIELD_ALONE.has(t.href))) })).filter((h) => h.tabs.length > 0);
+  // REQ-1187: a page two of the person's roles group differently (Check-in visits under Cars for customer service, under
+  // Field jobs for Fleet) is shown once, in its first group
+  const seen = new Set<string>();
+  return hubsFor(STAFF_HUBS, held).map((h) => {
+    const tabs = h.tabs.filter((t) => !(office && FIELD_ALONE.has(t.href)) && !seen.has(t.href));
+    for (const t of tabs) seen.add(t.href);
+    return { ...h, tabs };
+  }).filter((h) => h.tabs.length > 0);
 }
 
 /** A person's sections: the pages of their functions, in the order their roles come. */

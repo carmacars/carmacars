@@ -99,23 +99,23 @@ test('REQ-152: every staff page is reachable by every function it names', () => 
 
 test('REQ-152: the same structure in Admin and the matching staff portals', () => {
   const tabsOf = (hubs: Hub[], key: string) => hubs.find((h) => h.key === key)!.tabs.map((t) => t.label);
-  // Deposits: the money held, its release decisions and the hold countdowns, one group in both
-  assert.deepEqual(tabsOf(ADMIN_HUBS, 'deposits'), tabsOf(STAFF_HUBS, 'deposits'));
-  // every lead in one Leads group in both, the renter leads with them
+  // every lead in one Leads group in both, the renter leads with them (customer service has them under Customers, REQ-1187)
   for (const hubs of [ADMIN_HUBS, STAFF_HUBS]) assert.ok(tabsOf(hubs, 'leads').includes('All leads') && tabsOf(hubs, 'leads').includes('Renter leads'));
-  // Check-in visits with Add old photos; Listings with Calendar sync; Owners with the Owner pipeline
-  assert.deepEqual(tabsOf(ADMIN_HUBS, 'visits'), tabsOf(STAFF_HUBS, 'visits'));
-  for (const hubs of [ADMIN_HUBS, STAFF_HUBS]) assert.ok(tabsOf(hubs, 'listings').includes('Calendar sync'));
+  assert.ok(tabsOf(STAFF_HUBS, 'customers').includes('Renter leads'));
+  // Check-in visits with Add old photos; Listings with Calendar sync; Owners with the Owner pipeline (REQ-1187: one Cars group)
+  assert.deepEqual(tabsOf(ADMIN_HUBS, 'visits'), ['Check-in visits', 'Add old photos']);
+  for (const k of ['Check-in visits', 'Add old photos', 'Calendar sync', 'Owner pipeline']) assert.ok(tabsOf(STAFF_HUBS, 'cars').includes(k), k);
+  assert.ok(tabsOf(ADMIN_HUBS, 'listings').includes('Calendar sync'));
   for (const hubs of [ADMIN_HUBS, STAFF_HUBS]) assert.ok(tabsOf(hubs, 'owners').includes('Owner pipeline'));
 });
 
-test('REQ-431: the Admin menu has at most 20 links and each office role 8 to 10, field work at most 7', () => {
+test('REQ-431, REQ-1187: the Admin menu has at most 20 links and each role at most 7 (Abbas cards Dec 18 2026)', () => {
   const links = GROUPS.flatMap((g) => g.links).length;
   assert.ok(links <= 20, `admin ${links}`);
   for (const fn of OFFICE) {
     for (const manager of [false, true]) {
       const n = staffNav([fn], { manager }).reduce((a, g) => a + g.links.length, 0);
-      assert.ok(n >= 8 && n <= 10, `${fn}${manager ? ' manager' : ''}: ${n}`);
+      assert.ok(n <= 7, `${fn}${manager ? ' manager' : ''}: ${n}`);
     }
   }
   assert.ok(staffNav(['field']).reduce((a, g) => a + g.links.length, 0) <= 7);

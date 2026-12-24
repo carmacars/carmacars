@@ -35,7 +35,7 @@ export function VendorInvoices({ review, filed, ctx, base }: { review: VendorInv
   </div>);
   const car = (r: VendorInvoiceRow) => r.vehicle_name ? `${r.vehicle_name}${r.plate ? ` ${r.plate}` : ''}` : r.candidates.length ? `Likely: ${r.candidates.map((c) => c.vehicle_name + (c.plate ? ` ${c.plate}` : '')).join(', ')}` : 'No car found';
   return (
-    <section className="pt-card ad-card stack" aria-labelledby="vi-h" id="vendor-invoices" data-testid="vendor-invoices">
+    <section className="pt-card adm-card stack" aria-labelledby="vi-h" id="vendor-invoices" data-testid="vendor-invoices">
       <h2 className="d4" id="vi-h">Vendor invoices to sort ({review.length})</h2>
       <p className="small muted">Invoices we paid, each a company expense on its car. A program owner is charged on the car&apos;s draft &quot;Car costs&quot; invoice with the markup; nothing is sent until an Admin issues it.</p>
       {review.length > 0 && <Table<VendorInvoiceRow> testId="vendor-invoices-review" rows={review} cols={[

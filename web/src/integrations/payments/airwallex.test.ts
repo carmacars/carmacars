@@ -2,7 +2,11 @@
 //   node --test --experimental-strip-types src/integrations/payments/airwallex.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { airwallexApi, requestId, signAirwallexWebhook, verifyAirwallexWebhook, type AwxIntent } from './airwallex-api.ts';
+import { payRefusal } from '../../server/portal/intent-key.ts';
+import { renterCustomer } from './renter-customer.ts';
 import { airwallexAdapter, cardOf, consentOf, readDropInToken, refundOf, riskParts, statusOf, toIntent } from './airwallex.ts';
 import { cardProvider, holdWindowDays } from './provider.ts';
 import { bankProblem, debitErrorCode, debitSetupRefusal, permanentRefusal } from '../../features/owner/debit-rules.ts';
@@ -59,7 +63,7 @@ function fakeAirwallex(now: () => number) {
         ...(eft.account_number.endsWith('0002') ? { failure_reason: { code: 'verification_failed', message: 'The bank account was refused' } }
           : { next_action: { type: 'notify_micro_deposits', email: 'o@example.com', micro_deposit_count: 2 } }) };
     } else if (/^\/api\/v1\/pa\/payment_consents\/[^/]+$/.test(u.pathname) && method === 'GET') out = { id: u.pathname.split('/')[5], status: 'VERIFIED' };
-    else if (m && m[2] === 'confirm' && body!.payment_consent_reference) {
+    else if (m && m[2] === 'confirm' && body!.payment_consent_reference && !body!.payment_method_options) {
       const i = intents.get(m[1]!)!;
       if ((body!.payment_consent_reference as { id: string }).id === 'cst_closed') return json(400, { code: 'payment_consent_not_verified', message: 'The consent is not verified' });
       Object.assign(i, { status: 'PENDING', latest_payment_attempt: { id: 'att_eft', created_at: new Date(now()).toISOString(), payment_method: { type: 'eft_direct_debit' } } });
@@ -67,9 +71,12 @@ function fakeAirwallex(now: () => number) {
     }
     else if (m && m[2] === 'confirm') {
       const i = intents.get(m[1]!)!;
-      if (body!.payment_consent_id === 'cst_declined') return json(400, { code: 'authorization_failed', message: 'The card was declined' });
+      // as live (Dec 23): the account's API version reads only payment_consent_reference
+      const cst = (body!.payment_consent_reference as { id: string } | undefined)?.id;
+      if (!cst) return json(400, { code: 'validation_error', message: 'payment_method.card number should be valid' });
+      if (cst === 'cst_declined') return json(400, { code: 'authorization_failed', message: 'The card was declined' });
       const auto = (body!.payment_method_options as { card?: { auto_capture?: boolean } }).card?.auto_capture !== false;
-      Object.assign(i, { status: auto ? 'SUCCEEDED' : 'REQUIRES_CAPTURE', captured_amount: auto ? i.amount : 0, payment_consent_id: body!.payment_consent_id,
+      Object.assign(i, { status: auto ? 'SUCCEEDED' : 'REQUIRES_CAPTURE', captured_amount: auto ? i.amount : 0, payment_consent_id: cst,
         latest_payment_attempt: { id: 'att_1', created_at: new Date(now()).toISOString(), payment_method: { card: { brand: 'visa', last4: '4242', card_type: 'CREDIT' } },
           payment_method_options: { card: { authorization_type: (body!.payment_method_options as { card?: { authorization_type?: string } }).card?.authorization_type ?? 'final_auth' } } } });
       out = { ...i };
@@ -149,6 +156,74 @@ test('booking payment: a hold with the card saved, the browser token, then captu
   assert.equal(done.status, 'succeeded');
   assert.equal((await a.captureIntent(i.id, `capture:${i.id}`)).status, 'succeeded');
   assert.equal(fake.calls.filter((c) => c.path.endsWith('/capture')).length, 1);
+});
+
+/** Airwallex as it answered CC-10985 (Dec 23): a customer it does not know is refused, and the refused request_id stays used. */
+function strict(fake: ReturnType<typeof fakeAirwallex>, known: (id: string) => boolean) {
+  const used = new Map<string, string | null>();
+  const no = (code: string, message: string) => new Response(JSON.stringify({ code, message }), { status: 400, headers: { 'content-type': 'application/json' } });
+  return (async (url: string | URL, init?: RequestInit) => {
+    const u = new URL(String(url));
+    if (u.pathname.endsWith('/payment_intents') && (init?.method ?? 'GET') === 'GET') {
+      const items = [...used].filter(([, id]) => id).map(([rid, id]) => ({ ...fake.intents.get(id!)!, request_id: rid }));
+      return new Response(JSON.stringify({ items, has_more: false }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (!u.pathname.endsWith('/payment_intents/create')) return fake.f(url, init);
+    const b = JSON.parse(String(init!.body)) as { request_id: string; customer_id?: string };
+    if (used.has(b.request_id)) return no('duplicate_request', 'The request ID has been used previously.');
+    used.set(b.request_id, null);
+    if (b.customer_id && !known(b.customer_id)) return no('resource_not_found', 'The Customer with ID cannot be found.');
+    const r = await fake.f(url, init);
+    used.set(b.request_id, ((await r.clone().json()) as { id: string }).id);
+    return r;
+  }) as typeof fetch;
+}
+
+test('REQ-1271: a renter with a customer id of the closed processor pays: their own customer, and a used request id never blocks', async () => {
+  for (const risk of [null, { order: { type: 'car_rental' } }]) {
+    const fake = fakeAirwallex(() => T0);
+    const made = new Set<string>();
+    const a = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, strict(fake, (id) => made.has(id)), () => T0), { env: 'demo', now: () => T0, riskOf: async () => risk });
+    const pay = (customerId: string) => a.createBookingIntent({ bookingId: 'b1', bookingNumber: 'CC-1', offerVersion: 1, amountCents: 44071, customerId, description: 'x', idempotencyKey: 'booking:b1:total:1' });
+    await assert.rejects(pay('cus_oldProcessor1'), /cannot be found/);
+    const cus = await renterCustomer(a, { id: 'r-1', legal_name: 'Maya Okafor', email: null });
+    made.add(cus);
+    const i = await pay(cus);
+    assert.equal(i.status, 'requires_payment_method');
+    assert.equal(readDropInToken(i.clientSecret!)!.customer, cus);
+    assert.equal((await pay(cus)).id, i.id, 'opened again: the same payment, never a second one');
+    assert.equal(fake.intents.size, 1);
+  }
+});
+
+test('REQ-1290: a payment Airwallex refuses to open is reported with its booking; a saved-card charge is not, and a failed report changes nothing', async () => {
+  const fake = fakeAirwallex(() => T0);
+  const told: string[] = [];
+  const a = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, strict(fake, () => false), () => T0),
+    { env: 'demo', now: () => T0, onRefused: async (id, e) => { told.push(`${id} ${payRefusal(e)}`); throw new Error('db down'); } });
+  await assert.rejects(a.createBookingIntent({ bookingId: 'b1', bookingNumber: 'CC-1', offerVersion: 1, amountCents: 100, customerId: 'cus_old', description: 'x', idempotencyKey: 'k1' }), /cannot be found/);
+  assert.deepEqual(told, ['b1 pay refused: 400 resource_not_found: The Customer with ID cannot be found.']);
+  await assert.rejects(a.chargeOffSession({ customerId: 'cus_old', paymentMethodId: 'cst_1', amountCents: 100, description: 'x', metadata: { booking_id: 'b1' }, idempotencyKey: 'k2' }));
+  assert.equal(told.length, 1);
+  assert.equal(payRefusal({ status: 400, code: 'x', message: 'ID cus_VdAbc123 cannot be found' }), 'pay refused: 400 x: ID cus_*** cannot be found');
+});
+
+test('REQ-1271: a saved-card charge whose request id was used never goes on under another id', async () => {
+  const fake = fakeAirwallex(() => T0);
+  let known = false;
+  const a = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, strict(fake, () => known), () => T0), { env: 'demo', now: () => T0 });
+  const charge = () => a.chargeOffSession({ customerId: 'cus_1', paymentMethodId: 'cst_1', amountCents: 5000, description: 'x', metadata: { booking_number: 'CC-1' }, idempotencyKey: 'payreq:1' });
+  await assert.rejects(charge(), /cannot be found/);
+  known = true;
+  await assert.rejects(charge(), /used previously/);
+  assert.equal(fake.intents.size, 0);
+});
+
+test('REQ-1271: no payment opens with the renter\'s customer id on file', () => {
+  const src = fileURLToPath(new URL('../../', import.meta.url));
+  const bad = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))
+    .filter((f) => /customer_id\s*\?\?\s*\(?\s*\(?await[^;]*createCustomer/.test(readFileSync(`${src}${f}`, 'utf8')));
+  assert.deepEqual(bad, [], 'use renterCustomer (integrations/payments/renter-customer.ts)');
 });
 
 test('a payment page opened after the client secret expired gets a new intent', async () => {
@@ -279,6 +354,25 @@ test('REQ-297: an untied payment carries its likely bookings, asked with the car
   assert.deepEqual(asked, [{ fingerprint: 'airwallex:fp1', card_name: 'Rita Renter', amount_cents: 25000 }], 'only the untied payment is looked up');
   assert.deepEqual(found.payments.find((x) => x.payment_intent === 'int_u')!.likely_bookings, [{ booking_number: 'CC-7', why: 'the same card is saved for this renter' }]);
   assert.equal(found.payments.find((x) => x.payment_intent === 'int_k')!.likely_bookings, undefined);
+});
+
+test('REQ-297 (Dec 19): an untied link payment is read in full, matched on the link title, and gets a reason when nothing matches', async () => {
+  const items: AwxIntent[] = [
+    { id: 'int_l1', status: 'SUCCEEDED', amount: 720, currency: 'CAD', created_at: '2026-12-10T23:53:08Z', payment_link_id: 'pl_1' },
+    { id: 'int_l2', status: 'SUCCEEDED', amount: 480, currency: 'CAD', created_at: '2026-12-03T02:38:22Z', payment_link_id: 'pl_2' }
+  ];
+  const asked: unknown[] = [];
+  const found = await findAirwallexPayments(async () => ({ items, has_more: false }), { from: new Date(T0 - 86400000 * 20), to: new Date(T0 + 86400000 * 10), amount_cents: null },
+    async () => ({}), async (q) => { asked.push(q); return q.card_name === 'Rita Renter' ? [{ booking_number: 'CC-7', why: 'name' }] : []; },
+    async (id, link) => (id === 'int_l1'
+      ? { intent: { id, latest_payment_attempt: { payment_method: { card: { brand: 'visa', last4: '1111', fingerprint: 'fp9' } } } } as AwxIntent, link: { title: 'Rita Renter' } }
+      : { intent: null, link: link ? { reference: '' } : null }));
+  const l1 = found.payments.find((x) => x.payment_intent === 'int_l1')!;
+  const l2 = found.payments.find((x) => x.payment_intent === 'int_l2')!;
+  assert.deepEqual(asked[0], { fingerprint: 'airwallex:fp9', card_name: 'Rita Renter', amount_cents: 72000 }, 'the full payment gives the card, the link title stands in for the missing name');
+  assert.deepEqual([l1.card, l1.link_title, l1.likely_bookings, l1.reason], ['visa 1111', 'Rita Renter', [{ booking_number: 'CC-7', why: 'name' }], undefined]);
+  assert.deepEqual([l2.link_title, l2.likely_bookings], [null, []]);
+  assert.match(l2.reason ?? '', /no card, cardholder name or link title/);
 });
 
 test('REQ-580 sweep: known payments are left alone, the site\'s own are settled, the rest are untied', () => {
@@ -423,4 +517,78 @@ test('REQ-1129 issuing: freeze, unfreeze with a limit, close, and which purchase
   const c = await fake.createCard({ request_id: 'r', cardholder_id: h.cardholder_id, created_by: 'x', nick_name: 'n', limit_cents: 100 });
   await fake.setCard(c.card_id, false, 100);
   assert.equal(fake.cards.get(c.card_id)!.status, 'INACTIVE');
+});
+
+test('REQ-811 (Dec 19): dispute evidence goes to Airwallex as image files on the File Service, then one challenge with the facts and no plate or VIN', async () => {
+  const { challengeBody, evidenceFiles, evidenceMime } = await import('../../features/disputes/airwallex-challenge.ts');
+  const ev = {
+    pack: { id: 'pk1', stripe_dispute_ref: null }, dispute: { amount_cents: 48000, reason: 'fraudulent', evidence_due_at: null, charge_id: null, intent_id: 'int_1' },
+    booking: { id: 'b1', booking_number: 'CC-10999', agreement_number: 'RA-1', status: 'completed', pickup_at: '2026-12-01T15:00:00Z', return_at: '2026-12-03T15:00:00Z',
+      handed_over_at: '2026-12-01T15:10:00Z', checked_in_at: '2026-12-03T14:50:00Z', vehicle: { year: 2022, make: 'Toyota', model: 'Corolla', plate: 'SECRETPL8', vin: 'SECRETVIN123' }, total_cents: 48000, deposit_cents: 0 },
+    renter: { legal_name: 'Pat Renter', email: 'pat@example.com', mobile: null, address: '1 Secret St', postal_code: null, created_at: '2026-11-01T00:00:00Z' },
+    licence: [{ kind: 'licence_front', status: 'ok', driver: 'Pat', bucket: 'ids', path: 'a/front.jpg', mime: 'image/jpeg', uploaded_at: '' },
+      { kind: 'selfie', status: 'ok', driver: 'Pat', bucket: 'ids', path: 'a/selfie.heic', mime: 'image/heic', uploaded_at: '' }],
+    reports: [
+      { kind: 'check_out', performed_at: '2026-12-03T14:50:00Z', completed_at: '2026-12-03T14:55:00Z', photos: [{ shot: 'front', bucket: 'photos', path: 'r/ret.webp', taken_at: '', latitude: null, longitude: null }] },
+      { kind: 'check_in', performed_at: '2026-12-01T15:00:00Z', completed_at: '2026-12-01T15:05:00Z', photos: [{ shot: 'front', bucket: 'photos', path: 'r/pick.png', taken_at: '', latitude: null, longitude: null }, { shot: 'doc', bucket: 'photos', path: 'r/x.pdf', taken_at: '', latitude: null, longitude: null }] }
+    ],
+    agreements: [{ kind: 'rental_agreement', number: 'RA-1', status: 'completed', completed_at: '2026-11-30T20:00:00Z', document_sha256: null, signed_document: null, companion_document: null, signers: [] }],
+    trips: { previous_completed: 2 }
+  } as unknown as Parameters<typeof challengeBody>[0];
+  assert.equal(evidenceMime(null, 'x/y.JPG'), 'image/jpeg');
+  const files = evidenceFiles(ev);
+  // the HEIC selfie and the PDF are refused by Airwallex, so they are left out; pickup photos come before return photos
+  assert.deepEqual(files.map((f) => [f.type, f.path]), [['CUSTOMER', 'a/front.jpg'], ['ORDER', 'r/pick.png'], ['ORDER', 'r/ret.webp']]);
+  const body = challengeBody(ev, { CUSTOMER: ['f1'], ORDER: ['f2', 'f3'] }, 'dispute_challenge:pk1');
+  assert.equal(body.product_type, 'RESERVE_OR_BOOKING');
+  assert.equal(body.reason, 'PRODUCT_RECEIVED');
+  assert.deepEqual((body.supporting_documents as { documents: Array<{ type: string; file_ids: string[] }> }).documents.map((d) => [d.type, d.file_ids]), [['CUSTOMER', ['f1']], ['ORDER', ['f2', 'f3']]]);
+  assert.deepEqual(body.delivery_info, { delivered_at: '2026-12-01T15:10:00Z' });
+  assert.equal((body.order_info as { total_amount: number }).total_amount, 480);
+  const text = JSON.stringify(body);
+  assert.match(text, /signed the rental agreement/);
+  assert.ok(!/SECRETPL8|SECRETVIN123|Secret St/.test(text), 'no plate, VIN or address goes to Airwallex');
+  // no file: no supporting_documents at all
+  assert.equal(challengeBody(ev, { CUSTOMER: [], ORDER: [] }, 'r').supporting_documents, undefined);
+
+  // the client: the upload goes to the File Service host as multipart with the bearer; the challenge to the dispute path
+  const seen: Array<{ url: string; body: unknown; auth: string | null }> = [];
+  const f = (async (url: string, init: RequestInit) => {
+    const h = new Headers(init.headers);
+    if (url.endsWith('/authentication/login')) return new Response(JSON.stringify({ token: 'tok', expires_at: '2026-12-04T16:00:00Z' }), { status: 201 });
+    seen.push({ url, body: init.body instanceof FormData ? 'form' : JSON.parse(String(init.body)), auth: h.get('authorization') });
+    return new Response(JSON.stringify(url.includes('/files/') ? { file_id: 'file_1' } : { id: 'dis_1', status: 'CHALLENGED' }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const api = airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, f, () => T0);
+  assert.deepEqual(await api.uploadFile('CC-10999-id-1.jpeg', new Uint8Array([1, 2, 3]), 'image/jpeg'), { file_id: 'file_1' });
+  assert.equal((await api.challengeDispute('dis_1', body)).status, 'CHALLENGED');
+  assert.deepEqual(seen.map((s) => [s.url, s.auth, s.body === 'form' ? 'form' : (s.body as { request_id: string }).request_id]),
+    [['https://files.sandbox.airwallex.com/api/v1/files/upload', 'Bearer tok', 'form'], ['https://api.sandbox.airwallex.com/api/v1/pa/payment_disputes/dis_1/challenge', 'Bearer tok', 'dispute_challenge:pk1']]);
+});
+
+test('REQ-1061 (Dec 20): a refusal names the field Airwallex points to, so a failed payout says what to fix', async () => {
+  const { airwallexRefusal } = await import('./airwallex-api.ts');
+  const e = airwallexRefusal(400, { code: 'validation_failed', message: 'This field is required', source: 'beneficiary.address.street_address' });
+  assert.equal(e.status, 400);
+  assert.equal(e.code, 'validation_failed');
+  assert.equal(e.message, 'This field is required (field: beneficiary.address.street_address)');
+  assert.equal(airwallexRefusal(500, null).message, 'Airwallex answered 500');
+  assert.match(airwallexRefusal(400, { message: 'Invalid', details: [{ source: 'x' }] }).message, /^Invalid \[\{"source":"x"\}\]$/);
+  assert.equal(airwallexRefusal(400, { message: 'Invalid', details: 'account 123456789 refused' }).message, 'Invalid account *** refused', 'no bank number in the reason');
+});
+
+test('REQ-1237 (Dec 21): airwallex_account says why attempts did not pay and whether Issuing answers', async () => {
+  const { notPaidView, accountView } = await import('../../features/api-access/airwallex-inspect.ts');
+  const open = (id: string, attempt?: { status?: string; failure_code?: string }) => ({ id, status: 'REQUIRES_PAYMENT_METHOD', amount: 10, currency: 'CAD', ...(attempt ? { latest_payment_attempt: attempt } : {}) }) as AwxIntent;
+  const n = notPaidView([open('a'), open('b'), open('c', { status: 'FAILED', failure_code: 'issuer_declined' }), { ...open('d'), status: 'SUCCEEDED' } as AwxIntent]);
+  assert.deepEqual(n, { 'no card tried (left the form)': 2, 'failed: issuer_declined': 1 });
+  const v = accountView(true, null, 'prod', true, [], 0, [], undefined, { enabled: false, error: 'Forbidden' });
+  assert.equal(v.issuing?.enabled, false);
+  assert.match(v.issuing!.note, /key lacks the Issuing permission/);
+  assert.equal(accountView(true, null, 'prod', true, [], 0, []).issuing, null);
+  // the probe reads one page of cards and a refusal comes back as the error
+  const f = (async (url: string) => url.endsWith('/authentication/login') ? new Response(JSON.stringify({ token: 't', expires_at: '2026-12-04T16:00:00Z' }), { status: 201 })
+    : new Response(JSON.stringify({ code: 'forbidden', message: 'No permission' }), { status: 403 })) as unknown as typeof fetch;
+  await assert.rejects(airwallexIssuingApi({ clientId: 'x', apiKey: 'y', env: 'demo' }, f, () => T0).probe(), /No permission/);
+  assert.deepEqual(await fakeIssuingApi().probe(), { cards_seen: 0 });
 });

@@ -60,25 +60,25 @@ export function CarChange({ booking, refresh }: { booking: string; refresh: stri
     <>
       <button type="button" className="btn btn--ghost btn--sm" aria-haspopup="dialog" onClick={() => { setMsg(null); setOpen(true); dlg.current?.showModal(); }} data-testid="car-change">Change the car</button>
       {msg?.ok && <span className="small" role="status" data-testid="car-change-done">{msg.text}</span>}
-      <dialog ref={dlg} className="ad-dialog" aria-labelledby={`cc-${id}-h`} onClose={() => setOpen(false)} data-testid="car-change-form">
+      <dialog ref={dlg} className="adm-dialog" aria-labelledby={`cc-${id}-h`} onClose={() => setOpen(false)} data-testid="car-change-form">
         <h2 className="d4" id={`cc-${id}-h`}>Change the car before pickup</h2>
         <div className="stack">
-        <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`cc-${id}-find`}>Find the car</label>
+        <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`cc-${id}-find`}>Find the car</label>
           <input className="input" id={`cc-${id}-find`} type="search" placeholder="Make, model, year or plate" value={find} onChange={(e) => setFind(e.target.value)} data-testid="car-change-find" /></div>
-        <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`cc-${id}-car`}>The new car (free for these dates)</label>
+        <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`cc-${id}-car`}>The new car (free for these dates)</label>
           <select className="select" id={`cc-${id}-car`} value={f.vehicle} onChange={(e) => setF((s) => ({ ...s, vehicle: e.target.value }))} data-testid="car-change-vehicle">
             <option value="">{!cars ? 'Finding the free cars' : cars.length ? 'Choose the car' : 'No other car is free for these dates'}</option>
             {shownCars.map((v) => <option key={v.vehicle_id} value={v.vehicle_id}>{carLabel(v)}</option>)}
           </select></div>
-        <fieldset className="field ad-field ad-field--wide"><legend className="label">The price</legend>
+        <fieldset className="field adm-field adm-field--wide"><legend className="label">The price</legend>
           <label className="check" htmlFor={`cc-${id}-keep`}><input id={`cc-${id}-keep`} type="radio" name={`cc-${id}-price`} checked={f.price === 'keep'} onChange={() => setF((s) => ({ ...s, price: 'keep' }))} data-testid="car-change-keep" />
             <span>Keep the same price (rental, fees and total as booked)</span></label>
           <label className="check" htmlFor={`cc-${id}-adjust`}><input id={`cc-${id}-adjust`} type="radio" name={`cc-${id}-price`} checked={f.price === 'adjust'} onChange={() => setF((s) => ({ ...s, price: 'adjust' }))} data-testid="car-change-adjust" />
             <span>Adjust the price</span></label></fieldset>
-        {f.price === 'adjust' && <div className="field ad-field"><label className="label" htmlFor={`cc-${id}-rental`}>Rental charge for the whole trip, before fees and tax ($)</label>
+        {f.price === 'adjust' && <div className="field adm-field"><label className="label" htmlFor={`cc-${id}-rental`}>Rental charge for the whole trip, before fees and tax ($)</label>
           <input className="input" id={`cc-${id}-rental`} inputMode="decimal" value={f.rental} onChange={(e) => setF((s) => ({ ...s, rental: e.target.value }))} aria-describedby={`cc-${id}-rental-hint`} data-testid="car-change-rental" />
           <p className="hint" id={`cc-${id}-rental-hint`}>Empty: the new car&apos;s rate sheet.</p></div>}
-        <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`cc-${id}-why`}>Why the car changes</label>
+        <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`cc-${id}-why`}>Why the car changes</label>
           <input className="input" id={`cc-${id}-why`} value={f.reason} onChange={(e) => setF((s) => ({ ...s, reason: e.target.value }))} data-testid="car-change-reason" /></div>
         {shown && <p className="alert alert--info small" role="status" data-testid="car-change-preview"><span>{previewLine(shown, f.price)}</span></p>}
         <p className="small muted">An offer is sent again. A confirmed booking gets one email to the renter with the change, and the history and the audit log keep it.</p>

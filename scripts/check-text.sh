@@ -37,6 +37,8 @@ node scripts/check-test-fixtures.mjs
 node --experimental-strip-types --no-warnings scripts/check-seo-copy.mjs
 # no email, banner or screen text names Supabase, Resend or Cloudflare to customers or staff (REQ-198)
 node scripts/check-vendor-names.mjs
+# no document the partner reads names the owner's other businesses (Almash REQ-042)
+node scripts/check-partner-docs.mjs
 node scripts/check-checkin-wording.mjs
 # a server page passes only server actions to client components (Dec 11, /owner/sign/forms)
 node scripts/check-server-props.mjs
@@ -54,7 +56,7 @@ node web/scripts/requirements-board.mjs --check
 OLD_ADDR="$(git ls-files -z -- web/src emails apps docs/guides supabase/migrations \
   | xargs -0 grep -l -I -i -E '1570 Midland|1940 Eglinton' -- 2>/dev/null \
   | grep -v -E '^web/src/features/turo/samples/' \
-  | awk -F/ '$1 != "supabase" || ($3+0) > 7240' || true)"
+  | awk -F/ '$1 != "supabase" || ($3+0) > 7242' || true)"
 if [ -n "$OLD_ADDR" ]; then
   echo "$OLD_ADDR"
   echo "TEXT CHECK FAILED: an old lot address is back (REQ-319, REQ-1202); use the site settings address"

@@ -447,7 +447,7 @@ export const GAME = {
   never: ' Points are never cash: they come off a rental charge only, from 500 points.'
 };
 export const GAME_TITLE: Record<string, string> = { wheel: 'Spin the wheel', scratch: 'Scratch the card', blackjack: 'Beat the dealer', cups: 'Find the ball', plinko: 'Drop the disc', pack: 'Rip the pack',
-  coin: 'Flip the coin', dice: 'Roll the dice', slots: 'Pull the lever', drop: 'Turn the handle', mystery: 'Pick a box' };
+  coin: 'Flip the coin', dice: 'Roll the dice', slots: 'Pull the lever', drop: 'Turn the handle', mystery: 'Pick a box', pump: 'Fill the tank', jar: 'Guess the cookies' };
 
 /** One line of a statement (the fields LineRow reads; features/owner/types.ts StatementLine). */
 interface LineIn {
@@ -517,4 +517,25 @@ export const FEES = {
   ownerShare: 'Owner share',
   onStatement: 'On this statement',
   noSplit: 'Company car: no owner split'
+};
+
+/** REQ-1175: the one money page (owners, Admin, app): three numbers and one list. */
+export const LEDGER = {
+  earned: 'Earned this month',
+  earnedFinal: 'Earned last month',
+  billed: 'Billed, still open',
+  receive: 'You receive next',
+  receiveOn: (day: string) => `On ${day}`,
+  overdue: 'Late: we are on it',
+  onStatement: 'On your statement',
+  provisional: 'Provisional',
+  open: (n: number) => (n === 1 ? '1 open invoice' : `${n} open invoices`),
+  show: { all: 'All', earned: 'Earned', billed: 'Billed', paid: 'Paid out' },
+  badge: { earned: 'ST', billed: 'INV', paid: 'PAY' },
+  listLabel: 'Every statement, invoice and payout',
+  empty: 'Nothing here yet.',
+  monthSoFar: 'This month so far',
+  payNow: 'Pay',
+  status: { paid: 'Paid', approved: 'Approved', merged: 'Merged', issued: 'Due', processing: 'Processing', failed: 'Failed', pending: 'Pending', pending_approval: 'Pending', scheduled: 'Scheduled', sent: 'Sent' } as Record<string, string>,
+  payoutKind: { owner_statement: 'Monthly payout' } as Record<string, string>
 };

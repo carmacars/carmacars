@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { useKept } from '@/lib/use-kept';
 import { playMoment } from '@/features/motion/moment';
 import { useRouter } from 'next/navigation';
 import { approveOffer, declineOffer, requestOfferChange } from '@/server/actions/portal';
@@ -14,8 +15,8 @@ export function OfferActions({ number, version, licenceMissing }: { number: stri
   const approve = useAct();
   const change = useAct();
   const decline = useAct();
-  const [note, setNote] = useState('');
-  const [reason, setReason] = useState(REASONS[0]!);
+  const [note, setNote, dropNote] = useKept(`offer-note.${number}.${version}`, '');
+  const [reason, setReason, dropReason] = useKept(`offer-why.${number}.${version}`, REASONS[0]!);
   const done = (r: { ok: boolean }) => { if (r.ok) router.refresh(); };
   return (
     <div className="pt-actions">
@@ -28,7 +29,7 @@ export function OfferActions({ number, version, licenceMissing }: { number: stri
       <button type="button" className="btn btn--ghost" aria-expanded={open === 'change'} aria-controls="pt-change" onClick={() => setOpen(open === 'change' ? '' : 'change')}>Ask for a change</button>
       <div className="pt-sheet" id="pt-change" hidden={open !== 'change'}>
         {change.res?.ok ? <p role="status">Sent. We will look at it and send you a new offer.</p> : (
-          <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); change.run(() => requestOfferChange(number, note), done); }}>
+          <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); change.run(() => requestOfferChange(number, note), (r) => { if (r.ok) dropNote(); done(r); }); }}>
             <div className={`field${change.err('note') ? ' has-error' : ''}`}>
               <label className="label" htmlFor="pt-change-note">What should we change?</label>
               <textarea className="textarea" id="pt-change-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} aria-invalid={!!change.err('note') || undefined} aria-describedby="pt-change-hint pt-change-err" />
@@ -41,7 +42,7 @@ export function OfferActions({ number, version, licenceMissing }: { number: stri
       </div>
       <button type="button" className="btn btn--quiet" aria-expanded={open === 'decline'} aria-controls="pt-decline" onClick={() => setOpen(open === 'decline' ? '' : 'decline')}>Decline offer</button>
       <div className="pt-sheet" id="pt-decline" hidden={open !== 'decline'}>
-        <form className="stack" onSubmit={(e) => { e.preventDefault(); decline.run(() => declineOffer(number, reason), done); }}>
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); decline.run(() => declineOffer(number, reason), (r) => { if (r.ok) dropReason(); done(r); }); }}>
           <div className="field">
             <label className="label" htmlFor="pt-decline-why">Why are you declining?</label>
             <select className="select" id="pt-decline-why" value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((r) => <option key={r}>{r}</option>)}</select>

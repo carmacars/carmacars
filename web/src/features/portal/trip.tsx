@@ -32,7 +32,7 @@ export const ourAddress = (s: SiteSettings | null) => {
   return [b?.street ?? s?.street_address, b?.city, b?.region].filter(Boolean).join(', ') || null;
 };
 
-function Place({ label, at, place, method, pickup, address, testId }: { label: string; at: string; place: string | null; method: string; pickup: boolean; address: string | null; testId: string }) {
+function TripPlace({ label, at, place, method, pickup, address, testId }: { label: string; at: string; place: string | null; method: string; pickup: boolean; address: string | null; testId: string }) {
   const map = mapLink(place ?? address);
   return <StatCard variant="tile" icon="pin" label={label} value={shortWhen(at)} sub={placeText(place, method, pickup)} href={map ?? undefined} testId={testId} />;
 }
@@ -56,8 +56,8 @@ export async function TripHero({ b, photo, titleAs = 'h1', settings, next, child
         {b.status === 'on_rent' && <span className="pu-ph__kicker"><LiveCountdown until={clock.until} before={clock.before} after={clock.after} initial={clock.initial} testId="trip-countdown" /></span>}</span></>}</>}
       aside={next}>
       <StatGrid cols={3} label="Trip details">
-        <Place label="Pickup" at={b.pickup_at} place={b.pickup_place} method={b.pickup_method} pickup address={addr} testId="trip-pickup" />
-        <Place label="Return" at={b.return_at} place={b.return_place} method={b.return_method} pickup={false} address={addr} testId="trip-return" />
+        <TripPlace label="Pickup" at={b.pickup_at} place={b.pickup_place} method={b.pickup_method} pickup address={addr} testId="trip-pickup" />
+        <TripPlace label="Return" at={b.return_at} place={b.return_place} method={b.return_method} pickup={false} address={addr} testId="trip-return" />
         <StatCard variant="tile" icon="gauge" label="Kilometres" value={b.km_allowance_total ? `${b.km_allowance_total.toLocaleString('en-CA')} km` : 'Unlimited'}
           sub={kmDriven !== null && kmDriven !== undefined ? `${kmDriven.toLocaleString('en-CA')} km driven` : b.km_allowance_total && b.overage_cents_per_km ? `included, then ${money(b.overage_cents_per_km, { cents: true })} per km` : 'included'} testId="trip-km" />
         <StatCard variant="tile" icon="fuel" label="Fuel" value={prepaidFuel ? 'Prepaid' : 'Same as pickup'} sub={prepaidFuel ? 'return it at any level' : 'return it with the same fuel or charge'} testId="trip-fuel" />

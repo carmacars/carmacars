@@ -3,7 +3,7 @@ import type { ActionResult } from '@/features/forms/schemas';
 import { rpc } from '@/lib/db/repo';
 import { fakeOnly, payments } from '@/integrations/payments';
 import { extendedRefusedText } from '@/server/pay-card';
-import { payLinkFacts, settlePayreq, type PayLinkFacts } from '@/server/paylink';
+import { extendedHolds, payLinkFacts, payreqSavedCard, reopenSavedLink, settlePayreq, trySavedHold, type HoldSavedCard, type PayLinkFacts } from '@/server/paylink';
 import { CARD_OFF_RENTER, cardPaymentsOn } from '@/server/card-provider';
 
 // The pay page of a card request staff started (0129): no account needed, the link's token is the key. The renter types
@@ -17,6 +17,10 @@ export async function payLinkStart(token: string): Promise<R<PayLinkStart>> {
   if (!f || f.status !== 'open' || !f.intent_id) return fail('This link is no longer open. Ask us for a new one.');
   // hotfix 3650: card payments paused: no card form (the page shows the e-Transfer details once it reloads)
   if (!(await cardPaymentsOn())) return fail(CARD_OFF_RENTER);
+  // REQ-1293: a hold on the saved card is with the bank, or placed since: no card is asked for
+  const saved = f.kind === 'hold' ? await payreqSavedCard(f.id).catch(() => null) : null;
+  if (saved?.taken) return fail('The deposit is already taken. Nothing more is needed.');
+  if (saved?.busy) return fail(WAIT);
   const p = await payments();
   let i = f.kind === 'setup' ? await p.retrieveCardSetup(f.intent_id) : await p.retrieveIntent(f.intent_id);
   // REQ-741: an Airwallex client secret lasts 60 minutes and cannot be renewed: a link opened later gets a new intent with
@@ -66,4 +70,33 @@ export async function payLinkFinish(token: string): Promise<R<{ ok: boolean; rea
   if (!f?.intent_id) return fail('This link is no longer open.');
   if (f.status === 'paid') return { ok: true, data: { ok: true } };
   try { return { ok: true, data: await settlePayreq(f.id, f.intent_id, f.kind) }; } catch (e) { return fail(e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'We could not record the payment. Call us.'); }
+}
+
+const WAIT = 'The bank has not answered yet. Do not pay again: wait a minute, then reload this page.';
+/** REQ-1293: the deposit hold on the card already saved, from the hold link, with no card typed. One try at a time per booking
+ *  (the database's claim), and the form's own payment is cancelled first, so the renter never gets two holds. */
+export async function payLinkHoldSaved(token: string): Promise<R<{ ok: boolean; message?: string }>> {
+  const f = await payLinkFacts(token);
+  if (f?.status === 'paid') return { ok: true, data: { ok: true } };
+  if (!f || f.status !== 'open' || f.kind !== 'hold' || !f.intent_id) return fail('This link is no longer open. Ask us for a new one.');
+  if (!(await cardPaymentsOn())) return fail(CARD_OFF_RENTER);
+  try {
+    const card = (await rpc('server_payreq_saved_claim', { p_id: f.id }, { role: 'service_role' })) as unknown as HoldSavedCard | null;
+    if (card?.taken) return { ok: true, data: { ok: true } };
+    if (card?.busy) return fail(WAIT);
+    if (!card?.key || !card.method_id || !card.customer_id) return { ok: true, data: { ok: false, message: 'The saved card cannot be used for this hold. Enter a card below.' } };
+    const release = () => rpc('server_payreq_saved_release', { p_id: f.id }, { role: 'service_role' });
+    const p = await payments();
+    try {
+      const old = await p.retrieveIntent(f.intent_id);
+      if (old.status === 'requires_capture' || old.status === 'succeeded') { const r = await settlePayreq(f.id, old.id, 'hold', old); await release(); return { ok: true, data: r }; }
+      if (old.status !== 'canceled') await p.cancelIntent(old.id, `payreq:${f.id}:saved-cancel:${old.id}`);
+    } catch { await release(); return fail('This link was just used. Reload the page.'); }
+    const extendedHold = await extendedHolds();
+    const r = await trySavedHold({ id: f.id, booking_id: f.booking_id, booking_number: f.booking_number, amount_cents: f.amount_cents, key: card.key, customer_id: card.customer_id, method_id: card.method_id }, extendedHold);
+    if (r.next === 'held') return { ok: true, data: { ok: true } };
+    if (r.next === 'unclear') return fail(WAIT);
+    await reopenSavedLink(f.id, f.amount_cents, f.intent_id, f.booking_number, extendedHold);
+    return { ok: true, data: { ok: false, message: 'The saved card was not accepted. Nothing was charged or held. Enter it again, or another card, below.' } };
+  } catch (e) { return fail(e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'We could not place the hold. Call us.'); }
 }

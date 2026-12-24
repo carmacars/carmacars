@@ -179,7 +179,7 @@ def build():
 
     g.task('Answer a request with an offer')
     g.steps([
-        'The Review and offer tab shows the request as the renter sent it. The offer is already filled in from the request and the rate sheet: the price is on the right.',
+        'Turn into offer opens the Review and offer tab. Anything to look at first is at the top: no Ontario main driver, a price line that sending would change, and other open requests or offers for the same renter or car and dates. The tab shows the request as the renter sent it. The offer is already filled in from the request and the rate sheet: the price is on the right.',
         'Nothing to change? Skip to the message. To change the car, the dates, the places, the price, fees, the deposit or extras, open "Change the car, dates, price or extras (only if needed)". The price on the right updates as you change things.',
         'Above the button, one line says what the renter gets: the car, the dates and the total due at booking, and whether the car is free.',
         f'Add a message, then press {B("Send the offer")}, the one main button at the bottom (Send the offer under Next step takes you there). How long it stays open, Email or Text and Book it now are under More options, inside the change section.',
@@ -195,7 +195,7 @@ def build():
     g.steps([
         f'The customer: type a name, phone or email and choose them. What is on file shows under their name: the licence (class, number, expiry), the home address and the drivers named before, with a licence that has expired or an address over a year old flagged to ask them about. Not on file? Press {B("Add a new customer")}: full legal name, mobile, email (the offer link goes there) and date of birth. A customer already on file with the same email or phone is shown with Use: one person, one record.',
         'The car and the dates: type the car code, plate or name, or choose from the list; each car says Free or Not free for the dates. Then the pickup and return places (our location, delivery with the address and distance, airport).',
-        'The price: the Rate sheet, A total for the whole rental, or A rate per day (times the days). A price typed by hand needs its reason. At the top of the price, Amounts I type: Before tax, or After tax (HST included) to type what the renter pays for each line, worked back to the amount before tax for you (a line without HST stays as typed; the choice is remembered on this device). Or type the Total the renter pays (after tax): the rental charge is worked out so the total comes to it exactly, the other lines kept. Set the kilometres, a promo code, the deposit, a discount and each fee (an Admin), and how damage is covered: with option 3 the Protection Plan price is the one the renter pays.',
+        'The price: the Rate sheet, A total for the whole rental, or A rate per day (times the days). A price typed by hand needs its reason. At the top of the price, Amounts I type: Before tax, or After tax (HST included) to type what the renter pays for each line, worked back to the amount before tax for you (a line without HST stays as typed; the choice is remembered on this device). Or type the Total the renter pays (after tax): under the price, the short notice fee goes first, then the young driver fee, then the Protection Plan, and the rental charge last, so the daily rate drops only when the fees are gone; the line under the total says what was cut. The owner\'s minimum daily rate still holds unless an Admin overrides it. Set the kilometres, a promo code, the deposit, a discount and each fee (an Admin), and how damage is covered: with option 3 the Protection Plan price is the one the renter pays.',
         'How it is paid: the rental by card online (the usual way), e-Transfer, cash, cheque, bank transfer, platform payout or the insurer; the deposit by card hold, cash, e-Transfer or no deposit (an Admin).',
         'Who found this client, the message to the renter, how long the offer is open, and how the link goes: Email, Text, both or neither.',
         f'The right side is the offer as the renter will see it, priced by the database as you type. Press {B("Send the offer")}. {B("Save without sending")} keeps it as a request for later.',
@@ -363,6 +363,7 @@ def build():
         f'Then press {B("Approve all")}: every image, the proof of coverage and the Protection Plan still waiting are approved in one step. Anything the system refuses is named with the reason.',
         f'The same pop-up is on the booking: the card Renter documents ({B("Review documents")}) on Overview and on Drivers and documents.',
     ])
+    g.tip('The site checks each licence by itself: the photos, the name, the date of birth, the expiry, the class and the province. It asks the renter for what is missing, and the person at the handover compares the face. You get a To do, "allow this licence or not?", only when the renter was asked and the licence still may not drive within a day of the pickup, or when the face does not match.', label='Good to know')
     g.tip('Each opening of a renter\'s documents is logged. The links to the images last one minute. Field staff can also check a licence in person at the check-in (photos and four checks): the history says "checked in person". Field staff also review the licence images (not the coverage) of bookings on their own jobs in the next 7 days from My jobs, with the same Approve all or a reason to reject: the history says the reviewer\'s role, field. Sales review the licence images (not the coverage) of any booking being arranged or under way from their To do or the booking, with the same Approve all or a reason to reject: the history says the role, sales.')
 
     g.task('Payments by day', f'{P("Money", "Payments by day")}: every payment and refund of a day or a range, by method, the cash drawer and the refunds waiting. Finance has the same screen.')
@@ -802,6 +803,7 @@ def build():
         f'When the client agrees, take the payment (a payment link, or at pickup), press {B("Confirm")} and note how it is paid.',
         f'After the trip press {B("Completed")}. {B("Decline")} or {B("Cancel")} closes a request with the reason.',
     ])
+    g.task('Take a card payment', f'No licence, ID or date of birth: we drive. Press {B("Card link")} on the request (or {B("New booking with card link")} for one agreed by phone), check the email and the price before HST, and confirm. The client gets an invoice to pay by card, and the request is confirmed when it is paid.')
     g.tip(f'To do has a line {B("Chauffeur requests to quote")} while any request is new, and the card Chauffeur today lists the confirmed trips of the day.')
     g.task('The vehicles and their rates', f'{P("People", "Partners")} > the partner, card Chauffeur vehicles.')
     g.steps([
@@ -871,6 +873,8 @@ def build():
         'A shareholder\'s own car is split 90/10 (the share in Program settings) and pays no Insurance Fee, Tracker Fee, first and last month or tracker install.',
         f'Press {B("Shareholder\u2019s own car")}, say why (it is kept in the audit log) and confirm. Press it again to undo. Bookings already made keep their split.',
         'A first and last month or a tracker install invoice is refused for such a car, from any screen.',
+        'A shareholder owner\'s payout waits for nothing but a bank account: no portal sign-in, profile, invoice choice or signature.',
+        f'On a shareholder owner\'s page, {B("Payout bank account")} then {B("Enter or replace it")} saves the bank account the payout goes to. It is used at once.',
     ])
     g.task('Cancellation refunds', f'{P("Settings", "Program")}: the refund for each cancellation tier.')
     g.table([
@@ -1016,15 +1020,15 @@ def build():
     g.figure(S('admin/17-statement-desktop', 0, 0, 1440, 520, pins=[(3, 1238, 118)]),
              note='An approved statement: the owner gets it by email with the PDF on the 10th, and payouts follow under Payouts.')
 
-    g.task('Staff commissions', f'{P("Money", "Staff commissions")}. Nothing is paid automatically.')
+    g.task('Staff commissions', f'{P("Money", "Staff commissions")}. The site approves a commission that meets the rules and pays it with the next payroll.')
     g.flow([('Not earned yet', 'The rental is ahead, or not paid in full'),
             ('Pending approval', 'Completed and paid in full; a Sales month once it has ended'),
-            ('Approved', 'You approved it; the staff member is told'),
+            ('Approved', 'By itself: rental returned, paid in full, no open dispute; the staff member is told'),
             ('Paid', 'You recorded the payment; the staff member is told'),
             ('Reversed', 'Cancelled, refunded or charged back; after payment it comes off the next payment')])
     g.steps([
         'By person shows each staff member\'s month (Sales: rental days of 100 and the tier), what is not earned yet, pending approval, approved and paid.',
-        f'Press {B("Approve")} on a person (everything that may be approved now) or on one commission.',
+        f'Press {B("Approve")} on a person or on one commission only when automatic pay is off (setting payroll_auto_approve).',
         f'Press {B("Record a payment")}: choose how it was paid (e-Transfer, bank transfer, Wise, cash, the monthly pay statement or another way), the reference and the date.',
         f'{B("Prices to review")} lists prices typed by hand; {B("Sourcing claims")} lists staff who say they sourced a website request; {B("Payments made")} lists each payment.',
     ])
@@ -1036,23 +1040,24 @@ def build():
     ], head=['', 'Commission'])
     g.tip('A commission that changes after an owner statement was built (a refund, or the month\'s Sales tier) goes on the owner\'s next statement as an adjustment line.')
 
-    g.task('Field pay', f'{P("Money", "Payroll")}. Field staff clock in and out on their phones (My hours); the pay of each month is worked out on the 10th of the next month and waits for your Approve.')
+    g.task('Field pay', f'{P("Money", "Payroll")}. Field staff clock in and out on their phones (My hours); the pay of each month is worked out, checked and paid on the 10th of the next month by itself.')
     g.flow([('Clocked in and out', 'Field staff press Clock in and Clock out; Fleet or you fix a forgotten clock-out'),
-            ('Pay run ready on the 10th', 'Hours times the hourly rate, plus the approved commissions and reimbursements; you get a To do'),
+            ('Pay run ready on the 10th', 'Hours times the hourly rate, plus the approved commissions and reimbursements; the site checks every line'),
             ('Approved', 'The figures are frozen, the period\'s hours are locked, the statements are numbered'),
             ('Paid', 'Airwallex paid their bank account, or you recorded how you paid; they get their statement by email')])
     g.steps([
         f'The tab {B("Pay run")} shows the month before (a pay period is a calendar month). {B("Earlier period")} and {B("Later period")} move between months.',
-        f'On the 10th (Settings > Program, payroll_pay_day) the run of the month before is made by itself, and you get an alert and the To do Approve the staff payroll. {B("Start the payroll")} makes it earlier once the month has ended: one line for each person with hours times their hourly rate, plus the staff commissions and referral fees approved by the time it is worked out (see Staff commissions). {B("Refresh the figures")} takes in a change made since.',
-        f'Press {B("Approve")}. The month\'s hours are locked, each line gets a statement number and the figures are frozen. On the 10th the run approves itself (setting payroll_auto_approve); a line to a Canadian bank account is sent by Airwallex that day, as the staff member entered it; a Canadian-dollar line without a bank account waits, the person gets an email and a card on their portal asking for one, and their pay goes out by itself the moment they save it. Only a line in another currency goes on the To do Pay overseas staff. Someone still clocked in blocks it: fix their shift under {B("Hours")} first. {B("Withdraw")} takes an approved run back while no payment is recorded.',
+        f'On the 10th (Settings > Program, payroll_pay_day) the run of the month before is made, checked and approved by itself (setting payroll_auto_approve). A line that fails a check is held alone, with one To do that says why; it closes and the pay goes out once the line is right. Only when the site could not approve the run do you get the To do Approve the staff payroll. {B("Start the payroll")} makes it earlier once the month has ended: one line for each person with hours times their hourly rate, plus the staff commissions and referral fees approved by the time it is worked out (see Staff commissions). {B("Refresh the figures")} takes in a change made since.',
+        f'Press {B("Approve")}. The month\'s hours are locked, each line gets a statement number and the figures are frozen. A line to a Canadian bank account is sent by Airwallex that day, as the staff member entered it; a Canadian-dollar line without a bank account waits, the person gets an email and a card on their portal asking for one, and their pay goes out by itself the moment they save it. Only a line in another currency goes on the To do Pay overseas staff. Someone still clocked in from that month is left out, and you get a To do: set when they finished under {B("Hours")} and their pay is added and sent by itself. {B("Withdraw")} takes an approved run back while no payment is recorded.',
         f'Press {B("Record payment")} on a line you paid by hand: choose e-Transfer, bank transfer or cash, the reference (not needed for cash) and the date. The commissions and reimbursements in the line are marked paid and the person gets their pay statement by email ({B("Send again")} repeats it). The statement\'s number opens its PDF; {B("CSV")} gives the run for your accountant.',
         f'{B("Hours")} lists everyone\'s shifts of the period. {B("Add hours")} enters a shift for someone who forgot to clock in, {B("Change")} fixes one and {B("Remove")} takes one out. Each needs a reason and is kept in a log. Fleet does the same under Field hours but sees no pay.',
         f'{B("Hourly rates")} shows each person\'s rate: CA$18.00 an hour unless you give them their own with {B("Set the rate")} (a reason is needed). A pay run keeps the rate it was started with.',
     ])
     g.table([
         ['Overtime', 'Off. Settings > Program, Field pay: pay overtime, after 44 hours in a week, at 150% of the rate'],
-        ['Vacation pay', 'Off. Settings > Program, Field pay: vacation pay (Ontario: 4%) adds that share of wages, overtime and commissions to each statement'],
-        ['Deductions', 'None are worked out: income tax, CPP, EI and the employer\'s contributions are for your accountant. Each statement says so'],
+        ['Vacation pay', 'Employees get 4% of their wages, overtime and commissions on each pay (Settings > Program, Field pay can raise it)'],
+        ['Deductions', 'Staff who work in person in Ontario (field staff and in-person Sales) are employees: CPP, EI and income tax come off each pay by the CRA\'s formulas, and Net pay is what is sent. Overseas staff are contractors: nothing comes off. Reimbursements are never taxed'],
+        ['The CRA', 'A To do each month gives the amount to pay the CRA by the 15th (deductions plus the employer\'s CPP and EI). To dos also ask for the payroll account, a Record of Employment when an employee leaves, and the T4s in February. Paid in the year, by employee, on the Payroll page has the totals'],
         ['Commissions that net to nothing', 'A person whose approved commissions add up to nothing or less (a clawback) is not paid them this period: they carry to the next'],
     ], head=['', 'Field pay'])
     g.tip('A shift of more than 16 hours (a setting) is refused, and so are hours that overlap another shift of the same person. The field staff member sees their hours and statements under My hours on their phone.')
@@ -1549,6 +1554,7 @@ def build():
         'Today: the Workers AI used for search copy and in all, and IndexNow (addresses waiting and sent).',
         'Car copy: every real car, who wrote its text, and whether its facts changed since.',
         'Landing pages: each place and way of renting, whether it is in search, its cars and who wrote it. A page for a way of renting (monthly, SUV) goes into search once enough real cars match it (Program settings).',
+        f'{B("AI answers")} (a tab beside Status, Copy and Places): ask ChatGPT, Gemini, Perplexity, Claude and Brave AI each of the 30 accident questions listed there, tick the answers that name CarmaCars and press {B("Save this run")}. The table above the form shows, by week and engine, how many of the 30 named us.',
         f'Open {B("Edit")} on a page or a guide to change its text. Edited fields are locked. {B("Write again")} asks for a new version; on a guide, the brief says what it must cover.',
     ])
     g.task('Vehicle pages', f'{P("Settings", "Vehicle pages")}. A page for every make, model, model year and Canadian trim of every year, at carmacars.ca/cars/make/model/year/trim, with our cars below it; each trim also in every place and in 12 colours (a black 2020 Volkswagen Jetta Sportline in Mississauga, for example); every page again for sale (carmacars.ca/buy/...) and for each search term: renting (car hire), sale (financing), detailing (ceramic coating) and body shop (bumper repair), at carmacars.ca/t/term/...')
@@ -1642,7 +1648,7 @@ def build():
         'Live visitors and live chat: recording visits, the signal thresholds, follow-up tasks, the chat and its assistant, and how long visits and chats are kept.',
         'Discount games: the same values as Settings, Discount games (the prize table and the games are easier to change there).',
         'Deposits: the toll and ticket window after the return (7 days: settling sooner suggests a hold-back), the longest hold-back (30 days after the return), how long before a card hold lapses it is collected (36 hours), and collecting what is owed after the deposit by itself (the card on file, then a pay link, then a Finance task). A deposit is never released by itself.',
-        'Field jobs and handovers: field jobs made from each confirmed booking (on) and who gets them (the least busy field staff member, or nobody so Fleet assigns), how field staff may take a deposit at the check-in besides a card (e-Transfer and cash), and whether they may release a car whose tracker is not reporting, with a reason (on; you get an urgent task). Field pay: the default hourly rate (CA$18.00), whether overtime is paid (off), after how many hours in a week (44) and at what share of the rate (150%), vacation pay added to each statement (off; Ontario 4%) and the longest shift (16 hours).',
+        'Field jobs and handovers: field jobs made from each confirmed booking (on) and who gets them (the least busy field staff member, or nobody so Fleet assigns), how field staff may take a deposit at the check-in besides a card (e-Transfer and cash), and whether they may release a car whose tracker is not reporting, with a reason (on; you get an urgent task). Field pay: the default hourly rate (CA$18.00), whether overtime is paid (off), after how many hours in a week (44) and at what share of the rate (150%), vacation pay added to each statement (4%; never less for employees) and the longest shift (16 hours).',
         'Sign-in by phone: codes by text from the CarmaCars number (on), US numbers (off until the Quo number is registered for US texting, A2P 10DLC), codes per number and per connection an hour, and whether a verified phone confirms an account like a confirmed email. Accepting an offer, signing and paying need a confirmed account; an account made by phone gives its email on the pay page before its first payment.',
         'Calendar sync, Turo by email, Booking recovery emails and Site check: how often calendar links are read, the Turo inbound address and who may forward to it, the reminder delays and sending hours, and the site check with the address its alerts go to (rent@carmacars.ca), the minutes before an email, the daily limit and the quiet hours.',
         f'Change a value and press {B("Save")}. It is saved as a new row from today; the rows before stay as they were.',

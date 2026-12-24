@@ -8,7 +8,7 @@ import { KIND_LABEL, METHOD_LABEL, PURPOSE_LABEL, cardLabel, friendly, ledgerFil
 import { door } from '@/server/door';
 import { PaymentsView } from '@/features/money/PaymentsView';
 import { tabOf } from '@/features/admin/hubs';
-import { Reconciliation } from './Reconciliation';
+import { Reconciliation } from '@/features/money/Reconciliation';
 import { CountdownTable } from '@/features/deposit-review/Countdowns';
 import type { Countdowns } from '@/features/deposit-review/model';
 import { TipsReport, type TipsReportData } from '@/features/money/TipsCard';
@@ -51,7 +51,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
     return <><PageHead title="Countdowns" purpose="Red within 24 hours or late, amber within 48." />
       <CountdownTable c={c} base="/admin/money?tab=countdowns" bookingBase="/admin/bookings" /></>;
   }
-  if (tab === 'reconciliation') return <Reconciliation read={read} userId={user.id} month={sp.month} />;
+  if (tab === 'reconciliation') return <Reconciliation read={read} userId={user.id} month={sp.month} base="/admin/money" purpose="Each processor payout against the payments it holds. Match what is left over to a payment." />;
   if (tab === 'refunds') {
     const { rows } = await list('refunds', { eq: sp.status ? { status: sp.status } : {}, limit: 200 });
     return (<><PageHead title="Refunds" />
@@ -60,7 +60,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
       <Table<R> testId="refunds" rows={rows} empty="No refunds waiting for approval." cols={[{ key: 'created_at', label: 'Requested', render: (r) => t(r.created_at) }, { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'reason', label: 'Reason', render: (r) => friendly(REFUND_REASON, r.reason) },
         { key: 'refund_bps', label: '%', num: true, render: (r) => r.refund_bps !== null ? `${Number(r.refund_bps) / 100}%` : '' }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
         { key: 'due_by', label: 'Due by', render: (r) => d(r.due_by) }, { key: 'paid_at', label: 'Paid', render: (r) => t(r.paid_at) }, { key: 'note', label: 'Note', className: 'wrap' },
-        { key: 'act', label: 'Decide', render: (r) => r.status === 'pending_approval' ? <span className="ad-actions"><Act action="refund_approve" payload={{ id: r.id }} label="Approve" variant="primary" refresh={['/admin/money']} /><Act action="refund_reject" payload={{ id: r.id }} label="Reject" fields={[{ name: 'reason', label: 'Reason', required: true }]} refresh={['/admin/money']} /></span>
+        { key: 'act', label: 'Decide', render: (r) => r.status === 'pending_approval' ? <span className="adm-actions"><Act action="refund_approve" payload={{ id: r.id }} label="Approve" variant="primary" refresh={['/admin/money']} /><Act action="refund_reject" payload={{ id: r.id }} label="Reject" fields={[{ name: 'reason', label: 'Reason', required: true }]} refresh={['/admin/money']} /></span>
           : ['approved', 'processing', 'failed'].includes(String(r.status)) ? <Act ops action="refund_issue" payload={{ id: r.id }} label={r.status === 'failed' ? 'Issue again' : 'Issue the refund'} variant="primary" testId="refund-issue"
               confirm={`Send ${$(r.amount_cents)} back to the card it was paid with. It is sent once, even if you press twice.`} refresh={['/admin/money']} done="Refund sent." /> : null }]} /></>);
   }

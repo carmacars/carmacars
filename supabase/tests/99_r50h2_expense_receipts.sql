@@ -87,6 +87,9 @@ select app.process_events(100000);
 update program_settings p set ai_vision_enabled = x.v from ex5_vis x where x.id = p.id;
 
 -- REQ-1018 (6520): vendor invoices we paid, sorted to the car and owner, charged with the markup on our own draft; never shown to the owner
+-- REQ-117: vendor invoices another file left waiting for review keep the one review To do open; set them aside here, back at the end
+create temp table ex5_vrev as select id from vendor_invoices where status = 'review';
+update vendor_invoices set status = 'discarded' where id in (select id from ex5_vrev);
 select test.mk_vehicle('EX5B', 'ex5_otto');
 select test.mk_vehicle('EX5S', 'ex5_otto', 'managed', 45000, 2500, 3500, date '2026-09-01', true);
 create function test.ex5f(tag text) returns jsonb language sql immutable as $$
@@ -106,6 +109,8 @@ select test.eq('vendor: a government fee is charged at cost with no HST; a share
      'plate', (select plate from vehicles where id = test.id('vehicle:EX5A')), 'amount_cents', 5900)) x) || ' ' ||
   (select (x ->> 'markup_bps') || '/' || (x ->> 'charge_cents') from app.vendor_invoice_take(test.id('ex5_fin'), jsonb_build_object('category', 'maint_tires',
      'vin', (select vin from vehicles where id = test.id('vehicle:EX5S')), 'amount_cents', 40000, 'hst_cents', 5200)) x), '0/5900/0 0/40000');
+-- a 99_ file never depends on another's data: an invoice another file left waiting for review (99_airwallex_payouts) is set aside here
+update vendor_invoices set status = 'discarded' where status = 'review';
 insert into test.ex5 select 'v2', app.vendor_invoice_take(test.id('ex5_fleet'), jsonb_build_object('car', 'the grey van', 'amount_cents', 1000, 'category', 'field_towing'));
 select test.eq('vendor: no single car: it waits for review with one To do', (test.ex5v('v2') ->> 'status') || '/' ||
   (select count(*) from tasks t where t.dedupe_key = 'vendor_invoice_review' and t.status in ('open', 'in_progress', 'waiting')), 'review/1');
@@ -146,3 +151,5 @@ select test.ok('connector: list_vendor_invoices reads the filed ones', jsonb_arr
 select test.ok('vendor: the functions are for the server only', not has_function_privilege('authenticated', 'app.vendor_invoice_take(uuid, jsonb, boolean)', 'execute')
   and not has_function_privilege('anon', 'public.server_whatsapp_vendor_invoice(jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.server_api_vendor_invoice_record(text, uuid, text, text, text, text)', 'execute'));
 update program_settings p set api_access_enabled = s.e, api_calls_per_minute = s.n from ex5_ps s where p.id = s.id;
+update vendor_invoices set status = 'review' where id in (select id from ex5_vrev);
+select app.vendor_invoice_task_sync();

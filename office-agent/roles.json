@@ -1,28 +1,33 @@
 {
   "cs": {
     "title": "Customer service",
-    "browser": true,
+    "browser": false,
     "write": [
       "update_booking",
       "update_request",
       "update_renter",
       "resend_agreement",
-      "complete_todo"
+      "complete_todo",
+      "reply_message",
+      "send_text"
     ]
   },
   "sales": {
     "title": "Sales (remote)",
-    "browser": true,
+    "browser": false,
     "write": [
       "update_booking",
       "update_request",
       "update_renter",
+      "update_lead",
       "create_offer",
       "send_offer",
       "revise_offer",
       "withdraw_offer",
       "resend_agreement",
-      "complete_todo"
+      "complete_todo",
+      "reply_message",
+      "send_text"
     ]
   },
   "fleet": {
@@ -38,7 +43,9 @@
       "attach_claim_photo",
       "attach_claim_estimate",
       "complete_todo",
-      "match_toll"
+      "match_toll",
+      "reply_message",
+      "send_text"
     ]
   },
   "finance": {
@@ -50,6 +57,8 @@
       "add_expense",
       "match_toll",
       "dispute_ticket",
+      "record_ticket_check",
+      "read_toll_notice",
       "etransfer_receipt_match",
       "complete_todo",
       "update_claim"
@@ -59,6 +68,7 @@
     "title": "Growth",
     "browser": true,
     "write": [
+      "record_ai_answers",
       "complete_todo"
     ]
   },

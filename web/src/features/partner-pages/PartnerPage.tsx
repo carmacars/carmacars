@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { PageHead, CtaBand } from '@/components/Blocks';
+import { SitePageHead, CtaBand } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { DepthSections } from '@/features/seo/Depth';
 import type { DepthText } from '@/features/seo/depth';
@@ -15,7 +15,9 @@ export async function partnerMeta(intent: Intent, place: PartnerPlace | null) {
   const t = (await getTokens()) as Tokens;
   const label = place ? placeLabel(place) : 'the US and Canada';
   const f = (x: string) => fill(x, { ...t, place: label });
-  return seoMeta({ title: f(intent.title), path: partnerPath(intent.slug, place?.slug), description: f(intent.lead).slice(0, 158).replace(/\s+\S*$/, '') });
+  // each place has its own description, and a long place name drops the brand rather than run over 70 characters
+  const title = f(intent.title);
+  return seoMeta({ title: title.length > 70 ? title.replace(/ \| [^|]*$/, '') : title, path: partnerPath(intent.slug, place?.slug), description: f(`${intent.kicker} in {{place}}. ${intent.lead}`).slice(0, 158).replace(/\s+\S*$/, '') });
 }
 
 export async function PartnerPage({ intent, place }: { intent: Intent; place: PartnerPlace | null }) {
@@ -43,7 +45,7 @@ export async function PartnerPage({ intent, place }: { intent: Intent; place: Pa
   return (
     <div className="p-landing p-partner-rental" data-page="partner-rental-family">
       <JsonLd graph={ld} />
-      <PageHead trail={trail} h1={F(intent.h1)} lead={lead} />
+      <SitePageHead trail={trail} h1={F(intent.h1)} lead={lead} />
       <section className="section--tight"><div className="wrap stack">
         <p><Link className="btn btn--primary btn--lg" href={apply} data-testid="partner-apply">Apply to be a partner</Link></p>
         <DepthSections d={d} faq />

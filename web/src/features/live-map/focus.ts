@@ -9,3 +9,13 @@ export function showOnMap(ask: Omit<FocusAsk, 'found'>): boolean {
   window.dispatchEvent(new CustomEvent(FOCUS_EVENT, { detail }));
   return !!detail.found;
 }
+
+/** REQ-1246: the map card's Open in Visitors button asks the list under the map to open that visit (the list answers found). */
+export const OPEN_VISITOR_EVENT = 'carmacars:open-visitor';
+export interface OpenVisitorAsk { session_id: string; found?: boolean }
+/** Opens a visit in the list on this page; false when this page has no such row (the link then goes to the Visitors page). */
+export function openInVisitors(session_id: string): boolean {
+  const detail: OpenVisitorAsk = { session_id };
+  window.dispatchEvent(new CustomEvent(OPEN_VISITOR_EVENT, { detail }));
+  return !!detail.found;
+}

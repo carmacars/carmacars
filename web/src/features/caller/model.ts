@@ -9,15 +9,31 @@ export interface CallerRequest { kind: 'booking' | 'change' | 'question' | 'task
 export interface CallerRenter {
   id: string; name: string; identity_status: string; is_blocked: boolean;
   booking: { number: string; status: string; car: string | null; pickup_at: string; return_at: string; active: boolean } | null;
+  /** 7351 (REQ-1233): every open booking of the renter, then the latest (at most 6), each a link */
+  bookings?: Array<{ number: string; status: string; car: string | null; pickup_at: string; return_at: string }>;
   balance: CallerBalance; deposit: CallerDeposit | null; requests: CallerRequest[]; notes: CallerNote[]; notes_count: number;
 }
 export interface LiveCall {
   id: string; thread_id: string; number: string; display: string; at: string; answered_at: string | null; ended_at: string | null; missed: boolean; live: boolean;
-  kind: 'staff' | 'renter' | 'owner' | 'lead' | 'unknown'; who: string; lead_id: string | null; owner_id: string | null; renter: CallerRenter | null;
+  kind: 'staff' | 'renter' | 'owner' | 'lead' | 'insurer' | 'unknown'; who: string; lead_id: string | null; owner_id: string | null; renter: CallerRenter | null;
+  /** 7362 (REQ-1265): the insurance company (and adjuster) on the phone, with its active claims, the rates it authorized before and its profile entries */
+  insurer?: InsurerCard | null;
   /** r35 (0970): fleet when the call is about a pickup, a return, a delivery or a car on rent (it rings for Fleet first) */
   lane?: 'fleet' | 'cs';
   /** r48 (2995): out is a call this person placed from the site (the browser phone); in, a call to the CarmaCars number */
   direction?: 'in' | 'out';
+}
+export interface InsurerClaim {
+  booking_number: string; claim_number: string | null; renter: string; car: string | null; plate: string | null; pickup_at: string; return_at: string; stage: string; adjuster: string | null; mine: boolean;
+  claim_status: string | null; claim_status_at: string | null; claim_status_note: string | null; authorized_daily_rate_cents: number | null; authorized_days: number | null;
+  invoice_number: string | null; balance_cents: number | null; last_note: { body: string; at: string } | null;
+}
+export interface InsurerRateRow { class_code: string | null; class_label: string | null; lines: number; bookings: number; min_rate_cents: number; max_rate_cents: number; last_rate_cents: number; last_on: string | null }
+export interface InsurerLogRow { id: string; kind: string; auto: boolean; body: string; at: string; booking_number: string | null; by: string | null; mine: boolean }
+export interface InsurerCard {
+  insurer: { id: string; name: string; claims_phone: string | null; billing_phone: string | null; claims_email: string | null; notes: string | null };
+  adjuster: { id: string; name: string | null; email: string | null; phone: string | null; notes: string | null } | null;
+  claims: InsurerClaim[]; rates: { adjuster: InsurerRateRow[]; insurer: InsurerRateRow[] }; log: InsurerLogRow[]; last_contact_at: string | null;
 }
 export interface CallerLive { at: string; calls: LiveCall[] }
 export interface NotesRead { renter_id: string; notes: CallerNote[]; can_remove: boolean }
@@ -52,7 +68,7 @@ export function callerTitle(c: LiveCall): string {
   if (c.kind === 'renter' && c.renter) return c.renter.name;
   return c.who;
 }
-export const KIND_WORDS: Record<LiveCall['kind'], string> = { staff: 'Staff', renter: 'Renter', owner: 'Owner', lead: 'Lead', unknown: 'Not matched' };
+export const KIND_WORDS: Record<LiveCall['kind'], string> = { staff: 'Staff', renter: 'Renter', owner: 'Owner', lead: 'Lead', insurer: 'Insurance company', unknown: 'Not matched' };
 
 /** The state of the call in a few words. */
 export function callState(c: LiveCall): string {
@@ -94,6 +110,17 @@ export function bookingHref(portal: Portal, n: string): string {
   return portal === 'admin' ? `/admin/bookings/${encodeURIComponent(n)}` : `/staff/bookings/${encodeURIComponent(n)}`;
 }
 
+/** REQ-1233: where the caller's name opens: a renter's page, a lead's page, an owner's page (null: no page to open). */
+export function callerHref(portal: Portal, c: Pick<LiveCall, 'kind' | 'renter' | 'lead_id' | 'owner_id' | 'insurer'>): string | null {
+  if (c.renter) return renterHref(portal, c.renter.id);
+  if (c.lead_id) return portal === 'admin' ? `/admin/sales-leads/${encodeURIComponent(c.lead_id)}` : `/staff/sales-leads/${encodeURIComponent(c.lead_id)}`;
+  if (c.insurer && portal === 'admin') return insurerHref(c.insurer.insurer.id);
+  if (c.owner_id && portal === 'admin') return `/admin/owners/${encodeURIComponent(c.owner_id)}`;
+  return null;
+}
+/** The status of a booking in the caller's words. */
+export const bookingStatusWords = (s: string): string => ({ on_rent: 'On rent', confirmed: 'Confirmed', pending_payment: 'Waiting for payment', offered: 'Offer sent', requested: 'Request', returned: 'Returned', closed: 'Closed', no_show: 'No show', tentative: 'Tentative' } as Record<string, string>)[s] ?? s.replace(/_/g, ' ');
+
 /** Why a note cannot be saved (null: it can). The database checks the same. */
 export function noteProblem(body: string): string | null {
   const s = body.trim();
@@ -132,6 +159,8 @@ export interface CallHelp { staff: string; can_edit: boolean; greetings: Record<
 /** The caller's first name when we know one (never a phone number). */
 export function callerFirstName(c: LiveCall): string | null {
   if (c.kind === 'unknown') return null;
+  // an insurance company is not a first name: the adjuster's, when the number is theirs
+  if (c.kind === 'insurer') return c.insurer?.adjuster?.name?.trim().split(/\s+/)[0] || null;
   const name = (c.kind === 'renter' && c.renter ? c.renter.name : c.who).trim();
   if (!name || !/\p{L}/u.test(name) || name === c.display) return null;
   return name.split(/\s+/)[0] ?? null;
@@ -199,4 +228,28 @@ export function faqSearch(faq: HelpFaq[], q: string, max = 5): HelpFaq[] {
     const title = plain(f.q), all = `${title} ${plain(f.a)} ${f.keywords.toLowerCase()}`;
     return { f, i, hit: words.every((w) => all.includes(w)), inTitle: words.filter((w) => title.includes(w)).length };
   }).filter((x) => x.hit).sort((a, b) => b.inTitle - a.inTitle || a.i - b.i).slice(0, max).map((x) => x.f);
+}
+
+// ---------------------------------------------------------------- an insurance company on the phone (7362, REQ-1265)
+/** The claim's page in the person's portal. */
+export function claimHref(portal: Portal, n: string): string {
+  return `${portal === 'admin' ? '/admin' : '/staff'}/insurance-replacements/${encodeURIComponent(n)}`;
+}
+/** The insurer's page (rates, adjusters, profile entries): Admins only. */
+export function insurerHref(id: string): string { return `/admin/insurers/${encodeURIComponent(id)}`; }
+export const claimMoney = (cents: number | null | undefined) => (cents == null ? '' : money(cents));
+const STATUS_WORDS: Record<string, string> = { call_back: 'Call back needed', email_sent: 'Email sent', negotiating: 'Still negotiating', cheque_mailed: 'Cheque mailed', paid: 'Paid' };
+/** Where a claim stands, as one line: the status staff set, else the stage of the rental. */
+export function claimStanding(c: Pick<InsurerClaim, 'claim_status' | 'claim_status_note' | 'stage'>): string {
+  const st = c.claim_status ? STATUS_WORDS[c.claim_status] : null;
+  return st ? `${st}${c.claim_status_note ? `: ${c.claim_status_note}` : ''}` : c.stage.replace(/_/g, ' ');
+}
+/** The claims to show first: the adjuster on the phone's own, then the rest, each group newest pickup first (the database sends them so). */
+export function claimGroups(claims: InsurerClaim[]): { mine: InsurerClaim[]; others: InsurerClaim[] } {
+  return { mine: claims.filter((c) => c.mine), others: claims.filter((c) => !c.mine) };
+}
+/** A rate row as words: "SUV: last $75.00 a day (lowest $70.00, highest $80.00), 3 rentals". */
+export function rateRowWords(r: InsurerRateRow): string {
+  const range = r.min_rate_cents === r.max_rate_cents ? '' : ` (lowest ${money(r.min_rate_cents)}, highest ${money(r.max_rate_cents)})`;
+  return `${r.class_label ?? r.class_code ?? 'Class not recorded'}: last ${money(r.last_rate_cents)} a day${range}, ${r.bookings} rental${r.bookings === 1 ? '' : 's'}`;
 }

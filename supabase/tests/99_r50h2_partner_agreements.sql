@@ -540,3 +540,35 @@ select test.eq('REQ-1150 an address their site answers 404 for is never fetched 
 select test.ok('REQ-1150 only the server may call them', not has_function_privilege('authenticated', 'public.server_studio_dead(uuid, jsonb)', 'execute')
   and not has_function_privilege('anon', 'public.server_partner_photo_checked(jsonb)', 'execute')
   and has_function_privilege('service_role', 'public.server_partner_photo_dead_url(jsonb)', 'execute'));
+
+-- REQ-1236 (7365): a partner sends rental agreement files and a VIN list, and says how it keeps track of availability.
+select test.mk_user('pf36_user', 'owner');
+update owners set kind = 'partner', user_id = test.id('pf36_user') where id = test.id('owner:pa5_partner');
+insert into partners (owner_id, business_name, partner_number, status) values (test.id('owner:pa5_partner'), 'Pf36 Rentals', 'PF36', 'active') on conflict do nothing;
+select test.ok('REQ-1236 a partner files its rental agreement',
+  (public.server_partner_portal(test.id('pf36_user'), 'file_save', jsonb_build_object('kind', 'agreement', 'title', 'Our terms',
+    'document', jsonb_build_object('path', 'partners/' || (select id from partners where owner_id = test.id('owner:pa5_partner')) || '/agreements/a.pdf', 'sha256', repeat('a', 64), 'mime', 'application/pdf'))) ->> 'kind') = 'agreement');
+select test.throws('REQ-1236 a file stored under another partner is refused', $q$ select public.server_partner_portal(test.id('pf36_user'), 'file_save', jsonb_build_object('kind', 'agreement',
+    'document', jsonb_build_object('path', 'partners/other/a.pdf', 'sha256', repeat('a', 64)))) $q$);
+select test.ok('REQ-1236 a VIN list is cleaned and counted',
+  (public.server_partner_portal(test.id('pf36_user'), 'file_save', jsonb_build_object('kind', 'vin_list', 'vins', jsonb_build_array('1hgcm82633a004352', ' 1HGCM82633A004352 ', '2T1BURHE0JC034461'))) ->> 'vin_count') = '2');
+select test.throws('REQ-1236 a bad VIN is refused', $q$ select public.server_partner_portal(test.id('pf36_user'), 'file_save', jsonb_build_object('kind', 'vin_list', 'vins', jsonb_build_array('NOTAVIN'))) $q$);
+select test.eq('REQ-1236 a new VIN list replaces the old one',
+  (select count(*) from partner_files where kind = 'vin_list' and removed_at is null and partner_id = (select id from partners where owner_id = test.id('owner:pa5_partner'))), 1::bigint);
+select test.throws('REQ-1236 availability needs where to find it', $q$ select public.server_partner_portal(test.id('pf36_user'), 'availability', jsonb_build_object('method', 'calendar')) $q$);
+select public.server_partner_portal(test.id('pf36_user'), 'availability', jsonb_build_object('method', 'calendar', 'detail', 'https://example.test/cal'));
+select test.ok('REQ-1236 the desk and Admin see the files and the availability',
+  (app.partner_desk(test.id('pf36_user')) -> 'availability_method' ->> 'method') = 'calendar'
+  and jsonb_array_length(app.partner_desk(test.id('pf36_user')) -> 'files') = 2);
+
+-- REQ-1294 (7439): a car with no daily price is not listed with a default one; a rate a person sets ends price on request.
+select test.mk_vehicle('PA5N', 'pa5_prog');
+update vehicles set price_on_request = true where id = test.id('vehicle:PA5N');
+select test.throws('REQ-1294 a car with no price cannot be listed', $q$ insert into vehicle_listings (vehicle_id, slug, headline, status, home_area)
+  values (test.id('vehicle:PA5N'), 'pa5-no-price', 'No price car', 'published', 'Leslieville') $q$);
+insert into vehicle_listings (vehicle_id, slug, headline, status, home_area) values (test.id('vehicle:PA5N'), 'pa5-no-price', 'No price car', 'draft', 'Leslieville');
+select test.throws('REQ-1294 nor published later', $q$ update vehicle_listings set status = 'published' where vehicle_id = test.id('vehicle:PA5N') $q$);
+select app.set_rate_card(test.id('vehicle:PA5N'), 50000, null, null, null, now() + interval '1 second', test.id('pa5_admin'), '{}'::jsonb);
+select test.ok('REQ-1294 a rate set by a person ends price on request', not (select price_on_request from vehicles where id = test.id('vehicle:PA5N')));
+update vehicle_listings set status = 'published' where vehicle_id = test.id('vehicle:PA5N');
+select test.eq('REQ-1294 and the car can be listed', (select status from vehicle_listings where vehicle_id = test.id('vehicle:PA5N')), 'published'::text);

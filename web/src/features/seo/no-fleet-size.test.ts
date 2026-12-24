@@ -58,7 +58,23 @@ test('REQ-1093: exaggerated claims are caught in shown text, not in code names',
 
 // REQ-675: the AI-text detector runs in the copy checks, so the search job writes machine-sounding copy again.
 import { styleProblems } from './copy.ts';
+import { gscReason } from './actions-model.ts';
 test('REQ-675: copy that reads as machine-written fails the checks; plain copy passes', () => {
   assert.ok(styleProblems('Elevate your trip with a seamless rental. Unlock peace of mind in Toronto.').some((p) => p.includes('machine-written')));
   assert.ok(!styleProblems('Pick the car up at our Scarborough lot. Bring your licence and a card in your name; we check both at the handover.').some((p) => p.includes('machine-written')));
+});
+
+// REQ-170: every public SEO page template carries the business block (name, address, phone, hours, offerings).
+test('every SEO page template renders the business block', () => {
+  const root = new URL('../../', import.meta.url);
+  for (const f of ['features/seo/Shell.tsx', 'features/places/ServicePage.tsx', 'features/places/HubPage.tsx', 'features/turo-pages/TuroPage.tsx',
+    'features/vehicles/parts.tsx', 'features/trackers/TrackerPage.tsx', 'app/car-rental/[slug]/page.tsx', 'app/guides/[slug]/page.tsx']) {
+    assert.ok(/<BusinessInfo\b/.test(readFileSync(new URL(f, root), 'utf8')), `${f} has no <BusinessInfo />`);
+  }
+});
+
+// REQ-1257: a page that still gets clicks but whose content is old is queued as "stale" and says so in words.
+test('a stale page is explained as old content that still gets clicks', () => {
+  const text = gscReason({ reason: 'stale', impressions: 100, ctr: 0.05, position: 4 });
+  assert.match(text, /not changed for 180 days/);
 });

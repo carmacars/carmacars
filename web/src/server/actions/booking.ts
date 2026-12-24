@@ -125,7 +125,8 @@ export async function submitBookingRequest(input: SubmitInput): Promise<SubmitRe
       pickup_location: await loc(v.pickupAt, v.pickupAddress, v.pickupAirport),
       return_location: await loc(v.returnAt, returnAddress, v.returnAirport),
       note: v.notes.trim() || null,
-      coverage_option: Number(v.coverage),
+      // REQ-1171: '5' is an insurance replacement: the database sets the coverage and keeps the claim fields (7264)
+      coverage_option: v.coverage === '5' ? null : Number(v.coverage),
       // 2541: the card picked from the list and the acknowledgements; the database refuses a website request without them
       coverage_choice: { card: v.coverage === '2' && /^[0-9a-f-]{36}$/i.test(v.coverageCard) ? v.coverageCard : null, card_ack: v.coverage === '2' && v.coverageCardAck, opcf27_ack: v.coverage === '1' && v.opcfAck },
       // 0066: add-ons (an older draft's winter tires and baby seats included); the database checks notice and stock
@@ -152,7 +153,9 @@ export async function submitBookingRequest(input: SubmitInput): Promise<SubmitRe
         const codeLike = typed !== null && (/\d/.test(typed) || v.referrer.trim() === typed);
         return codeLike ? typed : (c ?? typed);
       })(),
-      details: { referrer_name: v.referrer || null, pickup_place_id: v.pickupAddress.placeId || null, return_place_id: returnAddress.placeId || null, source: 'web' }
+      details: { referrer_name: v.referrer || null, pickup_place_id: v.pickupAddress.placeId || null, return_place_id: returnAddress.placeId || null, source: 'web',
+        ...(v.coverage === '5' ? { insurance_replacement: { insurer: v.insInsurer, claim_number: v.insClaim, adjuster_name: v.insAdjuster, adjuster_phone: v.insAdjPhone,
+          adjuster_email: v.insAdjEmail, at_fault: v.insAtFault, drivable: v.insDrivable } } : {}) }
     };
 
     const call = (pUser?: string) => rpc('submit_booking_request', { p_request: request as unknown as Json, p_ip: meta.ip ?? undefined, p_user_agent: meta.userAgent, p_user: pUser }, { role: 'service_role', requestId: meta.requestId });
@@ -177,7 +180,8 @@ export async function submitBookingRequest(input: SubmitInput): Promise<SubmitRe
       try { res = await once(); } catch (e2) { return await fail(undefined, e2 instanceof Error ? e2.message : String(e2)); }
     }
     if (!res.ok) return await fail(String(res.error ?? 'refused'), String(res.message ?? ''));
-    const data = { bookingNumber: String(res.booking_number), totalCents: (res.total_due_at_booking_cents as number) ?? null, depositCents: (res.deposit_cents as number) ?? null, created: res.created === true, instant: false, instantRefused: null as string | null };
+    const noPrice = v.coverage === '5';
+    const data = { bookingNumber: String(res.booking_number), totalCents: noPrice ? null : (res.total_due_at_booking_cents as number) ?? null, depositCents: noPrice ? null : (res.deposit_cents as number) ?? null, created: res.created === true, instant: false, instantRefused: null as string | null };
     // the request is in: nothing below may turn it into a failure
     try {
       // 1202: the Protection Plan priced from a RentalCover quote for this renter and these dates (none: its table price)
@@ -203,7 +207,7 @@ export async function submitBookingRequest(input: SubmitInput): Promise<SubmitRe
       // free, the licence on file), makes the agreement as for Book it now and goes straight to Sign and pay. If the database
       // refuses, it stays a request in the staff queue with the reason, and the renter is told.
       if (res.created !== false) {
-        const choice = user && input.bookNow === true ? 'instant' : 'request';
+        const choice = user && input.bookNow === true && v.coverage !== '5' ? 'instant' : 'request';
         const ib = (await rpc('server_book_choice', { p_number: String(res.booking_number), p_choice: choice, p_user: user?.id }, { role: 'service_role' }).catch(() => null)) as unknown as { instant?: boolean; reason?: string | null; status?: string; booking_id?: string; renter_user_id?: string } | null;
         if (ib?.instant) { data.instant = true; await bookNowAgreement(ib).catch(() => undefined); }
         else if (choice === 'instant') data.instantRefused = ib?.reason ?? 'not allowed';

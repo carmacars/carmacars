@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
 
@@ -29,7 +30,18 @@ const EMAIL_PATHS: Array<[string, string]> = [
 const nodeTarget = (process.env.HOSTING_TARGET ?? '').trim().toLowerCase() === 'node';
 
 const config: NextConfig = {
-  ...(nodeTarget ? { output: 'standalone' as const } : {}),
+  // Dec 18 (Worker over 58 MiB): Next splits server chunks only above 20 KB, so small modules every route uses (env,
+  // the link signer, db helpers) were copied into each of ~200 route files. The Worker build (webpack) puts every src
+  // module used by 25 or more server chunks into one shared chunk instead. Turbopack (the Node build) is unchanged.
+  turbopack: {},
+  webpack(cfg, { isServer, dev, nextRuntime }) {
+    const sc = cfg.optimization?.splitChunks;
+    if (isServer && !dev && nextRuntime === 'nodejs' && sc && typeof sc === 'object') {
+      sc.cacheGroups = { ...(sc.cacheGroups ?? {}), sharedSrc: { test: /[\\/]src[\\/](lib|server|features)[\\/]/, chunks: 'all', minChunks: 25, minSize: 0, priority: 30, reuseExistingChunk: true, enforce: true } };
+    }
+    return cfg;
+  },
+  ...(nodeTarget ? { output: 'standalone' as const, cacheHandler: path.join(process.cwd(), 'src/lib/platform/next-cache.mjs') } : {}),
   // r48 SEO: for crawlers, link previews and SEO tools the metadata (title, description, canonical, Open Graph) is in the
   // first <head>. Next 15.2+ streams it into the body for any agent not on its own short list, which leaves out the AI and
   // answer crawlers and most SEO tools. People keep streaming metadata (with /.*/ for every agent, CI 44879129576
@@ -115,6 +127,8 @@ const config: NextConfig = {
       { source: '/owners.html', destination: '/list-your-car', permanent: true },
       { source: '/signin.html', destination: '/sign-in', permanent: true },
       { source: '/sign-up', destination: '/create-account', permanent: true },
+      // the live FAQ links here (6551); the program's page is the rental companies one
+      { source: '/partners', destination: '/partners/rental-companies', permanent: true },
       // REQ-935: the live map's public address answered 404; its page is Admin > Today > Visitors (sign-in first)
       { source: '/live-map', destination: '/admin/visitors', permanent: false },
       // r48 (3231): the GPS tracker page of release 36 moved to /trackers, one address for the product

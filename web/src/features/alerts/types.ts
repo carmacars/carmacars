@@ -1,7 +1,7 @@
 // The staff Alerts feed and settings (migration 0466).
 export type AlertTier = 'urgent' | 'normal' | 'digest';
 export type AlertFilter = 'all' | 'unread' | 'urgent';
-export const FILTERS: ReadonlyArray<[AlertFilter, string]> = [['all', 'All'], ['unread', 'Unread'], ['urgent', 'Urgent']];
+export const FILTERS: ReadonlyArray<[AlertFilter, string]> = [['unread', 'Unread'], ['all', 'All alerts'], ['urgent', 'Urgent']];
 
 export interface AlertItem {
   id: string;
@@ -17,7 +17,19 @@ export interface AlertItem {
   /** REQ-865: copies of one notice folded into this entry (groupFanout): every id, and the names behind a tap */
   ids?: string[];
   names?: string[];
+  /** REQ-1247: what the alert is about (the visitor, the chat, the lead), so alerts about one person can be folded together */
+  entity?: string | null;
+  entity_id?: string | null;
+  /** REQ-1247 (7429): hashed marks of the person (browser, renter, email, phone); two alerts that share one are one person */
+  who?: string[] | null;
+  /** REQ-1248: the numbers behind it, when the alert carries any (a hot visitor: score, reasons, city) */
+  data?: AlertData | null;
+  /** REQ-1247: the alerts folded into this card, oldest first (person.ts groupPerson) */
+  lines?: AlertLine[];
 }
+export interface AlertReason { label: string; why?: string; weight?: number }
+export interface AlertData { score?: number; reasons?: AlertReason[]; city?: string; session_id?: string }
+export interface AlertLine { id: string; code: string; tier: AlertTier; title: string; body: string | null; created_at: string; read_at: string | null; url: string }
 
 export interface AlertPrefs {
   custom: boolean;
@@ -31,9 +43,9 @@ export interface AlertRule { rule: string; label: string; grp: string; who: stri
 
 export const TIER_LABEL: Record<AlertTier, string> = { urgent: 'Urgent', normal: 'Alert', digest: 'For the digest' };
 
-/** A filter from the address (?f=), all when missing or unknown. */
+/** A filter from the address (?f=): unread (the main list) when missing or unknown; every alert seen or not is under All alerts (REQ-1068). */
 export function filterOf(v: unknown): AlertFilter {
-  return v === 'unread' || v === 'urgent' ? v : 'all';
+  return v === 'all' || v === 'urgent' ? v : 'unread';
 }
 
 /** Minutes of the day as 21:00. */

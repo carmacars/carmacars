@@ -18,28 +18,48 @@ export function nextPeriodStart(now, resetDay = 1) {
 }
 
 /** What this month's agent runs cost, kept in a small file next to the runner. The Console shows the real bill; this is the guard. */
+/** The Toronto day of `now` (YYYY-MM-DD): the daily cap starts again at midnight Toronto time. */
+export function torontoDay(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
 export class Ledger {
-  constructor(file, { creditUsd = 200, warnPercent = 75, pausePercent = 90, resetDay = 1 } = {}) {
-    Object.assign(this, { file, creditUsd, warnPercent, pausePercent, resetDay });
+  /** REQ-1276: dailyUsd caps one Toronto day (0 = no daily cap); near (nearPercent of it) only urgent customer work runs. */
+  constructor(file, { creditUsd = 200, warnPercent = 75, pausePercent = 90, resetDay = 1, dailyUsd = 0, nearPercent = 75, minRunUsd = 0.1 } = {}) {
+    Object.assign(this, { file, creditUsd, warnPercent, pausePercent, resetDay, dailyUsd, nearPercent, minRunUsd });
   }
   load(now = new Date()) {
     const start = periodStart(now, this.resetDay).toISOString().slice(0, 10);
-    let j = { period: start, usd: 0, runs: 0 };
+    let j = { period: start, usd: 0, runs: 0, days: {} };
     try { if (existsSync(this.file)) j = JSON.parse(readFileSync(this.file, 'utf8')); } catch { /* a damaged file starts the period again, on the safe side below */ }
-    if (j.period !== start) j = { period: start, usd: 0, runs: 0 };
+    // a new period starts the month at zero, but keeps the recent days: the period turns at 00:00 UTC, mid-evening in Toronto
+    if (j.period !== start) j = { period: start, usd: 0, runs: 0, days: Object.fromEntries(Object.entries(j.days ?? {}).sort().slice(-7)) };
+    j.days ??= {};
     return j;
   }
-  add(usd, now = new Date()) {
+  /** One run's cost, counted in the month and in its Toronto day (per role, so the status shows where it goes). */
+  add(usd, now = new Date(), role = '') {
     const j = this.load(now);
-    j.usd = Math.round((j.usd + Math.max(0, Number(usd) || 0)) * 1e6) / 1e6; j.runs += 1;
+    const c = Math.max(0, Number(usd) || 0);
+    const r6 = (x) => Math.round(x * 1e6) / 1e6;
+    j.usd = r6(j.usd + c); j.runs += 1;
+    const d = (j.days[torontoDay(now)] ??= { usd: 0, runs: 0, roles: {} });
+    d.usd = r6(d.usd + c); d.runs += 1;
+    if (role) { const x = (d.roles[role] ??= { usd: 0, runs: 0 }); x.usd = r6(x.usd + c); x.runs += 1; }
     writeFileSync(this.file, JSON.stringify(j));
     return j;
   }
-  /** warn: from the warn percent of the credit on. paused: from the pause percent on. left: dollars to the full credit, which no single run may pass. */
+  /** warn: from the warn percent of the credit on. paused: from the pause percent on. left: dollars to the full credit, which no single run may pass.
+   *  today: this Toronto day's spend. dayNear: only urgent customer work. dayOver: nothing runs until midnight Toronto. */
   status(now = new Date()) {
     const j = this.load(now);
     const limit = (this.creditUsd * this.pausePercent) / 100;
-    return { spent: j.usd, runs: j.runs, period: j.period, limit, credit: this.creditUsd, left: Math.max(0, this.creditUsd - j.usd), warn: j.usd >= (this.creditUsd * this.warnPercent) / 100, paused: j.usd >= limit, resumes: nextPeriodStart(now, this.resetDay) };
+    const today = j.days[torontoDay(now)]?.usd ?? 0;
+    const cap = this.dailyUsd > 0 ? this.dailyUsd : Infinity;
+    return { spent: j.usd, runs: j.runs, period: j.period, limit, credit: this.creditUsd, left: Math.max(0, Math.min(this.creditUsd - j.usd, cap - today)), warn: j.usd >= (this.creditUsd * this.warnPercent) / 100, paused: j.usd >= limit, resumes: nextPeriodStart(now, this.resetDay),
+      today, roles: j.days[torontoDay(now)]?.roles ?? {}, dailyCap: this.dailyUsd, dayNear: today >= (cap * this.nearPercent) / 100,
+      // no run starts with less than minRunUsd left today: it would be cut off and fail
+      dayOver: today >= cap - this.minRunUsd };
   }
 }
 
@@ -47,7 +67,7 @@ export class Ledger {
  * One Agent SDK call on the API key. Returns { code, out, err, cost }: code 0 with the answer text in `out`, as the runner expects.
  * `cost` is the SDK's own estimate (total_cost_usd); a call that was cut off without a result is charged its full budget cap.
  */
-export async function ask({ apiKey, model = DEFAULT_MODEL, system, prompt, mcpServers = {}, allowedTools = [], tools = [], addDirs = [], guard, cwd, timeoutMs, budgetUsd, maxTurns = 40 }) {
+export async function ask({ apiKey, model = DEFAULT_MODEL, system, prompt, mcpServers = {}, allowedTools = [], tools = [], addDirs = [], guard, cwd, timeoutMs, budgetUsd, maxTurns = 40, onInit }) {
   if (!apiKey) return { code: -1, out: '', err: 'No API key: set CARMA_ANTHROPIC_KEY.', cost: 0 };
   const { query } = await import('@anthropic-ai/claude-agent-sdk');
   // The API key only: never a subscription login. Every CLAUDE_* and ANTHROPIC_* setting is dropped, so a run started from inside another
@@ -69,10 +89,16 @@ export async function ask({ apiKey, model = DEFAULT_MODEL, system, prompt, mcpSe
         settingSources: [], persistSession: false
       }
     });
-    for await (const m of q) if (m.type === 'result') result = m;
+    for await (const m of q) {
+      if (m.type === 'result') result = m;
+      else if (m.type === 'system' && m.subtype === 'init' && onInit) onInit(m.mcp_servers); // which tool servers connected (REQ-1217)
+    }
   } catch (e) { err = String(e?.message ?? e); } finally { clearTimeout(timer); }
   if (!result) return { code: -1, out: '', err: err || 'The run was cut off before it finished.', cost: budgetUsd ?? 0 };
   const cost = Number(result.total_cost_usd) || 0;
-  if (result.subtype !== 'success' || result.is_error) return { code: 1, out: '', err: `${result.subtype}: ${(result.errors ?? []).join('; ') || String(result.result ?? '').slice(0, 300)}`, cost };
-  return { code: 0, out: String(result.result ?? ''), err: '', cost };
+  const u = result.usage ?? {};
+  // REQ-1276: what the run used, so the log shows where the credit goes
+  const usage = { turns: Number(result.num_turns) || 0, input: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), output: u.output_tokens ?? 0 };
+  if (result.subtype !== 'success' || result.is_error) return { code: 1, out: '', err: `${result.subtype}: ${(result.errors ?? []).join('; ') || String(result.result ?? '').slice(0, 300)}`, cost, usage };
+  return { code: 0, out: String(result.result ?? ''), err: '', cost, usage };
 }

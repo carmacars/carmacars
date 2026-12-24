@@ -426,6 +426,8 @@ select test.mk_booking('RQ-7040', 'RQ7040', 'rq7040_rita', '2031-05-04 10:00', '
 update bookings set status = 'requested' where id = test.id('booking:RQ-7040');
 -- the staff alert the website's request raises (0023: the booking event requested; a fixture booking raises none)
 select app.ntf_emit('staff_booking_request_new', 'booking', test.id('booking:RQ-7040'), 'requested', jsonb_build_object('booking_id', test.id('booking:RQ-7040')));
+-- the agents' academy lessons above raised over 300 alerts to every Admin of the test database: about 4 minutes, nothing here reads them
+update app_events set processed_at = now(), process_note = 'not read by this test' where processed_at is null and entity <> 'booking';
 select app.process_events(100000);
 select test.eq('7040: the Admin has one bell notice for the new request, through the staff alert rule, never twice', (select count(*)::integer from notifications
   where user_id = test.id('rq7040_admin') and entity_id = test.id('booking:RQ-7040') and code = 'staff_alert_urgent'), 1);
@@ -435,3 +437,314 @@ select test.eq('7040: an Admin who is also salaried staff gets the staff alert o
   (select string_agg(code, ',') from notifications where user_id = test.id('rq7040_both') and entity_id = test.id('booking:RQ-7040') and code in ('staff_alert_urgent', 'staff_booking_request_new'))
   || '|' || (select count(*) from notification_outbox where dedupe_key = 'admin_now|booking_requested:' || test.id('booking:RQ-7040') || '|' || test.id('rq7040_both') and status <> 'skipped'),
   'staff_booking_request_new|0');
+
+-- REQ-1174 (7220): Tell an agent: one box; the role comes from the words unless chosen
+select public.server_agent_set_role(test.id('rq6150_admin'), 'finance', test.id('rq6150_agent_fin'), true);
+select test.eq('Tell an agent: the words name the role', public.server_agent_tell(test.id('rq6150_admin'), 'Refund the deposit for CC-10597 please') ->> 'role', 'finance');
+select test.eq('Tell an agent: a chosen role wins', public.server_agent_tell(test.id('rq6150_admin'), 'Refund the deposit for CC-10598', 'cs') ->> 'role', 'cs');
+select test.throws('Tell an agent: empty words', $$ select public.server_agent_tell(test.id('rq6150_admin'), '  ') $$, 'Say what');
+-- REQ-1173 (7220): the reply channel matrix and the daily live check
+select test.eq('matrix: six channels, WhatsApp not connected without its number id', (select count(*)::text || '/' || bool_or((x ->> 'connected')::boolean and x ->> 'channel' = 'whatsapp')::text from jsonb_array_elements(public.server_reply_channel_matrix()) x), '6/false');
+select public.server_reply_probe_record('{"results": [{"channel": "sms", "ok": false, "note": "no answer"}, {"channel": "chat", "ok": true, "by": "code", "ms": 4}]}');
+select test.eq('a failed test of a channel that is on raises the alert; a pass does not',
+  (select count(*)::text from app_events e where e.payload ->> 'rule' = 'reply_channel_dead'), '1');
+select test.eq('the matrix shows the last test', (select x #>> '{probe,ok}' from jsonb_array_elements(public.server_reply_channel_matrix()) x where x ->> 'channel' = 'sms'), 'false');
+select test.eq('the live check is not due again within the day', app.reply_probe_due(), false);
+-- REQ-1174 (7221): an Admin's own WhatsApp number tells an agent; any other number is not handled
+update users set phone = '+16475550188' where id = test.id('rq6150_admin');
+select test.eq('WhatsApp from an Admin number becomes a request', app.agent_tell_whatsapp('16475550188', 'Refund the deposit for CC-10599') ->> 'handled', 'true');
+select test.eq('WhatsApp from a stranger is not handled', app.agent_tell_whatsapp('16475550177', 'Refund the deposit for CC-10599') ->> 'handled', 'false');
+
+-- 7293 (REQ-1217) and 7294 (REQ-1218): the role agents find their own work (waiting conversations, open To do's, a daily round),
+-- answer a conversation through the connector, and talk to the owners on WhatsApp. Fixtures start with "ag1217"; numbers are 555 numbers.
+select test.suite('99 req1217 agents do everything (7293, 7294)');
+create table test.ag1217_ps as select id, api_access_enabled a, api_calls_per_minute n, phone_enabled e from program_settings;
+update program_settings set api_access_enabled = true, api_calls_per_minute = 600, phone_enabled = true where id is not null;
+select test.mk_user('ag1217_admin', 'admin');
+select test.mk_user('ag1217_cs', 'admin');
+select test.mk_user('ag1217_sales', 'admin');
+create function test.ag1217_h(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
+insert into api_keys (user_id, name, prefix, key_hash, scopes)
+values (test.id('ag1217_cs'), 'ag1217 cs', 'ccak_ag1217a', test.ag1217_h('ag1217-cs'), array['admin:read', 'admin:write']),
+       (test.id('ag1217_sales'), 'ag1217 sales', 'ccak_ag1217b', test.ag1217_h('ag1217-sales'), array['admin:read', 'admin:write']);
+-- switched on directly (the academy gate is tested above)
+update agent_roles set user_id = test.id('ag1217_cs'), enabled = true where role = 'cs';
+update agent_roles set user_id = test.id('ag1217_sales'), enabled = true where role = 'sales';
+update agent_roles set enabled = false where role not in ('cs', 'sales');
+
+-- a chat that waited 20 minutes for an answer, one that is answered, and a To do nobody took
+insert into chat_conversations (id, visitor_id, number, status, name, phone, email, last_message_at, created_at)
+values (test.id('ag1217_chat'), test.id('ag1217_v1'), 'LC-917201', 'waiting', 'Nora Wait', '416-555-1217', 'nora.wait@example.test', now() - interval '20 minutes', now() - interval '20 minutes'),  -- date-safe: relative to the list's own 7-day window
+       (test.id('ag1217_done'), test.id('ag1217_v2'), 'LC-917202', 'human', 'Omar Done', null, 'omar.done@example.test', now() - interval '20 minutes', now() - interval '25 minutes');      -- date-safe: same
+insert into chat_messages (conversation_id, sender, body, at) values
+  (test.id('ag1217_chat'), 'visitor', 'Can an 18 year old rent with the protection plan?', now() - interval '20 minutes'),  -- date-safe: a wait of 20 minutes
+  (test.id('ag1217_done'), 'visitor', 'Hi, is the Civic free?', now() - interval '25 minutes'),                           -- date-safe: same
+  (test.id('ag1217_done'), 'staff', 'Yes it is.', now() - interval '20 minutes');                                          -- date-safe: same
+-- urgent and due days ago, so it comes before the base data's To do's (3 are queued per role at a time)
+insert into tasks (id, queue, task_type, title, priority, due_at, created_at) values
+  (test.id('ag1217_task'), 'cs', 'ag1217_check', 'Call back about the late return', 'urgent', now() - interval '6 days', now() - interval '30 minutes');  -- date-safe: older than the 20-minute wait
+
+-- the sweep queues the waiting chat (once), the To do (once), and nothing for the answered chat
+select test.eq('sweep: a key that is no agent is refused', (public.server_agent_op(test.ag1217_h('nope'), 'sweep', '{}', 'test') ->> 'status')::integer, 401);
+select test.eq('sweep: the runner step answers ok', public.server_agent_op(test.ag1217_h('ag1217-cs'), 'sweep', '{}', 'test') ->> 'ok', 'true');
+select test.eq('sweep: the waiting chat is queued for customer service',
+  (select role || '/' || source from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%'), 'cs/inbox');
+select test.ok('sweep: the item says how to read and answer it',
+  (select detail like '%message_thread%reply_message%' from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%'));
+select test.ok('sweep: an answered chat is not queued', not exists (select 1 from agent_escalations where source_ref like 'c:' || test.id('ag1217_done') || '@%'));
+select test.eq('sweep: the open To do is queued for its queue''s agent', (select role from agent_escalations where source = 'todo' and source_ref = test.id('ag1217_task')::text), 'cs');
+select app.agent_sweep();
+select test.eq('sweep: a second sweep queues nothing twice',
+  (select count(*)::integer from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' or source_ref = test.id('ag1217_task')::text), 2);
+-- the daily round: one a day per switched-on role, from 9 am Toronto, never for the preview-only General Admin agent
+select app.agent_sweep((date '2026-03-10' + time '08:00') at time zone 'America/Toronto');
+select test.ok('round: none before 9 am', not exists (select 1 from agent_escalations where source = 'routine' and source_ref like '%:2026-03-10'));
+select app.agent_sweep((date '2026-03-10' + time '10:00') at time zone 'America/Toronto');
+select app.agent_sweep((date '2026-03-10' + time '15:00') at time zone 'America/Toronto');
+select test.eq('round: one per switched-on role and day', (select string_agg(role, ',' order by role) from agent_escalations where source = 'routine' and source_ref like '%:2026-03-10'), 'cs,sales');
+
+-- 7309: the To do item names its id; handing it back notes the To do and opens no second one (other items still open their own)
+select test.ok('sweep: the To do item names its id', (select detail like '%' || test.id('ag1217_task') || '%' from agent_escalations where source = 'todo' and source_ref = test.id('ag1217_task')::text));
+-- the base data queues other cs items: these two go first, and the hourly cap does not stop the test
+update agent_escalations set priority = case when source_ref = test.id('ag1217_task')::text or source_ref like 'c:' || test.id('ag1217_chat') || '@%' then 1 else 5 end
+ where role = 'cs' and status = 'queued';
+update agent_roles set max_per_hour = 120 where role = 'cs';
+do $$
+declare r jsonb; h text := test.ag1217_h('ag1217-cs');
+begin
+  for i in 1..2 loop
+    r := public.server_agent_op(h, 'next', '{}', 'test');
+    exit when r -> 'item' is null or jsonb_typeof(r -> 'item') = 'null';
+    perform public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'hand_back', 'summary', 'ag1217 needs the renter called.'), 'test');
+  end loop;
+end $$;
+select test.eq('hand-back of a To do: the note is on that To do, no second To do',
+  (select (t.detail like '%(Customer service agent,%ag1217 needs the renter called.')::text || '/' || (e.task_id = t.id)::text
+     || '/' || (select count(*) from tasks x where x.task_type = 'agent_handback' and x.related_id = e.id)::text
+     from agent_escalations e join tasks t on t.id = test.id('ag1217_task') where e.source = 'todo' and e.source_ref = test.id('ag1217_task')::text),
+  'true/true/0');
+-- 7320: a copy made before 7309 is cancelled and its note kept on the open To do
+insert into tasks (id, queue, task_type, title, detail, related_table, related_id)
+select test.id('ag1217_copy'), 'cs', 'agent_handback', 'An agent needs a person: copy', 'ag1217 old copy', 'agent_escalations', e.id
+  from agent_escalations e where e.source = 'todo' and e.source_ref = test.id('ag1217_task')::text;
+select app.agent_handback_dedupe();
+select test.eq('dedupe: the copy is cancelled, the To do stays open', (select status from tasks where id = test.id('ag1217_copy')) || '/' || (select status from tasks where id = test.id('ag1217_task')), 'cancelled/open');
+select test.ok('hand-back of a chat item still opens its own To do', exists (select 1 from agent_escalations e join tasks t on t.id = e.task_id
+  where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and t.task_type = 'agent_handback'));
+
+-- 7332: the same conversation handed back again notes the open hand-back and opens no second To do; an older copy folds in;
+-- hand-backs expire after 2 days
+insert into agent_escalations (role, source, source_ref, title, priority)
+values ('cs', 'inbox', 'c:' || test.id('ag1217_chat') || '@1', 'ag1217 waits again', 1);
+do $$
+declare r jsonb; h text := test.ag1217_h('ag1217-cs');
+begin
+  r := public.server_agent_op(h, 'next', '{}', 'test');
+  perform public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'hand_back', 'summary', 'ag1217 second hand-back.'), 'test');
+end $$;
+select test.eq('7332: one open hand-back for the conversation, with both notes',
+  (select count(*)::text || '/' || bool_and(t.detail like '%ag1217 second hand-back.%')::text from tasks t join agent_escalations e on e.id = t.related_id
+    where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and t.task_type = 'agent_handback' and t.status = 'open'), '1/true');
+insert into tasks (id, queue, task_type, title, detail, related_table, related_id, created_at)
+select test.id('ag1217_old'), 'cs', 'agent_handback', 'An agent needs a person: old', 'ag1217 older note', 'agent_escalations', e.id, now() - interval '1 hour'  -- date-safe: older than the hand-back above
+  from agent_escalations e where e.source_ref = 'c:' || test.id('ag1217_chat') || '@1';
+select app.agent_handback_fold();
+select test.eq('7332: the older copy folds into the newer one', (select status from tasks where id = test.id('ag1217_old'))
+  || '/' || (select count(*)::text from tasks t join agent_escalations e on e.id = t.related_id
+              where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and t.task_type = 'agent_handback' and t.status = 'open' and t.detail like '%ag1217 older note%'), 'cancelled/1');
+select test.eq('7332: hand-backs expire after 2 days', app.todo_expires_after('agent_handback'), interval '2 days');
+
+-- 7393 (REQ-1276): a conversation handed back in the last 12 hours is not run again; a To do type agents never finish is
+-- not given to an agent; near the daily cap the runner gets only urgent work
+insert into chat_messages (conversation_id, sender, body, at) values
+  (test.id('ag1217_chat'), 'staff', 'ag1217 we are on it', now() - interval '19 minutes'),   -- date-safe: a new wait after our reply
+  (test.id('ag1217_chat'), 'visitor', 'ag1217 any news?', now() - interval '15 minutes');    -- date-safe: same
+update agent_escalations set status = 'cancelled' where role = 'cs' and status = 'queued';
+-- 7423: a chat that writes again is answered again, up to 4 runs in 24 hours; then its person has it
+select app.agent_sweep();
+select test.eq('7423: a chat handed back that asks something new is queued again',
+  (select count(*) from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued')::integer, 1);
+delete from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued';
+insert into agent_escalations (role, source, source_ref, title, priority, status, outcome, finished_at)
+select 'cs', 'inbox', 'c:' || test.id('ag1217_chat') || '@' || i, 'ag7423 run ' || i, 2, 'handed_back', 'ag7423 a person must act', now() from generate_series(11, 14) i;
+select app.agent_sweep();
+select test.ok('7393: a conversation handed back in the last 12 hours waits for its person',
+  not exists (select 1 from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued'));
+update agent_escalations set finished_at = now() - interval '13 hours' where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'handed_back';  -- date-safe: past the 12-hour hold
+update agent_escalations set status = 'cancelled' where role = 'cs' and status = 'queued';
+insert into tasks (id, queue, task_type, title, priority, due_at, created_at)
+select test.id('ag7393_t' || i), 'cs', 'ag7393_never', 'ag7393 never done ' || i, 'normal', null, now() - interval '2 days'  -- date-safe: older than the 20-minute wait
+  from generate_series(1, 5) i;
+insert into agent_escalations (role, source, source_ref, title, priority, status, finished_at)
+select 'cs', 'todo', test.id('ag7393_t' || i)::text, 'ag7393 run ' || i, 4, 'handed_back', now() from generate_series(1, 5) i;
+insert into tasks (id, queue, task_type, title, priority, due_at, created_at) values
+  (test.id('ag7393_new'), 'cs', 'ag7393_never', 'ag7393 never done again', 'urgent', now() - interval '8 days', now() - interval '1 hour'),  -- date-safe: relative wait
+  (test.id('ag7393_fine'), 'cs', 'ag7393_fine', 'ag7393 can be done', 'urgent', now() - interval '8 days', now() - interval '1 hour');    -- date-safe: same
+select app.agent_sweep();
+select test.eq('7393: after 12 hours the conversation is run again; a To do type agents never finish is skipped, another is not',
+  (select count(*)::text from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued')
+  || '/' || exists (select 1 from agent_escalations where source = 'todo' and source_ref = test.id('ag7393_new')::text)::text
+  || '/' || exists (select 1 from agent_escalations where source = 'todo' and source_ref = test.id('ag7393_fine')::text)::text, '1/false/true');
+update agent_escalations set priority = 4 where role = 'cs' and status = 'queued';
+select test.eq('7393: near the cap, no urgent work means no item', public.server_agent_op(test.ag1217_h('ag1217-cs'), 'next', '{"max_priority": 3}', 'test') ->> 'why',
+  'daily cap near: only urgent customer work');
+update agent_escalations set priority = 2 where role = 'cs' and status = 'queued' and source_ref = test.id('ag7393_fine')::text;
+select test.eq('7393: near the cap, urgent work is taken', public.server_agent_op(test.ag1217_h('ag1217-cs'), 'next', '{"max_priority": 3}', 'test') #>> '{item,priority}', '2');
+delete from chat_messages where conversation_id = test.id('ag1217_chat') and body in ('ag1217 we are on it', 'ag1217 any news?');   -- the tests below count this chat's messages
+
+-- 7423 (REQ-1022): an item handed back only because the agents were paused is queued again once they work, never during the pause;
+-- its hand-back To do closes, one with an agent's own note stays
+insert into chat_messages (conversation_id, sender, body, at) values
+  (test.id('ag1217_chat'), 'staff', 'ag7423 one moment', now() - interval '14 minutes'),   -- date-safe: a new wait after our reply
+  (test.id('ag1217_chat'), 'visitor', 'ag7423 hello?', now() - interval '12 minutes');     -- date-safe: same
+update agent_escalations set status = 'cancelled' where role = 'cs' and status = 'queued';
+update agent_escalations set finished_at = now() - interval '2 days' where role = 'cs' and finished_at is not null;   -- date-safe: all earlier work is before the pause
+insert into agent_escalations (id, role, source, source_ref, title, priority, status, outcome, finished_at)
+select test.id('ag7423_e'), 'cs', 'inbox', 'c:' || test.id('ag1217_chat') || '@' || floor(extract(epoch from m.at))::bigint, 'ag7423 waits', 2, 'handed_back',
+       'Agents are paused: $135 of the $150 monthly API credit is used.', now() - interval '1 hour'   -- date-safe: inside the 12-hour hold
+  from chat_messages m where m.conversation_id = test.id('ag1217_chat') and m.body = 'ag7423 hello?';
+insert into tasks (id, queue, task_type, title, detail, related_table, related_id) values
+  (test.id('ag7423_t'), 'cs', 'agent_handback', 'ag7423 paused', 'Agents are paused', 'agent_escalations', test.id('ag7423_e'));
+update agent_escalations set task_id = test.id('ag7423_t') where id = test.id('ag7423_e');
+select app.agent_sweep();
+select app.agent_paused_close();
+select test.eq('7423: during the pause it is not queued again and its hand-back stays',
+  (select count(*)::text from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued')
+  || '/' || (select status from tasks where id = test.id('ag7423_t')), '0/open');
+insert into agent_escalations (role, source, source_ref, title, priority, status, outcome, finished_at)
+values ('cs', 'staff', 'ag7423', 'ag7423 real work', 3, 'done', 'Answered.', now());
+select app.agent_paused_close();
+select app.agent_sweep();
+select test.eq('7423: once an agent works again the conversation is queued once and the empty hand-back is closed',
+  (select count(*)::text from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued')
+  || '/' || (select status from tasks where id = test.id('ag7423_t')), '1/cancelled');
+select app.agent_sweep();
+select test.eq('7423: and only once', (select count(*) from agent_escalations where source_ref like 'c:' || test.id('ag1217_chat') || '@%' and status = 'queued')::integer, 1);
+delete from chat_messages where conversation_id = test.id('ag1217_chat') and body like 'ag7423%';   -- the tests below count this chat's messages
+update agent_escalations set status = 'cancelled' where role = 'cs' and status = 'queued';
+
+-- the connector: read the conversation, then answer it (preview sends nothing; confirm answers in the chat)
+select test.eq('message_thread reads a chat by its number',
+  (select jsonb_array_length(j #> '{result,items}') from (select app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', '{"convo": "LC-917201"}', 'test') j) x), 1);
+select test.eq('message_thread: a chat is answered in the chat', app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', '{"convo": "LC-917201"}', 'test') #>> '{result,reply_by}', 'chat');
+select test.eq('reply_message refuses a phone number in the answer (REQ-613)',
+  app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', '{"convo": "LC-917201", "body": "Call us at 416-555-0000"}', 'test') ->> 'ok', 'false');
+create table test.ag1217_p as select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', '{"convo": "LC-917201", "body": "Yes: at 18 you can rent the cars marked for young drivers, with the protection plan."}', 'test') j;
+select test.ok('reply_message: the preview sends nothing', (select (j #>> '{result,preview}')::boolean from test.ag1217_p)
+  and not exists (select 1 from chat_messages where conversation_id = test.id('ag1217_chat') and sender = 'staff'));
+select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 'LC-917201', 'body', 'Yes: at 18 you can rent the cars marked for young drivers, with the protection plan.',
+  'confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag1217_p)), 'test');
+select test.ok('reply_message: the answer is in the chat as the agent', exists (select 1 from chat_messages where conversation_id = test.id('ag1217_chat') and sender = 'staff' and staff_id = test.id('ag1217_cs')));
+select test.ok('reply_message: the visitor left, so it also goes by text', exists (select 1 from phone_outbox where to_number = '+14165551217' and body like 'Yes: at 18%'));
+-- 7423: a second agent text the same day is refused; the answer still stands in the chat and its copy goes by email
+insert into chat_messages (conversation_id, sender, body, at) values (test.id('ag1217_chat'), 'visitor', 'ag7423 and with a debit card?', now());
+create table test.ag7423_p as select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', '{"convo": "LC-917201", "body": "ag7423 yes, with a higher deposit."}', 'test') j;
+create table test.ag7423_r as select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 'LC-917201', 'body', 'ag7423 yes, with a higher deposit.',
+  'confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag7423_p)), 'test') j;
+select test.eq('7423: the answer is in the chat, not by text, its copy by email',
+  (select count(*)::text from chat_messages where conversation_id = test.id('ag1217_chat') and sender = 'staff' and body like 'ag7423 yes%')
+  || '/' || (select count(*)::text from phone_outbox where to_number = '+14165551217' and body like 'ag7423%')
+  || '/' || coalesce((select j #>> '{result,result,also_sent_by}' from test.ag7423_r), (select j::text from test.ag7423_r)), '1/0/email');
+-- 7338: an agent texts a person once a day while they have not answered, and never while texts are paused
+select test.throws('7338: a second agent text in 24 hours with no answer is refused',
+  $$select app.api_text_send(test.id('ag1217_cs'), '{"to": "416-555-1217", "body": "Just checking in again."}')$$, '%already texted this number%');
+insert into phone_activity (thread_id, kind, direction, body, started_at)
+select t.id, 'text', 'in', 'Thanks, I will book tonight', now() from phone_threads t where t.number = '+14165551217';
+select test.ok('7338: once they answer, the agent may text again', (app.api_text_send(test.id('ag1217_cs'), '{"to": "416-555-1217", "body": "Great, see you then."}') ->> 'status') is not null);
+update phone_provider_state set quo_failed_at = now(), quo_ok_at = null;
+select test.throws('7338: no agent text while texts are paused', $$select app.api_text_send(test.id('ag1217_cs'), '{"to": "416-555-1299", "body": "Hello"}')$$, '%Texts are paused%');
+update phone_provider_state set quo_failed_at = null;
+-- 7333: a lead with an email and no phone is answered by email (Sales Quick reply, 6441)
+insert into leads (id, kind, name, email, source, status) values (test.id('ag1217_lead'), 'contact', 'Lia Mail', 'lia.mail@example.test', 'web', 'new');
+select test.eq('7333: message_thread says a lead with no phone is answered by email', app.agent_reply_by('l:' || test.id('ag1217_lead')), 'email');
+create table test.ag1217_lp as select app.api_call(test.ag1217_h('ag1217-sales'), 'reply_message', jsonb_build_object('convo', 'l:' || test.id('ag1217_lead'), 'body', 'Thanks Lia: send us your dates and we will check the cars.'), 'test') j;
+create table test.ag1217_lc as select app.api_call(test.ag1217_h('ag1217-sales'), 'reply_message', jsonb_build_object('convo', 'l:' || test.id('ag1217_lead'), 'body', 'Thanks Lia: send us your dates and we will check the cars.',
+  'confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag1217_lp)), 'test') j;
+select test.eq('7333: the reply by email is sent', (select j #>> '{result,result,by}' from test.ag1217_lc), 'email');
+select test.eq('7333: the lead gets one email reply', (select count(*)::int || '/' || min(payload ->> 'to') from app_events where code = 'sales_lead_reply' and payload ->> 'to' = 'lia.mail@example.test'), '1/lia.mail@example.test');
+-- 7339: an agent answers a WhatsApp message the auto reply handed to staff: queued for Meta, the To do closes
+insert into tasks (id, queue, task_type, title) values (test.id('ag1229_task'), 'cs', 'auto_reply_handoff', 'Answer Whatsapp: ag1229');
+insert into auto_replies (channel, sender, question, status, task_id) values ('whatsapp', '14165551229', 'Is the Civic free on Saturday?', 'handoff', test.id('ag1229_task'));
+select test.eq('7339: message_thread reads the WhatsApp message behind the To do',
+  (select (j #>> '{result,reply_by}') || '/' || (j #>> '{result,items,0,body}') from (select app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', jsonb_build_object('convo', 's:' || test.id('ag1229_task')), 'test') j) x),
+  'whatsapp/Is the Civic free on Saturday?');
+select test.eq('7339: an email address in the answer is refused (REQ-613)',
+  app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 's:' || test.id('ag1229_task'), 'body', 'Write to x@example.test'), 'test') ->> 'ok', 'false');
+create table test.ag1229_p as select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 's:' || test.id('ag1229_task'), 'body', 'Yes, the Civic is free on Saturday.'), 'test') j;
+select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 's:' || test.id('ag1229_task'), 'body', 'Yes, the Civic is free on Saturday.',
+  'confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag1229_p)), 'test');
+select test.eq('7339: the answer waits for Meta and the To do is done',
+  (select count(*)::text from social_outbox where to_sender = '14165551229' and channel = 'whatsapp' and status = 'queued') || '/' || (select status from tasks where id = test.id('ag1229_task')), '1/done');
+select test.eq('7339: the phone job is due while an answer waits', app.server_jobs_due() ->> 'phone', 'true');
+select test.eq('7339: the Worker claims it', jsonb_array_length(public.server_social_outbox_claim(4)), 1);
+select public.server_social_outbox_done(id, false, 'Meta 400: test') from social_outbox where to_sender = '14165551229';
+update social_outbox set attempts = 3 where to_sender = '14165551229';
+select public.server_social_outbox_claim(4);
+select test.eq('7339: a row tried 3 times is not claimed again', (select status from social_outbox where to_sender = '14165551229'), 'queued');
+update social_outbox set status = 'sending', attempts = 3 where to_sender = '14165551229';
+select public.server_social_outbox_done(id, false, 'Meta 400: test') from social_outbox where to_sender = '14165551229';
+select test.ok('7339: after 3 refusals it fails and a cs To do says so', (select status from social_outbox where to_sender = '14165551229') = 'failed'
+  and exists (select 1 from tasks where task_type = 'social_send_failed' and queue = 'cs' and status = 'open'));
+update auto_replies set created_at = now() - interval '25 hours' where sender = '14165551229';  -- date-safe: past Meta's 24 hours window
+update tasks set status = 'open', completed_at = null where id = test.id('ag1229_task');
+select test.eq('7339: past 24 hours it is refused (hand back)',
+  app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 's:' || test.id('ag1229_task'), 'body', 'Sorry for the wait.'), 'test') ->> 'ok', 'false');
+select test.ok('sweep: an answered conversation is not waiting any more',
+  not exists (select 1 from app.msg_summary('c:' || test.id('ag1217_chat'), null) s where s.first_in_after is not null));
+
+-- REQ-1218: WhatsApp with the owners
+select test.throws('wa: only an Admin sets the owners', format($$ select public.server_agent_wa_contact_save(%L, '{"name": "X", "phone": "416-555-1218"}') $$, test.id('ag1217_v1')), '');
+select public.server_agent_wa_contact_save(test.id('ag1217_admin'), '{"name": "Owner One", "phone": "416-555-1218"}');
+select test.eq('wa: a stranger is not a contact', public.server_agent_wa_inbound('14165550001', 'hello', false) ->> 'contact', 'false');
+create table test.ag1217_in as select public.server_agent_wa_inbound('14165551218', 'Quote the Civic for next weekend', false) as r;
+select test.eq('wa: the owner''s words become a request with a reply number',
+  (select role || '/' || source || '/' || reply_phone from agent_escalations where number = (select r ->> 'number' from test.ag1217_in)),
+  'sales/whatsapp/+14165551218');
+select test.eq('wa: the same WhatsApp message delivered twice is one request',
+  (select (public.server_agent_wa_inbound('14165551218', 'Is the Corolla back?', false, 'ag1217-msg-1') ->> 'reply' is not null)::text || '/'
+       || coalesce(public.server_agent_wa_inbound('14165551218', 'Is the Corolla back?', false, 'ag1217-msg-1') ->> 'reply', 'none')), 'true/none');
+-- the request finishes: the answer goes back to the sender; an urgent hand-back goes to every contact now, the rest at 8 pm (7304)
+create table test.ag1217_urgent as select id from agent_escalations where role = 'sales' and status = 'queued' and source <> 'whatsapp' order by created_at limit 1;
+update agent_escalations set priority = 1 where id = (select id from test.ag1217_urgent);
+do $$
+declare r jsonb; h text := test.ag1217_h('ag1217-sales');
+begin
+  loop
+    r := public.server_agent_op(h, 'next', '{}', 'test');
+    exit when r -> 'item' is null or jsonb_typeof(r -> 'item') = 'null';
+    perform public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', case when r #>> '{item,source}' = 'whatsapp' then 'done' else 'hand_back' end,
+      'summary', 'Sent the offer CC-1 at the daily rate.'), 'test');
+  end loop;
+end $$;
+select test.ok('wa: the answer to the owner''s request is queued to them', exists (select 1 from agent_wa_outbox o join agent_escalations e on e.id = o.escalation_id
+  where e.source = 'whatsapp' and o.to_phone = '+14165551218' and o.ref like 're:%' and o.body like '%done%'));
+select test.eq('wa: only the urgent hand-back goes to the owner right away, with the number to answer',
+  (select count(*)::integer from agent_wa_outbox where ref like 'hb:%' and to_phone = '+14165551218' and body like '%needs a person%'), 1);
+select test.ok('wa: the urgent one is that item', exists (select 1 from agent_wa_outbox where ref = 'hb:' || (select id from test.ag1217_urgent) || ':' || (select id from agent_wa_contacts where phone = '+14165551218')));
+create table test.ag1217_pend as select public.server_agent_wa_pending() as v;
+select test.eq('wa: one message per number, up to 6 items',
+  (select jsonb_array_length(v) || '/' || (v -> 0 ->> 'to') from test.ag1217_pend), '1/+14165551218');
+create table test.ag1217_sent as select (jsonb_array_elements_text(v -> 0 -> 'ids'))::uuid as id from test.ag1217_pend;
+select test.eq('wa: what the poster took is held, not handed out twice', coalesce(public.server_agent_wa_pending() -> 0 -> 'ids' @> (select jsonb_agg(id) from test.ag1217_sent), false), false);
+select public.server_agent_wa_done(array(select id from test.ag1217_sent), true);
+select test.ok('wa: sent items are not sent again', not exists (select 1 from jsonb_array_elements(public.server_agent_wa_pending()) m, jsonb_array_elements_text(m -> 'ids') i
+  where i::uuid in (select id from test.ag1217_sent)));
+-- "AG-1234 ..." answers that item: the same agent takes it again with the answer
+create table test.ag1217_ans as select public.server_agent_wa_inbound('14165551218',
+  (select number from agent_escalations where status = 'handed_back' and role = 'sales' limit 1) || ' yes, go ahead', false) as r;
+select test.eq('wa: an answer naming an item goes back to its agent',
+  (select role || '/' || (detail like '%Their answer: AG-%') from agent_escalations where number = (select r ->> 'number' from test.ag1217_ans)), 'sales/true');
+-- the day's summary: once, from 8 pm Toronto
+select app.agent_wa_digest((date '2026-03-10' + time '19:00') at time zone 'America/Toronto');
+select app.agent_wa_digest((date '2026-03-10' + time '20:30') at time zone 'America/Toronto');
+select app.agent_wa_digest((date '2026-03-10' + time '21:30') at time zone 'America/Toronto');
+select test.eq('wa: one summary a day per owner, after 8 pm', (select count(*)::integer from agent_wa_outbox where ref like 'day:2026-03-10:%'), 1);
+select test.ok('wa: the summary lists what needs a person by its number',
+  (select o.body like '%Needs a person:%' and exists (select 1 from agent_escalations e where e.status = 'handed_back' and o.body like '%' || e.number || ' %')
+     from agent_wa_outbox o where o.ref like 'day:2026-03-10:%'));
+select public.server_agent_wa_contact_save(test.id('ag1217_admin'), jsonb_build_object('id', (select id from agent_wa_contacts where phone = '+14165551218'), 'active', false));
+select test.eq('wa: a switched-off owner is no contact', public.server_agent_wa_inbound('14165551218', 'hello', false) ->> 'contact', 'false');
+select test.ok('wa: the server only may call it', not has_function_privilege('authenticated', 'public.server_agent_wa_pending()', 'execute')
+  and has_function_privilege('service_role', 'public.server_agent_wa_pending()', 'execute'));
+
+update program_settings p set api_access_enabled = x.a, api_calls_per_minute = x.n, phone_enabled = x.e from test.ag1217_ps x where x.id = p.id;

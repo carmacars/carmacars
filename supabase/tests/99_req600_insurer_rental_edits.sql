@@ -156,3 +156,297 @@ select test.ok('REQ-975: the new functions are for the server only', not has_fun
   and not has_function_privilege('authenticated', 'app.insurer_auth_record(uuid, uuid, text, jsonb)', 'execute') and not has_function_privilege('anon', 'app.insurer_rate_compare(uuid)', 'execute'));
 
 select test.ok('REQ-605: the functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_rental_update_pre5560(uuid, jsonb)', 'execute') and not has_function_privilege('authenticated', 'app.insurer_rental_update_pre6360(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'app.pdf_facts_pre5560(text, text, uuid)', 'execute'));
+
+-- ================================================================ REQ-1206 (7261): what the insurer authorized apart from the car driven
+insert into test.rq6 select 'q7', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-Q7',
+  'car', jsonb_build_object('year', 2023, 'make', 'Audi', 'model', 'Q7'), 'daily_rate_cents', 8799,
+  'pickup_at', date_trunc('hour', now()) + interval '70 days', 'return_at', date_trunc('hour', now()) + interval '80 days')));
+select app.insurer_invoice_save(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number', 'from_booking', true));
+select app.door(test.id('rq6_cs'), 'aal2', 'ops_do', 'insurer_rental_update', jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number', 'vehicle_id', test.rq6v('car') ->> 'vehicle_id'));
+select test.eq('REQ-1206: the rental moves to the fleet car driven; the typed-in car becomes the vehicle authorized; on the calendar and the owner''s revenue',
+  (select (b.vehicle_id::text = test.rq6v('car') ->> 'vehicle_id', b.insurer_authorized_vehicle, b.blocks_calendar, app.booking_counts_for_owner(b), b.owner_id is not distinct from v.owner_id)::text
+     from bookings b join vehicles v on v.id = b.vehicle_id where b.id = (test.rq6b('q7')).id), '(t,"2023 Audi Q7",t,t,t)');
+select test.eq('REQ-1206: the invoice PDF names the vehicle authorized, not the car driven',
+  app.pdf_facts('insurer_invoice', (test.rq6i('q7')).id::text) ->> 'vehicle', '2023 Audi Q7');
+select test.eq('REQ-1206: the rental page has both', (select (j #>> '{booking,insurer_vehicle}', j #>> '{car,name}' <> '2023 Audi Q7')::text
+  from app.door(test.id('rq6_cs'), 'aal2', 'ops_read', 'insurer_rental', jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number')) j), '("2023 Audi Q7",t)');
+select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number', 'authorized_vehicle', '2023 Audi Q7 or similar', 'authorized_class', 'luxury'));
+select test.eq('REQ-1206: a new vehicle authorized adds an authorization line that keeps it',
+  (select (a.kind, a.vehicle, a.class_code)::text from insurer_authorizations a where a.booking_id = (test.rq6b('q7')).id order by a.seq desc limit 1), '(change,"2023 Audi Q7 or similar",luxury)');
+select test.throws('REQ-1206: a class that does not exist is refused', $$select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number', 'authorized_class', 'spaceship'))$$, '%authorized_class: one of%');
+insert into test.rq6 select 'clash', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-CLASH',
+  'car', jsonb_build_object('year', 2024, 'make', 'Kia', 'model', 'Soul'), 'pickup_at', date_trunc('hour', now()) + interval '49 days', 'return_at', date_trunc('hour', now()) + interval '54 days')));
+select test.throws('REQ-1206: a car another rental holds on the calendar is refused (named)', $$select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('clash') ->> 'booking_number', 'vehicle_id', test.rq6v('car') ->> 'vehicle_id'))$$, '%taken on these dates%');
+select test.ok('REQ-1206: the new functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_car_driven_set(uuid, uuid, jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'app.insurer_authorized_vehicle_set(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'app.insurer_vehicle_name(bookings)', 'execute'));
+
+-- REQ-1279 (7397): the renter changed cars part way; each owner is credited for their own days, the insurer's side stays
+insert into test.rq6 select k, jsonb_build_object('vehicle_id', v.id) from (select v.id, row_number() over (order by v.id) as n from vehicles v
+  where v.supply_type = 'program_owner' and v.status = 'available' and v.retired_at is null and v.owner_id is not null and v.management_mode <> 'turo_only' and not v.is_shareholder_owned and not coalesce(v.is_sample, false)
+    and not exists (select 1 from bookings b where b.vehicle_id = v.id) and not exists (select 1 from vehicle_calendar_blocks c where c.vehicle_id = v.id)) v
+  join (values (1, 'car1'), (2, 'car2'), (3, 'car3')) x(n, k) on x.n = v.n;
+insert into test.rq6 select 'two', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-TWO',
+  'vehicle_id', test.rq6v('car1') ->> 'vehicle_id', 'authorized_vehicle', '2023 Audi Q7', 'daily_rate_cents', 8799,
+  'pickup_at', date_trunc('hour', now()) - interval '12 days', 'return_at', date_trunc('hour', now()) + interval '8 days')));
+select app.insurer_invoice_save(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('two') ->> 'booking_number', 'from_booking', true));
+-- the second car's earlier rental: it ended the day before the change, still confirmed because its pickup and return were never recorded
+insert into test.rq6 select 'before', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-BEFORE',
+  'vehicle_id', test.rq6v('car2') ->> 'vehicle_id', 'pickup_at', date_trunc('hour', now()) - interval '7 days', 'return_at', date_trunc('hour', now()) - interval '6 days')));
+set session_replication_role = replica; update bookings set status = 'confirmed' where id = (test.rq6b('before')).id; set session_replication_role = origin;
+insert into test.rq6 select 'two_was', jsonb_build_object('lines', (test.rq6i('two')).lines, 'rate', (test.rq6b('two')).insurer_authorized_daily_rate_cents, 'charge', (test.rq6b('two')).rental_charge_cents);
+create function test.rq6two(p jsonb) returns jsonb language sql as $$
+  select app.door(test.id('rq6_cs'), 'aal2', 'ops_do', 'insurer_rental_update', jsonb_build_object('booking', test.rq6v('two') ->> 'booking_number', 'vehicle_id', test.rq6v('car2') ->> 'vehicle_id') || p) $$;
+select test.throws('REQ-1279: not from before the pickup', $$select test.rq6two(jsonb_build_object('driven_from', now() - interval '13 days'))$$, '%between the pickup%');
+select test.throws('REQ-1279: not ahead of time', $$select test.rq6two(jsonb_build_object('driven_from', now() + interval '1 day'))$$, '%once it happened%');
+select test.throws('REQ-1279: not a day on which the other rental still had the car', $$select test.rq6two(jsonb_build_object('driven_from', date_trunc('hour', now()) - interval '6 days 12 hours'))$$, '%taken on these dates%');
+set session_replication_role = replica; update bookings set status = 'on_rent' where id = (test.rq6b('before')).id; set session_replication_role = origin;
+select test.throws('REQ-1279: not while another renter still has the car, even past its return', $$select test.rq6two(jsonb_build_object('driven_from', app.local_date((test.rq6b('two')).pickup_at) + 7))$$, '%taken on these dates%');
+set session_replication_role = replica; update bookings set status = 'confirmed' where id = (test.rq6b('before')).id; set session_replication_role = origin;
+select test.throws('REQ-1279: a day needs its car', $$select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('two') ->> 'booking_number', 'driven_from', '2026-01-01'))$$, '%goes with vehicle_id%');
+select test.rq6two(jsonb_build_object('driven_from', app.local_date((test.rq6b('two')).pickup_at) + 7));
+select test.eq('REQ-1279: 7 days to the first car, 13 to the second, on the booking and in the owners'' split', (select (j #>> '{cars_driven,0,days}', j #>> '{cars_driven,1,days}',
+    (select string_agg(s.segment_days::text, ',' order by s.segment_starts_at) from booking_splits s where s.booking_id = (test.rq6b('two')).id),
+    (select sum(s.rental_charge_cents) from booking_splits s where s.booking_id = (test.rq6b('two')).id) = (test.rq6v('two_was') ->> 'charge')::bigint)::text
+  from app.insurer_rental_json(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('two') ->> 'booking_number')) j), '(7,13,"7,13",t)');
+select test.eq('REQ-1279: the vehicle authorized, the rate, the invoice and what its PDF names stay', ((test.rq6b('two')).insurer_authorized_vehicle, app.pdf_facts('insurer_invoice', (test.rq6i('two')).id::text) ->> 'vehicle',
+  (test.rq6i('two')).lines = test.rq6v('two_was') -> 'lines', (test.rq6b('two')).insurer_authorized_daily_rate_cents = (test.rq6v('two_was') ->> 'rate')::bigint)::text, '("2023 Audi Q7","2023 Audi Q7",t,t)');
+select test.eq('REQ-1279: the second car is out, the first is free', (select string_agg(v.status::text, ',' order by v.status::text) || ',' || bool_and((v.status = 'on_rent') = (v.id::text = test.rq6v('car2') ->> 'vehicle_id')) from vehicles v
+  where v.id::text in (test.rq6v('car1') ->> 'vehicle_id', test.rq6v('car2') ->> 'vehicle_id')), 'available,on_rent,true');
+select test.throws('REQ-1279: the car stays held from the change on', $$update bookings set return_at = return_at + interval '3 days', original_return_at = original_return_at + interval '3 days' where id = (test.rq6b('before')).id$$, '%not available for these dates%');
+select app.insurer_rental_extend(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('two') ->> 'booking_number', 'return_at', (test.rq6b('two')).return_at + interval '1 day'));
+select test.eq('REQ-1279: an extension is not stopped by a rental that ended before the change, and its day is the second car''s',
+  (select string_agg(s.days::text, ',' order by s.seq) from app.booking_segments((test.rq6b('two')).id) s), '7,14');
+select test.eq('REQ-1279: nor is that ended rental held up by this one when its times are corrected', app.vehicle_is_available((test.rq6b('before')).vehicle_id,
+  (test.rq6b('before')).pickup_at, (test.rq6b('before')).return_at + interval '1 hour', (test.rq6b('before')).id), true);
+select test.throws('REQ-1279: a third car needs its day', $$select test.rq6two(jsonb_build_object('vehicle_id', test.rq6v('car3') ->> 'vehicle_id'))$$, '%give the day they got%');
+select test.rq6two(jsonb_build_object('vehicle_id', test.rq6v('car1') ->> 'vehicle_id'));
+select test.eq('REQ-1279: without a day it is one car since pickup again: the change is taken back', (select (b.vehicle_id::text = test.rq6v('car1') ->> 'vehicle_id', b.car_since is null,
+    (select string_agg(s.segment_days::text, ',') from booking_splits s where s.booking_id = b.id), b.insurer_authorized_vehicle)::text from bookings b where b.id = (test.rq6b('two')).id), '(t,t,21,"2023 Audi Q7")');
+-- a swap that really happened (Swap car, day 3), then a change recorded by mistake (day 9): only the mistake is taken back
+select app.swap_vehicle((test.rq6b('two')).id, (test.rq6v('car3') ->> 'vehicle_id')::uuid, test.id('rq6_admin'), 'Flat tire', null, null, (test.rq6b('two')).pickup_at + interval '3 days');
+select test.throws('REQ-1279: the current car saved again with no day never removes a real swap', $$select test.rq6two(jsonb_build_object('vehicle_id', test.rq6v('car3') ->> 'vehicle_id'))$$, '%already has%');
+select test.throws('REQ-1279: nor does choosing the first car', $$select test.rq6two(jsonb_build_object('vehicle_id', test.rq6v('car1') ->> 'vehicle_id'))$$, '%give the day they got%');
+select test.rq6two(jsonb_build_object('driven_from', app.local_date((test.rq6b('two')).pickup_at) + 9));
+select app.build_owner_statement(v.owner_id, date_trunc('month', (test.rq6b('two')).return_at - interval '9 days')::date, null) from vehicles v where v.id::text = test.rq6v('car2') ->> 'vehicle_id';
+create function test.rq6two_draft_lines() returns bigint language sql as $$ select count(*) from owner_statement_lines l join owner_statements st on st.id = l.owner_statement_id
+  where l.booking_id = (test.rq6b('two')).id and l.vehicle_id::text = test.rq6v('car2') ->> 'vehicle_id' and st.status = 'draft' $$;
+select test.ok('REQ-1279: the draft statement has the second car''s days', test.rq6two_draft_lines() > 0);
+update owner_statements st set held_at = now() where st.status = 'draft' and exists (select 1 from owner_statement_lines l where l.owner_statement_id = st.id and l.booking_id = (test.rq6b('two')).id and l.vehicle_id::text = test.rq6v('car2') ->> 'vehicle_id');
+select test.throws('REQ-1279: a held statement with these days stops the change', $$select test.rq6two(jsonb_build_object('vehicle_id', test.rq6v('car3') ->> 'vehicle_id'))$$, '%is held and shows this rental%');
+update owner_statements st set held_at = null where st.status = 'draft' and exists (select 1 from owner_statement_lines l where l.owner_statement_id = st.id and l.booking_id = (test.rq6b('two')).id and l.vehicle_id::text = test.rq6v('car2') ->> 'vehicle_id');
+select test.rq6two(jsonb_build_object('vehicle_id', test.rq6v('car3') ->> 'vehicle_id'));
+select test.eq('REQ-1279: the mistake is taken back, the real swap and each owner''s days stay', (select ((select string_agg(s.segment_days::text, ',' order by s.segment_starts_at) from booking_splits s where s.booking_id = b.id),
+    b.vehicle_id::text = test.rq6v('car3') ->> 'vehicle_id', b.car_since = b.pickup_at + interval '3 days', b.owner_id = (select v.owner_id from vehicles v where v.id::text = test.rq6v('car1') ->> 'vehicle_id'))::text
+  from bookings b where b.id = (test.rq6b('two')).id), '("3,18",t,t,t)');
+select test.eq('REQ-1279: no draft statement keeps days for the car taken back', test.rq6two_draft_lines(), 0::bigint);
+insert into bookings (booking_number, vehicle_id, renter_id, owner_id, status, pickup_at, return_at, original_return_at, car_since, billable_days, rate_card_id, daily_rate_cents, weekend_rate_cents, weekly_rate_cents, monthly_rate_cents, rate_applied, rental_charge_cents, km_allowance_per_day, km_allowance_total, overage_cents_per_km, deposit_cents)
+  select 'RQ6-SINCE', b.vehicle_id, b.renter_id, b.owner_id, 'requested', b.return_at + interval '30 days', b.return_at + interval '31 days', b.return_at + interval '31 days', b.return_at + interval '31 days', 1, b.rate_card_id, b.daily_rate_cents, b.weekend_rate_cents, b.weekly_rate_cents, b.monthly_rate_cents, b.rate_applied, b.daily_rate_cents, b.km_allowance_per_day, b.km_allowance_per_day, b.overage_cents_per_km, b.deposit_cents from bookings b where b.id = (test.rq6b('two')).id;
+select test.ok('REQ-1279: a new booking never carries a car change', (select car_since is null from bookings where booking_number = 'RQ6-SINCE'));
+delete from bookings where booking_number = 'RQ6-SINCE';
+select test.ok('REQ-1279: the new functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_car_changed_on(uuid, uuid, jsonb)', 'execute')
+  and not has_function_privilege('anon', 'app.insurer_car_offer_clash(uuid, uuid, timestamptz)', 'execute'));
+
+-- REQ-1206 (7303): fewer days covered moves the per-day fee lines with the rental line; a one-off line stays
+insert into test.rq6 select 'pd', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-PD',
+  'car', jsonb_build_object('year', 2023, 'make', 'Audi', 'model', 'Q7'), 'daily_rate_cents', 8799,
+  'pickup_at', date_trunc('hour', now()) + interval '90 days', 'return_at', date_trunc('hour', now()) + interval '100 days')));
+select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('pd') ->> 'booking_number', 'authorized_days', 4));
+select test.eq('REQ-1206: covered days 4: the rental and VLF lines take 4 days, the delivery line stays one',
+  (select string_agg((e ->> 'quantity') || 'x' || (e ->> 'rate_cents') || '=' || (e ->> 'amount_cents'), ' ' order by n)
+     from jsonb_array_elements(app.insurer_refresh_days((test.rq6b('pd')).id, jsonb_build_object('lines', jsonb_build_array(
+       jsonb_build_object('description', 'Replacement rental', 'quantity', 10, 'rate_cents', 8799, 'amount_cents', 87990),
+       jsonb_build_object('description', 'VLF (vehicle licence fee)', 'quantity', 10, 'rate_cents', 250, 'amount_cents', 2500),
+       jsonb_build_object('description', 'Delivery', 'quantity', 1, 'rate_cents', 5000, 'amount_cents', 5000)))) -> 'lines') with ordinality x(e, n)),
+  '4x8799=35196 4x250=1000 1x5000=5000');
+
+-- ================================================================ REQ-1207 (7262): invoice lines, claim fields, budget, past authorizations
+select test.eq('REQ-1207: a line from the booking says what it is; the days and the rate are its fields',
+  (select (l ->> 'description', l ->> 'quantity', l ->> 'rate_cents')::text from app.insurer_line_plain('{"description": "VLF (vehicle licence fee): 30 days at $4.00 a day", "amount_cents": 7500}') l), '("VLF (vehicle licence fee)",30,250)');
+select test.eq('REQ-1207: the rental line has no days in its words', app.insurer_from_booking((test.rq6b('q7')).id) #>> '{lines,0,description}', 'Replacement rental');
+select app.door(test.id('rq6_cs'), 'aal2', 'ops_do', 'insurer_rental_update', jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number',
+  'at_fault', 'no', 'claim_outcome', 'write_off', 'rental_budget_cents', 300000, 'insurer_phone', '905-555-0100 ext. 12'));
+select test.eq('REQ-1207: at fault, write-off, budget and the insurer''s phone are saved (the phone on the insurer)',
+  ((test.rq6b('q7')).insurer_at_fault, (test.rq6b('q7')).insurer_claim_outcome, (test.rq6b('q7')).insurer_rental_budget_cents, (select claims_phone from insurers where id = (test.rq6b('q7')).insurer_id))::text,
+  '(no,write_off,300000,"905-555-0100 ext. 12")');
+select test.eq('REQ-1207: the rental page shows them, the budget left, the fees to add and the adjusters',
+  (select (j #>> '{claim,at_fault}', j #>> '{rates,budget,budget_cents}', jsonb_array_length(j -> 'fee_options') > 10, jsonb_typeof(j -> 'adjusters'), jsonb_typeof(j -> 'adjuster_emails'))::text
+     from app.door(test.id('rq6_fin'), 'aal2', 'ops_read', 'insurer_rental', jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number')) j), '(no,300000,t,array,array)');
+select test.throws('REQ-1207: at fault is yes, no or unknown', $$select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number', 'at_fault', 'maybe'))$$, '%yes, no or unknown%');
+select test.ok('REQ-1207: the insurer page lists past authorizations by class and vehicle',
+  (select bool_or(e ->> 'vehicle' = '2023 Audi Q7 or similar' and e ->> 'class_code' = 'luxury') from jsonb_array_elements(app.insurer_billing(test.id('rq6_admin'), jsonb_build_object('insurer', test.rq6v('ins') #>> '{}')) -> 'authorizations') e));
+select test.ok('REQ-1207: the new functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_claim_extra_set(uuid, uuid, jsonb)', 'execute')
+  and not has_function_privilege('anon', 'app.insurer_fee_options()', 'execute') and not has_function_privilege('authenticated', 'app.insurer_adjusters_of(uuid)', 'execute'));
+
+-- ================================================================ REQ-1171 (7264): the renter asks for an insurance replacement
+create function test.rq6req(p_ins jsonb) returns jsonb language sql security definer as $$
+  select app.submit_booking_request(jsonb_build_object('vehicle_id', (select v.id from vehicles v where v.status = 'available' and not v.outside_fleet and not coalesce(v.is_sample, false)
+      and app.vehicle_is_available(v.id, date_trunc('hour', now()) + interval '140 days', date_trunc('hour', now()) + interval '143 days', null) order by v.created_at limit 1),
+    'pickup_at', date_trunc('hour', now()) + interval '140 days', 'return_at', date_trunc('hour', now()) + interval '143 days',
+    'booking_type', 'standard', 'request_key', gen_random_uuid(),
+    'details', jsonb_build_object('source', 'web', 'insurance_replacement', p_ins),
+    'renter', jsonb_build_object('full_name', 'Ira Insured', 'email', 'ira.insured@example.test', 'mobile', '(289) 555-0871', 'date_of_birth', '1988-04-05', 'licence_class', 'G', 'licence_issuer', 'ON'),
+    'consents', jsonb_build_object('terms', jsonb_build_object('accepted', true, 'version', 'v', 'text', 't'), 'privacy', jsonb_build_object('accepted', true, 'version', 'v', 'text', 't'))))
+$$;
+insert into test.rq6 select 'req', test.rq6req(jsonb_build_object('insurer', ' RQ6 Mutual ', 'claim_number', 'RQ6-REQ', 'adjuster_email', 'Adj@Example.TEST', 'at_fault', 'no', 'drivable', 'no', 'extra', 'dropped'));
+select test.eq('REQ-1171: the request is in without a coverage choice from the renter, the claim fields cleaned, still a website request',
+  (select (b.request_details -> 'insurance_replacement', b.coverage_option, b.request_details ->> 'source')::text from bookings b where b.id = (test.rq6v('req') ->> 'booking_id')::uuid),
+  ('{"insurer": "RQ6 Mutual", "at_fault": "no", "drivable": "no", "claim_number": "RQ6-REQ", "adjuster_email": "adj@example.test"}', 1, 'web')::text);
+select test.ok('REQ-1171: customer service gets one To do to call the insurer',
+  (select count(*) = 1 from tasks t where t.booking_id = (test.rq6v('req') ->> 'booking_id')::uuid and t.task_type = 'insurer_replacement_request'));
+select test.eq('REQ-1171: the request email shows no estimate',
+  (select (x ->> 'insurance_replacement', x ->> 'estimate_amount')::text from app.notification_payload('renter_request_received', jsonb_populate_record(null::app_events, jsonb_build_object('id', 1, 'code', 'renter_request_received', 'entity', 'booking', 'entity_id', test.rq6v('req') ->> 'booking_id', 'payload', '{}'::jsonb)), '{}'::jsonb) x),
+  ('true', null)::text);
+select test.eq('REQ-1171: Switch to insurance replacement starts from what the renter typed',
+  (select (x ->> 'claim_number', x ->> 'adjuster_email', x ->> 'at_fault', x ->> 'insurer_typed')::text from app.insurer_switch_source(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('req') ->> 'booking_number')) x),
+  ('RQ6-REQ', 'adj@example.test', 'no', 'RQ6 Mutual')::text);
+select test.ok('REQ-1171: the helpers are not open to visitors', not has_function_privilege('anon', 'app.booking_is_insurer_request(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'app.insurer_request_clean(jsonb)', 'execute'));
+
+-- ================================================================ REQ-1264 to 1267 (7362): insurance companies are contacts, with their claims, profile and rates
+select test.mk_user('rq6_fleet', 'va', 'fleet');
+create function test.rq6ins() returns uuid language sql stable as $$ select (test.rq6v('ins') #>> '{}')::uuid $$;
+update insurers set claims_phone = '(905) 555-0188', billing_phone = '+19055550189' where id = test.rq6ins();
+insert into insurer_adjusters (insurer_id, name, email, phone) values (test.rq6ins(), 'Jane Rq6', 'jane.rq6@example.test', '(416) 555-0377 ext. 22');
+select test.eq('REQ-1264: an adjuster''s phone (extension dropped) finds the adjuster and the company', app.insurer_for_number('+14165550377') ->> 'label', 'Jane Rq6 (Rq6 Example Mutual)');
+select test.eq('REQ-1264: the company''s claims line finds the company', app.insurer_for_number('(905) 555-0188') ->> 'label', 'Rq6 Example Mutual');
+select test.ok('REQ-1264: a number of nobody finds nothing', app.insurer_for_number('+14165550100') is null);
+-- 7406: two people on one line, then a second company on the same line
+select test.eq('REQ-1264: an extension after + is dropped, a + country code is not', array[app.insurer_phone_e164('9055550166 +240252'), app.insurer_phone_e164('+19055550166')]::text, '{+19055550166,+19055550166}');
+insert into insurer_adjusters (insurer_id, name, phone) values (test.rq6ins(), 'Ann Rq6', '905-555-0166 x1'), (test.rq6ins(), 'Bob Rq6', '9055550166 +2');
+insert into insurers (name, claims_phone) values ('Rq6 Sister', '905-555-0166');
+select test.eq('REQ-1264: a line several people share is the companies'', in the call log and in Quo', array[app.insurer_for_number('+19055550166') ->> 'label', app.insurer_for_number('+19055550166') ->> 'adjuster_id',
+  (select string_agg(distinct q.name, '|') from app.quo_people_v q where q.n = '+19055550166')]::text, '{"Rq6 Example Mutual / Rq6 Sister",NULL,"Rq6 Example Mutual / Rq6 Sister"}');
+select test.eq('REQ-1265: a call from the sister company lists the claims of the company on the same line',
+  jsonb_array_length(app.insurer_call_card(test.id('rq6_cs'), (select id from insurers where name = 'Rq6 Sister'), null) -> 'claims'), jsonb_array_length(app.insurer_active_claims(test.id('rq6_cs'), test.rq6ins(), null)));
+delete from insurer_adjusters where insurer_id = test.rq6ins() and name in ('Ann Rq6', 'Bob Rq6');
+delete from insurers where name = 'Rq6 Sister';
+select test.ok('REQ-1264: Quo is given the company (claims and billing line) and the adjuster with the company',
+  exists (select 1 from app.quo_people_v q where q.n = '+19055550188' and q.kind = 'insurer' and q.name = 'Rq6 Example Mutual' and q.company = 'Rq6 Example Mutual')
+  and exists (select 1 from app.quo_people_v q where q.n = '+19055550189' and q.kind = 'insurer')
+  and exists (select 1 from app.quo_people_v q where q.n = '+14165550377' and q.kind = 'insurer_adjuster' and q.name = 'Jane Rq6 (Rq6 Example Mutual)' and q.company = 'Rq6 Example Mutual'));
+select test.ok('REQ-1264: the three numbers are marked for the Quo sync', (select count(*) = 3 from quo_contacts where number in ('+19055550188', '+19055550189', '+14165550377') and dirty_at is not null));
+select test.ok('REQ-1264: a call from the adjuster is a thread of the adjuster, named as the company shows it',
+  (select t.insurer_id = test.rq6ins() and t.adjuster_id is not null and t.name = 'Jane Rq6 (Rq6 Example Mutual)' from app.phone_thread_for('+14165550377') t));
+insert into phone_activity (thread_id, kind, direction, started_at) select id, 'call', 'in', now() from phone_threads where number = '+14165550377';
+select test.eq('REQ-1266: the call is on the insurer''s profile at once', (select body from insurer_contact_log where insurer_id = test.rq6ins() and kind = 'call'), 'Call from them, on now');
+update phone_activity set answered_at = now(), ended_at = now(), duration_seconds = 125 where thread_id = (select id from phone_threads where number = '+14165550377');
+select test.eq('REQ-1266: the same entry gets the length of the call when it ends', (select (count(*), max(body))::text from insurer_contact_log where insurer_id = test.rq6ins() and kind = 'call'), '(1,"Call from them, 2 min 05 s")');
+select test.ok('REQ-1266: the insurer and the adjuster have a last contact', (select i.last_contact_at is not null and a.last_contact_at is not null from insurers i, insurer_adjusters a where i.id = test.rq6ins() and a.insurer_id = i.id and a.email = 'jane.rq6@example.test'));
+insert into inbound_emails (message_id, from_address, subject, body) values ('rq6-insurer-mail-1', 'Jane.Rq6@Example.Test', 'Claim RQ6-1 update', 'The rate is approved.');
+select test.ok('REQ-1235: an email from the adjuster is tied to the insurer and the adjuster, and logged on the profile',
+  (select e.insurer_id = test.rq6ins() and e.adjuster_id is not null from inbound_emails e where e.message_id = 'rq6-insurer-mail-1')
+  and exists (select 1 from insurer_contact_log l where l.insurer_id = test.rq6ins() and l.kind = 'email' and l.body = 'Email from them: Claim RQ6-1 update'));
+select test.ok('REQ-1266: an authorization recorded on a rental is on the profile with no one typing it',
+  exists (select 1 from insurer_contact_log l where l.insurer_id = test.rq6ins() and l.kind = 'authorization' and l.auto and l.body like 'Authorized $%a day on CC-%'));
+select test.ok('REQ-1267: the rates authorized before are kept by class, for the company and for the adjuster',
+  jsonb_array_length(app.insurer_rate_history(test.rq6ins(), null)) >= 1
+  and (select (e ->> 'last_rate_cents')::bigint > 0 from jsonb_array_elements(app.insurer_rate_history(test.rq6ins(), null)) e limit 1));
+update bookings set insurer_adjuster_id = (select id from insurer_adjusters where email = 'jane.rq6@example.test') where id = (test.rq6b('past')).id;
+select test.ok('REQ-1267: the adjuster''s own rental shows in the adjuster''s rates', jsonb_array_length(app.insurer_rate_history(test.rq6ins(), (select id from insurer_adjusters where email = 'jane.rq6@example.test'))) >= 1);
+select test.ok('REQ-1265: the card lists the active claims with the adjuster''s own first, and each one''s authorized rate',
+  (select (c -> 'claims' -> 0 ->> 'mine')::boolean and jsonb_array_length(c -> 'claims') >= 2 and (c -> 'claims' -> 0 ->> 'authorized_daily_rate_cents')::bigint = 5000
+          and c #>> '{adjuster,name}' = 'Jane Rq6' and c #>> '{insurer,name}' = 'Rq6 Example Mutual'
+     from (select app.insurer_call_card(test.id('rq6_admin'), test.rq6ins(), (select id from insurer_adjusters where email = 'jane.rq6@example.test')) as c) x));
+select test.ok('REQ-1265: the pop-up lists the call as an insurance call with its card, for an Admin and for customer service',
+  (select bool_and(e ->> 'kind' = 'insurer' and e ->> 'who' = 'Jane Rq6 (Rq6 Example Mutual)' and jsonb_array_length(e #> '{insurer,claims}') >= 2)
+     from jsonb_array_elements(app.caller_live(test.id('rq6_admin'), '{}'::jsonb) -> 'calls') e where e ->> 'number' = '+14165550377'));
+update phone_activity set sent_by = test.id('rq6_cs') where thread_id = (select id from phone_threads where number = '+14165550377');
+select test.ok('REQ-1265: customer service sees it too, when the call is theirs (own calls only, REQ-933)', (select count(*) >= 1 from jsonb_array_elements(app.caller_live(test.id('rq6_cs'), '{}'::jsonb) -> 'calls') e where e ->> 'kind' = 'insurer'));
+select test.ok('REQ-1265: Fleet, who does not work insurance replacements, gets no insurer card', (select count(*) = 0 from jsonb_array_elements(app.caller_live(test.id('rq6_fleet'), '{}'::jsonb) -> 'calls') e where e ->> 'kind' = 'insurer'));
+-- notes from the call
+select app.door(test.id('rq6_cs'), 'aal2', 'va_do', 'insurer_note_add', jsonb_build_object('body', 'Adjuster will confirm the extension tomorrow', 'booking_number', (test.rq6b('past')).booking_number));
+select test.ok('REQ-1265: a note typed on a claim is on the rental''s notes and on the insurer''s profile',
+  exists (select 1 from insurer_rental_notes n where n.booking_id = (test.rq6b('past')).id and n.body = 'Adjuster will confirm the extension tomorrow')
+  and exists (select 1 from insurer_contact_log l where l.insurer_id = test.rq6ins() and l.kind = 'note' and not l.auto and l.body = (test.rq6b('past')).booking_number || ': Adjuster will confirm the extension tomorrow'));
+select app.door(test.id('rq6_cs'), 'aal2', 'va_do', 'insurer_note_add', jsonb_build_object('body', 'Prefers email after 4 pm', 'adjuster_id', (select id from insurer_adjusters where email = 'jane.rq6@example.test')));
+select test.ok('REQ-1265: a note on the adjuster is on the insurer''s profile, with the adjuster',
+  exists (select 1 from insurer_contact_log l where l.insurer_id = test.rq6ins() and l.kind = 'note' and l.body = 'Prefers email after 4 pm' and l.adjuster_id is not null and l.created_by = test.id('rq6_cs')));
+select test.throws('REQ-1265: a note needs words', $$select app.insurer_note_add(test.id('rq6_cs'), '{"body": " ", "insurer_id": "00000000-0000-0000-0000-000000000000"}'::jsonb)$$, '%Write the note%');
+select test.throws('REQ-1265: Fleet cannot write insurer notes', $$select app.insurer_note_add(test.id('rq6_fleet'), jsonb_build_object('body', 'x', 'insurer_id', test.rq6ins()))$$, '%Insurance replacements are for%');
+select test.ok('REQ-1266: the insurer page reads the profile timeline and each adjuster''s rates',
+  (select jsonb_array_length(x -> 'contact_log') >= 4 and jsonb_array_length(x -> 'adjuster_rates') >= 1 and x -> 'last_contact_at' is not null
+     from (select app.insurer_billing(test.id('rq6_admin'), jsonb_build_object('insurer', test.rq6ins())) as x) y));
+select test.ok('REQ-1264: the new functions are for the server only',
+  not has_function_privilege('authenticated', 'app.insurer_call_card(uuid, uuid, uuid)', 'execute') and not has_function_privilege('anon', 'app.insurer_for_number(text)', 'execute')
+  and not has_function_privilege('authenticated', 'app.insurer_note_add(uuid, jsonb)', 'execute') and not has_function_privilege('authenticated', 'app.insurer_log_contact(uuid, uuid, uuid, text, text, uuid, boolean, uuid, timestamptz)', 'execute'));
+select test.ok('REQ-1266: the profile table is Admin-only behind row-level security', (select relrowsecurity from pg_class where oid = 'public.insurer_contact_log'::regclass));
+
+-- ================================================================ REQ-1241 and REQ-1235 (7363)
+select test.ok('REQ-1241: the rental read carries no typed number until one is typed', (app.insurer_rental_json(test.id('rq6_admin'), jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number')) -> 'booking_invoice_number') = 'null'::jsonb);
+select app.door(test.id('rq6_fin'), 'aal2', 'ops_do', 'insurer_invoice_number_sync', jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number', 'invoice_number', ' CA-2026-0042 '));
+select test.eq('REQ-1241: Match invoice numbers sets the invoice number to the one typed on the booking, and keeps it on the booking',
+  (select (i.invoice_number, b.insurer_invoice_number)::text from bookings b join insurer_invoices i on i.booking_id = b.id where b.id = (test.rq6b('q7')).id), '(CA-2026-0042,CA-2026-0042)');
+select test.eq('REQ-1241: the rental page reads the number typed on the booking', app.insurer_rental_json(test.id('rq6_admin'), jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number')) ->> 'booking_invoice_number', 'CA-2026-0042');
+select test.ok('REQ-1241: the change is in the rental''s history', exists (select 1 from booking_events e where e.booking_id = (test.rq6b('q7')).id and e.kind = 'insurer_claim' and e.note like 'Invoice number changed from INS-% to CA-2026-0042 to match the booking'));
+select test.ok('REQ-1241: pressing it again changes nothing', (app.insurer_invoice_number_sync(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number')) ->> 'changed') = 'false');
+select test.throws('REQ-1241: another invoice''s number is refused', $$select app.insurer_invoice_number_sync(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('tot') ->> 'booking_number', 'invoice_number', 'CA-2026-0042'))$$, '%already on the invoice of%');
+select test.throws('REQ-1241: Sales and Fleet do not change invoice numbers', $$select app.insurer_invoice_number_sync(test.id('rq6_fleet'), jsonb_build_object('booking', test.rq6v('q7') ->> 'booking_number', 'invoice_number', 'X-1'))$$, '%Insurer invoices are for%');
+-- REQ-1235: the insurer's email and unmatched call come with the company's active rentals
+insert into inbound_emails (message_id, from_address, subject, body) values ('rq6-insurer-mail-2', 'jane.rq6@example.test', 'Please extend RQ6-1', 'Extension approved.');
+select test.ok('REQ-1235: the Unmatched list shows the adjuster''s email with the company''s active rentals, the adjuster''s own first',
+  (select (e #>> '{insurer,name}') = 'Rq6 Example Mutual' and (e #>> '{insurer,adjuster}') = 'Jane Rq6' and jsonb_array_length(e #> '{insurer,rentals}') >= 2
+     from jsonb_array_elements(app.comms_unmatched(test.id('rq6_admin'), '{}'::jsonb) -> 'emails') e where e ->> 'subject' = 'Please extend RQ6-1'));
+select test.ok('REQ-1235: the Unmatched list still reads a conversation by id', app.comms_unmatched(test.id('rq6_admin'), jsonb_build_object('id', (select id from phone_threads where number = '+14165550377'))) ? 'items');
+
+-- 7424: someone at the insurer whose address is not saved, a paid invoice's rate, and the card after the call
+select test.eq('REQ-1235: the company domain of an address, never a personal mailbox', array[app.email_company_domain('a@cc.intact.net'), app.email_company_domain('B@Claims.Gov.on.ca'), app.email_company_domain('x@gmail.com'), app.email_company_domain(null)]::text, '{intact.net,gov.on.ca,NULL,NULL}');
+insert into insurers (name, billing_email) values ('Rq6 Group Sister', 'billing@rq6group.test');
+update insurers set claims_email = 'claims@mail.rq6group.test' where id = test.rq6ins();
+insert into inbound_emails (message_id, from_address, from_name, subject, body, automated, booking_id) values
+  ('rq6-dom-1', 'jrq6@rq6group.test', 'Rq6, Jane', 'Domain one', 'x', false, null),
+  ('rq6-dom-2', 'desk@rq6group.test', 'Cheque Desk', 'Domain two', 'x', false, null),
+  ('rq6-dom-3', 'no-reply@rq6group.test', 'Rq6 Group', 'Domain three', 'x', true, null),
+  ('rq6-dom-4', 'someone@rq6other.test', 'Jane Rq6', 'Domain four', 'x', false, null);
+select test.eq('REQ-1235: an unsaved address is the insurer by its domain (the latest rental''s company of a group), the adjuster only by name; an automated or other sender is nobody''s',
+  (select string_agg(right(e.message_id, 1) || ':' || coalesce(case when e.insurer_id = test.rq6ins() then 'ins' else 'other' end, '') || ':' || coalesce((select a.name from insurer_adjusters a where a.id = e.adjuster_id), '-'), ' ' order by e.message_id)
+     from inbound_emails e where e.message_id like 'rq6-dom-_' and e.insurer_id is not null), '1:ins:Jane Rq6 2:ins:-');
+select test.eq('REQ-1266: those emails are on the profile', (select count(*) from insurer_contact_log l where l.insurer_id = test.rq6ins() and l.kind = 'email' and l.body in ('Email from them: Domain one', 'Email from them: Domain two')), 2::bigint);
+select test.ok('REQ-1235: the sender''s address is not saved on the adjuster', not exists (select 1 from insurer_adjusters where email in ('jrq6@rq6group.test', 'desk@rq6group.test')));
+update inbound_emails set booking_id = (test.rq6b('past')).id, match_how = 'claim_number' where message_id in ('rq6-dom-2', 'rq6-dom-3');
+select test.eq('REQ-1235: tied to a rental later: the automated one is the rental''s insurer''s too, each entry once and with the booking',
+  (select (count(*), count(distinct l.source_id), bool_and(l.booking_id = (test.rq6b('past')).id))::text from insurer_contact_log l join inbound_emails e on e.id = l.source_id where e.message_id in ('rq6-dom-2', 'rq6-dom-3') and l.insurer_id = test.rq6ins()), '(2,2,t)');
+insert into insurers (name) values ('Rq6named Mutual');
+insert into inbound_emails (message_id, from_address, subject, body, booking_id) values
+  ('rq6-dom-5', 'billing@rq6group.test', 'Domain five', 'x', (select b.id from bookings b where b.insurer_id is null order by b.created_at limit 1)),
+  ('rq6-dom-6', 'kp@rq6namedinsurance.test', 'Domain six', 'x', null), ('rq6-dom-7', 'kp@rq6namedtires.test', 'Domain seven', 'x', null);
+select test.eq('REQ-1235: an exact address is never moved to a sister company; a domain counts as the company''s name only when it is the name',
+  (select string_agg(right(e.message_id, 1) || ':' || coalesce(i.name, '-'), ' ' order by e.message_id) from inbound_emails e left join insurers i on i.id = e.insurer_id where e.message_id in ('rq6-dom-5', 'rq6-dom-6', 'rq6-dom-7')),
+  '5:Rq6 Group Sister 6:Rq6named Mutual 7:-');
+delete from insurers where name = 'Rq6named Mutual';
+delete from insurers where name = 'Rq6 Group Sister';
+select set_config('test.rq6_paid', (select i.booking_id::text from insurer_invoices i join bookings b on b.id = i.booking_id where i.insurer_id = test.rq6ins() and i.status = 'paid' limit 1), false);
+select test.ok('REQ-1267: (setup) this file has a paid insurer invoice', nullif(current_setting('test.rq6_paid', true), '') is not null);
+begin;
+delete from insurer_authorizations where booking_id = current_setting('test.rq6_paid')::uuid;
+update bookings set insurer_authorized_class = 'exotic', insurer_authorized_days = 10 where id = current_setting('test.rq6_paid')::uuid;
+update insurer_invoices set lines = '[{"description": "Rental charge, booking X, 10 day(s) authorized", "amount_cents": 61000}, {"description": "Delivery", "amount_cents": 5000}]' where booking_id = current_setting('test.rq6_paid')::uuid;
+select (e ->> 'lines', e ->> 'last_rate_cents')::text as rq6_paid_rate from jsonb_array_elements(app.insurer_rate_history(test.rq6ins(), null)) e where e ->> 'class_code' = 'exotic' \gset
+rollback;
+select test.eq('REQ-1267: a paid invoice of a rental with no authorized rate counts, at its rental line over its days', :'rq6_paid_rate', '(1,6100)');
+update phone_activity set started_at = now() - interval '50 minutes', ended_at = now() - interval '10 minutes' where thread_id = (select id from phone_threads where number = '+14165550377');
+insert into phone_activity (thread_id, kind, direction, started_at) select t.id, 'call', 'in', now() - g * interval '1 minute' from app.phone_thread_for('+14165550399') t, generate_series(1, 4) g;
+select test.eq('REQ-1265: other calls stay at the three newest', (select count(*) from jsonb_array_elements(app.caller_live(test.id('rq6_admin'), '{}'::jsonb) -> 'calls') e where e ->> 'kind' <> 'insurer'), 3::bigint);
+select test.ok('REQ-1265: the card is still there 10 minutes after a 40 minute call', exists (select 1 from jsonb_array_elements(app.caller_live(test.id('rq6_admin'), '{}'::jsonb) -> 'calls') e where e ->> 'number' = '+14165550377' and e ->> 'kind' = 'insurer'));
+update phone_activity set ended_at = now() - interval '16 minutes' where thread_id = (select id from phone_threads where number = '+14165550377');
+select test.ok('REQ-1265: it closes 15 minutes after the call', not exists (select 1 from jsonb_array_elements(app.caller_live(test.id('rq6_admin'), '{}'::jsonb) -> 'calls') e where e ->> 'number' = '+14165550377'));
+
+-- ================================================================ REQ-1259 (7348): every cheque of a sourced partner's insurer credits the sourcer by itself
+select test.mk_user('rq6_seller', 'va', 'sales');
+update staff_profiles set onboarding_exempt = true where user_id = test.id('rq6_seller');
+insert into referral_partners (id, kind, business_name, referral_code, rate_kind, rate_bps, insurer_id, sourced_by, sourced_by_bps, commission_hst)
+select test.id('partner:rq6'), 'body_shop', 'Rq6 Example Garage', 'RQ6GARAGE', 'percent', 6000, (test.rq6v('ins') #>> '{}')::uuid, test.id('rq6_seller'), 1000, false;
+insert into test.rq6 select 'chq', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-CHQ', 'referral_partner', '',
+  'pickup_at', date_trunc('hour', now()) - interval '20 days', 'return_at', date_trunc('hour', now()) - interval '6 days',
+  'car', jsonb_build_object('year', 2025, 'make', 'Toyota', 'model', 'Camry'), 'daily_rate_cents', 5000)));
+create function test.rq6c() returns staff_commissions language sql stable security definer as $$ select * from staff_commissions where booking_id = (test.rq6b('chq')).id and kind = 'partner_sourced' order by created_at desc limit 1 $$;
+select test.eq('REQ-1259: a rental billed to that insurer is the partner''s, although nobody picked them', (test.rq6b('chq')).referral_partner_id, test.id('partner:rq6'));
+select app.insurer_invoice_save(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('chq') ->> 'booking_number', 'lines', '[{"description": "Replacement rental", "quantity": 14, "rate_cents": 5000}, {"description": "Delivery", "quantity": 1, "rate_cents": 8000}]'::jsonb));
+select app.insurer_invoice_send(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('chq') ->> 'booking_number', 'email', false));
+-- the car is back (its return report is another suite's subject)
+set session_replication_role = replica;
+update bookings set status = 'returned', checked_in_at = return_at where id = (test.rq6b('chq')).id;
+set session_replication_role = default;
+select app.referral_partner_sync((test.rq6b('chq')).id);
+select test.eq('REQ-1259: before the cheque the share waits, already on the invoice subtotal ($780.00)', ((test.rq6c()).status, (test.rq6c()).base_cents, (test.rq6c()).amount_cents)::text, '(accruing,78000,7800)');
+select app.insurer_rental_update(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('chq') ->> 'booking_number', 'cheque_arrived_on', app.today()));
+select test.eq('REQ-1259: the cheque in full: 10% of the subtotal before HST, approved with no button', ((test.rq6c()).status, (test.rq6c()).staff_id = test.id('rq6_seller'), (test.rq6c()).amount_cents)::text, '(approved,t,7800)');

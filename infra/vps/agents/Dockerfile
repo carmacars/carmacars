@@ -4,6 +4,10 @@ FROM node:22-slim
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+# REQ-1217: a headless Chromium for the browser tools (Playwright MCP): 407 ETR and the ticket sites. Its profile and the
+# sign-in secrets file live in /state (the volume), so a sign-in survives a new image.
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN npx --no-install playwright install --with-deps chromium && rm -rf /var/lib/apt/lists/*
 COPY *.mjs roles.json ./
 COPY briefs ./briefs
 USER node

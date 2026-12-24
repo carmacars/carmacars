@@ -94,9 +94,38 @@ select test.eq('declined at the bank: recorded', public.server_deposit_auto_fail
 select test.eq('recorded once', public.server_deposit_auto_failed((select (v ->> 'id')::uuid from pd where k = 'c'), 'again') ->> 'status', 'failed');
 select test.eq('one task, the reason in it', (select count(*) || '/' || bool_and(t.detail like '%Your card was declined.%') from tasks t where t.booking_id = (test.dpd_b('CC-DPD3')).id and t.task_type = 'deposit_not_taken'), '1/true');
 select test.ok('the link is due at once', test.dpd_link_due('CC-DPD3'));
-select test.ok('the job does not try again', not test.dpd_due('CC-DPD3'));
+-- REQ-1293 (7435): the site tries the saved card again by itself, spaced, never beside a try under way
+create function test.dpd_age(p_number text, p_minutes int) returns void language sql as $$
+  update payment_requests set completed_at = now() - make_interval(mins => p_minutes) where booking_id = (test.dpd_b(p_number)).id and channel = 'auto' and status = 'failed' $$;
+select test.ok('REQ-1293: not tried again at once', not test.dpd_due('CC-DPD3'));
+select test.dpd_age('CC-DPD3', 31);
+select test.ok('REQ-1293: the pickup is within the hour: tried again after 30 minutes', test.dpd_due('CC-DPD3'));
+update payment_requests set last_error = 'the bank wants the renter to approve the hold' where booking_id = (test.dpd_b('CC-DPD3')).id and channel = 'auto';
+select test.ok('REQ-1293: never again when the bank wants the renter', not test.dpd_due('CC-DPD3'));
+update payment_requests set last_error = 'Your card was declined.' where booking_id = (test.dpd_b('CC-DPD3')).id and channel = 'auto';
+insert into pd select 'c2', public.server_deposit_auto_begin((test.dpd_b('CC-DPD3')).id, test.dpd_tok());
+select test.ok('REQ-1293: a new try, none beside it while it runs', (select v ->> 'ok' = 'true' and v ->> 'id' <> (select v ->> 'id' from pd where k = 'c') from pd where k = 'c2') and not test.dpd_due('CC-DPD3'));
+select public.server_deposit_auto_failed((select (v ->> 'id')::uuid from pd where k = 'c2'), 'Your card was declined.');
+select test.eq('REQ-1293: still one open task', (select count(*) from tasks t where t.booking_id = (test.dpd_b('CC-DPD3')).id and t.task_type = 'deposit_not_taken' and t.status = 'open'), 1::bigint);
+insert into payment_requests (booking_id, renter_id, kind, covers, amount_cents, token_sha256, channel, expires_at, status, completed_at, last_error)
+  select b.id, b.renter_id, 'hold', 'deposit', 50000, test.dpd_tok(), 'auto', now() + interval '1 day', 'failed', now(), 'Your card was declined.' from bookings b, generate_series(1, 3) where b.booking_number = 'CC-DPD3';
+select test.dpd_age('CC-DPD3', 600);
+select test.ok('REQ-1293: five tries, then no more', not test.dpd_due('CC-DPD3'));
 insert into pd select 'l', public.server_deposit_link_payreq((test.dpd_b('CC-DPD3')).id, encode(sha256('pdlinkabcdefghijklmnopqrstuvwxyz'::bytea), 'hex'));
 select test.ok('the link texted to the renter', (public.server_deposit_link_send((select (v ->> 'id')::uuid from pd where k = 'l'), 'https://carmacars.ca/pay/pdlinkabcdefghijklmnopqrstuvwxyz') ->> 'ok')::boolean);
+select test.eq('REQ-1293: the link offers the card on file', public.server_payreq_saved_card((select (v ->> 'id')::uuid from pd where k = 'l')) - 'brand' - 'last4', '{"taken": false, "customer_id": "cus_dpd_r", "method_id": "pm_dpd_r"}'::jsonb);
+insert into pd select 't', public.server_payreq_saved_claim((select (v ->> 'id')::uuid from pd where k = 'l'));
+select test.ok('REQ-1293: one tap at a time, and the site does not try beside it', (select v ->> 'key' is not null from pd where k = 't')
+  and public.server_payreq_saved_claim((select (v ->> 'id')::uuid from pd where k = 'l')) ->> 'busy' = 'true' and app.deposit_hold_running((test.dpd_b('CC-DPD3')).id));
+update payment_requests set saved_hold_at = now() - interval '6 minutes' where id = (select (v ->> 'id')::uuid from pd where k = 'l');
+select test.eq('REQ-1293: a tap with no answer is asked about again under the same key', (select x ->> 'key' || ' ' || (x ->> 'gone') from jsonb_array_elements(public.server_deposit_unclear()) x where x ->> 'booking_number' = 'CC-DPD3'),
+  (select v ->> 'key' || ' false' from pd where k = 't'));
+select test.eq('REQ-1293: its hold is the request''s own, whoever hears it', public.server_payreq_hold_match((select (v ->> 'id')::uuid from pd where k = 'l'), 'pi_dpd_tap', (select v ->> 'key' from pd where k = 't')), 'ok');
+select test.eq('REQ-1293: and it is on the request', (select processor_intent_id from payment_requests where id = (select (v ->> 'id')::uuid from pd where k = 'l')), 'pi_dpd_tap');
+select public.server_payreq_saved_release((select (v ->> 'id')::uuid from pd where k = 'l'));
+select test.eq('REQ-1293: a hold of a try ended since is given back', public.server_payreq_hold_match((select (v ->> 'id')::uuid from pd where k = 'l'), 'pi_dpd_late', 'an old key'), 'stray');
+select test.eq('REQ-1293: a hold of a request that failed or was replaced is given back', public.server_payreq_hold_match((select (v ->> 'id')::uuid from pd where k = 'c'), 'pi_dpd_late'), 'stray');
+select test.ok('REQ-1293: only the server reads it', has_function_privilege('service_role', 'public.server_payreq_saved_card(uuid)', 'execute') and not has_function_privilege('anon', 'public.server_payreq_saved_card(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.server_payreq_saved_card(uuid)', 'execute'));
 select public.server_payreq_attach((select (v ->> 'id')::uuid from pd where k = 'l'), 'pi_dpd_3');
 select public.server_payreq_settle((select (v ->> 'id')::uuid from pd where k = 'l'), jsonb_build_object('id', 'pi_dpd_3', 'status', 'requires_capture', 'amount', 50000,
   'customer_id', 'cus_dpd_r', 'method_id', 'pm_dpd_r', 'card', '{"brand": "visa", "last4": "4242", "funding": "credit", "fingerprint": "fp_dpd_r", "exp_month": 12, "exp_year": 2030}'::jsonb));
@@ -110,6 +139,43 @@ insert into pd select 'e', public.server_deposit_link_payreq((test.dpd_b('CC-DPD
 select test.eq('no mobile: the link goes by email', public.server_deposit_link_send((select (v ->> 'id')::uuid from pd where k = 'e'), 'https://carmacars.ca/pay/pdemailabcdefghijklmnopqrstuvwxyz') ->> 'by', 'email');
 select test.ok('the booking''s message carries the link; no task', exists (select 1 from messages m where m.booking_id = (test.dpd_b('CC-DPD6')).id and m.body like '%/pay/pdemailabcdefghijklmnopqrstuvwxyz%')
   and not exists (select 1 from tasks t where t.booking_id = (test.dpd_b('CC-DPD6')).id and t.title like 'Deposit link not sent%'));
+
+-- REQ-390 (second pass, Dec 20): email first even when the renter has a mobile; no email and no mobile makes the task
+select test.mk_vehicle('DPDG', 'dpd_o');
+select test.mk_booking('CC-DPD7', 'DPDG', 'dpd_r', test.dpd_at(10), test.dpd_at(60), 'confirmed');
+update bookings set deposit_pay_method = 'card', deposit_cents = 50000 where booking_number = 'CC-DPD7';
+insert into pd select 'e7', public.server_deposit_link_payreq((test.dpd_b('CC-DPD7')).id, encode(sha256('pdemail7abcdefghijklmnopqrstuvwxyz'::bytea), 'hex'));
+select test.eq('REQ-390: a renter with a mobile and an email gets the link by email first',
+  public.server_deposit_link_send((select (v ->> 'id')::uuid from pd where k = 'e7'), 'https://carmacars.ca/pay/pdemail7abcdefghijklmnopqrstuvwxyz') ->> 'by', 'email');
+select test.mk_vehicle('DPDH', 'dpd_o');
+select test.mk_booking('CC-DPD8', 'DPDH', 'dpd_n', test.dpd_at(10), test.dpd_at(60), 'confirmed');
+update bookings set deposit_pay_method = 'card', deposit_cents = 50000 where booking_number = 'CC-DPD8';
+update renters set email = null, mobile = null, user_id = null where id = (test.dpd_b('CC-DPD8')).renter_id;
+insert into pd select 'e8', public.server_deposit_link_payreq((test.dpd_b('CC-DPD8')).id, encode(sha256('pdemail8abcdefghijklmnopqrstuvwxyz'::bytea), 'hex'));
+select public.server_deposit_link_send((select (v ->> 'id')::uuid from pd where k = 'e8'), 'https://carmacars.ca/pay/pdemail8abcdefghijklmnopqrstuvwxyz');
+select test.ok('REQ-390: no email and no mobile: a "Deposit link not sent" task, not silence',
+  exists (select 1 from tasks t where t.booking_id = (test.dpd_b('CC-DPD8')).id and t.title like 'Deposit link not sent%' and t.status = 'open'));
+
+-- ================================================================ REQ-412, REQ-1048 (7418): a rental over 7 days, the same hold
+select test.mk_vehicle('DPDL', 'dpd_o');
+select test.mk_renter('dpd_l');
+insert into payment_method_secrets (payment_method_id, processor, processor_customer_id, processor_method_id, fingerprint)
+values (test.id('card:dpd_l'), 'stripe', 'cus_dpd_l', 'pm_dpd_l', 'fp_dpd_l');
+select test.mk_booking('CC-DPDL', 'DPDL', 'dpd_l', test.dpd_at(30), test.dpd_at(30 + 24 * 10), 'confirmed');
+update bookings set deposit_pay_method = 'card', deposit_cents = 50000 where booking_number = 'CC-DPDL';
+select test.dpd_soon('CC-DPDL');
+select test.ok('a 10 day rental: due on the pickup day, the Money tab says scheduled', (test.dpd_b('CC-DPDL')).billable_days > (app.settings()).deposit_hold_max_days
+  and test.dpd_due('CC-DPDL') and app.deposit_auto_state((test.dpd_b('CC-DPDL')).id) ->> 'status' = 'scheduled');
+select test.ok('and staff can make its hold link', (app.payreq_create(test.id('dpd_admin'), jsonb_build_object('booking', 'CC-DPDL', 'kind', 'hold', 'covers', 'deposit', 'channel', 'device', 'token_sha256', test.dpd_tok())) ->> 'amount_cents')::bigint = 50000);
+insert into pd select 'pd10', public.server_deposit_auto_begin((test.dpd_b('CC-DPDL')).id, test.dpd_tok());
+select public.server_payreq_attach((select (v ->> 'id')::uuid from pd where k = 'pd10'), 'pi_dpd_l');
+select public.server_payreq_settle((select (v ->> 'id')::uuid from pd where k = 'pd10'), jsonb_build_object('id', 'pi_dpd_l', 'status', 'requires_capture', 'amount', 50000,
+  'amount_capturable', 50000, 'customer_id', 'cus_dpd_l', 'method_id', 'pm_dpd_l', 'card', '{"brand": "visa", "last4": "4242", "funding": "credit", "fingerprint": "fp_dpd_l", "exp_month": 12, "exp_year": 2030}'::jsonb));
+select test.ok('its hold is recorded as held, once', (select count(*) = 1 from deposits d where d.booking_id = (test.dpd_b('CC-DPDL')).id and d.method = 'card_hold' and d.status = 'held' and d.amount_cents = 50000)
+  and not test.dpd_due('CC-DPDL'));
+select test.mk_booking('CC-DPDM', 'DPDL', 'dpd_x', test.dpd_at(30 + 24 * 20), test.dpd_at(30 + 24 * 30), 'confirmed');
+update bookings set deposit_pay_method = 'card', deposit_cents = 50000 where booking_number = 'CC-DPDM';
+select test.ok('a 10 day rental with no saved card: its deposit link is needed', app.deposit_link_needed(test.dpd_b('CC-DPDM')));
 
 -- ================================================================ cash, and the setting back to the handover
 update bookings set deposit_pay_method = 'cash' where booking_number = 'CC-DPD5';

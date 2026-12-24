@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { staffDo } from '@/server/actions/staff-tools';
 import { money } from '@/lib/format';
 import { DateInput } from '@/components/DateInput';
-import { DEFAULT_LINE, KINDS, linePayload, totals, type DraftLine } from './model';
+import { DEFAULT_LINE, KINDS, linePayload, moveLine, totals, type DraftLine } from './model';
+import { InvoicePaper } from './InvoicePaper';
 import { CarPicker } from '@/features/car-picker/CarPicker';
 
 // The invoice builder (migration 0547): the partner, the claim it is for, the lines (editable wording, quantity and
@@ -52,38 +53,43 @@ export function Builder({ partners, inv, refresh, base, cars = [] }: { partners:
     { const to = `${base}${base.includes('?') ? '&' : '?'}invoice=${r.data.id}`; router.push(to, scrollOption(to)); }
     router.refresh();
   });
+  const partner = partners.find((p) => p.id === f.partner_id);
   return (
-    <form className="stack ad-form" data-testid="pi-builder" onSubmit={(e) => { e.preventDefault(); save(false); }}>
-      <div className="ad-fields">
-        <div className="field ad-field"><label className="label" htmlFor="pi-partner">Partner</label>
+    <div className="inv-split">
+    <form className="stack adm-form" data-testid="pi-builder" onSubmit={(e) => { e.preventDefault(); save(false); }}>
+      <div className="adm-fields">
+        <div className="field adm-field"><label className="label" htmlFor="pi-partner">Partner</label>
           <select className="select" id="pi-partner" required value={f.partner_id} onChange={(e) => pickPartner(e.target.value)} data-testid="pi-partner">
             <option value="">Choose</option>{partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-        <div className="field ad-field"><label className="label" htmlFor="pi-kind">For</label>
+        <div className="field adm-field"><label className="label" htmlFor="pi-kind">For</label>
           <select className="select" id="pi-kind" value={f.kind} onChange={(e) => set('kind')(e.target.value)}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
         {([['claim_number', 'Claim number'], ['insurer_name', 'Insurer'], ['vehicle', 'Vehicle'], ['renter_name', 'Customer (renter)'], ['booking', 'Booking number (optional)']] as const).map(([k, l]) => (
-          <div className="field ad-field" key={k}><label className="label" htmlFor={`pi-${k}`}>{l}</label><input className="input" id={`pi-${k}`} value={f[k]} onChange={(e) => set(k)(e.target.value)} data-testid={`pi-${k}`} /></div>))}
+          <div className="field adm-field" key={k}><label className="label" htmlFor={`pi-${k}`}>{l}</label><input className="input" id={`pi-${k}`} value={f[k]} onChange={(e) => set(k)(e.target.value)} data-testid={`pi-${k}`} /></div>))}
         {/* r29 (0581): the car the kickback belongs to (filled by itself from the booking or the claim when empty) */}
-        {cars.length > 0 && <div className="field ad-field"><CarPicker id="pi-car" testId="pi-car" label="Car (empty: from the booking or the claim)" value={f.vehicle_id} onChange={set('vehicle_id')} placeholder="From the booking or the claim" cars={cars.map((c) => ({ id: c.id, label: c.name }))} /></div>}
-        <div className="field ad-field"><label className="label" htmlFor="pi-ptotal">The partner&apos;s claim, tow or storage total ($)</label>
+        {cars.length > 0 && <div className="field adm-field"><CarPicker id="pi-car" testId="pi-car" label="Car (empty: from the booking or the claim)" value={f.vehicle_id} onChange={set('vehicle_id')} placeholder="From the booking or the claim" cars={cars.map((c) => ({ id: c.id, label: c.name }))} /></div>}
+        <div className="field adm-field"><label className="label" htmlFor="pi-ptotal">The partner&apos;s claim, tow or storage total ($)</label>
           <input className="input" id="pi-ptotal" inputMode="decimal" value={f.partner_total} onChange={(e) => set('partner_total')(e.target.value)} data-testid="pi-partner-total" /></div>
-        <div className="field ad-field"><label className="label" htmlFor="pi-due">Due (empty: set when sent)</label><DateInput className="input" id="pi-due" type="date" value={f.due_on} onChange={(e) => set('due_on')(e.target.value)} /></div>
-        <div className="field ad-field"><label className="label" htmlFor="pi-rb">Reminder, days before due (0: none)</label><input className="input" id="pi-rb" inputMode="numeric" value={f.remind_before_days} onChange={(e) => set('remind_before_days')(e.target.value)} /></div>
-        <div className="field ad-field"><label className="label" htmlFor="pi-ra">Reminder, days after due (0: none)</label><input className="input" id="pi-ra" inputMode="numeric" value={f.remind_after_days} onChange={(e) => set('remind_after_days')(e.target.value)} /></div>
+        <div className="field adm-field"><label className="label" htmlFor="pi-due">Due (empty: set when sent)</label><DateInput className="input" id="pi-due" type="date" value={f.due_on} onChange={(e) => set('due_on')(e.target.value)} /></div>
+        <div className="field adm-field"><label className="label" htmlFor="pi-rb">Reminder, days before due (0: none)</label><input className="input" id="pi-rb" inputMode="numeric" value={f.remind_before_days} onChange={(e) => set('remind_before_days')(e.target.value)} /></div>
+        <div className="field adm-field"><label className="label" htmlFor="pi-ra">Reminder, days after due (0: none)</label><input className="input" id="pi-ra" inputMode="numeric" value={f.remind_after_days} onChange={(e) => set('remind_after_days')(e.target.value)} /></div>
       </div>
       <fieldset className="stack"><legend className="label">Lines</legend>
         {lines.map((l, i) => (
-          <div key={i} className="ad-fields" data-testid={`pi-line-${i}`}>
-            <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`pi-l${i}-d`}>Description</label><input className="input" id={`pi-l${i}-d`} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /></div>
-            <div className="field ad-field"><label className="label" htmlFor={`pi-l${i}-p`}>% of the partner&apos;s total (or empty)</label><input className="input" id={`pi-l${i}-p`} inputMode="decimal" value={l.percent} onChange={(e) => setLine(i, { percent: e.target.value })} data-testid={`pi-l${i}-percent`} /></div>
-            {l.percent ? <div className="field ad-field"><label className="label" htmlFor={`pi-l${i}-b`}>Of ($)</label><input className="input" id={`pi-l${i}-b`} inputMode="decimal" value={l.base || f.partner_total} onChange={(e) => setLine(i, { base: e.target.value })} /></div>
-              : <><div className="field ad-field"><label className="label" htmlFor={`pi-l${i}-q`}>Quantity</label><input className="input" id={`pi-l${i}-q`} inputMode="decimal" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} /></div>
-                <div className="field ad-field"><label className="label" htmlFor={`pi-l${i}-u`}>Amount ($)</label><input className="input" id={`pi-l${i}-u`} inputMode="decimal" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} data-testid={`pi-l${i}-amount`} /></div></>}
+          <div key={i} className="adm-fields" data-testid={`pi-line-${i}`}>
+            <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`pi-l${i}-d`}>Description</label><input className="input" id={`pi-l${i}-d`} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /></div>
+            <div className="field adm-field"><label className="label" htmlFor={`pi-l${i}-p`}>% of the partner&apos;s total (or empty)</label><input className="input" id={`pi-l${i}-p`} inputMode="decimal" value={l.percent} onChange={(e) => setLine(i, { percent: e.target.value })} data-testid={`pi-l${i}-percent`} /></div>
+            {l.percent ? <div className="field adm-field"><label className="label" htmlFor={`pi-l${i}-b`}>Of ($)</label><input className="input" id={`pi-l${i}-b`} inputMode="decimal" value={l.base || f.partner_total} onChange={(e) => setLine(i, { base: e.target.value })} /></div>
+              : <><div className="field adm-field"><label className="label" htmlFor={`pi-l${i}-q`}>Quantity</label><input className="input" id={`pi-l${i}-q`} inputMode="decimal" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} /></div>
+                <div className="field adm-field"><label className="label" htmlFor={`pi-l${i}-u`}>Amount ($)</label><input className="input" id={`pi-l${i}-u`} inputMode="decimal" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} data-testid={`pi-l${i}-amount`} /></div></>}
             <label className="check" htmlFor={`pi-l${i}-h`}><input id={`pi-l${i}-h`} type="checkbox" role="switch" className="switch" checked={l.hst} onChange={(e) => setLine(i, { hst: e.target.checked })} /> <span>HST 13%</span></label>
-            {lines.length > 1 && <button className="btn btn--quiet btn--sm" type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Remove</button>}
+            {lines.length > 1 && <div className="row">
+              <button className="btn btn--quiet btn--sm" type="button" disabled={i === 0} onClick={() => setLines((ls) => moveLine(ls, i, -1))} aria-label={`Move line ${i + 1} up`}>Up</button>
+              <button className="btn btn--quiet btn--sm" type="button" disabled={i === lines.length - 1} onClick={() => setLines((ls) => moveLine(ls, i, 1))} aria-label={`Move line ${i + 1} down`}>Down</button>
+              <button className="btn btn--quiet btn--sm" type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Remove</button></div>}
           </div>))}
         <button className="btn btn--ghost btn--sm" type="button" onClick={() => setLines((ls) => [...ls, { description: DEFAULT_LINE[f.kind] ?? 'Outsourced services', quantity: '1', unit: '', percent: '', base: '', hst: true }])}>Add a line</button>
       </fieldset>
-      <div className="field ad-field"><label className="label" htmlFor="pi-notes">Note on the invoice</label><textarea className="input ad-textarea" id="pi-notes" value={f.notes} onChange={(e) => set('notes')(e.target.value)} /></div>
+      <div className="field adm-field"><label className="label" htmlFor="pi-notes">Note on the invoice</label><textarea className="input adm-textarea" id="pi-notes" value={f.notes} onChange={(e) => set('notes')(e.target.value)} /></div>
       <p data-testid="pi-totals">Before HST {money(t.subtotal, { cents: true })} · HST {money(t.hst, { cents: true })} · <b>Total {money(t.total, { cents: true })}</b></p>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <div className="row">
@@ -91,5 +97,8 @@ export function Builder({ partners, inv, refresh, base, cars = [] }: { partners:
         <button className="btn btn--primary" type="button" disabled={pending} onClick={() => save(true)} data-testid="pi-send">Save and send to the partner</button>
       </div>
     </form>
+    <InvoicePaper testId="pi-paper" from="CarmaCars" billTo={[partner?.name ?? '']} dueOn={f.due_on || null} lines={lines.map((l) => ({ ...l, base: l.percent ? (l.base || f.partner_total) : l.base }))} notes={f.notes}
+      refs={[['Claim', f.claim_number], ['Insurer', f.insurer_name], ['Vehicle', f.vehicle], ['Customer', f.renter_name], ['Booking', f.booking]]} />
+    </div>
   );
 }

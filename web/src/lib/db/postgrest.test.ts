@@ -2,7 +2,7 @@
 //   node --test --experimental-strip-types src/lib/db/postgrest.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Lane, postgrestRpc, RpcError, withBuildRetry } from './postgrest.ts';
+import { directRest, Lane, postgrestRpc, RpcError, withBuildRetry } from './postgrest.ts';
 
 const T = { url: 'https://p.supabase.co/', anonKey: 'anon', serviceKey: 'service' };
 function mock(status: number, body: string) {
@@ -205,4 +205,33 @@ test('REQ-1079: the website never asks for the SEO snapshot refresh (12 s, over 
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../../server/seo-job.ts', import.meta.url), 'utf8');
   assert.equal(/rpc\(\s*'server_seo_snapshots'/.test(src), false);
+});
+
+// REQ-1059 (Dec 19): a deploy's Caddy reload reset the site's connections to the public API ("fetch failed", 4z17)
+test('REQ-1059: calls go to the server\'s own PostgREST past Caddy; staff calls to the staff pool; never while building', async () => {
+  const { readFileSync } = await import('node:fs');
+  const env = { DB_REST_URL: 'http://supabase-rest:3000', DB_STAFF_REST_URL: 'http://carmacars-rest-staff:3000' };
+  assert.deepEqual(directRest('public', false, env), { url: 'http://supabase-rest:3000', name: 'DB_REST_URL' });
+  assert.deepEqual(directRest(undefined, false, env), { url: 'http://supabase-rest:3000', name: 'DB_REST_URL' });
+  assert.deepEqual(directRest('staff', false, env), { url: 'http://carmacars-rest-staff:3000', name: 'DB_STAFF_REST_URL' });
+  assert.deepEqual(directRest('staff', false, { DB_REST_URL: env.DB_REST_URL }), { url: 'http://supabase-rest:3000', name: 'DB_REST_URL' });
+  assert.equal(directRest('public', true, env), undefined);
+  assert.equal(directRest('public', false, {}), undefined);
+  const sh = readFileSync(new URL('../../../../scripts/deploy/web-vps-remote.sh', import.meta.url), 'utf8');
+  assert.match(sh, /own='http:\/\/supabase-rest:3000'/);
+  // REQ-1059 (Dec 22): the site's calls get their own pool (carmacars-rest-web), so clients of the public API cannot hold its
+  // connections (the 08:06 UTC load test cost 15 page renders); supabase-rest when it is not ready
+  assert.match(sh, /dcw up -d rest-web[^\n]*pg_ready carmacars-rest-web; then own='http:\/\/carmacars-rest-web:3000'/);
+  assert.match(sh, /printf "DB_REST_URL='%s'\\n" "\$1"/);
+  const compose = readFileSync(new URL('../../../../infra/vps/web/docker-compose.yml', import.meta.url), 'utf8');
+  assert.match(compose, /rest-web:\n\s+container_name: carmacars-rest-web\n\s+image: postgrest\/postgrest:v14\.18/);
+  // REQ-1059 (Dec 23): the settings defaults go before the first migration (each one makes the API reload), then the API's sessions, never the one that listens
+  const db = readFileSync(new URL('../../../../scripts/deploy/supabase.sh', import.meta.url), 'utf8');
+  assert.match(db, /\[ "\$count" = 0 \] && settings_defaults\n\s+log "applying \$name"/);
+  assert.match(db, /\[ "\$count" -gt 0 \] && fresh_api_sessions\n/);
+  assert.match(db, /usename = 'authenticator' and state = 'idle'[^\n]*query !~\* '\^\\s\*listen'/);
+  // only a JWT bearer goes direct (PostgREST checks it itself, no Kong); a server not reached goes to the public API in the same try
+  const sb = readFileSync(new URL('./supabase.ts', import.meta.url), 'utf8');
+  assert.match(sb, /bearer\?\.startsWith\('eyJ'\) \? directRest/);
+  assert.match(sb, /if \(!neverReached\(e\) \|\| signal\?\.aborted\) throw e;[^\n]*\n\s*\}\n\s*return postgrestRpc\(fetch, t,/);
 });

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { withdrawRequest } from '@/server/actions/portal';
 import { useAct } from './useAct';
 
-export function Withdraw({ number }: { number: string }) {
+export function PortalWithdraw({ number }: { number: string }) {
   const router = useRouter();
   const [sure, setSure] = useState(false);
   const a = useAct();

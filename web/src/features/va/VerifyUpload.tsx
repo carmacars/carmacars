@@ -33,8 +33,8 @@ export function VerifyUpload({ id, kind, src, pdf }: { id: string; kind: string;
       {pdf ? <p><a className="link" href={src} target="_blank" rel="noreferrer">Open the PDF (link valid for one minute)</a></p>
         : missing ? <p className="alert alert--warn" role="status" data-testid={`file-missing-${kind}`}><span>File missing: this upload is on record but its file is not in storage. Reject it so the renter uploads it again.</span></p>
         // eslint-disable-next-line @next/next/no-img-element -- a one-minute signed private image, never cached
-        : <img ref={img} className="ad-idimg" src={src} alt={kind.replace(/_/g, ' ')} referrerPolicy="no-referrer" onError={() => setMissing(true)} />}
-      <fieldset className="ad-fields"><legend className="pt-kicker">Checks</legend>
+        : <img ref={img} className="adm-idimg" src={src} alt={kind.replace(/_/g, ' ')} referrerPolicy="no-referrer" onError={() => setMissing(true)} />}
+      <fieldset className="adm-fields"><legend className="pt-kicker">Checks</legend>
         {list.map((c, i) => <label key={c} className="check"><input type="checkbox" checked={ticks[i]} onChange={(e) => setTicks((s) => s.map((x, j) => (j === i ? e.target.checked : x)))} /> <span>{c}</span></label>)}
       </fieldset>
       <div className="row">

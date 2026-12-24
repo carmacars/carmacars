@@ -1,28 +1,63 @@
 import { useEffect, useRef } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { useApp } from '@/app-state';
-import type { GlanceView } from '@/shared';
+import { liveProps, type GlanceView } from '@/shared';
 import Glance from './glance';
-import { glanceProps } from './props';
+import { onBackgroundAlert } from '@/push';
+import { callProps, glanceProps, glanceTimeline, type CallLive, type GlanceProps } from './props';
+import { subscribeVoice, voiceState } from '@/ui/clients/sphone/voice';
 import Trip, { type TripProps } from './trip';
+import Work, { type WorkProps } from './work';
+import Call from './call';
+import * as ExpoWidgets from 'expo-widgets';
+import { report } from '@/ui/problem';
 
 // REQ-1123: keeps the home and lock screen widget and the trip's Live Activity up to date. The app reads the server's
-// glance (web server/mobile/glance.ts) when it opens, comes back to the front, or the account changes, and hands the first
-// card to the widget. A trip due within a day gets its Live Activity; once it has no trip due, the activity ends. Signed out,
+// glance (web server/mobile/glance.ts) when it opens, comes back to the front, the account changes, or an alert reaches the
+// phone while the app is closed, and hands its board to the widget. A trip due within a day gets its Live Activity; once it has no trip due, the activity ends. Signed out,
 // the widget says so and no activity stays. An Admin's preview of another account never reaches the widget.
 const MIN_GAP_MS = 60_000;
 
-type Live = { getId(): string; update(p: TripProps): Promise<void>; end(policy?: 'default' | 'immediate'): Promise<void> };
-type Factory = { start(p: TripProps, url?: string): Live; getInstances(): Live[] };
+type Tok = { getPushToken(): Promise<string | null>; addPushTokenListener(l: (e: { pushToken: string }) => void): { remove(): void } };
+type Live = Tok & { getId(): string; update(p: TripProps, stale?: Date): Promise<void>; end(policy?: 'default' | 'immediate'): Promise<void> };
+type Factory = { start(p: TripProps, url?: string, stale?: Date): Live; getInstances(): Live[] };
 
 /** What the Live Activity should show for a glance (null: no activity). Pure, for the tests. */
 export function tripProps(v: GlanceView | null): TripProps | null {
-  const t = v?.trip;
-  if (!t) return null;
-  return { car: t.car, label: t.label, until: t.until, number: t.number, pickup: /^pickup/i.test(t.label) };
+  return liveProps(v, 'trip') as TripProps | null;
 }
 
-async function showTrip(p: TripProps | null, url: string | null) {
+/** REQ-1191: what the work Live Activity shows for a glance (null: none). An empty `until` means no clock. Pure, for the tests. */
+export function workProps(v: GlanceView | null): WorkProps | null {
+  return liveProps(v, 'work') as WorkProps | null;
+}
+
+type LiveW = Tok & { getId(): string; update(p: WorkProps, stale?: Date): Promise<void>; end(policy?: 'default' | 'immediate'): Promise<void> };
+type FactoryW = { start(p: WorkProps, url?: string, stale?: Date): LiveW; getInstances(): LiveW[] };
+/** REQ-1191: hands the activity's push token to the server (once per token), so it can update the Dynamic Island while the app is closed. */
+type SendToken = (kind: 'trip' | 'work', activity: string, token: string) => void;
+const sentTokens = new Set<string>();
+async function register(kind: 'trip' | 'work', a: Tok & { getId(): string }, send: SendToken) {
+  const post = (t: string | null) => { if (t && !sentTokens.has(t)) { sentTokens.add(t); send(kind, a.getId(), t); } };
+  post(await a.getPushToken().catch(() => null));
+  a.addPushTokenListener((e) => post(e.pushToken));
+}
+
+async function showWork(p: WorkProps | null, send: SendToken) {
+  const stale = p?.until ? new Date(p.until) : undefined;
+  const f = Work as unknown as FactoryW | null;
+  if (!f) return;
+  try {
+    const all = f.getInstances();
+    if (!p) { await Promise.all(all.map((a) => a.end('immediate').catch(() => undefined))); return; }
+    const [first, ...rest] = all;
+    await Promise.all(rest.map((a) => a.end('immediate').catch(() => undefined)));
+    const live = first ? (await first.update(p, stale), first) : f.start(p, `carmacars://${p.path.replace(/^\//, '')}`, stale);
+    await register('work', live, send);
+  } catch { /* Live Activities turned off in Settings, or an iPhone without them */ }
+}
+
+async function showTrip(p: TripProps | null, url: string | null, send: SendToken) {
   const f = Trip as unknown as Factory | null;
   if (!f) return;
   try {
@@ -30,29 +65,81 @@ async function showTrip(p: TripProps | null, url: string | null) {
     if (!p) { await Promise.all(all.map((a) => a.end('immediate').catch(() => undefined))); return; }
     const [first, ...rest] = all;
     await Promise.all(rest.map((a) => a.end('immediate').catch(() => undefined)));
-    if (first) await first.update(p); else f.start(p, url ?? undefined);
+    const live = first ? (await first.update(p, new Date(p.until)), first) : f.start(p, url ?? undefined, new Date(p.until));
+    await register('trip', live, send);
   } catch { /* Live Activities turned off in Settings, or an iPhone without them */ }
 }
 
+type LiveC = { getId(): string; update(p: CallLive): Promise<void>; end(policy?: 'default' | 'immediate'): Promise<void> };
+type FactoryC = { start(p: CallLive, url?: string): LiveC; getInstances(): LiveC[] };
+/** REQ-1191: the call timer: shown while the staff phone rings or is on a call, ended when it is not. Local to the phone. */
+async function showCall(want: CallLive | null) {
+  const p = drawable ? want : null;
+  const f = Call as unknown as FactoryC | null;
+  if (!f) return;
+  try {
+    const all = f.getInstances();
+    if (!p) { await Promise.all(all.map((a) => a.end('immediate').catch(() => undefined))); return; }
+    const [first, ...rest] = all;
+    await Promise.all(rest.map((a) => a.end('immediate').catch(() => undefined)));
+    if (first) await first.update(p); else f.start(p, 'carmacars://staff');
+  } catch { /* Live Activities turned off in Settings, or an iPhone without them */ }
+}
+
+/** Follows the staff phone (sphone/voice.ts) with the call timer activity. */
+function useCallActivity() {
+  useEffect(() => {
+    // null, not '': the first run also ends a call timer the app left behind when it was closed during a call
+    let last: string | null = null;
+    const run = () => {
+      const s = voiceState();
+      const p = callProps(s.phase, s.since, Date.now());
+      const key = p ? `${p.title}|${p.connected}` : '';
+      if (key === last) return;
+      last = key;
+      void showCall(p);
+    };
+    run();
+    return subscribeVoice(run);
+  }, []);
+}
+
+/** REQ-1123: false once the phone refused to keep the widget's data. A Live Activity would then have nothing to draw and show as
+ *  an empty black box on the Lock Screen (Abbas Dec 23), so none is started and any standing one is ended. */
+let drawable = true;
+function hand(p: GlanceProps) {
+  try { if (Platform.OS === 'ios') Glance.updateTimeline(glanceTimeline(p, Date.now())); else Glance.updateSnapshot(p); drawable = true; } catch (e) { drawable = false; report(e, 'widget'); }
+}
+
 export function useWidgetSync() {
+  useCallActivity();
   const { api, ready, me, preview } = useApp();
   const last = useRef(0);
   const who = me?.user.id ?? null;
   useEffect(() => {
     if (!ready || preview) return;
     let gone = false;
+    const send: SendToken = (kind, activity, token) => { void api.call('live.token', { body: { kind, activity, token } }).catch(() => undefined); };
     const run = async (force: boolean) => {
       if (!force && Date.now() - last.current < MIN_GAP_MS) return;
       last.current = Date.now();
-      if (!who) { Glance.updateSnapshot(glanceProps(null, true)); await showTrip(null, null); return; }
+      if (!who) { hand(glanceProps(null, 'out')); await showTrip(null, null, send); await showWork(null, send); return; }
       const r = await api.call('glance').catch(() => null);
       if (gone || !r || !r.ok) return;
       const v = r.data as GlanceView;
-      Glance.updateSnapshot(glanceProps(v.cards[0] ?? null, false));
-      await showTrip(tripProps(v), v.trip ? `carmacars://${v.trip.path.replace(/^\//, '')}` : null);
+      // a website older than the board: the widget keeps its starting words
+      hand(v.board === undefined ? glanceProps(null, 'new') : glanceProps(v.board, 'in', v.at));
+      await showTrip(drawable ? tripProps(v) : null, v.trip ? `carmacars://${v.trip.path.replace(/^\//, '')}` : null, send);
+      await showWork(drawable ? workProps(v) : null, send);
     };
     void run(true);
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') void run(false); });
-    return () => { gone = true; sub.remove(); };
+    // a new request, payment or booking is an alert: the widget's figures are read again with it, the app still closed
+    const alerts = onBackgroundAlert(() => run(false));
+    // REQ-1191 push-to-start (iOS 17.2): the phone's token, so the server can start the trip or work activity with the app closed
+    const add = (ExpoWidgets as unknown as { addPushToStartTokenListener?: (l: (e: { activityPushToStartToken: string }) => void) => { remove(): void } }).addPushToStartTokenListener;
+    let start: { remove(): void } | null = null;
+    try { start = add ? add((e) => { if (who && e.activityPushToStartToken) void api.call('live.start', { body: { token: e.activityPushToStartToken } }).catch(() => undefined); }) : null; } catch { /* iOS before 17.2, or Android */ }
+    return () => { gone = true; sub.remove(); alerts(); start?.remove(); };
   }, [api, ready, who, preview]);
 }

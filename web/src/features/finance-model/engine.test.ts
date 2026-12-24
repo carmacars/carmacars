@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_INPUTS, baseFrom, investorsOnFile, readInputs, runModel, type ActualMonth, type Inputs } from './engine.ts';
+import { forecastBlocked, investorForecastBlocks } from './investor-forecast.ts';
 
 // A launch month like October 2026: about $11,941 of rental earned over 106.2 rented days on 20 cars (illustrative).
 const oct = (over: Partial<ActualMonth> = {}): ActualMonth => ({
@@ -106,4 +107,24 @@ test('saved assumptions: numbers over the defaults, blanks stay blank, bad rows 
   assert.deepEqual(i.raises, [{ month: '2027-02', amount: 50000 }]);
   assert.deepEqual(i.hires, []);
   assert.equal(readInputs({ insurancePremium: 18000 }).insurancePremium, 18000);
+});
+
+// REQ-311 (Dec 23): investors may read the car count and the costs, never the fleet insurance premium
+test('the investor forecast: refused without the premium, adds up, shows cars and costs, never states the premium', () => {
+  const noPremium = inp();
+  assert.match(forecastBlocked(runModel([oct()], noPremium), noPremium) ?? '', /insurance premium/);
+  assert.match(forecastBlocked(runModel([], noPremium), noPremium) ?? '', /complete month/);
+  const i = inp({ insurancePremium: 98_765 });
+  const m = runModel([oct()], i);
+  assert.equal(forecastBlocked(m, i), null);
+  const blocks = investorForecastBlocks(m, i, 'December 23, 2026');
+  const words = JSON.stringify(blocks);
+  for (const secret of ['98,765', '8,230', '98765']) assert.ok(!words.includes(secret), secret);
+  const years = blocks.find((b) => b.t === 'table')!;
+  assert.ok(years.t === 'table');
+  const n = (label: string) => Number(years.rows.find((r) => r[0] === label)![1]!.replace(/[$,]/g, ''));
+  assert.equal(n('Cars at year end'), 31);
+  assert.ok(Math.abs(n('Net revenue') + n('Payment processing') + n('Staff') + n('Marketing') + n('Insurance, repairs, software and other') - n('Operating profit (EBITDA)')) <= 3);
+  assert.ok(Math.abs(n('Operating profit (EBITDA)') + n('Returns paid to investors') + n('Tax') - n('Net income')) <= 3);
+  assert.match(words, /not a promise/);
 });

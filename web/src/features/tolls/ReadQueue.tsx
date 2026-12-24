@@ -13,7 +13,7 @@ export function ReadQueue({ q, base }: { q: Q; base: '/admin' | '/staff' }) {
         { key: 'read_number', label: 'Read', render: (r) => <Link prefetch={false} className="link" href={`${base}/tolls/read/${r.id}`}>{r.read_number}</Link> },
         { key: 'status', label: 'Status', render: (r) => <Badge s={r.status === 'in_review' ? 'needs_review' : r.status === 'confirmed' ? 'done' : 'cancelled'}>{r.status === 'in_review' ? 'To check' : r.status === 'confirmed' ? 'Confirmed' : 'Discarded'}</Badge> },
         { key: 'authority', label: 'Issuer' }, { key: 'file_name', label: 'File', className: 'wrap' }, { key: 'method', label: 'Read from', render: (r) => METHOD[r.method] ?? r.method },
-        { key: 'lines', label: 'Lines', num: true }, { key: 'imported', label: 'Imported', num: true }, { key: 'exceptions', label: 'Not imported', num: true, render: (r) => r.exceptions ? <b className="ad-late">{r.exceptions}</b> : '0' },
+        { key: 'lines', label: 'Lines', num: true }, { key: 'imported', label: 'Imported', num: true }, { key: 'exceptions', label: 'Not imported', num: true, render: (r) => r.exceptions ? <b className="adm-late">{r.exceptions}</b> : '0' },
         { key: 'created_at', label: 'Read', render: (r) => t(r.created_at) }]} />
     </Card>
     {q.exceptions.length > 0 && <Card title="Lines not imported" tone="warn" testId="toll-read-exceptions">

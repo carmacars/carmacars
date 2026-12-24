@@ -21,6 +21,6 @@ export function SourcedPartners({ data }: { data: SourcedPartnersData | null }) 
         { key: 'booking_number', label: 'Booking' }, { key: 'date', label: 'Date', render: (x) => d(x.date) }, { key: 'first_name', label: 'Renter' },
         { key: 'base_cents', label: 'Rental before tax', num: true, render: (x) => $(x.base_cents) },
         { key: 'amount_cents', label: 'Your commission', num: true, render: (x) => $(x.amount_cents) },
-        { key: 'status', label: 'Status', className: 'wrap', render: (x) => <span>{commissionWords(x.status)}{x.reason ? <span className="ad-sub">{x.reason}</span> : null}</span> }]} />
+        { key: 'status', label: 'Status', className: 'wrap', render: (x) => <span>{commissionWords(x.status)}{x.reason ? <span className="adm-sub">{x.reason}</span> : null}</span> }]} />
     </Card>))}</>);
 }

@@ -42,7 +42,7 @@ export const BROWSE: readonly FootLink[] = [
   { href: '/car-rental/toronto', label: 'Car rental in {{city}}' }, { href: '/car-rental/gta', label: 'Car rental across the GTA' },
   { href: '/car-rental', label: 'All rental areas and terms' }, { href: '/detailing', label: 'Car detailing' }, { href: '/body-shop', label: 'Auto body shop' },
   { href: '/accident-help', label: 'What to do after a car accident' }, { href: '/turo-problems', label: 'Turo problems and alternatives' },
-  { href: '/buy/cars-for-sale/toronto', label: 'Buying a car' }, { href: '/places', label: 'Every place we cover' }, { href: '/makes', label: 'Every make and model' }
+  { href: '/buy/cars-for-sale/toronto-on', label: 'Buying a car' }, { href: '/places', label: 'Every place we cover' }, { href: '/makes', label: 'Every make and model' }
 ];
 /** The popular hubs, in this order, under these headings. */
 /** REQ-1001 (Dec 12): no Services row: it was every service "in" one neighbourhood (keyword stuffing); the Rent column lists the services. */

@@ -12,6 +12,8 @@
 // demo is the sandbox (docs: authentication/api_access_token); Airwallex.js calls the same environment 'demo'
 export const AIRWALLEX_HOSTS = { prod: 'https://api.airwallex.com', demo: 'https://api.sandbox.airwallex.com' } as const;
 export type AirwallexEnv = keyof typeof AIRWALLEX_HOSTS;
+/** REQ-811: the File Service, where dispute evidence is uploaded first (docs: api/file_service/upload) */
+export const AIRWALLEX_FILE_HOSTS = { prod: 'https://files.airwallex.com', demo: 'https://files.sandbox.airwallex.com' } as const;
 
 export class AirwallexError extends Error {
   readonly status: number;
@@ -24,6 +26,16 @@ export class AirwallexError extends Error {
 }
 
 type Json = Record<string, unknown>;
+
+/** REQ-1061 (Dec 20): Airwallex's message alone ("This field is required") hid which field; the error names the field it
+ *  points to (source) and any details, so a refused payout says what to fix. */
+export function airwallexRefusal(status: number, body: unknown): AirwallexError {
+  const e = (body ?? {}) as { code?: string; message?: string; source?: unknown; details?: unknown };
+  const at = typeof e.source === 'string' && e.source.trim() ? ` (field: ${e.source.trim().replace(/\d{6,}/g, '***').slice(0, 120)})` : '';
+  const more = e.details == null ? '' : ` ${(typeof e.details === 'string' ? e.details : JSON.stringify(e.details)).replace(/\d{6,}/g, '***').slice(0, 160)}`;
+  return new AirwallexError(status, e.code ?? null, `${e.message ?? `Airwallex answered ${status}`}${at}${more}`);
+}
+
 
 /** A card as Airwallex reports it on a payment attempt (card, or the card behind Apple Pay or Google Pay). */
 export interface AwxCard { brand?: string; last4?: string; expiry_month?: string; expiry_year?: string; fingerprint?: string; card_type?: string; number_type?: string; type?: string; name?: string; issuer_country_code?: string }
@@ -131,12 +143,18 @@ export interface AirwallexApi {
   /** The wallet balance per currency (needs the key's Balances read permission) */
   balances(): Promise<AwxBalance[]>;
   settlementRecords(q: { settlement_id?: string; payment_intent_id?: string; page?: string; page_size?: number }): Promise<AwxList<AwxSettlementRecord>>;
+  /** REQ-811: one evidence file (JPG, PNG or WEBP, at most 10 MB) to the File Service; its file_id goes on the challenge */
+  uploadFile(name: string, bytes: Uint8Array, mime: string, notes?: string): Promise<{ file_id: string }>;
+  /** REQ-811: the evidence on the dispute itself (POST /api/v1/pa/payment_disputes/{id}/challenge) */
+  challengeDispute(id: string, r: Json): Promise<AwxDispute>;
 }
 
 export interface AirwallexCredentials { clientId: string; apiKey: string; env?: AirwallexEnv }
 
-/** The signed-in HTTP calls every Airwallex API here shares (payments, and the payouts of REQ-793): one token, reused. */
-export function airwallexHttp(c: AirwallexCredentials, f: typeof fetch = fetch, now: () => number = Date.now) {
+/** The signed-in HTTP calls every Airwallex API here shares (payments, and the payouts of REQ-793): one token, reused.
+ *  version: the dated API version the requests are written for (header x-api-version). Without it Airwallex reads them in the
+ *  account's default version. */
+export function airwallexHttp(c: AirwallexCredentials, f: typeof fetch = fetch, now: () => number = Date.now, version?: string) {
   const base = AIRWALLEX_HOSTS[c.env ?? 'prod'];
   let token: { value: string; until: number } | null = null;
   let signingIn: Promise<string> | null = null;
@@ -161,14 +179,13 @@ export function airwallexHttp(c: AirwallexCredentials, f: typeof fetch = fetch, 
   async function call<T>(method: 'GET' | 'POST', path: string, body?: Json, query?: Record<string, unknown>, retried = false): Promise<T> {
     const qs = query ? Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&') : '';
     const r = await f(`${base}${path}${qs ? `?${qs}` : ''}`, {
-      method, headers: { authorization: `Bearer ${await bearer()}`, 'content-type': 'application/json', accept: 'application/json' },
+      method, headers: { authorization: `Bearer ${await bearer()}`, 'content-type': 'application/json', accept: 'application/json', ...(version ? { 'x-api-version': version } : {}) },
       ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {})
     });
     if (r.status === 401 && !retried) { token = null; return call<T>(method, path, body, query, true); }
     const b = await read(r);
     if (!r.ok) {
-      const e = (b ?? {}) as { code?: string; message?: string };
-      throw new AirwallexError(r.status, e.code ?? null, e.message ?? `Airwallex answered ${r.status}`);
+      throw airwallexRefusal(r.status, b);
     }
     return b as T;
   }
@@ -177,11 +194,24 @@ export function airwallexHttp(c: AirwallexCredentials, f: typeof fetch = fetch, 
     return { items: Array.isArray(x.items) ? x.items : [], has_more: x.has_more === true, ...(x.page_after ? { page_after: x.page_after } : {}) };
   };
 
-  return { call, list, async login() { await bearer(); return { expires_at: new Date(token?.until ?? now()).toISOString() }; } };
+  async function upload<T>(name: string, bytes: Uint8Array, mime: string, notes?: string, retried = false): Promise<T> {
+    const fd = new FormData();
+    fd.append('file', new Blob([bytes as BlobPart], { type: mime }), name.slice(-50));
+    if (notes) fd.append('notes', notes.slice(0, 200));
+    const r = await f(`${AIRWALLEX_FILE_HOSTS[c.env ?? 'prod']}/api/v1/files/upload`, { method: 'POST', headers: { authorization: `Bearer ${await bearer()}` }, body: fd });
+    if (r.status === 401 && !retried) { token = null; return upload<T>(name, bytes, mime, notes, true); }
+    const b = await read(r);
+    if (!r.ok) {
+      throw airwallexRefusal(r.status, b);
+    }
+    return b as T;
+  }
+
+  return { call, list, upload, async login() { await bearer(); return { expires_at: new Date(token?.until ?? now()).toISOString() }; } };
 }
 
 export function airwallexApi(c: AirwallexCredentials, f: typeof fetch = fetch, now: () => number = Date.now): AirwallexApi {
-  const { call, list, login } = airwallexHttp(c, f, now);
+  const { call, list, login, upload } = airwallexHttp(c, f, now);
   return {
     login,
     createCustomer: (r) => call('POST', '/api/v1/pa/customers/create', r),
@@ -209,6 +239,8 @@ export function airwallexApi(c: AirwallexCredentials, f: typeof fetch = fetch, n
     disableConsent: (id, r) => call('POST', `/api/v1/pa/payment_consents/${encodeURIComponent(id)}/disable`, r),
     settlements: async (q) => list<AwxSettlement>(await call('GET', '/api/v1/pa/financial/settlements', undefined, q)),
     balances: async () => { const b = await call<unknown>('GET', '/api/v1/balances/current'); return Array.isArray(b) ? (b as AwxBalance[]) : []; },
-    settlementRecords: async (q) => list<AwxSettlementRecord>(await call('GET', '/api/v1/pa/settlement_records', undefined, q))
+    settlementRecords: async (q) => list<AwxSettlementRecord>(await call('GET', '/api/v1/pa/settlement_records', undefined, q)),
+    uploadFile: (name, bytes, mime, notes) => upload<{ file_id: string }>(name, bytes, mime, notes),
+    challengeDispute: (id, r) => call('POST', `/api/v1/pa/payment_disputes/${encodeURIComponent(id)}/challenge`, r)
   };
 }

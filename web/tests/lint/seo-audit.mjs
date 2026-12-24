@@ -108,9 +108,8 @@ for (const p of paths) { if (!heavy(p)) continue; const k = `${p.split('/')[1]}:
 const inSitemap = new Set(paths);
 const auditPaths = [...paths.filter((p) => !heavy(p)), ...[...kinds.values()].flatMap(sampleOf)];
 report.sampled = Object.fromEntries([...kinds].map(([k, v]) => [k, { addresses: v.length, audited: Math.min(v.length, SAMPLE) }]));
-if (![...kinds.keys()].some((k) => k.startsWith('cars:'))) bad('sitemap', 'no city or colour pages in the sitemaps (the owner indexes them by default)');
+// REQ-1176: the city, colour and search term (/t/) pages are noindex by default and in no sitemap (7200, 7404), so none is expected here
 if (![...kinds.keys()].some((k) => k.startsWith('buy:'))) bad('sitemap', 'no /buy pages in the sitemaps (the owner indexes them by default)');
-if (![...kinds.keys()].some((k) => k.startsWith('t:'))) bad('sitemap', 'no search term pages (/t/...) in the sitemaps (the owner indexes them by default)');
 report.sitemap = paths.length;
 for (const u of smUrls) if (!u.startsWith(SITE)) bad('sitemap', `${u} is not on ${SITE}`);
 if (new Set(paths).size !== paths.length) bad('sitemap', 'duplicate entries');
@@ -305,7 +304,8 @@ for (const pg of Object.values(report.pages)) for (const l of pg.links ?? []) {
 
 // the footer links every indexable location page; the hub links every indexable landing page
 const footer = new Set(report.pages['/']?.links ?? []);
-for (const l of landing) if (report.pages[l] && !/noindex/.test(report.pages[l].robots ?? '') && !footer.has(l) && !(report.pages['/car-rental']?.links ?? []).includes(l)) bad('linking', `${l} has no link from the footer or /car-rental`);
+// a place page of the place tree (/car-rental/kingston-on) hangs under its region or city page, not under the hub
+for (const l of landing) if (!/-(ab|bc|mb|nb|nl|ns|nt|nu|on|pe|qc|sk|yt)$/.test(l) && report.pages[l] && !/noindex/.test(report.pages[l].robots ?? '') && !footer.has(l) && !(report.pages['/car-rental']?.links ?? []).includes(l)) bad('linking', `${l} has no link from the footer or /car-rental`);
 
 // the IndexNow key file at the root (the key from the robots-side database when there is one)
 if (!process.env.NO_DB) {

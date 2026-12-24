@@ -9,6 +9,7 @@
 #   fastlane ios upload        the archive to TestFlight
 #   fastlane ios listing       the App Store listing's texts from apps/carmacars/store/ios
 #   fastlane ios review       the App Review contact, notes and demo sign-in (APP_REVIEW_PASSWORD, never stored here)
+#   fastlane ios submit       the version being prepared, renamed to APP_VERSION_NAME, with its newest build, to App Review
 #   fastlane ios shots         the Simulator screenshots (build/shots) to the version being prepared
 #
 # The listing texts and graphics are the ones written for the first app (apps/carmacars/store): one copy, both apps.
@@ -31,6 +32,8 @@ end
 platform :android do
   desc 'A signed App Bundle for Google Play'
   lane :build do
+    # a PKCS12 keystore (keytool's default) has one password for the store and the key: no separate secret needed
+    ENV['ANDROID_KEY_PASSWORD'] = ENV['ANDROID_KEYSTORE_PASSWORD'] if ENV['ANDROID_KEY_PASSWORD'].to_s.empty?
     need.call('ANDROID_KEYSTORE_PATH', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD')
     gradle(
       project_dir: File.join(ROOT, 'android'), task: 'bundle', build_type: 'Release', print_command: false,
@@ -82,8 +85,10 @@ platform :ios do
       workspace: workspace, scheme: File.basename(workspace, '.xcworkspace'), configuration: 'Release', export_method: 'app-store',
       output_directory: File.join(ROOT, 'build'), output_name: 'CarmaCars.ipa', clean: true, silent: true, suppress_xcode_output: true,
       # A new app has no development profile (Xcode makes one only when a test device is registered), so the archive is
-      # built unsigned and the export step signs it with Apple's cloud-managed distribution certificate and profile.
-      xcargs: "DEVELOPMENT_TEAM=#{ENV['APP_APPLE_TEAM_ID']} CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO",
+      # signed ad hoc ("-") and the export step signs it again with Apple's cloud-managed distribution certificate and
+      # profile. Ad hoc, not unsigned: the export keeps only the entitlements the archive was signed with, and an unsigned
+      # archive has none (Dec 13: every widget said "Sign in"; scripts/check-ipa-entitlements.sh guards it).
+      xcargs: "DEVELOPMENT_TEAM=#{ENV['APP_APPLE_TEAM_ID']} CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= AD_HOC_CODE_SIGNING_ALLOWED=YES CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO",
       export_xcargs: auth,
       export_options: { method: 'app-store-connect', teamID: ENV['APP_APPLE_TEAM_ID'], signingStyle: 'automatic', manageAppVersionAndBuildNumber: false, uploadSymbols: true }
     )
@@ -113,6 +118,15 @@ platform :ios do
     key.call
     upload_to_app_store(metadata_path: File.join(STORE, 'ios'), skip_binary_upload: true, skip_screenshots: true, force: true, submit_for_review: false,
                         precheck_include_in_app_purchases: false, run_precheck_before_submit: false)
+  end
+
+  desc 'Submit for App Review: the version being prepared gets APP_VERSION_NAME and the newest processed build of it'
+  lane :submit do
+    key.call
+    need.call('APP_VERSION_NAME')
+    upload_to_app_store(app_version: ENV['APP_VERSION_NAME'], skip_binary_upload: true, skip_screenshots: true, skip_metadata: true, force: true,
+                        submit_for_review: true, automatic_release: true, run_precheck_before_submit: false, precheck_include_in_app_purchases: false,
+                        submission_information: { add_id_info_uses_idfa: false, export_compliance_uses_encryption: false })
   end
 
   desc 'The App Review information: contact, notes and the demo sign-in (the password comes from APP_REVIEW_PASSWORD)'

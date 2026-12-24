@@ -90,6 +90,9 @@ test('admin: an offer without a request, edited in place, paid by part, confirme
   // REQ-421 (5720): a pickup under 48 hours away carries the short-notice upcharge, even on a typed charge; this test prices $250 plus HST
   // alone, so the trip starts six days out (the 0% band)
   const at = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleString('sv-SE', { timeZone: 'America/Toronto' }).slice(0, 16).replace(' ', 'T'); // date-safe: an e2e offer needs a pickup in the future
+  // holiday pricing (5721) adds 10% to a pickup on Christmas Eve, New Year's Eve and the like (Dec 18: $310.75, not $282.50): this
+  // test prices $250 plus HST alone, so the holiday uplifts are off in the throwaway e2e database (the 99_ database tests cover them)
+  await sql`update reward_holidays set uplift_bps = 0 where uplift_bps > 0`;
   await page.getByTestId('oc-pickup_at').fill(at(6));
   await page.getByTestId('oc-return_at').fill(at(9));
   await page.getByTestId('oc-vehicle_id').selectOption(car);
@@ -241,6 +244,28 @@ test('a rental input fast: Turo, paid on the platform, deposit by e-Transfer, se
   await expect(page.getByTestId('paylink-done')).toBeVisible({ timeout: 20_000 });
   const [c] = await sql`select count(*)::int n from payments where booking_id = ${b!.id} and method = 'card' and purpose = 'post_rental' and status = 'succeeded'`;
   expect(c!.n).toBe(1);
+
+  // REQ-1293: the deposit on this device: the card saved by that payment is held in one tap, no card form
+  await sql.begin(async (t) => {
+    await t`set local session_replication_role = replica`;
+    await t`delete from deposit_events where deposit_id in (select id from deposits where booking_id = ${b!.id})`;
+    await t`delete from deposits where booking_id = ${b!.id}`;
+    await t`update payments set status = 'failed' where booking_id = ${b!.id} and purpose = 'deposit'`;
+    await t`update bookings set deposit_pay_method = 'card' where id = ${b!.id}`;
+  });
+  await page.goto(`/admin/bookings/${(await sql`select booking_number from bookings where id = ${b!.id}`)[0]!.booking_number}?tab=money`, { waitUntil: 'networkidle' });
+  await page.getByTestId('bm-deposit-collect').click();
+  await page.getByTestId('bm-dhow-hold_device').check();
+  await page.getByTestId('bm-dcollect-go').click();
+  await page.waitForURL(/\/pay\/[A-Za-z0-9_-]{20,}/, { timeout: 20_000 });
+  await expect(page.getByTestId('paylink-saved-hold')).toContainText('ending 4242');
+  await expect(page.getByTestId('fake-card')).toHaveCount(0);
+  await check(page, 'deposit on the saved card');
+  await shots(page, 'D-deposit-saved-card');
+  await page.getByTestId('paylink-saved-hold').click();
+  await expect(page.getByTestId('paylink-done')).toBeVisible({ timeout: 20_000 });
+  const holds = await sql`select status, method from deposits where booking_id = ${b!.id}`;
+  expect(holds.map((h) => `${h.status}/${h.method}`).join(',')).toBe('held/card_hold');
   await sql.end();
 });
 

@@ -3,7 +3,7 @@ import type { Json } from '@/lib/db/types';
 import { rpc } from '@/lib/db/repo';
 import { jobAuthorized } from '@/server/job-auth';
 import { parseMime, plainAddress } from '@/features/turo/email';
-import { robotEmail } from '@/features/auto-reply/faq';
+import { notACustomer, robotEmail } from '@/features/auto-reply/faq';
 import { autoReply, inboundAck } from '@/server/auto-reply';
 
 // AI auto-replies by email (release 36, migration 2110). The Worker's email handler (custom-worker.ts) posts each email sent
@@ -31,6 +31,7 @@ export async function POST(req: Request) {
   const m = parseMime(raw);
   const from = plainAddress(req.headers.get('x-envelope-from') ?? '') || plainAddress(m.from);
   if (!from || robotEmail(m.headers, `${m.from} ${from}`)) return NextResponse.json({ handled: true, skipped: 'automatic or our own' });
+  if (notACustomer(from, m.subject)) return NextResponse.json({ handled: true, skipped: 'not a customer' });
   // REQ-917 (6441): every real email to a lead inbox is a lead, once (the message id), in Sales or the owner pipeline
   const ref = m.messageId || `${m.subject}|${m.text.slice(0, 200)}`;
   let duplicate = false;

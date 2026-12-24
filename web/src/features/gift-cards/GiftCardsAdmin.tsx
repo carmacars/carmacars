@@ -67,7 +67,7 @@ export function GiftCardsAdmin({ data, base, history, sp }: { data: GiftAdminDat
           { key: 'balance_cents', label: 'Balance', num: true, render: (r) => $(r.balance_cents) },
           { key: 'status', label: 'Status', render: (r) => <Badge s={r.status === 'active' ? (r.balance_cents > 0 ? 'active' : 'closed') : r.status}>{cardState(r)}</Badge> },
           { key: 'act', label: '', render: (r) => data.can_issue && r.status === 'active' ? (
-            <span className="ad-actions">
+            <span className="adm-actions">
               {r.recipient_email && <Act action="gift_card_resend" payload={{ id: r.id }} label="Resend" refresh={refresh} done="Sent again." confirm={`Email the gift card to ${r.recipient_email} again.`} />}
               <Act action="gift_card_void" payload={{ id: r.id }} label="Void" fields={[{ name: 'reason', label: 'Why (kept with the card)', required: true, type: 'textarea' }]} refresh={refresh} done="Voided." testId="gift-void" />
             </span>) : null }]} />

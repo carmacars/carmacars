@@ -208,7 +208,19 @@ jobs:
         run: node scripts/check-app.mjs
       - name: Native app logic and API client tests (no install, about a second; the store builds are apps-native.yml, on demand)
         working-directory: apps/carmacars-native
-        run: node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts'
+        # one test compares our copy of a Swift file with the installed expo-widgets one (REQ-1123): fetch just that
+        # package, at the version the lock file holds
+        run: |
+          v=$(node -p "require('./package-lock.json').packages['node_modules/expo-widgets'].version")
+          mkdir -p node_modules/expo-widgets
+          npm pack -s "expo-widgets@$v" --pack-destination "$RUNNER_TEMP" > /dev/null
+          tar -xzf "$RUNNER_TEMP/expo-widgets-$v.tgz" -C node_modules/expo-widgets --strip-components=1
+          node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts'
+      - name: The native app's style table matches web/src/styles (REQ-326; apps-native android-test failed twice on a stale css.gen.ts)
+        working-directory: apps/carmacars-native
+        run: |
+          npm i -s --no-save --no-package-lock --no-audit --no-fund --prefix "$RUNNER_TEMP/cssdeps" css-tree@1.1.3
+          NODE_PATH="$RUNNER_TEMP/cssdeps/node_modules" node scripts/css-native.mjs --check
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck
@@ -226,6 +238,9 @@ jobs:
       - name: The phone fills the official forms with the site's PDF code (needs web and app packages; REQ-844)
         working-directory: apps/carmacars-native
         run: npm ci --ignore-scripts --no-audit --no-fund && node --test --experimental-strip-types --no-warnings src/logic/pdf-shim.deps-test.ts
+      - name: Every word in the app is inside a Text, else the app closes on a phone (REQ-1281; reads the types, needs the app packages)
+        working-directory: apps/carmacars-native
+        run: node scripts/check-words.mjs && npx tsc --noEmit -p tsconfig.check.json
       - run: npx tsc --noEmit -p tests/tsconfig.json
       - name: Types are generated from the schema
         run: |
@@ -827,6 +842,12 @@ jobs:
       && needs.ai-review.result != 'failure' && needs.ai-review-push.result != 'failure'
       && (inputs.checks == false || (needs.fast.result == 'success' && needs.db-suite.result == 'success' && needs.full.result == 'success'))
     needs: [fast, db-suite, full, ai-review, ai-review-push]
+    # REQ-1059 (Dec 23): one deploy on the live database at a time. Two trains migrated in the same minute (21:46 UTC): the
+    # database API reloaded three times in a row and public pages failed.
+    concurrency:
+      group: deploy-database-${{ inputs.environment }}
+      cancel-in-progress: false
+      queue: max   # every waiting deploy keeps its place; by default a third one cancels the second
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     environment: ${{ inputs.environment }}

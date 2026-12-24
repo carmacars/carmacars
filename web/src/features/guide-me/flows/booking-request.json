@@ -33,7 +33,7 @@
     {
       "id": "open",
       "target": "rq-go",
-      "text": "Press Send offer on the request waiting longest. Reply within the target time.",
+      "text": "Press Turn into offer on the request waiting longest. Reply within the target time.",
       "done": {
         "route": "{base}/bookings/*"
       },

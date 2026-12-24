@@ -30,3 +30,26 @@ test('an agent is ready to switch on only with every academy section passed', ()
   assert.equal(academyDone(role({ academy: { path: 'cs', sections: 30, passed: 29 } })), false);
   assert.equal(academyDone(role({ user_id: null })), false);
 });
+
+// REQ-1174 (7220): the Agent desk groups requests by state and links each to the bookings it is about.
+import { DESK_ORDER, bookingRefs, deskCounts } from './model.ts';
+test('REQ-1174: the desk counts every state and finds each booking number once', () => {
+  const a = { ...item([['update_booking', true]]), title: 'Enter CC-10597 for Ali', outcome: 'Done: cc-10597 and CC-10600 updated', status: 'handed_back' as const };
+  const b = { ...item([]), status: 'done' as const };
+  const c = deskCounts([a, b, b]);
+  assert.equal(c.handed_back, 1); assert.equal(c.done, 2); assert.equal(c.queued, 0);
+  assert.deepEqual(DESK_ORDER.slice(0, 2), ['handed_back', 'failed'], 'what needs a person comes first');
+  assert.deepEqual(bookingRefs(a), ['CC-10597', 'CC-10600']);
+  assert.deepEqual(bookingRefs(b), []);
+});
+// REQ-1173 (7220): the reply channel matrix says what needs a person first.
+import { channelState, needsPerson, type ChannelRow } from '../reply-channels/model.ts';
+const ch = (o: Partial<ChannelRow> = {}): ChannelRow => ({ channel: 'sms', label: 'Text', on: true, connected: true, missing: null, last_in: null, last_reply: null, code_7d: 0, assistant_7d: 0, person_7d: 0, unanswered: 0, probe: null, ...o });
+test('REQ-1173: a channel is off, not connected, has customers waiting, failed its test, or answers', () => {
+  assert.equal(channelState(ch({ on: false })), 'off');
+  assert.equal(channelState(ch({ connected: false })), 'not_connected');
+  assert.equal(channelState(ch({ unanswered: 2, probe: { ok: false, by: null, ms: 0, note: 'x', at: '' } })), 'unanswered');
+  assert.equal(channelState(ch({ probe: { ok: false, by: null, ms: 0, note: 'x', at: '' } })), 'check_failed');
+  assert.equal(channelState(ch({ probe: { ok: true, by: 'code', ms: 3, note: null, at: '' } })), 'ok');
+  assert.equal(needsPerson([ch(), ch({ unanswered: 1 }), ch({ connected: false })]), 1);
+});

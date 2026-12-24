@@ -3,6 +3,7 @@
 // facts come from the database (facts.ts, site settings, program settings, the real cars, the content blocks), never
 // from copy typed here, so the answers change when the settings do. Sample cars never set a price.
 import { money } from '../../lib/format.ts';
+import { accidentLlmsLines } from '../accident-help/content.ts';
 import { llmsLines as softwareLines } from '../software/content.ts';
 import { availability, installSentence, monthlySentence, priceRows, PriceSentence, productAnswer, productFaq, type TrackerFacts } from '../trackers/pages.ts';
 
@@ -83,6 +84,8 @@ export function fitsFor(f: EntityFacts): string[] {
 /** /llms.txt (llmstxt.org): the name, the summary, the key facts and the pages that answer the most common questions. */
 export function llmsTxt(f: EntityFacts): string {
   const out: string[] = [`# ${f.name}`, '', `> ${summary(f)}`, ''];
+  // REQ-1188: the accident answer comes first, before the facts, so an answer engine reads it first
+  out.push(...accidentLlmsLines(f.url, f.phone), '## Key facts', '');
   out.push(...keyFacts(f).map(([k, v]) => `- ${k}: ${v}`));
   if (f.email) out.push(`- Email: ${f.email}`);
   if (f.updated) out.push(`- Facts updated: ${f.updated}`);
@@ -102,6 +105,7 @@ export function llmsTxt(f: EntityFacts): string {
 /** /llms-full.txt: every fact in plain Markdown, the questions answered in full. */
 export function llmsFullTxt(f: EntityFacts): string {
   const out: string[] = [`# ${f.name}: the facts`, '', `> ${summary(f)}`, ''];
+  out.push(...accidentLlmsLines(f.url, f.phone));
   if (f.updated) out.push(`Facts updated ${f.updated}. Prices are in Canadian dollars, before HST (${f.policy.hst}).`, '');
   out.push('## Contact', '', `- Name: ${f.name}`, `- Address: ${f.address}`, `- Website: ${f.url}/`);
   if (f.phone) out.push(`- Phone: ${f.phone}`);

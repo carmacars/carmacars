@@ -21,6 +21,10 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(due.meet, '/api/jobs/meet');
   add(due.gsc, '/api/jobs/gsc');
   add(due.ads, '/api/jobs/ads');
+  // REQ-1173 (7220): the daily live check of the reply channels
+  add(due.reply_probe, '/api/jobs/reply-probe');
+  // REQ-1282 (7401): the renters' IDs waiting for a decision
+  add(due.id_review, '/api/jobs/id-review');
   add(due.car_values, '/api/jobs/car-values');
   // a car put on or taken off the site in the database alone: the route rebuilds only when the fleet's signature changed
   add(true, '/api/jobs/public-rebuild', '{"check":true}');
@@ -42,6 +46,16 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(plan.minute >= 5 && plan.minute < 10, '/api/jobs/purge');
   add(plan.minute >= 10 && plan.minute < 15, '/api/jobs/usage');
   return jobs;
+}
+
+/** REQ-1059 (Dec 20): the jobs of a tick start this far apart, not all at once. Started together (about 15 job routes in the
+ *  web's own process at :00 of every fifth minute) they stalled the public pages: 30 days of "the database is busy" errors
+ *  were twice as many in the 20 s after the tick as in any other 20 s, with the database itself idle (Dec 19 23:40Z). */
+export const TICK_STEP_MS = 4_000;
+
+/** When each job of a tick starts, in ms after the tick: one every TICK_STEP_MS, in the plan's order. */
+export function tickStarts(jobs: JobCall[], stepMs = TICK_STEP_MS): Array<JobCall & { at: number }> {
+  return jobs.map((j, i) => ({ ...j, at: i * stepMs }));
 }
 
 /** Whether this process runs the tick: only with CRON_ENABLED=1, so the server never runs the jobs a second time while

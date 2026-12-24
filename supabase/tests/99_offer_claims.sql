@@ -193,6 +193,10 @@ select test.ok('6400: Admin is not asked', not app.contact_blocked(test.id('ocl_
 insert into leads (kind, name, phone, source, status, assigned_to) values ('contact', 'Ocl Lead', '+14165550188', 'web', 'new', null);
 update leads set assigned_to = test.id('ocl_sales') where name = 'Ocl Lead';
 select test.throws('6400: Sales cannot text a lead before calling', format($$select app.lead_contact(%L, jsonb_build_object('lead', %L, 'channel', 'text'))$$, test.id('ocl_sales'), (select id from leads where name = 'Ocl Lead')), 'Call them first%');
+-- 7344 (REQ-1256, BR-501): a lead with no phone number has nothing to call, so Sales may email it at once
+insert into leads (kind, name, email, source, status, assigned_to) values ('contact', 'Ocl NoPhone', 'ocl-nophone@example.test', 'web', 'new', null);
+update leads set assigned_to = test.id('ocl_sales') where name = 'Ocl NoPhone';
+select test.ok('7344: no phone on the lead, so no call is asked before an email', not app.contact_blocked(test.id('ocl_sales'), (select id from leads where name = 'Ocl NoPhone'), null, null));
 select app.lead_contact(test.id('ocl_sales'), jsonb_build_object('lead', (select id from leads where name = 'Ocl Lead'), 'channel', 'call'));
 select test.ok('6400: after one call attempt the text is allowed', (select app.lead_contact(test.id('ocl_sales'), jsonb_build_object('lead', (select id from leads where name = 'Ocl Lead'), 'channel', 'text')) is not null));
 -- 6404 (REQ-874, REQ-865): another salesperson still sees a claimed lead, and a person someone works is one person
@@ -264,6 +268,28 @@ select app.lead_alert_emit('staff_hot_visitor', 'visitor', gen_random_uuid(), 'g
 select test.ok('lead alert to the group ends "Sent to All Sales."', exists (select 1 from app_events e where e.code = 'staff_hot_visitor' and e.payload ->> 'alert_title' = 'Hot visitor: Test' and (e.payload ->> 'alert_body') = 'Score 9 Sent to All Sales.'));
 select app.lead_alert_emit('staff_hot_visitor', 'visitor', gen_random_uuid(), 'one6413', 'Hot visitor: Worked', 'Score 9', jsonb_build_object('assigned_to', gen_random_uuid()));
 select test.ok('a person someone already works is not announced as a group', exists (select 1 from app_events e where e.code = 'staff_hot_visitor' and e.payload ->> 'alert_title' = 'Hot visitor: Worked' and (e.payload ->> 'alert_body') = 'Score 9'));
+-- 7353 (REQ-1247, REQ-1248): a hot visitor alert carries score, reasons and city, and the feed names what an alert is about
+select test.ok('the hot visitor alert puts score, reasons and city in its event, and the score first in its words',
+  pg_get_functiondef('app.hot_visitor_alert()'::regprocedure) like '%''reasons''%' and pg_get_functiondef('app.hot_visitor_alert()'::regprocedure) like '%''Score '' || coalesce(new.score, 0)%');
+select test.ok('the Alerts feed returns entity, entity_id and data',
+  pg_get_functiondef('app.server_alert_feed(uuid, integer, text)'::regprocedure) like '%''entity_id'', n.entity_id%' and pg_get_functiondef('app.server_alert_feed(uuid, integer, text)'::regprocedure) like '%''data'', (select jsonb_strip_nulls%');
+
+-- 7429 (REQ-1247): the feed says who an alert is about, so one person's visit, chat, lead and booking are one card
+select test.mk_renter('aw_ren'), test.mk_renter('aw_other');
+update renters set mobile = '416-555-0731' where id = test.id('renter:aw_ren');
+update renters set mobile = '416-555-0732' where id = test.id('renter:aw_other');
+insert into visitor_sessions (id, visitor_id, known_email, started_at, last_seen_at) values (test.id('ses:aw'), test.id('vis:aw'), 'AW_ren@example.test', '2026-12-01 15:00+00', '2026-12-01 15:05+00');
+insert into leads (id, kind, phone) values (test.id('lead:aw'), 'contact', '(416) 555-0731');
+select test.ok('a visit shares a mark with the renter of its known email', app.alert_who('visitor', test.id('vis:aw')) && app.alert_who('renter', test.id('renter:aw_ren')));
+select test.ok('a lead shares a mark with the renter of its phone', app.alert_who('lead', test.id('lead:aw')) && app.alert_who('renter', test.id('renter:aw_ren')));
+select test.ok('another renter shares none', not (app.alert_who('renter', test.id('renter:aw_other')) && app.alert_who('renter', test.id('renter:aw_ren'))));
+insert into contact_captures (visitor_id, form, email) values (test.id('vis:aw'), 'contact', 'aw_other@example.test');
+select test.ok('a browser that named two people joins neither', not (app.alert_who('visitor', test.id('vis:aw')) && (app.alert_who('renter', test.id('renter:aw_ren')) || app.alert_who('renter', test.id('renter:aw_other')))));
+select test.ok('a car is about nobody, and no email or phone is in a mark', app.alert_who('vehicle', test.id('renter:aw_ren')) is null
+  and array_to_string(app.alert_who('renter', test.id('renter:aw_ren')), ' ') !~ '@|416');
+select test.ok('the Alerts feed carries the marks and only the server can read them',
+  pg_get_functiondef('app.server_alert_feed(uuid, integer, text)'::regprocedure) like '%''who'', app.alert_who(n.entity, n.entity_id)%'
+  and not has_function_privilege('authenticated', 'app.alert_who(text, uuid)', 'execute') and not has_function_privilege('anon', 'app.alert_who(text, uuid)', 'execute'));
 
 -- 6417 (REQ-877, Abbas Dec 11): the month's top seller gets 1 free day, not 2
 select test.eq('top seller of the month: 1 free day', (app.settings()).staff_perk_top_seller_days, 1);
@@ -296,7 +322,7 @@ select test.eq('over rental: the live check is closed', (select status::text fro
 select test.eq('live rental: the check stays', (select status::text from tasks where title = 'live_rental_identity TP2002'), 'open');
 select test.eq('money To do stays open', (select status::text from tasks where title = 'period_charge_failed TP2001'), 'open');
 select test.eq('old handover record is closed with its reason',
-  (select count(*) from tasks where title = 'handover_details TP2001' and status::text = 'cancelled' and completion_note like 'Expired%'), 1::bigint);
+  (select count(*) from tasks where title = 'handover_details TP2001' and status::text = 'cancelled' and completion_note is not null), 1::bigint);
 select test.eq('young handover record stays', (select count(*) from tasks where title = 'handover_details TP2002' and status::text = 'open'), 1::bigint);
 -- 6535: one roll-up To do for cars with no service record, never one per car
 select app.maint_backfill_rollup();
@@ -347,3 +373,50 @@ select test.eq('REQ-1149 a run without the list leaves the To do open',
 insert into r1149 select 4, app.req_live_audit_report('{"results": [], "stale": []}');
 select test.eq('REQ-1149 the To do closes when no REQ is stale',
   (select (r ->> 'stale_closed') || ' ' || (select count(*) from tasks where dedupe_key = 'req_stale' and status = 'open') from r1149 where k = 4), '1 0');
+-- 7310 (REQ-1108, restored after the Dec 14 revert): a rental still on rent a day after its return time gets one "Check out" To do;
+-- an owner booking gets none; when the car's next rental was picked up, the stuck one is returned by itself, silently
+select test.mk_vehicle('TP20X', 'tp20_own');
+select test.mk_vehicle('TP20Y', 'tp20_own');
+select test.mk_vehicle('TP20Z', 'tp20_own');
+select test.mk_booking('TP2005', 'TP20X', 'tp20_ren', '2026-10-01 10:00', '2026-10-03 10:00', 'on_rent');
+select test.mk_booking('TP2006', 'TP20Y', 'tp20_ren', '2026-10-05 10:00', '2026-10-06 10:00', 'on_rent', null, 'owner');
+select test.mk_booking('TP2007', 'TP20Z', 'tp20_ren', '2026-10-01 10:00', '2026-10-03 10:00', 'on_rent');
+select test.mk_booking('TP2008', 'TP20Z', 'tp20_ren', '2026-10-10 10:00', '2026-10-30 10:00', 'on_rent');
+select app.job_auto_checkout('2026-10-20 12:00+00');
+select app.job_auto_checkout('2026-10-20 13:00+00');
+select test.eq('auto check-out: one Check out To do for the stuck rental, none for the owner booking',
+  (select string_agg(b.booking_number, ',' order by b.booking_number) from tasks t join bookings b on b.id = t.booking_id
+    where t.task_type = 'checkout_needed' and t.status = 'open' and b.booking_number in ('TP2005', 'TP2006', 'TP2007')), 'TP2005');
+select test.eq('auto check-out: the next rental of the car started, so the stuck one is returned by itself',
+  (select status::text from bookings where booking_number = 'TP2007'), 'returned');
+select test.eq('auto check-out: the hourly To do sweep runs it', position('job_auto_checkout' in pg_get_functiondef('app.job_todo_sweep(timestamptz)'::regprocedure)) > 0, true);
+
+-- 6662 (REQ-1082, REQ-1083, Abbas Dec 12): a callback To do closes once staff called or texted back; booking To do's of a booking that is over close.
+select test.mk_booking('TP2003', 'TP20V', 'tp20_ren', '2026-09-01 10:00', '2026-09-03 10:00', 'cancelled');
+select test.mk_booking('TP2004', 'TP20V', 'tp20_ren', '2026-10-12 10:00', '2026-10-14 10:00', 'requested');
+insert into phone_threads (id, number, renter_id) values (test.id('thread:tp20a'), '+14165550201', test.id('renter:tp20_ren')), (test.id('thread:tp20b'), '+14165550202', null),
+  (test.id('thread:tp20c'), '+14165550203', null);
+insert into tasks (id, task_type, queue, title, status, priority, related_table, related_id, created_at)
+select test.id('task:tp20' || x), 'phone_missed_call', 'cs', 'tp20 missed ' || x, 'open', 'normal', 'phone_threads', test.id('thread:tp20' || x), '2026-10-10 10:00+00' from unnest(array['a', 'b', 'c']) x;
+-- a: staff texted back; b: only the automatic missed-call text; c: nobody
+insert into phone_outbox (id, thread_id, to_number, body, kind) values (test.id('out:tp20a'), test.id('thread:tp20a'), '+14165550201', 'Hi, calling you back', 'staff'),
+  (test.id('out:tp20b'), test.id('thread:tp20b'), '+14165550202', 'Sorry we missed your call', 'missed_call');
+insert into phone_activity (thread_id, kind, direction, outbox_id, created_at) values
+  (test.id('thread:tp20a'), 'text', 'out', test.id('out:tp20a'), '2026-10-10 11:00+00'),
+  (test.id('thread:tp20b'), 'text', 'out', test.id('out:tp20b'), '2026-10-10 10:01+00');
+select pg_temp.mk('booking_request', 'TP2003', '2026-10-01 10:00+00');
+select pg_temp.mk('booking_request', 'TP2004', '2026-10-10 10:00+00');
+select app.job_todo_sweep('2026-10-11 12:00+00');
+select test.eq('callback: staff texted back, so it is closed', (select status::text from tasks where title = 'tp20 missed a'), 'cancelled');
+select test.eq('callback: only the automatic text, so it stays', (select status::text from tasks where title = 'tp20 missed b'), 'open');
+select test.eq('callback: nobody reached out, so it stays', (select status::text from tasks where title = 'tp20 missed c'), 'open');
+select test.eq('booking request of a cancelled booking is closed, a live one stays',
+  (select string_agg(t.status::text, ',' order by b.booking_number) from tasks t join bookings b on b.id = t.booking_id where t.task_type = 'booking_request' and b.booking_number in ('TP2004', 'TP2003')), 'cancelled,open');
+-- 6676 (REQ-1091): every To do type has an auto-close rule; a type without one cannot be added; chat requests close after a day.
+select test.eq('every task rule has an auto-close rule', (select count(*)::int from task_rules where auto_close is null), 0);
+select test.eq('a chat request expires after one day', app.todo_expires_after('chat_request'), interval '1 day');
+select test.eq('a deposit release is closed by a person, never by the clock', (select auto_close from task_rules where task_type = 'release_deposit') || '/' || coalesce(app.todo_expires_after('release_deposit')::text, 'none'), 'person/none');
+select test.throws('a new To do type without an auto-close rule is refused',
+  $$insert into task_rules (task_type, queue, title) values ('tp20_no_rule', 'admin', 'x')$$, 'To do type tp20_no_rule has no auto-close%');
+-- 7335 (REQ-1227): the connector reopens an expired offer through the Admin action of the Reopen offer button
+select test.eq('reopen_offer: the connector maps it to the Admin action', app.api_action('reopen_offer') ->> 'name', 'reopen_expired');

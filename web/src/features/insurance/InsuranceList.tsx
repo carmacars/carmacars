@@ -10,6 +10,8 @@ export interface InsRow extends Record<string, unknown> {
   billed_cents: number; approved_cents: number | null; paid_cents: number; balance_cents: number; written_off_cents: number; aging_days: number | null;
   /** 5560 (REQ-605) */
   claim_status?: string | null; claim_status_at?: string | null; claim_status_note?: string | null;
+  /** 7261/7262 (REQ-1206, REQ-1207): the vehicle the insurer reads, the adjuster's email */
+  authorized_vehicle?: string | null; adjuster_email?: string | null;
 }
 export interface InsList { rows: InsRow[]; count: number; call_back_count?: number; outstanding_cents: number; over_30: number; over_60: number; to_invoice: number; may_money: boolean; may_invoices?: boolean }
 export type InsBase = '/admin' | '/staff';
@@ -48,10 +50,11 @@ export function InsuranceList({ data, base, sp }: { data: InsList; base: InsBase
     <Table<InsRow> testId="ins-list" rows={data.rows} rowKey={(r) => r.booking_number} caption="Insurance replacements"
       empty="No insurance replacement here. Add one with Add an insurance replacement."
       cols={([
-        { key: 'claim_number', label: 'Claim', render: (r) => <Link prefetch={false} className="link" href={open(r)} data-testid="ins-open">{r.claim_number || r.booking_number}</Link> },
-        { key: 'insurer', label: 'Insurer', render: (r) => <span className="stack"><span>{r.insurer}</span>{r.adjuster ? <span className="small muted">{r.adjuster}</span> : null}</span> },
+        { key: 'claim_number', label: 'Claim', render: (r) => <span className="stack"><Link prefetch={false} className="link" href={open(r)} data-testid="ins-open">{r.claim_number || r.booking_number}</Link>
+          <Link prefetch={false} className="link small" href={`${base}/bookings/${encodeURIComponent(r.booking_number)}`} data-testid="ins-open-booking">Booking {r.booking_number}</Link></span> },
+        { key: 'insurer', label: 'Insurer', render: (r) => <span className="stack"><span>{r.insurer}</span>{r.adjuster ? <span className="small muted">{r.adjuster}</span> : null}{r.adjuster_email ? <a className="link small" href={`mailto:${r.adjuster_email}`}>{r.adjuster_email}</a> : null}</span> },
         { key: 'renter', label: 'Renter' },
-        { key: 'car', label: 'Car', render: (r) => <span className="stack"><span>{r.car}</span><span className="small muted">{[r.plate, r.outside_fleet ? 'not in the fleet' : null, r.bypass ? 'off the calendar' : null].filter(Boolean).join(', ')}</span></span> },
+        { key: 'car', label: 'Car', render: (r) => <span className="stack"><span>{r.car}</span>{r.authorized_vehicle && r.authorized_vehicle !== r.car ? <span className="small">Authorized: {r.authorized_vehicle}</span> : null}<span className="small muted">{[r.plate, r.outside_fleet ? 'not in the fleet' : null, r.bypass ? 'off the calendar' : null].filter(Boolean).join(', ')}</span></span> },
         { key: 'pickup_at', label: 'Dates', render: (r) => <span className="ins-nowrap">{d(r.pickup_at)} to {d(r.return_at)}</span> },
         { key: 'days', label: 'Days', num: true },
         { key: 'stage', label: 'Status', render: (r) => <span className="stack"><span data-testid="ins-stage"><Badge s={r.stage}>{stageLabel(r.stage)}</Badge></span>

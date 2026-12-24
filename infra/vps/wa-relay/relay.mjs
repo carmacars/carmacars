@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // REQ-1042: posts release updates to the "CarmaCars Team" WhatsApp group from the server, with no laptop or browser open.
 // It is one more linked device on the CarmaCars WhatsApp Business number (like web.whatsapp.com), kept by the library
-// @whiskeysockets/baileys. It only SENDS: it never reads chats, never replies, never touches another group.
+// @whiskeysockets/baileys. It mostly SENDS: it reads only the one-to-one messages named below (staff intake, owners to the agents), never a group.
 //
 // The deploy (scripts/deploy/wa-relay.sh announce) drops one JSON file per update into STATE/outbox; this service sends each
 // one to the group and moves it to STATE/sent (or STATE/failed after 5 tries). STATE/status.json says what it is doing
@@ -18,11 +18,21 @@
 // photos are downloaded and sent to the site, which attaches them as that person and answers in one short line, sent back
 // to them. Photos sent together are one burst and get one answer. Nothing is stored here.
 //
+// REQ-1215: it also posts requests for a partner's car (01 Motors, Sauga City) to that partner's own WhatsApp group. It asks the
+// site for the posts due (GET /api/whatsapp-relay/partner-requests), sends each to the one group with that exact name (none or
+// two groups with the name: not sent, the site retries) and tells the site the result. The text holds only the car and the dates.
+//
+// REQ-1218: the role agents and the company's owners (the numbers on the Agent desk's WhatsApp list, kept by the site). A text from
+// one of those numbers is sent to the site, which hands it to the agents and answers in one line. The agents' messages to them
+// (an item that needs a person, the answer to their request, the day's summary) come from GET /api/whatsapp-relay/agent-messages,
+// one message per number, and are sent to that number only. Customers' chats are still never read: the site answers owner:false.
+//
 // Pace: one message every 8 to 20 seconds, at most MAX_PER_HOUR an hour, nothing sent before the group is found by its
 // exact name. A logged-out session stops everything and says so (no reconnect loop against WhatsApp).
 import { readdir, readFile, writeFile, rename, mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import pino from 'pino';
+import { pairExpired } from './compose.mjs';
 import makeWASocket, { useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason, downloadMediaMessage } from '@whiskeysockets/baileys';
 
 const STATE = process.env.WA_STATE_DIR ?? '/var/lib/carmacars-wa';
@@ -32,6 +42,7 @@ const MAX_TRIES = 5;
 const SITE = (process.env.WA_SITE_URL ?? 'https://carmacars.ca').replace(/\/$/, '');
 const TOKEN = process.env.WA_RELAY_TOKEN ?? '';
 const WORTH_FORWARDING = /^\s*(bug|receipt)\b|\bCC[-\s]?\d{3,7}\b/i; // keep in step with web/src/features/whatsapp-intake/parse.ts
+const MAX_AGENT_PER_HOUR = Number(process.env.WA_MAX_AGENT_PER_HOUR ?? 30);
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024, BURST_MS = 6000, CAPTION_MS = 3 * 60_000, MAX_REPLIES_PER_HOUR = 60;
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 const dirs = { outbox: join(STATE, 'outbox'), sent: join(STATE, 'sent'), failed: join(STATE, 'failed'), auth: join(STATE, 'auth') };
@@ -45,7 +56,12 @@ const setStatus = async (s) => {
   log('status', s.state, s.code ? '(code shown in status.json)' : '');
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const phoneOf = async () => (await readFile(join(STATE, 'pair-phone'), 'utf8').catch(() => '')).replace(/\D/g, '');
+const PAIR_FILE = join(STATE, 'pair-phone');
+const phoneOf = async () => {
+  const written = (await stat(PAIR_FILE).catch(() => null))?.mtimeMs;
+  if (written && pairExpired(written, Date.now())) await rm(PAIR_FILE, { force: true });
+  return (await readFile(PAIR_FILE, 'utf8').catch(() => '')).replace(/\D/g, '');
+};
 
 async function findGroup() {
   const all = await sock.groupFetchAllParticipating();
@@ -68,7 +84,11 @@ async function start() {
       if (!phone) { await setStatus({ state: 'waiting_for_link', note: 'run wa-relay.sh pair' }); return; }
       asked = true;
       try { await setStatus({ state: 'waiting_for_link', code: await sock.requestPairingCode(phone) }); }
-      catch (e) { asked = false; await setStatus({ state: 'waiting_for_link', note: `code not made: ${e.message}` }); }
+      catch (e) {
+        // WhatsApp refuses more codes for a while: asking again only makes the wait longer, so this pair request is over
+        if (/rate-overlimit/i.test(e.message)) await rm(PAIR_FILE, { force: true }); else asked = false;
+        await setStatus({ state: 'waiting_for_link', note: `code not made: ${e.message}` });
+      }
     }
     if (connection === 'open') {
       connected = true; await rm(join(STATE, 'pair-phone'), { force: true });
@@ -92,7 +112,7 @@ async function start() {
 
 
 // ---- REQ-890: staff photos and bug reports -------------------------------------------------------------------------------------
-const staffCache = new Map(); // phone -> { staff, at }
+const staffCache = new Map(); // phone -> { staff, owner, at }
 const bursts = new Map();     // phone -> { jid, text, files, ids, timer }
 const lastCaption = new Map(); // phone -> { text, at }: "CC-12345 in" sent first, the photos right after
 
@@ -104,12 +124,13 @@ async function site(fields, files = []) {
   if (!r.ok) throw new Error(`site answered ${r.status}`);
   return r.json();
 }
-async function isStaff(phone) {
+async function whoIs(phone) {
   const c = staffCache.get(phone);
-  if (c && Date.now() - c.at < 300_000) return c.staff;
+  if (c && Date.now() - c.at < 300_000) return c;
   const r = await site({ from: phone, message_id: 'check', check: '1' });
-  staffCache.set(phone, { staff: !!r.staff, at: Date.now() });
-  return !!r.staff;
+  const who = { staff: !!r.staff, owner: !!r.owner, at: Date.now() };
+  staffCache.set(phone, who);
+  return who;
 }
 
 async function phoneOfSender(m) {
@@ -126,9 +147,12 @@ async function onMessage(m) {
   const msg = m.message;
   const text = msg.conversation ?? msg.extendedTextMessage?.text ?? msg.imageMessage?.caption ?? msg.documentMessage?.caption ?? '';
   const image = !!msg.imageMessage || (msg.documentMessage?.mimetype ?? '').startsWith('image/');
-  if (!image && !WORTH_FORWARDING.test(text)) return;
+  const intake = image || WORTH_FORWARDING.test(text);
+  if (!intake && !text.trim()) return;
   const phone = await phoneOfSender(m);
-  if (!phone || !(await isStaff(phone))) return;
+  if (!phone) return;
+  const who = await whoIs(phone);
+  if (intake ? !(who.staff || who.owner) : !who.owner) return; // other words: only an owner's go to the site (REQ-1218)
   const b = bursts.get(phone) ?? { jid, text: '', files: [], ids: [], timer: null };
   b.jid = jid;
   if (text.trim()) b.text = text.trim();
@@ -185,11 +209,63 @@ async function sendOne(name) {
   }
 }
 
+async function partnerPosts() {
+  if (!TOKEN) return;
+  const headers = { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' };
+  const r = await fetch(`${SITE}/api/whatsapp-relay/partner-requests`, { headers, signal: AbortSignal.timeout(30_000) });
+  if (!r.ok) throw new Error(`site answered ${r.status}`);
+  const { posts } = await r.json();
+  if (!Array.isArray(posts) || !posts.length) return;
+  const groups = Object.values(await sock.groupFetchAllParticipating());
+  for (const p of posts) {
+    while (sentAt.length && Date.now() - sentAt[0] > 3_600_000) sentAt.shift();
+    if (sentAt.length >= MAX_PER_HOUR) { log('hourly limit reached, the partner posts wait'); break; }
+    const hits = groups.filter((g) => (g.subject ?? '').trim().toLowerCase() === String(p.group).trim().toLowerCase());
+    let ok = false, error = '';
+    if (hits.length !== 1) error = hits.length ? 'more than one group has that name' : 'the linked number is in no group with that name';
+    else { try { await sock.sendMessage(hits[0].id, { text: p.text }); ok = true; sentAt.push(Date.now()); } catch (e) { error = String(e.message ?? e); } }
+    await fetch(`${SITE}/api/whatsapp-relay/partner-requests`, { method: 'POST', headers, body: JSON.stringify({ id: p.id, ok, error }), signal: AbortSignal.timeout(30_000) })
+      .catch((e) => log('the site was not told', e.message));
+    log(ok ? 'partner post sent' : `partner post not sent: ${error}`);
+    if (ok) await sleep(8000 + Math.random() * 12000);
+  }
+}
+
+// REQ-1218: the agents' messages to the owners, one per number
+const agentSentAt = [];
+async function agentMessages() {
+  if (!TOKEN) return;
+  const headers = { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' };
+  const r = await fetch(`${SITE}/api/whatsapp-relay/agent-messages`, { headers, signal: AbortSignal.timeout(30_000) });
+  if (!r.ok) throw new Error(`site answered ${r.status}`);
+  const { messages } = await r.json();
+  if (!Array.isArray(messages)) return;
+  for (const m of messages) {
+    while (agentSentAt.length && Date.now() - agentSentAt[0] > 3_600_000) agentSentAt.shift();
+    if (agentSentAt.length >= MAX_AGENT_PER_HOUR) { log('agent message limit reached, the rest waits'); break; }
+    const to = String(m.to ?? '').replace(/\D/g, '');
+    let ok = false, error = '';
+    if (to.length < 10 || typeof m.text !== 'string' || !m.text.trim()) error = 'bad message';
+    else { try { await sock.sendMessage(`${to}@s.whatsapp.net`, { text: m.text }); ok = true; agentSentAt.push(Date.now()); } catch (e) { error = String(e.message ?? e); } }
+    // tell the site, 3 tries: until it knows, the text is held 5 minutes, then sent again
+    for (let i = 0; i < 3; i++) {
+      const done = await fetch(`${SITE}/api/whatsapp-relay/agent-messages`, { method: 'POST', headers, body: JSON.stringify({ ids: m.ids, ok, error }), signal: AbortSignal.timeout(30_000) })
+        .then((x) => x.ok, (e) => { log('the site was not told', e.message); return false; });
+      if (done) break;
+      await sleep(5000 * (i + 1));
+    }
+    log(ok ? 'agent message sent' : `agent message not sent: ${error}`);
+    if (ok) await sleep(8000 + Math.random() * 12000);
+  }
+}
+
 async function loop() {
   for (;;) {
     await sleep(15_000);
     try {
       if (!connected) continue;
+      await partnerPosts().catch((e) => log('partner posts', e.message));
+      await agentMessages().catch((e) => log('agent messages', e.message));
       if (!groupJid && !(await findGroup().catch(() => null))) continue;
       const names = await pending();
       for (const name of names) {

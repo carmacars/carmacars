@@ -6,13 +6,17 @@ import { lensDo, lensRead, type LensFrame } from './client';
 // Lens live view (REQ-1097): the page a live visitor has open, now. Staff only. Starting it tells the visitor's browser (it
 // asks every 8 seconds) to send a masked frame every 2 seconds; it stops 10 minutes later, or when this closes. Every start is
 // written to the audit log. Nothing a visitor types is in the picture.
-const FRAME_MS = 2000, RENEW_MS = 5 * 60_000;
+const FRAME_MS = 2000, RENEW_MS = 5 * 60_000, SLOW_MS = 20_000;
+
+/** Why a watch can stay empty: Lens never shows these pages, or the visitor's tab is not on screen. */
+export const NO_PICTURE = 'No picture yet. The visitor may be on a page Lens never shows (booking, request, contact, sign-in), have the tab hidden, or have left the site. It keeps trying while this is open.';
 
 export function WatchLive({ session, who, onClose }: { session: string; who: string; onClose: () => void }) {
   const [html, setHtml] = useState<string | null>(null);
   const [pos, setPos] = useState<LensFrame['pos'] | null>(null);
   const [state, setState] = useState<'start' | 'waiting' | 'live' | 'ended'>('start');
   const [err, setErr] = useState('');
+  const [slow, setSlow] = useState(false);
   const since = useRef(-1);
   const api = useRef<ViewerApi | null>(null);
   useEffect(() => {
@@ -38,6 +42,12 @@ export function WatchLive({ session, who, onClose }: { session: string; who: str
     }).catch((e: unknown) => { if (alive) setErr(e instanceof Error ? e.message : 'That did not work'); });
     return () => { alive = false; if (timer) clearInterval(timer); if (renew) clearInterval(renew); void lensDo('lens_unwatch', { session }).catch(() => undefined); };
   }, [session]);
+  // REQ-1245: no picture after 20 seconds is said in words, with the reasons it happens, instead of "Connecting" for ever
+  useEffect(() => {
+    if (html) return;
+    const t = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(t);
+  }, [html]);
   const ready = (a: ViewerApi) => { api.current = a; if (pos) a.win?.scrollTo(pos.sx, pos.sy); };
   useEffect(() => { if (pos) api.current?.win?.scrollTo(pos.sx, pos.sy); }, [pos, html]);
   return (
@@ -52,7 +62,7 @@ export function WatchLive({ session, who, onClose }: { session: string; who: str
           <Viewer html={html} vw={pos.vw} height={pos.vh} onReady={ready} label={`Live page of ${who}`}>
             {() => <span className="lens-cursor" style={{ transform: `translate(${pos.cx}px, ${pos.cy}px)` }} aria-hidden />}
           </Viewer>)
-          : <p className="vs-empty" data-testid="lens-watch-wait">{state === 'ended' ? 'The watch ended.' : 'Connecting to the visitor’s page. This takes up to 10 seconds.'}</p>}
+          : <p className="vs-empty" data-testid="lens-watch-wait">{state === 'ended' ? 'The watch ended.' : slow ? NO_PICTURE : 'Connecting to the visitor’s page. This takes up to 10 seconds.'}</p>}
     </div>
   );
 }

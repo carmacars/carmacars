@@ -98,6 +98,7 @@ select test.eq('Finance clocks in too', (pg_temp.dr('rp786_fin', 'ops_do', 'va_c
 select test.mk_user('rp786_new_hire', 'va', 'cs');
 select test.throws('no academy waiver can be made (REQ-663, 6741)', $$ select pg_temp.dr('rp786_admin', 'admin_do', 'academy_waive', jsonb_build_object('user_id', test.id('rp786_new_hire'), 'reason', 'Trusted')) $$, 'waivers are removed');
 select test.eq('no active academy waiver exists (REQ-663, 6741)', (select count(*)::int from academy_waivers where revoked_at is null), 0);
+select test.eq('REQ-309: a light question of a later section carries its own joke, a serious one none', (select count(*)::int from academy_questions q join academy_sections s on s.id = q.section_id where (s.slug = 'r982-messages' and q.sort = 2 and q.joke is not null) or (s.slug = 'trip-rules' and q.sort = 1 and q.joke is null)), 2);
 select test.eq('role pay is stored: customer service 350 a month, Fleet 400, Finance 200',
   (select (a #>> '{va,by_function,cs,rate}') || '/' || (a #>> '{va,by_function,fleet,rate}') || '/' || (a #>> '{va,by_function,finance,rate}') from (select (app.settings()).staff_agreement_defaults as a) x), '350.00/400.00/200.00');
 
@@ -112,5 +113,28 @@ select test.eq('a name-only line is reported as unreadable', (pg_temp.roster(E'4
 select test.eq('staff outside the group are listed, those inside are not',
   (select bool_or(x ->> 'name' = 'Rp786 Fin') and not bool_or(x ->> 'name' = 'Rp786 Cs') from jsonb_array_elements(pg_temp.roster('4165550101') -> 'portal_not_in_group') x), true);
 select test.throws('only an Admin reads the roster', $$ select pg_temp.dr('rp786_cs', 'admin_read', 'staff_team_roster', '{"numbers":"4165550101"}') $$, 'Only an Admin');
+-- REQ-1216 (7290): a section the person passed before the stuck-page assignment no longer holds them; one they have not passed still does
+insert into academy_assignments (user_id, section_id, path_code, area, reason)
+select test.id('rp786_cs'), ps.section_id, ps.path_code, '/staff/va', 'stuck_idle' from academy_path_sections ps
+ where ps.path_code = 'cs' order by ps.section_id limit 1;
+select test.eq('REQ-1216: a section passed before its assignment is not required', jsonb_array_length(app.academy_required(test.id('rp786_cs'))), 0);
+update academy_attempts t set created_at = a.created_at - interval '30 days' from academy_assignments a
+ where a.user_id = test.id('rp786_cs') and t.user_id = a.user_id and t.section_id = a.section_id;
+select test.eq('REQ-1226: a section passed 30 days before its assignment is not required either', jsonb_array_length(app.academy_required(test.id('rp786_cs'))), 0);
+delete from academy_attempts where user_id = test.id('rp786_cs') and section_id = (select section_id from academy_assignments where user_id = test.id('rp786_cs') limit 1);
+select test.eq('REQ-1216: the same section not passed is still required', jsonb_array_length(app.academy_required(test.id('rp786_cs'))), 1);
+delete from academy_assignments where user_id = test.id('rp786_cs');
+-- REQ-1226 (7321): job alerts reach a suspended person, other staff notices do not; a clocked shift counts as activity
+update staff_profiles set inactive_locked_at = '2026-01-07 15:00Z', lock_reason = 'inactivity' where user_id = test.id('rp786_field');
+select test.eq('REQ-1226: a field job alert passes a suspension, another staff notice does not',
+  coalesce(app.staff_notice_block(test.id('rp786_field'), 'staff_field_job_assigned'), 'sent') || '/' || coalesce(app.staff_notice_block(test.id('rp786_field'), 'staff_commission_paid'), 'sent'),
+  'sent/not sent: staff access suspended');
+update staff_profiles set inactive_locked_at = null, last_seen_at = null, inactive_unlocked_at = null, created_at = '2025-01-01 15:00Z' where user_id = test.id('rp786_field');
+delete from staff_seen where user_id = test.id('rp786_field');
+update users set last_sign_in_at = null where id = test.id('rp786_field');
+insert into field_shifts (staff_id, started_at) values (test.id('rp786_field'), '2026-01-06 15:00Z');
+select test.eq('REQ-1226: a clocked shift counts as activity for the inactivity rule',
+  (select app.staff_last_active(sp) from staff_profiles sp where sp.user_id = test.id('rp786_field')), '2026-01-06 15:00Z'::timestamptz);
+delete from field_shifts where staff_id = test.id('rp786_field');
 -- REQ-1075: leave no staff member mid-academy behind (another file's nudge run counts everyone who is in the academy step)
 update staff_profiles set onboarding_exempt = true where user_id in (select test.id(n) from unnest(array['rp786_cs','rp786_fin','rp786_field','rp786_done','rp786_new']) n);

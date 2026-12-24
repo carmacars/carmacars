@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useApp, useAct, useLoad } from '@/app-state';
-import { discountRows, gameLine, ladderView, pointsWhere, pointsWorth, redeemSteps, tierRank, type GamePlay, type GameState, type RewardsState, type SavedDiscount, type TierPerk } from '@/logic/account/shared';
+import { discountRows, ladderView, pointsWorth, redeemSteps, tierRank, type GameState, type RewardsState, type SavedDiscount, type TierPerk } from '@/logic/account/shared';
 import { cents, dateOnly, day, num } from '@/logic/account/words';
 import { getFlag, openSite, setFlag } from '@/native';
 import { color, font, motion, radius, space, type } from '@/theme';
@@ -10,6 +10,7 @@ import { Badge, Busy, Button, Chip, Failed, Field, Screen, Small, useReducedMoti
 import { CopyButton, Head, Moment, Say, Section } from '@/ui/account/parts';
 import { BirthdayForm } from '@/ui/account/birthday';
 import { Icon } from '@/ui/icons';
+import { RewardsGameClient } from '@/ui/clients/smisc/RewardsGameClient';
 
 // CarmaCars Rewards (/account/rewards, web app/account/rewards/page.tsx): the tier with its progress and perks, the
 // points and what they are worth, today's game, the saved discounts, points to a code, ways to earn, the tiers, the
@@ -35,8 +36,10 @@ export default function Rewards() {
   if (!r.data) return <Screen><Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /></Screen>;
   const w = r.data.rewards;
   if (!w.enabled || !w.renter) return (
-    <Screen testID="account-rewards"><Stack.Screen options={{ title: 'Rewards' }} /><Head title="Rewards" purpose="Points on every rental." />
-      <Section><Text style={type.body}>{w.enabled ? 'Rewards start with your first booking request.' : 'Rewards are paused right now.'}</Text></Section></Screen>);
+    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-rewards"><Stack.Screen options={{ title: 'Rewards' }} /><Head title="Rewards" purpose="Points on every rental." />
+      <Section><Text style={type.body}>{w.enabled ? 'Rewards start with your first booking request.' : 'Rewards are paused right now.'}</Text></Section>
+      {/* REQ-1253 (Abbas, Dec 16): the game plays whether or not the points account exists yet or rewards are paused */}
+      {r.data.game ? <RewardsGameClient p={{ portal: 'renter', initial: r.data.game }} ctx={{ open, reload: r.reload, path: '/account/rewards' }} /> : null}</Screen>);
   // REQ-852 (6320): a complete profile with a verified ID holds Gold; older servers leave these out
   const l = (w.ladder ?? null) as (NonNullable<typeof w.ladder> & { profile_complete?: boolean; profile_tier?: boolean; profile_tier_name?: string }) | null;
   const lv = l ? ladderView(l) : null;
@@ -74,7 +77,7 @@ export default function Rewards() {
         {w.tier.promo_code ? <Small style={{ marginTop: space.xs }}>Your earlier tier code {w.tier.promo_code} still works until it ends.</Small> : null}
       </Section>
 
-      {r.data.game ? <Game initial={r.data.game} /> : null}
+      {r.data.game ? <RewardsGameClient p={{ portal: 'renter', initial: r.data.game }} ctx={{ open, reload: r.reload, path: '/account/rewards' }} /> : null}
       <Discounts list={r.data.discounts} />
 
       <Section title="Use your points" delay={120}>
@@ -276,66 +279,6 @@ export function Discounts({ list, compact, onAll }: { list: SavedDiscount[]; com
         : <View testID="my-discounts-empty"><Small>No discount codes yet. Turn 500 points into a code below, or earn them with rentals, reviews and referrals.</Small></View>}
       {compact && usable.length > rows.length ? <Small>{usable.length - rows.length} more on your Rewards page.</Small> : null}
       <View testID="discount-hint"><Small>Apply at checkout: when you send a request, pick it under Use a saved discount or type it in the promo code box. One code per booking, off the rental charge only.</Small></View>
-    </Section>
-  );
-}
-
-// ---------------------------------------------------------------- today's game (web RewardsGameClient.tsx)
-const TITLE: Record<string, string> = { wheel: 'Spin the wheel', scratch: 'Scratch the card', blackjack: 'Beat the dealer', cups: 'Find the ball', plinko: 'Drop the disc', pack: 'Rip the pack',
-  coin: 'Flip the coin', dice: 'Roll the dice', slots: 'Pull the lever', drop: 'Turn the handle', mystery: 'Pick a box' };
-
-function Game({ initial }: { initial: GameState }) {
-  const { api } = useApp();
-  const reduce = useReducedMotion();
-  const [s, setS] = useState(initial);
-  const [play, setPlay] = useState<GamePlay | null>(null);
-  const [revealed, setRevealed] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const spin = useRef(new Animated.Value(0)).current;
-  const shown = play && revealed ? play : s;
-  const points = shown.has_account ? shown.balance ?? 0 : shown.waiting;
-  const go = async () => {
-    setError(null); setBusy(true);
-    const r = await api.call('account.rewardsAct', { body: { action: 'play', p: {} } });
-    setBusy(false);
-    if (!r.ok) { setError(r.message); return; }
-    setRevealed(false); setPlay(r.data as GamePlay);
-    spin.setValue(0);
-    if (!reduce) Animated.loop(Animated.timing(spin, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), { iterations: 2 }).start();
-  };
-  const reveal = () => { setRevealed(true); if (play) setS(play); };
-  const disabled = !s.on || s.left <= 0;
-  return (
-    <Section testID="rewards-game" delay={60}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: space.sm }}>
-        <View style={{ flex: 1 }}><Text style={[type.eyebrow, { color: color.red }]}>Today&apos;s game</Text><Text accessibilityRole="header" style={type.h3}>Play for Rewards points</Text></View>
-        <View style={{ alignItems: 'flex-end' }} testID="rewards-game-points"><Text style={[type.h2, { marginTop: 0, marginBottom: 0 }]}>{num(points)}</Text><Small>{shown.has_account ? 'points' : 'points saved'}</Small></View>
-      </View>
-      <Wrap style={{ marginBottom: space.sm }}>{s.prizes.map((p) => <Badge key={p.key} label={p.label} tone="muted" />)}</Wrap>
-      {play && !revealed ? (
-        <View testID="rewards-game-stage" style={{ alignItems: 'center', paddingVertical: space.md }}>
-          <Small><Text style={{ fontFamily: font.semi, color: color.ink }}>{TITLE[play.game] ?? 'Play'}</Text>: the prize is already yours, the game shows it.</Small>
-          <Pressable accessibilityRole="button" accessibilityLabel="Reveal my prize" onPress={reveal} style={{ marginVertical: space.md }}>
-            <Animated.View style={{ width: 140, height: 140, borderRadius: radius.lg, backgroundColor: color.black, alignItems: 'center', justifyContent: 'center',
-              transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
-              <Text style={[type.h2, { color: color.white, marginTop: 0 }]}>?</Text>
-            </Animated.View>
-          </Pressable>
-          <Small>Tap to reveal.</Small>
-          <Button variant="outline" label="Skip to my prize" onPress={reveal} testID="rewards-game-skip" />
-        </View>) : null}
-      {play && revealed ? (
-        <View accessibilityLiveRegion="polite" testID="rewards-game-won" style={{ alignItems: 'center', paddingVertical: space.md }}>
-          <Moment kind="tier" play label={`+${num(play.prize.points)} points`} />
-          <Text style={[type.h1, { color: color.red }]}>+{num(play.prize.points)} points</Text>
-          <Small>{play.credited ? 'Added to your points.' : pointsWhere(play, 'renter')}</Small>
-        </View>) : null}
-      {!play || revealed ? <Button label={s.played_today > 0 && s.left > 0 ? 'Play again' : 'Play now'} busy={busy} disabled={disabled || busy}
-        hint={!s.on ? 'The games are off for now' : s.left <= 0 ? 'Come back tomorrow' : undefined} onPress={() => void go()} testID="rewards-game-play" /> : null}
-      <View testID="rewards-game-line"><Small>{gameLine(s)}</Small></View>
-      {error ? <View testID="rewards-game-error" style={{ marginTop: space.sm }}><Say tone="warn">{error}</Say></View> : null}
-      <Small style={{ marginTop: space.xs }}>{pointsWhere(s, 'renter')} Points are never cash: they come off a rental charge only, from 500 points.</Small>
     </Section>
   );
 }

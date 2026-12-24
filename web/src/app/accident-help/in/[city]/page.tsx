@@ -18,5 +18,5 @@ export default async function Page({ params }: Params) {
   const c = findCity((await params).city);
   if (!c) notFound();
   const trail: Trail = [['Home', '/'], [HUB_TITLE, ACCIDENT_HUB], [`Car accident in ${c.name}`]];
-  return <AccidentHelpPage h1={cityTitle(c.name)} lead={cityLead(c.name)} path={cityPath(c.slug)} trail={trail} crumbName={`What to do after a car accident in ${c.name}`} />;
+  return <AccidentHelpPage h1={cityTitle(c.name)} lead={cityLead(c.name)} path={cityPath(c.slug)} trail={trail} crumbName={`What to do after a car accident in ${c.name}`} areaName={c.name} citySlug={c.slug} />;
 }

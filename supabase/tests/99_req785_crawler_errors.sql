@@ -124,6 +124,15 @@ delete from vehicle_catalog_makes where slug = 'req785make';
 select test.eq('9 a skipped page change is transition, the Outlook link scanner is foreign, a real error stays a crash',
   concat_ws('|', app.client_error_kind('Transition was skipped. Navigation aborted'), app.client_error_kind('Object Not Found Matching Id:5, MethodName:update, ParamCount:4'),
             app.client_error_kind('Minified React error #418')), 'transition|foreign|crash');
+-- REQ-1059 (7218): a #418 on a page a translator rewrote (its hints count <font> elements) is translation, not a crash
+select test.eq('9b a #418 with translator hints is translation; with clean hints it stays a crash',
+  concat_ws('|', app.client_error_kind('Minified React error #418', 'hints html[lang class] body[] foreign[div#goog-gt-tt] font=50 tel=2 rJ@x'),
+            app.client_error_kind('Minified React error #418', 'hints html[lang class] body[] foreign[div next-route-announcer] font=0 tel=2 rJ@x')), 'translation|crash');
+delete from client_errors where path = '/req1059/lens';
+select public.server_error_log(jsonb_build_object('path', '/req1059/lens', 'message', 'POST route /api/lens: aborted'));
+select test.eq('9c a device that cannot read a file or the camera is foreign', app.client_error_kind('NotReadableError: The I/O read operation failed.'), 'foreign');
+select test.eq('9b an upload the phone stopped sending (": aborted") is network', (select kind from client_errors where path = '/req1059/lens'), 'network');
+delete from client_errors where path = '/req1059/lens';
 delete from client_errors where path like '/req910/%';
 select public.server_error_log(jsonb_build_object('path', '/req910/sitemap.xml', 'message', 'GET route /sitemap-files/vehicles/[file]: failed to pipe response'));
 select public.server_error_log(jsonb_build_object('path', '/req910/a', 'message', 'GET render /req910: boom for ana@example.com'));
@@ -247,3 +256,59 @@ delete from client_errors where path = '/t/echo-7202';
 delete from places where slug like 'ring-t-%';
 delete from app.gsc_coverage_log;
 update program_settings set sitemap_place_ring = 500, sitemap_place_ring_step = 500, sitemap_place_ring_max = 20000;
+
+-- ================================================================ 12. REQ-1176 (7404): the sitemaps list pages in search only; a stored 404 that answers again clears
+insert into places (kind, slug, name, country, is_active, region_id, lat, lng, population)
+  select 5, v.slug, v.name, 'CA', true, (select id from place_regions where code = 'CA-ON'), 43.7, -79.4, v.pop from (values ('req1176-in-on', 'Req1176 In', 1), ('req1176-out-on', 'Req1176 Out', 0)) v(slug, name, pop);
+insert into app.sitemap_ring_place (place_id) select id from places where slug = 'req1176-in-on' on conflict do nothing;
+delete from app.sitemap_ring_place where place_id = (select id from places where slug = 'req1176-out-on');
+select app.sitemap_priority_refresh();
+select test.eq('12 the priority sitemap lists a town inside the ring and not one outside it (its pages say noindex)',
+  (select format('%s|%s', count(*) filter (where path like '%/req1176-in-on') > 0, count(*) filter (where path like '%/req1176-out-on')) from app.sitemap_priority_cache), 't|0');
+create temp table _t1176 as select tracker_product_enabled v from program_settings limit 1;
+update program_settings set tracker_product_enabled = true where not tracker_product_enabled;
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
+select test.eq('12 the tracker install pages in the sitemap follow the ring too',
+  (select format('%s|%s', v @> '[{"slug": "req1176-in-on"}]', v @> '[{"slug": "req1176-out-on"}]') from (select public.tracker_install_places(300) v) x), 't|f');
+update program_settings set tracker_product_enabled = (select v from _t1176) where true;
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
+delete from places where slug like 'req1176-%';
+insert into app.gsc_url_inspection (path, state, bucket, last_crawl, inspected_at) values
+  ('/req1176/site', 'Not found (404), seen by the site check', 'other', null, now()),
+  ('/req1176/google', 'Not found (404)', 'other', now() - interval '20 days', now()),
+  ('/req1176/still', 'Not found (404)', 'other', now() - interval '20 days', now());
+select test.ok('12 the stored 404s are handed to the live check', app.gsc_missing_paths() @> '["/req1176/site", "/req1176/google", "/req1176/still"]');
+select app.gsc_live_store('["/req1176/site", "/req1176/google"]');
+select test.eq('12 a page that answers again raises no incident; one still missing does',
+  (select string_agg(p, ',' order by p) from app.heal_signals(now()) x, jsonb_array_elements_text(x.evidence -> 'paths') p where x.source = 'gsc' and p like '/req1176/%'), '/req1176/still');
+update app.gsc_url_inspection set last_crawl = now() + interval '1 hour' where path = '/req1176/google';
+select test.ok('12 and it does again when Google meets it missing later',
+  exists (select 1 from app.heal_signals(now()) x where x.source = 'gsc' and x.evidence -> 'paths' @> '["/req1176/google"]'));
+insert into app.gsc_url_inspection (path, state, bucket, last_crawl, inspected_at) values ('/req1176/busy', 'Server error (5xx)', 'other', now() - interval '1 day', now());
+create temp table _g079 as select coalesce(max(x.evidence ->> 'count')::int, 0) n from app.heal_signals(now()) x where x.source = 'gsc' and x.key = 'server_error';
+select test.ok('12 REQ-079 a stored 5xx is handed to the live check too', app.gsc_missing_paths() @> '["/req1176/busy"]');
+select app.gsc_live_store('["/req1176/busy"]');
+select test.eq('12 REQ-079 a stored 5xx that answers again is no open incident',
+  (select n from _g079) - coalesce((select max(x.evidence ->> 'count')::int from app.heal_signals(now()) x where x.source = 'gsc' and x.key = 'server_error'), 0), 1);
+delete from app.gsc_url_inspection where path like '/req1176/%';
+
+-- ================================================================ 13. REQ-1188, REQ-1182 (7430): the weekly AI answer check and the bot visits through the connector
+select test.mk_user('req1188_adm', 'admin', null);
+create function test.r1188(p_tool text, p jsonb default '{}') returns jsonb language sql as $$
+  select app.api_call(encode(sha256(convert_to('cc_live_r1188_key', 'UTF8')), 'hex'), p_tool, p, 'test') $$;
+select app.api_key_create(test.id('req1188_adm'), test.id('req1188_adm'), 'Agent', array['admin:read', 'admin:write'], encode(sha256(convert_to('cc_live_r1188_key', 'UTF8')), 'hex'), 'cc_live_r118_');
+create temp table _pv1188 as select test.r1188('record_ai_answers', '{"engine": "brave", "day": "2026-12-23", "cited": [3, 7], "checked": 10}') r;
+select test.eq('13 the preview records nothing', (select count(*)::int from app.ai_answer_checks where engine = 'brave' and checked_on = date '2026-12-23'), 0);
+select test.eq('13 the confirmed run is taken',
+  test.r1188('record_ai_answers', (select '{"engine": "brave", "day": "2026-12-23", "cited": [3, 7], "checked": 10, "confirm": true}'::jsonb || jsonb_build_object('preview_id', r #>> '{result,preview_id}') from _pv1188)) ->> 'ok', 'true');
+select test.eq('13 and recorded, only the questions asked',
+  (select count(*) || '|' || string_agg(prompt_no::text, ',' order by prompt_no) filter (where cited) from app.ai_answer_checks where engine = 'brave' and checked_on = date '2026-12-23'), '10|3,7');
+select test.eq('13 a run that does not say what was asked is refused: no false "not cited" rows',
+  (select string_agg(coalesce(test.r1188('record_ai_answers', a) ->> 'ok', 'null'), ',') from (values
+    ('{"engine": "brave", "cited": []}'::jsonb), ('{"engine": "brave", "checked": 10}'), ('{"engine": "brave", "cited": [11], "checked": 10}'),
+    ('{"engine": "brave", "cited": [], "checked": 31}'), ('{"engine": "brave", "cited": [], "checked": 3, "day": "2099-01-01"}')) v(a)), 'false,false,false,false,false');
+insert into app.ai_bot_minutes (minute, bot, hits, e5xx, e4xx) values (now() - interval '1 hour', 'Req1188Bot', 5, 1, 1) on conflict do nothing;
+select test.eq('13 ai_answers shows the visits of a bot and its good answers',
+  (select x ->> 'ok' from jsonb_array_elements(test.r1188('ai_answers') #> '{result,bots_7_days}') x where x ->> 'bot' = 'Req1188Bot'), '3');
+delete from app.ai_bot_minutes where bot = 'Req1188Bot';
+delete from app.ai_answer_checks where checked_on = date '2026-12-23' and engine = 'brave';

@@ -2,6 +2,7 @@
 import './phone.css';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
+import Link from '@/components/Link';
 import { answer, audioDevices, chooseMicrophone, chooseSpeaker, decline, dismiss, hangUp, openDialer, placeCall, redial, sendDigit, startVoice, subscribeVoice,
   setMinimized, toggleHold, toggleMute, voiceContacts, voicemailScript, voiceState, type AudioDevices, type VoiceContact, type VoiceState } from './voice';
 import { e164, prettyNumber } from './quo-links';
@@ -38,6 +39,18 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
   const [tab, setTab] = useState<'keypad' | 'contacts'>('keypad');
   // the renter holds the device on a sign-now page: no Phone button over the initials and signature pads (CI 46134462776)
   const signing = (usePathname() ?? '').endsWith('/sign-now');
+  // on a phone the round Phone button covered page controls (Dec 18, REQ-1173 check at 375): it tucks to an edge tab while the page
+  // scrolls down and comes back on a scroll up or at the bottom of the page
+  const [tuck, setTuck] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const on = () => {
+      const y = window.scrollY, narrow = window.innerWidth <= 640, atEnd = y + window.innerHeight >= document.documentElement.scrollHeight - 80;
+      if (Math.abs(y - last) > 12) { setTuck(narrow && y > last && !atEnd); last = y; }
+    };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
   useEffect(() => { if (!quiet) startVoice(); }, [quiet]);
   useEffect(() => {
     if (st.phase !== 'in_call') return;
@@ -47,7 +60,7 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
   if (quiet) return null;
   if (st.phase === 'idle') {
     if (!dialer || signing) return null;
-    return <button type="button" className="vc-launch" onClick={() => { setTyped(''); setTab('keypad'); openDialer(); }} aria-label="Phone: call a number" title="Call a number" data-testid="voice-launch"><Ic d={PHONE} /></button>;
+    return <button type="button" className={`vc-launch${tuck ? ' vc-launch--tuck' : ''}`} onClick={() => { setTyped(''); setTab('keypad'); openDialer(); }} aria-label="Phone: call a number" title="Call a number" data-testid="voice-launch"><Ic d={PHONE} /></button>;
   }
   const who = st.who ?? 'A caller';
   const pad = st.phase === 'in_call' && padFor === st.since;
@@ -85,7 +98,7 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
           {(['keypad', 'contacts'] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`vc-tab${tab === t ? ' is-on' : ''}`}
             onClick={() => setTab(t)} data-testid={`voice-tab-${t}`}>{t === 'keypad' ? 'Keypad' : 'Contacts'}</button>)}
         </div>
-        {tab === 'contacts' ? <Contacts /> : <form className="vc-dial" onSubmit={(e) => { e.preventDefault(); dial(); }}>
+        {tab === 'contacts' ? <VoiceDockContacts /> : <form className="vc-dial" onSubmit={(e) => { e.preventDefault(); dial(); }}>
           <label className="vh" htmlFor="vc-number">Number to call</label>
           <input id="vc-number" className="vc-num" type="tel" inputMode="tel" autoComplete="off" autoFocus value={typed} placeholder="Enter a number"
             onChange={(e) => setTyped(e.target.value.replace(/[^0-9+*#()\s.-]/g, '').slice(0, 20))} data-testid="voice-number" />
@@ -133,14 +146,15 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
         <p className="alert alert--warn small" role="alert" data-testid="voice-problem"><span>{st.message ?? 'The call did not go through.'}</span></p>
         <p className="vc-acts"><button type="button" className="btn btn--ghost btn--sm" onClick={dismiss}>Close</button>
           {st.redial && <button type="button" className="btn btn--primary btn--sm" onClick={() => { dismiss(); redial(); }} data-testid="voice-redial">Call again</button>}
-          <button type="button" className="btn btn--primary btn--sm" onClick={() => { dismiss(); openDialer(); }}>Keypad</button></p>
+          <button type="button" className="btn btn--primary btn--sm" onClick={() => { dismiss(); openDialer(); }}>Keypad</button>
+          <Link prefetch={false} className="btn btn--ghost btn--sm" href="/staff/call-check" data-testid="voice-check-link">Check my phone</Link></p>
       </>}
     </section>
   );
 }
 
 /** The contacts tab: the people called last, or a search by name or number; a tap calls (Sales: by the record, masked). */
-function Contacts() {
+function VoiceDockContacts() {
   const [q, setQ] = useState('');
   const [list, setList] = useState<VoiceContact[] | null | undefined>(undefined);
   useEffect(() => {

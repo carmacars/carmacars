@@ -14,6 +14,7 @@ import { TypedInput } from '@/components/DateInput';
 import { instantOfTorontoInput, torontoInputOf } from '@/lib/dates';
 import { ShortNoticeWaiver } from '@/features/sales/ShortNoticeWaiver';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { ManualCar } from '@/features/offers/ManualCar';
 import { feeEditPayload, mayWaiveHere } from './fee-remove';
 
 // Edit a booking that is confirmed, on trip, returned or (an Admin) closed, directly (migration 0132): the pickup and the
@@ -41,8 +42,10 @@ export function BookingEdit({ x, fees, start = null }: { x: EditForm; fees: Fees
   // Extend shows only the new return; Show every field opens the whole form
   const [extendOnly, setExtendOnly] = useState(start === 'extend');
   const [pv, setPv] = useState<{ key: string; p: Preview } | null>(null);
-  const [f, setF] = useState({ pickup_at: local(x.now.pickup_at), return_at: local(x.now.return_at), vehicle_id: x.now.vehicle_id, rental: '', km: String(x.now.km_allowance_per_day), deposit: '', notes: x.now.notes ?? '', reason: '', pickup_place: x.now.pickup_place ?? '', return_place: x.now.return_place ?? '' });
+  const [f, setF] = useState({ pickup_at: local(x.now.pickup_at), return_at: local(x.now.return_at), vehicle_id: x.now.vehicle_id, daily: '', rental: '', km: String(x.now.km_allowance_per_day), deposit: '', notes: x.now.notes ?? '', reason: '', pickup_place: x.now.pickup_place ?? '', return_place: x.now.return_place ?? '' });
   const [lines, setLines] = useState<Record<string, string>>({});
+  // REQ-1243: a car typed in by hand (not in the fleet) joins the list and is chosen
+  const [typedCars, setTypedCars] = useState<Array<{ id: string; label: string }>>([]);
   const [tell, setTell] = useState(false);
   // 2370: an extension may leave the short-notice upcharge out of its all-in price a day (with the reason)
   const [waive, setWaive] = useState(false);
@@ -65,6 +68,9 @@ export function BookingEdit({ x, fees, start = null }: { x: EditForm; fees: Fees
     if (f.pickup_at !== local(x.now.pickup_at)) changes.pickup_at = at(f.pickup_at).toISOString();
     if (f.return_at !== local(x.now.return_at)) changes.return_at = at(f.return_at).toISOString();
     if (f.vehicle_id !== x.now.vehicle_id) changes.vehicle_id = f.vehicle_id;
+    // REQ-1243: the daily rate is editable like a fee; the rental charge follows (7351). One of the two, not both.
+    if (cents(f.daily) !== null && cents(f.rental) !== null) return { error: 'Type the daily rate or the rental charge for the whole trip, not both.' };
+    if (cents(f.daily) !== null) changes.daily_rate_cents = cents(f.daily);
     if (cents(f.rental) !== null) changes.rental_charge_cents = cents(f.rental);
     if (f.km !== String(x.now.km_allowance_per_day) && f.km.trim()) changes.km_allowance_per_day = Number(f.km);
     if (x.admin && cents(f.deposit) !== null) changes.deposit_cents = cents(f.deposit);
@@ -99,35 +105,37 @@ export function BookingEdit({ x, fees, start = null }: { x: EditForm; fees: Fees
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     setPv(null);
     setMsg({ ok: true, text: `Saved. Total ${fmt(r.data.total_before_cents)} to ${fmt(r.data.total_cents)}.${r.data.open_cents > 0 ? ` ${fmt(r.data.open_cents)} to collect (Money tab).` : ''}${tell ? ' The renter has an email with what changed.' : ''}` });
-    setOpen(false); setLines({}); setF((s) => ({ ...s, rental: '', deposit: '', reason: '' })); router.refresh();
+    setOpen(false); setLines({}); setF((s) => ({ ...s, daily: '', rental: '', deposit: '', reason: '' })); router.refresh();
   });
   const text = (k: keyof typeof f, label: string, o: { type?: string; hint?: string; inputMode?: 'decimal' | 'numeric' } = {}) => (
-    <div className="field ad-field"><label className="label" htmlFor={`be-${k}`}>{label}</label>
+    <div className="field adm-field"><label className="label" htmlFor={`be-${k}`}>{label}</label>
       <TypedInput className="input" id={`be-${k}`} type={o.type ?? 'text'} inputMode={o.inputMode} value={f[k]} onChange={set(k)} data-testid={`be-${k}`} />{o.hint && <p className="hint">{o.hint}</p>}</div>);
   return (
-    <section className="pt-card ad-card stack" aria-labelledby="be-h" data-testid="booking-edit">
+    <section className="pt-card adm-card stack" aria-labelledby="be-h" data-testid="booking-edit">
       <div className="pt-card__head"><h2 className="d4" id="be-h">{extendOnly ? 'Extend the booking' : 'Edit the booking'}</h2>
         {!x.refusal && !open && <button className="btn btn--primary btn--sm" type="button" onClick={() => setOpen(true)} data-testid="be-open">Edit</button>}</div>
       {x.refusal ? <p className="small muted">{x.refusal}.</p> : !open && <p className="small muted">Dates (extend or shorten), car, rental charge, fees, kilometres{x.admin ? ', deposit' : ''} and the note, even on trip{x.admin ? ' or closed' : ''}. Each edit is recorded.</p>}
       {open && <div className="stack">
-        <div className="ad-fields">
+        <div className="adm-fields">
           {!extendOnly && text('pickup_at', 'Pickup', { type: 'datetime-local' })}
           {text('return_at', 'Return', { type: 'datetime-local', hint: `Now ${x.now.billable_days} days. A new length keeps the rate of the booked period, and each per-trip fee (like the Protection Plan) scales with it.` })}
           {shortNotice && waiveHere && <ShortNoticeWaiver idPrefix="be" on={waive} reason={waiveReason} onChange={(on, r) => { setWaive(on); setWaiveReason(r); }}
             amount={{ amount_cents: shortNotice.amount_cents, description: shortNotice.label }} fmt={(c) => fmt(c)} />}
           {sameRate && <p className="alert alert--info small" role="status" data-testid="be-same-rate"><span>Same rate as the booked period: about {sameRate.days} days, rental about {fmt(sameRate.cents)} ({fmt(Math.round(x.now.rental_charge_cents / Math.max(1, x.now.billable_days)))} a day). Per-trip fees scale the same way. Type a rental charge to set another price.</span></p>}
-          {!extendOnly && <><div className="field ad-field ad-field--wide"><CarPicker id="be-vehicle_id" testId="be-vehicle_id" value={f.vehicle_id} onChange={(v) => set('vehicle_id')({ target: { value: v } })} cars={x.cars.map((c) => ({ id: c.id, label: `${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}` }))} />
+          {!extendOnly && <><div className="field adm-field adm-field--wide"><CarPicker id="be-vehicle_id" testId="be-vehicle_id" value={f.vehicle_id} onChange={(v) => set('vehicle_id')({ target: { value: v } })} cars={[...typedCars, ...x.cars.map((c) => ({ id: c.id, label: `${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}` }))]} />
+            <ManualCar onAdded={(id, label) => { setTypedCars((l) => [{ id, label: `${label} (not in the fleet)` }, ...l]); set('vehicle_id')({ target: { value: id } }); }} />
             {f.vehicle_id !== x.now.vehicle_id && x.status === 'on_rent' && <p className="hint">A swap during the trip: the car it leaves goes to Out of service until Fleet checks it.</p>}</div>
-          {(['pickup_place', 'return_place'] as const).map((k) => <div className="field ad-field" key={k}><label className="label" htmlFor={`be-${k}`}>{k === 'pickup_place' ? 'Pickup place or address' : 'Return place or address'}</label>
+          {(['pickup_place', 'return_place'] as const).map((k) => <div className="field adm-field" key={k}><label className="label" htmlFor={`be-${k}`}>{k === 'pickup_place' ? 'Pickup place or address' : 'Return place or address'}</label>
             <AddressInput id={`be-${k}`} name={k} value={{ label: f[k], placeId: '' }} onChange={(v) => setF((s) => ({ ...s, [k]: v.label }))} testId={`be-${k}`} /></div>)}
+          {text('daily', `Daily rate ($ a day, before fees and tax; now about ${fmt(Math.round(x.now.rental_charge_cents / Math.max(1, x.now.billable_days)))}; the rental charge follows)`, { inputMode: 'decimal' })}
           {text('rental', `Rental charge for the whole trip, before fees and tax ($, now ${fmt(x.now.rental_charge_cents)}; empty: keep, or reprice for new dates)`, { inputMode: 'decimal' })}
           {text('km', 'Kilometres a day', { inputMode: 'numeric' })}
           {x.admin && text('deposit', `Deposit ($, now ${fmt(x.now.deposit_cents)})`, { inputMode: 'decimal' })}
           {(fees?.lines ?? []).map((l) => (
-            <div key={l.key} className="field ad-field"><label className="label" htmlFor={`be-fee-${l.key}`}>{l.label} ($ for the trip, now {fmt(l.amount_cents)})<Info text={lineHelp(l.key.startsWith('addon:') ? 'addon' : l.key)} /></label>
+            <div key={l.key} className="field adm-field"><label className="label" htmlFor={`be-fee-${l.key}`}>{l.label} ($ for the trip, now {fmt(l.amount_cents)})<Info text={lineHelp(l.key.startsWith('addon:') ? 'addon' : l.key)} /></label>
               <input className="input" id={`be-fee-${l.key}`} inputMode="decimal" value={lines[l.key] ?? ''} onChange={(e) => setLines((s) => ({ ...s, [l.key]: e.target.value }))} data-testid={`be-fee-${l.key}`} /></div>))}
-          <div className="field ad-field ad-field--wide"><label className="label" htmlFor="be-notes">Note on the booking</label>
-            <textarea className="input ad-textarea" id="be-notes" value={f.notes} onChange={set('notes')} data-testid="be-notes" /></div></>}
+          <div className="field adm-field adm-field--wide"><label className="label" htmlFor="be-notes">Note on the booking</label>
+            <textarea className="input adm-textarea" id="be-notes" value={f.notes} onChange={set('notes')} data-testid="be-notes" /></div></>}
           {text('reason', 'Why (kept with the edit; needed to remove a fee: type 0)')}
         </div>
         <label className="check" htmlFor="be-tell"><input id="be-tell" type="checkbox" role="switch" className="switch" checked={tell} onChange={(e) => setTell(e.target.checked)} data-testid="be-tell" /> <span>Email the renter what changed (leave it off for a silent correction)</span></label>

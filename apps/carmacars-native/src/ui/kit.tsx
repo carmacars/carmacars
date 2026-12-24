@@ -1,12 +1,13 @@
 import Svg, { Defs, LinearGradient, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop, SvgXml } from 'react-native-svg';
-import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Children, createContext, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { btn, color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
 import { useLayout } from '@/ui/layout';
 import { MARK_SVG, PAGE_ENTER } from '@/shared';
 import { BrandLoader, Shimmer, useCountBusy } from '@/ui/loader';
+import { reloadAllLoaded } from '@/app-state';
+import { PullActions } from '@/ui/screen/pull-actions';
 
 // The app's own controls, in the website's design kit (docs/style-guide.md: pill buttons, 16 px cards with a hairline and
 // a soft shadow, bordered chips black when chosen, status badges as words; REQ-844). Every control is at least 48 high,
@@ -14,6 +15,7 @@ import { BrandLoader, Shimmer, useCountBusy } from '@/ui/loader';
 
 export { useReducedMotion } from '@/ui/motion';
 import { useReducedMotion } from '@/ui/motion';
+import { SpeakButton } from '@/ui/speak';
 
 /** REQ-1039: the site's scroll reveal (Effects.tsx REVEAL): content still below the screen rises in once when it scrolls
  *  into view (12% from the bottom, like the site's rootMargin). A scroll view gives its children this to listen to. */
@@ -78,23 +80,24 @@ export const GroupedProvider = GroupedCtx.Provider;
 export const useScrollTo = () => useContext(ScrollCtx)?.scrollTo ?? ((_y: number) => undefined);
 
 export function Screen({ children, onRefresh, refreshing = false, footer, padded = true, testID, grouped = false }: { children: ReactNode; onRefresh?: () => void; refreshing?: boolean; footer?: ReactNode; padded?: boolean; testID?: string; grouped?: boolean }) {
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const jump = useRef({ scrollTo: (y: number) => scroll.current?.scrollTo({ y: Math.max(0, y), animated: true }) }).current;
+  const scrollApi = useRef<((y: number) => void) | null>(null);
+  const jump = useRef({ scrollTo: (y: number) => scrollApi.current?.(y) }).current;
   // REQ-853: on an iPad or a spanned dual screen a padded screen sits in the website's page frame (centred, --maxw wide,
   // --gutter at the sides), never a phone screen stretched across the glass
   const l = useLayout();
   const view = useViewport();
   const frame: ViewStyle | false = padded && l.tablet && { width: '100%', maxWidth: l.frame, alignSelf: 'center', paddingHorizontal: l.gutter };
+  // REQ-1251 (Abbas, Dec 16: "the refresh thing isn't working on every page"): every screen takes the branded pull-down
+  // (screen/pull-actions.tsx). A screen with no reload of its own reloads every read now on screen.
+  const [pulled, setPulled] = useState(false);
+  const own = !!onRefresh;
+  const refresh = own ? onRefresh : () => { setPulled(true); reloadAllLoaded(); setTimeout(() => setPulled(false), 900); };
   return (
-    <GroupedCtx.Provider value={grouped}>
-    <SafeAreaView style={[s.screen, grouped && { backgroundColor: GROUPED_BG }]} edges={['left', 'right', 'bottom']} testID={testID}>
-      <ScrollView ref={scroll} contentContainerStyle={[padded && (l.tablet ? { paddingVertical: space.lg, paddingBottom: space.xxl } : s.pad), { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" onScroll={view.onScroll} scrollEventThrottle={100}
-        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.red} colors={[color.red]} /> : undefined}>
-        <view.Provider value={view.vp}><ScrollCtx.Provider value={jump}><PageEnter>{frame ? <View style={frame}>{children}</View> : children}</PageEnter></ScrollCtx.Provider></view.Provider>
-      </ScrollView>
-      {footer ? <View style={[s.footer, frame ? { alignItems: 'center' } : null]}>{frame ? <View style={{ width: '100%', maxWidth: 720 }}>{footer}</View> : footer}</View> : null}
-    </SafeAreaView>
-    </GroupedCtx.Provider>
+    <PullActions onRefresh={refresh} refreshing={own ? refreshing : pulled} testID={testID} grouped={grouped} scrollApi={scrollApi} onScrollTick={view.onScroll}
+      contentStyle={padded ? (l.tablet ? { paddingVertical: space.lg, paddingBottom: space.xxl } : s.pad) : undefined} padded={padded}
+      rawFooter footer={footer ? <View style={[s.footer, frame ? { alignItems: 'center' } : null]}>{frame ? <View style={{ width: '100%', maxWidth: 720 }}>{footer}</View> : footer}</View> : undefined}>
+      <view.Provider value={view.vp}><ScrollCtx.Provider value={jump}><PageEnter>{frame ? <View style={frame}>{children}</View> : children}</PageEnter></ScrollCtx.Provider></view.Provider>
+    </PullActions>
   );
 }
 
@@ -191,6 +194,9 @@ export function Field({ label, error, help, ...input }: { label: string; error?:
         onFocus={(e) => { setFocus(true); input.onFocus?.(e); }} onBlur={(e) => { setFocus(false); input.onBlur?.(e); }}
         style={[s.input, focus && { borderColor: color.ink }, !!error && { borderColor: color.red }, input.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: space.md }, input.style]} />
       {error ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.red, marginTop: space.xs }]}>{error}</Text> : help ? <Text style={[type.small, { marginTop: space.xs }]}>{help}</Text> : null}
+      {/* REQ-1190: a long text box (3 lines or more) also takes a spoken answer */}
+      {input.multiline && input.editable !== false && !input.secureTextEntry && typeof input.value === 'string' && input.onChangeText && (input.numberOfLines ?? 4) >= 3
+        ? <View style={{ marginTop: space.sm }}><SpeakButton value={input.value} max={input.maxLength} onText={input.onChangeText} /></View> : null}
     </Animated.View>
   );
 }
@@ -206,7 +212,7 @@ function CardPress({ children, onPress, style, label, testID }: { children: Reac
     style={[s.card, style, press.pressed && { backgroundColor: color.field }, { transform: press.transform }]}>{children}</AnimatedPressable>;
 }
 
-/** The red glow in the corner of the website's dark hero panels (admin-ui.css .ad-today::before, the renter's Now panel):
+/** The red glow in the corner of the website's dark hero panels (admin-ui.css .adm-today::before, the renter's Now panel):
  *  radial-gradient(90% 120% at 100% 0%, rgb(208 17 27 / 0.28), transparent 60%). Put it first inside a dark View with
  *  overflow hidden; it draws behind the rest and takes no touches. */
 export function Glow({ id = 'glow', tone = 'corner' }: { id?: string; tone?: 'corner' | 'red' }) {
@@ -256,6 +262,12 @@ export function PortalHero({ kicker, title, lead, stats, media, children, testID
 /** The website's alert (core.css .alert): a grey box with a 4 px bar on the left and a round black mark (i, a tick, or
  *  ! in red for a problem), the title in the semibold body face, the words beside the mark. A warning is white with a
  *  black outline. Colour is never the only signal: the mark and the words say it too. */
+/** Words in a box: one Text for a sentence, also one with a link or an amount in it ("Sign the agreement first: {link}."),
+ *  else the parts as they are. REQ-1281: a sentence in several pieces stood in the box with no Text and closed the app. */
+export function Words({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
+  const words = (n: ReactNode): boolean => Children.toArray(n).some((c) => typeof c === 'string' || typeof c === 'number' || (isValidElement<{ children?: ReactNode }>(c) && c.type === Fragment && words(c.props.children)));
+  return words(children) ? <Text style={style}>{children}</Text> : <>{children}</>;
+}
 export function Notice({ tone = 'info', children, title, testID }: { tone?: 'info' | 'ok' | 'warn' | 'bad'; children?: ReactNode; title?: string; testID?: string }) {
   const bad = tone === 'bad';
   const grouped = useGrouped();
@@ -268,7 +280,7 @@ export function Notice({ tone = 'info', children, title, testID }: { tone?: 'inf
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         {title ? <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{title}</Text> : null}
-        {typeof children === 'string' ? <Text style={[type.body, { fontSize: 14, lineHeight: 21, color: color.ink }]}>{children}</Text> : children}
+        <Words style={[type.body, { fontSize: 14, lineHeight: 21, color: color.ink }]}>{children}</Words>
       </View>
     </View>
   );
@@ -288,7 +300,7 @@ export function Check({ label, on, onChange, error, testID }: { label: string; o
   return (
     <Pressable testID={testID} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => onChange(!on)} style={s.check}>
       <View style={[s.box, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Svg width={14} height={14} viewBox="0 0 16 16"><SvgPath d="M3.5 8.5l3 3 6-7" fill="none" stroke={color.white} strokeWidth={2.2} /></Svg> : null}</View>
-      <View style={{ flex: 1 }}>
+      <View style={{ flexShrink: 1 }}>
         <Text style={type.body}>{label}</Text>
         {error ? <Text style={[type.small, { color: color.red }]}>{error}</Text> : null}
       </View>

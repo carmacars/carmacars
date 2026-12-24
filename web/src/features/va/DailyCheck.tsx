@@ -19,16 +19,16 @@ export function DailyCheck({ kind, date, items, saved }: { kind: 'opening' | 'cl
   const [pending, start] = useTransition();
   const set = (n: number, p: Partial<A>) => setA((x) => ({ ...x, [n]: { ...x[n]!, ...p } }));
   return (
-    <form className="ad-check" data-testid={`check-${kind}`} onSubmit={(e) => { e.preventDefault(); start(async () => {
+    <form className="adm-check" data-testid={`check-${kind}`} onSubmit={(e) => { e.preventDefault(); start(async () => {
       const r = await vaAct<{ problems: number }>('daily_check_save', { kind, date, items: Object.fromEntries(Object.entries(a).map(([n, v]) => [n, { result: v.result, note: v.note.trim() || null }])) });
       setMsg(r.ok ? { ok: true, text: r.data.problems ? `Saved. ${r.data.problems} problem(s) sent to an Admin.` : 'Saved. All clear.' } : { ok: false, text: r.message });
       if (r.ok) router.refresh();
     }); }}>
       {items.map((i) => (
-        <fieldset key={i.n} className={`ad-check__line${a[i.n]?.result === 'problem' ? ' is-problem' : ''}`}>
+        <fieldset key={i.n} className={`adm-check__line${a[i.n]?.result === 'problem' ? ' is-problem' : ''}`}>
           <legend className="small"><b>{i.n}. {i.label}</b></legend>
           {i.detail && <p className="small muted">{i.system === null ? '' : 'Found: '}{i.detail}</p>}
-          <div className="ad-check__choice" role="radiogroup" aria-label={`Line ${i.n}`}>
+          <div className="adm-check__choice" role="radiogroup" aria-label={`Line ${i.n}`}>
             {(['ok', 'problem'] as const).map((r) => (
               <label key={r} className="check"><input type="radio" name={`l${i.n}`} value={r} checked={a[i.n]?.result === r} onChange={() => set(i.n, { result: r })} /> <span>{r === 'ok' ? 'OK' : 'Problem'}</span></label>))}
           </div>

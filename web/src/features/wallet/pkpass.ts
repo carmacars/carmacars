@@ -3,7 +3,19 @@
 // PKCS #7 (CMS) signature of manifest.json made with the Pass Type ID certificate, carrying Apple's WWDR intermediate.
 // This file builds every byte; the RSA signature itself comes from WebCrypto (src/server/wallet.ts).
 
-export interface PassFacts { number: string; car: string; pickup: string; ret: string; place: string; returnPlace: string | null; phone: string | null; site: string }
+export interface PassFacts { number: string; car: string; pickup: string; ret: string; place: string; returnPlace: string | null; phone: string | null; site: string;
+  /** REQ-1179: the renter's Rewards tier name and points: the pass takes the tier's colour and shows both */
+  tier?: string | null; points?: number | null }
+
+/** REQ-1179: the pass ground by Rewards tier (Gold, Platinum, Black; Member below the first). Dark enough for white text. */
+export function tierColour(tier: string | null | undefined): string {
+  switch ((tier ?? '').toLowerCase()) {
+    case 'gold': return 'rgb(138, 99, 8)';
+    case 'platinum': return 'rgb(84, 92, 104)';
+    case 'black': return 'rgb(0, 0, 0)';
+    default: return 'rgb(10, 10, 10)';
+  }
+}
 /** webServiceURL and authenticationToken (REQ-351, 5845): the phone asks <webServiceURL>/v1/... for the pass again after a change. */
 export interface PassIds { passTypeId: string; teamId: string; webServiceURL?: string; authenticationToken?: string }
 
@@ -19,10 +31,11 @@ export function passJson(f: PassFacts, ids: PassIds): Record<string, unknown> {
     formatVersion: 1, passTypeIdentifier: ids.passTypeId, teamIdentifier: ids.teamId, serialNumber: f.number,
     organizationName: 'CarmaCars', description: `CarmaCars booking ${f.number}`,
     ...(ids.webServiceURL && ids.authenticationToken ? { webServiceURL: ids.webServiceURL, authenticationToken: ids.authenticationToken } : {}),
-    foregroundColor: 'rgb(255, 255, 255)', backgroundColor: 'rgb(10, 10, 10)', labelColor: 'rgb(200, 200, 200)',
+    foregroundColor: 'rgb(255, 255, 255)', backgroundColor: tierColour(f.tier), labelColor: 'rgb(220, 220, 220)',
     relevantDate: f.pickup, expirationDate: new Date(new Date(f.ret).getTime() + 86400e3).toISOString(),
     barcodes: [{ format: 'PKBarcodeFormatQR', message: f.number, messageEncoding: 'iso-8859-1', altText: f.number }],
     eventTicket: {
+      ...(f.tier ? { headerFields: [{ key: 'rewards', label: f.tier.toUpperCase(), value: `${(f.points ?? 0).toLocaleString('en-CA')} pts` }] } : {}),
       primaryFields: [{ key: 'car', label: 'CAR', value: f.car }],
       secondaryFields: [{ key: 'pickup', label: 'PICKUP', value: f.pickup, dateStyle: 'PKDateStyleMedium', timeStyle: 'PKDateStyleShort' },
         { key: 'return', label: 'RETURN', value: f.ret, dateStyle: 'PKDateStyleMedium', timeStyle: 'PKDateStyleShort' }],
@@ -73,6 +86,76 @@ export function ownerPassJson(f: OwnerPassFacts, ids: PassIds): Record<string, u
         { key: 'asof', label: 'As of', value: f.asOf },
         { key: 'open', label: 'Your owner portal', value: `${f.site.replace(/\/$/, '')}/owner` }
       ]
+    }
+  };
+}
+
+/** REQ-1179: a Sales person's commissions pass: this month's rental days booked, the tier and what is earned. */
+export interface SalesPassFacts { serial: string; month: string; days: number; targetDays: number; tier: string; rate: string; earned: string; toGo: string | null; asOf: string; site: string }
+export function salesPassJson(f: SalesPassFacts, ids: PassIds): Record<string, unknown> {
+  return {
+    formatVersion: 1, passTypeIdentifier: ids.passTypeId, teamIdentifier: ids.teamId, serialNumber: f.serial,
+    ...(ids.webServiceURL && ids.authenticationToken ? { webServiceURL: ids.webServiceURL, authenticationToken: ids.authenticationToken } : {}),
+    organizationName: 'CarmaCars', description: 'CarmaCars Sales commissions',
+    foregroundColor: 'rgb(255, 255, 255)', backgroundColor: 'rgb(10, 10, 10)', labelColor: 'rgb(200, 200, 200)',
+    generic: {
+      headerFields: [{ key: 'month', label: 'MONTH', value: f.month }],
+      primaryFields: [{ key: 'earned', label: 'COMMISSION EARNED', value: f.earned }],
+      secondaryFields: [{ key: 'days', label: 'DAYS BOOKED', value: `${f.days} of ${f.targetDays}` }, { key: 'tier', label: 'TIER', value: `${f.tier} (${f.rate})` }],
+      auxiliaryFields: f.toGo ? [{ key: 'next', label: 'NEXT TIER', value: f.toGo }] : [],
+      backFields: [{ key: 'asof', label: 'As of', value: f.asOf }, { key: 'open', label: 'Your Sales page', value: `${f.site.replace(/\/$/, '')}/staff` }]
+    }
+  };
+}
+
+/** REQ-1179: the Admin pass: visitors on the site and cars out now, refreshed every 15 minutes. No person is named on it. */
+export interface AdminPassFacts { serial: string; visitors: number; carsOut: number; dueBack: number; carsListed: number; asOf: string; site: string }
+export function adminPassJson(f: AdminPassFacts, ids: PassIds): Record<string, unknown> {
+  return {
+    formatVersion: 1, passTypeIdentifier: ids.passTypeId, teamIdentifier: ids.teamId, serialNumber: f.serial,
+    ...(ids.webServiceURL && ids.authenticationToken ? { webServiceURL: ids.webServiceURL, authenticationToken: ids.authenticationToken } : {}),
+    organizationName: 'CarmaCars', description: 'CarmaCars Admin pulse',
+    foregroundColor: 'rgb(255, 255, 255)', backgroundColor: 'rgb(150, 8, 20)', labelColor: 'rgb(255, 210, 214)',
+    generic: {
+      primaryFields: [{ key: 'out', label: 'CARS OUT NOW', value: f.carsOut, numberStyle: 'PKNumberStyleDecimal' }],
+      secondaryFields: [{ key: 'visitors', label: 'VISITORS NOW', value: f.visitors, numberStyle: 'PKNumberStyleDecimal' }, { key: 'due', label: 'DUE BACK TODAY', value: f.dueBack, numberStyle: 'PKNumberStyleDecimal' }],
+      auxiliaryFields: [{ key: 'fleet', label: 'CARS LISTED', value: f.carsListed, numberStyle: 'PKNumberStyleDecimal' }],
+      backFields: [{ key: 'asof', label: 'As of', value: f.asOf }, { key: 'open', label: 'Admin', value: `${f.site.replace(/\/$/, '')}/admin` }]
+    }
+  };
+}
+
+/** REQ-1179: the incident card: the steps and our numbers, the same in every car. No booking, name or price on it. */
+export interface IncidentPassFacts { serial: string; steps: string[]; phone: string | null; roadside: string | null; site: string }
+export function incidentPassJson(f: IncidentPassFacts, ids: PassIds): Record<string, unknown> {
+  const call = f.phone ?? f.roadside;
+  return {
+    formatVersion: 1, passTypeIdentifier: ids.passTypeId, teamIdentifier: ids.teamId, serialNumber: f.serial,
+    organizationName: 'CarmaCars', description: 'CarmaCars incident card',
+    foregroundColor: 'rgb(255, 255, 255)', backgroundColor: 'rgb(150, 8, 20)', labelColor: 'rgb(255, 210, 214)',
+    barcodes: [{ format: 'PKBarcodeFormatQR', message: `${f.site.replace(/\/$/, '')}/incident`, messageEncoding: 'iso-8859-1', altText: 'Open your digital incident card' }],
+    generic: {
+      primaryFields: [{ key: 'title', label: 'IN AN ACCIDENT OR BREAKDOWN', value: 'Incident card' }],
+      secondaryFields: [{ key: 'safe', label: 'FIRST', value: 'Stop safely. Hazard lights on. Call 911 if anyone is hurt.' }],
+      auxiliaryFields: call ? [{ key: 'call', label: 'CALL US', value: call, dataDetectorTypes: ['PKDataDetectorTypePhoneNumber'] }] : [],
+      backFields: [...f.steps.map((t, i) => ({ key: `step${i}`, label: `Step ${i + 1}`, value: t })), { key: 'open', label: 'Your digital card', value: `${f.site.replace(/\/$/, '')}/incident` }]
+    }
+  };
+}
+
+/** REQ-1180: a tracker customer's pass: their devices and the last place each reported. */
+export interface TrackerPassFacts { serial: string; devices: Array<{ name: string; status: string }>; points: number | null; asOf: string; site: string }
+export function trackerPassJson(f: TrackerPassFacts, ids: PassIds): Record<string, unknown> {
+  return {
+    formatVersion: 1, passTypeIdentifier: ids.passTypeId, teamIdentifier: ids.teamId, serialNumber: f.serial,
+    ...(ids.webServiceURL && ids.authenticationToken ? { webServiceURL: ids.webServiceURL, authenticationToken: ids.authenticationToken } : {}),
+    organizationName: 'CarmaCars', description: 'CarmaCars tracker',
+    foregroundColor: 'rgb(255, 255, 255)', backgroundColor: 'rgb(10, 10, 10)', labelColor: 'rgb(200, 200, 200)',
+    generic: {
+      ...(f.points !== null ? { headerFields: [{ key: 'pts', label: 'REWARDS', value: `${f.points.toLocaleString('en-CA')} pts` }] } : {}),
+      primaryFields: [{ key: 'count', label: 'TRACKERS', value: f.devices.length, numberStyle: 'PKNumberStyleDecimal' }],
+      secondaryFields: f.devices.slice(0, 3).map((d, i) => ({ key: `d${i}`, label: d.name.toUpperCase().slice(0, 24), value: d.status })),
+      backFields: [...f.devices.map((d, i) => ({ key: `all${i}`, label: d.name, value: d.status })), { key: 'asof', label: 'As of', value: f.asOf }, { key: 'open', label: 'Your trackers', value: `${f.site.replace(/\/$/, '')}/tracker` }]
     }
   };
 }

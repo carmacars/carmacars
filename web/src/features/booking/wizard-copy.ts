@@ -38,7 +38,13 @@ export const WIZ = {
   covered: 'How will the car be covered?', coveredHint: 'Liability coverage is included. This is about damage to the car. You can change your choice any time before pickup.',
   cov: (brand: string): Record<string, string> => ({ '1': 'Option 1: OPCF 27 on my own auto policy', '2': 'Option 2: my credit card rental coverage', '3': `Option 3: buy the ${brand} Protection Plan, priced in your offer` }),
   covBody: { '1': 'You will send the policy page or an insurer letter showing OPCF 27.', '2': 'You will pay with that card and send its benefits certificate. Most cards stop at a car priced $65,000 or $85,000.', '3': 'Priced in your offer, for your car and the driver’s age. We send the Protection Plan’s terms before you buy.' } as Record<string, string>,
-  whichCards: 'Which cards include it', planNot: 'The Protection Plan covers up to $50,000, so it is not offered for this car: choose your own policy with OPCF 27, or credit card coverage.',
+  // REQ-1171: an insurance replacement (the renter had an accident): the insurer sets the rate, so no price is shown
+  insTitle: 'Insurance replacement: I had an accident', insBody: 'Your insurer pays for the rental. We confirm it with them, so you see no price here.',
+  insIncluded: 'This is an insurance replacement: I had an accident', insInsurer: 'Your insurance company', insClaim: 'Claim number (if you have it)',
+  insAdjuster: 'Adjuster name (optional)', insAdjPhone: 'Adjuster phone (optional)', insAdjEmail: 'Adjuster email (optional)',
+  insAtFault: 'Were you at fault?', insDrivable: 'Can your car be driven?', yes: 'Yes', no: 'No', notSure: 'Not sure',
+  insPrice: 'Your insurer sets the rate. We confirm it with them; you see no price and pay nothing for the rental here.',
+  whichCards: 'Which cards include it', planNot: 'The Protection Plan is not offered for this car: choose your own policy with OPCF 27, or credit card coverage.',
   whichCard: 'Which credit card will you pay with?', loadingCards: 'Loading the cards', chooseCard: 'Choose your card', notOnList: 'Not on the list? Then credit card coverage cannot be used: choose OPCF 27 or the Protection Plan.',
   cardNo: (m: string) => `${m} Credit card coverage needs a card on our list that covers this car: choose OPCF 27 on your own auto policy, or the Protection Plan.`,
   type: 'Booking type', standard: 'Standard', standardBody: (cEarly: string, c2: string) => `Cancel ${cEarly} hours or more before pickup for ${c2} back.`, tiers: 'All tiers',
@@ -60,6 +66,10 @@ export const WIZ = {
   instantWhat: 'What Book instantly does', instantWhatBody: (cardsOff: boolean) => `The car is yours at the website price as soon as you sign and pay${cardsOff ? ' by Interac e-Transfer (card payments are paused; we confirm when we see it)' : ''}. If it cannot be booked at once (taken a moment ago, or your licence is not on file), it comes to us as a request with no charge, and we reply with a pay link or an offer.`,
   terms: 'Terms of use', and: ' and ', privacy: 'Privacy policy',
   sending: 'Sending', bookInstantly: 'Book instantly', send: 'Send request',
+  // REQ-1242 (Abbas Dec 16): at the last step, an optional way to book on the spot
+  instantTipTitle: 'Want to book instantly?',
+  instantTipBody: 'Complete your profile with all your details and your ID, and once we verify it you can book on the spot, with no wait for an offer. This is optional: you can send this request as it is.',
+  instantTipLink: 'Complete my profile (opens in a new tab, your request stays here)',
   afterInstant: (cardsOff: boolean) => `Next you sign and pay${cardsOff ? ' by Interac e-Transfer' : ''}; the car is confirmed at the website price. If it cannot be booked at once, it goes to us as a request with no charge.`,
   summary: 'Your request', estimate: '(estimate)', fromADay: (m: string) => `From ${m} a day`, chooseToSee: 'Choose a car to see the estimate.',
   // "Who referred you?" (ReferrerPicker.tsx)

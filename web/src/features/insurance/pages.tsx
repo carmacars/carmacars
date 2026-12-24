@@ -3,6 +3,8 @@ import { door } from '@/server/door';
 import { InsuranceList, type InsBase, type InsList } from './InsuranceList';
 import { InsuranceRental, type InsRental } from './InsuranceRental';
 import { NewInsuranceRental, type InsDraft, type InsF } from './NewInsuranceRental';
+// Not listed (the form's choice for a typed insurer; a client module's constant is not readable here)
+const INS_NEW = '__new__';
 import { torontoInputOf } from '@/lib/dates';
 import { DraftGone } from './DraftGone';
 import { CLAIM_STATUS } from './model';
@@ -26,9 +28,12 @@ export async function RentalPage({ who, base, number, added }: { who: Who; base:
   });
   if (!x) notFound();
   // the one-PDF link only when its file exists: the invoice and a Blind Spot agreement on the latest version (the route answers 404 otherwise)
-  const st = x.invoice ? await door<{ versions?: Array<{ version_no: number; blindspot: string | null }> }>(who.userId, 'ops_read', 'agreement_state', { booking: x.booking.id }, who.aal).catch(() => null) : null;
+  // REQ-1206: the cars of the fleet, for Change the car driven (empty when the person may not list them)
+  const [st, cars] = await Promise.all([
+    x.invoice ? door<{ versions?: Array<{ version_no: number; blindspot: string | null }> }>(who.userId, 'ops_read', 'agreement_state', { booking: x.booking.id }, who.aal).catch(() => null) : Promise.resolve(null),
+    door<Car[]>(who.userId, 'ops_read', 'manual_rental_vehicles', {}, who.aal).catch(() => [] as Car[])]);
   const latest = [...(st?.versions ?? [])].sort((a, b) => b.version_no - a.version_no)[0];
-  return <InsuranceRental x={x} base={base} added={added} packReady={!!latest?.blindspot} />;
+  return <InsuranceRental x={x} base={base} added={added} packReady={!!latest?.blindspot} cars={cars} />;
 }
 
 type Car = { id: string; name: string; plate: string | null; retired: boolean };
@@ -36,11 +41,12 @@ type DraftGet = { id: string; data: InsDraft['data']; status: string; booking_nu
 /** REQ-994 (6464): what Add fills in from a request or an offer being switched to an insurance replacement */
 type SwitchSource = { booking_number: string; status: string; renter_name: string | null; renter_email: string | null; renter_phone: string | null;
   vehicle_id: string | null; pickup_at: string; return_at: string; insurer_id: string | null; claim_number: string | null;
-  adjuster_name: string | null; adjuster_email: string | null; adjuster_phone: string | null };
+  adjuster_name: string | null; adjuster_email: string | null; adjuster_phone: string | null;
+  /** REQ-1171 (7264): what the renter typed when they asked for an insurance replacement */ insurer_typed?: string | null; at_fault?: string | null };
 const seedOf = (s: SwitchSource): InsF => Object.fromEntries(Object.entries({
   from_booking: s.booking_number, renter_name: s.renter_name, renter_email: s.renter_email, renter_phone: s.renter_phone,
   car_mode: 'fleet', vehicle_id: s.vehicle_id, pickup_at: torontoInputOf(s.pickup_at), return_at: torontoInputOf(s.return_at),
-  insurer_id: s.insurer_id, claim_number: s.claim_number, adjuster_name: s.adjuster_name, adjuster_email: s.adjuster_email, adjuster_phone: s.adjuster_phone,
+  insurer_id: s.insurer_id ?? (s.insurer_typed ? INS_NEW : null), insurer_name: s.insurer_id ? null : s.insurer_typed, at_fault: s.at_fault, claim_number: s.claim_number, adjuster_name: s.adjuster_name, adjuster_email: s.adjuster_email, adjuster_phone: s.adjuster_phone,
 }).filter(([, v]) => v)) as InsF;
 
 export async function NewPage({ who, base, draftId, from }: { who: Who; base: InsBase; draftId: string | undefined; from?: string }) {

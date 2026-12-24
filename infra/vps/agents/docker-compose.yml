@@ -10,7 +10,7 @@ services:
     env_file: agents.env
     volumes:
       - /var/lib/carmacars-agents:/state
-    mem_limit: 768m
+    mem_limit: 1536m   # REQ-1217: room for the headless browser
     pids_limit: 256
     read_only: true
     tmpfs: [/tmp]

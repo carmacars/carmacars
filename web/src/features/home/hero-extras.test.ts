@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { railPick, railPool } from './rail-pool.ts';
 import assert from 'node:assert/strict';
 import { PAGES, PORTALS, rankItems } from '../search/index-items.ts';
 
@@ -13,4 +14,38 @@ test('REQ-199: a renter finds their account, an owner the owner portal, staff th
   assert.equal(top('my booking')[0], '/account');
   assert.ok(top('owner login').includes('/owner'));
   assert.ok(top('staff').includes('/staff'));
+});
+
+// REQ-1185 (owner Dec 15: the cars driving by on the home page shrank): the parade's slot padding is a % of the PARADE width
+// (2 x n car widths), so a fixed % grows with the car count and ate the car. The car's share of its slot must stay above 90%
+// for any n. node --test (npm run test:unit)
+import fs from 'node:fs';
+
+const css = fs.readFileSync(new URL('../../styles/pages.css', import.meta.url), 'utf8');
+const rule = /\.slot-cars__slot\s*\{[^}]*padding-inline:\s*([^;]+);/.exec(css);
+
+test('the parade slot padding shrinks with the car count', () => {
+  assert.ok(rule, 'rule .slot-cars__slot with padding-inline exists');
+  const m = /^calc\(\s*([\d.]+)%\s*\/\s*var\(--n\)\s*\)$/.exec(rule![1]!.trim());
+  assert.ok(m, `padding-inline must be calc(X% / var(--n)), got ${rule![1]}`);
+  for (const n of [1, 5, 20, 60, 200]) {
+    const W = 2 * n; // parade width in car widths
+    const pad = (Number(m![1]) / 100 / n) * W; // one side, in car widths
+    const share = 1 - 2 * pad; // the slot is one car width wide
+    assert.ok(share > 0.9, `n=${n}: the car keeps ${(share * 100).toFixed(0)}% of its slot`);
+  }
+});
+
+test('REQ-318: the home rail gets a short pool of cars, every car within a day, featured first when chosen by hand', () => {
+  const fleet = Array.from({ length: 180 }, (_, i) => ({ id: i, is_featured: i >= 170 }));
+  const seen = new Set<number>();
+  for (let h = 0; h < 24; h++) { const p = railPool(fleet, true, h); assert.equal(p.length, 21); p.forEach((c) => seen.add(c.id)); }
+  assert.equal(seen.size, 180);
+  assert.deepEqual(railPool(fleet, false, 5, 12).map((c) => c.id), [170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 0, 1]);
+  assert.equal(railPool(fleet.slice(0, 5), true, 9).length, 5);
+  // REQ-1017: cars with a studio (edited) first photo lead, and the others still get their turn
+  const mixed = fleet.map((c) => ({ ...c, cover: { generated: c.id % 11 === 0 } })), all = new Set<number>();
+  for (let h = 0; h < 24; h++) { const p = railPool(mixed, true, h); assert.equal(p.length, 21); assert.equal(p.filter((c) => c.cover.generated).length, 7); p.forEach((c) => all.add(c.id)); }
+  assert.equal(all.size, 180);
+  assert.deepEqual(railPick([4, 0, 3, 1, 2, 5, 6], (i) => i > 1 && i < 6, 5), [4, 3, 2, 0, 1]);
 });

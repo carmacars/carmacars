@@ -9,14 +9,15 @@ import { addDays, torontoDay, when } from '@/logic/format';
 import { color, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Chip, Field, H2, H3, Notice, Pair, Row, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
+import { VoiceFill } from '@/ui/speak';
 import type { ClientComp } from '../types';
 import { Small, Disclose, Info, Select, usd } from './parts';
 import { AddressLookup } from './AddressLookup';
 import {
-  COVERAGE, DEPOSIT_PAY, PICKUP_PASSED, PLACES, RENTAL_LINE, RENTAL_PAY, SUPPLY_FILTERS, TAX_MODE_OPTIONS, addressWords, beforeTax, convertTyped, daysBetween, droppedByPrice, filterBySupply, firstName, hasMobile, hstOf, licenceWords,
+  COVERAGE, DEPOSIT_PAY, PICKUP_PASSED, PLACES, RENTAL_LINE, RENTAL_PAY, SUPPLY_FILTERS, TAX_MODE_OPTIONS, addressWords, beforeTax, convertTyped, daysBetween, discountOrder, discountWords, droppedByPrice, feeTableRows, filterBySupply, firstName, hasMobile, PLAN_LINE_TYPES, hstOf, licenceWords,
   lineHelp, lineKey, linesBeforeTax, liveFees, missing as missingOf, missingFields, offerChannels, offerChoices, offerPayload, ownerChoiceInitial, ownerChoicePayload, partnerSteps, periodShares, pickupPassed, profileFlags,
   shownAmount, solveRental, supplyFilter, totalDifference, typedRental, VISIBILITY,
-  TAX_MODE_KEY, type MissingField, type OfferForm, type OwnerChoiceValue, type OwnerDefaults, type PartnerCheck, type PlaceKind, type RenterProfile, type Role, type TaxMode
+  TAX_MODE_KEY, type DiscountCut, type MissingField, type OfferForm, type OwnerChoiceValue, type OwnerDefaults, type PartnerCheck, type PlaceKind, type RenterProfile, type Role, type TaxMode
 } from './web';
 import { CarPick } from '../common/car-pick';
 import { PICKUP_FROM_NOW } from '../booking/rules';
@@ -36,7 +37,7 @@ export interface OcDraft { f?: Partial<OfferForm>; addons?: AddonChoice[]; custo
 type Res<T> = { ok: true; data: T } | { ok: false; message: string };
 
 const LOCAL_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-const PLAN_TYPES = ['coverage_sold', 'coverage', 'coverage_option', 'carmacars_coverage', 'coverage_daily'];
+const PLAN_TYPES = PLAN_LINE_TYPES;
 const COVER_SHORT: Record<string, string> = { '1': 'Their own car insurance', '2': 'Their credit card', '3': 'Our Protection Plan' };
 const COVER_HELP: Record<string, string> = { '1': 'Option 1: the renter\'s own car insurance covers the rental (OPCF 27 on their policy).', '2': 'Option 2: the rental coverage of the credit card they pay with.', '3': 'Option 3: they buy our Protection Plan; its price is added to the offer.' };
 const cents0 = (s: string) => Number(String(s).replace(/[$,\s]/g, '')) > 0;
@@ -87,10 +88,12 @@ function RenterOnFile({ renterId, returnIso, call }: { renterId: string | null; 
     void call<RenterProfile>('fleet.offersRead', { what: 'renter_profile_fill', p: { renter: renterId } }).then((r) => { if (live) setP(r.ok ? r.data : null); });
     return () => { live = false; };
   }, [renterId]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!p || p.renter_id !== renterId || (!p.licence && !p.address && !p.drivers.length)) return null;
+  const open = p?.open_requests ?? [];
+  if (!p || p.renter_id !== renterId || (!p.licence && !p.address && !p.drivers.length && !open.length)) return null;
   const flags = profileFlags(p, { todayIso: torontoDay(), returnIso: returnIso.slice(0, 10) || null, staff: true });
   return (
     <View testID="oc-on-file">
+      {open.map((o) => <Small key={o.booking_number} style={{ color: color.red }}>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {when(o.return_at)}. Turn that request into the offer (Requests) instead of making a second one.</Small>)}
       {p.licence ? <Small>Licence on file: {licenceWords(p.licence, true)}</Small> : null}
       {p.address ? <Small>Home address: {addressWords(p.address)}</Small> : null}
       {p.drivers.length > 0 ? <Small>Drivers named before: {p.drivers.map((x) => x.full_name).join(', ')}</Small> : null}
@@ -270,11 +273,40 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     if (!gone.length) return;
     setF((s) => { const fees = { ...s.fees }; for (const k of gone) delete fees[k]; return { ...s, fees, plan_price: gone.includes('coverage_sold') ? '' : s.plan_price }; });
   }, [fresh, priced]); // eslint-disable-line react-hooks/exhaustive-deps
+  // REQ-1189 (as the website's offer form): a total under the price is cut from the young driver fees and the
+  // Protection Plan before the rental charge (the typed price already drops the short notice fee, 0360)
+  const [settled, setSettled] = useState(totalTyped);
+  useEffect(() => { const t = setTimeout(() => setSettled(totalTyped), 600); return () => clearTimeout(t); }, [totalTyped]);
+  const [autoCut, setAutoCut] = useState<{ total: string; words: string; before: { fees: Record<string, string>; plan_price: string } | null } | null>(null);
+  useEffect(() => {
+    if (autoCut && autoCut.total !== settled) {
+      const was = autoCut.before;
+      if (was) setF((s) => ({ ...s, fees: was.fees, plan_price: was.plan_price }));
+      setAutoCut(null); setSolvedW(null);
+      return;
+    }
+    if (autoCut || totalCents === null || settled !== totalTyped) return;
+    if (solvedW !== null) { setSolvedW(null); return; }
+    if (!priced || !fresh) return;
+    const pb = priced.booking;
+    const lines = pb.lines.filter((l) => l.stage === 'booking');
+    const plan = discountOrder(totalCents, 'after', { total: pb.total_due_at_booking_cents, hst: pb.hst_at_booking_cents, lines }, editFees, f.coverage_option === '3');
+    if (!plan.cuts.length) { setAutoCut({ total: settled, words: '', before: null }); return; }
+    const box = (c: DiscountCut) => { const hst = c.cut > 0 && lines.some((l) => l.charge_type === c.charge_type && l.hst_cents !== 0); return ((taxMode === 'after' || !hst || bps === null ? c.left : beforeTax(c.left, bps)) / 100).toFixed(2); };
+    const before = { fees: f.fees, plan_price: f.plan_price };
+    setF((s) => {
+      const fees = { ...s.fees };
+      let plan_price = s.plan_price;
+      for (const c of plan.cuts) { if (c.kind === 'young_driver') fees[c.charge_type] = box(c); if (c.kind === 'protection') plan_price = box(c); }
+      return { ...s, fees, plan_price };
+    });
+    setAutoCut({ total: settled, words: discountWords(plan, usd), before });
+  }, [settled, priced, fresh, totalCents, taxMode, editFees, solvedW]); // eslint-disable-line react-hooks/exhaustive-deps
   const solveSteps = useRef(0);
   const othersKey = JSON.stringify({ ...payload, rental_charge_cents: null, price_tax: null, price_reason: null, expires_at: null });
   useEffect(() => { solveSteps.current = 0; if (totalCents === null) setSolvedW(null); }, [totalTyped, othersKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (totalCents === null || !priced || !fresh) return;
+    if (totalCents === null || !priced || !fresh || autoCut?.total !== totalTyped) return;   // REQ-1189: after the fee cuts
     const t = priced.booking.total_due_at_booking_cents;
     if (t === totalCents || solveSteps.current >= 6) return;
     const rl = priced.booking.lines.find((l) => l.stage === 'booking' && l.charge_type === 'rental_charge');
@@ -282,7 +314,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     if (w === null || w === solvedW) return;
     solveSteps.current += 1;
     setSolvedW(w);
-  }, [priced, fresh, totalTyped]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [priced, fresh, totalTyped, autoCut]); // eslint-disable-line react-hooks/exhaustive-deps
   const changeTaxMode = (m: TaxMode) => {
     if (m === taxMode) return;
     const lineHst = (k: string) => { const l = (pricedLines ?? []).find((x) => (x.booking_addon_id && x.addon_code ? `addon:${x.addon_code}` : lineKey({ charge_type: x.charge_type })) === k); return l ? (l.hst_applies ?? l.hst_cents !== 0) : true; };
@@ -294,7 +326,6 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
   };
 
   const [sheet, setSheet] = useState(false);
-  const [editing, setEditing] = useState<string[]>([]);
   const [tried, setTried] = useState(false);
   const sending = useRef(false);
   const send = async (asDraft = false) => {
@@ -341,11 +372,11 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
   const b = priced?.booking;
   const bookingLines = (b?.lines ?? []).filter((l) => l.stage === 'booking').map((l, i) => ({ l, i })).sort((x, y) => (RENTAL_LINE.has(y.l.charge_type) ? 1 : 0) - (RENTAL_LINE.has(x.l.charge_type) ? 1 : 0) || x.i - y.i).map((x) => x.l);
   const renterLines = bookingLines.filter((l) => l.charged_to_renter !== false && (l.amount_cents !== 0 || l.charge_type === 'rental_charge'));
-  const feeLines = bookingLines.filter((l) => !RENTAL_LINE.has(l.charge_type) && !PLAN_TYPES.includes(l.charge_type));
   const keyOf = (l: Line) => (l.booking_addon_id && l.addon_code ? `addon:${l.addon_code}` : lineKey({ charge_type: l.charge_type }));
+  const feeRows = feeTableRows(bookingLines, (l: Line) => keyOf(l));
   const handKeys = new Set(Object.keys((payload.line_overrides ?? {}) as Record<string, number>));
   const isHand = (l: Line) => handKeys.has(keyOf(l)) || (PLAN_TYPES.includes(l.charge_type) && handKeys.has('coverage_sold'));
-  const reset = (k: string) => { setEditing((e) => e.filter((x) => x !== k)); if (k === 'coverage_sold') set('plan_price')(''); else setF((s) => { const fees = { ...s.fees }; delete fees[k]; return { ...s, fees }; }); };
+  const reset = (k: string) => { if (k === 'coverage_sold') set('plan_price')(''); else setF((s) => { const fees = { ...s.fees }; delete fees[k]; return { ...s, fees }; }); };
   const priced0 = b ? (b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents) : 0;
   const typedOver = (payload.line_overrides ?? {}) as Record<string, number>;
   const shownCents = (l: Line) => { const k = PLAN_TYPES.includes(l.charge_type) ? 'coverage_sold' : keyOf(l); return !fresh && k in typedOver && !RENTAL_LINE.has(l.charge_type) ? typedOver[k]! : l.amount_cents; };
@@ -404,7 +435,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
   const periods = b && form?.period_days && b.billable_days > form.period_days ? (() => { const n = Math.ceil(b.billable_days / form.period_days!); const sh = periodShares(total, Array.from({ length: n }, (_, i) => (i < n - 1 ? form.period_days! : b.billable_days - form.period_days! * (n - 1))));
     return <View testID="oc-periods"><Notice tone="ok">{`${b.billable_days} days: ${n} monthly periods of 30 days at the monthly rate (about ${sh.map((x) => usd(x)).join(', ')}).`}</Notice></View>; })() : null;
   const rentalLine = bookingLines.find((l) => l.charge_type === 'rental_charge');
-  const priceInUse = f.price_mode !== 'sheet' || !!totalTyped.trim() || handKeys.size > 0 || customs.length > 0 || !!f.km || !!f.promo_code.trim() || !!f.deposit.trim() || cents0(f.discount) || editing.length > 0;
+  const priceInUse = f.price_mode !== 'sheet' || !!totalTyped.trim() || handKeys.size > 0 || customs.length > 0 || !!f.km || !!f.promo_code.trim() || !!f.deposit.trim() || cents0(f.discount) || !!f.plan_price.trim();
   const payInUse = f.rental_pay !== 'card' || f.deposit_pay !== 'card';
   const payWords = `${RENTAL_PAY.find(([v]) => v === f.rental_pay)?.[1]}; deposit: ${DEPOSIT_PAY.find(([v]) => v === f.deposit_pay)?.[1].toLowerCase()}`;
   const phase = (k: number, title: string) => <View testID={`oc-phase-${k}`}><H2>{`${k}  ${title}`}</H2></View>;
@@ -421,6 +452,14 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     <View testID="offer-composer">
       <Small testID="oc-draft-status">{savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}: finish it later from Unfinished rentals.` : 'Saved as a draft as you type.'}</Small>
       {draftId ? <Button label="Discard the draft" variant="outline" disabled={pending} testID="oc-discard-draft" onPress={() => void call('fleet.draftClose', { id: draftId, status: 'discarded' }).then(() => ctx.open(`${base}/offers/new`))} /> : null}
+
+      {/* REQ-1190: speak the quote; each find is reviewed before it goes into the form (as the website's composer) */}
+      <VoiceFill testID="oc-voice" onApply={(v) => {
+        if (v.name && !chosen) setQ(v.phone ?? v.name);
+        setF((x) => ({ ...x, ...(chosen ? {} : { full_name: v.name ?? x.full_name, email: v.email ?? x.email, mobile: v.phone ?? x.mobile }),
+          pickup_at: v.pickup ?? x.pickup_at, return_at: v.ret ?? x.return_at, note: [x.note, v.text].filter(Boolean).join('\n').slice(0, 2000) }));
+        if (v.amount !== null) setTotalTyped(v.amount.toFixed(2));
+      }} />
 
       {phase(1, 'Car and dates')}
       {step('Who is renting and when', 'Find the renter (or add them), then set when they pick up and return the car.', <>
@@ -493,8 +532,6 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
         <Info text={lineHelp('coverage_sold')} label="About coverage" />
         {car?.rentalcover?.allowed === false ? <Small testID="oc-plan-not-offered">{car.rentalcover.reason ?? 'The Protection Plan is not offered for this car.'}</Small> : null}
         {f.coverage_option === '3' ? feeNote('coverage_sold', 'Protection Plan') : null}
-        {f.coverage_option === '3' && editFees ? more('oc-coverage-more', 'More options: another Protection Plan price', !!f.plan_price.trim(),
-          txt('plan_price', `Protection Plan price for the trip, ${tw} ($)`, { kb: 'decimal-pad', hint: 'Empty: the price from the Protection Plan table' })) : null}
       </>, 'oc-step-coverage')}
 
       {addonOptions.length > 0 ? step('Extras', 'Optional: add-ons the renter asked for. Their price is added for you.', <Disclose testID="oc-addons" title={addons.length ? `${addons.length} chosen: change` : 'Choose add-ons'} open={addons.length > 0}><Addons options={addonOptions} value={addons} onChange={changeAddons} /></Disclose>, 'oc-step-addons') : null}
@@ -515,9 +552,10 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
             <Disclose testID="oc-total-typed-d" title="Type the total the renter pays" open={!!totalTyped.trim() || taxMode === 'after'}>
               <Field label="Total the renter pays (after tax, $)" keyboardType="decimal-pad" placeholder={b ? (b.total_due_at_booking_cents / 100).toFixed(2) : ''} value={totalTyped} onChangeText={setTotalTyped} testID="oc-total-typed" />
               {totalTyped.trim() ? <Button label="Clear the total" variant="ghost" onPress={() => setTotalTyped('')} testID="oc-total-clear" /> : null}
-              <Small testID="oc-total-breakdown">{totalCents === null ? 'The car rental is worked out so the total comes to exactly this; the other lines stay as they are.'
+              <Small testID="oc-total-breakdown">{totalCents === null ? 'Under the price, the short notice fee, the young driver fee and the Protection Plan are cut first, the car rental last.'
                 : !b || !fresh || b.total_due_at_booking_cents !== totalCents ? (b && fresh && (() => { const rl = b.lines.find((l) => l.stage === 'booking' && l.charge_type === 'rental_charge'); return solveRental(totalCents, b.total_due_at_booking_cents, rl ? rl.amount_cents + rl.hst_cents : 0) === null; })() ? 'The other lines already come to more than this total: lower a fee or type a higher total.' : 'Working out the car rental…')
                 : `Before tax: ${b.lines.filter((l) => l.stage === 'booking' && l.amount_cents !== 0).map((l) => `${plain(l)} ${usd(l.amount_cents)}`).join(' + ')}; HST ${usd(b.hst_at_booking_cents)}; total ${usd(b.total_due_at_booking_cents)}.`}</Small>
+              {totalCents !== null && autoCut?.words ? <Small testID="oc-discount-order">{autoCut.words}</Small> : null}
             </Disclose>
           </View>
           {waive || (b?.lines ?? []).some((l) => l.stage === 'booking' && l.charge_type === 'lead_time' && l.amount_cents > 0) ? (
@@ -539,19 +577,18 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
           {txt('promo_code', 'Promo code')}
           {admin ? <>{txt('deposit', 'Deposit ($)', { kb: 'decimal-pad', info: lineHelp('deposit'), hint: car?.deposit_cents ? `Empty: the car's ${usd(car.deposit_cents)}` : 'Empty: the car\'s deposit' })}
             {txt('discount', 'Discount ($)', { kb: 'decimal-pad', info: 'Taken off the car rental before tax. Recorded with your name and the reason.' })}{cents0(f.discount) ? txt('discount_reason', 'Why the discount') : null}</> : null}
-          {feeLines.length > 0 || (editFees && customs.length > 0) ? (
+          {feeRows.length > 0 || (editFees && customs.length > 0) ? (
             <View testID="oc-charges"><Text style={type.label}>Fees</Text>
-              {feeLines.map((l) => { const k = keyOf(l); const hand = isHand(l); const open = hand || editing.includes(k); return (
-                <Card key={l.id} testID={`oc-charge-${k}`} style={{ marginBottom: space.sm }}>
-                  <Row style={{ justifyContent: 'space-between' }}><Text style={[type.body, { flex: 1 }]}>{plain(l)}</Text><Text style={type.body}>{usd(feeShown(l))}</Text></Row>
-                  <Info text={lineHelp(l.charge_type)} />
-                  <Badge label={hand ? 'Set by hand' : 'Automatic'} tone={hand ? 'red' : 'muted'} />
-                  {editFees ? (open ? <>
-                    <Field label={`${plain(l)}: amount for the trip, ${taxMode === 'after' && (l.hst_applies ?? l.hst_cents !== 0) ? 'HST included' : 'before tax'} ($)`} keyboardType="decimal-pad" placeholder={(shownAmount(l.amount_cents, l.hst_cents, taxMode) / 100).toFixed(2)} value={f.fees[k] ?? ''} testID={`oc-fee-${k}`}
-                      onChangeText={(v) => setF((s) => ({ ...s, fees: { ...s.fees, [k]: v } }))} />
-                    <Button label={hand ? 'Reset to automatic' : 'Cancel'} variant="ghost" onPress={() => reset(k)} testID={`oc-reset-${k}`} /></>
-                    : <Button label="Change" variant="outline" onPress={() => setEditing((e) => [...e, k])} testID={`oc-change-${k}`} />) : null}
-                </Card>); })}
+              {/* REQ-1189: one table, every fee in the order a lower price cuts them, its box always open */}
+              {feeRows.map(({ key: k, line: l, plan }) => { const hand = isHand(l); const v = plan ? f.plan_price : f.fees[k] ?? ''; return (
+                <View key={l.id} testID={`oc-charge-${k}`} style={{ borderTopWidth: 1, borderTopColor: color.line, paddingVertical: space.sm }}>
+                  <Row style={{ justifyContent: 'space-between' }}><Text style={[type.body, { flex: 1 }]}>{plain(l)}</Text><Text style={type.body}>{usd(feeShown(l))}</Text>
+                    <Badge label={hand ? 'Set by hand' : 'Automatic'} tone={hand ? 'red' : 'muted'} /></Row>
+                  {editFees ? <Row style={{ alignItems: 'flex-end' }}><View style={{ flex: 1 }}>
+                    <Field label={`New amount, ${taxMode === 'after' && (l.hst_applies ?? l.hst_cents !== 0) ? 'HST included' : 'before tax'} ($)`} keyboardType="decimal-pad" placeholder={(shownAmount(l.amount_cents, l.hst_cents, taxMode) / 100).toFixed(2)} value={v} testID={plan ? 'oc-plan_price' : `oc-fee-${k}`}
+                      onChangeText={(x) => (plan ? set('plan_price')(x) : setF((s) => ({ ...s, fees: { ...s.fees, [k]: x } })))} /></View>
+                    {hand || v.trim() !== '' ? <Button label="Reset" variant="ghost" onPress={() => reset(k)} testID={`oc-reset-${k}`} hint={`${plain(l)}: reset to automatic`} /> : null}</Row> : null}
+                </View>); })}
               {editFees ? customs.map((c, i) => (
                 <Card key={`c${i}`} testID={`oc-custom-${i}`} style={{ marginBottom: space.sm }}>
                   <Field label="What the charge is for" placeholder="What it is for" value={c.label} onChangeText={(v) => setCustoms((a) => a.map((y, j) => (j === i ? { ...y, label: v } : y)))} />

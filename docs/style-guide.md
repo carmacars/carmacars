@@ -8,6 +8,10 @@ The owner: "make all the buttons on the portals ... have the same style, like th
 styling stuff on the bookings page but it doesnt match the requests page. make sure design styling is coherent across every
 portal and every page and every staff member."
 
+## One owner, adaptive layouts (REQ-1234, Dec 2026)
+
+One UI concern has one component. Before you add a component, look in `web/src/components`, `components/ui`, `components/portal-ui` and `features/admin/ui.tsx`; import it, or add the variant there as a prop. `npm run lint` (`web/tests/lint/component-rules.mjs`) fails a component name defined in a second file, and a fixed `width` or `min-width` of 320px or more without a `max-width`. Use `max-width`, `min()`, `clamp()`, `%` or a grid; a table that scrolls in its own box carries `adaptive-allow: reason`. The baseline (`component-rules.baseline.json`) only shrinks: merge a pair, then run `node tests/lint/component-rules.mjs --update`.
+
 ## Density (REQ-1036, Dec 12 2026)
 
 The owner: "The fleet tracker page is just way too chaotic ... make sure that you never build stuff that's overly
@@ -38,12 +42,12 @@ The guard: `web/tests/lint/density-rules.mjs` (part of `npm run lint`) fails on 
 | Pattern | From | Used for |
 | --- | --- | --- |
 | Pill buttons | Visitors (Today > Visitors) | Every `.btn`, in every portal |
-| Segmented tabs: grey track, black pill with a red underline for the current tab | Visitors | `SegTabs`, and every existing tab bar (`.ad-tabs`, `.bk-tabs`, `.vs-tabs`, `.ph-tabs`, `.ptabs`) |
-| Page head: display title, one lead line, actions right, tabs under | Bookings | `PageHeader`; `.ad-head` titles take the same type |
+| Segmented tabs: grey track, black pill with a red underline for the current tab | Visitors | `SegTabs`, and every existing tab bar (`.adm-tabs`, `.bk-tabs`, `.vs-tabs`, `.ph-tabs`, `.ptabs`) |
+| Page head: display title, one lead line, actions right, tabs under | Bookings | `PageHeader`; `.adm-head` titles take the same type |
 | White sections, 16px corners, hairline border, soft shadow | Bookings (Now) | `.pt-card` / `Card` everywhere |
-| Filter chips: bordered pills, black when chosen | Bookings | `.ad-filters`, `.bn-chip` |
+| Filter chips: bordered pills, black when chosen | Bookings | `.adm-filters`, `.bn-chip` |
 | Counts as round badges, status badges as words | Bookings, Admin | `.pt__count`, `Badge` |
-| Empty states: dashed, quiet grey | Bookings | `.ad-empty`, `Table`'s empty |
+| Empty states: dashed, quiet grey | Bookings | `.adm-empty`, `Table`'s empty |
 | Checklists: a round mark, green when done, the hint when not | r35 UX | Ready for the rental, Prepare |
 
 ## Tokens
@@ -66,7 +70,7 @@ The guard: `web/tests/lint/density-rules.mjs` (part of `npm run lint`) fails on 
 - **Cards** (`Card` in `features/admin/ui`, `.pt-card`): a title (display face), an optional aside (a badge, a count, a link).
 - **Tables** (`Table`): numbers right-aligned and tabular; on a phone they become cards (existing behaviour).
 - **Badges** (`Badge`): the status word, always.
-- **Filter chips** (`.ad-filters a`, `.bn-chip`): `aria-current` or `aria-pressed` marks the chosen one.
+- **Filter chips** (`.adm-filters a`, `.bn-chip`): `aria-current` or `aria-pressed` marks the chosen one.
 - **Empty states**: a sentence that says what will show there.
 - **Checklists** (`.ready-list`, `.prep-list`): one line each, a mark, the label, the hint while not done.
 

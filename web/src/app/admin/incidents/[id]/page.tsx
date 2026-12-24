@@ -24,7 +24,7 @@ export default async function Incident({ params }: { params: Promise<{ id: strin
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/damages?tab=incidents">Incidents</Link>} title={<>{String(i.incident_number)} <Badge s={String(i.status)} /></>}>
       {!claims.rows.length && <Act action="claim_open" payload={{ incident: id }} label="Open the claim" variant="primary" confirm="Open the claim from the costed damage; the path follows the deductible rule." refresh={[`/admin/incidents/${id}`]} />}
     </PageHead>
-    <div className="ad-cols ad-cols--2">
+    <div className="adm-cols adm-cols--2">
       <Card title="Incident"><Kv rows={[['Kind', label(i.kind)], ['Vehicle', String(i.vehicle_name ?? '')], ['Booking', <BookingLink key="b" n={i.booking_number} />], ['Happened', t(i.occurred_at)], ['Reported', t(i.reported_at)], ['Place', String(i.place ?? '')], ['What', String(i.description ?? '')], ['Drivable', i.drivable === null ? '' : i.drivable ? 'Yes' : 'No'], ['Police report', String(i.police_report_number ?? '')], ['Owner told', t(i.owner_notified_at)]]} /></Card>
       <Card title="Claim"><Table rows={claims.rows} empty="No claim opened." cols={[{ key: 'claim_number', label: 'Claim' }, { key: 'path', label: 'Path', render: (r) => label(r.path) }, { key: 'status', label: 'Status' }, { key: 'damage_cost_cents', label: 'Damage', num: true, render: (r) => $(r.damage_cost_cents) }, { key: 'deductible_billed_cents', label: 'Deductible billed', num: true, render: (r) => $(r.deductible_billed_cents) }]} /></Card>
     </div>

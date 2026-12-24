@@ -98,7 +98,7 @@ export function isElectric(x: Pick<VsInput, 'pt' | 'specs'>): boolean {
   return /^electric/i.test(f);
 }
 
-export const SCORE_METHOD = 'The driving score is the average of the parts this car has figures for, each out of 10: efficiency from its combined rating (4.5 L/100 km scores 10 and 16 L/100 km scores 1; for an electric car 14 kWh/100 km scores 10 and 30 scores 1), crash safety from the NHTSA overall stars times 2, the recall record (10 less 1.5 for each NHTSA recall campaign of the model year) and, from 5 trips up, our own trips: the share of our completed trips in this model that ended with no damage claim, times 10. A part with no figure is left out; the score needs at least two parts.';
+export const SCORE_METHOD = 'The average of the parts with a figure, each out of 10: combined rating, NHTSA stars, recall campaigns and, from 5 trips up, our trips that ended with no damage claim.';
 
 /** The driving score and its parts (REQ-678: "driving score", defined from real figures with the method on the page). */
 export function drivingScore(x: Pick<VsInput, 'specs' | 'pt' | 'recalls' | 'extras'>): { score: number; parts: Array<{ label: string; score: number; basis: string }> } | null {
@@ -149,7 +149,7 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     if (z60) paras.push(T(`0 to 60 mph takes ${z60.value} seconds.`));
     if (z100) paras.push(T(`0 to 100 km/h takes ${z100.value} seconds.`));
     if (top) paras.push(T(`Its top speed is ${top.value} km/h.`));
-    if (!z60 && !z100) paras.push('No free source we can cite publishes a 0 to 60 mph time for this car (the EPA and NHTSA do not test it), so we leave the figure out rather than guess.');
+    if (!z60 && !z100) paras.push('No source we can cite gives its 0 to 60 mph time.');
     for (const [label, s, unit] of [['Power', hp, ' hp'], ['Torque', tq, ' Nm'], ['0 to 60 mph', z60, ' s'], ['0 to 100 km/h', z100, ' s'], ['Top speed', top, ' km/h']] as const) if (s) rows.push([label, `${s.value}${unit}`]);
     const stats: DepthStat[] = [];
     if (hp) stats.push({ value: hp.value, unit: 'hp', label: 'Power', icon: 'gauge', key: true });
@@ -213,13 +213,13 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
   if (!ev && (x.extras?.oil || oilCosts.length || grade || capacity)) {
     const o = x.extras?.oil ?? { interval_km: null, interval_months: null };
     const paras: string[] = [];
-    if (o.interval_km || o.interval_months) paras.push(T(`We change the oil and filter on our cars every ${[o.interval_km ? `${int(o.interval_km)} km` : '', o.interval_months ? `${o.interval_months} months` : ''].filter(Boolean).join(' or ')}, whichever comes first (our maintenance schedule).`));
+    if (o.interval_km || o.interval_months) paras.push(T(`We change the oil and filter on our cars every ${[o.interval_km ? `${int(o.interval_km)} km` : '', o.interval_months ? `${o.interval_months} months` : ''].filter(Boolean).join(' or ')}, whichever comes first.`));
     for (const c of oilCosts) {
       paras.push(costLine(c, 'An oil change', x.model));
       if (c.source_url) attr.push(`Price: ${c.source_name ?? 'source'}, ${c.source_url}`);
     }
     if (grade || capacity) paras.push(T(`It takes ${[grade ? `${grade.value} oil` : '', capacity ? `${capacity.value} L with the filter` : ''].filter(Boolean).join(', ')} (${grade?.source_url ?? capacity!.source_url}).`));
-    else paras.push('The oil capacity and grade are in the owner\'s manual; no source we can cite lists them for this model yet, so we do not repeat them here.');
+    else paras.push('Oil grade and capacity: see the owner\'s manual.');
     const stats: DepthStat[] = [...(o.interval_km ? [{ value: int(o.interval_km), unit: 'km', label: 'Between oil changes', icon: 'drop' }] : []), ...(o.interval_months ? [{ value: String(o.interval_months), unit: 'months', label: 'Or at most', icon: 'calendar' }] : []),
       ...(oilCosts[0] ? [{ value: money(oilCosts[0].amount_cents), label: 'An oil change', icon: 'dollar' }] : []), ...(grade ? [{ value: grade.value, label: 'Oil grade', icon: 'drop' }] : []), ...(capacity ? [{ value: capacity.value, unit: 'L', label: 'Oil with filter', icon: 'drop' }] : [])];
     add({ id: 'oil', heading: `${x.name}: oil changes`, paras, stats });
@@ -327,10 +327,10 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
   }
 
   // ---------------------------------------------------------------- our services, with every synonym listed
-  if (x.services?.length || x.synonyms?.length) {
+  // the synonyms are in the page's head ("Also searched as"): once is enough (REQ-1045)
+  if (x.services?.length) {
     const paras: string[] = [];
-    if (x.synonyms?.length) paras.push(T(`Renting this car is also searched as ${list(x.synonyms.map((s) => `"${s}"`))}: it is the same service.`));
-    if (x.services?.length) paras.push(T(`Besides renting, we help with the ${x.name}: ${list(x.services.slice(0, 8).map((s) => s.name.toLowerCase()))}.`));
+    paras.push(T(`Besides renting, we help with the ${x.name}: ${list(x.services.slice(0, 8).map((s) => s.name.toLowerCase()))}.`));
     add({ id: 'services', heading: `Our services for the ${x.name}`, paras, links: (x.services ?? []).map((s) => ({ href: s.href, label: `${s.name}: ${x.name}${where ? ` in ${where}` : ''}` })) });
   }
 
@@ -438,7 +438,7 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     const bags = num(m.one('suitcases'));
     if (litres) {
       const paras = [T(`The ${x.name} holds ${int(litres)} L of luggage${cargo ? '' : ` (the EPA's ${epaL} cubic feet, converted)`}${bags ? `, about ${bags} suitcases` : ''}.`),
-        'Check what fits: add your bags below. Sizes are the airline limits, and you can type your own.'];
+        'Add your bags below to see what fits.'];
       const fit = luggageFit(x.specs);
       add({ stats: [{ value: int(litres), unit: 'L', label: 'Luggage space', icon: 'bag', key: true }, ...(bags ? [{ value: String(bags), label: 'Suitcases, about', icon: 'bag' }] : [])],
         id: 'luggage', heading: `${x.name}: luggage space`, paras: fit ? [...paras, T(fit.basis)] : paras, tool: { kind: 'luggage', litres, suitcases: bags },
@@ -497,7 +497,7 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
 /** The payments we take, in a sentence (Program settings: card types and card payments). */
 export function paymentsLine(p: VsExtras['payments']): string | null {
   if (!p || !p.cards) return null;
-  return p.card_types === 'credit' ? 'Payment: the rental and the deposit hold go on a credit card; a debit or prepaid card only when we agree it for your booking.' : 'Payment: we take credit, debit and prepaid cards for the rental and the deposit hold.';
+  return p.card_types === 'credit' ? 'Pay by credit card, or by debit card with a higher deposit.' : 'Pay by credit, debit or prepaid card.';
 }
 
 /** The page's sections in the owner's order: depth.ts's (cars, parking, requirements, ratings, maintenance, issues, related)

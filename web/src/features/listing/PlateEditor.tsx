@@ -170,7 +170,7 @@ export function PlateEditor({ photo, onClose }: { photo: Photo; onClose: () => v
   };
 
   return (
-    <section className="pt-card ad-card pe" aria-labelledby={`pe-${photo.id}`} data-testid="plate-editor">
+    <section className="pt-card adm-card pe" aria-labelledby={`pe-${photo.id}`} data-testid="plate-editor">
       <div className="pt-card__head"><h3 className="d4" id={`pe-${photo.id}`}>Plate on the {photo.shot_label ?? photo.shot_type.replace(/_/g, ' ')} photo</h3>
         <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>Close</button></div>
       {!photo.processed_path ? <p className="small muted">This photo is still being processed. Come back when it is ready.</p> : <>

@@ -26,6 +26,10 @@ export function Viewer({ html, vw, height, onReady, children, label }: { html: s
     if (!f) return;
     const ready = () => onReady?.({ win: f.contentWindow, doc: f.contentDocument, scale });
     f.addEventListener('load', ready);
+    // REQ-1245: the frame may have finished loading before this listener was added (a small copy loads at once): the copy is
+    // there when the frame's own address is the copy's (about:srcdoc), not the empty page every frame starts as
+    const d = f.contentDocument;
+    if (d && d.readyState === 'complete' && f.contentWindow?.location.href === 'about:srcdoc') ready();
     return () => f.removeEventListener('load', ready);
   }, [html, onReady, scale]);
   return (

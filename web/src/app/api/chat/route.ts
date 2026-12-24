@@ -2,10 +2,11 @@ import { after, NextResponse } from 'next/server';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { currentUser } from '@/server/portal/data';
-import { answer, answerFailed, personFirst, staffNote, type VisitorMessageState } from '@/server/chat';
+import { answer, answerFailed, answerWaiting, personFirst, staffNote, type VisitorMessageState } from '@/server/chat';
 import { pausedNote } from '@/features/chat/reply-path';
 import { chatAutoReplyOn } from '@/server/auto-reply';
 import { foreignOrigin } from '@/lib/security/same-origin';
+import { storedPage } from '@/lib/track/shared';
 
 // Live chat (migration 0060), the visitor's side: open or continue a conversation, send a message (the assistant
 // answers while no person has the chat), ask for a person, leave contact details, end the chat. The conversation's
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
       case 'open': {
         if (!b.vid || !UUID.test(b.vid)) return NextResponse.json({ ok: false, error: 'bad ids' }, { status: 400, headers: H });
         const user = await currentUser().catch(() => null);
-        const p = { vid: b.vid, sid: b.sid && UUID.test(b.sid) ? b.sid : null, page: str(b.page, 300), slug: str(b.slug, 120), token, greeting: b.greeting ? 'true' : 'false', greeting_page: b.greeting ? str(b.greeting_page, 300) : undefined,
+        const p = { vid: b.vid, sid: b.sid && UUID.test(b.sid) ? b.sid : null, page: storedPage(b.page), slug: str(b.slug, 120), token, greeting: b.greeting ? 'true' : 'false', greeting_page: b.greeting ? storedPage(b.greeting_page) : undefined,
           device: str(b.device, 10), city: req.headers.get('cf-ipcity'), region: req.headers.get('cf-region-code'), country: req.headers.get('cf-ipcountry') };
         return NextResponse.json(await rpc('server_chat_open', { p: p as unknown as Json, p_user: user?.id }, SR), { headers: H });
       }
@@ -52,6 +53,8 @@ export async function POST(req: Request) {
             try { await answer(token, st, text); }
             catch (e) { await answerFailed(token, st, e).catch(() => undefined); }
           });
+        } else if (st.facts_only && (await chatAutoReplyOn())) {
+          after(async () => { await answerWaiting(token, st, text).catch((e: unknown) => console.error('chat waiting answer', e instanceof Error ? e.message : e)); });
         } else if (st.status === 'ai' && st.ai_reason === 'off') {
           await staffNote(token, pausedNote(st.reason ?? 'the AI assistant is turned off'));
           await rpc('server_chat_handoff', { p_token: token, p_reason: st.reason ?? 'the AI assistant is turned off' }, SR);

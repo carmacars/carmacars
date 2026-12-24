@@ -37,6 +37,8 @@ export interface BookingSummary {
 }
 
 export interface MyBooking extends BookingSummary {
+  /** REQ-1171 (7264): the renter asked for an insurance replacement: the insurer sets the rate, so no price is shown */
+  insurance_replacement?: boolean;
   request: Record<string, unknown> & { vehicle?: { year: number | null; make: string; model: string } | null; pickup_at?: string; return_at?: string; pickup_place?: string | null; return_place?: string | null; booking_type?: string; coverage_option?: number | null; pickup_method?: string; return_method?: string };
   offers: Offer[]; lines: Line[]; payments: Payment[]; drivers: BookingDriver[]; agreement: Agreement | null; info_requests: InfoRequest[];
   uploads: Upload[]; documents: Doc[]; change_requests: ChangeRequest[]; extensions: Extension[];

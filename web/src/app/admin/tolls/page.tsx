@@ -27,6 +27,6 @@ export default async function Tolls({ searchParams }: { searchParams: Promise<Re
       { key: 'bucket', label: 'Queue', render: (r) => <Badge s={r.bucket === 'unmatched' ? 'failed' : r.bucket === 'needs_review' ? 'needs_review' : 'open'}>{label(r.bucket)}</Badge> }, { key: 'kind', label: 'Kind', render: (r) => label(r.kind) }, { key: 'authority', label: 'Issued by' },
       { key: 'plate', label: 'Plate' }, { key: 'occurred_at', label: 'When', render: (r) => t(r.occurred_at) }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) },
       { key: 'matched', label: 'Matched to', render: (r) => <>{label(r.matched_to)} {r.booking_number ? <BookingLink n={r.booking_number} /> : null} <span className="muted small">{String(r.match_confidence ?? '')}</span></> },
-      { key: 'age', label: 'Age', render: (r) => <span className={r.past_charge_by ? 'ad-late' : r.due_soon ? 'ad-flag ad-flag--red' : undefined}>{r.age_days} d</span> }, { key: 'charge_by', label: 'Charge by', render: (r) => d(r.charge_by) }]} />
+      { key: 'age', label: 'Age', render: (r) => <span className={r.past_charge_by ? 'adm-late' : r.due_soon ? 'adm-flag adm-flag--red' : undefined}>{r.age_days} d</span> }, { key: 'charge_by', label: 'Charge by', render: (r) => d(r.charge_by) }]} />
   </>);
 }

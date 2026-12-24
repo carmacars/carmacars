@@ -23,7 +23,7 @@ export function ViewAsPicker({ id, portal, fn, people, testId }: { id: string; p
     <form method="post" action="/api/view-as/start" className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)', alignItems: 'end' }} data-testid={testId}>
       <input type="hidden" name="portal" value={portal} />
       {fn && <input type="hidden" name="fn" value={fn} />}
-      <div className="field ad-field" style={{ minWidth: '14rem', flex: '1 1 14rem' }}>
+      <div className="field adm-field" style={{ minWidth: '14rem', flex: '1 1 14rem' }}>
         <label className="label" htmlFor={id}>Person</label>
         <select className="select" id={id} name="user" required defaultValue="">
           <option value="" disabled>Choose a person</option>

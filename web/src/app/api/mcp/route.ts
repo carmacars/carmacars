@@ -7,6 +7,8 @@ import { bookNowAgreement } from '@/server/book-now';
 import { storage } from '@/integrations/storage';
 import { MAX_PHOTO_BYTES } from '@/features/returns/claim';
 import { airwallexOnly, payments } from '@/integrations/payments';
+import { renterCustomer } from '@/integrations/payments/renter-customer';
+import { issuingApi } from '@/server/staff-cards';
 import { accountView as airwallexAccountView, findAirwallexPayments, payoutOf, untiedWillDo, type AirwallexKnown, type PlanAnswer } from '@/features/api-access/airwallex-inspect';
 import { verifiedOf, notCad, notCadWhy } from '@/server/airwallex-untied';
 import { settleIntentEvent } from '@/server/intent-events';
@@ -18,6 +20,9 @@ import { signConnectorFiles } from '@/server/connector-files';
 import { sendForSigning } from '@/server/company-documents';
 import { COMPANY_DOC_CONNECTOR_MAX_BYTES } from '@/features/company-documents/model';
 import { isPdf } from '@/lib/file-sniff';
+import { NOTICE_MAX_BYTES, csvSave, csvSetup, noticeFileKind, textSave, type TollSave } from '@/features/tolls/read-file';
+import { pickProfile, readText, type Profile } from '@/features/tolls/parse';
+import { pdfLines } from '@/features/tolls/pdf-lines';
 import { sha256Hex as bytesSha } from '@/server/links';
 
 // The CarmaCars MCP server (release 28, B3; migration 0562): Claude's connector for the owners. Streamable HTTP
@@ -32,6 +37,7 @@ interface PayLinkRow { id: string; covers: string; amount_cents: number; booking
   renter: { id: string; legal_name: string; email: string | null; mobile: string | null; customer_id: string | null } }
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
+const PUBLIC_TOOLS = new Set(['set_setting', 'publish_car', 'unlist_car', 'set_car_rates', 'set_car_fee', 'set_car_status', 'approve_owner_car']);
 const BOOK_NOW_TOOLS = ['send_offer', 'create_offer', 'book_offer_now', 'revive_booking'];
 
 type Rpc = { jsonrpc: '2.0'; id?: string | number | null; method?: string; params?: Record<string, unknown> };
@@ -46,7 +52,7 @@ function unauthorized(message: string): Response {
 }
 
 async function callTool(hash: string, name: string, args: unknown, client: string): Promise<{ ok: boolean; status?: number; result?: unknown; error?: string }> {
-  return (await rpc('server_api_call', { p_hash: hash, p_tool: name, p_args: (normalizeToolArgs(args) ?? {}) as never, p_client: client }, SR)) as unknown as { ok: boolean; status?: number; result?: unknown; error?: string };
+  return (await rpc('server_api_call', { p_hash: hash, p_tool: name, p_args: (normalizeToolArgs(args, name) ?? {}) as never, p_client: client }, SR)) as unknown as { ok: boolean; status?: number; result?: unknown; error?: string };
 }
 
 export async function GET() {
@@ -91,7 +97,7 @@ async function handle(req: Request, hash: string): Promise<Response> {
         protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[1],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'carmacars', title: 'CarmaCars', version: '1.0.0' },
-        instructions: 'CarmaCars car rental, as its Admin: bookings, offers, payments, refunds, returns, cars, rates, listings, owners, statements, invoices, payouts, claims, tolls, expenses, leads, chats, To do\'s, field jobs, staff, onboarding, hiring, staff bug reports (with their pictures and logs), company documents (Admins only; a text to sign is signed by its signers in Admin) and insurance replacements (list_insurer_rentals, get_insurer_rental; add, change, extend, edit and send the invoice or estimate as versions, record approvals, payments and write-offs; nothing sent to an insurer names CarmaCars). Every write is two calls: first without confirm, which previews what will change and changes nothing; show the preview to the person, and only when they agree call again with the same arguments plus confirm: true and the preview_id. The database checks each action exactly as the Admin screens do. Lists page with next_cursor (up to 200 a page) and hide test records unless include_test. Money out (refunds, deposit releases, payouts, charges) is only prepared as an Admin To do: never done here. Every call is logged with the values before and after, as the person whose key it is.'
+        instructions: 'CarmaCars car rental, as its Admin: bookings, offers, payments, refunds, returns, cars, rates, listings, owners, statements, invoices, payouts, claims, tolls, expenses, leads, chats, To do\'s, field jobs, staff, onboarding, hiring, staff bug reports (with their pictures and logs), company documents (Admins only; a text to sign is signed by its signers in Admin) and insurance replacements (list_insurer_rentals, get_insurer_rental; add, change, extend, edit and send the invoice or estimate as versions, record approvals, payments and write-offs; nothing sent to an insurer names CarmaCars). Every write is two calls: first without confirm, which previews what will change and changes nothing; show the preview to the person, and only when they agree call again with the same arguments plus confirm: true and the preview_id. The database checks each action exactly as the Admin screens do. Lists page with next_cursor (up to 200 a page) and hide test records unless include_test. Money out (refunds, deposit releases, payouts, charges) is only prepared as an Admin To do: never done here, except payout_run_release_once, which works once, for one run the owner approved. Every call is logged with the values before and after, as the person whose key it is.'
       }));
     }
     case 'notifications/initialized': case 'notifications/cancelled':
@@ -124,6 +130,8 @@ async function handle(req: Request, hash: string): Promise<Response> {
       if (run?.run === 'claim_file') r = await claimFile(hash, name, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
       // REQ-1018 (6520): a confirmed vendor invoice's file, stored here (never on a car or an owner), then sorted to its car and owner
       if (run?.run === 'vendor_invoice') r = await vendorFile(hash, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
+      // REQ-1230 (7342): a confirmed toll notice or statement file (the finance agent's 407 download): stored, read here, then saved for Finance
+      if (run?.run === 'toll_file') r = await tollFile(hash, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
       // r50 (5060): a company document's PDF (stored here, then recorded), or a text to sign rendered and sent to its signers
       if (run?.run === 'company_doc') r = await companyDoc(hash, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
       if (run?.run === 'company_doc_send' && run.actor) r = await companyDocSend(run.actor, run.params as Record<string, unknown>);
@@ -145,8 +153,8 @@ async function handle(req: Request, hash: string): Promise<Response> {
       if (r.ok && (r.result as { run?: string } | undefined)?.run === 'pay_link_cancel') r = await payLinkCancel(r.result as Record<string, unknown>);
       // REQ-1129 (6761): a card switched on, frozen or closed is changed at Airwallex now, not at the next tick
       if (r.ok && name === 'staff_card_switch' && (r.result as { done?: boolean } | undefined)?.done) await (await import('@/server/staff-cards')).runStaffCards().catch(() => undefined);
-      // r50 hotfix2 (5112): a setting changed through the connector reaches every page, as Admin > Settings does
-      if (r.ok && name === 'set_setting' && (r.result as { done?: boolean } | undefined)?.done) { const { revalidatePath } = await import('next/cache'); revalidatePath('/', 'layout'); }
+      // r50 hotfix2 (5112), REQ-318: a setting, a price or a listing changed through the connector reaches every page, as in Admin
+      if (r.ok && PUBLIC_TOOLS.has(name) && (r.result as { done?: boolean } | undefined)?.done) { const { revalidatePath } = await import('next/cache'); revalidatePath('/', 'layout'); }
       // r50 hotfix2 (5245, REQ-149): a renter's new email reaches the sign-in too, as the renter edit screen does
       if (r.ok && name === 'update_renter') r = await renterSignIn(r);
       // REQ-863 (6372): a confirmed change_signin_email: the sign-in service takes the address and the set-password link goes there
@@ -213,6 +221,49 @@ async function vendorFile(hash: string, args: Record<string, unknown> | undefine
   try {
     await st.put('documents', path, bytes, kind.mime);
     const out = await rpc('server_api_vendor_invoice_record' as never, { p_hash: hash, p_preview: String(args?.preview_id ?? ''), p_path: path, p_mime: kind.mime, p_sha: await bytesSha(bytes), p_client: client } as never, SR);
+    return { ok: true, result: out };
+  } catch (e) {
+    await st.remove('documents', path).catch(() => undefined);
+    return { ok: false, status: 400, error: e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'The file was not stored' };
+  }
+}
+
+/** REQ-1230: a notice or statement file from read_toll_notice. Stored privately, read as the Read a notice screen reads it (a
+ *  CSV with the issuer's saved columns, a PDF from its text), then saved with the database (server_api_toll_file_record), which
+ *  attaches the file to every notice already logged without one and leaves the new lines for the automatic confirm. A scan or a
+ *  photo is stored and saved with no lines: a person reads it on the screen. */
+async function tollFile(hash: string, args: Record<string, unknown> | undefined, p: Record<string, unknown>, client: string): Promise<{ ok: boolean; status?: number; result?: unknown; error?: string }> {
+  const b64 = typeof args?.file_base64 === 'string' ? args.file_base64 : '';
+  if (!b64 || (await sha256Hex(b64)) !== p.file_sha256) return { ok: false, status: 400, error: 'The file differs from the preview: preview again' };
+  let bytes: Uint8Array;
+  try { bytes = Uint8Array.from(atob(b64.replace(/^data:[a-z]+\/[a-z.+-]+;base64,/, '')), (c) => c.charCodeAt(0)); } catch { return { ok: false, status: 400, error: 'file_base64 is not base64' }; }
+  const name = String(args?.file_name ?? 'statement');
+  const kind = noticeFileKind(bytes, name);
+  if (!kind) return { ok: false, status: 400, error: 'That file is not a PDF, JPEG, PNG or CSV (a CSV needs a .csv file_name)' };
+  if (bytes.length > NOTICE_MAX_BYTES) return { ok: false, status: 400, error: 'The file must be under 15 MB' };
+  const ctx = await rpc('server_api_toll_file_context' as never, { p_hash: hash, p_preview: String(args?.preview_id ?? '') } as never, SR) as unknown as { profiles: Profile[]; plates: string[]; transponders: string[]; settings: { max_pages: number } };
+  let save: TollSave | null = null;
+  try {
+    if (kind.kind === 'csv') save = csvSave(csvSetup(new TextDecoder().decode(bytes), ctx.profiles), ctx.plates);
+    else if (kind.kind === 'pdf') {
+      const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+      const doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false, disableFontFace: true, useWorkerFetch: false, verbosity: 0 }).promise;
+      const t = await pdfLines(doc, ctx.settings.max_pages || 40);
+      if (t.chars >= 80) {
+        const profiles = ctx.profiles.filter((x) => x.source === 'pdf_text');
+        const profile = pickProfile(t.lines.map((l) => l.text).join('\n'), profiles);
+        const r = readText(t.lines, profile, { plates: ctx.plates, transponders: ctx.transponders });
+        if (r.lines.length) save = textSave(r, profile, t.pages);
+      }
+    }
+  } catch (e) { save = { method: 'manual', kind: 'toll_invoice', problems: [`Not read by itself: ${e instanceof Error ? e.message : 'unreadable'}`], lines: [] }; }
+  save ??= { method: 'manual', kind: 'toll_invoice', problems: ['Not read by itself (a scan, a photo, or no lines found): read it on the Read a notice screen'], lines: [] };
+  const path = `tolls/${new Date().getUTCFullYear()}/${crypto.randomUUID()}.${kind.ext}`;
+  const st = await storage();
+  try {
+    await st.put('documents', path, bytes, kind.mime);
+    const out = await rpc('server_api_toll_file_record' as never, { p_hash: hash, p_preview: String(args?.preview_id ?? ''), p_path: path, p_mime: kind.mime, p_sha: await bytesSha(bytes),
+      p_title: name.slice(0, 200), p_save: { ...save, file_name: name.slice(0, 200), mime_type: kind.mime }, p_client: client } as never, SR);
     return { ok: true, result: out };
   } catch (e) {
     await st.remove('documents', path).catch(() => undefined);
@@ -359,15 +410,23 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
       const settled = ok.ok ? (await a.api.settlements({ from_settled_at: new Date(now.getTime() - 30 * 86_400_000).toISOString().slice(0, 10), to_settled_at: now.toISOString().slice(0, 10), status: 'SETTLED', page_size: 10 }).catch(() => ({ items: [] }))).items : [];
       const wallet = { balances: null as Awaited<ReturnType<typeof a.api.balances>> | null, error: null as string | null };
       if (ok.ok) await a.api.balances().then((b) => { wallet.balances = b; }).catch((e: unknown) => { wallet.error = e instanceof Error ? e.message.slice(0, 200) : 'error'; });
-      return { ok: true, result: airwallexAccountView(ok.ok, ok.error, a.env, !!env().AIRWALLEX_WEBHOOK_SECRET, day, disputes, settled, wallet) };
+      const issuing = ok.ok ? await issuingApi()?.probe().then(() => ({ enabled: true, error: null as string | null })).catch((e: unknown) => ({ enabled: false, error: e instanceof Error ? e.message.slice(0, 200) : 'error' })) ?? null : null;
+      return { ok: true, result: airwallexAccountView(ok.ok, ok.error, a.env, !!env().AIRWALLEX_WEBHOOK_SECRET, day, disputes, settled, wallet, issuing) };
     }
     if (run === 'airwallex_find') {
       const known = async (ids: string[]) => (await rpc('server_airwallex_known' as never, { p_ids: ids } as never, SR)) as unknown as AirwallexKnown;
       const found = await findAirwallexPayments((q) => a.api.intents(q), { from: new Date(String(res.from)), to: new Date(String(res.to)), amount_cents: typeof res.amount_cents === 'number' ? res.amount_cents : null }, known,
-        async (q) => (await rpc('server_airwallex_suggest' as never, { p: q } as never, SR)) as unknown as Array<{ booking_number: string; why: string }>);
+        async (q) => (await rpc('server_airwallex_suggest' as never, { p: q } as never, SR)) as unknown as Array<{ booking_number: string; why: string }>,
+        async (id, link) => ({ intent: await a.api.intent(id).catch(() => null), link: link ? await a.api.paymentLink(link).catch(() => null) : null }));
       return { ok: true, result: { from: res.from, to: res.to, amount_cents: res.amount_cents ?? null, ...found } };
     }
-    if (run === 'airwallex_link_preview' || run === 'airwallex_payouts_preview') return { ok: true, result: { ...rest, can_confirm: true } };
+    if (run === 'airwallex_link_preview' || run === 'airwallex_payouts_preview' || run === 'airwallex_dispute_preview') return { ok: true, result: { ...rest, can_confirm: true } };
+    if (run === 'airwallex_dispute') {
+      // REQ-811 (7313): the database checked the key, the Admin, the preview and the pack; the evidence is uploaded and posted here
+      const { submitDisputeToAirwallex } = await import('@/server/airwallex-dispute-submit');
+      const out = await submitDisputeToAirwallex(String(res.actor), String(p.booking_number));
+      return { ok: true, result: { done: true, ...out, marked_submitted: true } };
+    }
     if (run === 'airwallex_link') {
       // Abbas Dec 9: the link is the website's own pay page (/pay/<token>), never the raw Airwallex link. It is made as an Admin
       // makes a card request on the booking (payreq_create, the Airwallex payment started behind it), so paying it records itself.
@@ -380,7 +439,7 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
         { booking: p.booking_number, kind: 'charge', covers, amount_cents: amount, channel: 'link', reason: note || 'Payment on your booking', token_sha256: tokenHash }, 'aal2');
       const q = await make('balance').catch(() => make('later'));
       const pay = await payments();
-      const customerId = q.renter.customer_id ?? (await pay.createCustomer({ email: q.renter.email ?? '', name: q.renter.legal_name, renterId: q.renter.id, idempotencyKey: `customer:${q.renter.id}` })).id;
+      const customerId = await renterCustomer(pay, q.renter);
       const intent = await pay.createStaffIntent({ amountCents: q.amount_cents, customerId, capture: 'manual', extendedHold: false,
         description: `CarmaCars booking ${q.booking_number}: ${note || q.covers}`,
         metadata: { booking_id: q.booking_id, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: q.covers }, idempotencyKey: `payreq:${q.id}` });

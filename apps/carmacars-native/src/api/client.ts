@@ -3,7 +3,7 @@
 // old one ends, and once more when the server says it has ended), tells "no connection" apart from a refusal, and never
 // throws: every call resolves to { ok: true, data } or { ok: false, code, message }.
 // No React, no native modules: fetch and the session store are handed in, so the unit test runs it in Node.
-import { API_PREFIX, APP_HEADER, ROUTES, VIEW_AS_HEADER, routePath, type ApiFail, type ApiResult, type BodyOf, type MobileSession, type ResponseOf, type RouteDef, type RouteId } from '../shared.ts';
+import { API_PREFIX, APP_HEADER, ROUTES, SKIN_HEADER, VIEW_AS_HEADER, routePath, type ApiFail, type ApiResult, type BodyOf, type MobileSession, type ResponseOf, type RouteDef, type RouteId } from '../shared.ts';
 
 export interface SessionStore { get(): Promise<MobileSession | null>; set(s: MobileSession | null): Promise<void> }
 export interface ClientDeps {
@@ -51,7 +51,7 @@ export function createClient(d: ClientDeps) {
     let url = base + routePath(id, o.params);
     const q = Object.entries(o.query ?? {}).filter(([, v]) => v !== undefined && v !== null && v !== '');
     if (q.length) url += '?' + q.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&');
-    const headers: Record<string, string> = { accept: 'application/json', [APP_HEADER]: `${d.appVersion} ${d.platform}` };
+    const headers: Record<string, string> = { accept: 'application/json', [APP_HEADER]: `${d.appVersion} ${d.platform}`, [SKIN_HEADER]: 'adm' };
     if (token) headers.authorization = `Bearer ${token}`;
     const pv = d.preview?.();
     if (token && pv && pv !== 'public') headers[VIEW_AS_HEADER] = pv.as;

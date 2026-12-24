@@ -3,6 +3,7 @@ import { cardOffMessage } from '@/server/card-provider';
 import { revalidatePath } from 'next/cache';
 import { DbError, rpc } from '@/lib/db/repo';
 import { payments } from '@/integrations/payments';
+import { renterCustomer } from '@/integrations/payments/renter-customer';
 import type { ActionResult } from '@/features/forms/schemas';
 import { bookingPath } from '@/features/portal/status';
 import { findBooking, requireUser } from '@/server/portal/data';
@@ -36,7 +37,7 @@ export async function addTip(number: string, amountCents: number, percentBps: nu
     const q = (await rpc('renter_tip_payreq', { p_booking: b.id, p_by: user.id, p_amount: amountCents, p_percent_bps: percentBps ?? 0, p_source: source, p_token_sha256: await payTokenHash(token) }, SR)) as unknown as
       { id: string; amount_cents: number; booking_id: string; booking_number: string; renter: { id: string; legal_name: string; email: string | null; customer_id: string | null } };
     const pay = await payments();
-    const customerId = q.renter.customer_id ?? (await pay.createCustomer({ email: q.renter.email ?? '', name: q.renter.legal_name, renterId: q.renter.id, idempotencyKey: `customer:${q.renter.id}` })).id;
+    const customerId = await renterCustomer(pay, q.renter);
     const intent = await pay.createStaffIntent({ amountCents: q.amount_cents, customerId, capture: 'automatic', description: `CarmaCars booking ${q.booking_number}: a tip for the team`,
       metadata: { booking_id: q.booking_id, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: 'tip' }, idempotencyKey: `payreq:${q.id}` });
     await rpc('server_payreq_attach', { p_id: q.id, p_intent: intent.id }, SR);

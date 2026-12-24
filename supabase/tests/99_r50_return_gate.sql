@@ -74,8 +74,8 @@ create temp table rg_c as select public.server_return_claim_submit((select retur
 select test.ok('the return is taken (not refused for documents, deposit, coverage or agreement)', (select r ->> 'status' from rg_c) in ('completed', 'pending'), (select r::text from rg_c));
 select test.eq('the pickup is recorded at the booked time',
   (select handed_over_at = pickup_at from bookings where id = test.id('booking:RG-C')), true);
-select test.eq('the trip is completed with the renter''s readings',
-  (select r ->> 'status' from rg_c) || '/' || (select status::text from bookings where id = test.id('booking:RG-C')), 'completed/returned');
+select test.eq('REQ-1268: the renter''s own report waits for staff, the trip stays on rent',
+  (select r ->> 'status' from rg_c) || '/' || (select status::text from bookings where id = test.id('booking:RG-C')), 'pending/on_rent');
 select test.ok('the pickup is marked not recorded at the time (audited override, used)',
   exists (select 1 from booking_overrides where booking_id = test.id('booking:RG-C') and action = 'pickup' and status = 'used' and payload ->> 'source' = 'renter_return')
   and exists (select 1 from condition_reports where booking_id = test.id('booking:RG-C') and kind = 'pickup' and (recorded_now ->> 'not_recorded_at_the_time')::boolean));
@@ -131,3 +131,20 @@ select test.ok('REQ-1117 the charge assessed at the check-out is voided',
 select test.ok('REQ-1117 audit log and booking history', exists (select 1 from audit_log where action = 'booking_undo_return' and entity_id = test.id('booking:UR-1')::text));
 select test.throws('REQ-1117 a booking on rent has no return to undo',
   $$select app.booking_undo_return(test.id('rg_admin'), '{"booking":"UR-1","reason":"Renter still has the car"}')$$, 'only a returned booking');
+
+-- ---------------------------------------------------------------- REQ-1221 (7299): undo the return without the signature
+select test.mk_vehicle('USV', 'rg_o');
+select test.mk_renter('us_r');
+select test.mk_booking('US-1', 'USV', 'us_r', '2026-11-02 10:00', '2026-11-30 10:00', 'on_rent');
+update vehicles set status = 'on_rent' where id = test.id('vehicle:USV');
+insert into condition_reports (vehicle_id, booking_id, kind) values (test.id('vehicle:USV'), test.id('booking:US-1'), 'return');
+update bookings set status = 'returned', checked_in_at = timestamptz '2026-11-20 15:00+00', odometer_in_km = 12000, fuel_in_pct = 50,
+       added_by_staff = true, signature_request_id = null where id = test.id('booking:US-1');
+select test.throws('REQ-1221 unsigned: the plain undo is still refused',
+  $$select public.door(test.id('rg_admin'), 'aal2', 'admin_do', 'booking_undo_return', '{"booking":"US-1","reason":"Renter still has the car"}')$$, 'has not signed');
+select test.throws('REQ-1221 only an Admin skips the signature',
+  $$select public.door(test.id('rg_fleet'), 'aal2', 'admin_do', 'booking_undo_return', '{"booking":"US-1","reason":"Renter still has the car","skip_signature":true}')$$, '');
+select test.eq('REQ-1221 an Admin skips the signature: back on rent',
+  public.door(test.id('rg_admin'), 'aal2', 'admin_do', 'booking_undo_return', '{"booking":"US-1","reason":"Renter still has the car","skip_signature":true}') ->> 'status', 'on_rent');
+select test.ok('REQ-1221 the override is logged and used',
+  exists (select 1 from booking_overrides where booking_id = test.id('booking:US-1') and status = 'used' and checks = array['agreement']));

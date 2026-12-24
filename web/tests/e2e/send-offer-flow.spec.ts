@@ -68,7 +68,6 @@ test('send an offer: one flow, the rate card folded, a delivery fee goes with th
   await page.getByTestId('oc-pickup_km').fill('15');
   await expect(page.getByTestId('oc-charge-delivery')).toContainText('Automatic', { timeout: 15_000 });
   await page.getByTestId('oc-price-more').locator(':scope > summary').click();
-  await page.getByTestId('oc-change-delivery').click();
   await page.getByTestId('oc-fee-delivery').fill('90');
   await expect(page.getByTestId('oc-charge-delivery')).toContainText('Set by hand', { timeout: 15_000 });
   await expect(page.getByTestId('oc-feenote-delivery')).toContainText('$90.00');
@@ -100,5 +99,44 @@ test('send an offer: one flow, the rate card folded, a delivery fee goes with th
     await expect(page.getByTestId('oc-sheet-toggle')).toBeHidden();
     await expect(page.getByTestId('oc-line-delivery')).toBeVisible();
   }
+  await noOverflow(page);
+});
+
+// REQ-296 (second pass, Dec 19): Reopen offer on an expired request whose pickup has passed asks for a new pickup; the calendar
+// opens inside that dialog, in front of it (never behind it, "I can't reopen it because the calendar shows up behind the pop-up").
+test('reopen offer: the calendar opens in front of the dialog and a new pickup can be chosen', async ({ page }) => {
+  test.setTimeout(180_000);
+  const sql = db();
+  const id = randomUUID(); const email = `admin.reopen.${Date.now()}.${tag()}@example.test`;
+  await sql`insert into local_auth.users (id, email, password_hash) values (${id}, ${email}, ${hash(PW)})`;
+  await sql`insert into users (id, email, full_name) values (${id}, ${email}, ${`Ada Reopen ${tag()}`})`;
+  await sql`insert into user_roles (user_id, role) values (${id}, 'admin')`;
+  const rid = randomUUID(); const remail = `rita.reopen.${tag()}@example.test`;
+  await sql`insert into renters (id, user_id, legal_name, date_of_birth, mobile, email, identity_status) values (${rid}, null, 'Rita Reopen', date '1990-05-05', '647-555-0199', ${remail}, 'verified')`;
+  const vin = `5XYKF${randomBytes(6).toString('hex').toUpperCase()}`.slice(0, 17).padEnd(17, '3').replace(/[IOQ]/g, 'A');
+  const [r] = await sql`select app.vehicle_add(${id}, ${sql.json({ supply_type: 'company', vin, plate: `RO${randomBytes(2).toString('hex').toUpperCase()}`, year: 2024, make: 'Kia', model: 'K5',
+    rates: { daily: 10000, weekend: 10000, weekly: 70000, monthly: 300000, deposit: 30000 } })}) as v`;
+  const car = (r!.v as { vehicle_id: string }).vehicle_id;
+  const [b] = await sql`select app.request_booking(${rid}, ${car}, now() + interval '30 days', now() + interval '33 days', 'standard', null, 'phone', ${id}, null, null, 'collected', 'returned', null, null) as id`;
+  const booking = b!.id as string;
+  await sql`select app.send_offer(${booking}, ${id}, 'Offer', now() + interval '1 hour')`;
+  await sql`select app.expire_offers(now() + interval '2 hours')`;
+  await sql`update bookings set pickup_at = now() - interval '1 day', return_at = now() + interval '2 days' where id = ${booking}`;
+  const [num] = await sql`select booking_number from bookings where id = ${booking}`;
+  await sql.end();
+
+  await signIn(page, email);
+  await page.goto(`/admin/bookings/${num!.booking_number}`, { waitUntil: 'networkidle' });
+  // Reopen offer sits in the folded More actions
+  await page.locator('details:has([data-testid=reopen-offer]) > summary').first().click();
+  await page.getByTestId('reopen-offer').click();
+  const dlg = page.locator('dialog[open]');
+  await expect(dlg).toBeVisible();
+  await dlg.getByRole('button', { name: 'Open calendar' }).first().click();
+  const pop = dlg.locator('.dp__pop:not([hidden])');
+  await expect(pop).toBeVisible();
+  // the topmost element at the middle of the calendar belongs to the calendar, not to the dialog under it
+  const front = await pop.evaluate((el) => { const b = el.getBoundingClientRect(); const t = document.elementFromPoint(b.left + b.width / 2, b.top + Math.min(b.height / 2, 80)); return !!t && el.contains(t); });
+  expect(front, 'the calendar is in front of the dialog').toBe(true);
   await noOverflow(page);
 });

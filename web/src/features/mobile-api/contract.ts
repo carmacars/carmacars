@@ -9,6 +9,7 @@
 import { arr, bag, bool, num, obj, oneOf, opt, str } from './shape.ts';
 import type { MyLocation } from '../live-map/people.ts';
 export type { ScreenDoc, SNode } from './screen.ts';
+export { SKIN_HEADER } from './screen.ts';
 import { OWNER_CARS } from './routes/owner-cars.ts';
 import { OWNER_MONEY } from './routes/owner-money.ts';
 import { OWNER_DOCS } from './routes/owner-docs.ts';
@@ -164,6 +165,15 @@ export const ROUTES = {
   // REQ-780: the Rewards stamp card and the owner's earnings pass, as five minute links
   'me.rewardsWallet': bare('POST', '/me/rewards-wallet'),
   'owner.wallet': bare('POST', '/owner/wallet'),
+  // REQ-1179/1180: the Sales commissions, Admin, incident and tracker passes, as a five minute link
+  // REQ-1180: people who use trackers without renting: their trackers, and adding one by serial + the last 6 of the IMEI
+  'tracker.view': get('/tracker'),
+  // REQ-1191: the push token of a running Live Activity (so the server can update it while the app is closed)
+  'live.token': send('POST', '/live/token', obj({ kind: oneOf('trip', 'work'), activity: str({ min: 1, max: 80 }), token: str({ min: 20, max: 255, re: /^[0-9a-f]+$/i }) })),
+  // REQ-1191: the phone's push-to-start token (iOS 17.2), so the server can start a trip or work activity while the app is closed
+  'live.start': send('POST', '/live/start', obj({ token: str({ min: 20, max: 255, re: /^[0-9a-f]+$/i }) })),
+  'tracker.join': send('POST', '/tracker/devices', obj({ serial: str({ min: 3, max: 64, what: 'The serial number' }), imei6: str({ min: 6, max: 6, re: /^\d{6}$/, what: 'The last 6 digits of the IMEI' }), label: opt(str({ max: 40 })), referral: opt(str({ max: 24 })) })),
+  'me.pass': send('POST', '/me/pass', obj({ kind: str({ min: 3, max: 20, what: 'The pass' }) })),
   'trip.cancelPreview': get('/trips/:number/cancellation'),
   'trip.cancel': send('POST', '/trips/:number/cancellation', obj({ typed: str({ min: 1, max: 40 }) })),
   // ---- field staff
@@ -256,7 +266,12 @@ export interface MobileSession { access_token: string; refresh_token: string; ex
 export type Portal = (typeof PORTALS)[number];
 export interface Roles { admin: boolean; va: 'finance' | 'fleet' | 'cs' | 'sales' | null; va_functions?: string[]; field: boolean; owner: boolean; renter: boolean; investor: boolean; staff: boolean;
   two_step_required: boolean; name: string | null; greeting?: string | null; onboarding_locked?: boolean; academy_locked?: boolean; agreement_locked?: boolean; inactive_locked?: boolean;
-  /** 5201 (REQ-131): a manager opens My team */ manager?: boolean }
+  /** 5201 (REQ-131): a manager opens My team */ manager?: boolean;
+  /** REQ-1180: an account with trackers and no rental needed (Trackers in the app) */ tracker_client?: boolean }
+/** REQ-1180: a tracker customer's trackers (public.server_tracker_customer_view); null devices before the first one is added */
+export interface TrackerCustomerView { customer: boolean; devices: Array<{ id: string; name: string; status: string; reported_at: string | null; lat: number | null; lng: number | null; battery_pct: number | null; power_on: boolean | null; ignition_on: boolean | null }>; points: number | null; trips: TrackerTrip[]; alerts: TrackerAlert[] }
+export interface TrackerTrip { device: string; started_at: string; ended_at: string; km: number; max_speed_kmh: number | null }
+export interface TrackerAlert { device: string; at: string; kind: 'speeding' | 'battery_low' | 'unplugged' | 'offline'; title: string; detail: string | null }
 export interface Deletion { allowed: boolean; request: { status: 'open' | 'done' | 'withdrawn'; requested_at: string; closed_at: string | null } | null }
 export interface PushState { enabled: boolean; role: Portal; topics: string[]; defaults: string[]; chosen: boolean; this_device: boolean | null; devices: Array<{ id: string; device: string; created_at: string; this: boolean }> }
 export interface Me { user: MobileUser; aal: 'aal1' | 'aal2'; roles: Roles; needs_two_step: boolean; deletion: Deletion | null; push: PushState | null; push_available: boolean }
@@ -302,6 +317,7 @@ export interface EsignView {
   id: string; signer_name: string; channels: Array<{ channel: 'sms' | 'email'; to: string }>; code_sent_to: string | null; verified: boolean; viewed: boolean; code_required: boolean;
   required_initials: string[]; required_consents: string[]; initials: string[]; consents: string[]; signature: 'drawn' | 'typed' | null; signed: boolean; ready: boolean;
   default_channel?: 'sms' | 'email' | null; devCode?: string; path?: string;
+  kept?: { full_name: string | null; signature_png: string | null; initials_png: string | null } | null;
 }
 export type AgreementBlock = { t: 'title' | 'h2' | 'h3' | 'p' | 'ul' | 'ol' | 'table' | 'signatures' | 'initials'; text?: string; items?: string[]; head?: string[]; rows?: unknown[]; kv?: boolean };
 export interface AgreementView { sha: string; companionSha: string | null; status: string; blocks: AgreementBlock[]; consents: Array<{ code: string; title: string; text: string }>;
@@ -404,7 +420,7 @@ export interface Responses extends PagesResponses, BookResponses, RenterResponse
   me: Me; 'me.passkeys': PasskeyRow[]; 'me.passkeyOptions': PasskeyOptions; 'me.passkeyAdd': PasskeyRow[]; 'me.passkeyRemove': PasskeyRow[];
   'me.location': MyLocation; 'me.locationAct': MyLocation & { stored?: boolean };
   'me.deletionAsk': Deletion; 'me.deletionWithdraw': Deletion; 'me.pushOn': PushState; 'me.pushOff': PushState; 'me.pushTopics': PushState; 'me.pushTest': { queued: number };
-  'trip.wallet': { url: string }; 'trip.googleWallet': { url: string }; 'me.rewardsWallet': { url: string }; 'owner.wallet': { url: string }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
+  'trip.wallet': { url: string }; 'trip.googleWallet': { url: string }; 'me.rewardsWallet': { url: string }; 'owner.wallet': { url: string }; 'me.pass': { url: string }; 'tracker.view': TrackerCustomerView; 'tracker.join': { device_id: string }; 'live.token': { ok: true }; 'live.start': { ok: true }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
   'trip.checkinPhoto': { bucket: string; path: string }; 'trip.returnPhoto': { bucket: string; path: string }; 'trip.checkin': { status: string; reason?: string }; 'trip.return': { status: string }; 'field.photo': { key: string; problems?: string[] };
 }
 export type ResponseOf<I extends RouteId> = I extends keyof Responses ? Responses[I] : unknown;

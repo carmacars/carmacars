@@ -1,4 +1,5 @@
 'use client';
+import { ResultMsg } from '@/components/ui/Alerts';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
@@ -19,11 +20,8 @@ export interface RentalForm {
   hst_number: string | null;
 }
 
-function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
-  return m ? <p className={`alert ${m.ok ? 'alert--ok' : 'alert--error'}`} role={m.ok ? 'status' : 'alert'}><span>{m.text}</span></p> : null;
-}
 
-function Card({ f }: { f: RentalForm }) {
+function RentalFormsCard({ f }: { f: RentalForm }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -55,9 +53,9 @@ function Card({ f }: { f: RentalForm }) {
     if (r.ok) router.refresh();
   });
   return (
-    <section className="pt-card ad-card" aria-labelledby={`rf-${code}`} data-testid={`rental-form-${code}`}>
+    <section className="pt-card adm-card" aria-labelledby={`rf-${code}`} data-testid={`rental-form-${code}`}>
       <div className="pt-card__head"><h2 className="d4" id={`rf-${code}`}>{t?.title ?? code}</h2>
-        <span className={`ad-b ${inUse ? 'ad-b--dark' : t?.has_file ? 'ad-b--amber' : 'ad-b--light'}`} data-testid={`rental-form-state-${code}`}>{inUse ? 'In use for bookings' : t?.has_file ? 'To check' : 'No PDF yet'}</span></div>
+        <span className={`adm-b ${inUse ? 'adm-b--dark' : t?.has_file ? 'adm-b--amber' : 'adm-b--light'}`} data-testid={`rental-form-state-${code}`}>{inUse ? 'In use for bookings' : t?.has_file ? 'To check' : 'No PDF yet'}</span></div>
       <p className="small">The second agreement of every booking, beside CarmaCars&apos; rental agreement: filled from the booking, the renter and the car, and signed by the renter with the same one signature.</p>
       <p className="small">{t?.has_file ? `${t.file_name ?? 'PDF'}${t.page_count ? `, ${t.page_count} pages` : ''}, version ${t.version}${t.uploaded_by_name ? `, uploaded by ${t.uploaded_by_name}` : ''}.` : 'Upload Blind Spot\'s blank PDF. It is stored privately, never on the website.'}
         {t?.verified_at ? ` Checked by ${t.verified_by_name ?? 'an Admin'}.` : ''} Bookings: {f.bookings.open} waiting to sign, {f.bookings.signed} signed.</p>
@@ -85,12 +83,12 @@ function Card({ f }: { f: RentalForm }) {
           <input className="input" id={`rf-sig-${code}`} type="file" accept="image/png" disabled={pending} onChange={upload('png')} /></div>
         {f.rep?.has_signature && <button className="btn btn--ghost btn--sm" type="button" disabled={pending} onClick={() => saveRep(true)}>Remove the image</button>}
       </fieldset>
-      <Msg m={msg} />
+      <ResultMsg res={msg} />
     </section>
   );
 }
 
 export function RentalForms({ forms }: { forms: RentalForm[] }) {
   if (!forms.length) return null;
-  return <div className="stack" data-testid="rental-forms">{forms.map((f) => <Card key={f.form_code} f={f} />)}</div>;
+  return <div className="stack" data-testid="rental-forms">{forms.map((f) => <RentalFormsCard key={f.form_code} f={f} />)}</div>;
 }

@@ -87,6 +87,10 @@ select test.eq('the partner page lists each car with its listed and selling rate
     where c ->> 'sheet_name' = 'Mercedes A220'), '14000 12600 2000');
 
 -- ================================================================ 4. a request on a car with insurance included: option 4, confirmed
+-- REQ-1215 (7225): the partner's WhatsApp group is set before the request, so the request queues its post
+select test.eq('partner WhatsApp: both partner groups are named (7238)', (select string_agg(business_name || '=' || whatsapp_group_name, '; ' order by business_name)
+  from partners where business_name in ('01 Motors', 'Sauga City Rentals')), '01 Motors=RENTAL CHAT; Sauga City Rentals=CarmaCars x Sauga City Rentals');
+select app.partner_save(test.id('pm_admin'), jsonb_build_object('id', (select id from partners where business_name = '01 Motors'), 'whatsapp_group_name', ' Rental Test Group ', 'status', 'active'));
 create temp table s61 (k text primary key, v jsonb);
 insert into s61 select 'req', app.submit_booking_request(jsonb_build_object(
   'request_key', 'pm-key-1', 'vehicle_id', test.pm_car('Mercedes S580'), 'pickup_at', test.pm_at(15, 0), 'return_at', test.pm_at(18, 0),
@@ -96,6 +100,18 @@ insert into s61 select 'req', app.submit_booking_request(jsonb_build_object(
   'renter', jsonb_build_object('full_name', 'Pat Morgan', 'date_of_birth', '1985-03-03', 'email', 'pm.pat@example.test', 'mobile', '416-555-0161',
                                'licence_class', 'G', 'licence_issuer', 'ON')));
 select test.eq('request: accepted with no coverage option sent', (select v ->> 'ok' from s61 where k = 'req'), 'true');
+-- REQ-1215: one post for the request, to the trimmed group, with the car and the dates and nothing about the renter
+select test.eq('partner WhatsApp: one post, to the group, with the car and the dates only',
+  (select format('%s|%s|%s|%s', count(*), min(group_name), bool_and(body like E'New request for a car of yours\nCar: %S580\nPickup: %\nReturn: %' and body !~* 'pat|morgan|555|@|\$'), bool_and(sent_at is null))
+     from partner_wa_posts where booking_id = (select (v ->> 'booking_id')::uuid from s61 where k = 'req')), '1|Rental Test Group|t|t');
+select test.eq('partner WhatsApp: the poster is handed that post', (select public.server_partner_wa_pending() -> 0 ->> 'group'), 'Rental Test Group');
+select public.server_partner_wa_done((select id from partner_wa_posts limit 1), false, 'no such group');
+select test.eq('partner WhatsApp: a failed try waits 10 minutes', (select format('%s %s', tries, next_try_at > now() + interval '9 minutes') from partner_wa_posts limit 1), '1 t');
+select test.eq('partner WhatsApp: a browser session cannot read or answer posts',
+  has_function_privilege('authenticated', 'public.server_partner_wa_pending()', 'execute') or has_function_privilege('anon', 'public.server_partner_wa_done(uuid, boolean, text)', 'execute'), false);
+update partner_wa_posts set next_try_at = now();
+select public.server_partner_wa_done((select id from partner_wa_posts limit 1), true);
+select test.eq('partner WhatsApp: sent once, nothing left to send', (select format('%s %s', sent_at is not null, jsonb_array_length(public.server_partner_wa_pending())) from partner_wa_posts limit 1), 't 0');
 select test.eq('request: coverage option 4, confirmed at once with its proof; the deposit kept',
   (select format('%s %s %s %s %s', b.coverage_option, b.coverage_confirmed_at is not null, c.status, c.coverage_option, b.deposit_cents > 0)
      from bookings b join coverage_proofs c on c.booking_id = b.id where b.id = (select (v ->> 'booking_id')::uuid from s61 where k = 'req')),

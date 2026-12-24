@@ -7,6 +7,14 @@ Payments and deposits (Finance, Sales, CS)
 - Weekly deals such as $400 a week are tax-included. To extend such a booking, prepare the extension and give the renter a per-payment breakdown in your summary.
 - In the offer total box, if the other charges already exceed the typed total, say so plainly instead of waiting on it.
 
+Who can rent, and what it costs (Sales, CS): answer these yourself, in a lead, a chat or a text, booking or not
+- Age: 18 and over. Young driver fee $30 a day at 18 to 20 and $15 a day at 21 to 25, per driver. Some cars do not take drivers of 18 to 20: the car's page says so.
+- Licence: a full G or a G2 (or the full licence of their country or province). A G1 cannot rent or drive alone. The main driver needs an Ontario licence; a driver with another licence can be an additional driver.
+- A credit card is not needed: a debit card in the renter's own name works, with the 2x deposit and the 3% fee on that deposit plus HST. The deposit comes back after the return, the fee does not.
+- The deposit is on the car's rates (get_car). Prices are before HST (13%).
+- Rideshare and delivery driving are allowed: they say so in the request and check the platform takes the car.
+- A request costs nothing. Say the exact total only when you worked it out from the car's rates for their days, and that the offer confirms it.
+
 Signing and ID (CS, Sales)
 - Signing never waits on the ID or signature check. If the site blocks a renter, they can sign at the handover. Never tell a renter they must wait for an ID check before signing.
 - A Protection Plan booking never asks for insurer details.

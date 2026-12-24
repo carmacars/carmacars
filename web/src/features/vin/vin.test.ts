@@ -161,3 +161,16 @@ test('every VIN field has the camera or photo reader', async () => {
   assert.ok(fields.length >= 10, `VIN fields found: ${fields.length}`);
   assert.deepEqual(fields.filter((f) => !/VinScan|type: 'vin'/.test(readFileSync(f, 'utf8'))).map((f) => f.slice(repo.length)), []);
 });
+
+// REQ-194: every place a VIN is typed offers the camera or a photo. A VIN text field in a file with no scan option fails here.
+test('every VIN entry field has the camera or photo option (REQ-194)', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { readFileSync } = await import('node:fs');
+  const files = execFileSync('git', ['ls-files', 'src/**/*.tsx'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+  const entry = /htmlFor=\{?[`"'][^`"']*vin[`"']|id="[a-z-]*vin"|name: 'vin'/i;
+  const scan = /VinScan|VinEntry|type: 'vin'/;
+  const bare = files.filter((f) => !f.endsWith('VinScan.tsx') && entry.test(readFileSync(f, 'utf8')) && !scan.test(readFileSync(f, 'utf8')));
+  assert.deepEqual(bare, [], 'a VIN field without VinScan: ' + bare.join(', '));
+  const withScan = files.filter((f) => entry.test(readFileSync(f, 'utf8')) && scan.test(readFileSync(f, 'utf8')));
+  assert.ok(withScan.length >= 8, `found only ${withScan.length} VIN entry files`);
+});

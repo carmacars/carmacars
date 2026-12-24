@@ -234,3 +234,14 @@ test('5147: a credit left out or a total that does not add up holds the statemen
   const rows = parseCsv(CSV407); const h = headerRow(rows);
   assert.match(csvLines(rows, autoMap(rows[h]!), { kind: 'toll_invoice', authority: '407 ETR', plates: FLEET, header: h }).hold.join(' '), /credit or reversal/);
 });
+
+test('REQ-1230: a downloaded 407 file is read by the connector as on the screen: its kind from its bytes, the CSV mapped and saved', async () => {
+  const { noticeFileKind, csvSetup, csvSave } = await import('./read-file.ts');
+  const enc = new TextEncoder();
+  assert.equal(noticeFileKind(enc.encode('%PDF-1.7\n'), 'x.bin')?.kind, 'pdf');
+  assert.equal(noticeFileKind(enc.encode(CSV407), 'statement.csv')?.kind, 'csv');
+  assert.equal(noticeFileKind(enc.encode(CSV407), 'statement.txt'), null, 'a CSV needs its .csv name');
+  assert.equal(noticeFileKind(new Uint8Array([0x4d, 0x5a, 0, 0]), 'evil.csv'), null, 'binary is never a CSV');
+  const save = csvSave(csvSetup(CSV407, []), FLEET);
+  assert.deepEqual([save.method, save.authority, save.kind, save.lines.length, save.lines[0]!.amount_cents], ['csv', '407 ETR', 'toll_invoice', 2, 2658]);
+});

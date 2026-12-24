@@ -17,12 +17,12 @@ export function SettingsIndex({ sections }: { sections: Array<{ id: string; titl
           {sections.map((s) => <a key={s.id} href={`#${s.id}`}>{s.title}</a>)}
         </nav>
       </div>
-      {shown.length === 0 && <p className="ad-empty" data-testid="settings-none">No setting matches &quot;{q}&quot;. Try one word, for example fees or email.</p>}
+      {shown.length === 0 && <p className="adm-empty" data-testid="settings-none">No setting matches &quot;{q}&quot;. Try one word, for example fees or email.</p>}
       {shown.map((s) => (
         <section key={s.id} id={s.id} className="si__sec" aria-labelledby={`${s.id}-h`} data-testid={`settings-sec-${s.id}`}>
           <header className="si__head"><h2 className="d4" id={`${s.id}-h`}>{s.title}</h2><p className="small muted">{s.about}</p></header>
-          <ul className="ad-settings" aria-label={s.title}>{s.cards.map((c) => (
-            <li key={c.href}><Link prefetch={false} href={c.href}><span className="ad-settings__mark" aria-hidden="true">{c.title.charAt(0)}</span><b>{c.title}</b><span className="small">{c.about}</span></Link></li>))}</ul>
+          <ul className="adm-settings" aria-label={s.title}>{s.cards.map((c) => (
+            <li key={c.href}><Link prefetch={false} href={c.href}><span className="adm-settings__mark" aria-hidden="true">{c.title.charAt(0)}</span><b>{c.title}</b><span className="small">{c.about}</span></Link></li>))}</ul>
         </section>
       ))}
     </div>

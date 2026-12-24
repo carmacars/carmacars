@@ -1,4 +1,5 @@
 'use client';
+import { MicIcon } from '@/components/MicIcon';
 import './bug-report.css';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -17,7 +18,6 @@ import { MAX_SHOTS, MAX_SHOT_BYTES, MIN_HAPPENED, SEVERITIES, type Severity } fr
 // reporter sees its status in My bug reports.
 type Pic = { blob: Blob; url: string; auto: boolean };
 
-const MicIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" width="18" height="18"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>;
 
 export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff' | 'field'; mineHref: string }) {
   const pathname = usePathname();
@@ -136,7 +136,7 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
       </button>
       {/* r50 (3900): the form lives at the end of the page, never inside a part another pop-up makes inert */}
       {mounted ? createPortal(
-      <dialog ref={dlg} className="ad-dialog ad-dialog--wide br-dialog" aria-labelledby={`${idp}-t`} data-testid="bug-report-dialog" data-bug-report-ui
+      <dialog ref={dlg} className="adm-dialog adm-dialog--wide br-dialog" aria-labelledby={`${idp}-t`} data-testid="bug-report-dialog" data-bug-report-ui
         onPaste={(e) => { for (const it of Array.from(e.clipboardData.items)) if (it.kind === 'file') add(it.getAsFile()); }}>
         {sent ? (
           <div className="stack">
@@ -149,7 +149,7 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
             <h2 id={`${idp}-t`}>Report a bug</h2>
             <p className="small muted">This page, your browser and its recent errors are attached. Passwords and card fields are hidden in the picture.</p>
             <label className="field"><span>What happened? <b aria-hidden="true">*</b></span>
-              <textarea className="input ad-textarea" required minLength={MIN_HAPPENED} maxLength={4000} rows={4} value={happened} onChange={(e) => setHappened(e.target.value)} data-testid="bug-report-happened"
+              <textarea className="input adm-textarea" required minLength={MIN_HAPPENED} maxLength={4000} rows={4} value={happened} onChange={(e) => setHappened(e.target.value)} data-testid="bug-report-happened"
                 placeholder="What you did, what you saw (an error message, a wrong number, a button that does nothing)" />
               <span className="small muted">{happened.trim().length < MIN_HAPPENED ? `${MIN_HAPPENED - happened.trim().length} more characters` : 'Thank you'}</span></label>
             {canSpeak ? (
@@ -162,9 +162,9 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
               </div>
             ) : null}
             <label className="field"><span>What did you expect?</span>
-              <textarea className="input ad-textarea" rows={2} maxLength={2000} value={expected} onChange={(e) => setExpected(e.target.value)} data-testid="bug-report-expected" /></label>
+              <textarea className="input adm-textarea" rows={2} maxLength={2000} value={expected} onChange={(e) => setExpected(e.target.value)} data-testid="bug-report-expected" /></label>
             <label className="field"><span>Steps to make it happen again (optional)</span>
-              <textarea className="input ad-textarea" rows={3} maxLength={4000} value={steps} onChange={(e) => setSteps(e.target.value)} placeholder={'1. Open ...\n2. Press ...'} data-testid="bug-report-steps" /></label>
+              <textarea className="input adm-textarea" rows={3} maxLength={4000} value={steps} onChange={(e) => setSteps(e.target.value)} placeholder={'1. Open ...\n2. Press ...'} data-testid="bug-report-steps" /></label>
             <fieldset className="field br-sev"><legend>How bad is it? <b aria-hidden="true">*</b></legend>
               {SEVERITIES.map(([k, l]) => (
                 <label key={k} className="br-sev__opt"><input type="radio" name="severity" value={k} checked={severity === k} onChange={() => setSeverity(k)} required data-testid={`bug-report-sev-${k}`} /> {l}</label>

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseAnswers, parseResult } from './agent.mjs';
+import { fetchRetry, parseAnswers, parseResult } from './agent.mjs';
 
 test('the last RESULT line decides', () => {
   assert.deepEqual(parseResult('Looked it up.\nRESULT {"result":"done","summary":"Resent the agreement."}'), { result: 'done', summary: 'Resent the agreement.' });
@@ -61,7 +61,38 @@ test('the General Admin agent cannot confirm, use the browser, or leave the conn
 });
 test('the runner passes the guard to the SDK as a PreToolUse hook', () => {
   assert.match(readFileSync(new URL('./sdk-runner.mjs', import.meta.url), 'utf8'), /PreToolUse[\s\S]*permissionDecision: 'deny'/);
-  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /guard: \(tool, input\) => guardCall\(role, tool, input\)/);
+  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /guard: runGuard\(role\)/);
+});
+test('REQ-1277: no date, price or payment step on a renter\'s word: the booking and our own records are read first', async () => {
+  const { runGuard } = await import('./guardrails.mjs');
+  const g = runGuard('sales');
+  assert.match(g('mcp__carmacars__revise_offer', { offer: 'x' }) ?? '', /REQ-1277/);
+  assert.match(g('mcp__carmacars__reply_message', { body: 'Your return is Dec 25 at 4 pm, $1,520 total' }) ?? '', /REQ-1277/);
+  assert.equal(g('mcp__carmacars__reply_message', { body: 'Thanks, our team has been alerted.' }), null, 'a message with no date or price is fine');
+  for (const body of ['Return is Dec 25th', 'Your return is the 25th', '25 Dec works', 'December 3rd at 17:00', 'The total is 150$', 'It is 45 per day', 'Your payment was received'])
+    assert.match(g('mcp__carmacars__reply_message', { body }) ?? '', /REQ-1277/, body);
+  g('mcp__carmacars__get_booking', {});
+  assert.match(g('mcp__carmacars__revise_offer', {}) ?? '', /message_thread/, 'the booking alone is not enough');
+  g('mcp__carmacars__message_thread', {});
+  assert.equal(g('mcp__carmacars__revise_offer', {}), null);
+  assert.equal(g('mcp__carmacars__reply_message', { body: 'Your return is Dec 24 at 4:30 pm.' }), null);
+  const f = runGuard('finance');
+  f('mcp__carmacars__get_booking', {});
+  assert.match(f('mcp__carmacars__prepare_money_action', {}) ?? '', /payments/);
+  f('mcp__carmacars__etransfer_receipts', {});
+  assert.equal(f('mcp__carmacars__prepare_money_action', {}), null);
+  assert.match(runGuard('admin')('mcp__carmacars__update_booking', { confirm: true }) ?? '', /only preview/, 'the role rules still hold');
+});
+test('REQ-1276: over the daily cap nothing starts; near it only customer roles, urgent items only', async () => {
+  const { dayStep, runLimits } = await import('./agent.mjs');
+  assert.deepEqual(dayStep('finance', { dayOver: false, dayNear: true, roles: {} }), { max_priority: 3 }, 'the deposit check sweep is not starved');
+  assert.equal(dayStep('finance', { dayOver: false, dayNear: true, roles: { finance: { usd: 1 } } }), null);
+  assert.deepEqual([runLimits('finance'), runLimits('cs')], [{ budget: 1, turns: 40 }, { budget: 0.25, turns: 20 }]);
+  assert.equal(dayStep('cs', { dayOver: true, dayNear: true }), null);
+  assert.deepEqual(dayStep('cs', { dayOver: false, dayNear: true }), { max_priority: 3 }, 'renters waiting (priority 3) still get an answer');
+  assert.equal(dayStep('fleet', { dayOver: false, dayNear: true }), null);
+  assert.deepEqual(dayStep('fleet', { dayOver: false, dayNear: false }), {});
+  assert.doesNotMatch(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /const hb = await site\(role, 'handbook'\)/, 'the handbook is not sent with every run');
 });
 
 // REQ-1148 (Dec 13): the agents run on the server. Their site keys are made there: only hashes reach the database, nothing secret is
@@ -91,4 +122,66 @@ test('server keys: hashes to the database, secrets only in a mode 600 file, noth
   const deploy = rd(new URL('../scripts/deploy/agents.sh', import.meta.url), 'utf8');
   assert.doesNotMatch(deploy, /vps_ssh "[^"]*\$CARMA_ANTHROPIC_KEY/, 'the Anthropic key goes over stdin, never on a command line');
   assert.match(rd(new URL('./agent.mjs', import.meta.url), 'utf8'), /CARMA_STATE_DIR \|\| HERE, 'spend\.json'/, 'the ledger lives in the server state folder');
+});
+
+test('REQ-1217: a dropped call to the site is tried again, then the error is raised', async () => {
+  let n = 0;
+  const flaky = async () => { n += 1; if (n < 3) throw new TypeError('fetch failed'); return { ok: true }; };
+  assert.deepEqual(await fetchRetry('https://x.test', {}, [0, 0], flaky), { ok: true });
+  assert.equal(n, 3);
+  n = -10;
+  await assert.rejects(fetchRetry('https://x.test', {}, [0, 0], flaky), /fetch failed/);
+});
+test('REQ-1217: customer service, Sales and Fleet answer renters; no other role sends to customers', () => {
+  const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
+  const senders = ['cs', 'sales', 'fleet'];
+  for (const r of senders) assert.ok(roles[r].write.includes('reply_message') && roles[r].write.includes('send_text'), `${r} answers with reply_message and send_text`);
+  for (const [r, v] of Object.entries(roles)) if (!senders.includes(r)) assert.ok(!v.write.includes('reply_message') && !v.write.includes('send_text'), `${r} sends nothing`);
+});
+
+test('REQ-1217: the connector relay answers the handshake itself and forwards tools/list and tools/call with the agent key', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const init = await handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } });
+  assert.equal(init.result.protocolVersion, '2025-03-26');
+  assert.equal(await handle({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
+  const seen = [];
+  const f = async (url, init) => { seen.push([url, init.headers.authorization, JSON.parse(init.body).method]); return { text: async () => 'event: message\ndata: {"jsonrpc":"2.0","id":7,"result":{"tools":[{"name":"whoami"}]}}\n' }; };
+  const r = await handle({ jsonrpc: '2.0', id: 7, method: 'tools/list' }, { site: 'https://x.test', key: 'k1', f, waits: [] });
+  assert.deepEqual(r.result.tools, [{ name: 'whoami' }]);
+  assert.deepEqual(seen, [['https://x.test/api/mcp', 'Bearer k1', 'tools/list']]);
+  const down = await handle({ jsonrpc: '2.0', id: 8, method: 'tools/call' }, { site: 'https://x.test', key: 'k1', f: async () => { throw new Error('fetch failed'); }, waits: [] });
+  assert.match(down.error.message, /did not answer/);
+});
+
+test('REQ-1230: the browser is the installed Chromium, and a downloaded 407 file reaches read_toll_notice as bytes, never a path', async () => {
+  const { browserCommand } = await import('./agent.mjs');
+  const fin = browserCommand('finance', '/s', '/pw.js', () => true);
+  assert.match(fin, /--browser chromium .*--user-data-dir \/s\/browser --output-dir \/s\/downloads --secrets \/s\/browser-secrets.env$/);
+  // REQ-1231: with no sign-in (or an empty one) Finance is told to leave the 407 account alone
+  const { signin407 } = await import('./agent.mjs');
+  assert.match(signin407('finance', '/s', () => "CARMA_407_USER='u1'\nCARMA_407_PASSWORD='p1'\n"), /is set up/);
+  for (const f of [() => { throw new Error('ENOENT'); }, () => "CARMA_407_USER='u1'\nCARMA_407_PASSWORD=''\n"]) assert.match(signin407('finance', '/s', f), /NOT set up/);
+  assert.equal(signin407('growth', '/s', () => ''), '');
+  const growth = browserCommand('growth', '/s', '/pw.js', () => true);
+  assert.doesNotMatch(growth, /secrets/, 'REQ-1232: only Finance gets the 407 sign-in and the card names');
+  assert.match(growth, /--user-data-dir \/s\/browser-growth --output-dir \/s\/downloads-growth/);
+  const { withDownload } = await import('./mcp-relay.mjs');
+  const { mkdtempSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(`${tmpdir()}/dl-`);
+  writeFileSync(`${dir}/statement.pdf`, '%PDF-1.4 test');
+  const m = withDownload({ method: 'tools/call', params: { name: 'read_toll_notice', arguments: { file: 'statement.pdf' } } }, dir);
+  assert.equal(Buffer.from(m.params.arguments.file_base64, 'base64').toString(), '%PDF-1.4 test');
+  assert.equal(m.params.arguments.file_name, 'statement.pdf');
+  assert.equal(m.params.arguments.file, undefined);
+  assert.throws(() => withDownload({ method: 'tools/call', params: { name: 'read_toll_notice', arguments: { file: '../agents.env' } } }, dir), /only the name/);
+  const other = { method: 'tools/call', params: { name: 'whoami', arguments: { file: 'x' } } };
+  assert.equal(withDownload(other, dir), other);
+});
+
+test('REQ-1276: the log names no customer (it is read in a public CI run), and old lines are cut to their number', () => {
+  const src = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8');
+  for (const line of src.split('\n').filter((l) => /\blog\(/.test(l))) assert.doesNotMatch(line.split('//')[0], /item\.(title|detail)|\.summary|\bwhy\b/, line.trim());
+  const sh = readFileSync(new URL('../scripts/deploy/agents.sh', import.meta.url), 'utf8').split('\n').filter((l) => l.includes('sk-ant-(hidden)'));
+  assert.ok(sh.length > 0 && sh.every((l) => l.includes('takes')));
 });

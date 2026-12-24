@@ -40,7 +40,7 @@ export function PhoneInbox({ initial, portal, openId, fn }: { initial: PhoneInbo
       {err && <p className="pt-note" role="alert">{err}</p>}
       <div className="lc-grid">
         <nav className="lc-list" aria-label="Phone conversations">
-          <div className="ad-chip-row" role="group" aria-label="Which numbers">
+          <div className="adm-chip-row" role="group" aria-label="Which numbers">
             <button type="button" className={`btn btn--sm ${view === 'all' ? 'btn--primary' : 'btn--quiet'}`} aria-pressed={view === 'all'} onClick={() => pick('all')}>All</button>
             <button type="button" className={`btn btn--sm ${view === 'unknown' ? 'btn--primary' : 'btn--quiet'}`} aria-pressed={view === 'unknown'} onClick={() => pick('unknown')} data-testid="phone-unknown-tab">Unknown callers<span> ({inbox.unknown})</span></button>
             {/* r35 (0970): the Fleet lane (pickups, returns, deliveries, cars on rent) and customer service's */}
@@ -52,7 +52,7 @@ export function PhoneInbox({ initial, portal, openId, fn }: { initial: PhoneInbo
               <li key={c.id}>
                 <button type="button" className={`lc-item${sel === c.id ? ' is-on' : ''}`} aria-current={sel === c.id ? 'true' : undefined} onClick={() => setSel(c.id)} data-testid="phone-item">
                   <span className="lc-item__top"><b>{c.who}</b>{c.unread > 0 && <span className="lc-unread" aria-label={`${c.unread} unread`}>{c.unread}</span>}</span>
-                  <span className="lc-item__meta"><span className={`ad-b ${c.match_kind === 'unknown' ? 'ad-b--wait' : 'ad-b--light'}`}>{KIND_WORDS[c.match_kind]}</span>
+                  <span className="lc-item__meta"><span className={`adm-b ${c.match_kind === 'unknown' ? 'adm-b--wait' : 'adm-b--light'}`}>{KIND_WORDS[c.match_kind]}</span>
                     {c.missed > 0 && <span className="small lc-late">{c.missed} missed</span>}{c.opted_out && <span className="small muted">no texts</span>}</span>
                   <span className="small muted lc-item__last">{c.last_direction === 'out' ? 'You: ' : ''}{c.last ?? ''}</span>
                   <span className="small muted" suppressHydrationWarning>{c.display}{c.last_at ? ` · ${agoWords(c.last_at)}` : ''}</span>
@@ -152,7 +152,7 @@ function PhoneThread({ id, portal, fn, onChange }: { id: string; portal: 'admin'
       </section>
       <aside className="lc-side" aria-label="Who this is">
         <h3 className="d4">Who this is</h3>
-        <Who t={t} portal={portal} fn={fn} bookingBase={bookingBase} onLinked={() => { void load(); onChange(); }} />
+        <PhoneInboxWho t={t} portal={portal} fn={fn} bookingBase={bookingBase} onLinked={() => { void load(); onChange(); }} />
         {t.visit && (
           <div className="small" data-testid="phone-visit">
             <h4 className="small">On the site</h4>
@@ -173,7 +173,7 @@ const SMS_WORDS: Record<string, string> = { missed_call: 'Missed-call text', off
 // Sales opens requests, offers and bookings waiting for payment only (app.va_booking): any other booking is named, not linked
 const SALES_OPENS = ['requested', 'offered', 'pending_payment'];
 
-function Who({ t, portal, fn, bookingBase, onLinked }: { t: PhoneThreadData; portal: 'admin' | 'va'; fn?: string; bookingBase: string; onLinked: () => void }) {
+function PhoneInboxWho({ t, portal, fn, bookingBase, onLinked }: { t: PhoneThreadData; portal: 'admin' | 'va'; fn?: string; bookingBase: string; onLinked: () => void }) {
   const [q, setQ] = useState('');
   const [found, setFound] = useState<Array<{ id: string; name: string; email: string | null; mobile: string | null }>>([]);
   const [name, setName] = useState(t.thread.name ?? '');

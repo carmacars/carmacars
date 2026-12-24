@@ -28,7 +28,7 @@ export default async function AdminKpis({ searchParams }: { searchParams: Promis
       <Card key={p.user_id} title={p.name} testId={`kpi-person-${p.user_id}`} aside={p.functions.some((f) => VA_FNS.has(f)) ? <Link prefetch={false} className="link small" href={`/admin/staff/${p.user_id}/scorecard`}>Scorecard</Link> : undefined}>
         <p className="small muted">{p.functions.map((f) => STAFF_FN_LABEL[f as StaffFn] ?? f).join(', ')}</p>
         {p.items.length ? <ul className="small">{p.items.map((k) => (
-          <li key={k.key} className={kpiState(k) === 'missed' ? 'ad-late' : undefined} data-testid={`kpi-${p.user_id}-${k.key}`}><b>{k.label}:</b> {kpiValue(k)} (target {kpiTarget(k)}){k.detail ? `, ${k.detail}` : ''}{kpiState(k) === 'met' ? ' · met' : kpiState(k) === 'missed' ? ' · missed' : ''}</li>))}</ul>
+          <li key={k.key} className={kpiState(k) === 'missed' ? 'adm-late' : undefined} data-testid={`kpi-${p.user_id}-${k.key}`}><b>{k.label}:</b> {kpiValue(k)} (target {kpiTarget(k)}){k.detail ? `, ${k.detail}` : ''}{kpiState(k) === 'met' ? ' · met' : kpiState(k) === 'missed' ? ' · missed' : ''}</li>))}</ul>
           : <p className="small muted">No KPIs for this role (Sales: the month&apos;s target is on the scorecard).</p>}
       </Card>))}
     {!b.people.length && <p className="small muted">No staff in this role.</p>}

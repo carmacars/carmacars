@@ -23,7 +23,7 @@ export function LibraryUpload({ kinds, item, title, testId }: { kinds?: Array<{ 
   if (!open) return <span className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap' }}><button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(true)} data-testid={testId}>Replace</button>{msg && <span className={`small ${msg.ok ? '' : 'error'}`} role="status">{msg.text}</span>}</span>;
   return (
     <form className="stack" data-testid={`${testId}-form`} action={send}>
-      {!item && <div className="ad-grid ad-grid--2">
+      {!item && <div className="adm-grid adm-grid--2">
         <label className="field"><span className="label">Section</span>
           <select className="select" name="kind" value={kind} onChange={(e) => setKind(e.target.value)} data-testid={`${testId}-kind`}>
             {(kinds ?? []).map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}<option value="_new">A new section</option></select></label>
@@ -31,14 +31,14 @@ export function LibraryUpload({ kinds, item, title, testId }: { kinds?: Array<{ 
       </div>}
       <label className="field"><span className="label">Title{item ? ' (leave as is, or change it)' : ''}</span>
         <input className="input" name="title" defaultValue={title} maxLength={120} required={!item} minLength={3} data-testid={`${testId}-title`} /></label>
-      <div className="ad-grid ad-grid--2">
+      <div className="adm-grid adm-grid--2">
         <label className="field"><span className="label">The file (PDF, under 50 MB)</span>
           <input className="input" type="file" name="file" accept="application/pdf" data-testid={`${testId}-file`} /></label>
         <label className="field"><span className="label">Or a link to the deck (https)</span>
           <input className="input" type="url" name="link_url" placeholder="https://" maxLength={500} data-testid={`${testId}-link`} /></label>
       </div>
       <label className="field"><span className="label">What changed (Admins only, optional)</span><input className="input" name="note" maxLength={500} /></label>
-      <p className="ad-actions"><button type="submit" className="btn btn--primary btn--sm" disabled={pending} data-testid={`${testId}-save`}>{pending ? 'Saving' : item ? 'Save the new version' : 'Add the document'}</button>
+      <p className="adm-actions"><button type="submit" className="btn btn--primary btn--sm" disabled={pending} data-testid={`${testId}-save`}>{pending ? 'Saving' : item ? 'Save the new version' : 'Add the document'}</button>
         {item && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(false)}>Cancel</button>}</p>
       {msg && <p className={msg.ok ? 'small' : 'error'} role={msg.ok ? 'status' : 'alert'} data-testid={`${testId}-msg`}>{msg.text}</p>}
     </form>

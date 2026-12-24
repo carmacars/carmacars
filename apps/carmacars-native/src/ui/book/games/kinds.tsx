@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { coinFlip, cupSwaps, deck, dieFace, handValue, MYSTERY_BOXES, packCards, plinkoPath, plinkoSlots, PUMP_TARGET, pumpCents, pumpEnd, pumpMoney, settle, shortScale, slotStops,
+import { coinFlip, cupSwaps, deck, dieFace, handValue, jarCookies, jarRound, jarVerdict, MYSTERY_BOXES, packCards, plinkoPath, plinkoSlots, PUMP_TARGET, pumpCents, pumpEnd, pumpMoney, settle, shortScale, slotStops,
   slotStrip, tearProgress, TORN, wheelSlices, wheelStop, type CoinSide, type GameKind, type HandResult, type PrizeWord, type PumpKnots } from '@/logic/book/web';
 import { color, font, radius, space, type } from '@/theme';
 import { Button } from '@/ui/kit';
@@ -556,6 +556,44 @@ export function Mystery({ prize, reduced, onReveal }: GameProps) {
   );
 }
 
+// ---------------------------------------------------------------- guess the cookies (7343, REQ-1250)
+export function Jar({ prize, reduced, onReveal }: GameProps) {
+  const round = useMemo(() => jarRound(Math.random), []);
+  const cookies = useMemo(() => jarCookies(round.count, Math.random), [round.count]);
+  const [guess, setGuess] = useState<number | null>(null);
+  const [shown, setShown] = useState(0);
+  const later = useTimers();
+  const pick = (g: number) => {
+    if (guess !== null) return;
+    setGuess(g);
+    if (reduced) { setShown(round.count); later(onReveal, 700); return; }
+    const step = Math.max(1, Math.ceil(round.count / 24));
+    for (let n = step, t = 0; ; n += step, t += 45) {
+      const v = Math.min(n, round.count);
+      later(() => setShown(v), 400 + t);
+      if (v >= round.count) { later(onReveal, 400 + t + 1200); break; }
+    }
+  };
+  const done = guess !== null && shown >= round.count;
+  const verdict = guess === null ? null : jarVerdict(guess, round.count);
+  return (
+    <Stage>
+      <View style={s.jar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={s.jarLid} />
+        <View style={s.jarGlass}>
+          {cookies.map((c, i) => <View key={i} style={[s.cookie, { left: `${c.x}%`, bottom: `${c.y}%`, opacity: guess === null || i < shown ? 1 : 0.55, transform: [{ rotate: `${c.turn}deg` }] }]} />)}
+        </View>
+        {guess !== null ? <Text style={s.jarCount} testID="jar-count">{shown}</Text> : null}
+      </View>
+      <Live>{done ? <>{verdict === 'spot' ? 'Spot on! ' : verdict === 'close' ? 'So close! ' : 'Not quite, but '}There were {round.count} cookies. You win <B>{prize.label}</B></>
+        : guess !== null ? 'Counting the cookies...' : 'How many cookies are in the jar? Every guess wins a prize.'}</Live>
+      <View style={s.row}>
+        {round.choices.map((g, i) => <Button key={g} label={String(g)} onPress={() => pick(g)} disabled={guess !== null} hint={guess !== null ? 'You already guessed' : undefined} style={{ flex: 1 }} testID={i === 0 ? 'game-action' : `game-guess-${i + 1}`} />)}
+      </View>
+    </Stage>
+  );
+}
+
 // ---------------------------------------------------------------- fill it to $100 (the gas pump: skill, read by the server)
 export function Pump({ prize, onReveal, pump, onLose }: GameProps) {
   const [state, setState] = useState<'ready' | 'starting' | 'running' | 'checking' | 'done'>('ready');
@@ -618,7 +656,7 @@ export function Pump({ prize, onReveal, pump, onLose }: GameProps) {
   );
 }
 
-export const GAME_VIEWS: Record<GameKind, (p: GameProps) => ReactNode> = { wheel: Wheel, scratch: Scratch, blackjack: Blackjack, cups: Cups, plinko: Plinko, pack: Pack, coin: Coin, dice: Dice, slots: Slots, drop: Drop, mystery: Mystery, pump: Pump };
+export const GAME_VIEWS: Record<GameKind, (p: GameProps) => ReactNode> = { wheel: Wheel, scratch: Scratch, blackjack: Blackjack, cups: Cups, plinko: Plinko, pack: Pack, coin: Coin, dice: Dice, slots: Slots, drop: Drop, mystery: Mystery, pump: Pump, jar: Jar };
 
 const s = StyleSheet.create({
   stage: { minHeight: 260, alignItems: 'center', gap: space.md },
@@ -674,6 +712,11 @@ const s = StyleSheet.create({
   ribbon: { position: 'absolute', top: 0, bottom: 0, left: '42%', width: '16%', backgroundColor: ART.black },
   boxT: { fontFamily: font.displayHeavy, fontSize: 26, color: ART.white },
   lid: { position: 'absolute', left: 0, right: 0, top: 18, height: 20, backgroundColor: ART.black, borderRadius: 4 },
+  jar: { width: 150, height: 190, marginTop: 4 },
+  jarLid: { position: 'absolute', left: 14, right: 14, top: 0, height: 22, backgroundColor: ART.red, borderWidth: 3, borderColor: ART.black, borderRadius: 6, zIndex: 2 },
+  jarGlass: { position: 'absolute', left: 0, right: 0, top: 20, bottom: 0, borderWidth: 4, borderColor: ART.black, borderTopLeftRadius: 14, borderTopRightRadius: 14, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, backgroundColor: '#f4f9ff', overflow: 'hidden' },
+  cookie: { position: 'absolute', width: 17, height: 17, borderRadius: 9, backgroundColor: '#b8793a', borderWidth: 1.5, borderColor: '#6b3f17' },
+  jarCount: { position: 'absolute', right: -6, bottom: -6, minWidth: 48, paddingVertical: 4, paddingHorizontal: 10, textAlign: 'center', overflow: 'hidden', backgroundColor: ART.black, color: ART.white, borderRadius: 999, fontFamily: font.displayHeavy, fontSize: 20, fontVariant: ['tabular-nums'], zIndex: 3 },
   pump: { width: 220, padding: 14, paddingBottom: 18, marginTop: 4, gap: 6, alignItems: 'center', backgroundColor: ART.red, borderWidth: 4, borderColor: ART.black, borderTopLeftRadius: 16, borderTopRightRadius: 16, borderBottomLeftRadius: 8, borderBottomRightRadius: 8 },
   meter: { alignSelf: 'stretch', paddingVertical: 8, textAlign: 'center', backgroundColor: ART.meterBack, color: ART.meter, borderRadius: 8, overflow: 'hidden', fontFamily: font.displayHeavy, fontSize: 36, fontVariant: ['tabular-nums'] },
   nozzle: { position: 'absolute', right: -22, top: 46, width: 18, height: 70, borderWidth: 4, borderLeftWidth: 0, borderColor: ART.black, borderTopRightRadius: 14, borderBottomRightRadius: 14 },

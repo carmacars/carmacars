@@ -574,10 +574,14 @@ function build() {
   add('r795-short-booking-screens',
     S('See it: the shorter booking screens', 'Read the summary first, open only the fold you need, compare protection side by side, and answer a request in three steps.',
       flow('A shorter booking', [['gauge', 'To do by area'], ['doc', 'The Overview summary'], ['swap', 'Switch protection'], ['check', 'Answer in three steps']])));
-  // REQ-1040 (6562): every ticket is disputed first, paid only when the dispute is lost
+  // REQ-1040 (6562), REQ-1219 (7298): a ticket is disputed only with grounds; the rest are paid and charged
   add('r1040-dispute-first',
-    S('See it: dispute a ticket first', 'Open the notice, file the dispute on the issuer page, press I filed the dispute, and record what the issuer decides. Only a lost dispute is paid.',
-      flow('Dispute first', [['doc', 'Open the notice and its links'], ['phone', 'File the dispute with the issuer'], ['check', 'I filed the dispute'], ['star', 'Won: closed. Lost: an Admin pays']])));
+    S('See it: dispute or pay', 'Open the notice. With grounds, file the dispute on the issuer page and press I filed the dispute. Without, an Admin pays it and the renter is charged by itself.',
+      flow('Dispute or pay', [['doc', 'Open the notice and its links'], ['phone', 'Grounds: file the dispute'], ['check', 'No grounds: an Admin pays'], ['star', 'The renter is charged: deposit first']])));
+  // REQ-1129: the field staff expense card
+  add('r1129-field-expense-card',
+    S('See it: your expense card', 'Press Get an expense card on Today once. The card is frozen until you clock in on a job, switches on for the job, and freezes when you finish. Send each receipt to Finance.',
+      flow('Expense card', [['userPlus', 'Get an expense card'], ['check', 'Clock in: the card switches on'], ['doc', 'Buy for the job'], ['phone', 'Send the receipt']])));
   // REQ-1069: See it lines for the three sections that shipped without one (6396, 6435, 6492)
   add('r999-unmatched-comms',
     S('See it: tie an unmatched call, text or email', 'Open Unmatched, pick the person, tie the call, text or email to their booking, or mark it Not a customer.',

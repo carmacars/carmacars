@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { fakeConfirmCard, finalizePayment, startPayment, type StartedPayment } from '@/server/actions/portal';
 import { money } from '@/lib/format';
 import { reloadIfStale } from '@/lib/client-error/recover';
+import { reportClientError } from '@/lib/client-error/report';
 import { coverageNetworkNotice, coverageNetworkProblem, networkFromNumber } from '@/features/coverage/card';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -30,7 +31,11 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
     let live = true;
     startPayment(number).then(async (r) => {
       if (!live) return;
-      if (!r.ok) { setFatal({ code: r.code, message: r.message }); return; }
+      if (!r.ok) {
+        // REQ-1271: the exact reason a Pay is refused goes to the error log (a driver's name never does)
+        reportClientError(new Error(`pay refused: ${r.code}: ${r.code === 'unsigned' ? '' : r.message.slice(0, 160)}`));
+        setFatal({ code: r.code, message: r.message }); return;
+      }
       setP(r.data);
       if (hasCardBox(r.data.provider) && mount.current) {
         // REQ-741: Airwallex's Drop-in (it opens in a dialog on Pay)
@@ -39,7 +44,12 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
         elements.create('payment').mount(mount.current);
         box.current = { js, elements };
       }
-    }).catch((e) => !reloadIfStale(e) && live && setFatal({ code: 'error', message: 'The payment form did not load. Reload the page.' }));
+    }).catch((e) => {
+      if (reloadIfStale(e) || !live) return;
+      // REQ-1271: the request that starts the payment was lost, or the card script did not load: say which
+      reportClientError(new Error(`pay form did not load: ${e instanceof Error ? e.message : String(e)}`));
+      setFatal({ code: 'error', message: 'The payment form did not load. Reload the page.' });
+    });
     return () => { live = false; };
   }, [number, coverageOption]);
 

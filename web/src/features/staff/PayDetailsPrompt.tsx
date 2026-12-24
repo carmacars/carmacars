@@ -12,8 +12,8 @@ export async function PayDetailsPrompt({ userId, portal }: { userId: string; por
     portal === 'va' ? homeAddressOf(userId, 'va').catch(() => null) : Promise.resolve({ canada: true })]);
   if (!needsBankAccount(view, portal === 'field' || !!home?.canada)) return null;
   return (
-    <Card title="Add your bank account" testId="pay-details-prompt" tone="warn">
-      <p className="small">Your pay goes to it by itself every month.</p>
+    <Card title={view?.current?.incomplete ? 'Finish your bank account' : 'Add your bank account'} testId="pay-details-prompt" tone="warn">
+      <p className="small">{view?.current?.incomplete ? 'It has no institution or transit number, so your pay is waiting.' : 'Your pay goes to it by itself every month.'}</p>
       <p><Link prefetch={false} className="btn btn--primary btn--sm" href={portal === 'va' ? '/staff/profile#pay' : '/staff/field/pay#pay'} data-testid="pay-details-prompt-go">Add bank account</Link></p>
     </Card>
   );

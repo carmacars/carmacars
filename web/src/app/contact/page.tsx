@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { CONTACT_FORM, HEADS, CRUMB } from '@/features/site-pages/copy';
 import { Suspense } from 'react';
-import { PageHead } from '@/components/Blocks';
+import { SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { SlotPicture } from '@/components/Picture';
 import { waLink } from '@/components/Footer';
@@ -30,7 +30,7 @@ export default async function Contact() {
   return (
     <div className="p-contact">
       <JsonLd graph={[breadcrumbLd(trail, '/contact'), businessLd(s, siteUrl(), { areas: bf.areas, price: bf.price })]} />
-      <PageHead trail={trail} h1={HEADS.contact.h1} lead={`Questions about a car, a booking or listing your own. ${t.reply}.`} />
+      <SitePageHead trail={trail} h1={HEADS.contact.h1} lead={`Questions about a car, a booking or listing your own. ${t.reply}.`} />
       <section className="section">
         <div className="wrap grid">
           <div className="c-5 stack-lg">

@@ -4,13 +4,15 @@ import Link from '@/components/Link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { poller } from '@/lib/poll/poll';
+import { useLayerDrag } from '@/components/useLayerDrag';
 import { useLive } from '@/features/live/realtime/useLive';
 import { clock } from '@/features/live/staff';
 import { phoneDo, phoneRead } from '@/features/phone/client';
 import { RenterNotes } from './RenterNotes';
 import { HelperGreeting, HelperTools } from './CallHelper';
+import { InsurerBody } from './InsurerCall';
 import {
-  CALLER_LIVE_POLL_MS, CALLER_POLL_MS, KIND_WORDS, balanceWords, bookingHref, bookingWords, callState, callTimer, callTimerWords, callerTitle, depositWords, pruneDismissed, renterHref,
+  CALLER_LIVE_POLL_MS, CALLER_POLL_MS, KIND_WORDS, balanceWords, bookingHref, bookingStatusWords, bookingWords, callerHref, callState, callTimer, callTimerWords, callerTitle, depositWords, pruneDismissed, renterHref,
   splitCalls, visibleCalls, type CallHelp, type CallerLive, type LiveCall, type Portal
 } from './model';
 
@@ -130,12 +132,13 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
   }, [minimized]);
 
   const newest = shown[0];
+  const { ref: dragRef, style: dragStyle, handle: dragHandle } = useLayerDrag('call-panel');
   return (
     <div className="cpop" ref={region} data-testid="caller-popup-region">
       <p className="cpop-sr" role="status" data-testid="caller-announce">{newest ? `${callState(newest)}: ${callerTitle(newest)}` : ''}</p>
       {open.length > 0 && (
-        <section className="cpop-panel" aria-label="Who is calling" data-testid="caller-popup">
-          {open.map((c) => <CallCard key={c.id} c={c} portal={portal} now={now} help={help} helpHidden={helpHidden} onToggleHelp={toggleHelp}
+        <section className="cpop-panel" aria-label="Who is calling" data-testid="caller-popup" ref={dragRef} style={dragStyle}>
+          {open.map((c) => <CallCard key={c.id} c={c} portal={portal} now={now} help={help} helpHidden={helpHidden} onToggleHelp={toggleHelp} handle={dragHandle}
             onClose={() => close(c.id)} onMinimize={() => minimize([c.id], true)} />)}
         </section>)}
       {chips.length > 0 && (
@@ -155,19 +158,27 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
   );
 }
 
-function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onMinimize }: {
-  c: LiveCall; portal: Portal; now: number; help: CallHelp | null; helpHidden: boolean; onToggleHelp: () => void; onClose: () => void; onMinimize: () => void;
+function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onMinimize, handle }: {
+  c: LiveCall; portal: Portal; now: number; help: CallHelp | null; helpHidden: boolean; onToggleHelp: () => void; onClose: () => void; onMinimize: () => void; handle: ReturnType<typeof useLayerDrag>['handle'];
 }) {
   const r = c.renter;
   const who = callerTitle(c);
   const tools = help && !helpHidden ? <HelperTools help={help} portal={portal} /> : null;
+  // REQ-1233: the caller's name opens their renter, lead or owner page (staff outside the renter's window open it from the call, logged)
+  const href = callerHref(portal, c);
+  const router = useRouter();
+  const openRecord = async (e: React.MouseEvent) => {
+    if (portal === 'admin' || !r || !href) return;
+    e.preventDefault();
+    try { await phoneDo('caller_open', { call_id: c.id }); router.push(href); } catch { router.push(href); }
+  };
   return (
     <article className={`cpop-card${c.live ? ' is-live' : ''}`} data-testid="caller-card" data-kind={c.kind}>
-      <header className="cpop-head">
+      <header className="cpop-head" {...handle}>
         <div className="cpop-who">
           <p className="small cpop-state"><span className="cpop-dot" aria-hidden="true" /><span>{callState(c)}</span>
             {now > 0 && <span className="cpop-timer" data-testid="caller-timer" suppressHydrationWarning>{callTimer(c, now)}</span>}</p>
-          <h2 className="cpop-title" data-testid="caller-name">{who}</h2>
+          <h2 className="cpop-title" data-testid="caller-name">{href ? <Link prefetch={false} className="cpop-name" href={href} onClick={(e) => void openRecord(e)} data-testid="caller-name-link">{who}</Link> : who}</h2>
           <p className="small cpop-sub"><span className="cpop-kind" data-testid="caller-kind">{c.kind === 'renter' ? (r?.booking ? 'Renter with a booking' : 'Renter') : KIND_WORDS[c.kind]}</span>
             <span>{c.display} · <span suppressHydrationWarning>{clock(c.at)}</span>{r?.is_blocked ? ' · Blocked' : ''}{c.lane === 'fleet' ? ' · Fleet: pickup, return or car on rent' : ''}</span></p>
         </div>
@@ -178,8 +189,8 @@ function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onM
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
         </div>
       </header>
-      {help && <HelperGreeting c={c} help={help} hidden={helpHidden} onToggle={onToggleHelp} portal={portal} />}
-      {r ? <RenterBody c={c} portal={portal} tools={tools} /> : c.kind === 'unknown' ? <Unknown c={c} portal={portal} tools={tools} /> : tools}
+      {help && <HelperGreeting c={c} help={help} hidden={helpHidden} onToggle={onToggleHelp} />}
+      {r ? <RenterBody c={c} portal={portal} tools={tools} /> : c.kind === 'insurer' && c.insurer ? <InsurerBody c={c} portal={portal} tools={tools} /> : c.kind === 'unknown' ? <Unknown c={c} portal={portal} tools={tools} /> : tools}
     </article>
   );
 }
@@ -199,6 +210,8 @@ function RenterBody({ c, portal, tools }: { c: LiveCall; portal: Portal; tools: 
     <div className="cpop-body">
       <dl className="cpop-kv">
         <div><dt>Booking</dt><dd data-testid="caller-booking">{r.booking ? <Link prefetch={false} className="link" href={bookingHref(portal, r.booking.number)}>{bookingWords(r)}</Link> : bookingWords(r)}</dd></div>
+        {(r.bookings?.length ?? 0) > 1 && <div><dt>Bookings</dt><dd data-testid="caller-bookings"><ul className="cpop-reqs">{r.bookings!.map((b) => (
+          <li key={b.number}><Link prefetch={false} className="link" href={bookingHref(portal, b.number)} data-testid={`caller-booking-${b.number}`}>{b.number}</Link>{` ${bookingStatusWords(b.status)}${b.car ? `, ${b.car}` : ''}`}</li>))}</ul></dd></div>}
         <div><dt>Balance</dt><dd data-testid="caller-balance" className={r.balance.overdue ? 'cpop-warn' : undefined}>{balanceWords(r.balance)}</dd></div>
         <div><dt>Deposit</dt><dd data-testid="caller-deposit">{depositWords(r.deposit)}</dd></div>
         <div><dt>Waiting on</dt><dd data-testid="caller-requests">{r.requests.length ? (

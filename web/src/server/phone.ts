@@ -103,11 +103,14 @@ export async function runPhoneJob(): Promise<Record<string, unknown>> {
   // r48 (2995): the last 60 days' calls missing their recording, transcript or summary, a few each run (never fails the job)
   let backfill: Record<string, unknown>;
   try { const { runCallBackfill } = await import('@/server/twilio-call'); backfill = await runCallBackfill(); } catch (e) { backfill = { error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }; }
+  // REQ-1229 (7339): answers queued on WhatsApp, Instagram and Messenger, sent through Meta (never fails the job)
+  let social: Record<string, unknown>;
+  try { const { runSocialOutbox } = await import('@/server/social-outbox'); social = await runSocialOutbox(); } catch (e) { social = { error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }; }
   // REQ-707: is Quo's webhook to this site on and getting through? (a failure of this check never fails the job)
   let webhook: Record<string, unknown>;
   try { webhook = await checkQuoWebhook(); } catch (e) { webhook = { error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }; }
   if (failed) throw failed;
-  return { ...texts, contacts, calls, backfill, webhook };
+  return { ...texts, contacts, calls, backfill, webhook, social };
 }
 
 /** REQ-707 (Dec 4): Quo turned our webhook off on Dec 2 after five days of refused deliveries and nobody knew. Every run asks

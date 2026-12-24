@@ -1,33 +1,39 @@
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
-import { requireOwner } from '@/server/owner/data';
-import { PortalTabs } from '@/features/portal-nav/PortalTabs';
-import { tabOf, tabsFor } from '@/features/portal-nav/tabs';
-import { OWNER_MONEY_TABS } from '@/features/owner/menu';
-import { StatementsTab } from './StatementsTab';
-import { PayoutsTab } from './PayoutsTab';
-import { InvoicesTab } from './InvoicesTab';
+import { More, ChromePageHeader } from '@/features/portal/Chrome';
+import { ownerMonthToDate, requireOwner } from '@/server/owner/data';
 import { FleetLeaseCard } from '@/features/owner/FleetLeaseCard';
-import { MONEY } from '@/features/app-words/owner-money';
+import { MONEY, LEDGER } from '@/features/app-words/owner-money';
+import { OwnerMoneyView } from '@/features/owner-money/OwnerMoneyView';
+import { OWNER_LINKS, showOf } from '@/features/owner-money/ledger';
+import { payoutWaitingOn } from '@/features/owner/insights';
+import { PayoutWaiting } from '@/features/owner/PayoutWaiting';
+import { PayoutChoiceCard } from '@/features/owner/PayoutChoice';
+import { CombineMyInvoices } from '@/features/owner/CombineInvoices';
+import { MonthToDate } from '@/features/owner/MonthToDate';
+import { OwnerExtras } from '@/features/profit-extras/OwnerExtras';
 
 export const dynamic = 'force-dynamic';
-export const metadata = pageMeta({ title: 'Money', path: '/owner/money', noindex: true, description: 'Your statements, payouts and invoices.' });
+export const metadata = pageMeta({ title: 'Money', path: '/owner/money', noindex: true, description: 'What you earned, what we billed and what you receive.' });
 
-// Money (r27 portals: three pages behind chips became one page with tabs). Statements (what you earned, this month so far
-// first), Payouts (what we sent), Invoices (what you owe; a partner rental company and a fleet supplier (0710) pay no fees,
-// so they have no Invoices; a fleet supplier's lease shows above his statements).
-// /owner/statements, /owner/payouts and /owner/invoices redirect to their tabs; a statement and an invoice keep their pages.
+// REQ-1175 (Dec 18): one money page. Three numbers (earned this month, billed and still open, what you receive next) and
+// one list of every statement, invoice and payout (features/owner-money). The old tabs (?tab=statements, payouts,
+// invoices) open the list filtered; /owner/statements, /owner/payouts and /owner/invoices redirect here (OWNER_MOVED).
+// A partner rental company and a fleet supplier (0710) pay no fees, so they have no billed number or lines.
 export default async function OwnerMoney({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [ctx, sp] = await Promise.all([requireOwner('/owner/money'), searchParams]);
-  const tabs = tabsFor(OWNER_MONEY_TABS, { nofees: ctx.home.kind === 'partner' || !!ctx.home.fleet_supplier });
-  const tab = tabOf(tabs, sp.tab);
-  const due = ctx.home.invoices.filter((i) => i.payable).length;
+  const { user, home } = ctx;
+  const nofees = home.kind === 'partner' || !!home.fleet_supplier;
+  const mtd = await ownerMonthToDate(user);
   return (
     <>
-      <PageHeader title={MONEY.title} />
-      <PortalTabs label={MONEY.title} tabs={tabs} current={tab.key} counts={{ invoices: due }} />
-      {ctx.home.fleet_lease && tab.key === 'statements' && <FleetLeaseCard lease={ctx.home.fleet_lease} />}
-      {tab.key === 'payouts' ? <PayoutsTab {...ctx} /> : tab.key === 'invoices' ? <InvoicesTab {...ctx} /> : <StatementsTab {...ctx} />}
+      <ChromePageHeader title={MONEY.title} />
+      <PayoutWaiting steps={payoutWaitingOn(home)} />
+      {home.fleet_lease && <FleetLeaseCard lease={home.fleet_lease} />}
+      <OwnerMoneyView home={home} mtd={mtd} links={OWNER_LINKS} base="/owner/money" show={showOf(sp)} nofees={nofees}>
+        {!nofees && home.payout_choice && <PayoutChoiceCard c={home.payout_choice} />}
+        {!nofees && <CombineMyInvoices count={home.combinable ?? 0} />}
+        <More summary={LEDGER.monthSoFar} testId="owner-money-mtd"><MonthToDate m={mtd} /><OwnerExtras userId={user.id} /></More>
+      </OwnerMoneyView>
     </>
   );
 }

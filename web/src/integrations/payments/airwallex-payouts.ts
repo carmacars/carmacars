@@ -1,5 +1,5 @@
 // REQ-793: Airwallex Payouts, called only from our server (the payouts job, server/airwallex-payouts.ts). The same sign-in
-// as the card API (airwallex-api.ts airwallexHttp). Docs read Dec 6 2026:
+// as the card API (airwallex-api.ts airwallexHttp). Docs read Dec 6 and Dec 23 2026:
 //   - POST /api/v1/beneficiaries/create {beneficiary, nickname, transfer_methods}: the answer's id is the beneficiary.
 //     Canada, Local EFT: bank_details account_currency CAD, account_name, account_number (7 to 21 digits),
 //     account_routing_type1 institution_number (3 digits), account_routing_type2 transit_number (5 digits),
@@ -12,7 +12,7 @@
 //     PAID (can still turn FAILED), FAILED, CANCELLED (payouts/transfers/create-a-transfer/transfer-statuses).
 import { airwallexHttp, type AirwallexCredentials, type AwxBalance } from './airwallex-api.ts';
 
-export interface AwxTransfer { id: string; request_id?: string; status: string; reference?: string; transfer_amount?: number | string; transfer_currency?: string; failure_reason?: string; created_at?: string }
+export interface AwxTransfer { id: string; request_id?: string; status: string; reference?: string; transfer_amount?: number | string; transfer_currency?: string; failure?: { code?: string; message?: string }; created_at?: string }
 
 export interface AirwallexPayoutsApi {
   createBeneficiary(body: Record<string, unknown>): Promise<{ id: string }>;
@@ -23,8 +23,13 @@ export interface AirwallexPayoutsApi {
   balances(): Promise<AwxBalance[]>;
 }
 
+/** REQ-1284 (Dec 23 live): the version these requests are written for, sent with each one (Airwallex: "Omitting the header falls
+ *  back to your account's default version"). The account's default is an old one, so Airwallex refused the documented fields one
+ *  at a time from Dec 19 on: transfer_methods, bank_name, country_code, then institution_number. */
+export const PAYOUTS_API_VERSION = '2026-08-21';
+
 export function airwallexPayoutsApi(c: AirwallexCredentials, f: typeof fetch = fetch, now: () => number = Date.now): AirwallexPayoutsApi {
-  const { call } = airwallexHttp(c, f, now);
+  const { call } = airwallexHttp(c, f, now, PAYOUTS_API_VERSION);
   return {
     createBeneficiary: (body) => call('POST', '/api/v1/beneficiaries/create', body),
     createTransfer: (body) => call('POST', '/api/v1/transfers/create', body),

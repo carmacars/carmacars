@@ -66,7 +66,7 @@ export function studioItem(row: StudioItemRow): StudioItem {
   const car: CarFacts = row.input?.car ?? row.car ?? {};
   const refs = (row.input?.refs ?? []).filter((r) => r && isSourcePath(r.bucket, r.path) && isCarPhoto(r)).slice(0, R48_MAX_REFS);
   const guide = r48Angle(shot)?.guide && row.input?.guide && isSourcePath('vehicle-public', row.input.guide) ? row.input.guide : null;
-  const stock = ext && row.input?.stock && isSourcePath('vehicle-public', row.input.stock) ? row.input.stock : null;
+  const stock = ext && !refs.length && row.input?.stock && isSourcePath('vehicle-public', row.input.stock) ? row.input.stock : null;
   const stockOnly = !refs.length && !!stock;
   // the earlier refusals (the check's, and the site's gate on a paste) are told to the next try
   const feedback = [...new Set([...(row.input?.feedback ?? []), ...(row.reasons ?? [])])];

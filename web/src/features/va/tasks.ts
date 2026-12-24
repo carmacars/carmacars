@@ -21,6 +21,8 @@ export function taskHref(t: Task): string {
   if (t.task_type === 'renter_message' && n) return `/staff/bookings/${n}?tab=messages&task=${t.id}`;
   if (['opening_checks', 'closing_checks'].includes(t.task_type)) return `/staff/checks?kind=${t.task_type === 'closing_checks' ? 'closing' : 'opening'}`;
   if (FLEET.includes(t.task_type)) return n ? `/staff/bookings/${n}?task=${t.id}` : `/staff/fleet?task=${t.id}`;
+  // REQ-1186 (Abbas Dec 18: "maybe just implement like a mass registration upload tool"): the bulk permit upload
+  if (t.task_type === 'registration_needed') return '/staff/ownership-documents';
   if (t.task_type === 'match_toll') return '/staff/tolls';
   if (['reconcile', 'unmatched_payment'].includes(t.task_type)) return '/staff/money?tab=reconciliation';
   if (['debit_failed', 'arrears', 'collect_upfront', 'review_statements', 'fleet_report'].includes(t.task_type)) return '/staff/money';
@@ -59,7 +61,7 @@ export function adminTaskHref(t: Pick<Task, 'task_type' | 'booking_number' | 've
   if (n && t.task_type === 'renter_message') return `/admin/bookings/${n}?tab=messages`;
   if (['debit_failed', 'arrears', 'collect_upfront', 'owner_overpayment'].includes(t.task_type)) return t.invoice_number ? `/admin/invoices/${encodeURIComponent(t.invoice_number)}` : t.owner_id ? `/admin/owners/${t.owner_id}?tab=invoices` : '/admin/invoices';
   if (['owner_intake', 'onboarding_disclosure'].includes(t.task_type)) return t.owner_id ? `/admin/owners/${t.owner_id}` : '/admin/applications';
-  if (['first_last_decide', 'check_owner_document'].includes(t.task_type)) return t.owner_id ? `/admin/owners/${t.owner_id}${t.task_type === 'first_last_decide' ? '?tab=terms' : ''}` : '/admin/owner-forms';
+  if (['first_last_decide', 'owner_invoice_skipped', 'check_owner_document'].includes(t.task_type)) return t.owner_id ? `/admin/owners/${t.owner_id}${t.task_type === 'check_owner_document' ? '' : '?tab=terms'}` : '/admin/owner-forms';
   if (['live_rental_insurance', 'insurer_confirmation', 'list_vehicle', 'review_listing', 'book_registry', 'turo_expiry', 'safety_certificate_window', 'plate_renewal'].includes(t.task_type) && t.vehicle_id)
     return `/admin/vehicles/${t.vehicle_id}${['list_vehicle', 'review_listing', 'live_rental_insurance', 'insurer_confirmation'].includes(t.task_type) ? '?tab=listing' : ''}`;
   if (t.task_type === 'chauffeur_request') return '/admin/requests?tab=chauffeur';
@@ -67,6 +69,7 @@ export function adminTaskHref(t: Pick<Task, 'task_type' | 'booking_number' | 've
   if (t.task_type === 'staff_offboarding') return '/admin/settings/staff';
   // REQ-552 (5851): past insurer rentals to attribute to a referral partner: the partner's page lists them, then Attribute
   if (t.task_type === 'referral_partner_past') return rel('referral_partners') ? `/admin/referral-partners/${rel('referral_partners')}` : '/admin/referral-partners';
+  if (t.task_type === 'registration_needed') return '/admin/ownership-documents';
   if (t.task_type === 'listing_similarity') return '/admin/similar-cars';
   if (t.task_type === 'match_toll') return '/admin/tolls';
   if (['reconcile', 'unmatched_payment'].includes(t.task_type)) return '/admin/reconciliation';

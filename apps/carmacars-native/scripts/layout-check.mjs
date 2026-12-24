@@ -86,6 +86,9 @@ const inspect = () => page.evaluate(() => {
       const rgb = (v) => { const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(v); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
       const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
       // what is painted behind the words: the first opaque box under their middle (a title bar's colour is often a sibling)
+      // a button scrolled out of a sideways row (its middle is past the screen's edge) has nothing to read against here: the
+      // point under it is the page, not its own panel (Dec 19: three false "unreadable" on white words in a black hero)
+      if (r.left + r.width / 2 > vw || r.left + r.width / 2 < 0) continue;
       let bg = null; let stack = document.elementsFromPoint(Math.min(Math.max(r.left + r.width / 2, 1), vw - 1), r.top + r.height / 2);
       stack = stack.slice(Math.max(0, stack.findIndex((b) => b === e || e.contains(b))));
       // see-through boxes (a dark label on a photo) are laid over the first opaque one

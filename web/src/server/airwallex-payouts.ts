@@ -4,7 +4,7 @@ import { rpc } from '@/lib/db/repo';
 import { decryptField } from '@/server/crypto';
 import { portalAddress } from '@/server/referral/portal';
 import { airwallexPayoutsApi, fakePayoutsApi, type AirwallexPayoutsApi } from '@/integrations/payments/airwallex-payouts';
-import { beneficiaryBody, errorText, refusalIsFinal, transferBody, type ClaimAnswer } from '@/server/payout-steps';
+import { cadWallet, createPayee, errorText, refusalIsFinal, transferBody, type ClaimAnswer } from '@/server/payout-steps';
 
 // REQ-793 (6060): the payouts job, every 5 minutes when the database says one is due. The database decides everything:
 // a payout goes only when an Admin approved it in the Sunday Admin call, the switch is on, the payee has a verified
@@ -45,7 +45,7 @@ export async function sendPayout(api: AirwallexPayoutsApi, id: string): Promise<
   let ben = c.bank.beneficiary_id;
   try {
     if (!ben) {
-      ben = (await api.createBeneficiary(beneficiaryBody(c, await decryptField(c.bank.account_no)))).id;
+      ben = await createPayee(api.createBeneficiary, c, await decryptField(c.bank.account_no));
       await call('server_payout_beneficiary', { p_id: id, p_beneficiary: ben });
     }
     const t = await api.createTransfer(transferBody(c, ben));
@@ -73,15 +73,19 @@ export async function runPayouts(api: AirwallexPayoutsApi | null = payoutsApi())
   if (!api) return { ...out, off: 'No Airwallex key' };
   const due = (await call('server_payouts_due', {})) as { on: boolean; send: string[]; check: Array<{ id: string; transfer_id: string }> };
   for (const c of due.check ?? []) {
-    try { const t = await api.transfer(c.transfer_id); await result(c.id, { status: t.status, error: t.failure_reason ?? null }); out.checked += 1; } catch { /* next tick */ }
+    try { const t = await api.transfer(c.transfer_id); await result(c.id, { status: t.status, error: t.failure?.message ?? t.failure?.code ?? null }); out.checked += 1; } catch { /* next tick */ }
   }
   // REQ-1125 (6731): never send into an empty wallet: when the CAD wallet is short of what is about to go, the Admins get one
-  // To do and alert and the payouts wait (still approved) for the next run. A wallet that cannot be read does not stop a send.
+  // To do and alert and the payouts that do not fit wait (still approved) for the next run. A wallet that cannot be read does not stop a send.
   if ((due.send ?? []).length) {
-    const cad = await api.balances().then((b) => b.find((x) => String(x.currency).toUpperCase() === 'CAD')).catch(() => undefined);
+    const cad = await api.balances().then(cadWallet).catch(() => undefined);
     if (cad) {
-      const w = (await call('server_payout_wallet_check', { p_ids: due.send, p_available_cents: Math.round(Number(cad.available_amount ?? 0) * 100) })) as { short?: boolean };
-      if (w?.short) return { ...out, off: 'Airwallex wallet is short: nothing sent, Admins told' };
+      const w = (await call('server_payout_wallet_check', { p_ids: due.send, p_available_cents: Math.round(Number(cad.available_amount ?? 0) * 100) })) as { short?: boolean; send?: string[] };
+      // REQ-1225 (7306): the guard names the payouts that fit (staff first, then the oldest); the rest wait for a top-up
+      if (w?.short) {
+        if (!Array.isArray(w.send) || !w.send.length) return { ...out, off: 'Airwallex wallet is short: nothing sent, Admins told' };
+        due.send = w.send;
+      }
     }
   }
   for (const id of due.send ?? []) {

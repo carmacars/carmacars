@@ -131,6 +131,53 @@ select app.push_unsubscribe(test.zrh2_uid(), jsonb_build_object('endpoint', 'htt
 select test.zrh2_push('one', true);
 select test.ok('alerts: signing out and in again on the same phone turns them back on by itself (5103)', test.zrh2_push_on('one'));
 delete from push_subscriptions where endpoint like 'https://push.example.test/zrh2-%';
+-- ================================================================ REQ-1228 (7336): staff texts are never sent late; the pause is named
+select test.mk_user('zrh2_rep', 'admin');
+create or replace function test.zrh2_staff(p_label text, p_age interval, p_by boolean) returns uuid language plpgsql as $$
+declare v uuid := test.zrh2_text(p_label, p_age);
+begin
+  update phone_outbox set kind = 'staff', sent_by = case when p_by then test.id('zrh2_rep') end where id = v;
+  return v;
+end $$;
+update phone_outbox set status = 'skipped', locked_at = null where dedupe_key like 'zrh2:%' and status in ('queued', 'sending');
+-- not paused: an automatic staff text past text_stale_minutes is skipped, one a person wrote falls back to email, a fresh one goes
+select test.zrh2_staff('alert_old', '3 hours', false);
+select test.zrh2_staff('rep_old', '3 hours', true);
+select test.zrh2_staff('alert_new', '10 minutes', false);
+create temp table zrh2_due3 as select app.server_phone_due(20) as r;
+select test.eq('not paused: only the fresh staff text is claimed', (select test.zrh2_claimed(r) from zrh2_due3), 'alert_new');
+select test.ok('an automatic staff text that waited past text_stale_minutes is skipped, never sent late', test.zrh2_status('alert_old') like 'skipped|not sent: stale%');
+select test.ok('a staff text a person wrote that waited too long goes by email instead', test.zrh2_status('rep_old') like 'skipped|not sent: fell back to email%');
+-- paused: after text_retry_paused_minutes a person's text falls back to email, an agent's or an automatic one is skipped
+-- (live Dec 20: agents had queued up to 12 texts to one customer; none may go late, by text or by email); a young one waits
+update phone_provider_state set quo_failed_at = now(), quo_error = 'Quo 402: insufficient prepaid credits', quo_probe_at = now() where id;
+select test.mk_user('zrh2_agent', 'renter');
+update users set email = 'zrh2-agent@agents.invalid' where id = test.id('zrh2_agent');
+select test.zrh2_staff('rep_wait', '45 minutes', true);
+select test.zrh2_staff('alert_wait', '45 minutes', false);
+select test.zrh2_staff('agent_wait', '45 minutes', false);
+update phone_outbox set sent_by = test.id('zrh2_agent') where id = test.id('zrh2-text:agent_wait');
+select test.zrh2_staff('alert_young', '10 minutes', false);
+select app.server_phone_due(20);
+select test.ok('paused: a person''s staff text falls back to email after text_retry_paused_minutes', test.zrh2_status('rep_wait') like 'skipped|not sent: fell back to email%');
+select test.ok('paused: an agent''s text that waited is skipped, not emailed', test.zrh2_status('agent_wait') like 'skipped|not sent: stale%');
+select test.ok('paused: an automatic staff text that waited is skipped', test.zrh2_status('alert_wait') like 'skipped|not sent: stale%');
+select test.eq('paused: a young staff text waits for the credits', test.zrh2_status('alert_young'), 'queued|');
+-- five texts an hour and a half past due: the backlog signal the self-heal engine would restart the website for
+select test.zrh2_text('bl' || g, '90 minutes') from generate_series(1, 5) g;
+select app.uptime_internal();
+select test.ok('paused: the site check "Texts: Quo account" fails with the reason',
+  (select status = 'failing' and last_detail like 'Quo refuses every text since%Quo 402%' from uptime_checks where key = 'quo_credits'));
+select test.ok('paused: the self-heal engine has no texts backlog signal (it cannot add credits)',
+  not exists (select 1 from app.heal_signals() x where x.key in ('phone_outbox_backlog', 'quo_credits')));
+update phone_provider_state set quo_ok_at = now() where id;
+select test.ok('not paused: the backlog signal is back (the test above is not empty)', exists (select 1 from app.heal_signals() x where x.key = 'phone_outbox_backlog'));
+select app.uptime_internal();
+select test.eq('credits back: the check is ok again', (select status from uptime_checks where key = 'quo_credits'), 'ok');
+select test.ok('the new functions are not open to browsers', not has_function_privilege('authenticated', 'app.texts_settle_staff(timestamptz)', 'execute')
+  and not has_function_privilege('anon', 'app.quo_credits_detail(timestamptz)', 'execute'));
+update phone_outbox set status = 'skipped', locked_at = null where dedupe_key like 'zrh2:%' and status in ('queued', 'sending');
+
 -- ================================================================ REQ-1133 (6745): App alerts instead of texts and emails
 -- a renter with the store app on a phone switches it on: a notice the app alerts is not emailed; a locked one is; a notice
 -- with no push topic is; without the app nothing changes

@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Chip, Empty, Failed, H2, Notice, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { FadeRow } from '@/ui/fade-row';
 import { as, BOOKINGS, CARS, CARS_TAB_LABELS, HISTORY, OwnBookingForm, PillBadge, Timeline, type BookingCard, type OwnerBookingsPage } from '@/ui/owner-cars';
 
 // Cars > Bookings (/owner/bookings; on the site /owner/vehicles?tab=bookings, web app/owner/vehicles/BookingsTab.tsx and
@@ -53,10 +54,10 @@ export default function OwnerBookings() {
       <Stack.Screen options={{ title: CARS_TAB_LABELS.bookings }} />
       <Small style={{ marginBottom: space.md }}>{CARS.purposeBookings}</Small>
       {d.cars.length > 1 ? (
-        <Wrap style={{ marginBottom: space.md }}>
+        <FadeRow tint={color.white} contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.md }}>
           <Chip label={BOOKINGS.allCars} on={!car} onPress={() => setCar(null)} testID="bookings-car-all" />
           {d.cars.map((c) => <Chip key={c.vehicle_id} label={c.name} on={car === c.vehicle_id} onPress={() => setCar(c.vehicle_id)} />)}
-        </Wrap>
+        </FadeRow>
       ) : null}
       <Button label={BOOKINGS.bookOwn} variant={book ? 'ghost' : 'outline'} onPress={() => setBook((x) => !x)} testID="owner-book-own" />
       {book ? <Card><OwnBookingForm cars={d.bookable} initial={car ?? undefined} /></Card> : null}
@@ -78,10 +79,10 @@ export default function OwnerBookings() {
         <View testID="rental-history">
           <Card>{h.totals.map(([k, v]) => <Pair key={k} k={k} v={v} />)}</Card>
           {h.cars.length > 1 ? (
-            <Wrap style={{ marginBottom: space.sm }}>
+            <FadeRow tint={color.white} contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.sm }}>
               <Chip label={HISTORY.allCars} on={!h.car} onPress={() => setHq({ ...hq, hcar: null, page: 1 })} />
               {h.cars.map((c) => <Chip key={c.vehicle_id} label={c.label} on={h.car === c.vehicle_id} onPress={() => setHq({ ...hq, hcar: c.vehicle_id, page: 1 })} />)}
-            </Wrap>
+            </FadeRow>
           ) : null}
           <Wrap style={{ marginBottom: space.sm }}>
             <Chip label={HISTORY.oldest} on={!h.newest} onPress={() => setHq({ ...hq, newest: false, page: 1 })} />

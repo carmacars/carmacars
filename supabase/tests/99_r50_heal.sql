@@ -182,6 +182,22 @@ select test.eq('a pair with no row is not passed', (select app.academy_passed(ge
 insert into academy_grandfathered (user_id, section_id) select test.id('heal_admin'), id from academy_sections where slug = 'r795-meetings' on conflict do nothing;
 select test.eq('a grandfathered pair is passed', app.academy_passed(test.id('heal_admin'), (select id from academy_sections where slug = 'r795-meetings')), true);
 
+-- 7421: the rule in one function, for an approved field person with one section open and one with two open
+select test.mk_user('gf_done', 'field');
+select test.mk_user('gf_part', 'field');
+update staff_profiles set onboarding_approved_at = now(), functions = array['field'], whatsapp_joined = array['team'], is_active = true where user_id in (test.id('gf_done'), test.id('gf_part'));
+insert into academy_sections (slug, title) values ('test-gf-new', 'A new section');
+insert into academy_path_sections (path_code, section_id, sort) select 'field', id, 9999 from academy_sections where slug = 'test-gf-new';
+insert into academy_grandfathered (user_id, section_id)
+select u, p.section_id from unnest(array[test.id('gf_done'), test.id('gf_part')]) u cross join academy_path_sections p
+ where p.path_code = 'field' and p.section_id <> (select id from academy_sections where slug = 'test-gf-new') on conflict do nothing;
+delete from academy_grandfathered where user_id = test.id('gf_part') and section_id = (select section_id from academy_path_sections where path_code = 'field' and sort < 9999 order by sort limit 1);
+select app.academy_grandfather('test-gf-new');
+select test.ok('REQ-795 a new section: staff who had finished do not need it, a person part way does',
+  app.academy_passed(test.id('gf_done'), (select id from academy_sections where slug = 'test-gf-new'))
+  and not app.academy_passed(test.id('gf_part'), (select id from academy_sections where slug = 'test-gf-new')));
+delete from academy_sections where slug = 'test-gf-new';
+
 -- 99_req829_busy_errors: the promo job and the "busy" errors of Dec 6 (6210).
 
 -- ================================================================ 1. a promo's post sits beside the daily seasonal post
@@ -215,3 +231,41 @@ select test.eq('2 both fixes use a whitelisted action',
     where p.key in ('site-error.db-busy', 'server.db-pool') and a.key = 'reset_db_connections' and p.builtin and p.enabled), 2);
 select test.eq('2 the pool alerts of the heal agent match the server fix',
   (select 'db_pool_busy' ~ match_key and 'db_pool_timeouts' ~ match_key and 'db_connections' !~ match_key from heal_playbooks where key = 'server.db-pool'), true);
+
+-- REQ-1201 (7219): Leads not followed up counts leads a person sent, not the site's own notices. Fixtures "lf".
+insert into leads (kind, name, email, source, status, created_at) values
+  ('contact', 'Lf Real', 'lf.real@example.test', 'email', 'new', now() - interval '5 days'),
+  ('other', 'Lf Form', 'lf.form@example.test', 'unfinished_form', 'new', now() - interval '5 days'),
+  ('other', 'Lf Game', 'lf.game@example.test', 'discount_game', 'new', now() - interval '5 days'),
+  ('contact', 'Lf Offer', 'lf.offer@example.test', 'expired_offer', 'new', now() - interval '5 days');
+
+select test.ok('a lead who emailed is counted',
+  exists (select 1 from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i
+           where c ->> 'key' = 'lead_followup' and i ->> 'text' like 'Lf Real%'));
+select test.ok('the site''s own notices are not counted',
+  not exists (select 1 from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i
+               where c ->> 'key' = 'lead_followup' and (i ->> 'text' like 'Lf Form%' or i ->> 'text' like 'Lf Game%' or i ->> 'text' like 'Lf Offer%')));
+
+-- REQ-1295 (7441): answered leads are not counted, repeat sample requests count once, the model names are read. Fixtures "dh".
+insert into leads (kind, name, email, phone, source, status, created_at, handled_at) values
+  ('contact', 'Dh Handled', 'dh.handled@example.test', null, 'email', 'new', now() - interval '5 days', now() - interval '1 day'),
+  ('contact', 'Dh Texted', 'dh.texted@example.test', '+14165550191', 'email', 'new', now() - interval '5 days', null),
+  ('sample_car', 'Dh Sample', 'dh.sample@example.test', '+14165550192', 'web', 'new', now() - interval '5 days', null),
+  ('sample_car', 'Dh Sample', 'dh.sample@example.test', '+14165550192', 'web', 'new', now() - interval '4 days', null);
+insert into phone_threads (number, match_kind) values ('+14165550191', 'unknown') on conflict (number) do nothing;
+insert into phone_activity (thread_id, kind, direction, body, started_at)
+  select id, 'text', 'out', 'On our way', now() - interval '4 days' from phone_threads where number = '+14165550191';
+
+select test.ok('a handled or already texted lead is not counted',
+  not exists (select 1 from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i
+               where c ->> 'key' = 'lead_followup' and (i ->> 'text' like 'Dh Handled%' or i ->> 'text' like 'Dh Texted%')));
+select test.ok('one person who asked twice for a sample car is one line',
+  (select count(*) = 1 and bool_and(i ->> 'text' like '%asked 2 times%') from jsonb_array_elements(app.data_health() -> 'checks') c, jsonb_array_elements(c -> 'items') i
+    where c ->> 'key' = 'sample_requests' and i ->> 'text' like 'Dh Sample%'));
+select test.ok('the total is the sum of the checks',
+  (select (d ->> 'issues')::int = (select sum((c ->> 'count')::int) from jsonb_array_elements(d -> 'checks') c) from app.data_health() d));
+select test.ok('the model names are read',
+  app.car_model_family('BMW', 'M440', 'M-Sport') ->> 'model' = '4 Series' and app.car_model_family('BMW', '3', 'Series') ->> 'model' = '3 Series'
+  and app.car_model_family('BMW', 'X5M', null) ->> 'model' = 'X5 M' and app.car_model_family('BMW', 'X4M40', null) ->> 'trim' = 'M40'
+  and app.car_model_family('Mercedes-Benz', 'GTS', null) ->> 'trim' = 'GT S' and app.car_model_family('Mercedes-Benz', 'Maybach', 'Sedan') ->> 'model' = 'S-Class'
+  and app.car_model_family('BMW', 'M440i', 'Gran Coupe') ->> 'model' = '4 Series');

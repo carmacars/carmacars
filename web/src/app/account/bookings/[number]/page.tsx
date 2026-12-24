@@ -1,3 +1,4 @@
+import { WIZ } from '@/features/booking/wizard-copy';
 import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
 import { signPayOf, signPayOpen } from '@/features/portal/sign-pay';
 import { TripDoneOnce } from '@/features/loyalty/TripDoneOnce';
@@ -21,7 +22,7 @@ import { googleWalletReady, walletReady } from '@/server/wallet';
 import { InfoReply } from '@/features/portal/InfoReply';
 import { Messages, type Msg } from '@/features/portal/Messages';
 import { rpc } from '@/lib/db/repo';
-import { Withdraw } from '@/features/portal/Withdraw';
+import { PortalWithdraw } from '@/features/portal/Withdraw';
 import { RequestNotes } from '@/features/portal/RequestNotes';
 import type { RequestNote } from '@/server/actions/portal';
 import { ChangeRequestActions } from '@/features/portal/SelfService';
@@ -271,7 +272,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               {b.status === 'confirmed' && <QuickAction href={bookingPath(b.booking_number, 'cancel')} icon="x" title="Cancel booking" note="See what you get back first" />}
               {['closed', 'returned', 'cancelled', 'expired', 'declined'].includes(b.status) && <QuickAction href={b.slug ? `/cars/${b.slug}` : '/cars'} icon="repeat" title="Book again" note="Same car, new dates" testId="book-again" />}
             </QuickActions>
-            {['requested', 'pending_payment'].includes(b.status) && <div><Withdraw number={b.booking_number} /></div>}
+            {['requested', 'pending_payment'].includes(b.status) && <div><PortalWithdraw number={b.booking_number} /></div>}
           </PortalCard>
 
           {reqNotes && <PortalCard id="pt-request-notes" title="Notes to our team" testId="renter-request-notes">
@@ -362,9 +363,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             owing={owingCents > 0 ? <AnimatedNumber value={owingCents} format="cents" /> : null}
             parts={parts}
             pay={firstOwing?.sub ? { href: bookingPath(b.booking_number, firstOwing.sub), label: `${firstOwing.key === 'owe-booking' && !signed ? 'Sign and pay' : 'Pay'} ${money(firstOwing.cents, { cents: true })}` } : null}>
+            {b.status === 'requested' && b.insurance_replacement ? <p className="small" data-testid="price-insurer">{WIZ.insPrice}</p> :
             <Disclosure summary={b.status === 'requested' ? 'Estimated price (not final)' : 'Price details'} testId="price-details" open={['offered', 'pending_payment', 'requested'].includes(b.status)}>
               <PriceBreakdown lines={b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id))} hst={b.hst_at_booking_cents} total={b.renter_due_at_booking_cents} totalLabel={b.link_due ? 'Due now' : b.status === 'confirmed' || b.status === 'on_rent' || b.status === 'returned' || b.status === 'closed' ? 'Paid at booking' : 'Due at booking'} insurer={b.insurer_pays_cents || undefined} deposit={b.deposit_cents} />
-            </Disclosure>
+            </Disclosure>}
             {receipts.length > 0 && <div className="stack" data-testid="money-receipts"><p className="pu-eyebrow">Receipts</p><DocumentList plain>{receipts.map((r) => <DocumentRow key={r.key} external accent title={r.title} meta={when(r.at, false)} href={r.href} />)}</DocumentList></div>}
           </MoneyCard>
         </aside>

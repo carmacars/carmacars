@@ -1,4 +1,5 @@
 'use client';
+import { WhyDisabled } from '@/components/WhyDisabled';
 import { scrollOption } from '@/lib/nav/same-page';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -6,7 +7,8 @@ import { moneyDo } from '@/server/actions/money-edits';
 import { money } from '@/lib/format';
 import { DateInput } from '@/components/DateInput';
 import { CarPicker } from '@/features/car-picker/CarPicker';
-import { linePayload, totals, type DraftLine } from '@/features/partner-invoices/model';
+import { linePayload, moveLine, totals, type DraftLine } from '@/features/partner-invoices/model';
+import { InvoicePaper } from '@/features/partner-invoices/InvoicePaper';
 
 // REQ-978 (Mahad doc 2 edit 25): an invoice to anyone, no booking needed. Who it is for, the lines (description, quantity,
 // price, HST), the due date, the notes and an optional booking, car or claim. Saved as a draft; Send numbers it (INV-) and
@@ -40,38 +42,46 @@ export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: Ge
     router.refresh();
   });
   const input = (k: keyof typeof f, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <div className="field ad-field"><label className="label" htmlFor={`gi-${k}`}>{label}</label><input className="input" id={`gi-${k}`} value={f[k]} onChange={(e) => set(k)(e.target.value)} data-testid={`gi-${k}`} {...props} /></div>);
+    <div className="field adm-field"><label className="label" htmlFor={`gi-${k}`}>{label}</label><input className="input" id={`gi-${k}`} value={f[k]} onChange={(e) => set(k)(e.target.value)} data-testid={`gi-${k}`} {...props} /></div>);
   return (
-    <form className="stack ad-form" data-testid="gi-builder" onSubmit={(e) => { e.preventDefault(); save(''); }}>
-      <div className="ad-fields">
+    <div className="inv-split">
+    <form className="stack adm-form" data-testid="gi-builder" onSubmit={(e) => { e.preventDefault(); save(''); }}>
+      <div className="adm-fields">
         {input('to_name', 'Who it is for (name or company)', { required: true })}
         {input('to_email', 'Email (to send it)', { type: 'email', autoComplete: 'off' })}
         {input('to_phone', 'Phone (optional)', { autoComplete: 'off' })}
         {input('to_address', 'Address on the invoice (optional)', { autoComplete: 'off' })}
         {input('booking', 'Booking number (optional)', { placeholder: 'CC-10000' })}
         {input('claim', 'Claim number (optional)', { placeholder: 'CLM-1001' })}
-        {cars.length > 0 && <div className="field ad-field"><CarPicker id="gi-car" label="Car (optional)" placeholder="None, or from the booking" cars={cars.map((c) => ({ id: c.id, label: c.name }))} value={f.vehicle_id} onChange={(v) => set('vehicle_id')(v)} /></div>}
-        <div className="field ad-field"><label className="label" htmlFor="gi-due">Due (empty: set when sent)</label><DateInput className="input" id="gi-due" type="date" value={f.due_on} onChange={(e) => set('due_on')(e.target.value)} /></div>
+        {cars.length > 0 && <div className="field adm-field"><CarPicker id="gi-car" label="Car (optional)" placeholder="None, or from the booking" cars={cars.map((c) => ({ id: c.id, label: c.name }))} value={f.vehicle_id} onChange={(v) => set('vehicle_id')(v)} /></div>}
+        <div className="field adm-field"><label className="label" htmlFor="gi-due">Due (empty: set when sent)</label><DateInput className="input" id="gi-due" type="date" value={f.due_on} onChange={(e) => set('due_on')(e.target.value)} /></div>
       </div>
       <fieldset className="stack"><legend className="label">Lines</legend>
         {lines.map((l, i) => (
-          <div key={i} className="ad-fields" data-testid={`gi-line-${i}`}>
-            <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`gi-l${i}-d`}>Description</label><input className="input" id={`gi-l${i}-d`} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} data-testid={`gi-l${i}-desc`} /></div>
-            <div className="field ad-field"><label className="label" htmlFor={`gi-l${i}-q`}>Quantity</label><input className="input" id={`gi-l${i}-q`} inputMode="decimal" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} /></div>
-            <div className="field ad-field"><label className="label" htmlFor={`gi-l${i}-u`}>Price ($)</label><input className="input" id={`gi-l${i}-u`} inputMode="decimal" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} data-testid={`gi-l${i}-price`} /></div>
+          <div key={i} className="adm-fields" data-testid={`gi-line-${i}`}>
+            <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`gi-l${i}-d`}>Description</label><input className="input" id={`gi-l${i}-d`} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} data-testid={`gi-l${i}-desc`} /></div>
+            <div className="field adm-field"><label className="label" htmlFor={`gi-l${i}-q`}>Quantity</label><input className="input" id={`gi-l${i}-q`} inputMode="decimal" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} /></div>
+            <div className="field adm-field"><label className="label" htmlFor={`gi-l${i}-u`}>Price ($)</label><input className="input" id={`gi-l${i}-u`} inputMode="decimal" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} data-testid={`gi-l${i}-price`} /></div>
             <label className="check" htmlFor={`gi-l${i}-h`}><input id={`gi-l${i}-h`} type="checkbox" role="switch" className="switch" checked={l.hst} onChange={(e) => setLine(i, { hst: e.target.checked })} /> <span>HST 13%</span></label>
-            {lines.length > 1 && <button className="btn btn--quiet btn--sm" type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Remove</button>}
+            {lines.length > 1 && <div className="row">
+              <button className="btn btn--quiet btn--sm" type="button" disabled={i === 0} onClick={() => setLines((ls) => moveLine(ls, i, -1))} aria-label={`Move line ${i + 1} up`}>Up</button>
+              <button className="btn btn--quiet btn--sm" type="button" disabled={i === lines.length - 1} onClick={() => setLines((ls) => moveLine(ls, i, 1))} aria-label={`Move line ${i + 1} down`}>Down</button>
+              <button className="btn btn--quiet btn--sm" type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Remove</button></div>}
           </div>))}
         <button className="btn btn--ghost btn--sm" type="button" onClick={() => setLines((ls) => [...ls, blank()])}>Add a line</button>
       </fieldset>
-      <div className="field ad-field"><label className="label" htmlFor="gi-notes">Note on the invoice</label><textarea className="input ad-textarea" id="gi-notes" value={f.notes} onChange={(e) => set('notes')(e.target.value)} /></div>
+      <div className="field adm-field"><label className="label" htmlFor="gi-notes">Note on the invoice</label><textarea className="input adm-textarea" id="gi-notes" value={f.notes} onChange={(e) => set('notes')(e.target.value)} /></div>
       <p data-testid="gi-totals">Before HST {money(t.subtotal, { cents: true })} · HST {money(t.hst, { cents: true })} · <b>Total {money(t.total, { cents: true })}</b></p>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <div className="row">
         <button className="btn btn--ghost" type="submit" disabled={pending}>{pending ? 'Saving' : 'Save the draft'}</button>
         <button className="btn btn--ghost" type="button" disabled={pending} onClick={() => save('link')} data-testid="gi-link">Save and get the link</button>
-        <button className="btn btn--primary" type="button" disabled={pending || !f.to_email.trim()} onClick={() => save('email')} data-testid="gi-send">Save and send by email</button>
+        <button className="btn btn--primary" type="button" disabled={pending || !f.to_email.trim()} onClick={() => save('email')} data-testid="gi-send" aria-describedby="why-gi-send">Save and send by email</button>
+        <WhyDisabled id="why-gi-send" why={!f.to_email.trim() && 'Add their email to send it.'} />
       </div>
     </form>
+    <InvoicePaper testId="gi-paper" from="CarmaCars" billTo={[f.to_name, f.to_address]} dueOn={f.due_on || null} lines={lines} notes={f.notes}
+      refs={[['Booking', f.booking], ['Claim', f.claim]]} />
+    </div>
   );
 }

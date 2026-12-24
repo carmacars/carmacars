@@ -15,7 +15,7 @@ export interface MyTipsData { month_cents: number; total_cents: number; rows: Ar
 export function MyTips({ t }: { t: MyTipsData | null }) {
   if (!t) return null;
   return (
-    <section className="pt-card ad-card stack" aria-labelledby="my-tips-h" data-testid="my-tips">
+    <section className="pt-card adm-card stack" aria-labelledby="my-tips-h" data-testid="my-tips">
       <div className="pt-card__head"><h2 className="d4" id="my-tips-h">My tips</h2><span className="small muted">{fmt(t.month_cents)} this month</span></div>
       <p className="small muted">Your share of the tips renters gave: half when you sold the rental, half when you did the handover, all of it when you did both. Paid with your pay.</p>
       {t.rows.length ? <ul className="small" data-testid="my-tips-list">{t.rows.map((r) => <li key={r.tip_id}>{day(r.paid_at)}, {r.booking_number}: <b>{fmt(r.share_cents)}</b> of a {fmt(r.tip_cents)} tip ({ROLE[r.role] ?? r.role})</li>)}</ul>

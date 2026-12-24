@@ -90,6 +90,8 @@ export function modelFamily(make: string | null | undefined, model: string | nul
   const mo = clean(model), tr = clean(trim) || null;
   if (!mo) return { model: model ?? '', trim: trim ?? null, known: null };
   if (isMercedes(make)) {
+    if (mo.toUpperCase() === 'GTS') return { model: 'AMG GT', trim: join('GT S', tr), known: true };
+    if (mo.toUpperCase() === 'MAYBACH' && /^sedan\b/i.test(tr ?? '')) return { model: 'S-Class', trim: join('Maybach', tr), known: true };
     const alias = MB_ALIAS[norm(mo)];
     if (alias) {
       // the family as named; a trim that is a code of another family is left alone
@@ -106,6 +108,14 @@ export function modelFamily(make: string | null | undefined, model: string | nul
     return { model: mo, trim: tr, known };
   }
   if (isBmw(make)) {
+    // "M440" without the letter, "3" with the trim "Series", "X5M", "X4M40" (7441)
+    const mm = /^M([1-8])(\d{2})$/i.exec(mo);
+    if (mm) return { model: `${mm[1]} Series`, trim: join(`M${mm[1]}${mm[2]}`, tr), known: true };
+    if (/^[1-8]$/.test(mo) && /^series\b/i.test(tr ?? '')) return { model: `${mo} Series`, trim: clean(tr!.replace(/^series/i, '')) || null, known: true };
+    const xm = /^X([3-6]) ?M$/i.exec(mo);
+    if (xm) return { model: `X${xm[1]} M`, trim: tr, known: true };
+    const xc = /^X([1-7])(M\d{2}[id]?)$/i.exec(mo);
+    if (xc) return { model: `X${xc[1]}`, trim: join(`M${xc[2]!.slice(1).toLowerCase()}`, tr), known: true };
     // "330i", "M340i", "330e", "540i xDrive": the series; "X5 xDrive40i" is the X5, "X3 M Competition" stays the X3 M
     const s = /^(M?)(\d)(\d{2})([ide]|xi)(?: (.*))?$/i.exec(mo);
     if (s && (!s[5] || s[5].split(' ').every((w) => BMW_WORDS.has(w.toUpperCase()))))

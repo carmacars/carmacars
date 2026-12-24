@@ -27,7 +27,7 @@ export function StageBoard({ b, base, refresh }: { b: Board; base: '/admin' | '/
                 <span className="xs"><b>Next:</b> {x.next_action}</span>
                 {x.salesperson && <span className="xs muted">Sales: {x.salesperson}</span>}
                 {x.last_nudge_at && <span className="xs muted">Nudged {x.nudges} time{x.nudges === 1 ? '' : 's'}, last {new Date(x.last_nudge_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' })}</span>}
-                <span className="ad-actions">
+                <span className="adm-actions">
                   {x.actor === 'owner' && x.has_login && <Act action="owner_stage_do" payload={{ vehicle_id: x.vehicle_id, op: 'nudge' }} label="Nudge" variant="primary" refresh={refresh} done="Reminder sent: email and text." testId={`os-board-nudge-${x.vehicle_id.slice(0, 8)}`} />}
                   {x.phone && <ContactButtons phone={x.phone} name={x.owner_name} look="icons" />}
                 </span>

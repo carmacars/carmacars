@@ -21,6 +21,10 @@ export interface EsignView {
   signed: boolean; ready: boolean;
   /** 0212: the channel offered first (text when a mobile is on file), and whether email is at its limit (the code by email waits) */
   default_channel?: 'sms' | 'email' | null; email_held?: boolean;
+  /** what this signer had already done that the steps above do not carry (the session's own, this signer only) */
+  kept?: { full_name: string | null; signature_png: string | null; initials_png: string | null } | null;
+  /** the stored key of the drawn signature (sent back by the sign button) */
+  path?: string;
   licence: { licence_front?: string | null; licence_back?: string | null; selfie?: string | null; verified?: boolean; expiry?: string | null; complete?: boolean } | null;
 }
 

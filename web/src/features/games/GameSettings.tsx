@@ -13,7 +13,7 @@ export type Prize = PrizeRow;
 type Kind = 'percent' | 'amount' | 'days' | 'replay';
 type Row = { kind: Kind; value: string; min_days: string; cap: string; weight: string };
 const GAMES: Array<[string, string]> = [['wheel', 'Spin the wheel'], ['scratch', 'Scratch to reveal'], ['blackjack', 'Quick blackjack'], ['cups', 'Cup shuffle'], ['plinko', 'Plinko'], ['pack', 'Card pack'],
-  ['coin', 'Coin flip'], ['dice', 'Dice roll'], ['slots', 'Slot machine'], ['drop', 'Prize drop'], ['mystery', 'Mystery box'], ['pump', 'Gas pump (skill: wins only on $100.00)']];
+  ['coin', 'Coin flip'], ['dice', 'Dice roll'], ['slots', 'Slot machine'], ['drop', 'Prize drop'], ['mystery', 'Mystery box'], ['pump', 'Gas pump (skill: wins only on $100.00)'], ['jar', 'Cookie jar']];
 const num = (v: string) => /^\d+(\.\d+)?$/.test(v.trim());
 const dollars = (c: number) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export interface CostBasis { source: 'bookings' | 'rates'; bookings: number; charge_cents: number; days: number }
@@ -76,7 +76,7 @@ export function GameSettings({ prizes, weights, cap, basis }: { prizes: Prize[];
     <form onSubmit={save} className="stack" data-testid="game-settings">
       <fieldset className="stack-sm"><legend className="d4">Prizes</legend>
         <p className="small muted">Every play wins one prize, except the gas pump: a game of skill that wins only when the player stops the meter on exactly $100.00 (simulated: about 2 to 4 plays in 100 for a casual player, about 16 for a practised one). The chance is a weight: with 54, 25, 15, 4, 1, 0.6, 0.3 and 0.1 the first prize comes up 54 times in 100. Play again is another go: a second game, always a different one, whose prize is drawn from the other prizes, so it always ends in a code (one replay at a time). A prize with a minimum length applies only to rentals that long; a cap is the most it takes off one booking (empty: the games&apos; cap{cap ? ` of ${dollars(cap)}` : ''} for a percentage or free days). A free day is the booking&apos;s average day of the rental charge. Prizes with a chance of 1 in 100 or less get a bigger celebration. The game&apos;s short terms list the prizes and say the chances differ.</p>
-        <div className="ad-scroll"><table className="data"><thead><tr><th scope="col">Prize</th><th scope="col">Off</th><th scope="col">Minimum days</th><th scope="col">Cap ($)</th><th scope="col">Chance</th><th scope="col">On the average booking</th><th scope="col"><span className="vh">Remove</span></th></tr></thead>
+        <div className="adm-scroll"><table className="data"><thead><tr><th scope="col">Prize</th><th scope="col">Off</th><th scope="col">Minimum days</th><th scope="col">Cap ($)</th><th scope="col">Chance</th><th scope="col">On the average booking</th><th scope="col"><span className="vh">Remove</span></th></tr></thead>
           <tbody>{rows.map((r, i) => {
             const p = toPrize(r, i, rows);
             return (<tr key={i}>
@@ -97,11 +97,11 @@ export function GameSettings({ prizes, weights, cap, basis }: { prizes: Prize[];
       </fieldset>
       <fieldset className="stack-sm"><legend className="d4">Games</legend>
         <p className="small muted">Each visitor gets a game at random, then one they have not seen each time it comes back. Equal numbers give equal chances; 0 turns a game off.</p>
-        <div className="ad-cols ad-cols--3">{GAMES.map(([k, l]) => <label key={k} className="field" htmlFor={`${idp}-g${k}`}><span className="label">{l}</span>
+        <div className="adm-cols adm-cols--3">{GAMES.map(([k, l]) => <label key={k} className="field" htmlFor={`${idp}-g${k}`}><span className="label">{l}</span>
           <input className="input" id={`${idp}-g${k}`} inputMode="decimal" value={w[k]} onChange={(e) => setW((x) => ({ ...x, [k]: e.target.value }))} /></label>)}</div>
       </fieldset>
       <div><button type="submit" className="btn btn--primary" disabled={pending}>{pending ? 'Saving' : 'Save prizes and games'}</button></div>
-      {msg && <p className={msg.ok ? 'small' : 'small ad-err'} role="status">{msg.text}</p>}
+      {msg && <p className={msg.ok ? 'small' : 'small adm-err'} role="status">{msg.text}</p>}
     </form>
   );
 }

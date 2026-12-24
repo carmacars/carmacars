@@ -1,5 +1,5 @@
 import { pageMeta } from '@/features/seo/meta';
-import { PageHeader } from '@/features/portal/Chrome';
+import { ChromePageHeader } from '@/features/portal/Chrome';
 import { when } from '@/features/agreement/model';
 import Link from '@/components/Link';
 import { myBookings, myDocuments, requireUser } from '@/server/portal/data';
@@ -17,7 +17,7 @@ export default async function Documents() {
   const reports = trips.filter((b) => ['on_rent', 'returned', 'closed'].includes(b.status));
   return (
     <>
-      <PageHeader title="Your documents" purpose="Your rental agreements, receipts, statements and the photos you uploaded." />
+      <ChromePageHeader title="Your documents" purpose="Your rental agreements, receipts, statements and the photos you uploaded." />
       {reports.length > 0 && (
         <section className="pt-card" aria-labelledby="pt-reports" data-testid="photo-reports">
           <h2 className="d4" id="pt-reports">Photo reports</h2>
@@ -26,7 +26,7 @@ export default async function Documents() {
       )}
       {!docs.length ? <div className="pt-empty"><p className="d4">No documents yet.</p><p className="muted">Agreements, receipts and statements appear here once you book.</p></div> : (
         <div className="table-scroll pt-card" tabIndex={0} role="region" aria-label="Documents">
-          <table className="data ad-table--cards" role="table">
+          <table className="data adm-table--cards" role="table">
             <thead role="rowgroup"><tr role="row"><th scope="col">Document</th><th scope="col">Booking</th><th scope="col">Date</th><th scope="col"><span className="vh">Open</span></th></tr></thead>
             <tbody role="rowgroup">{docs.map((d) => (
               <tr key={d.id} role="row">

@@ -65,6 +65,9 @@ export function onlyPortal(r: Roles, portal: string): Roles {
   if (portal === 'account' && r.renter) return { ...none, renter: true };
   return r;
 }
+/** REQ-1253: an account that holds several portals must pick one (Choose a portal) before the app shows any: true when it
+ *  holds more than one and none (or one it no longer holds) is picked on this phone. `held` = the keys of its portals. */
+export const mustChoosePortal = (held: string[], picked: string | null): boolean => held.length > 1 && !(picked !== null && held.includes(picked));
 /** Where the app opens for this person. */
 export const homeTab = (r: Roles | null): Tab => tabsFor(r)[0]!;
 /** The site's portal for the long tail (the Admin portal, staff pages the app does not have). The investor portal is in the app. */
@@ -86,6 +89,10 @@ export function staffTabs(r: Roles | null): TopLink[] {
   const home: TopLink = r.va ? { href: '/staff', label: 'To do', icon: 'todo' } : { href: '/staff/field', label: 'Today', icon: 'todo' };
   if (held) return [home];
   const fns = [...(r.va_functions ?? (r.va ? [r.va] : [])), ...(r.field ? ['field'] : [])];
-  const links = staffTop(r.va, fns).slice(0, WORK_TABS.length);
+  const links = [...staffTop(r.va, fns)];
+  // REQ-1132 (Dec 19): a field-only person's tabs are the field portal's own (Today, Camera, My shifts, My pay), then More;
+  // the page's second bar above the app's is gone (sfield/FieldTabs.tsx draws nothing in the app). Training and Sales open from More.
+  if (r.field && !r.va) links.splice(1, 0, { href: '/staff/field/camera', label: 'Camera', icon: 'checks' }); // icon: the tab bar draws the camera glyph for this address (app/(tabs)/_layout.tsx)
+  links.splice(WORK_TABS.length);
   return links.length ? links : [home];
 }

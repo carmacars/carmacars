@@ -88,6 +88,7 @@ select test.eq('the referrer earns 10% of the revenue base of the referred owner
     where s.owner_id = test.id('owner:mr_kar') and s.statement_month = date '2034-02-01' and s.status = 'draft' and l.line_type = 'referral_share'),
   (select round(sum(owner_revenue_cents) * 0.1)::bigint from booking_splits where owner_id = test.id('owner:mr_max') and status <> 'reversed' and counts_on <= app.statement_period_end(date '2034-02-01')));
 -- 6747 (REQ-1136): a rental still under way at the cutoff pays the referrer on its days so far, the rest when it ends
+update program_settings set statement_cutoff_day = 7 where id = (app.settings()).id; -- REQ-1075: the 7th, whatever an earlier file left (99_r48rw_owner_money sets a day that moves with the date)
 select test.mk_booking('MR-8', 'MR1', 'mr_r2', '2034-03-05 10:00', '2034-03-15 10:00', 'on_rent', 100000);
 select app.compute_booking_split(test.id('booking:MR-8'));
 select app.build_owner_statement(test.id('owner:mr_kar'), date '2034-02-01');

@@ -31,7 +31,7 @@ import type { TipOptions } from '@/features/money/tips';
 import type { MyBooking } from '@/features/portal/types';
 import type { GiftState, VerifyView } from '@/features/mobile-api/renter-views';
 import type { CardList } from '@/features/coverage/cards';
-import { verifySteps } from '@/features/portal/verify-steps';
+import { acceptMissing, verifySteps } from '@/features/portal/verify-steps';
 import { licenceReadState } from '@/features/portal/LicenceNotice';
 import { myCoverage, myTripPhotos } from '@/server/portal/data';
 import { renterDetails, renterSignStop } from '@/server/portal/renter-details';
@@ -148,7 +148,7 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   const s = signPayOf(b);
   const noPay = !s.pay_after;
   const live = !!b.link_due;
-  const paying = s.step === 'pay';
+  const paying = s.step === 'pay' && s.pay_after;
   const card = await cardPayments();
   const cardOff = !cardOn(card);
   if (cardOff && paying) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
@@ -239,10 +239,11 @@ export async function verifyView(user: SessionUser, b: MyBooking): Promise<Verif
   return {
     number: b.booking_number, early, swap: rd?.swap?.state === 'needed' && !rd.swap.to_driver_id,
     head,
+    asks: (rd?.drivers ?? []).filter((d) => d.ask).map((d) => ({ title: d.driver_id === me?.driver_id ? 'Please send this' : `Please send this for ${d.name}`, text: d.ask! })),
     confirm: (rd?.drivers ?? []).filter((d) => d.read && !d.confirmed_at).map((d) => ({ driver_id: d.driver_id, mine: d.driver_id === me?.driver_id,
       title: d.role === 'renter' ? 'Your licence details' : `${d.name}'s licence details`,
       rows: [['Number', d.licence_number ?? 'Not read'], ['Class', d.licence_class ?? 'Not read'], ['Issued by', d.licence_issuer ?? 'Not read'], ['Expiry', d.licence_expiry ?? 'Not read']] })),
-    licence: me ? { number: mine?.licence_number ?? '', class: mine?.licence_class ?? 'G', issuer: mine?.licence_issuer ?? 'ON', expiry: me.licence.expiry ?? '', ask: !me.licence.expiry_ok, complete: me.licence.complete,
+    licence: me ? { number: mine?.licence_number ?? '', class: mine?.licence_class ?? 'G', issuer: mine?.licence_issuer ?? 'ON', expiry: me.licence.expiry ?? '', ask: !me.licence.expiry_ok, complete: early ? !acceptMissing(me.licence.missing).length : me.licence.complete,
       hint: me.licence.expiry ? 'Your licence must be valid after your return date. Check the expiry date.' : 'The number and the expiry date of your licence.' } : null,
     ready: steps ? { done: steps.filter((x) => x.done).length, total: steps.length, steps } : null,
     coverage: cov, cards: cards.filter((c) => c.country === 'CA'), return_text: cov ? fmtDay(cov.return_date) : '',

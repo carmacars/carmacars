@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { useAct } from '@/app-state';
 import type { AgreementBlock, ApiResult, EsignView } from '@/shared';
 import { consentsLeft, initialsLeft, initialsOf, progress, stageOf, type SignStage } from '@/logic/esign';
@@ -37,9 +37,13 @@ export function EsignSteps({ call, legal, blocks, terms, consentText, readLabel,
   // REQ-186 (5420): the full name in its own field; the signature itself is always drawn
   const [fullName, setFullName] = useState('');
   const [padKey, setPadKey] = useState(0);
+  // the drawing made before the app was closed
+  const [kept, setKept] = useState<string | null>(null);
   const run = async (name: string, body: EsignBody) => {
     const r = await act(name, () => call(body) as never) as unknown as ApiResult<EsignState> & { code?: string };
     if (r.ok) { setView(r.data); if (r.data.path) setPath(r.data.path); }
+    // coming back (at the start, or once the code is confirmed): the name and the drawing
+    if (r.ok && r.data.kept) { if (r.data.kept.full_name) setFullName(r.data.kept.full_name); if (r.data.path) setKept(r.data.kept.signature_png); }
     return r;
   };
   useEffect(() => {
@@ -114,6 +118,11 @@ export function EsignSteps({ call, legal, blocks, terms, consentText, readLabel,
         })} busy={busy === 'signature'} disabled={!drawn || fullName.trim().length < 3} testID="use-signature" />
         <Small>Your drawn signature is compared with the signature on your ID.</Small>
       </>) : null}
+      {kept && path && stage === 'ready' ? (<View testID="kept-signature">
+        <Small>Your signature is saved.</Small>
+        <Image source={{ uri: kept }} style={{ height: 96, backgroundColor: color.field, marginBottom: space.sm }} resizeMode="contain" accessibilityLabel="The signature you drew" />
+        <Button label="Draw it again" variant="outline" onPress={() => { setKept(null); setPath(null); }} />
+      </View>) : null}
       {stage === 'done' ? <Notice tone="ok" title="Signed">Your signature is recorded.</Notice> : null}
     </View>
   );

@@ -15,7 +15,7 @@ import { viewAs } from '@/server/view-as';
 import { PortalSwitch, SignOutOrExit } from '@/features/access/Access';
 import { GuideBanner } from '@/features/guides/GuideFrame';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
-import { StuckHelp } from '@/features/help/StuckHelp';
+import { HelpStuckHelp } from '@/features/help/StuckHelp';
 import { TermsGate } from '@/features/terms/TermsGate';
 import { PushInvite } from '@/features/push/PushAlerts';
 import { LocationSharer } from '@/features/location/LocationSharer';
@@ -24,6 +24,8 @@ import { liveTokens } from '@/server/live';
 
 // The renter portal shell (02-booking-and-renter.md section 7): phone-first tabs, then the page.
 // Each page checks the session itself (a page without one redirects to sign in).
+import { VoiceEnhancerLazy as VoiceEnhancer } from '@/features/dictation/VoiceEnhancerLazy';
+
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   if (!user) return <>{children}</>;
@@ -47,12 +49,12 @@ export default async function AccountLayout({ children }: { children: React.Reac
         </div>
         <PortalSwitch current="account" />
         <PortalNav unread={unread || 0} messages={messages} />
-        <GuideBanner portal="renter" userId={user.id} /><StuckHelp portal="renter" />
+        <GuideBanner portal="renter" userId={user.id} /><HelpStuckHelp portal="renter" />
         <PushInvite portal="renter" home="/account" />
         <LocationSharer />
         <LivePortal tokens={live} />
       </div>
-      <div className="wrap pt__body">{/* r48 FE (3197) */}{!(await viewAs().catch(() => null)) && <DataCheckModal issues={await dataChecks(user.id, 'renter')} />}<TermsGate userId={user.id} portal="renter">{children}</TermsGate></div>
+      <div className="wrap pt__body">{/* r48 FE (3197) */}{!(await viewAs().catch(() => null)) && <DataCheckModal issues={await dataChecks(user.id, 'renter')} />}<TermsGate userId={user.id} portal="renter">{children}</TermsGate><VoiceEnhancer /></div>
     </div>
   );
 }

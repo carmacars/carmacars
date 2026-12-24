@@ -106,6 +106,14 @@ select test.eq('record: a new one is previewed first', test.xa_call('airwallex_r
 select test.eq('link: previewed first', test.xa_call('airwallex_payment_link', '{"booking": "XA-3", "amount_cents": 10000}'::jsonb) #>> '{result,run}', 'airwallex_link_preview');
 select test.eq('link: an amount over 50,000 dollars is refused', test.xa_call('airwallex_payment_link', '{"booking": "XA-3", "amount_cents": 6000000}'::jsonb) ->> 'status', '400');
 select test.eq('payouts: previewed first', test.xa_call('airwallex_import_payouts', '{}'::jsonb) #>> '{result,run}', 'airwallex_payouts_preview');
+-- REQ-811 (7313): dispute evidence to Airwallex, previewed, an Admin only, the pack built and the dispute open
+select test.eq('dispute submit: a booking with no pack is refused', test.xa_call('airwallex_dispute_submit', '{"booking": "XA-3"}'::jsonb) ->> 'error', 'Booking XA-3 has no dispute pack: prepare it first');
+select test.lives('a second dispute on XA-2', $$select public.server_airwallex_dispute_event('{"dispute_id": "dsp_xa0002", "intent_id": "int_xapay0002", "amount_cents": 22600, "reason": "fraudulent", "status": "open"}'::jsonb)$$);
+insert into dispute_packs (booking_id, dispute_id, status) values (test.id('booking:XA-2'), (select id from disputes where processor_dispute_ref = 'dsp_xa0002'), 'queued');
+select test.eq('dispute submit: a pack not built yet is refused', test.xa_call('airwallex_dispute_submit', '{"booking": "XA-2"}'::jsonb) ->> 'error', 'The pack is not built yet: wait a minute');
+select test.throws('dispute submit: customer service may not', $$select public.server_dispute_airwallex_target(test.id('xa_cs'), 'XA-2')$$, 'An Admin sends dispute evidence');
+select test.ok('dispute submit: only the server records it', not has_function_privilege('authenticated', 'public.server_dispute_airwallex_sent(uuid, uuid, jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'public.server_dispute_airwallex_target(uuid, text)', 'execute'));
 select test.eq('the Stripe tools still answer (history)', test.xa_call('stripe_find_payments', '{}'::jsonb) #>> '{result,run}', 'stripe_find');
 
 -- ================================================================ 8. the pairing sweep (REQ-580)

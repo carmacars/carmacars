@@ -4,7 +4,7 @@ Migrations `3190_r48fe_return_charges_evidence.sql`, `3191_r48fe_hiring_onboardi
 `3194_r48fe_guides_academy.sql` (generated guides block: `supabase/seed/3194_gen_guides.mjs`), `3195_r48fe_owner_use.sql`,
 `3196_r48fe_staff_agreement_needs.sql`, `3197_r48fe_data_checks.sql`, `3198_r48fe_order_terms_install.sql`, `3199_r48fe_notifications.sql`
 (catalogue block: `supabase/seed/3199_gen_catalogue.mjs`). Schema marker 3199. Built on r48-mr.
-The owner's wording: `almash/work/hotfix-notes/owner-backlog-2026-11-20.md`, 10:32 to 10:47, and the coordinator's later items of Nov 20.
+The owner's wording: the owner backlog notes of Nov 20, 10:32 to 10:47, and the coordinator's later items of Nov 20.
 
 ## 1. Agreement charges (3190)
 

@@ -52,6 +52,13 @@ select test.mk_user('onp_driver', 'field');
 update users set full_name = 'Yasmin Haddad' where id = test.id('onp_admin2');
 update users set full_name = 'Yasmin Field' where id = test.id('onp_driver');
 select test.ok('owner_names holds the full name and the shared first name', array['yasmin haddad', 'yasmin'] <@ app.owner_names(), array_to_string(app.owner_names(), ','));
+-- REQ-1220 (7227): an office agent account (an Admin user on an .invalid address) is not an owner: its name is not masked in texts
+update site_settings set admin_allowed_emails = admin_allowed_emails || array['agent-r1220@agents.invalid'] where singleton;
+insert into users (email, full_name, status) values ('agent-r1220@agents.invalid', 'Agent R1220', 'active');
+insert into user_roles (user_id, role) select id, 'admin' from users where email = 'agent-r1220@agents.invalid';
+select test.ok('REQ-1220: an agent account is not an owner name', not (app.owner_names() && array['agent', 'agent r1220']), array_to_string(app.owner_names(), ','));
+delete from users where email = 'agent-r1220@agents.invalid';
+update site_settings set admin_allowed_emails = array_remove(admin_allowed_emails, 'agent-r1220@agents.invalid') where singleton;
 select test.ok('owner_names leaves out words that are not names', not (app.owner_names() && array['admin', 'carmacars', 'team']));
 create function test.onp_bad() returns bigint language sql as $$
   select (select count(*) from sms_templates s where app.without_owner_names(s.body) is distinct from s.body)

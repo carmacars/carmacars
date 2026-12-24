@@ -29,12 +29,25 @@ install_agents() {
   local t="/tmp/carmacars-agents-$$-$RANDOM"
   vps_ssh "rm -rf $t && install -d -m 700 $t $t/briefs"
   vps_scp "$ROOT/infra/vps/agents/Dockerfile" "$ROOT/infra/vps/agents/docker-compose.yml" "$ROOT/infra/vps/agents/make-keys.sh" "$ROOT/infra/vps/agents/.dockerignore" "$SRC/package.json" "$SRC/package-lock.json" \
-    "$SRC/agent.mjs" "$SRC/sdk-runner.mjs" "$SRC/guardrails.mjs" "$SRC/roles.json" "$t/"
+    "$SRC/agent.mjs" "$SRC/mcp-relay.mjs" "$SRC/sdk-runner.mjs" "$SRC/guardrails.mjs" "$SRC/roles.json" "$t/"
   vps_scp "$SRC"/briefs/*.md "$t/briefs/"
   # the Anthropic key goes over stdin into a root-only file, never on a command line
   local k="${CARMA_ANTHROPIC_KEY:-}"; k="${k//[$'\r\n ']/}"
   if [ -n "$k" ]; then
     printf 'CARMA_ANTHROPIC_KEY=%s\n' "$k" | vps_ssh "umask 077 && cat > $t/anthropic.env"
+  fi
+  # REQ-1217/1230: the browser's secret values (the 407 ETR sign-in; no card: agent paying waits for hard limits in code),
+  # over stdin into a root-only file, moved to the state folder below. The agent types only the names; the browser fills in
+  # the values, which the model never sees. Written only when the 407 sign-in is set (a run without secrets keeps the file).
+  if [ -n "${CARMA_407_USER:-}" ] && [ -n "${CARMA_407_PASSWORD:-}" ]; then
+    local sec="" n v q
+    for n in CARMA_407_USER CARMA_407_PASSWORD; do
+      v="${!n:-}"; v="${v//[$'\r\n']/}"
+      # dotenv quoting (Playwright --secrets): single quotes keep # and spaces as they are; a value with a single quote in double quotes
+      if [[ "$v" == *"'"* ]]; then q='"'; else q="'"; fi
+      [ -n "$v" ] && sec+="$n=$q$v$q"$'\n'
+    done
+    printf '%s' "$sec" | vps_ssh "umask 077 && cat > $t/browser-secrets.env"
   fi
   vps_ssh "sudo ROLES='$ROLES' AGENTS_START=${AGENTS_START:-0} bash -s" <<REMOTE
 set -euo pipefail
@@ -43,7 +56,7 @@ install -d -m 755 $APP $APP/briefs
 install -m 755 $t/make-keys.sh $APP/make-keys.sh
 install -d -m 700 -o 1000 -g 1000 $ST
 changed=0
-for f in .dockerignore Dockerfile docker-compose.yml package.json package-lock.json agent.mjs sdk-runner.mjs guardrails.mjs roles.json; do
+for f in .dockerignore Dockerfile docker-compose.yml package.json package-lock.json agent.mjs mcp-relay.mjs sdk-runner.mjs guardrails.mjs roles.json; do
   cmp -s $t/\$f $APP/\$f || { install -m 644 $t/\$f $APP/\$f; changed=1; }
 done
 for f in $t/briefs/*.md; do b=\$(basename \$f); cmp -s \$f $APP/briefs/\$b || { install -m 644 \$f $APP/briefs/\$b; changed=1; }; done
@@ -55,10 +68,17 @@ if [ -f $t/anthropic.env ] && grep -q '^CARMA_ANTHROPIC_KEY=.' $t/anthropic.env;
     echo "[agents] Anthropic key updated on the server"
   fi
 fi
-for kv in CARMA_SITE=https://carmacars.ca CARMA_CREDIT_USD=150; do
+for kv in CARMA_SITE=https://carmacars.ca; do
   grep -q "^\${kv%%=*}=" $APP/agents.env || { echo "\$kv" >> $APP/agents.env; changed=1; }
 done
+# REQ-1276 (Abbas Dec 22: "the agents have to last a month with the \$200"): these are set on every install, not only when absent
+for kv in CARMA_CREDIT_USD=200 CARMA_PAUSE_PERCENT=95 CARMA_DAILY_USD=6; do
+  grep -qxF "\$kv" $APP/agents.env || { { grep -v "^\${kv%%=*}=" $APP/agents.env || true; echo "\$kv"; } > $APP/agents.env.new; install -m 600 $APP/agents.env.new $APP/agents.env; rm -f $APP/agents.env.new; changed=1; }
+done
 grep -q '^CARMA_KEY_' $APP/agents.env || { APP=$APP ROLES="\$ROLES" $APP/make-keys.sh; changed=1; }
+if [ -f $t/browser-secrets.env ]; then
+  cmp -s $t/browser-secrets.env $ST/browser-secrets.env || { install -m 600 -o 1000 -g 1000 $t/browser-secrets.env $ST/browser-secrets.env; changed=1; }
+fi
 rm -rf $t
 cd $APP
 if ! grep -q '^CARMA_ANTHROPIC_KEY=.' agents.env; then
@@ -95,7 +115,8 @@ if [ ! -d $APP ]; then echo "not installed"; exit 0; fi
 echo "keys set: \$(sed -n 's/^\(CARMA_[A-Z_]*\)=.\+/\1/p' $APP/agents.env | tr '\n' ' ')"
 echo "ledger: \$(cat $ST/spend.json 2>/dev/null || echo 'no run yet')"
 docker ps -a --format 'container: {{.Names}} {{.Status}}' | grep carmacars-agents || echo "container: not created"
-docker logs --tail 40 carmacars-agents 2>&1 | sed 's/cc_live_[A-Za-z0-9_-]*/cc_live_(hidden)/g; s/sk-ant-[A-Za-z0-9_-]*/sk-ant-(hidden)/g' || true
+docker logs --tail 40 carmacars-agents 2>&1 | sed 's/cc_live_[A-Za-z0-9_-]*/cc_live_(hidden)/g; s/sk-ant-[A-Za-z0-9_-]*/sk-ant-(hidden)/g; s/ \(takes\|handed back\) \(AG-[0-9]*\).*/ \1 \2/' || true
+echo "connector relay errors (last 10):"; tail -n 10 $ST/relay.log 2>/dev/null || echo "  none"
 REMOTE
 }
 
@@ -107,7 +128,7 @@ cd $APP
 grep -q '^CARMA_ANTHROPIC_KEY=.' agents.env || { echo "[agents] no Anthropic key on the server yet"; exit 1; }
 was=0; docker ps --format '{{.Names}}' | grep -qx carmacars-agents && { was=1; docker compose stop 2>&1 | tail -1; }
 trap '[ \$was = 1 ] && docker compose start 2>&1 | tail -1' EXIT
-docker compose run --rm --no-deps -T agents node agent.mjs $flag 2>&1 | sed 's/cc_live_[A-Za-z0-9_-]*/cc_live_(hidden)/g; s/sk-ant-[A-Za-z0-9_-]*/sk-ant-(hidden)/g'
+docker compose run --rm --no-deps -T agents node agent.mjs $flag 2>&1 | sed 's/cc_live_[A-Za-z0-9_-]*/cc_live_(hidden)/g; s/sk-ant-[A-Za-z0-9_-]*/sk-ant-(hidden)/g; s/ \(takes\|handed back\) \(AG-[0-9]*\).*/ \1 \2/'
 REMOTE
 }
 

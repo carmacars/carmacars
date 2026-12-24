@@ -31,7 +31,7 @@ jobs:
         run: |
           b="${{ inputs.branch }}"
           if [ -z "$b" ]; then
-            b="$(gh api 'repos/${{ github.repository }}/git/matching-refs/heads/release/' --jq 'map(.ref|sub("refs/heads/";""))|.[]' | while read -r r; do echo "$(gh api "repos/${{ github.repository }}/commits/$r" --jq .commit.committer.date) $r"; done | sort | tail -1 | cut -d' ' -f2)"
+            b="$(gh api 'repos/${{ github.repository }}/git/matching-refs/heads/release/' --jq 'map(.ref|sub("refs/heads/";""))|.[]' | grep -vxE 'release/(registry|size-probe)' | while read -r r; do echo "$(gh api "repos/${{ github.repository }}/commits/$r" --jq .commit.committer.date) $r"; done | sort | tail -1 | cut -d' ' -f2)"
           fi
           echo "branch=${b:-main}" >> "$GITHUB_OUTPUT"
       - name: Start the full suite and wait for it

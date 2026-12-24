@@ -1247,7 +1247,7 @@ select app.req_live_eval(jsonb_build_array(
 select test.eq('REQ-1021 live checks: a true check, an error and a write attempt',
   (select string_agg((x ->> 'ok') || ':' || coalesce(left(x ->> 'detail', 30), ''), ' ' order by (x ->> 'n')::int)
      from jsonb_array_elements(:'rq_eval'::jsonb) x),
-  'true: false:error: column "no_such_column" false:error: cannot execute INSERT i');
+  'true: false:error 42703 false:error 25006');   -- REQ-1296: the code only, the log is public
 create temp table rq_live (k int, r jsonb);
 insert into rq_live select 1, app.req_live_audit_report('{"results": [{"id": "REQ-999901", "title": "T", "status": "done", "ok": false, "failed": ["page / has x"]}]}');
 insert into rq_live select 2, app.req_live_audit_report('{"results": [{"id": "REQ-999901", "title": "T", "status": "done", "ok": false, "failed": ["page / has x"]}]}');
@@ -1258,3 +1258,8 @@ insert into rq_live select 3, app.req_live_audit_report('{"results": [{"id": "RE
 select test.eq('REQ-1021 a REQ not done never opens one; the To do closes when the check passes',
   (select r ->> 'closed' from rq_live where k = 3)
   || '/' || (select count(*) from tasks where dedupe_key in ('req_live:REQ-999901', 'req_live:REQ-999902') and status = 'open'), '1/0');
+
+-- REQ-309 (guard, REQ-1223 Dec 19): every Academy section a migration adds has at least one visual with alt text
+select test.eq('REQ-309 every Academy section has a visual with alt text',
+  (select coalesce(string_agg(s.slug, ', ' order by s.slug), '') from academy_sections s
+    where not exists (select 1 from academy_lessons l where l.section_id = s.id and l.scenes::text like '%"alt"%')), '');
