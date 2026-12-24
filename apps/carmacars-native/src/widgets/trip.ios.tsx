@@ -1,5 +1,5 @@
 import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { activityBackgroundTint, font, foregroundStyle, lineLimit, monospacedDigit, padding } from '@expo/ui/swift-ui/modifiers';
+import { activityBackgroundTint, font, foregroundStyle, frame, lineLimit, monospacedDigit, multilineTextAlignment, padding } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
 
 // REQ-1123: the trip's Live Activity on the lock screen and in the Dynamic Island, from a day before the pickup or the
@@ -10,6 +10,7 @@ export type TripProps = { car: string; label: string; until: string; number: str
 const Trip = (p: TripProps, env: LiveActivityEnvironment) => {
   'widget';
   const RED = '#E30613';
+  // a clock takes only its own width: without a frame it asks for half the row and cuts the title
   const due = new Date(p.until);
   // past its time there is nothing to count down: it says so instead of an empty space
   const late = env.isStale || due.getTime() <= Date.now();
@@ -28,11 +29,11 @@ const Trip = (p: TripProps, env: LiveActivityEnvironment) => {
         <Spacer />
         <VStack alignment="trailing" spacing={2}>
           <Text modifiers={[font({ size: 12 }), foregroundStyle('#B3B3B3')]}>{head}</Text>
-          {late ? <Text modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit()]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit()]} />}
+          {late ? <Text modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit()]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit(), multilineTextAlignment('trailing'), frame({ width: 104, alignment: 'trailing' })]} />}
         </VStack>
       </HStack>),
     compactLeading: <Image systemName={icon} color={tint} />,
-    compactTrailing: late ? <Text modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' })]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' })]} />,
+    compactTrailing: late ? <Text modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' })]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' }), multilineTextAlignment('trailing'), frame({ width: 62, alignment: 'trailing' })]} />,
     minimal: <Image systemName={icon} color={tint} />,
     expandedLeading: (
       <VStack alignment="leading" modifiers={[padding({ all: 8 })]}>
@@ -40,7 +41,7 @@ const Trip = (p: TripProps, env: LiveActivityEnvironment) => {
         <Text modifiers={[font({ size: 12 }), foregroundStyle('#B3B3B3')]}>{head}</Text>
       </VStack>),
     expandedTrailing: (
-      late ? <Text modifiers={[padding({ all: 8 }), font({ size: 22, weight: 'bold' }), monospacedDigit()]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[padding({ all: 8 }), font({ size: 22, weight: 'bold' }), monospacedDigit()]} />),
+      late ? <Text modifiers={[padding({ all: 8 }), font({ size: 22, weight: 'bold' }), monospacedDigit()]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[padding({ all: 8 }), font({ size: 22, weight: 'bold' }), monospacedDigit(), multilineTextAlignment('trailing'), frame({ width: 120, alignment: 'trailing' })]} />),
     expandedBottom: (
       <VStack alignment="leading" modifiers={[padding({ all: 8 })]}>
         <Text modifiers={[font({ size: 16, weight: 'bold' }), lineLimit(1)]}>{p.car}</Text>
