@@ -11740,6 +11740,106 @@
   "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (step 4: a chauffeur client pays the invoice link by card)"
  },
  {
+  "id": "REQ-1310",
+  "title": "The main driver is charged once (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "a live request with the main driver typed again as an extra driver has no additional driver fee.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7606_req1310_main_driver_once.sql; migrations/7607_req1310_rental_charge_words.sql; web/src/features/booking/request-options.ts",
+  "test": "supabase/tests/08_booking_app.sql (REQ-1310); supabase/tests/09_operations.sql (7607); web/src/features/booking/refusal.test.ts"
+ },
+ {
+  "id": "REQ-1311",
+  "title": "Free dates, free cars and the total with HST (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "on the live site taken dates show the next free dates and other free cars, and the total says HST is in it.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/features/booking/; web/src/features/car/",
+  "test": "web/src/features/booking/refusal.test.ts; web/tests/e2e/request.spec.ts"
+ },
+ {
+  "id": "REQ-1312",
+  "title": "Licence and ID uploads recover (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "an upload cut off on a phone finishes by itself on the live site.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7611_req1313_licence_reuse_lapsed_offer.sql; web/src/features/uploads/send-file.ts",
+  "test": "web/src/features/uploads/pickers.test.ts; supabase/tests/82_handover_signing_licence.sql (7611); supabase/tests/16_owner_portal.sql (7611)"
+ },
+ {
+  "id": "REQ-1313",
+  "title": "From offer to paid without dead ends (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "an expired offer on the live site can be asked for again in one tap.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7609_req1313_offer_words.sql; migrations/7610_req1313_nothing_due_todo.sql; migrations/7611_req1313_licence_reuse_lapsed_offer.sql",
+  "test": "supabase/tests/06_request_to_book.sql (7609, 7610); supabase/tests/07_notifications.sql (7609, 7611); web/src/features/portal/sign-pay.test.ts"
+ },
+ {
+  "id": "REQ-1314",
+  "title": "The renter sees where their money is after pickup (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "a renter on a returned booking reads the deposit's state on the live site.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7612_req1314_renter_after_trip.sql; migrations/7613_req1314_pay_what_is_due.sql; web/src/features/portal/after-trip.ts",
+  "test": "supabase/tests/99_portal_emails_deposits.sql (7612); web/src/features/portal/trip-model.test.ts"
+ },
+ {
+  "id": "REQ-1315",
+  "title": "The booking page answers the top questions without a message (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "the live booking page shows pickup, what to bring, extension and deposit answers.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/features/portal/",
+  "test": ""
+ },
+ {
+  "id": "REQ-1316",
+  "title": "The website chat answers what was asked (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "\"call me\" in the live chat raises the To do, and 7 seats lists only cars with 7 or more.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7605_req1316_chat_callback.sql; web/src/features/chat/",
+  "test": "web/src/features/chat/rules.test.ts (REQ-1316); supabase/tests/99_phone_gate.sql (7605)"
+ },
+ {
+  "id": "REQ-1317",
+  "title": "Public pages say today's rules (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "no public page on the live site says the deposit is taken an hour before pickup.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7608_req1317_public_payment_words.sql; migrations/7614_req1317_deposit_day_guides.sql; web/src/lib/pay-words.ts; web/src/features/fleet/car-search.ts",
+  "test": "web/src/features/fleet/quiz.test.ts; web/src/features/vin/car-identity.test.ts; supabase/tests/14_web_app.sql"
+ },
+ {
+  "id": "REQ-1318",
+  "title": "Every renter screen looks finished (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "the live screens match on iPhone, iPhone Duo, iPad and a computer, both ways up.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/styles/core.css; web/src/features/",
+  "test": ""
+ },
+ {
+  "id": "REQ-1319",
+  "title": "Public pages carry their styles once (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:14 UTC (Abbas)",
+  "done_when": "the live home page has its styles once.",
+  "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/lib/edge/css-once.ts; web/scripts/node-smoke.mjs",
+  "test": "web/src/lib/edge/nonce-stream.test.ts"
+ },
+ {
   "id": "REQ-1331",
   "title": "Business listings with identical details and LocalBusiness data (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -11873,21 +11973,21 @@
   "id": "REQ-1342",
   "title": "Home page sections are not too tall (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 13 2026 23:54 UTC (Abbas)",
   "done_when": "each home page section is checked at 375 and 1440 px and the tall ones are shorter.",
-  "reason": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
+  "reason": "built on Dec 24, waiting for its release and a live check: the home page is 28% shorter at 375 px (13,971 to 9,898) and 32% at 1440 px (10,238 to 6,912); web/src/app/page.tsx",
   "test": ""
  },
  {
   "id": "REQ-1343",
   "title": "No white error page or missing refresh animation while browsing (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 13 2026 21:25 UTC (Abbas)",
   "done_when": "the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.",
-  "reason": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-  "test": ""
+  "reason": "built and tested on Dec 24, waiting for its release and a check on a real iPhone: at most one automatic reload in 10 minutes and none without a kept mark (web/src/lib/chunk-guard.ts, web/src/lib/client-error/recover.ts, web/src/lib/edge/page-cache.ts), and photos away from the...",
+  "test": "web/src/lib/chunk-guard.test.ts; web/src/lib/client-error/recover.test.ts; web/src/lib/edge/page-cache-stale.test.ts (REQ-1343)"
  },
  {
   "id": "REQ-1344",
