@@ -33,7 +33,7 @@ update web_presence_targets t set status = 'live', live_url = l.url, live_at = n
 insert into web_presence_targets (name, kind, url, steps, owner_step, phrase_no, phrase, channel, body) values
   ($p$LinkedIn article: car rental toronto no credit card$p$, 'post', $p$https://www.linkedin.com/article/new/$p$, $p$Open it signed in to the CarmaCars company page. Paste the first line as the title and the rest as the text, publish, then record the link.$p$, true, 1, $p$car rental toronto no credit card$p$, 'linkedin', $p$Can you rent a car in Toronto without a credit card?
 
-Yes, but on fewer cars, and the deposit comes out of your bank account instead of sitting as a hold.
+Yes, but with fewer companies, and the deposit comes out of your bank account instead of sitting as a hold.
 
 A credit card lets the rental company place a hold. No money moves, and the hold drops off after the return. A debit card has no such room: the deposit really leaves your account until the car is back. That is why most companies in Toronto ask for a credit card, and why the ones that accept debit often do it on certain cars only.
 
@@ -46,14 +46,14 @@ Before you book with debit, ask four questions:
 
 Two more things catch people. Prepaid cards are usually refused, because a deposit cannot be secured on them. And without a credit card you also lose the rental coverage some cards include, so ask how damage to the car is covered: your own auto policy (in Ontario, the OPCF 27 endorsement) or the company's own plan.
 
-At CarmaCars most cars need a credit card in the renter's name. Some take a debit card, and each of those says so on its page, with the deposit beside it. They are mostly larger and luxury cars, so if a small car on debit is what you need, compare a few companies first.
+At CarmaCars a debit card in the renter's own name works on every car. The deposit is higher than with a credit card and a fee is added, and you see both before you pay. If your cash is tight that week, compare that total with other companies first.
 
 https://carmacars.ca/car-rental/no-credit-card$p$),
   ($p$Gamma deck: car rental toronto no credit card$p$, 'post', $p$https://gamma.app/create/paste$p$, $p$Sign in, paste the text as it is (each --- starts a card), pick a theme, share to the web, then record the link.$p$, true, 1, $p$car rental toronto no credit card$p$, 'gamma', $p$Renting a car in Toronto without a credit card
 What works, what it costs, what to ask
 ---
 The short answer
-Yes, on some cars. The deposit leaves your bank account instead of being held.
+Yes, with some companies. The deposit leaves your bank account instead of being held.
 ---
 Hold or charge?
 Credit card: a hold, no money moves
@@ -70,16 +70,16 @@ No credit card means no card coverage
 OPCF 27 on your own policy, or the company's plan
 ---
 At CarmaCars
-Cars that take debit say so on their page, with the deposit
+A debit card in your name works on every car. A higher deposit and a fee, both shown before you pay
 ---
 More at https://carmacars.ca/car-rental/no-credit-card$p$),
   ($p$Reddit answer: car rental toronto no credit card$p$, 'post', $p$https://www.reddit.com/search/?sort=new&q=car+rental+toronto+no+credit+card$p$, $p$Find a recent question like this one, read that community's rules on business accounts, and answer it from the CarmaCars account. Adapt it to the question. Never post it as a renter and never twice in one community.$p$, true, 1, $p$car rental toronto no credit card$p$, 'reddit', $p$I work for CarmaCars, a rental company in Toronto, so read this with that in mind.
 
-You can, but fewer cars. Most places want a credit card because they can put a hold on it. With debit the deposit actually leaves your account and comes back days after the return, so budget for that on top of the rental. Ask for three things in writing: that this exact car takes debit, the deposit amount, and how many business days it takes to come back. Prepaid cards are refused almost everywhere.
+You can, but fewer places take it. Most want a credit card because they can put a hold on it. With debit the deposit actually leaves your account and comes back days after the return, so budget for that on top of the rental. Ask for three things in writing: that this exact car takes debit, the deposit amount, and how many business days it takes to come back. Prepaid cards are refused almost everywhere.
 
 Also ask about damage coverage. Without a credit card you do not have card coverage, so you need OPCF 27 on your own policy or the company's plan.
 
-With us, some cars take debit and most do not. The ones that do are mostly bigger and pricier cars, so for a cheap compact you may do better elsewhere. The car's page says which it is.$p$),
+With us a debit card in your own name works on every car, but the deposit is higher than on a credit card and there is a fee. You see both before you pay, so you can compare the total.$p$),
   ($p$LinkedIn article: turo alternative toronto$p$, 'post', $p$https://www.linkedin.com/article/new/$p$, $p$Open it signed in to the CarmaCars company page. Paste the first line as the title and the rest as the text, publish, then record the link.$p$, true, 2, $p$turo alternative toronto$p$, 'linkedin', $p$Turo or a rental company in Toronto: how to choose
 
 Choose Turo when you want one particular car and like its host. Choose a rental company when the date matters more than the car.
