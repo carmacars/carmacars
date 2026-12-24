@@ -6,7 +6,9 @@
 
 export const LEGAL_ENTITY = '18122211 Canada Inc.';
 
-/** The raise and its two options, as the deck states them. */
+/** The raise and its two options. Option 1 is the Investment Agreement (docs/source/v2_investment.md: a fixed yearly
+ *  percentage, $20,000 minimum, nothing earned for the first 6 months). Option 2 stays "not open yet" until a lawyer has
+ *  written its agreement: the one we have gives no share of profit (REQ-478, Dec 24). */
 export const RAISE = {
   amount: 500_000,
   funds: [
@@ -14,7 +16,7 @@ export const RAISE = {
     { label: 'Reserve for the funded cars', amount: 50_000 },
     { label: 'Operating cushion', amount: 50_000 }
   ],
-  option1: { lowPct: 10, highPct: 15 },
+  option1: { lowPct: 10, highPct: 15, minimum: 20_000, lockupMonths: 6 },
   option2: { lowPct: 20, highPct: 25 }
 } as const;
 
@@ -22,11 +24,15 @@ const dollars = (n: number) => `$${Math.round(n).toLocaleString('en-CA')}`;
 /** Simple interest, paid monthly: the amount x the yearly percentage / 12. */
 export const monthlyInterest = (amount: number, pct: number) => (amount * pct) / 100 / 12;
 
+/** What both options say on every page, once. */
+export const OPTION_ONE_START = `Nothing is earned in the first ${RAISE.option1.lockupMonths} months.`;
+export const OPTION_TWO_STATE = 'Not open yet: it needs its own agreement first.';
+
 /** The terms in plain words, the same on every page (label, text). */
 export const TERMS: ReadonlyArray<readonly [string, string]> = [
   ['The raise', `${dollars(RAISE.amount)}: ${RAISE.funds.map((f) => `${dollars(f.amount)} ${f.label.toLowerCase()}`).join(', ')}.`],
-  ['Option 1: interest', `${RAISE.option1.lowPct} to ${RAISE.option1.highPct}% a year, paid monthly, simple interest (${dollars(monthlyInterest(RAISE.amount, RAISE.option1.lowPct))} to ${dollars(monthlyInterest(RAISE.amount, RAISE.option1.highPct))} a month on ${dollars(RAISE.amount)}).`],
-  ['Option 2: profit share', `${RAISE.option2.lowPct} to ${RAISE.option2.highPct}% profit share from the cars this money puts on the road.`],
+  ['Option 1: interest', `${RAISE.option1.lowPct} to ${RAISE.option1.highPct}% a year, fixed. Minimum ${dollars(RAISE.option1.minimum)}. ${OPTION_ONE_START} Then paid monthly, simple interest (${dollars(monthlyInterest(RAISE.amount, RAISE.option1.lowPct))} to ${dollars(monthlyInterest(RAISE.amount, RAISE.option1.highPct))} a month on ${dollars(RAISE.amount)}).`],
+  ['Option 2: profit share', `${RAISE.option2.lowPct} to ${RAISE.option2.highPct}% profit share from the cars this money puts on the road. ${OPTION_TWO_STATE}`],
   ['Who may invest', 'Offered only to eligible investors under a prospectus exemption.'],
   ['Your agreement', 'Final terms are set in the signed agreement.'],
   ['Who you invest with', LEGAL_ENTITY]

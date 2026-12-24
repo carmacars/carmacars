@@ -1,16 +1,16 @@
 # Laptop list
 
-One current list of the laptop work: what Abbas clicks, and what Claude does on his laptop. Claude takes each item to its last step first (page open, fields filled) so he only does the final click. Each item names the Chrome, the page, the button and what happens after. Checked Dec 22.
+One current list of the laptop work: what Abbas clicks, and what Claude does on his laptop. Claude takes each item to its last step first (page open, fields filled) so he only does the final click. Each item names the Chrome, the page, the button and what happens after. Checked Dec 24.
 
 ## Abbas clicks (all in the CarmaCars Chrome unless the item says otherwise)
 
 1. **Text AI back on (interview scores, chat).** Page: https://dash.cloudflare.com/?to=/:account/workers/plans. Button: the one on the **Workers Paid** plan (US$5 a month), then confirm the card. After: AI answers start again by themselves; Claude checks with the vps-ops `ai-check` run.
-2. **iPhone widgets signed in (App Group).** Page: https://developer.apple.com/account/resources/identifiers/list/applicationGroup. Button: **+**, choose App Groups, Continue, description `CarmaCars`, identifier `group.ca.carmacars.app`, Continue, **Register**. Then in Identifiers open `ca.carmacars.app` and `ca.carmacars.app.ExpoWidgetsTarget`, tick App Groups, Configure, pick that group, **Save**. After: Claude builds the app with `app_group=true`.
-3. **Android app, first upload.** Page: https://play.google.com/console. If it asks for an account, sign up as an organisation and pay the one-time US$25. Then **Create app** with the texts of docs/apps/store-listing.md; Claude hands over the `.aab` file to drop on Testing > Internal testing > Create new release. Google accepts only a first upload made by hand. After: Claude sends every later version by itself.
+2. **Texts back on (Quo credits).** Page: https://my.quo.com > Settings > Billing. Button: **Add credits**, then switch on **Auto-recharge**. After: a test text goes within 30 minutes and texts start again by themselves, sign-in codes included. Quo has refused texts for lack of credits since Dec 24, 15:13 UTC.
+3. **Android app, first upload.** Page: https://play.google.com/console. The sign-up stopped at the **D-U-N-S number**: press **Confirm** there, pay the one-time US$25 and pass Google's ID check. Then **Create app** with the texts of docs/apps/store-listing.md; Claude hands over the `.aab` file to drop on Testing > Internal testing > Create new release. Google accepts only a first upload made by hand. After: Claude sends every later version by itself.
 4. **WhatsApp auto replies.** Page: https://business.facebook.com/wa/manage/phone-numbers. Sign in; read the warning about coexistence in docs/runbooks/social-connections.md first (staff lose WhatsApp Web on the number without it). Then https://developers.facebook.com/apps > the app > WhatsApp > API Setup: copy the **Phone number ID** into Admin > Settings > Program > AI auto-replies. The token goes in GitHub as `WHATSAPP_TOKEN`: https://github.com/carmacars/carmacars/settings/secrets/actions/new, button **Add secret**. After: Claude runs deploy-vps and sends a test.
 5. **Google Business Profile address check.** Page: https://business.google.com/locations. If the CarmaCars row shows **Get verified** or **Verification required**, press it and follow the one method Google offers. If it shows Verified, nothing is left. After: Claude checks that the listing shows Verified and takes this item off the list.
 
-Done since the last list: email for `in.carmacars.ca` (its mail records answer, receipts@ is live since Dec 11); the Apple developer account (active Dec 7, the app was submitted Dec 15).
+Done since the last list: email for `in.carmacars.ca` (its mail records answer, receipts@ is live since Dec 11); the Apple developer account (active Dec 7, the app was submitted Dec 15); the App Group for the iPhone widgets (not needed since Dec 23, the widgets share data another way).
 
 ## Claude does on the laptop
 1. Post the release update in the CarmaCars Team WhatsApp group when the automatic post did not go out.

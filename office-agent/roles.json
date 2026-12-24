@@ -68,7 +68,7 @@
     "title": "Growth",
     "browser": true,
     "write": [
-      "record_ai_answers",
+      "record_ai_answers", "record_web_presence", "record_phrase_answers",
       "complete_todo"
     ]
   },
