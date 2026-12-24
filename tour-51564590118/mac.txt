@@ -76,3 +76,29 @@ PID   COMMAND          %CPU MEM
 1610  backboardd       0.0  40M 
 5579  FitnessWidget    0.0  39M 
 2789  NewsToday2       0.0  38M 
+Thu Dec 24 10:32:13 UTC 2026
+10:32  up 12 mins, 1 user, load averages: 78.27 193.19 140.78
+Load Avg: 78.27, 193.19, 140.78 
+CPU usage: 25.97% user, 59.74% sys, 14.28% idle 
+SharedLibs: 254M resident, 88M data, 60M linkedit.
+MemRegions: 78285 total, 776M resident, 183M private, 481M shared.
+PhysMem: 7034M used (1923M wired, 2425M compressor), 116M unused.
+VM: 311T vsize, 6144M framework vsize, 7828(0) swapins, 21328(0) swapouts.
+Networks: packets: 822930/1111M in, 69420/14M out.
+Disks: 664103/19G read, 233772/6927M written.
+
+PID   COMMAND          %CPU MEM 
+1578  SimMetalHost     0.0  190M
+1574  SimRenderServer  0.0  170M
+1589  SpringBoard      0.0  92M 
+1047  Runner.Worker    0.0  88M 
+1031  Runner.Listener  0.0  78M 
+422   Spotlight        0.0  75M 
+157   WindowServer     0.0  55M 
+1498  diskimagesiod    0.0  48M 
+2461  MercuryPosterExt 0.0  45M 
+1580  SimMetalHost     0.0  45M 
+1610  backboardd       0.0  40M 
+5579  FitnessWidget    0.0  39M 
+2789  NewsToday2       0.0  38M 
+2792  NewsTag          0.0  37M 
