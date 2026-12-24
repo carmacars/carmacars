@@ -6,7 +6,7 @@ import { readValue, VALUE_SCHEMA, VALUE_SYSTEM, valuePrompt, type CarFacts, type
 // The value job (migration 1202), from the Worker's cron tick when public.server_jobs_due says "car_values": a few cars a
 // tick with no Canadian Black Book value get an AI estimate from typical listing prices (Workers AI through the usage
 // guard, so within the free daily allowance), kept with its source and date. A failed try waits a day; staff ask again
-// with Refresh on the car page. The estimate decides only whether the Protection Plan may be offered (the $50,000 cap).
+// with Refresh on the car page. The estimate decides only whether the Protection Plan may be offered (the value cap).
 const SR = { role: 'service_role' as const };
 
 export async function runCarValues(limit = 3): Promise<{ done: number; saved: number; failed: number }> {

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { FdIcon } from '@/features/field/icons';
 import { FieldReport } from '@/features/field/FieldReport';
 import { SPEND_KINDS, toCents } from './model';
@@ -23,24 +24,30 @@ export function AddButton({ cars, bookings, reportCars, preps = {}, startOpen = 
   // opened from a link (?add=problem): after the page has loaded in the browser, so the server page and the browser's first
   // render are the same (the sheet rendered by the server made React error #418 on /staff/field?add=problem, CI 46106974148)
   const [what, setWhat] = useState<null | 'menu' | 'money' | 'service' | 'photos' | 'problem'>(startOpen);
+  // REQ-1239: Create > Upload a receipt tapped on this same page only changes the address, so the sheet follows it (it opened
+  // nothing before); closing takes ?add= off the address, so the next tap opens it again
+  const router = useRouter(), path = usePathname();
+  const [asked, setAsked] = useState(startOpen);
+  if (asked !== startOpen) { setAsked(startOpen); if (startOpen) setWhat(startOpen); }
+  const close = () => { setWhat(null); if (startOpen) router.replace(path, { scroll: false }); };
   const loaded = useSyncExternalStore(noSubscribe, () => true, () => false);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => { if (what && loaded) panel.current?.querySelector<HTMLElement>('button, input, select')?.focus(); }, [what, loaded]);
   useEffect(() => {
     if (!what) return;
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setWhat(null); };
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { setWhat(null); if (startOpen) router.replace(path, { scroll: false }); } };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
-  }, [what]);
+  }, [what, startOpen, router, path]);
   const title = { menu: 'Add', money: 'Money spent', service: 'Service record', photos: 'Photos of a car', problem: 'A problem with a car' };
   return (
     <>
       <button type="button" className="fp-fab" onClick={() => setWhat('menu')} aria-haspopup="dialog" data-testid="add-button" data-guide="field-add"><FdIcon name="plus" />Add</button>
-      {what && loaded && <div className="fp-sheet" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setWhat(null); }}>
+      {what && loaded && <div className="fp-sheet" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
         <div className="fp-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="fp-add-h" ref={panel} data-testid="add-sheet" data-guide="field-add-sheet">
           <div className="fp-sheet__head">
             {what !== 'menu' ? <button type="button" className="fp-sheet__x" onClick={() => setWhat('menu')} aria-label="Back"><FdIcon name="back" /></button> : <span />}
             <h2 id="fp-add-h">{title[what]}</h2>
-            <button type="button" className="fp-sheet__x" onClick={() => setWhat(null)} aria-label="Close"><FdIcon name="cross" /></button>
+            <button type="button" className="fp-sheet__x" onClick={close} aria-label="Close"><FdIcon name="cross" /></button>
           </div>
           {what === 'menu' && <ul className="fp-choices">
             <li><button type="button" onClick={() => setWhat('money')} data-testid="add-money" data-guide="add-money"><FdIcon name="receipt" /><b>Money spent</b><span>Gas, a wash, parts, parking. With the receipt photo.</span></button></li>
@@ -48,9 +55,9 @@ export function AddButton({ cars, bookings, reportCars, preps = {}, startOpen = 
             <li><button type="button" onClick={() => setWhat('photos')} data-testid="add-photos"><FdIcon name="camera" /><b>Photos of a car</b><span>Anything Fleet should see, with a note.</span></button></li>
             <li><button type="button" onClick={() => setWhat('problem')} data-testid="add-problem"><FdIcon name="alert" /><b>A problem with a car</b><span>Damage, a warning light, a ticket, lost property.</span></button></li>
           </ul>}
-          {what === 'money' && <MoneyForm cars={cars} bookings={bookings} preps={preps} done={() => setWhat(null)} />}
-          {what === 'service' && <ServiceForm cars={cars} preps={preps} done={() => setWhat(null)} />}
-          {what === 'photos' && <PhotoForm cars={cars} done={() => setWhat(null)} />}
+          {what === 'money' && <MoneyForm cars={cars} bookings={bookings} preps={preps} done={close} />}
+          {what === 'service' && <ServiceForm cars={cars} preps={preps} done={close} />}
+          {what === 'photos' && <PhotoForm cars={cars} done={close} />}
           {what === 'problem' && (reportCars.length ? <FieldReport vehicles={reportCars} /> : <p className="small">A problem is reported on a car of one of your jobs. You have none in the last days: call the office.</p>)}
         </div>
       </div>}

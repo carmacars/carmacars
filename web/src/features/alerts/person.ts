@@ -4,25 +4,45 @@ import type { AlertItem, AlertLine, AlertReason } from './types';
 // (time, what), not separate blobs; a hot visitor alert shows the score out of 100 with a colour band and the reasons.
 // Pure functions with no imports, so the unit tests run them as they are.
 const WITHIN_MS = 30 * 60 * 1000;
-/** What an alert is about: the same entity and id make "the same person". Alerts with no id (counts, digests) are never joined. */
-const keyOf = (x: AlertItem) => (x.entity && x.entity_id ? `${x.entity}:${x.entity_id}` : null);
+/** Who an alert is about: the record itself and the person's marks (7429). Alerts with neither (counts, digests) are never joined. */
+const keysOf = (x: AlertItem) => [...(x.entity && x.entity_id ? [`${x.entity}:${x.entity_id}`] : []), ...(x.who ?? [])];
 
 const CODE_WORDS: Record<string, string> = {
   staff_hot_visitor: 'Hot visitor', staff_lead_new: 'New lead', staff_request_unfinished: 'Unfinished request', staff_owner_lead_new: 'New owner lead',
-  staff_chat_message: 'Chat message', staff_alert_urgent: 'Urgent'
+  staff_chat_message: 'Chat message', staff_chat_waiting: 'Chat waiting', staff_booking_request_new: 'New request', staff_alert_urgent: 'Urgent'
 };
 /** The kind of alert in words: the channel of a line (chat, lead, visitor...). */
 export function kindWords(code: string): string { return CODE_WORDS[code] ?? 'Alert'; }
 
-const line = (x: AlertItem): AlertLine => ({ id: x.id, code: x.code, title: x.title, body: x.body, created_at: x.created_at, read_at: x.read_at, url: x.url });
+/** What a line says: the words of a message, a visit or a lead; any other alert says what it is about first (its title). */
+export function lineText(l: Pick<AlertLine, 'code' | 'title' | 'body'>): string {
+  return !l.body ? l.title : CODE_WORDS[l.code] && l.code !== 'staff_alert_urgent' ? l.body : `${l.title}: ${l.body}`;
+}
+/** The unread urgent alerts of a card: what Snooze must hold back. */
+export function urgentIds(x: AlertItem): string[] {
+  return x.lines ? x.lines.filter((l) => l.tier === 'urgent' && !l.read_at).map((l) => l.id) : [x.id];
+}
 
-/** Alerts of one person (same entity, no gap over 30 minutes between two) become one card with a line each, oldest first; the
+const line = (x: AlertItem): AlertLine => ({ id: x.id, code: x.code, tier: x.tier, title: x.title, body: x.body, created_at: x.created_at, read_at: x.read_at, url: x.url });
+
+/** The person of each alert, or null: alerts that share a key are one person, also through a third alert (a visit and a lead
+ *  are one person because the chat has the browser of the one and the email of the other). */
+function personOf(items: AlertItem[]): (string | null)[] {
+  const up = new Map<string, string>();
+  const root = (k: string): string => { let r = k; while (up.has(r)) r = up.get(r)!; return r; };
+  const keys = items.map(keysOf);
+  for (const ks of keys) for (const k of ks.slice(1)) { const a = root(ks[0]!), b = root(k); if (a !== b) up.set(b, a); }
+  return keys.map((ks) => (ks.length ? root(ks[0]!) : null));
+}
+
+/** Alerts of one person (the same record or a shared mark, no gap over 30 minutes between two) become one card with a line each, oldest first; the
  *  newest alert gives the card its title and address. Newest first in, newest first out. */
 export function groupPerson(items: AlertItem[]): AlertItem[] {
   const out: AlertItem[] = [];
   const open = new Map<string, AlertItem>();
-  for (const x of items) {
-    const k = keyOf(x);
+  const people = personOf(items);
+  for (const [i, x] of items.entries()) {
+    const k = people[i];
     if (!k || (x.ids && x.ids.length > 1)) { out.push(x); continue; }
     const g = open.get(k);
     if (g && Math.abs(new Date(g.lines![g.lines!.length - 1]!.created_at).getTime() - new Date(x.created_at).getTime()) <= WITHIN_MS) {
@@ -38,6 +58,8 @@ export function groupPerson(items: AlertItem[]): AlertItem[] {
     out.push(e);
   }
   for (const g of out) if (g.lines && g.lines.length > 1) g.lines.reverse();
+  // the marks were only for joining: they never leave the server
+  for (const g of out) delete g.who;
   return out;
 }
 

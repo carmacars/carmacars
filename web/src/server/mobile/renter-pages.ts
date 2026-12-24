@@ -239,6 +239,7 @@ export async function verifyView(user: SessionUser, b: MyBooking): Promise<Verif
   return {
     number: b.booking_number, early, swap: rd?.swap?.state === 'needed' && !rd.swap.to_driver_id,
     head,
+    asks: (rd?.drivers ?? []).filter((d) => d.ask).map((d) => ({ title: d.driver_id === me?.driver_id ? 'Please send this' : `Please send this for ${d.name}`, text: d.ask! })),
     confirm: (rd?.drivers ?? []).filter((d) => d.read && !d.confirmed_at).map((d) => ({ driver_id: d.driver_id, mine: d.driver_id === me?.driver_id,
       title: d.role === 'renter' ? 'Your licence details' : `${d.name}'s licence details`,
       rows: [['Number', d.licence_number ?? 'Not read'], ['Class', d.licence_class ?? 'Not read'], ['Issued by', d.licence_issuer ?? 'Not read'], ['Expiry', d.licence_expiry ?? 'Not read']] })),

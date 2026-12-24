@@ -103,7 +103,7 @@ function RequestRow({ r, c, target, at, base, admin, refresh }: { r: Req; c: Car
   const tone = requested ? (r.waiting_minutes > target ? 'is-late' : 'is-new') : r.status === 'expired' ? 'is-expired' : 'is-offer';
   // one clear next step
   const primary = free || r.state === 'pushed_back'
-    ? { label: 'Send offer', href: admin ? `${href}?tab=review` : href, kind: 'primary' }
+    ? { label: 'Turn into offer', href: admin ? `${href}?tab=review` : href, kind: 'primary' }
     : ['offered', 'pending_payment'].includes(r.status) || r.state === 'waiting_on_renter' ? { label: 'Follow up', href, kind: 'primary' }
     : { label: 'Open', href, kind: 'ghost' };
   return (
@@ -144,7 +144,7 @@ function RequestRow({ r, c, target, at, base, admin, refresh }: { r: Req; c: Car
         {!requested && r.assigned ? <span className="rq__claim" data-testid="rq-handler">Handled by {r.assigned}</span> : null}
         <span className="rq__btns">
           <Link prefetch={false} className={`btn btn--sm btn--${primary.kind}`} href={primary.href} data-testid={`rq-go-${r.booking_number}`} data-guide="rq-go">{primary.label}</Link>
-          {/* REQ-879 (Mahad edit 13): the licence never blocks the offer; Verify licence sits beside Send offer, in either order */}
+          {/* REQ-879 (Mahad edit 13): the licence never blocks the offer; Verify licence sits beside Turn into offer, in either order */}
           {requested && lic !== 'verified' && <Link prefetch={false} className="btn btn--sm btn--ghost" href={`${href}#booking-doc-review`} data-testid={`rq-verify-${r.booking_number}`}>Verify licence</Link>}
           {admin && free && <Act action="decline_request" payload={{ booking: r.id }} label="Decline" title={`Decline ${r.booking_number}`}
             fields={[{ name: 'note', label: 'Reason and any alternative', type: 'textarea', required: true }]} refresh={refresh} />}

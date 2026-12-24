@@ -88,10 +88,12 @@ function RenterOnFile({ renterId, returnIso, call }: { renterId: string | null; 
     void call<RenterProfile>('fleet.offersRead', { what: 'renter_profile_fill', p: { renter: renterId } }).then((r) => { if (live) setP(r.ok ? r.data : null); });
     return () => { live = false; };
   }, [renterId]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!p || p.renter_id !== renterId || (!p.licence && !p.address && !p.drivers.length)) return null;
+  const open = p?.open_requests ?? [];
+  if (!p || p.renter_id !== renterId || (!p.licence && !p.address && !p.drivers.length && !open.length)) return null;
   const flags = profileFlags(p, { todayIso: torontoDay(), returnIso: returnIso.slice(0, 10) || null, staff: true });
   return (
     <View testID="oc-on-file">
+      {open.map((o) => <Small key={o.booking_number} style={{ color: color.red }}>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {when(o.return_at)}. Turn that request into the offer (Requests) instead of making a second one.</Small>)}
       {p.licence ? <Small>Licence on file: {licenceWords(p.licence, true)}</Small> : null}
       {p.address ? <Small>Home address: {addressWords(p.address)}</Small> : null}
       {p.drivers.length > 0 ? <Small>Drivers named before: {p.drivers.map((x) => x.full_name).join(', ')}</Small> : null}

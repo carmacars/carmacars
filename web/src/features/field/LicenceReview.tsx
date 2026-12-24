@@ -73,6 +73,12 @@ export function LicenceReview({ job, waiting, label = 'Review the licence' }: { 
     setActed(true);
     setMsg({ ok: true, text: `${KIND[kind] ?? 'Image'} rejected. The renter is told why and sends a new one.` });
   });
+  // REQ-1291: "Not sure" approves nothing and tells an Admin at once
+  const unsure = () => start(async () => {
+    setMsg(null);
+    const r = await fieldAct('licence_approve_all', { job, face: 'unsure' }).catch(() => null);
+    setMsg(r?.ok ? { ok: true, text: 'The office was told and will call you. Keep the keys until then.' } : { ok: false, text: r ? r.message : 'No connection. Nothing was sent: call the office.' });
+  });
   const approveAll = () => start(async () => {
     setMsg(null);
     let r: Awaited<ReturnType<typeof fieldAct<{ approved: number; refused: Array<{ item: string; message: string }> }>>>;
@@ -98,10 +104,11 @@ export function LicenceReview({ job, waiting, label = 'Review the licence' }: { 
               {left <= 0
                 ? <p className="alert alert--ok small" role="status" data-testid="licence-review-done"><span>Nothing waiting for review.</span></p>
                 : <div className="stack" data-testid="licence-review-checks">
-                    <p className="fd-sheet__h">Look at each image, then approve them together</p>
-                    <ul className="small">{CHECKS.map((c) => <li key={c}>{c}</li>)}</ul>
-                    <button className="btn btn--primary fd-wide" type="button" disabled={pending} onClick={approveAll} data-testid="licence-approve-all">{pending ? 'Working' : `Approve all (${left})`}</button>
-                    <p className="small muted">One wrong? Reject that one first, with the reason.</p>
+                    <p className="fd-sheet__h">{d.face_only ? 'The licence is checked. Is this the same person?' : 'Look at each image, then approve them together'}</p>
+                    {d.face_only ? <p className="small">Compare the person in front of you with the licence photo and the selfie.</p> : <ul className="small">{CHECKS.map((c) => <li key={c}>{c}</li>)}</ul>}
+                    <button className="btn btn--primary fd-wide" type="button" disabled={pending} onClick={approveAll} data-testid="licence-approve-all">{pending ? 'Working' : d.face_only ? 'Yes, same person' : `Approve all (${left})`}</button>
+                    <button className="btn btn--ghost fd-wide" type="button" disabled={pending} onClick={unsure} data-testid="licence-face-unsure">Not the same, or not sure</button>
+                    {!d.face_only && <p className="small muted">One wrong? Reject that one first, with the reason.</p>}
                   </div>}
             </>
           )}
