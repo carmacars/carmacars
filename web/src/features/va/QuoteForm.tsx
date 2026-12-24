@@ -14,11 +14,11 @@ import { CarPicker } from '@/features/car-picker/CarPicker';
 // the offer is sent from the booking's review screen. Every assistant function (0058): a price may be typed with its
 // reason (the rate sheet stays beside it for an Admin), and the choice "I sourced this client" or "Entered for CarmaCars"
 // is required.
-export function QuoteForm({ vehicles }: { vehicles: Array<{ id: string; name: string }> }) {
+export function QuoteForm({ vehicles, noCredit = false }: { vehicles: Array<{ id: string; name: string }>; /** REQ-1299: only Sales earns credit: for everyone else "Entered for CarmaCars" is chosen already */ noCredit?: boolean }) {
   const router = useRouter();
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const [choice, setChoice] = useState<Choice>('');
+  const [choice, setChoice] = useState<Choice>(noCredit ? 'for_carmacars' : '');
   return (
     <form className="adm-form" data-testid="quote-form" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); start(async () => {
       const iso = (k: string) => { const v = String(fd.get(k) ?? ''); return v ? new Date(v).toISOString() : null; };

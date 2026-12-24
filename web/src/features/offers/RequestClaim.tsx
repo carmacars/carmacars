@@ -1,4 +1,5 @@
 'use client';
+import Link from '@/components/Link';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { opsAct } from '@/server/actions/ops';
@@ -133,11 +134,12 @@ export function ClaimGate({ children, testId, explain = false }: { children: Rea
   );
 }
 
-/** 6400 (REQ-869): the renter's email address as a link: off until the person has tried to call (the database refuses a message too) */
-export function RequestMail({ email, testId }: { email: string; testId?: string }) {
+/** 6400 (REQ-869): the renter's email address, a link to the email form of the booking (REQ-1299: it sends from CarmaCars, never from
+ *  the person's own mail app): off until the person has tried to call (the database refuses a message too) */
+export function RequestMail({ email, href, testId }: { email: string; /** the booking's Messages tab */ href: string; testId?: string }) {
   const c = useContext(C);
   const off = Boolean(c?.state?.text_blocked);
   return off
     ? <span className="muted" data-testid={testId} title={CALL_FIRST_TEXT}>{email} <span className="small">(call first)</span></span>
-    : <a className="link" href={`mailto:${email}`} data-testid={testId}>{email}</a>;
+    : <Link prefetch={false} className="link" href={href} data-testid={testId}>{email}</Link>;
 }

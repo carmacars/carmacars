@@ -117,7 +117,7 @@
 .va-reply:last-child { border-bottom: 0; }
 .va-reply__text { display: grid; gap: 0.1rem; min-width: 0; }
 .va-reply__what { font-weight: 700; font-size: var(--fs-sm); }
-.va-reply__who { font-size: var(--fs-xs); color: var(--text-2); display: flex; flex-wrap: wrap; gap: 0 var(--s-2); overflow-wrap: break-word; }
+.va-reply__who { font-size: var(--fs-xs); color: var(--text-2); display: flex; flex-wrap: wrap; gap: 0 var(--s-2); overflow-wrap: anywhere; }
 .va-reply__detail { color: var(--text-2); }
 .va-reply__cta { white-space: nowrap; }
 @media (max-width: 30rem) { .va-reply { grid-template-columns: 4.25rem minmax(0, 1fr); } .va-reply__cta { grid-column: 2; justify-self: start; } }

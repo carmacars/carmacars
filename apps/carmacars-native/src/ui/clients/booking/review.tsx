@@ -120,7 +120,7 @@ const Diffs = ({ diffs }: { diffs: Array<[string, string, string]> }) => (
   </View>
 );
 
-export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; insurerRates?: SheetRate[]; revert?: Revert | null; ownerTrip?: boolean; warnings?: boolean }> = ({ p, ctx }) => {
+export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; insurerRates?: SheetRate[]; revert?: Revert | null; ownerTrip?: boolean; warnings?: boolean; noCredit?: boolean }> = ({ p, ctx }) => {
   const { b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false, warnings = false } = p;
   const { act } = useCall();
   const va = false; // the app is the Admin's door (useDoor kind admin)
@@ -144,7 +144,7 @@ export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; nam
   const [v, setV] = useState<V>(() => (revert ? { ...start, ...revertValues(revert, b, start) } : start));
   const [preview, setPreview] = useState<{ booking: B; available: boolean; blocker?: string | null } | null>(null);
   const needChoice = !b.sales_choice && !b.sales_claim_by;
-  const [choice, setChoice] = useState<Choice>('');
+  const [choice, setChoice] = useState<Choice>(p.noCredit && needChoice ? 'for_carmacars' : '');
   const [problem, setProblem] = useState<string | null>(null);
   const [ovr, setOvr] = useState('');
   const ovrOn = useRef(false);

@@ -90,13 +90,13 @@ export interface MrDraft { f?: Record<string, string>; flags?: { do_not_email: b
   insurer_fees?: Record<string, string> }
 const FUEL: Array<[string, string]> = [['100', 'Full'], ['88', '7/8'], ['75', '3/4'], ['63', '5/8'], ['50', '1/2'], ['38', '3/8'], ['25', '1/4'], ['13', '1/8'], ['0', 'Empty']];
 
-export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = null, adjusters = [] }: { cars: Car[]; base: '/admin' | '/staff' | '/staff/field'; isAdmin: boolean; owner?: OwnerDefaults | null; draft?: { id: string; data: MrDraft; held: boolean; quick?: boolean } | null;
+export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = null, adjusters = [], noCredit = false }: { /** REQ-1299: only Sales earns credit */ noCredit?: boolean; cars: Car[]; base: '/admin' | '/staff' | '/staff/field'; isAdmin: boolean; owner?: OwnerDefaults | null; draft?: { id: string; data: MrDraft; held: boolean; quick?: boolean } | null;
   /** 0234: the insurers' saved adjusters: picking one fills the adjuster's fields (a new one typed is saved with the insurer) */
   adjusters?: Array<{ id: string; insurer_id: string; name: string | null; email: string | null; phone: string | null }> }) {
   const field = base === '/staff/field';
   // 0156: what the car's owner sees of this rental, and its documented owner deductions
   const [ownerChoice, setOwnerChoice] = useState(() => ownerChoiceInitial(owner));
-  const [choice, setChoice] = useState<Choice>(isAdmin ? 'for_carmacars' : '');
+  const [choice, setChoice] = useState<Choice>(isAdmin || noCredit ? 'for_carmacars' : '');
   const start0 = useMemo(() => { const d = new Date(Date.now() + 86_400_000); d.setMinutes(0, 0, 0); d.setHours(10); return d; }, []);
   const [f, setF] = useState<Record<string, string>>({ vehicle_id: '', pickup_at: local(start0), return_at: local(new Date(start0.getTime() + 3 * 86_400_000)),
     pickup_method: 'collected', return_method: 'returned', booking_type: 'standard', coverage_option: '1', price_tax: 'plus', source: 'phone', mode: base === '/staff/field' ? 'link' : 'other_way', method: 'e_transfer',
