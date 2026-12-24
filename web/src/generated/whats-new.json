@@ -1278,6 +1278,7 @@
      "Filters on Payments and reports work in the app.",
      "In the app, tap a day on My shifts to go straight to that day.",
      "The phone widget now shows today's check-ins and check-outs with times, or your leads if you work in Sales.",
+     "Fill by voice is now on added rentals, invoices and expenses too: say it, check what was heard, press Fill the form.",
      "Finance: a toll that could not be billed opens a To do with the reason.",
      "A temporary licence paper can be approved at the handover. Ask for the photo card with it.",
      "Field: at the check-in the renter presses one button to hold the deposit on their saved card.",
@@ -1288,6 +1289,7 @@
     "admins": [
      "Public pages keep loading while the database is updated.",
      "The phone widget now shows what needs you, requests, cars on rent, late returns, money in and the next check-ins and check-outs. Add the large size to see the seven-day chart.",
+     "Fill by voice is now on added rentals, tolls and tickets, all invoices and expenses: say it, check what was heard, press Fill the form.",
      "Every charged toll is billed to the renter: from the deposit, or by a pay link when there is none.",
      "Deposit holds on the saved card are tried again by themselves until the pickup.",
      "Data health now lists only leads nobody has answered, and each sample car request once per person",

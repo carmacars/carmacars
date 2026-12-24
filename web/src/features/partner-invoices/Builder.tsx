@@ -61,7 +61,7 @@ export function Builder({ partners, inv, refresh, base, cars = [] }: { partners:
     <form className="stack adm-form" data-testid="pi-builder" onSubmit={(e) => { e.preventDefault(); save(false); }}>
       <VoiceFillAs testId="pi-voice" as={INVOICE_VOICE} onApply={(v) => {
         setF((s) => ({ ...s, claim_number: v.claim ?? s.claim_number, booking: v.booking ?? s.booking, due_on: v.due_on ?? s.due_on }));
-        setLines((ls) => putLines(ls, v.lines, (l) => ({ ...l, percent: '', base: '', hst: true }), (l) => !l.unit.trim() && !l.percent.trim()));
+        setLines((ls) => putLines(ls, v.lines, (l) => ({ ...l, percent: '', base: '', hst: true }), (l) => !l.unit.trim() && !l.percent.trim() && ['', ...Object.values(DEFAULT_LINE)].includes(l.description.trim())));
       }} />
       <div className="adm-fields">
         <div className="field adm-field"><label className="label" htmlFor="pi-partner">Partner</label>

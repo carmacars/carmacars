@@ -125,6 +125,16 @@ test('spoken invoice: who, lines with quantities, due date; the spoken words are
   const typed = { description: 'Typed', unit: '5.00' }, empty = { description: '', unit: '' };
   assert.deepEqual(putLines([typed, empty], v.lines, (l) => ({ description: l.description, unit: l.unit })).map((l) => l.description), ['Typed', 'Storage', 'Tow']);
 });
+test('spoken amounts in words, cents, terms of payment and words joined by and', () => {
+  for (const [t, n] of [['two hundred fifty dollars', 250], ['one thousand five hundred dollars', 1500], ['seventy five dollars', 75], ['22 dollars and 60 cents', 22.6], ['twelve hundred dollars', 1200], ['$1,250.50', 1250.5], ['two hundred and fifty dollars', 250]] as const) assert.equal(extractSpoken(t, NOW).amount, n, t);
+  assert.deepEqual(['Sam from December 28 to January 2 at sixty dollars a day', '3 days at $45.50 per day', 'sixty dollars a day', '60 dollars a day, 280 dollars total'].map((t) => extractSpoken(t, NOW).amount), [300, 136.5, null, 280]);
+  const v = spokenInvoice('Invoice Bob due January 5th, cleaning and detailing one hundred twenty dollars and storage 80 dollars', NOW);
+  assert.deepEqual([v.name, v.due_on, v.lines], ['Bob', '2027-01-05', [{ description: 'Cleaning and detailing', quantity: '1', unit: '120.00' }, { description: 'Storage', quantity: '1', unit: '80.00' }]]);
+  const w = spokenInvoice('Bill Sam a cleaning fee of 75 dollars due in 30 days', NOW);
+  assert.deepEqual([w.due_on, w.lines[0]?.description], ['2027-01-17', 'Cleaning fee']);
+  const n = spokenNotice('Ticket from City of Toronto at 12 King Street received December 10, amount 75 dollars, plate ABCD 123, due December 15', NOW);
+  assert.deepEqual([n.authority, n.received_on, n.amount, n.plate, n.due_on, n.place], ['City of Toronto', '2026-12-10', 75, 'ABCD 123', '2026-12-15', '12 King Street']);
+});
 test('spoken expense: the tax is not the amount, the day is in the past', () => {
   const x = spokenExpense('Oil change at Canadian Tire yesterday, 89 dollars plus 11.57 dollars HST, booking CC-10692', [{ code: 'maint', label: 'Oil and service' }], NOW);
   assert.deepEqual([x.amount, x.tax, x.on, x.vendor, x.category, x.booking], [89, 11.57, '2026-12-17', 'Canadian Tire', 'maint', 'CC-10692']);

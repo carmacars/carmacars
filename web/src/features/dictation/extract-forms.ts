@@ -1,4 +1,4 @@
-import { dateIn, extractSpoken, maskNumbers, NUM } from './extract.ts';
+import { dateIn, extractSpoken, maskNumbers, numerals, NUM } from './extract.ts';
 
 // REQ-1190: what a spoken toll, ticket, invoice or expense holds, in plain code (as extract.ts does for a quote). Pure, shared by the
 // website and the app. Every find is reviewed on the panel before it goes into the form. An invoice's own words are never put on
@@ -11,10 +11,13 @@ const dollars = (n: number) => `$${n.toFixed(2)}`;
 const shown = (all: Array<[string, string | null]>): Finds => all.filter((x): x is [string, string] => !!x[1]);
 const caps = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** The date said after a word such as "due" or "received", and the text without that part. */
+const MONTH = 'january|february|march|april|may|june|july|august|september|october|november|december', DAY = '\\d{1,2}(?:st|nd|rd|th)?';
+const WHEN = `20\\d{2}-\\d{2}-\\d{2}|(?:${MONTH})\\s+${DAY}(?:,?\\s+20\\d{2})?|${DAY}\\s+(?:of\\s+)?(?:${MONTH})(?:,?\\s+20\\d{2})?|(?:next\\s+|last\\s+)?(?:sun|mon|tues|wednes|thurs|fri|satur)day|today|tomorrow|yesterday`;
+/** The date said after a word such as "due" or "received" (or "due in 30 days", "net 15"), and the text without that part only. */
 function dated(t: string, word: string, now: Date, past: boolean): { on: string | null; rest: string } {
-  const m = new RegExp(`\\b(?:and\\s+)?(?:is\\s+|was\\s+)?${word}\\b(?:\\s+(?:date|on|by|is))*\\s+((?:(?!\\b(?:due|received|for|at|total)\\b)[^.;])*)`, 'i').exec(t);
-  const d = m ? dateIn(m[1]!, now, past) : null;
+  const m = new RegExp(`\\b(?:(?:and\\s+)?(?:is\\s+|was\\s+)?${word}\\b(?:\\s+(?:date|on|by|is|last))*\\s+(?:(${WHEN})\\b|(?:in|within)\\s+(\\d{1,3})\\s+days?\\b)${word === 'due' ? '|net\\s+(\\d{1,3})(?:\\s+days?)?\\b' : ''})`, 'i').exec(t);
+  const n = Number(m?.[2] ?? m?.[3] ?? 0);
+  const d = !m ? null : n ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + n, 12) : dateIn(m[1]!, now, past);
   return m && d ? { on: day(d), rest: `${t.slice(0, m.index)} ${t.slice(m.index + m[0].length)}`.replace(/\s+/g, ' ').trim() } : { on: null, rest: t };
 }
 
@@ -25,13 +28,15 @@ const KIND_WORDS: Array<[string, RegExp, string]> = [['camera_offence', /\b(?:ca
 const STREET = 'Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Boulevard|Blvd|Highway|Hwy|Lane|Way|Parkway|Crescent|Court';
 
 export function spokenNotice(raw: string, now: Date = new Date()): SpokenNotice {
-  const text = clean(raw);
-  const due = dated(text, 'due', now, false), got = dated(due.rest, 'received', now, true);
+  const text = clean(raw), digits = numerals(text);
+  const due = dated(digits, 'due', now, false), got = dated(due.rest, 'received', now, true);
   const t = got.rest, base = extractSpoken(t, now);
   const when = dateIn(t, now, true);
   const clock = /\b\d{1,2}(?::\d{2})?\s*[ap]\.?m\b|\bnoon\b/i.test(t);
   const num = /\b(?:notice|ticket|invoice|infraction|reference|offence)\s*(?:number|no\.?|#)\s*(?:is\s+)?([A-Z]{0,4}[ -]?\d[A-Z0-9-]*(?:[ -]\d+)*)/i.exec(t)?.[1]?.replace(/\s/g, '') ?? null;
-  const by = /\b((?:City|Town|Region|Municipality|Regional Municipality) of [A-Z][a-z]+(?: [A-Z][a-z]+)?)/i.exec(t)?.[1] ?? /\b(?:issued by|from)\s+(?:the\s+)?([A-Z][\w&'.]*(?: [A-Z][\w&'.]*){0,4})/.exec(t)?.[1] ?? null;
+  const by = /\b((?:City|Town|Region|Municipality|Regional Municipality) of [A-Z][a-z]+(?: [A-Z][a-z]+)?)/.exec(t)?.[1] ?? /\b(?:issued by|from)\s+(?:the\s+)?([A-Z][\w&'.]*(?: [A-Z][\w&'.]*){0,4})/.exec(t)?.[1] ?? null;
+  // a due date without a year that lands far ahead has already passed: this year's
+  if (due.on && !/\b20\d{2}\b/.test(digits) && new Date(`${due.on}T12:00`).getTime() - now.getTime() > 200 * 86400e3) due.on = `${Number(due.on.slice(0, 4)) - 1}${due.on.slice(4)}`;
   const said = by && dateIn(by, now) === null ? by : null;
   return { text, kind: KIND_WORDS.find(([, re]) => re.test(t))?.[0] ?? null, authority: /\b407\b/.test(t) ? '407 ETR' : said ? caps(said.replace(/\.$/, '')) : null, notice_number: num,
     plate: base.plates[0] ?? /\bplate\s+(?:number\s+|is\s+)?([A-Z0-9]{2,4}[ -]?[A-Z0-9]{2,4})\b/.exec(t)?.[1] ?? null, day: when ? day(when) : null, time: when && clock ? (base.pickup?.slice(11) ?? null) : null,
@@ -62,14 +67,16 @@ function lineOf(part: string): SpokenLine | null {
 
 export function spokenInvoice(raw: string, now: Date = new Date()): SpokenInvoice {
   const text = clean(raw);
-  const due = dated(text, 'due', now, false);
+  const due = dated(numerals(text), 'due', now, false);
   const base = extractSpoken(text, now);
   const claim = /\bCLM[- ]?(\d{3,6})\b/i.exec(text)?.[1] ?? null;
   const who = /\b(?:[Ii]nvoice|[Bb]ill)\s+(?:to\s+|for\s+)?([A-Z][\w&'-]*(?:\s+(?:[A-Z][\w&'-]*|and(?=\s+[A-Z])))*)/.exec(due.rest);
-  let t = due.rest.replace(/(\d),(?=\d{3}\b)/g, '$1');
+  let t = due.rest;
   if (who) t = t.replace(who[0], ' ');
   for (const x of [base.email, claim && /\b(?:claim\s+(?:number\s+)?)?CLM[- ]?\d+\b/i.exec(t)?.[0], /\b(?:booking\s+(?:number\s+)?)?CC[- ]?\d{4,6}\b/i.exec(t)?.[0], base.phone && /(?:phone\s+)?(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}\b/i.exec(t)?.[0]]) if (x) t = t.replace(x, ' ');
-  const lines = t.split(/[,;]|\.(?!\d)|\b(?:and|plus|then)\b/i).map(lineOf).filter((x): x is SpokenLine => !!x && !/^(?:in\s+)?total$/i.test(x.description));
+  // "cleaning and detailing 120 dollars" is one line: words joined by "and" wait for their price
+  const parts = t.split(/[,;]|\.(?!\d)|\b(?:plus|then)\b/i).flatMap((x) => x.split(/\band\b/i).reduce<string[]>((a, y) => (a.length && !new RegExp(MONEY, 'i').test(a[a.length - 1]!) ? [...a.slice(0, -1), `${a[a.length - 1]!.trimEnd()} and ${y.trimStart()}`] : [...a, y]), []));
+  const lines = parts.map(lineOf).filter((x): x is SpokenLine => !!x && !/^(?:in\s+)?total$/i.test(x.description));
   return { text, name: who?.[1] ?? null, email: base.email, phone: base.phone, booking: base.bookings[0] ?? null, claim: claim && `CLM-${claim}`, due_on: due.on, lines };
 }
 export const invoiceFinds = (v: SpokenInvoice): Finds => shown([['For', v.name], ['Email', v.email], ['Phone', v.phone], ['Booking', v.booking], ['Claim', v.claim], ['Due', v.due_on],
@@ -82,10 +89,10 @@ export function putLines<T extends { description: string; unit: string }>(have: 
 
 export interface SpokenExpense { text: string; amount: number | null; tax: number | null; on: string | null; vendor: string | null; category: string | null; booking: string | null }
 export function spokenExpense(raw: string, categories: Array<{ code: string; label: string }> = [], now: Date = new Date()): SpokenExpense {
-  const text = clean(raw);
-  const taxM = new RegExp(`${MONEY}\\s+(?:in\\s+|of\\s+)?(?:HST|tax)\\b|\\b(?:HST|tax)\\s+(?:of\\s+|was\\s+|is\\s+)?${MONEY}`, 'i').exec(text);
+  const text = clean(raw), said = numerals(text);
+  const taxM = new RegExp(`${MONEY}\\s+(?:in\\s+|of\\s+)?(?:HST|tax)\\b|\\b(?:HST|tax)\\s+(?:of\\s+|was\\s+|is\\s+)?${MONEY}`, 'i').exec(said);
   const tax = taxM ? Number(taxM.slice(1).find(Boolean)) : null;
-  const rest = taxM ? text.replace(taxM[0], ' ') : text;
+  const rest = taxM ? said.replace(taxM[0], ' ') : said;
   const when = dateIn(rest, now, true), base = extractSpoken(rest, now), low = ` ${text.toLowerCase()} `;
   const word = (l: string) => l.toLowerCase().split(/[^a-z]+/).some((w) => w.length > 2 && !['and', 'the', 'for', 'other', 'car'].includes(w) && new RegExp(`\\b${w.replace(/s$/, '')}`).test(low));
   return { text, amount: base.amount, tax, on: when ? day(when) : null, vendor: /\b(?:at|from)\s+([A-Z][\w&'-]*(?:\s+[A-Z][\w&'-]*){0,4})/.exec(rest)?.[1] ?? null, category: categories.find((c) => word(c.label))?.code ?? null, booking: base.bookings[0] ?? null };

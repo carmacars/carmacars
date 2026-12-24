@@ -78,7 +78,8 @@ The deploy then lists what is still waiting: every production deploy ends with t
 | RentalCover quotes | RentalCover partner dashboard | The API key; the production URL when given | GitHub secret `RENTALCOVER_API_KEY`; variable `RENTALCOVER_API_BASE` | Add |
 | RentalCover affiliate link | The affiliate dashboard | The tracking link (and ID if it has `{id}`) | Admin > Settings > **Coverage affiliate** | Turn on |
 | Partner CRM (GoHighLevel) | GoHighLevel > Private Integrations | The Private Integration token (renew every 90 days) | Admin > Partners > the partner > **CRM** | Save |
-| Add to Apple Wallet | Apple Developer > Identifiers | Pass certificate, key, WWDR certificate, Pass Type ID, Team ID | The server's vault (the step text in the deploy note names each entry) | Save |
+| Add to Apple Wallet | GitHub > Actions > Native apps, platform `wallet-cert` | Nothing: Apple signs the certificate through the App Store Connect key (made Dec 24 2026, valid to Jan 23 2028) | The server's vault, by the job itself | Run it again before it ends |
+| Lock Screen updates (REQ-1191) | Apple Developer > Keys: the key the app's push already uses (the one uploaded to Firebase) | The text of its .p8 file and its Key ID | GitHub secrets `APNS_KEY_P8` and `APNS_KEY_ID` | Add secret |
 | WhatsApp | Meta developer > WhatsApp | The access token | GitHub secret `WHATSAPP_TOKEN` | Add |
 | Meta webhooks | Meta developer > App settings | The app secret | GitHub secret `META_APP_SECRET` | Add |
 | Maps and address autofill | Google Cloud > Credentials | The Maps API key | GitHub secret `GOOGLE_MAPS_API_KEY` | Add |

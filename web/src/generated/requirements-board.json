@@ -10677,7 +10677,7 @@
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Each of the five adds on an iPhone and updates after a change.",
   "reason": "web/src/server/wallet-kinds.ts, web/src/features/wallet/pkpass.ts, web/src/server/wallet.ts (walletReady), web/src/app/api/wallet/pass/[token]/route.ts",
-  "test": "web/src/features/wallet/pkpass.test.ts"
+  "test": "web/src/features/wallet/pkpass.test.ts, web/src/lib/deploy-scripts.test.ts (a key of several lines reaches the server)"
  },
  {
   "id": "REQ-1180",
@@ -10687,7 +10687,7 @@
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A tracker-only test user signs up, sees the device, earns points, gets a pass.",
   "reason": "migrations/7232_req1180_tracker_customers.sql and 7233 (tracker customers, trips, alerts, referral points, Admin list), web/src/app/account/trackers/page.tsx, apps/carmacars-native/app/trackers.tsx, Wallet kind tracker (web/src/server/wallet-kinds.ts); Dec 20: web/src...",
-  "test": "web/src/features/mobile-api/contract.test.ts"
+  "test": "supabase/tests/99_req351_wallet.sql (tracker customers), web/src/features/mobile-api/contract.test.ts"
  },
  {
   "id": "REQ-1181",
