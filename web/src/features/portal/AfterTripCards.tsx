@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { money } from '@/lib/format';
 import { PortalCard, PortalIcon } from '@/components/portal-ui';
-import { PLAN_EVERY, chargePaid, chargeWhy, planRows, refundWords, type AfterTrip, type DepositView } from './after-trip';
+import { PLAN_EVERY, chargePaid, chargeWhy, openChargesNote, planRows, refundWords, type AfterTrip, type DepositView } from './after-trip';
 import { bookingPath } from './status';
 import { renterPayBalance } from '@/server/actions/balance';
 
@@ -26,7 +26,7 @@ export function DepositCard({ v, number, href }: { v: DepositView; number: strin
 }
 
 /** Each charge added after the trip: what it is, why, the day and how it was paid. */
-export function ChargesCard({ charges, number }: { charges: AfterTrip['charges']; number: string }) {
+export function ChargesCard({ charges, number, deposit }: { charges: AfterTrip['charges']; number: string; deposit: DepositView | null | undefined }) {
   if (!charges.length) return null;
   const open = charges.some((c) => /open$/i.test(chargePaid(c)));
   return (
@@ -34,7 +34,7 @@ export function ChargesCard({ charges, number }: { charges: AfterTrip['charges']
       <dl className="pt-dl pt-dl--money">{charges.map((c) => (
         <div key={c.id} data-testid="later-charge"><dt>{c.label}<br /><span className="xs muted">{[chargeWhy(c.type), chargePaid(c)].filter(Boolean).join('. ')}</span></dt><dd>{money(c.cents, { cents: true })}</dd></div>))}
         <div><dt><b>Total, HST included</b></dt><dd data-testid="later-charges-total"><b>{money(charges.reduce((s, c) => s + c.cents, 0), { cents: true })}</b></dd></div></dl>
-      {open && <p className="small muted">Open charges come off your deposit first, then your card on file.</p>}
+      {open && <p className="small muted">{openChargesNote(deposit)}</p>}
       <p className="small"><Link prefetch={false} className="link" href={`${bookingPath(number)}?ask=charge#messages`} data-testid="charge-ask">Ask about a charge</Link></p>
     </PortalCard>
   );

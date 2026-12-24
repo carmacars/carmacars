@@ -7,19 +7,28 @@
 --   refunds  the refunds of a cancellation, and any other refund once approved, with the day each is due,
 --   plan     the payments of a rental paid weekly, every 2 weeks or monthly (app.booking_pay_schedule).
 -- Read only: it changes nothing, moves no money and sends nothing.
--- The part of a payment plan due by now: the first payment and every payment whose day has come, less what is paid, and any
--- charge outside the plan. Never more than what is open.
+-- What is paid of the rental itself: its price less what a pay link would still ask for (app.payreq_part_max). The schedule's
+-- own paid_cents is not used: it also counts extensions, add-ons, tolls and charges after the trip, which pay no instalment.
+create function app.renter_plan_paid(p_booking uuid, p_owed bigint) returns bigint
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select greatest(p_owed - app.payreq_part_max(p_booking, 'balance'), 0)
+$$;
+comment on function app.renter_plan_paid(uuid, bigint) is 'What is paid of the rental price itself on a payment plan, without extensions, add-ons, tolls and later charges (7466, REQ-1314).';
+revoke all on function app.renter_plan_paid(uuid, bigint) from public, anon, authenticated;
+grant execute on function app.renter_plan_paid(uuid, bigint) to service_role;
+
+-- The part of a payment plan due by now: the first payment and every payment whose day has come, less what is paid of the
+-- rental. Never more than what is open.
 create function app.renter_plan_due(p_booking uuid, p_now timestamptz default now()) returns bigint
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
   ps jsonb := app.booking_pay_schedule(p_booking, p_now);
-  v_open bigint := app.booking_part_open(p_booking, 'balance');
+  v_open bigint := app.payreq_part_max(p_booking, 'balance');
 begin
   if ps ->> 'plan' is null or ps ->> 'plan' not in ('weekly', 'biweekly', 'monthly') or jsonb_array_length(coalesce(ps -> 'schedule', '[]'::jsonb)) < 2 then return null; end if;
   return least(v_open,
     greatest((select coalesce(sum((x ->> 'cents')::bigint), 0) from jsonb_array_elements(ps -> 'schedule') x
-               where (x ->> 'seq')::integer = 1 or (x ->> 'due_at')::timestamptz <= p_now) - (ps ->> 'paid_cents')::bigint, 0)
-    + greatest(v_open - (ps ->> 'open_cents')::bigint, 0));
+               where (x ->> 'seq')::integer = 1 or (x ->> 'due_at')::timestamptz <= p_now) - app.renter_plan_paid(p_booking, (ps ->> 'owed_cents')::bigint), 0));
 end $$;
 comment on function app.renter_plan_due(uuid, timestamptz) is 'The part of the open balance due by now on a rental paid weekly, every 2 weeks or monthly; null without such a plan (7466, REQ-1314).';
 revoke all on function app.renter_plan_due(uuid, timestamptz) from public, anon, authenticated;
@@ -31,11 +40,13 @@ declare
   b bookings;
   d deposits;
   ps jsonb;
+  v_paid bigint;
 begin
   perform app.assert_booking_renter(p_booking, p_by);
   select * into b from bookings where id = p_booking;
   select * into d from deposits where booking_id = b.id and status not in ('pending', 'failed') order by created_at desc limit 1;
   ps := app.booking_pay_schedule(b.id);
+  v_paid := app.renter_plan_paid(b.id, (ps ->> 'owed_cents')::bigint);
   return jsonb_build_object(
     'deposit', jsonb_build_object(
       'required_cents', case when b.booking_type::text = 'owner' then 0 else coalesce(app.deposit_for_method(b, coalesce(b.deposit_pay_method, 'card')), 0) end, 'waived', b.deposit_waived_at is not null, 'pay_method', b.deposit_pay_method, 'days', (app.settings()).deposit_release_reminder_days,
@@ -62,9 +73,9 @@ begin
       from refunds r where r.booking_id = b.id and r.amount_cents > 0
        and (r.status in ('approved', 'processing', 'paid', 'failed') or (r.status = 'pending_approval' and r.reason in ('cancellation', 'carmacars_cancelled')))), '[]'::jsonb),
     'plan', case when ps ->> 'plan' in ('weekly', 'biweekly', 'monthly') and jsonb_array_length(coalesce(ps -> 'schedule', '[]'::jsonb)) > 1
-                 then jsonb_build_object('every', ps ->> 'plan', 'state', ps ->> 'state', 'paid_cents', ps -> 'paid_cents', 'open_cents', ps -> 'open_cents', 'due_cents', app.renter_plan_due(b.id),
+                 then jsonb_build_object('every', ps ->> 'plan', 'paid_cents', v_paid, 'open_cents', (ps ->> 'owed_cents')::bigint - v_paid, 'due_cents', app.renter_plan_due(b.id),
                         'rows', (select jsonb_agg(jsonb_build_object('seq', x -> 'seq', 'due_at', x -> 'due_at', 'cents', x -> 'cents',
-                                   'paid', (x ->> 'through_cents')::bigint <= (ps ->> 'paid_cents')::bigint) order by (x ->> 'seq')::integer) from jsonb_array_elements(ps -> 'schedule') x)) end);
+                                   'paid', (x ->> 'through_cents')::bigint <= v_paid) order by (x ->> 'seq')::integer) from jsonb_array_elements(ps -> 'schedule') x)) end);
 end $$;
 comment on function public.server_renter_after_trip(uuid, uuid) is 'The renter''s own booking (7466, REQ-1314): the deposit as it stands and the day it is promised by, the charges issued after the booking, the refunds and the payment plan. Read only.';
 revoke all on function public.server_renter_after_trip(uuid, uuid) from public, anon, authenticated;

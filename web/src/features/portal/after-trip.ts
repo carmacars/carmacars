@@ -13,7 +13,7 @@ export interface AfterTrip {
   };
   charges: Array<{ id: string; type: string; label: string; cents: number; on: string; from_deposit_cents: number; paid: boolean }>;
   refunds: Array<{ id: string; cents: number; status: string; due_by: string | null; paid_at: string | null; method: string | null }>;
-  plan: null | { every: 'weekly' | 'biweekly' | 'monthly'; state: string; paid_cents: number; open_cents: number; /** due by now, not the whole balance */ due_cents: number; rows: Array<{ seq: number; due_at: string; cents: number; paid: boolean }> };
+  plan: null | { every: 'weekly' | 'biweekly' | 'monthly'; /** of the rental itself: extensions, add-ons and later charges are not in it */ paid_cents: number; open_cents: number; /** due by now, not the whole balance */ due_cents: number; rows: Array<{ seq: number; due_at: string; cents: number; paid: boolean }> };
 }
 
 const TZ = 'America/Toronto';
@@ -49,6 +49,9 @@ export function depositView(d: AfterTrip['deposit'] | null | undefined, status: 
     if (d.waived) return { state: 'waived', amount_cents: 0, title: 'No deposit', text: 'We waived the deposit on this booking.', tile: 'waived', ...none };
     if (!(d.required_cents > 0)) return null;
     const how = d.pay_method === 'cash' ? 'cash at pickup' : d.pay_method === 'e_transfer' ? 'e-Transfer before pickup' : 'a hold on your card on the day of pickup';
+    // the car is out: the pickup day is behind us
+    if (status === 'on_rent') return { state: 'to_come', amount_cents: d.required_cents, title: `${dollars(d.required_cents)} not taken yet`, tile: 'not taken yet',
+      text: `${d.pay_method === 'cash' ? 'Still to be paid in cash' : d.pay_method === 'e_transfer' ? 'Still to be sent by e-Transfer' : 'Still to be placed as a hold on your card'}. You get it back${within}, less anything owed.`, ...none };
     return { state: 'to_come', amount_cents: d.required_cents, title: `${dollars(d.required_cents)} to come`, tile: how,
       text: `Not taken yet: ${how}. You get it back${within}, less anything owed.`, ...none };
   }
@@ -57,18 +60,19 @@ export function depositView(d: AfterTrip['deposit'] | null | undefined, status: 
   const back = t.method === 'offline' ? (t.paid_method === 'cash' ? 'in cash or by e-Transfer' : 'by e-Transfer') : t.card ? `to your ${t.card}` : 'to your card';
   const left = Math.max(0, t.amount_cents - t.kept_cents - t.released_cents);
   const kept = t.kept_cents > 0 ? [`${dollars(t.kept_cents)} paid charges on this rental, listed under Charges after your trip.`] : [];
+  // part of it is back already and the rest is still with us
+  if (t.released_cents > 0 && left > 0) kept.unshift(`${dollars(t.released_cents)} was sent back ${back}${t.released_at ? ` on ${dayWords(t.released_at)}` : ''}.`);
   const askEmail = t.method === 'offline' && left > 0 && over;
   const base = { amount_cents: t.amount_cents, notes: kept, steps: [] as DepositStep[], askEmail };
   const bankNote = t.method === 'offline' ? '' : ' Your bank can take a few business days to show it.';
 
   if (t.status === 'carried_forward') return { ...base, state: 'moved', title: `${dollars(left)} moved to your next rental`, text: 'Your deposit went to your next booking with us. Nothing to do.', tile: 'moved to your next rental', askEmail: false };
   if (t.sending) return { ...base, state: 'sending', title: 'On its way back', text: `We are sending your deposit back ${back}.${bankNote}`, tile: 'on its way back', askEmail: false };
-  if (t.released_cents > 0 && t.held_back_cents === 0) return { ...base, state: 'returned', title: `${dollars(t.released_cents)} given back`, tile: 'given back', askEmail: false,
+  if (t.released_cents > 0 && left === 0) return { ...base, state: 'returned', title: `${dollars(t.released_cents)} given back`, tile: 'given back', askEmail: false,
     text: `Sent ${back}${t.released_at ? ` on ${dayWords(t.released_at)}` : ''}.${bankNote}` };
   if (left === 0) return { ...base, state: 'kept', title: 'Used for your charges', text: 'The whole deposit paid charges on this rental.', tile: 'used for your charges', askEmail: false };
   if (t.held_back_cents > 0) return { ...base, state: 'held_back', title: `${dollars(t.held_back_cents)} still held`, tile: 'part still held',
-    text: `We are waiting for a toll, ticket or damage bill from your trip${t.held_back_until ? `. What is left comes back by ${dayWords(t.held_back_until)}` : ''}.`,
-    notes: [...(t.released_cents > 0 ? [`${dollars(t.released_cents)} was sent back ${back}${t.released_at ? ` on ${dayWords(t.released_at)}` : ''}.`] : []), ...kept] };
+    text: `We are waiting for a toll, ticket or damage bill from your trip${t.held_back_until ? `. What is left comes back by ${dayWords(t.held_back_until)}` : ''}.` };
   if (!over) return { ...base, state: 'held', title: `${dollars(left)} held`, text: `It is ${how}. You get it back${within}, less anything owed.`, tile: how };
 
   const steps: DepositStep[] = status === 'cancelled' ? [] : [{ label: 'Car is back', done: true }, { label: 'Car checked', done: !!d.car_checked },
@@ -108,11 +112,31 @@ export function chargePaid(c: AfterTrip['charges'][number]): string {
   return c.paid ? 'Paid' : 'Open';
 }
 
+/** How an open charge is collected (settle_deposit, then server_balance_next): the deposit only while we still hold some of it. */
+export function openChargesNote(d: DepositView | null | undefined): string {
+  return d && ['held', 'checking', 'late', 'held_back'].includes(d.state)
+    ? 'Open charges come off your deposit first. We charge the rest to your card on file, or send you a secure link to pay it.'
+    : 'We charge open charges to your card on file, or send you a secure link to pay them.';
+}
+
 /** One refund in words: "On its way, by Tue, Jan 5", "Sent Mon, Jan 4". */
 export function refundWords(r: AfterTrip['refunds'][number]): string {
   const how = r.method === 'e_transfer' ? ' by e-Transfer' : r.method === 'cash' ? '' : r.method === 'card' ? ' to your card' : '';
   if (r.status === 'paid') return `Sent${how}${r.paid_at ? ` on ${dayWords(r.paid_at)}` : ''}`;
+  // the bank refused it, or an Admin has not approved it yet: neither is on its way
+  if (r.status === 'failed') return `Delayed: the refund${how} did not go through and we are fixing it`;
+  if (r.status === 'pending_approval') return `Being approved${r.due_by ? `, due by ${dayWords(r.due_by)}` : ''}`;
   return `On its way${how}${r.due_by ? `, by ${dayWords(r.due_by)}` : ''}`;
+}
+
+/** What the renter is asked for now: on a payment plan the part due by now, never the whole rental. */
+export const askNow = (openCents: number, plan: AfterTrip['plan']) => (plan ? Math.min(openCents, plan.due_cents) : openCents);
+/** A rental added with a payment link (link_due) asks for its whole price; on a payment plan the part due (askNow) is asked
+ *  for instead, once, by the balance. What is left of Sign and pay is the signature, with no amount. */
+export function onPlan<T extends { link_due?: boolean; sign_pay?: unknown }>(b: T, plan: AfterTrip['plan']): T {
+  if (!plan || !b.link_due) return b;
+  const s = b.sign_pay as { step?: string } | null | undefined;
+  return { ...b, link_due: false, sign_pay: s ? { ...s, pay_after: false, due_cents: 0, step: s.step === 'pay' ? 'none' : s.step } : s };
 }
 
 export const PLAN_EVERY = { weekly: 'every week', biweekly: 'every 2 weeks', monthly: 'every month' } as const;

@@ -37,7 +37,8 @@ import { stampsOf } from '@/features/loyalty/stamps';
 import type { SavedDiscount } from '@/features/rewards/discounts';
 import type { CardList } from '@/features/coverage/cards';
 import { bookingDriverLinks } from '@/server/portal/driver-links';
-import { myBookings, myTripPhotos, reviewState } from '@/server/portal/data';
+import { askNow, onPlan } from '@/features/portal/after-trip';
+import { afterTrip, myBookings, myTripPhotos, reviewState } from '@/server/portal/data';
 import { renterCheckin } from '@/server/checkins';
 import { renterDetails } from '@/server/portal/renter-details';
 import { cardPayments } from '@/server/card-provider';
@@ -103,10 +104,13 @@ export async function homeView(user: SessionUser): Promise<HomeView> {
   const cover = (slug: string | null) => fleet.find((c) => c.slug === slug)?.cover ?? null;
   const photo = (b: BookingSummary) => tripPhoto(photos, b, cover(b.slug));
   const { current, upcoming, past, nearest } = group(list);
-  const full = nearest ? await findBooking(user, nearest.booking_number) : null;
+  const raw = nearest ? await findBooking(user, nearest.booking_number) : null;
+  // REQ-1314: a payment plan asks only for what is due by now (the site's own rule)
+  const plan = raw && raw.booking_type !== 'owner' && ['confirmed', 'on_rent', 'returned'].includes(raw.status) ? (await afterTrip(user, raw.id))?.plan ?? null : null;
+  const full = raw ? onPlan(raw, plan) : null;
   const step = full ? nextStep(full) : null;
-  const balance = full && ['confirmed', 'on_rent', 'returned'].includes(full.status) && !full.link_due
-    ? Number(((await rpc('renter_balance', { p_booking: full.id, p_by: user.id }, SR).catch(() => null)) as unknown as { balance_cents?: number } | null)?.balance_cents ?? 0) : 0;
+  const balance = askNow(full && ['confirmed', 'on_rent', 'returned'].includes(full.status) && !full.link_due
+    ? Number(((await rpc('renter_balance', { p_booking: full.id, p_by: user.id }, SR).catch(() => null)) as unknown as { balance_cents?: number } | null)?.balance_cents ?? 0) : 0, plan);
   const lic = full && ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent'].includes(full.status) ? await licenceState(full.id, user.id) : null;
   const addr = ourAddress(settings);
   const lastClosed = !full ? past.find((b) => b.status === 'closed' && b.booking_type !== 'owner') ?? null : null;
@@ -178,9 +182,12 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const links = b.agreement && b.drivers.some((d) => d.role === 'additional') ? await bookingDriverLinks(b.id, user.id) : [];
   const readingCharges = (report?.charges ?? []).filter((c) => READING_CHARGE_KEYS.has(c.key) && c.amount_cents !== 0);
   const laterLines = new Set((addons?.items ?? []).filter((a) => a.after_booking).map((a) => a.line_item_id).filter(Boolean));
-  const step = nextStep(b);
+  // REQ-1314: on a payment plan only what is due by now is asked for, never the whole rental (asked: the booking without that ask)
+  const plan = b.booking_type !== 'owner' && open(['confirmed', 'on_rent', 'returned']) ? (await afterTrip(user, b.id))?.plan ?? null : null;
+  const asked = onPlan(b, plan);
+  const step = nextStep(asked);
   const balance = open(['confirmed', 'on_rent', 'returned']) ? ((await rpc('renter_balance', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { balance_cents: number } | null) : null;
-  const balanceDue = balance && balance.balance_cents > 0 ? balance.balance_cents : 0;
+  const balanceDue = askNow(balance && balance.balance_cents > 0 ? balance.balance_cents : 0, plan);
   const depOwed = b.status === 'on_rent' && b.booking_type !== 'owner' ? ((await rpc('server_my_deposit_pending', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { pending: boolean; amount_cents?: number } | null) : null;
   const cardState = open(['confirmed', 'on_rent', 'returned']) && b.booking_type !== 'owner' ? await cardPayments() : null;
   const cardOff = !!cardState && !cardOn(cardState);
@@ -196,7 +203,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const roadside = s.roadside_phone ?? null;
   const card = b.payments.find((p) => p.purpose === 'booking_total' && p.card_last4);
   const photo = tripPhoto(photos, b, fleet.find((c) => c.slug === b.slug)?.cover ?? null);
-  const rule = signPayOf(b);
+  const rule = signPayOf(asked);
   const signed = rule.signed || (!signPayOpen(rule) && !!b.agreement?.renter_signed_at);
   const reviewDue = b.status === 'closed' && b.booking_type !== 'owner' ? await reviewState(user, b.id).then((r) => !r.review && !!r.can_review).catch(() => false) : false;
   const tips = open(['returned', 'closed']) && b.booking_type !== 'owner' ? ((await rpc('server_tip_options', { p_booking: b.id }, SR).catch(() => null)) as unknown as TipOptions | null) : null;
@@ -204,13 +211,13 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const addr = ourAddress(s);
   const pickupLeft = new Date(b.pickup_at).getTime() - Date.now();
   const countdownOn = open(['offered', 'pending_payment', 'confirmed']) && pickupLeft > -6 * 3600e3 && !b.handed_over_at;
-  const act = nextAction(b, step, { pickupPlace: placeText(b.pickup_place ?? addr, b.pickup_method, true), returnPlace: placeText(b.return_place ?? addr, b.return_method, false),
+  const act = nextAction(asked, step, { pickupPlace: placeText(b.pickup_place ?? addr, b.pickup_method, true), returnPlace: placeText(b.return_place ?? addr, b.return_method, false),
     balanceCents: balanceDue, needs: stillNeededOf(b), reviewDue });
-  const m = moneyParts({ status: b.status, renter_due_at_booking_cents: b.renter_due_at_booking_cents, deposit_cents: b.deposit_cents, link_due: b.link_due, signed,
+  const m = moneyParts({ status: b.status, renter_due_at_booking_cents: b.renter_due_at_booking_cents, deposit_cents: b.deposit_cents, link_due: asked.link_due, signed,
     payments: b.payments, refunds: b.refunds, extensions: b.extensions, addons: addons?.items ?? [], changes: b.change_requests });
   const parts = m.parts.map((p) => ({ key: p.key, label: p.label, amount: c$(p.cents), state: p.state, note: p.note ?? null, href: p.sub ? bookingPath(b.booking_number, p.sub) : null,
     cta: p.state === 'owing' || p.state === 'info' ? p.cta ?? null : null }));
-  if (balanceDue && !b.link_due) parts.push({ key: 'owe-balance', label: 'Balance due', amount: c$(balanceDue), state: 'owing', note: 'after a change or a charge added', href: null, cta: null });
+  if (balanceDue && !asked.link_due) parts.push({ key: 'owe-balance', label: 'Balance due', amount: c$(balanceDue), state: 'owing', note: plan ? 'due now on your payment plan' : 'after a change or a charge added', href: null, cta: null });
   const firstOwing = m.parts.find((p) => p.state === 'owing');
   const receipts = [...b.documents.filter((d) => !d.purged && ['receipt', 'renter_statement'].includes(d.kind)).map((d) => ({ key: d.id, title: KIND[d.kind] ?? d.title ?? 'Receipt', meta: when(d.created_at, false), href: `/account/documents/${d.id}`, badge: 'PDF' })),
     ...files.filter((f) => ['receipt', 'renter_statement', 'statement'].includes(f.kind)).map((f) => ({ key: `${f.kind}:${f.key}`, title: f.title, meta: when(f.at, false), href: `/files/${f.kind}/${f.key}`, badge: 'PDF' }))];
@@ -269,11 +276,11 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     messages: thread.length, thread: thread as BookingView['thread'],
     documents: [...b.documents.filter((d) => !d.purged).map((d) => ({ key: d.id, title: (d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title) ?? 'Document', meta: when(d.created_at, false), href: `/account/documents/${d.id}`, badge: BADGE[d.kind] ?? 'PDF' })),
       ...files.map((f) => ({ key: `${f.kind}:${f.key}`, title: f.title, meta: when(f.at, false), href: `/files/${f.kind}/${f.key}`, badge: 'PDF' }))],
-    money: { paid_cents: m.paidCents, owing_cents: m.owingCents + (b.link_due ? 0 : balanceDue), parts,
+    money: { paid_cents: m.paidCents, owing_cents: m.owingCents + (asked.link_due ? 0 : balanceDue), parts,
       pay: firstOwing?.sub ? { href: bookingPath(n, firstOwing.sub), label: `${firstOwing.key === 'owe-booking' && !signed ? 'Sign and pay' : 'Pay'} ${c$(firstOwing.cents)}` } : null,
       price_title: b.status === 'requested' ? 'Estimated price (not final)' : 'Price details', price_open: open(['offered', 'pending_payment', 'requested']),
       price: priceOf(b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id)), b.hst_at_booking_cents, b.renter_due_at_booking_cents,
-        b.link_due ? 'Due now' : open(['confirmed', 'on_rent', 'returned', 'closed']) ? 'Paid at booking' : 'Due at booking', b.insurer_pays_cents, b.deposit_cents),
+        plan ? 'Rental total' : b.link_due ? 'Due now' : open(['confirmed', 'on_rent', 'returned', 'closed']) ? 'Paid at booking' : 'Due at booking', b.insurer_pays_cents, b.deposit_cents),
       // REQ-1171: an insurance replacement request shows no price (the insurer sets the rate), as the website's booking page
       price_note: b.status === 'requested' && b.insurance_replacement ? WIZ.insPrice : null,
       receipts },
