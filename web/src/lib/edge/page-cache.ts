@@ -334,9 +334,10 @@ export function busyPage(status = 503): Response {
     + '<body><main><h1>Busy for a moment, retrying</h1><p>CarmaCars is very busy right now. This page tries again by itself in a few seconds.</p>'
     + '<p id="cc-busy-next" aria-live="polite"></p><p><a href="">Try now</a></p></main>'
     // REQ-1343: it asks quietly and reloads once, when the page answers (a page reloading itself again and again reads as broken)
-    + '<script>(function(){var n=0,el=document.getElementById("cc-busy-next");function say(t){if(el)el.textContent=t}'
+    + '<script>(function(){var n=0,K="cc-busy-back",el=document.getElementById("cc-busy-next");function say(t){if(el)el.textContent=t}'
     + 'function next(){if(n>=8){say("Tap Try now when you are ready.");return}var ms=Math.min(30000,Math.round(3000*Math.pow(1.6,n++)));say("Trying again in "+Math.round(ms/1000)+" seconds.");setTimeout(ask,ms)}'
-    + 'function ask(){fetch(location.href,{cache:"no-store",credentials:"same-origin"}).then(function(r){if(r.ok)location.reload();else next()},next)}next()})()</script></body></html>';
+    + 'function back(){try{sessionStorage.setItem(K,String(Date.now()))}catch(e){}location.reload()}'
+    + 'function ask(){fetch(location.href,{cache:"no-store",credentials:"same-origin"}).then(function(r){if(r.ok)back();else next()},next)}try{if(Date.now()-(Number(sessionStorage.getItem(K))||0)<600000)n=8}catch(e){n=8}next()})()</script></body></html>';
   return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '5', [STALE_HEADER]: 'busy' } });
 }
 

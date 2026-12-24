@@ -232,15 +232,17 @@ test('refreshDue: once a minute per page', () => {
 // REQ-1343: the busy page asks quietly and reloads once, when the page answers; it never reloads into the same error
 test('the busy page stays put while the site is down, stops asking after 8 tries and reloads once when it is back', async () => {
   const js = /<script>([\s\S]*)<\/script>/.exec(await busyPage().text())![1]!;
+  const kept: Record<string, string> = {}, store = { getItem: (k: string) => kept[k] ?? null, setItem: (k: string, v: string) => { kept[k] = v; } };
   const run = async (okAt: number) => {
     let reloads = 0, asks = 0; const queue: Array<() => void> = []; const el = { textContent: '' };
-    new Function('document', 'location', 'fetch', 'setTimeout', js)({ getElementById: () => el }, { href: '/x', reload: () => { reloads++; } },
-      () => Promise.resolve({ ok: ++asks >= okAt }), (f: () => void) => { queue.push(f); });
+    new Function('document', 'location', 'fetch', 'setTimeout', 'sessionStorage', js)({ getElementById: () => el }, { href: '/x', reload: () => { reloads++; } },
+      () => Promise.resolve({ ok: ++asks >= okAt }), (f: () => void) => { queue.push(f); }, store);
     for (let i = 0; i < 30 && queue.length; i++) { queue.shift()!(); await new Promise((r) => setTimeout(r, 0)); }
     return { reloads, asks, says: el.textContent };
   };
   assert.deepEqual(await run(99), { reloads: 0, asks: 8, says: 'Tap Try now when you are ready.' });
   assert.equal((await run(3)).reloads, 1);
+  assert.deepEqual(await run(1), { reloads: 0, asks: 0, says: 'Tap Try now when you are ready.' }, 'busy again right after it came back: the next try is the person\'s');
 });
 
 // 0321: a crawler gets the last good copy (under 3 days old) or a 304, never a render when one is kept

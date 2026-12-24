@@ -23,6 +23,7 @@ describe('one make, model family and trim per car (3151)', () => {
     assert.equal(say('Hyundai', 'Santa', 'Fe'), 'Hyundai|Santa Fe||gasoline');
     assert.match(say('Lamborghini', 'Huracon', 'Evo Spyder'), /^Lamborghini\|Huracan\|Evo Spyder/);
     assert.match(say('Porsche', 'Taycan', 'Turbo'), /electric$/);
+    assert.match(say('Chevrolet', 'Equinox', 'LT'), /gasoline$/);
     assert.equal(say('Toyota', 'Camry', 'SE'), 'Toyota|Camry|SE|gasoline');
   });
   it('a list of cars by name says each name once (REQ-1318)', () => {

@@ -96,6 +96,7 @@ test('REQ-1317, REQ-412, REQ-1107: the public pages say the payment ways and the
     ['For a rental of 7 days or less, it is a hold on your card. For anything longer, the deposit is charged, then refunded after you return the car, within 7 business days. If you renew', 'On a card the deposit is a hold, not a charge, renewed before it lapses on a longer rental. If you renew'],
     ['On a rental of 7 days or less it is a hold on your card. On a longer rental it is charged and then refunded.', 'On a card the deposit is a hold, not a charge, renewed before it lapses on a longer rental.']
   ];
+  says.push(['Card coverage needs a credit card in your own name.', 'Card coverage needs a credit card in your own name.']);
   for (const [old, now] of says) assert.equal(todaysRules(old), now);
   const cover = 'You can pay with a credit card whose rental terms apply to the car.';
   assert.deepEqual(todaysPage({ a: [cover, 7, null] }), { a: [cover, 7, null] });

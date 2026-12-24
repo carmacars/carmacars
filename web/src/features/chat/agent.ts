@@ -31,7 +31,7 @@ export function depositWords(f: ChatFacts): string {
   const times = x && x > 1 ? `${Number(x)} times` : 'the same as';
   const back = `returned within ${days} business days after the return when nothing is owed`;
   if (f.pay && !f.pay.card_on) return `The deposit is paid by Interac e-Transfer: ${times} the amount shown on each car's page, ${back}.`;
-  return `The deposit is a hold on a credit card, not a charge: the amount shown on each car's page, released within ${days} business days after the return when nothing is owed. Paying the deposit by e-Transfer instead, it is ${times} that amount, ${back}.`;
+  return `The deposit is a hold on a credit card, not a charge: the amount shown on each car's page, released within ${days} business days after the return when nothing is owed. With a debit card the deposit is higher and a fee is added, both shown before you pay. Paying the deposit by e-Transfer instead, it is ${times} that amount, ${back}.`;
 }
 export interface QuoteResult { available: boolean; problems?: Array<{ code: string; message: string }>; lines?: Array<{ label: string; amount_cents: number }>; hst_cents?: number; total_cents?: number; deposit_cents?: number; billable_days?: number; km_allowance_total?: number; overage_cents_per_km?: number }
 export interface SearchRow { slug: string; make: string; model: string; vehicle_year: number; seats: number; vehicle_class: string; billable_days: number; total_cents: number; deposit_cents: number; daily_rate_cents: number }

@@ -45,10 +45,12 @@ const OLD_RULES: Array<[RegExp, string]> = [
   [/Debit cards are not accepted on this page/g, 'Debit cards are accepted too'],
   [/(name on the booking and (?:on )?)the credit card/g, '$1your card'], [/The credit card must be in the renter/g, 'The card must be in the renter'],
   [/the credit card you paid with/g, 'the card you paid with, if you paid by card'],
-  [/^Yes, in your own name\. (?=It holds the deposit)/g, 'No. You can pay by {{payWays}}, in your own name. '],
-  [new RegExp(`\\b(a) credit card (?:in ${NAME}|with (your) name on it)`, 'gi'), '$1 credit card, debit card or e-Transfer in $2$4$3 name']
+  [/^Yes, in your own name\. (?=It holds the deposit)/g, 'No. You can pay by {{payWays}}, in your own name. ']
 ];
-export const todaysRules = (s: string): string => OLD_RULES.reduce((t, [re, to]) => t.replace(re, to), s);
+/** "a credit card in your own name", unless the sentence is about the card's own rental coverage: only a credit card has that. */
+const A_CARD = new RegExp(`\\b(a) credit card (?:in ${NAME}|with (your) name on it)`, 'gi');
+const cardWords = (s: string) => s.replace(/[^.!?]+[.!?]*/g, (x) => (/coverage|insurance|cover the car/i.test(x) ? x : x.replace(A_CARD, '$1 credit card, debit card or e-Transfer in $2$4$3 name')));
+export const todaysRules = (s: string): string => cardWords(OLD_RULES.reduce((t, [re, to]) => t.replace(re, to), s));
 /** Every sentence of a page's data. */
 export function todaysPage<T>(v: T): T {
   if (typeof v === 'string') return todaysRules(v) as T;

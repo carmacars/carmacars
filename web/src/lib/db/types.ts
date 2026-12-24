@@ -43799,7 +43799,7 @@ export type Database = {
       server_change_facts: { Args: { p_request: string; p_by: string }; Returns: Json };
       server_channel_feed: { Args: { p_token: string }; Returns: Json };
       server_chat_ai_reply: { Args: { p_token: string; p: Json }; Returns: Json };
-      server_chat_callback: { Args: { p_token: string; p_asked?: boolean }; Returns: Json };
+      server_chat_callback: { Args: { p_token: string; p_asked?: boolean; p_ip?: string }; Returns: Json };
       server_chat_contact: { Args: { p_token: string; p: Json }; Returns: Json };
       server_chat_end: { Args: { p_token: string }; Returns: Json };
       server_chat_facts: { Args: never; Returns: Json };

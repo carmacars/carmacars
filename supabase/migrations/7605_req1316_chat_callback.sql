@@ -2,7 +2,7 @@
 -- waited nothing new happened at all (one request sat for more than a day). A callback asked for in the chat now opens an urgent
 -- To do for Sales with the number, due in 10 minutes, and alerts staff once more. It stays open until someone closes it: a chat
 -- reply is not a call. Nothing here writes to the visitor, and applying this file touches no row.
-create or replace function app.server_chat_callback(p_token text, p_asked boolean default true) returns jsonb
+create or replace function app.server_chat_callback(p_token text, p_asked boolean default true, p_ip text default null) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $function$
 declare
   c chat_conversations;
@@ -25,6 +25,11 @@ begin
   if not p_asked and exists (select 1 from tasks t where t.dedupe_key = 'chat-callback:' || c.id) then
     return jsonb_build_object('ok', true, 'raised', false, 'phone', true);
   end if;
+  -- a stranger can open many chats: a number raises 3 a day and an address 10 an hour (the chat itself still waits for a person)
+  if not app.rate_limit('chat_callback:phone:' || right(regexp_replace(v_phone, '\D', '', 'g'), 10), 3, interval '1 day')
+     or (nullif(btrim(p_ip), '') is not null and not app.rate_limit('chat_callback:ip:' || btrim(p_ip), 10, interval '1 hour')) then
+    return jsonb_build_object('ok', true, 'raised', false, 'phone', true);
+  end if;
   v_task := app.raise_task(p_type => 'chat_request', p_priority => 'urgent', p_due_at => now() + interval '10 minutes',
     p_title => left(format('Call back now: %s (live chat %s)', app.visitor_chat_name(c), c.number), 200),
     p_detail => format('Asked for a phone call in the live chat. Number: %s.', v_phone),
@@ -33,8 +38,8 @@ begin
   return jsonb_build_object('ok', true, 'raised', true, 'phone', true, 'task_id', v_task);
 end $function$;
 
-create or replace function public.server_chat_callback(p_token text, p_asked boolean default true) returns jsonb
-language sql security definer set search_path = public, app, pg_temp as $$ select app.server_chat_callback(p_token, p_asked) $$;
-revoke all on function app.server_chat_callback(text, boolean), public.server_chat_callback(text, boolean) from public, anon, authenticated;
-grant execute on function app.server_chat_callback(text, boolean), public.server_chat_callback(text, boolean) to service_role;
-comment on function public.server_chat_callback(text, boolean) is 'REQ-1316 (7605): a phone call asked for in the live chat: an urgent To do for Sales with the number, and a staff alert. p_asked false: a number was just left, raise it only when a call was asked for before.';
+create or replace function public.server_chat_callback(p_token text, p_asked boolean default true, p_ip text default null) returns jsonb
+language sql security definer set search_path = public, app, pg_temp as $$ select app.server_chat_callback(p_token, p_asked, p_ip) $$;
+revoke all on function app.server_chat_callback(text, boolean, text), public.server_chat_callback(text, boolean, text) from public, anon, authenticated;
+grant execute on function app.server_chat_callback(text, boolean, text), public.server_chat_callback(text, boolean, text) to service_role;
+comment on function public.server_chat_callback(text, boolean, text) is 'REQ-1316 (7605): a phone call asked for in the live chat: an urgent To do for Sales with the number, and a staff alert. p_asked false: a number was just left, raise it only when a call was asked for before.';

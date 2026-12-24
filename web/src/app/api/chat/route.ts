@@ -7,6 +7,8 @@ import { escalationFor } from '@/features/chat/guardrails';
 import { contactIn } from '@/features/chat/rules';
 import { pausedNote } from '@/features/chat/reply-path';
 import { chatAutoReplyOn } from '@/server/auto-reply';
+import { env } from '@/lib/env';
+import { clientIp } from '@/lib/security/client-ip';
 import { foreignOrigin } from '@/lib/security/same-origin';
 import { storedPage } from '@/lib/track/shared';
 
@@ -46,7 +48,7 @@ export async function POST(req: Request) {
         if (!st.ok) return NextResponse.json(st, { headers: H });
         // REQ-1316: "call me" is a To do for Sales at once, whoever has the chat; a number typed after it goes with it
         const call = escalationFor(text) === 'callback';
-        if (call || contactIn(text).phone) st.on_file = (await raiseCallback(token, call)).phone;
+        if (call || contactIn(text).phone) st.on_file = (await raiseCallback(token, call, clientIp((n) => req.headers.get(n), env().APP_ENV !== 'local'))).phone;
         // REQ-668 (5585): the database decides who answers (a person who wrote in the last 15 minutes, an escalation, or
         // the assistant). Program settings > AI auto-replies > chat off: a person answers every chat.
         if (st.ai && !(await chatAutoReplyOn())) {
@@ -81,7 +83,7 @@ export async function POST(req: Request) {
       case 'contact': {
         if (!token) return NextResponse.json({ ok: false, error: 'not_found' }, { status: 400, headers: H });
         const r = await rpc('server_chat_contact', { p_token: token, p: { name: str(b.name, 120), email: str(b.email, 200), phone: str(b.phone, 40), transcript: Boolean(b.transcript) } as unknown as Json }, SR);
-        if (b.phone) await raiseCallback(token, false);
+        if (b.phone) await raiseCallback(token, false, clientIp((n) => req.headers.get(n), env().APP_ENV !== 'local'));
         return NextResponse.json(r, { headers: H });
       }
       case 'end': {

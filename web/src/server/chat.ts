@@ -97,8 +97,8 @@ export async function personFirst(token: string): Promise<boolean> {
 
 /** REQ-1316: a phone call asked for in the chat becomes an urgent To do with the number at once (7605). asked false: a number was just
  *  left, it counts only when a call was asked for before. A failure never stops the chat: the hand-over alerts staff as well. */
-export async function raiseCallback(token: string, asked: boolean): Promise<{ phone?: boolean }> {
-  try { return (await rpc('server_chat_callback', { p_token: token, p_asked: asked }, SR)) as unknown as { phone?: boolean }; }
+export async function raiseCallback(token: string, asked: boolean, ip: string | null): Promise<{ phone?: boolean }> {
+  try { return (await rpc('server_chat_callback', { p_token: token, p_asked: asked, p_ip: ip ?? undefined }, SR)) as unknown as { phone?: boolean }; }
   catch (e) { console.error('chat callback', e instanceof Error ? e.message : e); return {}; }
 }
 

@@ -138,7 +138,7 @@ export function familyGroups<T extends { make: string; model: string; trim?: str
 }
 
 /** Models sold only as electric cars: a listing entered as gasoline is shown as electric (a Taycan has no tank). */
-const ELECTRIC_ONLY = /^(taycan|model [3sxy]|cybertruck|id\.4|ioniq [56]|ev6|q4 e-tron|e-tron( gt)?|i4|i7|ix|eq[a-z]+|lyriq|spectre|mustang mach-e|bolt|leaf|ariya)$/i;
+const ELECTRIC_ONLY = /^(taycan|model [3sxy]|cybertruck|id\.4|ioniq [56]|ev6|q4 e-tron|e-tron( gt)?|i4|i7|ix|eq[abcesv]( suv)?|lyriq|spectre|mustang mach-e|bolt|leaf|ariya)$/i;
 
 /** A misspelt model of a make we keep no list for. */
 const MODEL_SPELLING: Record<string, string> = { HURACON: 'Huracan', HURRICAN: 'Huracan', AVENTADORE: 'Aventador', CULINAN: 'Cullinan', CULLINEN: 'Cullinan' };

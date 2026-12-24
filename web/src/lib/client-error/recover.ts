@@ -23,9 +23,9 @@ export function recoveryFor(e: { message?: string; digest?: string } | null | un
 export function recoverInBrowser(e: { message?: string; digest?: string }): boolean {
   if (typeof window === 'undefined') return false;
   let last = 0;
-  try { last = Number(window.sessionStorage.getItem(RECOVER_KEY)) || 0; } catch { /* private mode: once per page */ }
+  try { last = Number(window.sessionStorage.getItem(RECOVER_KEY)) || 0; } catch { /* no storage: the write below refuses the reload */ }
   if (recoveryFor(e, last, Date.now()) !== 'reload') return false;
-  try { window.sessionStorage.setItem(RECOVER_KEY, String(Date.now())); } catch { /* nothing kept */ }
+  try { window.sessionStorage.setItem(RECOVER_KEY, String(Date.now())); } catch { return false; /* a browser that keeps no mark would reload for ever (REQ-1343) */ }
   void import('./keep-input').then((k) => k.keepInputs()).catch(() => undefined);
   window.setTimeout(() => window.location.reload(), 1200);
   return true;

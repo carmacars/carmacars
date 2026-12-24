@@ -4,11 +4,11 @@ import { CHUNK_GUARD_SCRIPT, RELOAD_KEY } from './chunk-guard.ts';
 import { decide } from './new-version.ts';
 
 // A fake window: the guard's listeners, a session store, fetch and reload counted.
-function fakeWindow(stored: Record<string, string> = {}) {
+function fakeWindow(stored: Record<string, string> = {}, keeps = true) {
   const on: Record<string, Array<(e: unknown) => void>> = {};
   const w = {
     location: { href: 'https://carmacars.ca/cars/x#dates', origin: 'https://carmacars.ca', reloads: 0, reload() { this.reloads++; } },
-    sessionStorage: { getItem: (k: string) => stored[k] ?? null, setItem: (k: string, v: string) => { stored[k] = v; } },
+    sessionStorage: { getItem: (k: string) => stored[k] ?? null, setItem: (k: string, v: string) => { if (!keeps) throw new Error('no storage'); stored[k] = v; } },
     fetches: [] as Array<[string, RequestInit]>,
     fetch(u: string, o: RequestInit) { this.fetches.push([u, o]); return Promise.resolve(); },
     setTimeout: () => 0,
@@ -32,6 +32,10 @@ test('a missing chunk of this site reloads the page once, fresh from the server'
   w.fire('error', { target: { tagName: 'LINK', rel: 'stylesheet', href: '/_next/static/css/a.css' } });
   await tick();
   assert.equal(w.location.reloads, 1, 'never twice');
+  const b = fakeWindow({}, false);
+  b.w.fire('error', { target: { tagName: 'SCRIPT', src: 'https://carmacars.ca/_next/static/chunks/app/x-1a2b.js' } });
+  await tick();
+  assert.equal(b.w.location.reloads, 0, 'a browser that keeps no mark would reload for ever (REQ-1343)');
 });
 
 test('a chunk error on a client navigation reloads; other errors do not', async () => {

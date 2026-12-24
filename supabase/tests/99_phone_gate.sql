@@ -212,7 +212,9 @@ select test.eq('the number arrives: one urgent Sales To do with it, due in 10 mi
   (select string_agg(concat_ws('/', t.queue, t.priority, t.detail like '%+16475550188%', t.due_at <= now() + interval '10 minutes',
      (select count(*) from app_events e where e.code = 'staff_chat_waiting' and e.entity_id = t.related_id and e.dedupe_key like '%:callback:%')), ',')
      from tasks t where t.dedupe_key = 'chat-callback:' || test.id('pg-chat-w')), 'sales/urgent/t/t/1');
-select test.eq('only the server may raise it', has_function_privilege('anon', 'public.server_chat_callback(text, boolean)', 'execute')::text, 'false');
+select app.server_chat_callback(repeat('7', 64)), app.server_chat_callback(repeat('7', 64));
+select test.eq('one number raises 3 a day at most', app.server_chat_callback(repeat('7', 64)) ->> 'raised', 'false');
+select test.eq('only the server may raise it', has_function_privilege('anon', 'public.server_chat_callback(text, boolean, text)', 'execute')::text, 'false');
 update chat_conversations set status = 'human', assigned_to = (select user_id from user_roles where role = 'admin' limit 1) where id = test.id('pg-chat-w');
 select app.server_chat_ai_reply(repeat('7', 64), '{"body": "Not kept.", "facts_only": true}');
 select test.ok('a chat a person took gets no automatic answer', not exists (select 1 from chat_messages where conversation_id = test.id('pg-chat-w') and body = 'Not kept.'));

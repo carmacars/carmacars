@@ -1,4 +1,5 @@
 import { describe, it } from 'node:test';
+import { escalationFor, isOwnBooking } from './guardrails.ts';
 import assert from 'node:assert/strict';
 import { aiAnswer, knownAnswer, runAgent, type AgentDeps, type ChatFacts, type Turn } from './agent.ts';
 import { policyReply } from './policy.ts';
@@ -376,5 +377,11 @@ describe('REQ-1316: dates, seats, names, yes and thanks, kilometres, returns', (
   it('"call me asap" is a callback, and a message about their own booking goes to a person', async () => {
     for (const t of ['Call me asap', 'I need someone to call me asap plz', 'can u call me', 'no one is answering the phone']) assert.equal((await talk(t)).last, '[callback]', t);
     assert.equal((await talk('I think I booked it for 25-26')).last, '[own]');
+    // a call refused, a car count, a new booking and "last week" are none of these
+    for (const [t, why] of [["please don't call me, email is fine", null], ['no phone call please', null], ['do you have a number of cars?', null], ['can you text me the price', null], ['they never call me back', 'callback'], ["why don't you call me", 'callback'],
+      ['I arrived last week and need a car', null], ['i arrived', 'pickup'], ['i am at your location, I had an accident', 'damage']] as const) assert.equal(escalationFor(t), why, t);
+    for (const t of ['do I need to get approved before booking?', 'do you need a password to book?', 'i want to make my reservation for dec 27']) assert.equal(isOwnBooking(t), false, t);
+    assert.equal(isOwnBooking('I forgot my password'), true);
+    assert.match((await talk('I only have a debit card')).last, /debit card|e-Transfer/);
   });
 });
