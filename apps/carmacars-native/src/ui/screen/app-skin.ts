@@ -26,6 +26,8 @@ export const appSkin = (w: number): CssRule[] => [
   [['.ad-head', 'h1'], none, {}], [['.ad-head__purpose'], none, {}],
   // the Visitors tabs keep each name on one line ("Live now" broke in two), and a board of figures stands off what follows it
   [['.vs-tab'], { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', paddingLeft: 8, paddingRight: 8 }, { $nowrap: true }],
+  // a booking's facts two a row: in three the car's name stood one word per line
+  [['.ad-bsum__facts'], { $cols: 2, $tracks: null }, {}],
   [['.va-figs'], { marginBottom: 16 }, {}], [['.ad-tiles'], { marginBottom: 16 }, {}],
   // REQ-1039: the printable incident card (7.5 x 4.75 in, three columns) reads as one column on a phone, nothing cut off
   [['.ic-card'], { overflow: 'visible', borderWidth: 1, borderColor: '#E5E5EA', borderRadius: 12, paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12 }, { fontSize: 14 }],
