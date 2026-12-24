@@ -128,3 +128,29 @@ PID   COMMAND          %CPU MEM
 524   sirittsd         0.0  31M 
 248   syspolicyd       0.0  31M 
 123   mds              0.0  28M 
+Thu Dec 24 23:53:52 UTC 2026
+23:54  up 25 mins, 1 user, load averages: 474.19 423.22 325.29
+Load Avg: 469.35, 448.83, 355.09 
+CPU usage: 0.32% user, 99.67% sys, 0.0% idle 
+SharedLibs: 235M resident, 55M data, 81M linkedit.
+MemRegions: 83631 total, 857M resident, 213M private, 549M shared.
+PhysMem: 7064M used (1819M wired, 1379M compressor), 92M unused.
+VM: 391T vsize, 57G framework vsize, 2091(0) swapins, 8972(0) swapouts.
+Networks: packets: 1511342/2029M in, 103843/20M out.
+Disks: 697579/21G read, 238451/9020M written.
+
+PID    COMMAND         %CPU MEM 
+1909   SimMetalHost    0.0  115M
+1820   SimRenderServer 0.0  111M
+1958   SpringBoard     0.0  95M 
+1082   Runner.Worker   0.0  90M 
+1072   Runner.Listener 0.0  83M 
+174    WindowServer    0.0  57M 
+399    Siri AI         0.0  52M 
+1910   SimMetalHost    0.0  51M 
+1739   diskimagesiod   0.0  48M 
+1979   backboardd      0.0  47M 
+2126   amsengagementd  0.0  46M 
+19251  node            0.0  33M 
+524    sirittsd        0.0  31M 
+248    syspolicyd      0.0  31M 

@@ -1,2 +1,4 @@
 23:45:56 Simulator up, load 321
 23:49:27 app installed
+ca.carmacars.app: 19446
+the app: no answer in 3 minutes
