@@ -145,6 +145,14 @@ select test.eq('9 site_errors groups after masking: one group, two people, both 
   '2|2|["staff:sales", "visitor"]|GET render /req910: boom for [email]');
 select test.throws('9 only an Admin reads the site errors', $$select app.site_errors(test.id('crawl_sales'), '{}')$$, 'Only an Admin');
 delete from client_errors where path like '/req910/%';
+-- REQ-542 (7540): a closed card window, a card the bank declined and another origin's frame are not a broken page; a card window that fails stays one
+select test.eq('9d a closed card window, a declined card and a foreign frame are foreign',
+  concat_ws('|', app.client_error_kind('card form: window closed by the renter'),
+            app.client_error_kind('card form: Drop-in error event: {"type":"dropIn","error":{"code":"issuer_declined","message":"Please try a different card"}}'),
+            app.client_error_kind('Blocked a frame with origin "https://carmacars.ca" from accessing a cross-origin frame. Protocols, domains, and ports must match.')), 'foreign|foreign|foreign');
+select test.eq('9e any other card window failure, and a frame error from our own code, stay a crash',
+  concat_ws('|', app.client_error_kind('card form: script blocked or offline'), app.client_error_kind('card form: Drop-in error event: {"error":{"code":"unauthorized"}}'),
+            app.client_error_kind('Blocked a frame with origin "https://carmacars.ca" from accessing a cross-origin frame.', 'at x (https://carmacars.ca/_next/static/chunks/a.js:1:1)')), 'crash|crash|crash');
 
 -- ================================================================ 10. REQ-285 (7080): the sitemaps Google holds, on the Search Console card
 delete from app.gsc_sitemap_log where path like '/req285-%';

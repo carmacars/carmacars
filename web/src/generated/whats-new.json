@@ -1283,6 +1283,7 @@
      "Field: at the check-in the renter presses one button to hold the deposit on their saved card.",
      "Finance: a refused deposit hold is tried again by itself until the pickup.",
      "Partner cars with no daily price are off the public site until their rates are set.",
+     "Today now lists every onboarding car that still needs listing photos, not only the 10 oldest.",
      "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
     ],
     "admins": [
@@ -1292,7 +1293,9 @@
      "Deposit holds on the saved card are tried again by themselves until the pickup.",
      "Data health now lists only leads nobody has answered, and each sample car request once per person",
      "Emails from government offices and marketing desks no longer show up as leads",
-     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced"
+     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced",
+     "Fewer false \"Website crash\" To do's: a closed card window or a card the bank declined no longer opens one.",
+     "More partner cars get their photos: a car whose name on the partner's website is exactly the name on file is matched by itself."
     ],
     "renters": [
      "The phone widget now shows your car, when it is due and a countdown.",

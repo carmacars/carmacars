@@ -1232,8 +1232,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5263')
 
 ### REQ-157 E-sign partner rental agreements
-- Status: in progress
-- Proof: supabase/migrations/5280_r50h2_partner_agreements.sql (detect, adjust, one signing session, both signed PDFs); web/src/features/admin/company-documents/PartnerFields.tsx; reachable from Settings (web/src/features/admin/hubs.ts:230 Documents) and, built here, the partner page (web/src/features/partners-section/Partner.tsx, Their rental agreement to e-sign). Shareholder agreement: docs/source/shareholder_agreement_draft.md is a draft with blanks
+- Status: done
+- Proof: supabase/migrations/5280_r50h2_partner_agreements.sql (detect, adjust, one signing session, both signed PDFs); web/src/features/admin/company-documents/PartnerFields.tsx; reachable from Settings (web/src/features/admin/hubs.ts:230 Documents) and, built here, the partner page (web/src/features/partners-section/Partner.tsx, Their rental agreement to e-sign). Shareholder agreement: docs/source/shareholder_agreement_draft.md is a draft with blanks Dec 24: the whole flow is tested: fields saved and moved, the renter signs both agreements in one session, the partner copy is filed and both signed PDFs go out by email. No partner has sent an agreement to upload yet. Filling and signing the shareholder agreement is REQ-310.
 - Test: supabase/tests/99_r50h2_partner_agreements.sql; web/src/features/partner-agreements/model.test.ts
 - Asked: Nov 28 11:43; Nov 28 11:49 "Just do it as a hotfix"
 - Owner: "we need an e-sign section so that we can use our whole e-signature tool on rental agreements that are provided to us from partners. So for example, if another car rental company that we are renting out their cars for them gives us a rental agreement to add on to ours, we should be able to add in their agreements and create an e-sign tool for it right away by uploading their agreement, and it detects the fields to e-sign into. And if it doesn't detect it properly, we should be able to adjust it and stuff like that."
@@ -1245,7 +1245,6 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'booking_partner_agreements')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5280')
 - Live check: code web/src/features/partners-section/Partner.tsx has "partner-rental-agreements"
-- Live check: owner Fill the [BLANK] terms of docs/source/shareholder_agreement_draft.md, have a lawyer read it, then upload the final PDF in Admin > Company documents > Shareholder agreement; both shareholders sign it there
 
 ### REQ-150 An Admin opens his own field shifts
 - Status: done
@@ -1775,7 +1774,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-088 Build and deploy off the OVH server
 - Status: in progress
-- Proof: infra/vps/scripts/install-ci-runner.sh (runner on our server); .github/workflows/ci.yml:99 (CI jobs on vars.CI_RUNNER), nightly.yml:23 and every scheduled workflow on vars.OPS_RUNNER (scripts/check-scheduled-runner.mjs); docs/runbooks/ci-runner.md; docs/ci-failure-roots.md:33. The repository is public until the runner is proven.
+- Proof: infra/vps/scripts/install-ci-runner.sh (runner on our server); .github/workflows/ci.yml:99 (CI jobs on vars.CI_RUNNER), nightly.yml:23 and every scheduled workflow on vars.OPS_RUNNER (scripts/check-scheduled-runner.mjs); docs/runbooks/ci-runner.md; docs/ci-failure-roots.md:33. The repository is public until the runner is proven. Dec 24: the last CI runs still used GitHub runners. Left: the owner runs install-ci-runner.sh on a machine that is not the live server, sets CI_RUNNER and OPS_RUNNER to carma-ci, one full run goes green on it, then he makes the repository private (docs/owner/laptop.md, item 12).
 - Test: GAP
 - Asked: Nov 25 21:58
 - Owner (Nov 27, chat turn 6479): "But the CI runs fail often, don't they? What if I just use the Cloudflare server to do the work that the GitHub minutes work is doing"
@@ -1816,7 +1815,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-091 Review everything
 - Status: in progress
-- Proof: scripts/check-requirements.mjs (every item has Status, Done when, Live check); scripts/req-live-audit.mjs and .github/workflows/req-live-audit.yml (daily live audit); Dec 13 worker triage of every open REQ. Open until every item is done or owner-named. Dec 23: 229 of 1153 items are not done; the daily audit lists the stale ones, and it closes only when each is done or names its owner and date.
+- Proof: scripts/check-requirements.mjs (every item has Status, Done when, Live check); scripts/req-live-audit.mjs and .github/workflows/req-live-audit.yml (daily live audit); Dec 13 worker triage of every open REQ. Open until every item is done or owner-named. Dec 23: 229 of 1153 items are not done; the daily audit lists the stale ones, and it closes only when each is done or names its owner and date. Dec 24: the 21 infrastructure items were checked again one by one; each one still open names its owner step. Left: it closes last, when no other item is open without an owner.
 - Test: scripts/check-requirements.mjs
 - Asked: Nov 27 07:00
 - Owner: "Review every single thing I've discussed"
@@ -2226,13 +2225,13 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-112 Secrets in GitHub for setup steps
 - Status: in progress
-- Proof: scripts/deploy/supabase.sh:287-304 reads the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the server vault); docs/runbooks/owner-setup-guide.md:31 gives the one paste and one click
-- Test: to be added with the work
+- Proof: scripts/deploy/supabase.sh:287-304 reads the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the server vault); docs/runbooks/owner-setup-guide.md:31 gives the one paste and one click Dec 24: the secret AUTH_GOOGLE_CLIENT_SECRET is set (the deploy masks its value) and sign-in with Google redirects. Found: the guide also asked for the Google client of the calendar and the reviews, but no workflow read those two secrets, so the paste did nothing. ci.yml and deploy-vps.yml now pass them and scripts/deploy/supabase.sh keeps them in the vault. Left: this fix is live after its release; then the owner does part B2 of the guide, one paste a value (docs/owner/laptop.md, item 7).
+- Test: web/src/lib/deploy-scripts.test.ts (REQ-112: every secret the guide names is read by a workflow)
 - Asked: Nov 12 (T4411)
 - Owner: "put the values into a GitHub secrets thing, so I literally just have to copy and paste it in and click submit"
 - Rule: Every setup the owner must finish is prepared so he only pastes and clicks (Google OAuth values to GitHub secrets).
 - Done when: Each owner setup step is one paste and one click.
-- Live check: owner Google Cloud Console > APIs & Services > Credentials > the CarmaCars web client > Add secret, copy it; then GitHub > carmacars/carmacars > Settings > Secrets and variables > Actions > New repository secret AUTH_GOOGLE_CLIENT_SECRET, paste, press Add secret (docs/runbooks/owner-setup-guide.md)
+- Live check: owner docs/runbooks/owner-setup-guide.md part B2: add the three redirect URIs, then paste GOOGLE_REVIEWS_CLIENT_ID and GOOGLE_REVIEWS_CLIENT_SECRET as repository secrets
 
 ### REQ-113 Close unused browser tabs
 - Status: done
@@ -3545,7 +3544,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-286 Laptop clicks: one numbered list with the exact tab, button and file
 - Status: in progress
-- Proof: docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Left: sent to the owner the next time he says the laptop is on.
+- Proof: docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Left: sent to the owner the next time he says the laptop is on. Dec 24: the list now holds every open owner click (15), each with its page, button and what happens after. Left: Claude sends it the next time he says the laptop is on.
 - Test: web/src/lib/vendor-names.test.ts (laptop list: page, button and what happens after on every owner click)
 - Asked: Nov 28 about 22:30, 23:00 and Nov 29 03:18 (chat turns 6916, 6924, 6961)
 - Owner: "laptop is on, get the clicks ready for me with instructions" / "ur instructions r unclear as to what to press and what to do for me" / "tell me all the clicks u need me to do" / "You're not being clear enough, but where to click or what to do"
@@ -3778,8 +3777,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-304 Incorporation referral for owners who need a corporation
 - Status: in progress
-- Proof: supabase/migrations/4511_r50op_owner_pipeline.sql:136-147 (incorporation_affiliate, off until the link is pasted; incorporation_referrals); web/src/app/go/incorporate/route.ts (tracked link); web/src/app/admin/settings/incorporation-referral/page.tsx
-- Test: GAP
+- Proof: supabase/migrations/4511_r50op_owner_pipeline.sql:136-147 (incorporation_affiliate, off until the link is pasted; incorporation_referrals); web/src/app/go/incorporate/route.ts (tracked link); web/src/app/admin/settings/incorporation-referral/page.tsx Dec 24: the link, the recorded click, the commission and the Admin-only rule are tested. Left: the owner signs up at Ownr and pastes the link (docs/owner/laptop.md, item 15).
+- Test: supabase/tests/99_r50h2_referral_credits.sql (REQ-304 section)
 - Asked: Nov 24 (chat turn 6061)
 - Owner: "we need a referral setup of some sort, or affiliate setup of some sort, with a company that gives referral money for incorporations, so that whenever an owner needs to go the route of getting an incorporation, we are referring them to that website and getting a kickback or getting a bonus of some sort."
 - Rule: An Admin setting holds the provider and affiliate link (off until the owner pastes it). The owner pipeline shows "Incorporate now" with a tracked link. Each referral is recorded for commission reconciliation. The affiliate sign-up goes on the Chrome list.
@@ -3852,7 +3851,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-310 Shareholder agreement is thorough, signable in Admin and listed there
 - Status: in progress
-- Proof: Uploaded Dec 6 to Admin > Company documents as a text to sign (document 1ceaf3ab, version 1, draft), with two named signers on the shared Admin login and co-signing by personal email (REQ-779, migrations 5710 and 5711). 117 blanks are for the signers to fill: Abbas the s1_ items, Mahad the s2_ items, and the first signer the shared items. Open: the two partners fill the blanks and sign.
+- Proof: Uploaded Dec 6 to Admin > Company documents as a text to sign (document 1ceaf3ab, version 1, draft), with two named signers on the shared Admin login and co-signing by personal email (REQ-779, migrations 5710 and 5711). 117 blanks are for the signers to fill: Abbas the s1_ items, Mahad the s2_ items, and the first signer the shared items. Open: the two partners fill the blanks and sign. Dec 24: read live: still version 1, draft, unsigned. Left: both shareholders fill their blanks and sign in Admin > Company documents.
 - Test: GAP
 - Asked: Nov 24 to 25 (chat turns 6030, 6226, 6229, 6231)
 - Owner: "Did u finish the shareholder agreement shit btw and is it available for us to sign on the admin portal" / "shareholder agreement for mahad and i hasnt been signed yet, u need to make it signable for us and make the entire agreement thorough (make sure he cant sell my cars and i cant sell his aka my amg gtc lol and the cars that are owned by the corp we must both agree to sell)" / "signable for us on the admin portal that is" / "dont forget to make sure the shareholder agreement is in the carmacars admin page and the tasks in there have been cleaned up, along with the alerts"
@@ -3865,7 +3864,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-311 Investor portal documents and updates for every business
 - Status: in progress
-- Proof: Built for CarmaCars: supabase/migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos Dec 23: library, notices and access tested. The forecast PDF is made from the Company model (web/src/features/finance-model/investor-forecast.ts, app/admin/money/model/forecast). Left: the owner reads the plan and the forecast, then all four kinds are uploaded (the live check on document kinds fails until then).
+- Proof: Built for CarmaCars: supabase/migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos Dec 23: library, notices and access tested. The forecast PDF is made from the Company model (web/src/features/finance-model/investor-forecast.ts, app/admin/money/model/forecast). Left: the owner reads the plan and the forecast, then all four kinds are uploaded (the live check on document kinds fails until then). Dec 24: Left, as before: the four documents are read and uploaded (docs/owner/laptop.md, item 14); the Almash portals are in other repositories.
 - Test: supabase/tests/99_r50_company_documents.sql (section 9: versions, one email per version to each investor, who can read and write); web/src/features/finance-model/engine.test.ts (the investor forecast)
 - Asked: Nov 24 (chat turns 6052, 6058)
 - Owner: "Every single business's business plan, as well as financial forecast and investor pitch deck and feature decks and what's new / updates of the features being implemented have to all be available in the investor portals for each business." / "There's nothing to build from, but you know every detail about every single business."
@@ -3998,8 +3997,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-322 iCal invites by email for town hall, interviews and shifts
 - Status: in progress
-- Proof: 5472, 5474 (invites, feeds), 5651 (the CarmaCars admin Google Calendar, app.admin_calendar_refresh); web/src/app/api/google/calendar/connect
-- Test: supabase/tests/99_req564_admin_calendar.sql
+- Proof: 5472, 5474 (invites, feeds), 5651 (the CarmaCars admin Google Calendar, app.admin_calendar_refresh); web/src/app/api/google/calendar/connect Dec 24: the one click could not work: the server has no Google client, so the button could only answer "no keys" (fix in REQ-112). Left: after that release, part B2 of docs/runbooks/owner-setup-guide.md, a deploy, then Connect Google Calendar in Admin > Hiring as rent@ (docs/owner/laptop.md, item 7). No browser test covers the feed and the invite.
+- Test: supabase/tests/99_req564_admin_calendar.sql; supabase/tests/99_r50h_calendar.sql; supabase/tests/99_req787_meetings.sql
 - Asked: Nov 24 to 25 (chat turns 6083, 6217, 6271, 6273); again Nov 29 13:25
 - Owner: "why aren't interviews and town halls in everyone's google calendars" / "employee shifts should get added to the carmacars admin google calendar automatically ... admin is getting absolutely spammed with emails" / "I still don't see the interview or townhall in my calendar!" / "make sure everyone is being emailed iCal calendar invites"
 - Owner (Nov 29 13:25): "Staff shifts and townhall and interviews and admin calls are still not on my calendar. Fix that"
@@ -4564,7 +4563,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-367 Backup storage: shrink photos and slow the log growth
 - Status: in progress
-- Proof: 5813 (shrink to 2000 px WebP, warn at 70%), web/src/server/photo-shrink.ts; 7181_req367_photo_shrink_old_px.sql sets the second shrink after 90 days to 1600 px; infra/vps/supabase/docker-compose.yml:364,366 (WAL lz4, 15 min checkpoints). WAL growth and bucket size are measured after deploy. Dec 23, live: the log grows 2.85 GB a day. Most of it was one implied cookie record per crawler visit (60,000 to 80,000 a day), each copied to the audit log. 7426 and CookieBanner.tsx stop both. To do after the release: measure a day; the old rows stay until the owner says they may go.
+- Proof: 5813 (shrink to 2000 px WebP, warn at 70%), web/src/server/photo-shrink.ts; 7181_req367_photo_shrink_old_px.sql sets the second shrink after 90 days to 1600 px; infra/vps/supabase/docker-compose.yml:364,366 (WAL lz4, 15 min checkpoints). WAL growth and bucket size are measured after deploy. Dec 23, live: the log grows 2.85 GB a day. Most of it was one implied cookie record per crawler visit (60,000 to 80,000 a day), each copied to the audit log. 7426 and CookieBanner.tsx stop both. To do after the release: measure a day; the old rows stay until the owner says they may go. Dec 24: 7426 is live since 04:21 UTC. Left: after 04:30 UTC on Dec 25 the last live check can pass; then measure one day of log growth and the bucket size (vps-ops backup-report).
 - Test: supabase/tests/13_owner_answers.sql (REQ-367: one record, no copy); web/src/features/listing/shrink.test.ts
 - Asked: Oct 27 and Oct 28 (chat turns 2133, 2135, 2252; date inferred)
 - Owner: "won't r2 fill up very quickly?" "After weekly limit resets" | "Do both during release 20"
@@ -5410,7 +5409,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-437 Stop paying for hosted Supabase
 - Status: in progress
-- Proof: Nov 29 before the pause: catalog.yml reads the server (sb.sh sql); gsc.yml and vps-health.yml no longer fall back to the hosted vault (server vault holds deploy_gsc_client_id, _client_secret, _refresh_token and deploy_resend_api_key; vps-ops pause-check run 46297800977). Hosted: 45 pg_cron jobs, 0 active; newest hosted row 2026-10-23; none after 2026-10-30. Hosted backups bucket 28 objects 203 MB = server 28 rows = R2 storage/current 28 objects (copy-backups-bucket run 40039129393, Oct 23). The owner pauses and downgrades in the dashboard.
+- Proof: Nov 29 before the pause: catalog.yml reads the server (sb.sh sql); gsc.yml and vps-health.yml no longer fall back to the hosted vault (server vault holds deploy_gsc_client_id, _client_secret, _refresh_token and deploy_resend_api_key; vps-ops pause-check run 46297800977). Hosted: 45 pg_cron jobs, 0 active; newest hosted row 2026-10-23; none after 2026-10-30. Hosted backups bucket 28 objects 203 MB = server 28 rows = R2 storage/current 28 objects (copy-backups-bucket run 40039129393, Oct 23). The owner pauses and downgrades in the dashboard. Dec 24: nothing left to build. Left: the owner pauses the project and picks the Free plan (docs/owner/laptop.md, item 9).
 - Test: GAP (vps-ops pause-check is a manual read-only check, not a test)
 - Asked: Nov 1 (chat turns 2866; date inferred)
 - Owner: "I can stop paying for supabase right? You need to do that for me when u have access to Claude chrome."
@@ -6011,8 +6010,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-542 Every open bug report and every site error group is addressed
 - Status: in progress
-- Proof: branch be14 (not live yet). Nov 29 read: 5 open reports, 25 error clusters of the last 14 days. Already fixed before this pass: sitemap timeouts (5430), ads job timeout, marketplace retry loop and ops-watch race (ddfd7354), job locks. Fixed here: a read that the Visitors pages or the Live map catch is kept in the site's errors (web/src/lib/caught-read.ts, web/src/server/caught.ts), so BR-442 shows its cause next time. Open: BR-441 (call failure, cause unknown, needs the screenshot and a Test call), React #418 hydration on portal pages, the /cars replaceState loop, BR-7 agreement typing (REQ-201). Dec 23: BR-447 and BR-484 closed (their fixes are live). BR-479 and BR-500 had one cause, an ad blocker hiding our class names: REQ-1126. BR-503 is REQ-1280.
-- Test: web/src/lib/caught-read.test.ts (logging only; the open items have no test yet)
+- Proof: branch be14 (not live yet). Nov 29 read: 5 open reports, 25 error clusters of the last 14 days. Already fixed before this pass: sitemap timeouts (5430), ads job timeout, marketplace retry loop and ops-watch race (ddfd7354), job locks. Fixed here: a read that the Visitors pages or the Live map catch is kept in the site's errors (web/src/lib/caught-read.ts, web/src/server/caught.ts), so BR-442 shows its cause next time. Open: BR-441 (call failure, cause unknown, needs the screenshot and a Test call), React #418 hydration on portal pages, the /cars replaceState loop, BR-7 agreement typing (REQ-201). Dec 23: BR-447 and BR-484 closed (their fixes are live). BR-479 and BR-500 had one cause, an ad blocker hiding our class names: REQ-1126. BR-503 is REQ-1280. Dec 24: one open report, BR-503, and its fix is live (REQ-1280). The error groups of 14 days each have a cause: payment start (REQ-1271, REQ-1290, live), database busy and "Unknown error" on sign-in (REQ-1059), React #418 (being diagnosed with the hints of REQ-1059). Fixed here: a closed card window, a card the bank declined and a foreign frame error opened false "Website crash" To dos (7540). Left: an Admin marks BR-503 fixed in Admin > Bug reports, and the cause of React #418.
+- Test: supabase/tests/99_req785_crawler_errors.sql (9d, 9e); web/src/lib/caught-read.test.ts
 - Asked: Nov 29 15:50
 - Owner: "check all errors and bug reports, and make sure they're all addressed."
 - Rule: every open bug report and every distinct site error group of the last 14 days has a cause (file and line) or "unknown", and is fixed with a test, closed with a reply to the reporter, or handed to the owner with the decision he must make.
@@ -6595,8 +6594,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: view /requirements has "Rideshare and delivery"
 
 ### REQ-522 Secrets use SOPS; urgent hotfixes deploy at once; the partner handoff doc is kept complete
-- Status: not started
-- Proof: docs/runbooks/sops-secrets.md, scripts/secrets/sops-init.sh, .sops.yaml (no key yet); docs/runbooks/release.md:20 (urgent hotfix rule); docs/ops/partner-handoff.md:9 (teamwork line)
+- Status: in progress
+- Proof: docs/runbooks/sops-secrets.md, scripts/secrets/sops-init.sh, .sops.yaml (no key yet); docs/runbooks/release.md:20 (urgent hotfix rule); docs/ops/partner-handoff.md:9 (teamwork line) Dec 24: the hotfix rule, the handoff lines and the decrypt step of the deploy exist; no key and no encrypted file yet. Left: the owner step below (docs/owner/laptop.md, item 11).
 - Test: GAP
 - Asked: Nov 10 to 11 (chat turns 3705, 3741, 3745, 3765, 3770; dates inferred)
 - Owner: "Let’s use sops for GitHub secrets" (3705)
@@ -6827,7 +6826,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Checked: Dec 19 sweep (REQ-1223): app.settings() reads card_provider airwallex; the connector shows card payments on, charges and payouts enabled.
 ### REQ-737 Partner websites: add all their collections and use their photos
 - Status: in progress
-- Proof: supabase/migrations/5702_req706_partner_site_photos.sql (every collection, photos copied), 6220_req737_partner_photo_plate.sql (shown at once); web/src/features/partner-site/shopify.ts, web/src/server/partner-sites.ts; partner cars are in the Gemini studio queue (app.photo_r48_cars, 5740)
+- Proof: supabase/migrations/5702_req706_partner_site_photos.sql (every collection, photos copied), 6220_req737_partner_photo_plate.sql (shown at once); web/src/features/partner-site/shopify.ts, web/src/server/partner-sites.ts; partner cars are in the Gemini studio queue (app.photo_r48_cars, 5740) Dec 24: read live: 104 cars of 01 Motors and 29 of Sauga City are on file. 10 cars of the 01 Motors site got no photos because two cars on file look alike; a car with the exact title now wins (web/src/features/partner-site/shopify.ts). Left: after the release, an Admin picks the few whose title two cars share (To do "Partner website cars match two cars"), and the studio edits below.
 - Test: web/src/features/partner-site/shopify.test.ts
 - Asked: Dec 4 3:31 PM (thread "Add partner inventory to Sales"; extends REQ-706)
 - Owner: "https://saugacityrentals.com/fleet" and "https://01motorsgta.ca/collections/01-motors-top-picks" then "Include all of their collections. and use their photos." Dec 5 1:17 AM: "when you click into the cards, there's more photos there to copy. I want all of the photos that they have and put it on ours and formatted exactly how we want it and edited using Gemini, the exact angles that we want, and put into our backdrop. And Saga City definitely has more than 5 cars... You don't need a script to run anything. You have my Claude Chrome. And Mahad was able to get the years for most of the cars already and upload them to our website and sync their availability with them." Then (9:06 PM): "every single one of both of those company's cars are available to us and should be added"; 11:52 PM: "make sure u dont duplicate inventory ... its fine to have multiple of the same cars if they are different in colour or year or something"; Dec 5 12:15 AM: "i dont think i had any saugacity inventory before but make sure ur putting saugacity inventory AND 01 motors inventory"
@@ -9444,7 +9443,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-789 Only mandatory tests, and an AI review that fixes reds before a deploy
 - Status: in progress
-- Proof: docs/testing.md (review, what was kept and why, before and after); .github/workflows/ci.yml (4 browser jobs, ai-review, ai-fix; deploy needs ai-review), audits.yml (nightly page audits), .github/ai/review.md, .github/ai/fix.md, scripts/ai-guard.sh, scripts/check-test-budget.mjs
+- Proof: docs/testing.md (review, what was kept and why, before and after); .github/workflows/ci.yml (4 browser jobs, ai-review, ai-fix; deploy needs ai-review), audits.yml (nightly page audits), .github/ai/review.md, .github/ai/fix.md, scripts/ai-guard.sh, scripts/check-test-budget.mjs Dec 24: deploy run 51624203697 skipped the AI review (no CLAUDE_CODE_OAUTH_TOKEN) and took 30 min 37 s in ci.yml, over the 30 minute goal, plus 16 min 35 s in deploy-vps. Left: the owner adds the token (docs/owner/laptop.md, item 10), then one red run is repaired by itself and a run stays under 30 minutes.
 - Test: scripts/check-test-budget.mjs; scripts/ai-guard.sh; the kept database suite and unit suite run locally; first live AI review and AI fix: GAP until the CLAUDE_CODE_OAUTH_TOKEN secret is added
 - Asked: Dec 6 03:34 UTC
 - Owner: "U need to implement in the cicd, an ai code review to do all testing and fix them all before deployment. The test suite is also insane, u need to cut it down a lot and make sure only the mandatory rules. The whole testing process needs a thorough review"
@@ -9464,9 +9463,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6001')
 
 ### REQ-795 The guides and the academy match the screens after the combined release (train 3)
-- Status: in progress
-- Proof: 6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py
-- Test: GAP
+- Status: done
+- Proof: 6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py Dec 24: both migrations are live, and the guide checks pass on the current train: no stale name or route in 126 chapters, every changed chapter published, every change note names its guide chapter.
+- Test: scripts/check-guides-accuracy.mjs; scripts/check-guides-published.mjs; scripts/check-change-guides.mjs; supabase/tests/99_r50_heal.sql
 - Asked: Dec 6
 - Owner: "Also, the guides and the academies have to be updated once you implement all of these changes, because a lot of things are going to look a little bit different, right?" (Dec 6, 04:25 UTC). Covers REQ-785 (Googlebot watch), 786 (academy practice runs), 787 (meetings), 788 (button motion, switches), 790/791 (single-owner cleanup), 689 (Stripe and Helcim removal) and the Airwallex payouts with Sunday-call approval.
 - Rule: any change that alters a screen updates its guide chapter and its academy section in the same branch (CLAUDE.md, Owner requirements 7). A guide never names a button or a path that no screen has (upkeep.test.ts).
@@ -9961,7 +9960,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-836 Site AI on a paid API instead of the server's own model (Dec 7 2026)
 - Status: in progress
-- Proof: web/src/integrations/ai/api.ts, chain.ts, migration 6254 (spend guard), docs/owner/ai-provider.md; infra/vps/ai/warm.sh removes carmacars-llm and carmacars-stt; 7180 and infra/vps/bin/heal-agent drop the last restart_llm step
+- Proof: web/src/integrations/ai/api.ts, chain.ts, migration 6254 (spend guard), docs/owner/ai-provider.md; infra/vps/ai/warm.sh removes carmacars-llm and carmacars-stt; 7180 and infra/vps/bin/heal-agent drop the last restart_llm step Dec 24: the key is set and Workers AI answered text and speech live until the paid plan lapsed about Dec 21 (REQ-164). The free plan refuses the text model (HTTP 403, vps-ops ai-check run 51233959814); the image model and speech answer. Built: the image model answers text while the text model is refused, never an interview score (docs/owner/ai-provider.md). The local model containers are gone: none in the server's container list on Dec 23 (vps-ops db-load run 51215960019); each deploy log now says so. Left: after the release, one ai-check run with the stand-in answering; interview scores need Workers Paid (docs/owner/laptop.md, item 1).
 - Test: web/src/integrations/ai/chain.test.ts (REQ-836 cases), supabase/tests/60_usage_guard_assistant.sql (section 11)
 - Asked: Dec 7 2026 01:24 UTC; 01:46 "the photos should be happening through the gemini subscription on my laptop"; 01:54 "if we already have that plan then ya just do that" and "and get rid of the local model"; earlier "It's definitely cheaper to use an AI API than to get another server. We could either use Kimi, or maybe we could switch to the Cloudflare $5 a month workers plan"
 - Owner: "Figure out what the best option is. I think it's Kimi but maybe it's Cloudflare idk and if we have a paid plan then we should dissemble the local model"
@@ -9971,7 +9970,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'ai_served' and column_name = 'usd')
 - Live check: sql select exists (select 1 from app.ai_served where provider = 'workers_ai' and ok)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6254')
-- Live check: owner Cloudflare dashboard > My Profile > API Tokens > Create Token (Workers AI template), then paste it in GitHub > Settings > Secrets and variables > Actions > New repository secret AI_API_KEY
+- Live check: owner only for interview scores: Cloudflare dashboard > Workers plans > Workers Paid (docs/owner/laptop.md, item 1)
 
 ## REQ-839 Guides and academy for role agents and the rules-based chat (Dec 7 2026)
 - Status: done
@@ -10170,7 +10169,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-997 Partners we rent cars from (01 Motors, Sauga City): what we pay is a cost per booking, not a share (Dec 11 2026)
 - Status: in progress
-- Proof: supabase/migrations/6434_req997_partner_purchase.sql (payout basis purchase, bookings.partner_cost_*, app.partner_cost_set writes one company expense per booking in category partner_rental_cost and account 5020, app.booking_partner_money, app.partner_profit_report, compute_booking_split and build_owner_statement wrappers, To do partner_cost_missing, 01 Motors and Sauga City moved with their draft statements voided and nothing sent), web/src/features/partner-portal/BookingPartnerCard.tsx (Write the partner cost on the booking), web/src/features/partners-section/Partners.tsx (Profit on partner cars we re-rent, by month)
+- Proof: supabase/migrations/6434_req997_partner_purchase.sql (payout basis purchase, bookings.partner_cost_*, app.partner_cost_set writes one company expense per booking in category partner_rental_cost and account 5020, app.booking_partner_money, app.partner_profit_report, compute_booking_split and build_owner_statement wrappers, To do partner_cost_missing, 01 Motors and Sauga City moved with their draft statements voided and nothing sent), web/src/features/partner-portal/BookingPartnerCard.tsx (Write the partner cost on the booking), web/src/features/partners-section/Partners.tsx (Profit on partner cars we re-rent, by month) Dec 24: read live: 7 open cost To dos, no cost entered. Left: Finance or an Admin enters what we pay the partner on each of the 7 bookings (Money > Partner cost).
 - Test: supabase/tests/99_r50h2_partner_agreements.sql (REQ-997 section)
 - Asked: Dec 11 2026
 - Owner: "For O1 Motors, we seem to have a different structure than what I previously thought, and same thing with Saga City Rentals. They are giving us their rates, and we're manually requesting the rates from them, and then we're renting it out at a higher price. So you have to change it up so that they're not getting paid per booking or whatever. Instead, we have to manually write down how much we are renting it out from them, and then you have to calculate the profits and add what we pay them as an expense."
@@ -10601,8 +10600,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-864 Fix every open staff bug report (Dec 11 2026)
 - Status: in progress
-- Proof: Live: supabase/migrations/6390_req864_staff_bug_reports.sql, 6391_req864_no_deposit_owed_handover.sql; web/src/lib/nav/same-page.ts; booking-page/BookingPage.tsx. Left: the reports marked in Admin
-- Test: supabase/tests/99_req575_waive_deposit.sql; web/src/lib/nav/nav.test.ts
+- Proof: Live: supabase/migrations/6390_req864_staff_bug_reports.sql, 6391_req864_no_deposit_owed_handover.sql; web/src/lib/nav/same-page.ts; booking-page/BookingPage.tsx. Left: the reports marked in Admin Dec 24: read live: no report of Dec 11 or earlier is open (the one open report is newer); 6390 and 6391 are live. Found: Today showed only the 10 oldest onboarding cars that miss photos, and 17 cars are in onboarding, so the Taurus could still be left out; 7541 shows up to 50. Left: the release with 7541.
+- Test: supabase/tests/99_r35t_field_assign_gate.sql (REQ-864); supabase/tests/99_req575_waive_deposit.sql; web/src/lib/nav/nav.test.ts
 - Asked: Dec 11 2026 15:17 UTC
 - Owner: "Are you also fixing all the bug reports and implementing the stuff in Mahad's artifact?"
 - Rule: Every open staff bug report is checked against the latest train and live. A report already fixed is marked fixed with the train; the rest are fixed in one branch. Fixed here: an onboarding car that still misses listing photos shows on every field person's Today with "Take the listing photos", on shift or not, and is in the car list of Add (Moosa's Taurus, Dec 10); Admin search also finds staff, leads and job applicants (BR-472); staff call the renter from the booking overview, and Sales find the renters of open requests in the call screen (BR-477); "Send the offer" scrolls to the send buttons on every click, web and app (BR-478); an old /cars/<make>/<model> link with no page goes to its make in one 301 (BR-465). An Admin can waive a $0 deposit, so a paid booking whose car already went out (CC-10821) can have its pickup recorded (6391).
@@ -10611,7 +10610,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.fx_today')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6390')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6391')
-- Live check: owner an Admin marks each of the 29 Dec 11 staff bug reports fixed or triaged with a note in Admin > Bug reports (a production write; the code fixes are live)
+- Live check: sql select not exists (select 1 from bug_reports where status in ('new', 'triaged') and created_at < '2026-12-12')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7541')
 
 
 ### REQ-861 AI spend alert at US$5 a month (Dec 11 2026)
@@ -11426,13 +11426,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'caller\_live%' and position('(v_admin or a.sent_by = p_by' in pg_get_functiondef(p.oid)) > 0)
 
 ## REQ-934 Use code instead of AI wherever possible; confirm Workers AI works on the $5 plan (Dec 7 2026)
-- Status: in progress
-- Proof: Dec 21: built in part: all site AI runs through the Workers AI adapter (docs/owner/ai-provider.md, REQ-836); app.ai_served records each call. Open: the written confirmation with a live test (vps-ops ai-check).
+- Status: done
+- Proof: Dec 21: built in part: all site AI runs through the Workers AI adapter (docs/owner/ai-provider.md, REQ-836); app.ai_served records each call. Open: the written confirmation with a live test (vps-ops ai-check). Dec 24: the written confirmation with its live test is in docs/owner/ai-provider.md: Workers AI worked on the US$5 plan until it lapsed about Dec 21; on the free plan speech and images work and the text model is refused. What runs on code and what still needs a model, with the reason, is docs/owner/ai-inventory.md.
+- Test: web/src/integrations/ai/chain.test.ts
 - Asked: Dec 7 2026 21:15 UTC
 - Owner: "I told you to implement the hard-coded stuff instead of AI wherever possible. And a lot of stuff still seems like it can be done with code. And also, I still don't think that AI is working through the Cloudflare Workers $5 a month AI plan. But just double check and confirm."
 - Rule: owned by Replace AI features with plain code; Switch site AI to a paid API.
 - Done when: a written confirmation with a live test.
 - Live check: doc docs/owner/ai-provider.md has "Workers AI"
+- Live check: doc docs/owner/ai-provider.md has "Confirmed with a live test (REQ-934"
 
 ## REQ-935 Visitor map is the old version and fails to load (Dec 7 2026)
 - Status: done
@@ -13875,7 +13877,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 16 2026 15:24 UTC (Abbas, held 15:26 until the reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "I want Saga City and 01 Motors to be contacted when we have requests for their cars in their respective WhatsApp group chats, the same way that we're doing it manually now. It should just be done automatically. but it should only show the information that is relevant to them. For example, the car and dates, and that's it."
 - Rule: a request for a partner's car posts the car and dates only, to that partner's WhatsApp group, through the CarmaCars WhatsApp relay.
-- Proof: built as REQ-1215: supabase/migrations/7225_req1215_partner_whatsapp_requests.sql (partner_wa_posts, car and dates only), web/src/app/api/whatsapp-relay/partner-requests/route.ts, infra/vps/wa-relay. A partner gets posts once its exact group name is set (Admin > Partners > Edit). Live check Dec 22: no partner has a group name yet and nothing was ever posted: the poster must be linked to the CarmaCars WhatsApp and both names set (docs/owner/laptop.md)
+- Proof: built as REQ-1215: supabase/migrations/7225_req1215_partner_whatsapp_requests.sql (partner_wa_posts, car and dates only), web/src/app/api/whatsapp-relay/partner-requests/route.ts, infra/vps/wa-relay. A partner gets posts once its exact group name is set (Admin > Partners > Edit). Live check Dec 22: no partner has a group name yet and nothing was ever posted: the poster must be linked to the CarmaCars WhatsApp and both names set (docs/owner/laptop.md) Dec 24: the poster still waits for its link and nothing was sent. Left: the owner links the CarmaCars WhatsApp and sets both group names (docs/owner/laptop.md, item 8), then one test request.
 - Test: supabase/tests/61_01_motors_partner.sql
 - Done when: a test request for a partner car posts car and dates to its group.
 - Live check: sql select (select count(*) >= 2 from partners where whatsapp_group_name is not null)

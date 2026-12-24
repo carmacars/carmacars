@@ -282,6 +282,9 @@ ai_local() {
   fi
   v=$(grep -s "^ocr=" "$A/state" | tail -1 | cut -d= -f2-)
   say "OCR: ${v:-starting}"
+  # REQ-836: the retired local models, by name, so the log of every deploy shows whether they are gone
+  v=$(docker ps -a --format '{{.Names}}' | grep -E '^carmacars-(llm|stt)$' | tr '\n' ' ' || true)
+  say "local AI models: ${v:-gone}"
 }
 
 # r50 (5010): the media server for the calls in the site (infra/vps/livekit). Never fails the deploy: while it is down
