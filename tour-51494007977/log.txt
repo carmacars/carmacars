@@ -12,3 +12,5 @@ Test Case '-[WidgetCheck.WidgetCheck test3LockScreenWidget]' started.
 Test Case '-[WidgetCheck.WidgetCheck test3LockScreenWidget]' passed (36.969 seconds).
 ** TEST SUCCEEDED **
 03:43:29 with the old storage
+ca.carmacars.app: 35055
+the app: signed in
