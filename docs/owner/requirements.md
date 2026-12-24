@@ -10480,19 +10480,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Checked: Dec 21 (REQ-1223): the Dec 20 rebuild failed again; with 4z25 the reason names bank_details.bank_name. beneficiaryBody now sends bank_name from the institution number (caBankName, payout-steps.ts).
 
 ### REQ-1060 Goodwill 20% management fee for Salah and Aditya, and every owner told their statements are updated (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/6625_req1060_goodwill_fee_salah_aditya.sql (one correction credit per car, 10% of the October plus November rental revenue, so the fee is 20% instead of 30%; on the next statement; idempotent; audit owner_goodwill_credit); owner portal chat message to every active owner after the release is live (no amounts)
 - Test: none (data repair and messages; the credit path is covered by section L)
 - Asked: Dec 12 2026 09:26 UTC (Abbas, relayed by the coordinator)
 - Owner: "Ok msg each owner that their invoices and statements are updated and they must make sure their profiles r complete and their agreements r signed so they can receive their payouts and that payouts are being sent automatically right away once that's done. Give Sala a management fee of 20% for last payout and this payout so he gets paid a bit and make sure to make them aware of that in the chat and tell them it was done out of goodwill to earn their trust. And do the same for Aditya. Do not message any owners what their amounts are, they must login to see that. Make sure that all future statements are seamless and none of this has to ever be done manually again."
 - Rule: Salah and Aditya pay a 20% management fee for the October and November payouts, credited on the next statement, and are told in the chat it was done out of goodwill to earn their trust. Every owner is told in the portal chat that their invoices and statements are updated, to complete the profile and sign the agreements, and that payouts then go out automatically. No message names an amount.
-- Done when: 6625 is live, Salah's and Aditya's December statements show the goodwill lines, and every active owner has the portal chat message.
+- Done when: 6625 is live, Salah's and Aditya's December statements show the goodwill lines, and every active owner has the message in their WhatsApp group (Abbas Dec 12 09:37 UTC: "I meant WhatsApp messages in the groupchats").
 - Live check: code supabase/migrations/6625_req1060_goodwill_fee_salah_aditya.sql has "REQ-1060"
 - Live check: sql select (select count(*) from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id where s.statement_number in ('ST-1021', 'ST-1022') and l.description like 'Goodwill: management fee 20%%') = 4
-- Live check: sql select (select count(distinct owner_id) from messages where channel = 'portal' and direction = 'outbound' and owner_id is not null and created_at > timestamptz '2026-12-12 09:00+00') >= 5
-- Live check: sql select exists (select 1 from messages where owner_id = '4390af3a-e080-4922-bdac-9c953879a709' and direction = 'outbound' and body ilike '%goodwill%')
-- Live check: sql select exists (select 1 from chat_messages m join chat_conversations c on c.id = m.conversation_id join owners o on o.user_id = c.user_id where m.body ilike '%goodwill%')
 - Checked: Dec 19 sweep (REQ-1223): the goodwill lines are on ST-1021 and ST-1022, but no goodwill message reached Sala or Aditya: waits for the owner's go to send them.
+- Checked: Dec 24: the messages went out in the owners' WhatsApp groups on Dec 12 at 14:14 UTC, with the goodwill line for Salah and Aditya and no amounts (report of the thread that sent them). The Dec 19 sweep looked in the portal only and missed them. Nothing is left to send.
 
 ### REQ-1055 Owner ledger repair from the ground-up rebuild (Dec 12 2026)
 - Status: done
@@ -13603,13 +13601,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Abbas's and Mahad's statements approve and their payouts go with no step from either of them except, at most, one bank-details entry if none is held.
 
 ### REQ-1263 One live payout chart, held until Abbas approves it (Dec 21 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 21 2026 21:12 and 21:46 UTC (Abbas, relayed by the coordinator)
 - Owner: "Make sure outstanding invoices are put against payouts and make sure to make a chart that includes payouts and invoices and total to payout and also rollovers from previous unpaid balances" and "I need you to send the actual numbers yourself from the website. Like, give me some synced stuff."
 - Rule: Admin Owner money > This run lists every owner (shareholders and $0 owners too) and every staff payout of the run, read live from statements, invoices and payouts with no typed numbers: earned, unpaid before, each invoice taken off (with the month it covers), carried to next, to pay, status; staff gross, deductions, net. The page total equals the sum of the payouts the run sends. While the run is held, nothing is sent until an Admin presses Approve this run. Figures sent to Abbas are only figures this page shows.
 - Proof: supabase/migrations/7357_req1263_payout_run_chart_and_hold.sql (payout_run_chart, payout_run_approve, hold); web/src/features/payouts/PayoutRunChart.tsx; web/src/app/admin/owner-money/page.tsx (tab run)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section O: chart total equals the run's payouts, held run sends nothing)
 - Done when: the live page shows every owner and staff payout for the Dec 10 run, its total equals the payouts created after Approve this run, and nothing was sent before that press.
+- Live check: sql select not exists (select 1 from payouts p join owner_statements st on st.id = p.owner_statement_id join audit_log a on a.action = 'payout_run_release_once' where st.statement_month = date '2026-11-01' and p.status in ('sent', 'paid') and p.paid_at < a.at)
+- Checked: Dec 24: the ten payouts of the run, read live, add up to the total Abbas approved on Dec 23.
+
 ### REQ-1273 Payouts check themselves and go out with no manual review (Dec 22 2026)
 - Status: in progress
 - Asked: Dec 22 2026 02:50 and 02:54 UTC (Abbas, relayed by the coordinator)
@@ -14109,13 +14110,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.
 
 ### REQ-1284 The held November payout run is approved once through the connector (Dec 23 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 22 2026 20:58 and 20:59 UTC, and Dec 23 2026 16:44 UTC (Abbas, on the card "Release this pay run now")
 - Owner: "Go ahead and issue all of the payouts. I approve them." "Just approve the expenses. It's fine. And don't make me press approve. Just go ahead and do it." "I don't have my laptop on right now. Just go ahead and approve it on the system." On the card: "Yes, do it for me".
 - Rule: the connector never moves money. This is one exception, for the November 2026 run only: it settles the expenses marked Check at the amount once, then does what Approve this run does. Preview, then confirm within 10 minutes; the total he approved is given with the call. Refused when the total or anything else differs from the preview, a payee is listed twice, a payout outside the run waits to be sent, the run is not held, the key is an agent's, or it was used before. It sets no amount, payee or bank account, and both the approval and the figures before and after are logged. It gives no standing permission: later runs check themselves (REQ-1273).
 - Proof: supabase/migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once); supabase/migrations/7420_req1284_statement_payout_is_tied.sql (Dec 23: the released owner payouts were refused because nothing tied them to their statements; approving a statement now does); web/src/integrations/payments/airwallex-payouts.ts (PAYOUTS_API_VERSION: every payout request names its API version; Dec 23 21:50 UTC Airwallex refused the four owner payouts because the account's old default version reads the bank numbers in another form); web/src/server/airwallex-payouts.ts (one routing number when Airwallex asks for it)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release, and the send step takes the released payout); web/src/features/api-access/tools.test.ts; web/src/server/payout-steps.test.ts
 - Done when: the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.
+- Live check: sql select (select count(*) from payouts p join owner_statements st on st.id = p.owner_statement_id where st.statement_month = date '2026-11-01' and p.status = 'paid') >= 4 and (select count(*) from audit_log where action = 'payout_run_release_once') = 1
+- Checked: Dec 24: every payout of the run with a bank account is paid; the others go by themselves once their account is saved.
 
 ### REQ-1286 The Protection Plan shows on the right cars (Dec 23 2026)
 - Status: done
@@ -14190,7 +14193,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site the data health card no longer counts answered leads, repeat sample requests or readable model names, and non-customer emails make no lead.
 
 ### REQ-1296 Payout To dos close by themselves, and no private value reaches a public log (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 22 2026 02:54 UTC (Abbas); the log part follows the 12 run logs deleted on Dec 22 with his yes
 - Owner: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well." On the log card: "Delete all 12 run logs".
 - Rule: a payout To do closes once its payout is sent, cancelled or replaced; money a bank sent back always waits for an Admin. A live check answers true, false, null or an error code, never a value from the database: names, amounts and invoice numbers are read through the Admin connector or the page.
