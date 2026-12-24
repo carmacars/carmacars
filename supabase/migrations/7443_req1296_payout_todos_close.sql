@@ -15,27 +15,31 @@ begin
   update tasks t set status = 'done', completed_at = now(), updated_at = now(),
          completion_note = case when p.status in ('sent', 'paid') then 'Closed by the site: the payout was sent.'
                                 when p.status in ('cancelled', 'merged') then 'Closed by the site: the payout was cancelled or is part of a later one.'
-                                else 'Closed by the site: a newer payout replaced this one.' end
+                                else 'Closed by the site: what it paid for was paid or replaced.' end
     from payouts p
    where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.related_id = p.id and t.status not in ('done', 'cancelled')
      and t.title not like 'Payout returned after it was paid%'
      and (p.status in ('paid', 'cancelled', 'merged')
           -- sent: only what stopped the sending is over; what Airwallex or our own record still holds up is not
           or (p.status = 'sent' and (t.title like 'Payout stuck:%' or t.title like 'Payout held:%' or t.title like 'Payout not sent:%'))
-          -- failed: the statement was replaced, or everything it paid for now sits on a newer payout that was sent
+          -- failed: the statement was replaced, or everything it paid for was paid (by hand too) or sits on a newer payout that was sent
           or (p.status = 'failed' and coalesce(p.failure_reason, '') not like 'Returned after it was paid%'
               and (exists (select 1 from owner_statements st where st.id = p.owner_statement_id and st.status = 'void')
                    or (exists (select 1 from payout_sources s where s.payout_id = p.id)
                        and not exists (select 1 from payout_sources s where s.payout_id = p.id
+                                          and not exists (select 1 from owner_statements o where s.source = 'owner_statement' and o.id = s.source_id and o.status = 'paid')
+                                          and not exists (select 1 from field_pay_lines l where s.source = 'field_pay_line' and l.id = s.source_id and l.status = 'paid')
                                           and not exists (select 1 from payout_sources s2 join payouts q on q.id = s2.payout_id
                                                            where s2.source = s.source and s2.source_id = s.source_id and s2.released_at is null
                                                              and q.id <> p.id and q.status in ('sent', 'paid')))))));
   get diagnostics n = row_count;
-  -- the wallet was short: over once no approved payout that could be sent is left waiting
+  -- the wallet was short: over once no approved payout that could be sent is left waiting. A run that is still short raises
+  -- a new To do each day (7306), so one of an earlier day is closed as well
   update tasks t set status = 'done', completed_at = now(), updated_at = now(), completion_note = 'Closed by the site: no approved payout waits for money.'
    where t.task_type = 'payout_problem' and t.dedupe_key like 'wallet_short:%' and t.status not in ('done', 'cancelled')
-     and not exists (select 1 from payouts p where p.status = 'approved' and p.call_approved_at is not null and p.scheduled_for <= app.today()
-                        and app.payout_bank(p) is not null);
+     and (t.created_at < current_date
+          or not exists (select 1 from payouts p where p.status = 'approved' and p.call_approved_at is not null and p.scheduled_for <= app.today()
+                            and app.payout_bank(p) is not null));
   get diagnostics m = row_count;
   return n + m;
 end $$;

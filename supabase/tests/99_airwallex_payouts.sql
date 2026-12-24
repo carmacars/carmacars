@@ -109,6 +109,12 @@ select test.eq('...its statement is free for the next run', (select count(*) fro
 select test.eq('...the Admins have a To do', (select count(*) from tasks where task_type = 'payout_problem' and related_id = (select id from apo_o)), 1::bigint);
 select app.payout_todos_settle();
 select test.eq('7443: refused and nothing sent in its place: the To do stays open', (select count(*) from tasks where task_type = 'payout_problem' and related_id = (select id from apo_o) and status not in ('done', 'cancelled')), 1::bigint);
+begin;
+update owner_statements set status = 'paid' where id = test.id('apo_st');
+select app.payout_todos_settle();
+select count(*) as apo_open from tasks where task_type = 'payout_problem' and related_id = (select id from apo_o) and status not in ('done', 'cancelled') \gset
+rollback;
+select test.eq('7443: ...paid by hand instead, it closes', :apo_open::bigint, 0::bigint);
 select test.lives('the next run', $$select test.apo_do('payouts_build', '{}')$$);
 select test.ok('...a new payout for the statement, waiting for the call again', (test.apo_p('owner')).id <> (select id from apo_o) and (test.apo_p('owner')).status = 'pending_approval');
 select test.eq('...not due to send', ((public.server_payouts_due() -> 'send') ? (test.apo_p('owner')).id::text), false);
