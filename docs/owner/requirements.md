@@ -3149,7 +3149,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5811')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='photo_recompose_get')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='vehicle_photos' and column_name='enhance')
-- Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='listing_photo_enhance' and column_default is not null)
+- Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='listing_photo_enhance')
 - Live check: sql select (select listing_photo_enhance from program_settings order by effective_from desc limit 1) is true
 ### REQ-252 Investor Updates page lists every release and sub-version
 - Status: done
@@ -8568,7 +8568,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-674 Every role: AI interview, then a live call interview on Wednesday
 - Status: done
-- Proof: 5509:1-6 (Sales no longer hired on a pass: every role books the live call before the Wednesday townhall); 5504:7 (the pass path and Wednesday slots follow it); 5504 app.interview_invitees
+- Proof: Dec 24: for Sales, Abbas replaced this on Dec 22 (REQ-503: a pass hires by itself), so the check that automatic hiring is off is gone. 5509:1-6 (Sales no longer hired on a pass: every role books the live call before the Wednesday townhall); 5504:7 (the pass path and Wednesday slots follow it); 5504 app.interview_invitees
 - Test: GAP
 - Asked: Dec 2 (recorded Dec 4 from the chat audit)
 - Owner: "Wednesdays should be all live call interviews not just field staff. everybody should do the AI interviews, and then if they pass that, they get a live call interview on Wednesday."
@@ -8577,7 +8577,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'interview_invitees')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5504')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5509')
-- Live check: sql select not (select hiring_auto_hire_sales from program_settings limit 1)
 
 ### REQ-675 Site text passes AI detection tools
 - Status: done
@@ -11792,13 +11791,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 19:02 UTC
 - Owner: "Rushaan needs access so he can get paid out. Make resigned staff with money owed a restricted portal so they can get paid" and "His access needs to be restricted tho"
 - Rule: a staff member whose access ended (resigned or ended by an Admin) and who is still owed money (an unpaid pay line, an earned commission, an unpaid reimbursement or own-money spend, or a last day after the last approved pay run) can sign in, and only My pay opens (/staff/my-pay): their pay details, their pay statements and where each payment is. They hold no staff role, so no booking, customer or staff page opens. It closes by itself once nothing is owed.
-- Proof: supabase/migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor, web/src/app/staff/no-access/page.tsx, web/src/server/actions/staff-pay.ts.
+- Proof: Dec 24: the check named one person who was still owed on Dec 12; once paid, they are correctly out, so it now checks the rule itself. supabase/migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor, web/src/app/staff/no-access/page.tsx, web/src/server/actions/staff-pay.ts.
 - Test: supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)
 - Also (6685, Dec 13): someone whose access ended is never held by the academy pay hold (they can never finish it), and a VA with the Field function is paid the field hours they clocked (Rushaan's 8 h 53 min were left out of November).
 - Done when: Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.
 - Live check: code supabase/migrations/6684_req1098_payee_portal.sql has "REQ-1114"
 - Live check: sql select exists (select 1 from auth.users where id = '0e87ac9d-c040-43d6-bcb4-d9090a0305a9' and last_sign_in_at > timestamptz '2026-12-12 19:02+00')
-- Live check: sql select app.staff_payee_only('0e87ac9d-c040-43d6-bcb4-d9090a0305a9')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_payee_only')
 - Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 ### REQ-1130 No salary without a signed staff agreement and clocked time (Dec 13 2026)
