@@ -2770,7 +2770,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5820')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='rentalcover_allowed')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='bookings_rentalcover_cap')
-- Live check: sql select (select rentalcover_max_vehicle_value_cents from program_settings order by effective_from desc limit 1) = 5000000
+- Live check: sql select (select rentalcover_max_vehicle_value_cents from program_settings order by effective_from desc limit 1) = 9000000
 
 ### REQ-221 A new salesperson needs approval after joining the WhatsApp chat
 - Status: done
@@ -14083,13 +14083,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.
 
 ### REQ-1286 The Protection Plan shows on the right cars (Dec 23 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 23 2026 19:20 UTC, Abbas; 19:30 UTC on the card "Turn the Protection Plan on for 01 Motors cars?"
 - Owner: "A lot of the cars don't show protection plan when they should". On the card: "On for 01 cars under $50k". 19:30 UTC, project chat: "Make it a soft 50k, like 90k and under is fine".
 - Rule: the plan is offered on a car worth $90,000 or less (replaces the $50,000 cap of REQ-220), 01 Motors cars included (this replaces REQ-220's "01 Motors off"; the per-car and per-partner switches stay). An exotic car's AI estimate under the cap is not trusted: it needs a Black Book or Admin value. A wrong value on file is corrected from market listings.
-- Proof: supabase/migrations/7414_req1286_protection_plan_right_cars.sql
+- Proof: supabase/migrations/7414_req1286_protection_plan_right_cars.sql; live Dec 24 2026 01:51 UTC (train 4z73), checked on the public request form of all 180 listed cars: the 2018 Yukon XL, the 2018 Cayenne and 49 01 Motors cars offer the plan, no Lamborghini, McLaren or Rolls-Royce does
 - Test: supabase/tests/99_r35h_rentalcover.sql (7414); supabase/tests/99_req220_rentalcover_switch.sql
 - Done when: on the live site the 2018 Yukon XL, the 2018 Cayenne and 01 Motors cars up to $90,000 offer the plan in the request form, and no Lamborghini, McLaren, Rolls-Royce or other car over $90,000 does.
+- Live check: sql select (select rentalcover_max_vehicle_value_cents from program_settings order by effective_from desc limit 1) = 9000000
+- Live check: sql select exists (select 1 from partners where name = '01 Motors' and rentalcover_enabled)
 
 ### REQ-1288 A licence review never stops a renter accepting, signing or paying (Dec 23 2026)
 - Status: in progress
