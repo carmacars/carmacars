@@ -28,7 +28,9 @@ end $$;
 alter table etransfer_receipts
   add column deposited boolean not null default false,
   add column sender_check text check (length(sender_check) <= 200),
-  add column recorded_payment_ids uuid[] not null default '{}';
+  add column recorded_payment_ids uuid[] not null default '{}',
+  add column not_on uuid[] not null default '{}';
+comment on column etransfer_receipts.not_on is '7548 (REQ-1354): bookings where its payment was voided: never placed there again by itself.';
 comment on column etransfer_receipts.deposited is '7548 (REQ-1354): Interac says the money was automatically deposited (it is in the account, nothing to accept).';
 comment on column etransfer_receipts.sender_check is '7548 (REQ-1354): how the email was proven to be Interac''s, or why it was not.';
 comment on column etransfer_receipts.recorded_payment_ids is '7548 (REQ-1354): the payments that are this e-Transfer. A payment belongs to one receipt.';
@@ -135,7 +137,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
                      and a.started_at between r.at - interval '30 minutes' and r.at + interval '30 minutes'
                      and (jsonb_array_length(coalesce(a.media, '[]'::jsonb)) > 0 or a.body ~* 'e.?transfer|\m(sent|send|sending|paid|deposit|interac|transferred|payment|envoy\w*)\M')) timing,
            -- Finance sent it back from this booking, or its payment there was voided: never placed there again by itself
-           exists (select 1 from etransfer_reports q where q.booking_id = b.id and q.status = 'declined' and q.receipt_id = r.id)
+           b.id = any (r.not_on) or exists (select 1 from etransfer_reports q where q.booking_id = b.id and q.status = 'declined' and q.receipt_id = r.id)
              or (r.bank_reference is not null and exists (select 1 from manual_payments m where m.booking_id = b.id and m.voided_at is not null
                                                             and app.etransfer_ref(m.reference) = app.etransfer_ref(r.bank_reference))) refused
       from b cross join r),
@@ -225,6 +227,9 @@ begin
   if r.status <> 'unmatched' then raise exception 'e-Transfer % is already %', r.receipt_number, r.status using errcode = '23514'; end if;
   if v_by is null then raise exception 'No Admin account to record it with' using errcode = '23514'; end if;
   select * into b from bookings where id = p_booking for update;
+  -- someone recorded it, or the booking changed, while this waited for the booking: nothing now, looked at again in a minute
+  if app.etransfer_recorded_as(r.id, b.id) <> '{}' or not exists (select 1 from app.etransfer_candidates(r.id) k where k.booking_id = b.id and k.live and not k.refused
+       and k.covers = p_covers and k.dep_part = p_dep and k.tip = p_tip) then return null; end if;
   select * into o from etransfer_reports where booking_id = b.id and status = 'open' for update;
   v_ref := left(coalesce(r.bank_reference, r.receipt_number), 90);
   v_on := least((coalesce(r.sent_at, r.created_at) at time zone 'America/Toronto')::date, app.today());
@@ -247,6 +252,8 @@ begin
   if (select coalesce(sum(m.amount_cents), 0) from manual_payments m where m.payment_id = any (v_ids)) <> r.amount_cents then
     raise exception 'The parts recorded are not the e-Transfer''s amount' using errcode = '23514';
   end if;
+  -- a report of less than this e-Transfer, with money still owed, is about another one: left open
+  if r.amount_cents > o.amount_cents and exists (select 1 from app.etransfer_candidates(r.id) k where k.booking_id = b.id and k.rent + k.dep > 0) then o := null; end if;
   v_res := app.etransfer_settle(r.id, b.id, v_ids, 'Recorded by the site: ' || p_how, o.id);
   -- a report was waiting for Finance: closed once its whole amount is recorded, else it says what already is
   if o.id is not null then
@@ -306,6 +313,7 @@ declare
   v_ids uuid[];
   v_c jsonb;
   v_fit integer;
+  v_sum bigint;
   v_known text;
 begin
   select * into r from etransfer_receipts where id = p_receipt for update;
@@ -314,6 +322,13 @@ begin
   v_ids := app.etransfer_recorded_as(r.id);
   if v_ids <> '{}' then
     select * into m from manual_payments where payment_id = v_ids[1];
+    select coalesce(sum(x.amount_cents), 0) into v_sum from manual_payments x where x.payment_id = any (v_ids);
+    -- only a part was written down: the rest is a person's (the job asks after 10 minutes)
+    if v_sum < r.amount_cents then
+      return jsonb_build_object('ok', true, 'id', r.id, 'receipt_number', r.receipt_number, 'status', 'unmatched', 'why',
+        format('Only %s of it is recorded, on %s: record the other %s with its reference', app.fmt_money(v_sum),
+               coalesce((select b.booking_number from bookings b where b.id = m.booking_id), 'an owner invoice'), app.fmt_money(r.amount_cents - v_sum)));
+    end if;
     if m.booking_id is not null then return app.etransfer_settle(r.id, m.booking_id, v_ids, 'Already recorded: its bank reference is on the booking''s payment'); end if;
     update etransfer_receipts set status = 'ignored', recorded_payment_ids = v_ids, ignore_reason = 'Already recorded on an owner invoice' where id = r.id;
     update tasks set status = 'done', completed_at = now(), completion_note = 'Closed by the site: already recorded on an owner invoice', wake_at = null
@@ -335,7 +350,9 @@ begin
   -- 2. written by hand on the booking it points to, without its reference
   select count(*), min(q.booking_id::text)::uuid as booking_id into c from (
     select k.booking_id from jsonb_to_recordset(v_c) as k (booking_id uuid, by_number boolean, name_full boolean, name_part boolean, rent bigint, covers text, dep_part bigint, tip bigint, fits boolean, quoted boolean, timing boolean, live boolean, refused boolean, why text)
-     where (k.by_number or k.name_full or k.quoted or k.timing or k.name_part) and app.etransfer_recorded_as(r.id, k.booking_id) <> '{}') q;
+     -- a shared first name or the timing alone is not enough: it could be another renter's money. The number in its message wins
+     where (k.by_number or (v_c @> '[{"by_number": true}]') is false and (k.name_full or (k.quoted and (k.name_part or k.timing or r.amount_cents % 100 <> 0))))
+       and app.etransfer_recorded_as(r.id, k.booking_id) <> '{}') q;
   if c.count = 1 then
     return app.etransfer_settle(r.id, c.booking_id, app.etransfer_recorded_as(r.id, c.booking_id), 'Already recorded by hand on the booking: the same amount and day');
   elsif c.count > 1 then return null; end if;
@@ -346,7 +363,7 @@ begin
      where x.live and x.covers is not null and not x.refused
        and (x.by_number
             or (x.name_full and (x.fits or x.quoted or x.timing or x.rent > 0))
-            or (x.quoted and (x.timing or x.name_part or x.fits or r.amount_cents % 100 <> 0))
+            or (x.quoted and (x.timing or x.name_part or (x.fits and v_fit = 1) or r.amount_cents % 100 <> 0))
             or (x.timing and x.fits and v_fit = 1))),
   t as (select * from k where tier = (select min(tier) from k)),
   f as (select * from t where t.fits or not exists (select 1 from t t2 where t2.fits))
@@ -456,6 +473,11 @@ begin
     if e.id is not null then v_ids := app.etransfer_recorded_as(e.id, o.booking_id); end if;
     if v_ids = '{}' and app.etransfer_ref_real(p ->> 'reference') then
       select coalesce(array_agg(x.payment_id), '{}') into v_ids from manual_payments x where x.voided_at is null and app.etransfer_ref(x.reference) = v_ref;
+    elsif v_ids = '{}' and e.id is null then
+      -- reported after the site had recorded it, and no bank reference typed that says it is another one
+      select x.recorded_payment_ids into v_ids from etransfer_receipts x where x.booking_id = o.booking_id and x.status = 'recorded' and x.report_id is null and x.recorded_payment_ids <> '{}'
+         and x.amount_cents = o.amount_cents and coalesce(x.sent_at, x.created_at) between o.created_at - interval '4 days' and o.created_at + interval '1 day' order by x.created_at desc limit 1;
+      v_ids := coalesce(v_ids, '{}');
     end if;
     if v_ids <> '{}' then
       select * into m from manual_payments x where x.payment_id = any (v_ids) order by (x.booking_id = o.booking_id) desc nulls last limit 1;
@@ -545,7 +567,9 @@ begin
              and (v_slow or e.created_at > p_now - interval '2 hours') order by coalesce(e.sent_at, e.created_at) loop
     begin
       v := app.etransfer_pair(r.id);
-      if v is not null then n_done := n_done + 1;
+      if v ->> 'status' <> 'unmatched' then n_done := n_done + 1;
+      elsif v is not null then
+        if r.todo_task_ids = '{}' and r.created_at <= p_now - interval '10 minutes' then perform app.etransfer_receipt_unmatched(r.id, v ->> 'why'); n_asked := n_asked + 1; end if;
       elsif r.todo_task_ids = '{}' and r.created_at <= p_now - interval '10 minutes' then
         v := app.etransfer_pair(r.id, true);
         if v is null then perform app.etransfer_receipt_unmatched_ask(r.id); end if;
@@ -563,7 +587,7 @@ begin
       if v_ids <> '{}' then
         update etransfer_receipts set recorded_payment_ids = v_ids, booking_id = coalesce((select x.booking_id from manual_payments x where x.payment_id = v_ids[1]), booking_id) where id = r.id;
       else
-        update etransfer_receipts set status = 'unmatched', booking_id = null, report_id = null, recorded_payment_ids = '{}' where id = r.id;
+        update etransfer_receipts set status = 'unmatched', booking_id = null, report_id = null, recorded_payment_ids = '{}', not_on = array_append(not_on, r.booking_id) where id = r.id;
         perform app.etransfer_receipt_unmatched(r.id, format('Its payment on %s was voided', (select b.booking_number from bookings b where b.id = r.booking_id)));
         n_again := n_again + 1;
       end if;

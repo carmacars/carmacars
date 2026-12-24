@@ -41,15 +41,3 @@ export function parseEtransferNotice(subject: string, body: string): EtransferNo
   const ref = /\b(?:Reference|Ref)(?:\s*(?:Number|No\.?|#))?\s*:?\s*([A-Z0-9]{6,40})\b/i.exec(flat)?.[1];
   return { amount_cents, sender_name: clean(sender, 120), memo: clean(memo, 400), bank_reference: clean(ref, 120) };
 }
-
-/** The first Authentication-Results header of a raw email (the one the receiving server added: a sender cannot
- *  forge it, only add more below it) says DKIM passed for Interac or the bank's domain. Shown to Finance; it never
- *  records anything by itself. */
-export function senderChecked(raw: string, domains: string[] = ['payments.interac.ca', 'interac.ca']): boolean {
-  const head = raw.replace(/\r/g, '').split(/\n\n/)[0] ?? '';
-  const m = /^Authentication-Results:([^\n]*(?:\n[ \t][^\n]*)*)/im.exec(head);
-  if (!m) return false;
-  const v = m[1]!.replace(/\s+/g, ' ');
-  if (!/^\s*mx\.google\.com\b/i.test(v)) return false;
-  return domains.some((d) => new RegExp(`dkim=pass[^;]*header\\.(?:i|d)=@?(?:[a-z0-9-]+\\.)*${d.replace(/\./g, '\\.')}(?=[\\s;]|$)`, 'i').test(v));
-}

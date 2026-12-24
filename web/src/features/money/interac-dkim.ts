@@ -8,10 +8,16 @@ import { resolveTxt } from 'node:dns/promises';
 export interface Signed { ok: boolean; why: string }
 type Txt = (name: string) => Promise<string[][]>;
 const DOMAINS = ['payments.interac.ca', 'interac.ca'];
-const OURS = /@(?:[a-z0-9-]+\.)*carmacars\.ca\b/i;
+const OURS = /^[^@\s]+@(?:[a-z0-9-]+\.)*carmacars\.ca$/;
 const MUST_SIGN = ['from', 'to', 'subject'];
 
 interface Header { name: string; raw: string }
+/** The one address of a From or To header: what is inside < >, never the name beside it; null when there are more. */
+const addressOf = (raw: string): string | null => {
+  const v = raw.slice(raw.indexOf(':') + 1).replace(/\r\n/g, '').replace(/"[^"]*"/g, '').trim();
+  const a = (/^[^<>,;@]*<([^<>\s]+)>$/.exec(v)?.[1] ?? v).toLowerCase();
+  return /^[^@\s<>,;"()]+@[^@\s<>,;"()]+$/.test(a) ? a : null;
+};
 const split = (raw: string): { headers: Header[]; body: string } => {
   const text = raw.replace(/^\uFEFF/, '').replace(/\r?\n/g, '\r\n');
   const at = text.indexOf('\r\n\r\n');
@@ -75,10 +81,9 @@ async function checkOne(sig: Header, headers: Header[], body: string, txt: Txt):
 export async function interacSigned(raw: string, txt: Txt = resolveTxt): Promise<Signed> {
   const { headers, body } = split(raw);
   for (const n of MUST_SIGN) if (headers.filter((h) => h.name === n).length !== 1) return { ok: false, why: `not exactly one ${n} header` };
-  const from = headers.find((h) => h.name === 'from')!.raw;
-  const address = (/<([^<>]+)>\s*$/.exec(from)?.[1] ?? from.slice(5)).trim().toLowerCase();
-  if (!DOMAINS.some((d) => address.endsWith(`@${d}`))) return { ok: false, why: 'not from an Interac address' };
-  if (!OURS.test(headers.find((h) => h.name === 'to')!.raw)) return { ok: false, why: 'not sent to a carmacars.ca address' };
+  const from = addressOf(headers.find((h) => h.name === 'from')!.raw);
+  if (!DOMAINS.some((d) => from?.endsWith(`@${d}`))) return { ok: false, why: 'not from an Interac address' };
+  if (!OURS.test(addressOf(headers.find((h) => h.name === 'to')!.raw) ?? '')) return { ok: false, why: 'not sent to a carmacars.ca address' };
   const sigs = headers.filter((h) => h.name === 'dkim-signature' && DOMAINS.includes((tagsOf(h.raw.slice(h.raw.indexOf(':') + 1).replace(/\r\n/g, '')).d ?? '').toLowerCase()));
   let last: Signed = { ok: false, why: 'no Interac signature' };
   for (const s of sigs.slice(0, 5)) {

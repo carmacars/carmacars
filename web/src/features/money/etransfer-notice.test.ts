@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { isDeposited, isReceivedNotice, parseEtransferNotice, senderChecked } from './etransfer-notice.ts';
+import { isDeposited, isReceivedNotice, parseEtransferNotice } from './etransfer-notice.ts';
 import { interacSigned } from './interac-dkim.ts';
 
 test('an Interac deposit email gives the amount, the sender, the message and the reference', () => {
@@ -28,17 +28,6 @@ test('money we sent, requests, reminders and cancellations are never read as rec
 test('no amount, or an amount over $100,000, is not a notice', () => {
   assert.equal(parseEtransferNotice('INTERAC e-Transfer', 'Nora sent you money. Deposited.'), null);
   assert.equal(parseEtransferNotice('INTERAC e-Transfer', 'Nora sent you $200,000.00. Deposited.'), null);
-});
-
-test('the sender is checked only by the first Authentication-Results header, added by Google', () => {
-  const ok = 'Authentication-Results: mx.google.com;\n       dkim=pass header.i=@payments.interac.ca header.s=s1;\n       spf=pass\nFrom: notify@payments.interac.ca\n\nbody';
-  assert.equal(senderChecked(ok), true);
-  const forged = 'Authentication-Results: mx.google.com; dkim=fail header.i=@example.test\nAuthentication-Results: mx.google.com; dkim=pass header.i=@payments.interac.ca\n\nbody';
-  assert.equal(senderChecked(forged), false);
-  assert.equal(senderChecked('Authentication-Results: mx.google.com; dkim=pass header.i=@payments.interac.ca.evil.example.test;\n\nbody'), false, 'a longer domain is not Interac');
-  assert.equal(senderChecked('Authentication-Results: mx.google.com; dkim=pass header.d=interac.ca\n\nbody'), true);
-  assert.equal(senderChecked('Authentication-Results: evil.example.test; dkim=pass header.i=@payments.interac.ca\n\nbody'), false);
-  assert.equal(senderChecked('From: x@example.test\n\nAuthentication-Results: mx.google.com; dkim=pass header.i=@payments.interac.ca'), false);
 });
 
 test('REQ-999: the "automatically deposited" notice gives the sender as typed, lower case too', () => {
@@ -67,6 +56,10 @@ test('REQ-1354: Interac\'s signature is accepted; anything changed, forwarded fr
   assert.equal((await interacSigned(signedMail().replace('$10.00', '$90.00'), dns)).ok, false, 'another amount');
   assert.equal((await interacSigned(signedMail().replace('C1AP9h2kAY3e', 'C1AP9h2kAY3f'), dns)).ok, false, 'another body');
   assert.equal((await interacSigned(signedMail({ to: 'thief@example.test' }), dns)).ok, false, 'a real notice of someone else');
+  for (const to of ['"rent@carmacars.ca" <thief@example.test>', 'rent@carmacars.ca <thief@example.test>', 'thief@carmacars.ca.example.test', 'rent@carmacars.ca, thief@example.test'])
+    assert.equal((await interacSigned(signedMail({ to }), dns)).ok, false, `our address only in the name: ${to}`);
+  assert.equal((await interacSigned(signedMail({ to: '"CarmaCars" <rent@carmacars.ca>' }), dns)).ok, true);
+  assert.equal((await interacSigned(`Authentication-Results: mx.google.com; dkim=pass header.d=payments.interac.ca\r\n${signedMail({ d: 'example.test' })}`, dns)).ok, false, 'a header the sender wrote');
   assert.equal((await interacSigned(signedMail({ d: 'example.test' }), dns)).ok, false, 'signed by another domain');
   assert.equal((await interacSigned(signedMail({ from: 'Interac <x@example.test>' }), dns)).ok, false, 'another sender');
   assert.equal((await interacSigned(signedMail({ h: 'from:subject' }), dns)).ok, false, 'the recipient is not signed');
