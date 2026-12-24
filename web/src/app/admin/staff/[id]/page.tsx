@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { door } from '@/server/door';
+import { listOrder } from '@/server/list-sorts';
 import { $, Badge, Card, Kv, PageHead, Table, d, label, t } from '@/features/admin/ui';
 import { adminTaskHref } from '@/features/va/tasks';
 import { accountRoleWords, type StaffKindFacts } from '@/features/access/roles';
@@ -21,7 +22,7 @@ type R = Record<string, unknown>;
 // REQ-990: one page per person on the team: who they are, their open tasks, their pay and commissions, their documents and
 // their expenses. Every name in Staff, Staff tasks and a booking's sales credit leads here. It only reads: a change to the
 // person (functions, limits, name, access) is in their Actions on the staff list, one tap away.
-export default async function StaffPerson({ params }: { params: Promise<{ id: string }> }) {
+export default async function StaffPerson({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { read, list, user } = await page(`/admin/staff/${id}`);
@@ -32,7 +33,7 @@ export default async function StaffPerson({ params }: { params: Promise<{ id: st
     door<{ people: Record<string, { is_manager?: boolean; manager?: string | null; team?: number }> }>(user.id, 'admin_read', 'staff_teams', {}).catch(() => null),
     read<StaffSales | null>('staff_sales', { staff: id, period: 'month' }).catch(() => null),
     list('tasks', { eq: { assigned_to: id, status: ['open', 'in_progress', 'waiting'] }, order: 'due_at', asc: true, limit: 100 }).catch(() => none),
-    list('company_expenses', { eq: { staff_user_id: id }, order: 'expense_on', asc: false, limit: 50 }).catch(() => none),
+    list('company_expenses', { eq: { staff_user_id: id }, ...(await listOrder((await searchParams).sort, 'expenses')), limit: 50 }).catch(() => none),
     door<AgreementGateRow[]>(user.id, 'ops_read', 'staff_agreements_status', {}).catch(() => [] as AgreementGateRow[]),
     door<StaffAgreementRow[]>(user.id, 'ops_read', 'staff_agreements', {}).catch(() => [] as StaffAgreementRow[])]);
   const p = settings.staff.find((r) => String(r.id) === id);

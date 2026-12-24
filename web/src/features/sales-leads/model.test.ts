@@ -308,6 +308,19 @@ test('lists: rows without the date go last, ties and the usual order stay as the
   assert.deepEqual(sortRows([{ id: 1, created_at: '2026-01-01' }, { id: 2, created_at: '2026-01-01' }], 'newest').map((r) => r.id), [1, 2]);
   assert.deepEqual(sortRows([{ id: 1, created_at: '2026-01-01' }, { id: 2, created_at: '2026-01-02' }], 'usual').map((r) => r.id), [1, 2]);
 });
+test('lists of work open in the order the database gives (what waits longest or is due first), not newest first', () => {
+  const src = join(import.meta.dirname, '..', '..');
+  const work: Record<string, string[]> = {
+    'features/chauffeur/ChauffeurRequests.tsx': ['chauffeur-requests'], 'features/insurance/InsuranceList.tsx': ['insurance-rentals'],
+    'app/admin/tolls/page.tsx': ['tolls'], 'app/staff/tolls/page.tsx': ['tolls'], 'features/tolls/ReadQueue.tsx': ['toll-reads'],
+    'features/deposit-review/ReviewList.tsx': ['deposit-reviews'], 'features/reviews/ReviewsDashboard.tsx': ['reviews-held'],
+    'app/admin/listings/page.tsx': ['admin-listings'], 'app/staff/listings/page.tsx': ['staff-listings'], 'app/admin/call-flags/page.tsx': ['call-flags'],
+    'app/admin/owners/rewards/page.tsx': ['owner-rewards-open'], 'app/admin/shift-claims/page.tsx': ['shift-claims'],
+    'app/admin/money/commissions/page.tsx': ['commission-claims'], 'features/payouts/PayoutBoard.tsx': ['partner-banks'],
+    'features/partners-section/PartnerPortalCards.tsx': ['partner-cars-review', 'partner-policies'], 'features/tracking/TrackerEvents.tsx': ['tracker-pound'],
+    'features/field-pay/HoursBoard.tsx': ['clocked-in'] };
+  for (const [file, ids] of Object.entries(work)) for (const id of ids) assert.match(readFileSync(join(src, file), 'utf8'), new RegExp(`list="${id}" order=`), `${id} in ${file}`);
+});
 test('leads: Newest first, Hottest first and Oldest first; newest is the default', () => {
   assert.deepEqual(LEAD_SORTS, ['newest', 'priority', 'oldest']);
   assert.equal(resolveSort(undefined, {}, 'leads', LEAD_SORTS, 'newest'), 'newest');

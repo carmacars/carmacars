@@ -71,7 +71,7 @@ export function TrackerEventsPanel({ d, staff = false, part = 'events' }: { d: D
       </Card>
 
       {d.flags.length > 0 && <Card title={`Pound flags${open.length ? ` (${open.length} open)` : ''}`} id="pound" testId="pound-flags" tone={open.length ? 'warn' : undefined}>
-        <Table<PoundFlag> list="tracker-pound" testId="flags" caption="Cars parked at a pound" rows={d.flags}
+        <Table<PoundFlag> list="tracker-pound" order="To do: open flags first" testId="flags" caption="Cars parked at a pound" rows={d.flags}
           empty="No car is at a pound."
           cols={[
             { key: 'since', label: 'Since', render: (f) => t(f.since) },

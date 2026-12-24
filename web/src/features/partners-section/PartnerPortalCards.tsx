@@ -27,7 +27,7 @@ export async function PartnerPortalCards({ part, userId, base, id, p, cars, purc
     <>
       {part === 'overview' && <>
       {(p.in_review ?? []).length > 0 && <Card title={`Cars to review (${(p.in_review ?? []).length})`} testId="partner-in-review" tone="next">
-        <Table list="partner-cars-review" rows={p.in_review ?? []} cols={[{ key: 'name', label: 'Car', render: (r) => <Link prefetch={false} className="link" href={`${base}/vehicles/${String(r.id)}`}>{String(r.name)}</Link> },
+        <Table list="partner-cars-review" order="To do: the longest waiting first" rows={p.in_review ?? []} cols={[{ key: 'name', label: 'Car', render: (r) => <Link prefetch={false} className="link" href={`${base}/vehicles/${String(r.id)}`}>{String(r.name)}</Link> },
           { key: 'plate', label: 'Plate or VIN', render: (r) => String(r.plate ?? r.vin ?? '') }, { key: 'created_at', label: 'Added', render: (r) => t(r.created_at) },
           { key: 'priced', label: 'Price', render: (r) => (r.priced ? 'Approved' : 'Waiting for your decision') },
           { key: 'id', label: '', render: (r) => <span className="row">
@@ -89,7 +89,7 @@ export async function PartnerPortalCards({ part, userId, base, id, p, cars, purc
       {part === 'files' && <>
       <Card title="Insurance" testId="partner-policies" aside={<Act ops action="partner_policy_save" payload={{ partner_id: id }} label="Add a policy" refresh={refresh}
           fields={[{ name: 'vehicle_id', label: 'Only for one car (empty: all its cars)', type: 'car', options: carOptions }, ...POLICY_FIELDS(null)]} />}>
-        <Table list="partner-policies" rows={p.policies ?? []} empty="No policy on file." cols={[{ key: 'insurer', label: 'Policy', render: (r) => <>{String(r.insurer)} {String(r.policy_number)}<br /><span className="small muted">{String(r.holder ?? '')}{r.vehicle ? `, ${String(r.vehicle)}` : ', all its cars'}</span></> },
+        <Table list="partner-policies" order="To do: policies to verify first" rows={p.policies ?? []} empty="No policy on file." cols={[{ key: 'insurer', label: 'Policy', render: (r) => <>{String(r.insurer)} {String(r.policy_number)}<br /><span className="small muted">{String(r.holder ?? '')}{r.vehicle ? `, ${String(r.vehicle)}` : ', all its cars'}</span></> },
           { key: 'ends_on', label: 'Dates', render: (r) => `${r.starts_on ? `${d(r.starts_on)} to ` : 'to '}${d(r.ends_on)}` },
           { key: 'coverage', label: 'Cover', render: (r) => <>{String(r.coverage ?? '')}{r.liability_limit_cents != null ? `, liability ${$(r.liability_limit_cents)}` : ''}{r.deductible_cents != null ? `, deductible ${$(r.deductible_cents)}` : ''}{r.covers_renters ? ', covers our renters' : ''}</> },
           { key: 'state', label: 'State', render: (r) => <><Badge s={String(r.state)} /> {r.verified ? 'Verified' : <span className="pt-warn">Not verified</span>}{r.document_id && base === '/admin' ? <> · <Link prefetch={false} className="link" href={`${base}/documents/${String(r.document_id)}`}>Certificate</Link></> : null}</> },

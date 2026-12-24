@@ -73,7 +73,7 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
         { key: 'act', label: '', render: (r) => r.reviewed_at ? `reviewed ${t(r.reviewed_at)}` : <span className="small muted">clears by itself after 7 days</span> }]} /></>);
     return (<><PageHead title="Sourcing claims" />{tabs}
       <p className="small muted">A staff member said &quot;I sourced this client&quot; on the offer of a request that came in from the website. Website requests earn no commission unless you credit someone.</p>
-      <Table<R> list="commission-claims" testId="claims" rows={rv.claims} rowKey={(r) => String(r.booking_number)} empty="No claims to decide." cols={[
+      <Table<R> list="commission-claims" order="To do: the longest waiting first" testId="claims" rows={rv.claims} rowKey={(r) => String(r.booking_number)} empty="No claims to decide." cols={[
         { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'claim_by', label: 'Claimed by' }, { key: 'claim_at', label: 'When', render: (r) => t(r.claim_at) },
         { key: 'vehicle', label: 'Car', className: 'wrap' }, { key: 'status', label: 'Status', render: (r) => label(r.status) },
         { key: 'act', label: 'Decide', render: (r) => <span className="adm-actions">

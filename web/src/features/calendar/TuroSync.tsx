@@ -165,7 +165,7 @@ export function TuroPanel({ turo, cars }: { turo: TuroData; cars: Array<{ id: st
       <div id="turo-review" data-testid="turo-review">
         <h3 className="cs-h">Turo emails to check ({turo.review.length})</h3>
         {turo.review.length ? (
-          <><CarBar rows={turo.review} /><ul className="cs-feeds">{<CarItems rows={newestFirst(turo.review, 'received_at')}>{(r) => (
+          <><CarBar rows={turo.review} /><ul className="cs-feeds">{/* order: the longest waiting first */ <CarItems rows={turo.review}>{(r) => (
             <li key={r.id} className="cs-feed" data-testid="turo-review-item">
               <div className="cs-feed__head"><b>{r.subject ?? 'No subject'}</b> <span className="badge badge--red">{r.pick ? 'Which car?' : 'To check'}</span> <span className="small muted">{at(r.received_at)}</span></div>
               <p className="small">{r.reason}. Read: {[r.kind, r.trip_id && `trip ${r.trip_id}`, r.vehicle ?? (r.vehicle_hint && `"${r.vehicle_hint}"`), r.starts_at && `${at(r.starts_at)} to ${at(r.ends_at)}`, r.guest_name ?? r.guest_first_name].filter(Boolean).join(', ')}</p>

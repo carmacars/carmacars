@@ -22,7 +22,7 @@ export function InvoicesHub({ owner, insurer, bookingBase, admin }: { owner: R[]
       </section>
       <section className="pt-card stack" aria-label="Owner invoices" data-testid="invoices-owner">
         <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-2)' }}>
-          <h2 className="h3">Owner invoices <span className="small muted">{openOwner.length} open of {owner.length} latest</span></h2>
+          <h2 className="h3">Owner invoices <span className="small muted">{openOwner.length} open of {owner.length}</span></h2>
           <span className="row" style={{ gap: 'var(--s-2)' }}>
             <Link prefetch={false} className="btn btn--ghost btn--sm" href={ownerHome}>All owner invoices</Link>
             {admin && <Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/invoices/new" data-testid="invoices-new-owner">New owner invoice</Link>}

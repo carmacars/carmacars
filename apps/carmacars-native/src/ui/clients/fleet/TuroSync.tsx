@@ -156,7 +156,7 @@ export function TuroPanel({ turo, cars, reload, path = '' }: { turo: TuroData; c
         </View>) : null}
       <View testID="turo-review">
         <H3>Turo emails to check ({turo.review.length})</H3>
-        {turo.review.length ? <CarList rows={newestFirst(turo.review, 'received_at')}>{(r) => (
+        {turo.review.length ? <CarList /* order: the longest waiting first */ rows={turo.review}>{(r) => (
           <Card key={r.id} testID="turo-review-item" style={{ marginBottom: space.sm }}>
             <Row style={{ flexWrap: 'wrap' }}><Text style={[type.body, { fontWeight: '700' }]}>{r.subject ?? 'No subject'}</Text><Badge label={r.pick ? 'Which car?' : 'To check'} tone="red" /></Row>
             <Small>{at(r.received_at)}</Small>

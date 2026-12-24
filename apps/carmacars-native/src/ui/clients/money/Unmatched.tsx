@@ -153,7 +153,7 @@ export const Unmatched: ClientComp<{ v: UnmatchedView; page: string; admin: bool
       </Card> : null}
       <Card><H3>Bank deposits not matched</H3>
         {v.bank.length === 0 ? <Small>None.</Small> : <>
-          {newestFirst(v.bank, 'posted_on').map((b) => <Text key={b.id} style={type.body}>{b.posted_on} · {$(b.amount_cents)} · {b.description}</Text>)}
+          {/* order: the longest waiting first */ v.bank.map((b) => <Text key={b.id} style={type.body}>{b.posted_on} · {$(b.amount_cents)} · {b.description}</Text>)}
           <Button label="Match them on Bank lines" variant="text" onPress={() => ctx.open(`${p.page}?tab=bank&status=unmatched`)} />
         </>}
       </Card>
