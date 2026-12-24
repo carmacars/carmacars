@@ -4,11 +4,10 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { claimItem, moneyDo } from '@/server/actions/money-edits';
 import { DateInput } from '@/components/DateInput';
+import { KINDS, STATUSES } from './model';
 
 // REQ-978 (Mahad doc 2 edit 26): open or change a company claim, and add a line to it (an estimate, a repair invoice, a
 // receipt, another cost, money recovered from the renter, the insurer or the owner, a photo, a note) with its file.
-export const KINDS: Array<[string, string]> = [['repair', 'Repair'], ['damage', 'Damage'], ['accident', 'Accident'], ['theft', 'Theft'], ['vandalism', 'Vandalism'], ['mechanical', 'Mechanical'], ['glass', 'Glass'], ['towing', 'Towing'], ['other', 'Other']];
-export const STATUSES: Array<[string, string]> = [['open', 'Open'], ['estimating', 'Getting estimates'], ['in_repair', 'In repair'], ['waiting_recovery', 'Waiting to recover money'], ['closed', 'Closed'], ['written_off', 'Written off']];
 const ITEMS: Array<[string, string]> = [['estimate', 'Estimate'], ['invoice', 'Repair invoice (we paid)'], ['receipt', 'Receipt (we paid)'], ['cost', 'Other cost (we paid)'], ['recovery', 'Money recovered'], ['photo', 'Photo'], ['note', 'Note']];
 const cents = (v: string) => { const n = Math.round(Number(v.replace(/[$,\s]/g, '')) * 100); return Number.isFinite(n) ? n : 0; };
 export interface ClaimIn { id?: string; claim_number?: string; vehicle_id?: string; occurred_on?: string; kind?: string; description?: string; status?: string; handler_id?: string | null;
