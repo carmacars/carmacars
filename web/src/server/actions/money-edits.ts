@@ -5,7 +5,9 @@ import { door } from '@/server/door';
 import { fakeOnly, payments } from '@/integrations/payments';
 import { cardOffMessage } from '@/server/card-provider';
 import { storeUpload, unstoreUploads, type UploadStored } from '@/server/upload-store';
-import { generalInvoiceIntent, invoiceByToken, settleGeneralInvoiceIntent } from '@/server/general-invoice';
+import { generalInvoiceIntent, invoiceByToken, invoicePayTrouble, settleGeneralInvoiceIntent } from '@/server/general-invoice';
+import { payRefusal } from '@/server/portal/intent-key';
+import { PAY_TROUBLE, type PayTrouble } from '@/features/money/pay-trouble';
 import type { CardPaySettle, CardPayStarted } from '@/features/money/CardPayForm';
 import { fail, me } from './common';
 
@@ -78,10 +80,27 @@ export async function startInvoiceCardPay(token: string): Promise<R<CardPayStart
     if (inv.balance_cents <= 0) return { ok: false, code: 'paid', message: 'This invoice is paid. Thank you.' };
     const off = await cardOffMessage('this invoice');
     if (off || !inv.cards_on) return { ok: false, code: 'card_off', message: off ?? 'Card payments are not available right now. Please pay by e-Transfer or cheque.' };
-    const i = await generalInvoiceIntent(inv);
+    let i = await generalInvoiceIntent(inv);
+    // paid on an earlier visit: recorded now if it was not, and never asked for twice
+    for (let n = 0; n < 5 && (i.status === 'succeeded' || i.status === 'processing'); n++) {
+      const s = await settleGeneralInvoiceIntent(i.id);
+      revalidatePath(`/pay/invoice/${token}`);
+      if (!s.ok) { await invoicePayTrouble(token, `A card payment came in and was not recorded: ${s.message}`); return { ok: false, code: 'refused', message: s.message }; }
+      if (s.status === 'pending') return { ok: false, code: 'pending', message: s.message ?? 'Your payment is being processed.' };
+      const now = await openInvoice(token);
+      if (now.balance_cents <= 0) return { ok: false, code: 'paid', message: 'This invoice is paid. Thank you.' };
+      // recorded, and money is owed again (the payment was refunded): the next payment, chained to the one before
+      i = await generalInvoiceIntent(now, i.id);
+    }
     const p = await payments();
-    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents } };
-  } catch (e) { return fail(e); }
+    if (!i.clientSecret) throw new Error(`The payment did not open (${i.status})`);
+    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret, amountCents: i.amountCents } };
+  } catch (e) { await invoicePayTrouble(token, payRefusal(e)); return fail(e); }
+}
+
+/** REQ-1309: the card form on an invoice link reports that it did not open or refused the card (fixed reasons only). */
+export async function reportInvoicePayTrouble(token: string, what: PayTrouble): Promise<void> {
+  if (Object.hasOwn(PAY_TROUBLE, what)) await invoicePayTrouble(token, PAY_TROUBLE[what]);
 }
 
 /** Fake adapter only: what the processor's card frame does in the browser. */
