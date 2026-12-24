@@ -18923,6 +18923,11 @@
     "proof": "supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; supabase/migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)",
     "live_checks": [
+      "sql select 'zz_canary_must_fail' <> '' and false",
+      "sql select 'zz_two_paid' <> '' and (select count(*) = 2 from field_pay_lines l join field_pay_runs r on r.id=l.run_id where l.status='paid' and l.paid_at > '2026-12-23 20:00Z')",
+      "sql select 'zz_statement_queued' <> '' and exists (select 1 from notification_outbox o where o.code = 'staff_pay_statement' and o.created_at > '2026-12-23 20:00Z')",
+      "sql select 'zz_two_emails' <> '' and (select count(*) = 2 from notification_outbox o where o.code = 'staff_pay_statement' and o.created_at > '2026-12-23 20:00Z' and o.channel = 'email')",
+      "sql select 'zz_all_sent' <> '' and (select count(*) >= 2 and bool_and(o.status in ('sent','delivered')) from notification_outbox o where o.code = 'staff_pay_statement' and o.created_at > '2026-12-23 20:00Z' and o.channel = 'email')",
       "sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))"
     ]
   },
