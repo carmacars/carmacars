@@ -149,4 +149,4 @@ async function chauffeurPaysInvoiceByCard(browser: Browser) {
   expect(row).toMatchObject({ status: 'confirmed', paid: 113000, n: 1 });
   await ctx.close();
   await sql.end();
-});
+}
