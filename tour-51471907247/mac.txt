@@ -24,3 +24,29 @@ PID   COMMAND         %CPU MEM
 2601  WeatherPoster   0.0  26M
 1808  PosterBoard     0.0  25M
 1928  assetsd         0.0  25M
+Thu Dec 24 00:58:52 UTC 2026
+ 0:58  up 7 mins, 1 user, load averages: 433.97 225.93 103.84
+Load Avg: 433.97, 225.93, 103.84 
+CPU usage: 49.53% user, 50.46% sys, 0.0% idle 
+SharedLibs: 142M resident, 31M data, 15M linkedit.
+MemRegions: 74200 total, 968M resident, 372M private, 554M shared.
+PhysMem: 7045M used (1813M wired, 1856M compressor), 105M unused.
+VM: 292T vsize, 6144M framework vsize, 704(0) swapins, 14676(0) swapouts.
+Networks: packets: 547999/766M in, 22287/4399K out.
+Disks: 449969/13G read, 178959/5220M written.
+
+PID   COMMAND          %CPU MEM 
+1658  SimMetalHost     0.0  190M
+1653  SimRenderServer  0.0  167M
+1670  SpringBoard      0.0  94M 
+1033  Runner.Worker    0.0  87M 
+1030  Runner.Listener  0.0  76M 
+447   Spotlight        0.0  76M 
+157   WindowServer     0.0  55M 
+1435  diskimagesiod    0.0  48M 
+3049  MercuryPosterExt 0.0  45M 
+1659  SimMetalHost     0.0  44M 
+1691  backboardd       0.0  40M 
+2554  icloudmailagent  0.0  38M 
+3379  healthappd       0.0  34M 
+1660  SimMetalHost     0.0  34M 
