@@ -205,7 +205,7 @@ select test.sqs('supplier_quote_save', '{"item": "Ex5 lamp two", "supplier": "ex
 select test.eq('quotes: a supplier named again keeps the payment answer on file; "not asked" never wipes it', (select credit_card from suppliers where name = 'Ex5 Epsilon'), 'no');
 -- an email on file becomes a quote's source; a customer's email is never offered
 insert into inbound_emails (id, message_id, from_address, subject, body, received_at, renter_id) values
-  (test.id('ex5_mail'), 'ex5-mail-1', 'sales@ex5.example.test', 'Quotation', 'EXW USD 2.10 per piece, MOQ 100', now(), null),
+  (test.id('ex5_mail'), 'ex5-mail-1', 'sales@ex5-epsilon.test', 'Quotation', 'EXW USD 2.10 per piece, MOQ 100', now(), null),
   (test.id('ex5_mail2'), 'ex5-mail-2', 'renter@ex5.example.test', 'Quotation', 'the MOQ of my rental', now(), test.mk_renter('ex5_rita'));
 select test.eq('quotes: the emails that read like a quote, no customer''s', (select string_agg(x ->> 'id', ',') from jsonb_array_elements(app.supplier_quote_emails(test.id('ex5_admin'))) x
   where x ->> 'id' in (test.id('ex5_mail')::text, test.id('ex5_mail2')::text)), test.id('ex5_mail')::text);
