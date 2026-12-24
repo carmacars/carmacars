@@ -7,6 +7,7 @@ import type { ClientComp } from '../types';
 import { Select, useCall, useRun } from '../booking/parts';
 import { FilePick, wire, type Picked } from '../common/pick';
 import { linePayload, totals, type DraftLine } from '../../../../../../web/src/features/partner-invoices/model.ts';
+import { newHoldCents, type PlacedHold } from '../../../../../../web/src/features/money/deposit-words.ts';
 import { cents as centsOf } from '../../../../../../web/src/features/offers/model.ts';
 
 // REQ-1131 (Abbas Dec 13: "Every single feature of the website needs to be on the app"): the native counterparts of four
@@ -146,25 +147,35 @@ export const ClaimItemForm: ClientComp<{ claim: string }> = ({ p, ctx }) => {
 };
 
 // ---------------------------------------------------------------- DepositChange (web features/money/DepositChange.tsx)
-export const DepositChange: ClientComp<{ number: string; nowCents: number; held: boolean; refresh?: boolean }> = ({ p, ctx }) => {
+export const DepositChange: ClientComp<{ number: string; nowCents: number; held: boolean; hold: PlacedHold | null; refresh?: boolean }> = ({ p, ctx }) => {
   const { fn } = useCall();
   const [pending, run] = useRun();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
-  const [sure, setSure] = useState(false);
+  const [sure, setSure] = useState<number | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const next = centsOf(amount);
+  const hold = p.hold;
+  const newHold = hold && next ? newHoldCents(next, hold) : 0;
   const save = () => run(async () => {
     setMsg(null);
     if (next === null || next < 0) { setMsg({ ok: false, text: 'Enter the new deposit in dollars (0 or more).' }); return; }
-    if (next === p.nowCents) { setMsg({ ok: false, text: 'That is the deposit now.' }); return; }
+    if (next === p.nowCents && (!hold || newHold === hold.cents)) { setMsg({ ok: false, text: 'That is the deposit now.' }); return; }
     if (reason.trim().length < 3) { setMsg({ ok: false, text: 'Type why it changes.' }); return; }
-    if (p.held && !sure) { setMsg({ ok: false, text: 'Tick the box: a card hold is in place and is not released by this change.' }); return; }
-    const r = (await fn('money.offersDo', { action: 'booking_staff_edit', p: { booking: p.number, changes: { deposit_cents: next }, lines: {}, reason: reason.trim(), tell_renter: false } })) as { ok: boolean; message?: string };
-    if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not saved.' }); return; }
-    setMsg({ ok: true, text: `Deposit is now ${$(next)}.` });
-    setOpen(false); setAmount(''); setReason(''); setSure(false);
+    let text = `Deposit is now ${$(next)}.`;
+    if (hold) {
+      if (next > 0 && sure !== newHold) { setMsg({ ok: false, text: 'Tick the box to confirm the new hold.' }); return; }
+      const h = (await fn('money.reauthorizeHold', { booking: p.number, deposit_cents: next, hold_cents: newHold, reason: reason.trim() })) as { ok: boolean; message?: string; data?: { ok: boolean; message?: string; unclear?: boolean; release_waiting?: boolean } };
+      if (!h.ok || !h.data) { setMsg({ ok: false, text: h.message ?? 'Not saved.' }); return; }
+      if (!h.data.ok) { setMsg({ ok: false, text: h.data.unclear ? h.data.message ?? '' : `${h.data.message ?? 'The card was declined.'} The old hold and the old deposit stay.` }); return; }
+      text += h.data.release_waiting ? ' The new hold is in place. The bank has not confirmed the release of the old one yet: it is asked again automatically.' : ' The new hold is in place and the old one is released.';
+    } else {
+      const r = (await fn('money.offersDo', { action: 'booking_staff_edit', p: { booking: p.number, changes: { deposit_cents: next }, lines: {}, reason: reason.trim(), tell_renter: false } })) as { ok: boolean; message?: string };
+      if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not saved.' }); return; }
+    }
+    setMsg({ ok: true, text });
+    setOpen(false); setAmount(''); setReason(''); setSure(null);
     ctx.reload();
   });
   if (!open) return <View style={{ gap: space.sm }}><Said m={msg} /><Button label="Change the deposit amount" variant="outline" size="sm" onPress={() => setOpen(true)} testID="deposit-change-open" /></View>;
@@ -172,9 +183,10 @@ export const DepositChange: ClientComp<{ number: string; nowCents: number; held:
     <View style={{ gap: space.sm }} testID="deposit-change">
       <Field label={`New deposit ($, now ${$(p.nowCents)})`} value={amount} keyboardType="decimal-pad" onChangeText={setAmount} testID="dc-amount" />
       <Field label="Why" value={reason} onChangeText={setReason} testID="dc-reason" />
-      {p.held ? <Check label="A card hold is in place. It stays until you release it: place a new hold for the new amount first, then release the old one." on={sure} onChange={setSure} testID="dc-sure" /> : null}
+      {hold?.card && newHold > 0 ? <Check label={`Place a new hold of ${$(newHold)} on ${hold.card}, then release the old hold of ${$(hold.cents)}. If the card refuses, nothing changes.`} on={sure === newHold} onChange={(v) => setSure(v ? newHold : null)} testID="dc-sure" /> : null}
+      {hold && !hold.card ? <Notice tone="bad">No saved card for a new hold. Release this hold, change the amount, then send a deposit link.</Notice> : null}
       <Said m={msg} />
-      <Row><Button label={pending ? 'Saving' : 'Save the change'} size="sm" disabled={pending} onPress={save} testID="dc-save" /><Button label="Cancel" variant="ghost" size="sm" onPress={() => setOpen(false)} /></Row>
+      <Row>{!hold || hold.card ? <Button label={pending ? (hold ? 'Asking the bank' : 'Saving') : hold ? 'Change the deposit and the hold' : 'Save the change'} size="sm" disabled={pending} onPress={save} testID="dc-save" /> : null}<Button label="Cancel" variant="ghost" size="sm" onPress={() => setOpen(false)} /></Row>
     </View>
   );
 };

@@ -117,7 +117,11 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
     window.clearTimeout(auto);
     if (c.n <= 1 || !motionOK()) return;
     auto = window.setTimeout(() => {
-      if (hovered !== c || !c.list || document.hidden || c.el.classList.contains('is-driving') || !c.media.matches(':hover')) return;
+      // the card's link covers the photo with a mouse (core.css ::after), so the card is hovered, never the photo box itself: the
+      // pointer's last place says whether it is still on the photo
+      const r = c.media.getBoundingClientRect();
+      if (hovered !== c || !c.list || document.hidden || c.el.classList.contains('is-driving') || !c.el.matches(':hover')
+        || !last || last.x < r.left || last.x > r.right || last.y < r.top || last.y > r.bottom) return;
       show(c, (c.want + 1) % (Math.min(c.list.length, c.slides.length - 1) + 1));
       play(c);
     }, AUTO_MS);

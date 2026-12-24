@@ -235,7 +235,8 @@ export function startMotion(hooks: MotionHooks = {}): () => void {
     const step = el.getAttribute('step');
     if (t === 'number' && !el.hasAttribute('inputmode')) el.setAttribute('inputmode', step && step !== '1' ? 'decimal' : 'numeric');
     if (/(otp|one-time-code|sign-?in[-_ ]?code|sms[-_ ]?code|verify[-_ ]?code)/.test(name) && t !== 'hidden' && !el.hasAttribute('inputmode')) { el.setAttribute('inputmode', 'numeric'); if (!el.hasAttribute('autocomplete')) el.setAttribute('autocomplete', 'one-time-code'); }
-    if (el.closest('[data-chat], .ccw-panel, .chat, [aria-label*="message" i]') && !el.hasAttribute('enterkeyhint')) el.setAttribute('enterkeyhint', 'send');
+    // REQ-823: a message box only; a form with an email or phone field is filled in field by field (the contact page showed Send on every field)
+    if (el.closest('[data-chat], .ccw-panel, .chat, [aria-label*="message" i]') && !el.form?.querySelector('input[type=email], input[type=tel]') && !el.hasAttribute('enterkeyhint')) el.setAttribute('enterkeyhint', 'send');
     // the phone keyboard's key: Next from field to field, Done on the last one (REQ-243); a textarea keeps Return
     if (!el.hasAttribute('enterkeyhint') && el instanceof HTMLInputElement && /^(text|email|tel|url|number|password)$/.test(t)) {
       const form = el.form;

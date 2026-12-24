@@ -11,6 +11,7 @@ import { NewKey, RevokeKey } from './ApiAccessAdmin';
 import { AppUnlockCard } from './AppUnlockCard';
 import { DeleteAccountCard } from './DeleteAccountCard';
 import { AutoReplies } from './AutoReplies';
+import { GuidedStepsEditor } from './GuidedStepsEditor';
 import { GameSettings } from './GameSettings';
 import { SignalSettings } from './SignalSettings';
 import { NotificationPrefs } from './NotificationPrefs';
@@ -40,6 +41,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/admin/AdminForms.tsx#TrackerActions': TrackerActions,
   'features/admin/SettingsClient.tsx#LogoUpload': LogoUpload,
   'features/admin/StaffDefaults.tsx#StaffDefaults': StaffDefaults,
+  'features/handover/GuidedStepsEditor.tsx#GuidedStepsEditor': GuidedStepsEditor,
   'features/admin/settings-index/SettingsIndex.tsx#SettingsIndex': SettingsIndex,
   'features/alerts/AlertRules.tsx#AlertRules': AlertRules,
   'features/alerts/AlertSettings.tsx#AlertSettings': AlertSettings,

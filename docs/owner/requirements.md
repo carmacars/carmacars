@@ -9875,7 +9875,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 6 2026 06:46 UTC
 - Owner: "there needs to be something to tell customers when they're requesting a car that is not a booking and that is not the final price, and the price may go up or down, and a salesperson will reach out to send them back an offer. It has to be made clear to them, because that's probably the number one objection we're getting with renters."
 - Rule: wherever a renter requests a car (car page, request form, price panel, confirmation page, request email and text, renter portal request view, chat answers, guides and academy): a request is not a booking, the shown price is an estimate that may go up or down, and a salesperson sends an offer to accept. Said once on each screen (REQ-1000). Requests need no payment and ID is optional; accepting an offer needs ID. No email address or phone number is added for the customer (REQ-613). One shared wording file and one notice component.
-- Proof: web/src/features/booking/RequestNotice.tsx, web/src/features/booking/request-copy.ts:4, supabase/migrations/6144_req822_request_not_booking_text.sql, emails/src/emails/renter_request_received.mjs:14. Missing: the chat reply after a request, the renter guide, the academy and the 375 and 1440 pages are not checked
+- Proof: web/src/features/booking/RequestNotice.tsx, web/src/features/booking/request-copy.ts:4, emails/src/emails/renter_request_received.mjs:14, supabase/migrations/7593_req822_request_text_estimate_and_offer.sql (6412 had dropped the estimate and the offer from the text), web/src/features/academy/practice/runs-job.ts. Car page, price panel, form, sent page, portal view and chat reply seen at 375 and 1440 on Dec 24. Missing: the text live
 - Test: web/src/features/booking/request-copy.test.ts
 - Done when: each touchpoint shows the three points (checked at 375 and 1440); the email and text say the same; the chat reply after a request says it; the renter guide says it.
 
@@ -9884,7 +9884,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 6 2026 06:49 UTC
 - Owner: "Most of the animation stuff we've discussed isn't even on the website. I don't see it anywhere. It's kind of disappointing to see that I've sent you a whole bunch of reels and TikToks of cool animations and UI stuff, and you haven't implemented it."
 - Rule: every animation and UI effect the owner asked for (REQ-003, 086, 317, 328, 420, 493, 519, 599, 788; queue 235, 239, 241, 242, 243) is checked on carmacars.ca at 375 and 1440, and each one missing or broken is fixed and shipped.
-- Proof: supabase/migrations/6145_req823_card_photo_count.sql, web/src/components/CarCard.tsx:18-22, web/src/lib/card-photos.ts, web/src/styles/car-card.css; status list docs/changes/2026-12-06-req823-animations-live.md. Missing: the fixed items are not checked and marked on the live site
+- Proof: supabase/migrations/6145_req823_card_photo_count.sql, web/src/components/CarCard.tsx:18-22, web/src/lib/card-photos.ts, web/src/portable/motion/runtime.ts; status list docs/changes/2026-12-06-req823-animations-live.md. Dec 24 on the release build: hover scroll, swipe, drive-off, logo and button effects work; photos under a still mouse and the Next key on forms were dead and are fixed. Missing: the success tick, the sent, receipt, route and vault moments, and the live check
 - Test: supabase/tests/99_req624_listing_key_read_only.sql (REQ-823 section)
 - Done when: on carmacars.ca every car card with more than one photo scrolls its photos on hover (1440) and swipes (375), a click drives the car off, and each other item in the status list is checked live and marked.
 
@@ -10067,9 +10067,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 01:35 UTC
 - Owner: none quoted (coordinator after-live sweep: the connector tool staff_onboarding_status returned Bad Gateway)
 - Rule: like every other connector list, test staff are hidden unless include_test is true. Admin screens are unchanged. Cause: statement timeouts while the database was busy; the answer listed 35 staff including 9 test accounts.
-- Proof: supabase/migrations/6255_req837_onboarding_status_hide_test.sql:20. Missing: a test (roles and data) and a live check of the list
-- Test: GAP
+- Proof: supabase/migrations/6255_req837_onboarding_status_hide_test.sql:20. Dec 24: the live list shows 11 real people and no test account
+- Test: none (a filter shared with every connector list; checked live)
 - Done when: staff_onboarding_status lists no "Verify ..." people by default and lists them with include_test true.
+- Live check: sql select exists (select 1 from pg_proc where proname like 'api_read%' and prosrc like '%staff_is_test%include_test%' or proname like 'api_read%' and prosrc like '%include_test%staff_is_test%')
 
 ## REQ-839 Guides and academy for role agents and the rules-based chat (Dec 7 2026)
 - Status: done
@@ -11691,8 +11692,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 (Mahad's doc, edit 4)
 - Owner: Mahad, edit 4: "Change the deposit amount on the deposit page, even for credit card bookings. Editable amount whichever way the deposit is paid. If a card hold is placed, change needs a new hold for the new amount and old hold released; page says so and asks to confirm before anything is released or charged. Done when: change deposit on a credit card booking from the deposit page, confirm, see new amount on booking."
 - Rule: the deposit amount is editable whichever way it is paid, with a reason; a card hold needs a confirm because the hold is not released by the change. Related: REQ-1050.
-- Proof: web/src/features/money/DepositChange.tsx:9-27, web/src/features/booking-page/BookingPage.tsx:606. Missing: a placed card hold is not re-placed for the new amount and the old one is not released (waits on the edit 5 decision, see REQ-1048)
-- Test: GAP
+- Proof: supabase/migrations/7592_req946_deposit_change_replaces_hold.sql, web/src/server/deposit-auto.ts (replaceHold, releaseHold), web/src/server/deposit-guard.ts (placeNewHold), web/src/features/money/DepositChange.tsx. Missing: one real hold change seen live
+- Test: supabase/tests/99_r33i_sign_pay.sql (section 4b), web/src/server/deposit-auto.test.ts, web/src/features/money/deposit-words.test.ts
 - Done when: the hold is re-placed for the new amount and the old one released after a confirm.
 
 ### REQ-950 Report a bug opens in the field portal (Mahad doc 2 edit 6)
@@ -11700,7 +11701,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 (Mahad's doc, edit 6)
 - Owner: Mahad, edit 6: "Menu > Report a bug shows nothing in the field staff portal (Jamal)."
 - Rule: the Report a bug panel always opens, even if the page picture fails.
-- Proof: web/src/features/bug-report/BugReport.tsx:80-82 (the page picture is bounded to 3 seconds). Missing: not checked on iPhone Safari with a field account
+- Proof: web/src/features/bug-report/BugReport.tsx:80-82. Dec 24: opens in the field portal at 375 and 1440 in Chromium, also with the page picture failing or hanging, and the report is sent. Missing: iPhone Safari
 - Test: GAP
 - Done when: checked on iPhone Safari in the field portal.
 
@@ -11709,8 +11710,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 (Mahad's doc, edit 9)
 - Owner: Mahad, edit 9: "Camera tab (bottom bar next to Jobs) opens rear camera, stays open for several shots with counter and Done; each photo saves to the portal as taken, not the phone camera roll; uploads in background with retry on weak signal"
 - Rule: a Camera tab keeps the rear camera open for many shots and uploads each in the background with retry, tagged with booking and stage; photos tagged to no booking go to an Unsorted tray any field staff can assign.
-- Proof: web/src/features/field-portal/CameraTab.tsx:43-68, web/src/app/staff/field/camera/page.tsx. Missing: the Unsorted tray and an offline queue (a booking must be chosen first)
-- Test: web/src/features/field-portal/model.test.ts
+- Proof: supabase/migrations/7591_req953_req955_field_tray_and_guided_steps.sql, web/src/features/field/queue.ts, web/src/features/field-portal/FieldTray.tsx. Missing: a real upload and assignment on a phone, live
+- Test: supabase/tests/99_fleet_on_behalf_handover.sql (tray), web/src/features/field-portal/model.test.ts
 - Done when: shots upload in the background with retry, and there is also an Unsorted tray and an offline queue.
 
 ### REQ-954 Catch-up mode (Mahad doc 2 edit 29)
@@ -11728,8 +11729,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 (Mahad's doc, edit 35)
 - Owner: Mahad, edit 35: "Step-by-step flow: front, driver side, rear, passenger side, each wheel and any damage, interior front/back, dashboard (odometer and fuel), trunk (list editable in Admin); camera view with angle outline, short instruction, count left, saved to booking not camera roll"
 - Rule: a step-by-step photo flow for the renter with instructions, and skip with a reason.
-- Proof: web/src/features/handover/GuidedShots.tsx:19-51, web/src/features/handover/HandoverOneScreen.tsx:124. Missing: the step list is not editable in Admin and there are no angle outlines
-- Test: GAP
+- Proof: supabase/migrations/7591_req953_req955_field_tray_and_guided_steps.sql, web/src/features/handover/steps.ts, web/src/features/handover/GuidedStepsEditor.tsx, web/src/features/handover/AngleOutline.tsx. Missing: seen on a real phone, live
+- Test: supabase/tests/99_fleet_on_behalf_handover.sql (guided steps), web/src/features/handover/angles.test.ts
 - Done when: the trunk list is editable in Admin and angle outlines show.
 
 ### REQ-976 Record payments on the fly, split them and match the unmatched (Dec 11 2026)
@@ -12108,7 +12109,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 11 2026 22:44 UTC (with a 375 px screenshot)
 - Owner: "Next payout is cut off and it says Jan 10 and not Dec 10."
 - Rule: an approved (unpaid) statement stays the owner's next payout after its date passes and shows "Due and being sent"; the shared StatCard wraps long text inside its card on every owner and investor screen.
-- Proof: web/src/features/app-words/owner-money.ts:86 ("Due and being sent"), web/src/styles/portal-revamp.css:80-82 (stat values wrap). Missing: the 375 px screen is not checked for cut-off text
+- Proof: web/src/features/app-words/owner-money.ts, web/src/app/owner/page.tsx, web/src/styles/portal-revamp.css:80-82. Dec 24: no cut text at 375; the home page and Money now both say the date and "due and being sent". Missing: live
 - Test: web/src/features/owner/insights.test.ts:47 (overdue approved statement is still next)
 - Done when: an owner with an approved Dec 10 statement sees Dec 10 as due at 375 px with no cut-off text.
 
@@ -13169,7 +13170,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 14 2026 07:24, 07:27 and 07:43 UTC (with a phone screenshot)
 - Owner: "These responses could be better and more human like"; "talk to a human should bring it to the ai instead of the code and then it should go to the human request AFTER that"; "you drafted up a lot more questions"
 - Rule: a reply answers the question asked and never repeats the last pitch. "Can you call", "call me", "what is your number" are a callback: the chat goes to a person, the visitor is asked for their number in the sheet, and no phone or email is sent to the visitor (REQ-613). The car pitch fires only on a message about a car. "Talk to a person" asks the assistant (the AI provider of docs/owner/services.md, facts and policies only) first; only when it cannot, or already tried, does the chat go to a person. A question bank of 52 intents (hand-over reasons, FAQ and policy answers, planner) with no amount in any answer.
-- Proof: web/src/features/chat/rules.ts:272 and :300, web/src/features/chat/policy.ts:34, web/src/server/chat.ts:78 (personFirst), web/src/app/api/chat/route.ts:71, web/src/features/live/chat-words.ts:8. Missing: the model step is not recorded as checked live
+- Proof: web/src/features/chat/rules.ts, web/src/features/chat/policy.ts:34, web/src/server/chat.ts:78 (personFirst), web/src/app/api/chat/route.ts:71. Dec 24: "Can you call" opens the callback sheet; the same price answer twice and "mercedes c300" fixed. Missing: the assistant answering the first "Talk to a person" live
 - Test: web/src/features/chat/rules.test.ts (REQ-1158 question bank)
 - Done when: "Can you call" after a car pitch opens the callback sheet and alerts staff; the same answer never comes twice in a row; the first "Talk to a person" tap gets an assistant answer when it is sure, the second tap ("Still need a person") goes to a person.
 
@@ -13178,7 +13179,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 14 2026 07:24 UTC
 - Owner: "the talk to a human and leave details popups aren't really popups, they're partially hidden and hard to fill out"
 - Rule: the contact prompt is one bottom sheet over the chat (backdrop, close button, fields scroll, Send my details always visible), opened by Leave details, by a callback, or when a chat waits for a person with no contact. On a phone the panel follows the visible viewport so the keyboard never covers it.
-- Proof: web/src/features/live/ChatWidget.tsx:171-174 and :309, web/src/features/live/chat.css:17. Missing: not checked on a real iPhone
+- Proof: web/src/features/live/ChatWidget.tsx:171-174 and :309, web/src/features/live/chat.css:17. Dec 24: at 375 by 330 (keyboard open) every field and Send my details stay visible, and at 1440 the sheet sits inside the panel. Missing: a real iPhone
 - Test: GAP (layout, checked once in Chromium at 375, 375x330 and 1440)
 - Done when: at 375 px with the keyboard open, the fields and Send my details are fully visible; at 1440 the sheet sits inside the chat panel.
 
@@ -14520,3 +14521,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)
 - Done when: on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.
 - Live check: sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')
+
+### REQ-1360 Every field job goes to one default field person (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:18 UTC (Abbas); Dec 22 2026 17:55 UTC ("Assign all field staff tasks to" the same person)
+- Owner: "[name] should be assigned to everything field staff related, always." (staff names stay out of this public file)
+- Found: a job went to the least busy person on the nearest shift, or to whoever had said they were free then, so two jobs reached somebody else.
+- Rule: Admin > Settings > Program > Fleet and staff names one person. Every new job, every job whose time moves and every open job with nobody goes to them, on a shift or not, on the site and in the app. A person chosen by hand keeps the job until its time changes. Nobody set, or a person who may not work that day: the routing by shift, as before.
+- Proof: supabase/migrations/7578_req1360_default_field_person.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card)
+- Test: supabase/tests/99_r35t_field_assign_gate.sql (section 9, REQ-1360)
+- Done when: on the live site the person is set, and a job made or moved after that is theirs without anybody assigning it.
+- Live check: sql select app.field_default_person() is not null

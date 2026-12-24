@@ -625,6 +625,7 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .seq h3 { font: 600 1.1875rem/1.2 var(--font-display); letter-spacing: -0.02em; margin-bottom: 0.4rem; }
 .seq p { color: var(--text-2); max-width: 34em; }
 .seq .seq__who { display: inline-block; margin-top: 0.6rem; font-size: var(--fs-xs); font-weight: 600; color: var(--text); border-bottom: 2px solid var(--red-600); padding-bottom: 1px; }
+.seq > li > div { min-width: 0; overflow-wrap: anywhere; } /* REQ-822: a long email in a step pushed the sent page wider than a phone */
 @media (min-width: 48rem) { .seq > li { grid-template-columns: 6rem 1fr; padding: var(--s-6) 0; } .seq > li::before { font-size: 3.25rem; } .seq h3 { font-size: 1.5rem; } }
 
 /* ---------- footer ---------- */

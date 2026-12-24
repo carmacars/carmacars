@@ -217,6 +217,12 @@ test('REQ-1271: a saved-card charge whose request id was used never goes on unde
   known = true;
   await assert.rejects(charge(), /used previously/);
   assert.equal(fake.intents.size, 0);
+  // REQ-946: what an earlier ask made is looked up, never made
+  const ask = (n: number) => ({ customerId: 'cus_1', paymentMethodId: 'cst_1', amountCents: 5000, description: 'x', metadata: { booking_number: 'CC-1' }, idempotencyKey: `payreq:${n}` });
+  assert.equal(await a.findOffSession(ask(1)), null);
+  const i = await a.chargeOffSession(ask(2));
+  assert.equal((await a.findOffSession(ask(2)))?.id, i.id);
+  assert.equal(fake.intents.size, 1);
 });
 
 test('REQ-1271: no payment opens with the renter\'s customer id on file', () => {

@@ -239,6 +239,19 @@ describe('REQ-1158: answer the question asked, never repeat the pitch', () => {
     assert.equal(s.action, 'reply');
     assert.match(s.reply ?? '', /repeat myself/);
   });
+  it('the same price question twice does not get the same quote twice', async () => {
+    const text = 'How much is the Corolla from 2026-11-02 to 2026-11-04?';
+    const one = await runAgent(deps(), { history: [], text });
+    const two = await runAgent(deps(), { history: [{ sender: 'visitor', body: text }, { sender: 'ai', body: one.reply! }], text });
+    assert.notEqual(two.reply, one.reply);
+    assert.match(two.reply ?? '', /booking request/);
+  });
+  it('"mercedes" names Mercedes-Benz', () => {
+    const f = { ...FACTS, fleet: [...FACTS.fleet, { ...FACTS.fleet[0]!, slug: 'mercedes-benz-c-class', name: '2023 Mercedes-Benz C-Class', vehicle_id: 'v9' }] };
+    const s = planStep(f, { history: [], text: 'do you have a mercedes c300' });
+    assert.equal(s.action, 'reply');
+    assert.match(s.reply ?? '', /Mercedes-Benz C-Class/);
+  });
 });
 
 // REQ-1158: the question bank. Every kind of question a renter realistically asks, the intent it must reach, and a warm answer

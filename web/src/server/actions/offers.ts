@@ -10,7 +10,8 @@ import { payments } from '@/integrations/payments';
 import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { siteUrl } from '@/lib/site';
 import { newPayToken, payTokenHash } from '@/server/pay-token';
-import { autoHoldStep } from '@/server/deposit-auto';
+import { autoHoldStep, type HoldReplaced } from '@/server/deposit-auto';
+import { placeNewHold, type HoldTry } from '@/server/deposit-guard';
 import { settlePayreq } from '@/server/paylink';
 import { withRentalCover } from '@/server/rentalcover';
 import { isLapsedError, plainProcessorError } from '@/features/money/charge-reasons';
@@ -140,29 +141,15 @@ export async function holdAction(p: { booking: string; action: 'capture' | 'rele
 
 /** 0541: Re-authorize the deposit hold before it lapses (Finance, an Admin): a new hold on the saved card, off-session,
  *  for what is still held (extended if Program settings allow, falling back to a standard hold), then the old hold is
- *  released. The money stays in Stripe; nothing is captured. */
-export async function reauthorizeHold(p: { booking: string }): Promise<R<{ ok: boolean; message?: string; hold_expires_at?: string }>> {
+ *  released. The money stays at the card processor; nothing is captured. 7592 (REQ-946): with deposit_cents, hold_cents (the hold the
+ *  person confirmed) and a reason, the same steps change the deposit (an Admin): refused by the card, the old hold and amount stay. */
+export async function reauthorizeHold(p: { booking: string; deposit_cents?: number; hold_cents?: number; reason?: string }): Promise<R<HoldReplaced>> {
   try {
     const { user, aal, va } = await me();
-    const b = await door<{ deposit_id: string; booking_id: string; booking_number: string; amount_cents: number; customer_id: string; method_id: string; old_intent: string | null; extended: boolean; idempotency_key: string }>(
-      user.id, 'ops_do', 'hold_reauth_begin', withFn(p, va), aal);
-    const pay = await payments();
-    let fin: Record<string, unknown> = { deposit: b.deposit_id, amount_cents: b.amount_cents, ok: false };
-    try {
-      const i = await pay.chargeOffSession({ customerId: b.customer_id, paymentMethodId: b.method_id, amountCents: b.amount_cents, capture: 'manual', extendedHold: b.extended,
-        description: `CarmaCars booking ${b.booking_number}: deposit hold (re-authorized)`, metadata: { booking_id: b.booking_id, booking_number: b.booking_number, purpose: 'deposit_reauth', deposit_id: b.deposit_id },
-        idempotencyKey: b.idempotency_key });
-      if (i.status === 'requires_capture') fin = { ...fin, ok: true, intent_id: i.id, charge_id: i.chargeId, capture_before: i.captureBefore ?? null, extended: Boolean(i.extendedAuth) };
-      else {
-        if (i.status !== 'canceled') await pay.cancelIntent(i.id, `void:${i.id}`).catch(() => undefined);
-        fin = { ...fin, error: plainProcessorError(i.lastError ?? `status ${i.status}`, 'hold') };
-      }
-    } catch (e) { fin = { ...fin, error: plainProcessorError(e instanceof Error ? e.message : null, 'hold') }; }
-    const r = await door<{ ok: boolean; message?: string; hold_expires_at?: string }>(user.id, 'ops_do', 'hold_reauth_finish', withFn(fin, va), aal);
-    // the new hold is recorded: the old one is released at Stripe (a failure here leaves it to lapse by itself)
-    if (r.ok && b.old_intent) await pay.cancelIntent(b.old_intent, `hold-reauth-release:${b.old_intent}`).catch(() => undefined);
+    const b = await door<HoldTry>(user.id, 'ops_do', 'hold_reauth_begin', withFn(p, va), aal);
+    const r = await placeNewHold(b, (fin) => door(user.id, 'ops_do', 'hold_reauth_finish', withFn(fin, va), aal));
     refreshAll([`/admin/bookings/${b.booking_number}`, `/staff/bookings/${b.booking_number}`]);
-    return { ok: true, data: r };
+    return { ok: true, data: r.unclear ? { ...r, message: 'The bank has not answered yet. The old hold stays. Reload the booking in 10 minutes to see the result.' } : r };
   } catch (e) { return fail(e); }
 }
 

@@ -180,10 +180,11 @@ export function slotsOf(f: ChatFacts, input: AgentInput): Slots {
 export function makeIn(f: Pick<ChatFacts, 'fleet'>, text: string): string | undefined {
   const t = ` ${text.toLowerCase().replace(/[^a-z0-9-]+/g, ' ')} `;
   const makes = new Set(f.fleet.map((c) => c.name.replace(/^\d{4}\s+/, '').split(/\s+/)[0]!.toLowerCase()).filter((m) => m.length > 1));
-  return [...makes].find((m) => t.includes(` ${m} `));
+  // REQ-1158: "mercedes" names Mercedes-Benz (the first part of a hyphenated make)
+  return [...makes].find((m) => t.includes(` ${m} `) || t.includes(` ${m.split('-')[0]} `));
 }
 /** "bmw" reads BMW, "toyota" reads Toyota. */
-const makeWord = (m: string) => (m.length <= 3 ? m.toUpperCase() : m[0]!.toUpperCase() + m.slice(1));
+const makeWord = (m: string) => (m.length <= 3 ? m.toUpperCase() : m.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('-'));
 const makeOf = (name: string) => name.replace(/^\d{4}\s+/, '').split(/\s+/)[0]!.toLowerCase();
 
 const BOOK = /\b(book|booking|reserve|reservation|request|rent it|take it|sign me up|let'?s do it|go ahead|proceed)\b/i;
@@ -299,11 +300,17 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
 
 /** REQ-1158: never say the same thing twice in a row. A reply that starts like the assistant's last one is replaced by a short
  *  way forward, so a visitor who asked something else is not given the same pitch again. */
-const norm60 = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 60);
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const norm60 = (s: string) => norm(s).slice(0, 60);
 export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step {
   const s = planStepRaw(f, input, st);
-  if (s.action !== 'reply' || !s.reply || st.quote || st.rows || st.quoteFailed) return s;
+  if (s.action !== 'reply' || !s.reply) return s;
   const prev = lastAi(input.history)?.body;
+  // a price or a list is compared whole (other times change only the total): the same question again gets a short way forward
+  if (st.quote || st.rows || st.quoteFailed) {
+    if (prev && norm(prev).startsWith(norm(s.reply))) return { action: 'reply', reply: 'Same as just above for those dates. Want me to start a booking request? I need your full name, email and phone, or other dates to check.' };
+    return s;
+  }
   if (prev && norm60(prev) === norm60(s.reply)) {
     return { action: 'reply', reply: 'I do not want to repeat myself. Tell me what you need: a price on your dates, which cars are free, or how booking works. Or tap Talk to a person and a team member will help.' };
   }
