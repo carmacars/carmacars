@@ -28,7 +28,7 @@ export default async function IncidentCardPage({ searchParams }: { searchParams:
   const road = d.company.roadside_phone;
   return (
     <div className="stack" data-testid="incident-digital">
-      <h1 className="d3">Incident card</h1>
+      <h1 className="d2">Incident card</h1>
       <PortalCard id="ic-numbers" title="Call us" testId="incident-numbers">
         <p className="adm-actions">
           <a className="btn btn--primary btn--sm" href="tel:911">Someone is hurt: 911</a>

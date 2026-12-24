@@ -145,10 +145,6 @@
 .kit-text[data-look="cards"] details > p { margin: 0 0 var(--s-2); font-size: var(--fs-sm); color: var(--text-2); }
 
 /* the questions, compact at the foot of the page: two columns on a wide screen */
-.faq--compact { display: grid; gap: 0 var(--s-5); grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 52rem) { .faq--compact { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
-.faq.faq--compact summary { font-size: var(--fs-sm); padding-block: 0.9rem; }
-.faq.faq--compact .faq__a { font-size: var(--fs-sm); }
 
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {

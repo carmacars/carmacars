@@ -10,7 +10,7 @@ export function AnswerBlock({ lead, rows, updated, title = SEO_WORDS.answerH }: 
       <div className="wrap stack">
         <h2 className="d3" id="h-answer">{title}</h2>
         <p className="lead measure" data-testid="answer-lead">{lead}</p>
-        {rows.length > 0 && <table className="spec measure"><tbody>{rows.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table>}
+        {rows.length > 0 && <dl className="answer__facts">{rows.map(([k, v]) => <div key={k} data-long={v.length > 70 ? '' : undefined}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
         {updated && /^\d{4}-\d{2}-\d{2}/.test(updated) && <p className="small muted">Updated <time dateTime={updated.slice(0, 10)}>{fmt(updated)}</time></p>}
       </div>
     </section>

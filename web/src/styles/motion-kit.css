@@ -7,7 +7,6 @@
   html:not([data-motion="reduced"]) :where(a.pt-card, a.hub-card, a.pu-stat--link, a.pu-tile):hover { translate: 0 var(--mo-lift); }
 }
 /* the pause control in the footer */
-.motion-pause { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; min-height: 24px; }
 /* the car page: the note above a gallery whose first photos are renders (features/car/Gallery.tsx) */
 .gallery__note { margin: 0; padding: var(--s-2) var(--gutter); }
 .gallery__note button.link { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; min-height: 24px; }

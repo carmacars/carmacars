@@ -63,7 +63,7 @@ export default async function Owners() {
             <table className="data modes">
               <thead><tr><td></td>{OWNER_MODES.head.map((h) => <th scope="col" key={h}>{h}</th>)}</tr></thead>
               <tbody>
-                {OWNER_MODES.rows.map(([k, ...v]) => <tr key={k}><th scope="row">{F(k)}</th>{v.map((x, i) => <td key={i}>{F(x)}</td>)}</tr>)}
+                {OWNER_MODES.rows.map(([k, ...v]) => <tr key={k}><th scope="row">{F(k)}</th>{v.map((x, i) => <td key={i} data-label={OWNER_MODES.head[i]}>{F(x)}</td>)}</tr>)}
               </tbody>
             </table>
           </div>
@@ -92,7 +92,7 @@ export default async function Owners() {
         </div>
       </section>
       <section className="section" aria-labelledby="oh-faq">
-        <div className="wrap grid"><div className="c-4"><h2 className="d2" id="oh-faq">Owner questions</h2></div><div className="c-8"><Faq items={faq} /></div></div>
+        <div className="wrap grid"><div className="c-4"><h2 className="d2" id="oh-faq">Owner questions</h2></div><div className="c-8"><Faq items={faq} compact /></div></div>
       </section>
       {/* r48: the other services (the tracker first), and the phone's sticky action */}
       <ServicePromo exclude="owner" pageKey="/list-your-car" />

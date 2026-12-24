@@ -41,9 +41,9 @@ export default async function Requirements() {
               <table className="data data--min"><caption>{R.youngCaption}</caption>
                 <thead><tr><th scope="col">{R.youngHead[0]}</th><th scope="col">{R.youngHead[1]}</th><th scope="col" className="r">{R.youngHead[2]}</th><th scope="col" className="r">{R.youngHead[3]}</th></tr></thead>
                 <tbody>
-                  <tr><td>{t.youngA}</td><td>{R.anyCar}</td><td className="r">{t.ydA}</td><td className="r">{R.noMax}</td></tr>
-                  <tr><td>{t.youngB}</td><td>{R.anyCar}</td><td className="r">{t.ydB}</td><td className="r">{R.noMax}</td></tr>
-                  <tr><td>{t.fullAge} {R.andOver}</td><td>{R.anyCar}</td><td className="r">{R.none}</td><td className="r">{R.none}</td></tr>
+                  <tr><td data-label={R.youngHead[0]}>{t.youngA}</td><td data-label={R.youngHead[1]}>{R.anyCar}</td><td className="r" data-label={R.youngHead[2]}>{t.ydA}</td><td className="r" data-label={R.youngHead[3]}>{R.noMax}</td></tr>
+                  <tr><td data-label={R.youngHead[0]}>{t.youngB}</td><td data-label={R.youngHead[1]}>{R.anyCar}</td><td className="r" data-label={R.youngHead[2]}>{t.ydB}</td><td className="r" data-label={R.youngHead[3]}>{R.noMax}</td></tr>
+                  <tr><td data-label={R.youngHead[0]}>{t.fullAge} {R.andOver}</td><td data-label={R.youngHead[1]}>{R.anyCar}</td><td className="r" data-label={R.youngHead[2]}>{R.none}</td><td className="r" data-label={R.youngHead[3]}>{R.none}</td></tr>
                 </tbody>
               </table>
             </div>
@@ -60,7 +60,7 @@ export default async function Requirements() {
               <table className="data cov-table"><thead><tr>{R.coverHead.map((h) => <th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>
                 {REQ_COVERAGE.map(([o, what, need, check], i) => (
                   <tr key={o}><th scope="row">{i === 0 ? <Link className="link" href="/car-rental/opcf-27">{o}</Link> : o}</th>
-                    <td>{F(what)}{i === 1 && <> <Link className="link" href="/credit-card-rental-coverage">{R.whichCards}</Link></>}</td><td>{need}</td><td>{check}</td></tr>))}
+                    <td data-label={R.coverHead[1]}>{F(what)}{i === 1 && <> <Link className="link" href="/credit-card-rental-coverage">{R.whichCards}</Link></>}</td><td data-label={R.coverHead[2]}>{need}</td><td data-label={R.coverHead[3]}>{check}</td></tr>))}
               </tbody></table>
             </div>
             <p className="small measure">{R.cardLimit[0]}<Link className="link" href="/credit-card-rental-coverage">{R.cardLimit[1]}</Link>{R.cardLimit[2]}</p>
@@ -110,7 +110,7 @@ export default async function Requirements() {
           <div className="c-4 stack"><h2 className="d2" id="rq-f">{R.feesH}</h2><p className="muted">{R.feesLead}</p></div>
           <div className="c-8"><div className="table-scroll" tabIndex={0} role="region" aria-label="Schedule of fees">
             <table className="data"><thead><tr><th scope="col">{R.feesHead[0]}</th><th scope="col">{R.feesHead[1]}</th><th scope="col" className="r">{R.feesHead[2]}</th></tr></thead>
-              <tbody>{fees.map(([a, b, c], i) => <tr key={i}><td>{a}</td><td>{F(b)}</td><td className="r">{F(c)}</td></tr>)}</tbody></table>
+              <tbody>{fees.map(([a, b, c], i) => <tr key={i}><td data-label={R.feesHead[0]}>{a}</td><td data-label={R.feesHead[1]}>{F(b)}</td><td className="r" data-label={R.feesHead[2]}>{F(c)}</td></tr>)}</tbody></table>
           </div></div>
         </div>
       </section>

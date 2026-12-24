@@ -1,6 +1,7 @@
 import { pageMeta } from '@/features/seo/meta';
 import { myBooking } from '@/server/portal/data';
 import { bookingPath } from '@/features/portal/status';
+import { Back } from '@/features/portal/Blocks';
 import { HandoverOneScreen } from '@/features/handover/HandoverOneScreen';
 import Link from '@/components/Link';
 import { pickupNotRecorded } from '@/features/returns/claim';
@@ -15,8 +16,8 @@ export default async function SelfPickup({ params }: { params: Promise<{ number:
   const signed = b.agreement?.status === 'signed' || b.agreement?.status === 'completed';
   return (
     <div className="stack" data-testid="self-pickup" data-guide="self-pickup">
-      <p><Link prefetch={false} className="link" href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Link></p>
-      <h1 className="d3">Check in your car</h1>
+      <p><Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back></p>
+      <h1 className="d2">Check in your car</h1>
       <p>Take the photos yourself when you get the car: pick them all at once from your camera roll. We add ours if anything is missing.</p>
       {!signed && b.status !== 'on_rent' && <p className="alert alert--warn" role="status"><span>Sign the rental agreement first: <Link prefetch={false} className="link" href={bookingPath(b.booking_number, 'checkout')}>sign now</Link>.</span></p>}
       {pickupNotRecorded(b) && <p className="alert alert--info" role="note" data-testid="self-pickup-late"><span>Your pickup time has passed. You can still check in here. Returning the car? <Link prefetch={false} className="link" href={bookingPath(b.booking_number, 'returned')}>Return it here</Link>.</span></p>}
