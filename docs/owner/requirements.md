@@ -257,6 +257,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Asked: Nov 20
 - Rule: owners can book their own car for themselves, family and friends, including a car still onboarding.
 - Correction (Dec 24): an owner's booking owes nothing, but nothing confirmed it after the signature: the owner was asked for a card and refused ("nothing_due"), and the booking stayed waiting for payment. The signature confirms it now, with no payment step. supabase/migrations/7442_req019_free_owner_booking_confirms.sql; test: supabase/tests/08_booking_app.sql
+- Correction 2 (Dec 24): 7442 withdrew a signed owner booking whose car was only late coming back, and emailed the owner. A car that is not free now makes the booking wait: staff get one To do, and it confirms by itself once the car is recorded back. supabase/migrations/7444_req019_owner_booking_waits_for_car.sql; test: supabase/tests/08_booking_app.sql
 - Done when: an owner books a car with status onboarding.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_book_for')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_booking_blocked')
