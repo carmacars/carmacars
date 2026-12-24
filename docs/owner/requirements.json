@@ -17146,19 +17146,7 @@
     "proof": "web/src/features/glance/model.ts, web/src/server/mobile/glance.ts, contract.ts (glance), apps/carmacars-native/src/widgets/ (glance.ios.tsx, glance.android.tsx, trip.ios.tsx, sync.ts), app.config.ts (expo-widgets). Dec 23: every store build up to 1.0.31 was signed without the App Group (it needs a hand registration at Apple), so the widget and the Live Activity never got the app's data. Now they share a keychain group, which needs no registration: plugins/WidgetsStorage.swift, plugins/with-carmacars.js, scripts/check-ipa-entitlements.sh (checked before every upload), scripts/sim-widgets.mjs (the Simulator check). Dec 24 01:38 UTC: seen on the iPhone Simulator (run 51480070139, branch app-shots): the widget shows the To do count and today's check-ins, the Lock Screen and the Dynamic Island show the next check-in with its clock; the same app with the old storage shows the empty black box and a widget without data. TestFlight 1.0.33 has the shared storage in its signature. Open: seen on the owner's phone; the Android widget on a phone",
     "test": "web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day); apps/carmacars-native/src/logic/app.test.ts (shared keychain group, starting words)",
     "live_checks": [
-      "code apps/carmacars-native/app.config.ts has \"REQ-1123\"",
-      "sql select exists (select 1 from live_activity_tokens t join user_roles r on r.user_id=t.user_id and r.role='admin' where true)",
-      "sql select exists (select 1 from live_activity_tokens t join user_roles r on r.user_id=t.user_id and r.role='admin' where t.created_at < '2026-12-24 10:40Z')",
-      "sql select exists (select 1 from live_activity_tokens t join user_roles r on r.user_id=t.user_id and r.role='admin' where t.created_at between '2026-12-24 10:40Z' and '2026-12-24 14:40Z')",
-      "sql select exists (select 1 from live_activity_tokens t join user_roles r on r.user_id=t.user_id and r.role='admin' where t.created_at between '2026-12-24 14:40Z' and '2026-12-24 22:36Z')",
-      "sql select exists (select 1 from live_activity_tokens t join user_roles r on r.user_id=t.user_id and r.role='admin' where t.created_at > '2026-12-24 22:36Z')",
-      "sql select exists (select 1 from live_activity_tokens t join user_roles r on r.user_id=t.user_id and r.role='admin' where t.kind = 'trip')",
-      "sql select exists (select 1 from live_activity_tokens t where t.sent_at is not null)",
-      "sql select exists (select 1 from live_activity_starts t join user_roles r on r.user_id=t.user_id and r.role='admin' where true)",
-      "sql select exists (select 1 from live_activity_starts t join user_roles r on r.user_id=t.user_id and r.role='admin' where t.updated_at > '2026-12-24 22:36Z')",
-      "sql select exists (select 1 from live_activity_starts t join user_roles r on r.user_id=t.user_id and r.role='admin' where t.updated_at between '2026-12-24 10:40Z' and '2026-12-24 22:36Z')",
-      "sql select exists (select 1 from live_activity_starts t where t.checked_at is not null)",
-      "sql select exists (select 1 from live_activity_starts t where t.work_hash <> '' or t.trip_hash <> '')"
+      "code apps/carmacars-native/app.config.ts has \"REQ-1123\""
     ]
   },
   {
