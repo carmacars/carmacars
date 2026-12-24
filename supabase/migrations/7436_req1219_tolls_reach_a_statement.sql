@@ -110,7 +110,7 @@ begin
   return concat_ws(' ',
     case when v_dep > 0 then app.fmt_money(v_dep) || ' was taken from your deposit.' end,
     case when v_paid > 0 then app.fmt_money(v_paid) || case when v_card then ' is charged to your card on file.' else ' is paid.' end end,
-    case when v_open > 0 then app.fmt_money(v_open) || ' is still to pay: open your booking and press Pay the balance.' end);
+    case when v_open > 0 then app.fmt_money(v_open) || ' is still to pay. We charge your card on file, or send you a secure link to pay it.' end);
 end $$;
 revoke all on function app.charge_payment_note(uuid, uuid[]) from public, anon, authenticated;
 grant execute on function app.charge_payment_note(uuid, uuid[]) to service_role;
