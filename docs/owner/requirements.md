@@ -14437,3 +14437,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: none yet; build state not checked in code
 - Test: GAP
 - Done when: the connector can cancel and unassign a field job with a preview first.
+### REQ-1355 Instagram reel DhEDCSFoWnw: implement it
+- Status: not started
+- Asked: Dec 18 2026 10:20 UTC (Abbas)
+- Owner: "Implement this https://www.instagram.com/reel/DhEDCSFoWnw/?jplx=MWtvMjMyZzBlbWFzZw=="
+- Rule: Watch it in the Chrome that is signed in to Instagram, record here what it says, then build it. It is not watched yet (Dec 24): the Chrome extension is not connected and Instagram refuses a fetch. Do not build from a guess.
+- Done when: What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.
