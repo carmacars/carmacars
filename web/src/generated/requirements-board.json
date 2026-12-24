@@ -11646,7 +11646,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 01:21 UTC (Abbas)",
   "done_when": "on the live site /cars/mercedes-benz-sprinter shows no daily price and the four cars are not in the public fleet.",
-  "reason": "migrations/7439_req1294_no_price_no_listing.sql",
+  "reason": "built, not live yet: it waits for the release with migrations/7439_req1294_no_price_no_listing.sql.",
   "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-1294)"
  }
 ]
