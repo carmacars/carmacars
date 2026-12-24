@@ -11173,11 +11173,11 @@
   "id": "REQ-1237",
   "title": "Mahad's payment account provider setup is checked against ours; card payments, staff cards and expenses work",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a written check of the list exists, a test card payment succeeds live, and a staff card spend shows as an expense.",
-  "reason": "",
-  "test": ""
+  "reason": "docs/changes/2026-12-21-req1237-payment account provider-check.md; web/src/features/api-access/payment-account-provider-inspect.ts (not_paid, issuing in airwallex_account, live Dec 24). Live Dec 10 to 24: 19 card payments succeeded and 4 holds. Open: Mahad's list is unreadable to Claude (text needed), and ...",
+  "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1237); staff card spend live: GAP"
  },
  {
   "id": "REQ-1238",
