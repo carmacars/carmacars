@@ -371,6 +371,10 @@ button.ms__label:focus-visible { outline: 2px solid var(--red-600); outline-offs
 @media (prefers-reduced-motion: no-preference) { .loyalty__row li.is-on { animation: stamp-in 300ms var(--ease-spring) backwards; } @keyframes stamp-in { from { transform: scale(.6); opacity: 0; } } }
 
 /* r43: the sort control above a list, in every portal */
-.adm-sortbar { display: flex; justify-content: flex-end; margin-block: var(--s-2, 8px); }
+.adm-sortbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-2, 8px); margin-block: var(--s-2, 8px); }
+/* REQ-1356: the car filter (whose car, make, model, class): one row on a computer, two columns on a phone */
+.carf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: var(--s-2, 8px); flex: 1 1 100%; }
+.carf .select { min-height: 44px; min-width: 0; width: 100%; }
+@media (min-width: 48rem) { .adm-sortbar .carf { display: flex; flex: 1 1 auto; } .adm-sortbar .carf .select { width: auto; max-width: 13rem; } }
 .adm-sort { display: inline-flex; align-items: center; gap: var(--s-2, 8px); }
 .adm-sort .select { min-height: 44px; }

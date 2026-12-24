@@ -1,6 +1,7 @@
 'use client';
 import { createContext, Fragment, Suspense, useContext, useMemo, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useCarFilter } from '@/features/car-picker/CarFilter';
 import type { ListId } from '@/lib/lists';
 import { resolveSort, sortItems, SORT_LABEL, withSort, type SavedSorts, type SortKey, type SortValues } from '@/lib/sort';
 
@@ -26,6 +27,8 @@ export function SortPrefs({ saved, partner, children }: { saved: SavedSorts; par
   return <Prefs.Provider value={value}>{children}</Prefs.Provider>;
 }
 
+/** REQ-1356: the car of each row, in the order the rows came; the car filter in the address keeps the ones it matches. */
+type CarsOf = { cars?: Array<string | null> | null };
 interface SortOf { list: ListId; options: SortKey[]; def: SortKey }
 function useSort({ list, options, def }: SortOf): SortKey {
   return resolveSort(useSearchParams().get('sort'), useContext(Prefs).saved, list, options, def);
@@ -33,16 +36,18 @@ function useSort({ list, options, def }: SortOf): SortKey {
 
 /** The rows in the chosen order (the portal pages are dynamic, so the server already reads ?sort= and the saved choice).
  *  They are the children, newest first, one for each of `values`: an app build that does not know this part draws them so. */
-export function SortedRows({ values, children, ...of }: { values: SortValues[]; children: ReactNode[] } & SortOf) {
+export function SortedRows({ values, children, cars = null, ...of }: { values: SortValues[]; children: ReactNode[] } & CarsOf & SortOf) {
   const sort = useSort(of);
-  return <>{sortItems(values.map((v, i) => ({ v, i })), sort, (x) => x.v).map(({ i }) => <Fragment key={i}>{children[i]}</Fragment>)}</>;
+  const { keeps } = useCarFilter(cars);
+  return <>{sortItems(values.map((v, i) => ({ v, i })).filter((x) => keeps(x.i)), sort, (x) => x.v).map(({ i }) => <Fragment key={i}>{children[i]}</Fragment>)}</>;
 }
 
 /** R48: no Suspense boundary inside the tbody: with the pages streamed (loading.tsx), a boundary there completed into
  *  table rows that were gone ("Cannot read properties of null (reading 'parentNode')", the rows drawn twice). */
-export function SortedBody({ items, ...of }: { items: SortItem[] } & SortOf) {
+export function SortedBody({ items, cars = null, ...of }: { items: SortItem[] } & CarsOf & SortOf) {
   const sort = useSort(of);
-  return <tbody role="rowgroup">{sortItems(items, sort, (i) => i.v).map((i) => <Fragment key={i.k}>{i.node}</Fragment>)}</tbody>;
+  const { keeps } = useCarFilter(cars);
+  return <tbody role="rowgroup">{sortItems(items.filter((_, i) => keeps(i)), sort, (i) => i.v).map((i) => <Fragment key={i.k}>{i.node}</Fragment>)}</tbody>;
 }
 
 function Select({ label, ...of }: SortOf & { label: string }) {
@@ -71,4 +76,10 @@ function Select({ label, ...of }: SortOf & { label: string }) {
 export function SortSelect({ label = 'Sort', ...of }: { label?: string } & SortOf) {
   if (!of.options.length) return null;
   return <Suspense fallback={null}><Select {...of} label={label} /></Suspense>;
+}
+
+/** REQ-1356: rows that keep their own order (cards, a schedule), with only the car filter. The rows are the children, one for each of `cars`. */
+export function CarRows({ cars, children }: { cars: Array<string | null>; children: ReactNode[] }) {
+  const { keeps } = useCarFilter(cars);
+  return <>{children.filter((_, i) => keeps(i))}</>;
 }
