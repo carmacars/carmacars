@@ -26,3 +26,7 @@ Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' passed (8.130 seconds).
 21:56:36 app without the activity's drawing code installed
 ca.carmacars.app: 52139
 the app: signed in
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' started.
+SEEN lock: Check-in S-00024
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' passed (19.774 seconds).
+** TEST SUCCEEDED **
