@@ -31,6 +31,7 @@ when the train merges, which is the point: the release thread resolves it before
 - security fixes thread: REQ-1359
 - ehxlan (REQ-1107, 1045): migration 7577
 - field jobs default person: REQ-1360, migrations 7578..7579
+- REQ-1286 follow-up (01 Motors values): migration 7569
 - 7445 uhma6p in train4z83; live through 4z82
 
 Next free migration: 7580. Next free REQ: 1361.
