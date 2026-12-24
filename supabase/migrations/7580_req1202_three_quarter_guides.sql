@@ -10,4 +10,4 @@ language sql stable security definer set search_path = public, app, pg_temp as $
                              when 'dashboard' then 'dash' when 'front_seats' then 'seats' when 'wheel' then 'wheel' end as g) x
    where g is not null
 $$;
-comment on function app.photo_r48_guide(uuid, text) is 'REQ-144 (5270), REQ-1202 (7521): the drawing sent as the camera of a view. Every view names one: the three-quarters have their own (q-front, q-rear), and the wheel its drawing.';
+comment on function app.photo_r48_guide(uuid, text) is 'REQ-144 (5270), REQ-1202 (7580): the drawing sent as the camera of a view. Every view names one: the three-quarters have their own (q-front, q-rear), and the wheel its drawing.';

@@ -1,6 +1,6 @@
 # REQ-1202: every Gemini view has its own camera reference
 
-The front and rear three-quarter views now send a drawing of the exact camera (migration 7521; run the r48-references
+The front and rear three-quarter views now send a drawing of the exact camera (migration 7580; run the r48-references
 workflow first so the files exist). The rear three-quarter is taken from the passenger side, so the nose points right.
 
 ## For Admin

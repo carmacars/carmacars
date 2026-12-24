@@ -10546,7 +10546,7 @@
   "status": "in progress",
   "asked": "Dec 14 2026 (Abbas, via the coordinator)",
   "done_when": "the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.",
-  "reason": "web/src/features/ai-model-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); migrations/7223_req1202_gemini_sources_no_test_bookings.sql; web/src/features/car/quarter.ts and migrations/7521_req1202_three_quarter_guid...",
+  "reason": "web/src/features/ai-model-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); migrations/7223_req1202_gemini_sources_no_test_bookings.sql; web/src/features/car/quarter.ts and migrations/7580_req1202_three_quarter_guid...",
   "test": "web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block)"
  },
  {
