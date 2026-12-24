@@ -1854,6 +1854,8 @@ export type Database = {
           last_used_at: string | null;
           revoked_at: string | null;
           revoked_by: string | null;
+          payouts_allowed_at: string | null;
+          payouts_allowed_by: string | null;
         };
         Insert: {
           id?: string;
@@ -1872,6 +1874,8 @@ export type Database = {
           last_used_at?: string | null;
           revoked_at?: string | null;
           revoked_by?: string | null;
+          payouts_allowed_at?: string | null;
+          payouts_allowed_by?: string | null;
         };
         Update: {
           id?: string;
@@ -1890,6 +1894,8 @@ export type Database = {
           last_used_at?: string | null;
           revoked_at?: string | null;
           revoked_by?: string | null;
+          payouts_allowed_at?: string | null;
+          payouts_allowed_by?: string | null;
         };
         Relationships: [];
       };
@@ -26711,6 +26717,7 @@ export type Database = {
           self_return_auto_complete: boolean;
           pdf_sign_link_days: number;
           pdf_sign_daily_limit: number;
+          api_payout_daily_cap_cents: number;
         };
         Insert: {
           id?: string;
@@ -27793,6 +27800,7 @@ export type Database = {
           self_return_auto_complete?: boolean;
           pdf_sign_link_days?: number;
           pdf_sign_daily_limit?: number;
+          api_payout_daily_cap_cents?: number;
         };
         Update: {
           id?: string;
@@ -28875,6 +28883,7 @@ export type Database = {
           self_return_auto_complete?: boolean;
           pdf_sign_link_days?: number;
           pdf_sign_daily_limit?: number;
+          api_payout_daily_cap_cents?: number;
         };
         Relationships: [];
       };
@@ -43612,6 +43621,7 @@ export type Database = {
       calc_total_loss: { Args: { p_settlement_cents: number; p_lender_due_cents: number; p_owner_owes_cents: number }; Returns: { lender_cents: number; company_cents: number; owner_cents: number }[] };
       calendar_export_ics: { Args: { p_token: string; p_for?: string }; Returns: string };
       car_page: { Args: { p_slug: string }; Returns: Json };
+      car_refs: { Args: { p_user: string; p_refs: string[] }; Returns: Json };
       card_coverage_public: { Args: never; Returns: Json };
       channel_api: { Args: { p_key: string; p_call: string; p?: Json }; Returns: Json };
       chat_greeting: { Args: { p_page: string }; Returns: Json };
@@ -43676,7 +43686,6 @@ export type Database = {
       my_extension_offers: { Args: { p_booking: string }; Returns: Json };
       my_extension_preview: { Args: { p_booking: string; p_new_return: string }; Returns: Json };
       my_list_sorts: { Args: { p_user: string; p_partner?: string }; Returns: Json };
-      car_refs: { Args: { p_user: string; p_refs: string[] }; Returns: Json };
       my_notification_preferences: { Args: never; Returns: Json[] };
       my_notifications: { Args: { p_limit?: number; p_unread_only?: boolean }; Returns: Json[] };
       my_profile: { Args: never; Returns: Json };
@@ -43934,6 +43943,7 @@ export type Database = {
       server_api_company_document_record: { Args: { p_hash: string; p_preview: string; p_path: string; p_size: number; p_sha: string; p_client?: string }; Returns: Json };
       server_api_hire_result: { Args: { p_hash: string; p_application: string; p_ok: boolean; p_error: string; p_client?: string }; Returns: Json };
       server_api_key_create: { Args: { p_admin: string; p_user: string; p_name: string; p_scopes: string[]; p_hash: string; p_prefix: string }; Returns: Json };
+      server_api_key_payouts: { Args: { p_admin: string; p_aal: string; p_id: string; p_on: boolean }; Returns: Json };
       server_api_key_revoke: { Args: { p_admin: string; p_id: string }; Returns: Json };
       server_api_oauth_approve: { Args: { p_user: string; p_client_id: string; p_redirect: string; p_challenge: string; p_scopes: string[]; p_code_hash: string }; Returns: Json };
       server_api_oauth_client: { Args: { p_client_id: string }; Returns: Json };

@@ -543,3 +543,15 @@ test('7553: the field job fixes are the database\'s, two-step, and a cancel need
     assert.deepEqual(s.required, t.name === 'cancel_field_job' ? ['id', 'reason'] : ['id']);
   }
 });
+
+test('REQ-1363 (7581): one payout at a time, its exact amount, previewed; the instructions and the database agree on who may', () => {
+  const t = TOOLS.find((x) => x.name === 'issue_payout')!;
+  assert.deepEqual([t.scope, t.readOnly, t.destructive, t.inputSchema.required], ['admin:write', false, true, ['payout_id', 'amount_cents', 'reason']]);
+  assert.deepEqual(Object.keys(t.inputSchema.properties as object).sort(), ['amount_cents', 'confirm', 'payout_id', 'preview_id', 'reason', 'silent']);
+  const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  assert.match(read('../../app/api/mcp/route.ts'), /never done here, except payout_run_release_once[^']*issue_payout, one payout at a time, for a key an Admin allowed/);
+  // the permission is a switch on the site: no tool gives it, names it or changes the daily limit
+  assert.ok(!TOOLS.some((x) => /api_key|payout_daily_cap/.test(JSON.stringify(x))));
+  // the only Airwallex call for a payout stays in the payouts job: the tool never reaches it
+  assert.ok(!/createTransfer|sendPayout|runPayouts/.test(read('../../app/api/mcp/route.ts')));
+});

@@ -7,7 +7,7 @@ import { SettingsIndex } from './SettingsIndex';
 import { AlertRules } from './AlertRules';
 import { AlertSettings } from './AlertSettings';
 import { AlertsFeed } from './AlertsFeed';
-import { NewKey, RevokeKey } from './ApiAccessAdmin';
+import { KeyPayouts, NewKey, RevokeKey } from './ApiAccessAdmin';
 import { AppUnlockCard } from './AppUnlockCard';
 import { DeleteAccountCard } from './DeleteAccountCard';
 import { AutoReplies } from './AutoReplies';
@@ -44,6 +44,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/alerts/AlertRules.tsx#AlertRules': AlertRules,
   'features/alerts/AlertSettings.tsx#AlertSettings': AlertSettings,
   'features/alerts/AlertsFeed.tsx#AlertsFeed': AlertsFeed,
+  'features/api-access/ApiAccessAdmin.tsx#KeyPayouts': KeyPayouts,
   'features/api-access/ApiAccessAdmin.tsx#NewKey': NewKey,
   'features/api-access/ApiAccessAdmin.tsx#RevokeKey': RevokeKey,
   'features/app-shell/AppUnlockCard.tsx#AppUnlockCard': AppUnlockCard,

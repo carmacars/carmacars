@@ -31,7 +31,8 @@ work in hand. It is kept current by the release checklist (`docs/runbooks/releas
 - A normal release deploys when its full suite passes, and the owner is told what changed.
 - Secrets live in SOPS (`docs/runbooks/sops-secrets.md`) and GitHub secrets. A secret is never pasted into a chat, an
   email or a document.
-- Money out (refunds, deposit releases, payouts) is only prepared as an Admin To do. A session never moves money.
+- Money out (refunds, deposit releases, payouts) is only prepared as an Admin To do. One exception (REQ-1363): `issue_payout`, one
+  payout at a time, with a key an Admin allowed to send payouts in Settings > API access. Every site rule still applies.
 - No one sends an email address or a phone number to a customer. Use the site's own messages.
 - Settings an Admin may change live in Program settings, never in code constants. An unknown amount is an empty setting
   that blocks the action with a clear message and is listed for the owner.
@@ -48,7 +49,7 @@ work in hand. It is kept current by the release checklist (`docs/runbooks/releas
 
 - The repository and its tests (`web/` is the app, `supabase/` the database).
 - The CarmaCars Admin connector: bookings, offers, cars, owners, statements, claims, tolls, staff, and the rest. Writes are
-  previewed first. Money out is a To do.
+  previewed first. Money out is a To do, except `issue_payout` with a key an Admin allowed to send payouts.
 - The site's Admin portal at carmacars.ca/admin for what the connector does not cover.
 
 ## 4. Work in hand

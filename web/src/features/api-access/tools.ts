@@ -229,7 +229,7 @@ TOOLS.push(...ADMIN_TOOLS);
 
 // ---------------------------------------------------------------- release 35 (1156): the Admin's daily operations without a browser
 // Reads (admin:read): lists page with a cursor and hide test records; writes (admin:write) are previewed then confirmed like
-// the ones above. Money out (refunds, deposit releases, payouts, charges) is only prepared, as an Admin To do: never done here, but for payout_run_release_once (REQ-1284), which works once.
+// the ones above. Money out (refunds, deposit releases, payouts, charges) is only prepared, as an Admin To do: never done here, but for payout_run_release_once (REQ-1284), which works once, and issue_payout (REQ-1363), for a key an Admin allows to send payouts.
 const list = (name: string, title: string, description: string, extra: Record<string, unknown> = {}): Tool =>
   read(name, title, `${description} Newest first; pages with cursor (next_cursor), test records hidden unless include_test.`, { ...extra, ...PAGE });
 const date = (description: string) => ({ type: 'string', format: 'date', description });
@@ -243,7 +243,7 @@ export const OPS_TOOLS: Tool[] = [
   list('list_owner_statements', 'Owner statements', 'Owner statements with their period (cut off on the 7th), payout date, status, payout and whether it was paid.', { owner_id: id('One owner'), status: str('draft, approved, ...') }),
   read('get_owner_statement', 'Get an owner statement', 'One owner statement with its lines (a rental across the cutoff shows the days of this period).', { id: id('The statement') }, ['id']),
   list('list_owner_invoices', 'Owner invoices', 'Owner invoices: how each is paid (bank debit or deducted from payouts), deduct_from_payout_on, paid and balance.', { owner_id: id('One owner'), status: str('An invoice status'), unpaid: { type: 'boolean' } }),
-  list('list_payouts', 'Payouts', 'Payouts to owners, staff and partners, paid or not.', { payee_type: str('owner, staff, ...'), status: str('A payout status'), unpaid: { type: 'boolean' } }),
+  list('list_payouts', 'Payouts', 'Payouts to owners, staff and partners, paid or not. A failed one gives failure_reason and replaced_by: the payout that took its place (never send a replaced one again).', { payee_type: str('owner, staff, ...'), status: str('A payout status'), unpaid: { type: 'boolean' } }),
   list('list_commissions', 'Staff commissions', 'Staff commissions with their status and whether paid.', { staff_id: id('One person'), status: str('A commission status'), unpaid: { type: 'boolean' } }),
   list('list_insurer_invoices', 'Insurer invoices', 'Invoices to insurers with paid, balance and write-offs.', { status: str('An invoice status'), unpaid: { type: 'boolean' } }),
   list('list_tolls', 'Tolls and tickets', 'Tolls and parking or traffic tickets, matched to a booking or not.', { status: str('A status'), unmatched: { type: 'boolean' }, query: str('A notice number or plate') }),
@@ -850,3 +850,11 @@ export const PAYOUT_RELEASE_TOOLS: Tool[] = [
     ['total_cents', 'approval'], { total_cents: cents('The total the owner approved, in cents'), approval: str('Who approved it, when and where') }, true)
 ];
 TOOLS.push(...PAYOUT_RELEASE_TOOLS);
+
+// REQ-1363 (7581): one payout approved through a key an Admin allows to send payouts. It is the site's own Approve (Sunday call
+// rule included); the payouts job sends it. The database refuses every other key, an agent's always.
+export const PAYOUT_ISSUE_TOOLS: Tool[] = [
+  write('issue_payout', 'Issue one payout', 'Approve one payout waiting on Owner money > Payouts, as its Approve button does; the site then sends it to the payee\'s verified bank account by itself. Only with a key an Admin allowed to send payouts (Settings > API access). Refused: outside the Admin call window, a statement that is not approved, a payee with no verified bank account or something still to do, an amount that is not the payout\'s, a payout already approved, sent, paid, failed or replaced by another, a run on hold, and over the key\'s daily limit. The preview names the payee, the amount and the end of the account. It cannot be called back.',
+    ['payout_id', 'amount_cents', 'reason'], { payout_id: id('The payout (list_payouts)'), amount_cents: cents('The exact amount of the payout'), reason: str('Why it goes now (5 to 500 characters)') }, true)
+];
+TOOLS.push(...PAYOUT_ISSUE_TOOLS);
