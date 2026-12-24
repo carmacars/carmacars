@@ -14276,12 +14276,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each list in every portal opens newest first, keeps a Sort control and remembers it.
 
 ### REQ-1337 Hot leads show why and alert the salesperson on shift (Dec 24 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: "the salespeople don't see that as the most immediate people" (queue doc section 23)
 - Rule: a hot lead says why it is hot.
-- Proof: none yet; build state not checked in code
-- Test: GAP
+- Proof: migrations 7556_req1337_lead_heat.sql (app.lead_heat: one heat and its reasons for sl_priority, the list and the lead page; app.job_lead_hot; rule lead_hot) and 7557_req1337_lead_hot_job.sql; web/src/features/sales-leads/LeadHeat.tsx; apps/carmacars-native/src/ui/clients/leads/LeadHeat.tsx
+- Test: supabase/tests/99_offer_claims.sql (REQ-1337 block); web/src/features/sales-leads/model.test.ts
+- Live check: sql select to_regprocedure('app.lead_heat(uuid[],timestamptz)') is not null and exists (select 1 from staff_alert_rules where code = 'lead_hot') and exists (select 1 from cron.job where jobname = 'carmacars-lead-hot' and active)
 - Done when: each hot lead shows its reasons and a live badge, and the on shift salesperson is alerted.
 
 ### REQ-1338 Every staff request notifies the right person (Dec 24 2026)

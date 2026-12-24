@@ -8,6 +8,7 @@ import { PhoneValue } from './LeadPhone';
 import { SourceCard } from './LeadSource';
 import { LeadDuplicates } from './LeadDuplicates';
 import { SalesSteps } from './SalesSteps';
+import { LeadHeat } from './LeadHeat';
 import { OwnerLeadSteps } from './OwnerLeadSteps';
 
 const FORM_LABEL: Record<string, string> = { topic: 'Topic', booking_number: 'Booking', vehicle: 'Car', car: 'Car', pickup: 'Pickup', return: 'Return', pickup_at: 'Pickup', return_at: 'Return',
@@ -24,6 +25,7 @@ export function LeadPage({ d, base, chatHref, context, renterLink = true }: { d:
         <NextLead base={base} />
       </PageHead>
       <div className="stack" data-testid="lead-page" data-lead={d.id}>
+        <LeadHeat hot={d.hot} live={d.live ?? false} reasons={d.reasons ?? []} />
         {(d.duplicates?.length ?? 0) > 0 && <Card title={`Possible duplicate${d.duplicates!.length === 1 ? '' : 's'} (${d.duplicates!.length})`} testId="lead-duplicates-card"><LeadDuplicates lead={d.id} rows={d.duplicates!} base={base} /></Card>}
         <Card title="Contact">
           <Kv rows={[['Name', d.name ?? ''], ['Phone', <PhoneValue key="p" phone={d.phone} />], ['Email', d.email ?? <span className="muted">none</span>], ['Source', <b key="s" data-testid="lead-source">{d.source}</b>],

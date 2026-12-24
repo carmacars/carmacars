@@ -31739,6 +31739,8 @@ export type Database = {
           lead_cap_per_wins: number;
           lead_cap_max: number;
           lead_cs_hold_minutes: number | null;
+          hot_recent_minutes: number;
+          hot_alert_minutes: number;
         };
         Insert: {
           id?: boolean;
@@ -31753,6 +31755,8 @@ export type Database = {
           lead_cap_per_wins?: number;
           lead_cap_max?: number;
           lead_cs_hold_minutes?: number | null;
+          hot_recent_minutes?: number;
+          hot_alert_minutes?: number;
         };
         Update: {
           id?: boolean;
@@ -31767,6 +31771,8 @@ export type Database = {
           lead_cap_per_wins?: number;
           lead_cap_max?: number;
           lead_cs_hold_minutes?: number | null;
+          hot_recent_minutes?: number;
+          hot_alert_minutes?: number;
         };
         Relationships: [];
       };

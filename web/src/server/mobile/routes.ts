@@ -476,8 +476,9 @@ export const HANDLERS: Handlers = {
     const s = await staff(c, 'sales');
     const { listQuery } = await import('@/features/sales-leads/model');
     const q = listQuery(Object.fromEntries(c.query) as Record<string, string | undefined>);
-    const [leads, dashboard] = await Promise.all([s.read('sales_leads', q), s.roles.admin ? null : s.read('sales_dashboard').catch(() => null)]);
-    return ok({ leads, dashboard });
+    const { liveTokens } = await import('@/server/live');
+    const [leads, dashboard, live] = await Promise.all([s.read('sales_leads', q), s.roles.admin ? null : s.read('sales_dashboard').catch(() => null), liveTokens(s.u.id, ['leads'])]);
+    return ok({ leads, dashboard, live: live.leads ?? null });
   },
   'sales.lead': async (c) => {
     const s = await staff(c, 'sales');

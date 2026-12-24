@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { age, BEFORE_TODAY_FILTER, bulkFilter, bulkWords, claimPaceWords, claimWords, contactLinks, contextLine, holdWords, HISTORY_LABEL, listQuery, minutes, owedWords, pct, phoneMasked, phoneOwner, signalGroup, stateOf, type LeadClaim, type LeadHold } from './model.ts';
+import { age, BEFORE_TODAY_FILTER, bulkFilter, bulkWords, claimPaceWords, claimWords, contactLinks, contextLine, heatWords, holdWords, HISTORY_LABEL, listQuery, minutes, owedWords, pct, phoneMasked, phoneOwner, signalGroup, stateOf, type LeadClaim, type LeadHold } from './model.ts';
 import { taskHref, adminTaskHref, type Task } from '../va/tasks.ts';
 import { intentChips } from '../intent/model.ts';
 
@@ -271,4 +271,17 @@ test('bucket labels: the hour, the day, the month', () => {
 test('a share is a whole percent, and a dash when there is nothing to divide by', () => {
   assert.equal(share(1, 3), '33%');
   assert.equal(share(0, 0), '-');
+});
+
+// REQ-1337: why a lead is hot. The database writes the words; the page only moves the time on.
+test('hot lead reasons: at most three, the time moves on, a cold lead does not repeat its age', () => {
+  const since = '2026-11-08T14:56:00Z';
+  const r = (code: string, label: string, since?: string) => ({ code, label, since });
+  const on = r('on_site', 'On the site now'), wait = r('unanswered', 'Unanswered 4 min', since);
+  assert.equal(heatWords({ hot: true, reasons: [on, wait] }), 'On the site now \u00b7 Unanswered 4 min');
+  assert.equal(heatWords({ hot: true, reasons: [wait] }, now + 5 * 60_000), 'Unanswered 9 min');
+  assert.equal(heatWords({ hot: true, reasons: [wait] }, now + 116 * 60_000), 'Unanswered 2 h');
+  assert.equal(heatWords({ hot: true, reasons: [on, wait, r('a', 'A'), r('b', 'B')] }).split(' \u00b7 ').length, 3);
+  assert.equal(heatWords({ hot: false, reasons: [r('came_in', 'Came in 3 days ago')] }), '');
+  assert.equal(heatWords({ hot: false }), '');
 });
