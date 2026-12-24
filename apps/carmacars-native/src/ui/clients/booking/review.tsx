@@ -120,8 +120,8 @@ const Diffs = ({ diffs }: { diffs: Array<[string, string, string]> }) => (
   </View>
 );
 
-export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; insurerRates?: SheetRate[]; revert?: Revert | null; ownerTrip?: boolean }> = ({ p, ctx }) => {
-  const { b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false } = p;
+export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; insurerRates?: SheetRate[]; revert?: Revert | null; ownerTrip?: boolean; warnings?: boolean }> = ({ p, ctx }) => {
+  const { b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false, warnings = false } = p;
   const { act } = useCall();
   const va = false; // the app is the Admin's door (useDoor kind admin)
   const coverageLine = b.lines.find((l) => COVERAGE_TYPES.includes(l.charge_type));
@@ -375,7 +375,7 @@ export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; nam
     <Ctx.Provider value={{ v, set, changed, editable }}>
       <View testID="booking-review">
         <Card>
-          <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm }]}>{out ? 'Edit the offer' : b.status === 'requested' ? 'Review and send the offer' : 'The booking'}</Text>
+          <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm }]}>{out ? 'Edit the offer' : b.status === 'requested' ? 'Turn this request into an offer' : 'The booking'}</Text>
           {quick ? <View testID="review-steps" style={{ marginBottom: space.sm }}>
             {['Check the price and the car on the right: it is filled in from the request and the rate sheet.', 'Change something only if you agreed it with the renter.', 'Add a message if you like, then press Send the offer.']
               .map((x, i) => <Small key={i}>{i + 1}. {x}</Small>)}</View> : null}
@@ -507,6 +507,7 @@ export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; nam
                 <Field label="Why send it anyway" value={ovr} maxLength={500} onChangeText={setOvr} testID="review-override-reason" />
                 <Button label="Send anyway" disabled={ovr.trim().length < 3} hint={ovr.trim().length < 3 ? 'Write why you are sending it anyway first' : undefined} testID="review-override-go"
                   onPress={() => { ovrOn.current = true; setProblem(null); setTimeout(primary, 0); }} /></View>) : null}
+            {sendable && warnings ? <Notice>Check the warnings above before you send.</Notice> : null}
             {sendable ? <Button label={primaryLabel} busy={pending} disabled={!fresh || passed || !!doneLabel} onPress={primary} testID="review-send"
               hint={passed ? 'The pickup time has passed: choose a later pickup first' : !fresh ? 'Refresh the price first' : undefined} /> : null}
             <Button label={pending && !sendable ? 'Saving' : doneLabel && !sendable ? `${doneLabel} ✓` : 'Save without sending'} variant={sendable ? 'ghost' : 'primary'} busy={pending && !sendable} disabled={pending || !fresh || !!doneLabel} onPress={quiet} testID="review-save" />
