@@ -60,18 +60,30 @@ Face ID and fingerprints never leave the phone (the phone answers yes or no); th
 ## Privacy: Google Play "Data safety" answers
 
 - Collects data: **Yes**. Shares data: **Yes**, only with service providers that process it for us (payments: our card provider;
-  email: Resend; texts: Quo; push: Firebase), which Google counts as not shared when they act for us. Answer **No** for
+  email, texts and phone alerts), which Google counts as not shared when they act for us. Answer **No** for
   sharing if the form offers the "service provider" exemption, which it does.
 - Encrypted in transit: **Yes**. People can ask to delete their data: **Yes** (Profile, **Delete my account**, and
   https://carmacars.ca/privacy). Independent security review: **No**.
 - Types (all **collected**, **required** for an account except where optional, purpose **App functionality** and
   **Account management**; **Fraud prevention** for the licence and selfie): Personal info (name, email, phone, address,
   other info: date of birth and licence details), Financial info (payment info, other: payout account), Location
-  (precise, optional), Photos (licence, selfie, car photos), Messages (to our team), App activity (page views),
+  (precise, optional; also in the background, only for staff on shift or on a job), Photos (licence, selfie, car photos), Messages (to our team), App activity (page views),
   App info and performance (crash logs: **No** unless a crash reporter is added), Device or other IDs (push address,
   optional).
 
+## Google Play declarations the app's permissions ask for
+
+- **Background location**: core purpose: "Staff on shift or on an active job share their location with the team's live map, so
+  the office can send the nearest person to a pickup or a return." It is asked only of staff, never of renters. Google
+  wants a short video (30 seconds or less) of the staff screen: the explanation, the permission prompt, the live map.
+- **Foreground service, location**: the same purpose; the phone shows a notice while it runs, and staff can turn it off.
+- **App access**: the demo renter below, plus the note that staff screens open only for our own staff.
+- **Ads**: no. **Government app**: no. **Financial features**: none. **Health**: none.
+
 ## Age rating
+
+App Store Connect holds 13+ since Dec 13 2026 (the Rewards games and contests, messages, location), which replaces the 4+
+below. Answer Google's questionnaire the same way: simulated games of chance with no money prizes, yes.
 
 App Store: answer **None** to every content question; **Unrestricted web access: No** (the app opens only carmacars.ca
 and the payment page; other links open the browser). Result **4+**. Google Play (IARC questionnaire): category **Utility,
