@@ -13520,11 +13520,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from insurer_authorizations a join bookings b on b.id = a.booking_id where b.insurer_id is not null and a.daily_rate_cents is not null and not exists (select 1 from insurer_contact_log l where l.kind = 'authorization' and l.source_id = a.id))
 
 ### REQ-1267 The rates each insurer and adjuster approved before are kept and shown (Dec 21 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 21 2026 20:34 UTC (Abbas)
 - Owner: "And you should be keeping data for the approved rates previously with each insurance company and adjuster."
 - Rule: every rate an insurer authorized (REQ-975's authorization lines) is kept with its insurer, adjuster, class and vehicle. The call pop-up shows, by class, the last, lowest and highest daily rate this adjuster authorized and the same for the company; the Admin insurer page shows each adjuster's rates by class beside the authorizations by class and vehicle (REQ-1207). A paid invoice of a rental with no authorized rate counts at its rental line's daily rate (7424).
-- Proof: supabase/migrations/7362_req1264_insurers_like_leads.sql (app.insurer_rate_history, insurer_billing adjuster_rates); web/src/features/caller/InsurerCall.tsx; web/src/app/admin/insurers/[id]/page.tsx (Rates authorized by adjuster); supabase/migrations/7424_req1235_insurer_emails_rates_calls.sql (app.insurer_rate_history)
+- Proof: supabase/migrations/7362_req1264_insurers_like_leads.sql (app.insurer_rate_history, insurer_billing adjuster_rates); web/src/features/caller/InsurerCall.tsx; web/src/app/admin/insurers/[id]/page.tsx (Rates authorized by adjuster); supabase/migrations/7424_req1235_insurer_emails_rates_calls.sql (app.insurer_rate_history); live since Dec 24 2026 01:51 UTC (4z73), all live checks passed in audit run 51487540356
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1267 lines)
 - Done when: an adjuster with two past authorizations shows their last and range per class in a live call and on the insurer page.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7424')
