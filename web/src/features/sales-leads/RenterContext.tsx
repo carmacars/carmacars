@@ -52,7 +52,7 @@ export function RenterContext({ c, portal, renterLink = true }: { c: LeadContext
       {!c.full ? <p className="small muted" data-testid="rc-limited">{c.why_limited}</p> : <>
         {(owed || c.deposit) && <p className="small" data-testid="rc-money">{owed ? <b className="rc-red">{owed}</b> : 'Nothing owed'}{c.deposit && <> · Deposit: {DEPOSIT_WORDS[c.deposit.state] ?? c.deposit.state}{c.deposit.held_cents ? ` (${$(c.deposit.held_cents)})` : ''}</>}</p>}
         <RenterContextSection title="Bookings" n={c.bookings?.length ?? 0} testId="rc-bookings" open={!!c.bookings?.length}>
-          {c.bookings?.length ? <ul className="rc-list">{newestFirst(c.bookings, 'pickup_at').map((b) => (
+          {c.bookings?.length ? <ul className="rc-list">{/* cars: one person's bookings */ newestFirst(c.bookings, 'pickup_at').map((b) => (
             <li key={b.number} className="small"><Link prefetch={false} className="link" href={`${portal}/bookings/${encodeURIComponent(b.number)}`}>{b.number}</Link> {b.upcoming && <span className="badge badge--outline">Upcoming</span>} <Badge s={b.status} /> {b.car ?? ''} · {d(b.pickup_at)} to {d(b.return_at)}{b.total_cents ? ` · ${$(b.total_cents)}` : ''}{b.open_cents ? <b className="rc-red"> · {$(b.open_cents)} open</b> : null}</li>))}</ul>
             : <None what="No bookings." />}
         </RenterContextSection>
@@ -61,7 +61,7 @@ export function RenterContext({ c, portal, renterLink = true }: { c: LeadContext
         </RenterContextSection>
         <RenterContextSection title="Earlier leads and requests" n={(c.leads?.filter((l) => !l.this).length ?? 0) + (c.requests?.length ?? 0) + (c.offers?.length ?? 0)} testId="rc-leads">
           {!!c.requests?.length && <ul className="rc-list">{newestFirst(c.requests, 'at').map((r, i) => <li key={i} className="small"><b>{r.label}</b>{r.booking_number ? ` · ${r.booking_number}` : ''} · {t(r.at)}</li>)}</ul>}
-          {!!c.offers?.length && <ul className="rc-list" data-testid="rc-offers">{newestFirst(c.offers, 'sent_at').map((o) => <li key={`${o.booking}-${o.version}`} className="small">Offer {o.booking} v{o.version}: <Badge s={o.status} /> {o.car ?? ''}{o.total_cents ? ` · ${$(o.total_cents)}` : ''}{o.sent_at ? ` · sent ${t(o.sent_at)}` : ''}{o.by ? ` by ${o.by}` : ''}</li>)}</ul>}
+          {!!c.offers?.length && <ul className="rc-list" data-testid="rc-offers">{/* cars: one person's bookings */ newestFirst(c.offers, 'sent_at').map((o) => <li key={`${o.booking}-${o.version}`} className="small">Offer {o.booking} v{o.version}: <Badge s={o.status} /> {o.car ?? ''}{o.total_cents ? ` · ${$(o.total_cents)}` : ''}{o.sent_at ? ` · sent ${t(o.sent_at)}` : ''}{o.by ? ` by ${o.by}` : ''}</li>)}</ul>}
           {c.leads?.filter((l) => !l.this).length ? <ul className="rc-list">{newestFirst(c.leads.filter((l) => !l.this), 'at').map((l) => (
             <li key={l.id} className="small"><Link prefetch={false} className="link" href={`${portal}/sales-leads/${l.id}`}>{l.source}</Link> · {t(l.at)} · {l.outcome ?? (l.handled ? 'handled' : l.status)}{l.excerpt ? <span className="muted">: {l.excerpt}</span> : null}</li>))}</ul>
             : !c.requests?.length && !c.offers?.length && <None what="This is their first lead." />}

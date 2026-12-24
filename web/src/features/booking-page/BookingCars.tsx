@@ -14,7 +14,7 @@ export function BookingCars({ d, vehicleBase, showMoney }: { d: BookingCarsData;
   return (
     <div className="stack" data-testid="booking-cars">
       <ol className="adm-list" data-testid="booking-cars-list">
-        {/* order: the cars of one rental in turn */ d.segments.map((s) => (
+        {/* order: the cars of one rental in turn */ /* cars: one rental */ d.segments.map((s) => (
           <li key={s.seq} className="stack" data-testid={`booking-car-${s.seq}`} style={{ gap: 'var(--s-1)' }}>
             <span><b>{s.seq}. {vehicleBase ? <Link prefetch={false} className="link" href={`${vehicleBase}/${s.vehicle_id}`}>{s.car}</Link> : s.car}</b>{s.plate ? `, ${s.plate}` : ''}{s.current && d.cars > 1 ? ' (now)' : ''}</span>
             <span className="small">{when(s.from)} to {s.is_last ? `${when(s.to)} (the return)` : when(s.to)}: {s.days} day{s.days === 1 ? '' : 's'}{showMoney ? `, ${money(s.rental_cents, { cents: true })} of the rental` : ''}</span>

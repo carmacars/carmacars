@@ -17,7 +17,7 @@ export async function OwnerExtras({ userId }: { userId: string }) {
       <div className="pu-panel__head"><h2 className="pu-title" id="ow-px">{EXTRAS.title(day(x.from), day(x.to))}</h2></div>
       {shown.length ? <dl className="pt-dl pt-dl--money">{shown.map((l) => <div key={l.line}><dt>{l.line}</dt><dd>{money(l.cents, { cents: true })}</dd></div>)}</dl>
         : <p className="small muted">{EXTRAS.nothing}</p>}
-      {x.repairs.length > 0 && <ul className="small">{newestFirst(x.repairs, 'on_date').map((r) => <li key={r.id}>{day(r.on_date)} · {r.car} · {r.description} · {money(r.cents, { cents: true })} · {EXTRAS.paidBy} {paidByLabel(r.paid_by).toLowerCase()}</li>)}</ul>}
+      {x.repairs.length > 0 && <ul className="small">{/* cars: one owner's cars */ newestFirst(x.repairs, 'on_date').map((r) => <li key={r.id}>{day(r.on_date)} · {r.car} · {r.description} · {money(r.cents, { cents: true })} · {EXTRAS.paidBy} {paidByLabel(r.paid_by).toLowerCase()}</li>)}</ul>}
     </section>
   );
 }

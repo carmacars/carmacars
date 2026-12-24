@@ -29,7 +29,7 @@ export default async function Incident({ params }: { params: Promise<{ id: strin
       <Card title="Claim"><Table list="incident-claims" rows={claims.rows} empty="No claim opened." cols={[{ key: 'claim_number', label: 'Claim' }, { key: 'path', label: 'Path', render: (r) => label(r.path) }, { key: 'status', label: 'Status' }, { key: 'damage_cost_cents', label: 'Damage', num: true, render: (r) => $(r.damage_cost_cents) }, { key: 'deductible_billed_cents', label: 'Deductible billed', num: true, render: (r) => $(r.deductible_billed_cents) }]} /></Card>
     </div>
     {/* r29 (0581): the repair costs and kickbacks of each claim, added here from the claim */}
-    {claims.rows.map((c) => <section key={String(c.id)} className="stack mt-h" data-testid={`claim-repairs-${String(c.claim_number)}`}>
+    {/* cars: one rental */ claims.rows.map((c) => <section key={String(c.id)} className="stack mt-h" data-testid={`claim-repairs-${String(c.claim_number)}`}>
       <h2 className="d4">Repairs and kickbacks: claim {String(c.claim_number)}</h2>
       <ProfitExtras userId={user.id} level="vehicle" id={String(c.vehicle_id)} claimId={String(c.id)} sp={{ from: '2020-01-01' }} base={`/admin/incidents/${encodeURIComponent(key)}`} />
     </section>)}

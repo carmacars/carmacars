@@ -180,7 +180,7 @@ import { bucketLabel, listDays, rangeOf, share } from '../leads-dashboard/model.
 import { LEAD_SORTS } from './model.ts';
 import { LISTS, isListId } from '../../lib/lists.ts';
 import { addressSort, listFields, newestFirst, resolveSort, sortItems, sortOptions, sortRows, sqlOrder, valuesOf, withSort } from '../../lib/sort.ts';
-import { unorderedLists } from '../../../tests/lint/component-rules.mjs';
+import { unfilteredCarLists, unorderedLists } from '../../../tests/lint/component-rules.mjs';
 test('BR-460: a busy database is not a missing lead', () => {
   assert.equal(isBusy(new Error('The system was busy and nothing was changed. Try again in a moment. If it happens again, tell the office: reference E-02AGOT.')), true);
   assert.equal(isBusy(new Error('Timed out acquiring connection from connection pool.')), true);
@@ -324,6 +324,18 @@ test('lint: a list added with neither a newest-first order nor a reason fails', 
   assert.equal(lines('<ul>{/* order: the next pickup first */ rows.map((r) => <li key={r.id}>{day(r.pickup_at)}</li>)}</ul>'), 0);
   assert.equal(lines('<ul>{/* order: */ rows.map((r) => <li key={r.id}>{day(r.pickup_at)}</li>)}</ul>'), 1);
   assert.equal(lines('<ul>{rows.map((r) => <li key={r.created_at}>{r.name}</li>)}</ul>'), 0);
+});
+
+// REQ-1356: every staff list that shows a car has the car filter
+test('lint: a staff list that shows a car without the car filter, and no reason, fails', () => {
+  const lines = (jsx: string) => unfilteredCarLists(`const a = <div>${jsx}</div>;`).length;
+  assert.equal(lines('<ul>{rows.map((r) => <li key={r.id}>{r.vehicle_name}</li>)}</ul>'), 1);
+  assert.equal(lines('<ul>{rows.length ? rows.map((r) => (<li key={r.id}>{r.car?.name}</li>)) : null}</ul>'), 1);
+  assert.equal(lines('<CarItems rows={rows}>{(r) => <li key={r.id}>{r.vehicle_name}</li>}</CarItems>'), 0);
+  assert.equal(lines("<ul>{/* cars: one owner's cars */ rows.map((r) => <li key={r.id}>{r.vehicle_name}</li>)}</ul>"), 0);
+  assert.equal(lines('<ul>{/* cars: */ rows.map((r) => <li key={r.id}>{r.plate}</li>)}</ul>'), 1);
+  assert.equal(lines('<ul>{rows.map((r) => <li key={r.vehicle_id}>{r.name}</li>)}</ul>'), 0);
+  assert.equal(unorderedLists('const a = <ul><CarItems rows={rows}>{(r) => <li key={r.id}>{day(r.created_at)}</li>}</CarItems></ul>;').length, 1);
 });
 
 // REQ-1337: why a lead is hot. The database writes the words; the page only moves the time on.

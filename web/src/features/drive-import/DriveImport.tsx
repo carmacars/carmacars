@@ -129,7 +129,7 @@ export function DriveImport({ vehicle, runs: initialRuns = [], refresh = [] }: {
         <section className="pt-card adm-card" aria-labelledby="di-runs" data-testid="drive-import-runs">
           <h2 className="d5" id="di-runs">Earlier imports</h2>
           <ul className="stack small">
-            {newestFirst(runs, 'created_at').map((r) => (
+            {/* cars: imports, not cars */ newestFirst(runs, 'created_at').map((r) => (
               <li key={r.id}><button type="button" className="link" onClick={() => open(r.id)}>{new Date(r.created_at).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' })}</button>
                 {' '}{STATUS[r.status] ?? r.status}{r.vehicle ? `, ${r.vehicle}` : r.kind === 'bulk' ? ', many cars' : ''}{r.started_by ? `, by ${r.started_by}` : ''}
                 {' '}<span className="muted">{summaryLines(r.totals).join(', ')}</span></li>))}

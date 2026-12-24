@@ -208,7 +208,7 @@ export function FleetTracking({ initial, at, staff = false, show = 'cars', focus
           <CarFilterBar refs={refs} local />
           {chosen && <FleetTrackingCarCard c={chosen} now={now} bookingHref={bookingHref} onClose={() => { setSel(null); setTrail(null); }} />}
           <ul>
-            {cars.map((c) => {
+            {/* cars: already filtered above */ cars.map((c) => {
               const s = stateOf(c, now), src = imgOf(c.photo, 96);
               const low = c.pos?.battery != null && c.pos.battery < (st?.battery_low_pct ?? 20);
               return (

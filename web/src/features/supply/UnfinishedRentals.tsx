@@ -43,7 +43,7 @@ export function MyDrafts({ rows, base, current }: { rows: DraftRow[]; base: Draf
   return (
     <p className="unf-mine" role="note" data-testid="my-drafts">
       <span>You have {mine.length === 1 ? 'an unfinished one' : `${mine.length} unfinished`}:</span>
-      {mine.slice(0, 3).map((r) => <Link prefetch={false} key={r.id} className="link" href={draftHref(r, base)} data-testid="my-draft-link">{r.title || r.vehicle || 'Not named yet'}</Link>)}
+      {/* cars: at most three links */ mine.slice(0, 3).map((r) => <Link prefetch={false} key={r.id} className="link" href={draftHref(r, base)} data-testid="my-draft-link">{r.title || r.vehicle || 'Not named yet'}</Link>)}
       {mine.length > 3 && <span className="muted">and {mine.length - 3} more on {base === '/staff/field' ? 'this page later' : 'Bookings'}</span>}
     </p>
   );

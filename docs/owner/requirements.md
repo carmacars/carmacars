@@ -8452,7 +8452,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-666 Sales see available cars filtered by 01 Motors, other partners and our own
 - Status: done
-- Proof: web/src/app/staff/cars/page.tsx:28-54 (Whose car filter); web/src/features/partner/supply.ts:7-15 (Our own, 01 Motors, Other partners)
+- Proof: since REQ-1356 the shared car filter: web/src/features/car-picker/CarFilter.tsx (Whose car: ours, each partner by name, each owner), on /staff/cars by CarBar
 - Test: web/src/features/partner/supply.test.ts
 - Asked: Nov 29 (recorded Dec 4 from the chat audit)
 - Owner: "we need to make it easier for sales staff to see what cars are available and filter it by 01 motors and other partners and our own inventory"
@@ -8460,7 +8460,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: The Sales view has the three filters; a test covers each.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'vehicle_supply_group')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5700')
-- Live check: code web/src/app/staff/cars/page.tsx has "supply-filter"
+- Live check: code web/src/features/car-picker/CarFilter.tsx has "Whose car"
 - Live check: sql select not exists (select 1 from vehicles v join partners p on p.id = v.partner_id where v.supply_type = 'partner' and lower(p.business_name) = '01 motors' and app.vehicle_supply_group(v.id) <> 'o1_motors')
 
 ### REQ-667 Find and reverse the Nov 16 drop in indexed pages
@@ -14386,3 +14386,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: none yet; build state not checked in code
 - Test: GAP
 - Done when: the connector can cancel and unassign a field job with a preview first.
+
+### REQ-1356 Every list that shows a car filters by whose car, make, model and class (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:48 UTC (Abbas). A repeat of REQ-1078 (Dec 12), which reached the car pickers and a few lists only.
+- Owner: "All of the lists where cars exist are not filterable by who owns the vehicle, what make and model it is. You have to do a better job with that. Or by class. It has to be in every single list where the car exists. Because there's many situations where you need to see what cars we have, and it's not easy to filter out by if it belongs to a partner company, if it's ours, or what cars are there."
+- Rule: one shared filter on every Admin and staff list whose rows are a car or name one, on the website and in the app: whose car (ours, a partner company by name, an owner), make, model, class. It is part of the shared table and lists, so a new list has it. Who owns a car is for Admin and staff only: never on the public site, to renters, owners or partners. Not on: a list of one owner's cars or one booking, a form, and money lists that name no car. A lead holds the wanted car as typed text, not a car of ours, so the lead lists have no such filter.
+- Proof: web/src/features/car-picker (model.ts, CarFilter.tsx, facts.ts), web/src/features/admin/SortTable.tsx, web/src/components/portal-ui/SortedList.tsx (CarBar, CarItems), web/src/server/car-scope.ts (long lists search every record), web/src/app/api/staff/car-index/route.ts, supabase/migrations/7570_req1356_car_filters.sql, apps/carmacars-native/src/ui/clients/common/car-filter.tsx; the rule car-filter in web/tests/lint/component-rules.mjs fails a new staff list that shows a car without it
+- Test: web/src/features/partner/supply.test.ts; web/src/features/sales-leads/model.test.ts (the lint rule); supabase/tests/99_req556_manager_invite_door.sql (car_refs, who may read it)
+- Live check: sql select to_regprocedure('public.car_refs(uuid,text[])') is not null
+- Done when: on the live site every Admin and staff list that shows cars has the filter, and choosing a partner, a make, a model or a class leaves only those cars, in the app too.

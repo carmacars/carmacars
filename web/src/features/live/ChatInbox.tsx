@@ -183,7 +183,7 @@ function ChatThread({ id, portal, onChange }: { id: string; portal: 'admin' | 'v
         {t.renter && (
           <div className="small"><p><b>{t.renter.name}</b>{portal === 'admin' && <> · <Link prefetch={false} className="link" href={`/admin/renters/${t.renter.id}`}>Renter page</Link></>}</p>
             {t.renter.bookings.length > 0 && <ul className="lc-bk">{t.renter.bookings.map((b) => <li key={b.number}><Link prefetch={false} className="link" href={`/${portal}/bookings/${encodeURIComponent(b.number)}`}>{b.number}</Link> <span className="muted">{b.status.replace(/_/g, ' ')}</span></li>)}</ul>}</div>)}
-        {s && s.events.length > 0 && (<><h4 className="small">Pages</h4><ol className="lv-events">{newestFirst(s.events.filter((e) => e.kind !== 'page_leave'), 'at').slice(0, 15).map((e, i) => (
+        {s && s.events.length > 0 && (<><h4 className="small">Pages</h4><ol className="lv-events">{/* cars: one visitor's steps */ newestFirst(s.events.filter((e) => e.kind !== 'page_leave'), 'at').slice(0, 15).map((e, i) => (
           <li key={i}><span className="muted">{clock(e.at)}</span> {EVENT_WORDS[e.kind] ?? e.kind}{e.kind === 'page_view' ? ` ${e.page ?? ''}` : ''}{e.car ? `: ${e.car}` : ''}{e.booking_number ? ` (${e.booking_number})` : ''}</li>))}</ol></>)}
         <p className="small"><Link prefetch={false} className="link" href={quote}>{portal === 'va' ? 'New quote' : 'Add a rental'}</Link> <span className="muted">for this visitor. If you handled this chat, choose &quot;I sourced this client&quot;; nothing is credited by itself.</span></p>
       </aside>

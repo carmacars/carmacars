@@ -112,7 +112,7 @@ function WhichCar({ r, cars, onClose, onDone }: { r: TuroReview; cars: Array<{ i
       <p className="small">Turo calls it <b>{r.vehicle_hint ?? 'a car'}</b>{r.trip_id ? `, trip ${r.trip_id}` : ''}{r.starts_at ? `, ${at(r.starts_at)} to ${at(r.ends_at)}` : ''}{r.guest_name ?? r.guest_first_name ? ` (${r.guest_name ?? r.guest_first_name})` : ''}.</p>
       {guesses.length > 0 && <p className="small muted">Best guesses first.</p>}
       <ul className="cs-which__list">
-        {guesses.map((g, i) => (
+        {/* cars: the guesses for one car */ guesses.map((g, i) => (
           <li key={g.vehicle_id}><button type="button" className={`btn ${i === 0 ? 'btn--primary' : 'btn--ghost'} cs-which__car`} disabled={pending} data-testid="turo-which-guess"
             onClick={() => choose(g.vehicle_id, g.name)}><span>{g.name}</span><span className="small">{[g.colour?.toLowerCase(), g.plate_end ? `plate ends ${g.plate_end.toUpperCase()}` : null].filter(Boolean).join(' · ') || ' '}</span></button></li>))}
       </ul>

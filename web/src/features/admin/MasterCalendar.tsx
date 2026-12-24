@@ -366,7 +366,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
             {vehicles.length === 0 && <div className="mcal__empty" data-testid="cal-empty"><p className="adm-empty">{dirty ? 'No car matches the search and filters.' : 'No vehicles match.'}</p>
               {dirty && <button className="btn btn--ghost btn--sm" type="button" onClick={clear}>Clear the search and filters</button>}</div>}
             {win.before > 0 && <div style={{ height: win.before }} aria-hidden="true" />}
-            {/* order: a calendar */ rows.slice(win.start, win.end).map((r) => { if (r.kind === 'group') return (
+            {/* order: a calendar */ /* cars: already filtered above */ rows.slice(win.start, win.end).map((r) => { if (r.kind === 'group') return (
               <div key={r.key} className="mcal__group" data-row={r.key} data-testid="cal-group-row">
                 <button type="button" className="mcal__gbtn" aria-expanded={r.open} onClick={() => fold(r.key.slice(2))} data-testid={`cal-group-${r.label}`}>
                   <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>

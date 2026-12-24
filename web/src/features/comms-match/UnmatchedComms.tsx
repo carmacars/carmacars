@@ -19,7 +19,7 @@ function InsurerRentalsList({ kind, id, ins, base }: { kind: 'thread' | 'email';
   return (
     <div className="stack" data-testid="unmatched-insurer">
       <p className="small"><b>Insurance: {ins.name}</b>{ins.adjuster ? `, ${ins.adjuster}` : ''}. {ins.rentals.length ? 'Its active rentals:' : 'No active rental with this company.'}</p>
-      <ul className="stack">{ins.rentals.map((r) => (
+      <ul className="stack">{/* cars: one person's bookings */ ins.rentals.map((r) => (
         <li key={r.booking_number} className="small">
           <Link prefetch={false} className="link" href={`${base}/insurance-replacements/${encodeURIComponent(r.booking_number)}`}>{r.booking_number}</Link>
           {` ${r.claim_number ? `claim ${r.claim_number}, ` : ''}${r.renter}${r.car ? `, ${r.car}` : ''}, ${r.stage.replace(/_/g, ' ')}${r.mine ? ' (this adjuster)' : ''} `}

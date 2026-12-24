@@ -84,7 +84,7 @@ export function PermitBulk({ waiting, filed, cars, base, missing = [] }: { waiti
 
       <section className="pt-card adm-card stack" aria-labelledby="pb-w">
         <div className="pt-card__head"><h2 className="d4" id="pb-w">Waiting for a car</h2><span className={`adm-b ${waiting.length ? 'adm-b--amber' : 'adm-b--light'}`}>{waiting.length}</span></div>
-        {waiting.length === 0 ? <p className="small muted">Every uploaded permit is on its car.</p> : <ul className="pb-wait" data-testid="permit-waiting">{waiting.map((w) => (
+        {waiting.length === 0 ? <p className="small muted">Every uploaded permit is on its car.</p> : <ul className="pb-wait" data-testid="permit-waiting">{/* cars: the files being saved now */ waiting.map((w) => (
           <li key={w.id} className="stack" data-testid={`permit-wait-${w.id}`}>
             <p className="small"><b>{w.file_name ?? 'Permit'}</b>{w.vin ? ` · VIN ${w.vin}` : ''}{w.plate ? ` · plate ${w.plate}` : ''}{w.document_id ? <> · <a className="link" href={`${base}/documents/${w.document_id}`} target="_blank" rel="noopener">Open the file</a></> : null}</p>
             {w.note && <p className="small muted">{w.note}</p>}
