@@ -229,6 +229,20 @@ test('refreshDue: once a minute per page', () => {
   assert.equal(busyPage().headers.get(STALE_HEADER), 'busy');
 });
 
+// REQ-1343: the busy page asks quietly and reloads once, when the page answers; it never reloads into the same error
+test('the busy page stays put while the site is down, stops asking after 8 tries and reloads once when it is back', async () => {
+  const js = /<script>([\s\S]*)<\/script>/.exec(await busyPage().text())![1]!;
+  const run = async (okAt: number) => {
+    let reloads = 0, asks = 0; const queue: Array<() => void> = []; const el = { textContent: '' };
+    new Function('document', 'location', 'fetch', 'setTimeout', js)({ getElementById: () => el }, { href: '/x', reload: () => { reloads++; } },
+      () => Promise.resolve({ ok: ++asks >= okAt }), (f: () => void) => { queue.push(f); });
+    for (let i = 0; i < 30 && queue.length; i++) { queue.shift()!(); await new Promise((r) => setTimeout(r, 0)); }
+    return { reloads, asks, says: el.textContent };
+  };
+  assert.deepEqual(await run(99), { reloads: 0, asks: 8, says: 'Tap Try now when you are ready.' });
+  assert.equal((await run(3)).reloads, 1);
+});
+
 // 0321: a crawler gets the last good copy (under 3 days old) or a 304, never a render when one is kept
 test('crawlers: the last good copy instead of a render, a 304 when unchanged; people still reach the site', async () => {
   const s = setup('v2');

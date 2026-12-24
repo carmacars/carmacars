@@ -9,17 +9,19 @@
 // - at load, a /_next/static/ file the browser got an error status for (resource timing, where the browser has it).
 // A client navigation to a page of another build is a full page load already (Next compares the build id of the
 // answer). The reload first refetches the page with cache: 'reload', so a stale copy in the browser's cache is
-// replaced, and it happens at most once a minute per tab (sessionStorage), so a real outage never loops.
+// replaced, and it happens at most once in RELOAD_GAP_MS per tab (sessionStorage; the same mark as client-error/recover.ts and
+// components/NewVersion.tsx, so together they reload once, not once each), so a real outage never loops (REQ-1343).
 // Plain text with no imports: it is inlined in the page (the Worker gives it the page's nonce).
 
 export const RELOAD_KEY = 'cc-stale-reload';
+export const RELOAD_GAP_MS = 10 * 60_000;
 export const CHUNK_ERROR_SOURCE = 'ChunkLoadError|Loading (CSS )?chunk|Failed to load chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Failed to find Server Action|Server Action .* was not found|UnrecognizedActionError|older or newer deployment';
 
 export const CHUNK_GUARD_SCRIPT = `(function(w){
 var done=false,K=${JSON.stringify(RELOAD_KEY)},RE=new RegExp(${JSON.stringify(CHUNK_ERROR_SOURCE)},'i');
 function ours(u){if(!u)return false;try{var x=new URL(u,w.location.href);return x.origin===w.location.origin&&x.pathname.indexOf('/_next/')===0}catch(e){return false}}
 function reload(){if(done)return;var last=0;try{last=Number(w.sessionStorage.getItem(K))||0}catch(e){}
-if(Date.now()-last<60000)return;done=true;try{w.sessionStorage.setItem(K,String(Date.now()))}catch(e){}
+if(Date.now()-last<${RELOAD_GAP_MS})return;done=true;try{w.sessionStorage.setItem(K,String(Date.now()))}catch(e){}
 var gone=false;function go(){if(gone)return;gone=true;try{w.__ccKeep&&w.__ccKeep()}catch(e){}w.location.reload()}
 try{w.fetch(w.location.href,{cache:'reload',credentials:'same-origin'}).then(go,go)}catch(e){go()}w.setTimeout(go,2500)}
 w.addEventListener('error',function(e){var t=e.target;

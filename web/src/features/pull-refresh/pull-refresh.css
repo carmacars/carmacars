@@ -4,6 +4,10 @@ html[data-ptr="on"], html[data-ptr="on"] body { overscroll-behavior-y: none; }
 html[data-ptr-pull] body > :not(.ptr-stage):not(.ptr):not(.ptr-tray):not(script):not(style) { transform: translateY(var(--ptr-y, 0px)); }
 html[data-ptr-pull="rest"] body > :not(.ptr-stage):not(.ptr):not(.ptr-tray):not(script):not(style),
 html[data-ptr-pull="back"] body > :not(.ptr-stage):not(.ptr):not(.ptr-tray):not(script):not(style) { transition: transform var(--t-2) var(--ease-out); }
+/* REQ-1343: /cars is 80,000 px tall on a phone; moving all of it made one layer that size, and an iPhone out of memory
+   showed no animation or ended the tab. While the band is open (the page is at its top) only the first screens move. */
+html[data-ptr-pull] body > main { max-height: 300vh; overflow: clip; }
+html[data-ptr-pull] body > footer { display: none; }
 /* the header's skip link sits just above the header: keep it out of the band */
 html[data-ptr-pull] .skip:not(:focus) { visibility: hidden; }
 .ptr-stage { position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: var(--ptr-y, 0px); overflow: hidden; pointer-events: none;
@@ -39,20 +43,6 @@ html[data-ptr-pull="rest"] .ptr-stage, html[data-ptr-pull="back"] .ptr-stage { t
 @keyframes ptr-spin { to { transform: rotate(360deg); } }
 /* design-allow: a spinner, slower for reduced motion */
 @media (prefers-reduced-motion: reduce) { .ptr.is-busy .ptr__dot { animation-duration: 1600ms; } }
-/* REQ-845: the branded refresh (a car cutout drives in with the pull, parks while it loads, leaves to the right: transform and opacity only) and the action tray */
-.ptr-car { position: fixed; top: calc(var(--header-h, 56px) + env(safe-area-inset-top, 0px)); left: 0; z-index: 49; height: 34px; pointer-events: none; opacity: 0; will-change: transform; }
-.ptr-car.is-shown { opacity: 1; }
-.ptr-car img { display: block; height: 34px; width: auto; max-width: none; }
-.ptr-car.is-leaving { transition: transform 300ms var(--mo-ease-in-out-car, cubic-bezier(0.55, 0, 0.75, 0.25)); } /* REQ-1032: it speeds up as it leaves, never slows to a stop at the edge; PULL.leaveMs */
-/* design-allow: the parked car idles at a steady pace while the page loads */
-.ptr-car.is-busy img { animation: ptr-bob 520ms ease-in-out infinite alternate; }
-@keyframes ptr-bob { to { transform: translateY(-1.5px); } }
-.ptr-tray { position: fixed; top: calc(var(--header-h, 56px) + env(safe-area-inset-top, 0px) + var(--s-2)); left: var(--s-3); right: var(--s-3); z-index: 50; display: flex; gap: var(--s-2); margin: 0; padding: var(--s-2);
-  list-style: none; border-radius: var(--r-3, 12px); background: var(--white); box-shadow: 0 6px 24px rgb(0 0 0 / 0.22); animation: ptr-tray-in 180ms var(--ease-out) both; }
-.ptr-tray li { flex: 1 1 0; min-width: 0; min-height: 44px; display: grid; place-items: center; gap: 2px; padding: var(--s-1); border-radius: var(--r-2, 8px); text-align: center; font-size: var(--fs-xs); overflow-wrap: anywhere; }
-.ptr-tray li.is-hover { background: var(--red-600); color: var(--white); }
-@keyframes ptr-tray-in { from { opacity: 0; transform: translateY(-8px); } }
-@media (prefers-reduced-motion: reduce) { .ptr-tray { animation: none; } .ptr-car.is-leaving { transition: none; } .ptr-car.is-busy img { animation: none; } }
 /* REQ-845: the action tray (pulled further and held): it sits in the band, over the road */
 .ptr-tray { position: fixed; top: calc(env(safe-area-inset-top, 0px) + var(--s-2)); left: var(--s-3); right: var(--s-3); z-index: 62; display: flex; gap: var(--s-2); margin: 0; padding: var(--s-2);
   list-style: none; border-radius: var(--r-3, 12px); background: var(--white); box-shadow: 0 6px 24px rgb(0 0 0 / 0.22); animation: ptr-tray-in 180ms var(--ease-out) both; }

@@ -11,6 +11,7 @@
 .sk-hero { padding-block: var(--s-6) var(--s-7); background: linear-gradient(160deg in oklch, oklch(0.16 0 0), oklch(0.24 0.06 25)); color: var(--white); }
 .sk-hero .d1 { max-width: 18ch; }
 .sk-hero__kicker { display: inline-flex; align-items: center; gap: var(--s-2); font: 700 var(--fs-2xs)/1 var(--font-text); letter-spacing: 0.12em; text-transform: uppercase; color: var(--red-400); margin-bottom: var(--s-3); }
+.sk-hero .crumbs { margin-bottom: var(--s-4); }
 .sk-hero__lead { margin-top: var(--s-4); max-width: 40em; color: var(--grey-300); font-size: var(--fs-lead); }
 .sk-hero__cta { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); }
 .sk-hero__note { margin-top: var(--s-3); font-size: var(--fs-sm); color: var(--grey-400); }
@@ -20,7 +21,8 @@
 /* "On this page": the jump chips of a long page */
 .sk-toc { border-bottom: 1px solid var(--sk-line); background: var(--white); }
 .sk-toc__track { display: flex; gap: var(--s-2); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-block: var(--s-3); -webkit-overflow-scrolling: touch;
-  mask: linear-gradient(90deg, transparent, black 4% 96%, transparent); }
+  mask: linear-gradient(90deg, black 96%, transparent); } /* the fade says there is more to the right; the first chip stays whole */
+.sk-toc + .landing__body > p:first-child { margin-top: var(--s-5); }
 .sk-toc__track::-webkit-scrollbar { display: none; }
 .sk-toc a { scroll-snap-align: start; flex: none; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 var(--s-4); border-radius: var(--ui-r-pill); border: 1px solid var(--sk-line); font-size: var(--fs-sm); font-weight: 600;
   text-decoration: none; color: var(--text); background: var(--white); touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background var(--t-1) var(--ease-in-out), border-color var(--t-1) var(--ease-in-out); }
@@ -30,7 +32,7 @@
 /* a section: a kicker, a heading, one short line, then something to look at */
 .sk-sec { padding-block: var(--s-7) 0; scroll-margin-top: calc(var(--header-h) + 1rem); }
 .sk-sec__head { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); max-width: 46rem; }
-.sk-sec__kicker { font: 700 var(--fs-2xs)/1 var(--font-text); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-text); }
+.sk-sec__kicker { font: 700 var(--fs-2xs)/1.4 var(--font-text); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-text); }
 .sk-sec__head p { color: var(--text-2); margin: 0; }
 
 /* icon tiles: what it does, in a glance */
@@ -40,6 +42,7 @@
 .sk-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); align-items: start; padding: var(--sk-pad); border: 1px solid var(--sk-line); border-radius: var(--sk-r); background: var(--white); min-width: 0; }
 .sk-tile__ico { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: calc(var(--sk-r) - var(--s-2)); background: var(--grey-100); color: var(--black); }
 .sk-tile h3 { font: 700 1.0625rem/1.25 var(--font-display); letter-spacing: -0.01em; margin: 0 0 var(--s-1); overflow-wrap: break-word; }
+.sk-tile:not(:has(p, ul)) { align-items: center; } .sk-tile:not(:has(p, ul)) h3 { margin: 0; }
 .sk-tile p { margin: 0; font-size: var(--fs-sm); color: var(--text-2); overflow-wrap: break-word; }
 
 /* price cards */
@@ -74,11 +77,12 @@
 .sk-steps p { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
 
 /* trust badges */
+p + .sk-trust, .sk-sec + .sk-trust { margin-top: var(--s-5); }
 .sk-trust { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2) var(--s-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 48rem) { .sk-trust { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .sk-trust li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-2); align-items: center; font-size: var(--fs-sm); font-weight: 600; min-width: 0; overflow-wrap: break-word; }
 .sk-trust .sk-ico { width: 1.25rem; height: 1.25rem; color: var(--accent-text); }
-.sk-trust--band { padding: var(--s-4) var(--sk-pad); border: 1px solid var(--sk-line); border-radius: var(--ui-r-tile); background: var(--grey-50); }
+.sk-trust--band { padding: var(--s-4) var(--sk-pad, var(--s-4)); border: 1px solid var(--sk-line, var(--ui-line)); border-radius: var(--ui-r-tile); background: var(--grey-50); }
 
 /* quick facts an answer engine can quote: label and value, nothing else */
 .sk-facts { display: grid; gap: 0; margin: 0; border: 1px solid var(--sk-line); border-radius: var(--ui-r-tile); overflow: hidden; background: var(--white); max-width: 46rem; }
@@ -140,9 +144,9 @@
 
 /* the phone's sticky action: one clear thing to do, within reach of the thumb */
 .sk-sticky { position: sticky; bottom: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--gutter) calc(var(--s-3) + env(safe-area-inset-bottom)); background: var(--white); color: var(--black); box-shadow: var(--shadow-bar); }
-.sk-sticky__text { display: grid; min-width: 0; font-size: var(--fs-xs); color: var(--grey-600); line-height: 1.3; }
+.sk-sticky__text { display: grid; flex: 1 1 8.5rem; min-width: 0; font-size: var(--fs-xs); color: var(--grey-600); line-height: 1.3; }
 .sk-sticky__text b { font-size: var(--fs-sm); color: var(--black); overflow-wrap: break-word; }
-.sk-sticky .btn { flex: none; min-height: 3rem; white-space: nowrap; }
+.sk-sticky .btn { flex: 0 1 auto; max-width: 58%; min-height: 3rem; }
 @media (min-width: 64rem) { .sk-sticky { display: none; } }
 html[data-shell='app'] .sk-sticky { display: none; }
 /* the live chat button sits above the bar instead of on its button */
