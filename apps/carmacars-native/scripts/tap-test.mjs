@@ -91,6 +91,8 @@ for (const p of paths) {
   console.log(`${p}: ${list.length} controls`);
   for (const c of list) {
     if (c.phone) { report.push({ page: p, name: c.name, nth: c.nth, result: 'ok' }); continue; } // opens the phone's own app
+    // --repeat 2: the same button on every row of a long list is pressed on the first two rows only
+    if (c.nth >= Number(arg('repeat', Infinity))) { report.push({ page: p, name: c.name, nth: c.nth, result: 'skipped' }); continue; }
     if (c.here) { report.push({ page: p, name: c.name, nth: c.nth, result: 'skipped' }); continue; }
     if (skip.test(c.name)) { report.push({ page: p, ...c, result: 'skipped' }); continue; }
     errors = []; calls = 0;
