@@ -33,7 +33,7 @@ const Trip = (p: TripProps, env: LiveActivityEnvironment) => {
         </VStack>
       </HStack>),
     compactLeading: <Image systemName={icon} color={tint} />,
-    compactTrailing: late ? <Text modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' })]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' }), multilineTextAlignment('trailing'), frame({ width: 62, alignment: 'trailing' })]} />,
+    compactTrailing: late ? <Text modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' })]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' }), multilineTextAlignment('trailing'), frame({ width: due.getTime() - Date.now() > 86_400_000 ? 78 : 62, alignment: 'trailing' })]} />,
     minimal: <Image systemName={icon} color={tint} />,
     expandedLeading: (
       <VStack alignment="leading" modifiers={[padding({ all: 8 })]}>

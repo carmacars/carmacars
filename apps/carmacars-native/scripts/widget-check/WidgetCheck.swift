@@ -58,6 +58,13 @@ import XCTest
     add(0, "small")
   }
 
+  /// the page with the widgets, for the person named in WHO (started once for each of them after the main run)
+  func test4HomePage() throws {
+    guard let who = ProcessInfo.processInfo.environment["WHO"] else { throw XCTSkip("only for a named person") }
+    XCUIDevice.shared.press(.home); wait(2); XCUIDevice.shared.press(.home); wait(3)
+    shot("7-\(who)", tree: true)
+  }
+
   func test2LockScreen() {
     lockButton(); lockButton(); wait(2); allow(); wait(2)
     shot("5-lock", tree: true)

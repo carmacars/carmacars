@@ -55,7 +55,8 @@ for (const who of ['staff', 'sales', 'owner', 'renter']) {
   await sleep(25000);
   spawnSync('xcrun', ['simctl', 'terminate', udid, APP], { stdio: 'ignore' });
   await sleep(8000);
-  spawnSync('xcrun', ['simctl', 'io', udid, 'screenshot', '--type=png', `${out}/${name}-7-${who}.png`], { stdio: 'ignore' });
+  spawnSync('xcodebuild', ['test-without-building', '-project', 'WidgetCheck.xcodeproj', '-scheme', 'WidgetCheck', '-destination', `id=${udid}`, '-derivedDataPath', '../../build/widget-check', '-only-testing:WidgetCheck/WidgetCheck/test4HomePage'],
+    { cwd: path.join(import.meta.dirname, 'widget-check'), stdio: 'ignore', env: { ...process.env, TEST_RUNNER_OUT: out, TEST_RUNNER_NAME: name, TEST_RUNNER_WHO: who } });
 }
 site.close();
 const text = `${t.stdout}\n${t.stderr}`;
