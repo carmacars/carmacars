@@ -13874,6 +13874,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/integrations/payments/airwallex.test.ts (a customer of the closed processor, a used request id, no caller uses the id on file); web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP
 - Done when: a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a "Paying by debit" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.
 
+### REQ-1292 A field job given to a person by hand stays with them (Dec 23 2026)
+- Status: in progress
+- Asked: Dec 23 2026 21:13 UTC (Abbas)
+- Owner: "Assign all field staff tasks to" one named field person, and again when a job went to someone else: "I told u" the other one "isn't working" (names left out: public repo).
+- Rule: a field job that Fleet or an Admin gave to a person by hand (or that person took in the app) is not moved to someone else by the hourly routing when the shift ends. It moves when a person changes it, or when that person can no longer work. A job nobody chose by hand still carries over to the next shift.
+- Proof: supabase/migrations/7434_req1292_hand_picked_job_stays.sql
+- Test: supabase/tests/99_r35t_field_assign_gate.sql
+- Done when: a job given by hand whose shift has ended is still with the same person after the hourly step, live.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7434')
+
 ### REQ-1290 Tell the Admins at once when a renter cannot pay by card (Dec 23 2026)
 - Status: in progress
 - Asked: Dec 23 2026 21:45 UTC (Abbas)
