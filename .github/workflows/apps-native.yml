@@ -205,17 +205,23 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          # a phone whose own screen is 1080 x 1920 (the Google Play size): resizing a running emulator closed it
+          profile: pixel
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           working-directory: apps/carmacars-native
           script: bash scripts/emulator-smoke.sh "$APK_PATH" "$RUNNER_TEMP/emulator" && bash scripts/android-shots.sh
       - name: Pictures to the app-shots branch (the Google Play pictures)
-        if: success()
+        if: ${{ !cancelled() }}
         env:
           REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
         run: |
           d=$(mktemp -d)
           if git clone -q --depth 1 -b app-shots "$REPO" "$d" 2>/dev/null; then :; else git init -q "$d"; git -C "$d" checkout -q -b app-shots; fi
-          cp -R build/shots "$d/$GITHUB_RUN_ID"
+          mkdir -p "$d/$GITHUB_RUN_ID"
+          if [ -d build/shots ]; then cp -R build/shots/. "$d/$GITHUB_RUN_ID/"; fi
+          if [ -d "$RUNNER_TEMP/emulator" ]; then cp -R "$RUNNER_TEMP/emulator" "$d/$GITHUB_RUN_ID/smoke"; fi
           git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" add -A
           git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" commit -qm "app shots $GITHUB_RUN_ID [skip ci]"
           git -C "$d" push -q "$REPO" app-shots:app-shots

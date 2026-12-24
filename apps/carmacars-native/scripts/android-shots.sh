@@ -10,8 +10,8 @@ OUT=build/shots/android
 mkdir -p "$OUT"
 slug=$(curl -fsS "$API/api/m/v1/book/fleet" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const c=(j.data??j).cars??[];process.stdout.write(c[0]?.slug??"")})')
 [ -n "$slug" ] || { echo "::error::no car in $API/api/m/v1/book/fleet"; exit 1; }
-adb shell wm size 1080x1920
-adb shell wm density 420
+size=$(adb shell wm size | tr -d "\r" | awk '{print $NF}')
+[ "$size" = 1080x1920 ] || { echo "::error::the emulator screen is $size, not 1080x1920 (profile in apps-native.yml)"; exit 1; }
 # a clean status bar: 9:41, full battery and signal, no other icons
 adb shell settings put global sysui_demo_allowed 1
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
@@ -25,6 +25,5 @@ for s in "1-home|" "2-cars|cars" "3-car|cars/$slug" "4-request|book?car=$slug" "
   adb exec-out screencap -p > "$OUT/$file.png"
 done
 demo exit
-adb shell wm size reset; adb shell wm density reset
 npm i --no-save --no-audit --no-fund sharp@0.34 >/dev/null
 node scripts/shot-bands.mjs build/shots

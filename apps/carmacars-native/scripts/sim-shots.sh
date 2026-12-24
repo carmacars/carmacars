@@ -9,10 +9,11 @@ API="${APP_API_URL:-https://carmacars.ca}"
 OUT=build/shots
 mkdir -p "$OUT"
 
+# signed ad hoc like sim-widgets.sh: unsigned, the app has no keychain group and every launch reported a widget error to the live site
 ws=$(ls -d ios/*.xcworkspace | head -1)
 scheme=$(basename "$ws" .xcworkspace)
 xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -sdk iphonesimulator \
-  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO -quiet
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY=- ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet
 app=$(ls -d build/sim/Build/Products/Release-iphonesimulator/*.app | head -1)
 bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
 
