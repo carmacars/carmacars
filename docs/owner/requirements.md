@@ -14130,6 +14130,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: done
 - Asked: Dec 23 2026 19:20 UTC, Abbas; 19:30 UTC on the card "Turn the Protection Plan on for 01 Motors cars?"
 - Owner: "A lot of the cars don't show protection plan when they should". On the card: "On for 01 cars under $50k". 19:30 UTC, project chat: "Make it a soft 50k, like 90k and under is fine".
+- Owner (Dec 24): on the card "Lower the values on file for nine 01 Motors cars?": "Use my suggested values" (supabase/migrations/7569_req1286_nine_01_motors_values.sql).
 - Rule: the plan is offered on a car worth $90,000 or less (replaces the $50,000 cap of REQ-220), 01 Motors cars included (this replaces REQ-220's "01 Motors off"; the per-car and per-partner switches stay). An exotic car's AI estimate under the cap is not trusted: it needs a Black Book or Admin value. A wrong value on file is corrected from market listings.
 - Proof: supabase/migrations/7414_req1286_protection_plan_right_cars.sql; live Dec 24 2026 01:51 UTC (train 4z73), checked on the public request form of all 180 listed cars: the 2018 Yukon XL, the 2018 Cayenne and 49 01 Motors cars offer the plan, no Lamborghini, McLaren or Rolls-Royce does
 - Test: supabase/tests/99_r35h_rentalcover.sql (7414); supabase/tests/99_req220_rentalcover_switch.sql
