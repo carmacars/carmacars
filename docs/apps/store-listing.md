@@ -122,6 +122,13 @@ emails arrive), give it a confirmed sample booking on a placeholder car (Admin c
 the stores' sign-in fields, never in this file. Export compliance (App Store): the app uses only standard HTTPS, so
 **No** to non-exempt encryption (the build already says so in Info.plist).
 
+## Sending a newer version to review
+1. **apps-native**, platform `screenshots`, upload off: new iPhone and iPad pictures on the app-shots branch. Look at them.
+2. **apps-native**, platform `submit`, version = the build to send, `apps_run` = that screenshots run. It takes the version
+   still waiting out of the line (only when the new build is ready and Apple is not reading the old one), then sends the
+   build, texts and pictures together. Platform `store-status` shows where everything stands.
+3. Google Play pictures come from platform `android-test` (scripts/android-shots.sh), on the app-shots branch too.
+
 ## Getting through review fast (REQ-1143, reel DgwrQW-T4Lz)
 1. Test every button first: `node apps/carmacars-native/scripts/tap-test.mjs` on every screen as every role (REQ-1039). A dead button is a rejection.
 2. Legal pages and prices first: the privacy policy and support URLs are live and App Privacy is answered (above) before submitting. We sell no in-app purchase or subscription, so no price can mismatch; if one is ever added, set it in App Store Connect before submitting.
