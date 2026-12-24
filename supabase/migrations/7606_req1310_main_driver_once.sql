@@ -1,4 +1,4 @@
--- 7460 REQ-1310: the main driver of a request is never charged again as an additional driver.
+-- 7606 REQ-1310: the main driver of a request is never charged again as an additional driver.
 --
 -- Cause: the check for "the same driver is named twice" wanted the same full name, letter for letter apart from case, and
 -- the same date of birth, against the renter as the database holds them. A renter whose name on file has a middle name, or
@@ -14,7 +14,7 @@ declare
   d text := pg_get_functiondef(p_sig);
 begin
   if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then
-    raise exception '7460: the text to change was not found once in %: %', p_sig, left(p_old, 160);
+    raise exception '7606: the text to change was not found once in %: %', p_sig, left(p_old, 160);
   end if;
   execute replace(d, p_old, p_new);
 end $$;

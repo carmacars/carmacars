@@ -1,4 +1,4 @@
--- 7463 (REQ-1313, Dec 24): what a renter is told about an offer.
+-- 7609 (REQ-1313, Dec 24): what a renter is told about an offer.
 --   1. Another renter took the car: the email "offer withdrawn" quoted the staff note of the event, with the other renter's booking
 --      number in it. It now always says the plain sentence that was already there for an event without a note.
 --   2. The renter's own booking read carried the same staff note (response_note of each offer). No screen shows it: it is left out.
@@ -10,7 +10,7 @@
 create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn);
 begin
-  if position(p_old in d) = 0 then raise exception '7463: the text to change was not found in %', p_fn; end if;
+  if position(p_old in d) = 0 then raise exception '7609: the text to change was not found in %', p_fn; end if;
   execute replace(d, p_old, p_new);
 end $$;
 

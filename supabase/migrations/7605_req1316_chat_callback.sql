@@ -1,4 +1,4 @@
--- 7459 REQ-1316: "call me asap" in the live chat raised nothing of its own: the chat joined the waiting list, and when it already
+-- 7605 REQ-1316: "call me asap" in the live chat raised nothing of its own: the chat joined the waiting list, and when it already
 -- waited nothing new happened at all (one request sat for more than a day). A callback asked for in the chat now opens an urgent
 -- To do for Sales with the number, due in 10 minutes, and alerts staff once more. It stays open until someone closes it: a chat
 -- reply is not a call. Nothing here writes to the visitor, and applying this file touches no row.
@@ -37,4 +37,4 @@ create or replace function public.server_chat_callback(p_token text, p_asked boo
 language sql security definer set search_path = public, app, pg_temp as $$ select app.server_chat_callback(p_token, p_asked) $$;
 revoke all on function app.server_chat_callback(text, boolean), public.server_chat_callback(text, boolean) from public, anon, authenticated;
 grant execute on function app.server_chat_callback(text, boolean), public.server_chat_callback(text, boolean) to service_role;
-comment on function public.server_chat_callback(text, boolean) is 'REQ-1316 (7459): a phone call asked for in the live chat: an urgent To do for Sales with the number, and a staff alert. p_asked false: a number was just left, raise it only when a call was asked for before.';
+comment on function public.server_chat_callback(text, boolean) is 'REQ-1316 (7605): a phone call asked for in the live chat: an urgent To do for Sales with the number, and a staff alert. p_asked false: a number was just left, raise it only when a call was asked for before.';

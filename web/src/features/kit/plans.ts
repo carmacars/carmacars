@@ -35,7 +35,7 @@ export const PLANS: Record<PageKind, KindPlan> = {
     sections: [
       { id: 'intro', h: 'hr.h.intro', paras: [['hr.intro.open', 'hr.intro.term', 'hr.intro.more']], prio: 100 },
       FAR,
-      { id: 'why', h: 'hr.h.why', paras: [['hr.why.family', 'hr.why.family', 'hr.why.general', 'hr.why.general']], prio: 75, group: 2 },
+      { id: 'why', h: 'hr.h.why', paras: [['hr.why.family', 'hr.why.family', 'hr.why.general']], prio: 75, group: 2 },
       DELIVERY, LOCAL, TRIPS,
       { id: 'who', h: 'hr.h.who', paras: [['hr.who', 'hr.who']], prio: 40, group: 2 },
       BOOK, NEED, CLOSE

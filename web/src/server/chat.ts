@@ -33,7 +33,7 @@ export async function chatFacts(): Promise<ChatFacts> {
   return cache.facts;
 }
 
-export interface VisitorMessageState { ok: boolean; error?: string; id?: number; status?: string; ai?: boolean; ai_reason?: string | null; facts_only?: boolean; model?: string; name?: string | null; email?: string | null; phone?: string | null; /** a phone we can call: left in the chat or on the renter's profile (7459) */ on_file?: boolean; page?: string | null; car?: string | null; history?: Turn[]; reason?: string | null }
+export interface VisitorMessageState { ok: boolean; error?: string; id?: number; status?: string; ai?: boolean; ai_reason?: string | null; facts_only?: boolean; model?: string; name?: string | null; email?: string | null; phone?: string | null; /** a phone we can call: left in the chat or on the renter's profile (7605) */ on_file?: boolean; page?: string | null; car?: string | null; history?: Turn[]; reason?: string | null }
 
 /** A note in the conversation that only staff see (0370). */
 export async function staffNote(token: string, note: string): Promise<void> {
@@ -95,7 +95,7 @@ export async function personFirst(token: string): Promise<boolean> {
   return true;
 }
 
-/** REQ-1316: a phone call asked for in the chat becomes an urgent To do with the number at once (7459). asked false: a number was just
+/** REQ-1316: a phone call asked for in the chat becomes an urgent To do with the number at once (7605). asked false: a number was just
  *  left, it counts only when a call was asked for before. A failure never stops the chat: the hand-over alerts staff as well. */
 export async function raiseCallback(token: string, asked: boolean): Promise<{ phone?: boolean }> {
   try { return (await rpc('server_chat_callback', { p_token: token, p_asked: asked }, SR)) as unknown as { phone?: boolean }; }

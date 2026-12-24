@@ -202,7 +202,7 @@ select app.server_chat_ai_reply(repeat('7', 64), '{"body": "a model reply"}');
 select app.server_chat_ai_reply(repeat('7', 64), '{"body": "By card or e-Transfer.", "facts_only": true}');
 select test.eq('only the known answer is kept, and the chat still waits', (select string_agg(m.body, '|') || ' ' || min(c.status::text) from chat_messages m join chat_conversations c on c.id = m.conversation_id
    where c.id = test.id('pg-chat-w') and m.sender = 'ai' and m.body <> 'We have luxury cars.'), 'By card or e-Transfer. waiting');
--- 7459 (REQ-1316): "call me" in a chat that already waits: an urgent To do for Sales with the number, once
+-- 7605 (REQ-1316): "call me" in a chat that already waits: an urgent To do for Sales with the number, once
 select app.server_chat_callback(repeat('7', 64), false);
 select test.eq('a number alone is no callback', (select count(*)::text from tasks where dedupe_key = 'chat-callback:' || test.id('pg-chat-w')), '0');
 select test.eq('asked with no number yet: noted, nothing to dial', app.server_chat_callback(repeat('7', 64)) ->> 'phone', 'false');

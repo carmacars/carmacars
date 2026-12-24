@@ -1,6 +1,6 @@
 import 'server-only';
 import { rpc, sharedRead } from '@/lib/db/repo';
-import { absUrl } from '@/features/seo/meta';
+import { absPhoto } from '@/features/seo/meta';
 import { siteUrl } from '@/lib/site';
 import { env } from '@/lib/env';
 import { inCrawlScope } from '@/lib/edge/crawl-scope';
@@ -19,7 +19,7 @@ const SR = { role: 'service_role' as const };
 // The sitemaps (docs/blueprint/14-seo.md section 9, migration 0061): an index, then the fixed pages with the model
 // pages, the cars with their photos, the landing pages and the guides. lastmod only where the date is the content's
 // own (Google uses it only when it is reliably accurate); no priority or changefreq (Google ignores them).
-type Row = { path: string; kind: string; lastmod: string | null; images: Array<{ loc: string; title: string | null }> | null };
+type Row = { path: string; kind: string; lastmod: string | null; images: Array<{ loc: string; title: string | null; width?: number | null }> | null };
 // 0102: 'hubs', the model pages of the cars on the site (/cars/<make>/<model>, sitemap_all's model_hub rows). They were left
 // to the vehicle sitemaps of 0097, which list nothing while the vehicle catalog is not loaded (live, Oct 22: none), so the
 // 47 model pages were in no sitemap. 0128: without the model pages the vehicle sitemaps list, and with the fleet's make pages.
@@ -147,7 +147,7 @@ function entries(name: SitemapName, all: Row[], prio: Prio = [], hubs: Prio = []
       const landing = new Set(all.filter((r) => r.kind === 'landing').map((r) => r.path));
       return prio.filter((r) => (!core || inCrawlScope(r.path, landing)) && !seen.has(r.path) && !!seen.add(r.path)).slice(0, 50_000).map((r) => ({ loc: url(r.path), lastmod: iso(r.lastmod) }));
     }
-    case 'cars': return all.filter((r) => r.kind === 'car').map((r) => ({ loc: url(r.path), lastmod: iso(r.lastmod), images: (r.images ?? []).map((i) => absUrl(i.loc)) }));
+    case 'cars': return all.filter((r) => r.kind === 'car').map((r) => ({ loc: url(r.path), lastmod: iso(r.lastmod), images: (r.images ?? []).map((i) => absPhoto({ path: i.loc, width: i.width, alt: i.title })) }));
     case 'landing': return all.filter((r) => r.kind === 'landing').map((r) => ({ loc: url(r.path), lastmod: iso(r.lastmod) }));
     case 'guides': return all.filter((r) => r.kind === 'article').map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }));
     case 'notes': return all.filter((r) => r.kind === 'note').map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }));

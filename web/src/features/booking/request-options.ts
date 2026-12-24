@@ -20,7 +20,7 @@ export function ageOn(y: string, m: string, d: string, onIso: string): number | 
   return a;
 }
 export const dobIso = (y: string, m: string, d: string) => `${y.padStart(4, '0')}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-// REQ-1310: a driver's name and "is this the same person", the same rules as the database (app.person_names_match, 7460).
+// REQ-1310: a driver's name and "is this the same person", the same rules as the database (app.person_names_match, 7606).
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean);
 const sameWord = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 /** The whole name typed in both boxes ("Ana Diaz" and "Ana Diaz") is split once. Anything less is left as typed: a word in

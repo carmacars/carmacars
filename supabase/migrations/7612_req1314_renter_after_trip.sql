@@ -1,4 +1,4 @@
--- 7466 (REQ-1314, Dec 24 2026): what the renter's booking page says about the money after the pickup.
+-- 7612 (REQ-1314, Dec 24 2026): what the renter's booking page says about the money after the pickup.
 -- Renters asked by text and chat, for days, when their deposit comes back, what a charge after the trip is, and what is due
 -- next on a rental paid in parts. The database knew each answer; the page did not show it. One read for the booking's renter:
 --   deposit  the deposit as it stands (taken, being checked, partly kept, held back, on its way, given back) with the day it is
@@ -13,7 +13,7 @@ create function app.renter_plan_paid(p_booking uuid, p_owed bigint) returns bigi
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select greatest(p_owed - app.payreq_part_max(p_booking, 'balance'), 0)
 $$;
-comment on function app.renter_plan_paid(uuid, bigint) is 'What is paid of the rental price itself on a payment plan, without extensions, add-ons, tolls and later charges (7466, REQ-1314).';
+comment on function app.renter_plan_paid(uuid, bigint) is 'What is paid of the rental price itself on a payment plan, without extensions, add-ons, tolls and later charges (7612, REQ-1314).';
 revoke all on function app.renter_plan_paid(uuid, bigint) from public, anon, authenticated;
 grant execute on function app.renter_plan_paid(uuid, bigint) to service_role;
 
@@ -30,7 +30,7 @@ begin
     greatest((select coalesce(sum((x ->> 'cents')::bigint), 0) from jsonb_array_elements(ps -> 'schedule') x
                where (x ->> 'seq')::integer = 1 or (x ->> 'due_at')::timestamptz <= p_now) - app.renter_plan_paid(p_booking, (ps ->> 'owed_cents')::bigint), 0));
 end $$;
-comment on function app.renter_plan_due(uuid, timestamptz) is 'The part of the open balance due by now on a rental paid weekly, every 2 weeks or monthly; null without such a plan (7466, REQ-1314).';
+comment on function app.renter_plan_due(uuid, timestamptz) is 'The part of the open balance due by now on a rental paid weekly, every 2 weeks or monthly; null without such a plan (7612, REQ-1314).';
 revoke all on function app.renter_plan_due(uuid, timestamptz) from public, anon, authenticated;
 grant execute on function app.renter_plan_due(uuid, timestamptz) to service_role;
 
@@ -77,6 +77,6 @@ begin
                         'rows', (select jsonb_agg(jsonb_build_object('seq', x -> 'seq', 'due_at', x -> 'due_at', 'cents', x -> 'cents',
                                    'paid', (x ->> 'through_cents')::bigint <= v_paid) order by (x ->> 'seq')::integer) from jsonb_array_elements(ps -> 'schedule') x)) end);
 end $$;
-comment on function public.server_renter_after_trip(uuid, uuid) is 'The renter''s own booking (7466, REQ-1314): the deposit as it stands and the day it is promised by, the charges issued after the booking, the refunds and the payment plan. Read only.';
+comment on function public.server_renter_after_trip(uuid, uuid) is 'The renter''s own booking (7612, REQ-1314): the deposit as it stands and the day it is promised by, the charges issued after the booking, the refunds and the payment plan. Read only.';
 revoke all on function public.server_renter_after_trip(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.server_renter_after_trip(uuid, uuid) to service_role;

@@ -181,7 +181,7 @@ values (test.id('dep:PQ-6'), test.id('booking:PQ-6'), 30000, 'charged', 'capture
 select test.ok('Admin > To do: deposits due back today or overdue',
   coalesce((select (x ->> 'count')::integer >= 1 and x ->> 'href' = '/admin/tasks?queue=finance' from jsonb_array_elements(app.admin_todo(test.id('pq_admin')) -> 'items') x where x ->> 'key' = 'deposits_overdue'), false));
 
--- REQ-1314 (7466): the renter's page reads the deposit, the later charges, the refund and the plan of their own booking only
+-- REQ-1314 (7612): the renter's page reads the deposit, the later charges, the refund and the plan of their own booking only
 select test.mk_booking('PQ-7', 'PQ1', 'pq_r1', '2033-06-01 10:00', '2033-08-20 10:00', 'on_rent');
 update bookings set pay_every = 'monthly' where id = test.id('booking:PQ-7');
 update payments set amount_cents = 100 where booking_id = test.id('booking:PQ-7') and purpose = 'booking_total';
@@ -192,7 +192,7 @@ select test.eq('REQ-1314: a deposit not given back carries the day it is due, th
 select test.throws('REQ-1314: another renter''s booking is refused', $$select public.server_renter_after_trip(test.id('booking:PQ-4'), test.id('pq_r1'))$$);
 select test.ok('REQ-1314: only the server reads it', not has_function_privilege('authenticated', 'public.server_renter_after_trip(uuid, uuid)', 'execute')
   and not has_function_privilege('authenticated', 'public.renter_balance_payreq(uuid, uuid, text, boolean)', 'execute'));
-select test.ok('REQ-1314 (7466): on a monthly plan the part due is the payments whose day has come, less what is paid, not the whole rental',
+select test.ok('REQ-1314 (7612): on a monthly plan the part due is the payments whose day has come, less what is paid, not the whole rental',
   (select app.renter_plan_due(b.id, test.at('2033-07-02 10:00')) = least(app.booking_part_open(b.id, 'balance'),
             (s -> 'schedule' -> 0 ->> 'cents')::bigint + (s -> 'schedule' -> 1 ->> 'cents')::bigint - 100)
           and jsonb_array_length(s -> 'schedule') = 3

@@ -15,7 +15,7 @@ import { KitTrust } from '@/features/seo/kit/Kit';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { Gallery } from '@/features/car/Gallery';
 import { carFaq, perDayFees } from '@/features/car/faq';
-import { absUrl, breadcrumbLd, faqLd, type Trail, seoMeta } from '@/features/seo/meta';
+import { absPhoto, absUrl, breadcrumbLd, faqLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { getSeoLinks } from '@/features/seo/data';
 import { rpc } from '@/lib/db/repo';
 import { money, FUEL_LABEL } from '@/lib/format';
@@ -23,7 +23,7 @@ import { pickSimilar } from '@/features/seo/steer';
 import { getReviews, SiteReviewsReviewList } from '@/features/seo/SiteReviews';
 import { reviewLd } from '@/features/seo/reviews-ld';
 import { photoAlt, photoObjects } from '@/features/seo/photo-meta';
-import { fill, getClasses, getFacts, getFleet, getSettings, getTokens, listItems, photoUrl, siteUrl } from '@/lib/site';
+import { fill, getClasses, getFacts, getFleet, getSettings, getTokens, listItems, siteUrl } from '@/lib/site';
 import type { CarPage as Car } from '@/lib/types';
 import { makePage, type MakePage } from '@/features/vehicles/data';
 import { MakeView, makeMeta } from '@/features/vehicles/views';
@@ -150,10 +150,9 @@ export default async function CarPage({ params }: Params) {
   const depth = await carDepth(c, similar, landing);
   const faq = [...faq0, ...depth.faq.filter((q) => !faq0.some((x) => key(x.question) === key(q.question)))];
   const url = siteUrl() + c.canonical_path;
-  const abs = (p: string) => (/^https?:/.test(photoUrl(p)) ? photoUrl(p) : siteUrl() + photoUrl(p));
   const ld = {
     '@type': ['Product', 'Car'], '@id': `${url}#car`, name: `${yr(c)}${name(c)}${c.trim ? ' ' + c.trim : ''}`, description: c.description ?? undefined, url,
-    image: c.photos.slice(0, 5).map((g) => abs(g.path)), brand: { '@type': 'Brand', name: c.make }, manufacturer: { '@type': 'Organization', name: c.make },
+    image: c.photos.slice(0, 5).map((g) => absPhoto(g)), brand: { '@type': 'Brand', name: c.make }, manufacturer: { '@type': 'Organization', name: c.make },
     model: c.model, vehicleConfiguration: c.trim ?? undefined, ...(c.year ? { vehicleModelDate: String(c.year) } : {}), bodyType: c.body_style ?? undefined, color: c.colour ?? undefined,
     fuelType: FUEL_LABEL[c.fuel] ?? c.fuel, vehicleTransmission: c.transmission ?? undefined,
     ...(drive && DRIVE[drive] ? { driveWheelConfiguration: `https://schema.org/${DRIVE[drive]}` } : {}),
@@ -174,7 +173,7 @@ export default async function CarPage({ params }: Params) {
   return (
     <div className="p-car" data-page="car">
       <RememberCar slug={c.slug} />
-      <JsonLd graph={[breadcrumbLd(trail, c.canonical_path), ld, ...photoObjects(c.photos, { abs, pageUrl: url, title: [c.year, name(c), c.trim].filter(Boolean).join(' '), city: s.city, brand: s.brand_name, businessId: `${siteUrl()}/#business`, year: new Date().getUTCFullYear() }), faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })))]} />
+      <JsonLd graph={[breadcrumbLd(trail, c.canonical_path), ld, ...photoObjects(c.photos, { abs: absPhoto, pageUrl: url, title: [c.year, name(c), c.trim].filter(Boolean).join(' '), city: s.city, brand: s.brand_name, businessId: `${siteUrl()}/#business`, year: new Date().getUTCFullYear() }), faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })))]} />
       <section className="car-top on-dark">
         <div className="wrap car-top__crumbs"><Crumbs trail={trail} /></div>
         <div className="car-top__grid">

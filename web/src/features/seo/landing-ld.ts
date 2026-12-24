@@ -17,12 +17,13 @@ export function landingServiceLd(o: { base: string; path: string; name: string; 
     provider: { '@id': `${o.base}/#business` }, areaServed: o.areas.map((name) => ({ '@type': 'City', name })), ...offer };
 }
 
-/** The one-sentence answer of a rental place page we deliver to: what, where, from what price, how to book. */
-export function hubAnswerLead(o: { h1: string; brand: string; where: string; carCount: number; minDailyCents: number | null; deliveryFromCents: number | null; km: number | null; pickup: string; phone: string | null }) {
+/** The one-sentence answer of a rental place page we deliver to: what, where, from what price. The address, the phone and how to book are
+ *  the page's business block (REQ-1045: said once). */
+export function hubAnswerLead(o: { h1: string; brand: string; where: string | null; carCount: number; minDailyCents: number | null; deliveryFromCents: number | null; km: number | null }) {
   const cars = o.carCount > 0 ? `cars${o.minDailyCents !== null ? ` from ${money(o.minDailyCents)} a day` : ''}` : 'cars';
   const fee = o.deliveryFromCents ? ` from ${money(o.deliveryFromCents)}` : '';
   const km = o.km !== null ? ` (about ${Math.round(o.km)} km from us)` : '';
-  return `${o.h1}: ${cars} with ${o.brand}, delivered to ${o.where}${fee}${km} or picked up at ${o.pickup}. Send a request online with no payment${o.phone ? `, or call ${o.phone}` : ''}.`;
+  return `${o.h1}: ${cars} with ${o.brand}, delivered${o.where ? ` to ${o.where}` : ' across the Toronto area'}${fee}${km} or picked up in Toronto.`;
 }
 
 function money(cents: number) {

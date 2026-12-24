@@ -369,7 +369,7 @@ select test.eq('K their offers are withdrawn, saying why, and the approval is cl
 select test.eq('K each carries a system note in its history',
   (select count(*) || '/' || bool_and(actor_type = 'system' and actor_user_id is null and note like '%back with staff: offer another vehicle or other dates%')
      from booking_events where kind = 'pushed_back' and booking_id in (test.b('X'), test.b('Y'))), '2/true');
--- 7463 (REQ-1313): the staff note names the booking that took the car; the renter's email and own booking read never do
+-- 7609 (REQ-1313): the staff note names the booking that took the car; the renter's email and own booking read never do
 select test.eq('K the renter is told another renter confirmed the car, without the other booking''s number',
   (select string_agg(distinct app.ntf_payload_base('renter_offer_withdrawn', e, e.payload) ->> 'withdraw_reason', '|') from app_events e
     where e.code = 'renter_offer_withdrawn' and e.entity_id in (test.b('X'), test.b('Y'))),
@@ -397,7 +397,7 @@ select test.throws('SW nor by editing the row without saying who and why',
 select test.lives('SW staff turn the switch back on while the booking waits for payment',
   $$select app.set_blocks_calendar(test.b('T'), true, test.id('rq_cs'), 'adjuster confirmed the dates')$$);
 select test.rq_sign('T');
--- 7463 and 7464 (REQ-1313): what the renter's to-do list says about paying, each tried and undone
+-- 7609 and 7610 (REQ-1313): what the renter's to-do list says about paying, each tried and undone
 create function test.rq_need() returns text language sql as $$ select i ->> 'status' from jsonb_array_elements(app.renter_still_needed(test.b('T')) -> 'items') i where i ->> 'key' = 'payment' $$;
 select test.eq('SW signed and not paid: paying is needed', test.rq_need(), 'missing');
 create function test.rq_signed_t() returns void language sql as $$   -- the renter's signature on the approved offer (undone with the transaction)

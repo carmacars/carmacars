@@ -159,7 +159,8 @@ export function renterTypes(specs: KitSpec[]): Array<{ type: string; why: string
 /** Estimated figures (REQ-678, owner Dec 5: "estimate the costs, don't leave it blank"). Each one is worked out from the car's own
  *  sourced figures with the rule written in `basis`, is shown as an estimate, and is left out when its inputs are missing or when a
  *  sourced value for the same item exists. Prices are CarmaCars' estimate of Ontario retail, before HST, for December 2026. */
-export interface KitEstimate { item: string; value: string; basis: string }
+/** basis = the full working; short = the same source in a few words, for a page that lists the figures only. */
+export interface KitEstimate { item: string; value: string; basis: string; short: string }
 export const ESTIMATE_DATE = 'December 2026';
 // price of one all-season tire and one alloy wheel by rim diameter in inches (CAD, Ontario retail estimate)
 // 14 to 19 in: median of Walmart.ca all-season listings for the usual size (175/65R14 to 235/40R19), read Dec 5 2026; 20 to 22 in: own estimate (too few listings).
@@ -184,30 +185,30 @@ export function estimateFigures(specs: KitSpec[], year?: number | null, segment?
   const fuel = m.one('fuel_type')?.value ?? '';
   const ev = !!num(m.one('kwh100_combined')) || (/electric/i.test(fuel) && !/hybrid/i.test(fuel));
   if (!m.one('zero_60_mph')) {
-    if (z100) out.push({ item: '0 to 60 mph', value: `about ${(z100 * 0.96).toFixed(1)} s`, basis: `the 0 to 100 km/h time of ${z100} s, taking 4% off for the lower speed` });
-    else if (hp && kg) out.push({ item: '0 to 60 mph', value: `about ${(0.9 * Math.pow(kg / hp, 1.04)).toFixed(1)} s`, basis: `${int(hp)} hp and ${int(kg)} kg curb weight: 0.9 x (kg per hp) ^ 1.04, within about half a second for most cars` });
+    if (z100) out.push({ item: '0 to 60 mph', value: `about ${(z100 * 0.96).toFixed(1)} s`, basis: `the 0 to 100 km/h time of ${z100} s, taking 4% off for the lower speed`, short: `0 to 100 km/h in ${z100} s` });
+    else if (hp && kg) out.push({ item: '0 to 60 mph', value: `about ${(0.9 * Math.pow(kg / hp, 1.04)).toFixed(1)} s`, basis: `${int(hp)} hp and ${int(kg)} kg curb weight: 0.9 x (kg per hp) ^ 1.04, within about half a second for most cars`, short: `${int(hp)} hp, ${int(kg)} kg` });
   }
   const dm = /(\d\.\d)\s*L/i.exec(m.one('engine')?.value ?? '');
   const disp = dm ? Number(dm[1]) : null;
   if (!ev) {
-    if (!m.one('oil_capacity_l') && disp) out.push({ item: 'Oil capacity with filter', value: `about ${(2.6 + 0.9 * disp).toFixed(1)} L`, basis: `the ${disp} L engine: 2.6 L plus 0.9 L for each litre of engine size` });
+    if (!m.one('oil_capacity_l') && disp) out.push({ item: 'Oil capacity with filter', value: `about ${(2.6 + 0.9 * disp).toFixed(1)} L`, basis: `the ${disp} L engine: 2.6 L plus 0.9 L for each litre of engine size`, short: `the ${disp} L engine` });
     if (!m.one('oil_grade') && (year || hp)) {
       const light = !!year && year >= 2011 && (hp ?? 0) < 330;
-      out.push({ item: 'Oil grade', value: light ? '0W-20 synthetic' : '5W-30 synthetic', basis: light ? 'most cars from 2011 under 330 hp take 0W-20; check the filler cap or manual' : 'older and larger or performance engines usually take 5W-30; check the filler cap or manual' });
+      out.push({ item: 'Oil grade', value: light ? '0W-20 synthetic' : '5W-30 synthetic', basis: light ? 'most cars from 2011 under 330 hp take 0W-20; check the filler cap or manual' : 'older and larger or performance engines usually take 5W-30; check the filler cap or manual', short: 'its age and power; check the filler cap' });
     }
     if (hp) {
       const [c, lo, hi, band] = hp < 200 ? [95, 80, 120, 'under 200 hp'] : hp < 350 ? [130, 110, 165, '200 to 350 hp'] : [190, 150, 260, 'over 350 hp'];
-      out.push({ item: 'Oil change', value: `about ${money0(c as number)} (${money0(lo as number)} to ${money0(hi as number)})`, basis: `a synthetic-oil change: BrokerLink lists $65 to $135 in Canada (Dec 2026); fitted here to an engine ${band}` });
+      out.push({ item: 'Oil change', value: `about ${money0(c as number)} (${money0(lo as number)} to ${money0(hi as number)})`, basis: `a synthetic-oil change: BrokerLink lists $65 to $135 in Canada (Dec 2026); fitted here to an engine ${band}`, short: `BrokerLink prices, ${band}` });
     }
   }
   const seg = bySegment(segment);
-  if (!ev && !hp && seg && !out.some((e) => e.item === 'Oil change')) out.push({ item: 'Oil change', value: `about ${money0(seg.band[0])} (${money0(seg.band[1])} to ${money0(seg.band[2])})`, basis: `a synthetic-oil change: BrokerLink lists $65 to $135 in Canada (Dec 2026); fitted here to ${seg.band[3]} (EPA class: ${seg.label.toLowerCase()})` });
+  if (!ev && !hp && seg && !out.some((e) => e.item === 'Oil change')) out.push({ item: 'Oil change', value: `about ${money0(seg.band[0])} (${money0(seg.band[1])} to ${money0(seg.band[2])})`, basis: `a synthetic-oil change: BrokerLink lists $65 to $135 in Canada (Dec 2026); fitted here to ${seg.band[3]} (EPA class: ${seg.label.toLowerCase()})`, short: `BrokerLink prices, ${seg.label.toLowerCase()}` });
   const ts = /(\d{3})\/(\d{2})\s*R\s*(\d{2})/i.exec(m.one('tire_size')?.value ?? '');
   const rimIn = ts ? Number(ts[3]) : (seg?.rim ?? null);
   if (rimIn && TIRE_CAD[rimIn]) {
     const how = ts ? `size ${ts[0]}` : `a typical ${rimIn}-inch wheel for the EPA class ${seg!.label.toLowerCase()}`;
-    out.push({ item: 'Tires, a set of four', value: `about ${money0(TIRE_CAD[rimIn]! * 4)} (${money0(TIRE_CAD[rimIn]!)} each)`, basis: `${how}: median Walmart.ca all-season price (Dec 2026) for a ${rimIn}-inch rim, estimate above 19 in` });
-    out.push({ item: 'Rims, one alloy wheel', value: `about ${money0(RIM_CAD[rimIn]!)}`, basis: `a replacement ${rimIn}-inch alloy wheel (${how}); Walmart.ca listings for 15 to 17 in, estimate otherwise` });
+    out.push({ item: 'Tires, a set of four', value: `about ${money0(TIRE_CAD[rimIn]! * 4)} (${money0(TIRE_CAD[rimIn]!)} each)`, basis: `${how}: median Walmart.ca all-season price (Dec 2026) for a ${rimIn}-inch rim, estimate above 19 in`, short: `Walmart.ca prices, ${ts ? ts[0] : `${rimIn}-inch`}` });
+    out.push({ item: 'Rims, one alloy wheel', value: `about ${money0(RIM_CAD[rimIn]!)}`, basis: `a replacement ${rimIn}-inch alloy wheel (${how}); Walmart.ca listings for 15 to 17 in, estimate otherwise`, short: `Walmart.ca prices, ${rimIn}-inch` });
   }
   return out;
 }

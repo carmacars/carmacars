@@ -1,4 +1,4 @@
--- 7465 (REQ-1312, REQ-1313, Dec 24):
+-- 7611 (REQ-1312, REQ-1313, Dec 24):
 --   1. A returning renter was asked for the same licence photos on every new booking. The reuse of an earlier licence (0130) sat behind
 --      the setting "licence before payment", which has been off since 3420, so it never ran again. It now runs whenever the licence is
 --      required, as 0130 wrote it (same driver, both sides, not rejected, not deleted, valid past the return). What may stop an
@@ -12,7 +12,7 @@
 create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn);
 begin
-  if position(p_old in d) = 0 then raise exception '7465: the text to change was not found in %', p_fn; end if;
+  if position(p_old in d) = 0 then raise exception '7611: the text to change was not found in %', p_fn; end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -44,7 +44,7 @@ select pg_temp.patch_fn('public.renter_register_upload(uuid,uuid,text,text,text,
 $o$begin
   if p_kind = 'coverage_proof'$o$,
 $n$begin
-  perform pg_advisory_xact_lock(hashtextextended(p_storage_path, 7465));
+  perform pg_advisory_xact_lock(hashtextextended(p_storage_path, 7611));
   if exists (select 1 from documents d where d.booking_id = p_booking and d.storage_path = p_storage_path and d.uploaded_by = p_by) then
     return jsonb_build_object('ok', true, 'already', true);
   end if;
@@ -53,7 +53,7 @@ select pg_temp.patch_fn('app.owner_register_document(uuid,uuid,text,text,text,te
 $o$begin
   if p_kind not in$o$,
 $n$begin
-  perform pg_advisory_xact_lock(hashtextextended(p_path, 7465));
+  perform pg_advisory_xact_lock(hashtextextended(p_path, 7611));
   select d.id into v_id from documents d where d.vehicle_id = p_vehicle and d.storage_path = p_path and d.uploaded_by = p_by limit 1;
   if v_id is not null then return v_id; end if;
   if p_kind not in$n$);

@@ -748,7 +748,7 @@ select test.eq('P the return job follows the booking, and its field staff member
 create table test.op_ap5 as select app.calendar_apply_change(test.b('opP2'), test.id('op_admin'), jsonb_build_object('return_at', test.at('2031-08-22 10:00')), 'changed their mind, agreed by phone', true) as r;
 select test.eq('P moving it back the next day: less to pay becomes a refund request waiting for approval',
   (select reason || '/' || status || '/' || amount_cents from refunds where id = (select (r ->> 'refund_id')::uuid from test.op_ap5)), 'other/pending_approval/13560');
--- REQ-1310 (7461): the days stand only on a line that holds the whole rental charge, never on the first price kept beside a difference line
+-- REQ-1310 (7607): the days stand only on a line that holds the whole rental charge, never on the first price kept beside a difference line
 begin;
 select app.ntf_lines(test.b('opP2'), 'booking') -> 0 ->> 'label' as op_days_before \gset
 update bookings set rental_charge_cents = rental_charge_cents + 11000 where id = test.b('opP2');

@@ -1,4 +1,4 @@
--- 7461 REQ-1310: the emails' price lines say how long the rental is.
+-- 7607 REQ-1310: the emails' price lines say how long the rental is.
 --
 -- A renter's request and offer emails listed "Rental charge (daily, weekend, weekly or monthly rate)", the name of the fee
 -- type. The line now reads "Rental charge, 3 days" for the booking's own rental charge, and "Rental charge" on an

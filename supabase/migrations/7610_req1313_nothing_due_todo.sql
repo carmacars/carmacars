@@ -1,4 +1,4 @@
--- 7464 (REQ-1313, Dec 24): a signed booking on which the renter owes nothing (an insurer pays the whole rental) told the renter "we
+-- 7610 (REQ-1313, Dec 24): a signed booking on which the renter owes nothing (an insurer pays the whole rental) told the renter "we
 --   confirm the booking shortly", and nobody was told to: only a booking set to be paid another way got a To do, at its approval.
 --   Now the signature raises that same To do when none is open. An owner's own booking still confirms by itself (7442, 7444).
 -- And the person can do it: "Confirm the booking" showed for a card booking only after a paid payment request, which a booking with
@@ -10,7 +10,7 @@ declare
   d text := pg_get_functiondef('app.confirm_free_booking(uuid)'::regprocedure);
   o text := $o$  if b.id is null or b.status <> 'pending_payment' or b.booking_type <> 'owner' or$o$;
 begin
-  if position(o in d) = 0 then raise exception '7464: the text to change was not found in app.confirm_free_booking'; end if;
+  if position(o in d) = 0 then raise exception '7610: the text to change was not found in app.confirm_free_booking'; end if;
   execute replace(d, o, $n$  if b.status = 'pending_payment' and b.booking_type <> 'owner' and coalesce(b.renter_due_at_booking_cents, 0) <= 0
      and app.sign_pay_state(b.id) ->> 'step' = 'pay'
      and not exists (select 1 from tasks t where t.booking_id = b.id and t.task_type = 'confirm_offline_booking' and t.status in ('open', 'in_progress', 'waiting')) then
@@ -34,7 +34,7 @@ grant execute on function app.nothing_due_ready(uuid) to service_role;
 create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn);
 begin
-  if position(p_old in d) = 0 then raise exception '7464: the text to change was not found in %', p_fn; end if;
+  if position(p_old in d) = 0 then raise exception '7610: the text to change was not found in %', p_fn; end if;
   execute replace(d, p_old, p_new);
 end $$;
 select pg_temp.patch_fn('app.booking_money_pre0203(uuid,jsonb)'::regprocedure,

@@ -117,6 +117,10 @@ update deposits set status = 'captured', captured_cents = 100000 where booking_i
 update payments set status = 'succeeded' where id = test.id('hold:DG-4');
 select test.dg_statement('DG-4');
 select test.eq('nothing open: no blockers, outside the window', (select (g ->> 'blocked') || '/' || (g ->> 'within_window') from (select app.deposit_guard_facts(test.dgb('DG-4')) g) x), 'false/false');
+-- the connector's "prepare a deposit release" (7533, REQ-1084): only what the deposit screen would let go
+select test.lives('a release asked for: all of it when nothing is open', $$select app.deposit_release_ask_check(test.dgb('DG-4'), 100000)$$);
+select test.throws('...never more than is left', $$select app.deposit_release_ask_check(test.dgb('DG-4'), 100001)$$, 'is left to release');
+select test.throws('...the charges on the statement come off first', $$select app.deposit_release_ask_check(test.dgb('DG-3'), 100000)$$, 'is left to release');
 insert into incidents (kind, vehicle_id, booking_id, description, status) values ('damage_at_return', test.id('vehicle:DGD'), test.dgb('DG-4'), 'Bumper', 'open');
 insert into toll_tickets (kind, plate, vehicle_id, occurred_at, amount_cents, status, matched_to)
 select 'toll_invoice', 'UNKNOWN1', test.id('vehicle:DGD'), b.pickup_at + interval '1 day', 900, 'logged', 'unmatched' from bookings b where b.id = test.dgb('DG-4');
@@ -126,6 +130,7 @@ select test.dgb('DG-4'), 'cleaning', 'Cleaning', 1, 7500, 7500, true, public.cal
 select test.eq('blockers in plain words: the incident, the toll, the dispute, the charges not on a statement',
   (select string_agg(x ->> 'kind', ',' order by x ->> 'kind') from jsonb_array_elements(app.deposit_blockers(test.dgb('DG-4'))) x), 'charges,dispute,incident,toll');
 select test.ok('no raw codes in the words', not exists (select 1 from jsonb_array_elements(app.deposit_blockers(test.dgb('DG-4'))) x where x ->> 'label' ~ '_'));
+select test.throws('a release asked for is refused while something is open, with the reason (7533)', $$select app.deposit_release_ask_check(test.dgb('DG-4'), 100)$$, 'cannot be released yet');
 select test.throws('Finance cannot release any of it while something is open', $$select test.dg_settle('dgx_fin', 'DG-4', '{"hold_back_cents": 0}')$$, 'whole deposit stays held');
 select test.throws('an Admin needs the reason', $$select test.dg_settle('dgx_admin', 'DG-4', '{"hold_back_cents": 0}')$$, 'whole deposit stays held');
 select test.lives('keeping all of it back is allowed (nothing released)', $$select test.dg_settle('dgx_fin', 'DG-4', '{"hold_back_cents": 100000, "hold_back_reason": "Bumper damage, toll to match"}')$$);

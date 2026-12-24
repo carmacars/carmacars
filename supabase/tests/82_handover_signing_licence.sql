@@ -85,7 +85,7 @@ select test.eq('licence: the next request of the same renter reuses it, verified
   (select array_to_string(m, ', ') from ho_gate_b) || '/' || (select count(*) from verification_uploads where booking_id = test.hob('b') and status = 'approved')
     || '/' || (select (identity_verified_on is not null)::text from booking_drivers where booking_id = test.hob('b') and role = 'renter')
     || '/' || (select count(*) from booking_events where booking_id = test.hob('b') and kind = 'licence_reused'), '/3/true/1');
--- 7465 (REQ-1312): with the licence not needed before payment (the live setting) a returning renter's licence is still reused
+-- 7611 (REQ-1312): with the licence not needed before payment (the live setting) a returning renter's licence is still reused
 insert into test.ho select 'b2', (app.submit_booking_request(test.ho_req('b2', 'ana.ho@example.test', 'Ana Licence', 100)) ->> 'booking_id')::uuid;
 create temp table ho_before as select booking_licence_before_payment v from program_settings limit 1;
 update program_settings set booking_licence_before_payment = false;
@@ -98,7 +98,7 @@ update verification_uploads set status = 'rejected', reject_reason = 'blurry', r
 select app.licence_gate(test.hob('b2'));
 select test.eq('licence: a rejected licence is not reused again on the same booking',
   (select string_agg(kind || ':' || status, ',' order by kind) from verification_uploads where booking_id = test.hob('b2') and kind in ('licence_front', 'licence_back')), 'licence_back:rejected,licence_front:rejected');
--- 7465 (REQ-1312): the page asks again when the answer was lost: one file, one document
+-- 7611 (REQ-1312): the page asks again when the answer was lost: one file, one document
 create function test.ho_twice() returns text language sql as $$
   select (public.renter_register_upload(test.hob('b2'), test.hou('b2'), 'licence_front', 'renters/ho/twice.jpg', repeat('d', 64), 'image/jpeg', 'identity', test.hod('b2')) ->> 'ok') $$;
 select test.ho_twice() || '/' || test.ho_twice() as twice \gset

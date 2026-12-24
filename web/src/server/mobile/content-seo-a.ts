@@ -6,7 +6,6 @@ import { getEntityFacts } from '@/features/seo/facts';
 import { keyFacts, summary } from '@/features/seo/llms';
 import type { Trail } from '@/features/seo/meta';
 import { hubAnswerLead } from '@/features/seo/landing-ld';
-import { napAddress } from '@/features/seo/business';
 import { getPlaceRoots, hubPath, type Hub, type Vertical } from '@/features/places/data';
 import { isAutoService } from '@/features/places/copy';
 import { alsoSearched } from '@/features/places/synonyms';
@@ -209,7 +208,7 @@ async function hubDoc(h: Hub): Promise<Built> {
       ...(served ? [] : [{ t: 'cta', label: auto ? 'Rent a car meanwhile' : v === 'bodyshop' ? 'Rent a replacement car' : 'Rent a car', to: rentLinks[0]?.path ?? '/cars' } as PageBlock]),
       ...(facts.length ? [{ t: 'facts', rows: facts, dark: true } as PageBlock] : []),
       ...(served && h.delivery.in_reach && !wide && !auto ? answer(hubAnswerLead({ h1: c.h1, brand: s.brand_name, where, carCount: h.counts.car_count, minDailyCents: h.counts.min_daily_cents,
-        deliveryFromCents: h.delivery.fee_from_cents ?? null, km: h.delivery.km, pickup: napAddress(s).line, phone: s.phone_display }), [], h.lastmod) : []),
+        deliveryFromCents: h.delivery.fee_from_cents ?? null, km: h.delivery.km }), [], h.lastmod) : []),
       ...(v !== 'rental' ? [ctaBand(w.rentH, w.rentP, [w.rentBtn, rentLinks[0]?.path ?? '/cars'])] : []),
       h.cars.length ? ownCars(w.carsH, h.cars, w.carsP) : readyCars(w.carsH, fleet, w.want, h.path, w.carsP, true),
       trust(v === 'rental' ? W.trustRent : W.trustService),

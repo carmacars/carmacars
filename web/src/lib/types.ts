@@ -98,7 +98,7 @@ export interface SiteFacts {
   delivery_per_km_cents: number; delivery_min_cents?: number | null; delivery_max_cents?: number | null; privacy_officer_name: string | null; privacy_officer_email: string | null;
   company_email: string | null; incident_line_phone: string | null;
   /** r35 UX (1108): add-ons not returned */ unreturned?: { ev_charger_cents: number; phone_mount_cents: number; child_seat_cents: number; booster_seat_cents: number; other_times: number | string; other_min_cents: number };
-  /** 7462: when the deposit is taken and what each way to pay means (Program settings) */ deposit_timing?: 'pickup_day' | 'handover'; deposit_auto_hour?: number; card_payments?: boolean;
+  /** 7608: when the deposit is taken and what each way to pay means (Program settings) */ deposit_timing?: 'pickup_day' | 'handover'; deposit_auto_hour?: number; card_payments?: boolean;
   debit_deposit_multiplier?: number; offline_deposit_multiplier?: number; debit_deposit_fee_bps?: number;
   late_fee_hourly_bps?: number; late_fee_hourly_min_cents?: number; extension_discount_bps?: number; extension_short_discount_bps?: number; booking_buffer_minutes?: number;
   young_driver_bands: { code: string; from_age: number; to_age: number }[];

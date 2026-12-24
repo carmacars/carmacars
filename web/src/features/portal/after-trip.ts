@@ -1,5 +1,5 @@
 // REQ-1314: the money after the pickup, in plain words: where the deposit is, what a later charge is, the refund, the
-// payments of a long rental. The facts are the database's (server_renter_after_trip, 7466); this only picks the words.
+// payments of a long rental. The facts are the database's (server_renter_after_trip, 7612); this only picks the words.
 // Pure: trip-model.test.ts covers it.
 
 export interface AfterTrip {

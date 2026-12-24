@@ -538,7 +538,7 @@ select test.eq('R a relative with the same surname and birthday is another drive
   || '/' || app.is_main_driver('{"full_name": "M T", "mobile": "+1 416 555 0101"}', '{"mobile": "(416) 555-0101"}', 'Maya Tester', '2004-04-09', null)
   || '/' || app.is_main_driver('{"full_name": "M T", "licence_number": "t1234-56789"}', '{"licence_number": "T123456789"}', 'Maya Tester', '2004-04-09', null), 'false/true/true');
 select test.eq('R the renter is told what to change', app.request_refusal('22023', 'The main driver is also named as an additional driver', null) ->> 'field', 'drivers');
-select test.eq('R an email''s price line says the rental''s days, not the name of the fee type (7461)', app.ntf_lines(test.ba('r1'), 'booking') -> 0 ->> 'label', 'Rental charge, 10 days');
+select test.eq('R an email''s price line says the rental''s days, not the name of the fee type (7607)', app.ntf_lines(test.ba('r1'), 'booking') -> 0 ->> 'label', 'Rental charge, 10 days');
 select test.throws('R the same driver cannot be named twice',
   $$select app.submit_booking_request(test.ba_req('x17', 'x.seventeen@example.test', 'BA1', test.soon('10 days'), test.soon('12 days'),
       '{"additional_drivers": [{"full_name": "Dee Dee", "date_of_birth": "1980-01-01", "email": "dee@example.test"}, {"full_name": "dee  dee", "date_of_birth": "1980-01-01", "email": "dee2@example.test"}]}'))$$,
