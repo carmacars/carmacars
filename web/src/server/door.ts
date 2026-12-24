@@ -27,7 +27,7 @@ export interface Roles { admin: boolean; va: 'finance' | 'fleet' | 'cs' | 'sales
   /** 5171: sections to pass before continuing an area of the staff portal (stuck there) */ academy_required?: Array<{ area: string; href: string; title: string }>;
   /** 0931: a field person who asked to do sales too, and whether the Sales path is passed (the Sales function then held) */ sales_opt_in?: boolean; sales_ready?: boolean;
   /** 5201 (REQ-131): marked a manager by an Admin, and the size of their team */ manager?: boolean; team_size?: number;
-  /** 6684 (REQ-1114): access ended, still owed money or paid in the last year: My pay (/staff/my-pay) only */ payee_only?: boolean }
+  /** 6684 (REQ-1114): access ended, still owed money or paid in the last year: My pay (/staff/my-pay) only; payee_owed: something is still owed (7446) */ payee_only?: boolean; payee_owed?: boolean }
 
 export async function sessionAal(): Promise<'aal1' | 'aal2' | null> {
   return (await auth()).assurance();

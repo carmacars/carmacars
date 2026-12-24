@@ -167,7 +167,7 @@ insert into field_pay_runs (period_start, period_end, status) values (date '2019
 insert into field_pay_lines (run_id, staff_id, currency, rate_cents, commission_cents, gross_cents, status, method, paid_on)
 select id, test.id('prx_gone'), 'CAD', 2000, 5000, 5000, 'paid', 'bank_transfer', app.today() - 10 from field_pay_runs where period_start = date '2019-03-01';
 select test.eq('a person who left and was paid keeps My pay for the statements', format('%s|%s|%s', app.my_roles(test.id('prx_gone')) ->> 'payee_only',
-  app.door(test.id('prx_gone'), 'aal1', 'ops_read', 'payee_summary') ->> 'owed', jsonb_array_length(app.door(test.id('prx_gone'), 'aal1', 'ops_read', 'payee_summary') -> 'statements')), 'true|false|1');
+  app.my_roles(test.id('prx_gone')) ->> 'payee_owed', jsonb_array_length(app.door(test.id('prx_gone'), 'aal1', 'ops_read', 'payee_summary') -> 'statements')), 'true|false|1');
 select test.throws('but cannot change pay details, nothing being owed', format($$select app.door(%L, 'aal1', 'ops_do', 'payee_pay_details_save', '{}')$$, test.id('prx_gone')), 'Nothing is owed');
 update field_pay_lines set paid_on = (app.today() - interval '13 months')::date where staff_id = test.id('prx_gone');
 select test.eq('a year after the last payment it closes', app.my_roles(test.id('prx_gone')) ->> 'payee_only', 'false');
