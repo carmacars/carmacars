@@ -51,6 +51,6 @@ export { contactLeaks, hasContact } from '../../../web/src/features/contact-guar
 export { filterCars, whoseChoices, type CarFacts } from '../../../web/src/features/car-picker/model.ts';
 // REQ-1123: the widgets' card and the trip's Live Activity
 export { liveProps } from '../../../web/src/features/glance/model.ts';
-export type { GlanceCard, GlanceTrip, GlanceView, GlanceWork, LiveKind } from '../../../web/src/features/glance/model.ts';
+export type { GlanceBoard, GlanceCard, GlanceNext, GlanceStat, GlanceTrip, GlanceView, GlanceWork, LiveKind } from '../../../web/src/features/glance/model.ts';
 // REQ-1190: what a spoken quote holds   web/src/features/dictation/extract.ts
 export { extractSpoken, spokenFinds, type Spoken } from '../../../web/src/features/dictation/extract.ts';

@@ -122,9 +122,9 @@ test('REQ-1123: widget data never holds a null (a property list cannot, Dec 13 l
   const { join, dirname } = await import('node:path');
   const { fileURLToPath } = await import('node:url');
   const noNull = (v: unknown): boolean => v !== null && (typeof v !== 'object' || Object.values(v as object).every(noNull));
-  const card = { who: 'renter', title: 'Your trip', big: 'Kia Soul', small: 'Return in', lines: [], path: '/account/bookings/CC-1', until: null };
+  const card = { who: 'renter', title: 'Your trip', path: '/account/bookings/CC-1', lead: { value: 'Kia Soul', label: 'Return in', tone: 'red', until: null, path: '/' }, stats: [], chart: null, next: [], nothing: '' };
   for (const p of [glanceProps(null, 'out'), glanceProps(card as never, 'in')]) assert.ok(noNull(p), JSON.stringify(p));
-  assert.deepEqual(JSON.parse(glanceProps(card as never, 'in').card), card);
+  assert.deepEqual(JSON.parse(glanceProps(card as never, 'in').board), card);
   // the starting data each widget registers at launch: no null literal in createWidget's last argument
   const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'widgets');
   let seen = 0;

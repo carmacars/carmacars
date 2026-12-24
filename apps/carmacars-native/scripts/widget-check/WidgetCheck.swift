@@ -26,30 +26,36 @@ import XCTest
     let tree = home.debugDescription as NSString
     return try! NSRegularExpression(pattern: "label: '([^\n]*?)'(,|\n)").matches(in: tree as String, range: NSRange(location: 0, length: tree.length))
       .map { tree.substring(with: $0.range(at: 1)) }
-      .filter { l in ["CARMA", "To do", "need", "Check-in", "Sign in"].contains { l.localizedCaseInsensitiveContains($0) } }.joined(separator: " | ")
+      .filter { l in ["Today", "need", "Requests", "On rent", "Money in", "Check-in", "Check-out", "Sign in"].contains { l.localizedCaseInsensitiveContains($0) } }.joined(separator: " | ")
+  }
+
+  /// adds one size of the widget from the gallery: 0 small, 1 medium, 2 large
+  private func add(_ size: Int, _ name: String) {
+    XCUIDevice.shared.press(.home); wait(2)
+    at(0.5, size == 2 ? 0.72 : 0.9).press(forDuration: 2.5); wait(1)
+    if !tap(home.buttons["Edit"], 4) { shot("2-edit-\(name)", tree: true) }
+    if !tap(home.buttons["Add Widget"], 4) { shot("2-menu-\(name)", tree: true) }
+    let search = home.searchFields.firstMatch
+    if tap(search) { search.typeText("CarmaCars"); wait(3) }
+    let row = home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'CarmaCars' AND (elementType == 75 OR elementType == 9)")).firstMatch
+    tap(row); wait(3)
+    if size == 2 { shot("3-gallery-small") }
+    for i in 0..<size { home.swipeLeft(); wait(2); if size == 2 && i == 0 { shot("3-gallery-medium") } }
+    tap(home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch); wait(4)
+    XCUIDevice.shared.press(.home); wait(4)
+    shot("4-home-\(name)", tree: true)
   }
 
   func test1HomeScreen() {
     allow()
     XCUIDevice.shared.press(.home); wait(3); allow()
     shot("1-home-island")
-    at(0.5, 0.72).press(forDuration: 2.5); wait(1)
-    if !tap(home.buttons["Edit"], 4) { shot("2-edit", tree: true) }
-    if !tap(home.buttons["Add Widget"], 4) { shot("2-menu", tree: true) }
-    let search = home.searchFields.firstMatch
-    if tap(search) { search.typeText("CarmaCars"); wait(3) }
-    shot("2-search", tree: true)
-    let row = home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'CarmaCars' AND (elementType == 75 OR elementType == 9)")).firstMatch
-    tap(row); wait(3)
-    shot("3-gallery-small", tree: true)
-    home.swipeLeft(); wait(3)
-    shot("3-gallery-medium")
-    tap(home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch); wait(4)
-    XCUIDevice.shared.press(.home); wait(5)
-    shot("4-home-widget", tree: true)
+    add(2, "large")
     let w = words(); print("SEEN home: \(w)")
     XCTAssertFalse(w.localizedCaseInsensitiveContains("Sign in"), "the widget says Sign in to a signed-in person")
-    XCTAssertTrue(w.localizedCaseInsensitiveContains("need"), "the widget has no figure")
+    for x in ["need", "Requests", "Money in", "Check-in"] { XCTAssertTrue(w.localizedCaseInsensitiveContains(x), "the large widget does not show \(x)") }
+    add(1, "medium")
+    add(0, "small")
   }
 
   func test2LockScreen() {
