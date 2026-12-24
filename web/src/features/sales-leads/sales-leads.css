@@ -51,7 +51,7 @@
 .sl-choice legend { padding: 0; margin-bottom: var(--s-1); }
 .sl-choice label { position: relative; cursor: pointer; }
 .sl-choice input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.sl-choice span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--grey-300); border-radius: 999px; font-size: var(--fs-sm); }
+.sl-choice span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--grey-300); border-radius: var(--ui-r-pill); font-size: var(--fs-sm); }
 .sl-choice input:checked + span { background: var(--black); border-color: var(--black); color: var(--white); }
 .sl-choice input:focus-visible + span { outline: 2px solid var(--focus, currentColor); outline-offset: 2px; }
 .sl-fu { list-style: none; margin: 0; padding: 0; }
