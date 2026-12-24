@@ -8,7 +8,8 @@
 --     this person already set a later follow-up on and without `after` (the lead they just finished).
 --   sales_dashboard gives follow_ups (the person's own, soonest first) and leads_open (false: onboarding or the academy is not
 --     done, so no lead shows). sales_lead gives follow_up.
--- A due follow-up skips the wait between two new claims (it is not a new lead); the most leads a person may hold stays.
+-- A due follow-up on a lead the person claimed before skips the wait between two new claims (it is not a new lead); on a lead
+-- they never claimed the wait stays. The most leads a person may hold stays.
 -- No new door layer (7380): the name goes into the door that has the other lead calls.
 
 create table if not exists lead_follow_ups (
@@ -22,6 +23,8 @@ create index if not exists lead_follow_ups_by_user_idx on lead_follow_ups (by_us
 alter table lead_follow_ups enable row level security;
 revoke all on table lead_follow_ups from public, anon, authenticated;
 grant all on table lead_follow_ups to service_role;
+create policy admin_all on lead_follow_ups for select to authenticated using (app.is_admin());
+create trigger audit_lead_follow_ups after insert or update or delete on lead_follow_ups for each row execute function app.audit_row();
 comment on table lead_follow_ups is 'REQ-1299: when a salesperson said they call a lead back. One per lead; a reminder, not a claim.';
 
 -- ================================================================ the person's own follow-ups
@@ -134,7 +137,8 @@ begin
 end $$;
 select pg_temp.patch_fn('app.lead_claims_paced()'::regprocedure,
   $q$  v_next := app.sl_next_claim_at(new.claimed_by);$q$,
-  $q$  if exists (select 1 from lead_follow_ups f where f.lead_id = new.lead_id and f.by_user = new.claimed_by and f.due_at <= now()) then return new; end if;  -- 7450: a follow-up due is not a new lead
+  $q$  if exists (select 1 from lead_follow_ups f where f.lead_id = new.lead_id and f.by_user = new.claimed_by and f.due_at <= now())
+     and exists (select 1 from lead_claim_log g where g.lead_id = new.lead_id and g.user_id = new.claimed_by and g.action = 'claim') then return new; end if;  -- 7450: a follow-up due on a lead they had before is not a new lead
   v_next := app.sl_next_claim_at(new.claimed_by);$q$);
 select pg_temp.patch_fn('app.sales_dashboard(uuid, jsonb)'::regprocedure,
   $q$jsonb_build_object('max_active', app.sl_cap_n(p_by),$q$,
