@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { mergeAnswers, prefill, sourceHint, stillNeeded, toEighths, type HandoverDefaults } from './one-screen.ts';
 
 const d = (o: Partial<HandoverDefaults> = {}): HandoverDefaults => ({ odometer_km: 48210, odometer_from: 'tracker', fuel_pct: 74, fuel_from: 'tracker', keys_count: 2, keys_from: 'last_report', cleanliness: null, tracker_at: '2026-11-12T15:00:00Z', ...o });
@@ -45,4 +46,11 @@ test('what is still needed: in the order of the screen, never an optional part',
     { id: 'notes', title: 'Notes', ok: false, optional: true }, { id: 'sign', title: 'Review and sign', ok: false }];
   assert.deepEqual(stillNeeded(parts), [{ id: 'readings', label: 'Odometer' }, { id: 'sign', label: 'Review and sign' }]);
   assert.deepEqual(stillNeeded(parts.map((p) => ({ ...p, ok: true }))), []);
+});
+
+// REQ-412: Airwallex saves no card without a payment, so a "save the card" request at the handover always failed (rentals over 7 days)
+test('the deposit at the check-in is a hold, whatever the length of the rental', () => {
+  const src = readFileSync(new URL('./ReadyResolve.tsx', import.meta.url), 'utf8');
+  assert.match(src, /startCardRequest\(\{[^}]*kind: 'hold'/);
+  assert.doesNotMatch(src, /'setup'/);
 });

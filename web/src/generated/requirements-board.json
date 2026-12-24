@@ -4097,7 +4097,7 @@
   "asked": "Oct 31 (chat turns 2583; date inferred)",
   "done_when": "a booking gets its hold on pickup day at the set hour; a failed hold texts the link and opens a task; a test covers each.",
   "reason": "migrations/0261_deposit_pickup_day.sql:5 (hold on the card on file on pickup day at deposit_auto_hour, failure sends the link and a task); 2970_r48_deposit_pending.sql (handover warns with no deposit); migrations/7418_req412_deposit_hold_long_rentals.sql (any...",
-  "test": "supabase/tests/99_deposit_pickup_day.sql"
+  "test": "supabase/tests/99_deposit_pickup_day.sql; web/src/integrations/payments/airwallex.test.ts; web/src/features/field/one-screen.test.ts"
  },
  {
   "id": "REQ-413",
@@ -10696,7 +10696,7 @@
   "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "IndexNow logs accepted, every AI bot in the log with 200.",
-  "reason": "web/src/features/seo/crawlers.ts (Bravebot named), migrations/7222_req1182_ai_bot_hits.sql and web/src/lib/platform/crawl-watch.ts (AI bot hits), web/src/server/seo-job.ts (IndexNow, already live), web/src/features/accident-help/content.test.ts (AI bots named)",
+  "reason": "web/src/features/seo/crawlers.ts (Bravebot named), migrations/7222_req1182_ai_bot_hits.sql and web/src/lib/platform/crawl-watch.ts (AI bot hits), web/src/server/seo-job.ts (IndexNow, already live), web/src/features/accident-help/content.test.ts (AI bots named); Dec 23...",
   "test": "web/src/lib/platform/crawl-watch.test.ts, web/src/features/accident-help/content.test.ts"
  },
  {
@@ -10756,8 +10756,8 @@
   "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Baseline recorded and citations rise over four weeks.",
-  "reason": "web/src/features/accident-help/content.ts (8 situations, situation x city pages, llms answer), AccidentHelpPage.tsx (Service schema), migrations/7221_req1188_ai_answer_checks.sql, Admin > Settings > Search > AI answers",
-  "test": "web/src/features/accident-help/content.test.ts"
+  "reason": "web/src/features/accident-help/content.ts (8 situations, situation x city pages, llms answer), AccidentHelpPage.tsx (Service schema), migrations/7221_req1188_ai_answer_checks.sql, Admin > Settings > Search > AI answers; Dec 23: migrations/7430_req1188_ai_answ...",
+  "test": "web/src/features/accident-help/content.test.ts, supabase/tests/99_req785_crawler_errors.sql section 13"
  },
  {
   "id": "REQ-1189",
@@ -10956,7 +10956,7 @@
   "status": "in progress",
   "asked": "Dec 18 2026 14:40 UTC (Abbas)",
   "done_when": "on the live site the 38 renter 407 tolls stuck at \"dispute it first\" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.",
-  "reason": "migrations/7296_req1219_recover_tolls_tickets_km_gas.sql (app.ticket_dispute_grounds, not_disputed stage, app.ticket_regrade, app.job_recover_charges on pg_cron, app.system_job_on in user_runs_finance/user_runs_fleet, tasks_agent_finance trigger, agent source todo); w...",
+  "reason": "migrations/7431_req1219_stored_407_file_and_return_readings.sql; scripts/toll-file-check.mjs; .github/workflows/vps-ops.yml (charges-check)",
   "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)"
  },
  {
@@ -10973,10 +10973,10 @@
   "id": "REQ-1231",
   "title": "The ticket checks run on their own (Dec 21 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 21 2026 20:29 UTC (Abbas)",
   "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person.",
-  "reason": "migrations/7410_req1231_ticket_sweep_tool.sql; web/src/features/api-access/tools.ts (TICKET_TOOLS); office-agent/agent.mjs (signin407); office-agent/briefs/finance.md",
+  "reason": "",
   "test": "office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines)"
  },
  {
@@ -11036,7 +11036,7 @@
   "status": "in progress",
   "asked": "Dec 21 2026 20:34 UTC (Abbas)",
   "done_when": "a live call from an adjuster's number shows that adjuster's active claims with a note box on each, and a note typed there is on the rental.",
-  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.insurer_call_card, app.caller_live, app.insurer_note_add, door insurer_note_add); web/src/features/caller/InsurerCall.tsx, CallerPopup.tsx, model.ts; web/src/app/api/staff/phone/route.ts",
+  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.insurer_call_card, app.caller_live, app.insurer_note_add, door insurer_note_add); web/src/features/caller/InsurerCall.tsx, CallerPopup.tsx, model.ts; web/src/app/api/staff/phone/route.ts; migrations/7424_re...",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1265 lines); web/src/features/caller/call-helper.test.ts"
  },
  {
@@ -11046,7 +11046,7 @@
   "status": "in progress",
   "asked": "Dec 21 2026 20:34 UTC (Abbas)",
   "done_when": "after a live call with an adjuster, the insurer's page lists the call, and an authorization recorded on a rental appears there with no one typing it.",
-  "reason": "migrations/7362_req1264_insurers_like_leads.sql (insurer_contact_log and its triggers, inbound_emails.insurer_id); web/src/app/admin/insurers/[id]/page.tsx (Profile and notes)",
+  "reason": "migrations/7362_req1264_insurers_like_leads.sql (insurer_contact_log and its triggers, inbound_emails.insurer_id); web/src/app/admin/insurers/[id]/page.tsx (Profile and notes); migrations/7424_req1235_insurer_emails_rates_calls.sql (app.insurer_log_email)",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1266 lines)"
  },
  {
@@ -11056,7 +11056,7 @@
   "status": "in progress",
   "asked": "Dec 21 2026 20:34 UTC (Abbas)",
   "done_when": "an adjuster with two past authorizations shows their last and range per class in a live call and on the insurer page.",
-  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.insurer_rate_history, insurer_billing adjuster_rates); web/src/features/caller/InsurerCall.tsx; web/src/app/admin/insurers/[id]/page.tsx (Rates authorized by adjuster)",
+  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.insurer_rate_history, insurer_billing adjuster_rates); web/src/features/caller/InsurerCall.tsx; web/src/app/admin/insurers/[id]/page.tsx (Rates authorized by adjuster); migrations/7424_req1235_insurer_email...",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1267 lines)"
  },
  {
@@ -11146,7 +11146,7 @@
   "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "on the live site an email from an adjuster shows the insurer's open replacement rentals, one tap away.",
-  "reason": "migrations/7363_req1241_1235_insurer_invoice_number_emails.sql (app.comms_unmatched insurer rentals), 7362_req1264_insurers_like_leads.sql (inbound_emails.insurer_id, call card); web/src/features/comms-match/UnmatchedComms.tsx, web/src/features/caller/InsurerCall.tsx",
+  "reason": "migrations/7363_req1241_1235_insurer_invoice_number_emails.sql (app.comms_unmatched insurer rentals), 7362_req1264_insurers_like_leads.sql (inbound_emails.insurer_id, call card); web/src/features/comms-match/UnmatchedComms.tsx, web/src/features/caller/InsurerCall.tsx;...",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1235 lines)"
  },
  {
@@ -11186,8 +11186,8 @@
   "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "on the live site a field person opens Menu, +, Upload a receipt.",
-  "reason": "web/src/features/top-bar/links.ts STAFF_CREATE (Upload a receipt opens /staff/field?add=money, the field Money spent form with the receipt photo)",
-  "test": "web/src/features/access/roles.test.ts (REQ-1240 test also checks Upload a receipt)"
+  "reason": "web/src/features/top-bar/links.ts STAFF_CREATE (Upload a receipt opens /staff/field?add=money, the field Money spent form with the receipt photo); web/src/features/field-portal/AddButton.tsx (the sheet follows the address: tapped on Today the item opened nothing before)",
+  "test": "web/src/features/access/roles.test.ts (REQ-1240 test also checks Upload a receipt); web/tests/e2e/signin.spec.ts 'top bar' (tapped on Today, the form opens, twice)"
  },
  {
   "id": "REQ-1240",
@@ -11213,10 +11213,10 @@
   "id": "REQ-1242",
   "title": "Last request step: offer Book instantly for a complete profile (optional)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "the note shows on the live request flow and skipping still sends the request.",
-  "reason": "web/src/features/booking/RequestWizard.tsx (rq-instant-tip above the choice), wizard-copy.ts instantTip*",
+  "reason": "",
   "test": "none (copy) an optional note; the choice and the send are unchanged and covered by web/src/features/booking/book-choice.test.ts"
  },
  {
@@ -11246,8 +11246,8 @@
   "status": "in progress",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "each Lens view is opened live and shows data, with a check for each.",
-  "reason": "web/src/features/lens/capture.ts (startLive resets the frame hash), Viewer.tsx (draws when the frame is already loaded), WatchLive.tsx (says why a picture is missing), Heatmaps.tsx (no-click note)",
-  "test": "web/src/features/alerts/group.test.ts (hot band, person grouping share the file); Lens recorder tests in web/src/lib/track/shared.test.ts; live check after deploy"
+  "reason": "web/src/features/lens/model.ts sanitizeCopy (root cause: the cleaner removed the whole page after the <base> that every copy starts with, so every replay, heat map and live screen was blank); web/src/app/api/lens/route.ts (clicks and copies are never dropped by the 1.5 second ...",
+  "test": "web/src/features/alerts/group.test.ts (hot band, person grouping share the file); web/src/lib/track/shared.test.ts 'REQ-1096 Lens copy is a picture' (the page itself stays); live check after deploy"
  },
  {
   "id": "REQ-1246",
@@ -11266,8 +11266,8 @@
   "status": "in progress",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "five messages from one person show as one card on the live Alerts page.",
-  "reason": "migrations/7353_req1247_alert_person_context.sql (feed returns entity, entity_id, data), web/src/features/alerts/person.ts groupPerson, AlertsFeed.tsx",
-  "test": "web/src/features/alerts/group.test.ts 'five back to back alerts'; supabase/tests/99_offer_claims.sql"
+  "reason": "migrations/7429_req1247_alerts_joined_by_person.sql (app.alert_who: one person across visit, chat, form, lead, booking, renter and phone); migrations/7353_req1247_alert_person_context.sql (feed returns entity, entity_id, data), web/src/features/alerts/person....",
+  "test": "web/src/features/alerts/group.test.ts 'five back to back alerts', 'a visit, a chat and a lead that share a mark are one person'; supabase/tests/99_offer_claims.sql"
  },
  {
   "id": "REQ-1248",
@@ -11420,6 +11420,26 @@
   "test": "web/src/integrations/payments/airwallex.test.ts (a customer of the closed processor, a used request id, no caller uses the id on file); web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP"
  },
  {
+  "id": "REQ-1292",
+  "title": "A field job given to a person by hand stays with them (Dec 23 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 23 2026 21:13 UTC (Abbas)",
+  "done_when": "a job given by hand whose shift has ended is still with the same person after the hourly step, live.",
+  "reason": "migrations/7434_req1292_hand_picked_job_stays.sql",
+  "test": "supabase/tests/99_r35t_field_assign_gate.sql"
+ },
+ {
+  "id": "REQ-1290",
+  "title": "Tell the Admins at once when a renter cannot pay by card (Dec 23 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 23 2026 21:45 UTC (Abbas)",
+  "done_when": "a payment the processor refuses to open makes one urgent alert with the booking number, live.",
+  "reason": "migrations/7427_req1290_card_refused_alert.sql, web/src/integrations/payments/payment-account-provider.ts (onRefused), web/src/integrations/payments/index.ts",
+  "test": "supabase/tests/99_card_payment_outside.sql, web/src/integrations/payments/airwallex.test.ts"
+ },
+ {
   "id": "REQ-1257",
   "title": "Keep pages fresh for the search engine's January 2027 core update (Dec 21 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -11547,7 +11567,17 @@
   "asked": "Dec 22 2026 20:58 and 20:59 UTC, and Dec 23 2026 16:44 UTC (Abbas, on the card \"Release this pay run now\")",
   "done_when": "the held November run is approved on the live site once, each payout with a bank account is sent, and a second use is refused.",
   "reason": "migrations/7411_req1284_release_one_payout_run.sql; web/src/features/api-access/tools.ts (payout_run_release_once); migrations/7420_req1284_statement_payout_is_tied.sql (Dec 23: the released owner payouts were refused because nothing tied them to their statem...",
-  "test": "supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release, and the send step takes the released payout); web/src/features/api-access/tools.test.ts"
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section P, REQ-1284: every refusal, a preview that changes nothing, one release, and the send step takes the released payout); web/src/features/api-access/tools.test.ts; web/src/server/payout-steps.test.ts"
+ },
+ {
+  "id": "REQ-1286",
+  "title": "The Protection Plan shows on the right cars (Dec 23 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 23 2026 19:20 UTC, Abbas; 19:30 UTC on the card \"Turn the Protection Plan on for 01 Motors cars?\"",
+  "done_when": "on the live site the 2018 Yukon XL, the 2018 Cayenne and 01 Motors cars up to $90,000 offer the plan in the request form, and no Lamborghini, McLaren, Rolls-Royce or other car over $90,000 does.",
+  "reason": "migrations/7414_req1286_protection_plan_right_cars.sql",
+  "test": "supabase/tests/99_r35h_rentalcover.sql (7414); supabase/tests/99_req220_rentalcover_switch.sql"
  },
  {
   "id": "REQ-1288",
@@ -11578,5 +11608,15 @@
   "done_when": "on the live site a renter who leaves during the request, the details or the signing and comes back the next day finds what they entered, including the name and signature.",
   "reason": "migrations/7415_req1287_signing_progress_kept.sql; web/src/lib/use-kept.ts; apps/carmacars-native/src/ui/use-kept.ts; web/src/features/signing/EsignFlow.tsx",
   "test": "supabase/tests/99_req186_drawn_signatures.sql (REQ-1287); web/tests/e2e/request.spec.ts"
+ },
+ {
+  "id": "REQ-1289",
+  "title": "Turning a request into an offer is smooth and clear (Dec 23 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 23 2026 21:13 UTC (Abbas)",
+  "done_when": "on the live site a request's button reads Turn into offer, the review screen shows what sending changes and the other open requests before Send, the connector's send_offer takes the agreed price on the request, and no lone driver is charged an additional driver fee.",
+  "reason": "migrations/7422_req1289_request_to_offer.sql; web/src/features/admin/SendChecks.tsx; web/src/features/api-access/tools.ts",
+  "test": "supabase/tests/99_licence_reader.sql (REQ-1289); web/src/features/api-access/tools.test.ts"
  }
 ]

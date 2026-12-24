@@ -100,13 +100,20 @@ select test.eq('the booking says so', (app.booking_readiness(test.id('booking:LI
 update booking_drivers set identity_verified_on = date '2031-03-01' where booking_id = test.id('booking:LIC-2');
 select test.throws('pickup is blocked until it is met', $$update bookings set status = 'on_rent' where id = test.id('booking:LIC-2')$$, 'Primary driver: Ontario licence needed');
 select test.eq('the check line', test.lic_check('LIC-2', 'lic_quinn', 'ontario_primary'), 'false: Issued by NY');
+-- REQ-1289 (7422): until a main driver is added, the one person on the booking is priced as the main driver, never as an additional one
+select test.eq('REQ-1289: the moved main driver is priced as the main driver',
+  (select string_agg(d ->> 'role', ',') from jsonb_array_elements(app.booking_price_spec(test.id('booking:LIC-2')) -> 'drivers') d), 'renter');
 -- the renter adds a main driver
 select test.throws('the new main driver needs a date of birth', format($$select public.renter_primary_driver_add(%L, %L, '{"full_name": "Ona Main", "email": "ona@example.test"}')$$,
   test.id('booking:LIC-2'), test.id('lic_quinn')), 'date of birth');
+-- as a booking from the site (the per-driver fees are charged on those)
+update bookings set request_details = '{}'::jsonb where id = test.id('booking:LIC-2') and request_details is null;
 create temp table lic_add as select public.renter_primary_driver_add(test.id('booking:LIC-2'), test.id('lic_quinn'),
   '{"full_name": "Ona Main", "email": "ona@example.test", "mobile": "+16475550111", "date_of_birth": "1992-02-02"}') r;
 select test.eq('the new main driver is on the booking as the main driver; the first stays as an additional driver',
   (select string_agg(full_name || ':' || role, ',' order by role desc) from booking_drivers where booking_id = test.id('booking:LIC-2')), 'Ona Main:renter,Lic Quinn:additional');
+select test.ok('REQ-1289: with a main driver added, the first person is charged as an additional driver',
+  exists (select 1 from booking_line_items where booking_id = test.id('booking:LIC-2') and charge_type = 'additional_driver' and voided_at is null));
 select test.ok('still needed until their Ontario licence is read', app.primary_ontario_needed(test.id('booking:LIC-2')));
 select app.licence_read_record(jsonb_build_object('booking_id', test.id('booking:LIC-2'), 'driver_id', (select (r ->> 'driver_id')::uuid from lic_add),
   'side', 'licence_back', 'source', 'barcode', 'quality', 'ok', 'last_name', 'Main', 'date_of_birth', '1992-02-02', 'licence_number', 'M1234-56789-20202',

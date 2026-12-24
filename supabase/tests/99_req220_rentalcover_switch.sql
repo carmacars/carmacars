@@ -13,8 +13,9 @@ create temp table rq220_car as
   select v.id from vehicles v join partners p on p.id = v.partner_id where lower(p.business_name) = '01 motors' order by v.partner_sheet_name limit 1;
 update vehicles set replacement_value_cents = 2000000, insurance_included = false, rentalcover_mode = null where id in ((select id from rq220_car), test.id('vehicle:rq220_own'));
 
-select test.eq('01 Motors starts with the Protection Plan off', (select rentalcover_enabled from partners where lower(business_name) = '01 motors'), false);
-select test.eq('every other partner starts on', (select bool_and(rentalcover_enabled) from partners where lower(business_name) <> '01 motors'), true);
+select test.eq('REQ-1286: every partner is on, 01 Motors too (7414)', (select bool_and(rentalcover_enabled) from partners), true);
+-- the rest of this suite checks the switch itself, from off
+update partners set rentalcover_enabled = false where lower(btrim(business_name)) = '01 motors';
 select test.eq('a 01 Motors car is not offered the plan, whatever its value',
   (select (app.rentalcover_check(id) ->> 'allowed') || ':' || (app.rentalcover_check(id) ->> 'reason') from rq220_car),
   'false:The Protection Plan is not offered for this car: choose your own policy with OPCF 27, or credit card coverage.');
@@ -27,7 +28,7 @@ update vehicles set insurance_included = false where id = (select id from rq220_
 select app.door(test.id('rq220_fleet'), 'aal1', 'ops_do', 'rentalcover_switch_save', jsonb_build_object('vehicle_id', (select id from rq220_car), 'rentalcover_mode', 'on'));
 select test.eq('Fleet turns it on for one 01 Motors car', (select app.rentalcover_allowed(id) from rq220_car), true);
 select test.eq('the value cap still applies after the switch', (select (app.rentalcover_check(id) ->> 'cap_cents')::bigint > 0 from rq220_car), true);
-update vehicles set replacement_value_cents = 9000000 where id = (select id from rq220_car);
+update vehicles set replacement_value_cents = 9500000 where id = (select id from rq220_car);
 select test.eq('switched on but worth more than the cap: not offered', (select app.rentalcover_allowed(id) from rq220_car), false);
 update vehicles set replacement_value_cents = 2000000 where id = (select id from rq220_car);
 select app.door(test.id('rq220_admin'), 'aal2', 'admin_do', 'rentalcover_switch_save', jsonb_build_object('vehicle_id', test.id('vehicle:rq220_own'), 'rentalcover_mode', 'off'));

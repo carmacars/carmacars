@@ -151,8 +151,10 @@ export interface AirwallexApi {
 
 export interface AirwallexCredentials { clientId: string; apiKey: string; env?: AirwallexEnv }
 
-/** The signed-in HTTP calls every Airwallex API here shares (payments, and the payouts of REQ-793): one token, reused. */
-export function airwallexHttp(c: AirwallexCredentials, f: typeof fetch = fetch, now: () => number = Date.now) {
+/** The signed-in HTTP calls every Airwallex API here shares (payments, and the payouts of REQ-793): one token, reused.
+ *  version: the dated API version the requests are written for (header x-api-version). Without it Airwallex reads them in the
+ *  account's default version. */
+export function airwallexHttp(c: AirwallexCredentials, f: typeof fetch = fetch, now: () => number = Date.now, version?: string) {
   const base = AIRWALLEX_HOSTS[c.env ?? 'prod'];
   let token: { value: string; until: number } | null = null;
   let signingIn: Promise<string> | null = null;
@@ -177,7 +179,7 @@ export function airwallexHttp(c: AirwallexCredentials, f: typeof fetch = fetch, 
   async function call<T>(method: 'GET' | 'POST', path: string, body?: Json, query?: Record<string, unknown>, retried = false): Promise<T> {
     const qs = query ? Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&') : '';
     const r = await f(`${base}${path}${qs ? `?${qs}` : ''}`, {
-      method, headers: { authorization: `Bearer ${await bearer()}`, 'content-type': 'application/json', accept: 'application/json' },
+      method, headers: { authorization: `Bearer ${await bearer()}`, 'content-type': 'application/json', accept: 'application/json', ...(version ? { 'x-api-version': version } : {}) },
       ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {})
     });
     if (r.status === 401 && !retried) { token = null; return call<T>(method, path, body, query, true); }

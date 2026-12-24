@@ -285,3 +285,24 @@ update app.gsc_url_inspection set last_crawl = now() + interval '1 hour' where p
 select test.ok('12 and it does again when Google meets it missing later',
   exists (select 1 from app.heal_signals(now()) x where x.source = 'gsc' and x.evidence -> 'paths' @> '["/req1176/google"]'));
 delete from app.gsc_url_inspection where path like '/req1176/%';
+
+-- ================================================================ 13. REQ-1188, REQ-1182 (7430): the weekly AI answer check and the bot visits through the connector
+select test.mk_user('req1188_adm', 'admin', null);
+create function test.r1188(p_tool text, p jsonb default '{}') returns jsonb language sql as $$
+  select app.api_call(encode(sha256(convert_to('cc_live_r1188_key', 'UTF8')), 'hex'), p_tool, p, 'test') $$;
+select app.api_key_create(test.id('req1188_adm'), test.id('req1188_adm'), 'Agent', array['admin:read', 'admin:write'], encode(sha256(convert_to('cc_live_r1188_key', 'UTF8')), 'hex'), 'cc_live_r118_');
+create temp table _pv1188 as select test.r1188('record_ai_answers', '{"engine": "brave", "day": "2026-12-23", "cited": [3, 7], "checked": 10}') r;
+select test.eq('13 the preview records nothing', (select count(*)::int from app.ai_answer_checks where engine = 'brave' and checked_on = date '2026-12-23'), 0);
+select test.eq('13 the confirmed run is taken',
+  test.r1188('record_ai_answers', (select '{"engine": "brave", "day": "2026-12-23", "cited": [3, 7], "checked": 10, "confirm": true}'::jsonb || jsonb_build_object('preview_id', r #>> '{result,preview_id}') from _pv1188)) ->> 'ok', 'true');
+select test.eq('13 and recorded, only the questions asked',
+  (select count(*) || '|' || string_agg(prompt_no::text, ',' order by prompt_no) filter (where cited) from app.ai_answer_checks where engine = 'brave' and checked_on = date '2026-12-23'), '10|3,7');
+select test.eq('13 a run that does not say what was asked is refused: no false "not cited" rows',
+  (select string_agg(coalesce(test.r1188('record_ai_answers', a) ->> 'ok', 'null'), ',') from (values
+    ('{"engine": "brave", "cited": []}'::jsonb), ('{"engine": "brave", "checked": 10}'), ('{"engine": "brave", "cited": [11], "checked": 10}'),
+    ('{"engine": "brave", "cited": [], "checked": 31}'), ('{"engine": "brave", "cited": [], "checked": 3, "day": "2099-01-01"}')) v(a)), 'false,false,false,false,false');
+insert into app.ai_bot_minutes (minute, bot, hits, e5xx, e4xx) values (now() - interval '1 hour', 'Req1188Bot', 5, 1, 1) on conflict do nothing;
+select test.eq('13 ai_answers shows the visits of a bot and its good answers',
+  (select x ->> 'ok' from jsonb_array_elements(test.r1188('ai_answers') #> '{result,bots_7_days}') x where x ->> 'bot' = 'Req1188Bot'), '3');
+delete from app.ai_bot_minutes where bot = 'Req1188Bot';
+delete from app.ai_answer_checks where checked_on = date '2026-12-23' and engine = 'brave';

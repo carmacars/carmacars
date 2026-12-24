@@ -127,10 +127,10 @@ export function ResolveDeposit({ j, r, back }: { j: FieldJob; r: Resolve; back: 
   // hotfix 3650: card payments paused: no card hold here, the renter pays the deposit by e-Transfer or cash
   const cardState = useCardPayments();
   const b = j.booking!;
-  const long = (new Date(b.return_at).getTime() - new Date(b.pickup_at).getTime()) / 86_400_000 > 7;
+  // REQ-412: a hold whatever the length (0541, 7418): the processor saves no card without a payment, so "save the card" failed here
   const hold = () => startCard(async () => {
     setCardErr(null);
-    const x = await startCardRequest({ booking: b.booking_number, kind: long ? 'setup' : 'hold', channel: 'device', back });
+    const x = await startCardRequest({ booking: b.booking_number, kind: 'hold', channel: 'device', back });
     if (!x.ok) { setCardErr(x.message); return; }
     router.push(x.data.url);
   });
@@ -138,7 +138,7 @@ export function ResolveDeposit({ j, r, back }: { j: FieldJob; r: Resolve; back: 
     <div className="fd-fix stack" data-testid="fix-deposit">
       <p className="small">Deposit {money(r.deposit_cents)}{j.ready?.deposit === 'declined' ? ': the card was declined. Ask for another credit card in the renter’s name.' : '.'}</p>
       {!cardOn(cardState) ? <CardPausedNote compact card={cardState} bookingNumber={b.booking_number} depositCents={r.deposit_cents} /> : <><button type="button" className="btn btn--primary fd-wide" disabled={card} onClick={hold} data-testid="fix-deposit-card" aria-describedby="why-readyresolve-134">
-        {card ? 'Opening' : long ? 'Save the card on this phone (long rental)' : 'Card hold: hand this phone to the renter'}</button><WhyDisabled id="why-readyresolve-134" why={card ? 'Opening the card form' : null} /></>}
+        {card ? 'Opening' : 'Card hold: hand this phone to the renter'}</button><WhyDisabled id="why-readyresolve-134" why={card ? 'Opening the card form' : null} /></>}
       {cardErr && <p className="alert alert--error small" role="alert"><span>{cardErr}</span></p>}
       {r.deposit_methods.includes('e_transfer') && (
         <details className="fd-fix__more" data-testid="fix-deposit-etransfer">

@@ -21,7 +21,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 async function check(page: Page, where: string) {
   await noOverflow(page);
   // a tab still fading to its selected colour read as white on grey and failed the run (Dec 23): let transitions end first
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
+  // transitions only, and never longer than 2 s: a scroll-driven or paused animation never finishes
+  await page.evaluate(() => Promise.race([new Promise((ok) => setTimeout(ok, 2000)), Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => null)))]));
   const r = await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(bad.map((v) => `${where} ${v.id}: ${v.nodes.map((n) => n.target.join(' ') + ' ' + JSON.stringify((n.any[0]?.data as { fgColor?: string; bgColor?: string; contrastRatio?: number } | undefined) ?? {})).slice(0, 3).join(', ')}`)).toEqual([]);
