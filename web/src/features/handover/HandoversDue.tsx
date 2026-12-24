@@ -7,6 +7,7 @@ import { addDays, shortDate, torontoParts, torontoToday } from '@/lib/dates';
 import { fmtDuration } from './late';
 import { ReturnedButton } from './ReturnedButton';
 import { dueCounts, groupDue, showOf, type DueRow } from './due';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // REQ-714 (Dec 4): the staff "Check-ins and check-outs" tab (Jamal, BR-451: "a tab that just shows check ins and check out").
 // The check-ins and check-outs that are late, due today and due in the next days, one list, a filter for either kind, and one
@@ -26,9 +27,10 @@ export async function HandoversDue({ userId, aal, base, show }: { userId: string
           aria-current={k === kind ? 'page' : undefined} data-testid={`due-chip-${k}`}>{label} ({c})</Link>)}
         <Link prefetch={false} className="btn btn--sm btn--ghost" href={`${base}/old-photos?mode=bulk`} data-testid="due-bulk">Upload many photos</Link>
       </nav>
+      <CarBar rows={groups.flatMap(([, list]) => list)} />
       {groups.length ? /* order: by day */ groups.map(([g, list]) => (
         <Card key={g} title={`${g === 'Late' || g === 'Today' || g === 'Tomorrow' ? g : shortDate(g)} (${list.length})`} tone={g === 'Late' ? 'warn' : undefined} testId={`due-group-${g}`}>
-          <ul className="adm-list">{/* order: the next handover first */ list.map((r) => {
+          <ul className="adm-list">{/* order: the next handover first */ <CarItems rows={list}>{(r) => {
             const b = `${base}/bookings/${encodeURIComponent(r.booking_number)}`;
             return (
               <li key={`${r.kind}-${r.booking_number}`} data-testid={`due-${r.kind}-${r.booking_number}`}>
@@ -39,7 +41,7 @@ export async function HandoversDue({ userId, aal, base, show }: { userId: string
                   go={`${b}/handover/{job}`} testId={`due-open-${r.kind}-${r.booking_number}`} />
                 {r.kind === 'return' && <ReturnedButton booking={r.booking_number} number={r.booking_number} variant="ghost" refresh={[`${base}/handovers`]} testId={`due-returned-${r.booking_number}`} />}
               </li>);
-          })}</ul>
+          }}</CarItems>}</ul>
         </Card>)) : <Card title="Nothing due" testId="due-empty"><p className="small muted">No check-in or check-out is late or due in the next 3 days{kind === 'all' ? '' : kind === 'pickup' ? ' (check-ins)' : ' (check-outs)'}.</p></Card>}
     </div>
   );

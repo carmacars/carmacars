@@ -14,9 +14,9 @@ import type { ClientComp } from '../types';
 import { Small, Disclose, Info, Select, usd } from './parts';
 import { AddressLookup } from './AddressLookup';
 import {
-  COVERAGE, DEPOSIT_PAY, PICKUP_PASSED, PLACES, RENTAL_LINE, RENTAL_PAY, SUPPLY_FILTERS, TAX_MODE_OPTIONS, addressWords, beforeTax, convertTyped, daysBetween, discountOrder, discountWords, droppedByPrice, feeTableRows, filterBySupply, firstName, hasMobile, PLAN_LINE_TYPES, hstOf, licenceWords,
+  COVERAGE, DEPOSIT_PAY, PICKUP_PASSED, PLACES, RENTAL_LINE, RENTAL_PAY, TAX_MODE_OPTIONS, addressWords, beforeTax, convertTyped, daysBetween, discountOrder, discountWords, droppedByPrice, feeTableRows, firstName, hasMobile, PLAN_LINE_TYPES, hstOf, licenceWords,
   lineHelp, lineKey, linesBeforeTax, liveFees, missing as missingOf, missingFields, offerChannels, offerChoices, offerPayload, ownerChoiceInitial, ownerChoicePayload, partnerSteps, periodShares, pickupPassed, profileFlags,
-  shownAmount, solveRental, supplyFilter, totalDifference, typedRental, VISIBILITY,
+  shownAmount, solveRental, totalDifference, typedRental, VISIBILITY,
   TAX_MODE_KEY, type DiscountCut, type MissingField, type OfferForm, type OwnerChoiceValue, type OwnerDefaults, type PartnerCheck, type PlaceKind, type RenterProfile, type Role, type TaxMode
 } from './web';
 import { CarPick } from '../common/car-pick';
@@ -161,7 +161,6 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
   const [chosen, setChosen] = useState<Found | null>(draft?.data.chosen ?? null);
   const [adding, setAdding] = useState(false);
   const [carQ, setCarQ] = useState('');
-  const [supply, setSupply] = useState('all');
   const [carType, setCarType] = useState('');
   const [freeOnly, setFreeOnly] = useState(false);
   const [addons, setAddons] = useState<AddonChoice[]>(draft?.data.addons ?? []);
@@ -387,7 +386,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
   const hstShown = b ? b.hst_at_booking_cents + b.lines.filter((l) => l.stage === 'booking').reduce((x, l) => x + hstDelta(l), 0) : 0;
   const difference = b && fresh ? totalDifference(b.total_due_at_booking_cents, totalCents, usd) : '';
   const tw = taxMode === 'after' ? 'HST included' : 'before tax';
-  const cars = filterBySupply(form?.cars ?? [], supplyFilter(supply)).filter((c) => { const k = carQ.trim().toLowerCase(); return (!k || `${c.name} ${c.plate ?? ''} ${c.car_code ?? ''}`.toLowerCase().includes(k))
+  const cars = (form?.cars ?? []).filter((c) => { const k = carQ.trim().toLowerCase(); return (!k || `${c.name} ${c.plate ?? ''} ${c.car_code ?? ''}`.toLowerCase().includes(k))
     && (!carType || c.body_type === carType || c.class === carType) && (!freeOnly || c.free !== false || c.id === f.vehicle_id); });
   const bodyTypes = [...new Set((form?.cars ?? []).map((c) => c.body_type).filter((x): x is string => !!x))].sort();
   const classes = [...new Set((form?.cars ?? []).map((c) => c.class).filter((x): x is string => !!x))].sort();
@@ -501,9 +500,8 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
           const hit = k.length >= 4 ? form?.cars.find((c) => key2(c.car_code ?? '') === k || key2(c.car_code ?? '') === `CC${k}` || key2(c.plate ?? '') === k) : undefined;
           if (hit) set('vehicle_id')(hit.id);
         }} />
-        <Select label="Whose car" testID="oc-supply" value={supply} onChange={setSupply} options={SUPPLY_FILTERS.map((x) => [x.key, x.label])} />
         <CarPick label="Car" testID="oc-vehicle_id" value={f.vehicle_id} placeholder={`Choose the car (${cars.length})`} onChange={set('vehicle_id')}
-          options={cars.slice(0, 60).map((c) => [c.id, `${c.free === false ? 'Not free · ' : c.free ? 'Free · ' : ''}${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}`])} />
+          options={cars.map((c) => [c.id, `${c.free === false ? 'Not free · ' : c.free ? 'Free · ' : ''}${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}`])} />
         {car ? <View testID="oc-car-free">{car.free === false ? <Small style={{ color: color.red }}>Not free for these dates: another rental, a block or the cleaning time is in the way.</Small> : car.free ? <Small>Free for these dates.</Small> : null}</View> : null}
         {needOf('vehicle_id') ? <Small style={{ color: color.red }}>{needOf('vehicle_id')!.say}</Small> : null}
         {car?.partner_check && partnerSteps(car.partner_check).length ? (

@@ -7,6 +7,7 @@ import { $, Badge, Card, PageHead, Table, d, t, label } from '@/features/admin/u
 import { FigureLinks } from '@/features/va/QueueHome';
 import { CountdownTable } from '@/features/deposit-review/Countdowns';
 import type { Countdowns } from '@/features/deposit-review/model';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 type R = Record<string, unknown>;
 type Board = { payments_failed: R[]; deposits_due: R[]; deposits_to_take: R[]; refunds: R[]; cancellations: R[]; owner_invoices: R[]; statements: R[] };
@@ -38,11 +39,11 @@ export async function ToHandle({ ctx }: { ctx: Awaited<ReturnType<typeof vaPage>
         <Card title="Failed payments" id="failed"><Table list="failed-payments" rows={b.payments_failed} testId="failed-payments" empty="No failed payments in 30 days." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => r.booking_number ? bk(r.booking_number) : null }, { key: 'purpose', label: 'Purpose', render: (r) => label(r.purpose) }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'decline_code', label: 'Decline' }, { key: 'created_at', label: 'When', render: (r) => t(r.created_at) },
           { key: 'pay', label: '', render: (r) => r.booking_number ? <ManualPaymentForm prefix="va-rp" booking={String(r.booking_number)} settlesPayment={String(r.id)} number={`${String(r.booking_number)}-${String(r.id).slice(0, 6)}`} balance={Number(r.amount_cents)} today={today} refresh={['/staff/money']} label="Paid another way" /> : null }]} />
           <p className="small muted">When a renter pays a failed charge by e-Transfer, cash or another way, record it here. Amounts above your single limit need an Admin.</p></Card>
-        <Card title="Owner invoices owing" id="owing" testId="owner-invoices-open">{open.length ? <ul className="ow-rows">{/* order: To do: the invoices owing, as the queue gives them */ open.map((i) => (
+        <Card title="Owner invoices owing" id="owing" testId="owner-invoices-open">{open.length ? <><CarBar rows={open} /><ul className="ow-rows">{/* order: To do: the invoices owing, as the queue gives them */ <CarItems rows={open}>{(i) => (
           <li key={i.id} data-invoice={i.invoice_number}><span><b>{i.invoice_number}</b> · {String(i.owner_name)} · {String(i.vehicle_name ?? '')}</span><span className="ow-amount">{$(i.balance_cents)}</span>
             <span className="ow-meta"><Badge s={String(i.status)} />{Number(i.paid_cents) > 0 && <span>{$(i.paid_cents)} paid so far</span>}<span>Billed {d(i.billing_date)}</span></span>
             <div style={{ flex: '1 1 100%' }}><ManualPaymentList rows={i.manual} canVoid={false} docBase="/staff/documents" />
-              <ManualPaymentForm prefix="va-pay" invoice={i.id} number={i.invoice_number} balance={i.balance_cents} today={today} refresh={['/staff/money']} /></div></li>))}</ul>
+              <ManualPaymentForm prefix="va-pay" invoice={i.id} number={i.invoice_number} balance={i.balance_cents} today={today} refresh={['/staff/money']} /></div></li>)}</CarItems>}</ul></>
           : <p className="small muted">No owner invoice is owing.</p>}<p className="small muted">An owner who pays by e-Transfer, cheque, cash or bank transfer: record it and the automatic debit stops (or debits only what is left). Only an Admin can void a recorded payment.</p></Card>
         <Card title="Deposits to take before pickup" id="deposits"><Table order="the next pickup first" rows={b.deposits_to_take} empty="None in the next two days." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => bk(r.booking_number) }, { key: 'pickup_at', label: 'Pickup', render: (r) => t(r.pickup_at) }, { key: 'amount_cents', label: 'Deposit', num: true, render: (r) => $(r.amount_cents) }]} /></Card>
         <Card title="Deposits due back" id="deposits-back"><Table order="To do: the release due first" rows={b.deposits_due} empty="None due this week." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => bk(r.booking_number) }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'method', label: 'Method', render: (r) => label(r.method) }, { key: 'release_due_on', label: 'Due', render: (r) => d(r.release_due_on) }]} /></Card>

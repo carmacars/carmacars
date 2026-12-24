@@ -7,6 +7,7 @@ import { tabOf } from '@/features/admin/hubs';
 import { Incidents } from './Incidents';
 import { CarCell } from '@/features/admin/revamp/CarCell';
 import { carPhotos } from '@/server/car-photos';
+import { carScope } from '@/server/car-scope';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Damage and claims', path: '/admin/damages', noindex: true, description: 'Damage found after a rental, incidents and insurance claims.' });
@@ -18,7 +19,7 @@ type R = Record<string, unknown>;
 export default async function Damages({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [ctx, sp] = await Promise.all([page('/admin/damages'), searchParams]);
   const tab = tabOf(['damage', 'incidents', 'claims'] as const, sp.tab);
-  if (tab !== 'damage') return <Incidents ctx={ctx} tab={tab} sort={sp.sort} />;
+  if (tab !== 'damage') return <Incidents ctx={ctx} tab={tab} sort={sp.sort} cars={await carScope(ctx.user.id, sp)} />;
   const { read, list } = ctx;
   const [rows, vehicles] = await Promise.all([read<R[]>('damages'), list<{ id: string; make: string; model: string; plate: string | null }>('vehicles', { order: 'make', asc: true, limit: 500 })]);
   const photos = await carPhotos(rows);

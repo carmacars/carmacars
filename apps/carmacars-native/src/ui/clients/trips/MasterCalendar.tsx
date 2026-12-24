@@ -11,11 +11,14 @@ import type { ClientComp, ClientCtx } from '../types';
 import { CarPhoto, DateTime, Pick, Sheet, Toggle } from './parts';
 import { BAR, lane, rowHeight, stack, topOf } from './pure/calendar-stack';
 import { availability, barLabel, busyKind, holdEnds, holding, holdWords, OWNER_TRIP, takes, VIEWS } from './pure/calendar-label';
-import { AVAIL_FILTERS, GROUPS, GROUP_H, JOB_H, NO_FILTER, chipWords, filterCount, groupCars, isCleaningJob, jobLabel, jobRows, jobsOf, options, passes, rowsOf, topsOf,
+import { AVAIL_FILTERS, GROUPS, GROUP_H, JOB_H, NO_FILTER, chipWords, filterCount, groupCars, isCleaningJob, jobLabel, jobRows, jobsOf, passes, statusOptions, rowsOf, topsOf,
   type AvailFilter, type FleetFilter, type GroupBy, type JobEntry } from './pure/calendar-fleet';
 import { agreementWhen as when, instantOfTorontoInput as fromLocalInput, money, torontoInputOf as toLocalInput } from './pure/format';
 import { when as nowWords, type Car } from './pure/now-model';
 import { CarPick } from '../common/car-pick';
+import { useCarList } from '../common/car-filter';
+
+const NO_CARS: Veh[] = [];
 
 // The fleet calendar (web/src/features/admin/MasterCalendar.tsx and CalendarSidePanel.tsx, CalendarFleetBar.tsx): cars
 // down, days across, a grid that scrolls sideways with the car column kept. Bookings are bars by status, blocks hatched,
@@ -100,8 +103,7 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
   const [onlyNonBlocking, setOnlyNonBlocking] = useState(sp.get('nb') === '1');
   const [onlyInsurer, setOnlyInsurer] = useState(sp.get('ins') === '1');
   const [onlyFree, setOnlyFree] = useState(sp.get('free') === '1');
-  const [supply, setSupply] = useState(sp.get('supply') ?? '');
-  const [filter, setFilter] = useState<FleetFilter>(() => ({ status: sp.get('status') ?? '', cls: sp.get('class') ?? '', owner: sp.get('owner') ?? '', avail: (sp.get('avail') ?? '') as AvailFilter }));
+  const [filter, setFilter] = useState<FleetFilter>(() => ({ status: sp.get('status') ?? '', avail: (sp.get('avail') ?? '') as AvailFilter }));
   const [groupBy, setGroupByState] = useState<GroupBy>((sp.get('group') as GroupBy | null) ?? 'none');
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const [agenda, setAgenda] = useState(initialAgenda);
@@ -149,20 +151,20 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
     const ranges = dayList.map((d) => { const e = new Date(d); e.setDate(e.getDate() + 1); return [d.getTime(), e.getTime()] as [number, number]; });
     return new Map(data.vehicles.map((v) => [v.id, availability(v, now, ranges, todayStart)]));
   }, [data, dayList, now, todayStart]);
-  const matching = useMemo(() => data.vehicles.filter((v) => {
+  const { bar: carBar, rows: filtered, chosen: carChosenNow, clear: clearCars } = useCarList(vehicleId ? NO_CARS : data.vehicles);
+  const matching = useMemo(() => (vehicleId ? data.vehicles : filtered).filter((v) => {
     const s = q.trim().toLowerCase();
     const hit = !s || [v.label, v.plate, v.fleet_number].some((x) => x?.toLowerCase().includes(s)) || v.entries.some((e) => [e.booking_number, e.renter].some((x) => x?.toLowerCase().includes(s)));
     const nb = !onlyNonBlocking || v.entries.some((e) => e.type === 'booking' && e.blocks === false);
     const ins = !onlyInsurer || v.entries.some((e) => e.bill_to && e.bill_to !== 'renter');
-    const sup = !supply || (v.supply_type ?? 'program_owner') === supply;
-    return hit && nb && ins && sup && passes(v, avail.get(v.id), filter);
-  }), [data, q, onlyNonBlocking, onlyInsurer, supply, filter, avail]);
+    return hit && nb && ins && passes(v, avail.get(v.id), filter);
+  }), [data, vehicleId, q, onlyNonBlocking, onlyInsurer, filter, avail, filtered]);
   const vehicles = useMemo(() => onlyFree ? matching.filter((v) => avail.get(v.id)?.freeAll) : matching, [matching, onlyFree, avail]);
   const freeToday = matching.filter((v) => avail.get(v.id)?.freeToday).length;
   const nbCount = data.vehicles.filter((v) => v.entries.some((e) => e.type === 'booking' && e.blocks === false)).length;
   const insCount = data.vehicles.filter((v) => v.entries.some((e) => e.bill_to && e.bill_to !== 'renter')).length;
-  const dirty = !!q.trim() || onlyFree || onlyNonBlocking || onlyInsurer || !!supply || filterCount(filter) > 0;
-  const clear = () => { setQ(''); setOnlyFree(false); setOnlyNonBlocking(false); setOnlyInsurer(false); setSupply(''); setFilter(NO_FILTER); };
+  const dirty = !!q.trim() || onlyFree || onlyNonBlocking || onlyInsurer || carChosenNow || filterCount(filter) > 0;
+  const clear = () => { setQ(''); setOnlyFree(false); setOnlyNonBlocking(false); setOnlyInsurer(false); clearCars(); setFilter(NO_FILTER); };
   const layout = useMemo(() => new Map(vehicles.map((v) => {
     const end = from + days * DAY;
     const st = stack(v.entries.filter((e) => !isCleaningJob(e)), end);
@@ -228,11 +230,10 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
         <Button label="New block" onPress={() => setSel({ vehicle: vehicles[0], at: Math.max(now, from) })} testID="cal-new-block" />
         {!vehicleId ? <FleetBar cars={data.vehicles} filter={filter} onFilter={setFilter} groupBy={groupBy} onGroupBy={setGroupBy} shown={vehicles.length} freeToday={freeToday} groups={named.length}
           allFolded={named.length > 0 && named.every((g) => folded.has(g.key))} onFoldAll={(f) => { const n = new Set(f ? named.map((g) => g.key) : []); setFolded(n); keep(groupBy, n); }} onClear={clear} dirty={dirty} /> : null}
+        {!vehicleId ? carBar : null}
         {!vehicleId ? <View testID="cal-more-filters">
           <Toggle label={`Not blocking (${nbCount})`} on={onlyNonBlocking} onChange={setOnlyNonBlocking} />
           <Toggle label={`Insurer (${insCount})`} on={onlyInsurer} onChange={setOnlyInsurer} />
-          <Pick label="Who supplies the car" hideLabel value={supply} onChange={setSupply} testID="cal-supply"
-            options={[['', `Every car (${data.vehicles.length})`], ...([['program_owner', 'Program owners’ cars'], ['company', 'Company fleet'], ['partner', 'Partners’ cars']] as const).map(([k, l]) => [k, `${l} (${data.vehicles.filter((v) => (v.supply_type ?? 'program_owner') === k).length})`] as [string, string])]} />
         </View> : null}
       </View>
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
@@ -482,18 +483,16 @@ function Legend() {
 function FleetBar({ cars, filter, onFilter, groupBy, onGroupBy, shown, freeToday, groups, allFolded, onFoldAll, onClear, dirty }: {
   cars: Veh[]; filter: FleetFilter; onFilter: (f: FleetFilter) => void; groupBy: GroupBy; onGroupBy: (g: GroupBy) => void;
   shown: number; freeToday: number; groups: number; allFolded: boolean; onFoldAll: (fold: boolean) => void; onClear: () => void; dirty: boolean }) {
-  const statuses = options(cars, 'status'), classes = options(cars, 'class'), owners = options(cars, 'owner');
+  const statuses = statusOptions(cars);
   const set = (patch: Partial<FleetFilter>) => onFilter({ ...filter, ...patch });
   const n = filterCount(filter);
   const opts = (list: Array<[string, string, number]>, any: string): Array<[string, string]> => [['', any], ...list.map(([v, l, c]) => [v, `${l} (${c})`] as [string, string])];
   return (
     <View testID="cal-fleet-bar" accessibilityLabel="Filter the cars">
       <Pick label="Car status" value={filter.status} onChange={(v) => set({ status: v })} options={opts(statuses, 'Any car status')} testID="cal-f-status" />
-      <Pick label="Class" value={filter.cls} onChange={(v) => set({ cls: v })} options={opts(classes, 'Any class')} testID="cal-f-class" />
-      {owners.length > 0 ? <Pick label="Owned by" value={filter.owner} onChange={(v) => set({ owner: v })} options={opts(owners, 'Any owner')} testID="cal-f-owner" /> : null}
       <Pick label="Availability" value={filter.avail} onChange={(v) => set({ avail: v as AvailFilter })} options={AVAIL_FILTERS} testID="cal-f-avail" />
       {dirty ? <Button label={`Clear${n ? ` ${n} filter${n === 1 ? '' : 's'}` : ' filters'}`} variant="ghost" onPress={onClear} testID="cal-clear" /> : null}
-      <Pick label="Group by" value={groupBy} onChange={(v) => onGroupBy(v as GroupBy)} options={GROUPS.filter(([v]) => v !== 'owner' || owners.length > 0)} testID="cal-group" />
+      <Pick label="Group by" value={groupBy} onChange={(v) => onGroupBy(v as GroupBy)} options={GROUPS.filter(([v]) => v !== 'owner' || cars.some((c) => c.owner))} testID="cal-group" />
       {groupBy !== 'none' && groups > 0 ? <Button label={allFolded ? 'Open every group' : 'Fold every group'} variant="outline" onPress={() => onFoldAll(!allFolded)} testID="cal-fold-all" /> : null}
       <Text accessibilityLiveRegion="polite" testID="cal-count" style={[type.small, { marginBottom: space.sm }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{shown}</Text> of {cars.length} cars{shown ? ` · ${freeToday} free today` : ''}</Text>
     </View>

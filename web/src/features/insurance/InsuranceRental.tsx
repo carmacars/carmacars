@@ -125,7 +125,7 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
         fields={[{ name: 'year', label: 'Year', type: 'number', value: x.car.year, required: true }, { name: 'make', label: 'Make', value: x.car.make, required: true },
           { name: 'model', label: 'Model', value: x.car.model, required: true }, { name: 'plate', label: 'Plate', value: x.car.plate }]} />}</span>}>
       <Kv rows={[x.cars_driven && x.cars_driven.length > 1
-        ? ['Cars driven', <span key="cd" className="stack" data-testid="ins-cars-driven">{/* order: the cars of one rental in turn */ x.cars_driven.map((c) => <span key={c.from}>{c.car}, from {d(c.from)}: {c.days} day{c.days === 1 ? '' : 's'}</span>)}</span>] as [string, ReactNode]
+        ? ['Cars driven', <span key="cd" className="stack" data-testid="ins-cars-driven">{/* order: the cars of one rental in turn */ /* cars: one rental */ x.cars_driven.map((c) => <span key={c.from}>{c.car}, from {d(c.from)}: {c.days} day{c.days === 1 ? '' : 's'}</span>)}</span>] as [string, ReactNode]
         : ['Car driven', `${x.car.name}${x.car.plate ? `, ${x.car.plate}` : ''}${x.car.outside_fleet ? ' (not in the fleet)' : ''}`] as [string, ReactNode],
         ['The insurer authorized', <span key="a" data-testid="ins-authorized-vehicle">{b.authorized_vehicle || b.authorized_class_label ? [b.authorized_vehicle, b.authorized_class_label ? `${b.authorized_class_label} class` : null].filter(Boolean).join(', ') : 'the car driven'}</span>],
         ['Pickup', t(b.pickup_at)], ['Return', <span key="r" data-testid="ins-return">{t(b.return_at)}</span>], ['Booking', <Badge key="s" s={b.status} />],
@@ -265,7 +265,7 @@ function RatesCard({ r, n, refresh, classes }: { r: NonNullable<InsRental['rates
           <Kv rows={rows.map((x) => [x.k === 'Total (rate x days)' ? 'Total' : x.k, <span key={x.k} className={x.above ? 'ins-late' : undefined}>{x.gap || 'a side is not given'}</span>] as [string, ReactNode])} /></section>
       </div>
       <h3 className="small"><b>Authorizations</b></h3>
-      {r.history.length ? <ul className="ins-history" data-testid="ins-auth-history">{newestFirst(r.history, 'at').map((h) => <li key={h.id}><time>{td(h.authorized_on)}</time>
+      {r.history.length ? <ul className="ins-history" data-testid="ins-auth-history">{/* cars: one rental */ newestFirst(r.history, 'at').map((h) => <li key={h.id}><time>{td(h.authorized_on)}</time>
         {AUTH_KIND[h.kind]}: {h.vehicle ? `${h.vehicle}, ` : ''}{h.daily_rate_cents == null ? 'no rate' : `${$(h.daily_rate_cents)} a day`}, {h.days == null ? 'days not given' : `${h.days} day${h.days === 1 ? '' : 's'}`}
         {h.total_cents == null ? '' : ` (${$(h.total_cents)})`}{h.return_at ? `, return ${t(h.return_at)}` : ''}{h.reference ? `, reference ${h.reference}` : ''}{h.note ? `: ${h.note}` : ''}
         {h.by ? <span className="muted">, {h.by}</span> : null}</li>)}</ul> : <p className="small muted">No authorization recorded yet.</p>}

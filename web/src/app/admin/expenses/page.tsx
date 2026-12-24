@@ -13,6 +13,7 @@ import { ExpenseMonth, type ExpenseMonthView } from '@/features/expenses/Expense
 import { ReceiptInbox, type ReceiptInboxRow } from '@/features/expenses/ReceiptInbox';
 import { VendorInvoices, type VendorCtx, type VendorInvoiceRow } from '@/features/expenses/VendorInvoices';
 import Link from '@/components/Link';
+import { carScope } from '@/server/car-scope';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Expenses', path: '/admin/expenses', noindex: true, description: 'Company expenses entered by hand.' });
@@ -26,7 +27,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
     const v = await door<ExpenseMonthView>(user.id, 'ops_read', 'expense_month', { month: /^\d{4}-\d{2}$/.test(sp.month ?? '') ? sp.month : null }, aal);
     return (<><PageHead title="Expenses by month" /><p><Link prefetch={false} className="link" href="/admin/expenses">Back to Expenses</Link></p><ExpenseMonth v={v} base="/admin/expenses" payBack="/admin/money/field-pay" /></>);
   }
-  const [{ rows }, cats, vehicles, logged] = await Promise.all([list('company_expenses', { ...(await listOrder(sp.sort, 'expenses')), limit: 300 }), list<{ code: string; label: string }>('company_expense_categories', { eq: { is_active: true }, order: 'label', asc: true }), list<{ id: string; plate: string | null; model: string; make: string }>('vehicles', { order: 'make', asc: true, limit: 500 }),
+  const [{ rows }, cats, vehicles, logged] = await Promise.all([list('company_expenses', { eq: await carScope(user.id, sp), ...(await listOrder(sp.sort, 'expenses')), limit: 300 }), list<{ code: string; label: string }>('company_expense_categories', { eq: { is_active: true }, order: 'label', asc: true }), list<{ id: string; plate: string | null; model: string; make: string }>('vehicles', { order: 'make', asc: true, limit: 500 }),
     door<ExpenseEntry[]>(user.id, 'ops_read', 'expense_entries', { limit: 30 }, aal).catch(() => [] as ExpenseEntry[])]);
   const subs = await door<SubData>(user.id, 'ops_read', 'subscriptions', {}, aal).catch(() => null);
   const inbox = await door<ReceiptInboxRow[]>(user.id, 'ops_read', 'receipt_inbox', {}, aal).catch(() => [] as ReceiptInboxRow[]);

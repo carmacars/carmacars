@@ -8,6 +8,7 @@ import { door } from '@/server/door';
 import { ReviewsDashboard, type Overview } from '@/features/reviews/ReviewsDashboard';
 import { OutsideReviews, type OutsideRow } from '@/features/reviews/OutsideReviews';
 import { getFleet } from '@/lib/site';
+import { carScope } from '@/server/car-scope';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Reviews', path: '/admin/reviews', noindex: true, description: 'Review moderation.' });
@@ -22,7 +23,7 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
   const overview = await door<Overview>(user.id, 'ops_read', 'review_overview', { days }).catch(() => null);
   const status = sp.status ?? 'pending';
   const [outside, fleet] = await Promise.all([door<OutsideRow[]>(user.id, 'admin_read', 'outside_reviews', {}).catch(() => []), getFleet().catch(() => [])]);
-  const [{ rows }, held] = await Promise.all([list('reviews', { eq: status ? { status } : {}, ...(await listOrder(sp.sort, 'reviews')), limit: 200 }), list('review_request_decisions', { eq: { status: 'held' }, limit: 100 })]);
+  const [{ rows }, held] = await Promise.all([list('reviews', { eq: { ...(status ? { status } : {}), ...(await carScope(user.id, sp)) }, ...(await listOrder(sp.sort, 'reviews')), limit: 200 }), list('review_request_decisions', { eq: { status: 'held' }, limit: 100 })]);
   const R = ['/admin/reviews'];
   return (<>
     <PageHead title="Reviews" purpose="Requests, Google reviews and site reviews." />

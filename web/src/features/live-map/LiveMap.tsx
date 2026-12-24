@@ -21,6 +21,7 @@ import { roleLabel } from './roles';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 import { CAR_HOW, CAR_SILHOUETTE, FLEET_STATUS, adminHref, staffHref, carLabel, timeLine, withoutContact, compactMoney, onTheRoad, photoPins, PRECISION_WORDS, STAGE, STAGES, TYPE, isNew, reasonOf, shortAgo, spotlight, isLead, spread, stageOf, tally, verbOf,
   type CarPhoto, type Kpi, type MapView, type Pin, type Stage, failedNote, celebrationText, type Celebration } from './model';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // Today > Live map (migration 0242). The map is the hero: the site's own dark basemap with a glowing dot per lead (four
 // stages, four colours), clustered where they crowd. Four numbers above it. On a TV (?tv=1): the map edge to edge on
@@ -529,12 +530,12 @@ function LeadTable({ pins, now, cap, onLocate }: { pins: Pin[]; now: number; cap
   );
   if (!pins.length) return <p className="lm-quiet">No leads in the last 30 days yet. Visitors on the site, games, forms, requests and bookings show here as they happen.</p>;
   return (
-    <div className="lm-table-wrap">
+    <><CarBar rows={rows} /><div className="lm-table-wrap">
       <table className="lm-table" data-testid="lm-table">
         <caption>Leads: {pins.length}{cap ? `, the newest ${cap}` : ''}, the last 30 days and everything current. Press a row for its signals.</caption>
         <thead><tr>{head('stage', 'Stage')}{head('who', 'Name')}{head('city', 'City', 'lm-hide-s')}{head('score', 'Score', 'num')}{head('reason', 'Top reason', 'lm-hide-m')}{head('car', 'Car', 'lm-hide-m')}{head('at', 'Last seen', 'num')}</tr></thead>
         <tbody>
-          {/* order: the column the person sorts by */ rows.map((p) => {
+          {/* order: the column the person sorts by */ <CarItems rows={rows}>{(p) => {
             const isOpen = open === p.id, href = p.booking_number ? `/admin/bookings/${encodeURIComponent(p.booking_number)}` : p.owner_id && p.roles.includes('owner') && !p.roles.includes('renter') ? `/admin/owners/${p.owner_id}` : p.renter_id ? `/admin/renters/${p.renter_id}` : null;
             return (
               <Fragment key={p.id}>
@@ -562,10 +563,10 @@ function LeadTable({ pins, now, cap, onLocate }: { pins: Pin[]; now: number; cap
                 )}
               </Fragment>
             );
-          })}
+          }}</CarItems>}
         </tbody>
       </table>
-    </div>
+    </div></>
   );
 }
 

@@ -1,6 +1,7 @@
 import { Act } from '@/features/admin/Act';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 import { $, Badge, Card, Table, Tabs, d } from '@/features/admin/ui';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 type Row = Record<string, unknown> & { id: string; reference: string; status: string; service_date: string; start_time: string; hours: number; vehicle: string; chauffeur_vehicle_id: string;
   name: string; email: string | null; phone: string | null; pickup_address: string; dropoff_address: string | null; passengers: number; occasion: string | null; notes: string | null;
@@ -24,7 +25,7 @@ export function ChauffeurRequests({ data, base, status, canBill = false }: { dat
         items={[[base, 'All'], ...STATUSES.map((s): [string, string, number] => [at(`status=${s}`), s.charAt(0).toUpperCase() + s.slice(1), data.counts[s] ?? 0])]} />
       <div className="adm-cols adm-cols--2">
         <Card title={`Chauffeur today (${data.today.length})`} testId="chauffeur-today">
-          {data.today.length ? <ul className="adm-list">{data.today.map((r) => <li key={r.reference}><span>{r.start_time} {r.reference} {r.name}</span><span className="adm-sub">{r.vehicle}, {r.hours} hours</span></li>)}</ul>
+          {data.today.length ? <><CarBar rows={data.today} /><ul className="adm-list">{<CarItems rows={data.today}>{(r) => <li key={r.reference}><span>{r.start_time} {r.reference} {r.name}</span><span className="adm-sub">{r.vehicle}, {r.hours} hours</span></li>}</CarItems>}</ul></>
             : <p className="small muted">No confirmed chauffeur bookings today.</p>}
         </Card>
         <Card title="How it works">

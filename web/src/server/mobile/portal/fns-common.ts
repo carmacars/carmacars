@@ -13,5 +13,7 @@ export const FNS: Record<string, PortalFn> = {
   'common.phoneRead': async (p) => answer(await (await phoneRoute()).GET(new Request(`https://app.invalid/api/staff/phone?${new URLSearchParams(p as Record<string, string>)}`))),
   // REQ-1078: the staff car picker's facts (make, model, plate, car ID, owner, partner)
   'common.carIndex': async () => answer(await (await carIndexRoute()).GET()),
+  // REQ-1356: the car of each row of a list, by its booking number or record id
+  'common.carRefs': async (p) => answer(await (await carIndexRoute()).POST(new Request('https://app.invalid/api/staff/car-index', { method: 'POST', body: JSON.stringify(p) }))),
   'common.phonePost': async (p) => answer(await (await phoneRoute()).POST(new Request('https://app.invalid/api/staff/phone', { method: 'POST', body: JSON.stringify(p) })))
 };

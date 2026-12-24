@@ -138,7 +138,7 @@ export function TollReview({ read, base }: { read: Read; base: '/admin' | '/staf
         </section>
 
         {read.lines.length === 0 && <p className="pt-note small">No lines were read. Add each trip or offence by hand, with the notice beside it.</p>}
-        <ol className="tr-lines">{/* order: the lines as on the bill */ read.lines.slice(0, shown).map((l) => {
+        <ol className="tr-lines">{/* order: the lines as on the bill */ /* cars: the lines of one notice, all checked together */ read.lines.slice(0, shown).map((l) => {
           const d = drafts[l.id] ?? draftOf(l);
           const low = l.confidence < read.min_confidence;
           return (

@@ -10,6 +10,7 @@ import type { ClientComp } from '../types';
 import { Small, Select } from './parts';
 import { pickPhotoOrPdf, useFleetUpload, type Picked } from './upload';
 import { CarPick } from '../common/car-pick';
+import { CarList } from '../common/car-filter';
 
 type Waiting = { id: string; file_name: string | null; vin: string | null; plate: string | null; note: string | null; suggested_vehicle_id?: string | null; document_id: string | null; created_at: string };
 type Filed = { id: string; file_name: string | null; vin: string | null; plate: string | null; vehicle_name: string | null; matched_by: string | null; note: string | null; document_id: string | null; filed_at: string };
@@ -129,11 +130,11 @@ export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: 
 
       <Card>
         <H2>Filed lately</H2>
-        {filed.length === 0 ? <Small>The registrations you file show here with their car.</Small> : <View testID="permit-filed">{filed.map((x) => (
+        {filed.length === 0 ? <Small>The registrations you file show here with their car.</Small> : <View testID="permit-filed">{<CarList rows={filed}>{(x) => (
           <View key={x.id} style={{ marginBottom: space.sm }}>
             <Text style={type.small}><Text style={{ fontWeight: '700' }}>{x.vehicle_name}</Text> {[x.file_name, x.matched_by ? HOW[x.matched_by] : null].filter(Boolean).join(', ')}{x.note ? `. ${x.note}` : ''}</Text>
             {x.document_id ? <Text style={[type.small, { color: color.red }]} onPress={() => ctx.open(`${base}/documents/${x.document_id}`)}>Open</Text> : null}
-          </View>))}</View>}
+          </View>)}</CarList>}</View>}
       </Card>
     </View>
   );

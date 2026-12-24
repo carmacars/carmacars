@@ -2,9 +2,11 @@ import Link from '@/components/Link';
 import type { ReactNode } from 'react';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
+import { CarFilterBar } from '@/features/car-picker/CarFilter';
+import { carRefs } from '@/features/car-picker/model';
 import { LISTS, type ListId } from '@/lib/lists';
 import { listFields, sortOptions, valuesOf } from '@/lib/sort';
-import { SortedBody, SortSelect } from './SortTable';
+import { CarRows, SortedBody, SortSelect } from './SortTable';
 import { FocusRow } from './FocusRow';
 
 // The admin portal's server-rendered pieces: dense tables, tabs, tiles, badges. Same tokens as the
@@ -16,35 +18,38 @@ export type Col<T> = { key: string; label: string; num?: boolean; render?: (r: T
  *  page's order and the control still offers the others. */
 type Order = { list: ListId; order?: string } | { list?: undefined; order: string };
 
-export function Table<T extends Record<string, unknown>>({ cols, rows, empty = 'Nothing here yet.', caption, rowKey, testId, list, order, focus }: {
+export function Table<T extends Record<string, unknown>>({ cols, rows, empty = 'Nothing here yet.', caption, rowKey, testId, list, order, focus, carOf }: {
   cols: Array<Col<T>>; rows: T[]; empty?: string; caption?: string; rowKey?: (r: T, i: number) => string; testId?: string;
   /** r48: the key of the row an alert opened (?job=, ?slot=, ...): marked and scrolled into view */
   focus?: string | null;
+  /** REQ-1356: the car of a row whose own fields do not say it (carRef reads vehicle_id, the booking or the row's id); false: no car filter */
+  carOf?: ((r: T) => string | null) | false;
 } & Order) {
-  if (!rows.length) return <p className="adm-empty" data-testid={testId ? `${testId}-empty` : undefined}>{empty}</p>;
+  if (!rows.length) return <>{carOf === false ? null : <CarFilterBar refs={[]} />}<p className="adm-empty" data-testid={testId ? `${testId}-empty` : undefined}>{empty}</p></>;
   const fields = list && rows.length > 1 ? listFields(rows, LISTS[list]) : null;
   const dated = fields ? sortOptions(fields) : [];
   const options = dated.length && order ? ['usual' as const, ...dated] : dated;
   const def = order ? 'usual' : 'newest';
+  const cars = carOf === false ? null : carOf ? rows.map(carOf) : carRefs(rows);
   const keyOf = (r: T, i: number) => (rowKey ? rowKey(r, i) : String(r.id ?? i));
   const mark = (r: T, i: number) => (focus && keyOf(r, i) === focus ? { className: 'is-focus', 'data-focus-row': '' } : {});
   const items = options.length && fields && list ? rows.map((r, i) => ({ k: keyOf(r, i), v: valuesOf(r, fields), node: (
     <tr role="row" {...mark(r, i)}>
       {cols.map((c) => <td key={c.key} role="cell" data-label={c.label} className={[c.num ? 'num' : '', c.className ?? ''].join(' ').trim() || undefined}>{c.render ? c.render(r) : fmt(r[c.key])}</td>)}
     </tr>) })) : null;
+  const plain = items ? null : rows.map((r, i) => (
+          <tr key={keyOf(r, i)} role="row" {...mark(r, i)}>
+            {cols.map((c) => <td key={c.key} role="cell" data-label={c.label} className={[c.num ? 'num' : '', c.className ?? ''].join(' ').trim() || undefined}>{c.render ? c.render(r) : fmt(r[c.key])}</td>)}
+          </tr>));
   return (
     <>
-    {items && <div className="adm-sortbar"><SortSelect list={list!} options={options} def={def} /></div>}
+    {(items || cars) && <div className="adm-sortbar">{cars && <CarFilterBar refs={cars} />}{items && <SortSelect list={list!} options={options} def={def} />}</div>}
     <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label={caption ?? 'Table'}>
       {/* on a phone each row is a card with its column names (admin.css, .adm-table--cards); the roles keep it a table */}
       <table className="adm-table adm-table--dense adm-table--cards" role="table" data-testid={testId}>
         {caption && <caption className="vh">{caption}</caption>}
         <thead role="rowgroup"><tr role="row">{cols.map((c) => <th key={c.key} role="columnheader" scope="col" className={c.num ? 'num' : undefined}>{c.label}</th>)}</tr></thead>
-        {items ? <SortedBody items={items} list={list!} options={options} def={def} /> : <tbody role="rowgroup">{rows.map((r, i) => (
-          <tr key={keyOf(r, i)} role="row" {...mark(r, i)}>
-            {cols.map((c) => <td key={c.key} role="cell" data-label={c.label} className={[c.num ? 'num' : '', c.className ?? ''].join(' ').trim() || undefined}>{c.render ? c.render(r) : fmt(r[c.key])}</td>)}
-          </tr>))}
-        </tbody>}
+        {items ? <SortedBody items={items} cars={cars} list={list!} options={options} def={def} /> : <tbody role="rowgroup">{plain && cars ? <CarRows cars={cars}>{plain}</CarRows> : plain}</tbody>}
       </table>
     </div>
     {focus && rows.some((r, i) => keyOf(r, i) === focus) ? <FocusRow /> : null}

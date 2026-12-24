@@ -67,6 +67,7 @@ import { profileFunctions as staffFns, STAFF_FN_LABEL } from '@/features/staff/n
 import { cardPayments } from '@/server/card-provider';
 import { cardPausedWhy } from '@/features/money/card-pay';
 import { accountRoleWords, type StaffKindFacts } from '@/features/access/roles';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 const googleKeysSet = () => googleKeys() !== null;
 
 export const dynamic = 'force-dynamic';
@@ -592,7 +593,8 @@ export default async function Section({ params, searchParams }: { params: Promis
       <p className="small muted">A price by car wins over a price by class. Empty table: coverage is priced in each offer.</p>
       <Card title="Prices in force"><Table order="price table by class and age" rows={s.coverage} empty="No prices yet." cols={[{ key: 'class_code', label: 'Class' }, { key: 'vehicle_name', label: 'Car' }, { key: 'age_band', label: 'Age band' }, { key: 'amount_cents', label: 'Price', num: true, render: (r) => $(r.amount_cents) }, { key: 'per_day', label: 'Per day', render: (r) => yes(r.per_day) }, { key: 'effective_from', label: 'From', render: (r) => d(r.effective_from) }]} /></Card>
       <Card title="Add a price"><SaveForm table="coverage_prices" label="Add" fields={[{ name: 'class_code', label: 'Class', type: 'select', options: classOpts }, { name: 'vehicle_id', label: 'or vehicle id' }, { name: 'age_band', label: 'Age band', type: 'select', required: true, options: [['18_to_20', '18 to 20'], ['21_to_25', '21 to 25'], ['26_plus', '26 and over']] }, { name: 'amount_cents', label: 'Price', type: 'money', required: true }, { name: 'per_day', label: 'Per day', type: 'bool', value: true }, { name: 'effective_from', label: 'From', type: 'date' }, { name: 'note', label: 'Note' }]} /></Card>
-      {s.coverage.length > 0 && <Card title="Change a price">{s.coverage.map((r) => <details key={String(r.id)}><summary className="link">{String(r.class_code ?? r.vehicle_name)} · {label(r.age_band)} · {$(r.amount_cents)}</summary><SaveForm table="coverage_prices" rowKey={String(r.id)} compact fields={[{ name: 'amount_cents', label: 'Price', type: 'money', value: r.amount_cents }, { name: 'effective_to', label: 'Ends on', type: 'date', value: r.effective_to }]} /></details>)}</Card>}
+      {s.coverage.length > 0 && <Card title="Change a price"><CarBar rows={s.coverage} />
+      {<CarItems rows={s.coverage}>{(r) => <details key={String(r.id)}><summary className="link">{String(r.class_code ?? r.vehicle_name)} · {label(r.age_band)} · {$(r.amount_cents)}</summary><SaveForm table="coverage_prices" rowKey={String(r.id)} compact fields={[{ name: 'amount_cents', label: 'Price', type: 'money', value: r.amount_cents }, { name: 'effective_to', label: 'Ends on', type: 'date', value: r.effective_to }]} /></details>}</CarItems>}</Card>}
     </>);
   case 'email':
     return (<>{head}

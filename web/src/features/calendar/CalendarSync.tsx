@@ -6,6 +6,7 @@ import { calendarAct, calendarSyncNow } from '@/server/actions/calendar-sync';
 import { TuroCar, TuroPanel, type TuroCarData, type TuroData } from './TuroSync';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 // Cars > Calendar sync (migrations 0062, 0063), for Admins and Fleet: per car, the calendar links of other platforms
 // that block it (import) and its own CarmaCars link to paste into them (export), with the clashes on top. Turo has no
 // calendar link: its trips come by email (TuroSync.tsx), and our bookings are blocked on Turo by hand ("Done on Turo").
@@ -168,21 +169,22 @@ export function CalendarSync({ data, bookingBase }: { data: SyncData; bookingBas
       {clashes.length > 0 && (
         <section className="pt-card adm-card cs-clash" aria-labelledby="cs-clash-h" data-testid="cs-clashes">
           <h2 className="d4" id="cs-clash-h">Double bookings ({clashes.length})</h2>
-          <ul className="adm-list">{/* order: the clash that starts first */ clashes.map((c) => (
-            <li key={c.id}><span><b>{c.vehicle}</b>: {c.platform} {span(c.starts_at, c.ends_at, false)} ({c.summary || 'Booked'}) overlaps <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(c.booking_number)}`}>{c.booking_number}</Link> ({at(c.pickup_at)} to {at(c.return_at)})</span></li>))}</ul>
+          <CarBar rows={clashes} /><ul className="adm-list">{/* order: the clash that starts first */ <CarItems rows={clashes}>{(c) => (
+            <li key={c.id}><span><b>{c.vehicle}</b>: {c.platform} {span(c.starts_at, c.ends_at, false)} ({c.summary || 'Booked'}) overlaps <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(c.booking_number)}`}>{c.booking_number}</Link> ({at(c.pickup_at)} to {at(c.return_at)})</span></li>)}</CarItems>}</ul>
           <p className="small">Move, swap or cancel one of the two. The task closes by itself once they no longer overlap.</p>
         </section>
       )}
       {offers.length > 0 && (
         <section className="pt-card adm-card" aria-labelledby="cs-off-h">
           <h2 className="d4" id="cs-off-h">Offers over a trip on another platform ({offers.length})</h2>
-          <ul className="adm-list">{/* order: the clash that starts first */ offers.map((c) => (
-            <li key={c.id}><span>{c.vehicle}: <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(c.booking_number)}`}>{c.booking_number}</Link> ({c.booking_status.replace(/_/g, ' ')}) overlaps {c.platform} {span(c.starts_at, c.ends_at, false)}. Its payment would be refused.</span></li>))}</ul>
+          <CarBar rows={offers} /><ul className="adm-list">{/* order: the clash that starts first */ <CarItems rows={offers}>{(c) => (
+            <li key={c.id}><span>{c.vehicle}: <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(c.booking_number)}`}>{c.booking_number}</Link> ({c.booking_status.replace(/_/g, ' ')}) overlaps {c.platform} {span(c.starts_at, c.ends_at, false)}. Its payment would be refused.</span></li>)}</CarItems>}</ul>
         </section>
       )}
       <div className="field cs-find"><label className="label" htmlFor="cs-q">Find a car</label>
         <input className="input" id="cs-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or plate" /></div>
-      {cars.map((c) => <Car key={c.id} car={c} minutes={data.minutes} turo={data.turo} bookingBase={bookingBase} />)}
+      <CarBar rows={cars} />
+      <CarItems rows={cars}>{(c) => <Car key={c.id} car={c} minutes={data.minutes} turo={data.turo} bookingBase={bookingBase} />}</CarItems>
       {!cars.length && <p className="adm-empty">No car matches.</p>}
     </div>
   );

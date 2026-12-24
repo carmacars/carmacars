@@ -8452,7 +8452,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-666 Sales see available cars filtered by 01 Motors, other partners and our own
 - Status: done
-- Proof: web/src/app/staff/cars/page.tsx:28-54 (Whose car filter); web/src/features/partner/supply.ts:7-15 (Our own, 01 Motors, Other partners)
+- Proof: since REQ-1356 the shared car filter: web/src/features/car-picker/CarFilter.tsx (Whose car: ours, each partner by name, each owner), on /staff/cars by CarBar
 - Test: web/src/features/partner/supply.test.ts
 - Asked: Nov 29 (recorded Dec 4 from the chat audit)
 - Owner: "we need to make it easier for sales staff to see what cars are available and filter it by 01 motors and other partners and our own inventory"
@@ -8460,7 +8460,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: The Sales view has the three filters; a test covers each.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'vehicle_supply_group')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5700')
-- Live check: code web/src/app/staff/cars/page.tsx has "supply-filter"
+- Live check: code web/src/features/car-picker/CarFilter.tsx has "Whose car"
 - Live check: sql select not exists (select 1 from vehicles v join partners p on p.id = v.partner_id where v.supply_type = 'partner' and lower(p.business_name) = '01 motors' and app.vehicle_supply_group(v.id) <> 'o1_motors')
 
 ### REQ-667 Find and reverse the Nov 16 drop in indexed pages
@@ -12672,6 +12672,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner (Dec 18 10:27 UTC): "Have you fixed the widgets?"
 - Owner (Dec 23 21:48 UTC, with a Lock Screen picture): "the top big black square is the Karma Cars app showing a blank thing. And also the widgets still say sign in, fix all this stuff ASAP."
 - Owner (Dec 24 08:28 UTC): "widgets r ugly and not showing useful enough data"
+- Owner (Dec 24 20:43 UTC): "There's still that black weird notification thing from the Karma Cars app. Fix that ASAP"
+- Rule (Dec 24, second): a Live Activity is never an empty box. An app build that cannot draw one (before 1.0.32) is given none by the server (glanceForApp), an Admin's phone gets none at all (the widget has the same facts), and the app draws the title and line itself when its widget code is missing.
 - Rule (Dec 24): the server makes one board per kind of person (model.ts boardOf) and the widget draws it in small, medium and large: Admin sees what needs them, requests waiting, cars on rent, late returns, money in this month with a seven-day chart and the next check-ins and check-outs; staff their day; sales their leads; owners what they earned, cars out and what is next; renters their trip and its clock. Each figure opens its own screen. Money never shows on the Lock Screen. An alert that arrives while the app is closed also refreshes the widget, and the widget says when it was last updated.
 - Rule: one shared glance model (web/src/features/glance/model.ts) feeds an iPhone and Android widget: Admin sees what needs them on To do, staff see today's check-ins and check-outs, renters see their trip and its countdown, owners see this month's earnings. A renter's pickup or return within a day shows as a Live Activity on the Lock Screen and in the Dynamic Island with a live countdown. Cards never show a person's name, a phone number or an address, because they show on the Lock Screen. A widget without data says what to do (Open CarmaCars, Sign in only when signed out, All clear), never a bare CC; a Live Activity that has nothing to draw is never started, so there is no black box. It is called fixed only after it was seen with data in a real build or on the Simulator.
 - Proof: web/src/features/glance/model.ts, web/src/server/mobile/glance.ts, contract.ts (glance), apps/carmacars-native/src/widgets/ (glance.ios.tsx, glance.android.tsx, trip.ios.tsx, sync.ts), app.config.ts (expo-widgets). Dec 23: every store build up to 1.0.31 was signed without the App Group (it needs a hand registration at Apple), so the widget and the Live Activity never got the app's data. Now they share a keychain group, which needs no registration: plugins/WidgetsStorage.swift, plugins/with-carmacars.js, scripts/check-ipa-entitlements.sh (checked before every upload), scripts/sim-widgets.mjs (the Simulator check). Dec 24 01:38 UTC: seen on the iPhone Simulator (run 51480070139, branch app-shots): the widget shows the To do count and today's check-ins, the Lock Screen and the Dynamic Island show the next check-in with its clock; the same app with the old storage shows the empty black box and a widget without data. TestFlight 1.0.33 has the shared storage in its signature. Open: seen on the owner's phone; the Android widget on a phone
@@ -14208,7 +14210,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 20:14 UTC (Abbas)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
 - Rule: every build gets a tested list of improvements, and they are built.
-- Proof: none yet; build state not checked in code
+- Proof: recorded Dec 24 2026; what is already built is still to be checked in the code
 - Test: GAP
 - Done when: each build has a written list of improvements and test findings, and each item is live or recorded with what blocks it.
 
@@ -14217,7 +14219,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 20:15 UTC (Abbas)
 - Owner: "Make sure you build the agents for every single type of staff, for every single build, and then also make sure that the apps and websites are all built for every single business."
 - Rule: every staff role in every business has an agent; every business has its website and app.
-- Proof: none yet; build state not checked in code
+- Proof: recorded Dec 24 2026; what is already built is still to be checked in the code
 - Test: GAP
 - Done when: each role in each business has an agent that takes a real item, and each business has a live site and a working app build.
 
@@ -14226,7 +14228,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: "Do this" (queue doc section 236). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: about 20 listing platforms carry the same name, address and phone.
-- Proof: none yet; build state not checked in code
+- Proof: recorded Dec 24 2026; what is already built is still to be checked in the code
 - Test: GAP
 - Done when: a tracked list of the platforms shows each listing live with matching details, and the site has LocalBusiness data.
 
@@ -14235,7 +14237,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 246. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: 20 renter search questions each get an honest article, deck and answer on large sites.
-- Proof: none yet; build state not checked in code
+- Proof: recorded Dec 24 2026; what is already built is still to be checked in the code
 - Test: GAP
 - Done when: the 20 pieces are written and posted, or ready to post with the account named.
 
@@ -14244,7 +14246,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: "implement later" (queue doc section 244). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: public images have keyword file names, are WebP under 200 KB and have alt text.
-- Proof: none yet; build state not checked in code
+- Proof: recorded Dec 24 2026; what is already built is still to be checked in the code
 - Test: GAP
 - Done when: a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.
 
@@ -14253,7 +14255,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc sections 12 and 36. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: links gained are reported each month; the business profile in ChatGPT is checked each week.
-- Proof: none yet; build state not checked in code
+- Proof: recorded Dec 24 2026; what is already built is still to be checked in the code
 - Test: GAP
 - Done when: a monthly report and a weekly check run on their own and reach Admin.
 
@@ -14262,7 +14264,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: the offer and the booking never show different amounts.
-- Proof: none yet; build state not checked in code
+- Proof: recorded Dec 24 2026; what is already built is still to be checked in the code
 - Test: GAP
 - Done when: changing a charge makes a new offer version, tells the renter and shows the balance or credit.
 
@@ -14331,7 +14333,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 13 2026 23:54 UTC (Abbas)
 - Owner: "a lot of the homepage sections on Karma Cars have a height that's just way too high. I don't think you've done a thorough enough look through on everything."
 - Rule: no home page section is taller than its content needs.
-- Proof: none yet; build state not checked in code
+- Proof: recorded Dec 24 2026; what is already built is still to be checked in the code
 - Test: GAP
 - Done when: each home page section is checked at 375 and 1440 px and the tall ones are shorter.
 
@@ -14340,7 +14342,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 13 2026 21:25 UTC (Abbas)
 - Owner: "Someone is sharing their screen and showing me the website and it keeps refreshing and showing a white error page that says problem repeatedly occurred. And the refresh animation isn't showing up for them"
 - Rule: the site never reload loops on a phone.
-- Proof: none yet; build state not checked in code
+- Proof: recorded Dec 24 2026; what is already built is still to be checked in the code
 - Test: GAP
 - Done when: the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.
 
@@ -14349,7 +14351,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 4 2026 20:27 UTC (Abbas)
 - Owner: "When somebody submits their card and says they have a protection plan, you could just cross-check it to see if they actually have it or not, and tell them if they have it or not, and tell them how much they're covered for."
 - Rule: the card check answers with the covered amount.
-- Proof: none yet; build state not checked in code
+- Proof: recorded Dec 24 2026; what is already built is still to be checked in the code
 - Test: GAP
 - Done when: after a card is submitted the renter sees whether it includes rental cover and the amount.
 
@@ -14368,7 +14370,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: anything owed has a way to pay it.
-- Proof: none yet; build state not checked in code
+- Proof: recorded Dec 24 2026; what is already built is still to be checked in the code
 - Test: GAP
 - Done when: a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.
 
@@ -14377,7 +14379,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: what staff type is what the renter reads.
-- Proof: none yet; build state not checked in code
+- Proof: recorded Dec 24 2026; what is already built is still to be checked in the code
 - Test: GAP
 - Done when: an offer sent with a message shows that message in the email.
 
@@ -14390,3 +14392,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'field_job_fix')
 - Test: supabase/tests/99_req785_crawler_errors.sql section 14; web/src/features/api-access/tools.test.ts (7553)
 - Done when: the connector can cancel and unassign a field job with a preview first.
+
+### REQ-1356 Every list that shows a car filters by whose car, make, model and class (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:48 UTC (Abbas). A repeat of REQ-1078 (Dec 12), which reached the car pickers and a few lists only.
+- Owner: "All of the lists where cars exist are not filterable by who owns the vehicle, what make and model it is. You have to do a better job with that. Or by class. It has to be in every single list where the car exists. Because there's many situations where you need to see what cars we have, and it's not easy to filter out by if it belongs to a partner company, if it's ours, or what cars are there."
+- Rule: one shared filter on every Admin and staff list whose rows are a car or name one, on the website and in the app: whose car (ours, a partner company by name, an owner), make, model, class. It is part of the shared table and lists, so a new list has it. Who owns a car is for Admin and staff only: never on the public site, to renters, owners or partners. Not on: a list of one owner's cars or one booking, a form, and money lists that name no car. A lead holds the wanted car as typed text, not a car of ours, so the lead lists have no such filter.
+- Proof: web/src/features/car-picker (model.ts, CarFilter.tsx, facts.ts), web/src/features/admin/SortTable.tsx, web/src/components/portal-ui/SortedList.tsx (CarBar, CarItems), web/src/server/car-scope.ts (long lists search every record), web/src/app/api/staff/car-index/route.ts, supabase/migrations/7570_req1356_car_filters.sql, apps/carmacars-native/src/ui/clients/common/car-filter.tsx; the rule car-filter in web/tests/lint/component-rules.mjs fails a new staff list that shows a car without it
+- Test: web/src/features/partner/supply.test.ts; web/src/features/sales-leads/model.test.ts (the lint rule); supabase/tests/99_req556_manager_invite_door.sql (car_refs, who may read it)
+- Live check: sql select to_regprocedure('public.car_refs(uuid,text[])') is not null
+- Done when: on the live site every Admin and staff list that shows cars has the filter, and choosing a partner, a make, a model or a class leaves only those cars, in the app too.
+
+### REQ-1309 A chauffeur client can always pay the card link (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:45 and 21:01 UTC (Abbas)
+- Owner: "Still is unable to pay through the payment link that you sent him, make sure that chauffeur bookings have a smooth process for that going forward" and, about a workaround, "No, fix it properly and implement the fix permanently."
+- Found: Airwallex answers a payment key with the first payment made under it for ever. Its card form works for an hour; the next visit cancelled it and made a new one, and every visit after that got the cancelled one back, so the page could never be paid again. A page left open for over an hour opened an empty card window with no message, and nobody was told.
+- Rule: a card page opened at any time has one payment that can be paid, and never a second one once it is paid. A card window that stays empty says so. When a client cannot pay on an invoice link, the Admins and Finance get an urgent alert and a To do that closes when it is paid.
+- Proof: built and tested on Dec 24, waiting for its release and a live check: web/src/integrations/payments/airwallex.ts; web/src/lib/card-js.ts; web/src/features/money/CardPayForm.tsx; supabase/migrations/7458_req1309_invoice_pay_trouble.sql
+- Test: web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (A chauffeur client pays the invoice link by card)
+- Done when: on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.
+- Live check: sql select to_regprocedure('public.server_invoice_pay_trouble(uuid, text)') is not null

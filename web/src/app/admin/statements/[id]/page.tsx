@@ -9,6 +9,7 @@ import { $, Badge, BookingLink, Card, Kv, PageHead, Table, bookingHref, d, label
 import type { NotCollected } from '@/features/owner/types';
 import { FeeBreakdown } from '@/features/owner-fees/FeeBreakdown';
 import type { FeeBreakdown as FeeData } from '@/features/owner-fees/model';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Owner statement', path: '/admin/statements', noindex: true, description: 'One owner statement, per vehicle.' });
@@ -54,11 +55,12 @@ export default async function Statement({ params }: { params: Promise<{ id: stri
     {s.not_collected?.line && <Card title={s.not_collected.line} testId="statement-not-collected">
       <Table order="lines of a statement" rows={s.not_collected.bookings as unknown as R[]} rowKey={(_, i) => String(i)} cols={[{ key: 'booking_number', label: 'Booking', render: (x) => <BookingLink n={String(x.booking_number)} /> }, { key: 'reason_label', label: 'Why' }, { key: 'cents', label: 'Not yet collected', num: true, render: (x) => $(x.cents) }]} />
     </Card>}
-    {s.vehicles.map((v) => (
+    <CarBar rows={s.vehicles} />
+      {<CarItems rows={s.vehicles}>{(v) => (
       <Card key={String(v.vehicle_id)} title={`${v.vehicle} ${v.plate ?? ''}`} aside={<span className="small">{label(v.management_mode)} · payable {$(v.payable_cents)}</span>}>
         <Kv rows={[['Owner Revenue', $(v.owner_revenue_cents)], ['Management fee (Revenue Share)', $(v.revenue_share_cents)], ['Fees deducted', $(v.fees_deducted_cents)], ['Owner costs', $(v.owner_costs_deducted_cents)], ['Credits', $(v.credits_cents)], ...(v.flat_payment_cents ? [['Of which flat monthly payment', $(v.flat_payment_cents)] as [string, ReturnType<typeof $>]] : [])]} />
         <Table order="lines of a statement" rows={v.lines} rowKey={(_, i) => String(i)} empty="No activity in this period." cols={[{ key: 'line_type', label: 'Line' }, { key: 'description', label: 'Description', className: 'wrap' }, { key: 'booking_number', label: 'Booking', render: (x) => x.booking_number ? <BookingLink n={x.booking_number} /> : null }, { key: 'amount_cents', label: 'Amount', num: true, render: (x) => $(x.line_type === 'invoice_owing' ? -Number(x.fee_cents ?? 0) : x.amount_cents) }]} />
-      </Card>))}
+      </Card>)}</CarItems>}
     {fees && <FeeBreakdown data={fees} csvHref={`/files/owner_fee_breakdown/${id}?format=csv`} pdfHref={`/files/owner_fee_breakdown/${id}`} bookingHref={bookingHref} />}
     {s.owner_lines?.length > 0 && <Card title="Owner lines"><Table order="lines of a statement" rows={s.owner_lines} rowKey={(_, i) => String(i)} cols={[{ key: 'line_type', label: 'Line' }, { key: 'description', label: 'Description', className: 'wrap' }, { key: 'amount_cents', label: 'Amount', num: true, render: (x) => $(x.amount_cents) }]} /></Card>}
   </>);

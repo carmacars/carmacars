@@ -8,6 +8,7 @@ import { bestPhotos, buildKit, type KitExtra, type KitSettings } from './kit';
 import { ACTION_LABEL, marketplacePlan, type MpItem, type MpPosting } from './plan';
 import { KitCards } from './KitCards';
 import type { TeamClaim } from './team';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 type Posting = MpPosting & { id: string; car: string };
 type LogRow = { id: string; at: string; kind: string; car: string | null; conversations: number | null; replies: number | null; numbers: number | null; note: string | null; by: string | null };
@@ -55,7 +56,7 @@ export function MarketplaceView({ data, car, staff = false, scenes }: { data: Ma
 
     <Card title="Today" testId="mp-today" tone={plan.today.length ? 'next' : undefined}>
       {plan.today.length === 0 ? <p className="small muted">Nothing due today. {plan.later[0] ? `Next: ${d(plan.later[0].date)}.` : ''}</p> : (
-        <ol className="mp-list">{plan.today.map((it) => (
+        <><CarBar rows={plan.today} /><ol className="mp-list">{<CarItems rows={plan.today}>{(it) => (
           <li key={`${it.action}-${it.vehicle_id}`} className="mp-item" data-testid="mp-due">
             <div className="mp-item__main">
               <Badge s={tone(it.action)}>{ACTION_LABEL[it.action]}</Badge>
@@ -67,8 +68,8 @@ export function MarketplaceView({ data, car, staff = false, scenes }: { data: Ma
               <Link prefetch={false} className="btn btn--ghost btn--sm" href={self(it.vehicle_id)}>Kit</Link>
               {doneButton(it)}
             </div>
-          </li>))}
-        </ol>)}
+          </li>)}</CarItems>}
+        </ol></>)}
       {plan.later.length > 0 && (
         <details className="mp-later" data-testid="mp-later"><summary className="small">Coming up: the next {plan.later.length === 1 ? 'day' : `${plan.later.length} days`}</summary>
           <ul className="small">{/* order: the next day first */ plan.later.map((day) => <li key={day.date}><b>{d(day.date)}:</b> {day.items.map((x) => `${ACTION_LABEL[x.action]} ${x.name}`).join(', ')}</li>)}</ul>
@@ -105,9 +106,9 @@ export function MarketplaceView({ data, car, staff = false, scenes }: { data: Ma
 
     <Card title="Log" testId="mp-log">
       {data.log.length === 0 ? <p className="small muted">Nothing logged yet.</p> : (
-        <ul className="mp-log small">{newestFirst(data.log, 'at').slice(0, 15).map((x) => (
-          <li key={x.id}><span className="muted">{d(x.at)}</span> <b>{KIND[x.kind] ?? x.kind}</b> {x.kind === 'inbox' ? `${x.conversations ?? 0} chats, ${x.numbers ?? 0} numbers` : x.car}{x.note ? `: ${x.note}` : ''}{x.by ? <span className="muted"> ({x.by})</span> : null}</li>))}
-        </ul>)}
+        <><CarBar rows={data.log} /><ul className="mp-log small">{<CarItems rows={newestFirst(data.log, 'at')} max={15}>{(x) => (
+          <li key={x.id}><span className="muted">{d(x.at)}</span> <b>{KIND[x.kind] ?? x.kind}</b> {x.kind === 'inbox' ? `${x.conversations ?? 0} chats, ${x.numbers ?? 0} numbers` : x.car}{x.note ? `: ${x.note}` : ''}{x.by ? <span className="muted"> ({x.by})</span> : null}</li>)}</CarItems>}
+        </ul></>)}
     </Card>
 
     {!staff && <Card title="Rotation settings" testId="mp-settings">

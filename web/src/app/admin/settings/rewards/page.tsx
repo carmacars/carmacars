@@ -7,6 +7,7 @@ import { $, Badge, Card, Kv, PageHead, Table, Tiles, t } from '@/features/admin/
 import type { RewardsState } from '@/features/rewards/types';
 import { holidayRule, MONTH_OPTIONS, noticeKind, pct, WEEKDAY_OPTIONS, type HolidayRule } from '@/features/rewards/occasions';
 import previews from '@/generated/rewards-emails.json';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Rewards', path: '/admin/settings/rewards', noindex: true, description: 'CarmaCars Rewards: points, tiers, ways to earn, Google review claims and adjustments.' });
@@ -81,8 +82,8 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
       <Kv rows={[['Fleet answers a priority request within', `${a.any_car_response_hours ?? 4} hours`]]} />
       <Act action="rewards_settings_save" label="Change the response time" refresh={refresh} done="Saved." testId="rw-any-car-hours"
         fields={[{ name: 'any_car_response_hours', label: 'Hours to answer', type: 'number', value: a.any_car_response_hours ?? 4, min: 1, max: 72 }]} />
-      {(a.any_car_open ?? []).length > 0 && <ul className="linklist" data-testid="rw-any-car-open">{/* order: the reward due first */ (a.any_car_open ?? []).map((o) => (
-        <li key={o.number}><Link prefetch={false} className="link" href={`/admin/bookings/${o.number}`}>{o.number}</Link> {o.vehicle}: answer by {t(o.due_at)} {o.late ? <Badge s="failed">Late</Badge> : null}</li>))}</ul>}
+      {(a.any_car_open ?? []).length > 0 && <><CarBar rows={a.any_car_open ?? []} /><ul className="linklist" data-testid="rw-any-car-open">{/* order: the reward due first */ <CarItems rows={a.any_car_open ?? []}>{(o) => (
+        <li key={o.number}><Link prefetch={false} className="link" href={`/admin/bookings/${o.number}`}>{o.number}</Link> {o.vehicle}: answer by {t(o.due_at)} {o.late ? <Badge s="failed">Late</Badge> : null}</li>)}</CarItems>}</ul></>}
     </Card>
     {a.notices && <Card title="Emails and notices to renters" testId="rw-notices" aside={a.notices.enabled ? <Badge s="published">On</Badge> : <Badge s="draft">Off</Badge>}>
       <p className="small">Each one is an email and a notice in the renter&apos;s portal, a text only when they have no email. Marketing ones carry an unsubscribe link and never go to someone who unsubscribed.</p>

@@ -5,6 +5,7 @@ import { SortSelect } from '@/features/admin/SortTable';
 import type { ListId } from '@/lib/lists';
 import type { SortKey } from '@/lib/sort';
 import { torontoToday } from '@/lib/nav/range';
+import { CAR_PARAM_NAMES } from '@/features/car-picker/model';
 import { activeCount, chipHref, MAX_CHIPS, type Group, type Opt } from './model';
 import { RememberFilters } from './RememberFilters';
 
@@ -13,7 +14,7 @@ import { RememberFilters } from './RememberFilters';
 // options. Nothing else: a filter that did not fit is served by the search or reached as a link (a saved view). Old
 // parameters a list still honours (`kept`) are cleared with Clear. The last filters are remembered on this device,
 // the sort with the person.
-export function ListFilters({ id, base, sp, search, chips, dates, sort, kept = [], testId = 'list-filters' }: {
+export function ListFilters({ id, base, sp, search, chips, dates, sort, kept: keptOwn = [], testId = 'list-filters' }: {
   id: string; base: string; sp: Record<string, string | undefined>;
   search?: { placeholder: string; action?: string };
   chips?: Group;
@@ -25,6 +26,7 @@ export function ListFilters({ id, base, sp, search, chips, dates, sort, kept = [
   kept?: string[];
   testId?: string;
 }) {
+  const kept = [...keptOwn, ...CAR_PARAM_NAMES]; // the car filter of the list (REQ-1356) survives a search and is cleared by Clear
   const names = [chips?.name, dates?.from, dates?.to, ...kept].filter(Boolean) as string[];
   const used = activeCount(sp, names);
   const link = (g: Group, [v, l]: Opt) => <Link prefetch={false} scroll={false} key={v || 'all'} href={chipHref(base, sp, g.name, v)} aria-current={(g.value ?? sp[g.name] ?? '') === v ? 'page' : undefined}>{l}</Link>;

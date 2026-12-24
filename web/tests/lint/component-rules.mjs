@@ -14,6 +14,9 @@
 //                (list="id", src/lib/lists.ts: newest first, a Sort control, the choice remembered) or says why it keeps the
 //                page's order (order="why"). Another list whose rows show a date is drawn by SortedItems (the same control),
 //                by newestFirst(rows, 'date') for a short one, or says why: {/* order: why */ rows.map(...)}. No baseline.
+//   car-filter   a staff list whose rows show a car without the car filter (REQ-1356: whose car, make, model, class). A <Table>
+//                and SortedItems bring it; any other list is drawn by CarItems with a CarBar above it (portal-ui/SortedList.tsx), or
+//                says why not: {/* cars: why */ rows.map(...)} (one owner's cars, one booking, a form). No baseline.
 // A line (or the line above it) with "adaptive-allow" and a reason is let through (a table that scrolls inside its own
 // box, an art asset). component-rules.baseline.json holds what existed on Dec 21 2026; it may only shrink:
 //   node tests/lint/component-rules.mjs            fails on any breach not in the baseline
@@ -104,8 +107,50 @@ export function unorderedLists(src, name = 'x.tsx') {
       const said = /\/\* order: [^\s*]/.test(src.slice(n.getFullStart(), n.getStart(sf)));
       if (row && !said && !/^newestFirst\(/.test(rows) && dated(f.body, row)) add(n, `${rows.replace(/\s+/g, ' ').slice(0, 60)}.map`);
     }
+    // rows drawn by CarItems keep the page's order too
+    if (ts.isJsxElement(n) && n.openingElement.tagName.getText(sf) === 'CarItems') {
+      const attr = n.openingElement.attributes.properties.find((x) => ts.isJsxAttribute(x) && x.name.getText(sf) === 'rows');
+      const rows = attr?.initializer?.expression?.getText(sf) ?? '', f = n.children.map((c) => ts.isJsxExpression(c) && c.expression).find(Boolean);
+      const said = /\/\* order: [^\s*]/.test(src.slice(n.getFullStart(), n.getStart(sf)));
+      if (f && ts.isArrowFunction(f) && !said && !/^newestFirst\(/.test(rows) && dated(f.body, f.parameters[0]?.name.getText(sf))) add(n, `CarItems ${rows.slice(0, 60)}`);
+    }
     ts.forEachChild(n, visit);
   };
+  visit(sf);
+  return out;
+}
+
+// the staff side: Admin and staff pages and the features they draw (a renter's, owner's, investor's or partner's own page has no such filter)
+const STAFF_LIST = /^src\/(app\/(admin|staff)\/|features\/)/;
+const NOT_STAFF_LIST = /^src\/features\/(account|booking|careers|fleet|gift-cards|investor|investor-model|owner|partner-portal|rewards|vehicles\/parts\.tsx)(\/|$)/;
+const CAR_KEY = /^(vehicle_name|car_name|vehicle|car|plate|car_code|vehicle_id)$/;
+
+/** The lines of a list that shows a car in each row, drawn without the car filter and with no reason: [{ line, text }]. Exported for the unit test. */
+export function unfilteredCarLists(src, name = 'x.tsx') {
+  const sf = ts.createSourceFile(name, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const out = [];
+  const shows = (n, row) => { // a car of the row in what is drawn; the row's key is not drawn
+    if (ts.isJsxAttribute(n) && n.name.getText(sf) === 'key') return false;
+    if (ts.isPropertyAccessExpression(n) && CAR_KEY.test(n.name.text) && (ts.isNonNullExpression(n.expression) ? n.expression.expression : n.expression).getText(sf) === row) return true;
+    return ts.forEachChild(n, (c) => shows(c, row)) ?? false;
+  };
+  const row = (n) => { // the elements a row draws; an <option> is a picker's (CarPicker)
+    if (ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)) return !/^option$/.test((ts.isJsxElement(n) ? n.openingElement : n).tagName.getText(sf));
+    if (ts.isJsxFragment(n)) return true;
+    if (ts.isCallExpression(n) || ts.isObjectLiteralExpression(n) || ts.isArrayLiteralExpression(n)) return false;
+    return ts.forEachChild(n, row) ?? false;
+  };
+  // rows.map(row): the function of this file it names
+  const named = (a) => { if (!a || !ts.isIdentifier(a)) return a; let found = a; const look = (n) => { if (ts.isVariableDeclaration(n) && n.name.getText(sf) === a.text && n.initializer) found = n.initializer; ts.forEachChild(n, look); }; look(sf); return found; };
+  const visit = (n) => {
+    if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'map') {
+      const f = named(n.arguments[0]);
+      if (f && ts.isArrowFunction(f) && f.parameters[0] && ts.isIdentifier(f.parameters[0].name) && row(f.body) && shows(f.body, f.parameters[0].name.text)
+        && !/\/\* cars: [^\s*]/.test(src.slice(n.getFullStart(), n.getStart(sf)))) add(n, `${n.expression.expression.getText(sf).replace(/\s+/g, ' ').slice(0, 60)}.map`);
+    }
+    ts.forEachChild(n, visit);
+  };
+  const add = (n, text) => out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, text });
   visit(sf);
   return out;
 }
@@ -149,12 +194,13 @@ export function fixedWidths(src, kind) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const byName = new Map(); // component name -> files
   const found = new Map(); // key -> [{ where, text }]
-  const nested = [], unordered = [];
+  const nested = [], unordered = [], carless = [];
   const add = (k, w) => found.set(k, [...(found.get(k) ?? []), w]);
   for (const f of walk(join(WEB, 'src'), '.tsx')) {
     const rel = relative(WEB, f);
     const src = readFileSync(f, 'utf8');
     for (const l of dialogsInP(src, rel)) nested.push(`${rel}:${l}`);
+    if (STAFF_LIST.test(rel) && !NOT_PORTAL.test(rel) && !NOT_STAFF_LIST.test(rel)) for (const b of unfilteredCarLists(src, rel)) carless.push(`${rel}:${b.line}  ${b.text}`);
     if (PORTAL.test(rel) && !NOT_PORTAL.test(rel)) for (const b of unorderedLists(src, rel)) unordered.push(`${rel}:${b.line}  ${b.text}`);
     if (!ROUTE.test(basename(f))) for (const n of new Set(componentNames(src, rel))) byName.set(n, [...(byName.get(n) ?? []), rel]);
     if (!WIDTH_EXEMPT.test(rel)) for (const b of fixedWidths(src, 'tsx')) add(`${rel}|fixed-width|${createHash('sha1').update(b.text).digest('hex').slice(0, 12)}`, { where: `${rel}:${b.line}`, text: b.text });
@@ -176,6 +222,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   if (process.argv.includes('--list')) for (const [k, v] of found) for (const b of v) console.log(`${b.where}  ${k.split('|')[k.startsWith('owner|') ? 0 : 1]}  ${b.text}`);
   if (nested.length) { console.error(`${nested.join('\n')}\n\ncomponent-rules: a dialog inside a paragraph (dialog-in-p). Make the <p> a <div>.`); process.exit(1); }
+  if (carless.length) { console.error(`${carless.join('\n')}\n\ncomponent-rules: a staff list that shows a car without the car filter, and no reason (car-filter). See the top of this file.`); process.exit(1); }
   if (unordered.length) { console.error(`${unordered.join('\n')}\n\ncomponent-rules: a list with neither a newest-first order nor a reason (list-order). See the top of this file.`); process.exit(1); }
   const fresh = [...found].filter(([k, v]) => count(k, v) > (base[k] ?? 0));
   if (fresh.length) {

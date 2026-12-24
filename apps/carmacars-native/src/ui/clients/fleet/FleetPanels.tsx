@@ -9,6 +9,7 @@ import type { ClientComp } from '../types';
 import { PREP_ITEMS, clockText } from './web';
 import { Small, Disclose, Select, Say, todayToronto, usd } from './parts';
 import { CarPick } from '../common/car-pick';
+import { CarList } from '../common/car-filter';
 
 interface WorkLists { day: string; people: Array<{ id: string; name: string; shift: { starts_at: string; ends_at: string } | null; clocked_in: boolean; must: number; done: number;
   cards: Array<{ key: string; type: string; leg: string | null; at: string | null; vehicle: string; booking: string | null; done: boolean }>; left_open: Array<{ label: string; reason: string; at: string }> }> }
@@ -63,12 +64,12 @@ export const PrepPanel: ClientComp<{ p: PrepList; vehicle?: { id: string; name: 
   return (
     <Card testID="prep-panel" style={{ marginBottom: space.md }}>
       <H2>{title}</H2>
-      {p.tasks.map((t) => (
+      {<CarList rows={p.tasks}>{(t) => (
         <View key={t.id} style={{ marginBottom: space.sm }}>
           <Small><Text style={{ fontWeight: '700' }}>{t.vehicle_name}</Text>: {t.staff_name}, {t.day}, {t.status === 'done' ? 'done' : `${t.done_count} of ${t.total} done`}{t.spent_cents ? `, ${usd(t.spent_cents)} spent` : ''}</Small>
           <Small>{t.items.map((i) => `${i.done ? 'Done' : 'To do'}: ${i.label}`).join(' · ')}</Small>
           {t.status === 'planned' ? <Button label="Take it off" variant="outline" disabled={pending} onPress={() => void cancel(t.id)} /> : null}
-        </View>))}
+        </View>)}</CarList>}
       <Disclose title="Give onboarding prep to a field person">
         {!vehicle ? <CarPick label="Car" value={car} onChange={setCar} options={(p.cars ?? []).map((c) => [c.id, c.name])} /> : null}
         <Select label="Who" value={staff} onChange={setStaff} options={p.people.map((x) => [x.id, `${x.name}${x.admin ? ' (Admin)' : ''}`])} />

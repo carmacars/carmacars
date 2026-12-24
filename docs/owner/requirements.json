@@ -11321,12 +11321,12 @@
     "owner_quote": "\"we need to make it easier for sales staff to see what cars are available and filter it by 01 motors and other partners and our own inventory\"",
     "rule": "The Sales car view shows available cars with a filter for 01 Motors, other partners and our own fleet.",
     "done_when": "The Sales view has the three filters; a test covers each.",
-    "proof": "web/src/app/staff/cars/page.tsx:28-54 (Whose car filter); web/src/features/partner/supply.ts:7-15 (Our own, 01 Motors, Other partners)",
+    "proof": "since REQ-1356 the shared car filter: web/src/features/car-picker/CarFilter.tsx (Whose car: ours, each partner by name, each owner), on /staff/cars by CarBar",
     "test": "web/src/features/partner/supply.test.ts",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'vehicle_supply_group')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5700')",
-      "code web/src/app/staff/cars/page.tsx has \"supply-filter\"",
+      "code web/src/features/car-picker/CarFilter.tsx has \"Whose car\"",
       "sql select not exists (select 1 from vehicles v join partners p on p.id = v.partner_id where v.supply_type = 'partner' and lower(p.business_name) = '01 motors' and app.vehicle_supply_group(v.id) <> 'o1_motors')"
     ]
   },
@@ -19321,7 +19321,7 @@
     "owner_quote": "\"Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "every build gets a tested list of improvements, and they are built.",
     "done_when": "each build has a written list of improvements and test findings, and each item is live or recorded with what blocks it.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19334,7 +19334,7 @@
     "owner_quote": "\"Make sure you build the agents for every single type of staff, for every single build, and then also make sure that the apps and websites are all built for every single business.\"",
     "rule": "every staff role in every business has an agent; every business has its website and app.",
     "done_when": "each role in each business has an agent that takes a real item, and each business has a live site and a working app build.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19347,7 +19347,7 @@
     "owner_quote": "\"Do this\" (queue doc section 236). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "about 20 listing platforms carry the same name, address and phone.",
     "done_when": "a tracked list of the platforms shows each listing live with matching details, and the site has LocalBusiness data.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19360,7 +19360,7 @@
     "owner_quote": "no direct quote; recorded from the queue doc section 246. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "20 renter search questions each get an honest article, deck and answer on large sites.",
     "done_when": "the 20 pieces are written and posted, or ready to post with the account named.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19373,7 +19373,7 @@
     "owner_quote": "\"implement later\" (queue doc section 244). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "public images have keyword file names, are WebP under 200 KB and have alt text.",
     "done_when": "a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19386,7 +19386,7 @@
     "owner_quote": "no direct quote; recorded from the queue doc sections 12 and 36. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "links gained are reported each month; the business profile in ChatGPT is checked each week.",
     "done_when": "a monthly report and a weekly check run on their own and reach Admin.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19399,7 +19399,7 @@
     "owner_quote": "no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "the offer and the booking never show different amounts.",
     "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19502,7 +19502,7 @@
     "owner_quote": "\"a lot of the homepage sections on Karma Cars have a height that's just way too high. I don't think you've done a thorough enough look through on everything.\"",
     "rule": "no home page section is taller than its content needs.",
     "done_when": "each home page section is checked at 375 and 1440 px and the tall ones are shorter.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19515,7 +19515,7 @@
     "owner_quote": "\"Someone is sharing their screen and showing me the website and it keeps refreshing and showing a white error page that says problem repeatedly occurred. And the refresh animation isn't showing up for them\"",
     "rule": "the site never reload loops on a phone.",
     "done_when": "the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19528,7 +19528,7 @@
     "owner_quote": "\"When somebody submits their card and says they have a protection plan, you could just cross-check it to see if they actually have it or not, and tell them if they have it or not, and tell them how much they're covered for.\"",
     "rule": "the card check answers with the covered amount.",
     "done_when": "after a card is submitted the renter sees whether it includes rental cover and the amount.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19556,7 +19556,7 @@
     "owner_quote": "no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "anything owed has a way to pay it.",
     "done_when": "a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19569,7 +19569,7 @@
     "owner_quote": "no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "what staff type is what the renter reads.",
     "done_when": "an offer sent with a message shows that message in the email.",
-    "proof": "none yet; build state not checked in code",
+    "proof": "recorded Dec 24 2026; what is already built is still to be checked in the code",
     "test": "GAP",
     "live_checks": []
   },
@@ -19586,6 +19586,36 @@
     "test": "supabase/tests/99_req785_crawler_errors.sql section 14; web/src/features/api-access/tools.test.ts (7553)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'field_job_fix')"
+    ]
+  },
+  {
+    "id": "REQ-1356",
+    "title": "Every list that shows a car filters by whose car, make, model and class (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:48 UTC (Abbas). A repeat of REQ-1078 (Dec 12), which reached the car pickers and a few lists only.",
+    "owner_quote": "\"All of the lists where cars exist are not filterable by who owns the vehicle, what make and model it is. You have to do a better job with that. Or by class. It has to be in every single list where the car exists. Because there's many situations where you need to see what cars we have, and it's not easy to filter out by if it belongs to a partner company, if it's ours, or what cars are there.\"",
+    "rule": "one shared filter on every Admin and staff list whose rows are a car or name one, on the website and in the app: whose car (ours, a partner company by name, an owner), make, model, class. It is part of the shared table and lists, so a new list has it. Who owns a car is for Admin and staff only: never on the public site, to renters, owners or partners. Not on: a list of one owner's cars or one booking, a form, and money lists that name no car. A lead holds the wanted car as typed text, not a car of ours, so the lead lists have no such filter.",
+    "done_when": "on the live site every Admin and staff list that shows cars has the filter, and choosing a partner, a make, a model or a class leaves only those cars, in the app too.",
+    "proof": "web/src/features/car-picker (model.ts, CarFilter.tsx, facts.ts), web/src/features/admin/SortTable.tsx, web/src/components/portal-ui/SortedList.tsx (CarBar, CarItems), web/src/server/car-scope.ts (long lists search every record), web/src/app/api/staff/car-index/route.ts, supabase/migrations/7570_req1356_car_filters.sql, apps/carmacars-native/src/ui/clients/common/car-filter.tsx; the rule car-filter in web/tests/lint/component-rules.mjs fails a new staff list that shows a car without it",
+    "test": "web/src/features/partner/supply.test.ts; web/src/features/sales-leads/model.test.ts (the lint rule); supabase/tests/99_req556_manager_invite_door.sql (car_refs, who may read it)",
+    "live_checks": [
+      "sql select to_regprocedure('public.car_refs(uuid,text[])') is not null"
+    ]
+  },
+  {
+    "id": "REQ-1309",
+    "title": "A chauffeur client can always pay the card link (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:45 and 21:01 UTC (Abbas)",
+    "owner_quote": "\"Still is unable to pay through the payment link that you sent him, make sure that chauffeur bookings have a smooth process for that going forward\" and, about a workaround, \"No, fix it properly and implement the fix permanently.\"",
+    "rule": "a card page opened at any time has one payment that can be paid, and never a second one once it is paid. A card window that stays empty says so. When a client cannot pay on an invoice link, the Admins and Finance get an urgent alert and a To do that closes when it is paid.",
+    "done_when": "on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.",
+    "proof": "built and tested on Dec 24, waiting for its release and a live check: web/src/integrations/payments/airwallex.ts; web/src/lib/card-js.ts; web/src/features/money/CardPayForm.tsx; supabase/migrations/7458_req1309_invoice_pay_trouble.sql",
+    "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (A chauffeur client pays the invoice link by card)",
+    "live_checks": [
+      "sql select to_regprocedure('public.server_invoice_pay_trouble(uuid, text)') is not null"
     ]
   }
 ]

@@ -4,6 +4,7 @@ import Link from '@/components/Link';
 import { Badge, Card, PageHead, Table, Tabs, d, t } from '@/features/admin/ui';
 import { stageWords, sweepDays, type ListRow, type ReviewList as Data } from './model';
 import { CheckTools } from './CheckTools';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // The deposit reviews (release 35 part RR, migration 1010): Fleet's list (returns to check), Finance's (to double-check),
 // the sweep (every plate returned since the last sweep and every booking still inside the toll and ticket window, with the
@@ -27,12 +28,12 @@ export function ReviewList({ d: v, base, bookingBase }: { d: Data; base: string;
           </Card>
           <Card title="Plates to check" testId="dr-sweep">
             {(v.sweep ?? []).length === 0 ? <p className="pt-empty">Nothing to check: no returns since the last sweep and nothing inside the toll and ticket window.</p> : (
-              <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>
-                {/* order: the deposits to look at, as the check gives them */ (v.sweep ?? []).map((p) => (
+              <><CarBar rows={v.sweep ?? []} /><ul className="stack" style={{ listStyle: 'none', padding: 0 }}>
+                {/* order: the deposits to look at, as the check gives them */ <CarItems rows={v.sweep ?? []}>{(p) => (
                   <li key={p.plate} data-testid={`dr-plate-${p.plate}`}><b>{p.plate}</b> <span className="muted small">{p.vehicle}</span>
                     <ul className="small">{newestFirst(p.bookings, 'returned_at').map((b) => <li key={b.booking_number}><Link prefetch={false} className="link" href={href(b.booking_number)}>{b.booking_number}</Link> back {t(b.returned_at)}{b.new ? ' · new since the last sweep' : ''}{b.in_window ? ' · inside the toll and ticket window' : ''} · {b.stage === 'done' ? 'review done' : b.stage === 'finance' ? 'Finance to double-check' : 'Fleet to check'}</li>)}</ul>
-                  </li>))}
-              </ul>)}
+                  </li>)}</CarItems>}
+              </ul></>)}
           </Card>
         </div>
       ) : (

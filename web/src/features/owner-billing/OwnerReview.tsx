@@ -44,7 +44,7 @@ export function OwnerReview({ data, trackers }: { data: ReviewData; trackers: bo
           {input(`${uid}-postal_code`, W.postal, o.postal_code!, (v) => setO({ ...o, postal_code: v }), !data.editable)}
         </div>
       </section>
-      {data.cars.map((c) => {
+      {/* cars: one owner's cars */ data.cars.map((c) => {
         const v = cars[c.vehicle_id]!; const set = (k: string) => (x: string) => setCars({ ...cars, [c.vehicle_id]: { ...v, [k]: x } });
         return (
           <section key={c.vehicle_id} className="pt-card stack" aria-label={c.name} data-testid="review-car">

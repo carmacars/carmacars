@@ -31,6 +31,7 @@ import { TownhallCard } from '@/features/townhall/TownhallCard';
 import { MeetingsCard } from '@/features/meetings/MeetingsCard';
 import { PayDetailsPrompt } from '@/features/staff/PayDetailsPrompt';
 import { MyRewardsCard } from '@/features/staff-rewards/MyRewards';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'To do', path: '/staff', noindex: true, description: 'The assistant\'s work queue.' });
@@ -177,12 +178,12 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
         {fn === 'sales' && sales && (
           <section className="va-section pu-panel" aria-labelledby="va-fu-h" data-testid="va-followups">
             <div className="va-section__head"><h2 className="va-section__title" id="va-fu-h">Follow-ups due</h2><p className="va-section__note">{sales.follow_ups.length ? `${sales.follow_ups.length} deals to move on` : 'Nothing to follow up'}</p></div>
-            {sales.follow_ups.length ? <ul className="va-replies">{/* order: the follow-up due first */ sales.follow_ups.slice(0, 6).map((f) => (
+            {sales.follow_ups.length ? <><CarBar rows={sales.follow_ups} /><ul className="va-replies">{/* order: the follow-up due first */ <CarItems rows={sales.follow_ups} max={6}>{(f) => (
               <li key={f.booking_number} className="va-reply">
                 {f.due_at ? <WaitTimer since={f.due_at} now={now} label="Due since" /> : <span className="pu-timer pu-timer--calm"><span className="pu-timer__clock">open</span></span>}
                 <span className="va-reply__text"><span className="va-reply__what">{f.step}</span><span className="va-reply__who">{f.renter ?? 'Renter'}<span className="va-reply__detail">{f.vehicle} · {f.booking_number}</span></span></span>
                 <Link prefetch={false} className="btn btn--sm btn--ghost va-reply__cta" href={`/staff/bookings/${encodeURIComponent(f.booking_number)}`}>Open</Link>
-              </li>))}</ul> : <p className="va-empty-line">Every deal is confirmed or closed.</p>}
+              </li>)}</CarItems>}</ul></> : <p className="va-empty-line">Every deal is confirmed or closed.</p>}
           </section>)}
         {fn === 'finance' && board && (
           <section className="va-section pu-panel" aria-labelledby="va-money-h" data-testid="va-money">
@@ -215,7 +216,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
         <ListFilters id="staff-queue" base="/staff" sp={sp.tab === 'all' ? { ...sp, tab: undefined } : sp}
           chips={{ name: 'tab', label: 'Whose', options: [['', `All (${all.length})`], ['mine', `Mine (${count('mine')})`], ['unassigned', `Unassigned (${count('unassigned')})`], ['waiting', `Waiting (${count('waiting')})`]] }}
           kept={['only', 'type']} />
-        <Table<Task & Record<string, unknown>> list="staff-queue" order="To do: urgent and due first" testId="queue" caption="Open tasks" rows={rows as Array<Task & Record<string, unknown>>} empty={all.length ? 'No task matches these filters. Choose All to see every open task.' : 'Queue clear: nothing is waiting for you. New tasks appear here as they come in.'} cols={[
+        <Table<Task & Record<string, unknown>> list="staff-queue" order="To do: urgent and due first" testId="queue" carOf={(r) => r.id} caption="Open tasks" rows={rows as Array<Task & Record<string, unknown>>} empty={all.length ? 'No task matches these filters. Choose All to see every open task.' : 'Queue clear: nothing is waiting for you. New tasks appear here as they come in.'} cols={[
           { key: 'priority', label: 'Priority', render: (r) => <Badge s={r.priority === 'urgent' ? 'failed' : r.priority === 'high' ? 'needs_review' : 'open'}>{r.priority}</Badge> },
           { key: 'title', label: 'Task', className: 'wrap', render: (r) => <><Link prefetch={false} className="link" href={taskHref(r)} data-testid={`task-${r.task_type}`}>{r.title}</Link>{r.escalated ? <span className="adm-flag adm-flag--red">escalated</span> : null}</> },
           { key: 'record', label: 'Record', render: (r) => r.booking_number ?? r.plate ?? r.vehicle_name ?? '' },

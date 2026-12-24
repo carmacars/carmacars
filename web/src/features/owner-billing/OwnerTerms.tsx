@@ -17,7 +17,7 @@ export function OwnerTermsSummary({ data }: { data: CarTermsData }) {
         <table className="adm-table adm-table--dense adm-table--cards ct-table">
           <thead><tr><th scope="col">Car</th><th scope="col" className="num">Insurance fee a month</th><th scope="col" className="num">Tracker fee a month</th>
             <th scope="col" className="num">Revenue Share</th><th scope="col">Since</th><th scope="col">Coming</th></tr></thead>
-          <tbody>{data.cars.map((c) => (
+          <tbody>{/* cars: one owner's cars */ data.cars.map((c) => (
             <tr key={c.vehicle_id} data-testid="owner-terms-row">
               <th scope="row" data-label="Car"><a className="link" href={`/owner/vehicles/${c.vehicle_id}#ow-terms`}><b>{c.name}</b></a><span className="small ct-state">{STATE[c.state] ?? c.state}{c.schedule_number ? `, ${c.schedule_number}` : ''}</span></th>
               <td data-label="Insurance fee a month" className="num">{flat(c) ? 'None' : m(c.current.insurance_fee_cents)}</td>

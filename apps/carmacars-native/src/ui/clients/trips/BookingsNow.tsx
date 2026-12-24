@@ -1,11 +1,12 @@
 import { newestFirst } from '@/ui/clients/common/rules';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { color, font, radius, space, type } from '@/theme';
 import { Card, Chip, Wrap } from '@/ui/kit';
 import { usePortalAct } from '@/api/portal';
 import { Act } from '../common/act';
 import type { ClientComp, ClientCtx } from '../types';
+import { CarFilterBar, useCarKeeps } from '../common/car-filter';
 import { CarPhoto, Contact, Go, Head, Other } from './parts';
 import {
   BILL_WORDS, KIND, billed, countdown, day, depositWords, filterOut, fuel, km, money, nextPay, planWords, when,
@@ -18,7 +19,7 @@ import {
 const REFRESH_MS = 30_000;
 type P = { initial: Board | null; at: number; src: string; base: string | null };
 
-export const BookingsNow: ClientComp<P> = ({ p, ctx }) => {
+export const BookingsNow: ClientComp<P> = ({ p, ctx, kids }) => {
   const { initial: first, at, src, base } = p;
   const act = usePortalAct();
   const [b, setB] = useState<Board | null>(first);
@@ -42,9 +43,14 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx }) => {
   }, [refresh, first]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), REFRESH_MS); return () => clearInterval(t); }, []);
 
+  // REQ-1356: one car filter for the whole board: every section and figure follows it
+  const everyCar = useMemo(() => [...new Set(b ? [...b.out, ...b.back, ...b.going, ...(b.money ?? []), ...(b.stale ?? [])].map((r) => r.car.id).concat(b.cars.map((c) => c.id)) : [])], [b]);
+  const keeps = useCarKeeps(ctx.path, everyCar);
+  const kept = useMemo(() => new Set(everyCar.filter((_, i) => keeps(i))), [everyCar, keeps]);
+
   if (!b) return <Text accessibilityRole="alert" style={[type.body, { padding: space.lg }]}>{err || 'Loading the board...'}</Text>;
   const s = b.summary;
-  const by = (rows: Rental[] | undefined) => (rows ?? []).filter((r) => billed(r, bill));
+  const by = (rows: Rental[] | undefined) => (rows ?? []).filter((r) => billed(r, bill) && kept.has(r.car.id));
   const money7 = b.money ? by(b.money) : null;
   const out = filterOut(by(b.out), filter);
   const stale = by(b.stale);
@@ -54,7 +60,7 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx }) => {
   const href = (n: string) => (base ? `${base}/bookings/${encodeURIComponent(n)}` : null);
   const back = by(b.back), going = by(b.going);
   const backGroups: Array<[string, Rental[]]> = [['Overdue', back.filter((r) => r.due === 'overdue')], ['Today', back.filter((r) => r.due === 'today')], ['Tomorrow', back.filter((r) => r.due === 'tomorrow')]];
-  const free = b.cars.filter((c) => c.state === 'free'), shop = b.cars.filter((c) => c.state === 'maintenance');
+  const cars = b.cars.filter((c) => kept.has(c.id)), free = cars.filter((c) => c.state === 'free'), shop = cars.filter((c) => c.state === 'maintenance');
   const full = b.scope === 'full';
   const refreshPaths = base ? [`${base}/bookings`] : [];
 
@@ -66,7 +72,7 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx }) => {
         <Tile label="Overdue" n={overdue} urgent={overdue > 0} note={overdue ? 'not back yet' : 'all on time'} />
         <Tile label="Going out" n={going.length} note="next 72 hours" />
         {money7 ? <Tile label="Payments due" n={money7.length} urgent={moneyLate > 0} note={`${money(moneyCents)} in 7 days${moneyLate ? `, ${moneyLate} overdue` : ''}`} /> : null}
-        <Tile label="Free cars" n={s.free} note={s.maintenance ? `${s.maintenance} in the shop` : 'ready to rent'} />
+        <Tile label="Free cars" n={free.length} note={shop.length ? `${shop.length} in the shop` : 'ready to rent'} />
       </View>
       <View accessibilityLabel="Bill to" style={{ marginTop: space.md }}>
         <Wrap style={{ alignItems: 'center' }}>
@@ -79,6 +85,7 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx }) => {
         <Text style={[type.small, { flexShrink: 1 }]}>{err ? `Not refreshed: ${err}` : `Live, Toronto time. Updated ${when(new Date(now).toISOString(), now).replace('Today ', '')}`}</Text>
       </View>
 
+      <CarFilterBar p={{ refs: everyCar }} ctx={ctx} kids={kids} />
       <View testID="bn-out">
         <Head title="Out now" count={outAll.length} />
         <View accessibilityLabel="Show" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md }}>
@@ -157,7 +164,7 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx }) => {
 
       <View testID="bn-free">
         <Head title="Free now" count={free.length} note={`${shop.length ? `${shop.length} in maintenance or cleaning` : 'Longest idle first'}${s.partner_cars ? `. Partners' cars on request: ${s.partner_cars}` : ''}`} />
-        {b.cars.length ? [...free, ...shop].map((c) => <FreeTile key={c.id} c={c} now={now} base={base} ctx={ctx} />) : <None>Every car is out or booked.</None>}
+        {cars.length ? [...free, ...shop].map((c) => <FreeTile key={c.id} c={c} now={now} base={base} ctx={ctx} />) : <None>{b.cars.length ? 'No free car matches the filter.' : 'Every car is out or booked.'}</None>}
       </View>
     </View>
   );

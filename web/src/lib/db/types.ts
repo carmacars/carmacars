@@ -43676,6 +43676,7 @@ export type Database = {
       my_extension_offers: { Args: { p_booking: string }; Returns: Json };
       my_extension_preview: { Args: { p_booking: string; p_new_return: string }; Returns: Json };
       my_list_sorts: { Args: { p_user: string; p_partner?: string }; Returns: Json };
+      car_refs: { Args: { p_user: string; p_refs: string[] }; Returns: Json };
       my_notification_preferences: { Args: never; Returns: Json[] };
       my_notifications: { Args: { p_limit?: number; p_unread_only?: boolean }; Returns: Json[] };
       my_profile: { Args: never; Returns: Json };
@@ -44223,6 +44224,8 @@ export type Database = {
       server_invoice_by_token: { Args: { p_token: string }; Returns: Json };
       server_invoice_card_intent: { Args: { p_token: string; p_intent: string }; Returns: undefined };
       server_invoice_card_paid: { Args: { p: Json }; Returns: Json };
+      server_invoice_pay_trouble: { Args: { p_token: string; p_reason: string }; Returns: string };
+      server_invoice_payer: { Args: { p_token: string }; Returns: Json };
       server_jobs_due: { Args: never; Returns: Json };
       server_lead_call_done: { Args: { p: Json }; Returns: undefined };
       server_lead_calls_due: { Args: { p_limit?: number }; Returns: Json };

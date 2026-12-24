@@ -158,7 +158,7 @@ function PhoneThread({ id, portal, fn, onChange }: { id: string; portal: 'admin'
           <div className="small" data-testid="phone-visit">
             <h4 className="small">On the site</h4>
             <p className="muted" suppressHydrationWarning>{t.visit.current_page ? `Now: ${t.visit.current_page}${t.visit.car ? `: ${t.visit.car}` : ''}. ` : ''}Last seen {agoWords(t.visit.last_seen_at)}, visit {t.visit.visit_number}{t.visit.city ? `, ${t.visit.city}` : ''}.</p>
-            {t.visit.events.length > 0 && <ol className="lv-events">{newestFirst(t.visit.events.filter((e) => e.kind !== 'page_leave'), 'at').slice(0, 10).map((e, i) => (
+            {t.visit.events.length > 0 && <ol className="lv-events">{/* cars: one visitor's steps */ newestFirst(t.visit.events.filter((e) => e.kind !== 'page_leave'), 'at').slice(0, 10).map((e, i) => (
               <li key={i}><span className="muted">{clock(e.at)}</span> {EVENT_WORDS[e.kind] ?? e.kind}{e.kind === 'page_view' ? ` ${e.page ?? ''}` : ''}{e.car ? `: ${e.car}` : ''}</li>))}</ol>}
             <Link prefetch={false} className="link" href={`/${portal}/live`}>Live visitors</Link>
           </div>)}

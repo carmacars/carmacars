@@ -6,6 +6,7 @@ import { Appear, Button, Card, Check, Field, H2, H3, Notice, Row, Small } from '
 import { WhenField } from '@/ui/inputs';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
+import { CarList } from '../common/car-filter';
 import { dollars, dollarsText, fmtDay, Pick, Problem, Sheet, pctOf, toCents, useAct } from './lib';
 
 // Owner terms per car: one card per car with its Insurance Fee and Tracker Fee a month, management fee (Revenue Share),
@@ -283,7 +284,7 @@ export const CarTermsTable: ClientComp<{ data: CarTermsData; paths: string[]; ti
     <View testID={p.testId ?? 'car-terms'} style={{ gap: space.sm }}>
       <H2>{title}</H2>
       <Small>Each car's own terms. Press Edit to change a car; Review shows what happens before anything is saved. History has every period and notice.</Small>
-      {p.data.cars.length ? p.data.cars.map((c) => <CarCard key={c.vehicle_id} c={c} data={p.data} paths={p.paths} reload={ctx.reload} />) : <Small>No cars yet.</Small>}
+      {p.data.cars.length ? <CarList rows={p.data.cars}>{(c) => <CarCard key={c.vehicle_id} c={c} data={p.data} paths={p.paths} reload={ctx.reload} />}</CarList> : <Small>No cars yet.</Small>}
     </View>
   );
 };

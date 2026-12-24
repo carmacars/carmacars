@@ -3,7 +3,7 @@
 Every list of dated records in every portal opens newest first, by the date that matters for that list. The Sort control keeps your choice for that list, on every device you sign in on. Lists where the order is the meaning (a schedule, steps, a rate table, requests with the longest waiting first) keep it. All lists: docs/lists-order.md.
 
 ## Guides
-No guide edited here. Wanted text is in the pull request.
+No guide change: the wanted text is in the pull request and goes out with the next guide migration.
 
 ## For staff
 - Lists open newest first. Change Sort and the list opens that way for you next time, on your phone and your computer.

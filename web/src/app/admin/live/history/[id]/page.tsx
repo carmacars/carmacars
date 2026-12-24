@@ -76,7 +76,7 @@ export default async function Visit({ params, searchParams }: { params: Promise<
         {!v.pages_kept && <p className="small muted" data-testid="vh-pages-gone">Pages viewed are kept {v.pages_keep_days} days; this visit is older, so only its summary is left.</p>}
         {v.timeline.length > 0 ? (
           <ol className="vh-timeline">
-            {/* order: the visit step by step */ v.timeline.map((x, i) => (
+            {/* order: the visit step by step */ /* cars: one visitor's steps */ v.timeline.map((x, i) => (
               <li key={i} className={x.is_page ? 'is-page' : undefined} data-testid={x.is_page ? 'vh-page' : 'vh-event'}>
                 <time dateTime={x.at}>{clockS(x.at)}</time>
                 <span>{EVENT_WORDS[x.kind] ?? x.kind}{x.is_page && x.page ? ` ${x.page}` : ''}{x.car ? `: ${x.car}` : ''}{x.detail ? `: ${x.detail}` : ''}

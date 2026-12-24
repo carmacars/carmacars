@@ -331,6 +331,16 @@ select test.throws('car index: staff only', format($$select app.car_index(%L)$$,
 select test.ok('car index: a staff member reads the car with make, plate, fleet number and owner',
   exists (select 1 from jsonb_array_elements(public.door(test.id('ul6548_sales'), 'aal2', 'ops_read', 'car_index', '{}'::jsonb)) c
            where c ->> 'id' = test.id('vehicle:ci6658_car')::text and c ->> 'make' = 'Mercedes-Benz' and c ->> 'fleet' = 'F-ci6658_car' and c ->> 'whose' = 'Ci6658 Owner' and c ->> 'group' = 'owner'));
+-- 7570 (REQ-1356): the car of a list's row, by booking number, booking id or the row's own id; staff only
+select test.ok('car index: each car has its classes', (select jsonb_array_length(c -> 'classes') > 0 from jsonb_array_elements(app.car_index(test.id('ul6548_sales'))) c where c ->> 'id' = test.id('vehicle:ci6658_car')::text));
+select test.throws('car refs: staff only', format($$select public.car_refs(%L, array['CC-1'])$$, test.id('ci6658_renter')), 'Staff only');
+select test.ok('car refs: a booking number and a booking id give the booking''s car',
+  (select public.car_refs(test.id('ul6548_sales'), array[b.booking_number, b.id::text]) = jsonb_build_object(b.booking_number, b.vehicle_id, b.id, b.vehicle_id)
+     from bookings b where b.vehicle_id is not null order by b.id limit 1));
+select test.ok('car refs: a record that names a booking gives that booking''s car, and an unknown id gives nothing',
+  (select public.car_refs(test.id('ul6548_sales'), array[y.id::text, gen_random_uuid()::text]) = jsonb_build_object(y.id, b.vehicle_id)
+     from payments y join bookings b on b.id = y.booking_id where b.vehicle_id is not null order by y.id limit 1));
+select test.ok('car refs: the browser roles cannot call it', not has_function_privilege('authenticated', 'public.car_refs(uuid, text[])', 'execute') and not has_function_privilege('anon', 'public.car_refs(uuid, text[])', 'execute'));
 select test.ok('6674: a group lead alert already says "Sent to All Sales", so the Not opened alert never adds a name to it', position($$'Not opened. %2$s'$$ in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) > 0);
 
 

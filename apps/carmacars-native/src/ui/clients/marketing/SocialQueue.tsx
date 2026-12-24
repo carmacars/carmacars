@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
+import { CarList } from '../common/car-filter';
 import { Appear, Badge, Button, Field, H2, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { CopyText } from './CopyText';
@@ -103,8 +104,8 @@ export const SocialQueue: ClientComp<{ admin?: boolean }> = ({ p, ctx }) => {
         <View style={{ alignItems: 'flex-start' }}><Button label="Schedule" busy={pending} onPress={() => void add()} testID="sq-add" /></View>
       </View>
       <MsgNotice m={msg} />
-      {open.length === 0 ? <Small>Nothing scheduled.</Small> : <View testID="sq-open">{open.map(row)}</View>}
-      {done.length > 0 ? <Disclosure title={`Posted and cancelled, last two weeks (${done.length})`}>{done.map(row)}</Disclosure> : null}
+      {open.length === 0 ? <Small>Nothing scheduled.</Small> : <View testID="sq-open"><CarList rows={open}>{row}</CarList></View>}
+      {done.length > 0 ? <Disclosure title={`Posted and cancelled, last two weeks (${done.length})`}><CarList rows={done}>{row}</CarList></Disclosure> : null}
     </View>
   );
 };

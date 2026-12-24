@@ -9,6 +9,7 @@ import { KIND_WORDS, addDays, captionFor, draftCampaign, mondayOf, type SocialCh
 import { writeWeekDrafts } from '@/server/actions/ads';
 import { photoUrl } from '@/lib/photo';
 import { SocialQueue } from '@/features/social/SocialQueue';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Social drafts', path: '/admin/marketing/social', noindex: true, description: 'The week of Facebook Page and Instagram drafts written from the fleet: approve, edit, copy and post.' });
@@ -45,12 +46,13 @@ export default async function SocialDrafts({ searchParams }: { searchParams: Pro
       {' '}Wednesday&apos;s walkaround video and Saturday&apos;s handover story are filmed by field staff (no renter shown without written consent).{!d.enabled ? ' Automatic drafts are off in Program settings.' : ''}</p>
     {/* r36b (2220): posts scheduled for a time: Facebook and Instagram through Meta when connected, TikTok by hand */}
     <Card title="Scheduled posts" testId="social-queue-card"><SocialQueue admin /></Card>
+    <CarBar rows={d.drafts} />
     <div className="stack" data-testid="ads-week">
       {days.map((day) => {
         const items = d.drafts.filter((x) => x.slot_date === day);
         return (
           <Card key={day} title={label(day)} testId={`ads-day-${day}`}>
-            {items.length === 0 ? <p className="small muted">No draft for this day.</p> : /* order: the day's drafts by time */ items.map((x) => {
+            {items.length === 0 ? <p className="small muted">No draft for this day.</p> : /* order: the day's drafts by time */ <CarItems rows={items}>{(x) => {
               const [tone, words] = STATUS[x.status] ?? ['draft', x.status];
               return (
                 <article key={x.id} className="stack" style={{ borderTop: '1px solid var(--line)', paddingTop: '0.75rem' }} data-testid={`ads-draft-${x.kind}`}>
@@ -80,7 +82,7 @@ export default async function SocialDrafts({ searchParams }: { searchParams: Pro
                   </div>
                   {Object.keys(x.posted ?? {}).length > 0 && <ul className="small">{Object.entries(x.posted).map(([ch, p]) => <li key={ch}>{CH[ch as SocialChannel] ?? ch}: {p.how === 'api' ? 'published through Meta' : 'posted by hand'}{p.url ? <> · <a className="link" href={p.url} target="_blank" rel="noopener noreferrer">open the post</a></> : null}</li>)}</ul>}
                 </article>);
-            })}
+            }}</CarItems>}
           </Card>);
       })}
     </div>

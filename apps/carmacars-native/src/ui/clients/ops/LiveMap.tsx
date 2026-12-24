@@ -13,6 +13,7 @@ import { useApp } from '@/app-state';
 import { Bold, Group, Lnk, money, sentence, useOps, usePhoto, usePoll } from './_kit';
 import { DEFAULT_LAYERS, onFocus, readLayers, useContact, writeContact, writeLayers, type MapLayers } from './_live';
 import { NativeMap, type CarSpec, type DotSpec, type PersonSpec } from './MapView';
+import { CarList } from '../common/car-filter';
 
 // Today > Live map (migration 0242): a glowing dot per lead (four stages, four colours); four numbers above. On a TV
 // (?tv=1): a spotlight on the hottest lead and a one-line live feed. In the admin frame: the numbers, then a sortable
@@ -266,7 +267,7 @@ function LeadTable({ pins, now, cap, open }: { pins: Pin[]; now: number; cap: nu
     <View testID="lm-table" style={{ gap: space.sm }}>
       <Text style={type.small}>Leads: {pins.length}{cap ? `, the newest ${cap}` : ''}, the last 30 days and everything current. Press a row for its signals.</Text>
       <Group label="Sort leads">{SORTS.map(([k, l]) => <Chip key={k} label={`${l}${sort.k === k ? (sort.desc ? ' ↓' : ' ↑') : ''}`} on={sort.k === k} onPress={() => setSort((s) => ({ k, desc: s.k === k ? !s.desc : k === 'score' || k === 'at' }))} />)}</Group>
-      {rows.map((p) => {
+      {<CarList rows={rows}>{(p) => {
         const isOpen = sel === p.id, href = p.booking_number ? `/admin/bookings/${encodeURIComponent(p.booking_number)}` : p.owner_id && p.roles.includes('owner') && !p.roles.includes('renter') ? `/admin/owners/${p.owner_id}` : p.renter_id ? `/admin/renters/${p.renter_id}` : null;
         return (
           <Card key={p.id} testID="lm-card" label={`${p.name ?? p.who}, ${TYPE[p.type].short}`} onPress={() => setSel(isOpen ? null : p.id)} style={{ borderLeftWidth: 4, borderLeftColor: colourOf(p) }}>
@@ -285,7 +286,7 @@ function LeadTable({ pins, now, cap, open }: { pins: Pin[]; now: number; cap: nu
                 {href ? <Lnk label={p.booking_number ? `Open ${p.booking_number}` : href.startsWith('/admin/owners') ? 'Open the owner' : 'Open the renter'} onPress={() => open(href)} /> : null}
               </View>) : null}
           </Card>);
-      })}
+      }}</CarList>}
     </View>
   );
 }
