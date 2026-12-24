@@ -84,7 +84,7 @@ One platform for everyone in the business: portals for renters, owners, investor
 
 ## For renters (group)
 
-For renters, it all happens on the phone: the whole price, request, sign, pay and upload ID, with a walkthrough of every step of the rental. Rewards bring them back, and the booking goes straight into their calendar and wallet.
+For renters, it all happens on the phone: the whole price, request, sign, pay and upload ID, with a walkthrough of every step of the rental. Rewards bring them back, and the booking goes straight into their calendar.
 
 ## For car owners (group)
 
@@ -96,11 +96,11 @@ Investors have their own portal: the account month by month, the payment schedul
 
 ## For our team (group)
 
-One staff portal for every function: queues with live timers, offers and rentals added fast, tickets disputed first and then charged, and handovers guided on a phone. Card payments at the car, insurer billing, and a training academy for every role.
+One staff portal for every function: queues with live timers, offers and rentals added fast, tickets disputed first and then charged, and handovers guided on a phone. Every payment on its booking, insurer billing, and a training academy for every role.
 
 ## Admin and automation (group)
 
-The platform does the busywork: an Admin home that says what needs you, one calendar, AI listings, Turo sync, a staff assistant and automated emails. Every signature has an audit trail, alerts reach every phone, and a live map shows demand as it happens.
+The platform does the busywork: an Admin home that says what needs you, one calendar, listings that write themselves, calendar sync, a staff assistant and automated emails. Every signature has an audit trail, alerts reach every phone, and a live map shows demand as it happens.
 
 ## Growth and marketing (group)
 

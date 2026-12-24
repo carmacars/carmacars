@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deviceLabel, isIos, storeLink, supportOf, topicLabel, topicsFor, TOPICS } from './topics.ts';
+import { deviceLabel, isIos, storeLink, subscribesAgain, supportOf, topicLabel, topicsFor, TOPICS } from './topics.ts';
 
 // Phone and browser alerts (migration 0300): the card's words and the browser facts it reads.
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -48,4 +48,13 @@ test('the download prompt replaces browser alerts on phones once the app is publ
   assert.equal(storeLink(IPHONE, { ios: null, android: store.android }), null, 'empty until published');
   assert.equal(storeLink(IPHONE + ' CarmaCarsApp/1.0', store), null, 'inside the app the native prompt is used');
   assert.equal(storeLink(IPHONE, undefined), null);
+});
+
+test('alerts come back by themselves, but never after Turn off or without the permission (REQ-1101)', () => {
+  const lost = { permission: 'granted', subscribed: false, hasKey: true, wasOn: true };
+  assert.equal(subscribesAgain(lost), true);
+  assert.equal(subscribesAgain({ ...lost, wasOn: false }), false);
+  assert.equal(subscribesAgain({ ...lost, permission: 'default' }), false);
+  assert.equal(subscribesAgain({ ...lost, permission: 'denied' }), false);
+  assert.equal(subscribesAgain({ ...lost, subscribed: true }), false);
 });
