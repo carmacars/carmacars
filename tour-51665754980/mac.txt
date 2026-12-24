@@ -180,3 +180,29 @@ PID    COMMAND          %CPU MEM
 2771   WidgetRenderer_D 0.0  62M 
 27949  SWBBuildService  0.0  61M 
 159    WindowServer     0.0  54M 
+Thu Dec 24 21:51:50 UTC 2026
+21:51  up 23 mins, 1 user, load averages: 150.16 138.90 128.07
+Load Avg: 196.62, 150.16, 132.36 
+CPU usage: 56.30% user, 43.69% sys, 0.0% idle 
+SharedLibs: 107M resident, 25M data, 14M linkedit.
+MemRegions: 95619 total, 434M resident, 86M private, 1073M shared.
+PhysMem: 6833M used (2416M wired, 2698M compressor), 319M unused.
+VM: 325T vsize, 6144M framework vsize, 4831(0) swapins, 47568(0) swapouts.
+Networks: packets: 1762464/2323M in, 159187/42M out.
+Disks: 1280103/35G read, 308704/13G written.
+
+PID    COMMAND          %CPU MEM 
+1802   SimRenderServer  0.0  274M
+1807   SimMetalHost     0.0  200M
+1817   SpringBoard      0.0  198M
+1809   SimMetalHost     0.0  139M
+1960   PosterBoard      0.0  117M
+1839   backboardd       0.0  100M
+37268  xcodebuild       0.0  97M 
+1073   Runner.Worker    0.0  88M 
+1053   Runner.Listener  0.0  79M 
+476    Spotlight        0.0  74M 
+2871   MercuryPosterExt 0.0  74M 
+2772   Family           0.0  64M 
+2771   WidgetRenderer_D 0.0  62M 
+35916  WidgetRenderer_A 0.0  57M 
