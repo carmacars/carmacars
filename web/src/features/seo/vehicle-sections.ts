@@ -89,7 +89,6 @@ const scale = (x: number, best: number, worst: number) => clamp(1 + (9 * (x - wo
 const costLine = (c: CostFacts['costs'][number], what: string, model: string) => c.basis === 'recorded'
   ? T(`${what} for our ${model} cars has cost us ${money(c.amount_cents)} before HST (the middle of ${c.n} ${c.n === 1 ? 'job' : 'jobs'}${c.n > 1 && c.low_cents !== null && c.high_cents !== null ? `, ${money(c.low_cents)} to ${money(c.high_cents)}` : ''}, latest ${c.dated_on}).`)
   : T(`${c.label ?? what}: ${money(c.amount_cents)} before HST (${c.source_name}, ${c.dated_on}).`);
-const UNIT: Record<string, string> = { per_day: 'a day', per_hour: 'an hour', per_trip: 'a trip', per_item: 'each', per_km: 'a km', flat: 'once' };
 
 /** Electric only: no engine, no oil (the EPA's fuel, or the spec's fuel type). */
 export function isElectric(x: Pick<VsInput, 'pt' | 'specs'>): boolean {
