@@ -23,10 +23,10 @@ test('Stripe threw: authentication required or the message', () => {
 
 test('REQ-1293: a saved-card hold is refused only when it can no longer be placed', async () => {
   const held = { id: 'i1', status: 'requires_capture' }; const no = { id: 'i1', status: 'requires_payment_method', lastError: 'Declined.' };
-  const run = (answers: Array<typeof no | typeof held | Error>, cancelFails = false) => {
+  const run = (answers: Array<typeof no | typeof held | Error>, cancelFails = false, final = false) => {
     let n = 0; const cancelled: string[] = [];
     return placeSavedHold(async () => { const a = answers[n++]!; if (a instanceof Error) throw a; return a; },
-      async (id) => { if (cancelFails) throw new Error('timeout'); cancelled.push(id); }).then((r) => ({ next: r.next, reason: 'reason' in r ? r.reason : undefined, asked: n, cancelled }));
+      async (id) => { if (cancelFails) throw new Error('timeout'); cancelled.push(id); }, final).then((r) => ({ next: r.next, reason: 'reason' in r ? r.reason : undefined, asked: n, cancelled }));
   };
   const http = (status: number, code = '') => Object.assign(new Error('x'), { status, code });
   assert.deepEqual(await run([held]), { next: 'settle', reason: undefined, asked: 1, cancelled: [] });
@@ -34,5 +34,9 @@ test('REQ-1293: a saved-card hold is refused only when it can no longer be place
   assert.deepEqual(await run([no]), { next: 'failed', reason: 'Declined.', asked: 1, cancelled: ['i1'] });
   assert.equal((await run([no], true)).next, 'unclear', 'not cancelled: it may still be placed');
   assert.equal((await run([http(502), http(400, 'duplicate_request')])).next, 'unclear');
+  const used = { ...no, lastErrorCode: 'duplicate_request' };
+  assert.deepEqual(await run([http(502), used]), { next: 'unclear', reason: undefined, asked: 2, cancelled: [] }, 'the bank may still be deciding: never cancelled');
+  assert.deepEqual((await run([used], false, true)).cancelled, ['i1'], 'minutes later: ended for certain');
+  assert.equal((await run([http(400, 'duplicate_request')], false, true)).next, 'failed');
   assert.equal((await run([http(400)])).next, 'failed', 'refused before a payment existed');
 });

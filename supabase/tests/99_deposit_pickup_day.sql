@@ -118,7 +118,7 @@ insert into pd select 't', public.server_payreq_saved_claim((select (v ->> 'id')
 select test.ok('REQ-1293: one tap at a time, and the site does not try beside it', (select v ->> 'key' is not null from pd where k = 't')
   and public.server_payreq_saved_claim((select (v ->> 'id')::uuid from pd where k = 'l')) ->> 'busy' = 'true' and app.deposit_hold_running((test.dpd_b('CC-DPD3')).id));
 update payment_requests set saved_hold_at = now() - interval '6 minutes' where id = (select (v ->> 'id')::uuid from pd where k = 'l');
-select test.eq('REQ-1293: a tap with no answer is asked about again under the same key', (select x ->> 'key' || ' ' || (x ->> 'over') from jsonb_array_elements(public.server_deposit_unclear()) x where x ->> 'booking_number' = 'CC-DPD3'),
+select test.eq('REQ-1293: a tap with no answer is asked about again under the same key', (select x ->> 'key' || ' ' || (x ->> 'gone') from jsonb_array_elements(public.server_deposit_unclear()) x where x ->> 'booking_number' = 'CC-DPD3'),
   (select v ->> 'key' || ' false' from pd where k = 't'));
 select test.eq('REQ-1293: its hold is the request''s own, whoever hears it', public.server_payreq_hold_match((select (v ->> 'id')::uuid from pd where k = 'l'), 'pi_dpd_tap', (select v ->> 'key' from pd where k = 't')), 'ok');
 select test.eq('REQ-1293: and it is on the request', (select processor_intent_id from payment_requests where id = (select (v ->> 'id')::uuid from pd where k = 'l')), 'pi_dpd_tap');

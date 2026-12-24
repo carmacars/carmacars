@@ -20,15 +20,17 @@ export function autoHoldStep(r: { status?: string | null; lastError?: string | n
 export type SavedHoldAnswer<I> = { next: 'settle'; intent: I } | { next: 'failed'; reason: string } | { next: 'unclear' };
 
 /** REQ-1293: one hold on the saved card, never read as refused while it could still be placed. A lost answer is asked again once
- *  under the same key; a refusal counts only once its authorization is cancelled; anything else is unclear (asked again later). */
+ *  under the same key; a refusal counts only once its authorization is cancelled; anything else is unclear. final: asked minutes later,
+ *  when nothing can be under way any more, so "this request was used" ends the try too. */
 export async function placeSavedHold<I extends { id: string; status: string; lastError?: string | null; lastErrorCode?: string | null }>(
-  charge: () => Promise<I>, cancel: (id: string) => Promise<unknown>): Promise<SavedHoldAnswer<I>> {
+  charge: () => Promise<I>, cancel: (id: string) => Promise<unknown>, final = false): Promise<SavedHoldAnswer<I>> {
+  const used = (e: { code?: string | null }) => !final && e.code === 'duplicate_request';
   let intent: I | null = null;
   for (let n = 0; n < 2 && !intent; n++) {
     try { intent = await charge(); } catch (e) {
       const status = (e as { status?: number }).status ?? 0;
       // refused before any payment existed: only the first answer can say so
-      if (n === 0 && status >= 400 && status < 500 && status !== 408 && status !== 429 && (e as { code?: string }).code !== 'duplicate_request') {
+      if (n === 0 && status >= 400 && status < 500 && status !== 408 && status !== 429 && !used(e as { code?: string })) {
         const s = autoHoldStep(null, e);
         return { next: 'failed', reason: s.next === 'failed' ? s.reason : 'the card was declined' };
       }
@@ -37,6 +39,8 @@ export async function placeSavedHold<I extends { id: string; status: string; las
   if (!intent) return { next: 'unclear' };
   const step = autoHoldStep(intent);
   if (step.next === 'settle') return { next: 'settle', intent };
+  // the first confirm lost its answer and the second only says the request was used: the bank may still be deciding
+  if (used({ code: intent.lastErrorCode })) return { next: 'unclear' };
   if (intent.status !== 'canceled') { try { await cancel(intent.id); } catch { return { next: 'unclear' }; } }
   return { next: 'failed', reason: step.reason };
 }

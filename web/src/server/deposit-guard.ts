@@ -147,13 +147,14 @@ export async function runDepositGuard(limit = 40) {
 }
 
 /** REQ-1293: a try on the saved card whose answer never came, by the job or a tap: asked again under the same key (the same payment, never
- *  a second one), then recorded or ended. After 2 hours, or when the deposit is not needed any more, the try is ended. */
+ *  a second one), then recorded or ended. When the deposit is not needed any more the
+ *  try is ended unasked: a hold it still brings is given back by settlePayreq. */
 async function resolveUnclearHolds(limit: number): Promise<void> {
-  const list = ((await call('server_deposit_unclear', {}).catch(() => null)) as Array<SavedHoldTry & { auto: boolean; over: boolean; intent_id: string | null }> | null) ?? [];
+  const list = ((await call('server_deposit_unclear', {}).catch(() => null)) as Array<SavedHoldTry & { auto: boolean; gone: boolean; intent_id: string | null }> | null) ?? [];
   const extendedHold = list.length ? Boolean(await call('server_deposit_extended_holds', {}).catch(() => false)) : false;
   for (const t of list.slice(0, limit)) {
     try {
-      const r = t.over ? { next: 'failed' as const, reason: 'the bank did not answer' } : await trySavedHold(t, extendedHold);
+      const r = t.gone ? { next: 'failed' as const, reason: 'the bank did not answer' } : await trySavedHold(t, extendedHold, true);
       if (r.next !== 'failed') continue;
       if (t.auto) await call('server_deposit_auto_failed', { p_id: t.id, p_error: r.reason });
       else if (t.intent_id) await reopenSavedLink(t.id, t.amount_cents, t.intent_id, t.booking_number, extendedHold);

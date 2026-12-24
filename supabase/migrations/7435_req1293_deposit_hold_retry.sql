@@ -115,12 +115,12 @@ begin
   return 'stray';
 end $$;
 
--- tries on the saved card with no answer for 5 minutes: asked again under the same key. over: 2 hours on, or not needed any more
+-- tries on the saved card with no answer for 5 minutes: asked again under the same key. gone: not needed any more
 create function public.server_deposit_unclear() returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'auto', q.channel = 'auto', 'intent_id', q.processor_intent_id, 'booking_id', b.id, 'booking_number', b.booking_number, 'amount_cents', q.amount_cents,
            'key', coalesce(q.saved_hold_key, 'payreq:' || q.id), 'customer_id', c.v ->> 'customer_id', 'method_id', c.v ->> 'method_id',
-           'over', coalesce(q.saved_hold_at, q.created_at) < now() - interval '2 hours' or b.status not in ('pending_payment', 'confirmed', 'on_rent') or c.v is null
+           'gone', b.status not in ('pending_payment', 'confirmed', 'on_rent') or c.v is null
                    or exists (select 1 from deposits d where d.booking_id = b.id and d.status in ('held', 'captured', 'settled')))), '[]'::jsonb)
     from payment_requests q join bookings b on b.id = q.booking_id cross join lateral (select app.deposit_auto_card(b) v) c
    where q.kind = 'hold' and q.status = 'open' and (q.channel = 'auto' or q.saved_hold_key is not null)

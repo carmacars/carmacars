@@ -115,12 +115,12 @@ export async function settlePayreq(id: string, intentId: string, kind: PayLinkFa
 /** REQ-1293: one try of the hold on the saved card, for the pickup-day job and the deposit page: placed and recorded, refused (nothing
  *  is held), or no clear answer yet (the request stays open; the payment event or resolveUnclearHolds ends it). */
 export interface SavedHoldTry { id: string; booking_id: string; booking_number: string; amount_cents: number; key: string; customer_id: string; method_id: string }
-export async function trySavedHold(t: SavedHoldTry, extendedHold: boolean): Promise<{ next: 'held' } | { next: 'unclear' } | { next: 'failed'; reason: string }> {
+export async function trySavedHold(t: SavedHoldTry, extendedHold: boolean, final = false): Promise<{ next: 'held' } | { next: 'unclear' } | { next: 'failed'; reason: string }> {
   const p = await payments();
   const a = await placeSavedHold(() => p.chargeOffSession({ customerId: t.customer_id, paymentMethodId: t.method_id, amountCents: t.amount_cents, capture: 'manual', extendedHold,
     description: `CarmaCars booking ${t.booking_number}: deposit hold`,
     metadata: { booking_id: t.booking_id, booking_number: t.booking_number, purpose: 'staff_request', payment_request_id: t.id, covers: 'deposit', saved_hold: t.key },
-    idempotencyKey: t.key }), (id) => p.cancelIntent(id, `void:${id}`));
+    idempotencyKey: t.key }), (id) => p.cancelIntent(id, `void:${id}`), final);
   if (a.next !== 'settle') return a;
   try {
     const r = await settlePayreq(t.id, a.intent.id, 'hold', a.intent);
