@@ -1,4 +1,4 @@
--- 7435 (REQ-1293, Dec 24): a partner car with no daily price (vehicles.price_on_request, 5701) still got its class's default rate
+-- 7439 (REQ-1294, Dec 24): a partner car with no daily price (vehicles.price_on_request, 5701) still got its class's default rate
 -- card when it was added (apply_car_defaults, 0087) and was listed with it: the Sauga City Sprinter, a chauffeur van, showed $60 a
 -- day, and the Suburban, S63 convertible and Maybach showed class defaults too. 5701 says these cars have no public listing: the
 -- database now refuses to publish one, and the listed ones come off the site. A rate a person sets on such a car is its real price:
@@ -34,7 +34,7 @@ grant execute on function app.listing_needs_a_price(), app.rate_card_ends_price_
 create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn);
 begin
-  if position(p_old in d) = 0 then raise exception '7435: the text to change was not found in %', p_fn; end if;
+  if position(p_old in d) = 0 then raise exception '7439: the text to change was not found in %', p_fn; end if;
   execute replace(d, p_old, p_new);
 end $$;
 select pg_temp.patch_fn('app.listing_publish_now(uuid, jsonb)'::regprocedure,

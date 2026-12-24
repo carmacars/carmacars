@@ -262,7 +262,3 @@ when the train merges, which is the point: the release thread resolves it before
   function from a later number must be numbered after it (6608 failed on a fresh DB for that reason, now 6690).
 - An applied migration is never edited: write a new one.
 1153 15wi0q indexing collapse after Google's Nov core / Dec spam updates: index only strong pages (7200-7209).
-
-Next free migration: 7436. Next free REQ: 1294.
-
-7435 / REQ-1293: thread bhufg5 (partner car with no daily price is not listed).
