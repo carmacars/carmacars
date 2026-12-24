@@ -637,18 +637,6 @@ export default async function Section({ params, searchParams }: { params: Promis
       {/* r48 FE (3197): what looks wrong on each staff member's record */}
       <DataIssuesCard userId={user.id} audience="staff" refresh="/admin/settings/staff" />
       <p className="small" data-testid="onboarding-pipeline-link">Hiring and onboarding in one place, stage by stage: <Link prefetch={false} className="link" href="/admin/hiring?tab=stages">People &gt; Hiring &gt; Pipeline</Link>.</p>
-      <Card title="Invite"><p className="small muted">Add a person you found yourself: no application. Name, email and the work are needed. An invitation email lets them choose a password. Owners and investors are invited from <Link prefetch={false} className="link" href="/admin/portals#invite">Admin &gt; Portals</Link>.</p><InviteForm roles={['staff']} testId="staff-invite" /></Card>
-      {await (async () => {
-        const acc = await door<{ allowed: string[]; test: string[]; holders: Array<{ email: string; name: string | null; allowed: boolean; test: boolean }> }>(user.id, 'ops_read', 'admin_access').catch(() => null);
-        if (!acc) return null;
-        return (
-          <Card title="Admin access" testId="admin-access">
-            <p className="small">Only these addresses can hold the Admin role. The database refuses it for anyone else, and invitations do not offer it.</p>
-            <AdminAccessForm allowed={acc.allowed} />
-            <p className="small muted">Automated test account: {acc.test.join(', ')}. It is used by the verify workflow, is not a person and cannot be removed here.</p>
-            <ul className="adm-list" data-testid="admin-holders">{acc.holders.map((h) => <li key={h.email}><span>{h.email}{h.name ? ` (${h.name})` : ''}</span><span className="small">{h.test ? 'automated test account' : h.allowed ? 'allowed' : 'not on the list'}</span></li>)}</ul>
-          </Card>);
-      })()}
       <GetForm className="row adm-filters" action="/admin/settings/staff" aria-label="Find staff" data-testid="staff-filter">
         <label className="field"><span className="field__label">Find a person</span><input className="input" type="search" name="q" defaultValue={tq} placeholder="Name, email, role or function" data-testid="staff-search" /></label>
         <label className="check"><input type="checkbox" role="switch" className="switch" name="all" value="1" defaultChecked={tall} data-testid="staff-show-all" /> <span>Show previous hires and inactive{hiddenStaff > 0 && !tall ? ` (${hiddenStaff} hidden)` : ''}</span></label>
@@ -671,7 +659,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         </div>)}
       </details>
 
-      <Card title={`Staff (${staffRows.length})`}><Table rows={staffRows.filter((x) => !isTestStaffEmail(x.email))} empty="No one matches: clear the search, or tick Show previous hires and inactive." testId="staff" defaultSort="newest" cols={[{ key: 'full_name', label: 'Name', render: (r) => <>{String(r.full_name ?? '')}{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="adm-flag adm-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
+      <Card title={`Staff (${staffRows.length})`}><Table rows={staffRows.filter((x) => !isTestStaffEmail(x.email))} empty="No one matches: clear the search, or tick Show previous hires and inactive." testId="staff" defaultSort="newest" cols={[{ key: 'full_name', label: 'Name', render: (r) => <><Link prefetch={false} className="link" href={`/admin/staff/${String(r.id)}`} data-testid={`person-${String(r.email)}`}>{String(r.full_name || r.email || '')}</Link>{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="adm-flag adm-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
           {waitingFor.get(String(r.id))?.step === 'whatsapp' ? <span className="cr-sub small" data-testid={`wa-tag-${String(r.email)}`}><span className="adm-flag">Tag them in the team WhatsApp group</span> They cannot confirm the groups until you have.</span> : null}
           {r.status !== 'active' && !access[String(r.id)]?.locked_at ? <span className="cr-sub small" data-testid={`ended-${String(r.email)}`}><span className="adm-flag adm-flag--red">Access ended</span>{access[String(r.id)]?.ended_on ? ` ${dayWords(String(access[String(r.id)]!.ended_on))}` : ''}. {access[String(r.id)]?.end_reason ? `Reason: ${access[String(r.id)]!.end_reason}` : 'No reason was recorded.'}</span> : null}
           {outOfChat[String(r.id)] ? <span className="cr-sub small" data-testid={`not-in-chat-${String(r.email)}`}><span className="adm-flag adm-flag--red">Not in the Team chat</span> Access ends {dayWords(String(outOfChat[String(r.id)]!.deadline).slice(0, 10))} unless they join.</span> : null}
@@ -724,6 +712,18 @@ export default async function Section({ params, searchParams }: { params: Promis
                 fields={[{ name: 'last_day', label: 'Last day', type: 'date', required: true, value: torontoToday, hint: 'Today ends their access now; a later day ends it after that day.' }, { name: 'reason', label: 'Reason (as they gave it)', type: 'textarea' }]} />)}
           {r.status === 'active' ? <Act action="staff_end" payload={{ user: r.id }} label={resigned[String(r.id)]?.status === 'pending' ? 'End access now' : 'End access'} variant="danger" title={`End ${String(r.full_name)}'s access now`} submitLabel="End access" testId={`end-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Ended: the staff portal is closed to them." fields={[{ name: 'reason', label: 'Why (they and Admin see this)', type: 'textarea', required: true, hint: 'The staff portal closes to them at once.' }]} />
             : <Act action="staff_restore" payload={{ user: r.id }} label="Restore" refresh={['/admin/settings/staff']} />}</span></details> }]} /></Card>
+      <Card title="Invite"><p className="small muted">Add a person you found yourself: no application. Name, email and the work are needed. An invitation email lets them choose a password. Owners and investors are invited from <Link prefetch={false} className="link" href="/admin/portals#invite">Admin &gt; Portals</Link>.</p><InviteForm roles={['staff']} testId="staff-invite" /></Card>
+      {await (async () => {
+        const acc = await door<{ allowed: string[]; test: string[]; holders: Array<{ email: string; name: string | null; allowed: boolean; test: boolean }> }>(user.id, 'ops_read', 'admin_access').catch(() => null);
+        if (!acc) return null;
+        return (
+          <Card title="Admin access" testId="admin-access">
+            <p className="small">Only these addresses can hold the Admin role. The database refuses it for anyone else, and invitations do not offer it.</p>
+            <AdminAccessForm allowed={acc.allowed} />
+            <p className="small muted">Automated test account: {acc.test.join(', ')}. It is used by the verify workflow, is not a person and cannot be removed here.</p>
+            <ul className="adm-list" data-testid="admin-holders">{acc.holders.map((h) => <li key={h.email}><span>{h.email}{h.name ? ` (${h.name})` : ''}</span><span className="small">{h.test ? 'automated test account' : h.allowed ? 'allowed' : 'not on the list'}</span></li>)}</ul>
+          </Card>);
+      })()}
       {await (async () => {
         const sm = await read<SalesModes>('sales_modes').catch(() => null);
         return sm ? <SalesModesCard data={sm} /> : null;

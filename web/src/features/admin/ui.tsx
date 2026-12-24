@@ -10,7 +10,7 @@ import { FocusRow } from './FocusRow';
 // portals (portal.css, owner.css, admin.css); money and times exactly as the database stored them.
 export type Col<T> = { key: string; label: string; num?: boolean; render?: (r: T) => ReactNode; className?: string };
 
-export function Table<T extends Record<string, unknown>>({ cols, rows, empty = 'Nothing here yet.', caption, rowKey, testId, defaultSort, sort = true, focus }: {
+export function Table<T extends Record<string, unknown>>({ cols, rows, empty = 'Nothing here yet.', caption, rowKey, testId, defaultSort, sort = true, focus, limit }: {
   cols: Array<Col<T>>; rows: T[]; empty?: string; caption?: string; rowKey?: (r: T, i: number) => string; testId?: string;
   /** r48: the key of the row an alert opened (?job=, ?slot=, ...): marked and scrolled into view */
   focus?: string | null;
@@ -18,6 +18,8 @@ export function Table<T extends Record<string, unknown>>({ cols, rows, empty = '
   defaultSort?: SortKey;
   /** r43: false for a list whose order is its meaning (a ranking, a schedule) */
   sort?: boolean;
+  /** a long list shows this many rows first, the rest behind Show all */
+  limit?: number;
 }) {
   if (!rows.length) return <p className="adm-empty" data-testid={testId ? `${testId}-empty` : undefined}>{empty}</p>;
   // r43: Newest first / Oldest first / Recently active / A to Z, for every list that has a date to order by, in ?sort=
@@ -25,19 +27,20 @@ export function Table<T extends Record<string, unknown>>({ cols, rows, empty = '
   const options = fields ? sortOptions(fields) : [];
   const keyOf = (r: T, i: number) => (rowKey ? rowKey(r, i) : String(r.id ?? i));
   const mark = (r: T, i: number) => (focus && keyOf(r, i) === focus ? { className: 'is-focus', 'data-focus-row': '' } : {});
-  const items = options.length && fields ? rows.map((r, i) => ({ k: keyOf(r, i), v: valuesOf(r, fields), node: (
+  const long = limit !== undefined && rows.length > limit;
+  const items = (options.length && fields) || long ? rows.map((r, i) => ({ k: keyOf(r, i), v: fields ? valuesOf(r, fields) : { c: null, a: null, n: null }, node: (
     <tr role="row" {...mark(r, i)}>
       {cols.map((c) => <td key={c.key} role="cell" data-label={c.label} className={[c.num ? 'num' : '', c.className ?? ''].join(' ').trim() || undefined}>{c.render ? c.render(r) : fmt(r[c.key])}</td>)}
     </tr>) })) : null;
   return (
     <>
-    {items && <div className="adm-sortbar"><SortSelect options={options} def={defaultSort ?? null} /></div>}
+    {options.length > 0 && <div className="adm-sortbar"><SortSelect options={options} def={defaultSort ?? null} /></div>}
     <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label={caption ?? 'Table'}>
       {/* on a phone each row is a card with its column names (admin.css, .adm-table--cards); the roles keep it a table */}
       <table className="adm-table adm-table--dense adm-table--cards" role="table" data-testid={testId}>
         {caption && <caption className="vh">{caption}</caption>}
         <thead role="rowgroup"><tr role="row">{cols.map((c) => <th key={c.key} role="columnheader" scope="col" className={c.num ? 'num' : undefined}>{c.label}</th>)}</tr></thead>
-        {items ? <SortedBody items={items} def={defaultSort ?? null} /> : <tbody role="rowgroup">{rows.map((r, i) => (
+        {items ? <SortedBody items={items} def={defaultSort ?? null} limit={long && !focus ? limit : undefined} cols={cols.length} /> : <tbody role="rowgroup">{rows.map((r, i) => (
           <tr key={keyOf(r, i)} role="row" {...mark(r, i)}>
             {cols.map((c) => <td key={c.key} role="cell" data-label={c.label} className={[c.num ? 'num' : '', c.className ?? ''].join(' ').trim() || undefined}>{c.render ? c.render(r) : fmt(r[c.key])}</td>)}
           </tr>))}
