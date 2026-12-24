@@ -64,12 +64,13 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const content = useRef<React.ComponentRef<typeof View>>(null);
   if (scrollApi) scrollApi.current = (y: number) => scroller.current?.scrollTo({ y: Math.max(0, y), animated: true });
-  const parts = useRef(new Map<string, React.ComponentRef<typeof View>>());
-  const anchors = useMemo<Anchors>(() => ({ set(id, v) { if (v) parts.current.set(id, v); else parts.current.delete(id); } }), []);
+  const parts = useRef(new Map<string, { v: React.ComponentRef<typeof View>; slide?: () => void }>());
+  const anchors = useMemo<Anchors>(() => ({ set(id, v, slide) { if (v) parts.current.set(id, { v, slide }); else parts.current.delete(id); } }), []);
   if (jump) jump.current = (id: string) => {
-    const v = parts.current.get(id);
-    if (!v || !content.current) return false;
-    v.measureLayout(content.current, (_x: number, y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - space.md), animated: !reduce }), () => {});
+    const part = parts.current.get(id);
+    if (!part || !content.current) return false;
+    part.slide?.();
+    part.v.measureLayout(content.current, (_x: number, y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - space.md), animated: !reduce }), () => {});
     return true;
   };
   // every cutout, loaded before the first pull

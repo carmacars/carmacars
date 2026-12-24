@@ -86,7 +86,8 @@ if (paths.includes('tabs')) {
 }
 for (const p of paths) {
   await go(p);
-  const list = await controls();
+  // --from 80: a long screen in parts
+  const list = (await controls()).slice(Number(arg('from', 0)));
   console.log(`${p}: ${list.length} controls`);
   for (const c of list) {
     if (c.phone) { report.push({ page: p, name: c.name, nth: c.nth, result: 'ok' }); continue; } // opens the phone's own app
