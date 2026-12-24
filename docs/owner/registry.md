@@ -137,7 +137,7 @@ Live through 4z77 (06:50Z, includes 7440). Next free migration: 7441. Next free 
 
 ## THIS BLOCK IS CURRENT (Dec 24 08:37Z)
 
-7441 and REQ-1295: "Clear the data health problems" thread (false alarms in the data health check). Live through 4z77. Next free migration: 7442. Next free REQ: 1296.
+7441 and REQ-1295: "Clear the data health problems" thread (false alarms in the data health check). Live through 4z79 (10:41Z, includes 7441). Next free migration: 7442. Next free REQ: 1296.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
