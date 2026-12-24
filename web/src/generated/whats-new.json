@@ -1189,6 +1189,9 @@
      "Public pages keep loading while an update goes live.",
      "Public pages no longer fail when the website's inner connection drops once.",
      "The CarmaCars widget on your iPhone now shows what needs you, and the black box on the Lock Screen is gone. Update the app to 1.0.32 and open it once.",
+     "Payroll hours, tables and cards no longer disappear in a browser with an ad blocker.",
+     "An owner's Money tab in Admin shows its three figures, its filter and its lines in the site's design again (they ran together as plain text).",
+     "The staff More menu on a booking, Field jobs, the Marketing report and the search page's meter have their layout back.",
      "The waiting 407 tolls have their statement and are charged by themselves: the deposit first, a pay link for the rest.",
      "Km and gas are billed only when the odometer and fuel are recorded at pickup and at return.",
      "The ticket sweep To do closes by itself with what each city showed.",
@@ -1217,6 +1220,8 @@
     ],
     "staff": [
      "The CarmaCars widget on your iPhone now shows your day instead of \"Sign in\". Update the app to 1.0.32 and open it once.",
+     "Pages no longer look empty in a browser with an ad blocker. Add a rental and lead pages show every box again.",
+     "A chat that ends with \"thanks\" no longer shows as unanswered.",
      "Fleet and field: enter the odometer and fuel at every pickup and return. The To do stays open until both are in.",
      "Finance: read every mailed ticket in. Most cities cannot be searched by plate.",
      "An email from anyone at an insurance company lists that company's rentals on Unmatched",
@@ -1241,6 +1246,7 @@
     ],
     "owners": [
      "The CarmaCars widget on your iPhone now shows this month's earnings. Update the app to 1.0.32 and open it once.",
+     "On a phone, a long date on the Money page stays inside its card.",
      "The forms on the website load their security check with the page again.",
      "The List your car page shows sooner on a phone."
     ],
