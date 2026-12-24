@@ -1100,6 +1100,7 @@ def build():
         'Each claim has the car, the date, the type, what happened, the status and the handler. A booking, renter or owner is optional.',
         f'Add estimates, photos, invoices, receipts, costs and notes with {B("Add to the claim")}. Money recovered is recorded with who paid it back: the renter, the insurer or the owner.',
         f'The claim totals what we paid, what we expect back and what was recovered. {B("New invoice for this claim")} bills the person who owes it.',
+        f'Parts: every claim has a parts list, and {B("Parts to find")} lists every open claim. Press {B("Add parts")}, use the searches on each part, {B("Add a quote")} for each price and {B("Choose")} one. Only an Admin presses {B("Mark ordered")}; nothing is ordered or paid by the site.',
     ])
     g.task('Receipts, the month and the monthly sync')
     g.steps([

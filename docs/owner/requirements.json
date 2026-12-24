@@ -3568,17 +3568,17 @@
   },
   {
     "id": "REQ-212",
-    "title": "Part sourcing tool for claims (later)",
+    "title": "Part sourcing tool for claims",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "not started",
-    "asked": "early Nov (chat turn 3714)",
-    "owner_quote": "\"Don’t build this yet, but I want to build a part sourcing tool every time my car is in a claim, but don’t build it yet. Just remember that I want that.\"",
-    "rule": "do not build now. When it is built: every car in a claim gets a part sourcing tool.",
-    "done_when": "built only after the owner says to start; until then this item stays open and unbuilt.",
-    "proof": "none yet. The owner said not to build it yet",
-    "test": "GAP",
+    "status": "in progress",
+    "asked": "early Nov (chat turn 3714); Dec 24 (build it now)",
+    "owner_quote": "\"Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" (Dec 24, which lifts the wait)",
+    "rule": "every car in a claim, the company's own or an insurer's, has a parts list: searches for each part, the quotes found, the cheapest total first, one chosen. Admin, Finance and Fleet use it; only an Admin marks a part ordered. It never orders or pays.",
+    "done_when": "every open claim shows its parts list on the live site, a part can be listed, quoted and chosen there, and Parts to find lists every open claim.",
+    "proof": "supabase/migrations/7542_req212_claim_parts.sql (claim_parts, claim_part_quotes, app.claim_parts_read, app.claim_part_do), web/src/features/company-claims/Parts.tsx on every company claim and insurance claim, supabase/migrations/7543_req212_guides.sql",
+    "test": "supabase/tests/99_r49fin_finance.sql",
     "live_checks": [
-      "owner part sourcing tool for claims is not built until the owner says to start"
+      "sql select to_regclass('public.claim_parts') is not null and to_regprocedure('app.claim_parts_read(uuid,jsonb)') is not null"
     ]
   },
   {

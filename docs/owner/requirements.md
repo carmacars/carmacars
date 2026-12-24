@@ -2661,15 +2661,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5931')
 - Live check: sql select exists (select 1 from app.gsc_page_query where key ilike '%turo%' and impressions > 0)
 
-### REQ-212 Part sourcing tool for claims (later)
-- Status: not started
-- Proof: none yet. The owner said not to build it yet
-- Test: GAP
-- Asked: early Nov (chat turn 3714)
+### REQ-212 Part sourcing tool for claims
+- Status: in progress
+- Proof: supabase/migrations/7542_req212_claim_parts.sql (claim_parts, claim_part_quotes, app.claim_parts_read, app.claim_part_do), web/src/features/company-claims/Parts.tsx on every company claim and insurance claim, supabase/migrations/7543_req212_guides.sql
+- Test: supabase/tests/99_r49fin_finance.sql
+- Asked: early Nov (chat turn 3714); Dec 24 (build it now)
 - Owner: "Don’t build this yet, but I want to build a part sourcing tool every time my car is in a claim, but don’t build it yet. Just remember that I want that."
-- Rule: do not build now. When it is built: every car in a claim gets a part sourcing tool.
-- Done when: built only after the owner says to start; until then this item stays open and unbuilt.
-- Live check: owner part sourcing tool for claims is not built until the owner says to start
+- Owner: "Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." (Dec 24, which lifts the wait)
+- Rule: every car in a claim, the company's own or an insurer's, has a parts list: searches for each part, the quotes found, the cheapest total first, one chosen. Admin, Finance and Fleet use it; only an Admin marks a part ordered. It never orders or pays.
+- Done when: every open claim shows its parts list on the live site, a part can be listed, quoted and chosen there, and Parts to find lists every open claim.
+- Live check: sql select to_regclass('public.claim_parts') is not null and to_regprocedure('app.claim_parts_read(uuid,jsonb)') is not null
 
 ### REQ-213 A page for every major Toronto event
 - Status: done
