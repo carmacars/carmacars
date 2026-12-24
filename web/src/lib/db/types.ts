@@ -9304,6 +9304,8 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           asked_at: string;
+          asks: number;
+          told_at: string | null;
         };
         Insert: {
           id?: string;
@@ -9320,6 +9322,8 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           asked_at?: string;
+          asks?: number;
+          told_at?: string | null;
         };
         Update: {
           id?: string;
@@ -9336,6 +9340,8 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           asked_at?: string;
+          asks?: number;
+          told_at?: string | null;
         };
         Relationships: [];
       };
@@ -43950,7 +43956,7 @@ export type Database = {
       server_deposit_guard_sweep_pre0541: { Args: never; Returns: Json };
       server_deposit_hold_expiry: { Args: { p_intent: string; p_capture_before: number; p_extended?: boolean }; Returns: Json };
       server_deposit_hold_lapsed: { Args: { p_intent: string }; Returns: Json };
-      server_deposit_hold_released: { Args: { p_try: string }; Returns: undefined };
+      server_deposit_hold_released: { Args: { p_try: string; p_status?: string }; Returns: undefined };
       server_deposit_line: { Args: { p_booking: string }; Returns: string };
       server_deposit_link_payreq: { Args: { p_booking: string; p_token_sha256: string }; Returns: Json };
       server_deposit_link_send: { Args: { p_id: string; p_link: string }; Returns: Json };
@@ -43966,6 +43972,7 @@ export type Database = {
       server_deposit_reauth_begin: { Args: { p_deposit: string }; Returns: Json };
       server_deposit_reauth_due: { Args: { p_limit?: number }; Returns: Json };
       server_deposit_reauth_finish: { Args: { p: Json }; Returns: Json };
+      server_deposit_releases_claim: { Args: { p_limit?: number }; Returns: Json };
       server_deposit_unclear: { Args: never; Returns: Json };
       server_dispute_airwallex_sent: { Args: { p_by: string; p_pack: string; p: Json }; Returns: Json };
       server_dispute_airwallex_target: { Args: { p_by: string; p_booking: string }; Returns: Json };
