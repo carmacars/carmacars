@@ -50,7 +50,7 @@ test('REQ-1106: the profile checklist counts what is done, says what an open req
   const s = missingSummary(m);
   assert.deepEqual([s.done, s.total, s.percent, s.left.length], [2, 5, 40, 3]);
   assert.match(s.line, /instant booking by itself/);
-  assert.match(missingSummary({ ...m, requests: [] }).line, /book any car instantly/);
+  assert.match(missingSummary({ ...m, requests: [] }).line, /book instantly/);
   assert.equal(missingSummary({ ...m, complete: true }).line, 'Your profile is complete.');
   assert.equal(missingAction(m.items[1]!, m.requests).href, '#pt-contact');
   assert.equal(missingAction(m.items[3]!, m.requests).href, '/account/bookings/CC-1/verify');

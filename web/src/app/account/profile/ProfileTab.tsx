@@ -35,7 +35,7 @@ export async function ProfileTab({ user }: { user: SessionUser }) {
         {pm && <ProfileChecklist m={pm} />}
         <section className="pt-card" aria-labelledby="pt-me"><h2 className="d4" id="pt-me">You</h2>
           <Dl rows={[['Legal name', r?.legal_name ?? p.user?.full_name ?? ''], ['Email', p.user?.email ?? user.email ?? ''], ['Identity', r ? STATUS[r.identity_status] ?? r.identity_status : 'Checked with your first booking']]} />
-          <p className="small" data-testid="profile-gold-note">With a complete profile and a verified ID you are Rewards Gold, you can book any car instantly, and an open request turns into an instant booking when the car is still free at the same price.</p>
+          <p className="small" data-testid="profile-gold-note">With a complete profile and a verified ID you are Rewards Gold, you can book instantly, and an open request turns into an instant booking when the car is still free at the same price.</p>
           <p className="small muted">Your legal name is locked once you are verified: ask for a change under Your name and password. You change your email under Sign-in below.</p>
         </section>
         <section className="pt-card" aria-labelledby="pt-contact"><h2 className="d4" id="pt-contact">Contact details</h2>

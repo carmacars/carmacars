@@ -32,7 +32,7 @@ export default function Profile() {
         <Section title="You">
           <Dl rows={[['Legal name', rn?.legal_name ?? p.user?.full_name ?? ''], ['Email', p.user?.email ?? p.email ?? ''], ['Identity', rn ? STATUS[rn.identity_status] ?? rn.identity_status : 'Checked with your first booking']]} />
           {/* REQ-852: a complete profile with a verified ID is Rewards Gold and books instantly */}
-          <Small style={{ marginBottom: 6 }}>With a complete profile and a verified ID you are Rewards Gold, you can book any car instantly, and an open request turns into an instant booking when the car is still free at the same price.</Small>
+          <Small style={{ marginBottom: 6 }}>With a complete profile and a verified ID you are Rewards Gold, you can book instantly, and an open request turns into an instant booking when the car is still free at the same price.</Small>
           <Small>Your legal name is locked once you are verified: ask for a change under Your name and password. You change your email under Sign-in below.</Small>
         </Section>
         <Section title="Contact details" delay={40}>

@@ -12,7 +12,7 @@ export function missingSummary(m: ProfileMissing): { done: number; total: number
     ? 'Your profile is complete.'
     : open
       ? `${done} of ${total} done. Finish the rest and your request turns into an instant booking by itself.`
-      : `${done} of ${total} done. Finish the rest and you can book any car instantly.`;
+      : `${done} of ${total} done. Finish the rest and you can book instantly.`;
   return { done, total, percent: total ? Math.round((done / total) * 100) : 0, left, line };
 }
 

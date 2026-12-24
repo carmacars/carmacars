@@ -481,10 +481,8 @@ select test.eq('K every car of the month: ZCEA money in and kept (in less out)',
   '59000/' || (59000 - 10000 - (select owner_payout_cents from booking_splits where booking_id = test.id('booking:ZCE-1'))));
 -- a refund comes off money in, before HST, once; a rental not ended with no split yet is a memo; tax and cash the owner kept are not income
 select test.mk_booking('ZCE-REF', 'ZCEA', 'zrm_r', '2026-12-02 10:00', '2026-12-04 10:00', 'cancelled', 10000);
-insert into payments (id, booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
-select test.id('pay:ZCE-REF'), id, renter_id, 'rental', 'charge', 'cash', 11300, 'succeeded', now() from bookings where booking_number = 'ZCE-REF';
-insert into refunds (booking_id, payment_id, reason, amount_cents, status, approved_by, approved_at, paid_at)
-values (test.id('booking:ZCE-REF'), test.id('pay:ZCE-REF'), 'cancellation', 11300, 'paid', test.id('zrm_admin'), now(), now());
+insert into refunds (booking_id, reason, amount_cents, status, approved_by, approved_at, paid_at)
+values (test.id('booking:ZCE-REF'), 'cancellation', 11300, 'paid', test.id('zrm_admin'), now(), now());
 select test.mk_booking('ZCE-OUT', 'ZCEA', 'zrm_r', '2026-12-10 10:00', '2026-12-12 10:00', 'confirmed', 20000);
 delete from booking_splits where booking_id = test.id('booking:ZCE-OUT');
 insert into owner_deductions (owner_id, vehicle_id, kind, description, amount_cents, hst_cents, incurred_on, booking_id) values
@@ -492,7 +490,13 @@ insert into owner_deductions (owner_id, vehicle_id, kind, description, amount_ce
   (test.id('owner:zce_o'), test.id('vehicle:ZCEA'), 'owner_kept_cash', 'ZCE cash', 50000, 0, date '2026-12-05', test.id('booking:ZCE-1'));
 select test.eq('K December: the refund cancels the rental, the plate is before HST, the rental not ended waits as a memo, the cash the owner kept is not counted again',
   (select string_agg(line || ':' || c, ' ' order by line) from (select line, sum(cents) c from app.car_money_lines(date '2026-12-01', date '2026-12-31', test.id('vehicle:ZCEA'))
-     where kind = 'in' or line in ('not_ended', 'owing') group by line) x), 'not_ended:20000 owing:22600 owner_charges:10000 refunded:-10000 rental:10000');
+     where kind = 'in' or line in ('not_ended', 'owing') group by line) x), 'not_ended:20000 owner_charges:10000 refunded:-10000 rental:10000');
+-- a second payment returned: the first still covers the rental, so nothing comes off
+update refunds set reason = 'duplicate' where booking_id = test.id('booking:ZCE-REF');
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
+select id, renter_id, 'booking_total', 'charge', 'card', 11300, 'succeeded', now() from bookings where booking_number = 'ZCE-REF';
+select test.eq('K a duplicate payment returned takes nothing off the rental',
+  (select coalesce(sum(cents), 0) from app.car_money_lines(date '2026-12-01', date '2026-12-31', test.id('vehicle:ZCEA')) where line = 'refunded'), 0::numeric);
 -- the owner's own view
 create temp table zce_o as select public.owner_portal_car_earnings((select user_id from owners where id = test.id('owner:zce_o')), date '2026-11-01') v;
 select test.eq('K a regular owner: ZCE-1 only (no insurer rental), only the groups of their revenue (no protection plan, no delivery), no charged amount, their share',

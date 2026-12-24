@@ -6,7 +6,7 @@ import { requireOwner, ownerCarEarnings } from '@/server/owner/data';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
 import { torontoToday } from '@/lib/nav/range';
-import { OWNER_RULE, lineLabel, monthName, monthOf, shiftMonth } from '@/features/car-earnings/model';
+import { RULE_SHORT, lineLabel, monthName, monthOf, shiftMonth } from '@/features/car-earnings/model';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Earnings by car', path: '/owner/earnings', noindex: true, description: 'What each of your cars earned in a month, booking by booking.' });
@@ -24,7 +24,7 @@ export default async function OwnerEarningsPage({ searchParams }: { searchParams
   const file = (format: string) => `/owner/earnings/file?${new URLSearchParams({ month, format, ...(car ? { car } : {}) }).toString()}`;
   return (
     <>
-      <ChromePageHeader title="Earnings by car" kicker={<Link prefetch={false} className="link" href="/owner">Earnings</Link>} purpose={OWNER_RULE}
+      <ChromePageHeader title="Earnings by car" kicker={<Link prefetch={false} className="link" href="/owner">Earnings</Link>} purpose={RULE_SHORT}
         action={<div className="row"><a className="btn btn--ghost btn--sm" href={file('csv')} data-testid="oe-csv">CSV</a><a className="btn btn--ghost btn--sm" href={file('pdf')} target="_blank" rel="noreferrer" data-testid="oe-pdf">PDF</a></div>} />
       <div className="row" data-testid="oe-month">
         <Link prefetch={false} className="btn btn--ghost btn--sm" href={q({ month: shiftMonth(month, -1) })} aria-label="Earlier month">‹</Link>

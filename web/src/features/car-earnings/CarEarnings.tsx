@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import { door } from '@/server/door';
 import { torontoToday } from '@/lib/nav/range';
 import { $, Card, PageHead, Table, d } from '@/features/admin/ui';
-import { RULE, SOURCE_LABEL, lineLabel, monthName, monthOf, shiftMonth, summarize, totals, type AllCars, type CarMonth, type Line } from './model';
+import { RULE_SHORT, SOURCE_LABEL, lineLabel, monthName, monthOf, shiftMonth, summarize, totals, type AllCars, type CarMonth, type Line } from './model';
 
 // Earnings by car and month (REQ-974, migration 7530), for Admin (Money > Company > Car earnings) and Finance (Money > Car earnings):
 // every car for a month sorted by money in, or one car's month line by line with the running total since it was added, each line
@@ -40,7 +40,7 @@ export async function CarEarnings({ userId, aal, va, sp, base, bookingBase }: {
     const t = totals(x.cars);
     return (
       <div className="stack" data-testid="car-earnings-all">
-        <PageHead title={`Car earnings, ${monthName(month)}`} purpose={RULE} />
+        <PageHead title={`Car earnings, ${monthName(month)}`} purpose={RULE_SHORT} />
         {bar(x.cars.map((c) => ({ vehicle_id: c.vehicle_id, name: c.name, plate: c.plate })).sort((a, b) => a.name.localeCompare(b.name)))}
         <Card title="Every car this month, most kept first" testId="ce-all">
           <Table<R> sort={false} rows={x.cars as unknown as R[]} rowKey={(r) => String(r.vehicle_id)} empty="No car had money in or out this month." cols={[
@@ -73,7 +73,7 @@ export async function CarEarnings({ userId, aal, va, sp, base, bookingBase }: {
     <div className="stack" data-testid="car-earnings-car">
       <PageHead kicker={<Link prefetch={false} className="link" href={href({ car: null })}>All cars</Link>}
         title={`${x.car.name}${x.car.plate ? ` (${x.car.plate})` : ''}: ${monthName(month)}`}
-        purpose={<>{x.car.owner_name ? <>Owner {x.car.owner_name}. </> : x.car.supply_type === 'company' ? 'Company fleet. ' : ''}{RULE}</>} />
+        purpose={<>{x.car.owner_name ? <>Owner {x.car.owner_name}. </> : x.car.supply_type === 'company' ? 'Company fleet. ' : ''}{RULE_SHORT}</>} />
       {bar(x.cars)}
       <Card title="Every dollar" testId="ce-summary">
         <div className="adm-table-wrap"><table className="adm-table"><thead><tr><th>Line</th><th className="num">{monthName(month)}</th><th className="num">Since {d(x.added_on)}</th></tr></thead>

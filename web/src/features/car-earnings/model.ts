@@ -103,6 +103,8 @@ export function totals(cars: AllCarsRow[]) {
 }
 
 const $ = (c: unknown) => { const v = Number(c ?? 0) / 100; return `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; };
+/** The one line under the title; the files carry the whole rule. */
+export const RULE_SHORT = 'Before HST. A booking counts in the month it ends.';
 export const RULE = 'A booking counts in the month it ends (its return date); one not ended yet is marked. Amounts are before HST. Each line names the booking, invoice, expense, repair, claim or ticket it comes from.';
 
 /** The PDF of one car's month (rendered with the agreement renderer). */
