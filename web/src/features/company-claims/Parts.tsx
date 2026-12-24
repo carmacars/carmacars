@@ -47,8 +47,8 @@ export async function PartsCard({ userId, aal, claim, refresh }: { userId: strin
             {p.status === 'ordered' && <Act {...act} payload={{ op: 'status', part: p.id, status: 'received' }} label="Mark received" done="Marked received." />}
             {['to_find', 'chosen'].includes(p.status) && <Act {...act} payload={{ op: 'status', part: p.id, status: 'not_needed' }} label="Not needed" variant="quiet" done="Marked not needed." />}
             {(['chosen', 'not_needed'].includes(p.status) || (may_order && ['ordered', 'received'].includes(p.status))) && <Act {...act} payload={{ op: 'status', part: p.id, status: 'to_find' }} label="Look again" variant="quiet" confirm="The part goes back to To find and no quote is chosen." done="Back to To find." />}
-            <Act {...act} payload={{ op: 'edit', part: p.id }} label="Edit" variant="quiet" title={`Edit ${p.name}`} done="Saved." fields={[{ name: 'name', label: 'Part', required: true, value: p.name }, { name: 'part_number', label: 'Part number', value: p.part_number },
-              { name: 'quantity', label: 'Quantity', type: 'number', min: 1, max: 50, required: true, value: p.quantity }, { name: 'note', label: 'Note', value: p.note, wide: true }]} />
+            {!['ordered', 'received'].includes(p.status) && <Act {...act} payload={{ op: 'edit', part: p.id }} label="Edit" variant="quiet" title={`Edit ${p.name}`} done="Saved." fields={[{ name: 'name', label: 'Part', required: true, value: p.name }, { name: 'part_number', label: 'Part number', value: p.part_number },
+              { name: 'quantity', label: 'Quantity', type: 'number', min: 1, max: 50, required: true, value: p.quantity }, { name: 'note', label: 'Note', value: p.note, wide: true }]} />}
           </div>
         </section>))}
       {open.length > 0 && <div className="mt-h"><CopyText label="Message to a supplier" value={supplierMessage(car, open)} rows={Math.min(14, open.length + 5)} testId="parts-message" /></div>}

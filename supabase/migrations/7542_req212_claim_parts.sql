@@ -104,7 +104,7 @@ begin
     from vehicles v where v.id = coalesce(c.vehicle_id, i.vehicle_id));
 end $$;
 
--- p {op, ...}: add {claim, names (one part a line) or name, part_number, quantity, note} | edit {part, ...} |
+-- p {op, ...}: add {claim, names (one part a line)} | edit {part, ...} |
 -- quote {part, supplier, condition, price_cents, shipping_cents, days, url, note} | choose {quote} | drop_quote {quote} |
 -- status {part, status}
 create function app.claim_part_do(p_by uuid, p jsonb) returns jsonb
@@ -144,12 +144,17 @@ begin
   end if;
   select * into x from claim_parts where id = y.part_id or (y.id is null and id::text = p ->> 'part') for update;
   if x.id is null then raise exception 'Part not found' using errcode = 'P0002'; end if;
+  -- read again under the lock: someone else may have chosen or removed it meanwhile
+  if v_op in ('choose', 'drop_quote') then
+    select * into y from claim_part_quotes where id = y.id;
+    if y.id is null then raise exception 'Quote not found' using errcode = 'P0002'; end if;
+  end if;
+  -- what was agreed with a supplier stays as it was; only the status moves
+  if v_op in ('edit', 'quote', 'choose', 'drop_quote') and x.status in ('ordered', 'received') then raise exception 'This part is already ordered' using errcode = '23514'; end if;
 
   if v_op = 'edit' then
     if char_length(btrim(coalesce(p ->> 'name', ''))) not between 2 and 120 then raise exception 'Name the part' using errcode = '22023'; end if;
     if coalesce((p ->> 'quantity')::numeric, 1) not between 1 and 50 or coalesce((p ->> 'quantity')::numeric, 1) % 1 <> 0 then raise exception 'A quantity from 1 to 50' using errcode = '22023'; end if;
-    -- what was agreed with a supplier stays as it was
-    if x.status in ('ordered', 'received') and coalesce((p ->> 'quantity')::numeric, 1) <> x.quantity then raise exception 'This part is already ordered' using errcode = '23514'; end if;
     update claim_parts set name = btrim(p ->> 'name'), part_number = nullif(left(btrim(coalesce(p ->> 'part_number', '')), 60), ''),
            quantity = coalesce((p ->> 'quantity')::numeric, 1)::integer, note = nullif(left(btrim(coalesce(p ->> 'note', '')), 500), ''), updated_at = now() where id = x.id;
   elsif v_op = 'quote' then
@@ -162,7 +167,6 @@ begin
     values (x.id, btrim(p ->> 'supplier'), p ->> 'condition', (p ->> 'price_cents')::bigint, coalesce((p ->> 'shipping_cents')::bigint, 0), (p ->> 'days')::integer,
             nullif(btrim(coalesce(p ->> 'url', '')), ''), nullif(left(btrim(coalesce(p ->> 'note', '')), 500), ''), p_by);
   elsif v_op in ('choose', 'drop_quote') then
-    if x.status in ('ordered', 'received') then raise exception 'This part is already ordered' using errcode = '23514'; end if;
     if v_op = 'choose' then
       update claim_part_quotes set chosen = false where part_id = x.id and chosen;
       update claim_part_quotes set chosen = true where id = y.id;
