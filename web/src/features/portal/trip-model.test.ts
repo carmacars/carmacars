@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { mapLink, moneyParts, shortWhen, tripClock, type MoneyInput } from './trip-model.ts';
 import { span } from '../../components/portal-ui/time.ts';
 import { creditWords, homeOweRows, oweRows } from './owed.ts';
+import { billTo } from '../partner-invoices/model.ts';
 import { priceChangeWords } from '../money/price-change.ts';
 
 const NOW = Date.parse('2026-10-24T16:00:00Z'); // Saturday, noon in Toronto
@@ -79,4 +80,11 @@ test('REQ-1335: staff read the balance or the credit of a changed fee', () => {
   const r = { total_before_cents: 10000, total_cents: 5000, open_cents: 0 };
   assert.match(priceChangeWords({ ...r, credit_cents: 5000, told: true }), /credit of \$50\.00 waits in Finance.*emailed/);
   assert.match(priceChangeWords({ ...r, open_cents: 700 }), /\$7\.00 to collect/);
+});
+test('REQ-1346: an invoice for another name leaves the renter\'s email and phone out', () => {
+  const renter = { to_name: 'Sam Doe', to_email: 's@example.test', to_phone: '1' };
+  const other = billTo({ ...renter }, renter, 'Some Insurer');
+  assert.deepEqual([other.to_email, other.to_phone], ['', '']);
+  assert.equal(billTo(other, renter, 'sam doe').to_email, 's@example.test');
+  assert.equal(billTo({ ...other, to_email: 'c@example.test' }, renter, 'Insurer').to_email, 'c@example.test');
 });

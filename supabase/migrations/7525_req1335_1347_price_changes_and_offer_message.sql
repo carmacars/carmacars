@@ -57,7 +57,8 @@ select pg_temp.patch_fn('app.ntf_payload_base(text, app_events, jsonb)'::regproc
 
 -- ================================================================ 2. the credit and the words
 -- What the renter paid for the booking above what it costs now, less every refund already asked for or made. The same payments
--- as app.booking_amount_owed (2921), the other way round. An add-on taken off keeps its line in the total, so its refund does not count.
+-- as app.booking_amount_owed (2921), the other way round. The refund of an
+-- add-on taken off counts only once its line has left the total (the next change of price takes it out).
 create function app.booking_paid_over(p_booking uuid) returns bigint
 language sql stable security definer set search_path = public, app, pg_temp as $$
   with b as (select * from bookings where id = p_booking),
@@ -68,8 +69,8 @@ language sql stable security definer set search_path = public, app, pg_temp as $
        and not exists (select 1 from manual_payments m where m.payment_id = x.id and m.covers in ('later', 'deposit')))
   select greatest(coalesce((select sum(amount_cents) from paid), 0)
     - coalesce((select sum(r.amount_cents) from payments r where r.kind = 'refund' and r.status = 'succeeded' and r.parent_payment_id in (select id from paid)
-                  and not exists (select 1 from refunds ra where ra.refund_payment_id = r.id and ra.reason = 'addon_removed')), 0)
-    - coalesce((select sum(rf.amount_cents) from refunds rf where rf.booking_id = p_booking and rf.status <> 'rejected' and rf.reason <> 'addon_removed'
+                  and not exists (select 1 from refunds ra where ra.refund_payment_id = r.id and ra.reason = 'addon_removed' and exists (select 1 from refund_allocations al join booking_line_items l on l.id = al.line_item_id where al.refund_id = ra.id and l.voided_at is null))), 0)
+    - coalesce((select sum(rf.amount_cents) from refunds rf where rf.booking_id = p_booking and rf.status <> 'rejected' and not (rf.reason = 'addon_removed' and exists (select 1 from refund_allocations al join booking_line_items l on l.id = al.line_item_id where al.refund_id = rf.id and l.voided_at is null))
                   and not (rf.status = 'paid' and exists (select 1 from payments r2 where r2.id = rf.refund_payment_id and r2.kind = 'refund' and r2.status = 'succeeded'
                                                              and r2.parent_payment_id in (select id from paid)))), 0)
     - coalesce((select coalesce(b.renter_due_at_booking_cents, b.total_due_at_booking_cents) from b), 0), 0)
@@ -117,14 +118,14 @@ begin
      where dedupe_key = v_key and related_id = r.id and status in ('open', 'in_progress', 'waiting');
     return 0;
   end if;
+  select x.* into v_pay from payments x where x.booking_id = b.id and x.purpose = 'booking_total' and x.kind in ('charge', 'capture') and x.status = 'succeeded'
+     and x.method = 'card' and x.amount_cents >= v_want order by x.processed_at desc nulls last limit 1;
   if r.id is not null then
-    update refunds set amount_cents = v_want, note = left(format('Booking %s costs less than the renter paid. %s', b.booking_number, coalesce(p_why, '')), 1000) where id = r.id;
+    update refunds set payment_id = v_pay.id, amount_cents = v_want, note = left(format('Booking %s costs less than the renter paid. %s', b.booking_number, coalesce(p_why, '')), 1000) where id = r.id;
     update tasks set detail = format('The price changed after the renter paid: %s is owed back (%s). The refund waits for approval, or the credit moves to another booking.', app.fmt_money(v_want), coalesce(p_why, 'a change of price'))
      where dedupe_key = v_key and related_id = r.id and status in ('open', 'in_progress', 'waiting');
     return v_want;
   end if;
-  select x.* into v_pay from payments x where x.booking_id = b.id and x.purpose = 'booking_total' and x.kind in ('charge', 'capture') and x.status = 'succeeded'
-     and x.method = 'card' and x.amount_cents >= v_want order by x.processed_at desc nulls last limit 1;
   -- booking_change: the booking's price is lower already, so commissions do not take the refund off a second time (0135)
   insert into refunds (booking_id, payment_id, reason, refund_of, amount_cents, status, requested_by, note)
   values (b.id, v_pay.id, 'other', 'booking_change', v_want, 'pending_approval', p_by, left(format('Booking %s costs less than the renter paid. %s', b.booking_number, coalesce(p_why, '')), 1000))
@@ -174,7 +175,8 @@ begin
   v_open := case when b.id is null then 0 else coalesce(app.booking_part_open(b.id, 'balance'), 0) end;
   r := app.booking_fees_change_pre7000(p_by, p);
   -- Edit the booking tells the renter itself, once, for everything it changed
-  if b.id is null or coalesce(current_setting('cc.staff_edit', true), '') = '1' then return r; end if;
+  -- and a change of car settles its own difference: this is only its step in between
+  if b.id is null or coalesce(current_setting('cc.staff_edit', true), '') = '1' or p ->> 'price_step' = 'true' then return r; end if;
   select string_agg(format('%s, %s plus HST', coalesce(li.description, a ->> 'label'), app.fmt_money((a ->> 'amount_cents')::bigint)), '; ') into v_what
     from jsonb_array_elements(case when jsonb_typeof(r -> 'added') = 'array' then r -> 'added' else '[]'::jsonb end) a
     left join booking_line_items li on li.id::text = a ->> 'line_item_id'
@@ -256,9 +258,9 @@ begin
 end $$;
 select pg_temp.copy_grants('app.protection_change(uuid, jsonb)'::regprocedure, 'app.protection_change_pre7525(uuid, jsonb)'::regprocedure);
 
--- a change of car puts its own fees back inside one change: no email of the step in between
+-- a change of car puts its own fees back inside one change: no email and no credit of the step in between
 select pg_temp.patch_fn('app.car_change(uuid, jsonb)'::regprocedure,
-  $o$'reason', 'Car changed at the same price: ' || v_reason));$o$, $n$'reason', 'Car changed at the same price: ' || v_reason, 'tell_renter', false));$n$);
+  $o$'reason', 'Car changed at the same price: ' || v_reason));$o$, $n$'reason', 'Car changed at the same price: ' || v_reason, 'price_step', true));$n$);
 
 -- the email of Edit the booking says what is left to pay, or the credit
 select pg_temp.patch_fn('app.ntf_payload_0040(text, app_events, jsonb)'::regprocedure,
@@ -288,11 +290,20 @@ create function app.booking_winter_tire_set(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   b bookings;
+  v_rate bigint;
+  v_cap bigint;
   v_was text;
   r jsonb;
 begin
   if not (app.may_edit_fees(p_by) or app.user_runs_finance(p_by)) then return app.booking_winter_tire_set_pre7525(p_by, p); end if;
   select * into b from bookings where id::text = p ->> 'booking' or booking_number = upper(btrim(coalesce(p ->> 'booking', '')));
+  -- the same rate and cap again change nothing: the offer that is out stays as it is
+  select ba.unit_price_cents, ba.cap_cents into v_rate, v_cap from booking_addons ba join addons a on a.id = ba.addon_id and a.code = 'winter_tire'
+   where ba.booking_id = b.id and ba.status in ('pending', 'confirmed') limit 1;
+  if (not (p ? 'rate_cents') or coalesce(nullif(p ->> 'rate_cents', '')::numeric, 0) = coalesce(v_rate, 0))
+     and (not (p ? 'cap_cents') or nullif(p ->> 'cap_cents', '')::numeric is not distinct from v_cap) then
+    return app.booking_winter_tire_set_pre7525(p_by, p);
+  end if;
   v_was := app.offer_edit_begin(p, p_by);
   r := app.booking_winter_tire_set_pre7525(p_by, p);
   if v_was is not null then

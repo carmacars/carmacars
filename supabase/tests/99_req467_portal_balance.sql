@@ -58,9 +58,14 @@ select test.throws('nor make its pay link', $$select public.renter_later_payreq(
 create temp table rq467_pay as select public.renter_later_payreq(test.id('booking:RQ467-1'), test.id('rq467_u1'), repeat('b', 64)) v;
 select test.eq('the renter''s pay link is for exactly what is owed', (select (v ->> 'covers') || ' ' || (v ->> 'amount_cents') from rq467_pay), 'later 5650');
 select test.eq('still owed: the money may be taken', (select public.server_payreq_still_owed((v ->> 'id')::uuid) ->> 'ok' from rq467_pay), 'true');
+-- two links by staff: one for what the statement asks, one for more (something not on a statement yet)
+insert into payment_requests (booking_id, renter_id, kind, covers, amount_cents, reason, token_sha256, channel, expires_at, created_by)
+select test.id('booking:RQ467-1'), test.id('renter:rq467_r1'), 'charge', 'later', x.c, 'Charges', repeat(x.t, 64), 'link', now() + interval '1 day', test.id('rq467_admin') from (values (5650, 'd'), (99900, 'e')) x (c, t);
 insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
 values (test.id('booking:RQ467-1'), test.id('renter:rq467_r1'), 'post_rental', 'charge', 'card', 5650, 'succeeded', now());
 select test.eq('paid another way meanwhile: the open link takes nothing', (select public.server_payreq_still_owed((v ->> 'id')::uuid) ->> 'ok' from rq467_pay), 'false');
+select test.eq('nor does the staff link for the same charge; one for something else still works',
+  (select string_agg(public.server_payreq_still_owed(id) ->> 'ok', ',' order by amount_cents) from payment_requests where token_sha256 in (repeat('d', 64), repeat('e', 64))), 'false,true');
 select test.eq('and nothing is owed any more', test.rq467_bal('RQ467-1', 'rq467_u1') ->> 'later_cents', '0');
 select test.throws('so no new link', $$select public.renter_later_payreq(test.id('booking:RQ467-1'), test.id('rq467_u1'), repeat('c', 64))$$, 'Nothing is owing');
 
@@ -73,5 +78,7 @@ select test.eq('a fee on an expired booking: an invoice with HST, emailed, with 
      from rq467_inv join partner_invoices i on i.id = (v ->> 'id')::uuid), '11300 true true rq467.two@example.test');
 select test.eq('the renter finds it on the booking and on their trips', (test.rq467_bal('RQ467-3', 'rq467_u2') #>> '{invoices,0,balance_cents}') || ' ' || jsonb_array_length(public.renter_owed(test.id('rq467_u2')) -> 'invoices'), '11300 1');
 select app.door(test.id('rq467_admin'), 'aal2', 'ops_do', 'invoice_quick', '{"booking": "RQ467-3", "description": "Repair", "amount_cents": 90000, "to_name": "Some Insurer", "to_email": "claims@insurer.example.test"}');
+select test.eq('billed to someone else without an email: never sent to the renter',
+  app.door(test.id('rq467_admin'), 'aal2', 'ops_do', 'invoice_quick', '{"booking": "RQ467-3", "description": "Repair", "amount_cents": 90000, "to_name": "Other Insurer"}') ->> 'emailed', 'false');
 select test.eq('an invoice to an insurer about the same booking is never shown to the renter', jsonb_array_length(public.renter_owed(test.id('rq467_u2')) -> 'invoices'), 1);
 select test.eq('the invoice builder opens with the renter of the booking', app.door(test.id('rq467_admin'), 'aal2', 'ops_read', 'invoice_for', '{"booking": "RQ467-3"}') ->> 'to_email', 'rq467.two@example.test');

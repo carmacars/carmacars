@@ -89,10 +89,11 @@ begin
 end $$;
 
 -- A link for the charges on the statements (the renter's own, or the one sent by itself) never takes more than is still owed.
--- A later charge staff ask for by hand, with its reason, may be for something not on a statement yet: as before.
+-- So does one staff made for no more than the statements asked then (on_statement, kept when the link is made). One above that
+-- is for something not on a statement yet: as before.
 create function app.payreq_later_checked(q payment_requests) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select q.kind = 'charge' and q.covers = 'later' and (q.created_by is null or app.is_booking_renter(q.booking_id, q.created_by))
+  select q.kind = 'charge' and q.covers = 'later' and (q.created_by is null or q.on_statement or app.is_booking_renter(q.booking_id, q.created_by))
 $$;
 select pg_temp.patch_fn('public.server_payreq_still_owed(uuid)'::regprocedure,
   $o$  if q.kind <> 'charge' or q.covers not in ('rental', 'fees', 'balance') or q.status = 'paid' then$o$,
@@ -126,16 +127,19 @@ declare
   r renters;
   v jsonb;
   v_email text;
+  v_renter boolean;
   v_send boolean := coalesce(nullif(p ->> 'email', '')::boolean, true) and not app.comms_silent();
 begin
   if not app.partner_invoice_may(p_by) then raise exception 'Finance or an Admin writes invoices' using errcode = '42501'; end if;
   select * into b from bookings where id::text = p ->> 'booking' or booking_number = upper(btrim(coalesce(p ->> 'booking', '')));
   if b.id is null then raise exception 'Booking not found' using errcode = 'P0002'; end if;
   select * into r from renters where id = b.renter_id;
-  v_email := coalesce(nullif(btrim(p ->> 'to_email'), ''), r.email, (select u.email from users u where u.id = r.user_id));
+  -- billed to someone else: their own address or none, never the renter's
+  v_renter := coalesce(nullif(lower(btrim(p ->> 'to_name')), ''), lower(btrim(r.legal_name))) = lower(btrim(r.legal_name));
+  v_email := coalesce(nullif(btrim(p ->> 'to_email'), ''), case when v_renter then coalesce(r.email, (select u.email from users u where u.id = r.user_id)) end);
   if coalesce(b.do_not_email, false) then v_send := false; end if;
   v := app.invoice_save(p_by, jsonb_build_object('booking', b.booking_number, 'to_name', coalesce(nullif(btrim(p ->> 'to_name'), ''), r.legal_name), 'to_email', v_email,
-         'to_phone', r.mobile, 'due_on', p ->> 'due_on', 'notes', p ->> 'notes',
+         'to_phone', case when v_renter then r.mobile end, 'due_on', p ->> 'due_on', 'notes', p ->> 'notes',
          'lines', case when jsonb_typeof(p -> 'lines') = 'array' then p -> 'lines'
                        else jsonb_build_array(jsonb_build_object('description', p ->> 'description', 'quantity', 1, 'unit_cents', p -> 'amount_cents', 'hst', coalesce((p ->> 'hst')::boolean, true))) end));
   v := app.invoice_send(p_by, jsonb_build_object('id', v ->> 'id', 'email', v_send and v_email is not null));
@@ -185,3 +189,15 @@ revoke all on function app.booking_later_payable(uuid), app.renter_invoices_open
   app.payreq_later_checked(payment_requests), app.invoice_quick(uuid, jsonb), app.invoice_for(uuid, jsonb) from public, anon, authenticated;
 grant execute on function app.booking_later_payable(uuid), app.renter_invoices_open(uuid, uuid), public.renter_owed(uuid), public.renter_later_payreq(uuid, uuid, text),
   app.payreq_later_checked(payment_requests), app.invoice_quick(uuid, jsonb), app.invoice_for(uuid, jsonb) to service_role;
+
+-- last (short locks): what a later link was made for
+create function app.payreq_on_statement() returns trigger
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  if new.kind = 'charge' and new.covers = 'later' then new.on_statement := new.amount_cents <= app.booking_balance_open(new.booking_id); end if;
+  return new;
+end $$;
+revoke all on function app.payreq_on_statement() from public, anon, authenticated;
+grant execute on function app.payreq_on_statement() to service_role;
+alter table payment_requests add column on_statement boolean;
+create trigger payment_requests_on_statement before insert on payment_requests for each row execute function app.payreq_on_statement();

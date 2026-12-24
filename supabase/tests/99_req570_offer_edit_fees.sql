@@ -74,6 +74,9 @@ select test.eq('REQ-1347: the email carries the message and shows it by itself',
 -- 7. REQ-1335: add-ons and winter tires on an offer that is out send its next version (they asked for a withdrawal before)
 select test.eq('REQ-1335: winter tires on an offer that is out: version 2',
   (app.door(test.id('q5_admin'), 'aal2', 'ops_do', 'winter_tire_set', jsonb_build_object('booking', 'Q5-3', 'rate_cents', 1000, 'reason', 'Agreed on the phone')) ->> 'offer_version'), '2');
+select test.eq('REQ-1335: the same rate saved again leaves the offer alone',
+  (app.door(test.id('q5_admin'), 'aal2', 'ops_do', 'winter_tire_set', jsonb_build_object('booking', 'Q5-3', 'rate_cents', 1000, 'reason', 'Again')) ->> 'offer_version') is null
+  and (select current_offer_version = 2 and status = 'offered' from bookings where booking_number = 'Q5-3'), true);
 select test.eq('REQ-1335: the add-on taken off: version 3',
   (app.booking_addon_remove(test.id('q5_admin'), (select id from booking_addons where booking_id = test.id('booking:Q5-3') and status = 'confirmed'), 'Not needed') ->> 'offer_version'), '3');
 create function test.q5_same(p_number text) returns text language sql stable as $$
@@ -108,3 +111,14 @@ select test.q5_fee('{"label": "Second key", "amount_cents": 6000}');
 select test.eq('and past it: the credit is gone and the rest is owed', test.q5_money(), '3000|0|0');
 select test.flush();
 select test.eq('the price changed email is built with every variable', (select count(*) filter (where missing_variables = '{}') || '/' || count(*) from notification_outbox where code = 'renter_price_changed' and booking_id = test.id('booking:Q5-4')), '2/2');
+
+-- a paid add-on taken off has its own refund; the next change of price never makes a second one for it
+select test.mk_booking('Q5-5', 'Q5V', 'q5_r', to_char(app.today() + 40, 'YYYY-MM-DD') || ' 10:00', to_char(app.today() + 43, 'YYYY-MM-DD') || ' 10:00', 'confirmed', 30000);
+select app.sync_booking_price(test.id('booking:Q5-5'));
+select app.door(test.id('q5_admin'), 'aal2', 'ops_do', 'winter_tire_set', jsonb_build_object('booking', 'Q5-5', 'rate_cents', 1000, 'reason', 'Asked for them'));
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
+select id, renter_id, 'booking_total', 'charge', 'card', app.booking_part_open(id, 'balance'), 'succeeded', now() from bookings where booking_number = 'Q5-5';
+select app.booking_addon_remove(test.id('q5_admin'), (select id from booking_addons where booking_id = test.id('booking:Q5-5') and status = 'confirmed'), 'Not needed');
+select test.eq('the add-on has its refund', (select count(*) || ' ' || min(reason::text) from refunds where booking_id = test.id('booking:Q5-5')), '1 addon_removed');
+select app.booking_custom_fee(test.id('q5_admin'), '{"booking": "Q5-5", "label": "Map", "amount_cents": 1000, "hst": false}');
+select test.eq('a fee after it makes no second refund', (select count(*) from refunds where booking_id = test.id('booking:Q5-5') and status <> 'rejected'), 1::bigint);
