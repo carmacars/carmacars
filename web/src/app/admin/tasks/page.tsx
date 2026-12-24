@@ -17,7 +17,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Re
   const eq: Record<string, unknown> = { status: sp.status === 'done' ? ['done', 'cancelled'] : ['open', 'in_progress', 'waiting'] };
   if (sp.queue) eq.queue = sp.queue;
   if (sp.mine) eq.assigned_to = user.id;
-  const { rows, count } = await list('tasks', { eq, order: 'due_at', asc: true, limit: 300 });
+  const { rows, count } = await list('tasks', { eq, order: 'due_at', asc: true, limit: 500 });
   const R = ['/admin/tasks'];
   const tomorrow = inADay();
   return (<>

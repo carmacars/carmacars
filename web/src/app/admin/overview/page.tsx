@@ -7,6 +7,7 @@ import { door } from '@/server/door';
 import { More } from '@/features/portal/Chrome';
 import { $, ago, BookingLink, Card, PageHead, t, Tabs, Tiles, label } from '@/features/admin/ui';
 import { TeamSales, type Team } from '@/features/va/TeamSales';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Overview', path: '/admin/overview', noindex: true, description: 'Money, fleet, approvals and queues at a glance.' });
@@ -71,10 +72,10 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
       {tab === 'today' && <div className="adm-cols adm-cols--2">
         <div className="stack">
           <Card title="Requests waiting" testId="dash-requests" aside={<span className="small muted">first reply target {d.target_minutes} min</span>}>
-            {d.requests.length ? <ul className="adm-list">{/* order: the longest waiting first (REQ-109) */ d.requests.slice(0, 8).map((r) => (
+            {d.requests.length ? <><CarBar rows={d.requests} /><ul className="adm-list">{/* order: the longest waiting first (REQ-109) */ <CarItems rows={d.requests} max={8}>{(r) => (
               <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span>
                 <span className={!r.awaiting_renter && r.waiting_minutes > d.target_minutes ? 'adm-late' : 'small'}>{r.awaiting_renter ? 'waiting on renter' : ago(r.waiting_minutes)}</span>
-                <span className="adm-sub">{r.vehicle} · pickup {t(r.pickup_at)}</span></li>))}</ul> : <p className="small muted">Nothing waiting.</p>}
+                <span className="adm-sub">{r.vehicle} · pickup {t(r.pickup_at)}</span></li>)}</CarItems>}</ul></> : <p className="small muted">Nothing waiting.</p>}
           </Card>
           <Card title="Offers awaiting renters">
             {d.offers.length ? <ul className="adm-list">{newestFirst(d.offers, 'expires_at').map((r) => <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.status === 'pending_payment' ? 'signing and payment' : r.expires_at ? `until ${t(r.expires_at)}` : ''}</span></li>)}</ul> : <p className="small muted">No offers out.</p>}
@@ -82,12 +83,12 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         </div>
         <div className="stack">
           <Card title="Pickups today" testId="dash-pickups">
-            {d.pickups.length ? <ul className="adm-list">{/* order: the day's pickups by time */ d.pickups.map((r) => (
+            {d.pickups.length ? <><CarBar rows={d.pickups} /><ul className="adm-list">{/* order: the day's pickups by time */ <CarItems rows={d.pickups}>{(r) => (
               <li key={r.booking_number}><span>{t(r.at).split(', ').pop()} <BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.staff ?? 'no driver'}</span>
-                <span className="adm-sub">{r.vehicle} {r.plate} · {r.missing?.length ? `missing: ${r.missing.map(label).join(', ')}` : 'ready'}</span></li>))}</ul> : <p className="small muted">No pickups today.</p>}
+                <span className="adm-sub">{r.vehicle} {r.plate} · {r.missing?.length ? `missing: ${r.missing.map(label).join(', ')}` : 'ready'}</span></li>)}</CarItems>}</ul></> : <p className="small muted">No pickups today.</p>}
           </Card>
           <Card title="Returns today">
-            {d.returns.length ? <ul className="adm-list">{/* order: the day's returns by time */ d.returns.map((r) => <li key={r.booking_number}><span>{t(r.at).split(', ').pop()} <BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.vehicle}</span></li>)}</ul> : <p className="small muted">No returns today.</p>}
+            {d.returns.length ? <><CarBar rows={d.returns} /><ul className="adm-list">{/* order: the day's returns by time */ <CarItems rows={d.returns}>{(r) => <li key={r.booking_number}><span>{t(r.at).split(', ').pop()} <BookingLink n={r.booking_number} /> {r.renter}</span><span className="small">{r.vehicle}</span></li>}</CarItems>}</ul></> : <p className="small muted">No returns today.</p>}
           </Card>
           <Card title="Late now" tone={d.late.length ? 'warn' : undefined}>
             {d.late.length ? <ul className="adm-list">{/* order: the latest car first */ d.late.map((r) => <li key={r.booking_number}><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="adm-late">{ago(r.minutes_late)} late</span></li>)}</ul> : <p className="small muted">No car is late.</p>}

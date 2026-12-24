@@ -7,6 +7,7 @@ import { Appear, Button, Card, Field, H2, P, Small } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { Pick, useCall } from './_ui';
 import { money } from './web';
+import { CarList } from '../common/car-filter';
 
 interface SpendRow { id: string; staff: string; kind: string; spent_on: string; description: string; amount_cents: number; hst_cents: number; vehicle: string | null; booking: string | null;
   paid_with: 'own' | 'company'; status: string; note: string | null; receipt_url: string | null; service: boolean; charge_to?: 'company' | 'renter' | 'staff' | null; plate?: string | null; charge_booking?: string | null; charge_driver?: string | null }
@@ -58,7 +59,7 @@ function SpendActions({ r, reload }: { r: SpendRow; reload: () => void }) {
 export const SpendingPanel: ClientComp<{ rows: SpendRow[] }> = ({ p, ctx }) => (
   <Appear><View testID="field-spending">
     <H2>Field spending to approve or pay back</H2>
-    {p.rows.length === 0 ? <Small>Nothing waiting.</Small> : newestFirst(p.rows, 'spent_on').map((r) => (
+    {p.rows.length === 0 ? <Small>Nothing waiting.</Small> : <CarList rows={newestFirst(p.rows, 'spent_on')}>{(r) => (
       <Card key={r.id} style={{ marginBottom: space.md }}>
         <Text style={type.body}>{r.staff}</Text><Small>{r.spent_on}</Small>
         <P>{r.description}</P>
@@ -70,7 +71,7 @@ export const SpendingPanel: ClientComp<{ rows: SpendRow[] }> = ({ p, ctx }) => (
         {r.receipt_url ? <Button variant="outline" label="Open" onPress={() => void Linking.openURL(r.receipt_url!)} /> : <Small>Missing</Small>}
         <Small>{STATUS[r.status] ?? r.status}</Small>{r.note ? <Small>{r.note}</Small> : null}
         <SpendActions r={r} reload={ctx.reload} />
-      </Card>))}
+      </Card>)}</CarList>}
   </View></Appear>
 );
 

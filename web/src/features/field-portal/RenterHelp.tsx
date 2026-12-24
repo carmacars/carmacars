@@ -14,6 +14,7 @@ import { CardPausedNote } from '@/features/money/CardPausedNote';
 import { cardOn } from '@/features/money/card-pay';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 // Renter help on the spot (r35 part X): a payment or the deposit hold by a pay link (text or email), a QR the renter scans with their
 // own phone, or the renter typing on this phone. Field staff never type a card number;
 // refunds and voids stay with Finance and Admin (bookingCan: field). The database checks each request (app.card_collect_allowed).
@@ -99,8 +100,8 @@ export function HelpSearch() {
         <input id="help-q" className="input" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" data-testid="help-q" /></div>
       <><button type="submit" className="btn btn--primary fd-wide" disabled={pending || q.trim().length < 3} aria-describedby="why-renterhelp-106"><FdIcon name="search" />{pending ? 'Looking' : 'Find the booking'}</button><WhyDisabled id="why-renterhelp-106" why={((q.trim().length < 3)) ? 'Type what to look for first (3 characters or more)' : null} /></>
       {rows && !rows.ok && <p className="error" role="alert">{rows.message}</p>}
-      {rows?.ok && (rows.data.length ? <ul className="fp-results" data-testid="help-results">{rows.data.map((r) => <li key={r.id}><Link prefetch={false} href={`/staff/field/help/${r.number}`}>
-        <b>{r.number}: {r.renter ?? 'Renter'}</b><span className="small">{r.vehicle}, {r.status.replace(/_/g, ' ')}{r.mine ? ', on your list' : ''}</span></Link></li>)}</ul>
+      {rows?.ok && (rows.data.length ? <><CarBar rows={rows.data} /><ul className="fp-results" data-testid="help-results">{<CarItems rows={rows.data}>{(r) => <li key={r.id}><Link prefetch={false} href={`/staff/field/help/${r.number}`}>
+        <b>{r.number}: {r.renter ?? 'Renter'}</b><span className="small">{r.vehicle}, {r.status.replace(/_/g, ' ')}{r.mine ? ', on your list' : ''}</span></Link></li>}</CarItems>}</ul></>
         : <p className="small">No booking found. Try the booking number.</p>)}
     </form>
   );

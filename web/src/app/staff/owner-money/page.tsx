@@ -8,6 +8,7 @@ import { $, Badge, PageHead, Table, Tiles, d } from '@/features/admin/ui';
 import { PayoutBoard, type PayoutBoardData } from '@/features/payouts/PayoutBoard';
 import { OwnerTermsList, type OwnerTermsData } from '@/features/owner-billing/OwnerTermsList';
 import { PayoutRunChart, type PayoutRunData } from '@/features/payouts/PayoutRunChart';
+import { carScope } from '@/server/car-scope';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Owner money', path: '/staff/owner-money', noindex: true, description: 'Owner invoices, owner statements and payouts.' });
@@ -21,7 +22,7 @@ const ST: Array<[string, string]> = [['', 'All'], ['draft', 'Draft'], ['approved
 // statement, read only (recording an owner's payment is on Money > To handle; approving a statement stays Admin's). The
 // rows come through va_list (finance lists owner_invoices and owner_statements, migration 0031).
 export default async function StaffOwnerMoney({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const [{ list, read }, sp] = await Promise.all([vaPage('/staff/owner-money', ['finance']), searchParams]);
+  const [{ list, read, user }, sp] = await Promise.all([vaPage('/staff/owner-money', ['finance']), searchParams]);
   const tab = tabOf(TABS, sp.tab);
   // REQ-793: every payout and where it is at Airwallex, read only (approving stays Admin's, in the Admin call)
   // REQ-482, REQ-449, REQ-448 (7111): every owner's terms, one row per car, read only
@@ -44,7 +45,7 @@ export default async function StaffOwnerMoney({ searchParams }: { searchParams: 
     </>);
   }
   const status = INV.some(([k]) => k === sp.status) ? sp.status ?? '' : '';
-  const { rows } = await list<R>('owner_invoices', { eq: status ? { status } : {}, ...(await listOrder(sp.sort, 'owner-invoices')), limit: 300 });
+  const { rows } = await list<R>('owner_invoices', { eq: { ...(status ? { status } : {}), ...(await carScope(user.id, sp)) }, ...(await listOrder(sp.sort, 'owner-invoices')), limit: 300 });
   return (<>
     <PageHead title="Owner invoices" purpose="What owners owe. Record a payment an owner made another way on Money > To handle." />
     <Tiles items={[{ k: 'Open', v: String(rows.filter((r) => r.status === 'open' || r.status === 'partly_paid').length), href: '/staff/owner-money?tab=invoices&status=open' },

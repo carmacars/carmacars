@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { PuIcon } from '@/components/portal-ui/icons';
 import { STATE_WORDS, CAR_STATES, countStates, torontoDay, type CarRow, type CarState } from './carboard';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // Fleet's day (October 25, 2026): today's handovers, returns and moves as one timeline by the clock, and every car's
 // state now as a board. Styles in styles/va.css.
@@ -24,7 +25,7 @@ export function DayTimeline({ jobs, now, testId = 'va-day', title = 'Today: hand
       <div className="va-section__head"><h2 className="va-section__title" id={`${testId}-h`}>{title}</h2>
         <p className="va-section__note">{rows.length ? `${rows.length} job${rows.length === 1 ? '' : 's'} left today` : 'Nothing left today'}</p></div>
       {rows.length ? (
-        <ol className="va-day">{/* order: the day's work by time */ rows.map((j) => {
+        <><CarBar rows={rows} /><ol className="va-day">{/* order: the day's work by time */ <CarItems rows={rows}>{(j) => {
           const at = Date.parse(String(j.scheduled_at));
           const late = at < now;
           const nobody = !j.assigned_to;
@@ -43,7 +44,7 @@ export function DayTimeline({ jobs, now, testId = 'va-day', title = 'Today: hand
                 </span>
               </span>
             </li>);
-        })}</ol>
+        }}</CarItems>}</ol></>
       ) : <p className="va-empty-line"><PuIcon name="check" /> No handover, return or move left today.</p>}
     </section>
   );
@@ -62,13 +63,13 @@ export function CarBoard({ rows, now, testId = 'va-cars', compact = false, carHr
         {CAR_STATES.map((s) => <li key={s} className={`va-carstate va-carstate--${s}`} data-state={s}><b>{n[s]}</b><span>{STATE_WORDS[s]}</span></li>)}
       </ul>
       {shown.length ? (
-        <ul className="va-cars">{/* order: the cars by name */ shown.map((r) => (
+        <><CarBar rows={shown} /><ul className="va-cars">{/* order: the cars by name */ <CarItems rows={shown}>{(r) => (
           <li key={r.id} className="va-car">
             <span className={`pu-pill pu-pill--${TONE[r.state]}`}>{STATE_WORDS[r.state]}</span>
             <span className="va-car__name">{carHref ? <Link prefetch={false} className="link" href={carHref(r.id)}>{r.label}</Link> : r.label}{r.plate ? <span className="va-car__plate">{r.plate}</span> : null}</span>
             <span className="va-car__when">{r.at ? `${r.state === 'out_today' ? 'out' : r.state === 'free' ? '' : 'until'} ${clock(r.at)}${torontoDay(Date.parse(r.at)) !== torontoDay(now) ? `, ${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' }).format(new Date(r.at))}` : ''}` : r.note ?? ''}
               {r.booking ? <> · <Link prefetch={false} className="link" href={`/staff/bookings/${encodeURIComponent(r.booking)}`}>{r.booking}</Link></> : null}</span>
-          </li>))}</ul>
+          </li>)}</CarItems>}</ul></>
       ) : compact ? <p className="va-empty-line"><PuIcon name="check" /> No car goes out or comes back today.</p> : <p className="va-empty-line">No cars.</p>}
     </section>
   );

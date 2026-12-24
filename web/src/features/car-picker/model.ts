@@ -92,7 +92,10 @@ const text = (v: unknown): v is string => typeof v === 'string' && v !== '';
  *  it), else null. Only a row that shows a car counts: a list of payments without a car column gets no car filter. */
 export function carRef(row: object): string | null {
   const r = row as Record<string, unknown>;
-  for (const k of ['vehicle_id', 'car_id']) if (text(r[k]) && UUID.test(r[k])) return r[k];
+  for (const k of ['vehicle_id', 'car_id', 'vehicleId', 'vehicle', 'car']) {
+    const x = r[k], id = x && typeof x === 'object' ? (x as { id?: unknown }).id : x;
+    if (text(id) && UUID.test(id)) return id;
+  }
   if (!['vehicle_name', 'car_name', 'vehicle', 'vehicle_label', 'car', 'cars', 'plate', 'car_code', 'make'].some((k) => k in r)) return null;
   for (const k of ['booking_number', 'booking', 'number', 'booking_id', 'id']) if (text(r[k]) && (UUID.test(r[k]) || NUMBER.test(r[k]))) return r[k];
   return null;

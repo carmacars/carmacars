@@ -8,6 +8,7 @@ import { money } from '@/lib/format';
 import type { ActionResult } from '@/features/forms/schemas';
 import { recordManualPayment, recordPaperSignature, voidManualPayment, voidPaperSignature } from '@/server/actions/manual-records';
 import { DateInput } from '@/components/DateInput';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // Payments received another way and signatures on paper (migration 0044): the forms Admins and staff use on the owner,
 // invoice, booking, investor and staff screens, and the lists of what was recorded, each with its undo (void, with a reason).
@@ -165,14 +166,14 @@ export interface PaperRow { id: string; title: string; vehicle_name: string | nu
 export function PaperSignatureList({ rows, canVoid, docBase = '/admin/documents', refresh = [] }: { rows: PaperRow[]; canVoid: boolean; docBase?: string; refresh?: string[] }) {
   if (!rows?.length) return <p className="small muted">No paper signatures recorded.</p>;
   return (
-    <ul className="mr-list" data-testid="paper-signatures">
-      {newestFirst(rows, 'signed_on').map((p) => (
+    <><CarBar rows={rows} /><ul className="mr-list" data-testid="paper-signatures">
+      {<CarItems rows={newestFirst(rows, 'signed_on')}>{(p) => (
         <li key={p.id} className={p.voided_at ? 'is-void' : undefined}>
           <span><b>{p.title}</b>{p.vehicle_name ? `, ${p.vehicle_name}` : ''}: signed by {p.signer_name} on {day(p.signed_on)}{[p.witness_1_name, p.witness_2_name].filter(Boolean).length ? `, witnessed by ${[p.witness_1_name, p.witness_2_name].filter(Boolean).join(' and ')}` : ''}{p.recorded_by_name ? `. Recorded by ${p.recorded_by_name}` : ''}{p.note ? `. ${p.note}` : ''}</span>
           {p.document_id && <a className="link small" href={`${docBase}/${p.document_id}`} target="_blank" rel="noreferrer">Scan</a>}
           {p.voided_at ? <span className="badge badge--outline">Voided{p.void_reason ? `: ${p.void_reason}` : ''}</span> : canVoid ? <VoidButton what="signature" onVoid={(r) => voidPaperSignature(p.id, r, refresh)} /> : null}
         </li>
-      ))}
-    </ul>
+      )}</CarItems>}
+    </ul></>
   );
 }

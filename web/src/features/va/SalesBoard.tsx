@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { pct } from '@/lib/format';
 import { $, Badge, Card, Filters, Table, Tiles, d, t } from '@/features/admin/ui';
 import { Commissions, pctBps, type CommissionRow, type StaffCommissions } from '@/features/sales/Commissions';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // Sales tracking (migration 0057): one staff member's quotes, offers, rentals added, bookings confirmed, conversion and
 // booked revenue by week or month, the follow-ups due and each deal. The same board is My sales in the assistant portal
@@ -82,9 +83,9 @@ export function SalesBoard({ s, base: path, sp, own, bookingHref, dealAction, co
           { key: 'revenue_cents', label: 'Booked revenue', num: true, render: (r) => $(r.revenue_cents) }]} />
       </Card>
       <Card title={`Follow-ups due (${s.follow_ups.length})`} testId="sales-follow-ups">
-        {s.follow_ups.length ? <ul className="adm-list">{/* order: the follow-up due first */ s.follow_ups.map((f) => (
+        {s.follow_ups.length ? <><CarBar rows={s.follow_ups} /><ul className="adm-list">{/* order: the follow-up due first */ <CarItems rows={s.follow_ups}>{(f) => (
           <li key={f.booking_number}><span>{num(f.booking_number)} {f.renter ?? ''}</span><span className={late(f.due_at) ? 'adm-late' : 'small'}>{f.step}{f.due_at ? `, by ${t(f.due_at)}` : ''}</span>
-            <span className="adm-sub">{f.vehicle} · pickup {t(f.pickup_at)}</span></li>))}</ul>
+            <span className="adm-sub">{f.vehicle} · pickup {t(f.pickup_at)}</span></li>)}</CarItems>}</ul></>
           : <p className="small muted">Nothing to follow up. Every deal {own ? 'of yours ' : ''}is confirmed or closed.</p>}
       </Card>
       <Card title="Deals" testId="sales-deals">

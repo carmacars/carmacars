@@ -22,6 +22,7 @@ import type { ApprovalRow } from '@/features/staff-onboarding/model';
 import { InterviewsToday } from '@/features/careers/admin/InterviewsToday';
 import { UnfinishedRentals } from '@/features/supply/UnfinishedRentals';
 import type { DraftRow } from '@/server/actions/supply';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'To do', path: '/admin', noindex: true, description: 'What needs an Admin now, in order.' });
@@ -111,25 +112,25 @@ export default async function AdminToDo() {
           <TownhallCard userId={user.id} admin />
           <InterviewsToday userId={user.id} />
           <Card title={`Pickups today (${d.pickups.length})`} testId="todo-pickups" aside={<Link prefetch={false} className="link small" href="/admin/calendar">Calendar</Link>}>
-            {d.pickups.length ? <ul className="adm-sched">{/* order: the day's pickups by time */ d.pickups.map((r) => (
+            {d.pickups.length ? <><CarBar rows={d.pickups} /><ul className="adm-sched">{/* order: the day's pickups by time */ <CarItems rows={d.pickups}>{(r) => (
               <li key={r.booking_number}><time className="adm-sched__time">{time(r.at)}</time>
                 <span className="adm-sched__body"><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="adm-sub">{r.vehicle}</span></span>
-                <span className={r.ready ? 'adm-pill adm-pill--ok' : 'adm-pill adm-pill--red'}>{r.ready ? 'ready' : 'not ready'}</span></li>))}</ul>
+                <span className={r.ready ? 'adm-pill adm-pill--ok' : 'adm-pill adm-pill--red'}>{r.ready ? 'ready' : 'not ready'}</span></li>)}</CarItems>}</ul></>
               : <p className="adm-none">No pickups today.</p>}
           </Card>
           <Card title={`Returns today (${d.returns.length})`} testId="todo-returns" tone={d.late ? 'warn' : undefined}>
-            {d.returns.length ? <ul className="adm-sched">{/* order: the day's returns by time */ d.returns.map((r) => (
+            {d.returns.length ? <><CarBar rows={d.returns} /><ul className="adm-sched">{/* order: the day's returns by time */ <CarItems rows={d.returns}>{(r) => (
               <li key={r.booking_number}><time className="adm-sched__time">{time(r.at)}</time>
                 <span className="adm-sched__body"><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="adm-sub">{r.vehicle}</span></span>
-                <span className={r.late ? 'adm-pill adm-pill--red' : 'adm-pill'}>{r.late ? 'late' : 'due'}</span></li>))}</ul>
+                <span className={r.late ? 'adm-pill adm-pill--red' : 'adm-pill'}>{r.late ? 'late' : 'due'}</span></li>)}</CarItems>}</ul></>
               : <p className="adm-none">No returns today.</p>}
             {d.late > 0 && <p className="small"><Link prefetch={false} className="link" href="/admin/bookings?status=on_rent">{d.late} car{d.late > 1 ? 's' : ''} late now</Link></p>}
           </Card>
           {/* 0093: the chauffeur bookings confirmed for today */}
           <Card title={`Chauffeur today (${d.chauffeur_today?.length ?? 0})`} testId="todo-chauffeur" aside={<Link prefetch={false} className="link small" href="/admin/requests?tab=chauffeur">Chauffeur</Link>}>
-            {d.chauffeur_today?.length ? <ul className="adm-sched">{/* order: the day's chauffeur rides by time */ d.chauffeur_today.map((r) => (
+            {d.chauffeur_today?.length ? <><CarBar rows={d.chauffeur_today} /><ul className="adm-sched">{/* order: the day's chauffeur rides by time */ <CarItems rows={d.chauffeur_today}>{(r) => (
               <li key={r.reference}><time className="adm-sched__time">{r.start_time}</time>
-                <span className="adm-sched__body"><span>{r.reference} {r.name}</span><span className="adm-sub">{r.vehicle}</span></span><span className="adm-pill">{r.hours} hours</span></li>))}</ul>
+                <span className="adm-sched__body"><span>{r.reference} {r.name}</span><span className="adm-sub">{r.vehicle}</span></span><span className="adm-pill">{r.hours} hours</span></li>)}</CarItems>}</ul></>
               : <p className="adm-none">No chauffeur bookings today.</p>}
           </Card>
         </div>

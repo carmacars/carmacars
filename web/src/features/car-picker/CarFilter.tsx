@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useMemo } from 'react';
+import { Suspense, useCallback, useMemo } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCarFacts } from './facts';
 import { CAR_FILTER_ROWS, CAR_PARAMS, carChosen, carFacets, carPasses, NO_CAR_CHOICE, readCarChoice, withCarChoice, type CarChoice, type CarFacts } from './model';
@@ -26,33 +26,46 @@ export function useCarFilter(refs: ReadonlyArray<string | null> | null) {
   const facts = useCarFacts(staff ? refs : null);
   const value = useMemo(() => (staff ? readCarChoice((n) => sp.get(n)) : NO_CAR_CHOICE), [staff, sp]);
   const on = !!facts && facts.some(Boolean) && carChosen(value);
-  return { facts, value, keeps: (i: number) => !on || carPasses(facts![i], value) };
+  const keeps = useCallback((i: number) => !on || carPasses(facts![i], value), [on, facts, value]);
+  return { facts, value, keeps };
 }
 
-function Bar({ refs }: { refs: ReadonlyArray<string | null> }) {
+/** Takes the car choice out of the address (a screen with its own Clear button). */
+export function clearCarFilter() {
+  const q = new URLSearchParams(window.location.search);
+  for (const n of Object.values(CAR_PARAMS)) q.delete(n);
+  window.history.replaceState(null, '', q.size ? `${window.location.pathname}?${q}` : window.location.pathname);
+}
+
+function CarFilterControls({ refs, local }: { refs: ReadonlyArray<string | null>; local?: boolean }) {
   const { facts, value, keeps } = useCarFilter(refs);
   const path = usePathname();
   const router = useRouter();
   const sp = useSearchParams();
   const chosen = carChosen(value);
-  if (!facts || (!chosen && (refs.length < CAR_FILTER_ROWS || new Set(facts.map((f) => f?.id).filter(Boolean)).size < 2)) || !facts.some(Boolean)) return null;
+  const cars = new Set((facts ?? []).map((f) => f?.id).filter(Boolean)).size;
+  // a list the filter left empty (read from the database for the chosen cars) still offers the way back
+  if (refs.length ? !cars || (!chosen && (refs.length < CAR_FILTER_ROWS || cars < 2)) : !chosen) return null;
   const go = (c: CarChoice) => {
     const q = new URLSearchParams(sp.toString());
     for (const [k, name] of Object.entries(CAR_PARAMS)) { const v = c[k as keyof CarChoice]; if (v) q.set(name, v); else q.delete(name); }
     q.delete('page');
-    router.replace(q.size ? `${path}?${q}` : path, { scroll: false });
+    // the rows follow at once; the page is then read again, so its own links and searches carry the choice
+    window.history.replaceState(null, '', q.size ? `${path}?${q}` : path);
+    if (!local) router.refresh();
   };
   const shown = refs.filter((_, i) => keeps(i)).length;
   return (
     <div className="carf" role="group" aria-label="Filter the cars" data-testid="car-filter">
-      <CarFilterFields facts={facts} value={value} onChange={go} />
+      <CarFilterFields facts={facts ?? []} value={value} onChange={go} />
       {chosen && <span className="small muted" role="status" data-testid="car-filter-count">{shown} of {refs.length}</span>}
       {chosen && <button type="button" className="btn btn--ghost btn--sm" onClick={() => go(NO_CAR_CHOICE)} data-testid="car-filter-clear">Clear cars</button>}
     </div>
   );
 }
 
-/** The filter above a list; `refs` is the car of each row (carRefs of the rows). */
-export function CarFilterBar({ refs }: { refs: ReadonlyArray<string | null> | null }) {
-  return refs ? <Suspense fallback={null}><Bar refs={refs} /></Suspense> : null;
+/** The filter above a list; `refs` is the car of each row (carRefs of the rows). `local`: a screen that keeps its own data (the
+ *  calendar), which is not read again. */
+export function CarFilterBar({ refs, local }: { refs: ReadonlyArray<string | null> | null; local?: boolean }) {
+  return refs ? <Suspense fallback={null}><CarFilterControls refs={refs} local={local} /></Suspense> : null;
 }

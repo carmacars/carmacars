@@ -8,6 +8,7 @@ import type { ActResult } from '@/api/portal';
 import type { ClientComp, ClientCtx } from '../types';
 import { Buttons, cents2, Pick, useCall } from './parts';
 import { FilePick, wire, type Picked } from '../common/pick';
+import { CarList } from '../common/car-filter';
 
 // Payments received another way and signatures on paper (migration 0044; web features/manual/ManualRecords.tsx): the
 // forms Admins and staff use, and the lists of what was recorded, each with its undo (void, with a reason).
@@ -173,7 +174,7 @@ export const PaperSignatureList: ClientComp<{ rows: PaperRow[]; canVoid: boolean
   if (!rows?.length) return <Small>No paper signatures recorded.</Small>;
   return (
     <View testID="paper-signatures">
-      {newestFirst(rows, 'signed_on').map((r) => {
+      {<CarList rows={newestFirst(rows, 'signed_on')}>{(r) => {
         const wit = [r.witness_1_name, r.witness_2_name].filter(Boolean);
         return (
           <Item key={r.id} voided={!!r.voided_at}>
@@ -181,7 +182,7 @@ export const PaperSignatureList: ClientComp<{ rows: PaperRow[]; canVoid: boolean
             {r.document_id ? <DocLink label="Scan" href={`${docBase}/${r.document_id}`} ctx={ctx} /> : null}
             {r.voided_at ? <Badge label={`Voided${r.void_reason ? `: ${r.void_reason}` : ''}`} tone="muted" /> : canVoid ? <VoidButton what="signature" id={r.id} refresh={refresh} reload={ctx.reload} /> : null}
           </Item>);
-      })}
+      }}</CarList>}
     </View>
   );
 };

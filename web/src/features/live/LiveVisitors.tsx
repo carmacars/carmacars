@@ -13,6 +13,7 @@ import { poller } from '@/lib/poll/poll';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { WatchLive } from '@/features/lens/WatchLive';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 // Admin > Today > Live visitors and the assistants' My work > Live visitors (migration 0060): who is on the site now,
 // what they look at, the buying signals, the most viewed cars; start a chat with a visitor. Refreshed every 15 seconds
 // while the page is visible, and at once when it is shown again (one small read; nothing stays open; 0103: was 5
@@ -209,11 +210,11 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
       <section className="pt-card adm-card" aria-labelledby="lv-cars" data-testid="most-viewed">
         <div className="pt-card__head"><h2 className="d4" id="lv-cars">Most viewed cars (7 days)</h2></div>
         {!data.most_viewed.length ? <p className="small muted">No car views yet.</p> : (
-          <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Most viewed cars"><table className="adm-table adm-table--dense"><caption className="vh">Most viewed cars</caption>
+          <><CarBar rows={data.most_viewed} /><div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Most viewed cars"><table className="adm-table adm-table--dense"><caption className="vh">Most viewed cars</caption>
             <thead><tr><th scope="col">Car</th><th scope="col">Today</th><th scope="col">7 days</th><th scope="col">Looking now</th><th scope="col">Prices shown</th><th scope="col">Requests</th><th scope="col">Most compared with</th></tr></thead>
-            <tbody>{data.most_viewed.map((c) => (
+            <tbody>{<CarItems rows={data.most_viewed}>{(c) => (
               <tr key={c.vehicle_id}><td>{portal === 'admin' ? <Link prefetch={false} className="link" href={`/admin/vehicles/${c.vehicle_id}`}>{c.car}</Link> : c.car}</td>
-                <td>{c.views_today}</td><td>{c.views_7d}</td><td>{c.looking_now}</td><td>{c.quotes_7d ?? 0}</td><td>{c.requests_7d}</td><td>{c.compared?.car ?? ''}</td></tr>))}</tbody></table></div>)}
+                <td>{c.views_today}</td><td>{c.views_7d}</td><td>{c.looking_now}</td><td>{c.quotes_7d ?? 0}</td><td>{c.requests_7d}</td><td>{c.compared?.car ?? ''}</td></tr>)}</CarItems>}</tbody></table></div></>)}
       </section>
     </div>
   );

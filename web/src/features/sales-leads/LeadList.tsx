@@ -11,14 +11,15 @@ import { BulkAssign, BULK_FORM } from './BulkAssign';
 import { RenterToggle } from './RenterToggle';
 import { SourceBadge } from './LeadSource';
 import { LeadHeat } from './LeadHeat';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 /** The lead cards (phone-friendly: one column at 375, two or three on wider screens). */
 export function LeadCards({ rows, base, admin, people, testId = 'lead-cards', pick = false, renterLink = true }: { renterLink?: boolean; rows: LeadRow[]; base: string; admin: boolean; people: Data['people']; testId?: string; /** 2411: a tick box for the bulk bar */ pick?: boolean }) {
   const portal = base.startsWith('/admin') ? '/admin' : '/staff';
   if (!rows.length) return <p className="small muted" data-testid={`${testId}-empty`}>No leads here.</p>;
   return (
-    <ul className="sl-cards" data-testid={testId}>
-      {/* order: sorted in SQL by the chosen sort (leads) */ rows.map((r) => (
+    <><CarBar rows={rows} /><ul className="sl-cards" data-testid={testId}>
+      {/* order: sorted in SQL by the chosen sort (leads) */ <CarItems rows={rows}>{(r) => (
         <li key={r.id} className={`sl-card pu-panel${r.hot ? ' sl-card--hot' : ''}`} data-testid="lead-card" data-lead={r.id}>
           <div className="sl-card__head">
             <span className="row" style={{ gap: 'var(--s-1)', minWidth: 0 }}>
@@ -41,8 +42,8 @@ export function LeadCards({ rows, base, admin, people, testId = 'lead-cards', pi
           {r.assigned_name && <p className="small" data-testid="lead-assigned">Assigned to {r.assigned_name}{r.admin_assigned ? ' by an Admin' : ''}</p>}
           <LeadActions lead={r} admin={admin} people={people} compact />
           <RenterToggle lead={r.id} portal={portal} renterLink={renterLink} />
-        </li>))}
-    </ul>
+        </li>)}</CarItems>}
+    </ul></>
   );
 }
 

@@ -51,6 +51,7 @@ import { OnboardingMethod } from '@/features/owner-path/OnboardingMethod';
 import { ForecastPanel } from '@/features/owner/Forecast';
 import { LeavingCard, type LeavingData } from '@/features/admin/LeavingCard';
 import type { OwnerForecast } from '@/features/owner/forecast';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Owner', path: '/admin/owners', noindex: true, description: 'An owner application.' });
@@ -190,7 +191,8 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
       {carTerms && <CarTermsTable data={carTerms} paths={here} />}
       <div className="pt-split">
         <div className="stack-lg">
-          {/* order: the owner's cars */ d.vehicles.map((v) => (
+          <CarBar rows={d.vehicles} />
+      {/* order: the owner's cars */ <CarItems rows={d.vehicles}>{(v) => (
             <section key={v.vehicle_id} className="pt-card" aria-label={v.name} data-testid="admin-vehicle">
               <div className="pt-card__head"><h2 className="d4">{v.name}</h2><span className="badge badge--outline">{ONBOARDING_STATUS[v.onboarding.status] ?? v.onboarding.status}</span></div>
               <Dl rows={[['VIN, plate', `${v.vin}, ${v.plate ?? 'none'}`], ['Colour, odometer', `${v.colour ?? ''}, ${v.odometer_km?.toLocaleString('en-CA') ?? '?'} km`],
@@ -221,7 +223,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
               )}
               {v.upfront_invoice && <p className="small">Upfront invoice <a href={`#inv-${v.upfront_invoice.invoice_number}`}>{v.upfront_invoice.invoice_number}</a>: {money(v.upfront_invoice.total_cents, { cents: true })}, {invoiceStatus({ status: v.upfront_invoice.status, pending: false }).label.toLowerCase()}.</p>}
             </section>
-          ))}
+          )}</CarItems>}
           <More summary="Photos, government forms and VIN list" testId="owner-onboarding-more">
             <OnboardingPhotos photos={ob.photos} ownerId={id} viewer="admin" refresh={here} cars={d.vehicles.map((v) => ({ vehicle_id: v.vehicle_id, name: v.name }))} />
             <GovernmentForms data={ob.forms} viewer="admin" refresh={here} />
@@ -238,7 +240,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
             </section>
           )}
           <section className="stack" aria-labelledby="adm-inv"><h2 className="pt-section-title" id="adm-inv">Invoices</h2>
-            {d.invoices.length ? <ul className="ow-rows" data-testid="admin-owner-invoices">{newestFirst(d.invoices, 'billing_date').map((i) => { const s = invoiceStatus(i); const paid = i.payments.find((x) => x.status === 'succeeded'); return (
+            {d.invoices.length ? <><CarBar rows={d.invoices} /><ul className="ow-rows" data-testid="admin-owner-invoices">{<CarItems rows={newestFirst(d.invoices, 'billing_date')}>{(i) => { const s = invoiceStatus(i); const paid = i.payments.find((x) => x.status === 'succeeded'); return (
               <li key={i.id} id={`inv-${i.invoice_number}`} data-invoice={i.invoice_number}>
                 <span><b><Link prefetch={false} className="link" href={`/admin/invoices/${i.invoice_number}`}>{i.invoice_number}</Link></b> · {invoiceTitle(i, monthOf)} · {i.vehicle_name}</span>
                 <span className="ow-amount">{money(i.total_cents, { cents: true })}</span>
@@ -246,7 +248,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
                   {i.partly_paid && <span>{money(i.balance_cents, { cents: true })} owing</span>}</span>
                 {manual.get(i.id) && <div style={{ flex: '1 1 100%' }}><ManualPaymentList rows={manual.get(i.id)!} canVoid refresh={here} /></div>}
                 {i.payable && <div style={{ flex: '1 1 100%' }}><ManualPaymentForm invoice={i.id} number={i.invoice_number} balance={i.balance_cents} today={today} refresh={here} /></div>}
-              </li>); })}</ul> : <p className="pt-empty muted">No invoices yet.</p>}
+              </li>); }}</CarItems>}</ul></> : <p className="pt-empty muted">No invoices yet.</p>}
           </section>
         </div>
         <aside className="pt-split__aside stack-lg">

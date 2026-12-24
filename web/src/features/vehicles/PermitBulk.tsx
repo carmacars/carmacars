@@ -7,6 +7,7 @@ import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import type { PermitRead } from './permit-read';
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // Ownership documents in bulk (migration 5144): choose many permit photos or PDFs at once; each is read for its VIN and plate
 // (the permit reader of 0290), stored, and filed on its car by the database (by the exact VIN; a plate match waits for a person); the owner sees it in
@@ -74,7 +75,7 @@ export function PermitBulk({ waiting, filed, cars, base, missing = [] }: { waiti
         <div className="pt-card__head"><h2 className="d4" id="pb-h">Upload ownership documents</h2></div>
         <p className="small muted">Choose as many permit photos or PDFs as you have. Each is read for its VIN and plate and filed on the car with that VIN; the owner sees it in their portal.</p>
         {missing.length > 0 && <details className="pt-more" data-testid="permit-missing"><summary>{missing.length === 1 ? '1 car has no registration on file' : `${missing.length} cars have no registration on file`}</summary>
-          <ul className="pt-more__body small">{missing.map((m) => <li key={m.id}>{m.name}{m.plate ? ` · ${m.plate}` : ''}</li>)}</ul></details>}
+          <CarBar rows={missing} /><ul className="pt-more__body small">{<CarItems rows={missing}>{(m) => <li key={m.id}>{m.name}{m.plate ? ` · ${m.plate}` : ''}</li>}</CarItems>}</ul></details>}
         <label className="btn btn--primary" data-testid="permit-pick-label">{busy ? 'Working' : 'Choose the files'}
           <input className="vh" type="file" accept={PHOTO_ACCEPT} multiple disabled={busy} data-testid="permit-files" onChange={(e) => { void run(e.target.files); e.target.value = ''; }} /></label>
         {rows.length > 0 && <ol className="pb-rows" aria-live="polite" data-testid="permit-rows">{rows.map((r) => (
@@ -104,9 +105,9 @@ export function PermitBulk({ waiting, filed, cars, base, missing = [] }: { waiti
 
       <section className="pt-card adm-card stack" aria-labelledby="pb-f">
         <div className="pt-card__head"><h2 className="d4" id="pb-f">Filed lately</h2></div>
-        {filed.length === 0 ? <p className="small muted">The permits you file show here with their car.</p> : <ul className="pb-rows" data-testid="permit-filed">{filed.map((x) => (
+        {filed.length === 0 ? <p className="small muted">The permits you file show here with their car.</p> : <><CarBar rows={filed} /><ul className="pb-rows" data-testid="permit-filed">{<CarItems rows={filed}>{(x) => (
           <li key={x.id} data-state="filed"><b className="pb-name">{x.vehicle_name}</b> <span className="small">{[x.file_name, x.matched_by ? HOW[x.matched_by] : null].filter(Boolean).join(', ')}{x.note ? `. ${x.note}` : ''}</span>
-            {x.document_id && <> <a className="link small" href={`${base}/documents/${x.document_id}`} target="_blank" rel="noopener">Open</a></>}</li>))}</ul>}
+            {x.document_id && <> <a className="link small" href={`${base}/documents/${x.document_id}`} target="_blank" rel="noopener">Open</a></>}</li>)}</CarItems>}</ul></>}
       </section>
     </div>
   );

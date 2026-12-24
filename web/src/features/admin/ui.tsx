@@ -25,7 +25,7 @@ export function Table<T extends Record<string, unknown>>({ cols, rows, empty = '
   /** REQ-1356: the car of a row whose own fields do not say it (carRef reads vehicle_id, the booking or the row's id); false: no car filter */
   carOf?: ((r: T) => string | null) | false;
 } & Order) {
-  if (!rows.length) return <p className="adm-empty" data-testid={testId ? `${testId}-empty` : undefined}>{empty}</p>;
+  if (!rows.length) return <>{carOf === false ? null : <CarFilterBar refs={[]} />}<p className="adm-empty" data-testid={testId ? `${testId}-empty` : undefined}>{empty}</p></>;
   const fields = list && rows.length > 1 ? listFields(rows, LISTS[list]) : null;
   const dated = fields ? sortOptions(fields) : [];
   const options = dated.length && order ? ['usual' as const, ...dated] : dated;

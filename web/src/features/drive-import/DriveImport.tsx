@@ -9,6 +9,7 @@ import type { CarOption, FolderRow, ImportView, RunRow } from './types';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 // Import photos from a Google Drive link (release 33, migration 0760). One component for the two places it lives:
 //   * on a car's listing page (`vehicle` given): paste the link, the folder's photos go to that car;
 //   * on Cars > Import photos from Drive (no `vehicle`): paste the top folder's link, each folder with photos is matched to a
@@ -189,11 +190,11 @@ function ReviewTable({ folders, choice, setChoice, cars }: { folders: FolderRow[
   if (!withPhotos.length) return <p className="small">No folder holds photos.</p>;
   const set = (id: string, patch: Partial<{ vehicle: string; include: boolean }>) => setChoice((c) => ({ ...c, [id]: { ...(c[id] ?? { vehicle: '', include: false }), ...patch } }));
   return (
-    <div className="table-scroll adm-scroll" role="region" aria-label="Folders and the car each is for" tabIndex={0}>
+    <><CarBar rows={withPhotos} /><div className="table-scroll adm-scroll" role="region" aria-label="Folders and the car each is for" tabIndex={0}>
       <table className="adm-table adm-table--dense" data-testid="drive-import-table">
         <thead><tr><th scope="col">Import</th><th scope="col">Folder</th><th scope="col" className="num">Photos</th><th scope="col">Car</th><th scope="col">Why</th></tr></thead>
         <tbody>
-          {withPhotos.map((f) => {
+          {<CarItems rows={withPhotos}>{(f) => {
             const c = choice[f.id] ?? { vehicle: '', include: false };
             const likely = f.candidates.map((x) => byId.get(x.vehicle_id)).filter((x): x is CarOption => !!x);
             const likelyIds = new Set(likely.map((x) => x.id));
@@ -210,9 +211,9 @@ function ReviewTable({ folders, choice, setChoice, cars }: { folders: FolderRow[
                 </td>
                 <td className="small">{f.ambiguous && <b>Check this one. </b>}{f.match_note ?? ''}{f.note ? ` ${f.note}` : ''}</td>
               </tr>);
-          })}
+          }}</CarItems>}
         </tbody>
       </table>
-    </div>
+    </div></>
   );
 }

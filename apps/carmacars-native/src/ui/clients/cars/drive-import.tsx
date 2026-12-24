@@ -6,6 +6,7 @@ import { Appear, Button, Check, Field, Notice, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { Line, Msg, Section, Select, useCall, useRun, type Res } from './parts';
 import { CarPick } from '../common/car-pick';
+import { CarList } from '../common/car-filter';
 
 // Import photos from a Google Drive link (REQ-842): the native counterpart of web/src/features/drive-import/DriveImport.tsx.
 // parseDriveLink and summaryLines are copied from drive-import/drive-folder.ts and summary.ts (pure, no imports).
@@ -198,7 +199,7 @@ function ReviewTable({ folders, choice, setChoice, cars }: { folders: FolderRow[
   const word = (x: CarOption) => `${x.label}${x.partner ? ` · ${x.partner}` : ''}`;
   return (
     <View testID="drive-import-table">
-      {withPhotos.map((f) => {
+      {<CarList rows={withPhotos}>{(f) => {
         const c = choice[f.id] ?? { vehicle: '', include: false };
         const likely = f.candidates.map((x) => byId.get(x.vehicle_id)).filter((x): x is CarOption => !!x);
         const likelyIds = new Set(likely.map((x) => x.id));
@@ -219,7 +220,7 @@ function ReviewTable({ folders, choice, setChoice, cars }: { folders: FolderRow[
             <CarPick label={`Car for ${f.name}`} value={c.vehicle} none="Do not import this folder" options={options} onChange={(v) => set(f.id, { vehicle: v, include: !!v })} />
             {f.ambiguous || f.match_note || f.note ? <Line>{f.ambiguous ? 'Check this one. ' : ''}{f.match_note ?? ''}{f.note ? ` ${f.note}` : ''}</Line> : null}
           </View>);
-      })}
+      }}</CarList>}
     </View>
   );
 }

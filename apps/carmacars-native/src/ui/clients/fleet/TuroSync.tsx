@@ -11,6 +11,7 @@ import { Small, Disclose, Select } from './parts';
 import { torontoToUtc } from './web';
 import { ContactButtons } from './ContactButtons';
 import { CarPick } from '../common/car-pick';
+import { CarList } from '../common/car-filter';
 
 export interface TuroTrip { id: string; trip_id: string; starts_at: string; ends_at: string; guest_first_name: string | null; guest_name?: string | null; guest_phone?: string | null;
   guest_email?: string | null; source: 'email' | 'manual'; last_kind: string; blocked: boolean }
@@ -155,7 +156,7 @@ export function TuroPanel({ turo, cars, reload, path = '' }: { turo: TuroData; c
         </View>) : null}
       <View testID="turo-review">
         <H3>Turo emails to check ({turo.review.length})</H3>
-        {turo.review.length ? newestFirst(turo.review, 'received_at').map((r) => (
+        {turo.review.length ? <CarList rows={newestFirst(turo.review, 'received_at')}>{(r) => (
           <Card key={r.id} testID="turo-review-item" style={{ marginBottom: space.sm }}>
             <Row style={{ flexWrap: 'wrap' }}><Text style={[type.body, { fontWeight: '700' }]}>{r.subject ?? 'No subject'}</Text><Badge label={r.pick ? 'Which car?' : 'To check'} tone="red" /></Row>
             <Small>{at(r.received_at)}</Small>
@@ -165,7 +166,7 @@ export function TuroPanel({ turo, cars, reload, path = '' }: { turo: TuroData; c
             <Button label="Add as a Turo trip" variant={r.pick ? 'outline' : 'primary'} onPress={() => setOpen(open === r.id ? null : r.id)} />
             <Button label="Dismiss" variant="outline" disabled={pending} onPress={() => void run('turo_review_dismiss', { id: r.id }, 'Dismissed')} />
             {open === r.id ? <Appear><TripForm key={preset[r.id] ?? 'x'} cars={cars} email={r.id} initial={{ ...r, vehicle_id: preset[r.id] ?? r.vehicle_id }} onDone={done} /></Appear> : null}
-          </Card>))
+          </Card>)}</CarList>
           : <Small>Nothing to check. Only an email the reader cannot be sure about (which car, the dates, the trip number) waits here.</Small>}
       </View>
       {whichR ? <WhichCar key={whichR.id} r={whichR} cars={pickCars} onClose={() => { setWhich(null); setUrlDone(true); }}

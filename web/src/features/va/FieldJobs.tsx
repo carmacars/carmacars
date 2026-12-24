@@ -7,6 +7,7 @@ import { CarCell } from '@/features/admin/revamp/CarCell';
 import { jobsText, type ShiftJobs } from '@/features/field-portal/model';
 import { AvailabilityMini } from '@/features/field-portal/AvailabilityMini';
 import { PARTS, WEEKDAYS, WEEKDAYS_SHORT, cell, halfHours } from '@/features/field-portal/shift-picker';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // The field jobs board (Fleet at /staff/fleet and an Admin at /admin/field-jobs; r35, 0880): who can be given a job (the academy
 // state and next shift beside each name; the Admins always), the shifts field staff take, the next seven days with the days nobody
@@ -53,7 +54,7 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board;
       {b.no_shift_days.length > 0 && (
         <div className="alert alert--warn" role="status" data-testid="no-shift-days">
           <p><b>{b.no_shift_days.length === 1 ? 'One handover or return falls' : `${b.no_shift_days.length} handovers and returns fall`} on a day with no shifts.</b> Someone must cover {b.no_shift_days.length === 1 ? 'it' : 'them'}, or the booking time must move.</p>
-          <ul>{/* order: the next day first */ b.no_shift_days.map((w) => <li key={`${w.booking_id}-${w.leg}`}>{w.leg === 'handover' ? 'Handover' : 'Return'} <Link prefetch={false} className="link" href={bookingHref(w.booking_number)}>{w.booking_number}</Link>, {w.vehicle_name}, {t(w.at)}{w.work_day ? `: planned for ${dayWord(w.work_day)}` : ': no day with shifts to move it to'}</li>)}</ul>
+          <CarBar rows={b.no_shift_days} /><ul>{/* order: the next day first */ <CarItems rows={b.no_shift_days}>{(w) => <li key={`${w.booking_id}-${w.leg}`}>{w.leg === 'handover' ? 'Handover' : 'Return'} <Link prefetch={false} className="link" href={bookingHref(w.booking_number)}>{w.booking_number}</Link>, {w.vehicle_name}, {t(w.at)}{w.work_day ? `: planned for ${dayWord(w.work_day)}` : ': no day with shifts to move it to'}</li>}</CarItems>}</ul>
         </div>
       )}
       <div className="va-cols">

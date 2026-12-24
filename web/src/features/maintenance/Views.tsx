@@ -9,6 +9,7 @@ import {
   type CarMaintenance, type Item, type Overview, type Payer, type ServiceRecord, type Status, type TireSet
 } from './model';
 import './maintenance.css';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // The maintenance tracker's screens (migration 0089): the fleet overview (Admin and Fleet), the car's Maintenance tab
 // (Admin's car page and Fleet's car view) and the parts they share. Every change goes through the door's ops calls.
@@ -56,7 +57,7 @@ export function FleetMaintenance({ data, base, sp }: { data: Overview; base: '/a
       </form>
       {show === 'bill' ? <p className="small" data-testid="maint-bill-help">Services recorded and not billed yet are on each car&apos;s Maintenance tab, under Service history, with <b>Bill now</b>. The cars with one are listed here.</p> : null}
       {rows.length === 0 ? <p className="adm-empty" data-testid="maint-empty">{data.cars.length ? 'No car matches these filters.' : 'No cars to track yet. Real cars appear here as soon as they are added (sample cars are left out).'}</p> : (
-        <ul className="mt-cars" data-testid="maint-cars" data-guide="maint-cars">{/* order: the service due first */ rows.map((c) => (
+        <><CarBar rows={rows} /><ul className="mt-cars" data-testid="maint-cars" data-guide="maint-cars">{/* order: the service due first */ <CarItems rows={rows}>{(c) => (
           <li key={c.vehicle_id} className={`mt-car is-${c.worst}`} data-testid={`maint-car-${c.vehicle_id}`} data-worst={c.worst}>
             <div className="mt-car__head">
               <div>
@@ -76,8 +77,8 @@ export function FleetMaintenance({ data, base, sp }: { data: Overview; base: '/a
               label={c.worst === 'unknown' ? 'Record the last service' : 'Record a service'} testId={`record-${c.vehicle_id}`} autoOpen={auto === c.vehicle_id}
               only={c.worst === 'unknown' ? (c.chips ?? []).filter((x) => x.status === 'unknown' && !['tires', 'seasonal_swap'].includes(x.code)).map((x) => x.code) : undefined} />
               <Link prefetch={false} className="btn btn--ghost btn--sm" href={carHref(c.vehicle_id)}>Open</Link></div>
-          </li>))}
-        </ul>
+          </li>)}</CarItems>}
+        </ul></>
       )}
     </div>
   );

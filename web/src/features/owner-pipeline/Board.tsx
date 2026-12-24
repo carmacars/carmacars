@@ -2,6 +2,7 @@ import { newestFirst } from '@/lib/sort';
 import { Act } from '@/features/admin/Act';
 import { $, Badge, Card, Table, t } from '@/features/admin/ui';
 import { STAGES, SOURCES, byStage, followupWords, type PipelineLead } from './model';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export interface PipelineData {
   admin: boolean; followups_enabled: boolean; followup_days: number[]; kickback_bps: number; leads: PipelineLead[];
@@ -20,11 +21,12 @@ export function PipelineBoard({ d, refresh }: { d: PipelineData; refresh: string
         { name: 'note', label: 'Note', type: 'textarea' }]} />}>
       <p className="small muted">{d.followups_enabled ? `Follow-up emails go by themselves on day ${d.followup_days.join(', ')} after a lead comes in, only with consent, and stop when they reply or the stage changes.` : 'Automatic follow-ups are off in Program settings.'} Classified-ad leads are added in Owner recruitment (Admin), with the consent log.</p>
     </Card>
+    <CarBar rows={d.leads} />
     <div className="op-board" data-testid="op-board">
       {/* order: the stages in turn */ cols.map((c) => (
         <section key={c.stage} className="pt-card op-col" aria-labelledby={`op-h-${c.stage}`} data-testid={`op-col-${c.stage}`}>
           <h2 className="d4" id={`op-h-${c.stage}`}>{c.label} <span className="small muted">({c.leads.length})</span></h2>
-          {c.leads.length ? <ul className="op-list">{newestFirst(c.leads, 'created_at').map((l) => (
+          {c.leads.length ? <ul className="op-list">{<CarItems rows={newestFirst(c.leads, 'created_at')}>{(l) => (
             <li key={l.id} className="op-card" data-testid="op-lead">
               <b>{l.name ?? l.business_name ?? l.email ?? l.phone}</b>{l.vehicle && <span className="small">, {l.vehicle}</span>}
               <span className="xs muted">{SOURCES[l.source ?? ''] ?? l.source}{l.referred_by ? ` (by ${l.referred_by})` : ''}, {t(l.created_at)}{l.assignee ? `, with ${l.assignee}` : ''}</span>
@@ -39,7 +41,7 @@ export function PipelineBoard({ d, refresh }: { d: PipelineData; refresh: string
                 {l.followup_next_at ? <Act action="owner_pipeline_followups" payload={{ id: l.id, on: false }} label="Stop follow-ups" variant="quiet" refresh={refresh} done="Stopped." />
                   : l.stage === 'new' && l.followup_step < d.followup_days.length && <Act action="owner_pipeline_followups" payload={{ id: l.id, on: true }} label="Restart follow-ups" variant="quiet" refresh={refresh} done="Restarted." />}
               </span>
-            </li>))}</ul> : <p className="small muted">None.</p>}
+            </li>)}</CarItems>}</ul> : <p className="small muted">None.</p>}
         </section>))}
     </div>
     {d.admin && d.credits && <Card title="Owner referral credits" testId="op-credits">

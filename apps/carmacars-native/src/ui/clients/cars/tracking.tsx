@@ -9,6 +9,7 @@ import type { ClientComp } from '../types';
 import { useCall, usePhotoUrls, type Res } from './parts';
 import { ALERT, STATE, ago, circle, sorted, stateLine, stateOf, when, withDemo, type CarPhoto, type Fleet, type TrackedCar, type TrackerAlert } from './tracking-model';
 import { Icon } from '@/ui/icons';
+import { CarList, useCarList } from '../common/car-filter';
 
 // Cars > Fleet tracking, the tracker ingest key and the pound lots' pins (web/src/features/tracking). The web's map is
 // MapLibre with a basemap; the app has no map library, so the map here is react-native-svg: every car a dot in its
@@ -58,7 +59,8 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   }, [raw?.demo]);
 
   const view = useMemo(() => (raw ? withDemo(raw, now) : null), [raw, now]);
-  const cars = useMemo(() => (view ? sorted(view.cars, now) : []), [view, now]);
+  const every = useMemo(() => (view ? sorted(view.cars, now) : []), [view, now]);
+  const { bar: carBar, rows: cars } = useCarList(every); // REQ-1356: the filter also thins the map
   const placed = useMemo(() => cars.filter((c) => c.pos && inBounds(c.pos.lng, c.pos.lat, MAX_BOUNDS)), [cars]);
   const chosen = cars.find((c) => c.vehicle_id === sel) ?? null;
   const urls = usePhotoUrls(cars.map((c) => pathOf(c.photo, 96)));
@@ -115,7 +117,7 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   if (show === 'trips') return (
     <View testID="fleet-tracking" style={s.panel}>
       <View accessibilityLabel="Trips by booking" testID="ft-trips">
-        {view?.bookings.length ? view.bookings.map((b) => {
+        {view?.bookings.length ? <CarList rows={view.bookings}>{(b) => {
           const t = b.list[0]!, red = !!(b.max_speed && st && b.max_speed >= st.speed_alert_kmh);
           return (
             <View key={b.booking_id + (b.demo ? 'd' : '')} style={s.trip}>
@@ -125,7 +127,7 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
                 <Text style={s.link}>Last trip: {when(t.started_at)}, {t.km} km</Text>
               </Pressable>
             </View>);
-        }) : <Text style={s.dim}>No trips yet.</Text>}
+        }}</CarList> : <Text style={s.dim}>No trips yet.</Text>}
       </View>
       {errLine}
     </View>);
@@ -145,6 +147,7 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
 
       <View accessibilityLabel="Cars" testID="ft-cars" style={{ marginTop: space.md }}>
         <Text style={s.h} accessibilityRole="header">Cars {cars.length}</Text>
+        {carBar}
         {chosen ? <CarCard c={chosen} now={now} open={() => chosen.booking && ctx.open(bookingHref(chosen.booking.number))} onClose={() => { setSel(null); setTrail(null); }} /> : null}
         {cars.map((c) => {
           const sNow = stateOf(c, now), src = urls[pathOf(c.photo, 96) ?? ''];
@@ -162,7 +165,7 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
                 : low ? <Text style={s.flag} accessibilityLabel={`Tracker battery low, ${c.pos!.battery}%`}>{c.pos!.battery}%</Text> : null}
             </Pressable>);
         })}
-        {!cars.length ? <Text style={s.dim}>No cars in the fleet.</Text> : null}
+        {!cars.length ? <Text style={s.dim}>{every.length ? 'No car matches the filter.' : 'No cars in the fleet.'}</Text> : null}
       </View>
       {errLine}
     </View>

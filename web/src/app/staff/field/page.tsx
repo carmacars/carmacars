@@ -24,6 +24,7 @@ import { ShiftStrip } from '@/features/field-portal/ShiftStrip';
 import { WorkCard } from '@/features/field-portal/WorkCard';
 import { AddButton } from '@/features/field-portal/AddButton';
 import { cardTitle, clockText, safeToday, type OpenMust, type Today } from '@/features/field-portal/model';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Today', path: '/staff/field', noindex: true, description: 'Your shift and your work list for the day.' });
@@ -85,38 +86,40 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
       </ul>}
       {licences.length > 0 && <section aria-labelledby="lic-t" data-testid="field-licences" className="fp-stack">
         <h2 className="fp-group-h" id="lic-t">Licences to check <span className="fd-days__n">{licences.length}</span></h2>
-        <ul className="fd-lic-list">{/* order: the next handover first */ licences.map((l) => <li key={l.field_job_id} className="fd-lic-card" data-testid="licence-card">
+        <CarBar rows={licences} /><ul className="fd-lic-list">{/* order: the next handover first */ <CarItems rows={licences}>{(l) => <li key={l.field_job_id} className="fd-lic-card" data-testid="licence-card">
           <p className="fd-lic-card__when">{dayLabel(l.scheduled_at)}, {clock(l.scheduled_at).time} {clock(l.scheduled_at).half}<span className="small"> · {KIND[l.kind] ?? l.kind}</span></p>
           <p className="fd-lic-card__car">{l.vehicle_label}</p>
           <div className="fd-lic-card__id">{l.plate && <Plate plate={l.plate} small />}<span className="small">{[l.renter_first_name, l.booking_number].filter(Boolean).join(', ')}, {l.waiting} image{l.waiting === 1 ? '' : 's'} waiting</span></div>
           <LicenceReview job={l.field_job_id} waiting={l.waiting} />
-        </li>)}</ul>
+        </li>}</CarItems>}</ul>
       </section>}
       <h2 className="fp-group-h">{tomorrow ? 'Planned so far' : 'Your work'}<span className="small">{musts.length ? `${musts.length} ${musts.length === 1 ? 'card' : 'cards'}` : ''}</span></h2>
-      {musts.length ? <ol className="fp-list" data-testid="work-list">{musts.map((c) => <WorkCard key={c.key} c={c} now={now} />)}</ol>
+      {musts.length ? <><CarBar rows={musts} /><ol className="fp-list" data-testid="work-list"><CarItems rows={musts}>{(c) => <WorkCard key={c.key} c={c} now={now} />}</CarItems></ol></>
         : <div className="fd-empty" data-testid="no-jobs"><FdIcon name="car" className="fd-empty__ico" /><p className="fd-empty__h">No pickups or returns {tomorrow ? 'tomorrow yet' : 'today'}.</p>
           <p className="small">{t.on_shift || tomorrow ? 'New work shows up here as bookings come in.' : 'Jobs go to people on a shift: claim one on My shifts.'}</p></div>}
       {(t.mates?.length ?? 0) > 0 && <section aria-labelledby="mates-t" className="fp-stack" data-testid="shift-mates">
         <h2 className="fp-group-h" id="mates-t">Also today<span className="small">{t.mates!.length}</span></h2>
-        <ul className="fp-plan">{/* order: the day's jobs by time */ t.mates!.map((m) => <li key={m.id} data-testid="mate-job">{clockText(m.at)} {cardTitle({ type: 'job', kind: m.kind })}: {m.vehicle}{m.booking ? `, ${m.booking}` : ''}{m.who ? ` (${m.who})` : ' (nobody yet)'}
-          {['scheduled', 'acknowledged'].includes(m.status) && <FieldButton action="job_take" payload={{ job: m.id }} label="Take it" testId={`take-job-${m.id}`} />}</li>)}</ul>
+        <CarBar rows={t.mates!} /><ul className="fp-plan">{/* order: the day's jobs by time */ <CarItems rows={t.mates!}>{(m) => <li key={m.id} data-testid="mate-job">{clockText(m.at)} {cardTitle({ type: 'job', kind: m.kind })}: {m.vehicle}{m.booking ? `, ${m.booking}` : ''}{m.who ? ` (${m.who})` : ' (nobody yet)'}
+          {['scheduled', 'acknowledged'].includes(m.status) && <FieldButton action="job_take" payload={{ job: m.id }} label="Take it" testId={`take-job-${m.id}`} />}</li>}</CarItems>}</ul>
       </section>}
       {/* 5173: what comes before the next shift, so the cars are ready */}
       {!tomorrow && (t.ahead?.length ?? 0) > 0 && <section aria-labelledby="ahead-t" className="fp-stack" data-testid="shift-ahead">
         <h2 className="fp-group-h" id="ahead-t">Before the next shift<span className="small">{t.ahead!.length}</span></h2>
         <p className="small">Prep these cars now: clean, fuel and photos, so each one is ready on time.</p>
-        <ul className="fp-plan">{/* order: the next job first */ t.ahead!.map((a) => <li key={a.id} data-testid="ahead-job">{dayLabel(a.at)}, {clockText(a.at)} {cardTitle({ type: 'job', kind: a.kind })}: {a.vehicle}{a.plate ? `, ${a.plate}` : ''}{a.booking ? `, ${a.booking}` : ''}{a.who ? ` (${a.who})` : ' (nobody yet)'}</li>)}</ul>
+        <CarBar rows={t.ahead!} /><ul className="fp-plan">{/* order: the next job first */ <CarItems rows={t.ahead!}>{(a) => <li key={a.id} data-testid="ahead-job">{dayLabel(a.at)}, {clockText(a.at)} {cardTitle({ type: 'job', kind: a.kind })}: {a.vehicle}{a.plate ? `, ${a.plate}` : ''}{a.booking ? `, ${a.booking}` : ''}{a.who ? ` (${a.who})` : ' (nobody yet)'}</li>}</CarItems>}</ul>
       </section>}
       {spare.length > 0 && <>
         <h2 className="fp-group-h">When you have time<span className="small">{spare.length}</span></h2>
-        <ol className="fp-list" data-testid="spare-list">{spare.map((c) => <WorkCard key={c.key} c={c} now={now} />)}</ol>
+        <CarBar rows={spare} />
+        <ol className="fp-list" data-testid="spare-list"><CarItems rows={spare}>{(c) => <WorkCard key={c.key} c={c} now={now} />}</CarItems></ol>
       </>}
       {!tomorrow && <p><Link prefetch={false} className="btn btn--ghost fd-wide" href="/staff/field/help" data-testid="help-find"><FdIcon name="search" />Help a renter: find a booking</Link></p>}
       {list && (list.vehicles.length > 0 || list.moves.length > 0) && <section className="fd-card fd-moves" aria-labelledby="moves-t">
         <h2 className="fd-section-h" id="moves-t">Moving a car</h2>
-        {newestFirst(list.moves, 'started_at').map((m) => <div key={m.id} className="fd-move">
+        <CarBar rows={list.moves} />
+      {<CarItems rows={newestFirst(list.moves, 'started_at')}>{(m) => <div key={m.id} className="fd-move">
           <p className="fd-move__what"><FdIcon name="car" /><span><b>{m.vehicle_name}</b><span className="small"> on the move since {when(m.started_at)}{m.from_place ? `, from ${m.from_place}` : ''}</span></span></p>
-          <FieldButton action="move_end" payload={{ move: m.id }} label="End the move" sheet={{ confirm: 'End the move now', title: `End the move: ${m.vehicle_name}` }} primary testId="move-end" fields={[{ name: 'to_place', label: 'Now at', address: true }, { name: 'odometer', label: 'Odometer (km)', numeric: true }]} /></div>)}
+          <FieldButton action="move_end" payload={{ move: m.id }} label="End the move" sheet={{ confirm: 'End the move now', title: `End the move: ${m.vehicle_name}` }} primary testId="move-end" fields={[{ name: 'to_place', label: 'Now at', address: true }, { name: 'odometer', label: 'Odometer (km)', numeric: true }]} /></div>}</CarItems>}
         {list.vehicles.length > 0 && <FieldButton action="move_start" payload={{}} label="Start a move" sheet={{ confirm: 'Start the move now', title: 'Start a move' }} testId="move-start" fields={[{ name: 'vehicle', label: 'Car', options: list.vehicles.map((v) => [v.id, v.name] as [string, string]) },
           { name: 'purpose', label: 'Why', options: [['repositioning', 'Reposition'], ['service', 'Service or repair'], ['detail', 'To the detailer'], ['other', 'Other']] }, { name: 'from_place', label: 'From', address: true }, { name: 'odometer', label: 'Odometer (km)', numeric: true }]} />}
       </section>}

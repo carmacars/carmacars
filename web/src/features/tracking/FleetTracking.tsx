@@ -10,6 +10,9 @@ import { CAR_SILHOUETTE } from '@/features/live-map/model';
 import { usePeople } from '@/features/live-map/usePeople';
 import { opsAct } from '@/server/actions/ops';
 import { ALERT, STATE, ago, circle, sorted, stateLine, stateOf, when, withDemo, type CarPhoto, type Fleet, type TrackedCar, type TrackerAlert } from './model';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
+import { CarFilterBar, useCarFilter } from '@/features/car-picker/CarFilter';
+import { carRefs } from '@/features/car-picker/model';
 
 // Cars > Fleet tracking (migration 0400; REQ-1034 one view at a time). `show` picks the view, the page's tabs pick `show`:
 // cars = three numbers, the map beside the list (each car: name and its state, a flag only when late or the battery is
@@ -60,7 +63,10 @@ export function FleetTracking({ initial, at, staff = false, show = 'cars', focus
   }, [raw?.demo]);
 
   const view = useMemo(() => (raw ? withDemo(raw, now) : null), [raw, now]);
-  const cars = useMemo(() => (view ? sorted(view.cars, now) : []), [view, now]);
+  const every = useMemo(() => (view ? sorted(view.cars, now) : []), [view, now]);
+  const refs = useMemo(() => carRefs(every), [every]);
+  const { keeps } = useCarFilter(refs);
+  const cars = useMemo(() => every.filter((_, i) => keeps(i)), [every, keeps]);
   const placed = useMemo(() => cars.filter((c) => c.pos && inBounds(c.pos.lng, c.pos.lat, MAX_BOUNDS)), [cars]);
   const chosen = cars.find((c) => c.vehicle_id === sel) ?? null;
 
@@ -152,8 +158,8 @@ export function FleetTracking({ initial, at, staff = false, show = 'cars', focus
     <div className="lm lm--page ft" data-testid="fleet-tracking">
       <section className="ft-sec" aria-label="Alerts" data-testid="ft-alerts">
         {!ro && open.filter((a) => !a.demo).length > 1 && <p><button type="button" className="btn btn--primary btn--sm" onClick={() => void ack(null)} disabled={busy === 'all'}>Mark all as seen</button></p>}
-        {open.length ? <ul className="ft-alerts">{open.map(alertRow)}</ul> : <p className="lm-quiet">No open alerts.</p>}
-        {seen.length > 0 && <details className="ft-more"><summary>Seen ({seen.length})</summary><ul className="ft-alerts">{seen.map(alertRow)}</ul></details>}
+        {open.length ? <><CarBar rows={open} /><ul className="ft-alerts"><CarItems rows={open}>{alertRow}</CarItems></ul></> : <p className="lm-quiet">No open alerts.</p>}
+        {seen.length > 0 && <details className="ft-more"><summary>Seen ({seen.length})</summary><ul className="ft-alerts"><CarItems rows={seen}>{alertRow}</CarItems></ul></details>}
       </section>
       {err && <p className="lm-err" role="status">Not refreshed: {err}.</p>}
     </div>);
@@ -161,9 +167,9 @@ export function FleetTracking({ initial, at, staff = false, show = 'cars', focus
   if (show === 'trips') return (
     <div className="lm lm--page ft" data-testid="fleet-tracking">
       <section className="ft-sec" aria-label="Trips by booking" data-testid="ft-trips">
-        {view?.bookings.length ? <div className="ft-scroll"><table className="ft-table">
+        {view?.bookings.length ? <><CarBar rows={view.bookings} /><div className="ft-scroll"><table className="ft-table">
           <thead><tr><th scope="col">Booking</th><th scope="col">Car</th><th scope="col" className="num">Km</th><th scope="col" className="num">Top speed</th><th scope="col">Last trip</th></tr></thead>
-          <tbody>{/* order: the booking with the latest trip first */ view.bookings.map((b) => {
+          <tbody>{/* order: the booking with the latest trip first */ <CarItems rows={view.bookings}>{(b) => {
             const last = b.list[0]!;
             return (
               <tr key={b.booking_id + (b.demo ? 'd' : '')}>
@@ -172,7 +178,7 @@ export function FleetTracking({ initial, at, staff = false, show = 'cars', focus
                 <td className={`num${b.max_speed && st && b.max_speed >= st.speed_alert_kmh ? ' ft-red' : ''}`}>{b.max_speed ?? ''}{b.max_speed ? ' km/h' : ''}</td>
                 <td>{here ? <Link prefetch={false} className="ft-link" href={carsHref({ trip: last.id, car: b.vehicle_id })}>{when(last.started_at)}, {last.km} km</Link> : `${when(last.started_at)}, ${last.km} km`}</td>
               </tr>);
-          })}</tbody></table></div>
+          }}</CarItems>}</tbody></table></div></>
           : <p className="lm-quiet">No trips yet.</p>}
       </section>
       {err && <p className="lm-err" role="status">Not refreshed: {err}.</p>}
@@ -199,6 +205,7 @@ export function FleetTracking({ initial, at, staff = false, show = 'cars', focus
         </div>
         <section className="ft-list" aria-label="Cars" data-testid="ft-cars">
           <h2 className="lm-h">Cars <span>{cars.length}</span></h2>
+          <CarFilterBar refs={refs} local />
           {chosen && <FleetTrackingCarCard c={chosen} now={now} bookingHref={bookingHref} onClose={() => { setSel(null); setTrail(null); }} />}
           <ul>
             {cars.map((c) => {
@@ -219,7 +226,7 @@ export function FleetTracking({ initial, at, staff = false, show = 'cars', focus
               );
             })}
           </ul>
-          {!cars.length && <p className="lm-quiet">No cars in the fleet.</p>}
+          {!cars.length && <p className="lm-quiet">{every.length ? 'No car matches the filter.' : 'No cars in the fleet.'}</p>}
         </section>
       </div>
       {err && <p className="lm-err" role="status">Not refreshed: {err}.</p>}

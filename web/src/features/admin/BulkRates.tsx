@@ -4,6 +4,7 @@ import { money } from '@/lib/format';
 import { adminAct, adminPreview } from '@/server/actions/admin-portal';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 type Row = { vehicle_id: string; fleet_number: string | null; vehicle_label: string; old_daily_cents: number | null; new_daily_cents: number | null; old_weekly_cents: number | null; new_weekly_cents: number | null; old_monthly_cents: number | null; new_monthly_cents: number | null; will_change: boolean; note: string | null };
 
 export function BulkRates({ classes, owners }: { classes: Array<{ code: string; label: string }>; owners: Array<{ id: string; legal_name: string }> }) {
@@ -35,9 +36,9 @@ export function BulkRates({ classes, owners }: { classes: Array<{ code: string; 
         {msg && <p className="alert" role="status"><span>{msg}</span></p>}
       </form>
       {rows && (
-        <div className="table-scroll adm-scroll" role="region" aria-label="Preview" tabIndex={0}><table className="adm-table adm-table--dense"><thead><tr><th scope="col">Vehicle</th><th scope="col" className="num">Daily</th><th scope="col" className="num">Weekly</th><th scope="col" className="num">Monthly</th><th scope="col">Note</th></tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.vehicle_id}><td>{r.fleet_number} {r.vehicle_label}{r.will_change ? '' : ' (skipped)'}</td>
-            {(['daily', 'weekly', 'monthly'] as const).map((k) => <td key={k} className="num">{money(r[`old_${k}_cents`])} to <b>{money(r[`new_${k}_cents`])}</b></td>)}<td>{r.note}</td></tr>)}</tbody></table></div>
+        <><CarBar rows={rows} /><div className="table-scroll adm-scroll" role="region" aria-label="Preview" tabIndex={0}><table className="adm-table adm-table--dense"><thead><tr><th scope="col">Vehicle</th><th scope="col" className="num">Daily</th><th scope="col" className="num">Weekly</th><th scope="col" className="num">Monthly</th><th scope="col">Note</th></tr></thead>
+          <tbody>{<CarItems rows={rows}>{(r) => <tr key={r.vehicle_id}><td>{r.fleet_number} {r.vehicle_label}{r.will_change ? '' : ' (skipped)'}</td>
+            {(['daily', 'weekly', 'monthly'] as const).map((k) => <td key={k} className="num">{money(r[`old_${k}_cents`])} to <b>{money(r[`new_${k}_cents`])}</b></td>)}<td>{r.note}</td></tr>}</CarItems>}</tbody></table></div></>
       )}
     </div>
   );

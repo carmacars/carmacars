@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { staffDo, staffRead, uploadSceneReference } from '@/server/actions/staff-tools';
 import { photoUrl } from '@/lib/photo';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // Release 35, part S2 (1053): marketing copies of a car's outside photos in a chosen scene, for Marketplace and social posts.
 // The website keeps its photos (the dark showroom); a marketing set never replaces them. On a listing: choose a scene (or Mix:
@@ -98,12 +99,12 @@ export function SceneReferences() {
             {s.reference && <button className="btn btn--sm btn--quiet" type="button" disabled={pending} onClick={() => start(async () => done(await staffDo('marketing_scene_reference', { code: s.code, clear: true }), 'Reference taken off.'))}>Take it off</button>}</p>
           {open === s.code && <div className="stack">
             <p className="small">Pick a photo of the place (the shareholders&apos; cars first), or upload one.</p>
-            <ul className="adm-photos" data-testid="scene-photos">{d.photos.map((p) => (
+            <CarBar rows={d.photos} /><ul className="adm-photos" data-testid="scene-photos">{<CarItems rows={d.photos}>{(p) => (
               <li key={p.id}><button type="button" className="btn btn--quiet" disabled={pending} aria-label={`${p.vehicle}, ${p.shot.replace(/_/g, ' ')}`} data-testid="scene-photo"
                 onClick={() => start(async () => done(await staffDo('marketing_scene_reference', { code: s.code, photo: p.id }), `${s.label}: reference photo chosen.`))}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- the photo as taken, through the signed route */}
                 <img src={`/api/listing/cutout?photo=${p.id}&part=original`} alt="" loading="lazy" width={160} height={107} /></button>
-                <p className="small">{p.vehicle}{p.owner ? `, ${p.owner}` : ''}</p></li>))}</ul>
+                <p className="small">{p.vehicle}{p.owner ? `, ${p.owner}` : ''}</p></li>)}</CarItems>}</ul>
             <p className="row"><input ref={file} type="file" accept="image/jpeg,image/png" aria-label="Upload a photo of the place" />
               <button className="btn btn--sm btn--primary" type="button" disabled={pending} onClick={() => start(async () => {
                 const f = file.current?.files?.[0]; if (!f) { setMsg({ ok: false, text: 'Choose the photo.' }); return; }

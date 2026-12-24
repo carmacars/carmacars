@@ -8,14 +8,16 @@ import { getFlag, setFlag, API_URL } from '@/native';
 import type { ClientComp } from '../types';
 import { activeRange, afterReset, QUICK_RANGES, rangeFor, rangeHref, RESET, SORT_LABEL, sortItems, span, splitPath, waitWords, withQuery, withSort, type SortKey, type SortValues } from './rules';
 import { SortCtx, useSortOf, type SortOf } from '@/ui/screen/sorts';
+import { useCarKeeps } from './car-filter';
 import { FormCtx, Picker, type FormValues } from './parts';
 
 // ---------------------------------------------------------------- features/admin/SortTable.tsx
 // The sort of every portal list: the address, then the person's saved choice (src/ui/screen/sorts.ts); the rows come from the server.
 export interface SortItem { k: string; v: SortValues; node: ReactNode }
-export const SortedBody: ClientComp<{ items: SortItem[] } & SortOf> = ({ p, ctx }) => {
+export const SortedBody: ClientComp<{ items: SortItem[]; cars?: Array<string | null> | null } & SortOf> = ({ p, ctx }) => {
   const sort = useSortOf(ctx.path)(p);
-  return <>{sortItems(p.items, sort, (i) => i.v).map((i) => <Fragment key={i.k}>{i.node}</Fragment>)}</>;
+  const keeps = useCarKeeps(ctx.path, p.cars ?? null);
+  return <>{sortItems(p.items.filter((_, i) => keeps(i)), sort, (i) => i.v).map((i) => <Fragment key={i.k}>{i.node}</Fragment>)}</>;
 };
 
 export const SortSelect: ClientComp<{ label?: string } & SortOf> = ({ p, ctx }) => {

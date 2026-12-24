@@ -6,6 +6,7 @@ import { door } from '@/server/door';
 import { OneBooking } from './OneBooking';
 import { Bulk } from './Bulk';
 import type { Kind } from './useUploads';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // Add old photos (5185): every past booking of the last old_photos_days (60), whoever handled it, searchable by plate, car,
 // renter or number, newest first; one booking's check-in or check-out photos; or a pile of photos sorted by the system. The
@@ -31,12 +32,12 @@ export async function OldPhotos({ userId, aal, base, sp, lead = false }: { userI
   if (mine) {
     const t = await door<Tagged>(userId, 'ops_read', 'catchup_tagged', {}, aal).catch(() => null);
     return <>{tabs}{!t ? <p className="alert alert--error" role="alert"><span>The list did not load. Try again in a moment.</span></p>
-      : t.rows.length ? <ul className="op-rows" data-testid="op-mine">{newestFirst(t.rows, 'at').map((r) => (
+      : t.rows.length ? <><CarBar rows={t.rows} /><ul className="op-rows" data-testid="op-mine">{<CarItems rows={newestFirst(t.rows, 'at')}>{(r) => (
         <li key={`${r.booking_id}-${r.kind}`}><Link prefetch={false} className="op-row" href={`${base}?booking=${encodeURIComponent(r.booking_number)}`}>
           {r.plate ? <span className="op-plate">{r.plate}</span> : <span className="op-plate is-none">No plate</span>}
           <span className="op-row__main"><b>{r.kind === 'pickup' ? 'Check-in' : 'Check-out'} {r.booking_number}</b><span className="op-sub">{[r.car, at(r.at)].filter(Boolean).join(', ')}</span>
             <span className="op-sub">{[r.photos ? null : 'No photos', r.readings_missing ? 'Readings missing' : null].filter(Boolean).join(', ')}</span></span>
-        </Link></li>))}</ul>
+        </Link></li>)}</CarItems>}</ul></>
       : <p className="op-empty" data-testid="op-mine-empty">Nothing tagged to you is missing photos or readings.</p>}</>;
   }
   if (!list) return <>{tabs}<p className="alert alert--error" role="alert"><span>The past bookings did not load. Try again in a moment.</span></p></>;
@@ -66,8 +67,8 @@ export async function OldPhotos({ userId, aal, base, sp, lead = false }: { userI
         <button type="submit" className="btn btn--ghost">Search</button>
       </form>
       <p className="op-note">Every booking picked up or returned in the last {list.days} days, newest first, whoever handled it.{list.rows.length >= SHOWN ? ` The newest ${SHOWN} are shown: search for an older one.` : ''}</p>
-      {list.rows.length ? <ul className="op-rows" data-testid="op-rows">
-        {newestFirst(list.rows, 'pickup_at').map((r) => (
+      {list.rows.length ? <><CarBar rows={list.rows} /><ul className="op-rows" data-testid="op-rows">
+        {<CarItems rows={newestFirst(list.rows, 'pickup_at')}>{(r) => (
           <li key={r.booking_id}>
             <Link prefetch={false} className="op-row" href={`${base}?booking=${encodeURIComponent(r.booking_number)}`} data-testid={`op-row-${r.booking_number}`}>
               {r.plate ? <span className="op-plate">{r.plate}</span> : <span className="op-plate is-none">No plate</span>}
@@ -75,8 +76,8 @@ export async function OldPhotos({ userId, aal, base, sp, lead = false }: { userI
                 <span className="op-sub">Out {at(r.pickup_at)}{r.return_at ? `, back ${at(r.return_at)}` : ', still out'}</span></span>
               <span className="op-row__count">{r.photos.pickup + r.photos.return}<span className="op-sub"> photo{r.photos.pickup + r.photos.return === 1 ? '' : 's'}</span></span>
             </Link>
-          </li>))}
-      </ul> : <p className="op-empty" data-testid="op-empty">{q ? `No past booking matches "${q}". Try the plate without spaces, the car's model or the renter's last name.` : `No booking was picked up or returned in the last ${list.days} days.`}</p>}
+          </li>)}</CarItems>}
+      </ul></> : <p className="op-empty" data-testid="op-empty">{q ? `No past booking matches "${q}". Try the plate without spaces, the car's model or the renter's last name.` : `No booking was picked up or returned in the last ${list.days} days.`}</p>}
     </>
   );
 }

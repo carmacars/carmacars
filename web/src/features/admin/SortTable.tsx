@@ -78,8 +78,9 @@ export function SortSelect({ label = 'Sort', ...of }: { label?: string } & SortO
   return <Suspense fallback={null}><Select {...of} label={label} /></Suspense>;
 }
 
-/** REQ-1356: rows that keep their own order (cards, a schedule), with only the car filter. The rows are the children, one for each of `cars`. */
-export function CarRows({ cars, children }: { cars: Array<string | null>; children: ReactNode[] }) {
+/** REQ-1356: rows that keep their own order (cards, a schedule), with only the car filter. The rows are the children, one for
+ *  each of `cars`; `max`: the list shows only the first few that pass. */
+export function CarRows({ cars, max, children }: { cars: Array<string | null>; max?: number; children: ReactNode[] }) {
   const { keeps } = useCarFilter(cars);
-  return <>{children.filter((_, i) => keeps(i))}</>;
+  return <>{children.filter((_, i) => keeps(i)).slice(0, max)}</>;
 }

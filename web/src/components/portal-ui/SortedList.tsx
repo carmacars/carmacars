@@ -33,9 +33,9 @@ export function CarBar<T extends object>({ rows }: { rows: readonly T[] }) {
   const cars = carRefs(rows);
   return cars ? <div className="adm-sortbar"><CarFilterBar refs={cars} /></div> : null;
 }
-/** Those rows, without the ones the car filter leaves out. */
-export function CarItems<T extends object>({ rows, children }: { rows: readonly T[]; children: (r: T, i: number) => ReactNode }) {
+/** Those rows, without the ones the car filter leaves out. `max`: the list shows only the first few that pass. */
+export function CarItems<T extends object>({ rows, max, children }: { rows: readonly T[]; max?: number; children: (r: T, i: number) => ReactNode }) {
   const cars = carRefs(rows);
-  const drawn = rows.map((r, i) => children(r, i));
-  return cars ? <CarRows cars={cars}>{drawn}</CarRows> : <>{drawn}</>;
+  const drawn = (cars ? rows : rows.slice(0, max)).map((r, i) => children(r, i));
+  return cars ? <CarRows cars={cars} max={max}>{drawn}</CarRows> : <>{drawn}</>;
 }

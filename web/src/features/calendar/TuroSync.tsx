@@ -10,6 +10,7 @@ import { ContactButtons } from '@/features/phone/QuoButtons';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 // Turo by email on Calendar sync (migrations 0063, 0088). Turo has no calendar link, so:
 //   in:  Turo's trip emails block the car. No setup per car: each email is matched to a car by itself (the Turo car id,
 //        VIN, plate, year, make, model, trim, colour, the trip and what earlier emails taught each car); the rare email
@@ -164,7 +165,7 @@ export function TuroPanel({ turo, cars }: { turo: TuroData; cars: Array<{ id: st
       <div id="turo-review" data-testid="turo-review">
         <h3 className="cs-h">Turo emails to check ({turo.review.length})</h3>
         {turo.review.length ? (
-          <ul className="cs-feeds">{newestFirst(turo.review, 'received_at').map((r) => (
+          <><CarBar rows={turo.review} /><ul className="cs-feeds">{<CarItems rows={newestFirst(turo.review, 'received_at')}>{(r) => (
             <li key={r.id} className="cs-feed" data-testid="turo-review-item">
               <div className="cs-feed__head"><b>{r.subject ?? 'No subject'}</b> <span className="badge badge--red">{r.pick ? 'Which car?' : 'To check'}</span> <span className="small muted">{at(r.received_at)}</span></div>
               <p className="small">{r.reason}. Read: {[r.kind, r.trip_id && `trip ${r.trip_id}`, r.vehicle ?? (r.vehicle_hint && `"${r.vehicle_hint}"`), r.starts_at && `${at(r.starts_at)} to ${at(r.ends_at)}`, r.guest_name ?? r.guest_first_name].filter(Boolean).join(', ')}</p>
@@ -175,7 +176,7 @@ export function TuroPanel({ turo, cars }: { turo: TuroData; cars: Array<{ id: st
                 <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => act('turo_review_dismiss', { id: r.id }, 'Dismissed')}>Dismiss</button>
               </div>
               {open === r.id && <TripForm key={preset[r.id] ?? 'x'} cars={cars} email={r.id} initial={{ ...r, vehicle_id: preset[r.id] ?? r.vehicle_id }} onDone={done} />}
-            </li>))}</ul>
+            </li>)}</CarItems>}</ul></>
         ) : <p className="small muted">Nothing to check. Only an email the reader cannot be sure about (which car, the dates, the trip number) waits here.</p>}
       </div>
       {whichR && <WhichCar key={whichR.id} r={whichR} cars={pickCars} onClose={() => { setWhich(null); setUrlDone(true); }}
