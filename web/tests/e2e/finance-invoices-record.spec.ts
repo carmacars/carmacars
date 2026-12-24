@@ -109,3 +109,43 @@ test('Finance: Invoices tab, the deposit chip and Record a payment (Admin), then
   await ctx2.close();
   await sql.end();
 });
+
+// REQ-1309 (Abbas Dec 24): a chauffeur client pays the invoice link by card: a declined card says so and can be tried again, the
+// payment is recorded, the booking is confirmed, and opening the link again shows it paid.
+test('A chauffeur client pays the invoice link by card on a phone', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const sql = db();
+  await sql`truncate app.rate_limit_hits`;
+  const admin = await mkUser(sql, 'admin');
+  const slug = `e2e-chauffeur-${tag()}`;
+  await sql`insert into chauffeur_vehicles (name, slug, kind, passengers, sheet_2h_cents, sheet_3plus_cents) values (${slug}, ${slug}, 'chauffeur_only', 4, 60000, 50000)`;
+  const p = { vehicle: slug, name: 'Wedding Client', email: `${slug}@example.test`, date: '2027-06-12', start_time: '12:00', pickup_address: '1 Test Road, Vaughan', amount_cents: 100000, due_on: '2027-06-10' };
+  const [billed] = await sql`select app.chauffeur_bill(${admin.id}, ${sql.json(p)}) v`;
+  const v = billed!.v as { reference: string; pay_url: string };
+  const path = new URL(v.pay_url).pathname;
+  const ctx = await browser.newContext({ baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3000', viewport: { width: 375, height: 740 } });
+  const page = await ctx.newPage();
+  await page.goto(path, { waitUntil: 'networkidle' });
+  await acceptCookies(page);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('$1,130.00 due');
+  await noOverflow(page);
+  const pay = async (card: string) => {
+    await page.locator('#ow-cname').fill('Wedding Client');
+    await page.locator('#ow-cnumber').fill(card);
+    await page.locator('#ow-cexp').fill('12 / 30');
+    await page.locator('#ow-ccvc').fill('123');
+    await page.getByRole('button', { name: 'Pay $1,130.00' }).click();
+  };
+  await pay('4000 0000 0000 0002');
+  await expect(page.getByRole('alert').filter({ hasText: /declined/i })).toBeVisible();
+  await pay('4242 4242 4242 4242');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paid, thank you', { timeout: 30_000 });
+  await page.goto(path, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paid, thank you');
+  await expect(page.locator('form.pt-pay')).toHaveCount(0);
+  const [row] = await sql`select c.status, i.paid_cents::int paid, (select count(*)::int from partner_invoice_payments x where x.invoice_id = i.id) n
+    from chauffeur_requests c join partner_invoices i on i.id = c.invoice_id where c.reference = ${v.reference}`;
+  expect(row).toMatchObject({ status: 'confirmed', paid: 113000, n: 1 });
+  await ctx.close();
+  await sql.end();
+});
