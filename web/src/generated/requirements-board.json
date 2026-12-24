@@ -8956,7 +8956,7 @@
   "status": "in progress",
   "asked": "Dec 9 2026 04:49 UTC",
   "done_when": "scheduled runs stop failing.",
-  "reason": "main's fix is merged (PR 57, Dec 23 16:46Z) and every on-live run since then is green (51385858532, 51400717997, 51416644224, 51486118258; academy videos green too). Dec 23, audits run 51334282275 on the live 4z57: all 10 crawl, link and SEO jobs clean; the one red job was a c...",
+  "reason": "main's fix is merged (PR 57, Dec 23 16:46Z) and every on-live run since then is green (51385858532, 51400717997, 51416644224, 51486118258; academy videos green too). The first full nightly suite on the live version (4z77) passed: nightly run 51546198526, ci run 51546351002, De...",
   "test": "web/tests/lint/component-rules.mjs (dialog-in-p)"
  },
  {
