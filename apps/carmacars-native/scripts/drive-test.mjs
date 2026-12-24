@@ -3,6 +3,7 @@
 // then click it again, the cutoff moves"): taps a car card, goes back, taps it again, three times, and looks at the picture
 // itself: only the car may leave; the room behind it stays still; back on the list the car stands where it stood.
 // Runs on the app's web export beside a local site, as crash-test.mjs, with the phone's own drawing library (Skia) loaded:
+// Run it after any change to CarCard.tsx, the cutouts or the drive-off; no unit test can see the picture:
 //   node scripts/drive-test.mjs --app http://localhost:4600 --out /tmp/drive
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
