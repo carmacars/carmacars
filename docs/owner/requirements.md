@@ -14379,10 +14379,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: an offer sent with a message shows that message in the email.
 
 ### REQ-1348 Cancel or unassign a field job from the Admin connector (Dec 24 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc notes (role agent work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: agents can fix a wrong field job.
-- Proof: none yet; build state not checked in code
-- Test: GAP
+- Proof: supabase/migrations/7553_req1348_field_job_connector.sql (app.field_job_fix over app.cancel_field_job and app.assign_field_job; the preview names the job, booking, time, who holds it and who is told); web/src/features/api-access/tools.ts FIELD_JOB_TOOLS; the Fleet agent may use both (office-agent/roles.json)
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'field_job_fix')
+- Test: supabase/tests/99_req785_crawler_errors.sql section 14; web/src/features/api-access/tools.test.ts (7553)
 - Done when: the connector can cancel and unassign a field job with a preview first.

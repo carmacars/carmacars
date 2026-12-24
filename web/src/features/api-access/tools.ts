@@ -803,6 +803,15 @@ export const SUPPLIER_QUOTE_TOOLS: Tool[] = [
 ];
 TOOLS.push(...SUPPLIER_QUOTE_TOOLS);
 
+// REQ-1348 (7553): a wrong field job put right from the connector, by the rules of the Field jobs screen
+export const FIELD_JOB_TOOLS: Tool[] = [
+  write('cancel_field_job', 'Cancel a field job', 'Cancel a field job (id from list_field_jobs) with the reason. The preview names the job, its booking, its time, who holds it now and who is told. Whoever holds it gets the message that it is cancelled. The booking does not change. A job that is done, already cancelled or started is refused.', ['id', 'reason'],
+    { id: id('The job (list_field_jobs)'), reason: str('Why it is cancelled') }),
+  write('unassign_field_job', 'Take a field job off a person', 'Take a field job (id from list_field_jobs) off the person who holds it: the job stays, with nobody on it (assign_field_job gives it to someone). The preview names the job, its booking, its time, who holds it now and who is told. They are told only with tell: true. A job that nobody holds, or that is done, cancelled or started, is refused.', ['id'],
+    { id: id('The job (list_field_jobs)'), reason: str('Why'), tell: { type: 'boolean', description: 'Send them the message that the job was taken off them (default false, as on the Field jobs screen)' } })
+];
+TOOLS.push(...FIELD_JOB_TOOLS);
+
 // REQ-1040 (6560), REQ-1219 (7296): a notice with grounds is disputed first; one without is paid (Admin To do) and charged at once.
 // list_tolls rows carry dispute_stage and flow (the steps, the next step and every direct link); this writes the stages, as the notice page does.
 export const TICKET_TOOLS: Tool[] = [
