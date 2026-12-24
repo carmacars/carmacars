@@ -11063,10 +11063,10 @@
   "id": "REQ-1267",
   "title": "The rates each insurer and adjuster approved before are kept and shown (Dec 21 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 21 2026 20:34 UTC (Abbas)",
   "done_when": "an adjuster with two past authorizations shows their last and range per class in a live call and on the insurer page.",
-  "reason": "migrations/7362_req1264_insurers_like_leads.sql (app.insurer_rate_history, insurer_billing adjuster_rates); web/src/features/caller/InsurerCall.tsx; web/src/app/admin/insurers/[id]/page.tsx (Rates authorized by adjuster); migrations/7424_req1235_insurer_email...",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1267 lines)"
  },
  {
