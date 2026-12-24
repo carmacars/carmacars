@@ -22,8 +22,11 @@ import XCTest
   private func lockButton() { XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")); wait(2) }
   /// everything our widgets and activities say, as VoiceOver would read it
   private func words() -> String {
-    home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'CARMA' OR label CONTAINS[c] 'To do' OR label CONTAINS[c] 'need' OR label CONTAINS[c] 'Check-in' OR label CONTAINS[c] 'Sign in'"))
-      .allElementsBoundByIndex.prefix(40).map(\.label).joined(separator: " | ")
+    // read from one snapshot: a running clock changes the screen between two reads
+    let tree = home.debugDescription as NSString
+    return try! NSRegularExpression(pattern: "label: '([^\n]*?)'(,|\n)").matches(in: tree as String, range: NSRange(location: 0, length: tree.length))
+      .map { tree.substring(with: $0.range(at: 1)) }
+      .filter { l in ["CARMA", "To do", "need", "Check-in", "Sign in"].contains { l.localizedCaseInsensitiveContains($0) } }.joined(separator: " | ")
   }
 
   func test1HomeScreen() {
