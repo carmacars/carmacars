@@ -2,3 +2,13 @@
 01:33:20 app installed
 ca.carmacars.app: 24528
 the app: signed in
+Test Case '-[WidgetCheck.WidgetCheck test1HomeScreen]' started.
+/Users/runner/work/carmacars/carmacars/apps/carmacars-native/scripts/widget-check/WidgetCheck.swift:26: error: -[WidgetCheck.WidgetCheck test1HomeScreen] : Failed to get matching snapshot: No matches found for Element at index 7 from input {(
+Test Case '-[WidgetCheck.WidgetCheck test1HomeScreen]' failed (78.236 seconds).
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' started.
+SEEN lock: Check-in S-00024
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' passed (19.632 seconds).
+Test Case '-[WidgetCheck.WidgetCheck test3LockScreenWidget]' started.
+Test Case '-[WidgetCheck.WidgetCheck test3LockScreenWidget]' passed (26.887 seconds).
+** TEST FAILED **
+01:39:22 with the old storage
