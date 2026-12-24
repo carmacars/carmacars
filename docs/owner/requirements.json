@@ -19437,14 +19437,16 @@
     "id": "REQ-1338",
     "title": "Every staff request notifies the right person (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc section 38. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "no staff request waits unseen.",
     "done_when": "each kind of staff request is listed with who it notifies, and each notice is sent.",
-    "proof": "none yet; build state not checked in code",
-    "test": "GAP",
-    "live_checks": []
+    "proof": "docs/staff-requests.md (each kind, who it notifies, where it is decided, who hears the answer); supabase/migrations/7554_req1338_staff_requests_notify.sql; web/src/features/admin/PayCheckCard.tsx; web/src/features/admin/NameChangeCard.tsx (Settings > Staff); web/src/features/va/tasks.ts (adminTaskHref); docs/changes/2026-12-24-req1338-staff-requests.md. Built and tested, waits for the release",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (99 req1338 staff requests notify); web/src/features/va/tasks.test.ts",
+    "live_checks": [
+      "sql select (select count(*) from pg_trigger where tgname in ('tasks_staff_request', 'tasks_staff_request_answered') and tgenabled <> 'D') = 2 and (select count(*) from staff_alert_rules where rule in ('staff_request', 'staff_request_decided')) = 2 and to_regprocedure('app.staff_payout_waiting(uuid)') is not null"
+    ]
   },
   {
     "id": "REQ-1339",

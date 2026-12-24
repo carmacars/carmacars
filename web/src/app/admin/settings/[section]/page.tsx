@@ -11,6 +11,7 @@ import type { ApprovalRow } from '@/features/staff-onboarding/model';
 import { OnboardingApprovals } from '@/features/staff-onboarding/Approvals';
 import { DataIssuesCard } from '@/features/data-checks/DataIssuesCard';
 import { NameChangeCard } from '@/features/admin/NameChangeCard';
+import { PayCheckCard, type PayCheck } from '@/features/admin/PayCheckCard';
 import { nameChangesFor } from '@/server/self-profile';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
@@ -611,6 +612,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     // REQ-709 (5501): a staff member's name change request shows here too, beside Change name on their row
     const staffIds = new Set(s.staff.map((r) => String(r.id)));
     const nameChanges = (await nameChangesFor(user.id)).filter((n) => staffIds.has(n.user_id));
+    const payChecks = await door<PayCheck[]>(user.id, 'admin_read', 'staff_payout_waiting', {}).catch((): PayCheck[] => []);
     // REQ-510 (5673): who is outside the Team WhatsApp chat, with the one deadline they were given
     const outOfChat = await door<Record<string, { deadline: string }>>(user.id, 'admin_read', 'staff_team_chat', {}).catch(() => ({} as Record<string, { deadline: string }>));
     // r50 (5020): who resigned: Resigning (the last day, the reason, the To do) or Resigned, with the dates
@@ -634,6 +636,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       {approvals.length > 0 && (tq ? filterApprovals(approvals, tq).length > 0 : true) && <Card title="Waiting for your approval" id="onboarding-approvals-card" testId="staff-top-approvals" tone="next"><OnboardingApprovals admin refresh={['/admin/settings/staff']} rows={filterApprovals(approvals, tq)} /></Card>}
       {head}
       <NameChangeCard items={nameChanges} refresh={['/admin/settings/staff']} />
+      <PayCheckCard items={payChecks} refresh={['/admin/settings/staff']} />
       {/* r48 FE (3197): what looks wrong on each staff member's record */}
       <DataIssuesCard userId={user.id} audience="staff" refresh="/admin/settings/staff" />
       <p className="small" data-testid="onboarding-pipeline-link">Hiring and onboarding in one place, stage by stage: <Link prefetch={false} className="link" href="/admin/hiring?tab=stages">People &gt; Hiring &gt; Pipeline</Link>.</p>
