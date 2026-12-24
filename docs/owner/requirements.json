@@ -19203,7 +19203,7 @@
     "test": "supabase/tests/99_r35h_rentalcover.sql (7414); supabase/tests/99_req220_rentalcover_switch.sql",
     "live_checks": [
       "sql select (select rentalcover_max_vehicle_value_cents from program_settings order by effective_from desc limit 1) = 9000000",
-      "sql select exists (select 1 from partners where name = '01 Motors' and rentalcover_enabled)"
+      "sql select exists (select 1 from partners where lower(btrim(business_name)) = '01 motors' and rentalcover_enabled)"
     ]
   },
   {
