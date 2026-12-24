@@ -19256,7 +19256,7 @@
     "owner_quote": "\"It seems like it’s still not clear enough that you can turn requests into offers for customers. Please make sure that process is very smooth and clear.\"",
     "rule": "a request is turned into an offer in one step, with any agreed price, never by making a second offer. The button says so. Before it is sent, staff and the connector preview see every price line that will change, a missing Ontario main driver, and the renter's other open requests and offers, with a way to close them. A moved main driver is priced as the main driver until another is added.",
     "done_when": "on the live site a request's button reads Turn into offer, the review screen shows what sending changes and the other open requests before Send, the connector's send_offer takes the agreed price on the request, and no lone driver is charged an additional driver fee.",
-    "proof": "supabase/migrations/7422_req1289_request_to_offer.sql; supabase/migrations/7437_req1289_request_guide_again.sql; web/src/features/admin/SendChecks.tsx; web/src/features/api-access/tools.ts",
+    "proof": "supabase/migrations/7422_req1289_request_to_offer.sql; supabase/migrations/7437_req1289_request_guide_again.sql; supabase/migrations/7440_req1289_request_guide_current.sql; web/src/features/admin/SendChecks.tsx; web/src/features/api-access/tools.ts",
     "test": "supabase/tests/99_licence_reader.sql (REQ-1289); web/src/features/api-access/tools.test.ts",
     "live_checks": []
   },
