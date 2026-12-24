@@ -6,36 +6,14 @@
 //   node scripts/sim-widgets.mjs --udid <simulator> --out build/tour --name after
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { glanceView } from '../../../web/src/features/glance/model.ts';
+import { show, site } from './widget-site.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const udid = arg('udid'); const name = arg('name', 'after'); const out = path.resolve(arg('out', 'build/tour')); const PORT = 4602; const APP = 'ca.carmacars.app';
 mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
-// what the app reads: the saved answers of a local test Admin, with the check-in moved to two hours from now
-const API = JSON.parse(readFileSync(path.join(import.meta.dirname, 'widget-check/api.json'), 'utf8'));
-// the glance itself is made by the site's own code from invented bookings, one per kind of person
-const at = (h) => new Date(Date.now() + h * 3600_000).toISOString();
-const R = { admin: false, staff: false, owner: false, renter: false };
-const hand = (booking_number, kind, h, vehicle, late = false) => ({ booking_number, kind, at: at(h), vehicle, late });
-const hands = [hand('S-00021', 'return', -3, '2022 Honda Civic Touring', true), hand('S-00024', 'pickup', 2, '2022 Chrysler Pacifica Touring L'), hand('S-00025', 'return', 4, '2021 Ram 1500 Sport'), hand('S-00027', 'pickup', 6, '2023 Mercedes-Benz GLE 450')];
-const base = { need: 9, handovers: hands, trip: null, earned: null };
-const people = {
-  admin: { ...base, roles: { ...R, admin: true }, dash: { requests: [{}, {}, {}], late: [1], fleet: { by_status: { on_rent: 23 } }, cash: { in_cents: 4_826_000 } }, paid: [64, 215, 410, 0, 90, 340, 120].map((d, i) => ({ at: at(-24 * i), cents: d * 1000 })) },
-  staff: { ...base, roles: { ...R, staff: true } },
-  sales: { ...base, handovers: [], roles: { ...R, staff: true }, sales: { active: 4, open_pool: 12, month: { won: 7 } } },
-  owner: { ...base, handovers: null, roles: { ...R, owner: true }, earned: { cents: 124_000, final: false }, carsOut: ['2021 Ram 1500 Sport', '2022 Honda Civic'], ownerCars: 5,
-    ownerTrips: [{ booking_number: 'S-1', vehicle_name: '2021 Ram 1500 Sport', status: 'on_rent', pickup_at: at(-48), return_at: at(70) }, { booking_number: 'S-2', vehicle_name: '2023 Kia Carnival EX', status: 'confirmed', pickup_at: at(90), return_at: at(140) }] },
-  renter: { ...base, handovers: null, roles: { ...R, renter: true }, trip: { number: 'S-00024', car: '2022 Honda Civic Touring', label: 'Return in', until: at(27) } },
-};
-const show = (who) => { API['GET /glance'] = { ok: true, data: glanceView({ now: new Date().toISOString(), ...people[who] }) }; };
-show('admin');
-const site = createServer((req, res) => {
-  const a = API[`${req.method} ${new URL(req.url, 'http://x').pathname.replace('/api/m/v1', '')}`];
-  res.writeHead(a ? 200 : 404, { 'content-type': 'application/json' }); res.end(JSON.stringify(a ?? { ok: false, code: 'not_found', message: 'Not in this check.' }));
-}).listen(3000);
 let note = null;
 const server = createServer((req, res) => { let t = ''; req.on('data', (d) => { t += d; }); req.on('end', () => { note = JSON.parse(t || '{}').note ?? ''; res.setHeader('content-type', 'application/json'); res.end('{"done":true}'); }); }).listen(PORT);
 spawnSync('xcrun', ['simctl', 'privacy', udid, 'grant', 'location', APP], { stdio: 'ignore' });
