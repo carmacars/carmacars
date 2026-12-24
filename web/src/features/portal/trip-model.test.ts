@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mapLink, moneyParts, shortWhen, tripClock, type MoneyInput } from './trip-model.ts';
 import { span } from '../../components/portal-ui/time.ts';
+import { askNow, chargePaid, depositPriceNote, depositView, hereNow, onPlan, openChargesNote, planRows, refundWords, type AfterTrip } from './after-trip.ts';
 
 const NOW = Date.parse('2026-10-24T16:00:00Z'); // Saturday, noon in Toronto
 
@@ -64,4 +65,88 @@ test('money: what is open, each with where to pay it', () => {
   const offer = moneyParts({ ...base, status: 'offered' });
   assert.deepEqual(offer.parts.map((p) => p.state), ['info']);
   assert.equal(offer.owingCents, 0);
+});
+
+test('REQ-1314 money: a deposit given back or on its way is never shown as held', () => {
+  const held = pay('deposit', 50000, 'authorized', 'hold');
+  const part = (payments: MoneyInput['payments'], status: MoneyInput['status'] = 'closed') => moneyParts({ ...base, status, payments }).parts.find((p) => p.key === 'deposit');
+  assert.equal(part([held, pay('deposit', 50000, 'succeeded', 'release')])?.state, 'refunded');
+  assert.equal(part([held, pay('deposit', 30000, 'succeeded', 'release')])?.cents, 30000);
+  assert.equal(part([held, pay('deposit', 50000, 'pending', 'release')])?.note, 'on its way back to you');
+  assert.equal(part([held], 'returned')?.note, 'refundable, being checked');
+});
+
+const taken: NonNullable<AfterTrip['deposit']['taken']> = { status: 'held', amount_cents: 50000, method: 'card_hold', paid_method: null, card: 'Visa ending 4242', kept_cents: 0, released_cents: 0, released_at: null,
+  held_back_cents: 0, held_back_until: null, sending: false, lapsed: false, due_on: '2026-10-30' };
+const dep = (o: Partial<typeof taken> | null, d: Partial<AfterTrip['deposit']> = {}): AfterTrip['deposit'] => ({ required_cents: 50000, waived: false, pay_method: 'card', days: 7, car_checked: true, tolls_checked: false, taken: o && { ...taken, ...o }, ...d });
+
+test('REQ-1314 deposit: where it is, in every state', () => {
+  const state = (d: AfterTrip['deposit'], status: string) => depositView(d, status, NOW)?.state ?? null;
+  assert.equal(state(dep(null), 'confirmed'), 'to_come');
+  assert.equal(state(dep(null, { waived: true }), 'confirmed'), 'waived');
+  assert.equal(state(dep(null), 'returned'), null);
+  assert.equal(state(dep({}), 'on_rent'), 'held');
+  assert.equal(state(dep({}), 'returned'), 'checking');
+  assert.equal(state(dep({ due_on: '2026-10-20' }), 'returned'), 'late');
+  assert.equal(state(dep({ sending: true }), 'closed'), 'sending');
+  assert.equal(state(dep({ released_cents: 50000 }), 'closed'), 'returned');
+  assert.equal(state(dep({ kept_cents: 50000 }), 'closed'), 'kept');
+  assert.equal(state(dep({ kept_cents: 10000, released_cents: 30000, held_back_cents: 10000 }), 'closed'), 'held_back');
+  const v = depositView(dep({}), 'returned', NOW)!;
+  assert.equal(v.title, '$500.00 back by Fri, Oct 30');
+  assert.deepEqual(v.steps.map((s) => s.done), [true, true, false, false]);
+});
+
+test('REQ-1314 deposit: an e-Transfer deposit is never called a card hold, and asks where to send it', () => {
+  const v = depositView(dep({ method: 'offline', paid_method: 'e_transfer', card: null }), 'returned', NOW)!;
+  assert.match(v.text, /by e-Transfer/);
+  assert.equal(v.askEmail, true);
+  assert.doesNotMatch(`${v.text} ${depositPriceNote(depositView(dep({ method: 'offline', paid_method: 'e_transfer', card: null }), 'confirmed', NOW))}`, /card|hold on/);
+});
+
+test('REQ-1314 charges, refunds, plan and "I am here"', () => {
+  const c = { id: 'c', type: 'toll_amount', label: 'Toll', cents: 2000, on: '2026-10-20T12:00:00Z', from_deposit_cents: 0, paid: false };
+  assert.equal(chargePaid(c), 'Open');
+  assert.equal(chargePaid({ ...c, from_deposit_cents: 2000 }), 'Paid from your deposit');
+  assert.equal(chargePaid({ ...c, from_deposit_cents: 500 }), '$5.00 from your deposit, $15.00 open');
+  assert.equal(refundWords({ id: 'r', cents: 1, status: 'approved', due_by: '2026-10-30', paid_at: null, method: 'e_transfer' }), 'On its way by e-Transfer, by Fri, Oct 30');
+  const row = (seq: number, due_at: string, paid: boolean) => ({ seq, due_at, cents: 100, paid });
+  assert.deepEqual(planRows({ every: 'monthly', paid_cents: 100, open_cents: 300, due_cents: 100,
+    rows: [row(1, '2026-08-20T12:00:00Z', true), row(2, '2026-09-20T12:00:00Z', false), row(3, '2026-11-20T12:00:00Z', false), row(4, '2026-12-20T12:00:00Z', false)] }, NOW).map((r) => r.state), ['paid', 'late', 'next', 'later']);
+  const at = (h: number) => new Date(NOW + h * 3600e3).toISOString();
+  assert.equal(hereNow({ status: 'confirmed', pickup_at: at(1), return_at: at(72) }, NOW), 'pickup');
+  assert.equal(hereNow({ status: 'confirmed', pickup_at: at(5), return_at: at(72) }, NOW), null);
+  assert.equal(hereNow({ status: 'on_rent', pickup_at: at(-72), return_at: at(-1) }, NOW), 'return');
+});
+
+test('REQ-1314 deposit: part given back is not finished, and one not taken on a trip underway is not promised for the pickup', () => {
+  const part = depositView(dep({ released_cents: 20000, due_on: '2026-10-30' }), 'returned', NOW)!;
+  assert.equal(part.state, 'checking');
+  assert.match(part.title, /^\$300\.00 back by/);
+  assert.match(part.notes[0]!, /^\$200\.00 was sent back/);
+  assert.equal(depositView(dep({ released_cents: 40000, kept_cents: 10000 }), 'closed', NOW)?.state, 'returned');
+  const out = depositView(dep(null), 'on_rent', NOW)!;
+  assert.equal(out.tile, 'not taken yet');
+  assert.doesNotMatch(`${out.title} ${out.text} ${depositPriceNote(out)}`, /day of pickup/);
+});
+
+test('REQ-1314 refunds and charges: only what is true is said', () => {
+  const r = { id: 'r', cents: 1, due_by: '2026-10-30', paid_at: null, method: 'card' };
+  assert.equal(refundWords({ ...r, status: 'failed' }), 'Delayed: the refund to your card did not go through and we are fixing it');
+  assert.equal(refundWords({ ...r, status: 'pending_approval' }), 'Being approved, due by Fri, Oct 30');
+  assert.match(openChargesNote(depositView(dep({}), 'returned', NOW)), /deposit first/);
+  for (const v of [null, depositView(dep({ released_cents: 50000 }), 'closed', NOW), depositView(dep(null), 'on_rent', NOW)]) assert.doesNotMatch(openChargesNote(v), /deposit/);
+});
+
+test('REQ-1314 payment plan: a payment link rental asks once, for the part due', () => {
+  const plan: AfterTrip['plan'] = { every: 'monthly', paid_cents: 0, open_cents: 79100, due_cents: 20000, rows: [] };
+  assert.equal(askNow(79100, plan), 20000);
+  assert.equal(askNow(15000, plan), 15000);
+  assert.equal(askNow(79100, null), 79100);
+  const b = { link_due: true, sign_pay: { step: 'pay', signed: true, pay_after: true, due_cents: 79100 } };
+  const p = onPlan(b, plan);
+  assert.deepEqual([p.link_due, p.sign_pay.step, p.sign_pay.due_cents], [false, 'none', 0]);
+  assert.equal(moneyParts({ ...base, status: 'on_rent', link_due: p.link_due }).owingCents, 0);
+  assert.equal(onPlan({ ...b, sign_pay: { ...b.sign_pay, step: 'sign' } }, plan).sign_pay.step, 'sign');
+  assert.equal(onPlan(b, null), b);
 });

@@ -1,4 +1,5 @@
 import 'server-only';
+import type { AfterTrip } from '@/features/portal/after-trip';
 import { notFound, redirect } from 'next/navigation';
 import { auth, type SessionUser } from '@/lib/auth';
 import { rpc } from '@/lib/db/repo';
@@ -66,6 +67,10 @@ export async function myDocuments(u: SessionUser): Promise<Doc[]> {
 }
 export async function myNotifications(u: SessionUser, limit = 50): Promise<Notice[]> {
   return ((await rpc('my_notifications', { p_limit: limit, p_unread_only: false }, as(u))) ?? []) as unknown as Notice[];
+}
+/** REQ-1314: the deposit, the charges after the trip, the refunds and the payment plan (7466); null when it could not be read. */
+export async function afterTrip(u: SessionUser, bookingId: string): Promise<AfterTrip | null> {
+  return rpc('server_renter_after_trip', { p_booking: bookingId, p_by: u.id }, { role: 'service_role' }).then((x) => x as unknown as AfterTrip).catch(() => null);
 }
 export async function cancellationPreview(u: SessionUser, bookingId: string) {
   return (await rpc('my_cancellation_preview', { p_booking: bookingId }, as(u))) as unknown as CancellationPreview;

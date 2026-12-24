@@ -101,7 +101,7 @@ const TIER: Record<string, string> = { within_24h_of_booking: 'Within 24 hours o
 export async function cancelView(user: SessionUser, b: MyBooking): Promise<CancelView> {
   const base = { number: b.booking_number, cancelled_text: null, rows: [], tier: null, non_refundable: false, no_refund: false, can_cancel: false, message: null };
   if (['requested', 'offered', 'pending_payment'].includes(b.status)) return { ...base, mode: 'withdraw' };
-  if (b.status === 'cancelled') return { ...base, mode: 'cancelled', cancelled_text: b.cancellation?.refund_cents ? `Your refund of ${c$(b.cancellation.refund_cents)} is sent to your card within 10 business days.` : 'No refund applies to this cancellation.' };
+  if (b.status === 'cancelled') return { ...base, mode: 'cancelled', cancelled_text: b.cancellation?.refund_cents ? `Your refund of ${c$(b.cancellation.refund_cents)} goes back the way you paid, within 10 business days.` : 'No refund applies to this cancellation.' };
   if (b.status !== 'confirmed') return { ...base, mode: 'none' };
   const p = await cancellationPreview(user, b.id);
   const tier = `${TIER[p.tier] ?? p.tier} (${p.refund_bps / 100}%)`;
