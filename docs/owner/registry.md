@@ -34,9 +34,13 @@ when the train merges, which is the point: the release thread resolves it before
 - REQ-1286 follow-up (01 Motors values): migration 7569
 - 54nmxh: also REQ-1361..1362
 - jf29vp (REQ-1202, 447 references): migration 7580
-- 7445 uhma6p in train4z83; live through 4z82
+- partner API: REQ-1363, migrations 7581..7582
+- 8226ru: REQ-1364, migrations 7583..7586
+- guides and academy: REQ-1365, migrations 7587..7590
+- REQ-1283 pay statements: migration 7572 (not 7581)
+- live through 4z83
 
-Next free migration: 7581. Next free REQ: 1363.
+Next free migration: 7591. Next free REQ: 1366.
 
 ## earlier block (Dec 23 04:35Z)
 Migration 7408 claimed: uhma6p, REQ-1282 (licence text check, face left to a person).
