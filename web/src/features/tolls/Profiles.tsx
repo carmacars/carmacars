@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState, useTransition } from 'react';
+import { Fragment, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
 import { staffDo } from '@/server/actions/staff-tools';
@@ -56,7 +56,7 @@ export function ProfileEditor({ p, onSaved }: { p: Row | null; onSaved?: () => v
       </div>
       {T('detect', 'Words that identify this issuer (one a line)', v.detect, (s) => setV({ ...v, detect: s }), 3, 'A notice whose text has the most of these words is read with this profile.')}
       <fieldset className="ui-group"><legend className="label">Labels in front of each value (one a line; the longest that matches wins)</legend>
-        <div className="tr-grid">{FIELDS.map((k) => T(`f-${k}`, FIELD_LABELS[k], v.fields[k], (s) => setV({ ...v, fields: { ...v.fields, [k]: s } }), 2))}</div></fieldset>
+        <div className="tr-grid">{FIELDS.map((k) => <Fragment key={k}>{T(`f-${k}`, FIELD_LABELS[k], v.fields[k], (s) => setV({ ...v, fields: { ...v.fields, [k]: s } }), 2)}</Fragment>)}</div></fieldset>
       {v.layout !== 'single' && <div className="tr-grid">
         {T('skip', 'Lines that are not trips (words, one a line)', v.skip, (s) => setV({ ...v, skip: s }), 4)}
         {T('fees', 'Statement fees, kept apart (words, one a line)', v.fees, (s) => setV({ ...v, fees: s }), 4)}
