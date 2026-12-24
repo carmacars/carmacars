@@ -234,3 +234,10 @@ test('REQ-1189: one fee table, in the order a lower price cuts them; the rental 
   assert.deepEqual(rows.map((r) => r.key), ['young_driver_21_25', 'coverage_sold', 'delivery', 'addon:gps']);
   assert.deepEqual(rows.map((r) => r.plan), [false, true, false, false]);
 });
+
+test('REQ-1299: a lead\'s number masked for Sales counts as the mobile (the server puts the real one in); half a number does not', () => {
+  const masked = '(905) \u2022\u2022\u2022-\u2022\u202271';
+  assert.equal(missing(base({ mobile: masked }), 'sales').includes('a mobile number'), false);
+  assert.equal(missingFields(base({ mobile: masked }), 'sales', { adding: true }).some((m) => m.field === 'mobile'), false);
+  assert.equal(missing(base({ mobile: '905-555' }), 'sales').includes('a mobile number'), true);
+});
