@@ -13,7 +13,7 @@ export const metadata = pageMeta({ title: 'My pay', path: '/staff/my-pay', noind
 
 // REQ-1114 (6684, Abbas Dec 12): the one page a staff member whose access ended can open while they are still owed money:
 // their pay details, their pay statements and where each payment is. No menu, no other page. Once all is paid it shows only
-// their statements, for a year (REQ-1283, 7581). Active staff are sent to their own pay page.
+// their statements, for a year (REQ-1283, 7572). Active staff are sent to their own pay page.
 export default async function MyPay() {
   const user = await currentUser();
   if (!user) redirect('/sign-in?next=%2Fstaff%2Fmy-pay');
