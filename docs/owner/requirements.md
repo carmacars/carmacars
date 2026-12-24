@@ -878,6 +878,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: code web/src/features/careers/model.ts has "The pay is"
 - Live check: sql select coalesce((select avg((submitted_at is not null)::int) from ai_interviews where sent_at >= timestamptz '2026-12-06' and sent_at < now() - interval '8 days' having count(*) >= 20) > (select avg((submitted_at is not null)::int) from ai_interviews where sent_at < timestamptz '2026-12-06' having count(*) >= 20), false)
 - Live check: sql select not exists (select 1 from ai_interviews i join job_applications j on j.id = i.application_id where i.sent_at >= timestamptz '2026-12-06' and i.state = 'expired' and coalesce(i.reminders_sent, 0) = 0 and i.submitted_at is null and j.hired_user_id is null and j.referred_role_id is null and j.status in ('invited', 'no_show', 'below_bar') and not app.email_is_test(j.email))
+- Live check: sql select exists (select 1 from job_applications where referred_from is not null) and not exists (select 1 from job_applications where referred_from is not null and purged_at is null and (coalesce(full_name, '') = '' or coalesce(email, '') = ''))
 
 ### REQ-064 Rushaan off Sales
 - Status: done
@@ -1246,6 +1247,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5280')
 - Live check: code web/src/features/partners-section/Partner.tsx has "partner-rental-agreements"
 - Live check: owner Fill the [BLANK] terms of docs/source/shareholder_agreement_draft.md, have a lawyer read it, then upload the final PDF in Admin > Company documents > Shareholder agreement; both shareholders sign it there
+- Live check: sql select pg_get_functiondef('public.server_esign_signer(uuid,uuid,uuid)'::regprocedure) ilike '%partner%'
+- Live check: sql select 'agreement_fields' = any(app.ai_purposes())
+- Live check: sql select exists (select 1 from booking_partner_agreements where signed_document_id is not null)
 
 ### REQ-150 An Admin opens his own field shifts
 - Status: done
@@ -1406,6 +1410,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: branded and core Toronto rental searches rank top 3, Search Console shows no errors and most submitted pages indexed, AI-answer readiness checks pass.
 - Live check: view /car-rental/toronto has "Toronto"
 - Live check: owner Cloudflare dashboard, carmacars.ca: Security level Low, Bot Fight Mode off, WAF challenge rules get "and not cf.client.bot", AI Crawl Control does not block (docs/seo/2026-11-28-audit.md section 3)
+- Live check: sql select coalesce((select position <= 3 from app.gsc_page_query where kind = 'query' and key = 'carmacars'), false) and coalesce((select position <= 3 from app.gsc_page_query where kind = 'query' and key = 'car rental toronto'), false)
+- Live check: sql select count(*) filter (where bucket = 'indexed') * 2 > count(*) and count(*) filter (where state ~* '^server error' and live_ok_at is null) = 0 from app.gsc_url_inspection
+- Live check: page /llms.txt has "CarmaCars"
 
 ### REQ-169 Turned-off regions stay off, switchable back
 - Status: done
@@ -2182,6 +2189,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5814')
 - Live check: sql select (app.photo_page_check() ->> 'cars_without')::int = 0 and (app.photo_page_check() ->> 'cars_sample')::int = 0 and (app.photo_page_check() ->> 'pages_without')::int = 0
 - Live check: owner upload real photos for each car that Admin > Settings > Vehicle pages > Every page's photo lists
+- Live check: sql select (app.photo_page_check() ->> 'pages')::int > 0 and (app.photo_page_check() ->> 'pages_without')::int = 0
+- Live check: sql select (app.photo_page_check() ->> 'cars')::int > 0 and (app.photo_page_check() ->> 'cars_without')::int = 0 and (app.photo_page_check() ->> 'cars_sample')::int = 0
 
 ### REQ-109 Admin lists are in the order they came in
 - Status: done
@@ -4144,6 +4153,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select email_auth_reserve > 0 from program_settings order by effective_from desc limit 1))
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='notify_count_auth_emails')
 - Live check: owner the Google client secret step of REQ-165 (GitHub secret AUTH_GOOGLE_CLIENT_SECRET)
+- Live check: sql select (select email_auth_reserve > 0 from program_settings order by effective_from desc limit 1) and exists (select 1 from uptime_checks where key = 'sms_signin' and enabled)
+- Live check: sql select not exists (select 1 from client_errors where message ilike '%Unable to exchange external code%' and created_at > now() - interval '14 days')
+- Live check: sql select (select count(*) from bug_reports where number in (1, 2) and status = 'fixed') = 2
 
 ### REQ-334 Recover the tracker supplier from Made-in-China
 - Status: not started
@@ -6931,6 +6943,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_studio_fill')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_studio_ready')
 - Live check: owner open the CarmaCars Chrome profile signed in to Gemini (rent@ account) with Claude in Chrome connected, so Claude makes each waiting view on Admin > Listings > Gemini studio and checks the car page
+- Live check: sql select exists (select 1 from public.vehicle_photos ph join public.vehicles v on v.id = ph.vehicle_id join public.listing_jobs j on j.vehicle_photo_id = ph.id where not v.is_sample and j.input ->> 'studio' = 'true' and app.photo_render_live(ph))
+
 ### REQ-767 Lead alerts go to everyone who finished onboarding
 - Status: done
 - Proof: supabase/migrations/5773_lead_alerts_all_onboarded.sql (no on-duty check); 5774 and 6404 keep it (lead_alert_users)
@@ -7828,6 +7842,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'holiday_uplift_for')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5721')
 - Live check: owner Abbas opens Google Search Console > Pages and presses Validate fix on each open error (or gives a thread Search Console access) until none is open
+- Live check: sql select (app.holiday_uplift_for(timestamptz '2026-12-25 12:00:00-05') ->> 'bps')::int > 0
+- Live check: sql select exists (select 1 from app.gsc_url_inspection) and not exists (select 1 from app.gsc_url_inspection where state ~* 'error' and live_ok_at is null)
 
 ### REQ-613 Nobody sends an email address or phone number to a customer
 - Status: done
@@ -9226,6 +9242,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (app.settings()).offline_deposit_multiplier >= 2
 - Live check: owner an Admin runs waive_deposit (reason "accepted below 2x by staff") on CC-10024, CC-10008, CC-10689, CC-10481 (covers CC-10580), checks CC-10478, and on each booking the shortfall query below lists
 - Live check: sql select not exists (select 1 from bookings b where b.status::text in ('on_rent','returned','closed') and app.deposit_state(b.id) ->> 'method' in ('e_transfer','cash') and (app.deposit_state(b.id) ->> 'taken_cents')::bigint > 0 and (app.deposit_state(b.id) ->> 'owed_cents')::bigint > 0)
+- Live check: sql select count(*) = 4 from bookings where booking_number in ('CC-10024','CC-10008','CC-10689','CC-10481') and deposit_waived_cents > 0
 
 ### REQ-727 STOP and START act only when they are the whole text
 - Status: done
@@ -9319,6 +9336,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5620')
 - Live check: sql select app.override_label('owner_sign') ilike '%owner has not signed%'
 - Live check: owner In Admin, record CC-10689, CC-10608, CC-10468 and CC-10741 at the listed times with Override and record and the reason, and waive the deposits staff accepted less or none for (or confirm they are recorded)
+- Live check: sql select count(*) = 4 from bookings where booking_number in ('CC-10689','CC-10608','CC-10468','CC-10741') and status::text in ('on_rent','returned','closed')
 
 ### REQ-734 A paid Protection Plan confirms the coverage
 - Status: done
@@ -9375,6 +9393,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5621')
 - Live check: sql select app.override_label('plate') ilike '%Admin may record it anyway%'
 - Live check: owner In Admin, record CC-10474 (no plate) with Override and record and the reason, or confirm it is recorded
+- Live check: sql select exists (select 1 from bookings where booking_number = 'CC-10474' and status::text in ('on_rent','returned','closed'))
 
 ### REQ-776 Marketing email goes through Amazon SES too
 - Status: done
@@ -10064,6 +10083,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from app.ai_served where provider = 'workers_ai' and ok)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6254')
 - Live check: owner Cloudflare dashboard > My Profile > API Tokens > Create Token (Workers AI template), then paste it in GitHub > Settings > Secrets and variables > Actions > New repository secret AI_API_KEY
+- Live check: sql select exists (select 1 from app.ai_served where provider = 'workers_ai' and ok and purpose in ('interview_score','interview_followup','faq_reply','chat','draft_copy','guide_rewrite','seo_page','seo_article','seo_car','translate','phone_summary','claim_read','car_value','intent_enrich'))
+- Live check: sql select exists (select 1 from app.ai_served where provider = 'workers_ai' and ok and purpose in ('licence_read','permit_read','vin_read','plate_detect','toll_read','receipt_read','dash_read','agreement_fields','colour_read'))
+- Live check: sql select exists (select 1 from app.ai_served where provider = 'workers_ai' and ok and purpose like '%transcribe%')
 
 ### REQ-837 staff_onboarding_status hides test staff
 - Status: done
@@ -10097,6 +10119,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'photo_render_order')
 - Live check: code web/src/features/gemini-studio/studio.ts has "STUDIO_RULES"
 - Live check: owner open the CarmaCars Chrome profile signed in to Gemini (rent@ account) with Claude in Chrome connected, so Claude makes each waiting view on Admin > Listings > Gemini studio and checks the car page
+- Live check: sql select exists (select 1 from (select ph.vehicle_id from public.vehicle_photos ph join public.vehicles v on v.id = ph.vehicle_id where not v.is_sample and ph.shot_type = any (app.photo_render_order()) and app.photo_render_live(ph) group by ph.vehicle_id having count(distinct ph.shot_type) = cardinality(app.photo_render_order())) x where app.public_listing_photos(x.vehicle_id) -> 0 ->> 'shot' = 'left')
 
 ## REQ-844 The app is fully native and does everything the website does (Dec 7 2026)
 - Status: in progress
@@ -10310,6 +10333,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code supabase/migrations/6434_req997_partner_purchase.sql has "REQ-997"
 - Live check: sql select exists (select 1 from bookings where partner_cost_cents is not null)
 - Checked: Dec 19 sweep (REQ-1223): built; no partner cost entered live; the purchase amounts are staff or owner data entry (many partner_cost To dos open).
+- Live check: sql select (select count(*) from partners where payout_basis = 'purchase') >= 2 and not exists (select 1 from owner_statements s join partners p on p.owner_id = s.owner_id where p.payout_basis = 'purchase' and s.status::text = 'draft')
+- Live check: sql select not exists (select 1 from bookings b where app.partner_purchase(b.vehicle_id) and b.booking_type::text <> 'owner' and b.status::text = 'confirmed' and b.partner_cost_cents is null and b.pickup_at > timestamptz '2026-10-01 00:00:00-04' and not exists (select 1 from tasks t where t.booking_id = b.id and t.task_type = 'partner_cost_missing'))
+- Live check: sql select not exists (select 1 from bookings where partner_cost_cents > 0 and partner_cost_expense_id is null)
 
 ### REQ-989 Partner portals: invite links, own cars and prices, availability, rules, insurance and agreements (Mahad doc 2 edit 31, Dec 11 2026)
 - Status: done
@@ -10564,6 +10590,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from owner_referral_shares where owner_statement_id = '2f4ecb0c-cfaa-438f-b9db-8d0a48129ae6')
 - Live check: sql select exists (select 1 from booking_splits x join bookings b on b.id = x.booking_id where b.booking_number = 'CC-10048' and x.uncollected_cents > 0)
 - Checked: Dec 19 sweep (REQ-1223): referral shares sync when the referrer's statement is built; the December statements (Jan 8-10) carry CC-10048. Done then.
+- Live check: sql select exists (select 1 from owner_referral_shares s join bookings b on b.id = s.booking_id join owner_statements st on st.id = s.owner_statement_id where b.booking_number = 'CC-10048' and st.statement_month = date '2026-12-01')
 
 ### REQ-1135 An extension entered as a fee is rental: the owner gets their share (Dec 13 2026)
 - Status: done
@@ -10606,6 +10633,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select cardinality(app.owner_payout_blockers('8f32cc8f-5211-4343-aeac-d291b82bad4c')) = 0
 - Live check: sql select cardinality(app.owner_payout_blockers('c0f92065-ac6f-477f-a7d4-8c3caf47e04c')) = 0
 - Checked: Dec 19 sweep (REQ-1223): no owner payout since Dec 10: the wallet held $5,150.09 against about $13,470 approved. The "pay what fits, staff first" fix is REQ-1225 (7306, thread uhma6p). Mahad still has the bank blocker; Sala has 3 unsigned Vehicle Schedules.
+- Live check: sql select exists (select 1 from owner_statements where statement_number = 'ST-1024' and status::text in ('approved','paid'))
+- Live check: sql select not exists (select 1 from owner_payout_accounts a where a.is_current and a.method::text = 'bank_transfer' and a.verified_at is null)
+- Live check: sql select not exists (select 1 from tasks t join owner_payout_accounts a on a.id = t.related_id where t.task_type = 'verify_payout_account' and t.status::text in ('open','in_progress','waiting') and a.method::text = 'bank_transfer')
 
 ### REQ-1061 Owner statements approve themselves and owner payouts go out automatically once the owner is ready, with a monthly self-check (Dec 12 2026)
 - Status: in progress
@@ -10635,6 +10665,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Checked: Dec 19 sweep (REQ-1223): waits for REQ-1225 (wallet pays what fits, 7306) to go live; no owner payout since Dec 10.
 - Checked: Dec 20 (REQ-1223): owner payouts of Karan, max, Kartik and Aditya failed again on Dec 19 with "Airwallex refused it: This field is required" at beneficiary creation (no beneficiary made). airwallexRefusal (airwallex-api.ts) now adds the field Airwallex names; the next try records it. Mahad: bank blocker; Sala: not approved in the call.
 - Checked: Dec 21 (REQ-1223): the Dec 20 rebuild failed again; with 4z25 the reason names bank_details.bank_name. beneficiaryBody now sends bank_name from the institution number (caBankName, payout-steps.ts).
+- Live check: sql select exists (select 1 from audit_log where action = 'owner_statement_auto_approved')
+- Live check: sql select exists (select 1 from audit_log a join payouts p on p.id::text = a.entity_id where a.action = 'payout_auto_approved' and p.payee_type::text = 'owner' and p.status::text = 'paid')
 
 ### REQ-1060 Goodwill 20% management fee for Salah and Aditya, and every owner told their statements are updated (Dec 12 2026)
 - Status: done
@@ -10769,7 +10801,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6390')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6391')
 - Live check: owner an Admin marks each of the 29 Dec 11 staff bug reports fixed or triaged with a note in Admin > Bug reports (a production write; the code fixes are live)
-
+- Live check: sql select not exists (select 1 from bug_reports where created_at < timestamptz '2026-12-12' and status in ('new', 'triaged') and coalesce(btrim(admin_notes), '') = '')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6391') and position('listing_photo_problems' in pg_get_functiondef('app.fx_today(uuid, date)'::regprocedure)) > 0
 
 ### REQ-861 AI spend alert at US$5 a month (Dec 11 2026)
 - Status: done
@@ -13927,6 +13960,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7356_req1262_shareholder_owners_no_portal_steps.sql (owner_payout_blockers, admin_owner_payout_account); web/src/app/admin/owners/[id]/page.tsx (Payout bank account card)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section O)
 - Done when: Abbas's and Mahad's statements approve and their payouts go with no step from either of them except, at most, one bank-details entry if none is held.
+- Live check: sql select not exists (select 1 from owners o where o.is_shareholder and cardinality(array_remove(app.owner_payout_blockers(o.id), 'bank')) > 0)
+- Live check: sql select (select count(distinct p.owner_id) from payouts p join owners o on o.id = p.owner_id where o.is_shareholder and p.payee_type::text = 'owner' and p.kind::text = 'owner_statement' and p.status::text = 'paid') >= 2
 
 ### REQ-1263 One live payout chart, held until Abbas approves it (Dec 21 2026)
 - Status: done
@@ -13968,6 +14003,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site an incoming call popup shows the caller's bookings, the name opens the profile, and there is no Edit button.
 - Live check: code web/src/features/caller/CallerPopup.tsx has "caller-name-link"
 - Checked: Dec 23, used in a browser at 375 and 1440 on the production build of the release: a ringing call shows the bookings with links, the name opens the renter, no Edit. Left: one real call, signed in on the live site.
+- Live check: sql select exists (select 1 from phone_activity a where a.kind = 'call' and a.direction = 'in' and a.renter_id is not null and a.started_at > timestamptz '2026-12-23' and jsonb_array_length(app.caller_renter(a.renter_id) -> 'bookings') > 0)
 
 ### REQ-1234 Every UI component has one owner and an adaptive layout, guarded by lint rules
 - Status: done
@@ -14035,6 +14071,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site a field person opens Menu, +, Upload a receipt.
 - Live check: code web/src/features/field-portal/AddButton.tsx has "asked !== startOpen"
 - Checked: Dec 23, used in a browser at 375 and 1440 on the production build of the release: from Today the item opens the receipt form, and again after closing it. Left: one tap on the live site, signed in as field staff, after the release.
+- Live check: sql select exists (select 1 from expense_entries e join staff_profiles s on s.user_id = e.created_by where 'field' = any (s.functions) and e.original is not null and e.created_at > timestamptz '2026-12-23')
 
 ### REQ-1240 Staff with two portals see one combined menu
 - Status: done
@@ -14056,6 +14093,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: an Admin presses it on a live replacement and both numbers match.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7363')
 - Live check: sql select exists (select 1 from bookings b join insurer_invoices i on i.booking_id = b.id where b.insurer_invoice_number = i.invoice_number)
+- Live check: sql select exists (select 1 from booking_events where kind = 'insurer_claim' and note like 'Invoice number changed from % to match the booking')
 
 ### REQ-1242 Last request step: offer Book instantly for a complete profile (optional)
 - Status: done
@@ -14098,6 +14136,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each Lens view is opened live and shows data, with a check for each.
 - Live check: code web/src/features/lens/model.ts has "every replay, heat map and live screen was blank"
 - Checked: Dec 23, used in a browser at 375 and 1440 on the production build of the release: a recording replays the page, the heat map and How far they read draw over it, Watch page shows the visitor's page live. Left: the same look on the live site, signed in, after the release.
+- Live check: sql select exists (select 1 from lens_recordings where at > now() - interval '2 days' and length(html) > 2000)
+- Live check: sql select exists (select 1 from lens_clicks where at > now() - interval '2 days')
 
 ### REQ-1246 The map's Open in visitors button works
 - Status: in progress
@@ -14120,7 +14160,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: five messages from one person show as one card on the live Alerts page.
 - Live check: sql select exists (select 1 from notifications n where n.entity is not null and n.entity_id is not null and n.created_at > now() - interval '1 day' group by n.user_id, n.entity_id having count(*) >= 5)
 - Checked: Dec 23 live audit: one person's five alerts in a day carry the person's id, which the grouping needs. Dec 23, used in a browser at 375 and 1440 on the production build of the release: five chat messages, a lead and a hot visit of one person are one card, another lead stays apart. Left: one look at the live Alerts page, signed in, after the release.
-
+- Live check: sql select exists (select 1 from (select entity, entity_id from notifications where entity in ('lead', 'chat_conversation', 'contact_capture', 'phone_thread') and entity_id is not null and created_at > now() - interval '7 days' order by created_at desc limit 50) x where cardinality(app.alert_who(x.entity, x.entity_id)) > 1)
+- Live check: sql select exists (select 1 from notifications n where n.entity is not null and n.entity_id is not null and n.created_at > now() - interval '7 days' group by n.user_id, n.entity_id having count(*) >= 5)
 
 ### REQ-1248 Hot visitor alerts show the score, a colour and the reasons
 - Status: in progress
@@ -14132,7 +14173,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a live hot visitor alert shows score, colour and reasons.
 - Live check: sql select exists (select 1 from notifications n join app_events e on e.id = n.event_id where e.payload ? 'score' and jsonb_array_length(coalesce(e.payload -> 'reasons', '[]'::jsonb)) > 0 and n.created_at > now() - interval '14 days' and n.body like 'Score %')
 - Checked: Dec 23 live audit: a hot visitor alert of the last 14 days carries its score and reasons. Dec 23, used in a browser at 375 and 1440 on the production build of the release: 92 /100, Very hot in red, with the reasons. Left: one look at the colour on the live Alerts page, signed in.
-
 
 ### REQ-1249 Game stats by day, 7, 30, 90 days and all time, with a chart
 - Status: done

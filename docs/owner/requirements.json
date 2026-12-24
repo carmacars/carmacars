@@ -1174,7 +1174,8 @@
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5161')",
       "code web/src/features/careers/model.ts has \"The pay is\"",
       "sql select coalesce((select avg((submitted_at is not null)::int) from ai_interviews where sent_at >= timestamptz '2026-12-06' and sent_at < now() - interval '8 days' having count(*) >= 20) > (select avg((submitted_at is not null)::int) from ai_interviews where sent_at < timestamptz '2026-12-06' having count(*) >= 20), false)",
-      "sql select not exists (select 1 from ai_interviews i join job_applications j on j.id = i.application_id where i.sent_at >= timestamptz '2026-12-06' and i.state = 'expired' and coalesce(i.reminders_sent, 0) = 0 and i.submitted_at is null and j.hired_user_id is null and j.referred_role_id is null and j.status in ('invited', 'no_show', 'below_bar') and not app.email_is_test(j.email))"
+      "sql select not exists (select 1 from ai_interviews i join job_applications j on j.id = i.application_id where i.sent_at >= timestamptz '2026-12-06' and i.state = 'expired' and coalesce(i.reminders_sent, 0) = 0 and i.submitted_at is null and j.hired_user_id is null and j.referred_role_id is null and j.status in ('invited', 'no_show', 'below_bar') and not app.email_is_test(j.email))",
+      "sql select exists (select 1 from job_applications where referred_from is not null) and not exists (select 1 from job_applications where referred_from is not null and purged_at is null and (coalesce(full_name, '') = '' or coalesce(email, '') = ''))"
     ]
   },
   {
@@ -1663,7 +1664,10 @@
       "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'booking_partner_agreements')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5280')",
       "code web/src/features/partners-section/Partner.tsx has \"partner-rental-agreements\"",
-      "owner Fill the [BLANK] terms of docs/source/shareholder_agreement_draft.md, have a lawyer read it, then upload the final PDF in Admin > Company documents > Shareholder agreement; both shareholders sign it there"
+      "owner Fill the [BLANK] terms of docs/source/shareholder_agreement_draft.md, have a lawyer read it, then upload the final PDF in Admin > Company documents > Shareholder agreement; both shareholders sign it there",
+      "sql select pg_get_functiondef('public.server_esign_signer(uuid,uuid,uuid)'::regprocedure) ilike '%partner%'",
+      "sql select 'agreement_fields' = any(app.ai_purposes())",
+      "sql select exists (select 1 from booking_partner_agreements where signed_document_id is not null)"
     ]
   },
   {
@@ -1872,7 +1876,10 @@
     "test": "GAP",
     "live_checks": [
       "view /car-rental/toronto has \"Toronto\"",
-      "owner Cloudflare dashboard, carmacars.ca: Security level Low, Bot Fight Mode off, WAF challenge rules get \"and not cf.client.bot\", AI Crawl Control does not block (docs/seo/2026-11-28-audit.md section 3)"
+      "owner Cloudflare dashboard, carmacars.ca: Security level Low, Bot Fight Mode off, WAF challenge rules get \"and not cf.client.bot\", AI Crawl Control does not block (docs/seo/2026-11-28-audit.md section 3)",
+      "sql select coalesce((select position <= 3 from app.gsc_page_query where kind = 'query' and key = 'carmacars'), false) and coalesce((select position <= 3 from app.gsc_page_query where kind = 'query' and key = 'car rental toronto'), false)",
+      "sql select count(*) filter (where bucket = 'indexed') * 2 > count(*) and count(*) filter (where state ~* '^server error' and live_ok_at is null) = 0 from app.gsc_url_inspection",
+      "page /llms.txt has \"CarmaCars\""
     ]
   },
   {
@@ -2925,7 +2932,9 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='photo_page_check')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5814')",
       "sql select (app.photo_page_check() ->> 'cars_without')::int = 0 and (app.photo_page_check() ->> 'cars_sample')::int = 0 and (app.photo_page_check() ->> 'pages_without')::int = 0",
-      "owner upload real photos for each car that Admin > Settings > Vehicle pages > Every page's photo lists"
+      "owner upload real photos for each car that Admin > Settings > Vehicle pages > Every page's photo lists",
+      "sql select (app.photo_page_check() ->> 'pages')::int > 0 and (app.photo_page_check() ->> 'pages_without')::int = 0",
+      "sql select (app.photo_page_check() ->> 'cars')::int > 0 and (app.photo_page_check() ->> 'cars_without')::int = 0 and (app.photo_page_check() ->> 'cars_sample')::int = 0"
     ]
   },
   {
@@ -5614,7 +5623,10 @@
     "live_checks": [
       "sql select ((select email_auth_reserve > 0 from program_settings order by effective_from desc limit 1))",
       "sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='notify_count_auth_emails')",
-      "owner the Google client secret step of REQ-165 (GitHub secret AUTH_GOOGLE_CLIENT_SECRET)"
+      "owner the Google client secret step of REQ-165 (GitHub secret AUTH_GOOGLE_CLIENT_SECRET)",
+      "sql select (select email_auth_reserve > 0 from program_settings order by effective_from desc limit 1) and exists (select 1 from uptime_checks where key = 'sms_signin' and enabled)",
+      "sql select not exists (select 1 from client_errors where message ilike '%Unable to exchange external code%' and created_at > now() - interval '14 days')",
+      "sql select (select count(*) from bug_reports where number in (1, 2) and status = 'fixed') = 2"
     ]
   },
   {
@@ -9209,7 +9221,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'studio_waiting_photos')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_studio_fill')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_studio_ready')",
-      "owner open the CarmaCars Chrome profile signed in to Gemini (rent@ account) with Claude in Chrome connected, so Claude makes each waiting view on Admin > Listings > Gemini studio and checks the car page"
+      "owner open the CarmaCars Chrome profile signed in to Gemini (rent@ account) with Claude in Chrome connected, so Claude makes each waiting view on Admin > Listings > Gemini studio and checks the car page",
+      "sql select exists (select 1 from public.vehicle_photos ph join public.vehicles v on v.id = ph.vehicle_id join public.listing_jobs j on j.vehicle_photo_id = ph.id where not v.is_sample and j.input ->> 'studio' = 'true' and app.photo_render_live(ph))"
     ]
   },
   {
@@ -10440,7 +10453,9 @@
       "sql select exists (select 1 from public.reward_holidays where uplift_bps > 0)",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'holiday_uplift_for')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5721')",
-      "owner Abbas opens Google Search Console > Pages and presses Validate fix on each open error (or gives a thread Search Console access) until none is open"
+      "owner Abbas opens Google Search Console > Pages and presses Validate fix on each open error (or gives a thread Search Console access) until none is open",
+      "sql select (app.holiday_uplift_for(timestamptz '2026-12-25 12:00:00-05') ->> 'bps')::int > 0",
+      "sql select exists (select 1 from app.gsc_url_inspection) and not exists (select 1 from app.gsc_url_inspection where state ~* 'error' and live_ok_at is null)"
     ]
   },
   {
@@ -12368,7 +12383,8 @@
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5576')",
       "sql select (app.settings()).offline_deposit_multiplier >= 2",
       "owner an Admin runs waive_deposit (reason \"accepted below 2x by staff\") on CC-10024, CC-10008, CC-10689, CC-10481 (covers CC-10580), checks CC-10478, and on each booking the shortfall query below lists",
-      "sql select not exists (select 1 from bookings b where b.status::text in ('on_rent','returned','closed') and app.deposit_state(b.id) ->> 'method' in ('e_transfer','cash') and (app.deposit_state(b.id) ->> 'taken_cents')::bigint > 0 and (app.deposit_state(b.id) ->> 'owed_cents')::bigint > 0)"
+      "sql select not exists (select 1 from bookings b where b.status::text in ('on_rent','returned','closed') and app.deposit_state(b.id) ->> 'method' in ('e_transfer','cash') and (app.deposit_state(b.id) ->> 'taken_cents')::bigint > 0 and (app.deposit_state(b.id) ->> 'owed_cents')::bigint > 0)",
+      "sql select count(*) = 4 from bookings where booking_number in ('CC-10024','CC-10008','CC-10689','CC-10481') and deposit_waived_cents > 0"
     ]
   },
   {
@@ -12502,7 +12518,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'override_label')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5620')",
       "sql select app.override_label('owner_sign') ilike '%owner has not signed%'",
-      "owner In Admin, record CC-10689, CC-10608, CC-10468 and CC-10741 at the listed times with Override and record and the reason, and waive the deposits staff accepted less or none for (or confirm they are recorded)"
+      "owner In Admin, record CC-10689, CC-10608, CC-10468 and CC-10741 at the listed times with Override and record and the reason, and waive the deposits staff accepted less or none for (or confirm they are recorded)",
+      "sql select count(*) = 4 from bookings where booking_number in ('CC-10689','CC-10608','CC-10468','CC-10741') and status::text in ('on_rent','returned','closed')"
     ]
   },
   {
@@ -12584,7 +12601,8 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5621')",
       "sql select app.override_label('plate') ilike '%Admin may record it anyway%'",
-      "owner In Admin, record CC-10474 (no plate) with Override and record and the reason, or confirm it is recorded"
+      "owner In Admin, record CC-10474 (no plate) with Override and record and the reason, or confirm it is recorded",
+      "sql select exists (select 1 from bookings where booking_number = 'CC-10474' and status::text in ('on_rent','returned','closed'))"
     ]
   },
   {
@@ -13553,7 +13571,10 @@
       "sql select exists (select 1 from information_schema.columns where table_name = 'ai_served' and column_name = 'usd')",
       "sql select exists (select 1 from app.ai_served where provider = 'workers_ai' and ok)",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6254')",
-      "owner Cloudflare dashboard > My Profile > API Tokens > Create Token (Workers AI template), then paste it in GitHub > Settings > Secrets and variables > Actions > New repository secret AI_API_KEY"
+      "owner Cloudflare dashboard > My Profile > API Tokens > Create Token (Workers AI template), then paste it in GitHub > Settings > Secrets and variables > Actions > New repository secret AI_API_KEY",
+      "sql select exists (select 1 from app.ai_served where provider = 'workers_ai' and ok and purpose in ('interview_score','interview_followup','faq_reply','chat','draft_copy','guide_rewrite','seo_page','seo_article','seo_car','translate','phone_summary','claim_read','car_value','intent_enrich'))",
+      "sql select exists (select 1 from app.ai_served where provider = 'workers_ai' and ok and purpose in ('licence_read','permit_read','vin_read','plate_detect','toll_read','receipt_read','dash_read','agreement_fields','colour_read'))",
+      "sql select exists (select 1 from app.ai_served where provider = 'workers_ai' and ok and purpose like '%transcribe%')"
     ]
   },
   {
@@ -13601,7 +13622,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'photo_render_order')",
       "code web/src/features/gemini-studio/studio.ts has \"STUDIO_RULES\"",
-      "owner open the CarmaCars Chrome profile signed in to Gemini (rent@ account) with Claude in Chrome connected, so Claude makes each waiting view on Admin > Listings > Gemini studio and checks the car page"
+      "owner open the CarmaCars Chrome profile signed in to Gemini (rent@ account) with Claude in Chrome connected, so Claude makes each waiting view on Admin > Listings > Gemini studio and checks the car page",
+      "sql select exists (select 1 from (select ph.vehicle_id from public.vehicle_photos ph join public.vehicles v on v.id = ph.vehicle_id where not v.is_sample and ph.shot_type = any (app.photo_render_order()) and app.photo_render_live(ph) group by ph.vehicle_id having count(distinct ph.shot_type) = cardinality(app.photo_render_order())) x where app.public_listing_photos(x.vehicle_id) -> 0 ->> 'shot' = 'left')"
     ]
   },
   {
@@ -13901,7 +13923,10 @@
     "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-997 section)",
     "live_checks": [
       "code supabase/migrations/6434_req997_partner_purchase.sql has \"REQ-997\"",
-      "sql select exists (select 1 from bookings where partner_cost_cents is not null)"
+      "sql select exists (select 1 from bookings where partner_cost_cents is not null)",
+      "sql select (select count(*) from partners where payout_basis = 'purchase') >= 2 and not exists (select 1 from owner_statements s join partners p on p.owner_id = s.owner_id where p.payout_basis = 'purchase' and s.status::text = 'draft')",
+      "sql select not exists (select 1 from bookings b where app.partner_purchase(b.vehicle_id) and b.booking_type::text <> 'owner' and b.status::text = 'confirmed' and b.partner_cost_cents is null and b.pickup_at > timestamptz '2026-10-01 00:00:00-04' and not exists (select 1 from tasks t where t.booking_id = b.id and t.task_type = 'partner_cost_missing'))",
+      "sql select not exists (select 1 from bookings where partner_cost_cents > 0 and partner_cost_expense_id is null)"
     ]
   },
   {
@@ -14239,7 +14264,8 @@
       "sql select exists (select 1 from owner_referral_shares s join bookings b on b.id = s.booking_id where b.booking_number = 'CC-10048')",
       "sql select exists (select 1 from booking_splits x join bookings b on b.id = x.booking_id where b.booking_number = 'CC-10048' and x.owner_revenue_cents > 0 and x.status <> 'reversed')",
       "sql select exists (select 1 from owner_referral_shares where owner_statement_id = '2f4ecb0c-cfaa-438f-b9db-8d0a48129ae6')",
-      "sql select exists (select 1 from booking_splits x join bookings b on b.id = x.booking_id where b.booking_number = 'CC-10048' and x.uncollected_cents > 0)"
+      "sql select exists (select 1 from booking_splits x join bookings b on b.id = x.booking_id where b.booking_number = 'CC-10048' and x.uncollected_cents > 0)",
+      "sql select exists (select 1 from owner_referral_shares s join bookings b on b.id = s.booking_id join owner_statements st on st.id = s.owner_statement_id where b.booking_number = 'CC-10048' and st.statement_month = date '2026-12-01')"
     ]
   },
   {
@@ -14294,7 +14320,10 @@
       "sql select cardinality(app.owner_payout_blockers('6484ba68-0624-473a-abbf-c40fb164e2a3')) = 0",
       "sql select cardinality(app.owner_payout_blockers('42fb4ec9-b108-43c3-aa45-39aafe1e233a')) = 0",
       "sql select cardinality(app.owner_payout_blockers('8f32cc8f-5211-4343-aeac-d291b82bad4c')) = 0",
-      "sql select cardinality(app.owner_payout_blockers('c0f92065-ac6f-477f-a7d4-8c3caf47e04c')) = 0"
+      "sql select cardinality(app.owner_payout_blockers('c0f92065-ac6f-477f-a7d4-8c3caf47e04c')) = 0",
+      "sql select exists (select 1 from owner_statements where statement_number = 'ST-1024' and status::text in ('approved','paid'))",
+      "sql select not exists (select 1 from owner_payout_accounts a where a.is_current and a.method::text = 'bank_transfer' and a.verified_at is null)",
+      "sql select not exists (select 1 from tasks t join owner_payout_accounts a on a.id = t.related_id where t.task_type = 'verify_payout_account' and t.status::text in ('open','in_progress','waiting') and a.method::text = 'bank_transfer')"
     ]
   },
   {
@@ -14317,7 +14346,9 @@
       "sql select not ('bank' = any (app.owner_payout_blockers('6484ba68-0624-473a-abbf-c40fb164e2a3')))",
       "sql select not ('bank' = any (app.owner_payout_blockers('42fb4ec9-b108-43c3-aa45-39aafe1e233a')))",
       "sql select not ('bank' = any (app.owner_payout_blockers('8f32cc8f-5211-4343-aeac-d291b82bad4c')))",
-      "sql select not ('bank' = any (app.owner_payout_blockers('c0f92065-ac6f-477f-a7d4-8c3caf47e04c')))"
+      "sql select not ('bank' = any (app.owner_payout_blockers('c0f92065-ac6f-477f-a7d4-8c3caf47e04c')))",
+      "sql select exists (select 1 from audit_log where action = 'owner_statement_auto_approved')",
+      "sql select exists (select 1 from audit_log a join payouts p on p.id::text = a.entity_id where a.action = 'payout_auto_approved' and p.payee_type::text = 'owner' and p.status::text = 'paid')"
     ]
   },
   {
@@ -14499,7 +14530,9 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.fx_today')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6390')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6391')",
-      "owner an Admin marks each of the 29 Dec 11 staff bug reports fixed or triaged with a note in Admin > Bug reports (a production write; the code fixes are live)"
+      "owner an Admin marks each of the 29 Dec 11 staff bug reports fixed or triaged with a note in Admin > Bug reports (a production write; the code fixes are live)",
+      "sql select not exists (select 1 from bug_reports where created_at < timestamptz '2026-12-12' and status in ('new', 'triaged') and coalesce(btrim(admin_notes), '') = '')",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6391') and position('listing_photo_problems' in pg_get_functiondef('app.fx_today(uuid, date)'::regprocedure)) > 0"
     ]
   },
   {
@@ -18927,7 +18960,10 @@
     "done_when": "Abbas's and Mahad's statements approve and their payouts go with no step from either of them except, at most, one bank-details entry if none is held.",
     "proof": "supabase/migrations/7356_req1262_shareholder_owners_no_portal_steps.sql (owner_payout_blockers, admin_owner_payout_account); web/src/app/admin/owners/[id]/page.tsx (Payout bank account card)",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section O)",
-    "live_checks": []
+    "live_checks": [
+      "sql select not exists (select 1 from owners o where o.is_shareholder and cardinality(array_remove(app.owner_payout_blockers(o.id), 'bank')) > 0)",
+      "sql select (select count(distinct p.owner_id) from payouts p join owners o on o.id = p.owner_id where o.is_shareholder and p.payee_type::text = 'owner' and p.kind::text = 'owner_statement' and p.status::text = 'paid') >= 2"
+    ]
   },
   {
     "id": "REQ-1263",
@@ -18982,7 +19018,8 @@
     "proof": "web/src/features/caller/CallerPopup.tsx (name link, bookings list), CallHelper.tsx (no Edit link), model.ts callerHref; supabase/migrations/7377_req1233_1243_1244_caller_bookings_daily_rate_cars.sql (app.caller_renter bookings)",
     "test": "web/src/features/caller/call-helper.test.ts (REQ-1233); supabase/tests/99_req293_car_swap_price.sql (caller bookings)",
     "live_checks": [
-      "code web/src/features/caller/CallerPopup.tsx has \"caller-name-link\""
+      "code web/src/features/caller/CallerPopup.tsx has \"caller-name-link\"",
+      "sql select exists (select 1 from phone_activity a where a.kind = 'call' and a.direction = 'in' and a.renter_id is not null and a.started_at > timestamptz '2026-12-23' and jsonb_array_length(app.caller_renter(a.renter_id) -> 'bookings') > 0)"
     ]
   },
   {
@@ -19077,7 +19114,8 @@
     "proof": "web/src/features/top-bar/links.ts STAFF_CREATE (Upload a receipt opens /staff/field?add=money, the field Money spent form with the receipt photo); web/src/features/field-portal/AddButton.tsx (the sheet follows the address: tapped on Today the item opened nothing before)",
     "test": "web/src/features/access/roles.test.ts (REQ-1240 test also checks Upload a receipt); web/tests/e2e/signin.spec.ts 'top bar' (tapped on Today, the form opens, twice)",
     "live_checks": [
-      "code web/src/features/field-portal/AddButton.tsx has \"asked !== startOpen\""
+      "code web/src/features/field-portal/AddButton.tsx has \"asked !== startOpen\"",
+      "sql select exists (select 1 from expense_entries e join staff_profiles s on s.user_id = e.created_by where 'field' = any (s.functions) and e.original is not null and e.created_at > timestamptz '2026-12-23')"
     ]
   },
   {
@@ -19108,7 +19146,8 @@
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1241 lines)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7363')",
-      "sql select exists (select 1 from bookings b join insurer_invoices i on i.booking_id = b.id where b.insurer_invoice_number = i.invoice_number)"
+      "sql select exists (select 1 from bookings b join insurer_invoices i on i.booking_id = b.id where b.insurer_invoice_number = i.invoice_number)",
+      "sql select exists (select 1 from booking_events where kind = 'insurer_claim' and note like 'Invoice number changed from % to match the booking')"
     ]
   },
   {
@@ -19168,7 +19207,9 @@
     "proof": "web/src/features/lens/model.ts sanitizeCopy (root cause: the cleaner removed the whole page after the <base> that every copy starts with, so every replay, heat map and live screen was blank); web/src/app/api/lens/route.ts (clicks and copies are never dropped by the 1.5 second limit); web/src/features/visitors/visitors.css (the watched page has the full row width); web/src/features/lens/capture.ts (startLive resets the frame hash), Viewer.tsx (draws when the frame is already loaded), WatchLive.tsx (says why a picture is missing), Heatmaps.tsx (no-click note)",
     "test": "web/src/features/alerts/group.test.ts (hot band, person grouping share the file); web/src/lib/track/shared.test.ts 'REQ-1096 Lens copy is a picture' (the page itself stays); live check after deploy",
     "live_checks": [
-      "code web/src/features/lens/model.ts has \"every replay, heat map and live screen was blank\""
+      "code web/src/features/lens/model.ts has \"every replay, heat map and live screen was blank\"",
+      "sql select exists (select 1 from lens_recordings where at > now() - interval '2 days' and length(html) > 2000)",
+      "sql select exists (select 1 from lens_clicks where at > now() - interval '2 days')"
     ]
   },
   {
@@ -19198,7 +19239,9 @@
     "proof": "supabase/migrations/7429_req1247_alerts_joined_by_person.sql (app.alert_who: one person across visit, chat, form, lead, booking, renter and phone); supabase/migrations/7353_req1247_alert_person_context.sql (feed returns entity, entity_id, data), web/src/features/alerts/person.ts groupPerson, AlertsFeed.tsx",
     "test": "web/src/features/alerts/group.test.ts 'five back to back alerts', 'a visit, a chat and a lead that share a mark are one person'; supabase/tests/99_offer_claims.sql",
     "live_checks": [
-      "sql select exists (select 1 from notifications n where n.entity is not null and n.entity_id is not null and n.created_at > now() - interval '1 day' group by n.user_id, n.entity_id having count(*) >= 5)"
+      "sql select exists (select 1 from notifications n where n.entity is not null and n.entity_id is not null and n.created_at > now() - interval '1 day' group by n.user_id, n.entity_id having count(*) >= 5)",
+      "sql select exists (select 1 from (select entity, entity_id from notifications where entity in ('lead', 'chat_conversation', 'contact_capture', 'phone_thread') and entity_id is not null and created_at > now() - interval '7 days' order by created_at desc limit 50) x where cardinality(app.alert_who(x.entity, x.entity_id)) > 1)",
+      "sql select exists (select 1 from notifications n where n.entity is not null and n.entity_id is not null and n.created_at > now() - interval '7 days' group by n.user_id, n.entity_id having count(*) >= 5)"
     ]
   },
   {
