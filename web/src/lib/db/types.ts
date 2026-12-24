@@ -16776,6 +16776,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      licence_asks: {
+        Row: {
+          id: string;
+          booking_id: string;
+          driver_id: string;
+          upload_id: string;
+          code: string;
+          message: string;
+          asked_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          driver_id: string;
+          upload_id: string;
+          code: string;
+          message: string;
+          asked_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          driver_id?: string;
+          upload_id?: string;
+          code?: string;
+          message?: string;
+          asked_at?: string;
+        };
+        Relationships: [];
+      };
       licence_read_tries: {
         Row: {
           upload_id: string;
