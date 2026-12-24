@@ -13690,12 +13690,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7365')
 
 ### REQ-1237 Mahad's Airwallex setup is checked against ours; card payments, staff cards and expenses work
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "Mahad got his Claude to do a bunch of Airwallex setup stuff, and I know you did it as well. So he gave me this list to explain everything he did. So please just review it and make sure it doesn't counteract anything that you've done, and make sure everything has been set up properly for the stuff that you've done on the website for Airwallex. I haven't seen any credit card payments go through, so just please make sure everything's working properly, and make sure that the card spend stuff for staff is working properly as well, and all expenses are being tracked easily. (list: https://claude.ai/artifact/NTDP1z7qkxL6YXC3gVqrRd)"
 - Rule: each item on Mahad's list is checked against our Airwallex code and settings; conflicts are fixed; a card payment and a staff card spend each show in Admin with the expense recorded.
-- Proof: none yet
-- Test: GAP
+- Proof: docs/changes/2026-12-21-req1237-airwallex-check.md; web/src/features/api-access/airwallex-inspect.ts (not_paid, issuing in airwallex_account, live Dec 24). Live Dec 10 to 24: 19 card payments succeeded and 4 holds. Open: Mahad's list is unreadable to Claude (text needed), and the Airwallex key lacks the Issuing permission, so no staff card is issued.
+- Test: web/src/integrations/payments/airwallex.test.ts (REQ-1237); staff card spend live: GAP
 - Done when: a written check of the list exists, a test card payment succeeds live, and a staff card spend shows as an expense.
 
 ### REQ-1238 A staff member's Academy progress was reset: fix it
