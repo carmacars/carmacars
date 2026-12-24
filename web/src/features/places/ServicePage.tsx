@@ -10,6 +10,7 @@ import { getSettings, replyText, siteUrl } from '@/lib/site';
 import { isAutoService } from './copy';
 import { getPlaceRoots, getShopServices, getTerms, hubPath, placesKnown } from './data';
 import { PlaceLeadForm } from './PlaceLeadForm';
+import { GlanceBand } from '@/features/seo/Depth';
 import { genericPhoto, photoLd, StockFigure } from '@/features/vehicles/photo';
 import '@/styles/seo.css';
 import '@/styles/vehicles.css';
@@ -44,6 +45,7 @@ export async function ServicePage({ v }: { v: 'detailing' | 'bodyshop' }) {
   // the place pages for Toronto only once the places are loaded (an empty places table has none)
   const home = known.includes('toronto') ? 'toronto' : null;
   const c = COPY[v];
+  const priced = d.services.map((x) => x.from_price_cents).filter((x): x is number => !!x);
   const trail: Trail = [['Home', '/'], [c.label]];
   const vert = v === 'bodyshop' ? 'bodyshop' : 'detailing';
   const graph = [breadcrumbLd(trail, c.path), { '@type': 'ItemList', name: c.h1, itemListElement: d.services.map((x, i) => ({ '@type': 'ListItem', position: i + 1,
@@ -61,8 +63,11 @@ export async function ServicePage({ v }: { v: 'detailing' | 'bodyshop' }) {
         {/* 0149: a licensed photo of the kind of work, with its credit */}
         {photo && <StockFigure p={photo} alt={photo.alt ?? c.label} className="landing__photo" sizes="(min-width: 48rem) 40rem, 100vw" note="Illustrative photo" />}
       </div></section>
+      <GlanceBand stats={[{ value: String(d.services.length), label: 'Kinds of work we do', icon: v === 'bodyshop' ? 'wrench' : 'sparkle' },
+        ...(priced.length ? [{ value: money(Math.min(...priced)), label: 'Price from', icon: 'dollar' as const }] : []),
+        { value: String(d.reach_km), unit: 'km', label: `How far we work from ${d.origin.label === 'our location' ? 'our location' : 'central Toronto'}`, icon: 'route' },
+        ...(home && arranged.length ? [{ value: String(arranged.length), label: 'Mechanical jobs we arrange', icon: 'gauge' as const }] : [])]} />
       {(() => {
-        const priced = d.services.map((x) => x.from_price_cents).filter((x): x is number => !!x);
         const price = priced.length ? `From ${money(Math.min(...priced))}; other work priced on request` : 'Price on request, for your car and the work';
         const names = d.services.map((x) => x.name.toLowerCase());
         return <AnswerBlock lead={`${s.brand_name} offers ${c.label.toLowerCase()} in Toronto: ${names.join(', ')}. ${price}. We work within about ${d.reach_km} km of ${d.origin.label === 'our location' ? 'our location' : 'central Toronto'}, and can deliver a rental car while yours is with us. Send a request below${s.phone_display ? ` or call ${s.phone_display}` : ''}.`}

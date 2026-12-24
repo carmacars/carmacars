@@ -15,7 +15,8 @@ import { extras } from './twin';
 import { CARS_TREE, fullDepth } from './full-depth';
 import { vehicleDepth } from '@/features/seo/depth-data';
 import { SiteReviews } from '@/features/seo/SiteReviews';
-import { DepthSections } from '@/features/seo/Depth';
+import { DepthSections, GlanceBand } from '@/features/seo/Depth';
+import { headStats, makeStats, modelsChart, SectionChart } from './figures';
 import '@/styles/vehicles.css';
 
 // The four vehicle pages (migration 0097; docs/changes/2026-10-21-vehicle-pages.md). Every sentence comes from the
@@ -59,11 +60,12 @@ export async function MakeView({ p }: { p: MakePage }) {
     <div className="p-vehicle" data-page="vehicle-make">
       <JsonLd graph={[breadcrumbLd(trail, p.path), faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))),
         { '@type': 'ItemList', name: `${name} models`, itemListElement: p.models.slice(0, 100).map((m, i) => ({ '@type': 'ListItem', position: i + 1, url: siteUrl() + m.path, name: `${name} ${m.name}` })) }]} />
-      <VehicleHead trail={trail} h1={`Rent a ${name} in ${t.city}`} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
-        facts={[['Models', String(p.models.length)], ['Years', years.length ? `${Math.min(...years)} to ${Math.max(...years)}` : ''], ['Our cars', String(p.inventory.exact.length)]].filter(([, v]) => v) as Array<[string, string]>} />
+      <VehicleHead trail={trail} h1={`Rent a ${name} in ${t.city}`} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also} facts={[]} />
+      <GlanceBand stats={[...makeStats(p.models), ...headStats([['Our cars', String(p.inventory.exact.length)]])]} />
       <div className="wrap vp-body">
         <section className="vp-sec" aria-labelledby="h-models">
           <h2 className="d3" id="h-models">{name} models</h2>
+          <SectionChart c={modelsChart(p.models)} />
           {p.models.length ? <ul className="hub-grid" data-testid="vp-models">{p.models.map((m) => (
             <li key={m.slug}><Link prefetch={false} className="hub-card" href={m.path}><h3>{name} {m.name}</h3>
               <p>{m.first_year === m.last_year ? m.first_year : `${m.first_year} to ${m.last_year}`}{m.vclass ? `, ${lower(m.vclass)}` : ''}</p>

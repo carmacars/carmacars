@@ -13,6 +13,14 @@ const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: 
 
 export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; filter: AlertFilter; base: string }) {
   const [items, setItems] = useState(initial);
+  // REQ-1192: a new alert joins the open page when the page is read again (LiveRefresh); what was read here stays in the list
+  const [from, setFrom] = useState(initial);
+  if (from !== initial) {
+    setFrom(initial);
+    const have = new Set(items.map((x) => x.id));
+    const fresh = initial.filter((x) => !have.has(x.id));
+    if (fresh.length) setItems([...fresh, ...items]);
+  }
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [now] = useState(() => Date.now());
@@ -30,8 +38,7 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
     if (!ids.length) return;
     const t = window.setTimeout(() => read(ids), 1500);
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [initial]);
   // a joined card snoozes each of its urgent alerts (its newest one may not be the urgent one)
   const snooze = (card: AlertItem) => start(async () => {
     let r: Awaited<ReturnType<typeof snoozeAlert>> = { ok: true, data: null };
