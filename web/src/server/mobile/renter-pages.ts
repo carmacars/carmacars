@@ -14,6 +14,7 @@ import { placeText } from '@/features/portal/Blocks';
 import { ourPlace } from '@/features/portal/our-place';
 import { ourAddress } from '@/features/portal/trip';
 import { licenceState, renterMissing } from '@/features/portal/LicenceNotice';
+import { closedOffer, offerLapsed } from '@/features/offers/pickup-passed';
 import { signPayOf, signPaySteps, signPayWords } from '@/features/portal/sign-pay';
 import { mapLink } from '@/features/portal/trip-model';
 import { accidentSteps, coverageBlock, type AccidentCardData } from '@/features/accident-card/model';
@@ -62,7 +63,6 @@ export async function offerView(user: SessionUser, b: MyBooking): Promise<OfferV
     cardPayments(), getFacts(), getSettings()]);
   const offlineDeposit = depState && depState.offline_cents !== depState.card_cents ? depState.offline_cents : null;
   const cardOff = !cardOn(card);
-  const last = b.offers[b.offers.length - 1];
   const addr = ourAddress(s);
   const c = (f as unknown as { cancellation?: { grace_bps: number; early_bps: number; mid_bps: number; late_bps: number; grace_hours: number; early_hours: number; late_hours: number } }).cancellation;
   const pc = (bps: number) => `${bps / 100}%`;
@@ -73,14 +73,10 @@ export async function offerView(user: SessionUser, b: MyBooking): Promise<OfferV
     `Less than ${c.late_hours} hours before pickup: ${c.late_bps ? pc(c.late_bps) : 'no refund'}`
   ] : [];
   const base = { number: b.booking_number, licence_missing: missing, cancel: { non_refundable: b.booking_type === 'non_refundable', tiers } };
-  if (b.status !== 'offered' || !o || o.status !== 'sent') {
-    const expired = b.status === 'expired' || last?.status === 'expired';
-    const taken = last?.status === 'withdrawn' && b.status === 'requested';
+  const lapsed = offerLapsed(b);
+  if (lapsed || b.status !== 'offered' || !o || o.status !== 'sent') {
     return { ...base, open: false, version: 0, expires_at: null, title: '', message: null, changes: null, trip: [], price: priceOf([], 0, 0, '', 0, null),
-      closed: { title: expired ? 'This offer has expired' : taken ? 'This offer was withdrawn' : 'No offer to review', reopen: b.status === 'expired',
-        text: expired ? 'The offer was not approved in time. Ask us to reopen it below, or call or message us.'
-          : taken ? 'Someone else confirmed this car for these dates first, or we changed the terms. Nothing was charged. We will send you a new offer.'
-          : b.status === 'requested' ? 'We are preparing your offer. It arrives by email and here.' : 'This booking has moved on from the offer.' } };
+      closed: { ...closedOffer(lapsed ? { ...b, status: 'expired' } : b), reopen: lapsed || b.status === 'expired' } };
   }
   const changes = offerChanges(b);
   const lines = (o.line_items ?? []).filter((l) => l.amount_cents !== 0 || l.charge_type === 'rental_charge');

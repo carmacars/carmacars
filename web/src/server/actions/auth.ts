@@ -158,10 +158,11 @@ export async function signUp(_: unknown, fd: FormData): Promise<ActionResult> {
   redirect('/account?welcome=1');
 }
 
-export async function signOut(): Promise<void> {
+export async function signOut(fd?: FormData): Promise<void> {
+  const next = safeNext(fd?.get('next'));
   await clearSessionCookies(true);
   await (await auth()).signOut();
-  redirect('/');
+  redirect(next ? `/sign-in?next=${encodeURIComponent(next)}` : '/');
 }
 
 export async function requestReset(_: unknown, fd: FormData): Promise<ActionResult> {

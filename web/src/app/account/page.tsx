@@ -2,6 +2,7 @@ import Link from '@/components/Link';
 import { incidentHref } from '@/features/incident-cards/digital';
 import { pageMeta } from '@/features/seo/meta';
 import { getFleet, getSettings } from '@/lib/site';
+import { renterStep } from '@/server/portal/next-step';
 import { group, nextStep, bookingPath, progress } from '@/features/portal/status';
 import { currentUser, findBooking, myBookings, myTripPhotos, requireUser, reviewState } from '@/server/portal/data';
 import { redirect } from 'next/navigation';
@@ -55,7 +56,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const photo = (b: (typeof list)[number]) => tripPhoto(photos, b, cover(b.slug));
   const { current, upcoming, past, nearest } = group(list);
   const full = nearest ? await findBooking(user, nearest.booking_number) : null;
-  const step = full ? nextStep(full) : null;
+  const step = full ? await renterStep(full, user.id) : null;
   // what is still owing on the nearest trip after a change or a charge (tolls, damage, a late return: 0132), with Pay
   const balance = full && ['confirmed', 'on_rent', 'returned'].includes(full.status) && !full.link_due
     ? Number(((await rpc('renter_balance', { p_booking: full.id, p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as { balance_cents?: number } | null)?.balance_cents ?? 0) : 0;

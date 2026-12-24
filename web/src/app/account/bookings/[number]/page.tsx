@@ -12,7 +12,8 @@ import { seoMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
 import { getFleet, getSettings } from '@/lib/site';
 import { when } from '@/features/agreement/model';
-import { AWAITING_SIGNATURE, STATUS, awaitingSignature, bookingPath, nextStep, progress } from '@/features/portal/status';
+import { renterStep } from '@/server/portal/next-step';
+import { AWAITING_SIGNATURE, STATUS, awaitingSignature, bookingPath, progress } from '@/features/portal/status';
 import { returnReportable, selfPickupOffered } from '@/features/returns/claim';
 import { Back, PriceBreakdown } from '@/features/portal/Blocks';
 import { AddToCalendar } from '@/features/portal/AddToCalendar';
@@ -115,7 +116,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const rideshareOpen = b.booking_type !== 'owner' && ['pending_payment', 'confirmed', 'on_rent'].includes(b.status);
   const readingCharges = (report?.charges ?? []).filter((c) => READING_CHARGE_KEYS.has(c.key) && c.amount_cents !== 0);
   const laterLines = new Set((addons?.items ?? []).filter((a) => a.after_booking).map((a) => a.line_item_id).filter(Boolean));
-  const step = nextStep(b);
+  const step = await renterStep(b, user.id);
   // what is still owing after a change by our team (0132): the balance, with Pay
   const balance = ['confirmed', 'on_rent', 'returned'].includes(b.status)
     ? ((await rpc('renter_balance', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as { balance_cents: number } | null) : null;

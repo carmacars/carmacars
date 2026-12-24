@@ -44,6 +44,7 @@ test('the first item still needed becomes the action; a rejected one says to sen
   assert.equal(a.kind, 'verify');
   assert.equal(a.headline, 'Send your driver licence photos again');
   assert.match(a.detail ?? '', /blurry/);
+  assert.doesNotMatch(nextAction(b(), calm, { ...places, needs: needs('rejected', 'Send it again.') }).detail ?? '', /\.\./);   // one full stop
   assert.equal(a.actions[0]!.href, '/account/bookings/CC-1001/verify');
   assert.equal(a.actions.filter((x) => x.primary).length, 1);
 });

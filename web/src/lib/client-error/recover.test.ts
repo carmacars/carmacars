@@ -67,3 +67,12 @@ test('REQ-248: the cause, the retry wait and the contact come out right', () => 
   const meta = { querySelector: () => ({ getAttribute: (n: string) => (n === 'content' ? '289-312-5991|info@example.test' : null) }) };
   assert.ok(readContact(meta).phone.length > 0);
 });
+
+test('REQ-1313: a dropped network is an answer with a sentence; any other error still goes to the error screen', async () => {
+  const { isNetworkError, LOST_CONNECTION, orLost } = await import('./network.ts');
+  for (const m of ['Load failed', 'Failed to fetch', 'The network connection was lost.']) assert.ok(isNetworkError(new TypeError(m)), m);
+  assert.deepEqual(await orLost(Promise.reject(new TypeError('Load failed'))), { ok: false, code: 'network', message: LOST_CONNECTION });
+  await assert.rejects(orLost(Promise.reject(new Error('Minified React error #418'))));
+  // Approve on a dropped connection keeps the page: a refresh while offline replaced it with the browser's own error page
+  assert.match(src('features/portal/OfferActions.tsx'), /r\.code !== 'network'\) router\.refresh/);
+});

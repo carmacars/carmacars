@@ -23,11 +23,14 @@ const NONE: SignPay = { step: 'none', signed: false, stale: false, pay_after: fa
 export function signPayOf(b: { sign_pay?: Partial<SignPay> | null } | null | undefined): SignPay {
   const s = b?.sign_pay;
   if (!s) return NONE;
-  return { ...NONE, ...s, waiting: Array.isArray(s.waiting) ? s.waiting : [], due_cents: Number(s.due_cents ?? 0) };
+  const due_cents = Number(s.due_cents ?? 0);
+  // REQ-1313: nothing due (the insurer pays, a free booking): signing is the last step. No page shows a Pay step, button or
+  // card form for $0.00: it was answered as a refused payment
+  return { ...NONE, ...s, waiting: Array.isArray(s.waiting) ? s.waiting : [], due_cents, pay_after: s.pay_after === true && due_cents > 0 };
 }
 
 /** Is there something for the renter to sign or pay now? */
-export const signPayOpen = (s: SignPay) => s.step === 'sign' || s.step === 'drivers' || s.step === 'pay';
+export const signPayOpen = (s: SignPay) => s.step === 'sign' || s.step === 'drivers' || (s.step === 'pay' && s.pay_after);
 
 const dollars = (c: number) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const names = (w: string[]) => (w.length <= 1 ? w[0] ?? 'the other driver' : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`);
@@ -57,10 +60,16 @@ export function signPayWords(s: SignPay): SignPayWords | null {
     case 'pay':
       return amount
         ? { title: 'Pay', cta: `Pay ${amount}`, left: `One step left: pay ${amount}. Your agreement is signed.` }
-        : { title: 'Nothing to pay now', cta: 'Open', left: 'Your agreement is signed. Nothing is due now: we confirm the booking shortly.' };
+        : { title: 'Nothing to pay now', cta: 'View booking', left: 'Your agreement is signed. Nothing is due now: we confirm the booking shortly.' };
     default:
       return null;
   }
+}
+
+/** REQ-1313: the renter sent the rental by e-Transfer and uploaded the screenshot: we check the bank, they never read "pay" again. */
+export function etransferSent(s: SignPay, et: { open: { covers: string } | null } | null | undefined): SignPayWords | null {
+  return s.step === 'pay' && et?.open && et.open.covers !== 'deposit'
+    ? { title: 'We have your e-Transfer', left: 'Your agreement is signed and we have your screenshot. We confirm the booking as soon as the money is in the bank, and email you.', cta: 'See the details' } : null;
 }
 
 /** The two steps of the Sign and pay page (2 at most): each done, current or to come. */
