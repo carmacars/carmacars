@@ -11413,6 +11413,50 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Decided Dec 14: remove portal access only for the 12 accounts locked for inactivity on the Dec 12 list; keep the 4 recently active ones (Admin shows 3 of them joined the Team group). The chat members with no portal account leave the chat unless they get an account this week.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.team_chat_missing')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')
+- Live check: sql select 'lock-f25adc33' = 'lock-f25adc33' and not exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_locked_at is not null)
+- Live check: sql select 'warn-f25adc33' = 'warn-f25adc33' and not exists (select 1 from staff_profiles where user_id = 'f25adc33-8311-4686-a92a-4c3d4b055492' and inactive_warned_at > coalesce(inactive_unlocked_at, '2000-01-01'))
+- Live check: sql select 'acad-f25adc33' = 'acad-f25adc33' and jsonb_array_length(app.academy_required('f25adc33-8311-4686-a92a-4c3d4b055492')) = 0
+- Live check: sql select 'agr-f25adc33' = 'agr-f25adc33' and not app.agreement_locked('f25adc33-8311-4686-a92a-4c3d4b055492')
+- Live check: sql select 'lock-1a253714' = 'lock-1a253714' and not exists (select 1 from staff_profiles where user_id = '1a253714-d7c1-4e72-b808-5d646924c16c' and inactive_locked_at is not null)
+- Live check: sql select 'warn-1a253714' = 'warn-1a253714' and not exists (select 1 from staff_profiles where user_id = '1a253714-d7c1-4e72-b808-5d646924c16c' and inactive_warned_at > coalesce(inactive_unlocked_at, '2000-01-01'))
+- Live check: sql select 'acad-1a253714' = 'acad-1a253714' and jsonb_array_length(app.academy_required('1a253714-d7c1-4e72-b808-5d646924c16c')) = 0
+- Live check: sql select 'agr-1a253714' = 'agr-1a253714' and not app.agreement_locked('1a253714-d7c1-4e72-b808-5d646924c16c')
+- Live check: sql select 'lock-93132b50' = 'lock-93132b50' and not exists (select 1 from staff_profiles where user_id = '93132b50-6d65-48b8-9f6c-d70400d2becb' and inactive_locked_at is not null)
+- Live check: sql select 'warn-93132b50' = 'warn-93132b50' and not exists (select 1 from staff_profiles where user_id = '93132b50-6d65-48b8-9f6c-d70400d2becb' and inactive_warned_at > coalesce(inactive_unlocked_at, '2000-01-01'))
+- Live check: sql select 'acad-93132b50' = 'acad-93132b50' and jsonb_array_length(app.academy_required('93132b50-6d65-48b8-9f6c-d70400d2becb')) = 0
+- Live check: sql select 'agr-93132b50' = 'agr-93132b50' and not app.agreement_locked('93132b50-6d65-48b8-9f6c-d70400d2becb')
+- Live check: sql select 'lock-ce15983f' = 'lock-ce15983f' and not exists (select 1 from staff_profiles where user_id = 'ce15983f-70c0-4988-969f-37b99d2720c8' and inactive_locked_at is not null)
+- Live check: sql select 'warn-ce15983f' = 'warn-ce15983f' and not exists (select 1 from staff_profiles where user_id = 'ce15983f-70c0-4988-969f-37b99d2720c8' and inactive_warned_at > coalesce(inactive_unlocked_at, '2000-01-01'))
+- Live check: sql select 'acad-ce15983f' = 'acad-ce15983f' and jsonb_array_length(app.academy_required('ce15983f-70c0-4988-969f-37b99d2720c8')) = 0
+- Live check: sql select 'agr-ce15983f' = 'agr-ce15983f' and not app.agreement_locked('ce15983f-70c0-4988-969f-37b99d2720c8')
+- Live check: sql select 'lock-147ced6d' = 'lock-147ced6d' and not exists (select 1 from staff_profiles where user_id = '147ced6d-1a2c-475c-9a76-1921a32c267d' and inactive_locked_at is not null)
+- Live check: sql select 'warn-147ced6d' = 'warn-147ced6d' and not exists (select 1 from staff_profiles where user_id = '147ced6d-1a2c-475c-9a76-1921a32c267d' and inactive_warned_at > coalesce(inactive_unlocked_at, '2000-01-01'))
+- Live check: sql select 'acad-147ced6d' = 'acad-147ced6d' and jsonb_array_length(app.academy_required('147ced6d-1a2c-475c-9a76-1921a32c267d')) = 0
+- Live check: sql select 'agr-147ced6d' = 'agr-147ced6d' and not app.agreement_locked('147ced6d-1a2c-475c-9a76-1921a32c267d')
+- Live check: sql select 'lock-153a0ea1' = 'lock-153a0ea1' and not exists (select 1 from staff_profiles where user_id = '153a0ea1-9b9a-422d-8c9b-d6e6e8d21182' and inactive_locked_at is not null)
+- Live check: sql select 'warn-153a0ea1' = 'warn-153a0ea1' and not exists (select 1 from staff_profiles where user_id = '153a0ea1-9b9a-422d-8c9b-d6e6e8d21182' and inactive_warned_at > coalesce(inactive_unlocked_at, '2000-01-01'))
+- Live check: sql select 'acad-153a0ea1' = 'acad-153a0ea1' and jsonb_array_length(app.academy_required('153a0ea1-9b9a-422d-8c9b-d6e6e8d21182')) = 0
+- Live check: sql select 'agr-153a0ea1' = 'agr-153a0ea1' and not app.agreement_locked('153a0ea1-9b9a-422d-8c9b-d6e6e8d21182')
+- Live check: sql select 'lock-3af086ad' = 'lock-3af086ad' and not exists (select 1 from staff_profiles where user_id = '3af086ad-5aaa-454e-8814-ae0bf8f216d3' and inactive_locked_at is not null)
+- Live check: sql select 'warn-3af086ad' = 'warn-3af086ad' and not exists (select 1 from staff_profiles where user_id = '3af086ad-5aaa-454e-8814-ae0bf8f216d3' and inactive_warned_at > coalesce(inactive_unlocked_at, '2000-01-01'))
+- Live check: sql select 'acad-3af086ad' = 'acad-3af086ad' and jsonb_array_length(app.academy_required('3af086ad-5aaa-454e-8814-ae0bf8f216d3')) = 0
+- Live check: sql select 'agr-3af086ad' = 'agr-3af086ad' and not app.agreement_locked('3af086ad-5aaa-454e-8814-ae0bf8f216d3')
+- Live check: sql select 'lock-3bd68b4e' = 'lock-3bd68b4e' and not exists (select 1 from staff_profiles where user_id = '3bd68b4e-e622-4c38-8893-c1e6b6fb2b56' and inactive_locked_at is not null)
+- Live check: sql select 'warn-3bd68b4e' = 'warn-3bd68b4e' and not exists (select 1 from staff_profiles where user_id = '3bd68b4e-e622-4c38-8893-c1e6b6fb2b56' and inactive_warned_at > coalesce(inactive_unlocked_at, '2000-01-01'))
+- Live check: sql select 'acad-3bd68b4e' = 'acad-3bd68b4e' and jsonb_array_length(app.academy_required('3bd68b4e-e622-4c38-8893-c1e6b6fb2b56')) = 0
+- Live check: sql select 'agr-3bd68b4e' = 'agr-3bd68b4e' and not app.agreement_locked('3bd68b4e-e622-4c38-8893-c1e6b6fb2b56')
+- Live check: sql select 'lock-d08b6f0a' = 'lock-d08b6f0a' and not exists (select 1 from staff_profiles where user_id = 'd08b6f0a-c74b-4254-acbc-4cb6bd663074' and inactive_locked_at is not null)
+- Live check: sql select 'warn-d08b6f0a' = 'warn-d08b6f0a' and not exists (select 1 from staff_profiles where user_id = 'd08b6f0a-c74b-4254-acbc-4cb6bd663074' and inactive_warned_at > coalesce(inactive_unlocked_at, '2000-01-01'))
+- Live check: sql select 'acad-d08b6f0a' = 'acad-d08b6f0a' and jsonb_array_length(app.academy_required('d08b6f0a-c74b-4254-acbc-4cb6bd663074')) = 0
+- Live check: sql select 'agr-d08b6f0a' = 'agr-d08b6f0a' and not app.agreement_locked('d08b6f0a-c74b-4254-acbc-4cb6bd663074')
+- Live check: sql select 'lock-b1093770' = 'lock-b1093770' and not exists (select 1 from staff_profiles where user_id = 'b1093770-baa0-4984-a161-228d829f10b0' and inactive_locked_at is not null)
+- Live check: sql select 'warn-b1093770' = 'warn-b1093770' and not exists (select 1 from staff_profiles where user_id = 'b1093770-baa0-4984-a161-228d829f10b0' and inactive_warned_at > coalesce(inactive_unlocked_at, '2000-01-01'))
+- Live check: sql select 'acad-b1093770' = 'acad-b1093770' and jsonb_array_length(app.academy_required('b1093770-baa0-4984-a161-228d829f10b0')) = 0
+- Live check: sql select 'agr-b1093770' = 'agr-b1093770' and not app.agreement_locked('b1093770-baa0-4984-a161-228d829f10b0')
+- Live check: sql select 'lock-8eb031e2' = 'lock-8eb031e2' and not exists (select 1 from staff_profiles where user_id = '8eb031e2-4995-4a9c-8af0-55d3b72ecc98' and inactive_locked_at is not null)
+- Live check: sql select 'warn-8eb031e2' = 'warn-8eb031e2' and not exists (select 1 from staff_profiles where user_id = '8eb031e2-4995-4a9c-8af0-55d3b72ecc98' and inactive_warned_at > coalesce(inactive_unlocked_at, '2000-01-01'))
+- Live check: sql select 'acad-8eb031e2' = 'acad-8eb031e2' and jsonb_array_length(app.academy_required('8eb031e2-4995-4a9c-8af0-55d3b72ecc98')) = 0
+- Live check: sql select 'agr-8eb031e2' = 'agr-8eb031e2' and not app.agreement_locked('8eb031e2-4995-4a9c-8af0-55d3b72ecc98')
 - Live check: owner Admin > Team > Staff and roles: end the access of each of the 12 inactive accounts of the Dec 12 list; in WhatsApp (Team group > Group info) remove the 5 members with no portal account
 
 ## REQ-933 Portal calls show only your own calls (Admin sees all) (Dec 7 2026)
