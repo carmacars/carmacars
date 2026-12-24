@@ -364,7 +364,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
           <dl className="pt-dl pt-dl--money">
             <div><dt>Amount</dt><dd data-testid="bm-deposit">{fmt(depAmount)}</dd></div>
             <div><dt>Method</dt><dd>{depMethod}</dd></div>
-            {depositStateLine(m.deposit_state ?? null, fmt) && <div><dt>By the way it is paid</dt><dd data-testid="bm-deposit-state">{depositStateLine(m.deposit_state ?? null, fmt)}</dd></div>}
+            {depositStateLine(m.deposit_state ?? null, fmt) && <div><dt>By method</dt><dd data-testid="bm-deposit-state">{depositStateLine(m.deposit_state ?? null, fmt)}</dd></div>}
             {!!m.deposit_state?.over_cents && <div><dt>Over</dt><dd data-testid="bm-deposit-over">over, to return {fmt(m.deposit_state.over_cents)}</dd></div>}
             {!!m.deposit_state?.owed_cents && <div><dt>Under</dt><dd data-testid="bm-deposit-under">under, still owed {fmt(m.deposit_state.owed_cents)}</dd></div>}
             {dep?.held_as_charge && <div data-testid="bm-held-as-charge"><dt>Why charged</dt><dd>The card processor&apos;s hold lasts 7 days, shorter than this rental, so the deposit was charged. Release refunds it; Capture keeps what is owed and refunds the rest.</dd></div>}
