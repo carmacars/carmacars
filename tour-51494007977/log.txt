@@ -2,3 +2,13 @@
 03:37:38 app installed
 ca.carmacars.app: 25743
 the app: signed in
+Test Case '-[WidgetCheck.WidgetCheck test1HomeScreen]' started.
+SEEN home: CarmaCars | CarmaCars | CARMA | To do | need you | 1 check-in or check-out today | CarmaCars | CarmaCars
+Test Case '-[WidgetCheck.WidgetCheck test1HomeScreen]' passed (80.610 seconds).
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' started.
+SEEN lock: Check-in S-00024
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' passed (20.019 seconds).
+Test Case '-[WidgetCheck.WidgetCheck test3LockScreenWidget]' started.
+Test Case '-[WidgetCheck.WidgetCheck test3LockScreenWidget]' passed (36.969 seconds).
+** TEST SUCCEEDED **
+03:43:29 with the old storage
