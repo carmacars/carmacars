@@ -10,7 +10,9 @@ import { voiceErrorText } from '../../../../../../web/src/features/phone/twilio.
 // Not here, because the app has one phone and no tabs: the one-tab-rings lead of REQ-763 and the ring of a follower tab.
 
 export type VoicePhase = 'idle' | 'dialing' | 'starting' | 'calling' | 'ringing_in' | 'in_call' | 'problem';
-export interface VoiceState { phase: VoicePhase; who?: string; number?: string; since?: number; muted?: boolean; held?: boolean; message?: string; ring?: boolean; out?: boolean; min?: boolean }
+/** The dialer's tabs. */
+export type DialTab = 'keypad' | 'contacts' | 'insurance';
+export interface VoiceState { phase: VoicePhase; tab?: DialTab; who?: string; number?: string; since?: number; muted?: boolean; held?: boolean; message?: string; ring?: boolean; out?: boolean; min?: boolean }
 export interface VoiceContact { name: string; number: string; shown: string; lead: string | null; renter: string | null }
 type Act = ReturnType<typeof usePortalAct>;
 type Answer = { status: number; body: Record<string, unknown> };
@@ -29,11 +31,14 @@ async function post(action: string, p: Record<string, unknown>): Promise<Record<
   const r = await act<Answer>('fn', 'common.phonePost', { action, ...p }).catch(() => null);
   return r?.ok ? r.data.body : { ok: false, slow: true, message: 'The server did not answer. Try again in a moment.' };
 }
+class Refused extends Error {}
+/** Whether a read failed because this person may not do it (not because the server or the connection did not answer). */
+export const refused = (e: unknown): boolean => e instanceof Refused;
 /** The website's phoneRead (features/phone/client.tsx): the answer, or an error with the server's words. */
 export async function phoneRead<T>(what: string, p: Record<string, unknown> = {}): Promise<T> {
   const r = await read({ what, ...p });
   if (!r) throw new Error('Could not load');
-  if (r.status < 200 || r.status >= 300) throw new Error(typeof r.body.error === 'string' ? r.body.error : 'Could not load');
+  if (r.status < 200 || r.status >= 300) throw new (r.status >= 400 && r.status < 500 ? Refused : Error)(typeof r.body.error === 'string' ? r.body.error : 'Could not load');
   return r.body as T;
 }
 /** The website's phoneDo: the answer, or an error with the server's words. */
@@ -217,8 +222,8 @@ export function toggleMute(): void {
 }
 export function sendDigit(d: string): void { if (current && /^[0-9*#]$/.test(d)) void current.sendDigits(d); }
 export function dismiss(): void { minimized = false; if (state.phase === 'problem' || state.phase === 'dialing') set({ phase: 'idle', ring: ringing }); }
-/** The keypad to call any number. */
-export function openDialer(): void { if (state.phase === 'idle' || state.phase === 'problem') set({ phase: 'dialing', ring: ringing }); }
+/** The dialer, on the keypad or another tab; open already, it goes to that tab. */
+export function openDialer(tab: DialTab = 'keypad'): void { if (['idle', 'problem', 'dialing'].includes(state.phase)) set({ phase: 'dialing', tab, ring: ringing }); }
 
 /** Hold: the call stays connected, both voices paused (Twilio's hold; the website's hold music is not played here).
  *  Pressed again: both come back, and the microphone as it was before. */
