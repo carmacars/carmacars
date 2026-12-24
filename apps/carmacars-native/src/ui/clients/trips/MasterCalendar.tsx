@@ -14,6 +14,7 @@ import { availability, barLabel, busyKind, holdEnds, holding, holdWords, OWNER_T
 import { AVAIL_FILTERS, GROUPS, GROUP_H, JOB_H, NO_FILTER, chipWords, filterCount, groupCars, isCleaningJob, jobLabel, jobRows, jobsOf, options, passes, rowsOf, topsOf,
   type AvailFilter, type FleetFilter, type GroupBy, type JobEntry } from './pure/calendar-fleet';
 import { agreementWhen as when, instantOfTorontoInput as fromLocalInput, money, torontoInputOf as toLocalInput } from './pure/format';
+import { DAYS, MONTHS, addDays, dow, longDate, torontoInstant, torontoToday } from '../../../../../../web/src/lib/dates.ts';
 import { when as nowWords, type Car } from './pure/now-model';
 import { CarPick } from '../common/car-pick';
 
@@ -41,8 +42,9 @@ const NAME_W = 164; // REQ-1039: a car name in two lines and its code in one, ne
 const NAME_MIN_H = 84; // the name cell (photo, name, code, availability, its window) fits a quiet car's row
 const HEAD_H = 52;
 const snap = (ms: number) => Math.round(ms / SNAP) * SNAP;
-const torontoMidnight = (d: Date) => { const s = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); return new Date(`${s}T00:00:00`); };
-const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// REQ-1302: the calendar's days are Toronto days whatever zone the phone is in (as the website's MasterCalendar)
+const midnight = (iso: string) => new Date(torontoInstant(iso, '00:00'));
+const torontoMidnight = (d: Date) => midnight(torontoToday(d));
 const dayHead = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(iso));
 const hm = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)).replace(/\s?a\.m\./, ' am').replace(/\s?p\.m\./, ' pm');
 const WORDS: Record<string, string> = { requested: 'Request', offered: 'Offer', pending_payment: 'Booked, payment due', confirmed: 'Booked', on_rent: 'Out', returned: 'Returned', closed: 'Closed' };
@@ -141,12 +143,12 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
     setPending(false);
     if (r.ok) { setData(r.data); setProblem(null); } else setProblem(r.message);
   };
-  const shift = (n: number) => void load(new Date(from + n * DAY));
+  const shift = (n: number) => void load(midnight(addDays(torontoToday(new Date(from)), n)));
 
-  const dayList = useMemo(() => Array.from({ length: days }, (_, i) => { const d = new Date(from); d.setDate(d.getDate() + i); return d; }), [from, days]);
+  const dayList = useMemo(() => { const first = torontoToday(new Date(from)); return Array.from({ length: days }, (_, i) => addDays(first, i)); }, [from, days]);
   const todayStart = torontoMidnight(new Date(now)).getTime();
   const avail = useMemo(() => {
-    const ranges = dayList.map((d) => { const e = new Date(d); e.setDate(e.getDate() + 1); return [d.getTime(), e.getTime()] as [number, number]; });
+    const ranges = dayList.map((d) => [midnight(d).getTime(), midnight(addDays(d, 1)).getTime()] as [number, number]);
     return new Map(data.vehicles.map((v) => [v.id, availability(v, now, ranges, todayStart)]));
   }, [data, dayList, now, todayStart]);
   const matching = useMemo(() => data.vehicles.filter((v) => {
@@ -206,7 +208,7 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
     setConfirm(null); setMove(null); void load(new Date(from));
   };
   const pos = (s0: number, e0: number) => ({ left: Math.max(0, (s0 - from) * pxPerMs), width: Math.max(6, (Math.min(e0, from + days * DAY) - Math.max(s0, from)) * pxPerMs) });
-  const todayIdx = dayList.findIndex((d) => isoDay(d) === isoDay(torontoMidnight(new Date(now))));
+  const todayIdx = dayList.indexOf(torontoToday(new Date(now)));
   const carRowAt = (y: number) => { let i = rows.length - 1; while (i > 0 && tops[i]! > y) i--; const r = rows[i]; return r && r.kind === 'car' ? r.car.id : null; };
   const gridW = days * dw;
 
@@ -220,7 +222,7 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
           <Small2 label={agenda ? 'Timeline' : 'Agenda'} pressed={agenda} onPress={() => setAgenda(!agenda)} />
         </View>
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <WhenField label="Start date" mode="date" value={isoDay(new Date(from))} onChange={(v) => { if (v) void load(new Date(`${v}T12:00:00`)); }} />
+          <WhenField label="Start date" mode="date" value={torontoToday(new Date(from))} onChange={(v) => { if (v) void load(midnight(v)); }} />
           <View style={{ flex: 1 }}><Pick label="View" value={view} onChange={(v) => { setView(v); void load(new Date(from), v); }} options={Object.entries(VIEWS).map(([k, v]) => [k, v.label])} /></View>
         </View>
         <Field label="Find a plate, fleet number, booking or surname" placeholder="Car, plate, booking, surname" value={q} onChangeText={setQ} returnKeyType="search" autoCorrect={false} />
@@ -257,10 +259,10 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
             <ScrollView horizontal scrollEnabled={!dragging} showsHorizontalScrollIndicator contentContainerStyle={{ width: gridW }}>
               <View style={{ width: gridW }}>
                 <View style={{ height: HEAD_H, flexDirection: 'row' }}>
-                  {dayList.map((d, i) => { const td = i === todayIdx; const we = d.getDay() === 0 || d.getDay() === 6; const mo = i > 0 && d.getDate() === 1; return (
-                    <View key={d.toISOString()} style={[st.day, { width: dw }, we && { backgroundColor: CAL.weekend }]} accessibilityLabel={d.toDateString()}>
-                      <Text style={{ fontSize: 11, color: td ? C['red-700'] : color.muted, fontFamily: mo ? font.semi : font.text }}>{new Intl.DateTimeFormat('en-CA', mo ? { month: 'short' } : { weekday: 'short' }).format(d).replace('.', '')}</Text>
-                      <Text style={[st.dnum, td && st.today]}>{d.getDate()}</Text>
+                  {dayList.map((d, i) => { const td = i === todayIdx; const we = dow(d) === 0 || dow(d) === 6; const mo = i > 0 && d.endsWith('-01'); return (
+                    <View key={d} style={[st.day, { width: dw }, we && { backgroundColor: CAL.weekend }]} accessibilityLabel={longDate(d)}>
+                      <Text style={{ fontSize: 11, color: td ? C['red-700'] : color.muted, fontFamily: mo ? font.semi : font.text }}>{(mo ? MONTHS[Number(d.slice(5, 7)) - 1]! : DAYS[dow(d)]!).slice(0, 3)}</Text>
+                      <Text style={[st.dnum, td && st.today]}>{Number(d.slice(8))}</Text>
                     </View>); })}
                 </View>
                 {vehicles.length === 0 ? <View testID="cal-empty" style={{ padding: space.md, width: 260 }}><Text style={type.body}>{dirty ? 'No car matches the search and filters.' : 'No vehicles match.'}</Text>

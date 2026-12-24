@@ -10,6 +10,8 @@
 //   dialog-in-p  a paragraph holding a <dialog>, or an <Act> with fields or a confirmation (it brings its own dialog). HTML does not
 //                allow it: the browser moves the dialog out and React draws the whole page again (error 418, REQ-913). Use a <div>.
 //                No baseline: never allowed.
+//   clock-in-render  a client component that reads the clock, a random value or the browser's time zone while it renders
+//                (React #418, REQ-1302; clock-render.mjs says why and what to do: useNow(now), or a timeZone).
 // A line (or the line above it) with "adaptive-allow" and a reason is let through (a table that scrolls inside its own
 // box, an art asset). component-rules.baseline.json holds what existed on Dec 21 2026; it may only shrink:
 //   node tests/lint/component-rules.mjs            fails on any breach not in the baseline
@@ -20,6 +22,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from '
 import { join, relative, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { clockReads } from './clock-render.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = join(HERE, '..', '..');
@@ -123,6 +126,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (WIDTH_EXEMPT.test(rel)) continue;
     for (const b of fixedWidths(readFileSync(f, 'utf8'), 'css')) add(`${rel}|fixed-width|${createHash('sha1').update(b.text).digest('hex').slice(0, 12)}`, { where: `${rel}:${b.line}`, text: b.text });
   }
+  const code = new Map();
+  for (const ext of ['.ts', '.tsx']) for (const f of walk(join(WEB, 'src'), ext)) code.set(f, readFileSync(f, 'utf8'));
+  for (const c of clockReads(code, join(WEB, 'src'))) add(`${relative(WEB, c.file)}|clock-in-render|${c.component}`, { where: `${relative(WEB, c.file)}:${c.line}`, text: `${c.component} reads ${c.text}` });
   for (const [n, files] of byName) if (files.length > 1) add(`owner|${n}`, { where: files.join(', '), text: `${n} is defined in ${files.length} files` });
   // the baseline counts: an owner entry by files, a width entry by occurrences
   const count = (k, v) => (k.startsWith('owner|') ? v[0].text.match(/in (\d+) files/)[1] * 1 : v.length);
@@ -137,12 +143,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (nested.length) { console.error(`${nested.join('\n')}\n\ncomponent-rules: a dialog inside a paragraph (dialog-in-p). Make the <p> a <div>.`); process.exit(1); }
   const fresh = [...found].filter(([k, v]) => count(k, v) > (base[k] ?? 0));
   if (fresh.length) {
-    for (const [k, v] of fresh) console.error(`${v.map((b) => b.where).join(' | ')}  ${k.startsWith('owner|') ? 'owner' : 'fixed-width'}  ${v[0].text}`);
+    for (const [k, v] of fresh) console.error(`${v.map((b) => b.where).join(' | ')}  ${k.startsWith('owner|') ? 'owner' : k.split('|')[1]}  ${v[0].text}`);
     console.error(`\ncomponent-rules: ${fresh.length} new breach(es) (REQ-1234). One owner per component: import the shared one (src/components, src/components/ui,`
-      + ` src/features/admin/ui.tsx) or give a really different part its own specific name. Layouts adapt from 320px: no fixed width of ${MIN_FIXED_PX}px or more (use max-width, min(), %, grid), or mark a scroll box "adaptive-allow: reason".`);
+      + ` src/features/admin/ui.tsx) or give a really different part its own specific name. Layouts adapt from 320px: no fixed width of ${MIN_FIXED_PX}px or more (use max-width, min(), %, grid), or mark a scroll box "adaptive-allow: reason".`
+      + ' A clock-in-render: take the server\'s clock and useNow(now) (src/lib/use-toronto-now.ts), or name the timeZone.');
     process.exit(1);
   }
   const owners = [...found.keys()].filter((k) => k.startsWith('owner|')).length;
+  const clocks = [...found.keys()].filter((k) => k.includes('|clock-in-render|')).length;
   const stale = Object.keys(base).filter((k) => !found.has(k)).length;
-  console.log(`component-rules: ok (${owners} components still defined twice and ${found.size - owners} fixed widths in the baseline${stale ? `, ${stale} fixed: run with --update to shrink it` : ''})`);
+  console.log(`component-rules: ok (${owners} components still defined twice ${clocks} components that read the clock while rendering and ${found.size - owners - clocks} fixed widths in the baseline${stale ? `, ${stale} fixed: run with --update to shrink it` : ''})`);
 }

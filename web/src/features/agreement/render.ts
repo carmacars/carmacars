@@ -225,7 +225,7 @@ export async function agreementPdf(blocks: Block[], x: PdfExtras): Promise<Uint8
         need(40); y -= 22; page.drawText(pdfSafe(b.text), { x: M, y, size: 18, font: bold, color: INK });
         page.drawRectangle({ x: M, y: y - 8, width: 36, height: 3, color: RED }); y -= 14; break;
       case 'h2':
-        if (x.brand) { y -= 12; need(44); page.drawRectangle({ x: M, y: y - 15, width: 3, height: 13, color: RED }); y -= 1; para(b.text, 12, 9, 1.3, true); y -= 3; break; }
+        if (x.brand) { y -= 12; need(96); /* the heading and the first lines under it */ page.drawRectangle({ x: M, y: y - 15, width: 3, height: 13, color: RED }); y -= 1; para(b.text, 12, 9, 1.3, true); y -= 3; break; }
         y -= 10; need(30); para(b.text, 13, 0, 1.4, true); y -= 2; break;
       case 'h3': y -= 4; need(24); para(b.text, 10.5, 0, 1.4, true); break;
       case 'p': para(b.text); y -= 4; break;

@@ -117,7 +117,8 @@ export function insurerInvoiceBlocks(f0: Row & { company: InvoiceCompany }): Blo
   ];
   // the insurer's taxes note from its rate sheet (0163), then the notes typed on this version (5120)
   if (s(f.note)) blocks.push({ t: 'p', text: s(f.note) });
-  if (s(f.notes)) blocks.push({ t: 'p', text: s(f.notes) });
+  // the database gives the invoice's own notes under both names: printed once (REQ-1302)
+  if (s(f.notes) && s(f.notes) !== s(f.note)) blocks.push({ t: 'p', text: s(f.notes) });
   if (estimate) {
     blocks.push({ t: 'h2', text: 'Terms' });
     blocks.push({ t: 'p', text: `This is an estimate, not an invoice: nothing is due. The invoice follows the end of the rental. Please quote estimate ${num} and claim ${s(f.claim_number) || 'number'} when you reply.${f.company.email ? ` Questions: ${f.company.email}.` : ''}` });

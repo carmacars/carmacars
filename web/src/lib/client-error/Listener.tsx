@@ -16,7 +16,7 @@ export function ClientErrorListener() {
     const onError = (ev: ErrorEvent) => { const err = asError(ev.error); const m = err ? err.message : ev.message; if (!m || NOISE.test(m)) return;
       if (foreignError(o, ev.filename, err?.stack)) return; if (reloadIfStale(ev.error ?? m)) return;
       // REQ-1059: a hydration error carries what changed the page before React (noise.ts hydrationHints)
-      if (HYDRATION.test(m)) { const e = new Error(m); e.stack = `${hydrationHints(document)}\n${err?.stack ?? ''}`; reportClientError(e); return; }
+      if (HYDRATION.test(m)) { const e = new Error(m); e.stack = `${hydrationHints(document, { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, age: Math.round(performance.now() / 1000) })}\n${err?.stack ?? ''}`; reportClientError(e); return; }
       reportClientError(ev.error ?? m); };
     const onRejection = (ev: PromiseRejectionEvent) => { const r = ev.reason; const err = asError(r); const m = err ? err.message : String(r ?? ''); if (!m || NOISE.test(m)) return;
       if (err && foreignError(o, null, err.stack)) return; if (reloadIfStale(r)) return; reportClientError(r); };

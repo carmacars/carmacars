@@ -14,6 +14,7 @@ import { SourceBadge } from './LeadSource';
 /** The lead cards (phone-friendly: one column at 375, two or three on wider screens). */
 export function LeadCards({ rows, base, admin, people, testId = 'lead-cards', pick = false, renterLink = true }: { renterLink?: boolean; rows: LeadRow[]; base: string; admin: boolean; people: Data['people']; testId?: string; /** 2411: a tick box for the bulk bar */ pick?: boolean }) {
   const portal = base.startsWith('/admin') ? '/admin' : '/staff';
+  const now = new Date().getTime();
   if (!rows.length) return <p className="small muted" data-testid={`${testId}-empty`}>No leads here.</p>;
   return (
     <ul className="sl-cards" data-testid={testId}>
@@ -38,7 +39,7 @@ export function LeadCards({ rows, base, admin, people, testId = 'lead-cards', pi
           {r.excerpt && <p className="small muted sl-card__text">{r.excerpt}</p>}
           {holdWords(r.hold).text && <p className="small" data-testid="lead-hold">{holdWords(r.hold).text}</p>}
           {r.assigned_name && <p className="small" data-testid="lead-assigned">Assigned to {r.assigned_name}{r.admin_assigned ? ' by an Admin' : ''}</p>}
-          <LeadActions lead={r} admin={admin} people={people} compact base={base} />
+          <LeadActions lead={r} admin={admin} people={people} compact base={base} now={now} />
           <RenterToggle lead={r.id} portal={portal} renterLink={renterLink} />
         </li>))}
     </ul>

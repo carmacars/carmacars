@@ -152,7 +152,7 @@ a.adm-tile:hover { border-color: var(--black); }
 .adm-fields { display: grid; gap: var(--s-2) var(--s-3); grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 40rem) { .adm-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 80rem) { .adm-form:not(.adm-form--narrow) .adm-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.adm-field { margin: 0; }
+.adm-field { margin: 0; align-content: start; }
 .adm-field--wide { grid-column: 1 / -1; }
 .adm-field .input, .adm-field .select { min-height: 40px; }
 .adm-textarea { min-height: 5rem; resize: vertical; }

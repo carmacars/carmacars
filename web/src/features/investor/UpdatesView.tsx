@@ -5,11 +5,16 @@ import { UPDATES } from '@/features/app-words/investor';
 
 const day = (d: string) => new Intl.DateTimeFormat('en-CA', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`));
 
+const FIRST = 5;
+
 // The investor Updates page (release 29): a search box and an area filter over every release, newest first.
 export function UpdatesView({ updates, preview = false }: { updates: Update[]; preview?: boolean }) {
   const [q, setQ] = useState('');
   const [area, setArea] = useState<Area | ''>('');
   const shown = useMemo(() => filterUpdates(updates, q, area), [updates, q, area]);
+  // REQ-1302: every release at once was 80 phone screens; a search or an area shows every match
+  const [all, setAll] = useState(false);
+  const listed = all || q || area ? shown : shown.slice(0, FIRST);
   const count = shown.reduce((n, u) => n + u.areas.reduce((m, a) => m + a.items.length, 0), 0);
   return (
     <section className="stack iv-updates" aria-labelledby="iv-updates-h" data-testid="investor-updates">
@@ -26,19 +31,22 @@ export function UpdatesView({ updates, preview = false }: { updates: Update[]; p
         </div>
         <p className="small muted" role="status" data-testid="updates-count">{UPDATES.count(shown.length, count)}</p>
       </div>
-      {shown.map((u) => (
+      {listed.map((u) => (
         <article key={u.release} className="pt-card iv-release" aria-labelledby={`rel-${u.release}`} data-testid={`release-${u.release}`}>
           <header className="iv-release__head">
             <h2 className="d4" id={`rel-${u.release}`}>{u.title}</h2>
             <time className="small muted" dateTime={u.date}>{UPDATES.live(day(u.date))}</time>
           </header>
           <p>{u.summary}</p>
-          {u.areas.map((a) => (
-            <div key={a.area} className="iv-release__area">
-              <h3 className="label">{a.area}</h3>
-              <ul className="small">{a.items.map((i) => <li key={i}>{i}</li>)}</ul>
-            </div>))}
+          <details key={`${q}|${area}`} className="pt-more" open={!!(q || area)}><summary>{UPDATES.added(u.areas.reduce((m, a) => m + a.items.length, 0))}</summary><div className="pt-more__body">
+            {u.areas.map((a) => (
+              <div key={a.area} className="iv-release__area">
+                <h3 className="label">{a.area}</h3>
+                <ul className="small">{a.items.map((i) => <li key={i}>{i.replaceAll('**', '')}</li>)}</ul>
+              </div>))}
+          </div></details>
         </article>))}
+      {listed.length < shown.length && <p><button type="button" className="btn btn--ghost" onClick={() => setAll(true)} data-testid="updates-older">{UPDATES.older(shown.length - listed.length)}</button></p>}
       {!shown.length && <p className="pt-card muted" data-testid="updates-none">{UPDATES.none}</p>}
     </section>
   );

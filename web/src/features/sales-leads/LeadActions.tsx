@@ -10,19 +10,21 @@ import { placeCall } from '@/features/phone/voice';
 import { LeadPhoneAccess } from './LeadPhone';
 import { CALL_RESULTS, claimWords, contactLinks, FOLLOW_UPS, followUpAt, followUpFor, holdWords, OUTCOME_LABEL, OUTCOMES, type CallResult, type FollowUpKey, type LeadRow, type Outcome, type Person } from './model';
 
+import { useNow } from '@/lib/use-toronto-now';
 import { WhyDisabled } from '@/components/WhyDisabled';
 type Msg = { ok: boolean; text: string } | null;
 
 /** One lead's buttons: Claim or Unclaim, Call, Text and Email (each logged on the lead and extending the claim), a note,
  *  the call result with the next follow-up (REQ-1299), Mark handled, the outcome, and for an Admin Reassign. Phone-sized: the buttons wrap. */
-export function LeadActions({ lead, admin, people, phonePeople, compact = false, base, offerHref }: { lead: Pick<LeadRow, 'id' | 'phone' | 'email' | 'claim' | 'hold' | 'handled_at' | 'outcome'> & Partial<Pick<LeadRow, 'assigned_name' | 'phone_unlocks' | 'phone_unlocked' | 'phone_ask_open' | 'claim_first' | 'call_first'>> & { assigned_to?: string | null; name?: string | null }; admin: boolean; people: Person[]; /** 2870: the Sales people an Admin can show the phone to (the lead page) */ phonePeople?: Person[]; compact?: boolean;
+export function LeadActions({ lead, admin, people, phonePeople, compact = false, base, offerHref, now: drawnAt }: { /** the server's clock when the page was drawn */ now: number; lead: Pick<LeadRow, 'id' | 'phone' | 'email' | 'claim' | 'hold' | 'handled_at' | 'outcome'> & Partial<Pick<LeadRow, 'assigned_name' | 'phone_unlocks' | 'phone_unlocked' | 'phone_ask_open' | 'claim_first' | 'call_first'>> & { assigned_to?: string | null; name?: string | null }; admin: boolean; people: Person[]; /** 2870: the Sales people an Admin can show the phone to (the lead page) */ phonePeople?: Person[]; compact?: boolean;
   /** the lead list on this portal: Save and next lead opens the next one there */ base?: string; /** a renter lead: the offer form filled in from it */ offerHref?: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<Msg>(null);
   const [panel, setPanel] = useState<'note' | 'outcome' | 'reassign' | 'reply' | 'result' | null>(null);
-  const c = claimWords(lead.claim);
-  const h = holdWords(lead.hold);
+  const now = useNow(drawnAt);
+  const c = claimWords(lead.claim, now);
+  const h = holdWords(lead.hold, now);
   const blocked = (c.locked || h.locked) && !admin;   // another person's claim, or a hold Sales may not work through
   const links = contactLinks(lead);
   // 5770 (REQ-562): Sales claims a lead before calling, texting or emailing it (the database refuses otherwise)
