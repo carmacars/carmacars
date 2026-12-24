@@ -83,7 +83,6 @@ for (const { rel, css: s } of css) if (rel !== 'styles/motion-kit.css') for (con
 // REQ-1298: a server component cannot call a function or read a list exported by a 'use client' file (it gets a reference: Our claims
 // crashed on the first claim). Plain values live in a plain file beside it.
 const CLIENT = /^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*['"]use client['"]/;
-const KNOWN = new Set(['app/owner/partner/page.tsx availabilityWords']); // to move with the partner pages
 for (const { rel, src } of tsx) {
   if (CLIENT.test(src) || !/async function [A-Z]/.test(src)) continue;
   for (const m of src.matchAll(/import\s+(?!type)(?:\w+\s*,\s*)?\{([^}]*)\}\s*from\s*'(@\/|\.\.?\/)([^']+)'/g)) {
@@ -91,7 +90,7 @@ for (const { rel, src } of tsx) {
     const t = tsx.find((x) => join(SRC, x.rel) === `${at}.tsx`);
     if (!t || !CLIENT.test(t.src)) continue;
     for (const n of m[1].split(',').map((x) => x.trim().split(' as ')[0]).filter((x) => x && !x.startsWith('type '))) {
-      if ((/^[a-z]/.test(n) || new RegExp(`export const ${n}\\s*(:[^=]*)?=\\s*[\\[{'"\\d]`).test(t.src)) && !KNOWN.has(`${rel} ${n}`)) bad("a value from a 'use client' file used on the server", `${rel}: ${n} from ${t.rel}`);
+      if ((/^[a-z]/.test(n) || new RegExp(`export const ${n}\\s*(:[^=]*)?=\\s*[\\[{'"\\d]`).test(t.src))) bad("a value from a 'use client' file used on the server", `${rel}: ${n} from ${t.rel}`);
     }
   }
 }

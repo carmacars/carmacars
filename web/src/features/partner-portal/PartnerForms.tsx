@@ -11,7 +11,7 @@ import { useForm } from '@/features/forms/useForm';
 import { partnerInviteSchema, type ActionResult } from '@/features/forms/schemas';
 import { useAct } from '@/features/portal/useAct';
 import { claimPartnerInvite, partnerAgreementFile, partnerAvailability, partnerBlock, partnerCarAdd, partnerCarsImport, partnerFileRemove, partnerPolicy, partnerPrice, partnerPriceWithdraw, partnerUnblock, partnerVinList } from '@/server/actions/partner-portal';
-import { PARTNER_PORTAL } from './rules';
+import { AVAILABILITY_WAYS, PARTNER_PORTAL } from './rules';
 
 // REQ-989 (6433): the partner portal's forms. One file for the web; the app has its own screens on the same routes.
 const Alert = ({ r }: { r: ActionResult<unknown> | null | undefined }) =>
@@ -172,14 +172,6 @@ export function PolicyForm({ cars }: { cars: Array<{ id: string; name: string }>
   );
 }
 
-export const AVAILABILITY_WAYS: Array<[string, string, string]> = [
-  ['calendar', 'An online calendar', 'Send us the calendar link'],
-  ['spreadsheet', 'A spreadsheet', 'Send us the sheet link'],
-  ['fleet_software', 'Fleet or rental software', 'Name the software'],
-  ['phone', 'We keep it in our heads: call or text us', 'The number to call or text'],
-  ['email', 'We answer by email', 'The email to ask'],
-  ['none', 'We do not track it', '']];
-export const availabilityWords = (m: string | null | undefined) => AVAILABILITY_WAYS.find((w) => w[0] === m)?.[1] ?? 'Not told yet';
 
 /** REQ-1236: one way to keep track of availability, and where to find it. */
 export function AvailabilityWayForm({ method, detail }: { method: string | null; detail: string | null }) {
