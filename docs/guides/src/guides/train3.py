@@ -107,7 +107,7 @@ def phone_extras(g, who):
             f'In the app, open {B("Account")}. Under {B("Apple Wallet")}, press "Add Incident card": what to do in an accident or a breakdown, on hand without a signal.',
         ])
         g.task('The trip clock on the Lock Screen')
-        g.para('While a rental is on, the app shows the car and the time left to the return on the Lock Screen and at the top of the screen on newer iPhones. After an accident or a breakdown it shows when your report is due. Tap it to open the page.')
+        g.para('While a rental is on, the app shows the car and the time left to the return on the Lock Screen and at the top of the screen on newer iPhones. The clock starts a day before your pickup and stays if you are late. An offer or a payment that is due within a day counts down there too. After an accident or a breakdown it shows when your report is due. Tap it to open the page.')
         g.task('Your own tracker')
         g.steps([
             f'A CarmaCars tracker in your own car works without renting. Open {B("My trackers")} in the account menu.',
@@ -121,7 +121,15 @@ def phone_extras(g, who):
                   blurb='The earnings pass and the Lock Screen.')
         g.steps([
             f'In the app, open {B("Earnings")} and press "Add my earnings to Apple Wallet". The pass changes by itself when your earnings change.',
-            'While your car is on rent, the Lock Screen says your car is out. Tap it to open the car.',
+            'While your car is on rent, the Lock Screen says your car is out. On its last day it counts down to the return. Tap it to open your cars.',
+        ])
+    elif who == 'field':
+        g.chapter('Your next job on the Lock Screen',
+                  'The app counts down to your next job on the Lock Screen, and at the top of the screen on newer iPhones.',
+                  blurb='The countdown to your next job and to the end of your shift.')
+        g.steps([
+            'From 6 hours before a job, the Lock Screen shows what it is, the car and the time left. Tap it to open the job.',
+            'With no job soon, it shows the jobs left today and when your shift ends. After that it says "Clock out" until you do.',
         ])
     else:
         g.chapter('Fill a form by voice, and passes for your phone',
@@ -140,7 +148,10 @@ def phone_extras(g, who):
             g.para(f'In the app, open {B("Account")}. Under {B("Apple Wallet")}: "Add Admin pulse" shows cars out and visitors now, "Add My commissions" shows your sales.')
         else:
             g.para(f'Sales: in the app, open {B("Account")}. Under {B("Apple Wallet")}, "Add My commissions" shows your days booked, your tier and what you earned this month.')
-        g.para('Your next check-in or check-out counts down on the Lock Screen, and a call you are on shows its timer.')
+        if who == 'admin':
+            g.para('A car that is late back, or a check-in or check-out within the hour, shows on the Lock Screen and at the top of newer iPhones. A call you are on shows its timer. Tap it to open the booking.')
+        else:
+            g.para('The Lock Screen counts down to what is next for you: a lead you claimed and have not contacted, your next check-in or check-out, then the end of your shift. A call you are on shows its timer. Tap it to open the page.')
         if who == 'admin':
             g.task('People who only use our trackers')
             g.para(f'Open {P("Cars", "Fleet tracking", "Customers")}: each person, their trackers, points and alerts. {B("Free it")} gives a tracker added by mistake back to stock.')
@@ -312,6 +323,7 @@ def field(g):
     _meetings(g, False)
     _staff_cards(g, False)
     _photos(g, 'field')
+    phone_extras(g, 'field')
     _practice(g, 'Field work')
 
 

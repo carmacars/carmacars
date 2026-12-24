@@ -18005,7 +18005,7 @@
     "test": "web/src/features/glance/model.test.ts",
     "live_checks": [
       "code apps/carmacars-native/src/widgets/work.ios.tsx has \"work\"",
-      "owner on an iPhone with build 1.0.32 or newer (and the repository secrets APNS_KEY_P8 and APNS_KEY_ID), start a rental: the return clock shows in the Dynamic Island and on the Lock Screen and updates with the app closed"
+      "owner on an iPhone with build 1.0.32 or newer, start a rental: the return clock shows in the Dynamic Island and on the Lock Screen and updates with the app closed"
     ]
   },
   {
@@ -19311,5 +19311,18 @@
     "live_checks": [
       "sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')"
     ]
+  },
+  {
+    "id": "REQ-1364",
+    "title": "Dynamic Island cards for everyone, and every app alert mapped to its page (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 21:43 UTC (Abbas)",
+    "owner_quote": "\"You never built out the dynamic island stuff and did all the notification mapping for the app. Make sure you do that ASAP. And make sure the app builds for each of the businesses is thoroughly done, including the widgets, the lock screen widget as well, the notifications, the dynamic island, and any other iPhone touches.\"",
+    "rule": "one card per person, the most pressing clock first. Admin: a car late back, or a check-in or check-out within the hour, never all day. Staff: a claimed lead not contacted, their next job, the next check-in or check-out, their shift. Renter: the trip (a late return too), an accident report, an offer or a payment due within a day. Owner: a car that is out, with its return on the last day. A booking number, a car and a time only. Every alert opens the page it is about; CI fails when one opens no page. The other businesses' apps are their own thread's.",
+    "done_when": "on the live site the job that updates the cards reports a card sent through Firebase, and a tap on every alert opens a page in the app for the renter, owner, staff, field and Admin.",
+    "proof": "web/src/features/glance/model.ts (workOf); web/src/server/live-activity-push.ts; web/src/lib/push/fcm.ts (sendFcmLive); web/src/lib/moved-paths.ts; supabase/migrations/7583_req1364_live_cards_and_alert_pages.sql; scripts/check-notification-map.mjs",
+    "test": "web/src/features/glance/model.test.ts; web/src/lib/push/fcm.test.ts; web/src/lib/redirects.test.ts; supabase/tests/99_req351_wallet.sql (REQ-1364); supabase/tests/99_req707_quo_webhook_alert.sql (REQ-1364)",
+    "live_checks": []
   }
 ]

@@ -17483,6 +17483,7 @@ export type Database = {
       };
       live_activity_starts: {
         Row: {
+          app: string | null;
           id: string;
           user_id: string;
           push_token: string;
@@ -17493,6 +17494,7 @@ export type Database = {
           created_at: string;
         };
         Insert: {
+          app?: string | null;
           id?: string;
           user_id: string;
           push_token: string;
@@ -17503,6 +17505,7 @@ export type Database = {
           created_at?: string;
         };
         Update: {
+          app?: string | null;
           id?: string;
           user_id?: string;
           push_token?: string;
@@ -17516,6 +17519,7 @@ export type Database = {
       };
       live_activity_tokens: {
         Row: {
+          app: string | null;
           id: string;
           user_id: string;
           kind: string;
@@ -17526,6 +17530,7 @@ export type Database = {
           created_at: string;
         };
         Insert: {
+          app?: string | null;
           id?: string;
           user_id: string;
           kind: string;
@@ -17536,6 +17541,7 @@ export type Database = {
           created_at?: string;
         };
         Update: {
+          app?: string | null;
           id?: string;
           user_id?: string;
           kind?: string;
@@ -43857,10 +43863,11 @@ export type Database = {
       server_listing_result: { Args: { p_job: string; p: Json }; Returns: Json };
       server_live_activity_done: { Args: { p_id: string; p_hash: string; p_drop?: boolean }; Returns: undefined };
       server_live_activity_due: { Args: { p_limit?: number }; Returns: Json };
-      server_live_activity_register: { Args: { p_user: string; p_kind: string; p_activity: string; p_token: string }; Returns: undefined };
+      server_live_activity_register: { Args: { p_user: string; p_kind: string; p_activity: string; p_token: string; p_app?: string }; Returns: undefined };
       server_live_activity_start_done: { Args: { p_id: string; p_trip_hash: string; p_work_hash: string; p_drop?: boolean }; Returns: undefined };
       server_live_activity_start_due: { Args: { p_limit?: number }; Returns: Json };
-      server_live_activity_start_register: { Args: { p_user: string; p_token: string }; Returns: undefined };
+      server_live_activity_start_register: { Args: { p_user: string; p_token: string; p_app?: string }; Returns: undefined };
+      server_live_facts: { Args: { p_user: string }; Returns: Json };
       server_live_topics: { Args: { p_user: string; p_scopes: string[] }; Returns: Json };
       server_log_contact_block: { Args: { p_by: string; p_channel: string; p_detail: string }; Returns: undefined };
       server_manual_rental_sign_charge: { Args: { p_booking: string; p_by: string }; Returns: Json };

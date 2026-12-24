@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { glanceView, type GlanceInput } from './model.ts';
+import { cardHasOwnPage, glanceView, type GlanceInput } from './model.ts';
 import { livePush, livePushStart } from './live-push.ts';
 import type { GlanceView } from './model.ts';
 import { extractSpoken, maskNumbers } from '../dictation/extract.ts';
@@ -13,7 +13,30 @@ test('trip activity: a return clock shows all rental, a distant pickup does not'
   const r = { ...base, roles: { ...base.roles, renter: true } };
   assert.equal(glanceView({ ...r, trip: { number: 'CC-1', car: 'Civic', label: 'Return in', until: '2026-12-22T15:00:00Z' } }).trip?.number, 'CC-1');
   assert.equal(glanceView({ ...r, trip: { number: 'CC-1', car: 'Civic', label: 'Pickup in', until: '2026-12-22T15:00:00Z' } }).trip, null);
-  assert.equal(glanceView({ ...r, trip: { number: 'CC-1', car: 'Civic', label: 'Return in', until: '2026-12-18T14:00:00Z' } }).trip, null);
+  assert.equal(glanceView({ ...r, trip: { number: 'CC-1', car: 'Civic', label: 'Return in', until: '2026-12-18T14:00:00Z' } }).trip?.number, 'CC-1', 'REQ-1364: a late return stays until the car is back');
+  assert.equal(glanceView({ ...r, trip: { number: 'CC-1', car: 'Civic', label: 'Return in', until: '2026-12-17T14:00:00Z' } }).trip, null, 'for a day');
+  assert.equal(glanceView({ ...r, trip: { number: 'CC-1', car: 'Civic', label: 'Pickup in', until: '2026-12-18T14:00:00Z' } }).trip, null);
+});
+
+// REQ-1364 (Abbas, Dec 24: "You never built out the dynamic island stuff"): one card per person, the most pressing clock first
+test('REQ-1364: the Dynamic Island card of every kind of person, and none all day for an Admin', () => {
+  const none = { shift: null, job: null, claim: null, offer: null, pay: null };
+  const row = (n: string, kind: 'pickup' | 'return', at: string, late = false) => ({ booking_number: n, kind, at, vehicle: 'Honda Civic', late });
+  const as = (role: 'admin' | 'staff' | 'owner' | 'renter', over: Partial<GlanceInput>) => glanceView({ ...base, roles: { ...base.roles, [role]: true }, ...over }).work;
+  assert.equal(as('admin', { handovers: [row('CC-1', 'pickup', '2026-12-18T17:00:00Z')] }), null, 'two hours away: nothing');
+  assert.deepEqual([as('admin', { handovers: [row('CC-1', 'pickup', '2026-12-18T15:40:00Z')] })?.path, as('admin', { handovers: [row('CC-2', 'return', '2026-12-18T13:00:00Z', true)] })?.title], ['/admin/bookings/CC-1', 'Late back CC-2']);
+  assert.equal(as('admin', { handovers: [row('CC-2', 'return', '2026-12-17T13:00:00Z', true)] }), null, 'half a day late is a To do, not a card');
+  const job = { id: 'j1', kind: 'tracker_install', at: '2026-12-18T16:00:00Z', started: false, vehicle: 'Ram 1500', booking_number: null };
+  const shift = { ends_at: '2026-12-18T22:00:00Z', jobs_left: 2 };
+  assert.deepEqual(as('staff', { live: { ...none, job, shift, claim: { id: 'l1', until: '2026-12-18T15:12:00Z', owner: false } } }),
+    { kind: 'lead', title: 'Contact your renter lead', detail: 'It opens to everyone when the time is up', until: '2026-12-18T15:12:00Z', path: '/staff/sales-leads/l1' });
+  assert.deepEqual([as('staff', { live: { ...none, job, shift } })?.title, as('staff', { live: { ...none, shift } })?.detail, as('staff', { live: { ...none, shift: { ends_at: '2026-12-18T14:50:00Z', jobs_left: 0 } } })?.title], ['Tracker install', '2 jobs left today', 'Clock out']);
+  const offer = { number: 'CC-5', vehicle: 'Kia Soul', until: '2026-12-18T20:00:00Z' };
+  assert.equal(as('renter', { live: { ...none, offer, pay: offer } })?.path, '/account/bookings/CC-5/offer');
+  assert.equal(as('renter', { live: { ...none, pay: offer } })?.path, '/account/bookings/CC-5/pay');
+  assert.equal(as('renter', { live: { ...none, offer: { ...offer, until: '2026-12-21T20:00:00Z' } } }), null, 'an offer with days left has no card');
+  const trip = { booking_number: 'CC-6', vehicle_name: 'Ram 1500', status: 'on_rent', pickup_at: '2026-12-10T15:00:00Z', return_at: '2026-12-18T21:00:00Z' };
+  assert.deepEqual([as('owner', { carsOut: ['Ram 1500'], ownerTrips: [trip] })?.until, as('owner', { carsOut: ['Ram 1500'], ownerTrips: [{ ...trip, return_at: '2026-12-28T21:00:00Z' }] })?.until], ['2026-12-18T21:00:00Z', null]);
 });
 
 // REQ-1191: staff see their next check-in or check-out with its time; an owner sees the car that is out; nothing names a person
@@ -50,6 +73,7 @@ test('an active trip becomes an update with the props as JSON text, once', () =>
   assert.equal(aps.event, 'update');
   assert.equal(aps['content-state'].name, 'Trip');
   assert.deepEqual(JSON.parse(aps['content-state'].props), { car: 'Honda Civic', label: 'Return in', until: '2026-12-20T15:00:00Z', number: 'CC-1', pickup: false });
+  assert.equal(aps['stale-date'], Date.parse('2026-12-20T15:00:00Z') / 1000, 'REQ-1364: the phone draws it as due when the clock runs out');
   assert.equal(livePush('trip', v, a.hash, 1060), null, 'unchanged: nothing sent');
 });
 
@@ -68,6 +92,7 @@ test('push-to-start: starts a trip once, forgets it when nothing shows, no name 
   assert.equal(livePushStart('work', view({}), null, 1180), null);
   const w = livePushStart('work', view({ work: { kind: 'help', title: 'Breakdown IN-1', detail: 'Report and photos due', until: '2026-12-19T15:00:00Z', path: '/account/incident' } }), null, 1240) as { body: string };
   assert.equal(JSON.parse(w.body).aps['content-state'].name, 'Work');
+  assert.deepEqual(['1.0.37 ios', '1.0.38 ios', '1.1.0 ios', null].map(cardHasOwnPage), [false, true, true, false]);
   assert.equal(JSON.parse(w.body).aps.alert.title, 'Breakdown IN-1');
 });
 

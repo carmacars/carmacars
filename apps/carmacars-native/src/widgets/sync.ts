@@ -52,7 +52,7 @@ async function showWork(p: WorkProps | null, send: SendToken) {
     if (!p) { await Promise.all(all.map((a) => a.end('immediate').catch(() => undefined))); return; }
     const [first, ...rest] = all;
     await Promise.all(rest.map((a) => a.end('immediate').catch(() => undefined)));
-    const live = first ? (await first.update(p, stale), first) : f.start(p, `carmacars://${p.path.replace(/^\//, '')}`, stale);
+    const live = first ? (await first.update(p, stale), first) : f.start(p, undefined, stale);
     await register('work', live, send);
   } catch { /* Live Activities turned off in Settings, or an iPhone without them */ }
 }
