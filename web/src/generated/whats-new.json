@@ -1267,7 +1267,12 @@
    "seq": 0,
    "summary": "What went live on December 24, 2026.",
    "sections": {
+    "owners": [
+     "Booking your own car: sign the agreement and it is confirmed. No card is asked for.",
+     "The phone widget now shows what you earned this month, how many cars are out and what is booked next."
+    ],
     "staff": [
+     "Customer service: an owner's own booking is confirmed when they sign. You get a To do only when it could not be.",
      "Shifts in the app: swipe through the week, one day at a time.",
      "Filters on Payments and reports work in the app.",
      "In the app, tap a day on My shifts to go straight to that day.",
@@ -1286,9 +1291,6 @@
      "Deposit holds on the saved card are tried again by themselves until the pickup.",
      "Data health now lists only leads nobody has answered, and each sample car request once per person",
      "Emails from government offices and marketing desks no longer show up as leads"
-    ],
-    "owners": [
-     "The phone widget now shows what you earned this month, how many cars are out and what is booked next."
     ],
     "renters": [
      "The phone widget now shows your car, when it is due and a countdown.",
