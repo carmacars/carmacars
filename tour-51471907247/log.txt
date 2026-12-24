@@ -8,3 +8,6 @@ the app: signed in
 01:08:31 with the old storage
 ca.carmacars.app: 32270
 the app: signed in
+/Users/runner/work/carmacars/carmacars/apps/carmacars-native/scripts/widget-check/WidgetCheck.swift:8:15: error: overriding property must be as accessible as its enclosing type
+/Users/runner/work/carmacars/carmacars/apps/carmacars-native/scripts/widget-check/WidgetCheck.swift:8:15: error: cannot override with a stored property 'name'
+** TEST FAILED **
