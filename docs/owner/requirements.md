@@ -7407,7 +7407,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-578 Abdulghany GLA250 and RAV4 booking
 - Status: in progress
-- Proof: Live data (read Dec 13 with the Admin connector): CC-10745 is the GLA250, returned, $835.00 paid against a $694.95 total and no Protection Plan line. The $235 Protection Plan needs Change coverage on the booking.
+- Proof: Dec 24: Change protection is refused because the booking is returned. The booking shows more paid than its total and a deposit release waits in the Admin To do, so how the Protection Plan is booked is a money choice for an Admin. Earlier: Live data (read Dec 13 with the Admin connector): CC-10745 is the GLA250, returned, $835.00 paid against a $694.95 total and no Protection Plan line. The $235 Protection Plan needs Change coverage on the booking.
 - Test: GAP
 - Asked: Dec 3 16:20
 - Owner: "he paid an additional 235 for protection plan"
@@ -10066,11 +10066,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner Cloudflare dashboard > My Profile > API Tokens > Create Token (Workers AI template), then paste it in GitHub > Settings > Secrets and variables > Actions > New repository secret AI_API_KEY
 
 ### REQ-837 staff_onboarding_status hides test staff
-- Status: in progress
+- Status: done
 - Asked: Dec 7 2026 01:35 UTC
 - Owner: none quoted (coordinator after-live sweep: the connector tool staff_onboarding_status returned Bad Gateway)
 - Rule: like every other connector list, test staff are hidden unless include_test is true. Admin screens are unchanged. Cause: statement timeouts while the database was busy; the answer listed 35 staff including 9 test accounts.
-- Proof: supabase/migrations/6255_req837_onboarding_status_hide_test.sql:20. Dec 24: the live list shows 11 real people and no test account
+- Proof: Dec 24 live: the connector's list shows 11 real people and no test account; with include_test true it also lists the nine test accounts. Earlier: supabase/migrations/6255_req837_onboarding_status_hide_test.sql:20. Dec 24: the live list shows 11 real people and no test account
 - Test: none (a filter shared with every connector list; checked live)
 - Done when: staff_onboarding_status lists no "Verify ..." people by default and lists them with include_test true.
 - Live check: sql select exists (select 1 from pg_proc where proname like 'api_read%' and prosrc like '%staff_is_test%include_test%' or proname like 'api_read%' and prosrc like '%include_test%staff_is_test%')
@@ -10297,6 +10297,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6547_req1026_statements_for_every_owner_with_rentals.sql. Missing: /admin/statements not checked after the deploy
 - Test: supabase/tests/99_req269_statements_permanent.sql (lead owner, car not enrolled)
 - Done when: the November and December statement drafts list Abbas and Rajinder with their rentals, checked on /admin/statements after deploy.
+- Live check: sql select count(distinct s.owner_id) >= 2 from owner_statements s join owners o on o.id = s.owner_id where s.statement_month = date '2026-11-01' and s.voided_at is null and (o.status = 'lead' or o.is_shareholder)
 
 ### REQ-997 Partners we rent cars from (01 Motors, Sauga City): what we pay is a cost per booking, not a share (Dec 11 2026)
 - Status: in progress
@@ -10354,6 +10355,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6450_req973_shareholder_fee_totals.sql, 6451_req973_jetta_shareholder_period.sql, 6570_req973_fee_breakdown.sql, 6571_req973_guides.sql; web/src/features/owner-fees/FeeBreakdown.tsx; docs/changes/2026-12-12-req973-fee-breakdown.md. Missing: not checked live on the owner's account against the draft statement
 - Test: web/src/features/owner/insights.test.ts; supabase/tests/99_r35g_owner_fee_privacy.sql
 - Done when: signed in as Mahad, all 3 cars show with figures; a shareholder sees fee totals incl. Protection Plan matching the draft statement.
+- Live check: sql select exists (select 1 from owners o where o.is_shareholder and o.user_id is not null and (select count(*) from jsonb_array_elements(app.owner_portal_home(o.user_id) -> 'vehicles') v where v ->> 'exit_date' is null) >= 3)
+- Live check: sql select count(*) > 0 and bool_and((app.fee_breakdown_view(p_statement => s.id) #>> '{totals,owner_revenue_cents}')::bigint = s.owner_revenue_cents) from owner_statements s join owners o on o.id = s.owner_id where o.is_shareholder and s.status in ('approved', 'paid') and s.voided_at is null and s.statement_month >= date '2026-11-01'
+- Live check: sql select exists (select 1 from owners o cross join lateral jsonb_array_elements(app.owner_portal_home(o.user_id) -> 'statements') s where o.is_shareholder and o.user_id is not null)
 
 ### REQ-859 Mahad edit 13: notes, call back and cheque tracking on each insurance replacement
 - Status: done
@@ -12525,11 +12529,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live (Dec 19, train 4z20): list_unmatched_comms no longer shows the Airwallex, Toronto Hydro, Supabase, Keycafe, XCover or Ontario registry emails; pitches and other senders stay for staff to mark Not a customer (6614).
 
 ### REQ-1052 A car with real public photos never shows a sample cover; the connector can sort photos again
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026
 - Owner: none quoted from the owner (thread "Get photos for all 167 cars"; coordinator: "While a render is pending, the cover should fall back to the best real public photo, never a sample, and the Admin connector should be able to re-sort a car's photos.")
 - Rule: with no live studio view and no usable outside photo, the gallery is the car's own public photos in the standard order and the first is the cover; a sample cover stays only for a car with no real public photo. The connector tool photo_resort queues the car's detail photos for the vision sort again and clears photos stuck as queued with no job.
-- Proof: supabase/migrations/6600_req1052_real_photo_cover.sql, 6601_req1052_photo_resort_connector.sql, web/src/features/api-access/tools.ts:187. Missing: CC 172 and CC 169 not checked live
+- Proof: Dec 24 live: photo_standard says the cover is real for both cars; photo_resort on CC 172 answers with stuck_cleared and queued (0 and 0: every photo was already tried). Earlier: supabase/migrations/6600_req1052_real_photo_cover.sql, 6601_req1052_photo_resort_connector.sql, web/src/features/api-access/tools.ts:187. Missing: CC 172 and CC 169 not checked live
 - Test: supabase/tests/99_req808_cover_name.sql (section 4); web/src/features/api-access/tools.test.ts
 - Done when: CC 172 and CC 169 show a real photo as cover on cards and car pages after the deploy; photo_standard reports cover real; photo_resort on CC 172 reports stuck_cleared and queued.
 
@@ -13664,6 +13668,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7217_req1200_owner_invoices_per_car.sql, docs/changes/2026-12-15-req1200-owner-invoices-per-car.md. Missing: the production run is not recorded as checked
 - Test: supabase/tests/05_jobs.sql (K invoices, REQ-1200)
 - Done when: the Dec 15 2026 run succeeds in production with the other cars invoiced, and the car without terms shows one To do on its owner's Terms tab.
+- Live check: sql select exists (select 1 from tasks where task_type = 'owner_invoice_skipped' and created_at::date = date '2026-12-15') and (select count(*) from owner_invoices where created_at::date between date '2026-12-15' and date '2026-12-16') > 5
 
 ### REQ-1201 Data health alert: stop counting the site's own notices as leads nobody followed up
 - Status: done
@@ -14399,6 +14404,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Checked: Dec 24 2026 02:00Z live, counts only: of 8 drivers with a waiting ID, 4 agree, 2 have a name for a person to look at, 1 a class, 1 an expiry. The class was a temporary licence paper read as M1: fixed by supabase/migrations/7438_req1291_temporary_licence_paper.sql.
 - Checked: Dec 24 2026 19:30Z live: the first two renters were asked by themselves, for the right thing (an Alberta licence, and a photo that shows no card). Both messages said to send it by Dec 23, which had passed: fixed by supabase/migrations/7445_req1291_send_by_date_not_past.sql.
 - Open: Ontario's free online licence check is not used; its terms on automated use could not be read from here. A paid ID service waits for the owner.
+- Live check: sql select exists (select 1 from licence_asks)
+- Live check: sql select not exists (select 1 from licence_asks a join verification_uploads u on u.id = a.upload_id where a.asked_at - u.uploaded_at > interval '20 minutes' and u.uploaded_at > timestamptz '2026-12-24 06:00+00')
+- Live check: sql select not exists (select 1 from tasks where status in ('open', 'in_progress', 'waiting') and queue = 'admin' and task_type ~ '(licence|identity|id_check|verify_doc)' and task_type <> 'licence_exception')
 
 ### REQ-1282 The agents approve renter IDs; doubtful ones go to a person (Dec 22 2026)
 - Status: in progress
@@ -14475,6 +14483,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r49fin_finance.sql (7413)
 - Done when: on the live site the wedding client of Dec 23 has the card link for $1,130.00 by email, and no step asked for a date of birth.
 - Live check: code web/src/features/chauffeur/ChauffeurRequests.tsx has "chauffeur_bill"
+- Live check: sql select exists (select 1 from chauffeur_requests c join partner_invoices i on i.id = c.invoice_id where i.sent_at is not null and i.total_cents = 113000 and i.voided_at is null)
 
 ### REQ-1287 The request setup saves progress (Dec 23 2026)
 - Status: in progress

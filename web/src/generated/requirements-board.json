@@ -5826,7 +5826,7 @@
   "status": "in progress",
   "asked": "Dec 3 16:20",
   "done_when": "The booking confirms with the right car, payments and Protection Plan.",
-  "reason": "Live data (read Dec 13 with the Admin connector): CC-10745 is the GLA250, returned, $835.00 paid against a $694.95 total and no Protection Plan line. The $235 Protection Plan needs Change coverage on the booking.",
+  "reason": "Dec 24: Change protection is refused because the booking is returned. The booking shows more paid than its total and a deposit release waits in the Admin To do, so how the Protection Plan is booked is a money choice for an Admin. Earlier: Live data (read Dec 13 with the Admin ...",
   "test": ""
  },
  {
@@ -8033,10 +8033,10 @@
   "id": "REQ-837",
   "title": "staff_onboarding_status hides test staff",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 01:35 UTC",
   "done_when": "staff_onboarding_status lists no \"Verify ...\" people by default and lists them with include_test true.",
-  "reason": "migrations/6255_req837_onboarding_status_hide_test.sql:20. Dec 24: the live list shows 11 real people and no test account",
+  "reason": "",
   "test": "none (a filter shared with every connector list; checked live)"
  },
  {
@@ -10133,10 +10133,10 @@
   "id": "REQ-1052",
   "title": "A car with real public photos never shows a sample cover; the connector can sort photos again",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026",
   "done_when": "CC 172 and CC 169 show a real photo as cover on cards and car pages after the deploy; photo_standard reports cover real; photo_resort on CC 172 reports stuck_cleared and queued.",
-  "reason": "migrations/6600_req1052_real_photo_cover.sql, 6601_req1052_photo_resort_connector.sql, web/src/features/api-access/tools.ts:187. Missing: CC 172 and CC 169 not checked live",
+  "reason": "",
   "test": "supabase/tests/99_req808_cover_name.sql (section 4); web/src/features/api-access/tools.test.ts"
  },
  {
