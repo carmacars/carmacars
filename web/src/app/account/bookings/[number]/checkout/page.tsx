@@ -74,7 +74,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   // one that could not be prepared: no Sign button until it is (the database refuses the signature too; an Admin was told)
   const partnerMissing = b.agreement?.status === 'open' ? await partnersMissing(b.id).catch(() => [] as string[]) : [];
   const signing = s.step === 'sign' && b.agreement?.status === 'open';
-  const paying = s.step === 'pay';
+  const paying = s.step === 'pay' && s.pay_after;
   // hotfix 3420 (the owner, Nov 23: "make paying and booking easier, never harder"): the licence and the insurance pages
   // are checked before pickup, never before paying. What is still to send is a short list beside the card.
   const beforePickup = paying && !va ? await docsBeforePickup(b.id, user) : [];

@@ -901,7 +901,10 @@ select test.eq('N a card payment is not taken on it',
   (select (v ->> 'reason') from app.record_booking_payment(test.ba('ob'), '{"payment_id": "pi_ob"}', 100, null) v), 'nothing_to_pay');
 select test.eq('N and it is not confirmed before the Owner signs',
   (select (v ->> 'ok') || '/' || (v ->> 'reason') || '/' || (v ->> 'action') from app.confirm_unpaid_booking(test.ba('ob'), test.id('ba_owen')) v), 'false/agreement_not_signed/none');
+select test.eq('N REQ-019: signing is its only step: no payment after it',
+  (select (v ->> 'step') || '/' || (v ->> 'pay_after') from app.sign_pay_state(test.ba('ob')) v), 'sign/false');
 select test.ba_sign('ob');
+select test.eq('N REQ-019: nothing to pay: the signature confirms it by itself', test.ba_st('ob'), 'confirmed');
 select test.throws('N only the renter of the booking or staff confirm it', $$select app.confirm_unpaid_booking(test.ba('ob'), test.ba_user('gus.green@example.test'))$$, 'Only the renter of this booking, or staff');
 select test.keep('ob:c', app.confirm_unpaid_booking(test.ba('ob'), test.id('ba_owen')));
 select test.eq('N signed: confirmed with no payment and no card, countersigned for CarmaCars, and it blocks the car',

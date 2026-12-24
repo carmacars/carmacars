@@ -256,6 +256,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Test: supabase/tests/99_r48fe_fees_evidence_hiring.sql
 - Asked: Nov 20
 - Rule: owners can book their own car for themselves, family and friends, including a car still onboarding.
+- Correction (Dec 24): an owner's booking owes nothing, but nothing confirmed it after the signature: the owner was asked for a card and refused ("nothing_due"), and the booking stayed waiting for payment. The signature confirms it now, with no payment step. supabase/migrations/7442_req019_free_owner_booking_confirms.sql; test: supabase/tests/08_booking_app.sql
 - Done when: an owner books a car with status onboarding.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_book_for')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_booking_blocked')
