@@ -14202,3 +14202,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)
 - Done when: on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.
 - Live check: sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')
+
+### REQ-1354 Every incoming e-Transfer is paired to its booking by itself, and never counted twice (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:19 UTC and 20:28 UTC (Abbas)
+- Owner: "You're supposed to pair all incoming e-transfers to bookings yourself. So just do it for me right now and make sure that in the future, every single time it gets done automatically," ... "We have a recurring problem with recording e-transfers. Fix it. Don't make me have to go through this again. So fix it permanently."
+- Found: matching ran once, on arrival, before the renter's "Done" text or screenshot; then only after 3 days. It knew only the exact amounts owed, not the amount agreed by text; a good match still waited for a person; a second transfer on an open report was not added to it; a transfer recorded by hand could be recorded again from its receipt (two bookings held a doubled deposit).
+- Rule: an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental.
+- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts
+- Test: supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts
+- Done when: on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.

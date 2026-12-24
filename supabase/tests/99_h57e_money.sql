@@ -272,3 +272,102 @@ select test.eq('a screenshot texted within 30 minutes and the booking owes at le
 insert into test.h57 select 'n5', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-n5@example.test>', 'sender_name', 'bankrollz',
   'amount_cents', 5000, 'sent_at', '2026-12-12T20:23:03Z'));
 select test.eq('two hours later, no text around it: unmatched', test.h57v('n5') ->> 'status', 'unmatched');
+
+-- ================================================================ 8. 7548 (REQ-1354): a deposited, proven e-Transfer is recorded by itself, once
+create function test.h57_in(p_key text, p_name text, p_cents bigint, p jsonb default '{}'::jsonb) returns text language plpgsql as $$
+begin
+  insert into test.h57 select p_key, public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-' || p_key || '@example.test>', 'sender_name', p_name,
+    'amount_cents', p_cents, 'bank_reference', 'CA1h57' || p_key || '9', 'verified', true, 'deposited', true, 'sender_check', 'signed by payments.interac.ca', 'sent_at', now()) || p);
+  return test.h57v(p_key) ->> 'status';
+end $$;
+create function test.h57_paid(p text) returns text language sql stable as $$
+  select coalesce(string_agg(covers || ':' || amount_cents, ',' order by covers, amount_cents), 'none') from manual_payments where booking_id = (test.h57b(p)).id and voided_at is null $$;
+create function test.h57_rcpt(p text) returns text language sql stable as $$
+  select status || '/' || coalesce((select booking_number from bookings b where b.id = booking_id), '-') from etransfer_receipts where id = (test.h57v(p) ->> 'id')::uuid $$;
+create function test.h57_text(p_key text, p_number text, p_body text, p_dir text default 'in') returns void language plpgsql as $$
+begin
+  insert into phone_threads (number, match_kind, renter_id, booking_id) values (p_number, 'renter', (test.h57b(p_key)).renter_id, (test.h57b(p_key)).id) on conflict do nothing;
+  insert into phone_activity (thread_id, kind, direction, body, started_at, renter_id, booking_id)
+  select id, 'text', p_dir, p_body, now() - interval '3 hours', (test.h57b(p_key)).renter_id, (test.h57b(p_key)).id from phone_threads where number = p_number;
+end $$;
+-- what each booking owes is read before anything is sent
+create function test.h57_rent(p text) returns bigint language sql stable as $$ select app.booking_part_open((test.h57b(p)).id, 'rental') + app.booking_part_open((test.h57b(p)).id, 'fees') $$;
+select test.h57_offer(k, n, k || '.h57@example.test', make_interval(days => d)) from (values
+  ('a1', 'Ada Winterbourne', 60), ('a22', 'Bruno Castellane', 66), ('a333', 'Ibrahim Solace', 72), ('a4444', 'Dana Ferrisworth', 78), ('a55555', 'Elio Marchetta', 84), ('a666666', 'Greta Holloway', 90)) v(k, n, d);
+insert into test.h57 select 'rent_' || k, to_jsonb(test.h57_rent(k)) from unnest(array['a1', 'a22', 'a333', 'a4444', 'a55555', 'a666666']) k;
+
+-- the full name and all of it: the rental and the doubled deposit in one e-Transfer
+select test.h57_in('a1in', 'ADA WINTERBOURNE', (test.h57v('rent_a1')::text)::bigint + 60000);
+select test.eq('7548: recorded at once with no person: the rental, the deposit, and the booking is confirmed',
+  test.h57_rcpt('a1in') || '/' || (test.h57b('a1')).status::text || '/' || test.h57_rent('a1')::text || '/' || (select sum(amount_cents) from manual_payments where booking_id = (test.h57b('a1')).id and voided_at is null)::text
+  || '/' || (select count(*) from tasks where booking_id = (test.h57b('a1')).id and task_type like 'etransfer%' and status = 'open')::text,
+  'recorded/' || (test.h57b('a1')).booking_number || '/confirmed/0/' || ((test.h57v('rent_a1')::text)::bigint + 60000)::text || '/0');
+select test.h57_in('a1again', 'ADA WINTERBOURNE', 1000, '{"bank_reference":"CA1h57a1in9"}');
+select test.eq('7548: a second notice with the same bank reference records nothing more', (select sum(amount_cents) from manual_payments where booking_id = (test.h57b('a1')).id and voided_at is null),
+  (test.h57v('rent_a1')::text)::numeric + 60000);
+select test.throws('7548: the same e-Transfer by hand is refused, whatever reference is typed', format($$select app.record_booking_payment(test.id('h57_admin'), jsonb_build_object('booking', '%s', 'covers', 'deposit',
+  'method', 'e_transfer', 'amount_cents', %s, 'reference', 'e-transfer'))$$, (test.h57b('a1')).booking_number, (test.h57v('rent_a1')::text)::bigint + 60000), 'already recorded from the bank');
+select test.throws('7548: or on another booking with the bank''s reference', format($$select app.record_booking_payment(test.id('h57_admin'), jsonb_build_object('booking', '%s', 'covers', 'deposit',
+  'method', 'e_transfer', 'amount_cents', 5000, 'reference', 'CA1h57a1in9'))$$, (test.h57b('a22')).booking_number), 'already recorded on');
+
+-- two e-Transfers for one booking: each its own payment, the rental first
+select test.h57_in('a22x', 'Bruno Castellane', (test.h57v('rent_a22')::text)::bigint - 5000);
+select test.h57_in('a22y', 'Bruno Castellane', 35000, format('{"memo":"%s"}', (test.h57b('a22')).booking_number)::jsonb);
+select test.eq('7548: paid by two e-Transfers: both recorded, the plain deposit taken, an Admin asked once about the difference',
+  test.h57_rcpt('a22x') || '/' || test.h57_rcpt('a22y') || '/' || test.h57_rent('a22')::text || '/' || (select amount_cents::text from deposits where booking_id = (test.h57b('a22')).id)
+  || '/' || (select count(*) from tasks where dedupe_key = 'etransfer_deposit_short:' || (test.h57b('a22')).id)::text,
+  'recorded/' || (test.h57b('a22')).booking_number || '/recorded/' || (test.h57b('a22')).booking_number || '/0/30000/1');
+
+-- a nickname, and the exact amount in the texts (CC-10985: "1440.41 right?")
+select test.h57_text('a333', '+12895550991', 'so ' || trim(to_char(((test.h57v('rent_a333')::text)::bigint + 20041) / 100.0, 'FM999999.00')) || ' right?');
+select test.h57_in('a333in', 'ibi', (test.h57v('rent_a333')::text)::bigint + 20041);
+select test.eq('7548: another name, but the exact amount is in that renter''s texts: recorded, split', test.h57_rcpt('a333in') || '/' || test.h57_rent('a333')::text
+  || '/' || (select amount_cents::text from deposits where booking_id = (test.h57b('a333')).id), 'recorded/' || (test.h57b('a333')).booking_number || '/0/20041');
+
+-- not proven, or not deposited: never recorded by itself
+select test.h57_in('a4444p', 'Dana Ferrisworth', (test.h57v('rent_a4444')::text)::bigint, '{"verified":false}');
+select test.eq('7548: an email that is not proven to be Interac''s only waits for Finance', (test.h57v('a4444p') ->> 'status') || '/' || test.h57_paid('a4444'), 'matched/none');
+select app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_decide', jsonb_build_object('report', test.h57v('a4444p') ->> 'report_number', 'decision', 'confirm'));
+select test.eq('7548: Finance confirms it: the receipt keeps its payments', (select status || '/' || (recorded_payment_ids <> '{}')::text from etransfer_receipts where id = (test.h57v('a4444p') ->> 'id')::uuid), 'recorded/true');
+
+-- written by hand first, with a made-up reference: settled, not recorded a second time (CC-10864)
+select app.record_booking_payment(test.id('h57_admin'), jsonb_build_object('booking', (test.h57b('a55555')).id, 'covers', 'deposit', 'method', 'e_transfer', 'amount_cents', 30000, 'reference', 'by text'));
+select test.h57_in('a55555h', 'Elio Marchetta', 30000);
+select test.eq('7548: recorded by hand before the email came: the notice is settled on that payment', test.h57_rcpt('a55555h') || '/' || test.h57_paid('a55555'),
+  'recorded/' || (test.h57b('a55555')).booking_number || '/deposit:30000');
+
+-- a Check e-Transfer already open, then the money is written by hand: Confirm received adds nothing
+select test.h57_in('a55555c', 'Elio Marchetta', (test.h57v('rent_a55555')::text)::bigint, '{"verified":false}');
+select app.record_booking_payment(test.id('h57_admin'), jsonb_build_object('booking', (test.h57b('a55555')).id, 'covers', 'later', 'method', 'e_transfer', 'amount_cents', x.c, 'reference', x.r))
+  from (values ((test.h57v('rent_a55555')::text)::bigint - 1000, 'CA1h57a55555c9'), (1000, 'CA1h57a55555c9 (part 2)')) x(c, r);
+insert into test.h57 select 'a55555d', app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_decide', jsonb_build_object('report', test.h57v('a55555c') ->> 'report_number', 'decision', 'confirm', 'reference', 'CA1h57a55555c9'));
+select test.eq('7548: Confirm received on money already recorded closes the report and records nothing',
+  coalesce(test.h57v('a55555d') ->> 'already_recorded', 'false') || '/' || (select count(*) from manual_payments where booking_id = (test.h57b('a55555')).id and voided_at is null)::text, 'true/3');
+
+-- no clue yet: no To do for 10 minutes, then the booking number arrives by text and the job records it
+select test.h57_in('a666666w', 'stranger', (test.h57v('rent_a666666')::text)::bigint + 1717);
+select test.eq('7548: nobody is asked in the first 10 minutes', test.h57_rcpt('a666666w') || '/' || (select cardinality(todo_task_ids)::text from etransfer_receipts where id = (test.h57v('a666666w') ->> 'id')::uuid), 'unmatched/-/0');
+select test.h57_text('a666666', '+12895550992', 'just sent $' || trim(to_char(((test.h57v('rent_a666666')::text)::bigint + 1717) / 100.0, 'FM999,999.00')) || ' from my friend');
+select app.job_etransfer_pair(now());
+select test.eq('7548: the text came, the job recorded it', test.h57_rcpt('a666666w') || '/' || test.h57_rent('a666666')::text, 'recorded/' || (test.h57b('a666666')).booking_number || '/0');
+select test.h57_in('zz', 'Nobody Atall', 98765);
+select app.job_etransfer_pair(now() + interval '11 minutes');
+select app.job_etransfer_pair(now() + interval '12 minutes');
+select test.eq('7548: still nothing after 10 minutes: one To do for each queue, once', test.h57_rcpt('zz') || '/'
+  || (select count(*) from tasks where task_type = 'etransfer_match' and related_id = (test.h57v('zz') ->> 'id')::uuid and status = 'open')::text, 'unmatched/-/2');
+
+-- voided: back on the list, and never placed there again by itself
+select app.void_manual_payment(test.id('h57_admin'), m.id, 'h57 wrong booking') from manual_payments m where m.booking_id = (test.h57b('a333')).id and m.voided_at is null;
+select app.job_etransfer_pair(date_trunc('hour', now()));
+select app.job_etransfer_pair(date_trunc('hour', now()));
+select test.eq('7548: its payment was voided: the e-Transfer is on the list again for a person', test.h57_rcpt('a333in') || '/' || test.h57_paid('a333'), 'unmatched/-/none');
+
+-- written by hand as an e-Transfer and no bank email of it a day later: one Admin To do
+select app.job_etransfer_pair(date_trunc('hour', now()) + interval '2 days', now() - interval '1 day');
+select app.job_etransfer_pair(date_trunc('hour', now()) + interval '2 days', now() - interval '1 day');
+select test.eq('7548: only e-Transfers with no bank email are asked about, each once',
+  (select count(*) from tasks t join manual_payments m on t.dedupe_key = 'etransfer_no_email:' || m.payment_id join etransfer_receipts e on m.payment_id = any (e.recorded_payment_ids))::text
+  || '/' || (select coalesce(max(n), 0) from (select count(*) n from tasks where dedupe_key like 'etransfer_no_email:%' group by dedupe_key) x)::text, '0/1');
+select test.eq('7548: the browser roles run none of it', (select count(*) from pg_proc p where p.pronamespace = 'app'::regnamespace
+  and p.proname in ('etransfer_pair', 'etransfer_auto_record', 'etransfer_settle', 'etransfer_candidates', 'job_etransfer_pair', 'etransfer_decide', 'record_booking_payment', 'etransfer_receipt_unmatched')
+  and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);

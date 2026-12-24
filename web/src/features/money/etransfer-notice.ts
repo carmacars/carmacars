@@ -17,6 +17,12 @@ export function isReceivedNotice(text: string): boolean {
   return /\b(sent you|has sent you|deposited|you'?ve received|you have received)\b/i.test(t);
 }
 
+/** REQ-1354: Interac says the money is in the account already (automatic deposit), so there is nothing left to accept. */
+export function isDeposited(text: string): boolean {
+  const t = text.replace(/\s+/g, ' ');
+  return isReceivedNotice(t) && /\bautomatically deposited\b|\bfunds deposited\b/i.test(t) && !/\b(deposit your money|to deposit|accept (the|this|your))\b/i.test(t);
+}
+
 /** The amount, the sender, the message and the reference of a received e-Transfer notice, or null. */
 export function parseEtransferNotice(subject: string, body: string): EtransferNotice | null {
   const all = `${subject}\n${body}`.replace(/\r/g, '');
