@@ -12681,6 +12681,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day); apps/carmacars-native/src/logic/app.test.ts (shared keychain group, starting words)
 - Done when: the widget shows its board (the figure to read first, the counts, the next check-ins and check-outs, the Admin's money chart) in all three sizes on an iPhone from a TestFlight build, the Live Activity shows on it, and the widget shows on an Android phone, with the web glance route live.
 - Live check: code apps/carmacars-native/app.config.ts has "REQ-1123"
+- Live check: sql select exists (select 1 from live_activity_tokens t join user_roles r on r.user_id=t.user_id and r.role='admin' where true)
+- Live check: sql select exists (select 1 from live_activity_tokens t join user_roles r on r.user_id=t.user_id and r.role='admin' where t.created_at < '2026-12-24 10:40Z')
+- Live check: sql select exists (select 1 from live_activity_tokens t join user_roles r on r.user_id=t.user_id and r.role='admin' where t.created_at between '2026-12-24 10:40Z' and '2026-12-24 14:40Z')
+- Live check: sql select exists (select 1 from live_activity_tokens t join user_roles r on r.user_id=t.user_id and r.role='admin' where t.created_at between '2026-12-24 14:40Z' and '2026-12-24 22:36Z')
+- Live check: sql select exists (select 1 from live_activity_tokens t join user_roles r on r.user_id=t.user_id and r.role='admin' where t.created_at > '2026-12-24 22:36Z')
+- Live check: sql select exists (select 1 from live_activity_tokens t join user_roles r on r.user_id=t.user_id and r.role='admin' where t.kind = 'trip')
+- Live check: sql select exists (select 1 from live_activity_tokens t where t.sent_at is not null)
+- Live check: sql select exists (select 1 from live_activity_starts t join user_roles r on r.user_id=t.user_id and r.role='admin' where true)
+- Live check: sql select exists (select 1 from live_activity_starts t join user_roles r on r.user_id=t.user_id and r.role='admin' where t.updated_at > '2026-12-24 22:36Z')
+- Live check: sql select exists (select 1 from live_activity_starts t join user_roles r on r.user_id=t.user_id and r.role='admin' where t.updated_at between '2026-12-24 10:40Z' and '2026-12-24 22:36Z')
+- Live check: sql select exists (select 1 from live_activity_starts t where t.checked_at is not null)
+- Live check: sql select exists (select 1 from live_activity_starts t where t.work_hash <> '' or t.trip_hash <> '')
 
 ### REQ-1132 Rewards and each role's most important places are bottom tabs in the app
 - Status: done
