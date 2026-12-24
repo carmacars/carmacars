@@ -11,6 +11,7 @@ import { color, font, space, type } from '@/theme';
 import { Pair, Small } from '@/ui/kit';
 import { Moment } from '@/ui/account/parts';
 import { useView } from '@/ui/renter/load';
+import { useKept } from '@/ui/use-kept';
 
 // Signing the rental agreement on the phone. It is the site's own signing session (migration 0154): the same document
 // (its SHA-256 goes with the signature), the same steps recorded one by one with the time, the address and this
@@ -23,7 +24,8 @@ export default function Sign() {
   const doc = useLoad<AgreementView>(`agreement:${number}`, () => api.call('trip.agreement', { params: { number } }));
   const { busy, error, act, setError } = useAct();
   const [s, setS] = useState<{ view: EsignState; stage: SignStage; path: string | null } | null>(null);
-  const [ticked, setTicked] = useState<string[]>([]);
+  // kept for this exact text: a changed agreement starts with nothing ticked
+  const [ticked, setTicked] = useKept<string[]>(`agree.${number}.${doc.data?.sha ?? ''}.${doc.data?.companionSha ?? ''}`, []);
   const [signed, setSigned] = useState(false);
   const co = useView('renter.checkout', number);
 

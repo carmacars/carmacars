@@ -39,7 +39,7 @@ export function MissingAngles({ vehicle }: { vehicle: string }) {
           {todo.map((m) => <button key={m.shot} className="btn btn--ghost btn--sm" type="button" disabled={pending} data-testid={`angle-make-${m.shot}`}
             onClick={() => act('listing_angle_make', { shot: m.shot }, `${m.label}: being made. It waits for your approval.`)}>Make {m.label}</button>)}
         </p>)}
-      {d.made.length > 0 && <ul className="ad-photos">{d.made.filter((m) => m.status !== 'rejected').map((m) => (
+      {d.made.length > 0 && <ul className="adm-photos">{d.made.filter((m) => m.status !== 'rejected').map((m) => (
         <li key={m.id} data-testid={`angle-${m.shot}`} data-status={m.status}>
           {/* eslint-disable-next-line @next/next/no-img-element -- made at its size by the image model */}
           {m.path ? <img src={photoUrl(m.path)} alt={`${m.label}, AI view`} loading="lazy" width={300} height={200} /> : <span className="muted">{STATUS[m.status]}</span>}

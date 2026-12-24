@@ -17,12 +17,12 @@ export function TicketSteps({ id, flow, refresh }: { id: string; flow: TicketFlo
     <Card title="Dispute or pay, then charge" testId="ticket-steps" tone={flow.stage === 'to_file' ? 'next' : undefined}>
       <p data-testid="ticket-next"><b>Next:</b> {flow.next_step}</p>
       {flow.grounds && <p className="small" data-testid="ticket-grounds">Grounds to dispute: {flow.grounds}</p>}
-      <ol className="ad-list">{flow.steps.map((s) => <li key={s.n} data-testid={`ticket-step-${s.n}`}><span><b>{s.n}. {s.label}</b></span> <span className="muted small">{MARK[s.state] ?? s.state}</span></li>)}</ol>
-      <ul className="ad-list" data-testid="ticket-links">{flow.links.map((l) => (
+      <ol className="adm-list">{flow.steps.map((s) => <li key={s.n} data-testid={`ticket-step-${s.n}`}><span><b>{s.n}. {s.label}</b></span> <span className="muted small">{MARK[s.state] ?? s.state}</span></li>)}</ol>
+      <ul className="adm-list" data-testid="ticket-links">{flow.links.map((l) => (
         <li key={l.key}>{l.external ? <a className="link" href={l.url} target="_blank" rel="noopener noreferrer">{l.label}</a> : <a className="link" href={l.url}>{l.label}</a>} <span className="muted small">step {l.step}</span></li>))}</ul>
       {flow.deposit_left_cents != null && <p className="small muted">Deposit still held: {$(flow.deposit_left_cents)}. A charge uses it first.</p>}
       {flow.reference && <p className="small muted">Dispute reference: {flow.reference}</p>}
-      <div className="ad-actions">
+      <div className="adm-actions">
         {flow.can_file && <Act action="toll_dispute" payload={P} label={flow.stage === 'filed' ? 'Update the dispute' : flow.stage === 'not_disputed' ? 'I disputed it anyway' : 'I filed the dispute'} variant="primary" testId="ticket-file"
           fields={[{ name: 'reason', label: 'Grounds given to the issuer', required: true }, { name: 'reference', label: 'Issuer reference (the number it gave)' }]} refresh={refresh} />}
         {flow.can_decide && <>

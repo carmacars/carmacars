@@ -175,11 +175,9 @@ export function rentalFaq(o: { name: string; cars: number; carsPath?: string; si
   q.push(o.cars > 0
     ? { question: `Can I rent a ${o.name} in {{city}}?`, answer: `Yes. We have ${o.cars === 1 ? 'one' : o.cars} on the site now, each with its own calendar and price. Choose your dates on the car's page and send a request; nothing is charged until we confirm and you approve.` }
     : { question: `Can I rent a ${o.name} in {{city}}?`, answer: `Yes, on request: send a request for this exact car and we look for one for your dates. ${o.similar > 0 ? `Meanwhile ${o.similar === 1 ? 'a similar car is' : `${o.similar} similar cars are`} ready to book below.` : ''}`.trim() });
-  if (o.cost100) q.push({ question: `How much does fuel cost to drive the ${o.name} 100 km?`, answer: `About ${o.cost100} for ${o.ev ? 'electricity' : 'fuel'}, from the EPA combined rating of ${o.cheapestUse} at ${o.basis}. You return the car with the same ${o.ev ? 'charge' : 'fuel'} it had at pickup.` });
-  q.push({ question: 'How old do I need to be to rent?', answer: '{{minAge}} or older at pickup, with an Ontario {{licence}} licence valid for the whole rental. Drivers aged {{youngA}} pay a young driver fee of {{ydA}} a day, and {{youngB}} pay {{ydB}} a day.' });
-  q.push({ question: 'How much is the deposit?', answer: 'Between {{depMin}} and {{depMax}}, depending on the car. It is taken about {{depLead}} before pickup, never when you book, and the balance is released within {{releaseDays}} after you return the car.' });
-  q.push({ question: 'What coverage do I need?', answer: 'Third-party liability is included in the rate. For damage to the car itself, have your own policy (OPCF 27), a credit card with rental car coverage, or add the {{brand}} Protection Plan, priced in your offer by car and driver age. At {{deductible}} or more we claim on our fleet policy and you pay the {{deductible}} deductible.' });
-  q.push({ question: 'Can the car be delivered?', answer: 'Yes, anywhere, including {{airports}}. Delivery starts at {{delMin}} plus the distance from our location, priced in your offer. Collecting the car yourself is free.' });
+  if (o.cost100) q.push({ question: `How much does fuel cost to drive the ${o.name} 100 km?`, answer: `About ${o.cost100} for ${o.ev ? 'electricity' : 'fuel'}, from the EPA combined rating of ${o.cheapestUse} at ${o.basis}.` });
+  // the rules are the same for every car: one answer here, the full text on /requirements (REQ-1045)
+  q.push({ question: `What do I need to rent a ${o.name}?`, answer: '{{minAge}} or older, an Ontario {{licence}} licence, a card in your name and one coverage option. The deposit is {{depMin}} to {{depMax}}, depending on the car. Every rule and fee is on our requirements page.' });
   return q;
 }
 

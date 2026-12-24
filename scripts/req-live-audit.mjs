@@ -251,4 +251,5 @@ if (stale) {
   for (const x of stale) console.log(staleLine(x))
 }
 if (has('--verbose')) for (const r of results.filter((x) => x.status !== 'done' || x.ok)) console.log(`${r.ok ? 'PASS' : r.owner ? 'OWNER' : r.checks.length ? 'OPEN' : 'NOCHECK'} ${r.id} [${r.status}] ${r.title}${r.ok ? '' : ': ' + r.failed.join('; ')}`)
-if (regress.length) process.exitCode = 1
+// REQ-1195: the workflow passes --soft, so a regression is an Admin To do and an annotation, not a failed-run alert on the owner's phone
+if (regress.length && !has('--soft')) process.exitCode = 1

@@ -58,7 +58,7 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
     {signable && !pdfMode && keys.length > 0 && (
       <Card title="Fill-ins" testId="cdoc-fillins">
         {v.frozen || v.status === 'signed'
-          ? <table className="ad-table"><tbody>{keys.map((k) => <tr key={k}><th scope="row">{fieldLabel(k)}</th><td>{v.fields[k] ?? ''}</td></tr>)}</tbody></table>
+          ? <table className="adm-table"><tbody>{keys.map((k) => <tr key={k}><th scope="row">{fieldLabel(k)}</th><td>{v.fields[k] ?? ''}</td></tr>)}</tbody></table>
           : <CompanyDocFields document={d.id} version={v.id} keys={keys} values={v.fields} sent={v.status === 'to_sign'} />}
         {v.frozen && v.status !== 'signed' && <p className="small muted">Signing has started: the text and the fill-ins are frozen. To change them, add a new version below; the signing starts again.</p>}
       </Card>

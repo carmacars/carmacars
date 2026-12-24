@@ -159,7 +159,7 @@ export function PartnerFields({ document: docId, version, saved, partners }: { d
       <p className="small" role="status" data-testid="pa-status">{status}</p>
       {err && <p className="alert alert--error" role="alert" data-testid="pa-error"><span>{err}</span></p>}
 
-      <div className="ad-grid ad-grid--2">
+      <div className="adm-grid adm-grid--2">
         <label className="field"><span className="label">Partner</span>
           <select className="input" value={owner} onChange={(e) => setOwner(e.target.value)} data-testid="pa-owner">
             <option value="">Choose the partner</option>
@@ -185,7 +185,7 @@ export function PartnerFields({ document: docId, version, saved, partners }: { d
 
       {cur && (
         <div className="pa-panel stack" data-testid="pa-selected" aria-label={`Selected: ${fieldName(cur)}`} role="group">
-          <div className="ad-grid ad-grid--2">
+          <div className="adm-grid adm-grid--2">
             <label className="field"><span className="label">Kind</span>
               <select className="input" value={cur.kind} onChange={(e) => patch(cur.id, { kind: e.target.value as FieldKind, ...(e.target.value === 'text' ? { source: cur.source ?? 'fixed' } : { source: undefined, value: undefined }) })} data-testid="pa-kind">
                 {FIELD_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}</select></label>
@@ -197,7 +197,7 @@ export function PartnerFields({ document: docId, version, saved, partners }: { d
             {cur.kind === 'text' && (cur.source ?? 'fixed') === 'fixed' && <label className="field"><span className="label">The text</span>
               <input className="input" maxLength={200} value={cur.value ?? ''} onChange={(e) => patch(cur.id, { value: e.target.value })} data-testid="pa-value" /></label>}
           </div>
-          <p className="ad-actions"><button type="button" className="btn btn--quiet btn--sm" onClick={() => { setFields((xs) => xs.filter((x) => x.id !== cur.id)); setSel(null); }} data-testid="pa-remove">Remove this field</button>
+          <p className="adm-actions"><button type="button" className="btn btn--quiet btn--sm" onClick={() => { setFields((xs) => xs.filter((x) => x.id !== cur.id)); setSel(null); }} data-testid="pa-remove">Remove this field</button>
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => setSel(null)}>Done</button></p>
         </div>
       )}
@@ -220,7 +220,7 @@ export function PartnerFields({ document: docId, version, saved, partners }: { d
 
       <label className="check"><input type="checkbox" role="switch" className="switch" checked={active} onChange={(e) => setActive(e.target.checked)} data-testid="pa-active" />
         <span>Use for bookings: the renter signs it with our rental agreement{saved ? ` (${saved.counts.open} waiting, ${saved.counts.signed} signed so far)` : ''}</span></label>
-      <p className="ad-actions">
+      <p className="adm-actions">
         <button type="button" className="btn btn--primary" disabled={pending || !!why} aria-busy={pending || undefined} aria-describedby="why-pa-save" onClick={save} data-testid="pa-save">{pending ? 'Saving' : 'Save the fields'}</button>
         <WhyDisabled id="why-pa-save" why={why} />
       </p>

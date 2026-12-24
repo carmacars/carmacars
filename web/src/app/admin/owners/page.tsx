@@ -51,16 +51,16 @@ export default async function AdminOwners({ searchParams }: { searchParams: Prom
       <DataIssuesCard userId={user.id} audience="owner" refresh="/admin/owners" />
       <ListFilters id="admin-owners" base="/admin/owners" sp={sp} search={{ placeholder: 'Name, email or car' }}
         chips={{ name: 'status', label: 'Needs', options: [['', `All (${every.length})`], ['terms', 'Terms to approve'], ['invoices', 'Invoices open'], ['no_account', 'Not invited yet']] }} />
-      <div className="ad-sortbar"><SortSelect options={['newest', 'oldest', 'az']} def="newest" /></div>
+      <div className="adm-sortbar"><SortSelect options={['newest', 'oldest', 'az']} def="newest" /></div>
       <p className="small"><Link prefetch={false} className="link" href="/admin/owners?view=checklist">What each owner has left to pay or sign</Link></p>
       <div className="pt-split">
-        <section className="stack" aria-labelledby="ad-list"><h2 className="pt-section-title" id="ad-list">{rows.length} owners</h2>
+        <section className="stack" aria-labelledby="adm-list"><h2 className="pt-section-title" id="adm-list">{rows.length} owners</h2>
           {rows.length ? <ul className="ow-rows" data-testid="admin-owners">{rows.map((o) => (
             <li key={o.owner_id}>
               <Link prefetch={false} className="ow-row-link" href={`/admin/owners/${o.owner_id}`}>{o.legal_name}</Link>
               <span className="small">{o.vehicles} vehicle{o.vehicles === 1 ? '' : 's'}</span>
               <span className="ow-meta"><span>{o.applications.join(', ')}</span><span>{day(o.last_at)}</span><span>{o.email}</span>
-                {Object.entries(o.statuses ?? {}).map(([s, n]) => <span key={s} className="ad-tag">{n} {ONBOARDING_STATUS[s] ?? s}</span>)}
+                {Object.entries(o.statuses ?? {}).map(([s, n]) => <span key={s} className="adm-tag">{n} {ONBOARDING_STATUS[s] ?? s}</span>)}
                 {o.pending_terms > 0 && <span className="badge badge--red">{o.pending_terms} terms to approve</span>}
                 {o.invoices_open > 0 && <span className="badge badge--outline">{o.invoices_open} invoices open</span>}</span>
               <span className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>{idx.owners[o.owner_id]
@@ -68,8 +68,8 @@ export default async function AdminOwners({ searchParams }: { searchParams: Prom
                 : <InviteRecordButton role="owner" recordId={o.owner_id} email={o.email} name={o.legal_name} testId={`invite-owner-${o.owner_id}`} />}</span>
             </li>))}</ul> : <p className="pt-empty muted">No applications yet.</p>}
         </section>
-        <aside className="pt-split__aside stack"><section className="pt-card" aria-labelledby="ad-add-owner"><h2 className="d4" id="ad-add-owner">Add an owner</h2><p className="small muted">On file without a car; add cars later. Nothing is emailed unless you choose to invite.</p><AddOwnerForm /></section>
-          <section className="pt-card" aria-labelledby="ad-invite"><h2 className="d4" id="ad-invite">Invite an owner</h2><p className="small muted">Sends a link to the application, valid for 14 days.</p><SendLinkForm kind="invite" /></section></aside>
+        <aside className="pt-split__aside stack"><section className="pt-card" aria-labelledby="adm-add-owner"><h2 className="d4" id="adm-add-owner">Add an owner</h2><p className="small muted">On file without a car; add cars later. Nothing is emailed unless you choose to invite.</p><AddOwnerForm /></section>
+          <section className="pt-card" aria-labelledby="adm-invite"><h2 className="d4" id="adm-invite">Invite an owner</h2><p className="small muted">Sends a link to the application, valid for 14 days.</p><SendLinkForm kind="invite" /></section></aside>
       </div>
     </>
   );

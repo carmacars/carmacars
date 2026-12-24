@@ -22,6 +22,11 @@ const ESCALATE: Array<[Escalation, RegExp]> = [
 const OUT_OF_SCOPE = /\b(unlimited|mileage|kilomet\w*|outside (of )?(the )?(city|toronto|ontario|canada|gta)|montreal|quebec|ottawa|vancouver|calgary|new york|nyc|border|one[- ]way|drop(ping)?( it| the car)? off (in|at)|different (city|location)|us licen[sc]e|american (licen[sc]e|license|driver)|usa|u\.s\.|international|foreign|out of province|from the (us|states|united states)|g2|g1|n1|learner|lease|monthly|long[- ]term|uber|lyft|winter tires?|snow tires?|child seat|baby seat|gps|roadside|toll|407|tickets?|speeding fine|parking fine|fines? (for|from)|under (18|21|25)|(i'?m|i am|im) (18|19|20)\b|\b(18|19|20) ?(yo|y\/o|years? old)|(i'?m|i am|im) 1[0-7]|\b1[0-7] ?(yo|y\/o|years? old))\b/i;
 export const needsPerson = (text: string) => OUT_OF_SCOPE.test(text);
 
+/** REQ-1145: the visitor's own case (a charge, a deposit, a ticket, a booking they have), not a question about how it works here. While a chat
+ *  waits for a person the site's general words would read as an answer to it, so they are not sent. */
+const OWN_CASE = /\b(why|where|when|how come)\b[^.?!]*\b(my|our)\b|\b(you|they|u)( guys| have|'ve| had)? (just )?(charged|took|billed|kept|held|deducted|debited|sent)\b|\b(was|were|been|got|get|getting) (taken|charged|billed|held|deducted|debited|fined|ticketed)\b|\btwice\b|\bi('ve| have| just)? ?(got|get|received|paid|sent)\b[^.?!]*\b(ticket|fine|toll|bill|charge|invoice|deposit|payment|e-?transfer)\b|\b(still|never|haven'?t|hasn'?t|didn'?t) (waiting|got|gotten|get|received|receive|been|come|came|back)\b[^.?!]*\b(deposit|money|payment|refund)\b|\bmy (booking|rental|trip|refund|invoice|agreement|ticket|payment|charge)\b|\bcc-?\d{4,}\b/i;
+export const isOwnCase = (text: string) => OWN_CASE.test(text);
+
 export const ESCALATION_WORDS: Record<Escalation, string> = {
   person: 'asked for a person', callback: 'asked for a callback', damage: 'damage, an accident or a breakdown', payment: 'a payment, charge or refund',
   complaint: 'a complaint', insurance: 'a question about insurance or protection', legal: 'a legal question'

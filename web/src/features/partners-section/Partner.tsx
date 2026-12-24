@@ -40,7 +40,7 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
         {base === '/admin' && <Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/vehicles/new">Add a car</Link>}
         {base === '/admin' && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/settings/partners/${id}`} data-testid="partner-crm-link">CRM link</Link>}
       </PageHead>
-      <div className="ad-cols ad-cols--2">
+      <div className="adm-cols adm-cols--2">
         <Card title="Partner" testId="partner-facts">
           <Kv rows={[['Contact', `${p.contact_name ?? ''}${p.email ? `, ${p.email}` : ''}${p.phone ? `, ${p.phone}` : ''}`], ['Legal name', p.legal_name ?? p.business_name],
             [p.payout_basis === 'partner_rate' ? 'Kickback' : 'Commission', `${p.commission_effective_bps / 100}%${p.commission_bps == null ? ' (the default in Program settings)' : ''}`],
@@ -50,7 +50,7 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
         </Card>
         <Card title="Portal and agreement">
           <p className="small muted">The partner uses the partner portal. An invite link registers them without a password email from you.</p>
-          {base === '/admin' && <div className="ad-actions">
+          {base === '/admin' && <div className="adm-actions">
             {p.portal_user_id ? <><ViewAsButton user={p.portal_user_id} portal="owner" testId="partner-view-as" /><PasswordLinkButton userId={p.portal_user_id} /></>
               : <InviteRecordButton role="owner" recordId={p.owner_id} email={p.email} name={p.business_name} testId="partner-invite" />}
           </div>}

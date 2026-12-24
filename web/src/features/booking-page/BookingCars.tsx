@@ -13,7 +13,7 @@ export type { BookingCarsData, CarSegment };
 export function BookingCars({ d, vehicleBase, showMoney }: { d: BookingCarsData; vehicleBase: string | null; showMoney: boolean }) {
   return (
     <div className="stack" data-testid="booking-cars">
-      <ol className="ad-list" data-testid="booking-cars-list">
+      <ol className="adm-list" data-testid="booking-cars-list">
         {d.segments.map((s) => (
           <li key={s.seq} className="stack" data-testid={`booking-car-${s.seq}`} style={{ gap: 'var(--s-1)' }}>
             <span><b>{s.seq}. {vehicleBase ? <Link prefetch={false} className="link" href={`${vehicleBase}/${s.vehicle_id}`}>{s.car}</Link> : s.car}</b>{s.plate ? `, ${s.plate}` : ''}{s.current && d.cars > 1 ? ' (now)' : ''}</span>

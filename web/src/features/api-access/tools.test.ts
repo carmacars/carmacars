@@ -68,7 +68,9 @@ const SQL = readFileSync(new URL('../../../../supabase/migrations/0732_connector
   // REQ-1117 (6706): undo_return
   + readFileSync(new URL('../../../../supabase/migrations/6706_req1117_undo_return.sql', import.meta.url), 'utf8')
   // REQ-1227 (7335): reopen_offer
-  + readFileSync(new URL('../../../../supabase/migrations/7335_req1227_reopen_offer_connector.sql', import.meta.url), 'utf8');
+  + readFileSync(new URL('../../../../supabase/migrations/7335_req1227_reopen_offer_connector.sql', import.meta.url), 'utf8')
+  // REQ-1289 (7422): decline_request
+  + readFileSync(new URL('../../../../supabase/migrations/7422_req1289_request_to_offer.sql', import.meta.url), 'utf8');
 
 test('every Admin write is two-step: confirm and preview_id in its input, and the database knows it', () => {
   const inDb = [...SQL.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]).sort();
@@ -240,6 +242,14 @@ test('price_tax: the description names plus / included, and the old before_tax /
   assert.deepEqual(normalizeToolArgs({ price_tax: 'after_tax' }), { price_tax: 'included' });
   assert.deepEqual(normalizeToolArgs({ price_tax: 'included' }), { price_tax: 'included' });
   assert.equal(normalizeToolArgs(undefined), undefined);
+});
+
+test('REQ-1289: an agreed price or car given at the top level of send_offer goes into changes; other tools are left alone', async () => {
+  const { normalizeToolArgs } = await import('./tools.ts');
+  assert.deepEqual(normalizeToolArgs({ booking: 'CC-1', rental_charge_cents: 30000, vehicle_id: 'v' }, 'send_offer'), { booking: 'CC-1', changes: { rental_charge_cents: 30000, vehicle_id: 'v' } });
+  assert.deepEqual(normalizeToolArgs({ booking: 'CC-1', vehicle_id: 'v', deposit_cents: 1, changes: { km_allowance_per_day: 400 } }, 'revise_offer'), { booking: 'CC-1', vehicle_id: 'v', changes: { km_allowance_per_day: 400, deposit_cents: 1 } });
+  assert.deepEqual(normalizeToolArgs({ booking: 'CC-1', deposit_cents: 1 }, 'change_booking'), { booking: 'CC-1', deposit_cents: 1 });
+  assert.ok(ADMIN_TOOLS.some((t) => t.name === 'decline_request'));
 });
 
 // r49 (3610): Check e-Transfer from the connector
@@ -502,4 +512,10 @@ test('REQ-1217 (7293): message_thread reads and reply_message writes with a prev
   assert.match(sql, /if p_tool not in \('message_thread', 'reply_message'\) then return app\.api_call_pre7293/);
   assert.match(sql, /v_problem := app\.staff_message_problem\(/);
   assert.match(sql, /Preview first: call without confirm/);
+});
+
+test('REQ-1284: the one tool that releases payouts takes only the approved total, and is previewed', () => {
+  const t = TOOLS.find((x) => x.name === 'payout_run_release_once')!;
+  assert.deepEqual([t.scope, t.destructive, t.inputSchema.required], ['admin:write', true, ['total_cents', 'approval']]);
+  assert.deepEqual(Object.keys(t.inputSchema.properties as object).sort(), ['approval', 'confirm', 'preview_id', 'silent', 'total_cents']);
 });

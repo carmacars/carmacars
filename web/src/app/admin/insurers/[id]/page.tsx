@@ -65,7 +65,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
       <a className="btn btn--ghost btn--sm" href={`${base}/export${qs ? `?${qs}` : ''}`} data-testid="ir-csv" download>Download CSV</a>
       <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/settings/insurers">Contacts</Link>
     </PageHead>
-    <GetForm className="row ad-filters" action={base} aria-label="Period" data-testid="ir-period">
+    <GetForm className="row adm-filters" action={base} aria-label="Period" data-testid="ir-period">
       <QuickRange base={base} from={from || null} to={to || null} today={torontoToday()} customId="ir-from" label="Picked up" />
       <DateRangePicker id="ir-from" label="Picked up" from={from} to={to} quick={false} />
       <button className="btn btn--ghost btn--sm" type="submit">Show</button>{(from || to) && <Link prefetch={false} className="link small" href={base}>All time</Link>}
@@ -84,7 +84,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
         cols={[{ key: 'label', label: 'Class' },
           { key: 'rate', label: 'Rate today', render: (c) => { const r = current(c.code); return r && r.daily_rate_cents != null ? <span data-testid={`ir-rate-${c.code}`}>{rateLine(r)}</span> : <span className="muted">none</span>; } },
           { key: 'taxes', label: 'Taxes note', className: 'wrap', render: (c) => current(c.code)?.taxes_note ?? '' },
-          { key: 'act', label: '', render: (c) => { const r = current(c.code); return <span className="ad-actions">
+          { key: 'act', label: '', render: (c) => { const r = current(c.code); return <span className="adm-actions">
             <Act action="insurer_rate_set" payload={{ insurer_id: x.insurer.id, class_code: c.code }} label={r?.daily_rate_cents != null ? 'Change' : 'Set'} variant="quiet" title={`${x.insurer.name}: ${c.label}`}
               fields={rateFields(r?.daily_rate_cents != null ? r : null, x.today)} refresh={R} testId={`ir-page-set-${c.code}`} done="Rate saved. The earlier rate stays in the history." submitLabel="Save the rate" />
             {r?.daily_rate_cents != null && <Act action="insurer_rate_set" payload={{ insurer_id: x.insurer.id, class_code: c.code, remove: true }} label="End" variant="quiet" title={`${x.insurer.name}: no ${c.label} rate`}
@@ -158,7 +158,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
           { key: 'pickup_at', label: 'Dates', render: (r) => `${d(r.pickup_at)} to ${d(r.return_at)}` },
           { key: 'days', label: 'Days authorized / used', render: (r) => `${r.days_authorized ?? ''} / ${r.days_used ?? ''}` },
           { key: 'daily_rate_cents', label: 'Daily rate', render: (r) => <span>{r.daily_rate_cents == null ? 'none' : $(r.daily_rate_cents)} <span className="small muted">{rateSource(r.rate_source)}</span>
-            {r.sheet_rate_cents != null && r.daily_rate_cents !== r.sheet_rate_cents ? <span className="small"> <span className="ad-flag">Sheet {$(r.sheet_rate_cents)}</span>{r.rate_reason ?? ''}</span> : null}</span> },
+            {r.sheet_rate_cents != null && r.daily_rate_cents !== r.sheet_rate_cents ? <span className="small"> <span className="adm-flag">Sheet {$(r.sheet_rate_cents)}</span>{r.rate_reason ?? ''}</span> : null}</span> },
           { key: 'billed_cents', label: 'Billed', num: true, render: (r) => $(r.billed_cents) }, { key: 'paid_cents', label: 'Paid', num: true, render: (r) => $(r.paid_cents) },
           { key: 'outstanding_cents', label: 'Outstanding', num: true, render: (r) => $(r.outstanding_cents) },
           { key: 'days_to_pay', label: 'Days to pay', num: true, render: (r) => r.days_to_pay ?? '' },

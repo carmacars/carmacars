@@ -16,7 +16,7 @@ export function ReusePreview({ items, thumb, from, readings, note, busy, onUse, 
             {x.ok
               // eslint-disable-next-line @next/next/no-img-element -- a private photo of this booking, shown at thumbnail size
               ? <img src={thumb(x.i)} alt={x.label} loading="lazy" width={96} height={72} className="ho-reuse-preview__img" />
-              : <span className="small ad-late ho-reuse-preview__img">File not found</span>}
+              : <span className="small adm-late ho-reuse-preview__img">File not found</span>}
             <span className="small ho-reuse-preview__label">{x.label}</span>
           </li>))}
       </ul>

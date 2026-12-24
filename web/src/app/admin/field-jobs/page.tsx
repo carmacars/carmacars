@@ -1,5 +1,6 @@
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
+import '@/styles/va.css';
 import { page } from '@/server/admin/api';
 import { door } from '@/server/door';
 import { FieldJobsBoard, type Board } from '@/features/va/FieldJobs';

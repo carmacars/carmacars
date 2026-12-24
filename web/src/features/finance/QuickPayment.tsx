@@ -51,33 +51,33 @@ export function QuickPayment({ bookingBase, refresh, staff, me, booking: preset 
     setF((s) => ({ ...s, amount: '', reference: '', payer: '', note: '' })); setParts([{ booking: '', covers: 'both', amount: '' }]); setProof(null);
   });
   const field = (k: keyof typeof f, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, id = `qp-${k}`) => (
-    <div className="field ad-field"><label className="label" htmlFor={id}>{label}</label><input className="input" id={id} value={f[k]} onChange={(e) => set(k)(e.target.value)} {...props} /></div>);
+    <div className="field adm-field"><label className="label" htmlFor={id}>{label}</label><input className="input" id={id} value={f[k]} onChange={(e) => set(k)(e.target.value)} {...props} /></div>);
   return (
-    <form className="pt-card ad-card ad-form" onSubmit={(e) => { e.preventDefault(); if (!why) go(false); }} data-testid="quick-payment" aria-labelledby="qp-h">
+    <form className="pt-card adm-card adm-form" onSubmit={(e) => { e.preventDefault(); if (!why) go(false); }} data-testid="quick-payment" aria-labelledby="qp-h">
       <h2 className="d4" id="qp-h">Record a payment received</h2>
       <p className="small muted">Any payment, any time: before a booking is paid, late, on an expired offer, or cash. Split it across bookings, or leave the booking empty and match it later from Unmatched payments.</p>
-      <div className="ad-fields">
+      <div className="adm-fields">
         {field('amount', 'Amount received (dollars)', { inputMode: 'decimal', placeholder: '0.00', 'data-testid': 'qp-amount' } as React.InputHTMLAttributes<HTMLInputElement>, 'qp-a')}
-        <div className="field ad-field"><label className="label" htmlFor="qp-d">Date received</label><DateInput className="input" id="qp-d" type="date" value={f.received_on} onChange={(e) => set('received_on')(e.target.value)} data-testid="qp-date" /></div>
-        <div className="field ad-field"><label className="label" htmlFor="qp-m">How it came</label>
+        <div className="field adm-field"><label className="label" htmlFor="qp-d">Date received</label><DateInput className="input" id="qp-d" type="date" value={f.received_on} onChange={(e) => set('received_on')(e.target.value)} data-testid="qp-date" /></div>
+        <div className="field adm-field"><label className="label" htmlFor="qp-m">How it came</label>
           <select className="select" id="qp-m" value={f.method} onChange={(e) => set('method')(e.target.value)} data-testid="qp-method">{HOW.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
         {field('reference', f.method === 'cheque' ? 'Cheque number' : f.method === 'e_transfer' ? 'e-Transfer reference' : 'Reference (optional)', { 'data-testid': 'qp-reference' } as React.InputHTMLAttributes<HTMLInputElement>, 'qp-r')}
         {field('payer', 'Who paid (name on the transfer)', { autoComplete: 'off', 'data-testid': 'qp-payer' } as React.InputHTMLAttributes<HTMLInputElement>)}
-        <div className="field ad-field"><label className="label" htmlFor="qp-i">Who received it</label>
+        <div className="field adm-field"><label className="label" htmlFor="qp-i">Who received it</label>
           <select className="select" id="qp-i" value={f.received_by} onChange={(e) => set('received_by')(e.target.value)} data-testid="qp-received-by">
             {staff.map((s) => <option key={s.id} value={s.id}>{s.id === me ? `${s.name} (me)` : s.name}</option>)}</select></div>
-        <div className="field ad-field ad-field--wide"><label className="label" htmlFor="qp-n">Note{f.method === 'other' ? ' (how it was paid)' : ' (optional)'}</label><input className="input" id="qp-n" value={f.note} onChange={(e) => set('note')(e.target.value)} data-testid="qp-note" /></div>
-        <div className="field ad-field ad-field--wide"><label className="label" htmlFor="qp-p">Receipt or screenshot (optional, photo or PDF)</label>
+        <div className="field adm-field adm-field--wide"><label className="label" htmlFor="qp-n">Note{f.method === 'other' ? ' (how it was paid)' : ' (optional)'}</label><input className="input" id="qp-n" value={f.note} onChange={(e) => set('note')(e.target.value)} data-testid="qp-note" /></div>
+        <div className="field adm-field adm-field--wide"><label className="label" htmlFor="qp-p">Receipt or screenshot (optional, photo or PDF)</label>
           <input className="input" id="qp-p" type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setProof(e.target.files?.[0] ?? null)} data-testid="qp-proof" /></div>
       </div>
       {card ? <p className="alert alert--info" role="status" data-testid="qp-card"><span>A card or Airwallex payment records itself on its booking. One taken outside the site: open the booking, Money, Record card payment, or link it from Unmatched payments.</span></p> : (
         <fieldset className="stack"><legend className="label">Bookings it pays (empty: match it later)</legend>
           {parts.map((p, i) => (
-            <div className="ad-fields" key={i} data-testid={`qp-part-${i}`}>
-              <div className="field ad-field"><label className="label" htmlFor={i ? `qp-b${i}` : 'qp-b'}>Booking number</label><input className="input" id={i ? `qp-b${i}` : 'qp-b'} value={p.booking} onChange={(e) => setPart(i, { booking: e.target.value })} placeholder="CC-10000" autoComplete="off" data-testid={i ? `qp-booking-${i}` : 'qp-booking'} /></div>
-              <div className="field ad-field"><label className="label" htmlFor={`qp-f${i}`}>What it is for</label>
+            <div className="adm-fields" key={i} data-testid={`qp-part-${i}`}>
+              <div className="field adm-field"><label className="label" htmlFor={i ? `qp-b${i}` : 'qp-b'}>Booking number</label><input className="input" id={i ? `qp-b${i}` : 'qp-b'} value={p.booking} onChange={(e) => setPart(i, { booking: e.target.value })} placeholder="CC-10000" autoComplete="off" data-testid={i ? `qp-booking-${i}` : 'qp-booking'} /></div>
+              <div className="field adm-field"><label className="label" htmlFor={`qp-f${i}`}>What it is for</label>
                 <select className="select" id={`qp-f${i}`} value={p.covers} onChange={(e) => setPart(i, { covers: e.target.value })} data-testid={i ? `qp-for-${i}` : 'qp-for'}>{FOR.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-              {parts.length > 1 && <div className="field ad-field"><label className="label" htmlFor={`qp-pa${i}`}>Amount on this booking</label><input className="input" id={`qp-pa${i}`} inputMode="decimal" value={p.amount} onChange={(e) => setPart(i, { amount: e.target.value })} data-testid={`qp-part-amount-${i}`} /></div>}
+              {parts.length > 1 && <div className="field adm-field"><label className="label" htmlFor={`qp-pa${i}`}>Amount on this booking</label><input className="input" id={`qp-pa${i}`} inputMode="decimal" value={p.amount} onChange={(e) => setPart(i, { amount: e.target.value })} data-testid={`qp-part-amount-${i}`} /></div>}
               {parts.length > 1 && <button className="btn btn--quiet btn--sm" type="button" onClick={() => setParts((ps) => ps.filter((_, j) => j !== i))}>Remove</button>}
             </div>))}
           <div className="row"><button className="btn btn--ghost btn--sm" type="button" onClick={() => setParts((ps) => [...ps, { booking: '', covers: 'both', amount: '' }])} data-testid="qp-split">Split across another booking</button></div>

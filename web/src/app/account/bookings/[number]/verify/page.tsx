@@ -1,4 +1,4 @@
-import { verifySteps } from '@/features/portal/verify-steps';
+import { acceptMissing, verifySteps } from '@/features/portal/verify-steps';
 import { ChecklistProgress } from '@/features/motion/Progress';
 import { redirect } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
@@ -42,6 +42,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
     );
   }
   const toConfirm = (rd?.drivers ?? []).filter((d) => d.read && !d.confirmed_at);
+  const asks = (rd?.drivers ?? []).filter((d) => d.ask);   // REQ-1291: what the licence check asked for
   const me = lic?.drivers.find((d) => d.role === 'renter');
   const up = (kind: string, driver: string | null) => b.uploads.filter((u) => u.kind === kind && u.driver_id === driver).pop();
   const missing = b.readiness?.missing ?? [];
@@ -57,6 +58,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
           : `Needed by ${when(new Date(new Date(b.pickup_at).getTime() - 24 * 3600e3).toISOString())}, 24 hours before pickup.`}</p>
       </header>
       <p className="pt-note">You agreed to identity verification when you signed. Our staff who verify drivers, and our insurer where required, see these images. We delete licence and face photos 90 days after your rental ends.</p>
+      {asks.map((d) => <p key={d.driver_id} className="alert alert--warn" role="status" data-testid="licence-ask"><span className="alert__title">Please send this{d.driver_id === me?.driver_id ? '' : ` for ${d.name}`}</span><span>{d.ask}</span></p>)}
       {toConfirm.map((d) => <LicenceReadConfirm key={d.driver_id} number={b.booking_number} d={d} onChange={d.driver_id === me?.driver_id ? `${here}?change=1#pt-licd` : undefined} />)}
       {me && (!me.licence.expiry_ok || q.change) && (
         <section className="pt-card pt-card--next" aria-labelledby="pt-licd" data-testid="licence-details"><h2 className="d4" id="pt-licd">Licence details</h2>
@@ -64,7 +66,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
           <LicenceForm number={b.booking_number} initial={{ licence_number: rd?.drivers.find((x) => x.driver_id === me.driver_id)?.licence_number ?? '', licence_class: rd?.drivers.find((x) => x.driver_id === me.driver_id)?.licence_class ?? 'G', licence_issuer: rd?.drivers.find((x) => x.driver_id === me.driver_id)?.licence_issuer ?? 'ON', licence_expiry: me.licence.expiry ?? '' }} />
         </section>
       )}
-      {me && me.licence.complete && early && <p className="alert alert--ok" role="status" data-testid="licence-complete" data-guide="licence-complete"><span className="alert__title">Licence received</span><span>Nothing more is needed before you accept the offer.</span></p>}
+      {me && !acceptMissing(me.licence.missing).length && early && <p className="alert alert--ok" role="status" data-testid="licence-complete" data-guide="licence-complete"><span className="alert__title">Licence received</span><span>Nothing more is needed before you accept the offer.</span></p>}
       {!early && b.readiness && (
         <section className="pt-card" aria-labelledby="pt-ready" data-testid="readiness"><h2 className="d4" id="pt-ready">Before pickup</h2>
           {/* r36: how far along the checklist is, the bar filling to it */}

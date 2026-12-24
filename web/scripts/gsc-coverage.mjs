@@ -35,6 +35,9 @@ for (let i = 0; i < Math.min(4, otherFiles.length); i++) {
   else tail.push(...inner);
 }
 const sample = pickSample(priority, tail.filter((u) => !u.endsWith('.xml')), N, hour);
+// REQ-079: the stored 404s and 5xx (MISSING), 30 a run, the longest unread first: Google's own answer replaces the old error
+const stored = process.env.MISSING && fs.existsSync(process.env.MISSING) ? missingPaths(fs.readFileSync(process.env.MISSING, 'utf8')) : [];
+sample.unshift(...stored.slice(0, 30).map((p) => BASE + p).filter((u) => !sample.includes(u)));
 
 const prioritySet = new Set(priority);
 const byState = {}, byKind = {}, byBucket = emptyBuckets(), byPart = { priority: emptyBuckets(), tail: emptyBuckets() };
@@ -88,17 +91,17 @@ if (process.env.PAGES && fs.existsSync(process.env.PAGES)) {
   }));
   console.log(`::notice title=coverage::${known} pages Google shows checked on the site: ${gone} answered 404, 410 or 5xx (stored as errors for the self-healing)`);
 }
-// 7404: the stored 404s (MISSING: a JSON list of paths) asked again on the live site, redirects followed: the ones that answer are
+// 7404: the stored 404s and, since 7426, 5xx (MISSING: a JSON list of paths) asked again on the live site, redirects followed: the ones that answer are
 // handed back (live_ok), so a page that works again closes its incident
 const liveOk = [];
-if (process.env.MISSING && fs.existsSync(process.env.MISSING)) {
-  const paths = missingPaths(fs.readFileSync(process.env.MISSING, 'utf8'));
+if (stored.length) {
+  const paths = stored;
   for (const p of paths) {
     let s = 0;
     try { s = (await fetch(BASE + p, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(30_000) })).status; } catch { /* no answer: asked again next run */ }
     if (s >= 200 && s < 300) liveOk.push(p);
   }
-  console.log(`::notice title=coverage::${paths.length} stored 404s asked again on the site: ${liveOk.length} answer now, ${paths.length - liveOk.length} still missing${paths.length > liveOk.length ? ` (${paths.filter((p) => !liveOk.includes(p)).slice(0, 10).join(' ')})` : ''}`);
+  console.log(`::notice title=coverage::${paths.length} stored errors asked again on the site: ${liveOk.length} answer now, ${paths.length - liveOk.length} still failing${paths.length > liveOk.length ? ` (${paths.filter((p) => !liveOk.includes(p)).slice(0, 10).join(' ')})` : ''}`);
 }
 const out = { live_ok: liveOk, inspected: done, by_state: byState, by_kind: byKind, by_bucket: byBucket, by_part: byPart, errors, urls, known_checked: known, known_gone: gone };
 if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify(out));

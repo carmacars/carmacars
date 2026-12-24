@@ -225,6 +225,11 @@ test('REQ-1059: calls go to the server\'s own PostgREST past Caddy; staff calls 
   assert.match(sh, /printf "DB_REST_URL='%s'\\n" "\$1"/);
   const compose = readFileSync(new URL('../../../../infra/vps/web/docker-compose.yml', import.meta.url), 'utf8');
   assert.match(compose, /rest-web:\n\s+container_name: carmacars-rest-web\n\s+image: postgrest\/postgrest:v14\.18/);
+  // REQ-1059 (Dec 23): the settings defaults go before the first migration (each one makes the API reload), then the API's sessions, never the one that listens
+  const db = readFileSync(new URL('../../../../scripts/deploy/supabase.sh', import.meta.url), 'utf8');
+  assert.match(db, /\[ "\$count" = 0 \] && settings_defaults\n\s+log "applying \$name"/);
+  assert.match(db, /\[ "\$count" -gt 0 \] && fresh_api_sessions\n/);
+  assert.match(db, /usename = 'authenticator' and state = 'idle'[^\n]*query !~\* '\^\\s\*listen'/);
   // only a JWT bearer goes direct (PostgREST checks it itself, no Kong); a server not reached goes to the public API in the same try
   const sb = readFileSync(new URL('./supabase.ts', import.meta.url), 'utf8');
   assert.match(sb, /bearer\?\.startsWith\('eyJ'\) \? directRest/);

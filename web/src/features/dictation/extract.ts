@@ -84,3 +84,10 @@ export function extractSpoken(raw: string, now: Date = new Date()): Spoken {
   const nameM = /\b(?:for|renter|customer|client)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b/.exec(text);
   return { text, amount, days, pickup, ret, phone, email, bookings, plates, name: nameM?.[1] ?? null };
 }
+
+/** What was found, as label and words, for the review panel of the website and the app. */
+export function spokenFinds(h: Spoken): Array<[string, string]> {
+  const all: Array<[string, string | number | null]> = [['Renter', h.name], ['Phone', h.phone], ['Email', h.email], ['Pickup', h.pickup?.replace('T', ' ') ?? null], ['Return', h.ret?.replace('T', ' ') ?? null],
+    ['Days', h.days], ['Total', h.amount === null ? null : `$${h.amount.toFixed(2)}`], ['Booking', h.bookings.join(', ')], ['Plate', h.plates.join(', ')]];
+  return all.filter(([, v]) => v !== null && v !== '').map(([k, v]) => [k, String(v)]);
+}

@@ -9,6 +9,7 @@
 import { arr, bag, bool, num, obj, oneOf, opt, str } from './shape.ts';
 import type { MyLocation } from '../live-map/people.ts';
 export type { ScreenDoc, SNode } from './screen.ts';
+export { SKIN_HEADER } from './screen.ts';
 import { OWNER_CARS } from './routes/owner-cars.ts';
 import { OWNER_MONEY } from './routes/owner-money.ts';
 import { OWNER_DOCS } from './routes/owner-docs.ts';
@@ -316,6 +317,7 @@ export interface EsignView {
   id: string; signer_name: string; channels: Array<{ channel: 'sms' | 'email'; to: string }>; code_sent_to: string | null; verified: boolean; viewed: boolean; code_required: boolean;
   required_initials: string[]; required_consents: string[]; initials: string[]; consents: string[]; signature: 'drawn' | 'typed' | null; signed: boolean; ready: boolean;
   default_channel?: 'sms' | 'email' | null; devCode?: string; path?: string;
+  kept?: { full_name: string | null; signature_png: string | null; initials_png: string | null } | null;
 }
 export type AgreementBlock = { t: 'title' | 'h2' | 'h3' | 'p' | 'ul' | 'ol' | 'table' | 'signatures' | 'initials'; text?: string; items?: string[]; head?: string[]; rows?: unknown[]; kv?: boolean };
 export interface AgreementView { sha: string; companionSha: string | null; status: string; blocks: AgreementBlock[]; consents: Array<{ code: string; title: string; text: string }>;

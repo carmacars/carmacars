@@ -13,7 +13,7 @@ export const STATUSES = ['new', 'quoted', 'confirmed', 'completed', 'cancelled',
 // Sales): every request with its quote line (the hours at the 2-hour or 3+ hour rate, marked up, with HST) and what the
 // partner is owed. Staff check the vehicle and the driver with the partner, send the quote (by email or phone, noted
 // here), confirm it, and close it. The actions go through the staff door (ops_do).
-export function ChauffeurRequests({ data, base, status }: { data: ChauffeurData; base: string; status?: string }) {
+export function ChauffeurRequests({ data, base, status, canBill = false }: { data: ChauffeurData; base: string; status?: string; canBill?: boolean }) {
   // the base may carry its own query (Admin > Requests and offers > Chauffeur is /admin/requests?tab=chauffeur, Release 26)
   const at = (q: string) => `${base}${base.includes('?') ? '&' : '?'}${q}`;
   const refresh = [base.split('?')[0]!, '/admin', '/staff'];
@@ -22,13 +22,18 @@ export function ChauffeurRequests({ data, base, status }: { data: ChauffeurData;
     <>
       <Tabs label="Status" current={status ? at(`status=${status}`) : base}
         items={[[base, 'All'], ...STATUSES.map((s): [string, string, number] => [at(`status=${s}`), s.charAt(0).toUpperCase() + s.slice(1), data.counts[s] ?? 0])]} />
-      <div className="ad-cols ad-cols--2">
+      <div className="adm-cols adm-cols--2">
         <Card title={`Chauffeur today (${data.today.length})`} testId="chauffeur-today">
-          {data.today.length ? <ul className="ad-list">{data.today.map((r) => <li key={r.reference}><span>{r.start_time} {r.reference} {r.name}</span><span className="ad-sub">{r.vehicle}, {r.hours} hours</span></li>)}</ul>
+          {data.today.length ? <ul className="adm-list">{data.today.map((r) => <li key={r.reference}><span>{r.start_time} {r.reference} {r.name}</span><span className="adm-sub">{r.vehicle}, {r.hours} hours</span></li>)}</ul>
             : <p className="small muted">No confirmed chauffeur bookings today.</p>}
         </Card>
         <Card title="How it works">
-          <p className="small">A request is a quote waiting: check the vehicle and the driver with the partner, then send the quote line below by email or phone and mark it Quoted.</p>
+          <p className="small">A request is a quote waiting: check the vehicle and the driver with the partner, then send the quote line below by email or phone and mark it Quoted. No licence, ID or date of birth: we drive.{canBill ? ' Card link emails the client an invoice they pay by card; the booking confirms itself when paid.' : ''}</p>
+          {canBill && <Act ops action="chauffeur_bill" label="New booking with card link" variant="primary" testId="chauffeur-new" refresh={refresh} done="Sent."
+            fields={[{ name: 'vehicle_id', label: 'Vehicle', type: 'select', options: vehicles, required: true }, { name: 'name', label: 'Client name', required: true }, { name: 'email', label: 'Email', type: 'email', required: true },
+              { name: 'phone', label: 'Phone', type: 'tel' }, { name: 'date', label: 'Date of the drive', type: 'date', required: true }, { name: 'start_time', label: 'Pickup time (24 hour, 00:30)', required: true },
+              { name: 'hours', label: 'Hours (2 or more)', type: 'number', min: 2, max: 24, value: 2 }, { name: 'passengers', label: 'Passengers', type: 'number', min: 1, max: 20, value: 2 },
+              { name: 'pickup_address', label: 'Pickup address', type: 'address', required: true, wide: true }, { name: 'dropoff_address', label: 'Drop-off address', type: 'address', wide: true }, { name: 'amount_cents', label: 'Price before HST', type: 'money', required: true }]} />}
         </Card>
       </div>
       <Card title={`Requests (${data.rows.length})`} testId="chauffeur-requests">
@@ -40,7 +45,9 @@ export function ChauffeurRequests({ data, base, status }: { data: ChauffeurData;
           { key: 'total_cents', label: 'Quote', num: true, render: (r) => <span title={r.line}>{$(r.renter_cents)} + HST {$(r.hst_cents)} = <b>{$(r.total_cents)}</b><br /><span className="small muted">{r.line}</span></span> },
           { key: 'partner_payout_cents', label: 'Payout and keep', num: true, render: (r) => <span className="small">Sheet {$(r.sheet_cents)}, partner {$(r.partner_payout_cents)}<br />CarmaCars keeps {$(r.carmacars_keep_cents)} ({r.cut_bps / 100}% cut plus markup)</span> },
           { key: 'id', label: '', render: (r) => (
-            <div className="ad-actions">
+            <div className="adm-actions">
+              {canBill && ['new', 'quoted', 'confirmed'].includes(r.status) && <Act ops action="chauffeur_bill" payload={{ request: r.id }} label="Card link" testId={`ch-bill-${r.reference}`} refresh={refresh} done="Sent."
+                fields={[{ name: 'email', label: 'Send to', type: 'email', required: true, value: r.email ?? '' }, { name: 'amount_cents', label: 'Price before HST', type: 'money', required: true, value: r.renter_cents }]} />}
               {r.status === 'new' && <Act ops action="chauffeur_request_update" payload={{ id: r.id, status: 'quoted' }} label="Quoted" testId={`ch-quote-${r.reference}`} refresh={refresh}
                 fields={[{ name: 'quote_note', label: 'How the quote was sent', value: 'Emailed the quote', required: true }]} />}
               {['new', 'quoted'].includes(r.status) && <Act ops action="chauffeur_request_update" payload={{ id: r.id, status: 'confirmed' }} label="Confirm" variant="primary" testId={`ch-confirm-${r.reference}`} refresh={refresh}

@@ -15,7 +15,7 @@ interface Check { key: string; label: string; ok: boolean | null; detail: string
 interface Read { full_name?: string; date_of_birth?: string; licence_number?: string; licence_class?: string; expires_on?: string; issuer?: string; source?: string }
 interface Swap { state: 'needed' | 'resolved' | 'undone' | 'overridden'; from_name: string | null; to_name: string | null; issuer: string | null; reason: string | null }
 interface Driver { driver_id: string; full_name: string; role: string; date_of_birth: string | null; licence_number: string | null; licence_class: string | null; licence_expiry: string | null; verified_on: string | null; licence_read?: Read | null; licence_checks?: Check[] }
-interface Data { booking_id: string; pickup_at: string; return_at: string; renter_name: string | null; vehicle_name: string | null; readiness: { all_drivers_verified?: boolean }; drivers: Driver[]; uploads: Upload[]; primary_swap?: Swap | null }
+interface Data { booking_id: string; pickup_at: string; return_at: string; renter_name: string | null; vehicle_name: string | null; readiness: { all_drivers_verified?: boolean }; drivers: Driver[]; uploads: Upload[]; face_only?: boolean; primary_swap?: Swap | null }
 
 const KIND: Record<string, string> = { licence_front: 'Licence, front', licence_back: 'Licence, back', selfie: 'Selfie with the licence' };
 const CHECKS = ['Each flagged line below: fix it or reject with the reason', 'No sign of alteration; the photo is of the driver', 'The selfie’s face matches the licence photo'];
@@ -136,6 +136,13 @@ function Review({ job, waiting, label, ctx }: { job: string; waiting: number; la
     await reload(); setPending(false); setActed(true);
     setMsg({ ok: true, text: `${KIND[kind] ?? 'Image'} rejected. The renter is told why and sends a new one.` });
   };
+  // REQ-1291: "Not sure" approves nothing and tells an Admin at once
+  const unsure = async () => {
+    setMsg(null); setPending(true);
+    const r = await act('licence_approve_all', { job, face: 'unsure' });
+    setPending(false);
+    setMsg(r.ok ? { ok: true, text: 'The office was told and will call you. Keep the keys until then.' } : { ok: false, text: failed(r, 'No connection. Nothing was sent: call the office.') });
+  };
   const approveAll = async () => {
     setMsg(null); setPending(true);
     const r = await act<{ approved: number; refused: Array<{ item: string; message: string }> }>('licence_approve_all', { job });
@@ -159,10 +166,11 @@ function Review({ job, waiting, label, ctx }: { job: string; waiting: number; la
               <Text style={[type.small, { color: color.ink, marginBottom: space.sm }]}>{d.renter_name}, {d.vehicle_name}. Pickup {day(d.pickup_at)}, return {day(d.return_at)}. Identity {d.readiness.all_drivers_verified ? 'verified' : 'not verified yet'}.</Text>
               {left <= 0 ? <View testID="licence-review-done"><Notice tone="ok">Nothing waiting for review.</Notice></View> : (
                 <View testID="licence-review-checks">
-                  <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.xs }]}>Look at each image, then approve them together</Text>
-                  {CHECKS.map((c) => <Small key={c}>{'•'} {c}</Small>)}
-                  <Button label={pending ? 'Working' : `Approve all (${left})`} busy={pending} onPress={() => void approveAll()} testID="licence-approve-all" style={{ marginTop: space.sm }} />
-                  <Small>One wrong? Reject that one first, with the reason.</Small>
+                  <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.xs }]}>{d.face_only ? 'The licence is checked. Is this the same person?' : 'Look at each image, then approve them together'}</Text>
+                  {d.face_only ? <Small>Compare the person in front of you with the licence photo and the selfie.</Small> : CHECKS.map((c) => <Small key={c}>{'•'} {c}</Small>)}
+                  <Button label={pending ? 'Working' : d.face_only ? 'Yes, same person' : `Approve all (${left})`} busy={pending} onPress={() => void approveAll()} testID="licence-approve-all" style={{ marginTop: space.sm }} />
+                  <Button label="Not the same, or not sure" variant="outline" disabled={pending} onPress={() => void unsure()} testID="licence-face-unsure" />
+                  {d.face_only ? null : <Small>One wrong? Reject that one first, with the reason.</Small>}
                 </View>)}
             </> : null}
             {msg ? <View testID="licence-review-msg"><Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice></View> : null}

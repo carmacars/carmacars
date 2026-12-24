@@ -44,7 +44,7 @@ export const WIZ = {
   insAdjuster: 'Adjuster name (optional)', insAdjPhone: 'Adjuster phone (optional)', insAdjEmail: 'Adjuster email (optional)',
   insAtFault: 'Were you at fault?', insDrivable: 'Can your car be driven?', yes: 'Yes', no: 'No', notSure: 'Not sure',
   insPrice: 'Your insurer sets the rate. We confirm it with them; you see no price and pay nothing for the rental here.',
-  whichCards: 'Which cards include it', planNot: 'The Protection Plan covers up to $50,000, so it is not offered for this car: choose your own policy with OPCF 27, or credit card coverage.',
+  whichCards: 'Which cards include it', planNot: 'The Protection Plan is not offered for this car: choose your own policy with OPCF 27, or credit card coverage.',
   whichCard: 'Which credit card will you pay with?', loadingCards: 'Loading the cards', chooseCard: 'Choose your card', notOnList: 'Not on the list? Then credit card coverage cannot be used: choose OPCF 27 or the Protection Plan.',
   cardNo: (m: string) => `${m} Credit card coverage needs a card on our list that covers this car: choose OPCF 27 on your own auto policy, or the Protection Plan.`,
   type: 'Booking type', standard: 'Standard', standardBody: (cEarly: string, c2: string) => `Cancel ${cEarly} hours or more before pickup for ${c2} back.`, tiers: 'All tiers',

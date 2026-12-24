@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useKept } from '@/lib/use-kept';
 import { useRouter } from 'next/navigation';
 import { saveDetails, type DetailsInput } from '@/server/actions/portal';
 import { useAct } from './useAct';
@@ -12,7 +12,7 @@ const PROVINCES: [string, string][] = [['ON', 'Ontario'], ['QC', 'Quebec'], ['BC
 export function DetailsForm({ number, initial }: { number: string; initial: Partial<DetailsInput> }) {
   const router = useRouter();
   const a = useAct();
-  const [v, setV] = useState<DetailsInput>({ address_line1: '', address_line2: '', city: '', province: 'ON', postal_code: '', country: 'Canada', licence_number: '', licence_class: 'G', licence_issuer: 'ON', licence_expiry: '', ...Object.fromEntries(Object.entries(initial).filter(([, x]) => x)) } as DetailsInput);
+  const [v, setV, drop] = useKept<DetailsInput>(`details.${number}`, { address_line1: '', address_line2: '', city: '', province: 'ON', postal_code: '', country: 'Canada', licence_number: '', licence_class: 'G', licence_issuer: 'ON', licence_expiry: '', ...Object.fromEntries(Object.entries(initial).filter(([, x]) => x)) } as DetailsInput);
   const other = !PROVINCES.some(([c]) => c === v.licence_issuer);
   const set = (k: keyof DetailsInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setV({ ...v, [k]: e.target.value });
   const f = (k: keyof DetailsInput, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, hint?: string) => (
@@ -24,7 +24,7 @@ export function DetailsForm({ number, initial }: { number: string; initial: Part
     </div>
   );
   return (
-    <form className="stack-lg" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => saveDetails(number, v), (r) => { if (r.ok) router.refresh(); }); }} aria-label="Your details">
+    <form className="stack-lg" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => saveDetails(number, v), (r) => { if (r.ok) { drop(); router.refresh(); } }); }} aria-label="Your details">
       <AddressFields idp="pt-d" value={v as unknown as Record<string, unknown>} onChange={(p) => setV((x) => ({ ...x, ...p }))} streetLabel="Home address" lookupLabel="Find your home address"
         errors={{ address_line1: a.err('address_line1'), city: a.err('city'), province: a.err('province'), postal_code: a.err('postal_code'), country: a.err('country') }} />
       <div className="field-row">

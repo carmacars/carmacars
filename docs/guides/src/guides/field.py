@@ -66,10 +66,12 @@ def build():
     g.steps([
         f'My jobs shows {B("Licences to check")} when the licence front, back or selfie of a renter on one of your jobs waits for a decision. The same check is on the job itself, under {B("Check the licence")}.',
         f'Press {B("Review the licence")}. The images open with the name, date of birth and licence details on the booking.',
-        'Look at each image and the licence reader\'s lines under each driver (Pass or Flag: valid to the return, class, age, name and date of birth, the Ontario number, front and back): no sign of alteration, and the selfie matches the licence photo.',
+        f'The licence already agrees? The panel asks one thing: is this the same person? Compare the person in front of you with the licence photo and the selfie, and press {B("Yes, same person")}.',
+        f'Not sure, or somebody else? Press {B("Not the same, or not sure")}. Nothing is approved, the office is told at once and calls you. Keep the keys until then.',
+        'Anything not clear? Look at each image and the licence reader\'s lines under each driver (Pass or Flag: valid to the return, class, age, name and date of birth, the Ontario number, front and back): no sign of alteration, and the selfie matches the licence photo.',
         'A photo you take that is blurry or cut off says so at once: take it again.',
         f'One is wrong? Open {B("Reject this one")} under it, type the reason the renter reads and press {B("Reject")}. The renter is told why and sends a new one.',
-        f'Then press {B("Approve all")}: everything still waiting is approved at once.',
+        f'Then press {B("Approve all")}: everything still waiting is approved at once. A licence that may not drive alone (a G1) or that ends before the return is refused here: only an Admin allows it.',
     ])
     g.tip('The renter\'s proof of coverage stays with the office. Meeting the renter at the handover? You can still check the original licence in person from the ready check (see A handover).')
 
@@ -108,7 +110,7 @@ def build():
     g.steps([
         f'Agreement not signed: press {B("Sign now on this device")} and hand the phone to the renter. Signed on paper instead? Open {B("Signed on paper instead? Scan it")}, take a photo of each page, then press {B("Record the signed paper copy")}.',
         f'Identity not verified: for each driver, press {B("Take")} for the licence front, the back and the selfie. Hold the original licence: tick that the name matches, the photo is the person, it is valid past the return and it is class G2 or G. No expiry on file? Type the licence number and the expiry. Press {B("The licence checks out")}.',
-        f'Deposit not taken: press {B("Card hold: hand this phone to the renter")}. They type their card in Stripe\'s secure form; take the phone back and press {B("Back to the job")}.',
+        f'Deposit not taken: press {B("Card hold: hand this phone to the renter")}. They press the button with their saved card, or {B("Use another card")} and type it; take the phone back and press {B("Back to the job")}.',
         f'Paid by e-Transfer instead: open {B("Paid by e-Transfer")}, type the reference number from their confirmation and press {B("Record the e-Transfer")}.',
         f'Paid in cash: open {B("Paid in cash")}, count the amount in front of the renter and press {B("I received")}. Keep the cash apart from your own money and hand it to CarmaCars within 1 business day, as Finance directs: Finance gets a task to collect it from you.',
         f'Additional driver not accepted: press {B("Sign now on this device (additional driver)")}.',
@@ -153,9 +155,9 @@ def build():
     ])
     g.task('The deposit on your phone', 'Deposit not taken yet? The ready check shows how to take it under the Deposit line. You never type a card number.')
     g.steps([
-        f'Press {B("Card hold: hand this phone to the renter")}. They type their credit card in Stripe\'s secure form and press the button with the amount.',
+        f'Press {B("Card hold: hand this phone to the renter")}. They press the button with the amount and their saved card. For a different card they press {B("Use another card")} and type it in the secure form, which opens by itself when no card is saved.',
         f'They see "Hold placed": take the phone back and press {B("Back to the job")}. The ready check shows the deposit taken.',
-        f'A rental longer than the hold limit shows {B("Save the card on this phone (long rental)")} instead: Finance charges the deposit to that card.',
+        'A rental of any length takes the hold here, a long one too.',
         'No credit card? When CarmaCars allows it, the renter pays the deposit by e-Transfer or in cash: record it under the Deposit line.',
     ])
     g.task('Add-ons to put in the car', 'A booking may come with add-ons: a baby seat, a child or booster seat, flowers, an umbrella, a phone charger or a prepaid full tank.')

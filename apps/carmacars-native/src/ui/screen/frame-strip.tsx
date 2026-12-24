@@ -11,14 +11,14 @@ import { ScreenNodes } from './render';
 // it, so these are never a website strip over the page: Create is a plus in the app's title bar, and the rest (the
 // assistant, Guide me, Report a bug, Alerts) are rows of the More tab (Dec 12: no loose menu icons on an app). Who is signed in is in
 // Account; the top bar buttons are the app's tabs; the side menu is in More; the sign-out form is in Account.
-const TAKE = new Set(['ad__who', 'th-link']);
+const TAKE = new Set(['adm__who', 'th-link']);
 const RUN = new Set(['features/staff-clock/ActivityBeat.tsx#ActivityBeat', 'features/live/realtime/LiveRefresh.tsx#LivePortal', 'features/live/realtime/LiveRefresh.tsx#LiveRefresh']);
 // Messages is a tab of its own in the app, so the header does not repeat it
 const DROP = new Set(['features/top-bar/TopLinks.tsx#TopLinks', 'features/messenger/MessagesButton.tsx#MessagesButton']);
 
 function prune(n: SNode): SNode | null {
   if (n.t === 'c' && DROP.has(n.c)) return null;
-  if (n.t === 'el' && (n.tag === 'form' || n.tag === 'img' || n.tag === 'svg' && classes(n).includes('ad__mark'))) return null;
+  if (n.t === 'el' && (n.tag === 'form' || n.tag === 'img' || n.tag === 'svg' && classes(n).includes('adm__mark'))) return null;
   // the signed-in line ("Admin · name") and every loose word: the header shows icons only
   if (n.t === 'el' && classes(n).includes('muted')) return null;
   if (n.t === 'text') return null;

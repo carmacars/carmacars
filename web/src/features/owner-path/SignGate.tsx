@@ -17,7 +17,7 @@ export function SignGate({ status, refresh, testId = 'sign-gate' }: { status: Si
         ? <p className="small" data-testid={`${testId}-clear`}>Everything is signed: the master agreement and every car&apos;s Schedule A entry. Approval, delivery and handover go ahead.</p>
         : <>
             <p className="small muted">A car is approved, delivered or rented only once these are done. An approval made before goes through by itself when the owner signs.</p>
-            <ul className="ad-list small" data-testid={`${testId}-list`}>{m.map((x, i) => (
+            <ul className="adm-list small" data-testid={`${testId}-list`}>{m.map((x, i) => (
               <li key={`${x.code}-${x.vehicle_id ?? ''}-${i}`} data-code={x.code} data-who={x.who}><span><b>{x.label}</b></span><span className="muted">{whoWaits(x)}</span></li>))}</ul>
           </>}
       {status.cars.some((c) => c.waiting_approval) && <p className="small" data-testid={`${testId}-waiting`}>Approved, waiting for the signature: {status.cars.filter((c) => c.waiting_approval).map((c) => c.name).join(', ')}.</p>}

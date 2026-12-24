@@ -33,9 +33,9 @@ export default async function StaffSalesPage({ params, searchParams }: { params:
           fields={[{ name: 'bps', label: 'Flat rate for this person (empty: the Program settings)', type: 'percent', value: s.staff.commission_bps ?? null }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} />
         {duties?.mode && <SalesModeAct staff={id} mode={duties.mode} refresh={[base]} testId="sales-mode-set" />}
         <Act action="staff_household_set" payload={{ staff: id }} label="Home address" testId="staff-household-set" refresh={[base]} done="Saved."
-          fields={[{ name: 'home_address', label: 'Home address (the staff member enters it; change it only if it is wrong. Used only to spot a household rental)', type: 'address', anywhere: true }, { name: 'home_postal_code', label: 'Postal code', type: 'text' }]} />
+          fields={[{ name: 'home_address', label: 'Home address (the staff member enters it; change it only if it is wrong. Used to spot a household rental and to send their pay)', type: 'address', anywhere: true }, { name: 'home_postal_code', label: 'Postal code', type: 'text' }]} />
       </PageHead>
-      {duties?.mode === 'in_person' && duties.progress && <section className="pt-card ad-card" data-testid="in-person-mode"><ModeRate p={duties.progress} own={false} /></section>}
+      {duties?.mode === 'in_person' && duties.progress && <section className="pt-card adm-card" data-testid="in-person-mode"><ModeRate p={duties.progress} own={false} /></section>}
       {duties?.mode === 'remote' && <RemoteDuties d={duties} own={false} touchAction={(t) => <Act action="sales_touch_void" payload={{ id: t.id }} label="Void" testId={`void-touch-${t.id}`} refresh={[base]} done="Voided."
         fields={[{ name: 'reason', label: 'Reason (for example logged twice)', type: 'text', required: true }]} />} />}
       <SalesBoard s={s} base={base} sp={sp} own={false} bookingHref={(x) => bookingHref(x.booking_number)}

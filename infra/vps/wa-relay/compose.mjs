@@ -30,3 +30,8 @@ export function owed(data, since, done) {
     .map(([id, r]) => messageFor(id, r))
     .filter(Boolean);
 }
+
+/** One `wa-relay.sh pair` run waits 10 minutes. A request older than that is dropped: left in place, every reconnect asked WhatsApp
+ *  for another code until it refused all of them (rate-overlimit, Dec 18 to 23), so the number could never be linked. */
+export const PAIR_TTL_MS = 10 * 60_000;
+export const pairExpired = (writtenMs, nowMs) => nowMs - writtenMs > PAIR_TTL_MS;

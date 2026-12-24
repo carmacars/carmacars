@@ -83,7 +83,7 @@ export function DriveImport({ vehicle, runs: initialRuns = [], refresh = [] }: {
   return (
     <div className="stack" data-testid="drive-import">
       {!active && (
-        <form className="pt-card ad-card ad-form" onSubmit={(e) => { e.preventDefault(); if (parsed?.kind === 'folder') begin(); }} data-testid="drive-import-form">
+        <form className="pt-card adm-card adm-form" onSubmit={(e) => { e.preventDefault(); if (parsed?.kind === 'folder') begin(); }} data-testid="drive-import-form">
           <h2 className="d5">{vehicle ? 'Import photos from a Google Drive link' : 'Import the photos of many cars from a Google Drive folder'}</h2>
           <p className="small muted">
             {vehicle
@@ -91,8 +91,8 @@ export function DriveImport({ vehicle, runs: initialRuns = [], refresh = [] }: {
               : 'Paste the link of the top folder (for example one folder per make, then one per car), shared with "Anyone with the link". Each folder with photos is matched to a car on the platform by the year, make, model, colour and plate in its name; you confirm or change the table before anything is imported.'}
             {' '}Photos only (JPG, PNG, HEIC, WebP, up to 15 MB each); repeating a link never adds a photo twice.
           </p>
-          <div className="ad-fields">
-            <div className="field ad-field"><label className="label" htmlFor="di-link">Google Drive folder link</label>
+          <div className="adm-fields">
+            <div className="field adm-field"><label className="label" htmlFor="di-link">Google Drive folder link</label>
               <input className="input" id="di-link" type="text" inputMode="url" autoComplete="off" placeholder="https://drive.google.com/drive/folders/..." value={link} onChange={(e) => setLink(e.target.value)} data-testid="drive-import-link" /></div>
           </div>
           <label className="check small"><input type="checkbox" checked={submit} onChange={(e) => setSubmit(e.target.checked)} data-testid="drive-import-submit" /> Submit the listing for processing when its photos are in</label>
@@ -104,7 +104,7 @@ export function DriveImport({ vehicle, runs: initialRuns = [], refresh = [] }: {
       {msg && <p className={`alert${msg.ok ? '' : ' alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
 
       {view && (
-        <section className="pt-card ad-card" aria-labelledby="di-run" data-testid="drive-import-run" data-status={view.import.status}>
+        <section className="pt-card adm-card" aria-labelledby="di-run" data-testid="drive-import-run" data-status={view.import.status}>
           <h2 className="d5" id="di-run">{STATUS[view.import.status]}{view.import.vehicle ? `: ${view.import.vehicle}` : ''}</h2>
           <RunBody view={view} choice={choice} setChoice={setChoice} cars={cars} />
           {view.import.status === 'review' && (
@@ -124,7 +124,7 @@ export function DriveImport({ vehicle, runs: initialRuns = [], refresh = [] }: {
       )}
 
       {!!runs.length && (
-        <section className="pt-card ad-card" aria-labelledby="di-runs" data-testid="drive-import-runs">
+        <section className="pt-card adm-card" aria-labelledby="di-runs" data-testid="drive-import-runs">
           <h2 className="d5" id="di-runs">Earlier imports</h2>
           <ul className="stack small">
             {runs.map((r) => (
@@ -188,8 +188,8 @@ function ReviewTable({ folders, choice, setChoice, cars }: { folders: FolderRow[
   if (!withPhotos.length) return <p className="small">No folder holds photos.</p>;
   const set = (id: string, patch: Partial<{ vehicle: string; include: boolean }>) => setChoice((c) => ({ ...c, [id]: { ...(c[id] ?? { vehicle: '', include: false }), ...patch } }));
   return (
-    <div className="table-scroll ad-scroll" role="region" aria-label="Folders and the car each is for" tabIndex={0}>
-      <table className="ad-table ad-table--dense" data-testid="drive-import-table">
+    <div className="table-scroll adm-scroll" role="region" aria-label="Folders and the car each is for" tabIndex={0}>
+      <table className="adm-table adm-table--dense" data-testid="drive-import-table">
         <thead><tr><th scope="col">Import</th><th scope="col">Folder</th><th scope="col" className="num">Photos</th><th scope="col">Car</th><th scope="col">Why</th></tr></thead>
         <tbody>
           {withPhotos.map((f) => {

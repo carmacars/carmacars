@@ -14,6 +14,8 @@ export const CHAT = {
 } as const;
 /** REQ-1158: ends the assistant's try before a person ("Talk to a person" asks the assistant first). The next tap goes to a person. */
 export const PERSON_TAIL = 'If that does not solve it, tap Talk to a person again and a team member will take over.';
+/** REQ-1145: ends the site's own answer in a chat that still waits for a person. */
+export const WAITING_TAIL = 'A team member will still get back to you.';
 export type ChatStatus = 'ai' | 'waiting' | 'human' | 'closed';
 export interface ChatConv { status: ChatStatus; offline?: boolean; has_contact?: boolean; agent?: string | null; token: string }
 export interface ChatMsg { sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; at: string; pending?: boolean }

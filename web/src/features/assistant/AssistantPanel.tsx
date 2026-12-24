@@ -153,7 +153,7 @@ function AssistantPanelCard({ item, onDecide, onPick, busy }: { item: Item; onDe
             <dl className="as-kv">{sec.rows.map((r, n) => <div key={n}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}</dl>
           </div>))}
         {item.decided
-          ? <p className={`small ${item.decided.ok ? '' : 'ad-late'}`} role="status" data-testid="assistant-decided">{item.decided.text}</p>
+          ? <p className={`small ${item.decided.ok ? '' : 'adm-late'}`} role="status" data-testid="assistant-decided">{item.decided.text}</p>
           : <div className="row"><button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => onDecide(item, true)} data-testid="assistant-confirm">Confirm</button>
               <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => onDecide(item, false)} data-testid="assistant-cancel">Cancel</button></div>}
       </section>);

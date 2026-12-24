@@ -12,15 +12,15 @@ export async function InterviewsToday({ userId }: { userId: string }) {
   const booked = calls.filter((c) => c.status === 'booked').length;
   return (
     <Card title={`Interviews today (${calls.length})`} testId="interviews-today" tone={booked ? 'next' : undefined} aside={<Link prefetch={false} className="link small" href="/admin/hiring?tab=calls">Calls</Link>}>
-      <ul className="ad-sched">{calls.map((c) => (
-        <li key={c.id} data-testid={`interview-${c.id}`}><time className="ad-sched__time">{time(c.starts_at)}</time>
-          <span className="ad-sched__body"><span><Link prefetch={false} className="link" href={`/admin/hiring/${c.id}`}>{c.name}</Link></span><span className="ad-sub">{c.role}{c.score != null ? ` · screening ${c.score}` : ''}</span>
-            {c.note && <span className="ad-sub" data-testid={`interview-note-${c.id}`}>{c.note}</span>}</span>
+      <ul className="adm-sched">{calls.map((c) => (
+        <li key={c.id} data-testid={`interview-${c.id}`}><time className="adm-sched__time">{time(c.starts_at)}</time>
+          <span className="adm-sched__body"><span><Link prefetch={false} className="link" href={`/admin/hiring/${c.id}`}>{c.name}</Link></span><span className="adm-sub">{c.role}{c.score != null ? ` · screening ${c.score}` : ''}</span>
+            {c.note && <span className="adm-sub" data-testid={`interview-note-${c.id}`}>{c.note}</span>}</span>
           {c.status === 'booked' && c.link?.includes('/call/i/')
             ? <Link prefetch={false} className="btn btn--primary btn--sm" href={`/admin/hiring/${c.id}/call`}>Join the call</Link>
             : c.status === 'booked' && c.link
             ? <a className="btn btn--primary btn--sm" href={c.link} target={c.link.startsWith('tel:') ? undefined : '_blank'} rel="noopener noreferrer">{callLinkLabel(c)}</a>
-            : <span className={c.status === 'booked' ? 'ad-pill ad-pill--red' : 'ad-pill'}>{c.status === 'booked' ? 'no link' : c.status === 'no_show' ? 'no show' : 'done'}</span>}
+            : <span className={c.status === 'booked' ? 'adm-pill adm-pill--red' : 'adm-pill'}>{c.status === 'booked' ? 'no link' : c.status === 'no_show' ? 'no show' : 'done'}</span>}
         </li>))}</ul>
     </Card>
   );

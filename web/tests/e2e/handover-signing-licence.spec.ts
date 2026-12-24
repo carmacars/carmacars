@@ -382,6 +382,10 @@ test('the licence is uploaded from the request before the offer can be accepted'
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-licence.png`, fullPage: true });
   await page.goto(`/account/bookings/${req.booking_number}/offer`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('licence-needed')).toHaveCount(0);
+  // REQ-1288: nobody read the expiry date and nobody approved the photos yet: the renter still accepts and goes on to pay
+  await sql`update booking_drivers set licence_expiry = null where booking_id = ${req.booking_id}`;
+  await sql`update drivers set licence_expiry = null where id in (select driver_id from booking_drivers where booking_id = ${req.booking_id})`;
+  await page.reload();
   await page.getByRole('button', { name: 'Approve and continue' }).click();
   await page.waitForURL(/\/checkout$/, { timeout: 30_000 });
   await sql.end();

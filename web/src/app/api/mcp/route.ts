@@ -7,6 +7,7 @@ import { bookNowAgreement } from '@/server/book-now';
 import { storage } from '@/integrations/storage';
 import { MAX_PHOTO_BYTES } from '@/features/returns/claim';
 import { airwallexOnly, payments } from '@/integrations/payments';
+import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { issuingApi } from '@/server/staff-cards';
 import { accountView as airwallexAccountView, findAirwallexPayments, payoutOf, untiedWillDo, type AirwallexKnown, type PlanAnswer } from '@/features/api-access/airwallex-inspect';
 import { verifiedOf, notCad, notCadWhy } from '@/server/airwallex-untied';
@@ -51,7 +52,7 @@ function unauthorized(message: string): Response {
 }
 
 async function callTool(hash: string, name: string, args: unknown, client: string): Promise<{ ok: boolean; status?: number; result?: unknown; error?: string }> {
-  return (await rpc('server_api_call', { p_hash: hash, p_tool: name, p_args: (normalizeToolArgs(args) ?? {}) as never, p_client: client }, SR)) as unknown as { ok: boolean; status?: number; result?: unknown; error?: string };
+  return (await rpc('server_api_call', { p_hash: hash, p_tool: name, p_args: (normalizeToolArgs(args, name) ?? {}) as never, p_client: client }, SR)) as unknown as { ok: boolean; status?: number; result?: unknown; error?: string };
 }
 
 export async function GET() {
@@ -96,7 +97,7 @@ async function handle(req: Request, hash: string): Promise<Response> {
         protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[1],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'carmacars', title: 'CarmaCars', version: '1.0.0' },
-        instructions: 'CarmaCars car rental, as its Admin: bookings, offers, payments, refunds, returns, cars, rates, listings, owners, statements, invoices, payouts, claims, tolls, expenses, leads, chats, To do\'s, field jobs, staff, onboarding, hiring, staff bug reports (with their pictures and logs), company documents (Admins only; a text to sign is signed by its signers in Admin) and insurance replacements (list_insurer_rentals, get_insurer_rental; add, change, extend, edit and send the invoice or estimate as versions, record approvals, payments and write-offs; nothing sent to an insurer names CarmaCars). Every write is two calls: first without confirm, which previews what will change and changes nothing; show the preview to the person, and only when they agree call again with the same arguments plus confirm: true and the preview_id. The database checks each action exactly as the Admin screens do. Lists page with next_cursor (up to 200 a page) and hide test records unless include_test. Money out (refunds, deposit releases, payouts, charges) is only prepared as an Admin To do: never done here. Every call is logged with the values before and after, as the person whose key it is.'
+        instructions: 'CarmaCars car rental, as its Admin: bookings, offers, payments, refunds, returns, cars, rates, listings, owners, statements, invoices, payouts, claims, tolls, expenses, leads, chats, To do\'s, field jobs, staff, onboarding, hiring, staff bug reports (with their pictures and logs), company documents (Admins only; a text to sign is signed by its signers in Admin) and insurance replacements (list_insurer_rentals, get_insurer_rental; add, change, extend, edit and send the invoice or estimate as versions, record approvals, payments and write-offs; nothing sent to an insurer names CarmaCars). Every write is two calls: first without confirm, which previews what will change and changes nothing; show the preview to the person, and only when they agree call again with the same arguments plus confirm: true and the preview_id. The database checks each action exactly as the Admin screens do. Lists page with next_cursor (up to 200 a page) and hide test records unless include_test. Money out (refunds, deposit releases, payouts, charges) is only prepared as an Admin To do: never done here, except payout_run_release_once, which works once, for one run the owner approved. Every call is logged with the values before and after, as the person whose key it is.'
       }));
     }
     case 'notifications/initialized': case 'notifications/cancelled':
@@ -438,7 +439,7 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
         { booking: p.booking_number, kind: 'charge', covers, amount_cents: amount, channel: 'link', reason: note || 'Payment on your booking', token_sha256: tokenHash }, 'aal2');
       const q = await make('balance').catch(() => make('later'));
       const pay = await payments();
-      const customerId = q.renter.customer_id ?? (await pay.createCustomer({ email: q.renter.email ?? '', name: q.renter.legal_name, renterId: q.renter.id, idempotencyKey: `customer:${q.renter.id}` })).id;
+      const customerId = await renterCustomer(pay, q.renter);
       const intent = await pay.createStaffIntent({ amountCents: q.amount_cents, customerId, capture: 'manual', extendedHold: false,
         description: `CarmaCars booking ${q.booking_number}: ${note || q.covers}`,
         metadata: { booking_id: q.booking_id, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: q.covers }, idempotencyKey: `payreq:${q.id}` });

@@ -19,7 +19,7 @@ export function OwnerFormsTable({ rows, base, refresh }: { rows: FormRow[]; base
       { key: 'uploaded_at', label: 'Uploaded', render: (r) => t(r.uploaded_at) },
       { key: 'status', label: 'Status', render: (r) => <Badge s={r.status} /> },
       { key: 'reject_reason', label: 'Review', className: 'wrap', render: (r) => r.reviewed_at ? `${r.reject_reason ?? 'Approved'} (${r.reviewed_by_name ?? 'staff'}, ${t(r.reviewed_at)})` : '' },
-      { key: 'act', label: '', render: (r) => r.status === 'uploaded' ? <span className="ad-actions">
+      { key: 'act', label: '', render: (r) => r.status === 'uploaded' ? <span className="adm-actions">
         <Act action="owner_form_review" payload={{ form: r.id, approve: true }} label="Approve" variant="primary" confirm="Every part is filled, initialled where asked, signed and witnessed." refresh={refresh} testId={`form-approve-${r.code}`} done="Approved." />
         <Act action="owner_form_review" payload={{ form: r.id, approve: false }} label="Send back" fields={[{ name: 'reason', label: 'What to fix (the owner reads this)', type: 'textarea', required: true }]} refresh={refresh} testId={`form-reject-${r.code}`} done="Sent back." />
       </span> : null }]} />

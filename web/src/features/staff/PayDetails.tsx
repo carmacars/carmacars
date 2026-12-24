@@ -5,9 +5,10 @@ import { payMethodsFor, PAY_METHOD_LABEL, type PayDetailsInput, type PayDetailsV
 
 // Profile > Pay details (release 33, migration 0730): how the staff member wants to be paid. The account number is never
 // shown again after it is saved: only its last 4 digits. Saving a Canadian bank account sends any pay waiting for it (REQ-1080).
-export function PayDetails({ portal, view, canada = portal !== 'va' }: { portal: 'va' | 'field' | 'payee'; view: PayDetailsView | null; canada?: boolean }) {
+export function PayDetails({ portal, view, canada: here = portal !== 'va' }: { portal: 'va' | 'field' | 'payee'; view: PayDetailsView | null; canada?: boolean }) {
+  const canada = here || !!view?.employee;
   const [cur, setCur] = useState(view?.current ?? null);
-  const [open, setOpen] = useState(!view?.current);
+  const [open, setOpen] = useState(!view?.current || !!view.current.incomplete);
   const [f, setF] = useState<PayDetailsInput>({ method: 'bank_transfer', account_holder: '' });
   const [fe, setFe] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
@@ -36,8 +37,9 @@ export function PayDetails({ portal, view, canada = portal !== 'va' }: { portal:
   return (
     <section className="pt-card stack" aria-labelledby="pay-t" id="pay" data-testid="pay-details" data-guide="pay-details">
       <h2 className="d4" id="pay-t">Pay details</h2>
-      {cur ? <p className="small" data-testid="pay-current">{cur.shown}, in the name of {cur.account_holder}. {cur.method === 'bank_transfer' && canada ? 'Your pay goes here by itself.' : ''}</p>
+      {cur ? <p className="small" data-testid="pay-current">{cur.shown}, in the name of {cur.account_holder}. {cur.incomplete ? '' : cur.method === 'bank_transfer' && canada ? 'Your pay goes here by itself.' : ''}</p>
         : <p className="small">How you want to be paid. Only the last 4 digits of an account number are ever shown again.</p>}
+      {cur?.incomplete && <p className="alert alert--warn" role="status" data-testid="pay-incomplete">Your pay is waiting. This account has no institution or transit number: enter it again with both.</p>}
       {canada && <p className="small muted" data-testid="pay-airwallex">Add a Canadian bank account: your pay goes to it by itself every month. Until you do, your pay waits.</p>}
       {!open ? <p><button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(true)} data-testid="pay-change">Change my pay details</button></p> : (
         <form className="stack" noValidate onSubmit={save} aria-label="Pay details">

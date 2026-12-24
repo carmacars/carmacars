@@ -57,6 +57,7 @@
       "add_expense",
       "match_toll",
       "dispute_ticket",
+      "record_ticket_check",
       "read_toll_notice",
       "etransfer_receipt_match",
       "complete_todo",
@@ -67,6 +68,7 @@
     "title": "Growth",
     "browser": true,
     "write": [
+      "record_ai_answers",
       "complete_todo"
     ]
   },

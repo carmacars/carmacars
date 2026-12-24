@@ -24,7 +24,7 @@ export function EmailRenter({ c, refresh = [], initialTo = 'renter' }: { c: Conv
   const address = to === 'adjuster' ? c.adjuster?.email : c.renter?.email;
   const problem = emailProblem(subject, body);
   return (
-    <form className="ad-form ad-form--narrow" data-testid="email-renter" onSubmit={(e) => { e.preventDefault(); if (problem) { setMsg({ ok: false, text: problem }); return; } start(async () => {
+    <form className="adm-form adm-form--narrow" data-testid="email-renter" onSubmit={(e) => { e.preventDefault(); if (problem) { setMsg({ ok: false, text: problem }); return; } start(async () => {
       const r = await opsAct('booking_email', { booking: c.booking_id, to, sender: from, subject: subject.trim(), body }, refresh);
       setMsg(r.ok ? { ok: true, text: to === 'adjuster' ? 'Sent to the adjuster. It is in the list below.' : 'Sent. The renter gets it by email and in their account.' } : { ok: false, text: r.message });
       if (r.ok) { setSubject(''); setBody(''); router.refresh(); }
@@ -43,7 +43,7 @@ export function EmailRenter({ c, refresh = [], initialTo = 'renter' }: { c: Conv
       <div className="field"><label className="label" htmlFor="em-subject">Subject</label>
         <input className="input" id="em-subject" maxLength={150} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={`Your booking ${c.booking}`} required /></div>
       <div className="field"><label className="label" htmlFor="em-body">Message</label>
-        <textarea className="input ad-textarea" id="em-body" rows={6} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} required /></div>
+        <textarea className="input adm-textarea" id="em-body" rows={6} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} required /></div>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <><button className="btn btn--primary btn--sm" type="submit" disabled={pending || !!problem} data-testid="email-send" aria-describedby="why-emailrenter-47">{pending ? 'Sending' : to === 'adjuster' ? 'Email the adjuster' : 'Email the renter'}</button><WhyDisabled id="why-emailrenter-47" why={problem || null} /></>
     </form>

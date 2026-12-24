@@ -56,7 +56,7 @@ export function LateReturnDecide({ late, refresh = [] }: { late: LateReturn; ref
   const open = !late.locked && late.may.decide && (!d || d.status === 'pending' || late.may.admin);
   return (
     <div className="stack" data-testid="late-return">
-      <p className="ad-late" data-testid="late-return-facts"><b>Late by {late.late_text}.</b> {d ? decisionText(d) : 'No late return charge is chosen yet. Nothing is charged until someone chooses.'}</p>
+      <p className="adm-late" data-testid="late-return-facts"><b>Late by {late.late_text}.</b> {d ? decisionText(d) : 'No late return charge is chosen yet. Nothing is charged until someone chooses.'}</p>
       {late.locked && <p className="small muted">The late return charge is on a statement or paid: credit or refund it from Money instead.</p>}
       {d?.status === 'needs_admin' && late.may.admin && !late.locked &&
         <p><button className="btn btn--primary" type="button" disabled={pending} onClick={() => send({ approve: true })} data-testid="late-approve">{pending ? 'Working' : 'Approve as asked'}</button></p>}

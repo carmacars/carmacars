@@ -22,7 +22,7 @@ export function StaffAgreements({ rows }: { rows: StaffAgreementRow[]; today?: s
           {!r.open && !r.signed && <SendGenerated docType="staff_agreement" who={r.user_id} refresh={REFRESH} />}
           {!r.open && <SendToSign docType="staff_agreement" who={r.user_id} defaultTitle={`Staff agreement, ${r.name}`} refresh={REFRESH} />}
           {(r.open || r.signed) && <SendGenerated docType="staff_agreement" who={r.user_id} refresh={REFRESH} reissue />}
-          {r.needs_canada_terms && <span className="ad-b ad-b--amber small" data-testid="staff-agreement-canada">Lives in Canada: needs the Canadian terms</span>}
+          {r.needs_canada_terms && <span className="adm-b adm-b--amber small" data-testid="staff-agreement-canada">Lives in Canada: needs the Canadian terms</span>}
           {r.superseded && <span className="small muted" data-testid="staff-agreement-superseded">A signed agreement was superseded {day(r.superseded.superseded_at)}</span>}
         </li>
       ))}

@@ -85,7 +85,7 @@ export function RequestHistory({ h, base }: { h: History; base: string }) {
   const prevOf = (v: number) => ordered.filter((x) => x.version < v).pop() ?? null;
   const mayRevert = h.may_revert && ['requested', 'offered', 'pending_payment'].includes(h.status);
   return (
-    <div className="ad-cols ad-cols--2" data-testid="request-history">
+    <div className="adm-cols adm-cols--2" data-testid="request-history">
       <Card title="Original request, as the renter sent it" testId="original-request">
         {!o ? <p className="small muted">{h.made_by_staff ? 'Made by staff: there was no request from the renter.' : 'No request on this booking.'}</p> : (
           <div className="stack">
