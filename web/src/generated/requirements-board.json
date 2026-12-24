@@ -7,7 +7,7 @@
   "asked": "Nov 25 (repeated Nov 25 20:13, Nov 27)",
   "done_when": "a real car shows the full sample angle set first, identical backgrounds, real photos after.",
   "reason": "5080 (sample order, one room, real photos after), 5270, 5812 (drive_import_unmatched, photo_cf_redo), web features/listing/r48.ts R48_ANGLES, studio-composite.ts; views are made on the AI model subscription (REQ-743). Not built: the search engine Photos source step (not free, not licen...",
-  "test": "retired by REQ-789 (99_r50h2_studio_composite.sql) (sections 1, 6, 9); web/src/features/listing/r48.test.ts; web/src/features/listing/studio-gate.test.ts; retired by REQ-789 (99_req001_owner_photos.sql)"
+  "test": "retired by REQ-789 (99_r50h2_studio_composite.sql) (sections 1, 6, 9); web/src/features/listing/r48.test.ts; web/src/features/listing/studio-gate.test.ts; retired by REQ-789 (99_req001_owner_photos.sql); web/src/features/listing/worker.test.ts"
  },
  {
   "id": "REQ-002",
@@ -1667,7 +1667,7 @@
   "asked": "Oct 21 (T1034, T1036, T1026)",
   "done_when": "No hard-coded number in code, emails, agreements or guides.",
   "reason": "The number comes from settings in the database, emails and guides (app.contact_leaks reads site_settings and program_settings; templates use {{support_phone}}); web/src/features/phone/phone-carrier.ts:299 hint no longer names it (this branch). Still hard-coded as offline fallbacks: w...",
-  "test": ""
+  "test": "web/src/lib/client-error/recover.test.ts; web/src/features/academy/practice/practice.test.ts"
  },
  {
   "id": "REQ-105",
@@ -1746,8 +1746,8 @@
   "status": "in progress",
   "asked": "Nov 12 (T4411)",
   "done_when": "Each owner setup step is one paste and one click.",
-  "reason": "scripts/deploy/database.sh:287-304 reads the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the server vault); docs/runbooks/owner-setup-guide.md:31 gives the one paste and one click",
-  "test": "to be added with the work"
+  "reason": "scripts/deploy/database.sh:287-304 reads the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the server vault); docs/runbooks/owner-setup-guide.md:31 gives the one paste and one click. Dec 24: the guide has one paste and one click for each secret and the runner; the YAML step...",
+  "test": "none (docs)"
  },
  {
   "id": "REQ-113",
@@ -1786,8 +1786,8 @@
   "status": "in progress",
   "asked": "Oct 21 (T1010)",
   "done_when": "Incoming mail is sorted and tasks are tracked automatically.",
-  "reason": "scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.search-engine.com as rent@, Run setup, accept search engine access.",
-  "test": ""
+  "reason": "scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.search-engine.com as rent@, Run setup, accept search engine access. Dec 24: the 8...",
+  "test": "none (tooling) the script runs in the Google account"
  },
  {
   "id": "REQ-180",
@@ -2256,7 +2256,7 @@
   "status": "in progress",
   "asked": "Oct 24 to 25 (chat turn 1795 to 1801)",
   "done_when": "The profile exists with its review link in Admin settings; two requests to the same person carry different suggested texts; the three timed requests send and stop once a review is detected. REQ-205 gives the points for a review claim.",
-  "reason": "0146 and 1870 (the ask before the end, just after, a reminder and a final; stop when reviewed or a public review is matched, app.review_google_match); web/src/features/reviews/draft.ts (a draft from the renter's own answers, phrasing varied by a seed)",
+  "reason": "0146 and 1870 (the ask before the end, just after, a reminder and a final; stop when reviewed or a public review is matched, app.review_google_match); web/src/features/reviews/draft.ts (a draft from the renter's own answers, phrasing varied by a seed). Dec 24: the first sugges...",
   "test": "web/src/features/reviews/reviews.test.ts"
  },
  {
@@ -2747,7 +2747,7 @@
   "asked": "Nov 20 (chat turn 5587)",
   "done_when": "A new staff agreement shows the clauses, and an existing staff user sees the one-tap pop-up at next sign-in.",
   "reason": "docs/source/va_agreement.md:47-51 (confidentiality), 79-90 (non-solicitation; 6.4 non-compete for contractors only), docs/source/field_staff_agreement.md:74-78; migrations/3198_r48fe_order_terms_install.sql:10-14 (published to accept, the one-tap screen); 1060_r35k_st...",
-  "test": "supabase/tests/99_r33f_signatures_terms.sql"
+  "test": "supabase/tests/99_r33f_signatures_terms.sql; web/tests/e2e/staff.spec.ts"
  },
  {
   "id": "REQ-278",
@@ -3196,8 +3196,8 @@
   "status": "in progress",
   "asked": "Nov 24 to 25 (chat turns 6083, 6217, 6271, 6273); again Nov 29 13:25",
   "done_when": "each person in a shift, town hall, interview or Admin call has it in the profile feed and gets one emailed invite per event (an update only on a time change, a cancel on a cancel), none sits in a digest; a 99_ test, a unit test and an e2e show it.",
-  "reason": "5472, 5474 (invites, feeds), 5651 (the CarmaCars admin search engine Calendar, app.admin_calendar_refresh); web/src/app/api/search-engine/calendar/connect",
-  "test": "supabase/tests/99_req564_admin_calendar.sql"
+  "reason": "5472, 5474 (invites, feeds), 5651 (the CarmaCars admin search engine Calendar, app.admin_calendar_refresh); web/src/app/api/search-engine/calendar/connect. Dec 24: 7616: a manager's feed carries the interview calls too",
+  "test": "supabase/tests/99_req564_admin_calendar.sql; supabase/tests/99_r50h_calendar.sql"
  },
  {
   "id": "REQ-323",
@@ -5223,11 +5223,11 @@
   "id": "REQ-522",
   "title": "Secrets use SOPS; urgent hotfixes deploy at once; the partner handoff doc is kept complete",
   "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 10 to 11 (chat turns 3705, 3741, 3745, 3765, 3770; dates inferred)",
   "done_when": "secrets are encrypted with SOPS in the repo workflow; an urgent hotfix deploys on pass; the handoff doc lists the current work and the teamwork line.",
-  "reason": "docs/runbooks/sops-secrets.md, scripts/secrets/sops-init.sh, .sops.yaml (no key yet); docs/runbooks/release.md:20 (urgent hotfix rule); docs/ops/partner-handoff.md:9 (teamwork line)",
-  "test": ""
+  "reason": "docs/runbooks/sops-secrets.md, scripts/secrets/sops-init.sh, .sops.yaml (no key yet); docs/runbooks/release.md:20 (urgent hotfix rule); docs/ops/partner-handoff.md:9 (teamwork line). Dec 24: the current work section of the handoff document is up to date",
+  "test": "none (docs)"
  },
  {
   "id": "REQ-523",
@@ -5977,7 +5977,7 @@
   "asked": "Dec 4 01:17",
   "done_when": "Every platform has a profile with the same bio and post.",
   "reason": "Ready (Dec 6): one bio and one first post for every platform in /mnt/project-files/social/profiles.md; Instagram and TikTok @carmacars.ca exist; the Facebook page is filled to its Create button. Waits on the owner signing in to each in the CarmaCars Chrome; the bio is then set...",
-  "test": "to be added with the work"
+  "test": "web/src/features/web-presence (bio length checked in 7615)"
  },
  {
   "id": "REQ-594",
@@ -6336,8 +6336,8 @@
   "status": "in progress",
   "asked": "Nov 12 and Nov 15 (recorded Dec 4 from the chat audit)",
   "done_when": "Exactly three tiers exist with point thresholds; a Gold renter sees Book now instead of Request; a test moves a renter across thresholds.",
-  "reason": "migrations/2421_r40_reward_tiers.sql:72 (Gold 1,000, Platinum 15,000, Black 60,000 points; Gold Instant Book, Any car on Platinum, free day on Black; perks movable on Admin > Rewards); 6320 (Gold Instant Book)",
-  "test": "supabase/tests/99_r50h2_hotfix.sql; supabase/tests/99_person_roles.sql"
+  "reason": "migrations/2421_r40_reward_tiers.sql:72 (Gold 1,000, Platinum 15,000, Black 60,000 points; Gold Instant Book, Any car on Platinum, free day on Black; perks movable on Admin > Rewards); 6320 (Gold Instant Book). Dec 24: the test moves a renter across the Gold, Platinum...",
+  "test": "supabase/tests/99_r50h2_hotfix.sql; supabase/tests/99_person_roles.sql; supabase/tests/99_r40_book_now_choice.sql"
  },
  {
   "id": "REQ-630",
@@ -8283,10 +8283,10 @@
   "id": "REQ-973",
   "title": "Owner portal shows every car and, for shareholder owners, every fee (Mahad doc 2 edit 12)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 (Mahad's doc, edit 12); Dec 11 2026 18:25 UTC",
   "done_when": "signed in as Mahad, all 3 cars show with figures; a shareholder sees fee totals incl. Protection Plan matching the draft statement.",
-  "reason": "migrations/6450_req973_shareholder_fee_totals.sql, 6451_req973_jetta_shareholder_period.sql, 6570_req973_fee_breakdown.sql, 6571_req973_guides.sql; web/src/features/owner-fees/FeeBreakdown.tsx; docs/changes/2026-12-12-req973-fee-breakdown.md. Missing: not checked live...",
+  "reason": "",
   "test": "web/src/features/owner/insights.test.ts; supabase/tests/99_r35g_owner_fee_privacy.sql"
  },
  {
@@ -9576,7 +9576,7 @@
   "status": "in progress",
   "asked": "Dec 7 (Mahad's doc, edit 36); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
   "done_when": "each portal's menu matches the lists above on a phone and a desktop, search and Create are in the staff and Admin top bar, the five common tasks per role are each reached from the menu in at most two taps, and no page in the menus scrolls sideways at 375 or 1440.",
-  "reason": "Live: web/src/features/portal/menu.ts:6-12 (renter), features/app-words/owner-cars.ts:6-12 (owner), features/top-bar/CreateMenu.tsx, TopLinks.tsx, components/AccountMenu.tsx:20-22, /staff/search (6490). Left: the team step",
+  "reason": "Live: web/src/features/portal/menu.ts:6-12 (renter), features/app-words/owner-cars.ts:6-12 (owner), features/top-bar/CreateMenu.tsx, TopLinks.tsx, components/AccountMenu.tsx:20-22, /staff/search (6490). Left: the team step. Dec 24: the five common tasks of each role are checke...",
   "test": "supabase/tests/99_r48_site_calls.sql; web/src/features/staff/nav.test.ts; web/tests/e2e/signin.spec.ts"
  },
  {
@@ -9586,7 +9586,7 @@
   "status": "in progress",
   "asked": "Dec 11 2026 18:59 UTC",
   "done_when": "a swipe on the last photo of a car card, the car page gallery and the full-screen viewer (web and app) shows the first photo, and a swipe right on the first shows the last; the Next and Previous buttons and the arrow keys wrap too.",
-  "reason": "web/src/lib/carousel-loop.ts, card-photos.ts, card-photos-model.ts, features/car/Gallery.tsx (live); apps/carmacars-native/src/ui/loopPaging.ts, src/ui/book/CarCard.tsx, app/car/[slug].tsx (next app build)",
+  "reason": "web/src/lib/carousel-loop.ts, card-photos.ts, card-photos-model.ts, features/car/Gallery.tsx (live); apps/carmacars-native/src/ui/loopPaging.ts, src/ui/book/CarCard.tsx, app/car/[slug].tsx (next app build). Dec 24: the app car page Previous and Next buttons wrap too (next app ...",
   "test": ""
  },
  {
@@ -9625,9 +9625,9 @@
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Mahad's edit list, Dec 7 2026; scope by the coordinator Dec 11",
-  "done_when": "NOT YET DONE. Open: the Pay and commissions and Documents tabs in Team (those pages are listed in Money and Settings, and a page is listed in one place only), one profile page per person with quick links from a booking, task or receipt.",
-  "reason": "features/admin/hubs.ts Team tabs Staff and roles, Onboarding, Schedule and tasks; booking Sales credit links the person (BookingPage.tsx SalesCreditLine)",
-  "test": "web/src/features/admin/hubs.test.ts"
+  "done_when": "NOT YET DONE. Open: the Pay and commissions and Documents tabs in Team (those pages are listed in Money and Settings, and a page is listed in one place only). The profile page per person with quick links from a booking, task or receipt is built (Dec 24).",
+  "reason": "features/admin/hubs.ts Team tabs Staff and roles, Onboarding, Schedule and tasks; booking Sales credit links the person (BookingPage.tsx SalesCreditLine). Dec 24: one profile page per person, /admin/staff/[id], opened from the name on a booking, a task, a receipt, the timeshee...",
+  "test": "web/src/features/admin/hubs.test.ts; web/tests/e2e/staff.spec.ts"
  },
  {
   "id": "REQ-991",
@@ -11453,10 +11453,10 @@
   "id": "REQ-1233",
   "title": "The call popup: no Edit button, the caller's name opens their profile, booking numbers show",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "on the live site an incoming call popup shows the caller's bookings, the name opens the profile, and there is no Edit button.",
-  "reason": "web/src/features/caller/CallerPopup.tsx (name link, bookings list), CallHelper.tsx (no Edit link), model.ts callerHref; migrations/7377_req1233_1243_1244_caller_bookings_daily_rate_cars.sql (app.caller_renter bookings)",
+  "reason": "",
   "test": "web/src/features/caller/call-helper.test.ts (REQ-1233); supabase/tests/99_req293_car_swap_price.sql (caller bookings)"
  },
  {
@@ -11573,10 +11573,10 @@
   "id": "REQ-1245",
   "title": "Lens: watching a visitor's screen, heat maps and every other part work",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "each Lens view is opened live and shows data, with a check for each.",
-  "reason": "web/src/features/lens/model.ts sanitizeCopy (root cause: the cleaner removed the whole page after the <base> that every copy starts with, so every replay, heat map and live screen was blank); web/src/app/api/lens/route.ts (clicks and copies are never dropped by the 1.5 second ...",
+  "reason": "",
   "test": "web/src/features/alerts/group.test.ts (hot band, person grouping share the file); web/src/lib/track/shared.test.ts 'REQ-1096 Lens copy is a picture' (the page itself stays); live check after deploy"
  },
  {
@@ -11593,20 +11593,20 @@
   "id": "REQ-1247",
   "title": "Alerts: better cards with context, back-to-back alerts from one person combined",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "five messages from one person show as one card on the live Alerts page.",
-  "reason": "migrations/7429_req1247_alerts_joined_by_person.sql (app.alert_who: one person across visit, chat, form, lead, booking, renter and phone); migrations/7353_req1247_alert_person_context.sql (feed returns entity, entity_id, data), web/src/features/alerts/person....",
+  "reason": "",
   "test": "web/src/features/alerts/group.test.ts 'five back to back alerts', 'a visit, a chat and a lead that share a mark are one person'; supabase/tests/99_offer_claims.sql"
  },
  {
   "id": "REQ-1248",
   "title": "Hot visitor alerts show the score, a colour and the reasons",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 16 2026 07:04 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a live hot visitor alert shows score, colour and reasons.",
-  "reason": "migrations/7353_req1247_alert_person_context.sql (hot_visitor_alert carries score and reasons), web/src/features/alerts/person.ts hotTone, AlertsFeed.tsx Hot",
+  "reason": "",
   "test": "web/src/features/alerts/group.test.ts 'the colour band of a score'; supabase/tests/99_offer_claims.sql"
  },
  {

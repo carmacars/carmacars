@@ -125,6 +125,12 @@ export function BookingLink({ n }: { n: unknown }) {
   return n ? <Link prefetch={false} className="link" href={bookingHref(n)}>{String(n)}</Link> : <span className="muted">none</span>;
 }
 
+/** REQ-990: a staff member's name, linked to their profile page (Admin screens only: the page is for Admins). */
+export const staffHref = (id: unknown) => `/admin/staff/${encodeURIComponent(String(id))}`;
+export function StaffLink({ id, name, testId }: { id: unknown; name: ReactNode; testId?: string }) {
+  return id && name ? <Link prefetch={false} className="link" href={staffHref(id)} data-testid={testId}>{name}</Link> : <>{name}</>;
+}
+
 /** Filter links that keep the rest of the query string. */
 export function Filters({ base, name, value, options, sp }: { base: string; name: string; value: string; options: Array<[string, string]>; sp?: Record<string, string | undefined> }) {
   const href = (v: string) => {

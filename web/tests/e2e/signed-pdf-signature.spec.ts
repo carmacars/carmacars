@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { createHmac, randomBytes, randomUUID, scryptSync } from 'node:crypto';
+import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { db, giveLicence, pdfText, storeFixturePdf } from './helpers';
+import { db, giveLicence, jobToken, pdfText, storeFixturePdf } from './helpers';
 
 // REQ-186 (migration 5420): a completed rental agreement with no signed copy gets one from the sweep
 // (app.job_signed_copies, then the pdf job), and the signed copy prints the renter's drawn signature, the full name they
@@ -12,10 +12,6 @@ type Sql = ReturnType<typeof db>;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const hash = (pw: string) => { const salt = randomBytes(16); return `scrypt$${salt.toString('base64')}$${scryptSync(pw, salt, 64).toString('base64')}`; };
 const storage = (bucket: string, key: string) => path.join(process.env.LOCAL_STORAGE_DIR ?? path.join(process.cwd(), '.local-storage'), bucket, key);
-function jobToken() {
-  const env = readFileSync(path.join(process.cwd(), '.env.local'), 'utf8');
-  return createHmac('sha256', /^LINK_SIGNING_KEY=(.*)$/m.exec(env)![1]!.trim()).update('carmacars-listing-worker-v1').digest('hex');
-}
 
 /** The images painted on the pages of a PDF (pdf.js operator list): the renter's drawn signature is one. */
 async function imageCount(body: Buffer): Promise<number> {

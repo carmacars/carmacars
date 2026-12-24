@@ -2,6 +2,8 @@ import 'server-only';
 import { redirect } from 'next/navigation';
 import { DbError, rpc } from '@/lib/db/repo';
 import { viewAs } from '@/server/view-as';
+import { fillPhone } from '@/features/guides/markdown';
+import { getSettings } from '@/lib/site';
 import type { SessionUser } from '@/lib/auth';
 
 // The guides of migration 0044, as the portals read them: the published guide (HTML rendered once at publish), the
@@ -31,7 +33,7 @@ export async function guideFor(user: SessionUser, portal: GuidePortal, record = 
   if (record && data.version > 0 && !(await viewAs())) {
     await rpc('guide_opened', { p_by: user.id, p_portal: portal }, SR).catch(() => undefined);
   }
-  return data;
+  return { ...data, sections: fillPhone(data.sections ?? [], (await getSettings()).phone_display) };
 }
 
 /** The database's refusal of a guide to someone it is not for (guide_access, 42501). */

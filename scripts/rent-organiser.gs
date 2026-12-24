@@ -37,23 +37,36 @@ function sortMail(days) {
   });
 }
 
-// One email to rent@ at 8 AM: what is unread under each label, the oldest first. Reading it changes nothing in Gmail.
+// One email to rent@ at 8 AM: every labelled inbox thread without CC Done, read or not, the oldest first. Adding CC Done to a
+// thread takes it off the list. The digest changes nothing in Gmail.
 function morningDigest() {
   const rows = [];
   let total = 0;
   LABELS.forEach(function (l) {
-    const t = GmailApp.search('label:"' + l.name + '" is:unread in:inbox', 0, 50);
+    const t = openThreads('label:"' + l.name + '"');
     total += t.length;
     if (!t.length) return;
-    rows.push('== ' + l.name + ': ' + t.length + ' unread (' + l.says + ')');
-    t.slice().reverse().slice(0, 8).forEach(function (th) {
+    rows.push('== ' + l.name + ': ' + t.length + ' open (' + l.says + ')');
+    t.reverse().forEach(function (th) {
       const days = Math.floor((Date.now() - th.getLastMessageDate().getTime()) / 86400000);
-      rows.push('- ' + th.getFirstMessageSubject() + (days > 0 ? ' (' + days + ' d old)' : ''));
+      rows.push('- ' + th.getFirstMessageSubject() + (days > 0 ? ' (' + days + ' d old)' : '') + (th.isUnread() ? ', unread' : ''));
     });
     rows.push('');
   });
-  const unsorted = GmailApp.search('in:inbox is:unread newer_than:7d ' + LABELS.map(function (l) { return '-label:"' + l.name + '"'; }).join(' '), 0, 50).length;
+  const unsorted = openThreads('is:unread newer_than:7d ' + LABELS.map(function (l) { return '-label:"' + l.name + '"'; }).join(' ')).length;
   if (unsorted) rows.push('Not sorted yet: ' + unsorted);
-  const subject = total ? 'Mailbox digest: ' + total + ' unread to look at' : 'Mailbox digest: nothing unread';
+  if (total) rows.push('', 'Done with one? Add the label CC Done.');
+  const subject = total ? 'Mailbox digest: ' + total + ' open' : 'Mailbox digest: nothing open';
   GmailApp.sendEmail(MAILBOX, subject, rows.join('\n') || 'Nothing is waiting.');
+}
+
+// Every inbox thread the search finds that is not marked CC Done. Gmail hands out at most 500 a call.
+function openThreads(q) {
+  const all = [];
+  let page;
+  do {
+    page = GmailApp.search('in:inbox -label:"CC Done" ' + q, all.length, 500);
+    Array.prototype.push.apply(all, page);
+  } while (page.length === 500);
+  return all;
 }

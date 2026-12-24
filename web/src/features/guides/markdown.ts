@@ -261,3 +261,8 @@ export function renderGuide(sections: GuideSectionInput[]): { html: Record<strin
   }
   return { html, warnings };
 }
+
+/** REQ-104: the guides say {{support_phone}}; the number comes from Site settings when a guide is read, never from the text. */
+export function fillPhone<T extends { html: string }>(sections: T[], phone: string | null | undefined): T[] {
+  return sections.map((s) => ({ ...s, html: s.html.replaceAll('{{support_phone}}', (phone || 'the number on the Contact page').replace(/&/g, '&amp;').replace(/</g, '&lt;')) }));
+}

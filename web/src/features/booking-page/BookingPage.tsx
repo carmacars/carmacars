@@ -27,7 +27,7 @@ import { BookingAddons } from '@/features/addons/BookingAddons';
 import { WinterTireCard } from '@/features/addons/WinterTireCard';
 import { DriverLinks, ProposeChange, type DriverLinkRow } from '@/features/admin/BookingChanges';
 import { ManualPaymentForm, ManualPaymentList, PaperSignatureList, type ManualRow, type PaperRow } from '@/features/manual/ManualRecords';
-import { $, Badge, Card, Kv, PageHead, Table, Tabs, t, label } from '@/features/admin/ui';
+import { $, Badge, Card, Kv, PageHead, StaffLink, Table, Tabs, t, label } from '@/features/admin/ui';
 import { REFUND_OF } from '@/features/admin/refunds';
 import { ExtensionMoney, type ExtensionRow } from '@/features/money/ExtensionMoney';
 import { FeeEvidence } from '@/features/fee-evidence/FeeEvidence';
@@ -706,7 +706,7 @@ function SalesCreditLine({ c, booking, refresh }: { c: SalesCredit; booking: str
   const opts: Array<[string, string]> = [['', 'Choose who'], ...c.options.map((o) => [o.id, `${o.name} (${label(o.function)})`] as [string, string]), ['none', 'Nobody']];
   return (
     <span data-testid="booking-sales-credit">
-      {c.staff_id ? <><Link prefetch={false} className="link" href={`/admin/staff/${c.staff_id}/sales`}>{c.name}</Link>, {HOW[c.how ?? ''] ?? ''}{c.how === 'admin' && c.by ? ` (${c.by})` : ''}; counts {$(c.revenue_cents)}</>
+      {c.staff_id ? <><StaffLink id={c.staff_id} name={c.name} testId="booking-sales-person" />, {HOW[c.how ?? ''] ?? ''}{c.how === 'admin' && c.by ? ` (${c.by})` : ''}; counts {$(c.revenue_cents)}</>
         : c.how === 'admin' ? 'Nobody (an Admin removed the credit)' : 'Nobody yet: the first offer sent credits its sender'}
       {c.staff_id ? <span data-testid="booking-sourced">{c.sourced ? '; sourced the client (earns the commission)' : '; entered for CarmaCars (no commission)'}</span> : null}{' '}
       <Act action="sales_reassign" payload={{ booking }} label="Reassign" testId="booking-sales-reassign" refresh={refresh} done="Reassigned."

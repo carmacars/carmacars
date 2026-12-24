@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import postgres from 'postgres';
-import { randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { createHmac, randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const db = () => postgres(process.env.DATABASE_URL ?? 'postgresql://postgres@127.0.0.1:54322/carmacars', { max: 1, onnotice: () => {} });
@@ -75,6 +75,12 @@ export async function phoneGatePassed(page: Page, baseURL: string) {
   const vid = randomUUID();
   const exp = Math.floor(Date.now() / 1000) + 90 * 86400;
   await page.context().addCookies([{ name: 'cc_vid', value: vid, url: baseURL }, { name: 'cc_pg', value: `${vid}.${exp}`, url: baseURL }]);
+}
+
+/** The bearer token of the background jobs (src/server/listing-worker.ts workerToken), for a test that runs one itself. */
+export function jobToken() {
+  const env = readFileSync(path.join(process.cwd(), '.env.local'), 'utf8');
+  return createHmac('sha256', /^LINK_SIGNING_KEY=(.*)$/m.exec(env)![1]!.trim()).update('carmacars-listing-worker-v1').digest('hex');
 }
 
 /** The text of a PDF, one string with the whitespace collapsed (pdf.js, as the toll notices use it). */

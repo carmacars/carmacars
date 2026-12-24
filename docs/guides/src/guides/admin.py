@@ -128,6 +128,13 @@ def build():
         'Change the list only if the business\'s Admin address changes.',
     ])
 
+    g.task('A staff member\'s page', 'Status, functions and contact on one page, with a link to each part of their work.')
+    g.steps([
+        'Press the person\'s name in Staff and roles, on a task, on a receipt in Expenses or beside Sales credit on a booking.',
+        'Status shows whether they can sign in, their functions, manager, email and phone. Work and records opens their tasks, hours, onboarding, agreement, sales and scorecard.',
+        f'Press {B("Manage access")} to change their functions, name or access.',
+    ])
+
     g.task('Staff scorecards', 'See how each assistant is doing against the targets.')
     g.steps([
         f'On a staff member\'s row in Staff and roles, press {B("Scorecard")}.',

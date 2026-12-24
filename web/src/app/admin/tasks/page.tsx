@@ -4,7 +4,7 @@ import { page } from '@/server/admin/api';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { adminTaskHref } from '@/features/va/tasks';
-import { Badge, BookingLink, PageHead, Table, t, label } from '@/features/admin/ui';
+import { Badge, BookingLink, PageHead, StaffLink, Table, t, label } from '@/features/admin/ui';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Staff tasks', path: '/admin/tasks', noindex: true, description: 'Every queue.' });
@@ -17,6 +17,8 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Re
   const eq: Record<string, unknown> = { status: sp.status === 'done' ? ['done', 'cancelled'] : ['open', 'in_progress', 'waiting'] };
   if (sp.queue) eq.queue = sp.queue;
   if (sp.mine) eq.assigned_to = user.id;
+  // REQ-990: one person's tasks, from their profile page
+  else if (sp.who && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(sp.who)) eq.assigned_to = sp.who;
   const { rows, count } = await list('tasks', { eq, order: 'due_at', asc: true, limit: 300 });
   const R = ['/admin/tasks'];
   const tomorrow = inADay();
@@ -30,7 +32,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Re
       { key: 'booking_number', label: 'Booking', render: (r) => r.booking_number ? <BookingLink n={r.booking_number} /> : null },
       { key: 'go', label: 'Where', render: (r) => { const href = adminTaskHref({ task_type: String(r.task_type ?? ''), booking_number: (r.booking_number as string | null) ?? null, vehicle_id: (r.vehicle_id as string | null) ?? null,
           related_table: (r.related_table as string | null) ?? null, related_id: (r.related_id as string | null) ?? null, owner_id: (r.owner_id as string | null) ?? null });
-        return href === '/admin/tasks' ? null : <Link prefetch={false} className="link" href={href} data-testid="task-go">Open</Link>; } }, { key: 'assignee_name', label: 'Assigned' }, { key: 'status', label: 'Status', render: (r) => label(r.status) },
+        return href === '/admin/tasks' ? null : <Link prefetch={false} className="link" href={href} data-testid="task-go">Open</Link>; } }, { key: 'assignee_name', label: 'Assigned', render: (r) => <StaffLink id={r.assigned_to} name={(r.assignee_name as string | null) ?? null} /> }, { key: 'status', label: 'Status', render: (r) => label(r.status) },
       { key: 'act', label: 'Actions', render: (r) => ['done', 'cancelled'].includes(String(r.status)) ? null : <span className="adm-actions">
         <Act action="task_assign" payload={{ id: r.id }} label="Mine" refresh={R} />
         <Act action="task_snooze" payload={{ id: r.id }} label="Snooze" fields={[{ name: 'until', label: 'Until', type: 'datetime', required: true, value: tomorrow }, { name: 'reason', label: 'Reason' }]} refresh={R} />
