@@ -61,7 +61,7 @@ export function timeProblem(o: { name?: string; from: string; tf: string; to: st
   if (at(o.from, o.tf) < earliest) {
     const e = earliest - at(o.from);
     return e < 1440 && e >= 0
-      ? `Pickup needs at least ${o.noticeText}’ notice. The earliest on ${shortDate(o.from)} is ${minutesToClock(Math.ceil(e / 30) * 30)}.`
+      ? `Pickup needs at least ${o.noticeText}’ notice. The earliest on ${shortDate(o.from)} is ${minutesToClock(Math.ceil(e / 30) * 30).replace(/\.$/, '')}.`
       : `Pickup needs at least ${o.noticeText}’ notice.`;
   }
   if (clash(o.from, o.tf, o.to, o.tt, o.blocks)) {

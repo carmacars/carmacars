@@ -90,7 +90,7 @@ export function CarBooking(p: CarBookingProps) {
   const today = useToday();
   const { blocks, failed } = useBlocks(p.vehicleId);
   const [from, setFrom] = useState(() => (validIso(sp.get('from')) && sp.get('from')! >= today ? sp.get('from')! : ''));
-  const [to, setTo] = useState(() => (validIso(sp.get('to')) && from ? sp.get('to')! : ''));
+  const [to, setTo] = useState(() => (validIso(sp.get('to')) && from && sp.get('to')! >= from ? sp.get('to')! : ''));
   const [tf, setTf] = useState(validTime(sp.get('tf')) ? sp.get('tf')! : '10:00');
   const [tt, setTt] = useState(validTime(sp.get('tt')) ? sp.get('tt')! : '10:00');
   const [deliver, setDeliver] = useState(!!sp.get('deliver'));

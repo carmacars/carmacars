@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { at, nearestFree } from '../calendar/availability.ts';
+import { at, nearestFree, timeProblem } from '../calendar/availability.ts';
 import { cleanName, sameName } from './request-options.ts';
 import { KEPT_HERE, addonsNote, refusalResult, transient, uniqueDrivers } from './refusal.ts';
 
@@ -59,4 +59,10 @@ test('REQ-1311: a taken car offers its nearest free dates of the same length, ne
   assert.deepEqual(nearestFree({ ...ask, earliest: at('2027-01-02') }), [{ from: '2027-01-14', to: '2027-01-17' }, { from: '2027-01-21', to: '2027-01-24' }]);
   assert.deepEqual(nearestFree({ ...ask, earliest: at('2027-01-15') }), [{ from: '2027-01-21', to: '2027-01-24' }]);
   assert.deepEqual(nearestFree({ ...ask, earliest: at('2027-01-15'), until: '2027-01-22' }), []);
+});
+
+test('REQ-1311: the notice message ends with one full stop', () => {
+  const m = timeProblem({ from: '2027-01-05', tf: '09:00', to: '2027-01-05', tt: '18:00', blocks: [], todayIso: '2027-01-05', nowMinutes: 955, noticeMinutes: 120, noticeText: '2 hours', turnaroundText: '90 minutes' });
+  assert.match(m, /6:00 p\.m\.$/);
+  assert.doesNotMatch(m, /\.\.$/);
 });

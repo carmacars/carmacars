@@ -64,13 +64,13 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
 
   const [dates, setDates] = useState(() => {
     const f = p.get('from'); const t = p.get('to');
-    return validIso(f) && validIso(t) && f >= today ? { from: f, to: t } : { from: '', to: '' };
+    return validIso(f) && validIso(t) && f >= today && t >= f ? { from: f, to: t } : { from: '', to: '' };
   });
   const [tf, setTf] = useState(validTime(p.get('tf')) ? p.get('tf')! : '10:00');
   const [tt, setTt] = useState(validTime(p.get('tt')) ? p.get('tt')! : '10:00');
   const [cls, setCls] = useState<string[]>(() => (p.get('cls') ?? '').split(',').filter((c) => classes.includes(c)));
-  const [seats, setSeats] = useState(p.get('seats') ?? 'any');
-  const [trans, setTrans] = useState(p.get('trans') ?? 'any');
+  const [seats, setSeats] = useState(() => (SEATS.some(([v]) => v === p.get('seats')) ? p.get('seats')! : 'any'));
+  const [trans, setTrans] = useState(() => (TRANS.some(([v]) => v === p.get('trans')) ? p.get('trans')! : 'any'));
   // r50 hotfix2: only the cars a renter with a complete profile can book at once (never a sample car; the database says)
   const [inst, setInst] = useState(p.get('instant') === '1');
   // make, model and colour (the owner's request of October 31, 2026): the lists come from the cars on the site
@@ -94,7 +94,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
   const [col, setCol] = useState<string[]>(() => (p.get('colour') ?? '').split(',').filter((c) => colours.includes(c)));
   const modelOk = model && models.includes(model) ? model : '';
   const [max, setMax] = useState(() => { const m = Number(p.get('max')); return m >= minP && m <= maxP ? m : maxP; });
-  const [sort, setSort] = useState(p.get('sort') ?? 'featured');
+  const [sort, setSort] = useState(() => (SORTS.some(([v]) => v === p.get('sort')) ? p.get('sort')! : 'featured'));
   // the which-car quiz: its answers limit the cars and, on the Trending sort, put the best match first
   const [quiz, setQuiz] = useState<Quiz | null>(() => fromParam(p.get('qz')));
   const [quizOpen, setQuizOpen] = useState(false);
@@ -315,7 +315,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
             {hasDates && booked > 0 && !showBooked && <p className="alert"><span>{W.someBooked}</span> <button type="button" className="link" onClick={() => setShowBooked(true)}>{W.showAnyway}</button></p>}
             {loading && <ul className="fleet-grid fleet-grid--skeleton" aria-hidden="true">{Array.from({ length: 3 }, (_, i) => <li key={i}><div className="skeleton sk-img"></div><div className="skeleton sk-title"></div><div className="skeleton sk-line" style={{ width: '40%' }}></div></li>)}</ul>}
             <ul className="fleet-grid" id="fleet-grid" hidden={!shown.length} aria-busy={loading || undefined}>
-              <FleetCards rows={shown.map(({ c, busy, a }) => ({ c, busy, href: carHref(c.slug), price: a ? money(a.rental_charge_cents) : undefined, unit: a ? W.card.days(a.billable_days) : undefined }))}
+              <FleetCards rows={shown.map(({ c, busy, a }) => ({ c, busy, href: carHref(c.slug), price: a ? money(a.rental_charge_cents) : undefined, unit: a ? W.card.days(a.billable_days, money(a.total_cents, { cents: true })) : undefined }))}
                 labels={labels} photosMax={cardPhotoCap(gate)} />
             </ul>
             {!shown.length && (

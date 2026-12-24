@@ -154,7 +154,7 @@ export function RequestWizard(p: WizardProps) {
     if (s?.how && !sp.get('how')) setHow(s.how);
     const fromLink: Partial<RequestData> = {};
     if (linkCar) fromLink.car = linkCar;
-    if (validIso(linkFrom) && linkFrom >= today && validIso(sp.get('to'))) { fromLink.from = linkFrom; fromLink.to = sp.get('to')!; }
+    if (validIso(linkFrom) && linkFrom >= today && validIso(sp.get('to')) && sp.get('to')! >= linkFrom) { fromLink.from = linkFrom; fromLink.to = sp.get('to')!; }
     if (validTime(sp.get('tf'))) fromLink.tf = sp.get('tf')!;
     if (validTime(sp.get('tt'))) fromLink.tt = sp.get('tt')!;
     if (sp.get('deliver')) fromLink.pickupAt = sp.get('deliver') === 'airport' ? 'airport' : 'delivery';

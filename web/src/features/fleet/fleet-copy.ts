@@ -23,7 +23,7 @@ export const FLEET = {
   makes: 'Browse by make', band: 'Tell us the trip. We’ll suggest the car.', bandLead: 'How many people, how far, how long. We suggest a car and send a price.',
   // the car card (components/CarCard.tsx)
   card: { repPhoto: 'Representative photo', soon: 'Photos coming soon', example: 'Example car', booked: 'Booked for your dates', hot: 'Hot', aDay: 'a day',
-    days: (n: number) => `${n} ${n === 1 ? 'day' : 'days'}, before HST`, code: (c: string, after = true) => `${after ? ' · ' : ''}Car code ${c}`, perk: (noCard: boolean) => `Insurance included${noCard ? ', no credit card needed' : ''}`,
+    days: (n: number, withHst?: string) => `${n} ${n === 1 ? 'day' : 'days'}, ${withHst ? `${withHst} with HST` : 'before HST'}`, code: (c: string, after = true) => `${after ? ' · ' : ''}Car code ${c}`, perk: (noCard: boolean) => `Insurance included${noCard ? ', no credit card needed' : ''}`,
     save: 'Save', saved: 'Saved', compare: 'Compare', inCompare: 'In compare', full: 'You can compare 4 cars. Take one out first.' },
   // Saved cars (/saved)
   savedH1: 'Saved cars', savedLead: 'Kept on this device. Nothing is sent to us.', recent: 'Recently viewed',
