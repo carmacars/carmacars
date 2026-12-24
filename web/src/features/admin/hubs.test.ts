@@ -15,6 +15,7 @@ test('a merged page shows its tab from ?tab=, and its first tab without one (or 
 
 test('a grouped page is its own tab; a tab with a query wins when the page has it', () => {
   assert.equal(at('/admin/expenses'), 'company:Expenses');
+  assert.equal(at('/admin/supplier-quotes'), 'company:Supplier quotes');
   assert.equal(at('/admin/owners', 'view=checklist'), 'owners:Paid and signed');
   assert.equal(at('/admin/owners'), 'owners:Owners');
   assert.equal(at('/admin/money/field-pay', 'tab=hours'), 'company:Payroll');

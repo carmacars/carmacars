@@ -1292,7 +1292,10 @@
      "Deposit holds on the saved card are tried again by themselves until the pickup.",
      "Data health now lists only leads nobody has answered, and each sample car request once per person",
      "Emails from government offices and marketing desks no longer show up as leads",
-     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced"
+     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced",
+     "Money, Company, Supplier quotes compares every supplier's quote for each product and marks the lowest confirmed EXW price.",
+     "Add a quote reads a PDF, a photo, pasted text or an emailed quote. Check the fields, save, then confirm the price.",
+     "Products with no quote are listed first."
     ],
     "renters": [
      "The phone widget now shows your car, when it is due and a countdown.",

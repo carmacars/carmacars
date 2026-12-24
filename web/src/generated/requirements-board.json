@@ -11783,11 +11783,11 @@
   "id": "REQ-1340",
   "title": "Compare supplier quotes in one place (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "each product shows every supplier quote and payment method, unasked quotes apart, and products with no quote are listed.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations/7555_req1340_supplier_quotes.sql (suppliers, sourcing_items, supplier_quotes); web/src/app/admin/supplier-quotes/page.tsx; web/src/features/sourcing/{quote.ts,SupplierQuoteForm.tsx,SupplierQuotes.tsx}; connector tools in web/src/features/api-access/tools.ts...",
+  "test": "supabase/tests/99_r50h2_expense_receipts.sql (REQ-1340 section); web/src/features/expenses/receipt-read.test.ts; web/src/features/api-access/tools.test.ts"
  },
  {
   "id": "REQ-1341",

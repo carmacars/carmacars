@@ -8,7 +8,7 @@ import { financeFeedSync } from '@/server/actions/finance';
 import { payIdentityReveal, spendDo } from '@/server/actions/field-work';
 import { insuranceDo, insuranceFaxInfo, insuranceFaxMarked, insuranceParse } from '@/server/actions/insurance';
 import { offersDo } from '@/server/actions/offers';
-import { logExpense } from '@/server/actions/ops-uploads';
+import { logExpense, saveSupplierQuote } from '@/server/actions/ops-uploads';
 import { staffDo, staffRead, uploadNotice, uploadRentalForm, uploadRentalSignature } from '@/server/actions/staff-tools';
 import { draftClose, draftSave } from '@/server/actions/supply';
 
@@ -85,6 +85,8 @@ export const FNS: Record<string, PortalFn> = {
   'claims.uploadRentalForm': (p) => uploadRentalForm(form(p)),
   'claims.uploadRentalSignature': (p) => uploadRentalSignature(form(p)),
   'claims.logExpense': (p) => { const fd = new FormData(); (p.photos as unknown[]).forEach((x) => fd.append('photos', file(x))); fd.set('expense', JSON.stringify(p.expense)); return logExpense(fd); },
+  // REQ-1340: a supplier's quote, its file optional
+  'claims.supplierQuote': (p) => { const fd = new FormData(); fd.set('quote', JSON.stringify(p.quote)); fd.set('source', String(p.source ?? 'manual')); if (p.file) fd.set('file', file(p.file)); return saveSupplierQuote(fd); },
   'claims.vision': (p) => vision(p),
   'claims.fetchFile': (p) => fetchFile(p),
   'claims.pdfRead': (p) => pdfRead(p),

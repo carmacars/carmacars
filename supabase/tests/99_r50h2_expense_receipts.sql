@@ -150,6 +150,68 @@ select test.eq('connector: confirmed, the expense is sorted to its owner once',
 select test.ok('connector: list_vendor_invoices reads the filed ones', jsonb_array_length(test.ex5k('list_vendor_invoices', jsonb_build_object('status', 'filed')) #> '{result,items}') >= 4);
 select test.ok('vendor: the functions are for the server only', not has_function_privilege('authenticated', 'app.vendor_invoice_take(uuid, jsonb, boolean)', 'execute')
   and not has_function_privilege('anon', 'public.server_whatsapp_vendor_invoice(jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.server_api_vendor_invoice_record(text, uuid, text, text, text, text)', 'execute'));
+-- ================================================================ REQ-1340 (7555): supplier quotes compared by product
+create function test.sqs(p_name text, p jsonb, who text default 'ex5_admin') returns jsonb language sql as $$ select app.door(test.id(who), 'aal2', 'admin_do', p_name, p) $$;
+create function test.sqb(p_title text) returns jsonb language sql as $$
+  select x from jsonb_array_elements(app.door(test.id('ex5_admin'), 'aal2', 'admin_read', 'supplier_quotes', '{}') -> 'items') x where x ->> 'title' = p_title $$;
+create function test.sqq(p_title text, p_supplier text) returns jsonb language sql as $$ select q from jsonb_array_elements(test.sqb(p_title) -> 'quotes') q where q ->> 'supplier' = p_supplier limit 1 $$;
+select test.throws('quotes: Finance does not see them', format($q$select app.door(%L, 'aal2', 'admin_read', 'supplier_quotes', '{}')$q$, test.id('ex5_fin')), '');
+select test.throws('quotes: Finance does not add one', format($q$select app.supplier_quote_save(%L, '{"item": "x1", "supplier": "x2"}')$q$, test.id('ex5_fin')), 'Only an Admin');
+select test.ok('quotes: the tables and functions are for the server only', not has_table_privilege('anon', 'public.supplier_quotes', 'select') and not has_table_privilege('authenticated', 'public.suppliers', 'select')
+  and not has_function_privilege('authenticated', 'app.supplier_quote_save(uuid, jsonb, text)', 'execute'));
+insert into test.ex5 select 'q_item', test.sqs('sourcing_item_save', '{"title": "Ex5 frames", "requested": true, "quantity": 500}');
+select test.sqs('sourcing_item_save', '{"title": "Ex5 aaa closed", "requested": true, "closed": true}');
+select test.eq('quotes: a product we asked for with no quote is a gap; a closed one is not', (test.sqb('Ex5 frames') ->> 'needs_quote') || '/' || (test.sqb('Ex5 aaa closed') ->> 'needs_quote'), 'true/false');
+select test.eq('quotes: the gaps are listed first', (app.supplier_quotes_board(test.id('ex5_admin')) #>> '{items,0,needs_quote}'), 'true');
+select test.throws('quotes: no price and not asked is no quote', $q$select test.sqs('supplier_quote_save', '{"item": "Ex5 frames", "supplier": "Ex5 Alpha"}')$q$, 'Give the unit price');
+select test.throws('quotes: the currency is never assumed', $q$select test.sqs('supplier_quote_save', '{"item": "Ex5 frames", "supplier": "Ex5 Alpha", "unit_price": 1.25}')$q$, 'Choose the currency');
+-- asked and waiting: still a gap, each missing field said as it is
+select test.sqs('supplier_quote_save', '{"item": "Ex5 frames", "supplier": "Ex5 Alpha", "platform": "alibaba", "asked": ["unit_price", "moq"], "alipay": "no_answer"}');
+select test.eq('quotes: waiting on a price is still a gap; missing is "no answer" when asked, else "not asked"',
+  (test.sqb('Ex5 frames') ->> 'needs_quote') || '/' || (test.sqq('Ex5 frames', 'Ex5 Alpha') #>> '{gaps,moq}') || '/' || (test.sqq('Ex5 frames', 'Ex5 Alpha') #>> '{gaps,lead_time}') || '/' ||
+  (test.sqq('Ex5 frames', 'Ex5 Alpha') ->> 'alipay') || '/' || (test.sqq('Ex5 frames', 'Ex5 Alpha') ->> 'credit_card'), 'true/no answer/not asked/no_answer/not_asked');
+select test.sqs('supplier_quote_save', '{"item": "ex5 FRAMES", "supplier": "ex5 alpha", "unit_price": 1.255, "currency": "usd", "price_terms": "exw", "moq": 500, "quoted_on": "2026-12-01"}');
+select test.eq('quotes: the price fills the row that waited, kept as quoted, unverified and not the best yet',
+  jsonb_array_length(test.sqb('Ex5 frames') -> 'quotes') || '/' || (test.sqb('Ex5 frames') ->> 'needs_quote') || '/' || (select concat_ws('/', q ->> 'unit_price', q ->> 'currency', q ->> 'verified', q ->> 'best') from test.sqq('Ex5 frames', 'Ex5 Alpha') q), '1/false/1.255/USD/false/false');
+select test.throws('quotes: the same quote twice is refused', $q$select test.sqs('supplier_quote_save', '{"item": "Ex5 frames", "supplier": "Ex5 Alpha", "unit_price": 1.255, "currency": "USD", "price_terms": "exw", "moq": 500}')$q$, 'already recorded');
+select test.sqs('supplier_quote_save', '{"item": "Ex5 frames", "supplier": "Ex5 Beta", "unit_price": 1.1, "currency": "USD", "price_terms": "exw"}');
+select test.sqs('supplier_quote_save', '{"item": "Ex5 frames", "supplier": "Ex5 Gamma", "unit_price": 0.9, "currency": "USD", "price_terms": "fob"}');
+select test.sqs('supplier_quote_save', '{"item": "Ex5 frames", "supplier": "Ex5 Delta", "unit_price": 8, "currency": "CNY", "price_terms": "exw"}');
+select test.throws('quotes: a price that changed since it was shown is not confirmed', $q$select test.sqs('supplier_quote_confirm', test.sqq('Ex5 frames', 'Ex5 Alpha') || '{"unit_price": 1.2}')$q$, 'price changed');
+select test.sqs('supplier_quote_confirm', test.sqq('Ex5 frames', x)) from unnest(array['Ex5 Alpha', 'Ex5 Gamma', 'Ex5 Delta']) x;
+select test.eq('quotes: best is the lowest confirmed EXW price in each currency: not an unverified one, not FOB, no conversion',
+  (select string_agg(q ->> 'supplier', ',' order by q ->> 'supplier') from jsonb_array_elements(test.sqb('Ex5 frames') -> 'quotes') q where (q ->> 'best')::boolean), 'Ex5 Alpha,Ex5 Delta');
+select test.sqs('supplier_quote_confirm', test.sqq('Ex5 frames', 'Ex5 Beta'));
+select test.eq('quotes: a lower one confirmed takes the mark', (test.sqq('Ex5 frames', 'Ex5 Alpha') ->> 'best') || '/' || (test.sqq('Ex5 frames', 'Ex5 Beta') ->> 'best'), 'false/true');
+select test.sqs('supplier_quote_save', jsonb_build_object('id', test.sqq('Ex5 frames', 'Ex5 Beta') ->> 'id', 'notes', 'n', 'alipay', 'yes'));
+select test.eq('quotes: a note keeps the confirmation, the payment answer is on the supplier', (test.sqq('Ex5 frames', 'Ex5 Beta') ->> 'verified') || '/' || (select alipay from suppliers where name = 'Ex5 Beta'), 'true/yes');
+select test.sqs('supplier_quote_save', jsonb_build_object('id', test.sqq('Ex5 frames', 'Ex5 Beta') ->> 'id', 'unit_price', 1.05));
+select test.eq('quotes: a changed price is unverified again', test.sqq('Ex5 frames', 'Ex5 Beta') ->> 'verified', 'false');
+select test.sqs('supplier_quote_discard', jsonb_build_object('id', test.sqq('Ex5 frames', 'Ex5 Beta') ->> 'id', 'reason', 'sent twice'));
+select test.ok('quotes: set aside, it leaves the comparison', test.sqq('Ex5 frames', 'Ex5 Beta') is null);
+select test.throws('quotes: a file key the server did not build for this person', format($q$select test.sqs('supplier_quote_save', '{"item": "Ex5 frames", "supplier": "Ex5 Beta", "unit_price": 2, "currency": "USD", "file": {"path": "quotes/2026/%s/%s.pdf", "mime": "application/pdf"}}')$q$, test.id('ex5_fin'), test.id('ex5_fin')), 'Unknown quote file');
+-- the connector: a preview that adds nothing, then the quote of a product nobody asked for, unverified and apart
+insert into test.ex5 select 'q1', test.ex5k('save_supplier_quote', '{"item": "Ex5 mats", "supplier": "Ex5 Epsilon", "platform": "made_in_china", "unit_price": 3.5, "currency": "USD", "price_terms": "exw", "credit_card": "no"}');
+select test.eq('quotes connector: the preview shows the new product and supplier and adds nothing',
+  concat_ws('/', test.ex5v('q1') #>> '{result,preview}', test.ex5v('q1') #>> '{result,would_return,new_item}', test.ex5v('q1') #>> '{result,would_return,new_supplier}', (select count(*) from sourcing_items where title = 'Ex5 mats')), 'true/true/true/0');
+insert into test.ex5 select 'q2', test.ex5k('save_supplier_quote', '{"item": "Ex5 mats", "supplier": "Ex5 Epsilon", "platform": "made_in_china", "unit_price": 3.5, "currency": "USD", "price_terms": "exw", "credit_card": "no", "confirm": true}'::jsonb
+  || jsonb_build_object('preview_id', test.ex5v('q1') #>> '{result,preview_id}'));
+select test.eq('quotes connector: confirmed, it is recorded as unverified on a product nobody asked for',
+  (test.ex5v('q2') #>> '{result,done}') || '/' || (select concat_ws('/', i ->> 'requested', i ->> 'needs_quote', i #>> '{quotes,0,source}', i #>> '{quotes,0,verified}', i #>> '{quotes,0,credit_card}') from test.sqb('Ex5 mats') i), 'true/false/false/connector/false/no');
+select test.eq('quotes connector: products and suppliers are previewed too', (test.ex5k('save_sourcing_item', '{"title": "Ex5 lamp", "requested": true}') #>> '{result,would_return,title}') || '/' ||
+  (test.ex5k('save_supplier', '{"name": "Ex5 Epsilon", "platform": "made_in_china", "alipay": "yes"}') #>> '{result,will_change,alipay,after}'), 'Ex5 lamp/yes');
+select test.ok('quotes connector: the list reads the same comparison', exists (select 1 from jsonb_array_elements(test.ex5k('list_supplier_quotes', '{}') #> '{result,items}') x where x ->> 'title' = 'Ex5 mats'));
+select test.sqs('supplier_quote_save', '{"item": "Ex5 lamp two", "supplier": "ex5 epsilon", "platform": "made_in_china", "unit_price": 4, "currency": "USD", "alipay": "not_asked", "credit_card": "not_asked"}');
+select test.eq('quotes: a supplier named again keeps the payment answer on file; "not asked" never wipes it', (select credit_card from suppliers where name = 'Ex5 Epsilon'), 'no');
+-- an email on file becomes a quote's source; a customer's email is never offered
+insert into inbound_emails (id, message_id, from_address, subject, body, received_at, renter_id) values
+  (test.id('ex5_mail'), 'ex5-mail-1', 'sales@ex5.example.test', 'Quotation', 'EXW USD 2.10 per piece, MOQ 100', now(), null),
+  (test.id('ex5_mail2'), 'ex5-mail-2', 'renter@ex5.example.test', 'Quotation', 'the MOQ of my rental', now(), test.mk_renter('ex5_rita'));
+select test.eq('quotes: the emails that read like a quote, no customer''s', (select string_agg(x ->> 'id', ',') from jsonb_array_elements(app.supplier_quote_emails(test.id('ex5_admin'))) x
+  where x ->> 'id' in (test.id('ex5_mail')::text, test.id('ex5_mail2')::text)), test.id('ex5_mail')::text);
+select test.sqs('supplier_quote_save', jsonb_build_object('_source', 'email', 'item', 'Ex5 mats', 'supplier', 'Ex5 Zeta', 'unit_price', 2.1, 'currency', 'USD', 'inbound_email_id', test.id('ex5_mail')));
+select test.eq('quotes: the email is linked to its quote', (test.sqq('Ex5 mats', 'Ex5 Zeta') ->> 'source') || '/' || (app.supplier_quote_emails(test.id('ex5_admin'), jsonb_build_object('id', test.id('ex5_mail'))) #>> '{0,quotes}'), 'email/1');
+
 update program_settings p set api_access_enabled = s.e, api_calls_per_minute = s.n from ex5_ps s where p.id = s.id;
 update vendor_invoices set status = 'review' where id in (select id from ex5_vrev);
 select app.vendor_invoice_task_sync();
