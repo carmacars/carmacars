@@ -11626,7 +11626,7 @@
   "status": "in progress",
   "asked": "Dec 23 2026 21:13 UTC (Abbas)",
   "done_when": "on the live site a request's button reads Turn into offer, the review screen shows what sending changes and the other open requests before Send, the connector's send_offer takes the agreed price on the request, and no lone driver is charged an additional driver fee.",
-  "reason": "migrations/7422_req1289_request_to_offer.sql; web/src/features/admin/SendChecks.tsx; web/src/features/api-access/tools.ts",
+  "reason": "migrations/7422_req1289_request_to_offer.sql; migrations/7437_req1289_request_guide_again.sql; web/src/features/admin/SendChecks.tsx; web/src/features/api-access/tools.ts",
   "test": "supabase/tests/99_licence_reader.sql (REQ-1289); web/src/features/api-access/tools.test.ts"
  }
 ]
