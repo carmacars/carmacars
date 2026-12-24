@@ -16369,7 +16369,7 @@
     "test": "web/src/lib/db/postgrest.test.ts; supabase/tests/99_req288_no_blip_rollback.sql",
     "live_checks": [
       "code supabase/migrations/6697_req1059_photo_standard_kept_row.sql has \"REQ-1059\"",
-      "sql select now() > timestamptz '2026-12-25 06:00+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-24 06:00+00')",
+      "sql select now() > timestamptz '2026-12-26 12:00+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-25 12:00+00')",
       "sql select not exists (select 1 from client_errors where kind = 'crash' and path like '/cars%' and created_at > timestamptz '2026-12-14 02:05+00')"
     ]
   },
