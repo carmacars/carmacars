@@ -7,7 +7,7 @@ import { Badge, Button, Card, H1, H2, Pair, Screen, Small } from '@/ui/kit';
 import { Tabs } from '@/ui/owner-money';
 import { Kicker, LoadFailed, Loading, PackageSign, forgetSigned, useOpenDoc, useOwnerApi, useOwnerLoad, type SignBox } from '@/ui/owner-docs';
 import { BlockDays, P, PolicySend, PriceAsk, Unblock } from '@/ui/partner';
-import { ruleLines, type PartnerRules } from '../../../../../web/src/features/partner-portal/rules.ts';
+import { blockNoteOf, lastBlockedDay, ruleLines, type PartnerRules } from '../../../../../web/src/features/partner-portal/rules.ts';
 
 // The partner desk (web app/owner/partner/page.tsx, REQ-989): cars and prices, availability, agreements, rules and insurance.
 type Tab = 'cars' | 'availability' | 'agreements' | 'rules';
@@ -68,7 +68,7 @@ export default function PartnerDesk() {
         {!ro ? <Card><H2 style={{ marginTop: 0 }}>Block days</H2><BlockDays cars={approved} onDone={q.reload} /></Card> : null}
         <Card><H2 style={{ marginTop: 0 }}>Days not free</H2>
           {d.blocks.length === 0 ? <Small>None.</Small> : d.blocks.map((b) => <View key={b.id} style={{ marginBottom: 8 }}>
-            <Small>{`${b.vehicle}: ${day(b.starts_at)} to ${day(b.ends_at)}${b.note ? ` (${b.note})` : ''}${b.mine ? '' : ', set by CarmaCars'}`}</Small>
+            <Small>{`${b.vehicle}: ${day(b.starts_at)} to ${b.ends_at ? day(lastBlockedDay(b.ends_at)) : 'further notice'}${blockNoteOf(b)}${b.mine ? '' : ', set by CarmaCars'}`}</Small>
             {b.mine && !ro ? <Unblock id={b.id} onDone={q.reload} /> : null}</View>)}</Card>
       </View> : null}
 
