@@ -523,6 +523,22 @@ select test.throws('R at most 4 additional drivers',
   $$select app.submit_booking_request(test.ba_req('x16', 'x.sixteen@example.test', 'BA1', test.soon('10 days'), test.soon('12 days'),
       jsonb_build_object('additional_drivers', (select jsonb_agg(jsonb_build_object('full_name', 'Driver ' || i, 'date_of_birth', '1980-01-0' || i, 'email', 'd' || i || '@example.test')) from generate_series(1, 5) i))))$$,
   'up to 4 additional drivers');
+-- REQ-1310: the main driver is never charged again as an additional driver
+select test.throws('R the main driver cannot be an additional driver: any letter case, without the middle name',
+  $$select app.submit_booking_request(jsonb_set(test.ba_req('x17a', 'x.main@example.test', 'BA1', test.soon('10 days'), test.soon('12 days'),
+      '{"additional_drivers": [{"full_name": "maya TESTER", "date_of_birth": "2004-04-09", "email": "maya2@example.test"}]}'),
+      '{renter}', (test.ba_req('x17a', 'x.main@example.test', 'BA1', test.soon('10 days'), test.soon('12 days'), '{}') -> 'renter') || '{"full_name": "Maya Middle Tester", "date_of_birth": "2004-04-09"}'))$$,
+  'main driver is also named');
+select test.throws('R nor with the main driver''s email',
+  $$select app.submit_booking_request(test.ba_req('x17b', 'x.main@example.test', 'BA1', test.soon('10 days'), test.soon('12 days'),
+      '{"additional_drivers": [{"full_name": "Someone Else", "date_of_birth": "1980-01-01", "email": "X.Main@example.test"}]}'))$$,
+  'main driver is also named');
+select test.eq('R a relative with the same surname and birthday is another driver; the same phone or licence is not',
+  app.is_main_driver('{"full_name": "Dina Tester", "date_of_birth": "2004-04-09", "email": "dina@example.test"}', '{"full_name": "Maya Tester", "date_of_birth": "2004-04-09", "email": "m@example.test"}', 'Maya Tester', '2004-04-09', null)
+  || '/' || app.is_main_driver('{"full_name": "M T", "mobile": "+1 416 555 0101"}', '{"mobile": "(416) 555-0101"}', 'Maya Tester', '2004-04-09', null)
+  || '/' || app.is_main_driver('{"full_name": "M T", "licence_number": "t1234-56789"}', '{"licence_number": "T123456789"}', 'Maya Tester', '2004-04-09', null), 'false/true/true');
+select test.eq('R the renter is told what to change', app.request_refusal('22023', 'The main driver is also named as an additional driver', null) ->> 'field', 'drivers');
+select test.eq('R an email''s price line says the rental''s days, not the name of the fee type (7461)', app.ntf_lines(test.ba('r1'), 'booking') -> 0 ->> 'label', 'Rental charge, 10 days');
 select test.throws('R the same driver cannot be named twice',
   $$select app.submit_booking_request(test.ba_req('x17', 'x.seventeen@example.test', 'BA1', test.soon('10 days'), test.soon('12 days'),
       '{"additional_drivers": [{"full_name": "Dee Dee", "date_of_birth": "1980-01-01", "email": "dee@example.test"}, {"full_name": "dee  dee", "date_of_birth": "1980-01-01", "email": "dee2@example.test"}]}'))$$,

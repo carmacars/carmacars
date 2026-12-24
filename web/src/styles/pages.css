@@ -754,3 +754,9 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
 .gallery__signin { position: absolute; left: 50%; top: 42%; transform: translateX(-50%); z-index: 2; } /* REQ-598: on the greyed photo, above the phone number box */
 .slot-credit { display: block; margin-top: var(--s-1); font-size: var(--fs-2xs); line-height: 1.4; color: var(--grey-600); overflow-wrap: break-word; }
 .slot-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* REQ-1311: the nearest free dates and free cars when a car is taken (features/booking/FreeInstead.tsx) */
+.free-instead { padding: var(--s-4); border: var(--bw) solid var(--grey-300); border-radius: var(--ui-r-tile); background: var(--white); color: var(--black); }
+.free-instead__cars { display: grid; gap: var(--s-2); margin: var(--s-2) 0; }
+.free-instead__cars :is(a, button) { display: grid; gap: 0.15rem; width: 100%; min-height: 44px; padding: var(--s-3); text-align: left; border: var(--bw) solid var(--grey-300); border-radius: var(--ui-r-tile); background: var(--white); color: var(--black); text-decoration: none; }
+@media (hover: hover) { .free-instead__cars :is(a, button):hover { border-color: var(--black); } }

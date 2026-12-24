@@ -1,4 +1,4 @@
-import { addDays, clock, diffDays, minutesToClock, parse, shortDate, torontoParts } from '@/lib/dates';
+import { addDays, clock, diffDays, minutesToClock, parse, shortDate, torontoParts } from '../../lib/dates.ts';
 
 // Availability on Toronto wall-clock minutes. A block is [start, end) in "minutes since the epoch
 // on the Toronto calendar" (the date's UTC midnight in minutes plus the minutes of the day). The
@@ -37,6 +37,20 @@ export const clash = (from: string, tf: string, to: string, tt: string, blocks: 
   return blocks.some(([s, e]) => a < e && z > s);
 };
 
+/** REQ-1311: the nearest stretches of the same length that are free, before and after the dates asked for. `until` is the
+ *  last day the calendar was read for: nothing is offered past it. */
+export function nearestFree(o: { from: string; tf: string; to: string; tt: string; blocks: Block[]; earliest: number; until: string }): Array<{ from: string; to: string }> {
+  const find = (step: 1 | -1) => {
+    for (let n = 1; n <= 90; n++) {
+      const from = addDays(o.from, n * step); const to = addDays(o.to, n * step);
+      if (to > o.until || at(from, o.tf) < o.earliest) return null;
+      if (!clash(from, o.tf, to, o.tt, o.blocks)) return { from, to };
+    }
+    return null;
+  };
+  return [find(-1), find(1)].filter((x) => x !== null);
+}
+
 export const partText = (p: DayState) =>
   p.freeFrom != null && p.freeUntil != null ? `free from ${minutesToClock(p.freeFrom)} to ${minutesToClock(p.freeUntil)}`
     : p.freeFrom != null ? `free from ${minutesToClock(p.freeFrom)}` : `free until ${minutesToClock(p.freeUntil ?? 0)}`;
@@ -47,7 +61,7 @@ export function timeProblem(o: { name?: string; from: string; tf: string; to: st
   if (at(o.from, o.tf) < earliest) {
     const e = earliest - at(o.from);
     return e < 1440 && e >= 0
-      ? `Pickup needs at least ${o.noticeText}’ notice. The earliest on ${shortDate(o.from)} is ${minutesToClock(Math.ceil(e / 30) * 30)}.`
+      ? `Pickup needs at least ${o.noticeText}’ notice. The earliest on ${shortDate(o.from)} is ${minutesToClock(Math.ceil(e / 30) * 30).replace(/\.$/, '')}.`
       : `Pickup needs at least ${o.noticeText}’ notice.`;
   }
   if (clash(o.from, o.tf, o.to, o.tt, o.blocks)) {
