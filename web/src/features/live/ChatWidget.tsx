@@ -185,7 +185,11 @@ export function ChatWidget() {
   }, [open]);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [msgs, typing, open]);
 
-  const start = async (opts: { greeting?: boolean; greetingPage?: string; token?: string } = {}) => {
+  // REQ-1316: opening the box and sending at once on a slow line opened two conversations, and the second lost what was said first
+  const opening = useRef<Promise<Conv | null> | null>(null);
+  const start = (opts: { greeting?: boolean; greetingPage?: string; token?: string } = {}) =>
+    (opening.current ??= openConversation(opts).finally(() => { opening.current = null; }));
+  const openConversation = async (opts: { greeting?: boolean; greetingPage?: string; token?: string } = {}) => {
     setError('');
     const ctx = pageContext(path);
     const r = await post<{ ok: boolean; error?: string; token: string; number: string; status: Conv['status']; has_contact: boolean; on_shift: boolean; messages: Msg[] }>({

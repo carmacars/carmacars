@@ -2,7 +2,9 @@ import { after, NextResponse } from 'next/server';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { currentUser } from '@/server/portal/data';
-import { answer, answerFailed, answerWaiting, personFirst, staffNote, type VisitorMessageState } from '@/server/chat';
+import { answer, answerFailed, answerWaiting, personFirst, raiseCallback, staffNote, type VisitorMessageState } from '@/server/chat';
+import { escalationFor } from '@/features/chat/guardrails';
+import { contactIn } from '@/features/chat/rules';
 import { pausedNote } from '@/features/chat/reply-path';
 import { chatAutoReplyOn } from '@/server/auto-reply';
 import { foreignOrigin } from '@/lib/security/same-origin';
@@ -42,6 +44,9 @@ export async function POST(req: Request) {
         if (!text) return NextResponse.json({ ok: false, error: 'empty' }, { status: 400, headers: H });
         const st = (await rpc('server_chat_visitor_message', { p_token: token, p_body: text }, SR)) as unknown as VisitorMessageState;
         if (!st.ok) return NextResponse.json(st, { headers: H });
+        // REQ-1316: "call me" is a To do for Sales at once, whoever has the chat; a number typed after it goes with it
+        const call = escalationFor(text) === 'callback';
+        if (call || contactIn(text).phone) st.on_file = (await raiseCallback(token, call)).phone;
         // REQ-668 (5585): the database decides who answers (a person who wrote in the last 15 minutes, an escalation, or
         // the assistant). Program settings > AI auto-replies > chat off: a person answers every chat.
         if (st.ai && !(await chatAutoReplyOn())) {
@@ -76,6 +81,7 @@ export async function POST(req: Request) {
       case 'contact': {
         if (!token) return NextResponse.json({ ok: false, error: 'not_found' }, { status: 400, headers: H });
         const r = await rpc('server_chat_contact', { p_token: token, p: { name: str(b.name, 120), email: str(b.email, 200), phone: str(b.phone, 40), transcript: Boolean(b.transcript) } as unknown as Json }, SR);
+        if (b.phone) await raiseCallback(token, false);
         return NextResponse.json(r, { headers: H });
       }
       case 'end': {

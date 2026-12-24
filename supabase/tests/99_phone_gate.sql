@@ -202,6 +202,17 @@ select app.server_chat_ai_reply(repeat('7', 64), '{"body": "a model reply"}');
 select app.server_chat_ai_reply(repeat('7', 64), '{"body": "By card or e-Transfer.", "facts_only": true}');
 select test.eq('only the known answer is kept, and the chat still waits', (select string_agg(m.body, '|') || ' ' || min(c.status::text) from chat_messages m join chat_conversations c on c.id = m.conversation_id
    where c.id = test.id('pg-chat-w') and m.sender = 'ai' and m.body <> 'We have luxury cars.'), 'By card or e-Transfer. waiting');
+-- 7459 (REQ-1316): "call me" in a chat that already waits: an urgent To do for Sales with the number, once
+select app.server_chat_callback(repeat('7', 64), false);
+select test.eq('a number alone is no callback', (select count(*)::text from tasks where dedupe_key = 'chat-callback:' || test.id('pg-chat-w')), '0');
+select test.eq('asked with no number yet: noted, nothing to dial', app.server_chat_callback(repeat('7', 64)) ->> 'phone', 'false');
+update chat_conversations set phone = '+16475550188' where id = test.id('pg-chat-w');
+select app.server_chat_callback(repeat('7', 64), false), app.server_chat_callback(repeat('7', 64));
+select test.eq('the number arrives: one urgent Sales To do with it, due in 10 minutes, and one alert',
+  (select string_agg(concat_ws('/', t.queue, t.priority, t.detail like '%+16475550188%', t.due_at <= now() + interval '10 minutes',
+     (select count(*) from app_events e where e.code = 'staff_chat_waiting' and e.entity_id = t.related_id and e.dedupe_key like '%:callback:%')), ',')
+     from tasks t where t.dedupe_key = 'chat-callback:' || test.id('pg-chat-w')), 'sales/urgent/t/t/1');
+select test.eq('only the server may raise it', has_function_privilege('anon', 'public.server_chat_callback(text, boolean)', 'execute')::text, 'false');
 update chat_conversations set status = 'human', assigned_to = (select user_id from user_roles where role = 'admin' limit 1) where id = test.id('pg-chat-w');
 select app.server_chat_ai_reply(repeat('7', 64), '{"body": "Not kept.", "facts_only": true}');
 select test.ok('a chat a person took gets no automatic answer', not exists (select 1 from chat_messages where conversation_id = test.id('pg-chat-w') and body = 'Not kept.'));

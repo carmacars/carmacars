@@ -3,13 +3,17 @@
 // database's own pricing functions, and its reply may only repeat amounts those calls returned (guardrails.ts). It
 // can start a booking request (a lead and a task for Sales) and hand over to a person. Dependencies are passed in,
 // so the unit tests run it with a stub model and stub tools (agent.test.ts).
-import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, isOwnCase, money, needsPerson, tidy, type Escalation, type ReplyContext } from './guardrails.ts';
-import { POLICY_TOPICS, policyReply } from './policy.ts';
+import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, isOwnBooking, isOwnCase, money, needsPerson, tidy, type Escalation, type ReplyContext } from './guardrails.ts';
+import { spanWords, type Times } from './when.ts';
+import { carsAsked } from './words.ts';
+import { licenceWords, POLICY_TOPICS, policyExtra, policyReply } from './policy.ts';
 import { RENT_TO_OWN_ASK, RENT_TO_OWN_FAQ, RENT_TO_OWN_SENTENCE } from '../seo/offerings.ts';
 
 export interface FleetCar { slug: string; name: string; class: string; seats: number; transmission: string; fuel: string; area?: string; daily_rate_cents: number; weekly_rate_cents?: number; deposit_cents: number; km_per_day?: number; young_18_20?: boolean; vehicle_id: string; taking_requests?: boolean; sample?: boolean; code?: string | null }
 export interface ChatFacts {
   today: string; weekday: string;
+  /** The time in Toronto now (HH:MM), so a rental that starts today is priced from a time still ahead. */
+  now?: string;
   site: { brand?: string; city?: string; phone?: string; email?: string | null; hours?: string; reply?: string; service_area?: string; delivery_area?: string | null };
   rules: { min_age?: number; standard_min_age?: number; max_days?: number; licences?: string[]; notice_minutes?: number; offer_hours?: number; non_refundable_discount_bps?: number;
     cancellation?: Record<string, number>; deposit_release_days?: number; airports?: Array<{ code: string; name: string; surcharge_cents: number }>; max_additional_drivers?: number; hst_bps?: number;
@@ -29,7 +33,7 @@ export function depositWords(f: ChatFacts): string {
   if (f.pay && !f.pay.card_on) return `The deposit is paid by Interac e-Transfer: ${times} the amount shown on each car's page, ${back}.`;
   return `The deposit is a hold on a credit card, not a charge: the amount shown on each car's page, released within ${days} business days after the return when nothing is owed. Paying the deposit by e-Transfer instead, it is ${times} that amount, ${back}.`;
 }
-export interface QuoteResult { available: boolean; problems?: Array<{ code: string; message: string }>; lines?: Array<{ label: string; amount_cents: number }>; hst_cents?: number; total_cents?: number; deposit_cents?: number; billable_days?: number; km_allowance_total?: number }
+export interface QuoteResult { available: boolean; problems?: Array<{ code: string; message: string }>; lines?: Array<{ label: string; amount_cents: number }>; hst_cents?: number; total_cents?: number; deposit_cents?: number; billable_days?: number; km_allowance_total?: number; overage_cents_per_km?: number }
 export interface SearchRow { slug: string; make: string; model: string; vehicle_year: number; seats: number; vehicle_class: string; billable_days: number; total_cents: number; deposit_cents: number; daily_rate_cents: number }
 export interface Usage { inputTokens: number; outputTokens: number; neurons: number }
 export type ModelCall = (system: string, prompt: string) => Promise<{ ok: true; data: Step; usage: Usage; model: string } | { ok: false; reason: string; message: string; usage?: Usage }>;
@@ -37,10 +41,10 @@ export interface AgentDeps {
   /** The model (tests only since REQ-835): when absent, `plan` chooses each step. */
   model?: ModelCall;
   /** REQ-835: the step chosen in plain code (rules.ts planStep), given what the tools returned this turn. */
-  plan?: (f: ChatFacts, input: AgentInput, tools: { quote?: { car: FleetCar; q: QuoteResult; from: string; to: string }; quoteFailed?: { car: FleetCar; message: string }; rows?: { rows: SearchRow[]; from: string; to: string } }) => Step;
+  plan?: (f: ChatFacts, input: AgentInput, tools: { quote?: { car: FleetCar; q: QuoteResult; from: string; to: string; times?: Times }; quoteFailed?: { car: FleetCar; message: string; busy?: boolean }; rows?: { rows: SearchRow[]; from: string; to: string; times?: Times; wide?: boolean } }) => Step;
   facts: ChatFacts;
-  /** REQ-1145: this message names a car and its dates (rules.ts namesCarAndDates), so it is priced and no policy answers it. */
-  priced?: (f: ChatFacts, text: string) => boolean;
+  /** REQ-1145, REQ-1316: what the planner read (rules.ts readAsk): a price on dates is asked, so the price comes first, and the cars the question is about. */
+  read?: (f: ChatFacts, input: AgentInput) => { priced: boolean; cars: FleetCar[]; days?: number };
   quote(vehicleId: string, pickupIso: string, returnIso: string): Promise<QuoteResult>;
   search(pickupIso: string, returnIso: string, filters: Record<string, unknown>): Promise<SearchRow[]>;
   lead(args: Record<string, string | number | undefined>): Promise<{ ok: boolean; missing?: string; reference?: string }>;
@@ -52,6 +56,8 @@ export interface Step {
   action: 'reply' | 'search_cars' | 'quote' | 'start_request' | 'handoff';
   reply?: string; car?: string; pickup_date?: string; return_date?: string; pickup_time?: string; return_time?: string;
   seats?: number; class?: string; name?: string; email?: string; phone?: string; note?: string; reason?: string; retry?: boolean;
+  /** Search every free car, with no seats or class filter (nothing matched, or a model we do not have). */
+  wide?: boolean;
 }
 export interface Turn { sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; meta?: Record<string, unknown> }
 export interface AgentInput { history: Turn[]; text: string; page?: string | null; car?: string | null; name?: string | null; email?: string | null; phone?: string | null }
@@ -74,16 +80,11 @@ export const STEP_SCHEMA = {
 const pct = (bps?: number) => (typeof bps === 'number' ? `${bps / 100}%` : '');
 
 const lc = (s: string) => s.toLowerCase();
-/** The cars a message or the conversation names: by slug, car code, or make and model ("toyota corolla", "corolla"). */
+/** The cars a message names: by slug, car code, or make and model, with common spelling slips (words.ts). */
 export function carsNamed(f: Pick<ChatFacts, 'fleet'>, text: string): FleetCar[] {
-  const t = lc(text);
   const codes = new Set(codesIn(text).map((c) => carByCode(f, c)?.slug).filter(Boolean));
-  return f.fleet.filter((c) => {
-    if (codes.has(c.slug) || t.includes(c.slug.replace(/-/g, ' ')) || t.includes(c.slug)) return true;
-    const words = lc(c.name).replace(/^\d{4} /, '').split(' ');
-    const model = words[1];
-    return t.includes(words.slice(0, 2).join(' ')) || (!!model && model.length >= 4 && new RegExp(`\\b${model.replace(/[^a-z0-9]/g, '')}\\b`).test(t));
-  });
+  const named = new Set(carsAsked(f.fleet, text).cars);
+  return f.fleet.filter((c) => codes.has(c.slug) || named.has(c));
 }
 
 /** The cars the prompt lists (0370): the car on the visitor's page and the cars the conversation names first, then a
@@ -139,10 +140,10 @@ export function faqReply(f: ChatFacts, text: string): { topic: string; reply: st
   const topics: Array<[string, RegExp, () => string]> = [
     ['rent_to_own', RENT_TO_OWN_ASK, () => RENT_TO_OWN_FAQ.answer],
     ['deposit', /\bdeposit\b/, () => depositWords(f)],
-    ['requirements', /\b(how old|age|young driver|under 2[15]|requirements?|licen[cs]e|what do i need)\b/, () => `You need to be ${r.standard_min_age ?? 21} or older (drivers 18 to 20 only on cars marked so), with a full Ontario licence (${(r.licences ?? ['G']).join(', ')}) and a way to pay in your name. We check a licence photo and a selfie before pickup.`],
+    ['requirements', /\b(how old|age|young driver|under 2[15]|requirements?|licen[cs]e|what do i need|eligib\w*|qualif\w*)\b/, () => `You need to be ${r.standard_min_age ?? 21} or older (drivers 18 to 20 only on cars marked so), with ${licenceWords(r.licences)} and a way to pay in your name. We check a licence photo and a selfie before pickup.`],
     ['booking', /\b(how (do|can) i (book|rent|reserve)|how does (it|booking|renting) work|how to (book|rent))\b/, () => `Send a booking request on the car's page (Request to book). A request is not a booking and takes no payment. A salesperson checks it and sends you an offer, valid ${r.offer_hours ?? 24} hours; the final price may be higher or lower than the estimate. You accept the offer, sign online and pay; only then is the car booked.`],
     ['cancellation', /\b(cancel|cancellation|refund policy)\b/, () => `Cancelling ${c.early_hours ?? 48} hours or more before pickup refunds ${pct(c.early_bps)}; ${c.late_hours ?? 24} to ${c.early_hours ?? 48} hours before, ${pct(c.mid_bps)}; under ${c.late_hours ?? 24} hours, ${pct(c.late_bps)}. A non-refundable booking is cheaper and is never refunded.`],
-    ['hours', /\b(opening hours|your hours|hours of operation|when are you open|what time do you (open|close))\b/, () => `Our hours: ${f.site.hours ?? 'see the Contact page'}. You can send a booking request on the site any time.`],
+    ['hours', /\b(opening hours|your hours|hours of operation|when are you open|what time do you (open|close)|(you|u)( guys)? (are )?open)\b/, () => `Our hours: ${f.site.hours ?? 'see the Contact page'}. You can send a booking request on the site any time.`],
     ['delivery', /\b(deliver|delivery|airport|drop (it )?off|drop it at|bring (it|the car) to (me|my)|come to me|to my (house|home|work|hotel|office)|pick ?up location|where do i pick)\b/, () => `Pick up at our location, or we deliver for a fee shown in your quote${(r.airports ?? []).length ? `, including ${(r.airports ?? []).map((a) => a.name).join(' and ')}` : ''}.`]
   ];
   const hits = topics.filter(([, re]) => re.test(t));
@@ -177,6 +178,8 @@ function transcript(history: Turn[]): string {
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^\d{2}:\d{2}$/;
+/** The times of day a step gives, for the words of the reply. */
+const given = (s: Step): { times?: Times } => (s.pickup_time || s.return_time ? { times: { ...(s.pickup_time ? { pickup: s.pickup_time } : {}), ...(s.return_time ? { return: s.return_time } : {}) } } : {});
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
 /** The car a visitor names by its car code (migration 0079), with or without the CC- and the dash, in any case. */
 export function carByCode(f: Pick<ChatFacts, 'fleet'>, s?: string | null): FleetCar | undefined {
@@ -201,7 +204,7 @@ export function replyContext(f: ChatFacts, toolValues: unknown[], history: Turn[
   for (const c of f.fleet) { allowed.add(c.daily_rate_cents); allowed.add(c.deposit_cents); if (c.weekly_rate_cents) allowed.add(c.weekly_rate_cents); }
   centsIn(f.rules.fees ?? {}, allowed);
   centsIn(f.rules.airports ?? [], allowed);
-  for (const v of toolValues) centsIn(v, allowed);
+  for (const v of toolValues) { centsIn(v, allowed); const km = (v as QuoteResult | null)?.overage_cents_per_km; if (typeof km === 'number') allowed.add(km); }
   for (const t of history) if (t.meta && Array.isArray((t.meta as { cents?: unknown }).cents)) for (const n of (t.meta as { cents: number[] }).cents) allowed.add(n);
   const r = f.rules, c = r.cancellation ?? {};
   const percents = new Set<number>([5, 100]);
@@ -209,8 +212,10 @@ export function replyContext(f: ChatFacts, toolValues: unknown[], history: Turn[
   return { allowedCents: allowed, allowedPercents: percents, neverSay: f.never_say ?? [] };
 }
 
-function quoteWords(car: FleetCar, q: QuoteResult, from: string, to: string): string {
-  return `The ${car.name} from ${from} to ${to}: ${q.billable_days} days, ${money(q.total_cents ?? 0)} in total with HST, Deposit ${money(q.deposit_cents ?? 0)}${q.km_allowance_total ? `, ${q.km_allowance_total} km included` : ''}. This is an estimate, not a final price: it may go up or down in the offer a salesperson sends you. Want me to start a booking request (it is not a booking)? I need your full name, email and phone.`;
+/** A quote in words: the dates as `when`, the total, the deposit and the kilometres. */
+export function quoteWords(car: FleetCar, q: QuoteResult, when: string): string {
+  const n = q.billable_days, km = q.km_allowance_total ? `, ${q.km_allowance_total} km included${q.overage_cents_per_km ? ` (${money(q.overage_cents_per_km)} for each extra km, before HST)` : ''}` : '';
+  return `The ${car.name}, ${when}: ${n} ${n === 1 ? 'day' : 'days'}, ${money(q.total_cents ?? 0)} in total with HST, Deposit ${money(q.deposit_cents ?? 0)}${km}. This is an estimate, not a final price: it may go up or down in the offer a salesperson sends you. Want me to start a booking request (it is not a booking)? I need your full name, email and phone.`;
 }
 
 export const AI_FALLBACK_SYSTEM = `You answer a visitor's question for a car rental company's live chat. Follow these steps.
@@ -250,25 +255,30 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
   if (why) return { ok: true, neurons: 0, handoff: { reason: ESCALATION_WORDS[why], escalation: why }, meta };
 
   // REQ-1095: a question the site already answers in words (rideshare, a licence from elsewhere, after hours...) is answered, not handed over
-  // REQ-1145: "the Elantra from Dec 24 to 26, pickup at 10 AM" asks for a price, not for our hours: it goes to the planner
-  const pol = deps.priced?.(deps.facts, input.text) ? null : policyReply(deps.facts, input.text, faqReply(deps.facts, input.text));
-  if (pol) {
-    const c = checkReply(pol.reply, replyContext(deps.facts, [], input.history));
+  // REQ-1145: "the Elantra from Dec 24 to 26, pickup at 10 AM" asks for a price, not for our hours: it goes to the planner. REQ-1316: when it
+  // also asks something the site answers ("...and can I take my dog?"), that answer follows the price
+  const f = deps.facts;
+  const read = deps.read?.(f, input);
+  const faq = faqReply(f, input.text);
+  const pol = policyReply(f, input.text, faq, read);
+  if (pol && !read?.priced) {
+    const c = checkReply(pol.reply, replyContext(f, [], input.history));
     if (c.ok) return { ok: true, neurons: 0, model: 'policy', reply: withContactAsk(c.text, input), meta: { ...meta, faq: pol.topic } };
   }
-  if (deps.plan && needsPerson(input.text)) return { ok: true, neurons: 0, handoff: { reason: 'a question the rules do not cover', retry: true }, meta };
-  const f = deps.facts;
   // a common question: answered from the facts, no model call
-  const faq = faqReply(f, input.text);
-  if (faq) {
+  if (faq && !read?.priced) {
     const c = checkReply(faq.reply, replyContext(f, [], input.history));
     if (c.ok) return { ok: true, neurons: 0, model: 'faq', reply: withContactAsk(c.text, input), meta: { ...meta, faq: faq.topic } };
   }
+  // REQ-1316: something about their own request, booking or account: a person looks it up, never a price list
+  if (isOwnBooking(input.text)) return { ok: true, neurons: 0, handoff: { reason: ESCALATION_WORDS.own, escalation: 'own' }, meta };
+  const also = read?.priced ? policyExtra(f, input.text) : null;
+  if (deps.plan && !also && needsPerson(input.text)) return { ok: true, neurons: 0, handoff: { reason: 'a question the rules do not cover', retry: true }, meta };
   const notes: string[] = [];
   const toolValues: unknown[] = [];
   let neurons = 0;
   let model: string | undefined;
-  let lastQuote: { car: FleetCar; q: QuoteResult; from: string; to: string } | null = null;
+  let lastQuote: { car: FleetCar; q: QuoteResult; from: string; to: string; times?: Times } | null = null;
   const known = [input.name && `name ${input.name}`, input.email && `email ${input.email}`, input.phone && `phone ${input.phone}`].filter(Boolean).join(', ');
   const last = input.history[input.history.length - 1];
   const history = last && last.sender === 'visitor' && last.body.trim() === input.text.trim() ? input.history : [...input.history, { sender: 'visitor' as const, body: input.text }];
@@ -280,7 +290,10 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
   const base = `FACTS:\n${factsText(f, { car: input.car, text: recent })}\n\nThe visitor is on: ${input.page ?? 'the site'}${input.car ? ` (car ${input.car})` : ''}.${known ? ` Known: ${known}.` : ''}\n\nCONVERSATION:\n${transcript(history)}`;
 
   const tools: Parameters<NonNullable<AgentDeps['plan']>>[2] = {};
-  for (let i = 0; i < 3; i++) {
+  // the site's own answer to the other question of the message, after the price
+  const withAlso = (reply: string) => { if (!also) return reply; const c = checkReply(`${reply} ${also}`, replyContext(f, toolValues, input.history)); return c.ok ? c.text : reply; };
+  // a quote, a search, the search again with no filter, then the reply
+  for (let i = 0; i < 5; i++) {
     const prompt = `${base}${notes.length ? `\n\nTOOL RESULTS:\n${notes.join('\n')}` : ''}\n\nNext step (one JSON object):`;
     const r = deps.plan ? { ok: true as const, data: deps.plan(f, input, tools), usage: { inputTokens: 0, outputTokens: 0, neurons: 0 }, model: 'rules' }
       : deps.model ? await deps.model(SYSTEM, prompt) : { ok: false as const, reason: 'no_model', message: 'no planner' };
@@ -302,8 +315,9 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
       meta.tools.push({ name: 'quote', args: { car: car.slug, from, to, tf, tt }, ok: q.available });
       meta.car = car.slug;
       toolValues.push(q);
-      if (!q.available) { const why = (q.problems ?? []).map((p) => p.message).join(' '); notes.push(`quote ${car.slug} ${from} ${tf} to ${to} ${tt}: NOT available. ${why}`); tools.quoteFailed = { car, message: why }; continue; }
-      lastQuote = { car, q, from, to };
+      if (!q.available) { const why = (q.problems ?? []).map((p) => p.message).join(' ');
+        const busy = !(q.problems ?? []).length || (q.problems ?? []).some((p) => /avail|leaving|bookable|taken|busy/i.test(p.code)); notes.push(`quote ${car.slug} ${from} ${tf} to ${to} ${tt}: NOT available. ${why}`); tools.quoteFailed = { car, message: why, busy }; continue; }
+      lastQuote = { car, q, from, to, ...given(s) };
       tools.quote = lastQuote;
       meta.quote_total_cents = q.total_cents;
       notes.push(`quote ${car.slug} ${from} ${tf} to ${to} ${tt}: available, ${q.billable_days} days. ${(q.lines ?? []).map((l) => `${l.label} ${money(l.amount_cents)}`).join('; ')}. HST ${money(q.hst_cents ?? 0)}. Total ${money(q.total_cents ?? 0)}. Deposit ${money(q.deposit_cents ?? 0)}.${q.km_allowance_total ? ` ${q.km_allowance_total} km included.` : ''}`);
@@ -314,12 +328,12 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
       if (!DATE.test(from) || !DATE.test(to)) { notes.push('search_cars: need both dates (YYYY-MM-DD). Ask the visitor.'); continue; }
       const tf = TIME.test(s.pickup_time ?? '') ? s.pickup_time! : '10:00', tt = TIME.test(s.return_time ?? '') ? s.return_time! : '10:00';
       const filters: Record<string, unknown> = {};
-      if (s.seats) filters.seats = s.seats;
+      if (s.seats) filters.seats_min = s.seats; // REQ-1316: the search's own name for it; `seats` was ignored, so 5-seat cars answered "7 seater"
       if (s.class) filters.class = s.class;
       const rows = await deps.search(deps.instant(from, tf), deps.instant(to, tt), filters);
       meta.tools.push({ name: 'search_cars', args: { from, to, ...filters }, ok: true });
       toolValues.push(rows);
-      tools.rows = { rows, from, to };
+      tools.rows = { rows, from, to, ...given(s), ...(s.wide ? { wide: true } : {}) };
       notes.push(rows.length ? `search_cars ${from} to ${to}: ${rows.slice(0, 6).map((x) => `${x.slug} (${x.vehicle_year} ${x.make} ${x.model}, ${x.seats} seats): ${money(x.total_cents)} total with HST for ${x.billable_days} days, Deposit ${money(x.deposit_cents)}`).join('; ')}${rows.length > 6 ? `; and ${rows.length - 6} more` : ''}.`
                               : `search_cars ${from} to ${to}: no car is free on those dates.`);
       continue;
@@ -337,15 +351,15 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
     const c = checkReply(s.reply ?? '', ctx);
     if (c.ok) {
       const cents = [...centsIn(toolValues)];
-      return { ok: true, neurons, model, reply: withContactAsk(c.text, input), meta: { ...meta, ...(cents.length ? { cents } : {}) } };
+      return { ok: true, neurons, model, reply: withContactAsk(withAlso(c.text), input), meta: { ...meta, ...(cents.length ? { cents } : {}) } };
     }
     meta.refused = [...(meta.refused ?? []), c.reason];
     if (lastQuote) {
       const cents = [...centsIn(toolValues)];
-      return { ok: true, neurons, model, reply: quoteWords(lastQuote.car, lastQuote.q, lastQuote.from, lastQuote.to), meta: { ...meta, ...(cents.length ? { cents } : {}) } };
+      return { ok: true, neurons, model, reply: quoteWords(lastQuote.car, lastQuote.q, spanWords(lastQuote.from, lastQuote.to, lastQuote.times, f.today)), meta: { ...meta, ...(cents.length ? { cents } : {}) } };
     }
     return { ok: true, neurons, model, meta, handoff: { reason: `the assistant could not answer safely (${c.reason})`, retry: true } };
   }
-  if (lastQuote) return { ok: true, neurons, model, meta, reply: quoteWords(lastQuote.car, lastQuote.q, lastQuote.from, lastQuote.to) };
+  if (lastQuote) return { ok: true, neurons, model, meta, reply: quoteWords(lastQuote.car, lastQuote.q, spanWords(lastQuote.from, lastQuote.to, lastQuote.times, f.today)) };
   return { ok: true, neurons, model, meta, handoff: { reason: 'the assistant needed too many steps', retry: true } };
 }
