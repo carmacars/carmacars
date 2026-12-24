@@ -492,8 +492,8 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          P "select evtname, evtenabled, evtevent, evttags, pg_get_functiondef(evtfoid) from pg_event_trigger where evtname ~ 'pgrst'"
-          docker exec -i supabase-db psql -U supabase_admin -d postgres -XAt -c "select evtname, evtenabled, evtevent, evttags, evtfoid::regproc from pg_event_trigger"
+          for c in $(docker ps --format '{{.Names}}' | grep -i rest); do echo "== $c"; docker logs -t --since 2026-12-23T23:40:00Z "$c" 2>&1 | grep -E 'Schema cache queried|Failed to load|reconnect' | cut -c1-110 | tail -14; docker logs --since 2026-12-23T23:40:00Z "$c" 2>&1 | grep -c PGRST002; done
+          P "select count(*) from pg_attrdef where adrelid='public.program_settings'::regclass"
           echo "== done"
           REMOTE
   db-explain:
