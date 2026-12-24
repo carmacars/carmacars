@@ -21,6 +21,23 @@ const people = {
     ownerTrips: [{ booking_number: 'S-1', vehicle_name: '2021 Ram 1500 Sport', status: 'on_rent', pickup_at: at(-48), return_at: at(70) }, { booking_number: 'S-2', vehicle_name: '2023 Kia Carnival EX', status: 'confirmed', pickup_at: at(90), return_at: at(140) }] },
   renter: { ...base, handovers: null, roles: { ...R, renter: true }, trip: { number: 'S-00024', car: '2022 Honda Civic Touring', label: 'Return in', until: at(27) } },
 };
+// REQ-1364: every card of the Dynamic Island, with a word it must say
+const quiet = { need: 0, handovers: [], trip: null, earned: null };
+const live = { shift: null, job: null, claim: null, offer: null, pay: null };
+const mins = (m) => at(m / 60);
+const staff = { ...quiet, roles: { ...R, staff: true } }; const renter = { ...quiet, roles: { ...R, renter: true } };
+export const CARDS = {
+  late: ['Late back', { ...quiet, roles: { ...R, admin: true }, handovers: [hands[0]] }],
+  lead: ['Contact your', { ...staff, live: { ...live, claim: { id: 'l1', until: mins(14), owner: false } } }],
+  job: ['Tracker install', { ...staff, live: { ...live, job: { id: 'j1', kind: 'tracker_install', at: mins(95), started: false, vehicle: '2021 Ram 1500 Sport', booking_number: null } } }],
+  shift: ['On shift', { ...staff, live: { ...live, shift: { ends_at: at(5), jobs_left: 3 } } }],
+  offer: ['Your offer', { ...renter, live: { ...live, offer: { number: 'S-00031', vehicle: '2022 Honda Civic Touring', until: at(4) } } }],
+  pay: ['Finish your payment', { ...renter, live: { ...live, pay: { number: 'S-00031', vehicle: '2022 Honda Civic Touring', until: at(9) } } }],
+  help: ['Accident', { ...renter, incident: { number: 'IN-1007', kind: 'accident', due_at: at(30) } }],
+  return: ['Civic', { ...renter, trip: { number: 'S-00024', car: '2022 Honda Civic Touring', label: 'Return by 5:00 p.m.', until: at(-1) } }],
+  owner: ['back soon', { ...quiet, handovers: null, roles: { ...R, owner: true }, carsOut: ['2021 Ram 1500 Sport'], ownerTrips: [{ booking_number: 'S-1', vehicle_name: '2021 Ram 1500 Sport', status: 'on_rent', pickup_at: at(-48), return_at: at(7) }] }],
+};
+for (const [k, [, g]] of Object.entries(CARDS)) people[`card-${k}`] = g;
 export const show = (who) => { API['GET /glance'] = { ok: true, data: glanceView({ now: new Date().toISOString(), ...people[who] }) }; };
 show('admin');
 export const site = createServer((req, res) => {

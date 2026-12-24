@@ -728,7 +728,7 @@ jobs:
           xcrun simctl boot "$id"
           (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}" || true; done) > /dev/null 2>&1 &
       - name: The widget and the Live Activity, with data
-        timeout-minutes: 60
+        timeout-minutes: 75
         run: bash scripts/sim-widgets.sh "$SIM" build/tour
       - name: Its pictures
         if: always()

@@ -2,14 +2,14 @@
 // REQ-1123: the widget and the Live Activity seen with data on the iPhone Simulator (Abbas Dec 23: the widgets still said
 // "Sign in" and the Lock Screen showed an empty black box). The real app signs in as a test Admin (saved answers, no site needed), then
 // scripts/widget-check (an Xcode UI test) adds the widget to the Home Screen and takes pictures; a staff member with a check-in two
-// hours from now gets the Live Activity on the Lock Screen (--only lock: just that). It fails when a widget says "Sign in" or has
+// hours from now gets the Live Activity on the Lock Screen (--only lock: just that; --only cards: every card of the Dynamic Island, REQ-1364). It fails when a widget says "Sign in" or has
 // no figure, or the Live Activity has no words. Run by apps-native.yml (platform sim-widgets, sim-widgets.sh).
 //   node scripts/sim-widgets.mjs --udid <simulator> --out build/tour --name after
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { show, site } from './widget-site.mjs';
+import { CARDS, show, site } from './widget-site.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const udid = arg('udid'); const name = arg('name', 'after'); const out = path.resolve(arg('out', 'build/tour')); const PORT = 4602; const APP = 'ca.carmacars.app';
@@ -29,12 +29,20 @@ server.close();
 spawnSync('xcrun', ['simctl', 'io', udid, 'screenshot', '--type=png', `${out}/${name}-0-app.png`], { stdio: 'ignore' });
 const project = ['-project', 'WidgetCheck.xcodeproj', '-scheme', 'WidgetCheck', '-destination', `id=${udid}`, '-derivedDataPath', '../../build/widget-check'];
 let text = ''; let failed = false;
-const check = (tests, who = '') => {
-  const t = spawnSync('xcodebuild', [who ? 'test-without-building' : 'test', ...project, ...tests.map((x) => `-only-testing:WidgetCheck/WidgetCheck/${x}`), 'CODE_SIGN_IDENTITY=-'],
-    { cwd: path.join(import.meta.dirname, 'widget-check'), encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, TEST_RUNNER_OUT: out, TEST_RUNNER_NAME: name, ...(who ? { TEST_RUNNER_WHO: who } : {}) } });
+const check = (tests, who = '', expect = '', built = !!who) => {
+  const t = spawnSync('xcodebuild', [built ? 'test-without-building' : 'test', ...project, ...tests.map((x) => `-only-testing:WidgetCheck/WidgetCheck/${x}`), 'CODE_SIGN_IDENTITY=-'],
+    { cwd: path.join(import.meta.dirname, 'widget-check'), encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, TEST_RUNNER_OUT: out, TEST_RUNNER_NAME: name, ...(who ? { TEST_RUNNER_WHO: who, ...(expect ? { TEST_RUNNER_EXPECT: expect } : {}) } : {}) } });
   text += `${t.stdout}\n${t.stderr}`; if (t.status !== 0) failed = true;
 };
 if (lockOnly) check(['test2LockScreen']);
+else if (arg('only') === 'cards') {
+  for (const [who, [expect]] of Object.entries(CARDS)) {
+    show(`card-${who}`);
+    spawnSync('xcrun', ['simctl', 'launch', '--terminate-running-process', udid, APP], { stdio: 'ignore' });
+    await sleep(20000);
+    check(['test5Card'], who, expect, who !== 'late');
+  }
+}
 else {
   check(['test1HomeScreen']);
   // the same widgets for everyone else: the app reads the new answer, closes, and the Home Screen is in front
