@@ -19,9 +19,10 @@ when the train merges, which is the point: the release thread resolves it before
 - unmerged work (ox490l): migrations 7530..7541
 - ldu3su (part sourcing): migrations 7542..7543
 - hk71rn (listings, posts, image search, backlinks): migrations 7544..7547, REQ-1331..1334 as a9vtm5 wrote them
+- e9cta2 (e-Transfer pairing): migrations 7548..7550, REQ-1354
 - 7445 uhma6p in train4z83; live through 4z82
 
-Next free migration: 7548. Next free REQ: 1354.
+Next free migration: 7551. Next free REQ: 1355.
 
 ## earlier block (Dec 23 04:35Z)
 Migration 7408 claimed: uhma6p, REQ-1282 (licence text check, face left to a person).
