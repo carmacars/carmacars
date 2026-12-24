@@ -182,7 +182,12 @@ jobs:
           npx expo prebuild --platform android --clean --no-install
       - name: APK (debug-signed release build, the phone's own architecture only)
         working-directory: apps/carmacars-native/android
-        run: ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
+        run: |
+          # the runner ran out of memory here ("received a shutdown signal"): the same cap and swap as the store build
+          sed -i '/^org.gradle.jvmargs=/d;/^org.gradle.workers.max=/d' gradle.properties
+          printf '\norg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g\norg.gradle.workers.max=2\n' >> gradle.properties
+          sudo fallocate -l 8G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 >/dev/null && sudo swapon /swapfile2 || true
+          ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
       - name: Name the file
         run: |
           mkdir -p "$RUNNER_TEMP/apk"
