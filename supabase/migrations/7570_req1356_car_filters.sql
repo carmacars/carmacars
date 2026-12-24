@@ -57,3 +57,14 @@ begin
 end $$;
 revoke all on function public.car_refs(uuid, text[]) from public, anon, authenticated;
 grant execute on function public.car_refs(uuid, text[]) to service_role;
+
+-- The parts list of every claim (7542) says which car each claim is about, so the car filter works on it.
+do $$
+declare
+  v_fn regprocedure := 'app.claim_parts_read(uuid, jsonb)'::regprocedure;
+  v_def text := pg_get_functiondef(v_fn);
+  v_old constant text := 'o.on_date, app.vehicle_name(o.vehicle_id) as vehicle_name';
+begin
+  if position(v_old in v_def) = 0 then raise exception '7570: the text to change was not found in %', v_fn; end if;
+  execute replace(v_def, v_old, 'o.on_date, o.vehicle_id, app.vehicle_name(o.vehicle_id) as vehicle_name');
+end $$;
