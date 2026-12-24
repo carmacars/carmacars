@@ -69,3 +69,11 @@ test('REQ-266: a booking, payment or complaint never gets an automatic answer; a
     'I want to complain about the car', 'What is the status of CC-10677?', 'How do I cancel?']) assert.equal(needsPerson(q), true, q);
   for (const q of ['What age do I need to be to rent?', 'Do you deliver to the airport?', 'Is insurance included in the price?']) assert.equal(needsPerson(q), false, q);
 });
+
+test('REQ-1295: government, marketing and hiring emails make no lead; a renter does', async () => {
+  const { notACustomer } = await import('./faq.ts');
+  assert.equal(notACustomer('newbusinessregistry@ontario.ca', 'Payment Receipt'), true);
+  assert.equal(notACustomer('affiliates@example.test', 'Join the waitlist'), true);
+  assert.equal(notACustomer('a@example.test', 'Re: Reminder: your CarmaCars interview'), true);
+  assert.equal(notACustomer('a@example.test', 'Quote request: Toronto to Ottawa'), false);
+});

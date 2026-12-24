@@ -1280,7 +1280,9 @@
     "admins": [
      "Public pages keep loading while the database is updated.",
      "Every charged toll is billed to the renter: from the deposit, or by a pay link when there is none.",
-     "Deposit holds on the saved card are tried again by themselves until the pickup."
+     "Deposit holds on the saved card are tried again by themselves until the pickup.",
+     "Data health now lists only leads nobody has answered, and each sample car request once per person",
+     "Emails from government offices and marketing desks no longer show up as leads"
     ],
     "renters": [
      "Your deposit hold goes on your saved card in one tap. No need to type it again."
