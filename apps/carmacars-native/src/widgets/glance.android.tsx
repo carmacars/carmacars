@@ -5,7 +5,7 @@ import type { GlanceBoard } from '@/shared';
 import type { GlanceProps } from './props';
 
 // REQ-1123: the CarmaCars widget on an Android home screen: the same board as the iPhone widget (glance.ios.tsx), in the
-// components Android widgets draw: the figure to read first, the counts, then the next check-ins and check-outs.
+// components Android widgets draw (no running countdown there, so "Return in" reads "Return" with its day and time below): the figure to read first, the counts, then the next check-ins and check-outs.
 const Glance = (props: GlanceProps) => {
   'widget';
   const TONE = { red: '#FF4D57', amber: '#FFB340', green: '#32D74B', blue: '#5AB0FF', grey: '#A1A1A6' } as const;
@@ -21,7 +21,7 @@ const Glance = (props: GlanceProps) => {
       <Row modifiers={[fillMaxWidth()]} verticalAlignment="bottom">
         <Text color="#FFFFFF" maxLines={1} style={{ fontSize: value.length > 7 ? 20 : 34, fontWeight: 'bold' }}>{value}</Text>
         <Spacer modifiers={[width(8)]} />
-        <Text color={b ? TONE[b.lead.tone] : '#A1A1A6'} maxLines={1} style={{ fontSize: 14, fontWeight: 'bold' }}>{b ? b.lead.label : empty.small}</Text>
+        <Text color={b ? TONE[b.lead.tone] : '#A1A1A6'} maxLines={1} style={{ fontSize: 14, fontWeight: 'bold' }}>{b ? (b.lead.until ? b.lead.label.replace(/ in$/, '') : b.lead.label) : empty.small}</Text>
       </Row>
       {b && b.stats.length ? <Spacer modifiers={[height(8)]} /> : null}
       {b && b.stats.length ? (

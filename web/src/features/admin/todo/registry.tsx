@@ -15,6 +15,8 @@ import type { Prompt } from './types';
 // under way, live_rental_insurance) has its own prompt with Insurer confirmed, not a task line.
 //   first_last_decide: (p) => <FirstLastChoice vehicleId={p.vehicle_id!} ownerId={p.owner_id!} />,
 export const TASK_PROMPTS: Record<string, (p: Prompt) => ReactNode> = {
+  // REQ-1088: the monthly money sync opens the list of payments still not on a booking (Finance > Unmatched)
+  money_sync: (p) => <Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/finance?tab=unmatched" data-testid={`todo-act-${p.key}-open`}>Open Unmatched</Link>,
   // until its own pop-up plugs in here: the owner's Terms tab, where the choice is made
   first_last_decide: (p) => (p.owner_id ? <Link prefetch={false} className="btn btn--primary btn--sm" href={`/admin/owners/${p.owner_id}?tab=terms`} data-testid={`todo-act-${p.key}`}>Decide</Link> : null),
   // 0770: staff asked for an override (a pickup, a return, a past trip, or an offer booked now): one tap approves it
