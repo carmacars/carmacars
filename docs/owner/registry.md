@@ -42,9 +42,10 @@ when the train merges, which is the point: the release thread resolves it before
 - investor deck guide text (with REQ-1365): migration 7594
 - security fixes thread (REQ-1359): migration 7595
 - 1e9dek: also migrations 7615..7622 (7594 is the investor deck)
+- Boook/Ajar cars to CarmaCars: REQ-1366, migrations 7623..7625
 - live through 4z85
 
-Next free migration: 7623. Next free REQ: 1366.
+Next free migration: 7626. Next free REQ: 1367.
 
 ## earlier block (Dec 23 04:35Z)
 Migration 7408 claimed: uhma6p, REQ-1282 (licence text check, face left to a person).
