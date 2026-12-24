@@ -17,6 +17,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Re
   const eq: Record<string, unknown> = { status: sp.status === 'done' ? ['done', 'cancelled'] : ['open', 'in_progress', 'waiting'] };
   if (sp.queue) eq.queue = sp.queue;
   if (sp.mine) eq.assigned_to = user.id;
+  if (/^[0-9a-f-]{36}$/.test(sp.person ?? '')) eq.assigned_to = sp.person;   // REQ-990: from the person's page
   const { rows, count } = await list('tasks', { eq, order: 'due_at', asc: true, limit: 300 });
   const R = ['/admin/tasks'];
   const tomorrow = inADay();
@@ -30,7 +31,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Re
       { key: 'booking_number', label: 'Booking', render: (r) => r.booking_number ? <BookingLink n={r.booking_number} /> : null },
       { key: 'go', label: 'Where', render: (r) => { const href = adminTaskHref({ task_type: String(r.task_type ?? ''), booking_number: (r.booking_number as string | null) ?? null, vehicle_id: (r.vehicle_id as string | null) ?? null,
           related_table: (r.related_table as string | null) ?? null, related_id: (r.related_id as string | null) ?? null, owner_id: (r.owner_id as string | null) ?? null });
-        return href === '/admin/tasks' ? null : <Link prefetch={false} className="link" href={href} data-testid="task-go">Open</Link>; } }, { key: 'assignee_name', label: 'Assigned' }, { key: 'status', label: 'Status', render: (r) => label(r.status) },
+        return href === '/admin/tasks' ? null : <Link prefetch={false} className="link" href={href} data-testid="task-go">Open</Link>; } }, { key: 'assignee_name', label: 'Assigned', render: (r) => (r.assigned_to ? <Link prefetch={false} className="link" href={`/admin/staff/${String(r.assigned_to)}`}>{String(r.assignee_name ?? 'Someone')}</Link> : null) }, { key: 'status', label: 'Status', render: (r) => label(r.status) },
       { key: 'act', label: 'Actions', render: (r) => ['done', 'cancelled'].includes(String(r.status)) ? null : <span className="adm-actions">
         <Act action="task_assign" payload={{ id: r.id }} label="Mine" refresh={R} />
         <Act action="task_snooze" payload={{ id: r.id }} label="Snooze" fields={[{ name: 'until', label: 'Until', type: 'datetime', required: true, value: tomorrow }, { name: 'reason', label: 'Reason' }]} refresh={R} />

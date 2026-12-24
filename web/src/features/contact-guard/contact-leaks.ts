@@ -4,7 +4,17 @@
 // regexes as here). This pure copy lets the screens, the academy practice runs and the app say the same thing before sending.
 // Imports nothing, so the website, the app (src/shared.ts) and the unit tests read it as it is.
 
-export const COMPANY_PHONES: readonly string[] = ['2893125991'];
+// REQ-104: our number comes from Site settings, never from the code: the page's cc-contact meta tag (app/layout.tsx), or what
+// the app was given with the site's details (setCompanyPhones).
+let given: readonly string[] = [];
+export function setCompanyPhones(phones: ReadonlyArray<string | null | undefined>): void { given = phones.flatMap((p) => (p ? [digitsOf(p)] : [])); }
+export function companyPhones(): readonly string[] {
+  if (given.length || typeof document === 'undefined') return given;
+  try {
+    const c = JSON.parse(document.querySelector?.('meta[name="cc-contact"]')?.getAttribute('content') ?? '{}') as { phone?: string | null };
+    return c.phone ? [digitsOf(c.phone)] : [];
+  } catch { return []; }
+}
 export const COMPANY_EMAIL_DOMAIN = 'carmacars.ca';
 
 const EMAIL = /([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g;
@@ -15,7 +25,7 @@ const digitsOf = (s: string): string => { const d = s.replace(/\D/g, ''); return
 
 /** Every phone number and email address in the text that is not the company's own, as written. An extension (1 to 4 digits after
  *  "ext", "x", "extension" or written alone) is never a phone number. */
-export function contactLeaks(text: string, ownPhones: readonly string[] = COMPANY_PHONES): string[] {
+export function contactLeaks(text: string, ownPhones: readonly string[] = companyPhones()): string[] {
   const out: string[] = [];
   for (const m of text.matchAll(EMAIL)) {
     const e = m[1]!.toLowerCase();

@@ -43,7 +43,7 @@ def build():
         f'A handover or a return has its own button: {B("Check in (pickup)")} or {B("Check out (return)")}. One tap acknowledges and starts the job and opens its photo checklist. Other jobs: press {B("Open the job")}.',
         'Moving a car that has no job? Use Vehicle moves (see below).',
     ], shot=S('field/01-today-phone', 0, 640, 390, 2110, pins=[(1, 355, 810), (2, 350, 1395), (3, 350, 1520), (4, 350, 1930)]))
-    g.tip('Need help on a job? Call CarmaCars at 289-312-5991. The link is at the bottom of My jobs.')
+    g.tip('Need help on a job? Call CarmaCars at {{support_phone}}. The link is at the bottom of My jobs.')
     g.tip('Invited to a meeting? It shows on your home page with Join from 15 minutes before, and every reminder opens it in your own portal.')
 
     g.task('Claim your shifts', f'Jobs go to the people on a shift. Open {B("My shifts")}: the shifts you hold, and under {B("Free to claim")} the open ones.')
@@ -236,7 +236,7 @@ def build():
         'Write the Details: where, when and what you see.',
         f'Press {B("Take a photo")} for each photo, then {B("Send the report")}.',
     ], shot=S('field/03-report-phone', 0, 640, 390, 1620, pins=[(1, 365, 1065), (2, 365, 1255), (3, 365, 1515)]))
-    g.warn('In a collision, make sure everyone is safe and call 911 if anyone is hurt. Then call CarmaCars at 289-312-5991 before you send the report.')
+    g.warn('In a collision, make sure everyone is safe and call 911 if anyone is hurt. Then call CarmaCars at {{support_phone}} before you send the report.')
 
     g.task('Add a rental for a renter you found', 'Your home address must be in your profile first: until it is, the page asks for it.')
     g.steps([
