@@ -2091,13 +2091,13 @@
  },
  {
   "id": "REQ-212",
-  "title": "Part sourcing tool for claims (later)",
+  "title": "Part sourcing tool for claims",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "not started",
-  "asked": "early Nov (chat turn 3714)",
-  "done_when": "built only after the owner says to start; until then this item stays open and unbuilt.",
-  "reason": "",
-  "test": ""
+  "status": "in progress",
+  "asked": "early Nov (chat turn 3714); Dec 24 (build it now)",
+  "done_when": "every open claim shows its parts list on the live site, a part can be listed, quoted and chosen there, and Parts to find lists every open claim.",
+  "reason": "migrations/7542_req212_claim_parts.sql (claim_parts, claim_part_quotes, app.claim_parts_read, app.claim_part_do), web/src/features/company-claims/Parts.tsx on every company claim and insurance claim, migrations/7543_req212_guides.sql",
+  "test": "supabase/tests/99_r49fin_finance.sql"
  },
  {
   "id": "REQ-213",
@@ -2993,10 +2993,10 @@
   "id": "REQ-302",
   "title": "Quote Desk shows current quotes",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 24 (chat turn 5920)",
   "done_when": "the Quote Desk shows current quotes after the Made-in-China account is back.",
-  "reason": "",
+  "reason": "Dec 24: the Supplier Quote Desk artifact names the best confirmed price of every item, labels prices nobody confirmed, has its check date, and the 9 quotes filed under the wrong item are moved. Open: the supplier replies since Dec 4 (needs the Almash Chrome)",
   "test": ""
  },
  {
@@ -10693,10 +10693,10 @@
   "id": "REQ-1181",
   "title": "Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Desk current, comparison posted, decision card answered.",
-  "reason": "Dec 19: not built. Supplier follow-up and the forwarder comparison (Kakobuy and others) need the Supplier Quote Desk and Abbas's decision card; plan in /mnt/project-files/after-reset-dec15.md.",
+  "reason": "docs/owner/supplier-forwarder-comparison.md (published prices of four forwarders, Dec 24) and a decision card for Abbas. Open: supplier replies since Dec 4 (needs the Almash Chrome) and the forwarders' written quotes (needs his go-ahead)",
   "test": ""
  },
  {

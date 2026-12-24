@@ -1,7 +1,9 @@
 import Link from '@/components/Link';
 import { door } from '@/server/door';
 import { $, Card, PageHead, Table, Tabs, d } from '@/features/admin/ui';
-import { ClaimForm, ClaimItemForm, KINDS, STATUSES } from './ClaimForms';
+import { ClaimForm, ClaimItemForm } from './ClaimForms';
+import { KINDS, STATUSES } from './lists';
+import { PartsCard, PartsList } from './Parts';
 
 // REQ-978 (Mahad doc 2 edit 26): the claims CarmaCars handles itself (repairs, damage), company only: never shown to a renter
 // or an owner. The list (open, closed, all), one claim with its estimates, invoices, receipts, costs, recoveries, photos and
@@ -21,11 +23,14 @@ export async function CompanyClaims({ userId, aal, base, sp, financeBase }: { us
   const status = ['open', 'closed', 'all'].includes(sp.status ?? '') ? sp.status! : 'open';
   const [l, one] = await Promise.all([door<L>(userId, 'ops_read', 'company_claims', { status, vehicle_id: sp.car ?? '', booking: sp.booking ?? '' }, aal),
     sp.claim ? door<Claim>(userId, 'ops_read', 'company_claims', { id: sp.claim }, aal).catch(() => null) : null]);
+  // REQ-212: the parts of every open claim, or of one insurance claim (it has no page of its own in the staff portal)
+  const parts = !sp.claim && (sp.parts === 'all' || /^CL-\d+$/.test(sp.parts ?? '')) ? sp.parts! : null;
   const docs = base.startsWith('/admin') ? '/admin' : '/staff';
   return (<>
     <PageHead title="Our claims" purpose="Repairs and damage CarmaCars handles itself. Company only." />
-    <Tabs label="Claims" current={one ? '' : `${base}?status=${status}`} items={[[`${base}?status=open`, 'Open'], [`${base}?status=closed`, 'Closed'], [`${base}?status=all`, 'All'], [`${base}?claim=new`, 'New claim']]} />
-    {sp.claim === 'new' ? <Card title="New claim" testId="cc-new"><ClaimForm cars={l.cars} staff={l.staff} base={base} /></Card>
+    <Tabs label="Claims" current={parts ? `${base}?parts=all` : one ? '' : `${base}?status=${status}`} items={[[`${base}?status=open`, 'Open'], [`${base}?status=closed`, 'Closed'], [`${base}?status=all`, 'All'], [`${base}?parts=all`, 'Parts to find'], [`${base}?claim=new`, 'New claim']]} />
+    {parts ? (parts === 'all' ? <PartsList userId={userId} aal={aal} base={base} /> : <PartsCard userId={userId} aal={aal} claim={parts} refresh={base} />)
+      : sp.claim === 'new' ? <Card title="New claim" testId="cc-new"><ClaimForm cars={l.cars} staff={l.staff} base={base} /></Card>
       : one ? (<>
         <Card title={`${one.claim_number} · ${one.vehicle_name ?? ''} · ${word(STATUSES, one.status)}`} testId="cc-one">
           <p>{word(KINDS, one.kind)} on {d(one.occurred_on)}{one.handler ? ` · handled by ${one.handler}` : ''}{one.booking_number ? ` · booking ${one.booking_number}` : ''}{one.renter_name ? ` · renter ${one.renter_name}` : ''}{one.owner_name ? ` · owner ${one.owner_name}` : ''}
@@ -43,6 +48,7 @@ export async function CompanyClaims({ userId, aal, base, sp, financeBase }: { us
           {one.invoices.length ? <ul>{one.invoices.map((i) => <li key={i.id}>{i.invoice_number ?? 'Draft'} to {i.to_name}: {$(i.total_cents)} ({i.state}, received {$(i.paid_cents)})</li>)}</ul> : <p className="muted">None yet.</p>}
           {financeBase && <p><Link prefetch={false} className="btn btn--ghost btn--sm" href={`${financeBase}?tab=invoices&claim=${one.claim_number}`}>New invoice for this claim</Link></p>}
         </Card>
+        <PartsCard userId={userId} aal={aal} claim={one.claim_number} refresh={base} />
         <Card title="Change the claim"><ClaimForm c={{ ...one, handler_id: one.handler_id }} cars={l.cars} staff={l.staff} base={base} /></Card>
       </>) : <Card title={`${status === 'open' ? 'Open' : status === 'closed' ? 'Closed' : 'All'} claims`}><Table rows={l.rows} empty="No claims." cols={[
         { key: 'claim_number', label: 'Claim', render: (r) => <Link prefetch={false} className="link" href={`${base}?claim=${String(r.claim_number)}`}>{String(r.claim_number)}</Link> },

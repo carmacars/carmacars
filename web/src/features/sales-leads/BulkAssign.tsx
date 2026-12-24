@@ -2,9 +2,8 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { leadAct } from '@/server/actions/sales-leads';
-import { BEFORE_TODAY_FILTER, bulkWords, type BulkResult, type Person } from './model';
+import { BEFORE_TODAY_FILTER, BULK_FORM, bulkWords, type BulkResult, type Person } from './model';
 
-export const BULK_FORM = 'sl-bulk';
 const picked = () => Array.from(document.querySelectorAll<HTMLInputElement>(`input[form="${BULK_FORM}"][name="ids"]`));
 
 /** The Admin's bulk assignment (2411) above the lead list: the chosen cards, or everything the list's filter matches, to a

@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { claimPayload, claimPhotoKey, fuelLabel, MAX_PHOTOS, MAX_PICKED_PHOTOS, pickupNotRecorded, reportNote, returnReportable } from './claim.ts';
 
+import { partLinks, supplierMessage } from '../company-claims/part-links.ts';
+
 const now = new Date('2026-11-06T15:00:00Z');
 
 test('everything is optional: an empty form is a valid report', () => {
@@ -62,4 +64,15 @@ test('REQ-1059: the payload checked a second time is the same payload (odometer 
   assert.ok(first.ok);
   const again = claimPayload(first.payload as never, now);
   assert.deepEqual(again, first);
+});
+
+test('REQ-212: the part finder searches by the car, by part number once there is one, and never puts the VIN in a link', () => {
+  const car = { year: 2021, make: 'Kia', model: 'Forte', trim: 'EX', vin: '3KPF24AD0ME000000' };
+  const links = partLinks(car, { name: 'Front bumper & grille', part_number: null });
+  assert.ok(links.every(([, href]) => new URL(href).protocol === 'https:' && !href.includes(car.vin)));
+  assert.equal(new URL(links.find(([n]) => n === 'eBay')![1]).searchParams.get('_nkw'), '2021 Kia Forte Front bumper & grille');
+  assert.equal(new URL(partLinks(car, { name: 'Front bumper', part_number: '86511-M7000' }).find(([n]) => n === 'eBay')![1]).searchParams.get('_nkw'), '86511-M7000');
+  const msg = supplierMessage(car, [{ name: 'Front bumper', part_number: '86511-M7000', quantity: 1 }, { name: 'Clip', part_number: null, quantity: 6 }]);
+  assert.match(msg, /2021 Kia Forte EX, VIN 3KPF24AD0ME000000/);
+  assert.match(msg, /1 x Front bumper \(part number 86511-M7000\)\n- 6 x Clip\n/);
 });

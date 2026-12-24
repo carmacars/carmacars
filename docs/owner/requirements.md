@@ -2661,15 +2661,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5931')
 - Live check: sql select exists (select 1 from app.gsc_page_query where key ilike '%turo%' and impressions > 0)
 
-### REQ-212 Part sourcing tool for claims (later)
-- Status: not started
-- Proof: none yet. The owner said not to build it yet
-- Test: GAP
-- Asked: early Nov (chat turn 3714)
+### REQ-212 Part sourcing tool for claims
+- Status: in progress
+- Proof: supabase/migrations/7542_req212_claim_parts.sql (claim_parts, claim_part_quotes, app.claim_parts_read, app.claim_part_do), web/src/features/company-claims/Parts.tsx on every company claim and insurance claim, supabase/migrations/7543_req212_guides.sql
+- Test: supabase/tests/99_r49fin_finance.sql
+- Asked: early Nov (chat turn 3714); Dec 24 (build it now)
 - Owner: "Don’t build this yet, but I want to build a part sourcing tool every time my car is in a claim, but don’t build it yet. Just remember that I want that."
-- Rule: do not build now. When it is built: every car in a claim gets a part sourcing tool.
-- Done when: built only after the owner says to start; until then this item stays open and unbuilt.
-- Live check: owner part sourcing tool for claims is not built until the owner says to start
+- Owner: "Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." (Dec 24, which lifts the wait)
+- Rule: every car in a claim, the company's own or an insurer's, has a parts list: searches for each part, the quotes found, the cheapest total first, one chosen. Admin, Finance and Fleet use it; only an Admin marks a part ordered. It never orders or pays.
+- Done when: every open claim shows its parts list on the live site, a part can be listed, quoted and chosen there, and Parts to find lists every open claim.
+- Live check: sql select to_regclass('public.claim_parts') is not null and to_regprocedure('app.claim_parts_read(uuid,jsonb)') is not null
 
 ### REQ-213 A page for every major Toronto event
 - Status: done
@@ -3749,8 +3750,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: superseded REQ-736 Stripe closed the account on Dec 4, so no closure pack is sent; disputes now go through Airwallex (REQ-811)
 
 ### REQ-302 Quote Desk shows current quotes
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: Dec 24: the Supplier Quote Desk artifact names the best confirmed price of every item, labels prices nobody confirmed, has its check date, and the 9 quotes filed under the wrong item are moved. Open: the supplier replies since Dec 4 (needs the Almash Chrome)
 - Test: GAP
 - Asked: Nov 24 (chat turn 5920)
 - Owner: "U need to get me back on made in China asap and update the quote desk and also the rental desk"
@@ -13154,8 +13155,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner (device) on a phone: a new account adds a tracker by serial number and the last 6 digits of its IMEI, sees it, earns 100 points a month and adds the tracker pass to Apple Wallet once the Pass Type certificate is on the server
 
 ### REQ-1181 Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder
-- Status: not started
-- Proof: Dec 19: not built. Supplier follow-up and the forwarder comparison (Kakobuy and others) need the Supplier Quote Desk and Abbas's decision card; plan in /mnt/project-files/after-reset-dec15.md.
+- Status: in progress
+- Proof: docs/owner/supplier-forwarder-comparison.md (published prices of four forwarders, Dec 24) and a decision card for Abbas. Open: supplier replies since Dec 4 (needs the Almash Chrome) and the forwarders' written quotes (needs his go-ahead)
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "You need to do a follow-up on Alibaba and online jobs and Made in China. And then we have to find a company to use to ship everything to, have them package it all together, and then ship it here. I’m thinking like Kako Buy, for example."
 - Rule: Every supplier thread has a next action and the Supplier Quote Desk is current; a forwarder comparison (Kakobuy and others) is posted for his choice. Build notes: /mnt/project-files/after-reset-dec15.md.
