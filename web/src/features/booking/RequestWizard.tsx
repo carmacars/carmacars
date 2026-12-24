@@ -10,7 +10,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Calendar } from '@/features/calendar/Calendar';
 import { TimeSelect } from '@/features/calendar/TimeSelect';
-import { timeProblem } from '@/features/calendar/availability';
+import { clash, timeProblem } from '@/features/calendar/availability';
 import { useBlocks } from '@/features/car/CarBooking';
 import { AddressInput } from '@/features/forms/AddressInput';
 import { FAKE_TOKEN, Turnstile, freshTurnstileToken } from '@/features/forms/Turnstile';
@@ -18,6 +18,7 @@ import { publicEnv } from '@/lib/public-env';
 import { browserRpc } from '@/lib/browser-rpc';
 import { toWizardCar, type BookingCarRow, type WizardCarShape } from './wizard-car';
 import { SampleMatch } from './SampleMatch';
+import { FreeInstead } from './FreeInstead';
 import { addDays, clock, longDate, MONTHS, torontoMinutesNow, torontoToday, validIso, validTime } from '@/lib/dates';
 import { money } from '@/lib/format';
 import { photoUrl } from '@/lib/photo';
@@ -29,7 +30,7 @@ import { formatPhone } from '@/features/auth/phone';
 import { ChannelChoice } from '@/features/portal/NotifyChannel';
 import { CHANNEL_LABEL, type Channel } from '@/features/phone/alerts';
 import { AddonPicker, useAddonOptions } from '@/features/addons/AddonPicker';
-import { addonsFromQuery, noOwnerPlace, quoteOptions } from './request-options';
+import { addonsFromQuery, cleanName, fullName, noOwnerPlace, quoteOptions } from './request-options';
 import { useBookingGame } from '@/features/games/BookingGame';
 import { RequestNotice } from './RequestNotice';
 import { Estimate, useQuote, type LabelTokens } from './Estimate';
@@ -393,7 +394,7 @@ export function RequestWizard(p: WizardProps) {
     [WIZ.rows.ret, d.to ? `${longDate(d.to)}, ${clock(d.tt)}, ${placeText(d.returnAt, d.returnAddress.label || d.pickupAddress.label, d.returnAirport, WIZ.place.pickFrom)}` : '', 1],
     [WIZ.rows.driver, `${d.first} ${d.last}${age !== null ? WIZ.atPickup(age) : ''}`, 2], [WIZ.rows.contact, `${d.email}, ${d.phone}`, 2], [WIZ.rows.messages, CHANNEL_LABEL[channel], 2],
     [WIZ.rows.drivers, d.drivers.length ? d.drivers.map((x) => `${x.first} ${x.last}`).join(', ') : WIZ.none, 2],
-    [WIZ.rows.licence, d.licClass === 'other' ? WIZ.licOther(d.licIssuer) : d.licClass ? WIZ.licOntario(d.licClass) : '', 3], [WIZ.rows.coverage, d.coverage === '5' ? `${WIZ.insTitle}${d.insInsurer ? ` (${d.insInsurer})` : ''}` : car?.insuranceIncluded ? WIZ.covIncluded : covText[d.coverage] ?? '', 3],
+    [WIZ.rows.licence, d.licClass === 'other' ? WIZ.licOther(d.licIssuer) : d.licClass ? WIZ.licOntario(d.licClass) : '', 3], [WIZ.rows.coverage, d.coverage === '5' ? `${WIZ.insTitle}${d.insInsurer ? ` (${d.insInsurer})` : ''}` : car?.insuranceIncluded ? WIZ.covIncluded : (covText[d.coverage] ?? '').replace(', priced in your offer', q ? '' : ', priced in your offer'), 3],
     ...(car?.noCreditCard ? [[WIZ.rows.card, WIZ.cardRow, 3] as [string, string, number]] : []),
     [WIZ.rows.type, bookingType === 'non_refundable' ? WIZ.typeNonRef(p.tokens.nonRef) : WIZ.typeStd, 3],
     [WIZ.rows.addons, d.addons.filter((c) => c.quantity > 0).map((c) => { const o = addonOptions.find((x) => x.code === c.code); const n = o?.name ?? c.code.replace(/_/g, ' ');
@@ -451,6 +452,8 @@ export function RequestWizard(p: WizardProps) {
               <p className="hint">{WIZ.datesHint(p.tokens.maxDays)}</p>
               <div className="req__cal"><Calendar months={2} min={today} today={today} maxDays={p.rules.maxDays} blocks={blocks} from={d.from} to={d.to} onChange={(v) => { set('from', v.from); set('to', v.to); }} /></div>
               <p className="error" role="alert">{err('dates') ?? ''}</p>
+              {car && haveDates && clash(d.from, d.tf, d.to, d.tt, blocks) && <FreeInstead slug={car.slug} daily={car.daily} from={d.from} to={d.to} tf={d.tf} tt={d.tt} blocks={blocks} noticeMinutes={p.rules.noticeMinutes}
+                examples={p.options.filter((c) => c.isSample).map((c) => c.slug)} onDates={(v) => { set('from', v.from); set('to', v.to); }} onCar={(slug) => { set('car', slug); setErrors({}); }} />}
             </div>
             <div className="field-row"><TimeSelect id="rq-tf" label={WIZ.pickupTime} value={d.tf} onChange={(v) => set('tf', v)} /><TimeSelect id="rq-tt" label={WIZ.returnTime} value={d.tt} onChange={(v) => set('tt', v)} /></div>
             <p className="hint">{WIZ.timesHint(p.tokens.notice, p.tokens.turnaround)}</p>
@@ -459,7 +462,7 @@ export function RequestWizard(p: WizardProps) {
             <div className="req__nav"><span></span><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(1)) void askGate('request', () => { fromGate(); show(2); }); }}>{WIZ.toDriver}</button></div>
           </section>
 
-          <section data-step="2" data-guide="book-step-2" className="req__step stack-lg" aria-labelledby="rs2" hidden={step !== 2} onBlur={() => cap.capture({ name: `${d.first} ${d.last}`.trim(), email: d.email, phone: d.phone })}>
+          <section data-step="2" data-guide="book-step-2" className="req__step stack-lg" aria-labelledby="rs2" hidden={step !== 2} onBlur={() => cap.capture({ name: fullName(d), email: d.email, phone: d.phone })}>
             <h2 className="d3" id="rs2" tabIndex={-1}>{WIZ.s2}</h2>
             {profile && (fromProfile.length > 0 || profileNotes.length > 0) && <div className="alert alert--info" role="note" data-testid="rq-from-profile">
               <span className="alert__title">{WIZ.fromProfile}</span>
@@ -504,6 +507,7 @@ export function RequestWizard(p: WizardProps) {
                   </div>
                   <div className={fieldCls(`drivers.${i}.email`)}><label className="label" htmlFor={`rq-ad${i}-email`}>{WIZ.email}</label><input className="input" id={`rq-ad${i}-email`} type="email" value={x.email} onChange={(e) => upd('email', e.target.value)} {...aria(`drivers.${i}.email`, `rq-ad${i}-email`)} />{errEl(`drivers.${i}.email`, `rq-ad${i}-email`)}</div>
                   {renderDob({ prefix: `rq-ad${i}-dob`, y: x.dobY, m: x.dobM, dd: x.dobD, k: `drivers.${i}.dob`, onChange: (part, v) => upd(part, v) })}
+                  <div><button type="button" className="btn btn--ghost btn--sm" data-testid={`rq-ad${i}-remove`} onClick={() => { set('drivers', d.drivers.filter((_, n) => n !== i)); setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !k.startsWith('drivers')))); setFocusDriver(-1); document.querySelector<HTMLElement>('[data-testid="rq-add-driver"]')?.focus(); }}>{WIZ.removeDriver}<span className="vh"> {i + 1}</span></button></div>
                 </fieldset>
               );
             })}
@@ -512,7 +516,7 @@ export function RequestWizard(p: WizardProps) {
                 <option value="">{WIZ.chooseOne}</option>{HEARD_ABOUT.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select></div>
             <ReferrerPicker value={d.referrer} chosen={d.referrerKey} onChange={(text, key) => { set('referrer', text); set('referrerKey', key); }} />
-            <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(1)}>{WIZ.back}</button><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(2)) show(3); }}>{WIZ.toLicence}</button></div>
+            <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(1)}>{WIZ.back}</button><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(2)) { setD((x) => ({ ...cleanName(x), drivers: x.drivers.map(cleanName) })); show(3); } }}>{WIZ.toLicence}</button></div>
           </section>
 
           <section data-step="3" data-guide="book-step-3" className="req__step stack-lg" aria-labelledby="rs3" hidden={step !== 3}>

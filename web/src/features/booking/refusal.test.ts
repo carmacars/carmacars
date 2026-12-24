@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { at, nearestFree } from '../calendar/availability.ts';
+import { cleanName, sameName } from './request-options.ts';
 import { KEPT_HERE, addonsNote, refusalResult, transient, uniqueDrivers } from './refusal.ts';
 
 test('a refusal with a field puts the same message beside that field', () => {
@@ -33,4 +35,28 @@ test('the add-ons a request is sent without are named for staff, inside the note
   assert.equal(addonsNote('Flight AC 123', [{ code: 'baby_seat', quantity: 2 }, { code: 'chauffeur', quantity: 1, hours: 4 }, { code: 'x', quantity: 0 }], 500),
     'Add-ons asked for, not added online, please confirm: 2 x baby seat, 1 x chauffeur (4 h). Flight AC 123');
   assert.equal(addonsNote('y'.repeat(600), [{ code: 'baby_seat', quantity: 1 }], 500).length, 500);
+});
+
+test('REQ-1310: a name typed twice over the two boxes is cleaned, a real repeated name is kept', () => {
+  const c = (first: string, last: string) => { const n = cleanName({ first, last }); return `${n.first}|${n.last}`; };
+  assert.equal(c('Ana Maria Diaz', 'Maria Diaz'), 'Ana|Maria Diaz');
+  assert.equal(c('Ana  DIAZ', 'Diaz'), 'Ana|Diaz');
+  assert.equal(c('Ana', 'Ana Diaz'), 'Ana|Diaz');
+  assert.equal(c('Ana Diaz', 'Ana Diaz'), 'Ana|Diaz');
+  assert.equal(c('Ali', 'Ali'), 'Ali|Ali');
+  assert.equal(c('Mary Jane', 'Watson'), 'Mary Jane|Watson');
+});
+
+test('REQ-1310: the same person whatever the case, accents or middle name; a relative is not', () => {
+  assert.ok(sameName('avery TESTER', 'Avery Middle Tester'));
+  assert.ok(sameName('Zoë O\'Neil', 'zoe oneil'));
+  assert.ok(!sameName('Dina Tester', 'Maya Tester'));
+});
+
+test('REQ-1311: a taken car offers its nearest free dates of the same length, never in the past', () => {
+  const blocks: Array<[number, number]> = [[at('2027-01-18', '08:30'), at('2027-01-20', '11:30')]];
+  const ask = { from: '2027-01-17', tf: '10:00', to: '2027-01-20', tt: '10:00', blocks, until: '2027-06-01' };
+  assert.deepEqual(nearestFree({ ...ask, earliest: at('2027-01-02') }), [{ from: '2027-01-14', to: '2027-01-17' }, { from: '2027-01-21', to: '2027-01-24' }]);
+  assert.deepEqual(nearestFree({ ...ask, earliest: at('2027-01-15') }), [{ from: '2027-01-21', to: '2027-01-24' }]);
+  assert.deepEqual(nearestFree({ ...ask, earliest: at('2027-01-15'), until: '2027-01-22' }), []);
 });

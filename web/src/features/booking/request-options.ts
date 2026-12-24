@@ -20,6 +20,29 @@ export function ageOn(y: string, m: string, d: string, onIso: string): number | 
   return a;
 }
 export const dobIso = (y: string, m: string, d: string) => `${y.padStart(4, '0')}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+// REQ-1310: a driver's name and "is this the same person", the same rules as the database (app.person_names_match, 7460).
+const words = (s: string) => s.trim().split(/\s+/).filter(Boolean);
+const sameWord = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const endsWith = (x: string[], y: string[]) => y.length > 0 && x.length > y.length && y.every((w, i) => sameWord(w, x[x.length - y.length + i]!));
+const startsWith = (x: string[], y: string[]) => y.length > 0 && x.length > y.length && y.every((w, i) => sameWord(w, x[i]!));
+/** The first and last name boxes without a name typed twice: the full name in one box and part of it again in the other. */
+export function cleanName<T extends { first: string; last: string }>(d: T): T {
+  let f = words(d.first); let l = words(d.last);
+  if (f.length > 1 && f.length === l.length && f.every((w, i) => sameWord(w, l[i]!))) { l = f.slice(-1); f = f.slice(0, -1); }
+  else if (endsWith(f, l)) f = f.slice(0, f.length - l.length);
+  else if (startsWith(l, f)) l = l.slice(f.length);
+  return { ...d, first: f.join(' '), last: l.join(' ') };
+}
+export const fullName = (d: { first: string; last: string }) => { const c = cleanName(d); return `${c.first} ${c.last}`.trim(); };
+const nameTokens = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f'`\u2019\u2018]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+/** Case, accents, punctuation, middle names and the order of the names do not matter; an initial matches a first name. */
+export function sameName(a: string, b: string): boolean {
+  const x = nameTokens(a); const y = nameTokens(b);
+  if (!x.length || !y.length) return false;
+  const covers = (p: string[], q: string[]) => p.length > 1 && q.length > 1 && (q.includes(p[0]!) || (p[0]!.length === 1 && q.some((w) => w[0] === p[0]))) && q.includes(p[p.length - 1]!);
+  return x.join('') === y.join('') || covers(x, y) || covers(y, x);
+}
+
 /** The young driver band the quote prices. */
 export const band = (age: number | null) => (age === null ? '26_plus' : age < 21 ? '18_to_20' : age < 26 ? '21_to_25' : '26_plus');
 

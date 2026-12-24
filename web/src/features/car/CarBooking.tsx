@@ -11,6 +11,7 @@ import { addDays, shortDate, torontoMinutesNow, torontoToday, validIso, validTim
 import { money } from '@/lib/format';
 import { AddonPicker, useAddonOptions } from '@/features/addons/AddonPicker';
 import { addonsPayload, type AddonChoice } from '@/features/addons/model';
+import { FreeInstead } from '@/features/booking/FreeInstead';
 import { SampleMatch } from '@/features/booking/SampleMatch';
 import { gateOn, type GateRules } from '@/features/phone-gate/rules';
 import { usePhoneGate, useGatePassed } from '@/features/phone-gate/usePhoneGate';
@@ -23,6 +24,8 @@ export interface CarBookingProps {
   rates: { daily: number; weekend: number; weekly: number; monthly: number; multi?: number | null };
   maxDays: number; noticeMinutes: number; tokens: LabelTokens & { notice: string; turnaround: string; offerHours: string; hst: string; fullAge: string; youngA: string; youngB: string };
   allowsYoung: boolean;
+  /** REQ-1311: the car's class, and the example cars never offered instead of it */
+  cls: string; examples: string[];
   /** 0102: a sample (example) car offers the best real car free for the chosen dates */
   isSample?: boolean;
   /** r50 hotfix2 (5114): the car may be booked at once (the fleet read says; false for sample cars and owners kept off it) */
@@ -94,6 +97,7 @@ export function CarBooking(p: CarBookingProps) {
   const [collect, setCollect] = useState(!!sp.get('collect'));
   const [age, setAge] = useState<AgeBand>(() => { const a = sp.get('age') as AgeBand | null; return a && a in AGE_BANDS ? a : '26_plus'; });
   const [clashNote, setClashNote] = useState('');
+  const [taken, setTaken] = useState<{ from: string; to: string } | null>(null);
   // r40 (2421): a Platinum renter's Any car, any time: taken dates may be picked; the request goes to Fleet first
   const anyCarHours = useAnyCar();
   const open = anyCarHours !== null;
@@ -118,6 +122,7 @@ export function CarBooking(p: CarBookingProps) {
       // the calendar arrived after the page: the carried dates are taken, so clear them once
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setClashNote(W.clash(shortDate(from), shortDate(to)));
+      setTaken({ from, to });
       setFrom(''); setTo('');
     }
   }, [blocks, from, to, tf, tt, open]);
@@ -155,6 +160,8 @@ export function CarBooking(p: CarBookingProps) {
       <h2 className="d2" id="h-dates">{W.title}</h2>
       {open && <p className="alert alert--ok" data-testid="any-car-note"><span className="alert__title">{W.anyCar}</span><span>{W.anyCarBody(anyCarHours)}{ready && clash(from, tf, to, tt, blocks) ? W.anyCarTaken : ''}</span></p>}
       {clashNote && <p className="alert alert--warn"><span className="alert__title">{W.taken}</span><span>{clashNote}</span></p>}
+      {clashNote && taken && <FreeInstead slug={p.slug} cls={p.cls} daily={p.rates.daily} from={taken.from} to={taken.to} tf={tf} tt={tt} blocks={blocks} noticeMinutes={p.noticeMinutes} examples={p.examples}
+        onDates={(v) => { setFrom(v.from); setTo(v.to); setClashNote(''); }} />}
       {failed && <p className="alert alert--warn"><span className="alert__title">{W.noLive}</span><span>{W.noLiveBody}</span></p>}
       <div className="booking">
         <div className="booking__cal">
