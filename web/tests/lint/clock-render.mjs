@@ -6,7 +6,6 @@
 // (src/lib/use-toronto-now.ts) takes over after hydration; a date format names its timeZone.
 // Not counted: effects, handlers, callbacks, and a line with suppressHydrationWarning.
 import ts from 'typescript';
-import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 const LATER = /^(React\.)?(useEffect|useLayoutEffect|useCallback|setTimeout|setInterval|requestAnimationFrame)$/;
