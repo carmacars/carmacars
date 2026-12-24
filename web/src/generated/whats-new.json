@@ -1277,21 +1277,12 @@
      "Partner cars with no daily price are off the public site until their rates are set."
     ],
     "admins": [
+     "Public pages keep loading while the database is updated.",
      "Every charged toll is billed to the renter: from the deposit, or by a pay link when there is none.",
      "Deposit holds on the saved card are tried again by themselves until the pickup."
     ],
     "renters": [
      "Your deposit hold goes on your saved card in one tap. No need to type it again."
-    ]
-   }
-  },
-  "u20261224": {
-   "date": "2026-12-24",
-   "seq": 0,
-   "summary": "What went live on December 24, 2026.",
-   "sections": {
-    "admins": [
-     "Public pages keep loading while the database is updated."
     ]
    }
   }

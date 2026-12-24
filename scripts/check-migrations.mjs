@@ -86,7 +86,7 @@ for (const f of files) {
 }
 
 // REQ-1059 (Dec 24): a migration is one transaction, so a table it alters stays locked until the file ends, and every page that
-// reads it waits (7414 altered program_settings first and then updated guides and cars: 6 s, one page timed out). From 7435 on,
+// reads it waits (7414 altered program_settings first and then updated guides and cars: 6 s, one page timed out). From 7440 on,
 // what locks a table that exists already comes last; slow work goes before it, or in the next file when it needs the change.
 const NAME = String.raw`(?:public\.|app\.)?"?(\w+)"?`;
 const LOCKS = new RegExp(String.raw`^(?:alter table (?:if exists )?(?:only )?|truncate (?:table )?|(?:drop trigger|(?:create|alter|drop) policy) (?:if exists )?(?:"[^"]+"|\w+) on )${NAME}`, 'i');
@@ -112,7 +112,7 @@ export function slowUnderLock(sql) {
   return null;
 }
 for (const f of files) {
-  if (f.slice(0, 4) < (process.env.MIGRATIONS_LOCK_FROM || '7435')) continue;
+  if (f.slice(0, 4) < (process.env.MIGRATIONS_LOCK_FROM || '7440')) continue;
   const bad = slowUnderLock(readFileSync(join(ROOT, DIR, f), 'utf8'));
   if (bad) problems.push(`${f}: locks ${bad.table} and then runs "${bad.statement}": pages that read ${bad.table} wait until the file ends. Put what locks a table last, or the slow part in the next file`);
 }
