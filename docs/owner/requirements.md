@@ -13134,9 +13134,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Five pass kinds from one pass builder, each updating when its source changes (extends REQ-351, 780); needs the Wallet certificate click. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Each of the five adds on an iPhone and updates after a change.
 - Dec 19 2026 (REQ-1223): built Dec 18 (commit c96c3990d): web/src/server/wallet-kinds.ts (sales, admin, incident passes and who may hold each), web/src/features/wallet/pkpass.ts (booking pass in the Rewards tier colour with the points, owner pass), Apple web service updates. Nothing is signed until the Pass Type ID certificate is in place.
+- Dec 24 2026 (Abbas, card "Make the Apple Wallet certificate from here?": "Yes, make it and store it"): apps-native.yml platform wallet-cert makes the key, has Apple sign it through the App Store Connect API (scripts/deploy/wallet-cert.mjs) and keeps the five values in the vault. The server's settings file no longer drops a certificate of several lines (scripts/deploy/web-vps.sh). Guides: 7521.
 - Proof: web/src/server/wallet-kinds.ts, web/src/features/wallet/pkpass.ts, web/src/server/wallet.ts (walletReady), web/src/app/api/wallet/pass/[token]/route.ts
-- Test: web/src/features/wallet/pkpass.test.ts
-- Live check: owner developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > Pass Type IDs > the CarmaCars pass > Create Certificate, then add the five WALLET_* GitHub secrets (WALLET_PASS_CERT, WALLET_PASS_KEY, WALLET_WWDR_CERT, WALLET_PASS_TYPE_ID, WALLET_TEAM_ID) and add each pass on an iPhone
+- Test: web/src/features/wallet/pkpass.test.ts, web/src/lib/deploy-scripts.test.ts (a key of several lines reaches the server)
+- Live check: owner (device) once the certificate is on the server, add each pass on an iPhone and see it change
 
 ### REQ-1180 Sign-in, view, rewards, referrals, widgets and Wallet for tracker-only customers
 - Status: in progress
@@ -13145,7 +13146,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: A tracker_client role with web and app view of devices, trips and alerts, rewards, referrals, widget and Wallet pass, using the shared modules. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: A tracker-only test user signs up, sees the device, earns points, gets a pass.
 - Proof: supabase/migrations/7232_req1180_tracker_customers.sql and 7233 (tracker customers, trips, alerts, referral points, Admin list), web/src/app/account/trackers/page.tsx, apps/carmacars-native/app/trackers.tsx, Wallet kind tracker (web/src/server/wallet-kinds.ts); Dec 20: web/src/features/trackers/TrackerPage.tsx links a visitor with a tracker to sign in or create an account at /account/trackers
-- Test: web/src/features/mobile-api/contract.test.ts
+- Test: supabase/tests/99_req351_wallet.sql (tracker customers), web/src/features/mobile-api/contract.test.ts
+- Dec 24 2026: guide chapters (7521); the tracker alert email no longer shows our phone number in its help line (REQ-613, emails/src/layout.mjs).
 - Live check: code web/src/app/account/trackers/page.tsx has "server_tracker_customer_view"
 - Live check: owner (device) on a phone: a new account adds a tracker by serial number and the last 6 digits of its IMEI, sees it, earns 100 points a month and adds the tracker pass to Apple Wallet once the Pass Type certificate is on the server
 
@@ -13248,6 +13250,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-1190 Voice input on every long text field
 - Test: web/src/features/mobile-api/contract.test.ts (REQ-1190); apps/carmacars-native/src/ui/speak-core.test.ts
 - Proof: web: web/src/features/dictation/VoiceEnhancer.tsx mounted in the admin, staff, account (renter) and owner layouts; VoiceFill.tsx and extract.ts fill the offer form from a spoken quote (OfferComposer.tsx); POST /api/bug-report/transcribe takes any signed-in person (60 clips a day), the clip is dropped after use. App (Dec 19): apps/carmacars-native/src/ui/speak.tsx under every multiline Field of src/ui/kit.tsx, mobile route msg.voice (web/src/server/mobile/areas/messages.ts). Dec 23: Fill by voice on the app's offer form (a spoken quote filled the form on the local site). Open: a spoken clip on a real phone
+- Dec 24 2026: Fill by voice was only on the offer form. Now also on a rental added by hand, a toll or ticket, the three invoice builders and the expense form, website and app (web/src/features/dictation/extract-forms.ts, VoiceFillAs). Fixed: in Chrome only the words after the last pause were read. Test: web/src/features/glance/model.test.ts (spoken ticket, invoice, expense). Guides: 7521.
 - Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "When submitting invoices or tickets and tools, or inputting a booking, or adding in notes about a customer, or practically like any really like notes based field, or submission of a long or a lot of content, then you should be able to do the text-to-speech stuff, which gets transcribed and intelligently pulls information from it. Even like when quoting a booking, for example."
@@ -13263,9 +13266,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: apps/carmacars-native/src/widgets/trip.ios.tsx and work.ios.tsx (trip and work Live Activities), src/widgets/sync.ts (starts, updates, ends them; posts each activity's push token), web/src/features/glance/model.ts (liveProps), web/src/server/live-activity-push.ts (APNs liveactivity update while the app is closed, migration 7234); docs/changes/2026-12-18-req1179-1180-1190-1191-wallet-tracker-voice-island.md
 - Test: web/src/features/glance/model.test.ts
 - Live check: code apps/carmacars-native/src/widgets/work.ios.tsx has "work"
-- Live check: owner on an iPhone with build 1.0.32 or newer (and the APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID values on the server), start a rental: the return clock shows in the Dynamic Island and on the Lock Screen and updates with the app closed
+- Live check: owner on an iPhone with build 1.0.32 or newer (and the repository secrets APNS_KEY_P8 and APNS_KEY_ID), start a rental: the return clock shows in the Dynamic Island and on the Lock Screen and updates with the app closed
 - Dec 21: roadside help activity (a renter's open accident or breakdown with its report clock; migration 7347 server_renter_open_incident, glance.ts, model.ts workOf kind help, work.ios.tsx) and the call timer activity (apps/carmacars-native/src/widgets/call.ios.tsx, callProps in props.ts, useCallActivity in sync.ts, from the staff phone state in sphone/voice.ts) are built. Push-to-start (iOS 17.2): the app posts its start token to live.start (sync.ts addPushToStartTokenListener, routes.ts), 7347 live_activity_starts, live-activity-push.ts starts a trip or work activity by APNs (livePushStart), once per change.
 - Test (Dec 21): web/src/features/glance/model.test.ts (roadside help, push-to-start), apps/carmacars-native/src/widgets/call-props.test.ts, supabase/tests/99_req351_wallet.sql (7347)
+- Dec 24 2026: the website deploy now passes Apple's push key to the server (deploy-vps.yml, scripts/deploy/web-vps.sh); before, the secrets would have had no effect. Owner step: two repository secrets, APNS_KEY_P8 and APNS_KEY_ID (the team is read from APP_APPLE_TEAM_ID).
 
 ### REQ-1192 Desktop alert sounds but no popup, while the phone shows it
 - Status: in progress

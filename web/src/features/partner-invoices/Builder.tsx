@@ -8,6 +8,8 @@ import { DateInput } from '@/components/DateInput';
 import { DEFAULT_LINE, KINDS, linePayload, moveLine, totals, type DraftLine } from './model';
 import { InvoicePaper } from './InvoicePaper';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { INVOICE_VOICE, VoiceFillAs } from '@/features/dictation/VoiceFill';
+import { putLines } from '@/features/dictation/extract-forms';
 
 // The invoice builder (migration 0547): the partner, the claim it is for, the lines (editable wording, quantity and
 // amount, or a percentage of the partner's claim, tow or storage total), HST per line, the due date and reminders.
@@ -57,6 +59,10 @@ export function Builder({ partners, inv, refresh, base, cars = [] }: { partners:
   return (
     <div className="inv-split">
     <form className="stack adm-form" data-testid="pi-builder" onSubmit={(e) => { e.preventDefault(); save(false); }}>
+      <VoiceFillAs testId="pi-voice" as={INVOICE_VOICE} onApply={(v) => {
+        setF((s) => ({ ...s, claim_number: v.claim ?? s.claim_number, booking: v.booking ?? s.booking, due_on: v.due_on ?? s.due_on }));
+        setLines((ls) => putLines(ls, v.lines, (l) => ({ ...l, percent: '', base: '', hst: true }), (l) => !l.unit.trim() && !l.percent.trim()));
+      }} />
       <div className="adm-fields">
         <div className="field adm-field"><label className="label" htmlFor="pi-partner">Partner</label>
           <select className="select" id="pi-partner" required value={f.partner_id} onChange={(e) => pickPartner(e.target.value)} data-testid="pi-partner">

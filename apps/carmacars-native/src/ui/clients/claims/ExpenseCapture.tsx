@@ -5,6 +5,8 @@ import { randomUUID } from 'expo-crypto';
 import { color, radius, space, type } from '@/theme';
 import { Appear, Button, Card, Chip, Field, H2, P, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
+import { VoiceFillAs } from '@/ui/speak';
+import { expenseFinds, spokenExpense } from '@/shared';
 import type { ClientComp } from '../types';
 import { Status, Switch, Why, askVision, centsOf, dollars, pickPics, useCall, type Pic, type Say } from './_ui';
 import { mergeReads, money, normalizeReceipt, torontoToday, type ReceiptRead } from './web';
@@ -94,6 +96,8 @@ export const ExpenseCapture: ClientComp = ({ ctx: screen }) => {
           <Text style={[type.small, { flex: 1 }]}>{s.state === 'reading' ? 'Reading' : s.state === 'read' ? 'Read' : s.note ?? 'Not read: type the details'}</Text>
           <Button variant="outline" label="Remove" disabled={saving} onPress={() => remove(s.key)} />
         </View>))}</View> : null}
+      <VoiceFillAs testID="expense-voice" as={{ read: (t) => spokenExpense(t, ctx?.categories), finds: expenseFinds(ctx?.categories ?? []), say: 'Say the shop, the amount, the tax, the date and what it was for.' }}
+        onApply={(v) => { for (const [k, x] of [['amount', v.amount?.toFixed(2)], ['tax', v.tax?.toFixed(2)], ['date', v.on], ['vendor', v.vendor], ['category', v.category]] as const) if (x) set(k, x); }} />
       {problems.length > 0 ? <View testID="expense-problems">{problems.map((p) => <Small key={p} style={{ color: color.warn }}>{p}</Small>)}</View> : null}
       <Field label="Amount before tax ($)" value={f.amount} onChangeText={(v) => set('amount', v)} keyboardType="decimal-pad" testID="expense-amount" />
       <Field label="HST ($)" value={f.tax} onChangeText={(v) => set('tax', v)} keyboardType="decimal-pad" testID="expense-tax" />

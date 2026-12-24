@@ -15,7 +15,7 @@ export function maskNumbers(s: string): string {
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 const WEEK = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-const NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fourteen: 14, fifteen: 15, twenty: 20, thirty: 30 };
+export const NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fourteen: 14, fifteen: 15, twenty: 20, thirty: 30 };
 const p2 = (n: number) => String(n).padStart(2, '0');
 const iso = (d: Date, h: number, m: number) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(h)}:${p2(m)}`;
 
@@ -27,18 +27,22 @@ function timeNear(t: string): [number, number] {
   return [10, 0];
 }
 
-/** One date mention (today, tomorrow, a weekday, "December 20th", "20th of December", "2026-12-20") as a Date at local noon, or null. */
-export function dateIn(t: string, now: Date): Date | null {
+/** One date mention (today, tomorrow, a weekday, "December 20th", "20th of December 2026", "2026-12-20") as a Date at local noon, or null.
+ *  past: something that already happened (a ticket, a receipt), so a day without a year is the last one, not the next one. */
+export function dateIn(t: string, now: Date, past = false): Date | null {
   const s = t.toLowerCase();
   const base = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
   const add = (n: number) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + n, 12);
   const isoM = /\b(20\d{2})-(\d{2})-(\d{2})\b/.exec(s);
   if (isoM) return new Date(Number(isoM[1]), Number(isoM[2]) - 1, Number(isoM[3]), 12);
-  const md = new RegExp(`\\b(${MONTHS.join('|')})\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`).exec(s) ?? null;
-  const dm = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTHS.join('|')})\\b`).exec(s) ?? null;
+  const md = new RegExp(`\\b(${MONTHS.join('|')})\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(20\\d{2})\\b)?`).exec(s) ?? null;
+  const dm = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTHS.join('|')})\\b(?:,?\\s+(20\\d{2})\\b)?`).exec(s) ?? null;
   const mon = md ? MONTHS.indexOf(md[1]!) : dm ? MONTHS.indexOf(dm[2]!) : -1;
   const day = md ? Number(md[2]) : dm ? Number(dm[1]) : 0;
+  const year = Number(md?.[3] ?? dm?.[3] ?? 0);
   if (mon >= 0 && day >= 1 && day <= 31) {
+    if (year) return new Date(year, mon, day, 12);
+    if (past) { const d = new Date(now.getFullYear(), mon, day, 12); return d.getTime() > base.getTime() ? new Date(now.getFullYear() - 1, mon, day, 12) : d; }
     let d = new Date(now.getFullYear(), mon, day, 12);
     if (d.getTime() < base.getTime() - 86400e3) d = new Date(now.getFullYear() + 1, mon, day, 12);
     return d;
@@ -46,7 +50,9 @@ export function dateIn(t: string, now: Date): Date | null {
   if (/\bday after tomorrow\b/.test(s)) return add(2);
   if (/\btomorrow\b/.test(s)) return add(1);
   if (/\btoday\b|\btonight\b/.test(s)) return add(0);
+  if (/\byesterday\b/.test(s)) return add(-1);
   const w = new RegExp(`\\b(next\\s+)?(${WEEK.join('|')})\\b`).exec(s);
+  if (w && past) return add(-((now.getDay() - WEEK.indexOf(w[2]!) + 7) % 7 || 7));
   if (w) {
     let ahead = (WEEK.indexOf(w[2]!) - now.getDay() + 7) % 7;
     if (ahead === 0 || w[1]) ahead += ahead === 0 ? 7 : 0;

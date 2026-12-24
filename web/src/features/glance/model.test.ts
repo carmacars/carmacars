@@ -4,6 +4,7 @@ import { glanceView, type GlanceInput } from './model.ts';
 import { livePush, livePushStart } from './live-push.ts';
 import type { GlanceView } from './model.ts';
 import { extractSpoken, maskNumbers } from '../dictation/extract.ts';
+import { putLines, spokenExpense, spokenInvoice, spokenNotice } from '../dictation/extract-forms.ts';
 
 const base: GlanceInput = { now: '2026-12-18T15:00:00Z', roles: { admin: false, staff: false, owner: false, renter: false }, need: null, handovers: null, trip: null, earned: null };
 
@@ -109,5 +110,23 @@ test('booking numbers and plates are found, emails kept apart from phones', () =
 test('a spoken card number is removed before anything is kept', () => {
   assert.equal(maskNumbers('card 4111 1111 1111 1111 ok'), 'card [number removed] ok');
   assert.equal(extractSpoken('the card is 4111111111111111', NOW).text.includes('4111'), false);
+});
+// REQ-1190: tickets, tolls, invoices and expenses by voice; a day that already happened is never moved to next year
+test('spoken ticket: kind, issuer, number, plate, day, amount and due date', () => {
+  const n = spokenNotice('Parking ticket from the City of Toronto, notice number PT 4471 902, plate ABCD 123, on December 3rd at 3:30 pm at 12 King Street West, 75 dollars, due January 15th', NOW);
+  assert.deepEqual({ ...n, text: '' }, { text: '', kind: 'parking', authority: 'City of Toronto', notice_number: 'PT4471902', plate: 'ABCD 123', day: '2026-12-03', time: '15:30', amount: 75, place: '12 King Street West', due_on: '2027-01-15', received_on: null });
+  const t = spokenNotice('407 toll, plate CBXT 456, last Tuesday, $18.42', NOW);
+  assert.deepEqual([t.kind, t.authority, t.day, t.time, t.amount], ['toll_invoice', '407 ETR', '2026-12-15', null, 18.42]);
+});
+test('spoken invoice: who, lines with quantities, due date; the spoken words are never a line', () => {
+  const v = spokenInvoice('Invoice Blue Water Towing, three days of storage at 80 dollars a day and a tow for $1,250, claim CLM-1001, due January 5th', NOW);
+  assert.deepEqual([v.name, v.claim, v.due_on], ['Blue Water Towing', 'CLM-1001', '2027-01-05']);
+  assert.deepEqual(v.lines, [{ description: 'Storage', quantity: '3', unit: '80.00' }, { description: 'Tow', quantity: '1', unit: '1250.00' }]);
+  const typed = { description: 'Typed', unit: '5.00' }, empty = { description: '', unit: '' };
+  assert.deepEqual(putLines([typed, empty], v.lines, (l) => ({ description: l.description, unit: l.unit })).map((l) => l.description), ['Typed', 'Storage', 'Tow']);
+});
+test('spoken expense: the tax is not the amount, the day is in the past', () => {
+  const x = spokenExpense('Oil change at Canadian Tire yesterday, 89 dollars plus 11.57 dollars HST, booking CC-10692', [{ code: 'maint', label: 'Oil and service' }], NOW);
+  assert.deepEqual([x.amount, x.tax, x.on, x.vendor, x.category, x.booking], [89, 11.57, '2026-12-17', 'Canadian Tire', 'maint', 'CC-10692']);
 });
 }

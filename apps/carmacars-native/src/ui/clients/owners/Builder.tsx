@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Appear, Button, Check, Field, H3, Notice, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
+import { INVOICE_VOICE, VoiceFillAs } from '@/ui/speak';
+import { putLines } from '@/shared';
 import { space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { dollarsText, Pick, Sheet, useAct } from './lib';
@@ -68,6 +70,10 @@ export const Builder: ClientComp<{ partners: Partner[]; inv?: InvoiceIn; refresh
   };
   return (
     <View testID="pi-builder" style={{ gap: space.sm }}>
+      <VoiceFillAs testID="pi-voice" as={INVOICE_VOICE} onApply={(v) => {
+        setF((s) => ({ ...s, claim_number: v.claim ?? s.claim_number, booking: v.booking ?? s.booking, due_on: v.due_on ?? s.due_on }));
+        setLines((ls) => putLines(ls, v.lines, (l) => ({ ...l, percent: '', base: '', hst: true }), (l) => !l.unit.trim() && !l.percent.trim()));
+      }} />
       <Pick label="Partner" value={f.partner_id} onChange={pickPartner} options={p.partners.map((x) => [x.id, x.name])} testID="pi-partner" />
       <Pick label="For" value={f.kind} onChange={set('kind')} options={KINDS} />
       <Field label="Claim number" value={f.claim_number} onChangeText={set('claim_number')} testID="pi-claim_number" />

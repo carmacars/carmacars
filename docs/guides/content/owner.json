@@ -83,6 +83,13 @@
    "body_md": "Your payouts are sent by bank transfer after an Admin approves them in the Sunday call.\n\n## How you are paid\n\n1. Add your bank account under **Account** > **Banking**, \"Where we pay you\".\n2. Your statement is approved. Admins approve each payout in the Sunday call, and the transfer arrives by bank transfer shortly after.\n3. No bank account yet? You get an email asking for it. We never ask for bank details by email or text, so use the page only.\n"
   },
   {
+   "kind": "chapter",
+   "slug": "your-car-on-your-iphone",
+   "title": "Your car on your iPhone",
+   "blurb": "The earnings pass and the Lock Screen.",
+   "body_md": "Your earnings in Apple Wallet, and the Lock Screen while your car is out.\n\n4. In the app, open **Earnings** and press \"Add my earnings to Apple Wallet\". The pass changes by itself when your earnings change.\n5. While your car is on rent, the Lock Screen says your car is out. Tap it to open the car.\n"
+  },
+  {
    "kind": "reference",
    "slug": "quick-reference",
    "title": "Quick reference",
