@@ -204,6 +204,7 @@ export const SCREEN_PAGES: Record<string, () => Promise<PageModule>> = {
   "/admin/statements": () => import("@/app/admin/statements/page"),
   "/admin/statements/[id]": () => import("@/app/admin/statements/[id]/page"),
   "/admin/style-guide": () => import("@/app/admin/style-guide/page"),
+  "/admin/supplier-quotes": () => import("@/app/admin/supplier-quotes/page"),
   "/admin/tasks": () => import("@/app/admin/tasks/page"),
   "/admin/timesheet": () => import("@/app/admin/timesheet/page"),
   "/admin/tolls": () => import("@/app/admin/tolls/page"),

@@ -14305,12 +14305,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from notification_catalogue where code = 'pdf_sign_request') and not exists (select 1 from pdf_sign_documents where status = 'signed' and signed_document_id is null and completed_at < now() - interval '1 hour')
 
 ### REQ-1340 Compare supplier quotes in one place (Dec 24 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 16. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: quotes from email and PDF are compared side by side.
-- Proof: none yet; build state not checked in code
-- Test: GAP
+- Proof: supabase/migrations/7555_req1340_supplier_quotes.sql (suppliers, sourcing_items, supplier_quotes); web/src/app/admin/supplier-quotes/page.tsx; web/src/features/sourcing/{quote.ts,SupplierQuoteForm.tsx,SupplierQuotes.tsx}; connector tools in web/src/features/api-access/tools.ts; app form apps/carmacars-native/src/ui/clients/claims/SupplierQuoteForm.tsx. Still open: the real quotes are not loaded and no supplier has been asked about Alipay or cards.
+- Test: supabase/tests/99_r50h2_expense_receipts.sql (REQ-1340 section); web/src/features/expenses/receipt-read.test.ts; web/src/features/api-access/tools.test.ts
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7555')
 - Done when: each product shows every supplier quote and payment method, unasked quotes apart, and products with no quote are listed.
 
 ### REQ-1341 Agent activity view with undo (Dec 24 2026)

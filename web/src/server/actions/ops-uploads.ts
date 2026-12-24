@@ -89,3 +89,19 @@ export async function markRideshareReady(request: string, booking: string): Prom
     return { ok: true, data: null };
   } catch (e) { return fail(e); }
 }
+
+/** REQ-1340 (7555): a supplier's quote from the form (JSON in "quote"), with the PDF or photo it was read from. It is saved unverified. */
+export async function saveSupplierQuote(form: FormData): Promise<R<{ id: string; item_id: string }>> {
+  let stored: Stored | null = null;
+  try {
+    const { user, aal } = await me();
+    let quote: Record<string, unknown>;
+    try { quote = JSON.parse(String(form.get('quote') ?? '{}')) as Record<string, unknown>; } catch { return { ok: false, code: 'invalid', message: 'The quote could not be read.' }; }
+    const file = form.get('file');
+    if (file) stored = await store(file, 'quotes', user.id);
+    const source = String(form.get('source') ?? 'manual');
+    const data = await door<{ id: string; item_id: string }>(user.id, 'admin_do', 'supplier_quote_save', { ...quote, _source: source, file: stored }, aal);
+    revalidatePath('/admin/supplier-quotes');
+    return { ok: true, data };
+  } catch (e) { if (stored) await unstore([stored.path]); return fail(e); }
+}

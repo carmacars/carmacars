@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, claimFileKind } from './tools.ts';
+import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, SUPPLIER_QUOTE_TOOLS, claimFileKind } from './tools.ts';
 
 test('every tool names a known scope, and only the update tools write', () => {
   for (const t of TOOLS) assert.ok(t.scope === 'any' || (SCOPES as readonly string[]).includes(t.scope), t.name);
@@ -518,4 +518,16 @@ test('REQ-1284: the one tool that releases payouts takes only the approved total
   const t = TOOLS.find((x) => x.name === 'payout_run_release_once')!;
   assert.deepEqual([t.scope, t.destructive, t.inputSchema.required], ['admin:write', true, ['total_cents', 'approval']]);
   assert.deepEqual(Object.keys(t.inputSchema.properties as object).sort(), ['approval', 'confirm', 'preview_id', 'silent', 'total_cents']);
+});
+
+test('REQ-1340 (7555): supplier quotes are read and saved with a preview; no tool confirms a price, and each is wired in the database', () => {
+  const names = SUPPLIER_QUOTE_TOOLS.map((x) => [x.name, x.scope]);
+  assert.deepEqual(names, [['list_supplier_quotes', 'admin:read'], ['list_supplier_quote_emails', 'admin:read'], ['save_sourcing_item', 'admin:write'], ['save_supplier', 'admin:write'], ['save_supplier_quote', 'admin:write']]);
+  const sql = readFileSync(new URL('../../../../supabase/migrations/7555_req1340_supplier_quotes.sql', import.meta.url), 'utf8');
+  for (const t of SUPPLIER_QUOTE_TOOLS) {
+    assert.ok(TOOLS.includes(t) && sql.includes(`'${t.name}'`), t.name);
+    const props = Object.keys(t.inputSchema.properties as object);
+    assert.ok(!props.some((k) => /verif|confirmed/.test(k)), t.name);
+    assert.equal(props.includes('preview_id'), !t.readOnly, t.name);
+  }
 });

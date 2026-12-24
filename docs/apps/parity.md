@@ -3,7 +3,7 @@
 Every page of the website (web/src/app, page.tsx) and its native screen in apps/carmacars-native. A row is done when the native screen has the page's words, images, buttons, animations and workflow, checked side by side at 375 px. Generated Dec 7 2026 from the web routes; slice threads tick their rows.
 
 Status: native = a native screen exists (check it against the web page); native (screen route) = the app draws the website page from the screen route (web/src/server/mobile/screen-pages.ts) with native parts, and every client part on it has a native counterpart (REQ-1131, Dec 13: no todo rows left; a client part with no counterpart draws nothing, so the counterpart list is checked when a page gains one).
-Count: 512 web pages, 259 with their own native screen, the rest drawn through the screen route.
+Count: 513 web pages, 259 with their own native screen, the rest drawn through the screen route.
 
 ## Slice 1 Renter and public (134 pages)
 
@@ -394,7 +394,7 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /owner/vehicles/[id] | owner/vehicles/[id] | native |
 | /owner/vehicles/add | owner/vehicles/add | native |
 
-## Slice 5 Admin rest (151 pages)
+## Slice 5 Admin rest (152 pages)
 
 | Web page | Native screen | Status |
 | --- | --- | --- |
@@ -539,6 +539,7 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /admin/statements | /s?path=/admin/statements | native (screen route) |
 | /admin/statements/[id] | /s?path=/admin/statements/[id] | native (screen route) |
 | /admin/style-guide | /s?path=/admin/style-guide | native (screen route) |
+| /admin/supplier-quotes | /s?path=/admin/supplier-quotes | native (screen route) |
 | /admin/timesheet | /s?path=/admin/timesheet | native (screen route) |
 | /admin/tolls | /s?path=/admin/tolls | native (screen route) |
 | /admin/tolls/[id] | /s?path=/admin/tolls/[id] | native (screen route) |
