@@ -14110,3 +14110,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7422_req1289_request_to_offer.sql; web/src/features/admin/SendChecks.tsx; web/src/features/api-access/tools.ts
 - Test: supabase/tests/99_licence_reader.sql (REQ-1289); web/src/features/api-access/tools.test.ts
 - Done when: on the live site a request's button reads Turn into offer, the review screen shows what sending changes and the other open requests before Send, the connector's send_offer takes the agreed price on the request, and no lone driver is charged an additional driver fee.
+
+### REQ-1293 A partner car with no daily price never shows a made-up one (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 01:21 UTC (Abbas)
+- Owner: "The sprinters are showing the hourly rates for chauffeur services for daily rental rates. Fix that. It's for the partner cars."
+- Found: the only listed Sprinter rental is a partner chauffeur van with no daily price. It showed the Standard class default, $60 a day. Three more cars of that partner with no daily price showed class defaults.
+- Rule: a car marked price on request is not listed until a person sets its rates. Sales still sees it and sets the price on the offer. (Hiding rather than showing "Price on request" was the coordinator's pick, easy to reverse.)
+- Proof: supabase/migrations/7435_req1293_no_price_no_listing.sql
+- Test: supabase/tests/99_r50h2_partner_agreements.sql (REQ-1293)
+- Done when: on the live site /cars/mercedes-benz-sprinter shows no daily price and the four cars are not in the public fleet.
+- Live check: sql select not exists (select 1 from vehicle_listings l join vehicles v on v.id = l.vehicle_id where v.price_on_request and l.status in ('published', 'paused'))
