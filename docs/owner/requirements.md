@@ -5524,8 +5524,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-447 Interior photos lose the background; Luup, RideAlike and Turo are search synonyms
 - Status: in progress
-- Proof: web/src/features/turo-pages/content.ts and search/index-items.ts (Luup and RideAlike named as search words on the Turo alternatives page and the site search). Open: interior photos still keep their background (needs the photo pipeline: Gemini on the owner's laptop)
-- Test: GAP
+- Proof: web/src/features/turo-pages/content.ts and search/index-items.ts (Luup and RideAlike named as search words on the Turo alternatives page and the site search). web/src/features/listing/r48.ts now asks Gemini to remove the background seen through windows and doors on interior views. Open: interior views still to be made in the Gemini studio
+- Test: web/src/features/listing/r48.test.ts (interior words)
 - Asked: Nov 5 (chat turn 2974; date inferred)
 - Owner: "More interior photos. Remove the background on interior photos. Add luup, ridealike and turo as SEO synonyms." (from the audit file, not re-pulled)
 - Rule: Interior photos have the background removed or replaced like the exterior ones; each car shows more interior photos. Pages and answer text name Luup, RideAlike and Turo as alternatives (REQ-211 covers Turo complaints only).
@@ -13013,8 +13013,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 14 2026 (Abbas, via the coordinator)
 - Owner: "i want the exact same angles" (and: a listing that mixed an Escalade with another car's interior from dummy bookings had the wrong colour and spec)
-- Rule: a Gemini view is made only from the actual car's own photos: never the stock photo of the model when the car has photos, never the check-in or check-out photos of a test or stand-in booking. Every view has a sample angle reference, and a result that comes back off-angle is not pasted but made again (the three-quarter views still have no reference drawing: open).
-- Proof: web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7223_req1202_gemini_sources_no_test_bookings.sql
+- Rule: a Gemini view is made only from the actual car's own photos: never the stock photo of the model when the car has photos, never the check-in or check-out photos of a test or stand-in booking. Every view has a sample angle reference, and a result that comes back off-angle is not pasted but made again. The three-quarter views have their own drawn camera reference (7580); the rear one is taken from the passenger side, so the nose points right as the sample photo does.
+- Proof: web/src/features/gemini-studio/studio.ts and web/src/features/listing/worker.ts (stock photo only for a car with none); supabase/migrations/7223_req1202_gemini_sources_no_test_bookings.sql; web/src/features/car/quarter.ts and supabase/migrations/7580_req1202_three_quarter_guides.sql (three-quarter and wheel references)
 - Test: web/src/features/listing/r48.test.ts; supabase/tests/99_r48_plates_present.sql (REQ-1202 block)
 - Done when: the renders already made are re-checked in Chrome, the three-quarter views have a sample reference, and no listing mixes in another car's photos.
 
