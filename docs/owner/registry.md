@@ -157,7 +157,7 @@ Live through 4z77 (06:50Z, includes 7440). Next free migration: 7441. Next free 
 
 ## earlier block (Dec 24 20:17Z)
 
-Blocks: "Test and improve the CarmaCars portals" (claude/project-thread-d7ucft) holds REQ-1297 to 1308 and migrations 7446 to 7457. "Public site and renter journey testing" (claude/project-thread-d9o15o) holds REQ-1309 to 1320 and migrations 7458 to 7469. "Native app improvements" (claude/project-thread-opt8ry) holds REQ-1321, 1322, 1323 and migration 7470. 77fdka holds migrations 7471 to 7520 (older open requests; unused ones come back). be2ath holds REQ-1324 to 1328 and migrations 7521 to 7524 (urgent insurer calls). "Fix renter balances, invoices and offers" holds REQ-1329 to 1333 and migrations 7525 to 7529. 7445 uhma6p, in train4z83. Live through 4z82. Next free migration: 7530. Next free REQ: 1334.
+Blocks: "Test and improve the CarmaCars portals" (claude/project-thread-d7ucft) holds REQ-1297 to 1308 and migrations 7446 to 7457. "Public site and renter journey testing" (claude/project-thread-d9o15o) holds REQ-1309 to 1320 and migrations 7458 to 7469. "Native app improvements" (claude/project-thread-opt8ry) holds REQ-1321, 1322, 1323 and migration 7470. 77fdka holds migrations 7471 to 7520 (older open requests; unused ones come back). be2ath holds REQ-1324 to 1328 and migrations 7521 to 7524 (urgent insurer calls). "Fix renter balances, invoices and offers" holds REQ-1329 to 1333 and migrations 7525 to 7529. "Ship finished work that never merged" (claude/project-thread-ox490l) holds migrations 7530 to 7541. 7445 uhma6p, in train4z83. Live through 4z82. Next free migration: 7542. Next free REQ: 1334.
 
 ## THIS BLOCK IS CURRENT (Dec 24 20:25Z)
 
