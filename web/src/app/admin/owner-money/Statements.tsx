@@ -10,15 +10,17 @@ const lastMonth = () => { const n = new Date(); return new Date(Date.UTC(n.getUT
 
 // Owner statements (11-statements-and-reports.md section 2).
 export async function Statements({ ctx: { list }, sp }: { ctx: AdminPage; sp: Record<string, string | undefined> }) {
-  const [{ rows }, owners] = await Promise.all([list('owner_statements', { eq: sp.status ? { status: sp.status } : {}, order: 'statement_month', limit: 300 }), list<{ id: string; legal_name: string; kind?: string }>('owners', { order: 'legal_name', asc: true, limit: 500 })]);
+  // each tile counts its own status, whatever the list is filtered to
+  const n = (status: string) => list('owner_statements', { eq: { status }, limit: 1 }).then((r) => r.count);
+  const [{ rows }, drafts, approved, paid, owners] = await Promise.all([list('owner_statements', { eq: sp.status ? { status: sp.status } : {}, order: 'statement_month', limit: 300 }), n('draft'), n('approved'), n('paid'), list<{ id: string; legal_name: string; kind?: string }>('owners', { order: 'legal_name', asc: true, limit: 500 })]);
   return (<>
     <PageHead title="Owner statements">
       <Act action="statements_build_all" label="Build all for a month" fields={[{ name: 'month', label: 'Month (first day)', type: 'date', required: true, value: lastMonth() }]} refresh={['/admin/owner-money']} />
       <Act action="statement_build" label="Build one" variant="primary" testId="statement-build" go="/admin/statements/{id}" fields={[{ name: 'owner', label: 'Owner', type: 'select', required: true, options: owners.rows.filter((o) => o.kind !== 'company').map((o) => [o.id, o.kind === 'partner' ? `${o.legal_name} (partner)` : o.legal_name]) }, { name: 'month', label: 'Month (first day)', type: 'date', required: true, value: lastMonth() }]} />
     </PageHead>
-    <Tiles items={[{ k: 'Drafts to approve', v: String(rows.filter((r) => r.status === 'draft').length), href: '/admin/owner-money?tab=statements&status=draft', warn: rows.some((r) => r.status === 'draft') },
-      { k: 'Approved', v: String(rows.filter((r) => r.status === 'approved').length), href: '/admin/owner-money?tab=statements&status=approved' },
-      { k: 'Paid', v: String(rows.filter((r) => r.status === 'paid').length), href: '/admin/owner-money?tab=statements&status=paid' }]} />
+    <Tiles items={[{ k: 'Drafts to approve', v: String(drafts), href: '/admin/owner-money?tab=statements&status=draft', warn: drafts > 0 },
+      { k: 'Approved', v: String(approved), href: '/admin/owner-money?tab=statements&status=approved' },
+      { k: 'Paid', v: String(paid), href: '/admin/owner-money?tab=statements&status=paid' }]} />
     <ListFilters id="admin-owner-money-statements-status" base="/admin/owner-money?tab=statements" sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['draft', 'Draft'], ['approved', 'Approved'], ['paid', 'Paid'], ['void', 'Void']] }} />
     <Table<R> testId="statements" rows={rows} empty="No statements yet." cols={[{ key: 'statement_number', label: 'Statement', render: (r) => <Link prefetch={false} className="link" href={`/admin/statements/${String(r.id)}`}>{String(r.statement_number ?? 'draft')}</Link> },
       { key: 'owner_name', label: 'Owner' }, { key: 'statement_month', label: 'Period', render: (r) => periodOf(r as { statement_month: string }) }, { key: 'version', label: 'v', num: true },

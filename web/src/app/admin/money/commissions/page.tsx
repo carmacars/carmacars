@@ -21,6 +21,8 @@ type OwnerReq = { id: string; owner_id: string; owner: string; staff: string; mo
 const STAGE: Record<string, string> = { applied: 'Applied', declined: 'Application declined', approved: 'Approved', car_live: 'Car live', first_paid_rental: 'First paid rental' };
 
 const METHODS: Array<[string, string]> = [['e_transfer', 'e-Transfer'], ['bank_transfer', 'Bank transfer'], ['wise', 'Wise'], ['cash', 'Cash'], ['pay_statement', 'On the monthly pay statement'], ['other', 'Another way']];
+// short in the list, whole on a hover: the long line pushed Approve and Reverse off a laptop screen
+const FROM_SHORT: Record<string, string> = { carmacars_expense: 'CarmaCars', owner_revenue: 'Before Owner Revenue', carmacars_commission: 'Our commission', carmacars: 'CarmaCars' };
 const FROM: Record<string, string> = { carmacars_expense: 'Owner brought in: a CarmaCars expense, never before Owner Revenue', owner_revenue: 'Owner\'s car: a kickback before Owner Revenue', carmacars_commission: 'Partner\'s car: from CarmaCars\' commission', carmacars: 'CarmaCars-owned car: a CarmaCars expense' };
 
 // Admin > Money > Staff commissions (migration 0058): each person's commissions by status, approval (one by one or a
@@ -106,11 +108,12 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
     </Card>
     <ListFilters id="admin-money-commissions-status" base={base} sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['pending_approval', 'Pending approval'], ['approved', 'Approved'], ['accruing', 'Not earned yet'], ['paid', 'Paid']] }} />
     <Table<Row & R> testId="commission-list" rows={data.rows as Array<Row & R>} rowKey={(r) => r.id} empty="No commissions with this status." cols={[
-      { key: 'name', label: 'Staff member' }, { key: 'booking_number', label: 'Booking', className: 'wrap', render: (r) => <><BookingLink n={r.booking_number} />{r.what ? <span className="adm-sub">{r.what}</span> : null}</> }, { key: 'month_label', label: 'Month' },
-      { key: 'rental_days', label: 'Days', num: true, render: (r) => (r.kind === 'commission' ? r.rental_days : '') }, { key: 'base_cents', label: 'Rental charge and add-ons', num: true, render: (r) => (r.scheme === 'recruit_flat' ? '' : <>{$(r.base_cents)}{Number(r.addon_base_cents ?? 0) > 0 ? <span className="adm-sub" data-testid="commission-addons">incl. {$(r.addon_base_cents)} add-ons</span> : null}</>) },
+      { key: 'name', label: 'Staff member' }, { key: 'booking_number', label: 'Booking', className: 'wrap', render: (r) => <><BookingLink n={r.booking_number} />{r.what ? <span className="adm-sub">{r.what}</span> : null}</> },
+      { key: 'month_label', label: 'Month', render: (r) => <>{r.month_label}{r.kind === 'commission' && r.rental_days != null ? <span className="adm-sub">{r.rental_days} day{Number(r.rental_days) === 1 ? '' : 's'}</span> : null}</> },
+      { key: 'base_cents', label: 'Rental and add-ons', num: true, render: (r) => (r.scheme === 'recruit_flat' ? '' : <>{$(r.base_cents)}{Number(r.addon_base_cents ?? 0) > 0 ? <span className="adm-sub" data-testid="commission-addons">incl. {$(r.addon_base_cents)} add-ons</span> : null}</>) },
       { key: 'rate_bps', label: 'Rate', num: true, render: (r) => (r.scheme === 'recruit_flat' ? 'flat' : pctBps(r.rate_bps)) }, { key: 'amount_cents', label: 'Commission', num: true, render: (r) => $(r.amount_cents) },
       { key: 'status', label: 'Status', className: 'wrap', render: (r) => <span>{statusWords(r).replace('your next', 'the next')}{r.reason ? <span className="adm-sub">{r.reason}</span> : null}</span> },
-      { key: 'paid_from', label: 'Paid from', className: 'wrap', render: (r) => FROM[r.paid_from] ?? '' },
+      { key: 'paid_from', label: 'Paid from', className: 'wrap', render: (r) => <span title={FROM[r.paid_from]}>{FROM_SHORT[r.paid_from] ?? ''}</span> },
       { key: 'act', label: '', render: (r) => <span className="adm-actions">
         {r.approvable && <Act action="commission_approve" payload={{ ids: [r.id] }} label="Approve" testId={`approve-${r.booking_number}`} refresh={[base]} done="Approved." />}
         {(r.kind === 'commission' || r.kind === 'owner_recruit') && ['accruing', 'pending_approval', 'approved', 'paid'].includes(r.status) && <Act action="commission_reverse" payload={{ id: r.id }} label="Reverse" refresh={[base]} done="Reversed."

@@ -146,7 +146,7 @@
 /* ---------------------------------------------------------------- charts */
 .pu-chart { display: grid; gap: var(--s-3); margin: 0; min-width: 0; }
 .pu-chart__plot { position: relative; min-width: 0; }
-.pu-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pu-chart svg { display: block; width: 100%; max-width: 44rem; height: auto; overflow: visible; } /* the axis text grows with the drawing: on a wide card it was twice the page's */
 .pu-chart__cap { font-size: var(--fs-xs); color: var(--text-2); }
 .pu-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-2); align-items: end; height: 11rem; padding-top: 1.6rem; border-bottom: 1px solid var(--grey-300); }
 .pu-bar { position: relative; height: 100%; display: grid; align-items: end; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: default; }
