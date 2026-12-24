@@ -433,6 +433,17 @@ select test.throws('K the payout waits while the owner''s invoice is open',
 select app.door(test.id('zrm_admin'), 'aal2', 'admin_do', 'owner_payout_choice', jsonb_build_object('owner_id', test.id('owner:zrm_fm5'), 'choice', 'deduct'));
 select test.eq('K Admin sets deduct: the invoice is deducted again and the statement no longer waits', pg_temp.zrm_ded() > 0 and (select invoice_choice from owner_statements where id = (select st from zrm_pc)) = 'deduct', true);
 select test.throws('K then the payout only needs the Admin call', format('select app.payout_approve_in_call(%L, %L, null)', test.id('zrm_admin'), test.id('payout:zrm_pc')), 'Admin call');
+-- 7454: the rest of a partly paid invoice comes off the payout once the owner (or an Admin for them) picked deduct
+create temp table zrm_pp as select (select inv from zrm_pc) inv, (select total_cents from owner_invoices where id = (select inv from zrm_pc)) total;
+update owner_invoices set status = 'issued', paid_cents = 10000, collect_by = 'bank_debit' where id = (select inv from zrm_pp);
+update owners set payout_invoice_choice_at = null where id = test.id('owner:zrm_fm5');
+select test.eq('K partly paid, nobody picked: left open as before', app.owner_uncollected_to_payout(test.id('owner:zrm_fm5'), date '2026-12-10'), 0);
+update owners set payout_invoice_choice_at = now() where id = test.id('owner:zrm_fm5');
+select test.eq('K partly paid, deduct picked: moved to the payout', app.owner_uncollected_to_payout(test.id('owner:zrm_fm5'), date '2026-12-10'), 1);
+select app.build_owner_statement(test.id('owner:zrm_fm5'), date '2026-11-01');
+select test.eq('K the statement takes the balance, not the total',
+  (select sum(l.fee_cents) from owner_statement_lines l where l.owner_statement_id = (select st from zrm_pc) and l.owner_invoice_id = (select inv from zrm_pp)),
+  (select total - 10000 from zrm_pp));
 select test.eq('K the connector tool is the door action', app.api_action('set_owner_payout_choice') ->> 'name', 'owner_payout_choice');
 
 -- ================================================================ G. REQ-928 (6610): a card saved on Airwallex, charged by an Admin from the To do, once
