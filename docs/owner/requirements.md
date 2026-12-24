@@ -9465,7 +9465,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-795 The guides and the academy match the screens after the combined release (train 3)
 - Status: in progress
-- Proof: 6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py
+- Proof: 6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py; 7589_req795_academy_present_provider.sql (no old card company, deposit on pickup day, a payouts lesson; nobody passes a section again)
 - Test: GAP
 - Asked: Dec 6
 - Owner: "Also, the guides and the academies have to be updated once you implement all of these changes, because a lot of things are going to look a little bit different, right?" (Dec 6, 04:25 UTC). Covers REQ-785 (Googlebot watch), 786 (academy practice runs), 787 (meetings), 788 (button motion, switches), 790/791 (single-owner cleanup), 689 (Stripe and Helcim removal) and the Airwallex payouts with Sunday-call approval.

@@ -7526,7 +7526,7 @@
   "status": "in progress",
   "asked": "Dec 6",
   "done_when": "every change on the train that a staff member, Admin, field worker or owner sees has its guide text and academy section for every role, and the guide and academy checks pass.",
-  "reason": "6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py",
+  "reason": "6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py; 7589_req795_academy_present_provider.sql (no old card company, deposit on pickup day, a payouts lesson; nobody passes a section again)",
   "test": ""
  },
  {
