@@ -191,26 +191,20 @@ begin
 end $$;
 
 -- ================================================================ the door
-create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
-language plpgsql as $$
-declare g text;
+-- One branch at the start of the live door, not one more wrapper around it (7377's way). The door is 359 functions deep, and a
+-- confirmed assistant card goes through it twice: one more level passed the server's 2 MB stack limit and the card failed.
+create function pg_temp.door_add(p_branch text) returns void
+language plpgsql as $f$
+declare d text := pg_get_functiondef('app.door(uuid, text, text, text, jsonb)'::regprocedure);
 begin
-  execute format('revoke all on function %s from public, anon, authenticated', p_new);
-  foreach g in array array['anon', 'authenticated', 'service_role'] loop
-    if has_function_privilege(g, p_old, 'execute') then execute format('grant execute on function %s to %I', p_new, g); end if;
-  end loop;
-end $$;
-alter function app.door(uuid, text, text, text, jsonb) rename to door_pre7542;
-create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
-language plpgsql security definer set search_path = public, app, pg_temp as $$
-begin
-  if (p_call = 'ops_read' and p_name = 'claim_parts') or (p_call = 'ops_do' and p_name = 'claim_part') then
+  if position(E'AS $function$\nbegin\n' in d) = 0 then raise exception 'app.door does not start with begin: add the branch by hand'; end if;
+  execute replace(d, E'AS $function$\nbegin\n', E'AS $function$\nbegin\n' || p_branch);
+end $f$;
+select pg_temp.door_add($b$  if (p_call = 'ops_read' and p_name = 'claim_parts') or (p_call = 'ops_do' and p_name = 'claim_part') then
     if coalesce(p, '{}'::jsonb) ? '_va' then perform set_config('app.va_active', coalesce(p ->> '_va', ''), true); end if;
     perform app.door_begin(p_user, p_aal);
     return case p_name when 'claim_parts' then app.claim_parts_read(p_user, coalesce(p, '{}'::jsonb) - '_va') else app.claim_part_do(p_user, coalesce(p, '{}'::jsonb) - '_va') end;
   end if;
-  return app.door_pre7542(p_user, p_aal, p_call, p_name, p);
-end $$;
-select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre7542(uuid, text, text, text, jsonb)'::regprocedure);
-revoke all on function app.door_pre7542(uuid, text, text, text, jsonb), app.claim_parts_of(uuid, uuid), app.claim_parts_read(uuid, jsonb), app.claim_part_do(uuid, jsonb) from public, anon, authenticated;
-grant execute on function app.door_pre7542(uuid, text, text, text, jsonb), app.claim_parts_of(uuid, uuid), app.claim_parts_read(uuid, jsonb), app.claim_part_do(uuid, jsonb) to service_role;
+$b$);
+revoke all on function app.claim_parts_of(uuid, uuid), app.claim_parts_read(uuid, jsonb), app.claim_part_do(uuid, jsonb) from public, anon, authenticated;
+grant execute on function app.claim_parts_of(uuid, uuid), app.claim_parts_read(uuid, jsonb), app.claim_part_do(uuid, jsonb) to service_role;
