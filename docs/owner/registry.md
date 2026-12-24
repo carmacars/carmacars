@@ -149,7 +149,7 @@ Live through 4z77 (06:50Z, includes 7440). Next free migration: 7441. Next free 
 
 ## THIS BLOCK IS CURRENT (Dec 24 15:34Z)
 
-7444: b8a0q5 (REQ-019, correct 7442's owner-booking withdrawal). Live through 4z81 (includes 7443). Next free migration: 7445. Next free REQ: 1297.
+7444: b8a0q5 (REQ-019, correct 7442's owner-booking withdrawal). Live through 4z82 (includes 7443, 7444). Next free migration: 7445. Next free REQ: 1297.
 
 ## Next free (Dec 23 2026 02:07Z, release thread: earlier block, the blocks below it are older)
 - REQ: 1284
