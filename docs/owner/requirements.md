@@ -14202,3 +14202,183 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)
 - Done when: on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.
 - Live check: sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')
+
+### REQ-1329 Think of improvements for every build, test each thoroughly and build them (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+- Rule: every build gets a tested list of improvements, and they are built.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: each build has a written list of improvements and test findings, and each item is live or recorded with what blocks it.
+
+### REQ-1330 An agent for every staff type and a website and app for every business (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:15 UTC (Abbas)
+- Owner: "Make sure you build the agents for every single type of staff, for every single build, and then also make sure that the apps and websites are all built for every single business."
+- Rule: every staff role in every business has an agent; every business has its website and app.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: each role in each business has an agent that takes a real item, and each business has a live site and a working app build.
+
+### REQ-1331 Business listings with identical details and LocalBusiness data (Dec 24 2026)
+- Status: not started
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: "Do this" (queue doc section 236). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: about 20 listing platforms carry the same name, address and phone.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: a tracked list of the platforms shows each listing live with matching details, and the site has LocalBusiness data.
+
+### REQ-1332 Borrowed authority posts for renter search questions (Dec 24 2026)
+- Status: not started
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: no direct quote; recorded from the queue doc section 246. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: 20 renter search questions each get an honest article, deck and answer on large sites.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: the 20 pieces are written and posted, or ready to post with the account named.
+
+### REQ-1333 Image search: file names, small WebP, alt text and a baseline (Dec 24 2026)
+- Status: not started
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: "implement later" (queue doc section 244). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: public images have keyword file names, are WebP under 200 KB and have alt text.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.
+
+### REQ-1334 Monthly backlink report and weekly ChatGPT profile check (Dec 24 2026)
+- Status: not started
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: no direct quote; recorded from the queue doc sections 12 and 36. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: links gained are reported each month; the business profile in ChatGPT is checked each week.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: a monthly report and a weekly check run on their own and reach Admin.
+
+### REQ-1335 A changed charge on a booking updates the offer (Dec 24 2026)
+- Status: not started
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: the offer and the booking never show different amounts.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: changing a charge makes a new offer version, tells the renter and shows the balance or credit.
+
+### REQ-1336 Every list shows newest first and remembers the chosen sort (Dec 24 2026)
+- Status: not started
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: no direct quote; recorded from the queue doc section 20. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: all portal lists default to newest first.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: each list in every portal opens newest first, keeps a Sort control and remembers it.
+
+### REQ-1337 Hot leads show why and alert the salesperson on shift (Dec 24 2026)
+- Status: not started
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: "the salespeople don't see that as the most immediate people" (queue doc section 23)
+- Rule: a hot lead says why it is hot.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: each hot lead shows its reasons and a live badge, and the on shift salesperson is alerted.
+
+### REQ-1338 Every staff request notifies the right person (Dec 24 2026)
+- Status: not started
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: no direct quote; recorded from the queue doc section 38. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: no staff request waits unseen.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: each kind of staff request is listed with who it notifies, and each notice is sent.
+
+### REQ-1339 Upload any PDF for signature from any portal (Dec 24 2026)
+- Status: not started
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: no direct quote; recorded from the queue doc section 21 (he could not find it). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: any PDF can be sent to sign with found fields and a certificate.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: Admin, partner, owner and staff can find it, upload a PDF, place fields, send it and get the signed copy.
+
+### REQ-1340 Compare supplier quotes in one place (Dec 24 2026)
+- Status: not started
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: no direct quote; recorded from the queue doc section 16. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: quotes from email and PDF are compared side by side.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: each product shows every supplier quote and payment method, unasked quotes apart, and products with no quote are listed.
+
+### REQ-1341 Agent activity view with undo (Dec 24 2026)
+- Status: not started
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: no direct quote; recorded from the queue doc section 14. Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: what each agent did can be seen and undone where possible.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: Admin sees each agent action, escalation and failure, and can undo those that can be undone.
+
+### REQ-1342 Home page sections are not too tall (Dec 24 2026)
+- Status: not started
+- Asked: Dec 13 2026 23:54 UTC (Abbas)
+- Owner: "a lot of the homepage sections on Karma Cars have a height that's just way too high. I don't think you've done a thorough enough look through on everything."
+- Rule: no home page section is taller than its content needs.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: each home page section is checked at 375 and 1440 px and the tall ones are shorter.
+
+### REQ-1343 No white error page or missing refresh animation while browsing (Dec 24 2026)
+- Status: not started
+- Asked: Dec 13 2026 21:25 UTC (Abbas)
+- Owner: "Someone is sharing their screen and showing me the website and it keeps refreshing and showing a white error page that says problem repeatedly occurred. And the refresh animation isn't showing up for them"
+- Rule: the site never reload loops on a phone.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.
+
+### REQ-1344 Tell a renter whether their card covers them and for how much (Dec 24 2026)
+- Status: not started
+- Asked: Dec 4 2026 20:27 UTC (Abbas)
+- Owner: "When somebody submits their card and says they have a protection plan, you could just cross-check it to see if they actually have it or not, and tell them if they have it or not, and tell them how much they're covered for."
+- Rule: the card check answers with the covered amount.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: after a card is submitted the renter sees whether it includes rental cover and the amount.
+
+### REQ-1345 Upload many car registrations at once (Dec 24 2026)
+- Status: not started
+- Asked: Dec 18 2026 10:21 UTC (Abbas)
+- Owner: "No, don't block anything, but maybe just implement like a mass registration upload tool or something."
+- Rule: registrations for existing cars can be added in one go.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: Admin drops many registration files and each is matched to its car, with the unmatched ones listed.
+
+### REQ-1346 Renters can pay what they owe, including separate invoices (Dec 24 2026)
+- Status: not started
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: anything owed has a way to pay it.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.
+
+### REQ-1347 The message typed on an offer reaches the offer email (Dec 24 2026)
+- Status: not started
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: what staff type is what the renter reads.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: an offer sent with a message shows that message in the email.
+
+### REQ-1348 Cancel or unassign a field job from the Admin connector (Dec 24 2026)
+- Status: not started
+- Asked: Dec 24 2026, found by the REQ-1223 sweep
+- Owner: no direct quote; recorded from the queue doc notes (role agent work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
+- Rule: agents can fix a wrong field job.
+- Proof: none yet; build state not checked in code
+- Test: GAP
+- Done when: the connector can cancel and unassign a field job with a preview first.
