@@ -192,6 +192,7 @@ export const LISTS = {
   'staff-queue': 'created_at',
   'staff-voicemails': 'at',
   'statements': 'statement_month',
+  'supplier-quote-emails': 'received_at',
   'tasks': 'created_at',
   'team-activity': 'at',
   'team-clock': 'from',

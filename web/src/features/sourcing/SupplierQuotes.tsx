@@ -22,10 +22,10 @@ const AddQuote = ({ i }: { i: Item }) => <Link prefetch={false} className="btn b
 
 function Quotes({ i }: { i: Item }) {
   return (
-    <Table<Quote & Record<string, unknown>> sort={false} testId={`quotes-${i.id}`} caption={`Quotes for ${i.title}`} rows={i.quotes as Array<Quote & Record<string, unknown>>} cols={[
+    <Table<Quote & Record<string, unknown>> order="the lowest confirmed price first" testId={`quotes-${i.id}`} caption={`Quotes for ${i.title}`} rows={i.quotes as Array<Quote & Record<string, unknown>>} cols={[
       { key: 'supplier', label: 'Supplier', className: 'wrap', render: (q) => <><b>{q.supplier}</b> <span className="muted">{platformLabel(q.platform)}</span><Out href={q.link ?? q.supplier_url} name={q.supplier} /></> },
       { key: 'unit_price', label: 'Unit price', className: 'wrap', render: (q) => (q.unit_price === null ? gap(q, 'unit_price') : <><b>{priceText(q)}</b> {q.price_terms === null ? <span className="muted">EXW {q.gaps.price_terms}</span> : q.price_terms === 'exw' ? 'EXW' : <span className="muted">{q.price_terms === 'other' ? 'Other terms' : cap(q.price_terms)}, not EXW</span>}{' '}
-        {q.best ? <Badge s="confirmed">Best price</Badge> : null}{q.verified ? null : <Badge s="open">Unverified</Badge>}</>) },
+        {q.best ? <Badge s="confirmed">Lowest price</Badge> : null}{q.verified ? null : <Badge s="open">Unverified</Badge>}</>) },
       { key: 'moq', label: 'MOQ', render: (q) => q.moq?.toLocaleString('en-CA') ?? gap(q, 'moq') },
       { key: 'shipping', label: 'Shipping', className: 'wrap', render: (q) => q.shipping ?? gap(q, 'shipping') },
       { key: 'lead_time', label: 'Lead time', className: 'wrap', render: (q) => q.lead_time ?? gap(q, 'lead_time') },
@@ -52,7 +52,7 @@ export function QuoteCompare({ b }: { b: Board }) {
     <Tiles items={[{ k: 'Products we asked for', v: open.length }, { k: 'No quote yet', v: gaps.length, warn: gaps.length > 0 },
       { k: 'Prices to confirm', v: b.items.flatMap((i) => i.quotes).filter((q) => q.unit_price !== null && !q.verified).length }, { k: 'Suppliers to ask how to pay', v: unpaid.length, href: `${BASE}?tab=suppliers` }]} />
     {gaps.length > 0 && <Card title={`No quote yet (${gaps.length})`} tone="warn" testId="quote-gaps">
-      <Table<Item & Record<string, unknown>> sort={false} testId="quote-gaps-list" caption="Products with no quote" rows={gaps as Array<Item & Record<string, unknown>>} cols={[
+      <Table<Item & Record<string, unknown>> order="by product name" testId="quote-gaps-list" caption="Products with no quote" rows={gaps as Array<Item & Record<string, unknown>>} cols={[
         { key: 'title', label: 'Product', className: 'wrap', render: (i) => <b>{i.title}</b> }, { key: 'quantity', label: 'Wanted', render: (i) => i.quantity?.toLocaleString('en-CA') ?? <span className="muted">Not set</span> },
         { key: 'quotes', label: 'Suppliers asked', className: 'wrap', render: (i) => (i.quotes.length ? <>{i.quotes.map((q, n) => <span key={q.id}>{n > 0 && ', '}<Link prefetch={false} className="link" href={`${BASE}?tab=add&quote=${q.id}`}>{q.supplier}</Link></span>)}</> : 'None') },
         { key: 'id', label: '', render: (i) => <div className="row"><AddQuote i={i} /><EditItem i={i} /></div> }]} />
@@ -78,7 +78,7 @@ const supplierFields = (s?: Supplier): Field[] => [
 export function Suppliers({ b }: { b: Board }) {
   return (<>
     <div className="row"><Act action="supplier_save" label="Add a supplier" fields={supplierFields()} refresh={refresh} done="Added." testId="supplier-add" /></div>
-    <Table<Supplier & Record<string, unknown>> sort={false} testId="suppliers" caption="Suppliers" empty="No supplier yet." rows={b.suppliers as Array<Supplier & Record<string, unknown>>} cols={[
+    <Table<Supplier & Record<string, unknown>> order="by supplier name" testId="suppliers" caption="Suppliers" empty="No supplier yet." rows={b.suppliers as Array<Supplier & Record<string, unknown>>} cols={[
       { key: 'name', label: 'Supplier', className: 'wrap', render: (s) => <><b>{s.name}</b><Out href={s.url} name={s.name} /></> },
       { key: 'platform', label: 'Platform', render: (s) => platformLabel(s.platform) }, { key: 'alipay', label: 'Alipay', render: (s) => answerLabel(s.alipay) }, { key: 'credit_card', label: 'Card', render: (s) => answerLabel(s.credit_card) },
       { key: 'other_payment', label: 'Other', className: 'wrap', render: (s) => s.other_payment ?? <span className="muted">Not set</span> }, { key: 'quotes', label: 'Quotes', num: true },
@@ -92,7 +92,7 @@ export function QuoteEmails({ rows }: { rows: QuoteEmail[] }) {
   if (!rows.length) return null;
   return (
     <More summary={`Emailed quotes (${rows.length})`} testId="quote-emails">
-      <Table<QuoteEmail & Record<string, unknown>> sort={false} caption="Emailed quotes" rows={rows as Array<QuoteEmail & Record<string, unknown>>} cols={[
+      <Table<QuoteEmail & Record<string, unknown>> list="supplier-quote-emails" caption="Emailed quotes" rows={rows as Array<QuoteEmail & Record<string, unknown>>} cols={[
         { key: 'received_at', label: 'Received', render: (e) => d(e.received_at) }, { key: 'from', label: 'From', className: 'wrap' }, { key: 'subject', label: 'Subject', className: 'wrap', render: (e) => e.subject ?? 'No subject' },
         { key: 'quotes', label: 'Quotes', num: true }, { key: 'id', label: '', render: (e) => <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${BASE}?tab=add&email=${e.id}`}>Read it</Link> }]} />
     </More>);

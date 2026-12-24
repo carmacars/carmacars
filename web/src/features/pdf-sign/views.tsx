@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { notFound } from 'next/navigation';
 import Link from '@/components/Link';
 import { Badge } from '@/features/admin/ui';
@@ -23,7 +24,7 @@ export async function SendToSignList({ portal }: { portal: SignPortal }) {
       <section className="pt-card stack" aria-labelledby="pds-new"><h2 className="d4" id="pds-new">Upload a PDF</h2><PdfSignNew portal={portal} /></section>
       <section className="stack" aria-labelledby="pds-list"><h2 className="d4" id="pds-list">Sent and drafts</h2>
         {!rows.length ? <p className="small muted" data-testid="pdf-sign-none">Nothing sent yet.</p>
-          : <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }} data-testid="pdf-sign-list">{rows.map((r) => (
+          : <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }} data-testid="pdf-sign-list">{newestFirst(rows, 'created_at').map((r) => (
             <li key={r.id} className="pt-card" data-testid="pdf-sign-row">
               <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-2)' }}>
                 <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
@@ -54,7 +55,7 @@ export function SendToSignOne({ portal, d }: { portal: SignPortal; d: SignDoc })
       <section className="pt-card stack" aria-labelledby="pds-state">
         <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-2)' }}><h2 className="d4" id="pds-state">Signers</h2><span data-testid="pdf-sign-status"><SignBadge portal={portal} s={d.status} signers={d.signers} /></span></div>
         {draft ? <PdfSignSigners portal={portal} id={d.id} signers={d.signers.map((s, i) => ({ name: s.name, email: s.email, role_label: s.role_label, from: i }))} />
-          : <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 'var(--s-2)' }} data-testid="pdf-sign-people">{d.signers.map((s) => (
+          : <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 'var(--s-2)' }} data-testid="pdf-sign-people">{/* order: the order they sign in */ d.signers.map((s) => (
             <li key={s.id} style={{ overflowWrap: 'anywhere' }}><span className="strong">{s.name}</span>, {s.role_label}<br />
               <span className="small muted">{s.email}. {s.signed_at ? `Signed ${when(s.signed_at)}` : s.viewed_at ? `Opened ${when(s.viewed_at)}, not signed` : 'Not opened yet'}</span></li>))}</ul>}
         {open && d.expires_at && <p className="small muted">{d.status === 'expired' ? 'Links stopped working' : 'Links work until'}: {when(d.expires_at)}</p>}

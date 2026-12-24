@@ -163,6 +163,7 @@
   "deposit.release_due": {"staff_va_finance": ["staff_deposit_release_due", "rule:finance_deposit_return_due"], "staff_admin": "rule:finance_deposit_return_due"},
   "lead.new": {"staff_admin": "staff_lead_new", "staff_va_cs": "rule:staff_lead_new", "staff_va_sales": "rule:staff_lead_new"},
   "lead.owner_new": {"staff_admin": "staff_owner_lead_new", "staff_va_sales": "rule:staff_owner_lead_new"},
+  "lead.turned_hot": {"staff_va_sales": "rule:lead_hot", "staff_admin": "rule:lead_hot"},
   "lead.assigned": {"staff_va_cs": "rule:work_assigned", "staff_va_sales": "rule:work_assigned", "staff_va_fleet": "rule:work_assigned", "staff_va_finance": "rule:work_assigned", "staff_field": "rule:work_assigned"},
   "todo.assigned": {"staff_va_cs": "rule:work_assigned", "staff_va_sales": "rule:work_assigned", "staff_va_fleet": "rule:work_assigned", "staff_va_finance": "rule:work_assigned", "staff_field": "rule:work_assigned"},
   "todo.urgent": {"staff_admin": "rule:escalation", "staff_va_cs": "rule:escalation_duty", "staff_va_fleet": "rule:escalation_duty", "staff_va_finance": "rule:escalation_duty", "staff_va_sales": "rule:escalation_duty"},
