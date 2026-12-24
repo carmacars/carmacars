@@ -11408,7 +11408,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from app.ai_served where purpose = 'licence_read' and ok and at > '2026-12-23 01:10+00')
 ## REQ-932 Remove staff from the portal if not in the chats, and from the chats if no portal access or member tags (Dec 7 2026)
 - Status: in progress
-- Proof: Dec 22 (REQ-1223): rule set Dec 21 (only people in the Team WhatsApp group with a member tag keep access); the Dec 21 thread ended access for 16; Admin staff list read Dec 22 shows 11 active, matching the group. Left: remove Jomar and Shubham from the group (laptop). Earlier: /mnt/project-files/staff-sync/removal-list-2026-12-12.md: portal staff vs Team WhatsApp members, ready for Abbas to approve; nothing removed.
+- Proof: Dec 24 live probes (req-live-audit run on claude/project-thread-q9hodp) and the Team group list read Dec 12: the 16 were picked from the portal's onboarding record, not from the group. 12 of them are the 12 of the Dec 12 list; 2 more were in the group on Dec 12 (user ids bb02f914, 62a16cbd), so taking their access may be wrong: Abbas decides. Of the 11 still active, 5 are locked for inactivity (5 days without a sign-in, counted from the Dec 19 unlock) and cannot use the portal, 3 more are warned. The group itself was not read again: Claude in Chrome was not reachable. Dec 22 (REQ-1223): rule set Dec 21 (only people in the Team WhatsApp group with a member tag keep access); the Dec 21 thread ended access for 16; Admin staff list read Dec 22 shows 11 active, matching the group. Left: remove Jomar and Shubham from the group (laptop). Earlier: /mnt/project-files/staff-sync/removal-list-2026-12-12.md: portal staff vs Team WhatsApp members, ready for Abbas to approve; nothing removed.
 - Asked: Dec 7 2026 15:15 UTC
 - Owner: "Boot staff out of the portal access if they’re not in the chats and boot people out of the chats if they don’t have portal access and if they haven’t done their member tags properly"
 - Rule: owned by Remove staff not in the team group.
@@ -11416,7 +11416,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Decided Dec 14: remove portal access only for the 12 accounts locked for inactivity on the Dec 12 list; keep the 4 recently active ones (Admin shows 3 of them joined the Team group). The chat members with no portal account leave the chat unless they get an account this week.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.team_chat_missing')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')
-- Live check: owner Admin > Team > Staff and roles: end the access of each of the 12 inactive accounts of the Dec 12 list; in WhatsApp (Team group > Group info) remove the 5 members with no portal account
+- Live check: owner in WhatsApp (Team group > Group info) remove the 5 members with no portal account
 
 ## REQ-933 Portal calls show only your own calls (Admin sees all) (Dec 7 2026)
 - Status: done
