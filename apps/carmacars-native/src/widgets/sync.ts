@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { useApp } from '@/app-state';
 import { liveProps, type GlanceView } from '@/shared';
 import Glance from './glance';
-import { callProps, glanceProps, type CallLive, type GlanceProps } from './props';
+import { onBackgroundAlert } from '@/push';
+import { callProps, glanceProps, glanceTimeline, type CallLive, type GlanceProps } from './props';
 import { subscribeVoice, voiceState } from '@/ui/clients/sphone/voice';
 import Trip, { type TripProps } from './trip';
 import Work, { type WorkProps } from './work';
@@ -12,8 +13,8 @@ import * as ExpoWidgets from 'expo-widgets';
 import { report } from '@/ui/problem';
 
 // REQ-1123: keeps the home and lock screen widget and the trip's Live Activity up to date. The app reads the server's
-// glance (web server/mobile/glance.ts) when it opens, comes back to the front, or the account changes, and hands the first
-// card to the widget. A trip due within a day gets its Live Activity; once it has no trip due, the activity ends. Signed out,
+// glance (web server/mobile/glance.ts) when it opens, comes back to the front, the account changes, or an alert reaches the
+// phone while the app is closed, and hands its board to the widget. A trip due within a day gets its Live Activity; once it has no trip due, the activity ends. Signed out,
 // the widget says so and no activity stays. An Admin's preview of another account never reaches the widget.
 const MIN_GAP_MS = 60_000;
 
@@ -107,7 +108,7 @@ function useCallActivity() {
  *  an empty black box on the Lock Screen (Abbas Dec 23), so none is started and any standing one is ended. */
 let drawable = true;
 function hand(p: GlanceProps) {
-  try { Glance.updateSnapshot(p); drawable = true; } catch (e) { drawable = false; report(e, 'widget'); }
+  try { if (Platform.OS === 'ios') Glance.updateTimeline(glanceTimeline(p, Date.now())); else Glance.updateSnapshot(p); drawable = true; } catch (e) { drawable = false; report(e, 'widget'); }
 }
 
 export function useWidgetSync() {
@@ -126,16 +127,19 @@ export function useWidgetSync() {
       const r = await api.call('glance').catch(() => null);
       if (gone || !r || !r.ok) return;
       const v = r.data as GlanceView;
-      hand(glanceProps(v.cards[0] ?? null, 'in'));
+      // a website older than the board: the widget keeps its starting words
+      hand(v.board === undefined ? glanceProps(null, 'new') : glanceProps(v.board, 'in', v.at));
       await showTrip(drawable ? tripProps(v) : null, v.trip ? `carmacars://${v.trip.path.replace(/^\//, '')}` : null, send);
       await showWork(drawable ? workProps(v) : null, send);
     };
     void run(true);
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') void run(false); });
+    // a new request, payment or booking is an alert: the widget's figures are read again with it, the app still closed
+    const alerts = onBackgroundAlert(() => run(false));
     // REQ-1191 push-to-start (iOS 17.2): the phone's token, so the server can start the trip or work activity with the app closed
     const add = (ExpoWidgets as unknown as { addPushToStartTokenListener?: (l: (e: { activityPushToStartToken: string }) => void) => { remove(): void } }).addPushToStartTokenListener;
     let start: { remove(): void } | null = null;
     try { start = add ? add((e) => { if (who && e.activityPushToStartToken) void api.call('live.start', { body: { token: e.activityPushToStartToken } }).catch(() => undefined); }) : null; } catch { /* iOS before 17.2, or Android */ }
-    return () => { gone = true; sub.remove(); start?.remove(); };
+    return () => { gone = true; sub.remove(); alerts(); start?.remove(); };
   }, [api, ready, who, preview]);
 }
