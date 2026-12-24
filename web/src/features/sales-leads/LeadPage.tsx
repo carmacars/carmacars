@@ -16,6 +16,7 @@ const FORM_LABEL: Record<string, string> = { topic: 'Topic', booking_number: 'Bo
 /** One lead (the page every new-lead alert opens): who, the source in plain words, the form text or the chat transcript, the
  *  calls, every contact logged, the claim history, and the buttons. `base` is the list on this portal. */
 export function LeadPage({ d, base, chatHref, context, renterLink = true }: { d: LeadDetail; base: string; chatHref: string | null; /** 2411: the whole person behind the lead */ context?: LeadContext | null; renterLink?: boolean }) {
+  const now = new Date().getTime();
   const form = Object.entries(d.form ?? {}).filter(([, v]) => v);
   return (
     <>
@@ -24,14 +25,14 @@ export function LeadPage({ d, base, chatHref, context, renterLink = true }: { d:
         <NextLead base={base} />
       </PageHead>
       <div className="stack" data-testid="lead-page" data-lead={d.id}>
-        {(d.duplicates?.length ?? 0) > 0 && <Card title={`Possible duplicate${d.duplicates!.length === 1 ? '' : 's'} (${d.duplicates!.length})`} testId="lead-duplicates-card"><LeadDuplicates lead={d.id} rows={d.duplicates!} base={base} /></Card>}
+        {(d.duplicates?.length ?? 0) > 0 && <Card title={`Possible duplicate${d.duplicates!.length === 1 ? '' : 's'} (${d.duplicates!.length})`} testId="lead-duplicates-card"><LeadDuplicates lead={d.id} rows={d.duplicates!} base={base} now={now} /></Card>}
         <Card title="Contact">
           <Kv rows={[['Name', d.name ?? ''], ['Phone', <PhoneValue key="p" phone={d.phone} />], ['Email', d.email ?? <span className="muted">none</span>], ['Source', <b key="s" data-testid="lead-source">{d.source}</b>],
             ...(d.vehicle ? [['Car', d.vehicle] as [string, string]] : []), ...(d.value_cents ? [['Value', $(d.value_cents)] as [string, string]] : []),
             ...(d.assigned_name ? [['Assigned to', `${d.assigned_name}${d.admin_assigned ? ' (by an Admin)' : ''}`] as [string, string]] : []),
             ...(d.helped_by?.length ? [['Helped by', <span key="hb" data-testid="lead-helped-by">{d.helped_by.map((h) => `${h.name} (${h.what.join(', ')})`).join('; ')}</span>] as [string, React.ReactNode]] : []),
             ...(d.outcome ? [['Outcome', `${OUTCOME_LABEL[d.outcome]}${d.outcome_reason ? `: ${d.outcome_reason}` : ''}${d.outcome_by ? ` (${d.outcome_by})` : ''}${d.won_booking ? `, booking ${d.won_booking}` : ''}`] as [string, string]] : [])]} />
-          <LeadActions lead={d} admin={d.admin} people={d.people} phonePeople={d.phone_people} />
+          <LeadActions lead={d} admin={d.admin} people={d.people} phonePeople={d.phone_people} now={now} />
         </Card>
         {!d.admin && <SalesSteps />}
         {d.type === 'owner' && !d.handled_at && <OwnerLeadSteps lead={d.id} steps={d.owner_steps ?? {}} portal={base.startsWith('/admin') ? '/admin' : '/staff'} />}

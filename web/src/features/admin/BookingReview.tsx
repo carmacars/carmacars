@@ -1,5 +1,6 @@
 'use client';
 import { Info } from '@/features/forms/Info';
+import { useNow } from '@/lib/use-toronto-now';
 import { PICKUP_PASSED, pickupPassed } from '@/features/offers/pickup-passed';
 import { infoText } from '@/features/info/text';
 import { lineHelp } from '@/features/offers/help';
@@ -401,7 +402,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const pays = () => ({ rental_pay_method: v.rental_pay, deposit_pay_method: v.deposit_pay });
   const channels = () => offerChannels({ by_email: Boolean(v.by_email), by_text: Boolean(v.by_text), mobile: b.renter?.mobile ?? '' });
   const tellRenter = Boolean(v.by_email) || Boolean(v.by_text);
-  const passed = pickupPassed(String(v.pickup_at ?? ''));
+  const passed = pickupPassed(String(v.pickup_at ?? ''), useNow());
   // r48: after a save the screen starts again from the booking as saved (the next render's b), so what shows is what the
   // database kept, never the boxes as typed (a box typed by hand stayed "changed" and was sent again with the next save)
   const saved = useRef(false);

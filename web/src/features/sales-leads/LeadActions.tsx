@@ -6,18 +6,20 @@ import { ContactButtons } from '@/features/phone/QuoButtons';
 import { LeadPhoneAccess } from './LeadPhone';
 import { claimWords, contactLinks, holdWords, OUTCOME_LABEL, OUTCOMES, type LeadRow, type Outcome, type Person } from './model';
 
+import { useNow } from '@/lib/use-toronto-now';
 import { WhyDisabled } from '@/components/WhyDisabled';
 type Msg = { ok: boolean; text: string } | null;
 
 /** One lead's buttons: Claim or Unclaim, Call, Text and Email (each logged on the lead and extending the claim), a note,
  *  Mark handled, the outcome, and for an Admin Reassign. Phone-sized: the buttons wrap. */
-export function LeadActions({ lead, admin, people, phonePeople, compact = false }: { lead: Pick<LeadRow, 'id' | 'phone' | 'email' | 'claim' | 'hold' | 'handled_at' | 'outcome'> & Partial<Pick<LeadRow, 'assigned_name' | 'phone_unlocks' | 'phone_unlocked' | 'phone_ask_open' | 'claim_first' | 'call_first'>> & { assigned_to?: string | null; name?: string | null }; admin: boolean; people: Person[]; /** 2870: the Sales people an Admin can show the phone to (the lead page) */ phonePeople?: Person[]; compact?: boolean }) {
+export function LeadActions({ lead, admin, people, phonePeople, compact = false, now: drawnAt }: { /** the server's clock when the page was drawn */ now: number; lead: Pick<LeadRow, 'id' | 'phone' | 'email' | 'claim' | 'hold' | 'handled_at' | 'outcome'> & Partial<Pick<LeadRow, 'assigned_name' | 'phone_unlocks' | 'phone_unlocked' | 'phone_ask_open' | 'claim_first' | 'call_first'>> & { assigned_to?: string | null; name?: string | null }; admin: boolean; people: Person[]; /** 2870: the Sales people an Admin can show the phone to (the lead page) */ phonePeople?: Person[]; compact?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<Msg>(null);
   const [panel, setPanel] = useState<'note' | 'outcome' | 'reassign' | 'reply' | null>(null);
-  const c = claimWords(lead.claim);
-  const h = holdWords(lead.hold);
+  const now = useNow(drawnAt);
+  const c = claimWords(lead.claim, now);
+  const h = holdWords(lead.hold, now);
   const blocked = (c.locked || h.locked) && !admin;   // another person's claim, or a hold Sales may not work through
   const links = contactLinks(lead);
   // 5770 (REQ-562): Sales claims a lead before calling, texting or emailing it (the database refuses otherwise)
