@@ -113,7 +113,8 @@ test('sign-in: several roles: one portal with a role switcher, no chooser; the r
   await expect(sw.getByRole('button', { name: 'Finance' })).toHaveAttribute('aria-pressed', 'true');
   // the function worked in, from the same switcher
   await page.getByTestId('fn-switch').getByRole('button', { name: 'Fleet' }).click();
-  await expect(page.getByTestId('fn-switch').getByRole('button', { name: 'Fleet' })).toHaveAttribute('aria-pressed', 'true');
+  // the live map of the staff home starts at the same moment; without a graphics card it holds the page for up to 5 seconds (Dec 25)
+  await expect(page.getByTestId('fn-switch').getByRole('button', { name: 'Fleet' })).toHaveAttribute('aria-pressed', 'true', { timeout: 20_000 });
   // merged navigation: the owner pages are one tap away from the staff frame
   if (phone) await page.locator('.gn__menu').click(); // on a phone they are in the menu, so a page starts at the top (REQ-1307)
   await sw.getByTestId('role-nav').locator('summary').click();
