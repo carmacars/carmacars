@@ -83,10 +83,11 @@ export async function settlePayreq(id: string, intentId: string, kind: PayLinkFa
     const need = (await rpc('server_payreq_hold_required', { p_id: id, p_card: { funding: i.card.funding } as never }, SR).catch(() => null)) as unknown as number | null;
     const step = holdAmountStep(i.amountCents, need);
     if (step.reask) {
-      await p.cancelIntent(i.id, `void:${i.id}`).catch(() => undefined);
+      // the new one is on the request before the old one is let go: a page opened in between never makes a third (REQ-1309)
       const fresh = await p.createStaffIntent({ amountCents: step.amountCents, customerId: i.customerId ?? '', capture: 'manual', extendedHold: await extendedHolds(), description: `CarmaCars booking ${i.metadata.booking_number ?? ''}: deposit hold`.trim(),
         metadata: { ...i.metadata }, idempotencyKey: `payreq:${id}:amount:${i.id}` });
       await rpc('server_payreq_hold_reset', { p_id: id, p_intent: fresh.id, p_amount: step.amountCents }, SR);
+      await p.cancelIntent(i.id, `void:${i.id}`).catch(() => undefined);
       return { ok: false, reason: 'hold_amount', message: holdAmountMessage(i.card.funding, step.amountCents) };
     }
   }
@@ -138,7 +139,7 @@ export async function reopenSavedLink(id: string, amountCents: number, oldIntent
   const old = await p.retrieveIntent(oldIntent);
   if (old.status === 'canceled') {
     const fresh = await p.createStaffIntent({ amountCents, customerId: old.customerId ?? '', capture: 'manual', extendedHold, description: `CarmaCars booking ${bookingNumber}: deposit hold`,
-      metadata: { ...old.metadata }, idempotencyKey: `payreq:${id}:after-saved:${old.id}` });
+      metadata: { ...old.metadata }, idempotencyKey: `payreq:${id}:after:${old.id}` });
     await rpc('server_payreq_attach', { p_id: id, p_intent: fresh.id }, SR);
   }
   await rpc('server_payreq_saved_release', { p_id: id }, SR);
