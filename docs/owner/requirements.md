@@ -15591,8 +15591,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the check reads the agents' history once. The limits of REQ-1276 stay: no To do type that agents never finish, at most 20 To dos a role a day. The field agent is switched on by the rule of 7567, now that it has passed its training.
 - Rule: an agent looks a discount or prize code up itself (connector tool find_promo_code) and answers the lead in full, instead of a holding reply and a To do for a person.
 - Rule: a line the site writes itself on a lead (unfinished form, prize claimed, offer expired, rental about to end) is not a customer waiting, and no agent answers it. With no planned shift, the field agent gives a job to the field person who carries the jobs, instead of handing it back.
-- Proof: supabase/migrations/7728_req1391_agents_real_waits.sql; supabase/migrations/7712_req1391_find_promo_code.sql; supabase/migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in the same order)
-- Test: supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 and 7728 blocks); office-agent/agent.test.mjs
+- Proof: supabase/migrations/7730_req1391_agents_real_waits.sql; supabase/migrations/7712_req1391_find_promo_code.sql; supabase/migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in the same order)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 and 7730 blocks); office-agent/agent.test.mjs
 - Done when: on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on; a lead with a prize code gets a full answer from an agent.
 - Live check: sql select exists (select 1 from agent_roles where role = 'field' and enabled) and exists (select 1 from agent_escalations where created_at > now() - interval '24 hours')
 
