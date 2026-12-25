@@ -56,6 +56,7 @@ begin
   return null;
 end $$;
 revoke all on function app.listing_body_class_moves() from public, anon, authenticated;
+grant execute on function app.listing_body_class_moves() to service_role;
 drop trigger if exists vehicle_listings_body_class_moves on public.vehicle_listings;
 create trigger vehicle_listings_body_class_moves after update of body_style on public.vehicle_listings
   for each row when (new.body_style is not null and old.body_style is not null and new.body_style is distinct from old.body_style)
