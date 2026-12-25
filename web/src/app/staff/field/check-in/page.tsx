@@ -8,7 +8,7 @@ import { checkRows, type CheckRow } from '@/features/field/check-list';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Check-in', path: '/staff/field/check-in', noindex: true, description: 'Your check-ins and check-outs to do, late ones first.' });
 
-// REQ-1378: every check-in and check-out still to do, one tap from the screen that does it.
+// REQ-1387: every check-in and check-out still to do, one tap from the screen that does it.
 export default async function FieldCheckIn({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user }, sp] = await Promise.all([requireStaff('field', '/staff/field/check-in'), searchParams]);
   const all = await door<CheckRow[]>(user.id, 'field_read', 'check_list', {}, await sessionAal()).catch(() => null);

@@ -35,11 +35,11 @@ export function LeadBooking({ token, slots, hasPhone, current }: { token: string
     <div className="stack" data-testid="meet-booking">
       <fieldset className="stack small" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="small"><b>How would you like to talk?</b></legend>
-        <label className="row" style={{ gap: 'var(--s-2)' }}><input type="radio" name="meet-mode" checked={mode === 'video'} onChange={() => setMode('video')} data-testid="meet-mode-video" />Video call in your browser (you can share your screen)</label>
-        <label className="row" style={{ gap: 'var(--s-2)' }}><input type="radio" name="meet-mode" checked={mode === 'phone'} onChange={() => setMode('phone')} data-testid="meet-mode-phone" />Phone call: we call you</label>
+        <label className="radio small"><input type="radio" name="meet-mode" checked={mode === 'video'} onChange={() => setMode('video')} data-testid="meet-mode-video" /><span>Video call in your browser (you can share your screen)</span></label>
+        <label className="radio small"><input type="radio" name="meet-mode" checked={mode === 'phone'} onChange={() => setMode('phone')} data-testid="meet-mode-phone" /><span>Phone call: we call you</span></label>
       </fieldset>
       {mode === 'phone' && !hasPhone && (
-        <label className="stack small">Your phone number<input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} data-testid="meet-phone" /></label>
+        <label className="field small">Your phone number<input className="input" type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} data-testid="meet-phone" /></label>
       )}
       <SlotPicker slots={slots} value={at} onPick={setAt} testId="meet-slots" none="No free times in the next days. Reply to our email and we will find one." />
       <div><button type="button" className="btn btn--primary" aria-describedby="meet-why" disabled={pending || !at} onClick={() => post({ action: 'book', starts_at: at, mode, phone }, current ? 'Moved. The new time is in your email, with the updated calendar invite.' : 'Booked. The calendar invite is in your email.')} data-testid="meet-book">
@@ -48,7 +48,7 @@ export function LeadBooking({ token, slots, hasPhone, current }: { token: string
         <div className="stack" style={{ gap: 'var(--s-2)' }}>
           <div><button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => setCancelOpen(!cancelOpen)} data-testid="meet-cancel">Cancel my call</button></div>
           {cancelOpen && <>
-            <label className="stack small">Why (optional)<input type="text" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+            <label className="field small">Why (optional)<input className="input" type="text" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
             <div><button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={() => post({ action: 'cancel', reason }, 'Your call is cancelled. You can book a new time here any time.')} data-testid="meet-cancel-yes">Yes, cancel it</button></div>
           </>}
         </div>

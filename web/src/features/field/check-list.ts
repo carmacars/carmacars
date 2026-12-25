@@ -1,4 +1,4 @@
-// REQ-1378: the rows of the Check-in page. The database sends them late first; a search keeps those that match the renter,
+// REQ-1387: the rows of the Check-in page. The database sends them late first; a search keeps those that match the renter,
 // the plate or the booking number, however it is spaced or cased.
 export interface CheckRow { id: string; kind: 'pickup' | 'return'; at: string; due: boolean; late: boolean; place: string | null; car: string; plate: string | null; booking_number: string; renter: string | null }
 

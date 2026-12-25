@@ -26,7 +26,7 @@ const ICON: Record<TopIcon, React.ReactNode> = {
 /** REQ-984 (Dec 12, "There's just too many of them"): on a phone the bar keeps the first two links, Messages, Alerts and Menu;
  *  the other links and Create move into Menu (PhoneMore). */
 export const PHONE_KEEP = 2;
-/** REQ-1378: a phone also keeps Check-in, the third button of a person who has field work beside an office function. */
+/** REQ-1387: a phone also keeps Check-in, the third button of a person who has field work beside an office function. */
 export const phoneKeep = (links: TopLink[]) => (links[2]?.icon === 'checkin' ? 3 : PHONE_KEEP);
 
 /** The links and Create items a phone finds in Menu instead of the bar. REQ-143: a desktop keeps the same links in Menu (one row

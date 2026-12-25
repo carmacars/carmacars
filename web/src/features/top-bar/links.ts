@@ -19,7 +19,7 @@ export const ADMIN_TOP: TopLink[] = [
 const TODO: TopLink = { href: '/staff', label: 'To do', icon: 'todo', count: '/staff' };
 const INSURANCE: TopLink = { href: '/staff/insurance-replacements', label: 'Insurance', icon: 'insurance' };
 const VISITORS: TopLink = { href: '/staff/visitors', label: 'Visitors', icon: 'visitors', count: '/staff/visitors' };
-/** REQ-1378: field work's check-ins and check-outs, one tap from the bar; its number is what is due today or late. */
+/** REQ-1387: field work's check-ins and check-outs, one tap from the bar; its number is what is due today or late. */
 export const CHECK_IN: TopLink = { href: '/staff/field/check-in', label: 'Check-in', icon: 'checkin', count: '/staff/field/check-in' };
 const REQUESTS: TopLink = { href: '/staff/requests', label: 'Requests', icon: 'requests' };
 
@@ -48,7 +48,7 @@ export function staffTop(current: string | null | undefined, held: readonly stri
     if (ordered.some((f) => f !== 'field')) add(TODO);
     for (const f of ordered) STAFF_TOP[f].filter((l) => l !== TODO).slice(0, 2).forEach(add);
     for (const f of ordered) STAFF_TOP[f].forEach(add);
-    // REQ-1378: with field work, Check-in is the third button whatever the other functions are
+    // REQ-1387: with field work, Check-in is the third button whatever the other functions are
     if (!fns.includes('field')) return out;
     const rest = out.filter((l) => l !== CHECK_IN);
     return [...rest.slice(0, 2), CHECK_IN, ...rest.slice(2)].slice(0, TOP_MAX_COMBINED);

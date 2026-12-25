@@ -209,6 +209,6 @@ select test.ok('the new functions are the server''s only', not has_function_priv
 update field_jobs set assigned_to = null where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery');
 select test.eq('a job that loses its field person gives the ID To do back',
   (select status::text from tasks where dedupe_key = 'iad:IAD-2'), case when exists (select 1 from field_jobs where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery')) then 'open' else 'done' end);
-select test.eq('REQ-1378: the Check-in list holds the person''s own check-in still to do',
+select test.eq('REQ-1387: the Check-in list holds the person''s own check-in still to do',
   (select string_agg(x ->> 'booking_number', ',') || ' ' || bool_and((x ->> 'kind') = 'pickup') from jsonb_array_elements(test.iad_door('field_read', 'check_list')) x), 'IAD-1 true');
-select test.ok('REQ-1378: the list is the server''s only', not has_function_privilege('authenticated', 'app.field_check_list(uuid)', 'execute'));
+select test.ok('REQ-1387: the list is the server''s only', not has_function_privilege('authenticated', 'app.field_check_list(uuid)', 'execute'));

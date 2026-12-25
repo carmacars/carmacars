@@ -87,7 +87,7 @@ test('REQ-1367: unpaid money is listed with its amount; reported, pay later and 
 test('REQ-1367: a silent tracker is not good to go', () => {
   assert.deepEqual(missingAtDoor(all, { ...door, tracker: false }).map((x) => x.key), ['tracker']);
 });
-test('REQ-1378: the Check-in search finds by name, plate or booking number', () => {
+test('REQ-1387: the Check-in search finds by name, plate or booking number', () => {
   const row = { id: '1', renter: 'Ana Li', plate: 'ABCD 123', booking_number: 'CC-1' } as CheckRow;
   for (const q of ['', 'ana', 'abcd123', 'cc1']) assert.equal(checkRows([row], q).length, 1);
   assert.equal(checkRows([row], 'bo').length, 0);

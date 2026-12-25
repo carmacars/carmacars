@@ -1,5 +1,6 @@
 'use server';
-import { cardOffMessage } from '@/server/card-provider';
+import { cardOffMessage, cardStartFailed } from '@/server/card-provider';
+import { cardStarted } from '@/server/portal/intent-key';
 import { revalidatePath } from 'next/cache';
 import { DbError, rpc } from '@/lib/db/repo';
 import { payments, fakeOnly } from '@/integrations/payments';
@@ -56,8 +57,9 @@ export async function startGiftPurchase(input: GiftInput): Promise<R<StartedGift
     } }, SR)) as unknown as GiftOrder;
     const i = await giftIntent(o, user.id);
     const p = await payments();
-    return { ok: true, data: { id: o.id, provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, rentalText: o.rental_text } };
-  } catch (e) { return fail(dbMessage(e)); }
+    const s = cardStarted(p.name, i);
+    return s.ok ? { ok: true, data: { id: o.id, ...s.data, rentalText: o.rental_text } } : s;
+  } catch (e) { return fail(await cardStartFailed(e, '/gift-cards', 'startGiftPurchase')); }
 }
 
 /** Fake adapter only: what Stripe's frame does in the browser. */
@@ -82,8 +84,9 @@ export async function finishGiftPurchase(id: string, intentId: string): Promise<
   if (!user) return fail('Sign in to buy a gift card.', 'sign_in');
   try {
     const mineOrder = (await rpc('server_gift_order_of', { p_id: id, p_by: user.id }, SR)) as unknown as { stripe_intent_id: string | null } | null;
-    if (!mineOrder || mineOrder.stripe_intent_id !== intentId) return fail('This payment is not for this gift card.');
+    if (!mineOrder) return fail('This payment is not for this gift card.');
     const r = await settleGiftIntent(intentId);
+    if (r.ok && r.id !== id) return fail('This payment is not for this gift card.');
     revalidatePath('/account/gift-cards');
     return { ok: true, data: r };
   } catch (e) { return fail(dbMessage(e)); }

@@ -132,7 +132,7 @@ export default function CarScreen() {
         <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; }}>
           {photos.length ? (
             <View>
-              <FlatList ref={gallery} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(ph, i) => `${i}-${ph.url}`} onMomentumScrollEnd={onSwipe} onScrollEndDrag={onLoopDrag(photos.length, show)}
+              <FlatList ref={gallery} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} keyExtractor={(ph, i) => `${i}-${ph.url}`} onMomentumScrollEnd={onSwipe} onScrollEndDrag={onLoopDrag(photos.length, show)}
                 accessibilityLabel={`${w.name} photos`}
                 renderItem={({ item, index }) => (
                   <Pressable onPress={() => setFull(index)} accessibilityRole="imagebutton" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`}>
@@ -145,8 +145,8 @@ export default function CarScreen() {
             <View style={s.galUi}>
               <Text style={s.countT} accessibilityLiveRegion="polite"><Text style={{ fontFamily: font.semi, color: color.white, fontVariant: ['tabular-nums'] }}>{at + 1} / {photos.length}</Text>   {photos[at]?.label}{photos[at]?.generated ? ' (rendered)' : photos[at]?.real && rendered > 0 ? ' (real photo)' : ''}</Text>
               <View style={{ flexDirection: 'row', gap: space.sm }}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Previous photo" disabled={at === 0} onPress={() => show(at - 1)} style={[s.galBtn, at === 0 && { opacity: 0.4 }]}><Icon name="prev" size={18} tint={color.white} /></Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Next photo" disabled={at >= photos.length - 1} onPress={() => show(at + 1)} style={[s.galBtn, at >= photos.length - 1 && { opacity: 0.4 }]}><Icon name="next" size={18} tint={color.white} /></Pressable>
+                <Pressable hitSlop={4} accessibilityRole="button" accessibilityLabel="Previous photo" onPress={() => show((at - 1 + photos.length) % photos.length)} style={s.galBtn}><Icon name="prev" size={18} tint={color.white} /></Pressable>
+                <Pressable hitSlop={4} accessibilityRole="button" accessibilityLabel="Next photo" onPress={() => show((at + 1) % photos.length)} style={s.galBtn}><Icon name="next" size={18} tint={color.white} /></Pressable>
               </View>
             </View>) : null}
 
