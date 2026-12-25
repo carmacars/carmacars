@@ -163,7 +163,9 @@ test('va: customer service reviews a request from the queue and sends the offer'
   await expect(page.getByTestId('sp-display-msg')).toBeVisible();
   await page.reload({ waitUntil: 'networkidle' }); await expect(page.getByTestId('sp-display')).toHaveValue('Casey S.');
   await page.goto('/staff/requests'); await expect(page.getByTestId('requests')).toContainText(req.booking_number); await check(page, 'va requests');
-  await page.goto('/staff'); await page.locator(`a[href^="/staff/bookings/${req.booking_number}"]`).first().click();
+  // the list shows 20 tasks first; the earlier suites leave more than that
+  await page.goto('/staff', { waitUntil: 'networkidle' }); const all = page.getByTestId('queue').getByTestId('table-show-all'); if (await all.isVisible()) await all.click();
+  await page.locator(`a[href^="/staff/bookings/${req.booking_number}"]`).first().click();
   await page.waitForURL(new RegExp(`/staff/bookings/${req.booking_number}`));
   await expect(page.getByTestId('booking-review')).toBeVisible();
   await expect(page.getByLabel('Daily ($)')).toHaveCount(0); // no per-booking price override for an assistant

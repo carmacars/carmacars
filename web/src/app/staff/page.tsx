@@ -110,8 +110,6 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
     && (!sp.only || (sp.only === 'overdue' ? r.overdue : sp.only === 'escalated' ? r.escalated : sp.only === 'today' ? day(r.due_at) === today : true))
     && (!sp.type || r.task_type === sp.type)
     && (!laneDef || laneOf(fn, r.task_type) === laneDef.key));
-  // REQ-1299: a long queue shows its first 20 tasks (84 tasks were 30 phone screens); Show all opens the rest
-  const listed = sp.show === 'all' ? rows : rows.slice(0, 20);
   const count = (b: string) => all.filter((r) => r.bucket === b).length;
   const dateWords = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(now));
   const needs = lanes.reduce((n, l) => n + l.count, 0);
@@ -222,7 +220,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
         <ListFilters id="staff-queue" base="/staff" sp={sp.tab === 'all' ? { ...sp, tab: undefined } : sp}
           chips={{ name: 'tab', label: 'Whose', options: [['', `All (${all.length})`], ['mine', `Mine (${count('mine')})`], ['unassigned', `Unassigned (${count('unassigned')})`], ['waiting', `Waiting (${count('waiting')})`]] }}
           kept={['only', 'type']} />
-        <Table<Task & Record<string, unknown>> list="staff-queue" order="To do: urgent and due first" testId="queue" carOf={(r) => r.id} caption="Open tasks" rows={listed as Array<Task & Record<string, unknown>>} empty={all.length ? 'No task matches these filters. Choose All to see every open task.' : 'Queue clear: nothing is waiting for you. New tasks appear here as they come in.'} cols={[
+        <Table<Task & Record<string, unknown>> list="staff-queue" order="To do: urgent and due first" testId="queue" limit={20 /* REQ-1299: 84 tasks were 30 phone screens; the sort and the car filter still read every task */} carOf={(r) => r.id} caption="Open tasks" rows={rows as Array<Task & Record<string, unknown>>} empty={all.length ? 'No task matches these filters. Choose All to see every open task.' : 'Queue clear: nothing is waiting for you. New tasks appear here as they come in.'} cols={[
           { key: 'priority', label: 'Priority', render: (r) => <Badge s={r.priority === 'urgent' ? 'failed' : r.priority === 'high' ? 'needs_review' : 'open'}>{r.priority}</Badge> },
           { key: 'title', label: 'Task', className: 'wrap', render: (r) => <><Link prefetch={false} className="link" href={taskHref(r)} data-testid={`task-${r.task_type}`}>{r.title}</Link>{r.escalated ? <span className="adm-flag adm-flag--red">escalated</span> : null}</> },
           { key: 'record', label: 'Record', render: (r) => r.booking_number ?? r.plate ?? r.vehicle_name ?? '' },
@@ -232,7 +230,6 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
           { key: 'procedure_no', label: 'Procedure', render: (r) => r.procedure_no ? `P${r.procedure_no}` : '' },
           { key: 'act', label: 'Actions', render: (r) => <span className="adm-actions"><Link prefetch={false} className="btn btn--ghost btn--sm" href={`/staff/tasks/${r.id}`}>Sheet</Link>
             {r.assigned_to !== user.id && <Act action="task_take" payload={{ id: r.id }} label="Take it" refresh={['/staff']} />}</span> }]} />
-        {rows.length > listed.length && <p><Link prefetch={false} scroll={false} className="btn btn--ghost btn--sm" href={`/staff?${new URLSearchParams([...Object.entries(sp).filter((e): e is [string, string] => !!e[1]), ['show', 'all']]).toString()}`} data-testid="queue-all">Show all {rows.length} tasks</Link></p>}
       </section>
       <Keys items={[['/', fn === 'sales' ? 'find a car' : 'find a renter'], ['g t', 'To do'], ...(talk ? [['g r', 'Requests'] as [string, string]] : []), ['g c', 'Calendar']]} />
     </div>
