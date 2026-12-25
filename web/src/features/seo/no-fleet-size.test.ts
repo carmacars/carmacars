@@ -29,12 +29,17 @@ test('REQ-934: a car page by plain code passes every check and never calls the m
   assert.equal(r.model, 'code');
   assert.equal(r.neurons, 0);
 });
-test('REQ-934: when the code page repeats another car, the model still writes it (fallback)', async () => {
-  let called = 0;
-  const model = { name: 'api', model: 'm', generate: async () => { called++; return { ok: false, reason: 'unavailable', message: 'down' }; } } as never;
-  const twin = plainCarCopy(carFacts).intro;
-  await writeCar(model, { vehicle_id: 'v1', facts: carFacts, locked: [], current: {}, others: [twin], all_intros: [twin] }, { tries: 1, banned: [], maxSimilarity: 0.5 });
-  assert.equal(called, 1);
+test('REQ-934: a car like another one gets another text by code, and never the words of another kind of car', async () => {
+  const seen: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    const r = await writeCar(noModel, { vehicle_id: `v${i}`, facts: carFacts, locked: [], current: {}, others: seen, all_intros: seen }, { tries: 1, banned: [], maxSimilarity: 0.5 });
+    assert.equal(r.model, 'code');
+    seen.push((r.copy as { intro: string }).intro);
+  }
+  assert.equal(new Set(seen).size, 12);
+  const words = (car: Record<string, unknown>) => Array.from({ length: 40 }, (_, n) => plainCarCopy({ ...carFacts, car }, n).intro).join(' ');
+  assert.ok(!/sedan|stroller|family|groceries|trunk/i.test(words({ make: 'McLaren', model: '600LT', seats: 2 })));
+  assert.ok(!/sedan/i.test(words({ make: 'Volkswagen', model: 'Atlas', seats: 7 })));
 });
 
 // REQ-1093 (Google rater guidelines, Dec 10 2026): honest "Updated" dates and no exaggerated claims.

@@ -20272,7 +20272,7 @@
     "rule": "the public pages, the guides and the training say how a renter can pay and when the deposit is held, from the settings. The car search knows the words people use.",
     "done_when": "no public page on the live site says the deposit is taken an hour before pickup.",
     "proof": "built and tested on Dec 24, waiting for its release and a live check: supabase/migrations/7608_req1317_public_payment_words.sql; supabase/migrations/7614_req1317_deposit_day_guides.sql; web/src/lib/pay-words.ts; web/src/features/fleet/car-search.ts",
-    "test": "web/src/features/fleet/quiz.test.ts; web/src/features/vin/car-identity.test.ts; supabase/tests/14_web_app.sql",
+    "test": "web/src/features/fleet/quiz.test.ts; web/src/features/vin/car-identity.test.ts; supabase/tests/14_web_app.sql; web/src/features/seo/no-fleet-size.test.ts; supabase/tests/51_real_car_listing_format.sql",
     "live_checks": [
       "page /guides/what-you-need-to-rent-a-car-in-toronto lacks \"1 hour before pickup\""
     ]

@@ -1590,17 +1590,27 @@
     "renters": [
      "The What's new note no longer opens on top of your offer, signing or payment page. It waits for your next page.",
      "Pick a make, such as Chevrolet, and you see our cars and the lowest daily price first.",
+     "Paying with a debit card has no processing fee. The deposit is higher than on a credit card, and you get it back after the return.",
      "Extending a rental and the incident card are clearer on a phone.",
      "Coming back to the pay page after a first visit always gives a card form that opens.",
      "When a card payment is still being checked, the add-ons, gift card and pay link pages say so instead of showing a card form that does not open.",
      "A gift card you started to buy earlier can be paid for when you come back to it.",
      "A pay link that stopped working after a refused card gives a new card form.",
+     "The list of makes is short: tap a make to see its models.",
+     "A car's page shows similar cars at a similar price.",
+     "The cookie notice no longer covers the button at the bottom of the page.",
      "The chat button now also shows in older phone browsers.",
+     "The Cookies button no longer sits on a title or a field name.",
+     "Deposits and delivery fees are one short list: tap an amount to see its cars.",
      "The site opens in older Android browsers again.",
+     "On an older iPhone, the dates you pick stay with you to the next page.",
+     "When you take the nearest free dates, the calendar names those dates.",
      "The site no longer refreshes itself while you are looking at it.",
      "The cars on the home, fleet and delivery pages change without a flash and never cover the words.",
      "A wrong or old link shows the page not found at once, with links to the cars, never a white page.",
-     "A red check now confirms each finished step: booked, signed, paid."
+     "A red check now confirms each finished step: booked, signed, paid.",
+     "Every car's page now describes that car: its shape, its seats and what it is good for.",
+     "Delivery prices on the town pages show the real lowest fee."
     ],
     "admins": [
      "Each make's page, and its Google title, now lead with our cars and the lowest daily price.",
@@ -1648,6 +1658,7 @@
     "staff": [
      "Missed call tasks stay open until you call or text back; unanswered ones of the last two days are back on your list",
      "The live map's On the website now chip shows only the people there at this moment.",
+     "A debit deposit has no processing fee. The guides and the lessons say so.",
      "The reminder about a pickup or return missing its photos or readings opens that booking.",
      "Finance: on an old return a new toll is billed alone. Km and fuel waiting there are yours to bill or waive.",
      "Fleet and Finance: add a missing odometer or fuel after the return with Correct the readings on the photo report. Adding photos and readings on one screen now works after the return too.",

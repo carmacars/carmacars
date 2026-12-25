@@ -6,7 +6,7 @@ import type { TextGenerator } from '../../integrations/llm/types.ts';
 import {
   ARTICLE_PROMPT_VERSION, ARTICLE_SCHEMA, CAR_COPY_SCHEMA, CAR_PROMPT_VERSION, PAGE_COPY_SCHEMA, PAGE_PROMPT_VERSION,
   allowedNumbers, articleProblems, articleSystemPrompt, articleUserPrompt, carCopyProblems, carSystemPrompt, carUserPrompt,
-  carFixed, fillHighlights, normalizeArticle, normalizeCarCopy, normalizePageCopy, numbersIn, pageCopyProblems, plainCarCopy, pageSystemPrompt, pageUserPrompt,
+  carFixed, fillHighlights, normalizeArticle, normalizeCarCopy, normalizePageCopy, numbersIn, pageCopyProblems, plainCarCopy, plainCopies, pageSystemPrompt, pageUserPrompt,
   type CarCopy, type Faq, type PageCopy
 } from './copy.ts';
 
@@ -119,9 +119,13 @@ export async function writeCar(t: TextGenerator, car: SeoClaim['cars'][number], 
   const checks = (c: CarCopy) => carCopyProblems(c, car.facts, { banned: o.banned, others: same, maxSimilarity: o.maxSimilarity, skip: locked })
     .concat(carCopyProblems(c, car.facts, { others: rest, maxSimilarity: Math.max(o.maxSimilarity, 0.8), skip: locked }).filter((x) => /repeats another/.test(x)));
   // REQ-934: plain code first; the model only when the code's page does not pass the checks
-  const plain = plainCarCopy(car.facts);
-  for (const k of locked) if (k in (car.current ?? {})) (plain as unknown as Record<string, unknown>)[k] = (car.current as Record<string, unknown>)[k];
-  if (!checks(plain).length) return { ok: true, copy: plain, problems: [], model: 'code', prompt_version: CAR_PROMPT_VERSION, neurons: 0, ms: 0, provider: 'code' };
+  for (let n = 0; n < plainCopies(car.facts); n++) {
+    const plain = plainCarCopy(car.facts, n);
+    for (const k of locked) if (k in (car.current ?? {})) (plain as unknown as Record<string, unknown>)[k] = (car.current as Record<string, unknown>)[k];
+    const problems = checks(plain);
+    if (!problems.length) return { ok: true, copy: plain, problems, model: 'code', prompt_version: CAR_PROMPT_VERSION, neurons: 0, ms: 0, provider: 'code' };
+    if (!problems.some((x) => /repeats another|machine-written|positively/.test(x))) break; // another text would not help
+  }
   const r = await attempt(t, o.tries,
     (problems, strict) => ({ task: 'car_copy', system: carSystemPrompt(), prompt: carUserPrompt(car.facts, { locked, avoid: car.others, problems, strict }), schema: CAR_COPY_SCHEMA as unknown as Record<string, unknown>, max: 1800 }),
     (x) => {

@@ -12940,7 +12940,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r33i_sign_pay.sql
 - Done when: 6715 is live and a renter at Sign and pay can pick credit, debit or e-Transfer; CC-10879 pays rental and the 2x deposit by e-Transfer.
 - Amended Dec 24 2026 (a thread found the guide "What you need to rent a car in Toronto" refusing debit while car pages take it): every public page and guide gives the checkout's answer, debit works with a higher deposit and a fee (7577).
-- Amended Dec 25 2026 (Program settings, saved Dec 24 about 11:55 pm Toronto): the debit deposit fee is 0%. A debit card takes the 2x deposit and no processing fee. The pages, the checkout, the chat, the guides and the lessons name no fee while the setting is 0; if an Admin sets one again, the pages, the checkout and the chat name it by themselves, and it goes on the rental, never on the deposit. This replaces the 3% in the rule above. Proof: web/src/lib/pay-words.ts (debitFeeWords); supabase/migrations/7700_req1107_debit_no_fee_guides.sql. Test: web/src/features/fleet/quiz.test.ts; web/src/features/chat/reply-path.test.ts
+- Amended Dec 25 2026 (Program settings, saved Dec 24 about 11:55 pm Toronto): the debit deposit fee is 0%. A debit card takes the 2x deposit and no processing fee. The pages, the checkout, the chat, the guides and the lessons name no fee while the setting is 0; if an Admin sets one again, the pages, the checkout and the chat name it by themselves, and it goes on the rental, never on the deposit. This replaces the 3% in the rule above. Proof: web/src/lib/pay-words.ts (debitFeeWords); supabase/migrations/7720_req1107_req1342_guides_similar_cars.sql. Test: web/src/features/fleet/quiz.test.ts; web/src/features/chat/reply-path.test.ts
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'renter_pay_choice')
 - Live check: sql select exists (select 1 from pg_constraint where conrelid = 'public.bookings'::regclass and pg_get_constraintdef(oid) like '%renter_pay_choice%' and pg_get_constraintdef(oid) like '%e_transfer%')
 
@@ -15025,7 +15025,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: public pages still asked for a credit card, and said the deposit is taken an hour before pickup. Searches for "8 seater", "van" or "benz" found nothing, and misspelt listings read wrong.
 - Rule: the public pages, the guides and the training say how a renter can pay and when the deposit is held, from the settings. The car search knows the words people use.
 - Proof: built and tested on Dec 24, waiting for its release and a live check: supabase/migrations/7608_req1317_public_payment_words.sql; supabase/migrations/7614_req1317_deposit_day_guides.sql; web/src/lib/pay-words.ts; web/src/features/fleet/car-search.ts
-- Test: web/src/features/fleet/quiz.test.ts; web/src/features/vin/car-identity.test.ts; supabase/tests/14_web_app.sql
+- Amended Dec 25 2026 (a read of all 156 live car pages): a car's text fits that car. A two-seater never gets a family's words, an SUV is never called a sedan, and a car with no body on file gets its model's body. Proof: web/src/features/seo/car-blurb.ts; supabase/migrations/7727_req934_req1317_car_words_and_bodies.sql
+- Test: web/src/features/fleet/quiz.test.ts; web/src/features/vin/car-identity.test.ts; supabase/tests/14_web_app.sql; web/src/features/seo/no-fleet-size.test.ts; supabase/tests/51_real_car_listing_format.sql
 - Done when: no public page on the live site says the deposit is taken an hour before pickup.
 - Live check: page /guides/what-you-need-to-rent-a-car-in-toronto lacks "1 hour before pickup"
 
