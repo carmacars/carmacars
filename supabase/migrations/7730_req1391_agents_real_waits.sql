@@ -1,25 +1,25 @@
--- 7728 (REQ-1391, Dec 25 2026): two reasons the role agents handed work back or wrote needless emails, seen in their first runs after 7711.
+-- 7730 (REQ-1391, Dec 25 2026): two reasons the role agents handed work back or wrote needless emails, seen in their first runs after 7711.
 --   1. A line the site writes for itself on a lead (an unfinished form, a discount game claim, a phone number box, an offer that expired,
 --      a rental about to end, a visitor signal) counted as words of the customer: agents answered people who had asked nothing, one of them
 --      7 times in 7 days. It is a system line of the conversation now: shown, never waiting. The lead and its own To do stay as they were.
 --   2. The field agent gave jobs only to people with a planned shift, and shifts are paused: every job went back to a person. With nobody on
 --      shift it is given the field people who may take a job (app.assign_field_job allows it on a day with no published shift).
 -- No applied migration is edited: the functions are patched from their live definition.
--- SCHEMA_MARKER 7728.
+-- SCHEMA_MARKER 7730.
 set local check_function_bodies = off;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7728: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '7730: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
 select pg_temp.patch_fn('app.msg_items_raw(text, integer)'::regprocedure,
 $o$  select 'f' || l.id::text, 'in', 'form', nullif(btrim(coalesce(l.message, '')), ''), 'Form: ' || l.kind, l.created_at, null, null::uuid, null, null::uuid, null::uuid, null::uuid, null
     from leads l where l.id = any (v_ids)$o$,
-$n$  -- 7728: these sources carry the site's own line, not the person's words
+$n$  -- 7730: these sources carry the site's own line, not the person's words
   select 'f' || l.id::text, case when l.source in ('unfinished_form', 'discount_game', 'expired_offer', 'expiring_booking', 'visitor_signal') then 'sys' else 'in' end,
          'form', nullif(btrim(coalesce(l.message, '')), ''), 'Form: ' || l.kind, l.created_at, null, null::uuid, null, null::uuid, null::uuid, null::uuid, null
     from leads l where l.id = any (v_ids)$n$);
