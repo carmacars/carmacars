@@ -55,3 +55,17 @@ cs: signed in
 04:04:39 cs 12/12 /s?path=%2Fstaff%2Fscorecard
 owner: signed in
 04:05:15 owner 1/12 /more
+04:05:50 owner 2/12 /owner
+04:06:07 owner 3/12 /owner/bookings
+04:06:20 owner 4/12 /owner/money
+04:06:34 owner 5/12 /chat
+04:06:53 owner 6/12 /owner/vehicles
+04:07:31 owner 7/12 /owner/statements
+  FAIL owner /owner/statements: a pull at the top refreshes
+  FAIL owner /owner/statements: the same screen when the device is held "side"
+  FAIL owner /owner/statements: the same screen when it is back as before
+04:07:58 owner 8/12 /owner/invoices
+04:08:13 owner 9/12 /owner/documents
+04:08:25 owner 10/12 /owner/payouts
+04:08:37 owner 11/12 /owner/vehicles/add
+04:08:48 owner 12/12 /owner/guide
