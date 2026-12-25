@@ -78,6 +78,9 @@ select test.eq('REQ-1059: a place page reads the kept car list after a car chang
 select test.eq('REQ-1059: a landing page reads the kept car list after a car changed', :ps7743_page, 1);
 select test.eq('REQ-1059: the list of landing pages reads the kept counts after a car changed', :ps7743_list, 1);
 select test.eq('REQ-1059: a car that is no longer listed leaves the kept list at once', :'ps7743_gone', 'f');
+-- REQ-1059 (7746): a read built in layers reads its inner answer once (a renter's booking page ran it 60 times, and timed out)
+select test.eq('REQ-1059: every layer over an older read keeps it apart: from (select app.older(...) as x offset 0) q',
+  (select string_agg(fn::text || ' reads ' || inner_fn || ' ' || uses || ' times', ', ') from app.folded_layers()), null);
 -- REQ-1059: partner website cars that match two cars on file are one Admin To do, updated each run, closed when none is left
 select public.server_partner_site_ambiguous('00000000-0000-4000-8000-000000001059', '["BMW M4", "Audi Q7"]'::jsonb);
 select public.server_partner_site_ambiguous('00000000-0000-4000-8000-000000001059', '["BMW M4"]'::jsonb);

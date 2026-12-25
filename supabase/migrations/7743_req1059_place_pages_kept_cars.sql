@@ -14,6 +14,7 @@ language sql stable set search_path = public, app, pg_temp as $$
                     where l.slug = e.v ->> 'slug' and l.status = 'published' and v.management_mode <> 'turo_only')), '[]'::jsonb)) end
 $$;
 revoke all on function app.seo_kept_cars(jsonb) from public;
+grant execute on function app.seo_kept_cars(jsonb) to service_role;
 
 create or replace function app.seo_page_snapshot(p seo_pages) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
