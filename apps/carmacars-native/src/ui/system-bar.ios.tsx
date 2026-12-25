@@ -73,7 +73,8 @@ export function PageScroll({ on = true, children }: { on?: boolean; children: Re
 }
 // over a page's dark top the system's veil under the bar is grey: none there. The scroll view's own word counts over its screen's
 const DarkTop = createContext(false);
-const edges = (dark: boolean) => ({ top: dark ? 'hidden' : 'automatic', bottom: 'automatic', left: 'automatic', right: 'automatic' } as const);
+// and soft everywhere else: over a dark photo the system's own pick on an opened iPhone Duo was a grey bar with a hard edge
+const edges = (dark: boolean) => ({ top: dark ? 'hidden' : 'soft', bottom: 'automatic', left: 'automatic', right: 'automatic' } as const);
 const Page = ({ h, top, dark, children }: { h: Head; top: number; dark: boolean; children: ReactNode }) => (
   <BarTop.Provider value={top}><DarkTop.Provider value={dark}><View style={{ flex: 1, backgroundColor: h.bg, paddingTop: h.under ? 0 : top }}>{children}</View></DarkTop.Provider></BarTop.Provider>
 );
