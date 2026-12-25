@@ -7634,7 +7634,7 @@ const RAW: string[] = [
 '[[".landing__cols"],{"$tracks":null,"$cols":3},{}]',
 '[[".art"],{"paddingTop":48,"paddingBottom":86.08},{}]',
 '[[".art-list"],{"$tracks":null,"$cols":2},{}]',
-'[[".sp-week"],{"$swipe":null},{}]',
+'[[".sp-week"],{"$swipe":208},{}]',
 '[[".stk-panel"],{"maxHeight":798.72,"$flex":true,"flexDirection":"column","$raw":{"background":"var(--surface, var(--white))","color":"var(--text)","border-top":"1px solid var(--line-strong)"},"borderRadius":16},{}]',
 '[[".ui-head__title"],{},{"fontFamily":"inter-display-700","fontSize":33.15,"letterSpacing":-0.4,"$lh":1.05}]',
 '[[".bk-head__title"],{},{"fontFamily":"inter-display-700","fontSize":33.15,"letterSpacing":-0.4,"$lh":1.05}]',
