@@ -68,7 +68,7 @@ export const Builder: ClientComp<{ partners: Partner[]; inv?: InvoiceIn; refresh
   };
   return (
     <View testID="pi-builder" style={{ gap: space.sm }}>
-      <Pick label="Partner" value={f.partner_id} onChange={pickPartner} options={p.partners.map((x) => [x.id, x.name])} testID="pi-partner" />
+{p.partners.length ? <Pick label="Partner" value={f.partner_id} onChange={pickPartner} options={p.partners.map((x) => [x.id, x.name])} testID="pi-partner" /> : <Notice tone="info">Add a partner first (Partners, Add a partner). The invoice goes to them.</Notice>}
       <Pick label="For" value={f.kind} onChange={set('kind')} options={KINDS} />
       <Field label="Claim number" value={f.claim_number} onChangeText={set('claim_number')} testID="pi-claim_number" />
       <Field label="Insurer" value={f.insurer_name} onChangeText={set('insurer_name')} testID="pi-insurer_name" />

@@ -1,14 +1,19 @@
 import type React from 'react';
-import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRoute } from 'expo-router';
+import { useInTabs } from '@/ui/layout';
+import { BigTitle } from '@/ui/bar';
+import { BigTitleCtx, HeadOff, headOf, scrollHead, setHead, UnderBig } from '@/ui/head';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
 import * as Haptics from 'expo-haptics';
 import { PULL, pullDistance, stageOf, trayIndex, turnOf, type Stage } from '@/logic/pull';
 import { color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
 import { GROUPED_BG, GroupedProvider, useReducedMotion } from '@/ui/kit';
-import { PageSafe } from '@/ui/layout';
 import { AnchorCtx, type Anchors } from './anchors';
+import { PullHold, type Hold } from '@/ui/modal';
 import { BAND, carWidth, nextCar, type PullCar } from '@/shared';
 
 // REQ-1002: the car of the last pull, so the next pull shows the next car of the fleet (on every list of the app)
@@ -37,16 +42,18 @@ const haptic = (k: 'tick' | 'go' | 'tray') => {
   else void Haptics.impactAsync(k === 'go' ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
 };
 
-export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump, grouped = false, contentStyle, rawFooter = false, scrollApi, onScrollTick, list }: {
+export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump, grouped = false, contentStyle, rawFooter = false, flush = false, still = false, scrollApi, onScrollTick, dark = 0, photo = 0, tint, list }: {
   children: ReactNode; onRefresh?: () => void; refreshing?: boolean; search?: PullSearch; actions?: PullAction[]; footer?: ReactNode;
   /** the grouped screen look of Screen's grouped (the renter's trips), kept when the list takes the pull-down (REQ-845) */ grouped?: boolean;
   /** stays above the list and does not move with the pull (a page head with its tabs) */ header?: ReactNode; padded?: boolean; testID?: string;
   /** REQ-864: set to a function that scrolls to a part of the page (#id); it returns false when the page has no such part */
+  /** a conversation: it renews itself, and dragging down in it only reads back up */ still?: boolean;
   jump?: MutableRefObject<((id: string) => boolean) | null>;
   /** REQ-1251 (Screen of the kit rides on this): the content's own padding, a footer that brings its own box, the scroll
    *  position for useScrollTo, and a tick on every scroll (the scroll reveal) */
   /** a list or scroll view of the screen's own (a FlatList, a ScrollView with a ref): it gets the scroll props and sits where the page's scroll view would */ list?: (p: ListProps) => ReactNode;
-  contentStyle?: StyleProp<ViewStyle>; rawFooter?: boolean; scrollApi?: MutableRefObject<((y: number) => void) | null>; onScrollTick?: () => void;
+  /** how far down the page's dark top reaches (ui/bar.tsx lies over it) */ dark?: number; /** where its photo ends */ photo?: number; /** the page's own colour when it is not the screen's */ tint?: string;
+  contentStyle?: StyleProp<ViewStyle>; rawFooter?: boolean; /** the bar under the list pads the home bar itself (a conversation), so the bar's white runs to the edge */ flush?: boolean; scrollApi?: MutableRefObject<((y: number) => void) | null>; onScrollTick?: () => void;
 }) {
   const reduce = useReducedMotion();
   // only a refresh the person pulled for shows the car or the mark (Dec 12: a page reloading after an action or a live
@@ -61,6 +68,16 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   const mover = fleet[carAt] ?? fleet[0] ?? null;
   const drive = !reduce && !!mover;
   const nextPull = () => { if (fleet.length > 1) { lastCar = nextCar(fleet.length, carAt); setCarAt(lastCar); } };
+  const inTabs = useInTabs();
+  // the page's bar (ui/bar.tsx) follows this scroll view: its colour, its search, and the large title it starts with
+  const inner = useContext(HeadOff);
+  const big = useContext(BigTitleCtx);
+  const head = headOf(useRoute().key);
+  const onY = (y: number) => { top.current = y <= 0; if (!inner) scrollHead(head, y); onScrollTick?.(); };
+  const box = StyleSheet.flatten([contentStyle]) as ViewStyle | undefined;
+  const pad = Number(box?.paddingHorizontal ?? box?.padding ?? (contentStyle || !padded ? 0 : space.lg)); const padTop = Number(box?.paddingVertical ?? box?.padding ?? (contentStyle || !padded ? 0 : space.lg));
+  const bg = tint ?? (grouped ? GROUPED_BG : color.white);
+  useLayoutEffect(() => { if (!inner) setHead(head, { bg, dark, photo, search: search ? () => openSearch.current() : null }); }, [inner, head, bg, dark, photo, !!search]); // eslint-disable-line react-hooks/exhaustive-deps
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const content = useRef<React.ComponentRef<typeof View>>(null);
   if (scrollApi) scrollApi.current = (y: number) => scroller.current?.scrollTo({ y: Math.max(0, y), animated: true });
@@ -79,8 +96,14 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   const [held, setHeld] = useState(false);
   const [hover, setHover] = useState(-1);
   const [searchOpen, setSearchOpen] = useState(!!search?.value);
+  const openSearch = useRef<() => void>(() => undefined);
+  openSearch.current = () => { scroller.current?.scrollTo({ y: 0, animated: !reduce }); setSearchOpen(true); setTimeout(() => input.current?.focus(), 350); };
   const [width, setWidth] = useState(0);
   const top = useRef(true);
+  // where the list was when the finger came down: a drag that starts further down the page and reaches the top only scrolls
+  const from = useRef(true);
+  const hold = useRef<Hold>({ open: 0, touch: false });
+  const stillRef = useRef(still); stillRef.current = still;
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const st = useRef({ dist: 0, held: false, hover: -1, stage: 'none' as Stage });
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -147,7 +170,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
     if (stage === 'search' && search) setSearchOpen(true);
   };
   const pan = useRef(PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, g) => top.current && !refreshingRef.current && g.dy > 8 && g.dy > Math.abs(g.dx) * 1.5,
+    onMoveShouldSetPanResponderCapture: (_, g) => from.current && top.current && !stillRef.current && !hold.current.open && !hold.current.touch && !refreshingRef.current && g.dy > 8 && g.dy > Math.abs(g.dx) * 1.5,
     onPanResponderMove: (e, g) => {
       const d = pullDistance(g.dy);
       const prev = st.current;
@@ -185,17 +208,18 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
 
   return (
     <GroupedProvider value={grouped}>
-    <PageSafe style={[s.screen, grouped && { backgroundColor: GROUPED_BG }]} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+    <SafeAreaView style={[s.screen, { backgroundColor: bg }]} edges={inTabs || flush ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
       {header}
-      <View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers}
+      <PullHold.Provider value={hold}><View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers} onTouchStartCapture={() => { from.current = top.current; hold.current.touch = false; }}
         accessibilityActions={a11y}
         onAccessibilityAction={(e) => {
           const n = e.nativeEvent.actionName;
           if (n === 'refresh') pullRefresh(); else if (n === 'search') setSearchOpen(true);
           else actions.find((a) => `a:${a.key}` === n)?.onPress();
         }}>
-        {list ? <Animated.View collapsable={false} style={{ flex: 1, transform: [{ translateY: shift }] }}>{list({ onScroll: (e) => { top.current = e.nativeEvent.contentOffset.y <= 0; onScrollTick?.(); }, scrollEventThrottle: 16, bounces: false, overScrollMode: 'never' })}</Animated.View> : <ScrollView ref={scroller} contentContainerStyle={[contentStyle ?? (padded && s.pad), { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never"
-          scrollEventThrottle={16} onScroll={(e) => { top.current = e.nativeEvent.contentOffset.y <= 0; onScrollTick?.(); }} testID={testID ? `${testID}-list` : undefined}>
+        {list ? <Animated.View collapsable={false} style={{ flex: 1, transform: [{ translateY: shift }] }}>{list({ onScroll: (e) => { onY(e.nativeEvent.contentOffset.y); }, scrollEventThrottle: 16, bounces: false, overScrollMode: 'never' })}</Animated.View> : <ScrollView ref={scroller} contentContainerStyle={[contentStyle ?? (padded && s.pad), { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never"
+          scrollEventThrottle={16} onScroll={(e) => { onY(e.nativeEvent.contentOffset.y); }} testID={testID ? `${testID}-list` : undefined}>
+          {big ? <Animated.View style={{ transform: [{ translateY: shift }] }}><BigTitle style={{ marginHorizontal: -pad, width: 'auto', alignSelf: 'stretch', marginTop: 2 - padTop, marginBottom: padTop ? 12 : 0 }} /></Animated.View> : null}
           {search && searchOpen ? (
             <View style={s.searchRow}>
               <TextInput ref={input} value={search.value} onChangeText={search.onChange} placeholder={search.placeholder ?? 'Search'} placeholderTextColor={color.muted}
@@ -205,7 +229,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
               </Pressable>
             </View>
           ) : null}
-          <Animated.View ref={content} collapsable={false} style={{ flexGrow: 1, transform: [{ translateY: shift }] }}><AnchorCtx.Provider value={anchors}>{children}</AnchorCtx.Provider></Animated.View>
+          <Animated.View ref={content} collapsable={false} style={{ flexGrow: 1, transform: [{ translateY: shift }] }}><AnchorCtx.Provider value={anchors}><HeadOff.Provider value={true}><UnderBig.Provider value={!!big}><BigTitleCtx.Provider value={null}>{children}</BigTitleCtx.Provider></UnderBig.Provider></HeadOff.Provider></AnchorCtx.Provider></Animated.View>
         </ScrollView>}
 
         {/* REQ-1002: the red band the page slides down from; the road and the car ride at its bottom edge */}
@@ -254,9 +278,9 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
             ))}
           </Animated.View>
         ) : null}
-      </View>
+      </View></PullHold.Provider>
       {footer ? (rawFooter ? footer : <View style={s.footer}>{footer}</View>) : null}
-    </PageSafe>
+    </SafeAreaView>
     </GroupedProvider>
   );
 }

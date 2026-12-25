@@ -11,7 +11,7 @@ export default function NotificationPreferences() {
   // a renter's notifications are the site's Account > Notifications page: the messages, offers and news, then these choices
   if (portal === 'renter') return <Redirect href={'/account/notifications' as never} />;
   return (
-    <Screen testID="notify-prefs">
+    <Screen testID="notify-prefs" grouped>
       <Stack.Screen options={{ title: 'Notifications' }} />
       <NotifyPrefs portal={portal} />
     </Screen>

@@ -17,6 +17,7 @@ import { Regenerate, WriteMonth } from './CalendarButtons';
 import { ShortVideo } from './ShortVideo';
 import { SocialPictures } from './SocialPictures';
 import { SocialQueue } from './SocialQueue';
+import { ChannelChart } from './ChannelChart';
 
 // REQ-842 slice 5 (Admin rest): the native counterparts of the website's client components in this area, by the
 // website's id (module#Export, the id the screen route sends).
@@ -25,6 +26,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/admin/SamplePhotosClient.tsx#SampleRowActions': SampleRowActions,
   'features/admin/SamplePhotosClient.tsx#SampleThumb': SampleThumb,
   'features/admin/SamplePhotosClient.tsx#SampleUpload': SampleUpload,
+  'features/ads/ChannelChart.tsx#ChannelChart': ChannelChart,
   'features/ads/CopyText.tsx#CopyText': CopyText,
   'features/channel/ChannelPartners.tsx#ChannelPartners': ChannelPartners,
   'features/channels/CopyFeed.tsx#CopyFeed': CopyFeed,

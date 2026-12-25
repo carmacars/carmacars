@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # App Store screenshots from the real app (REQ-844, REQ-855): a Release build for the iOS Simulator, opened on the newest
-# iPhone Pro Max (6.9", 1320 x 2868) and iPad Pro 13" (2064 x 2752), each public screen opened by its site link the way
+# iPhone Pro Max (6.9", 1320 x 2868), iPad Pro 13" (2064 x 2752) and iPhone Duo (closed 1398 x 2034, open 2853 x 2007), each public screen opened by its site link the way
 # a tapped link opens it, the clock set to 9:41 with a full battery. Run by apps-native.yml (platform screenshots) after
 # `expo prebuild --platform ios`. Output: build/shots/<device>/<n>-<name>.png
 set -euo pipefail
@@ -35,13 +35,20 @@ pick() {
     })' "$1"
 }
 
-for dev in "iphone|^iPhone [0-9]+ Pro Max$" "ipad|^iPad Pro 13-inch"; do
-  name=${dev%%|*}; id=$(pick "${dev#*|}")
-  [ -n "$id" ] || { echo "::error::no available simulator matching ${dev#*|}"; xcrun simctl list devices available; exit 1; }
+# the iPhone Duo, closed and open: its pictures put the iPhone Duo mark on the App Store page
+. scripts/duo-device.sh
+duo() { build/duoctl/bin/duoctl -d "$(cat build/duo.id)" "$@"; }
+
+# DEVICES: only some of them, for a trial
+for dev in ${DEVICES:-iphone ipad duo-closed duo-open}; do
+  name=$dev
+  case $dev in iphone) id=$(pick '^iPhone [0-9]+ Pro Max$');; ipad) id=$(pick '^iPad Pro 13-inch');; *) id=$(cat build/duo.id);; esac
+  [ -n "$id" ] || { echo "::error::no available simulator for $dev"; xcrun simctl list devices available; exit 1; }
   xcrun simctl boot "$id"
   xcrun simctl bootstatus "$id" -b >/dev/null
   xcrun simctl status_bar "$id" override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3
   xcrun simctl install "$id" "$app"
+  case $dev in duo-closed) duo close; duo rotate portrait;; duo-open) duo open; duo rotate landscape;; esac
   # the alert permission is asked at sign-in, never on these screens; location is not asked either
   pid=$(xcrun simctl launch "$id" "$bundle" | awk '{print $NF}')
   sleep 25
@@ -57,7 +64,7 @@ for dev in "iphone|^iPhone [0-9]+ Pro Max$" "ipad|^iPad Pro 13-inch"; do
     # a launch argument, not a carmacars:// link: the simulator asks "Open in CarmaCars?" over the screen for a link
     xcrun simctl launch --terminate-running-process "$id" "$bundle" -shotPath "$path" >/dev/null
     sleep 18
-    xcrun simctl io "$id" screenshot --type=png "$OUT/$name/$file.png" >/dev/null
+    case $dev in duo-*) duo screenshot "$OUT/$name/$file.png";; *) xcrun simctl io "$id" screenshot --type=png "$OUT/$name/$file.png";; esac >/dev/null
   done
   # the whole home page on the iPhone, stretch by stretch (a layout check of the real build: tall or cut sections show here)
   if [ "$name" = iphone ]; then

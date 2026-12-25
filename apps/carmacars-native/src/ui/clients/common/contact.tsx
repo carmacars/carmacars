@@ -3,6 +3,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import * as Crypto from 'expo-crypto';
 import { color, radius, space, TOUCH, type } from '@/theme';
+import { useButtonPlace } from '@/ui/screen/place';
 import { Button, Field, Notice, Small, Words, Wrap } from '@/ui/kit';
 import { usePortalAct } from '@/api/portal';
 import type { ClientComp, ClientCtx } from '../types';
@@ -57,8 +58,11 @@ export interface ContactProps { phone: string | null | undefined; name?: string 
 
 /** A Call or Text control in the website's three looks: a pill with its icon, a round icon, or the number as a link. */
 function Control({ kind, look, label, onPress, testID, children, quiet }: { kind: 'call' | 'text'; look: 'buttons' | 'icons' | 'link'; label: string; onPress: () => void; testID: string; children?: ReactNode; quiet?: boolean }) {
-  const icon = kind === 'call' ? <PhoneIcon /> : <BubbleIcon />;
-  if (look === 'icons' || (look === 'link' && kind === 'text')) return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} style={s.icon}>{icon}</Pressable>;
+  const place = useButtonPlace();
+  const inRow = place === 'row' ? s.inRow : place === 'hero' ? s.inHero : null;
+  const tint = place === 'hero' ? color.white : color.ink;
+  const icon = kind === 'call' ? <PhoneIcon c={tint} /> : <BubbleIcon c={tint} />;
+  if (look === 'icons' || (look === 'link' && kind === 'text')) return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} hitSlop={2} style={[s.icon, inRow]}>{icon}</Pressable>;
   if (look === 'link') return <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} testID={testID} style={s.link}><Words style={[type.body, { color: color.ink, textDecorationLine: 'underline' }]}>{children}</Words></Pressable>;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} style={({ pressed }) => [s.pill, quiet ? null : s.ghost, pressed && { backgroundColor: color.field }]}>
@@ -240,5 +244,7 @@ const s = StyleSheet.create({
   pill: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.pill, flexShrink: 1 },
   ghost: { borderWidth: 1.5, borderColor: color.ink },
   icon: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
-  link: { minHeight: TOUCH, justifyContent: 'center', flexShrink: 1 }
+  link: { minHeight: TOUCH, justifyContent: 'center', flexShrink: 1 },
+  // among a row's own buttons (screen/place.ts): the same quiet chip as they are
+  inRow: { width: 40, height: 40, borderWidth: 0, backgroundColor: '#EFEFF3' }, inHero: { width: 40, height: 40, borderWidth: 0, backgroundColor: 'rgba(255,255,255,0.16)' }
 });

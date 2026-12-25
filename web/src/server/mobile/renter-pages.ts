@@ -111,7 +111,7 @@ export async function cancelView(user: SessionUser, b: MyBooking): Promise<Cance
   const tier = `${TIER[p.tier] ?? p.tier} (${p.refund_bps / 100}%)`;
   return { ...base, mode: 'preview', tier, non_refundable: p.non_refundable, no_refund: !p.non_refundable && p.refund_cents === 0, can_cancel: p.can_cancel, message: p.message ?? null,
     rows: ([['Booked', when(p.booking_made_at)], ['Now', when(p.received_at)], ['Pickup', when(p.start_at)], ['Rule that applies', tier], ['Paid', c$(p.total_paid_cents)], ['Refund', c$(p.refund_cents)],
-      ['Kept by CarmaCars', c$(p.retained_cents)], ['Refund sent by', p.refund_due_by ? when(`${p.refund_due_by}T12:00:00Z`, false) : '']] as Array<[string, string]>).filter(([, v]) => v) };
+      ['Kept by CarmaCars', c$(p.retained_cents)], ['Refund sent by', p.refund_cents && p.refund_due_by ? when(`${p.refund_due_by}T12:00:00Z`, false) : '']] as Array<[string, string]>).filter(([, v]) => v) };
 }
 
 export async function changeView(user: SessionUser, b: MyBooking): Promise<ChangeView> {
@@ -323,9 +323,9 @@ export async function reportView(user: SessionUser, b: MyBooking): Promise<Repor
   const late = r.minutes_late > 0;
   const facts: Array<[string, string]> = ([
     ['Due back', when(r.return_at)],
-    ['Checked in', r.handed_over_at ? when(r.handed_over_at) : 'not yet'],
-    ['Checked out', r.checked_in_at ? when(r.checked_in_at) : r.status === 'on_rent' ? 'still out' : 'not yet'],
-    ['Late', late ? `${r.checked_in_at ? 'Late by' : 'Overdue by'} ${fmtDuration(r.minutes_late)}${r.grace_minutes ? ` (grace period ${fmtDuration(r.grace_minutes)})` : ''}` : 'on time'],
+    ['Checked in', r.handed_over_at ? when(r.handed_over_at) : 'Not yet'],
+    ['Checked out', r.checked_in_at ? when(r.checked_in_at) : r.status === 'on_rent' ? 'Still out' : 'Not yet'],
+    ['Late', late ? `${r.checked_in_at ? 'Late by' : 'Overdue by'} ${fmtDuration(r.minutes_late)}${r.grace_minutes ? ` (grace period ${fmtDuration(r.grace_minutes)})` : ''}` : 'On time'],
     ['Odometer', r.km_out !== null ? `${r.km_out.toLocaleString('en-CA')} km out${r.km_in !== null ? `, ${r.km_in.toLocaleString('en-CA')} km in` : ''}` : ''],
     ['Kilometres', r.km_driven !== null ? `${r.km_driven.toLocaleString('en-CA')} driven of ${(r.km_allowance ?? 0).toLocaleString('en-CA')} included${r.km_over > 0 ? `: ${r.km_over} km over` : ''}` : ''],
     [r.electric ? 'Charge' : 'Fuel', r.fuel_out_pct !== null ? `${pct(r.fuel_out_pct, r.electric)} out${r.fuel_in_pct !== null ? `, ${pct(r.fuel_in_pct, r.electric)} in` : ''}${r.fuel_short_pct > 0 ? `: ${r.fuel_short_pct}% lower` : ''}` : '']

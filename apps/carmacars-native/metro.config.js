@@ -15,8 +15,12 @@ module.exports = config;
 // exist only on a phone resolve to an empty module there. The phone builds never take this path.
 const WEB_EMPTY = /^(react-native-pdf|react-native-blob-util|@twilio\/voice-react-native-sdk|@livekit\/react-native|@livekit\/react-native-webrtc|react-native-webrtc|@maplibre\/maplibre-react-native|airwallex-payment-react-native|@react-native-firebase\/.*|@azzapp\/react-native-skia-video)(\/.*)?$/;
 const resolveDefault = config.resolver.resolveRequest;
+// REQ-1323: every Text and field of the app's own code grows with the phone's text size up to a limit (src/rn.js)
+const OWN = new RegExp(`^${path.resolve(__dirname).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(app|src)/(?!rn\\.js)`);
 config.resolver.resolveRequest = (ctx, name, platform) => {
+  if (name === 'react-native' && OWN.test(ctx.originModulePath)) return { type: 'sourceFile', filePath: path.resolve(__dirname, 'src/rn.js') };
   if (platform === 'web' && WEB_EMPTY.test(name)) return { type: 'empty' };
+  if (platform === 'web' && name === 'expo-file-system') return { type: 'sourceFile', filePath: path.resolve(__dirname, 'scripts/web-preview/file-system.js') };
   if (platform === 'web' && name === 'expo-secure-store') return { type: 'sourceFile', filePath: path.resolve(__dirname, 'scripts/web-preview/secure-store.js') };
   return resolveDefault ? resolveDefault(ctx, name, platform) : ctx.resolveRequest(ctx, name, platform);
 };

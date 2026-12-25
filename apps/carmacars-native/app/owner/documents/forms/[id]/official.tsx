@@ -4,7 +4,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp } from '@/app-state';
 import { fillOfficial } from '@/logic/official-fill';
 import type { Spec } from '../../../../../../../web/src/features/official-forms/fill.ts';
-import { type } from '@/theme';
+import { type, TITLE } from '@/theme';
 import { Button, Card, Notice, P, Screen, Small } from '@/ui/kit';
 import { COMMON, Kicker, LoadFailed, Loading, OFFICIAL, useOpenDoc, useOwnerLoad } from '@/ui/owner-docs';
 
@@ -33,10 +33,10 @@ export default function OfficialForm() {
     setBusy(false);
   };
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="official-form">
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID="official-form">
       <Stack.Screen options={{ title: OFFICIAL.pageTitle }} />
       <Kicker>{COMMON.documents}</Kicker>
-      <Text accessibilityRole="header" style={type.h1}>{OFFICIAL.heading(f.form_code, f.title)}</Text>
+      <Text accessibilityRole="header" style={TITLE}>{OFFICIAL.heading(f.form_code, f.title)}</Text>
       <P>{f.vehicle_name}</P>
       <Card>
         <Text style={type.h3}>{OFFICIAL.boxTitle}</Text>

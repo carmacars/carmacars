@@ -11,7 +11,10 @@ import { lateLabel } from '@/features/handover/late';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { UnfinishedRentals } from '@/features/supply/UnfinishedRentals';
 import { seesUnfinished } from '@/features/supply/unfinished';
-import { bookingCards, bookingsNow } from '@/server/bookings-now';
+import { boardPics, bookingCards, bookingsNow } from '@/server/bookings-now';
+import { carPics } from '@/server/car-pics';
+import { PhoneTop, PhoneWork } from '@/features/phone/Work';
+import { nowWords } from '@/features/bookings-now/phone-rows';
 import { redirect } from 'next/navigation';
 import type { PageCtx } from '@/features/shared-pages/context';
 
@@ -48,12 +51,13 @@ async function AdminBookings({ ctx, sp }: { ctx: PageCtx; sp: Record<string, str
     const at = new Date().getTime();
     // 0910, 1063: trips past their return time and not closed (never picked up, on rent, or returned and not closed)
     const past = (await ops<{ rows: unknown[] }>('ended_trips', {}).catch(() => ({ rows: [] as unknown[] }))).rows.length;
+    const pics = await boardPics(board);
     return (
       <>
-        <BookingsHead current="now" lead="What is out, coming back, going out and owed, live. Toronto time." />
-        {past > 0 && <p className="alert alert--warn" role="status" data-testid="past-trips-banner"><span>{past} {past === 1 ? 'trip has' : 'trips have'} ended and {past === 1 ? 'is' : 'are'} not closed. <Link prefetch={false} className="link" href="/admin/bookings/past-trips">Close ended trips</Link></span></p>}
+        <BookingsHead current="now" lead="What is out, coming back, going out and owed, live. Toronto time." phone={{ lead: nowWords(board) }} />
+        {past > 0 && <PhoneWork rows={[{ id: 'past', icon: 'clock', urgent: true, href: '/admin/bookings/past-trips', title: 'Close ended trips', sub: `${past} ${past === 1 ? 'trip has' : 'trips have'} ended and ${past === 1 ? 'is' : 'are'} not closed`, testId: 'past-trips-banner' }]}><p className="alert alert--warn" role="status" data-testid="past-trips-banner"><span>{past} {past === 1 ? 'trip has' : 'trips have'} ended and {past === 1 ? 'is' : 'are'} not closed. <Link prefetch={false} className="link" href="/admin/bookings/past-trips">Close ended trips</Link></span></p></PhoneWork>}
         <UnfinishedRentals rows={drafts} base="/admin" />
-        <BookingsNow initial={board} at={at} src="/api/staff/bookings-now" base="/admin" />
+        <BookingsNow initial={board} at={at} src="/api/staff/bookings-now" base="/admin" pics={pics} />
       </>
     );
   }
@@ -84,16 +88,20 @@ async function AdminBookings({ ctx, sp }: { ctx: PageCtx; sp: Record<string, str
   const listed = [...waitingRows, ...rows.filter((r) => !ids.has(r.id))];
   const count = keep ? listed.length : res.count;
   const cards = await bookingCards(user.id, listed.map((r) => r.id));
+  const pics = await carPics(Object.values(cards).map((c) => c.car), 'id');
+  const oldest = sp.sort === 'oldest';
+  const flip = new URLSearchParams([...Object.entries(sp).filter(([k, v]) => k !== 'sort' && typeof v === 'string' && v) as Array<[string, string]>, ['view', 'all'], ...(oldest ? [] : [['sort', 'oldest']])].filter(([k], i, a) => a.findIndex(([x]) => x === k) === i) as Array<[string, string]>);
   const at = new Date().getTime();
   return (
     <>
-      <BookingsHead current="all" lead={`${count} found. Every booking, newest first by when it came in; open one for its trip, payments and documents.`} />
+      <BookingsHead current="all" lead={`${count} found. Every booking, newest first by when it came in; open one for its trip, payments and documents.`}
+        phone={{ lead: `${count} ${count === 1 ? 'booking' : 'bookings'}`, menu: [{ label: oldest ? 'Newest first' : 'Oldest first', href: `/admin/bookings?${flip.toString()}`, icon: 'swap' }] }} />
       <ListFilters id="admin-bookings" base="/admin/bookings?view=all" sp={sp} search={{ placeholder: 'Booking number, name, email, phone, plate, car code or insurer', action: '/admin/bookings' }}
         chips={{ name: 'status', label: 'Status', options: STATUSES }} kept={['bill', 'supply', 'added']} />
-      <div className="adm-sortbar"><SortSelect options={['newest', 'oldest']} def="newest" /></div>
+      <PhoneTop><div className="adm-sortbar"><SortSelect options={['newest', 'oldest']} def="newest" /></div></PhoneTop>
       <UnfinishedRentals rows={drafts} base="/admin" />
-      {waitingRows.length > 0 && <p className="small" data-testid="bookings-waiting-payment">{waitingRows.length === 1 ? '1 booking is' : `${waitingRows.length} bookings are`} booked with the payment due: the renter accepted the offer and has not paid yet. They are listed first.</p>}
-      <BookingRows rows={listed.map((r) => ({ ...r, late: lateLabel(r) }))} cards={cards} base="/admin" at={at} empty={q ? `Nothing matches "${q}".` : 'No bookings with these filters.'} />
+      {waitingRows.length > 0 && <PhoneTop day={`${waitingRows.length} booked with the payment due, listed first`}><p className="small" data-testid="bookings-waiting-payment">{waitingRows.length === 1 ? '1 booking is' : `${waitingRows.length} bookings are`} booked with the payment due: the renter accepted the offer and has not paid yet. They are listed first.</p></PhoneTop>}
+      <BookingRows rows={listed.map((r) => ({ ...r, late: lateLabel(r) }))} cards={cards} pics={pics} base="/admin" at={at} empty={q ? `Nothing matches "${q}".` : 'No bookings with these filters.'} />
     </>
   );
 }
@@ -124,21 +132,23 @@ async function FindBooking({ ctx, sp }: { ctx: PageCtx; sp: Record<string, strin
   // r48 ops: Sales chase a sale to its end: the rentals started and not finished, on their Bookings
   const drafts = !q && seesUnfinished({ role: 'staff', fn }) ? await ops<DraftRow[]>('drafts', { kind: 'rental' }).catch(() => [] as DraftRow[]) : [];
   const at = new Date().getTime();
+  const nowPics = await boardPics(board);
   const ids = [...rows.map((r) => r.id), ...mine.map((r) => r.id)];
   const cards = ids.length ? await bookingCards(user.id, ids, { va: fn, aal }) : {};
+  const pics = await carPics(Object.values(cards).map((c) => c.car), 'id');
   return (<>
     <PageHead title={board ? 'Bookings now' : 'Bookings'} purpose={board ? 'What is out, coming back, going out and owed, live. Toronto time. Search finds any booking; every search is logged.' : 'Search by booking number, renter or driver name, email, phone, plate or car code. Every search is logged.'}>
       <Search action="/staff/bookings" value={q} placeholder="CC-1042, name, email, phone, plate or car code" />
       <Link prefetch={false} className="btn btn--primary btn--sm" href="/staff/bookings/new" data-testid="add-rental-link">Add a rental</Link></PageHead>
     <UnfinishedRentals rows={drafts} base="/staff" />
-    {board && <BookingsNow initial={board} at={at} src={`/api/staff/bookings-now?va=${fn}`} base={fn === 'sales' ? null : '/staff'} />}
+    {board && <BookingsNow initial={board} at={at} src={`/api/staff/bookings-now?va=${fn}`} base={fn === 'sales' ? null : '/staff'} pics={nowPics} />}
     {!q && (mine.length > 0 || !board) && (
       <section className="bn-sec" aria-labelledby="my-bk-h" data-testid="my-bookings">
         <header className="bn-sec__head"><h2 id="my-bk-h">My bookings <span className="bn-count">{mine.length}</span></h2><p className="bn-sec__note">Credited to you, offered by you or added by you, with your commission</p></header>
-        <BookingRows rows={mine.map((r) => ({ ...r, tags: commissionTag(r) }))} cards={cards} base="/staff" at={at} testId="my-bookings-list" empty="No bookings of yours yet. Offers you send and rentals you add show up here." />
+        <BookingRows rows={mine.map((r) => ({ ...r, tags: commissionTag(r) }))} cards={cards} pics={pics} base="/staff" at={at} testId="my-bookings-list" empty="No bookings of yours yet. Offers you send and rentals you add show up here." />
       </section>)}
     {!q && !board && <p className="adm-empty" data-testid="booking-search-hint">Search any booking: type at least 3 characters, then press Enter.</p>}
     {q && q.length < 3 && <p className="small muted">Type at least 3 characters.</p>}
-    {q.length >= 3 && <BookingRows rows={rows.map((r) => ({ ...r, found: MATCHED[r.matched] ?? r.matched }))} cards={cards} base="/staff" at={at} testId="booking-search" empty={`Nothing matches "${q}".`} />}
+    {q.length >= 3 && <BookingRows rows={rows.map((r) => ({ ...r, found: MATCHED[r.matched] ?? r.matched }))} cards={cards} pics={pics} base="/staff" at={at} testId="booking-search" empty={`Nothing matches "${q}".`} />}
   </>);
 }

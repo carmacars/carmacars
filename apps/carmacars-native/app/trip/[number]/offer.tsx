@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { color, font, space, type } from '@/theme';
+import { color, font, space, type, TITLE } from '@/theme';
 import { Appear, Busy, Button, Chip, Failed, Field, Notice, P, Row, Screen, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { Dl, PriceLines, Section, Timer, useGo } from '@/ui/renter/parts';
@@ -30,14 +30,14 @@ export default function Offer() {
   const [changed, setChanged] = useState(false);
   const [reopened, setReopened] = useState(false);
   const [day, setDay] = useState(''); const [time, setTime] = useState('');
-  if (v.loading) return <Busy label="Loading your offer" />;
+  if (v.loading) return <Screen grouped><Busy label="Loading your offer" /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'The offer could not be loaded.'} onRetry={v.reload} />;
   const o = v.data;
   const back = <Button label="Back to the booking" onPress={() => router.replace(`/trip/${number}` as never)} />;
   if (!o.open && o.closed) return (
-    <Screen testID="offer-closed">
+    <Screen grouped testID="offer-closed">
       <Stack.Screen options={{ title: `Booking ${number}` }} />
-      <Text accessibilityRole="header" style={type.h1}>{o.closed.title}</Text>
+      <Text accessibilityRole="header" style={TITLE}>{o.closed.title}</Text>
       <Section next>
         <P>{o.closed.text}</P>
         {o.closed.reopen ? (reopened ? <Notice tone="ok">We’ve asked the team to reopen it. We’ll text you.</Notice> : (<>
@@ -55,7 +55,7 @@ export default function Offer() {
   );
   const done = () => { forgetTrip(); v.reload(); };
   return (
-    <Screen testID="offer" onRefresh={v.reload} refreshing={v.refreshing}>
+    <Screen grouped testID="offer" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <RenterTop />
       {o.expires_at ? <Timer until={o.expires_at} label={`Offer open until ${whenTo(o.expires_at)}`} /> : null}
@@ -78,7 +78,7 @@ export default function Offer() {
       <Section title="Trip"><Dl rows={o.trip} /></Section>
       <Section title="If you cancel">
         {o.cancel.non_refundable ? <P>This booking is non-refundable once confirmed.</P> : <>{o.cancel.tiers.map((t) => <Text key={t} style={type.body}>{t}</Text>)}
-          <Button label="Cancellation policy" variant="ghost" onPress={() => go('/cancellation-policy')} /></>}
+          <Button label="Cancellation policy" variant="text" onPress={() => go('/cancellation-policy')} /></>}
       </Section>
       <Section title="Price">
         <PriceLines p={o.price} />

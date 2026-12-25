@@ -1,5 +1,9 @@
+import { BarButton } from '@/ui/bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Dimensions, FlatList, LayoutAnimation, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { FlatList, LayoutAnimation, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { useWindow } from '@/ui/layout';
+import { Modal } from '@/ui/modal';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -9,7 +13,6 @@ import { BOOKING as W, photoLocked, type BookHow, type BookResponses } from '@/l
 import { COLOR } from '@/shared';
 import { color, font, radius, space, type } from '@/theme';
 import { Badge, Busy, Button, Chip, Failed, Notice, Wrap } from '@/ui/kit';
-import { PageSafe } from '@/ui/layout';
 import { CarCard } from '@/ui/book/CarCard';
 import { rememberCar } from '@/ui/book/lists';
 import { img } from '@/ui/book/img';
@@ -18,6 +21,8 @@ import { onLoopDrag } from '@/ui/loopPaging';
 import { usePhoneGate } from '@/ui/book/Gate';
 import { AddonList, BookChoice, Calendar, Chevron, Choice, Estimate, Item, RequestNotice, Sheet, TimeSelect, Tween, type AddonPick } from '@/ui/book/parts';
 import { Icon } from '@/ui/icons';
+import { FactRows, IconFacts } from '@/ui/book/facts';
+import { FoldCard, IconTile } from '@/ui/look';
 import { PhotoMark } from '@/ui/PhotoMark';
 
 // /cars/[slug] in the app: the website's car page, section by section, in its words (the server sends them, filled).
@@ -62,7 +67,13 @@ export default function CarScreen() {
   const tops = useRef<Record<string, number>>({});
   const gallery = useRef<FlatList>(null);
   const fullList = useRef<FlatList>(null);
-  const width = Dimensions.get('window').width;
+  const { width, fontScale } = useWindow();
+  const [darkH, setDarkH] = useState(1);
+  // the bar lies over the photo until the photo has gone up under it
+  const topH = Math.round(width / 1.5);
+  const big = fontScale > 1.2;
+  // the page runs to the phone's bottom edge; the book bar and the last words keep clear of the home indicator
+  const foot = useSafeAreaInsets().bottom;
 
   const gate = usePhoneGate(page.data?.gate);
   useEffect(() => { if (p.slug) void rememberCar(p.slug); }, [p.slug]);
@@ -121,26 +132,23 @@ export default function CarScreen() {
     ? `${q.dates.days} ${q.dates.days === 1 ? 'day' : 'days'}, ${q.dates.from.split(', ')[1]} to ${q.dates.to.split(', ')[1]}, with HST` : W.barPick;
 
   return (
-    <PageSafe style={{ flex: 1, backgroundColor: c.taking_requests && !barOn ? color.black : color.white }} testID="car">
-      <Stack.Screen options={{ title: w.name, headerRight: () => (
-        <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share" hitSlop={10} testID="car-share"><Icon name="share" tint={color.white} size={22} /></Pressable>
-        </View>) }} />
-      <PullActions onRefresh={page.reload} refreshing={page.refreshing} testID="car-pull" padded={false} list={(pl) => (
-      <ScrollView ref={scroll} {...pl} contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled" onScroll={(e) => { pl.onScroll(e); onScroll(e); }} scrollEventThrottle={64}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.taking_requests && !barOn ? color.black : color.white }} edges={['left', 'right']} testID="car">
+      <Stack.Screen options={{ title: w.name, headerRight: () => <BarButton icon="share" label="Share" onPress={share} testID="car-share" /> }} />
+      <PullActions onRefresh={page.reload} refreshing={page.refreshing} testID="car-pull" padded={false} dark={darkH} photo={topH} list={(pl) => (
+      <ScrollView ref={scroll} {...pl} contentContainerStyle={{ paddingBottom: space.xxl + foot }} keyboardShouldPersistTaps="handled" onScroll={(e) => { pl.onScroll(e); onScroll(e); }} scrollEventThrottle={64}>
         {/* the gallery: swipe, a counter, thumbnails, a tap opens it full screen */}
-        <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; }}>
+        <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; setDarkH(e.nativeEvent.layout.height); }}>
           {photos.length ? (
             <View>
               <FlatList ref={gallery} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(ph, i) => `${i}-${ph.url}`} onMomentumScrollEnd={onSwipe} onScrollEndDrag={onLoopDrag(photos.length, show)}
                 accessibilityLabel={`${w.name} photos`}
                 renderItem={({ item, index }) => (
                   <Pressable onPress={() => setFull(index)} accessibilityRole="imagebutton" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`}>
-                    <Image source={{ uri: img(item.url) }} style={{ width, aspectRatio: 4 / 3, backgroundColor: color.ink }} contentFit="cover" transition={150} />
+                    <Image source={{ uri: img(item.url) }} style={{ width, aspectRatio: 3 / 2, backgroundColor: color.ink }} contentFit="cover" transition={150} />
                   </Pressable>)} />
               <PhotoMark size={28} />
             </View>
-          ) : <View style={{ width, aspectRatio: 4 / 3, backgroundColor: color.ink }} />}
+          ) : <View style={{ width, aspectRatio: 3 / 2, backgroundColor: color.ink }} />}
           {photos.length ? (
             <View style={s.galUi}>
               <Text style={s.countT} accessibilityLiveRegion="polite"><Text style={{ fontFamily: font.semi, color: color.white, fontVariant: ['tabular-nums'] }}>{at + 1} / {photos.length}</Text>   {photos[at]?.label}{photos[at]?.generated ? ' (rendered)' : photos[at]?.real && rendered > 0 ? ' (real photo)' : ''}</Text>
@@ -150,32 +158,21 @@ export default function CarScreen() {
               </View>
             </View>) : null}
 
-          <View style={{ padding: space.lg }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
-              <Text style={[type.small, { color: color.quiet }]}>{c.class_text}</Text>
-              {w.example ? <Badge label={'Example car'} tone="muted" /> : null}
-            </View>
+          <View style={{ paddingHorizontal: space.lg, paddingBottom: space.xl }}>
             <Text accessibilityRole="header" style={[type.d1, s.name]}><Text style={s.make}>{w.heading.make}{'\n'}</Text>{w.heading.rest}</Text>
-            <Text style={[type.lead, { color: color.quiet, marginTop: space.sm }]}>{w.lead}</Text>
-            {w.perks.length ? <Wrap style={{ marginTop: space.md }}>{w.perks.map((x) => <Badge key={x} label={x} tone="ok" />)}</Wrap> : null}
-            {w.description.map((x, i) => <Text key={i} style={[type.body, { color: color.white, marginTop: space.md }]}>{x}</Text>)}
-            <View style={s.keyspecs}>
-              {w.keySpecs.map(([k, v]) => <View key={k} style={s.keyspec}><Text style={[type.small, { color: color.quiet }]}>{k}</Text><Text style={[type.h3, { color: color.white }]}>{v}</Text></View>)}
+            <Text style={[type.body, { color: '#B8B8BD', marginTop: 6 }]}>{w.lead}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6, marginTop: 14 }}>
+              <Text style={s.per}>From</Text><Text style={s.price} testID="car-from-price">{w.from}</Text><Text style={s.per}>a day</Text>
             </View>
-            {/* three texts on one baseline: iOS gives a mixed line the first word's height, which cut the top of the price */}
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.xs, marginTop: space.md }} accessible accessibilityLabel={`From ${w.from} a day`}><Text style={[type.small, { color: color.quiet }]}>From</Text><Text style={[type.h1, { color: color.white }]} testID="car-from-price">{w.from}</Text><Text style={[type.small, { color: color.quiet }]}>a day</Text></View>
-            {w.guideline ? <Text style={[type.small, { color: color.quiet }]}>{w.guideline}</Text> : null}
-            {w.code ? <Text style={[type.small, { color: color.quiet }]}>{w.code}</Text> : null}
-            {w.clarity.map((x) => <Item key={x} tone={color.white}>{x}</Item>)}
+            {w.guideline ? <Text style={[type.small, { color: '#B8B8BD' }]}>{w.guideline}</Text> : null}
+            {w.perks.length || w.example ? <Wrap style={{ marginTop: 10 }}>{w.example ? <Badge label={'Example car'} tone="muted" /> : null}{w.perks.map((x) => <Badge key={x} label={x} tone="ok" />)}</Wrap> : null}
+            <View style={{ marginTop: 16 }}><IconFacts dark facts={w.keySpecs.map(([label, value]) => ({ label, value }))} /></View>
             {c.taking_requests ? (
-              <View style={{ gap: space.sm, marginTop: space.md }}>
-                <Button label={w.cta.check} onPress={() => go('dates')} testID="car-check" />
-                {!c.is_sample ? <Button label={w.cta.direct} variant="outline" style={{ backgroundColor: color.white, borderColor: color.white }} onPress={book} testID="car-request-direct" /> : null}
+              <View style={{ gap: space.sm, marginTop: 18 }}>
+                <Button label={w.cta.check} onPress={() => go('dates')} style={{ marginBottom: 0 }} testID="car-check" />
+                {!c.is_sample ? <Pressable accessibilityRole="button" accessibilityLabel={w.cta.direct} onPress={book} testID="car-request-direct" style={({ pressed }) => [s.second, pressed && { backgroundColor: '#1C1C1E' }]}><Text style={[type.button, { color: color.white }]}>{w.cta.direct}</Text></Pressable> : null}
               </View>
-            ) : <Notice><Text style={type.body}>{w.cta.bookedUp} <Text style={s.link} onPress={() => go('similar')}>{w.cta.similarReady}</Text>.</Text></Notice>}
-            {w.trust.length ? <View style={{ marginTop: space.md, gap: space.xs }}>{w.trust.map((x) => <Item key={x} tick tone={color.white}>{x}</Item>)}</View> : null}
-            {w.popular ? <Text style={[type.small, { color: color.white, marginTop: space.md }]}><Text style={{ fontFamily: font.semi }}>{w.popular.lead}</Text> {w.popular.body} <Text style={s.linkOnDark} onPress={() => go('similar')}>{w.popular.link}</Text> {w.popular.after}</Text> : null}
-            <Text style={[type.small, { color: color.quiet, marginTop: space.md }]}>{w.note}</Text>
+            ) : <View style={{ marginTop: 18 }}><Notice><Text style={type.body}>{w.cta.bookedUp} <Text style={s.link} onPress={() => go('similar')}>{w.cta.similarReady}</Text>.</Text></Notice></View>}
           </View>
         </View>
 
@@ -185,9 +182,20 @@ export default function CarScreen() {
         </ScrollView>
 
         <View style={{ paddingHorizontal: space.lg }} onLayout={(e) => { tops.current.body = e.nativeEvent.layout.y; }}>
+          <View style={{ paddingTop: space.lg, gap: 14 }}>
+            {w.description.map((x, i) => <Text key={i} style={[type.body, { fontSize: 17, lineHeight: 25, color: color.ink }]}>{x}</Text>)}
+            {w.trust.length ? <View style={s.tile}>{w.trust.map((x) => <View key={x} style={s.tickRow}><Icon name="tick" size={18} tint={color.okStrong} stroke={2.4} /><Text style={s.tickT}>{x}</Text></View>)}</View> : null}
+            {w.popular ? <Text style={type.small}><Text style={{ fontFamily: font.semi, color: color.ink }}>{w.popular.lead}</Text> {w.popular.body} <Text style={s.link} onPress={() => go('similar')}>{w.popular.link}</Text> {w.popular.after}</Text> : null}
+          </View>
           <Section id="rates" title="Rates" mark={mark}>
-            {w.rates.rows.map(([k, v, n]) => <View key={k} style={s.row}><View style={{ flex: 1 }}><Text style={[type.body, { color: color.ink }]}>{k}</Text>{n ? <Text style={type.small}>{n}</Text> : null}</View><Text style={s.num}>{v}</Text></View>)}
-            <Text style={[type.small, { marginTop: space.sm }]}>{w.rates.note}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              {w.rates.rows.map(([k, v, n]) => <View key={k} accessible accessibilityLabel={`${k}: ${v}. ${n ?? ''}`} style={[s.tile, s.rate, big && { flexBasis: '100%' }]}><Text style={s.rateK}>{k}</Text><Text style={s.rateV}>{v}</Text>{n ? <Text style={s.rateN}>{n}</Text> : null}</View>)}
+            </View>
+            {/* the tiles say the price; tax stays in sight, the small print opens on a tap */}
+            {w.clarity.length ? <Text style={[type.body, { color: color.ink, marginVertical: 14 }]}>{w.clarity[w.clarity.length - 1]}</Text> : null}
+            <FoldCard icon="info" title="How the rate works" sub={w.code || null} style={{ borderWidth: StyleSheet.hairlineWidth, borderColor: '#E3E3E8' }}>
+              <View style={{ gap: 6 }}>{w.clarity.slice(0, -1).map((x) => <Item key={x} style={type.body}>{x}</Item>)}<Text style={type.small}>{w.rates.note}</Text><Text style={type.small}>{w.note}</Text></View>
+            </FoldCard>
             {w.rates.guideline ? <Text style={[type.small, { color: color.ink }]}>{w.rates.guideline}</Text> : null}
           </Section>
 
@@ -215,8 +223,8 @@ export default function CarScreen() {
 
               <Text style={[type.h3, { marginTop: space.lg, marginBottom: space.sm }]}>{W.estimate}</Text>
               {q?.match ? <Notice tone="ok" title={q.match.title}><Text style={type.body}>{q.match.body} <Text style={s.link} onPress={() => router.push({ pathname: '/book/[slug]', params: { slug: q.match!.slug, from, to, tf, tt } } as never)}>{q.match.name}</Text></Text></Notice> : null}
-              <Estimate words={w.estimate.words as never} rates={w.estimate.rates} q={q} loading={quote.loading} dated={ready} />
-              {!instant ? <RequestNotice /> : null}
+              <Estimate words={w.estimate.words as never} rates={[]} q={q} loading={quote.loading} dated={ready} />
+              {!instant ? <View style={{ marginTop: space.md }}><RequestNotice /></View> : null}
               <BookChoice value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={canBookNow} cardsOn={cardsOn} carOk={carOk} onRewards={() => open('/account/rewards')} />
               <View onLayout={(e) => { tops.current.cta = (tops.current.body ?? 0) + (tops.current.dates ?? 0) + e.nativeEvent.layout.y; }}><Button label={instant ? W.instant : W.request} onPress={book} testID="car-book-go" /></View>
               {/* REQ-1000: a request is explained once, by the notice above */}
@@ -225,35 +233,39 @@ export default function CarScreen() {
           ) : null}
 
           <Section id="specs" title="Specs" mark={mark}>
-            {[...w.specs.vehicle, ...w.specs.driving].map(([k, v]) => <Pair key={k} k={k} v={v} />)}
-            {w.specs.features.length ? <><Text style={[type.h3, { marginTop: space.md, marginBottom: space.xs }]}>{w.specs.featuresTitle}</Text>{w.specs.features.map((x) => <Item key={x} style={type.body}>{x}</Item>)}</> : null}
+            <IconFacts facts={[...w.specs.vehicle, ...w.specs.driving].map(([label, value]) => ({ label, value }))} />
+            {w.specs.features.length ? <><Text style={[type.h3, { marginTop: space.md, marginBottom: space.xs }]}>{w.specs.featuresTitle}</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{w.specs.features.map((x) => <View key={x} style={s.has}><Icon name="tick" size={14} tint={color.okStrong} stroke={2.4} /><Text style={[type.label, { color: color.ink }]}>{x}</Text></View>)}</View></> : null}
             <Text style={[type.small, { marginTop: space.sm }]}>{w.specs.photosNote}</Text>
           </Section>
 
           <Section id="included" title={w.included.title} mark={mark}>
-            {[w.included.km, w.included.deposit].map((x) => <View key={x.h} style={{ marginBottom: space.md }}><Text style={[type.d1, { color: color.red }]}>{x.n}</Text><Text style={type.h3}>{x.h}</Text><Text style={type.small}>{x.body}</Text></View>)}
+            {([['speed', w.included.km], ['shield', w.included.deposit]] as const).map(([icon, x]) => (
+              <View key={x.h} style={[s.tile, { marginBottom: 10, gap: 8 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><IconTile icon={icon} size={44} /><View style={{ flex: 1, minWidth: 0 }}><Text style={s.rateV}>{x.n}</Text><Text style={s.rateK}>{x.h}</Text></View></View>
+                <Text style={type.small}>{x.body}</Text>
+              </View>))}
           </Section>
 
           <Section id="need" title="What you need" mark={mark}>
-            {w.need.map(([k, v]) => <Pair key={k} k={k} v={v} />)}
+            <FactRows rows={w.need} />
             <Text style={[s.link, { marginTop: space.sm }]} accessibilityRole="link" onPress={() => open('/requirements')}>{w.needLink}</Text>
           </Section>
 
           <Section id="coverage" title="Coverage" mark={mark}>
             {w.coverage.included ? <Text style={type.body}>{w.coverage.included}</Text> : (<>
               <Text style={type.body}>{w.coverage.intro}</Text>
-              {w.coverage.options.map((o) => <View key={o.title} style={s.cover}><Text style={[type.h2, { color: color.red }]}>{o.n}</Text><View style={{ flex: 1 }}><Text style={type.h3}>{o.title}</Text><Text style={type.small}>{o.body}</Text></View></View>)}
+              <View style={{ gap: 10, marginTop: 12 }}>{w.coverage.options.map((o) => <View key={o.title} style={[s.tile, { gap: 4 }]}><Text style={[type.label, { color: color.red }]}>{o.n}</Text><Text style={type.h3}>{o.title}</Text><Text style={type.small}>{o.body}</Text></View>)}</View>
             </>)}
             <Text style={[type.small, { color: color.ink, marginTop: space.sm }]}>{w.coverage.damage} <Text style={s.link} onPress={() => open('/requirements#coverage')}>{w.coverage.more}</Text>.</Text>
           </Section>
 
           <Section id="delivery" title={w.delivery.title} mark={mark}>
-            {w.delivery.rows.map(([k, v]) => <Pair key={k} k={k} v={v} />)}
+            <FactRows rows={w.delivery.rows} />
             <Text style={[type.small, { marginTop: space.sm }]}>{w.delivery.note} <Text style={s.link} onPress={() => open('/delivery')}>{w.delivery.more}</Text>.</Text>
           </Section>
 
           <Section id="cancel" title={w.cancelling.title} mark={mark}>
-            {w.cancelling.rows.map(([k, v]) => <Pair key={k} k={k} v={v} />)}
+            <FactRows rows={w.cancelling.rows} flip />
             <Text style={[type.small, { marginTop: space.sm }]}>{w.cancelling.note} <Text style={s.link} onPress={() => open('/cancellation-policy')}>{w.cancelling.more}</Text>.</Text>
           </Section>
 
@@ -297,7 +309,7 @@ export default function CarScreen() {
 
       {gate.sheet}
       {c.taking_requests && barOn ? (
-        <View style={s.bar} accessibilityRole="toolbar" accessibilityLabel={W.request}>
+        <View style={[s.bar, { paddingBottom: Math.max(foot, space.md) }]} accessibilityRole="toolbar" accessibilityLabel={W.request}>
           <View style={{ flex: 1 }}>
             {ready && q?.quote ? <Tween text={q.total} cents={q.quote.total_cents} /> : <Text style={[type.h3, { fontVariant: ['tabular-nums'] }]}>{W.barFrom(money(c.daily_rate_cents))}</Text>}
             <Text style={type.small} numberOfLines={1}>{barNote}</Text>
@@ -313,7 +325,7 @@ export default function CarScreen() {
           <Pressable onPress={() => setFull(null)} accessibilityRole="button" accessibilityLabel="Close photos" hitSlop={12} style={s.close}><Icon name="close" tint={color.white} size={26} /></Pressable>
         </View>
       </Modal>
-    </PageSafe>
+    </SafeAreaView>
   );
 }
 
@@ -325,14 +337,11 @@ function Section({ id, title, mark, children }: { id: string; title: string; mar
     </View>
   );
 }
-const Pair = ({ k, v }: { k: string; v: string }) => (
-  <View style={s.row}><Text style={[type.body, { flex: 1, color: color.muted }]}>{k}</Text><Text style={[type.body, { flex: 1.3, color: color.ink }]}>{v}</Text></View>
-);
 function Toggle({ label, note, on, onChange }: { label: string; note: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm }}>
       <View style={{ flex: 1 }}><Text style={[type.body, { color: color.ink }]}>{label} <Text style={type.small}>{note}</Text></Text></View>
-      <Switch value={on} onValueChange={onChange} trackColor={{ true: color.red, false: color.line }} accessibilityLabel={`${label} ${note}`} />
+      <Switch value={on} onValueChange={onChange} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} accessibilityLabel={`${label} ${note}`} />
     </View>
   );
 }
@@ -340,15 +349,8 @@ function Toggle({ label, note, on, onChange }: { label: string; note: string; on
 const GREY500 = COLOR['grey-500'];
 const s = StyleSheet.create({
   dark: { backgroundColor: color.black },
-  thumb: { width: 64, height: 48, borderRadius: radius.sm, borderWidth: 2, borderColor: 'transparent' },
-  keyspecs: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.muted },
-  keyspec: { width: '50%', paddingVertical: space.sm },
-  link: { color: color.red, textDecorationLine: 'underline', fontFamily: font.semi },
-  linkOnDark: { color: color.white, textDecorationLine: 'underline', fontFamily: font.semi },
-  row: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
-  num: { ...type.body, color: color.ink, fontFamily: font.semi, fontVariant: ['tabular-nums'] },
+  link: { color: color.red, fontFamily: font.semi },
   select: { minHeight: 50, borderRadius: radius.sm, borderWidth: 1.5, borderColor: GREY500, backgroundColor: color.white, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  cover: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm },
   review: { paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, gap: 2 },
   source: { ...type.small, color: color.ink, borderWidth: 1, borderColor: color.line },
   faqQ: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 48 },
@@ -356,9 +358,14 @@ const s = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white },
   galUi: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.lg, paddingVertical: space.md, paddingHorizontal: space.lg },
   countT: { ...type.small, color: COLOR['grey-400'], flexShrink: 1 },
-  galBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: color.white, alignItems: 'center', justifyContent: 'center' },
-  galBtnT: { fontSize: 22, lineHeight: 24, color: color.white },
-  name: { color: color.white, marginTop: space.md, fontSize: 48, lineHeight: 48, letterSpacing: -1.8 },
+  galBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#2C2C2E', alignItems: 'center', justifyContent: 'center' },
+  name: { color: color.white, fontSize: 40, lineHeight: 44, letterSpacing: -1.2 },
+  per: { fontFamily: font.text, fontSize: 16, color: '#B8B8BD' }, price: { fontFamily: font.displayHeavy, fontSize: 32, lineHeight: 38, letterSpacing: -0.8, color: color.white, fontVariant: ['tabular-nums'] },
+  second: { minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: '#48484A', alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg },
+  tile: { borderRadius: 16, backgroundColor: '#F4F4F7', padding: 14 },
+  tickRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 }, tickT: { flex: 1, fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: color.ink },
+  rate: { flexGrow: 1, flexBasis: '46%', gap: 1 }, rateK: { fontFamily: font.semi, fontSize: 14, lineHeight: 19, color: color.ink }, rateV: { fontFamily: font.displayHeavy, fontSize: 24, lineHeight: 30, letterSpacing: -0.5, color: color.ink, fontVariant: ['tabular-nums'] }, rateN: { fontFamily: font.text, fontSize: 13, lineHeight: 17, color: '#6E6E73' },
+  has: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.pill, backgroundColor: '#F4F4F7', paddingHorizontal: 12, paddingVertical: 8 },
   make: { fontFamily: font.semi, fontSize: 17, lineHeight: 24, letterSpacing: -0.3, color: COLOR['grey-400'] },
   navItem: { paddingVertical: space.lg },
   navT: { ...type.small, color: color.ink, fontFamily: font.medium },

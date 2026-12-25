@@ -2,7 +2,8 @@ import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { cash, day, dollars as dollarsOf, monthOf, type MonthToDate, type OwnerMoney } from '@/logic/owner-money';
 import { color, font, space, type } from '@/theme';
-import { Appear, Badge, Busy, Card, Failed, H1, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { Appear, Badge, Busy, Card, Failed, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { Nothing, Pill } from '@/ui/look';
 import { CombineStep, DocRow, PayoutChoiceBlock, PayoutWaitingBlock, useOwnerMoney, MoneyRow, More, Stat, Tabs } from '@/ui/owner-money';
 import { EXTRAS, FLEET_LEASE, INVOICES, LEDGER, MONEY, MTD, MTD_LINE } from '../../../../web/src/features/app-words/owner-money.ts';
 import { moneyLines, moneyNumbers, OWNER_LINKS, showOf, type MoneyKind } from '../../../../web/src/features/owner-money/ledger.ts';
@@ -15,7 +16,7 @@ export default function MoneyScreen() {
   const { show: asked, tab } = useLocalSearchParams<{ show?: string; tab?: string }>();
   const router = useRouter();
   const m = useOwnerMoney();
-  if (m.loading) return <Busy label="Loading your money" />;
+  if (m.loading) return <Screen grouped><Busy label="Loading your money" /></Screen>;
   if (!m.data) return <Failed message={m.error ?? 'This page could not be loaded.'} onRetry={m.reload} />;
   const d = m.data;
   const home = d.home;
@@ -27,16 +28,16 @@ export default function MoneyScreen() {
   const can = home.combinable ?? 0;
   const openInvoice = (num: string) => router.push(`/owner/invoices/${encodeURIComponent(num)}` as never);
   return (
-    <Screen onRefresh={m.reload} refreshing={m.refreshing} testID="owner-money">
+    <Screen onRefresh={m.reload} refreshing={m.refreshing} testID="owner-money" grouped>
       <Stack.Screen options={{ title: MONEY.title }} />
-      <H1>{MONEY.title}</H1>
-      <PayoutWaitingBlock steps={home.payout_waiting_on} />
       {home.fleet_lease ? <FleetLeaseCard d={d} /> : null}
+      {/* REQ-1323: what comes next to the owner first, in one black card; then what is earned and what is billed */}
       <Wrap style={{ gap: space.md, marginBottom: space.md }}>
-        <Stat testID="money-earned" label={n.earned.final ? LEDGER.earnedFinal : LEDGER.earned} value={n.earned.cents ?? LEDGER.onStatement} sub={n.earned.cents !== null && !n.earned.final ? LEDGER.provisional : undefined} />
-        {!nofees ? <Stat testID="money-billed" label={LEDGER.billed} value={n.billed.cents} sub={LEDGER.open(n.billed.count)} /> : null}
-        <Stat testID="money-receive" label={LEDGER.receive} value={n.receive.cents ?? day(n.receive.date)} sub={n.receive.overdue ? LEDGER.overdue : n.receive.cents !== null ? LEDGER.receiveOn(day(n.receive.date)) : LEDGER.onStatement} />
+        <Stat lead icon="calendar" testID="money-receive" label={LEDGER.receive} value={n.receive.cents ?? day(n.receive.date)} sub={n.receive.overdue ? LEDGER.overdue : n.receive.cents !== null ? LEDGER.receiveOn(day(n.receive.date)) : LEDGER.onStatement} />
+        <Stat icon="chart" testID="money-earned" label={n.earned.final ? LEDGER.earnedFinal : LEDGER.earned} value={n.earned.cents ?? LEDGER.onStatement} sub={n.earned.cents !== null && !n.earned.final ? LEDGER.provisional : undefined} />
+        {!nofees ? <Stat icon="file" testID="money-billed" label={LEDGER.billed} value={n.billed.cents} sub={LEDGER.open(n.billed.count)} /> : null}
       </Wrap>
+      <PayoutWaitingBlock steps={home.payout_waiting_on} />
       {!nofees && home.payout_choice ? <PayoutChoiceBlock c={home.payout_choice} onDone={m.reload} /> : null}
       {!nofees && can >= 2 ? <CombineStep action="combine" label={INVOICES.combine(can)} how={INVOICES.combineHow} yes={INVOICES.combineYes} testID="owner-combine" onDone={openInvoice} /> : null}
       <More summary={LEDGER.monthSoFar}>
@@ -57,13 +58,13 @@ export default function MoneyScreen() {
               <DocRow testID="money-line" badge={LEDGER.badge[l.kind]} accent={l.due}
                 title={l.kind === 'earned' ? `${l.number} · ${monthOf(l.title)}` : l.invoice ? `${l.number} · ${invoiceTitle({ kind: l.invoice.kind ?? '', period_month: l.invoice.period_month ?? null, title: l.invoice.title }, monthOf)}` : LEDGER.payoutKind[l.title] ?? l.title.replace(/_/g, ' ')}
                 meta={l.invoice ? [day(l.date), l.invoice.vehicle_name] : [day(l.date)]} amount={`${l.kind === 'billed' ? '-' : ''}${cash(l.cents)}`}
-                status={<Badge label={l.invoice ? invoiceStatus({ ...l.invoice, pending: !!l.invoice.pending }).label : LEDGER.status[l.status] ?? l.status.replace(/_/g, ' ')} tone={l.status === 'paid' ? 'dark' : 'muted'} />}
+                status={<Pill label={l.invoice ? invoiceStatus({ ...l.invoice, pending: !!l.invoice.pending }).label : LEDGER.status[l.status] ?? l.status.replace(/_/g, ' ')} tone={l.status === 'paid' ? 'ok' : l.due ? 'red' : 'grey'} />}
                 action={l.due ? <Text style={{ color: color.red, fontFamily: font.semi, marginTop: space.xs }} onPress={() => router.push(l.href as never)}>{LEDGER.payNow}</Text> : null}
                 onPress={() => router.push((l.kind === 'paid' ? '/owner/money?show=paid' : l.href) as never)} />
             </Appear>
           ))}
         </View>
-      ) : <Small style={{ marginVertical: space.lg }}>{LEDGER.empty}</Small>}
+      ) : <Nothing icon="wallet" title={LEDGER.empty} />}
     </Screen>
   );
 }

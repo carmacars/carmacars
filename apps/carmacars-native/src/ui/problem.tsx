@@ -13,6 +13,7 @@ const sent = new Set<string>();
 let here = '/';
 /** The screen in front, for the reports (app/_layout.tsx keeps it). */
 export const setHere = (path: string) => { here = path; };
+export const hereNow = () => here;
 export function report(e: unknown, part?: string): void {
   const body = errorReport(e, { path: here, version: APP_VERSION, platform: PLATFORM, part }, sent);
   if (body && !__DEV__ && REAL_PHONE) void fetch(`${API_URL}/api/client-error`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => undefined);

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sitePath, targetFor } from './links.ts';
-import { LOCK_AFTER_MS, onBackground, onForeground, onUnlocked, type LockState } from './lock.ts';
+import { isSensitive, LOCK_AFTER_MS, onBackground, onForeground, onUnlocked, type LockState } from './lock.ts';
 import { cancelled, createRequest, getRequest, none } from './passkey.ts';
 import { addDays, ago, carName, daysBetween, money, torontoDay, when } from './format.ts';
 import { mustChoosePortal, onlyPortal, tabsFor } from './roles.ts';
@@ -31,6 +31,8 @@ test('links: pages the app has open as screens', () => {
 });
 test('links: every other portal page is the page itself as a native screen, with its query (REQ-844)', () => {
   assert.deepEqual(targetFor('https://carmacars.ca/admin/bookings?status=on_rent'), { kind: 'screen', href: '/s?path=%2Fadmin%2Fbookings%3Fstatus%3Don_rent' });
+  // REQ-1328: the "On the phone with" alert keeps the company it opens
+  assert.deepEqual(targetFor('/staff/insurance-replacements?insurer_call=1a.2b'), { kind: 'screen', href: '/s?path=%2Fstaff%2Finsurance-replacements%3Finsurer_call%3D1a.2b' });
   assert.deepEqual(targetFor('/staff/tolls#x'), { kind: 'screen', href: '/s?path=%2Fstaff%2Ftolls' });
   assert.deepEqual(targetFor('/staffing'), { kind: 'web', path: '/staffing' });
   assert.deepEqual(targetFor('/pay/abc123'), { kind: 'web', path: '/pay/abc123' });
@@ -68,6 +70,8 @@ test('app lock: locks after five minutes away and at a cold start, only when it 
   assert.equal(onUnlocked(away(LOCK_AFTER_MS)).locked, false);
   // still locked when the app is opened again without unlocking
   assert.equal(onForeground(lock({ locked: true }), t).locked, true);
+  // REQ-1323: money that leaves asks for the face at that moment, through an assistant's door too
+  assert.deepEqual([isSensitive('payout_approve'), isSensitive('common.va', { action: 'refund_issue' }), isSensitive('common.va', { action: 'task_done' }), isSensitive('lead_claim')], [true, true, false, false]);
 });
 
 test('passkeys: the phone is asked for a key bound to the site, kept on the phone, with the screen lock', () => {
@@ -117,14 +121,23 @@ test('launch snapshot: shown at once only when it is the same shape, recent, and
 });
 
 test('REQ-1123: widget data never holds a null (a property list cannot, Dec 13 launch crash), and never says "Sign in" before the app has spoken', async () => {
-  const { glanceProps } = await import('../widgets/props.ts');
+  const { choicesOf, fitPics, glanceProps, glanceTimeline, picsOf, PIC_MAX, PICS_MAX } = await import('../widgets/props.ts');
   const { readFileSync, readdirSync } = await import('node:fs');
   const { join, dirname } = await import('node:path');
   const { fileURLToPath } = await import('node:url');
   const noNull = (v: unknown): boolean => v !== null && (typeof v !== 'object' || Object.values(v as object).every(noNull));
-  const card = { who: 'renter', title: 'Your trip', path: '/account/bookings/CC-1', lead: { value: 'Kia Soul', label: 'Return in', tone: 'red', until: null, path: '/' }, stats: [], chart: null, next: [], nothing: '' };
-  for (const p of [glanceProps(null, 'out'), glanceProps(card as never, 'in')]) assert.ok(noNull(p), JSON.stringify(p));
-  assert.deepEqual(JSON.parse(glanceProps(card as never, 'in').board), card);
+  const pic = (url: string) => ({ url, width: 480, height: 190 });
+  const car = { note: 'Check-out', name: 'Kia Soul', time: '2:00 p.m.', late: false, path: '/', pic: pic('a') };
+  const face = { key: 'trip', name: 'My booking', label: 'Return in', value: '', until: '2026-12-24T19:00:00.000Z', chip: null, path: '/', icon: 'out' as const, car, stats: [], next: [{ ...car, pic: pic('b') }, { ...car, pic: null }, car], nothing: '', money: false };
+  const p = glanceProps([face], 'in', '2026-12-24T15:00:00.000Z', 'trip', { a: 'x' });
+  for (const x of [glanceProps(null, 'out'), glanceProps([], 'in'), p]) assert.ok(noNull(x) && Object.values(x).every((v) => typeof v === 'string'), JSON.stringify(x));
+  assert.deepEqual(JSON.parse(p.faces), [face]);
+  // it draws again when the countdown ends and when the figures are a day old
+  assert.deepEqual(glanceTimeline(p, Date.parse('2026-12-24T15:00:00.000Z')).map((e) => e.date.toISOString()), ['2026-12-24T15:00:00.000Z', '2026-12-24T19:00:00.000Z', '2026-12-25T11:00:01.000Z']);
+  // REQ-1369: the car on the stage first, each picture once, and never more than the keychain and a widget's memory hold
+  assert.deepEqual(picsOf([face]), ['a', 'b']);
+  assert.deepEqual(Object.keys(fitPics([{ url: 'big', src: 'x'.repeat(PIC_MAX + 1) }, ...['a', 'b', 'c', 'd', 'e'].map((url) => ({ url, src: 'x'.repeat(PICS_MAX / 4) }))])), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(choicesOf([face]), [{ name: 'Automatic', value: 'auto' }, { name: 'My booking', value: 'trip' }]);
   // the starting data each widget registers at launch: no null literal in createWidget's last argument
   const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'widgets');
   let seen = 0;
@@ -156,6 +169,17 @@ test('REQ-1123: the app and its widget share one keychain group, and the sign-in
   assert.deepEqual(calls(swift), calls(readFileSync(installed, 'utf8')));
   const wf = readFileSync(join(root, '../../.github/workflows/apps-native.yml'), 'utf8');
   assert.match(wf, /check-ipa-entitlements\.sh build\/CarmaCars\.ipa/, 'the signed app is checked before any upload');
+  // Dec 24: the box stayed after the app was opened. The changes to expo-widgets apply to the installed version, once however often prebuild runs
+  const { cpSync, mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { createRequire } = await import('node:module');
+  const lib = mkdtempSync(join(tmpdir(), 'expo-widgets-'));
+  cpSync(join(root, 'node_modules/expo-widgets/ios'), lib, { recursive: true });
+  const { neverEmpty } = createRequire(import.meta.url)('../../plugins/with-carmacars.js') as { neverEmpty(lib: string): void };
+  neverEmpty(lib); neverEmpty(lib);
+  const factory = readFileSync(join(lib, 'LiveActivityFactory.swift'), 'utf8');
+  assert.equal(factory.split('Self.clearEnded()').length - 1, 2, 'an activity iOS ended is taken away when the app starts and each time it looks');
+  assert.match(factory, /where activity\.activityState == \.ended \{\n\s+Task \{ await activity\.end\(nil, dismissalPolicy: \.immediate\) \}/);
 });
 
 test('REQ-1039: a #part or ?tab link belongs to the page it is on', async () => {
@@ -191,6 +215,10 @@ test('the page for an unknown address opens the website once, not again for ever
   const { fileURLToPath } = await import('node:url');
   const src = readFileSync(fileURLToPath(new URL('../../app/+not-found.tsx', import.meta.url).href), 'utf8');
   assert.match(src, /const \[path\] = useState\(usePathname\(\)\)/);
+  // on a page the website sends, a server action in a component's props is a description, not a function (Dec 24: every
+  // notification switch failed with "save is not a function")
+  const prefs = readFileSync(fileURLToPath(new URL('../ui/clients/settings/NotificationPrefs.tsx', import.meta.url).href), 'utf8');
+  assert.match(prefs, /typeof p\.save === 'function' \? await p\.save\(/);
 });
 
 test('REQ-1251: every screen with its own list or scroll can be pulled down to refresh', async () => {
@@ -220,4 +248,28 @@ test('REQ-845: a staff list has the pull-down shortcuts too, whichever way it wa
   const { pullListFor } = await import('../../../../web/src/features/pull-refresh/lists.ts');
   for (const p of ['/staff', '/staff/bookings', '/staff/cars', '/staff/sales-leads']) assert.ok(pullListFor(p)?.actions.length, p);
   assert.match(readFileSync(fileURLToPath(new URL('../ui/screen/portal-page.tsx', import.meta.url).href), 'utf8'), /given \?\? pullListFor\(base\)/);
+});
+
+test('REQ-1323: the iPhone Duo keeps one strip free for the clock and camera; no other phone or tablet has one', async () => {
+  const { railOf } = await import('./rail.ts');
+  assert.deepEqual(railOf({ top: 0, right: 84, bottom: 34, left: 0 }), { side: 'right', width: 84 }); // folded, and open
+  assert.deepEqual(railOf({ top: 0, right: 0, bottom: 34, left: 84 }), { side: 'left', width: 84 });
+  for (const i of [{ top: 82, right: 0, bottom: 34, left: 0 }, { top: 59, right: 0, bottom: 34, left: 0 }, { top: 0, right: 62, bottom: 21, left: 62 }, { top: 24, right: 0, bottom: 20, left: 0 }]) assert.equal(railOf(i), null);
+});
+
+test('REQ-1359: answers typed on a shared phone go at sign-out and before another person, and stay for the same one', async () => {
+  const { draftsFor, isDraft } = await import('./drafts.ts');
+  assert.deepEqual(draftsFor('a', 'b'), { who: 'b', clear: true });
+  assert.deepEqual(draftsFor('a', 'a'), { who: 'a', clear: false });
+  assert.deepEqual(draftsFor('a', null), { who: 'a', clear: false }); // the session ran out
+  assert.deepEqual(draftsFor(null, 'b'), { who: 'b', clear: false }); // typed before signing in
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const src = fileURLToPath(new URL('../', import.meta.url).href);
+  // every file the app keeps in its document folder is a draft that is cleared, or one of these two
+  const names = readdirSync(src, { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f)).flatMap((f) => [...readFileSync(`${src}/${f}`, 'utf8').matchAll(/Paths\.document, [`']([^`'$]+)/g)].map((m) => m[1]!));
+  assert.ok(names.length >= 5);
+  for (const n of names) assert.ok(isDraft(n) || isDraft(`${n}x.json`) || ['field-photos', 'game-memory.json'].includes(n), n);
+  const state = readFileSync(`${src}/app-state.tsx`, 'utf8');
+  assert.match(state, /async signOut\(\)[^\n]*forgetLoaded\(\); wipeDrafts\(\);/);
 });

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { door } from '@/server/door';
+import { bookingPics } from '@/server/car-pics';
 import { InsuranceList, type InsBase, type InsList } from './InsuranceList';
 import { InsuranceRental, type InsRental } from './InsuranceRental';
 import { NewInsuranceRental, type InsDraft, type InsF } from './NewInsuranceRental';
@@ -17,7 +18,7 @@ const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : u
 export async function ListPage({ who, base, sp }: { who: Who; base: InsBase; sp: Record<string, string | string[] | undefined> }) {
   const s = { q: one(sp.q), stage: one(sp.stage), aging: /^\d{1,3}$/.test(one(sp.aging) ?? '') ? one(sp.aging) : undefined, insurer: one(sp.insurer), claim_status: one(sp.claim_status) && Object.hasOwn(CLAIM_STATUS, one(sp.claim_status)!) ? one(sp.claim_status) : undefined };
   const data = await door<InsList>(who.userId, 'ops_read', 'insurer_rentals', s, who.aal);
-  return <InsuranceList data={data} base={base} sp={s} />;
+  return <InsuranceList data={data} base={base} sp={s} pics={await bookingPics(data.rows.map((r) => r.booking_number))} />;
 }
 
 export async function RentalPage({ who, base, number, added }: { who: Who; base: InsBase; number: string; added: boolean }) {

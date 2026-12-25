@@ -116,7 +116,7 @@ async function homePage(c: C) {
       ...(home.vehicles.length && !home.payout_accounts.length ? [{ key: 'payout', ...ATTENTION.payout, urgent: true }] : [])],
     attentionTitle: next ? HOME.alsoNeeds : HOME.needsAttention,
     fleetLease: home.fleet_lease ? fleetView(home.fleet_lease) : null,
-    coming: upcoming(bookings, new Date(), 6).map((b) => comingView(b, b.vehicle_name)),
+    coming: upcoming(bookings, new Date(), 6).map((b) => ({ ...comingView(b, b.vehicle_name), photo: photoView(photo[b.vehicle_id]) })),
     trackerLater: !home.trackers_available && home.tracker_pending.length > 0 ? TRACKER_LATER : null,
     months: monthsView(months), forecast: forecast ? forecastView(forecast) : null,
     pending: pending.slice(0, 3).map(invoiceView),

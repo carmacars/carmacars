@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Modal, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated, LayoutAnimation, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
+import { Icon, type IconName } from '@/ui/icons';
+import { IconTile } from '@/ui/look';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { color, font, motion, radius, space, type } from '@/theme';
@@ -8,12 +11,12 @@ import { Appear, Button, Card, Chip, useReducedMotion, Words, Wrap } from '@/ui/
 // The account and link screens' own parts (REQ-844 slice 1), in the kit's design: the portal page head, a titled card,
 // the definition rows, the one-of choices, a copy button and the site's moments (paid, signed, a new tier).
 
-/** The portal page head (PageHeader): the display title, one purpose line, an action under it. */
-export function Head({ title, purpose, kicker, action }: { title: string; purpose?: string | null; kicker?: string | null; action?: ReactNode }) {
+/** The portal page head (PageHeader): one purpose line, an action under it. The title only where the title bar does not say it. */
+export function Head({ title, purpose, kicker, action }: { title?: string; purpose?: string | null; kicker?: string | null; action?: ReactNode }) {
   return (
     <Appear style={{ marginBottom: space.md }}>
       {kicker ? <Text style={[type.eyebrow, { color: color.red, marginBottom: space.xs }]}>{kicker}</Text> : null}
-      <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.xs }]}>{title}</Text>
+      {title ? <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.xs }]}>{title}</Text> : null}
       {purpose ? <Text style={[type.body, { color: color.muted }]}>{purpose}</Text> : null}
       {action ? <View style={{ marginTop: space.sm, alignSelf: 'flex-start' }}>{action}</View> : null}
     </Appear>
@@ -21,13 +24,29 @@ export function Head({ title, purpose, kicker, action }: { title: string; purpos
 }
 
 /** A portal card with its title (display face) and an optional aside. */
-export function Section({ title, aside, children, testID, delay = 0, tint }: { title?: string | null; aside?: ReactNode; children?: ReactNode; testID?: string; delay?: number; tint?: boolean }) {
+export function Section({ title, aside, children, testID, delay = 0, tint, icon, fold }: { title?: string | null; aside?: ReactNode; children?: ReactNode; testID?: string; delay?: number; tint?: boolean; /** a raised tile before the title */ icon?: IconName; /** closed until its title is tapped */ fold?: boolean }) {
+  const [open, setOpen] = useState(!fold);
+  const head = title ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flexShrink: 1, flexGrow: 1 }}>
+      {icon ? <IconTile icon={icon} size={36} /> : null}
+      <Text accessibilityRole="header" style={[type.h3, { flexShrink: 1 }]}>{title}</Text>
+    </View>
+  ) : <View />;
+  if (fold) return (
+    <Appear delay={delay}>
+      <Card testID={testID}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={title ?? undefined} hitSlop={12} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity')); setOpen(!open); }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>{head}<View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={18} tint="#A1A1A8" /></View></Pressable>
+        {open ? <View style={{ marginTop: space.lg }}>{children}</View> : null}
+      </Card>
+    </Appear>
+  );
   return (
     <Appear delay={delay}>
       <Card testID={testID} style={tint ? { backgroundColor: color.field } : undefined}>
         {title || aside ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.sm, marginBottom: space.sm }}>
-            {title ? <Text accessibilityRole="header" style={[type.h3, { flexShrink: 1 }]}>{title}</Text> : <View />}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: icon ? 'center' : 'flex-start', gap: space.sm, marginBottom: icon ? space.md : space.sm }}>
+            {head}
             {aside}
           </View>
         ) : null}
@@ -37,6 +56,9 @@ export function Section({ title, aside, children, testID, delay = 0, tint }: { t
   );
 }
 
+/** Lets an email or a link wrap after "@" or "/" and not mid word. For shown words only, never a copied value. */
+export const breakable = (s: string) => s.replace(/[@/]/g, '$&\u200B');
+
 /** Label and value rows (the portals' pt-dl): the label quiet above, the value below. */
 export function Dl({ rows }: { rows: Array<[string, ReactNode]> }) {
   return (
@@ -44,7 +66,8 @@ export function Dl({ rows }: { rows: Array<[string, ReactNode]> }) {
       {rows.map(([k, v], i) => (
         <View key={`${k}-${i}`}>
           <Text style={[type.small, { color: color.muted }]}>{k}</Text>
-          {typeof v === 'string' || typeof v === 'number' ? <Text style={[type.body, { color: color.ink }]} selectable>{v}</Text> : v}
+          {/* REQ-1323: a changed text is not selectable, so the break mark is never copied */}
+          {typeof v === 'string' || typeof v === 'number' ? <Text style={[type.body, { color: color.ink }]} selectable={breakable(String(v)) === String(v)}>{breakable(String(v))}</Text> : v}
         </View>
       ))}
     </View>
@@ -68,7 +91,7 @@ export function Radio({ label, body, on, onPress, disabled, testID }: { label: s
 /** "Copy": the phone's share sheet with the text (Copy is its first action), and the word Copied after. */
 export function CopyButton({ text, label = 'Copy', done = 'Copied', testID, outline }: { text: string; label?: string; done?: string; testID?: string; outline?: boolean }) {
   const [ok, setOk] = useState(false);
-  return <Button label={ok ? done : label} variant={outline ? 'outline' : 'ghost'} testID={testID} style={[{ alignSelf: 'flex-start', minHeight: 40 }, outline && { borderRadius: radius.pill, paddingHorizontal: space.lg }]}
+  return <Button label={ok ? done : label} variant={outline ? 'outline' : 'text'} testID={testID} style={[{ alignSelf: 'flex-start', minHeight: 40 }, outline && { paddingHorizontal: space.lg }]}
     onPress={() => { void Share.share({ message: text }).then((r) => { if (r.action !== Share.dismissedAction) setOk(true); }).catch(() => undefined); }} />;
 }
 

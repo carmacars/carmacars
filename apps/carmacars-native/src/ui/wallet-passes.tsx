@@ -4,11 +4,13 @@ import { useApp } from '@/app-state';
 import { openSite } from '@/native';
 import { ListGroup, ListRow } from '@/ui/list';
 import { Notice } from '@/ui/kit';
+import type { IconName } from '@/ui/icons';
 
 // REQ-1179 / REQ-1180: "Add to Apple Wallet" for every pass the signed-in account may hold, in one place (profile).
 // The server decides: me.pass answers 404 for a pass this account has no use for, and the row says so instead of failing.
 // iPhone only, and only once the server has its Pass Type ID certificate (config.wallet).
 type Kind = 'sales' | 'admin' | 'incident' | 'tracker';
+const ICON: Record<Kind, IconName> = { incident: 'shield', sales: 'money', admin: 'chart', tracker: 'pin' };
 interface Row { kind: Kind; label: string; hint: string }
 
 export function WalletPasses() {
@@ -35,7 +37,7 @@ export function WalletPasses() {
     <>
       {msg ? <Notice tone="warn">{msg}</Notice> : null}
       <ListGroup title="Apple Wallet">
-        {rows.map((x) => <ListRow key={x.kind} label={`Add ${x.label}`} hint={x.hint} onPress={() => void add(x.kind)} busy={busy === x.kind} testID={`wallet-${x.kind}`} />)}
+        {rows.map((x) => <ListRow key={x.kind} icon={ICON[x.kind]} label={`Add ${x.label}`} hint={x.hint} onPress={() => void add(x.kind)} busy={busy === x.kind} testID={`wallet-${x.kind}`} />)}
       </ListGroup>
     </>
   );

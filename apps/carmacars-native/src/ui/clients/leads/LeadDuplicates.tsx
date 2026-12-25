@@ -30,7 +30,7 @@ export const LeadDuplicates: ClientComp<{ lead: string; rows: LeadDuplicate[]; b
       {rows.map((d) => (
         <View key={d.id} testID="lead-duplicate" style={{ borderTopWidth: 1, borderColor: color.line, paddingVertical: space.sm, opacity: done === d.id ? 0.5 : 1 }}>
           <Pressable accessibilityRole="link" accessibilityLabel={d.name ?? d.phone ?? d.email ?? 'Lead'} onPress={() => ctx.open(`${base}/${d.id}`)} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
-            <Text style={{ fontFamily: font.semi, color: color.red, textDecorationLine: 'underline' }} numberOfLines={2}>{d.name ?? d.phone ?? d.email ?? 'Lead'}</Text>
+            <Text style={{ fontFamily: font.semi, color: color.red }} numberOfLines={2}>{d.name ?? d.phone ?? d.email ?? 'Lead'}</Text>
           </Pressable>
           <Text style={type.small}>{d.source} · {age(d.created_at)} · {d.handled ? 'handled' : d.outcome ?? d.status} · {d.why}</Text>
           {d.excerpt ? <Text style={[type.small, { color: color.body }]} numberOfLines={3}>{d.excerpt}</Text> : null}

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { pushStateFor, subscribePush, unsubscribePush } from '@/server/actions/push';
 import { call, has, haptic, platform } from '@/lib/native/bridge';
-import { deviceLabel, supportOf, type PushRole, type PushState, type Support } from './topics';
+import { deviceLabel, subscribesAgain, supportOf, type PushRole, type PushState, type Support } from './topics';
 
 // This browser and alerts (migration 0300): can it show them, is it on, and turning it on or off. The service worker
 // (public/push-sw.js) is registered only when a person turns alerts on; it shows alerts and caches nothing.
@@ -38,6 +38,15 @@ async function currentSubscription(): Promise<PushSubscription | null> {
   if (!('serviceWorker' in navigator)) return null;
   const reg = await navigator.serviceWorker.getRegistration('/');
   return (await reg?.pushManager.getSubscription()) ?? null;
+}
+
+/** Registers the alerts worker and subscribes with the current key. Permission must already be granted (no prompt). */
+async function silentSubscribe(publicKey: string): Promise<PushSubscription | null> {
+  try {
+    const reg = await navigator.serviceWorker.register('/push-sw.js', { scope: '/' });
+    await navigator.serviceWorker.ready;
+    return (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }));
+  } catch { return null; }
 }
 
 export type DeviceStatus = 'loading' | Support | 'on';
@@ -119,6 +128,16 @@ export function usePushDevice(publicKey: string | null, portal: PushRole, initia
     return () => { live = false; };
   }, [native, readState, appSend]);
 
+  const [again, setAgain] = useState(0);
+  // alerts are checked again when the tab comes back to the front (after a deploy, a sleep or a browser update)
+  useEffect(() => {
+    if (native) return;
+    let last = Date.now();
+    const on = () => { if (document.visibilityState === 'visible' && Date.now() - last > 60_000) { last = Date.now(); setAgain((n) => n + 1); } };
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, [native]);
+
   useEffect(() => {
     if (native) return;
     let live = true;
@@ -130,14 +149,30 @@ export function usePushDevice(publicKey: string | null, portal: PushRole, initia
         return;
       }
       let sub = await currentSubscription().catch(() => null);
-      if (!sub || Notification.permission !== 'granted') {
-        // r48 CM: alerts stopped on this device without the person turning them off (the push service dropped it, or the
-        // permission was reset): the card and the prompt say so (state.lost) and ask for the permission again
+      if (Notification.permission !== 'granted') {
+        // r48 CM: alerts stopped on this device without the person turning them off (the permission was reset): the card
+        // and the prompt say so (state.lost) and ask for the permission again
         const r = await pushStateFor(null).catch(() => null);
         if (live && r?.ok) setState(r.data);
         if (live) setStatus('ready');
         return;
       }
+      if (!sub) {
+        // Permission is granted but the browser has no subscription (the push service dropped it, the service worker was
+        // cleared or replaced): subscribe again by itself, no prompt, only where alerts were on (Turn off clears that mark).
+        if (!publicKey || !subscribesAgain({ permission: Notification.permission, subscribed: false, hasKey: true, wasOn: store.get() !== null })) {
+          const r = await pushStateFor(null).catch(() => null);
+          if (live && r?.ok) setState(r.data);
+          if (live) setStatus('ready');
+          return;
+        }
+        sub = await silentSubscribe(publicKey);
+        if (!sub) { if (live) setStatus('ready'); return; }
+        if (live) await send(sub, true).catch(() => setStatus('ready'));
+        return;
+      }
+      // a new deploy may have changed the worker: check for it (best effort)
+      void navigator.serviceWorker.getRegistration('/').then((g) => g?.update()).catch(() => undefined);
       // r48 CM: alerts stay on unless the person turns them off. A subscription made with old keys is replaced with the
       // current ones (the permission is already granted: no prompt), and a device the server dropped (expired, refused,
       // another person signed in on it, more than 100 devices) is sent again by itself, on every portal page that has the
@@ -157,7 +192,7 @@ export function usePushDevice(publicKey: string | null, portal: PushRole, initia
       await send(sub, true).catch(() => setStatus('ready'));
     })();
     return () => { live = false; };
-  }, [native, readState, send, publicKey]);
+  }, [native, readState, send, publicKey, again]);
 
   const turnOn = useCallback(async () => {
     setBusy(true); setError(null);

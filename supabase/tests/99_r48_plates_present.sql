@@ -190,3 +190,18 @@ select test.ok('the real booking''s check-in photo is offered',
   (app.photo_r48_refs(test.id('vehicle:gs19_car'), 'front_left')::text like '%real-front-left.jpg%'));
 select test.ok('the test booking''s check-in photo is never offered',
   (app.photo_r48_refs(test.id('vehicle:gs19_car'), 'front_left')::text not like '%dummy-front-left.jpg%'));
+-- REQ-1202 (7580): every view names its own camera drawing, the three-quarters too
+select test.eq('the guide of each view', (select string_agg(coalesce(substring(app.photo_r48_guide(test.id('vehicle:gs19_car'), s) from '-(q-[a-z]+|[a-z]+)\.jpg$'), 'none'), ',' order by n)
+  from unnest(array['left', 'front_left', 'rear_left', 'front', 'rear', 'dashboard', 'front_seats', 'wheel']) with ordinality u(s, n)),
+  'side,q-front,q-rear,front,rear,dash,seats,wheel');
+
+-- ---------------------------------------------------------------- REQ-1369 (7632): the widgets' cars: each car's own cutout of a photo
+-- that is live; a car without one is left out (never another car's picture); the server only
+create or replace function test.w7588() returns jsonb language sql as $$
+  select public.server_widget_cars('{}', array[test.id('vehicle:pm51_a'), test.id('vehicle:rp40_b')]) -> 'cars' $$;
+select test.eq('7632: a photo that is not live gives a widget nothing', test.w7588(), '{}'::jsonb);
+update vehicle_photos set r48 = true, r45 = jsonb_build_object('redo_live', processed_path) where id = (select side from pm51_p);
+select test.eq('7632: a widget gets the car''s own cutout, and nothing for a car without one', test.w7588(),
+  jsonb_build_object(test.id('vehicle:pm51_a')::text, jsonb_build_object('path', 'site/cutouts/' || test.id('vehicle:pm51_a') || '/left-abc.webp', 'width', 1200, 'height', 500)));
+select test.ok('7632: the server only', not has_function_privilege('authenticated', 'public.server_widget_cars(text[], uuid[])', 'execute')
+  and not has_function_privilege('anon', 'public.server_widget_cars(text[], uuid[])', 'execute'));

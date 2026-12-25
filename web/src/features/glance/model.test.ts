@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { glanceView, type GlanceInput } from './model.ts';
@@ -24,6 +25,15 @@ test('work activity: staff next job, owner car out', () => {
   assert.equal(owner.work?.title, 'Your car is out');
   assert.equal(owner.work?.until, null);
   assert.equal(glanceView({ ...base, roles: { ...base.roles, owner: true }, carsOut: [] }).work, null);
+});
+
+// REQ-1368: the Admin widget's "On rent" is the count of bookings (app.rented_now); without it there is no tile, never a wrong 0
+test('admin widget: On rent is the bookings on rent now', () => {
+  const dash = { requests: [], late: [], cash: { in_cents: 0 }, fleet: { by_status: { on_rent: 13 } } };
+  const onRent = (d: GlanceInput['dash']) => glanceView({ ...base, roles: { ...base.roles, admin: true }, need: 0, dash: d }).board?.stats.find((s) => s.label === 'On rent')?.value;
+  const counted = { ...dash, rented: { on_rent: 16, not_recorded: 4 } };
+  assert.equal(onRent(counted), '16');
+  assert.equal(onRent(dash), undefined);
 });
 
 // REQ-1191: roadside help: a renter's open accident or breakdown shows its report clock; overdue shows no clock; nothing names a person or a place
@@ -111,3 +121,11 @@ test('a spoken card number is removed before anything is kept', () => {
   assert.equal(extractSpoken('the card is 4111111111111111', NOW).text.includes('4111'), false);
 });
 }
+
+test('REQ-1323: car pictures in Messages are only for bookings this person can read, never ones the app names', () => {
+  const src = readFileSync(new URL('../../server/messenger.ts', import.meta.url), 'utf8');
+  const fn = src.slice(src.indexOf('async function carPictures'), src.indexOf('export async function msgRead'));
+  assert.match(fn, /call\(w, 'list', \{\}\)/);
+  assert.match(fn, /call\(w, 'thread', \{ key: p\.key \}\)/);
+  assert.equal((fn.match(/\bp\./g) ?? []).length, 1, 'the conversation key is the only thing taken from the request');
+});

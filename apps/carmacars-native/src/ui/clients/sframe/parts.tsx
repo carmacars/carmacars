@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { usePortalAct } from '@/api/portal';
+import { IconTile } from '@/ui/look';
+import type { IconName } from '@/ui/icons';
 
 // The frame's header buttons (the website's hd-act buttons: Guide, Assistant, Report a bug): a small icon and its word,
 // drawn where the header puts them. Shared by GuideMe, AssistantLauncher and BugReportButton.
@@ -24,6 +26,8 @@ export function Icon({ g, size = 18, tint = color.ink }: { g: Glyph; size?: numb
   );
 }
 
+/** The same glyphs as the app's line icons, for the raised tiles of the More tab. */
+const TILE: Record<Glyph, IconName> = { guide: 'compass', book: 'book', chat: 'chat', bug: 'bug', bell: 'bell', person: 'user', cap: 'cap', people: 'users', live: 'live' };
 /** In the app's own header bar (src/ui/screen/frame-strip.tsx) the frame's buttons are icons only, their word the accessible name. */
 /** Where the frame's buttons are drawn: 'head' = icons in the app's title bar (Create only), 'row' = rows of the More
  *  tab (Assistant, Guide me, Report a bug, Alerts; Abbas Dec 12: no loose menu icons in an app), 'quiet' = on the page
@@ -37,8 +41,8 @@ export function HeadButton({ g, label, onPress, on = false, disabled = false, hi
   if (compact === 'row') return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled, expanded }} disabled={disabled} onPress={onPress} testID={testID}
       style={({ pressed }) => [s.row, pressed && { backgroundColor: color.field }, disabled && { opacity: 0.5 }]}>
-      <Icon g={g} size={22} />
-      <Text style={[type.body, { color: color.ink, fontFamily: font.text, fontSize: 17, flex: 1 }]} numberOfLines={1}>{label}</Text>
+      <IconTile icon={TILE[g]} size={32} />
+      <Text style={[type.body, { color: color.ink, fontFamily: font.text, fontSize: 17, flex: 1 }]} numberOfLines={2}>{label}</Text>
       <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#C4C4C7" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d="M9 6l6 6-6 6" /></Svg>
     </Pressable>
   );
@@ -86,7 +90,7 @@ export function HtmlText({ html }: { html: string }): ReactNode {
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#C6C6C8' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 54, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#E3E3E8' },
   compact: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: TOUCH, paddingHorizontal: space.md, borderRadius: radius.pill, alignSelf: 'flex-start', flexShrink: 1 },
   dark: { minHeight: TOUCH, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: color.white, alignItems: 'center', justifyContent: 'center', flexGrow: 1 },

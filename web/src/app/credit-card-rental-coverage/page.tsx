@@ -6,7 +6,7 @@ import { Faq } from '@/components/Faq';
 import { JsonLd } from '@/components/JsonLd';
 import { Affiliate } from '@/features/coverage/Affiliate';
 import { CardTable } from '@/features/coverage/CardTable';
-import { cardFaq, checkedOn, reaching, type CardList } from '@/features/coverage/cards';
+import { cardFaq, cardName, checkedOn, reaching, type CardList } from '@/features/coverage/cards';
 import { breadcrumbLd, faqLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
 
@@ -44,7 +44,7 @@ export default async function CardCoverage() {
             <div className="cc-limits">
               <div><p className="cc-limits__n">{at(65000)}</p><p className="small">{W.at65}</p></div>
               <div><p className="cc-limits__n">{at(85000)}</p><p className="small">{W.at85}</p></div>
-              <div><p className="cc-limits__n">{high.length}</p><p className="small">{W.reach(high.map((c) => `${c.issuer} ${c.card}`).join(', '))}</p></div>
+              <div><p className="cc-limits__n">{high.length}</p><p className="small">{W.reach(high.map(cardName).join(', '))}</p></div>
             </div>
             <p className="small muted measure">{W.askValue}</p>
           </div>

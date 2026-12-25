@@ -10,6 +10,7 @@ import { type ActKind, type ActResult } from '@/api/portal';
 import { useAct as useFileAct } from '../act';
 import { color, radius, space, type } from '@/theme';
 import { Button, Chip, Notice, Small, Wrap } from '@/ui/kit';
+import { LongPick, MANY } from '../money/parts';
 
 export type { ActResult };
 
@@ -62,6 +63,7 @@ export const Status = ({ ok, text }: { ok: boolean; text: string }) => <Notice t
 
 /** A select: the options as chips. */
 export function Pick({ label, value, onChange, options, error, help, testID }: { label?: string; value: string; onChange: (v: string) => void; options: Array<[string, string]>; error?: string | null; help?: string; testID?: string }) {
+  if (options.length > MANY) return <LongPick label={label} value={value} options={options} onChange={onChange} error={error} testID={testID} />;
   return (
     <View style={{ marginBottom: space.md }} testID={testID}>
       {label ? <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text> : null}
@@ -77,7 +79,7 @@ export function Disclosure({ title, children, open: start = false, testID }: { t
   return (
     <View testID={testID} style={{ marginBottom: space.md }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: 'center' }}>
-        <Text style={[type.label, { color: color.red, textDecorationLine: 'underline' }]}>{title}</Text>
+        <Text style={[type.label, { color: color.red }]}>{title}</Text>
       </Pressable>
       {open ? <View style={{ gap: space.sm }}>{children}</View> : null}
     </View>

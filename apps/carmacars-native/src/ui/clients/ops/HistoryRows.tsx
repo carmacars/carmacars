@@ -85,7 +85,7 @@ export const HistoryRows: ClientComp<{ rows: HistoryRow[]; now: number; admin?: 
         <View testID="vh-table">
           {days.map((g) => (
             <View key={g.day} accessibilityLabel={g.heading} style={{ marginBottom: space.md }}>
-              <Row style={{ justifyContent: 'space-between' }}><H3>{g.heading}</H3><Small>{g.rows.length} visit{g.rows.length === 1 ? '' : 's'}</Small></Row>
+              <Row style={{ justifyContent: 'space-between' }}><H3 style={{ flexShrink: 1 }}>{g.heading}</H3><Small>{g.rows.length} visit{g.rows.length === 1 ? '' : 's'}</Small></Row>
               {g.rows.map((r) => <VisitRow key={r.id} r={r} admin={admin} open={open === r.id} toggle={() => setOpen(open === r.id ? null : r.id)} openHref={ctx.open} />)}
             </View>
           ))}

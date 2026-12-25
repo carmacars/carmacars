@@ -24,13 +24,13 @@ const late = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` :
 export default function Extend() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.extend', number);
-  if (v.loading) return <Busy label="Loading the extension" />;
+  if (v.loading) return <Screen grouped><Busy label="Loading the extension" /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'This page could not be loaded.'} onRetry={v.reload} />;
   const e = v.data;
   const again = () => { forgetTrip(); v.reload(); };
   const open = e.approved;
   return (
-    <Screen testID="extend" onRefresh={again} refreshing={v.refreshing}>
+    <Screen grouped testID="extend" onRefresh={again} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${e.number}` }} />
       <RenterTop />
       <H1>Extend your rental</H1>
@@ -109,12 +109,12 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
               <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{x.label}</Text>
               <Small>Until {at(x.new_return_at)}</Small>
               {x.available ? (<Row style={{ flexWrap: 'wrap', gap: space.xs }}>
-                <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{$(x.total_cents)}</Text>
+                <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{x.total_cents ? $(x.total_cents) : 'Call us for the price'}</Text>
                 {data.per_day_cents && x.days > 0 && x.pricing !== 'short' ? <Small>{x.days} x {$(data.per_day_cents)}</Small> : null}
                 {save ? <Text style={[type.small, { textDecorationLine: 'line-through', color: color.muted }]} accessibilityLabel={`Regular price ${$(x.regular_total_cents)}`}>{$(x.regular_total_cents)}</Text> : null}
               </Row>) : <Small>{x.reason}</Small>}
               {save ? <Text style={[type.small, { color: color.red, fontFamily: font.semi }]}>You save {x.save_pct}%</Text> : null}
-              {x.available && x.code === '1d' && cheaperThan.length ? <Small>Costs less than {cheaperThan.join(' or ')} of late fees</Small> : null}
+              {x.available && x.code === '1d' && cheaperThan.length ? <Small>Costs less than being {cheaperThan.at(-1)} late</Small> : null}
             </Pressable>
           );
         })}
@@ -128,11 +128,12 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
           <Button label={a.busy === 'link' ? 'Opening' : `Pay ${$(done.totalCents)} with another card`} busy={a.busy === 'link'} onPress={() => void link()} testID="extend-pay-link" />
         </View>
       ) : null}
-      {o?.available && !done ? (
+      {o?.available && !done && !(o.total_cents ?? 0) ? <Notice tone="warn">This option has no price yet. Call us and we extend it for you.</Notice> : null}
+      {o?.available && !done && (o.total_cents ?? 0) > 0 ? (
         <View>
           <Button label={a.busy ? 'Working' : data.card ? `Pay ${$(o.total_cents)} with ${brand(data.card.brand)} ending ${data.card.last4}` : `Pay ${$(o.total_cents)} by card`} busy={!!a.busy} onPress={() => void run()} testID="extend-pay" />
           <Small><Text style={{ fontFamily: font.semi }}>New return: {at(o.new_return_at)}</Text>{data.per_day_cents && o.days > 0 && o.pricing !== 'short' ? ` (${o.days} ${o.days === 1 ? 'day' : 'days'} at ${$(data.per_day_cents)} a day: ${$(o.total_cents)})` : ''}</Small>
-          <Small style={{ color: color.muted }}>HST included. Approved at once when the car is free; otherwise our team confirms it first and nothing is charged until then.{data.card ? '' : ' You enter the card on the secure card page.'}</Small>
+          <Small style={{ color: color.muted, marginBottom: space.md }}>HST included. Approved at once when the car is free; otherwise our team confirms it first and nothing is charged until then.{data.card ? '' : ' You enter the card on the secure card page.'}</Small>
         </View>
       ) : null}
       <Button label="Another date and time" variant="outline" onPress={() => setAnother(!another)} testID="extend-custom" />

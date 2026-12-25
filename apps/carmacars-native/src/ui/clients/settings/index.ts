@@ -23,16 +23,18 @@ import { ChangeEmail } from './ChangeEmail';
 import { PushPrompt } from './PushPrompt';
 import { CarLeadTime, LeadTimeSettings } from './LeadTimeEditor';
 import { SalesSettings } from './SalesSettings';
-import { ArticleEditor, BusinessListings, PageEditor } from './SeoAdmin';
+import { ArticleEditor, PageEditor } from './SeoAdmin';
 import { ShiftFeedControls } from './ShiftFeedControls';
 import { SoundSettings } from './SoundSettings';
 import { StaffFunctions } from './StaffFunctions';
 import { ClassRules } from './ClassRules';
+import { AiAnswerCheck } from './AiAnswerCheck';
 
 // REQ-842 slice 5 (Admin rest): the native counterparts of the website's client components in this area, by the
 // website's id (module#Export, the id the screen route sends).
 export const CLIENTS: Record<string, ClientComp> = {
   'features/addons/AddonsAdmin.tsx#AddonsAdmin': AddonsAdmin,
+  'features/admin/AiAnswerCheck.tsx#AiAnswerCheck': AiAnswerCheck,
   'features/admin/AdminForms.tsx#IssueInvoices': IssueInvoices,
   'features/admin/AdminForms.tsx#PendingTerms': PendingTerms,
   'features/admin/AdminForms.tsx#SendLinkForm': SendLinkForm,
@@ -65,7 +67,6 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/rates/LeadTimeEditor.tsx#CarLeadTime': CarLeadTime,
   'features/sales-leads/SalesSettings.tsx#SalesSettings': SalesSettings,
   'features/seo/SeoAdmin.tsx#ArticleEditor': ArticleEditor,
-  'features/seo/SeoAdmin.tsx#BusinessListings': BusinessListings,
   'features/seo/SeoAdmin.tsx#PageEditor': PageEditor,
   'features/shift-feed/ShiftFeedControls.tsx#ShiftFeedControls': ShiftFeedControls,
   'features/sounds/SoundSettings.tsx#SoundSettings': SoundSettings,

@@ -9,7 +9,9 @@ import { openSite } from '@/native';
 import { BLENDED, INVESTOR_NAV, INVESTOR_NAV_LABEL, compact, cents, day, figure, growth, headline, monthWords, NO_ACCESS, SEARCH, TRACTION, trendBars, tractionBars, change, WHATS_NEW, type DeckSearch, type DeckTraction } from '@/logic/investor';
 import { color, font, motion, radius, shadow, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Empty, Failed, Notice, Row, Screen, Small, useReducedMotion, Wrap } from '@/ui/kit';
-import { Icon } from '@/ui/icons';
+import { Icon, type IconName } from '@/ui/icons';
+import { IconTile, ItemRow, RAISED } from '@/ui/look';
+import { ListGroup, ListRow } from '@/ui/list';
 import { Tip } from './clients/common/info-tip';
 
 // The investor portal's screen parts (REQ-844): the website's portal-ui pieces (hero, stat cards with the number roll,
@@ -29,7 +31,7 @@ export function Gate({ l, label, failed }: { l: Loaded<unknown>; label: string; 
   return <Failed message={l.error ?? failed} onRetry={l.reload} />;
 }
 function BusyCards({ label }: { label: string }) {
-  return <Busy label={label} rows={3} shape="cards" />;
+  return <Screen grouped><Busy label={label} rows={3} shape="cards" /></Screen>;
 }
 
 /** /investor/no-access: who is signed in and what this area is for (features/access/Access.tsx NoAccess). */
@@ -47,18 +49,14 @@ export function NoAccess() {
 
 /** The portal's menu (features/investor/menu.ts, the website's side menu): each entry opens its screen. `deck`: the
  *  deck is shared with this investor. */
+const NAV_ICON = (h: string): IconName => (/document|statement/.test(h) ? 'file' : /model|sheet/.test(h) ? 'chart' : /deck/.test(h) ? 'play' : /update/.test(h) ? 'spark' : /guide|help/.test(h) ? 'book' : /profile/.test(h) ? 'user' : 'list');
 export function InvestorMenu({ deck }: { deck: boolean }) {
   const router = useRouter();
   const shown = INVESTOR_NAV.filter((l) => l.href !== '/investor' && (!('when' in l) || l.when === 'investor' || deck));
   return (
-    <Panel title={INVESTOR_NAV_LABEL} testID="investor-menu">
-      {shown.map((l) => (
-        <Pressable key={l.href} accessibilityRole="link" onPress={() => router.push(l.href as never)} style={({ pressed }) => [s.menu, pressed && { backgroundColor: color.field }]} testID={`investor-menu-${l.href.split('/').pop()}`}>
-          <Text style={[type.body, { color: color.ink, fontFamily: font.semi, flex: 1 }]}>{l.label}</Text>
-          <Icon name="next" size={20} tint={color.red} />
-        </Pressable>
-      ))}
-    </Panel>
+    <ListGroup title={INVESTOR_NAV_LABEL} testID="investor-menu">
+      {shown.map((l) => <ListRow key={l.href} role="link" icon={NAV_ICON(l.href)} label={l.label} onPress={() => router.push(l.href as never)} testID={`investor-menu-${l.href.split('/').pop()}`} />)}
+    </ListGroup>
   );
 }
 
@@ -95,10 +93,10 @@ export function Stat({ label, value, sub, ink, big, testID }: { label: string; v
   const vs = [type.h2, { color: fg }, big && type.d1, big && { color: fg }];
   return (
     <View style={[s.stat, ink && { backgroundColor: 'rgba(255,255,255,0.10)', borderWidth: 0 }]}>
-      {/* the figure on one line, shrunk to fit; label and note at most two lines */}
+      {/* the figure on one line, shrunk to fit; label at most two lines */}
       <Text numberOfLines={2} style={[type.label, { color: ink ? color.quiet : color.muted }]}>{label}</Text>
       {typeof value === 'number' ? <NumberRoll value={value} format={(n) => cents(n)} style={vs} testID={testID} /> : <Text numberOfLines={String(value).length > 12 ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.7} style={vs} testID={testID}>{value}</Text>}
-      {sub ? <Text numberOfLines={2} style={[type.small, { color: ink ? color.quiet : color.muted }]}>{sub}</Text> : null}
+      {sub ? <Text style={[type.small, { color: ink ? color.quiet : color.muted }]}>{sub}</Text> : null}
     </View>
   );
 }
@@ -115,11 +113,7 @@ export function ActionTiles({ title, items }: { title: string; items: Tile[] }) 
       <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>{title}</Text>
       {items.map((t, i) => (
         <Appear key={t.key} delay={i * 50}>
-          <Card onPress={t.onPress} label={`${t.title}. ${t.cta}`} testID={t.testID} style={t.urgent ? { borderColor: color.red, borderWidth: 1.5 } : undefined}>
-            <Text style={type.h3}>{t.title}</Text>
-            {t.note ? <Small>{t.note}</Small> : null}
-            <Text style={[type.label, { color: color.red, marginTop: space.sm }]}>{t.cta} ›</Text>
-          </Card>
+          <ItemRow testID={t.testID} lead={<IconTile icon={t.urgent ? 'pencil' : 'alert'} size={44} tone={t.urgent ? 'red' : 'light'} />} title={t.title} sub={t.note} label={`${t.title}. ${t.cta}`} onPress={t.onPress} />
         </Appear>
       ))}
     </View>
@@ -130,7 +124,7 @@ export function ActionTiles({ title, items }: { title: string; items: Tile[] }) 
 export function Panel({ title, children, ink, testID, style }: { title?: string; children: ReactNode; ink?: boolean; testID?: string; style?: StyleProp<ViewStyle> }) {
   return (
     <Appear>
-      <View style={[s.panel, ink && { backgroundColor: color.black, borderColor: color.black }, style]} testID={testID}>
+      <View style={[s.panel, ink && { backgroundColor: color.black }, style]} testID={testID}>
         {title ? <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }, ink && { color: color.white }]}>{title}</Text> : null}
         {children}
       </View>
@@ -186,19 +180,7 @@ export function Tabs<K extends string>({ tabs, current, onChange, counts = {} }:
 
 /** A document row (portal-ui DocumentRow): badge, title, its meta line, an amount, and what a tap does. */
 export function DocRow({ badge, title, meta, amount, onPress, busy, testID }: { badge: string; title: string; meta?: string; amount?: string; onPress?: () => void; busy?: boolean; testID?: string }) {
-  return (
-    <Card onPress={onPress} label={title} testID={testID} style={{ paddingVertical: space.md }}>
-      <Row style={{ gap: space.md }}>
-        <View style={s.badge}><Text style={{ fontSize: 11, fontFamily: font.semi, color: color.red }}>{badge}</Text></View>
-        <View style={{ flex: 1 }}>
-          <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{title}</Text>
-          {meta ? <Small>{meta}</Small> : null}
-        </View>
-        {amount ? <Text style={[type.body, { color: color.ink, fontFamily: font.semi, fontVariant: ['tabular-nums'] }]}>{amount}</Text> : null}
-        {busy ? <Small>…</Small> : onPress ? <Icon name="next" size={20} tint={color.red} /> : null}
-      </Row>
-    </Card>
-  );
+  return <ItemRow testID={testID} lead={<IconTile icon={badge === 'ST' ? 'chart' : 'file'} size={44} />} title={title} sub={meta} right={busy ? '…' : amount} label={title} onPress={onPress} />;
 }
 
 /** A table on a phone (the site's tables become cards at 375 px): each row a card, its first cell the title. */
@@ -328,16 +310,18 @@ export function SearchTraction({ s: x }: { s: DeckSearch | null }) {
 export interface FeedItem { release: string; date: string; pretty: string; summary: string; items: string[] }
 /** What's new at CarmaCars (features/investor/WhatsNewFeed.tsx); `compact`: the home's latest few. */
 export function WhatsNew({ feed, compact: small, onAll }: { feed: FeedItem[]; compact?: boolean; onAll?: () => void }) {
+  const [every, setEvery] = useState(false);
   if (!feed.length) return null;
   return (
     <Panel title={WHATS_NEW.title} testID="investor-whats-new">
       {!small ? <Small style={{ marginBottom: space.sm }}>{WHATS_NEW.lead}</Small> : null}
-      {feed.map((f) => (
+      {feed.slice(0, small ? 1 : every ? undefined : 2).map((f) => (
         <View key={f.release} style={{ marginBottom: space.md }} testID={`whats-new-${f.release}`}>
           <Text style={type.small}><Text style={{ fontFamily: font.semi, color: color.ink }}>{WHATS_NEW.release(f.release)}</Text> {f.pretty}</Text>
           {f.items.length ? f.items.slice(0, small ? 3 : undefined).map((i) => <Text key={i} style={[type.small, { color: color.body }]}>• {i}</Text>) : <Text style={[type.small, { color: color.body }]}>{f.summary}</Text>}
         </View>
       ))}
+      {!small && !every && feed.length > 2 ? <Button label={WHATS_NEW.all} variant="outline" onPress={() => setEvery(true)} testID="whats-new-every" /> : null}
       {small && onAll ? <Button label={WHATS_NEW.all} variant="outline" onPress={onAll} testID="whats-new-all" /> : null}
     </Panel>
   );
@@ -383,8 +367,9 @@ export function VisitorPulse() {
   const dayLabel = (s2: string) => new Date(`${s2}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   const heights = (xs: Array<{ n: number | null }>) => { const max = Math.max(1, ...xs.map((x) => x.n ?? 0)); return xs.map((x) => ((x.n ?? 0) <= 0 ? 0 : Math.max(4, Math.round(((x.n ?? 0) / max) * 100)))); };
   return (
-    <Panel title="Visitors" testID="visitor-pulse">
-      <Button label={hide ? 'Show numbers' : 'Hide numbers'} variant="ghost" onPress={() => setHide(!hide)} testID="vp-hide" />
+    <Panel testID="visitor-pulse">
+      <Row style={{ marginBottom: 6 }}><Text accessibilityRole="header" style={[type.h3, { flex: 1 }]}>Visitors</Text>
+        <Pressable accessibilityRole="button" onPress={() => setHide(!hide)} hitSlop={12} testID="vp-hide"><Text style={[type.label, { fontSize: 14, color: color.red }]}>{hide ? 'Show numbers' : 'Hide numbers'}</Text></Pressable></Row>
       <View testID="vp-live"><Row><View style={s.live} /><Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{d ? `${n(d.live_now)} on the site now` : 'Loading'}</Text></Row></View>
       <Wrap style={{ marginTop: space.sm }}>
         <Stat label="Today" value={n(d?.today ?? 0)} sub={d ? delta(d.today, d.yesterday, 'vs yesterday') : null} testID="vp-today" />
@@ -393,8 +378,8 @@ export function VisitorPulse() {
         <Stat label="Booked today" value={n(d?.bookings_today ?? 0)} testID="vp-booked" />
       </Wrap>
       {d ? (
-        <>
-          <Text style={[type.eyebrow, { color: color.red, marginTop: space.md }]}>Just in</Text>
+        <More summary="Just in, places and days">
+          <Text style={[type.eyebrow, { color: color.red, marginTop: space.sm }]}>Just in</Text>
           {d.events.length ? d.events.slice(0, 8).map((x) => (
             <Row key={`${x.kind}|${x.at}|${x.city ?? ''}`} style={{ paddingVertical: 4 }}>
               <View style={[s.sw, { backgroundColor: KIND[x.kind].tone }]} />
@@ -410,17 +395,17 @@ export function VisitorPulse() {
           <Text style={[type.label, { marginTop: space.md }]}>Week by week</Text>
           <Bars heights={heights(d.weeks)} height={60} />
           <Row style={{ justifyContent: 'space-between' }}><Small>{d.weeks[0] ? dayLabel(d.weeks[0].week_of) : ''}</Small><Small>{d.weeks.at(-1) ? dayLabel(d.weeks.at(-1)!.week_of) : ''}</Small></Row>
-        </>
+          <Small style={{ marginTop: space.sm }}>{d.note}</Small>
+        </More>
       ) : null}
       {err ? <Notice tone="warn">The visitors could not be read. Trying again in 30 seconds.</Notice> : null}
-      <Small style={{ marginTop: space.sm }}>{d?.note ?? 'Unique browsers per Toronto day. Bots, crawlers and staff are left out.'}</Small>
     </Panel>
   );
 }
 
 const s = StyleSheet.create({
-  stat: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, padding: space.md, gap: 2, backgroundColor: color.white },
-  panel: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, ...shadow },
+  stat: { flexGrow: 1, flexBasis: '45%', borderRadius: 12, padding: 12, gap: 2, backgroundColor: '#F4F4F7' },
+  panel: { ...RAISED, padding: space.lg, marginBottom: space.md },
   tab: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   badge: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: color.redSoft, alignItems: 'center', justifyContent: 'center' },
   row: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, padding: space.md, marginBottom: space.sm, gap: 2, backgroundColor: color.white },

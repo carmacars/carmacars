@@ -85,7 +85,7 @@ export const SignInSettings: ClientComp<{ state: State }> = ({ p, ctx }) => {
     <Card testID="signin-settings">
       <H3>Sign-in</H3>
       <Pair k="Email" v={state.email ? `${state.email}${state.email_verified ? '' : ' (not confirmed yet: open the link we emailed)'}` : 'None yet'} />
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 8 }}>
         <View style={{ flex: 1 }}><Pair k="Phone" v={state.phone_verified && state.phone ? formatPhone(state.phone) : state.phone_on_file ? `${formatPhone(state.phone_on_file)} (contact number, not verified)` : 'Not added'} /></View>
         {state.phone_verified && state.phone ? <Badge label="Verified" tone="ok" /> : null}
       </View>
@@ -135,7 +135,7 @@ export const SignInSettings: ClientComp<{ state: State }> = ({ p, ctx }) => {
       ) : null}
 
       <Pick label="Sign in with" value={preferred} disabled={busy}
-        options={[['phone', 'My phone number (a code by text)'], ['email', 'My email and password']]} onChange={(m) => { if ((m === 'phone' && state.phone_verified) || (m === 'email' && state.email)) void choose(m); }} />
+        options={[['phone', 'My phone number (a code by text)'], ['email', 'My email and password']]} onChange={(m) => { if (m === 'phone' ? state.phone_verified : state.email) void choose(m); else setMsg({ ok: false, text: m === 'phone' ? 'Add and verify a phone number first.' : 'Add an email first.' }); }} />
       <Small>{state.phone_verified ? 'Both keep working; this is the one the sign-in page opens on.' : 'Verify a phone number to sign in with a texted code.'}</Small>
     </Card>
   );

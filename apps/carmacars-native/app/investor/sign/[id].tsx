@@ -18,7 +18,7 @@ export default function SignOne() {
   const f = l.data;
   const doc = f.signed_document_id ?? f.document_id;
   return (
-    <Screen testID="sign-one" onRefresh={l.reload} refreshing={l.refreshing}>
+    <Screen grouped testID="sign-one" onRefresh={l.reload} refreshing={l.refreshing}>
       <Stack.Screen options={{ title: f.title }} />
       <Button label={SIGN.back} variant="ghost" onPress={() => router.replace('/investor/documents?tab=sign' as never)} />
       <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.xs }]}>{f.title}</Text>

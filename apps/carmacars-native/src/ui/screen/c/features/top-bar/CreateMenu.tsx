@@ -1,7 +1,7 @@
 import { useContext, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { color, font, space, type } from '@/theme';
-import { Icon } from '@/ui/icons';
+import { BarButton } from '@/ui/bar';
 import { Sheet } from '@/ui/book/parts';
 import { HeadCompact } from '@/ui/clients/sframe/parts';
 import { registerClient } from '../../../registry';
@@ -20,10 +20,7 @@ registerClient('features/top-bar/CreateMenu.tsx#CreateMenu', ({ p }) => {
   if (compact === 'row') return null;
   if (compact === 'head') return (
     <>
-      <Pressable testID="create-menu" accessibilityRole="button" accessibilityLabel="Create" accessibilityState={{ expanded: open }} onPress={() => setOpen(true)} hitSlop={6}
-        style={({ pressed }) => [{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
-        <Icon name="plus" size={24} tint={color.white} />
-      </Pressable>
+      <BarButton icon="plus" label="Create" expanded={open} onPress={() => setOpen(true)} testID="create-menu" />
       <Sheet open={open} onClose={() => setOpen(false)} title="Create">
         {links.map((l) => (
           <Pressable key={l.href} accessibilityRole="link" onPress={() => { setOpen(false); ctx.open(l.href); }} style={({ pressed }) => [{ minHeight: 52, justifyContent: 'center', paddingHorizontal: space.sm, borderBottomWidth: 1, borderBottomColor: color.line }, pressed && { backgroundColor: color.field }]}>

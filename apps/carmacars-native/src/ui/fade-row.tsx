@@ -10,6 +10,11 @@ const BG = '#F2F2F7';
  *  opened with its own pill hidden past the edge). */
 const Focus = createContext<((x: number, width: number) => void) | null>(null);
 export const useFadeFocus = () => useContext(Focus);
+/** One item of a sideways row that reports itself to the row when it is the chosen one. */
+export function FocusItem({ on, children }: { on: boolean; children: ReactNode }) {
+  const focus = useFadeFocus();
+  return <View onLayout={on && focus ? (e) => focus(e.nativeEvent.layout.x, e.nativeEvent.layout.width) : undefined}>{children}</View>;
+}
 function Fade({ side, tint }: { side: 'left' | 'right'; tint: string }) {
   const id = `f${useId().replace(/\W/g, '')}`; // one page can hold a fade on black and one on grey
   return (
@@ -30,7 +35,8 @@ export function FadeRow({ children, style, contentContainerStyle, tint = BG, acc
   const [want, setWant] = useState<{ x: number; width: number } | null>(null);
   const focus = useCallback((ix: number, width: number) => setWant({ x: ix, width }), []);
   useEffect(() => {
-    if (!want || !w || want.x + want.width <= w) return;
+    // the last 28 points lie under the fade: a chosen pill cut by it is scrolled in too
+    if (!want || !w || want.x + want.width <= w - 28) return;
     ref.current?.scrollTo({ x: Math.max(0, want.x - (w - want.width) / 2), animated: false });
   }, [want, w]);
   return (

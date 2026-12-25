@@ -51,7 +51,7 @@ export default async function CancelPage({ params }: { params: Promise<{ number:
             ['Paid', money(p.total_paid_cents, { cents: true })],
             ['Refund', <b key="r" data-testid="cancel-refund">{money(p.refund_cents, { cents: true })}</b>],
             ['Kept by CarmaCars', money(p.retained_cents, { cents: true })],
-            ['Refund sent by', p.refund_due_by ? when(`${p.refund_due_by}T12:00:00Z`, false) : '']
+            ['Refund sent by', p.refund_cents && p.refund_due_by ? when(`${p.refund_due_by}T12:00:00Z`, false) : '']
           ]} />
           <p className="small muted">The deposit is a hold on the day of pickup, so none is held now. <Link prefetch={false} className="link" href="/cancellation-policy">Cancellation policy</Link></p>
         </section>

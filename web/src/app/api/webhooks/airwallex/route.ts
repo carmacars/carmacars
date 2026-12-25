@@ -38,7 +38,10 @@ export async function POST(req: Request): Promise<Response> {
     if (step.do === 'intent') {
       // never the event body: the payment as Airwallex has it now
       const { intent: i, raw: x } = await a.lookup(step.intent);
-      if (i.metadata.purpose) {
+      if (step.stripeType === 'payment_intent.canceled' && String(x.cancellation_reason ?? '').startsWith('Renewed:')) {
+        // REQ-1309: our own renewal of a payment page past its hour is not a failed payment
+        result = { noted: 'renewed' };
+      } else if (i.metadata.purpose) {
         result = await settleIntentEvent(event.id, step.stripeType, { id: i.id, object: 'payment_intent', metadata: i.metadata });
         if (step.stripeType === 'payment_intent.requires_action' && i.metadata.purpose === 'staff_charge') result = await rpc('server_stripe_requires_action', { p: { intent_id: i.id, payment_id: i.metadata.payment_id ?? null } as never }, SR);
       } else if (step.stripeType === 'payment_intent.succeeded') {

@@ -40,7 +40,7 @@ export function AddressField({ label, value, onChange, onParts, help, testID }: 
     timer.current = setTimeout(() => {
       void fn<{ items?: Item[]; limited?: boolean }>('address', { q, s: session.current }).then((r) => {
         if (n !== seq.current) return;
-        const j = r as unknown as { items?: Item[]; limited?: boolean };
+        const j = r.ok ? r.data : {};
         setItems(j.items ?? []); setLimited(!!j.limited);
       }).catch(() => setItems([]));
     }, 250);
@@ -48,8 +48,8 @@ export function AddressField({ label, value, onChange, onParts, help, testID }: 
   const choose = (it: Item) => {
     const s = session.current;
     onChange(it.label); setItems([]); session.current = ''; seq.current++;
-    if (onParts) void fn('addressPlace', { id: it.id, s }).then((r) => {
-      const p = r as unknown as { label?: string; parts?: AddressParts | null } | null;
+    if (onParts) void fn<{ label?: string; parts?: AddressParts | null } | null>('addressPlace', { id: it.id, s }).then((r) => {
+      const p = r.ok ? r.data : null;
       if (p?.parts) onParts(p.parts, p.label ?? it.label);
     }).catch(() => undefined);
   };

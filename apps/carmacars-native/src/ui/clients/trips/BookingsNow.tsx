@@ -1,30 +1,45 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
-import { color, font, radius, space, type } from '@/theme';
-import { Card, Chip, Wrap } from '@/ui/kit';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { CarPic, PhonePill } from '../../../../../../web/src/features/phone/Phone.tsx';
+import type { WorkRow } from '../../../../../../web/src/features/phone/Work.tsx';
+import { color, font, space, type } from '@/theme';
+import { IconFacts } from '@/ui/book/facts';
+import { Icon, type IconName } from '@/ui/icons';
+import { Button, Chip, Wrap } from '@/ui/kit';
+import { useWindow } from '@/ui/layout';
+import { GAP, Nothing, RAISED, SectionHead } from '@/ui/look';
+import { rowLook } from '@/ui/screen/place';
 import { usePortalAct } from '@/api/portal';
 import { Act } from '../common/act';
+import { PhoneWork } from '../phone/work';
 import type { ClientComp, ClientCtx } from '../types';
-import { CarPhoto, Contact, Go, Head, Other } from './parts';
+import { Contact, Go, Other, usePhotoUrl } from './parts';
 import {
-  BILL_WORDS, KIND, billed, countdown, day, depositWords, filterOut, fuel, km, money, nextPay, planWords, when,
-  type BillFilter, type Board, type Car, type FreeCar, type OutFilter, type Renter, type Rental
+  BILL_WORDS, KIND, billed, countdown, day, depositWords, filterOut, fuel, km, money, nextPay, photoPath, planWords, when,
+  type BillFilter, type Board, type Car, type FreeCar, type OutFilter, type Rental
 } from './pure/now-model';
 
-// Bookings > Now (web/src/features/bookings-now/BookingsNow.tsx): the numbers at the top, the cars out, coming back,
-// going out in 72 hours with what is ready, the money due in 7 days and the free cars. Fresh data every 30 seconds while
-// the app is open (the website's route, through trips.bookingsNow); the countdowns move every 30 seconds. Toronto time.
+// Bookings > Now (web/src/features/bookings-now/BookingsNow.tsx). REQ-1323: the website's five lists one at a time: a strip
+// of counts (out, coming back, going out, money due, free) picks the list under it, and each rental is one row with its
+// car on the stage, who has it, when it is due and what is wrong; the readings, the plan and the deposit open under
+// "Details". Fresh data every 30 seconds while the app is open (the website's route, through trips.bookingsNow); the
+// countdowns move every 30 seconds. Toronto time.
 const REFRESH_MS = 30_000;
-type P = { initial: Board | null; at: number; src: string; base: string | null };
+type P = { initial: Board | null; at: number; src: string; base: string | null; pics?: Record<string, CarPic> };
+type View_ = 'out' | 'back' | 'going' | 'money' | 'free';
+type RowOf = { act?: ReactNode; more?: ReactNode; pills: PhonePill[]; note?: string | null; testId: string; urgent?: boolean };
 
 export const BookingsNow: ClientComp<P> = ({ p, ctx }) => {
-  const { initial: first, at, src, base } = p;
+  const { initial: first, at, src, base, pics = {} } = p;
   const act = usePortalAct();
   const [b, setB] = useState<Board | null>(first);
   const [now, setNow] = useState(at);
   const [err, setErr] = useState('');
   const [filter, setFilter] = useState<OutFilter>('all');
   const [bill, setBill] = useState<BillFilter>('all');
+  const [view, setView] = useState<View_>('out');
+  const [sift, setSift] = useState(false);
+  const photo = usePhotoUrl();
   const [seen, setSeen] = useState(first);
   if (first !== seen) { setSeen(first); if (first) setB(first); }
 
@@ -52,177 +67,169 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx }) => {
   const moneyCents = (money7 ?? []).reduce((n, r) => n + (r.pay?.next?.cents ?? 0), 0), moneyLate = (money7 ?? []).filter((r) => r.pay?.state === 'overdue').length;
   const href = (n: string) => (base ? `${base}/bookings/${encodeURIComponent(n)}` : null);
   const back = by(b.back), going = by(b.going);
+  const unrecorded = unrec ? `${unrec} pickup${unrec === 1 ? '' : 's'} not recorded` : null;
   const backGroups: Array<[string, Rental[]]> = [['Overdue', back.filter((r) => r.due === 'overdue')], ['Today', back.filter((r) => r.due === 'today')], ['Tomorrow', back.filter((r) => r.due === 'tomorrow')]];
   const free = b.cars.filter((c) => c.state === 'free'), shop = b.cars.filter((c) => c.state === 'maintenance');
   const full = b.scope === 'full';
   const refreshPaths = base ? [`${base}/bookings`] : [];
 
+  const picFor = (car: Car): CarPic | null => {
+    const path = photoPath(car.photo, 400);
+    return pics[car.id] ?? (path ? { cut: null, photo: photo(path) } : null);
+  };
+  const row = (r: Rental, x: RowOf): WorkRow => ({ id: r.booking_id, title: r.car.name, sub: [r.renter?.name ?? 'No renter', r.number].join(' \u00b7 '), note: x.note, href: href(r.number), pic: picFor(r.car), pills: x.pills, urgent: x.urgent, testId: x.testId,
+    act: <RowFoot more={x.more} r={r} ctx={ctx}>{x.act}</RowFoot> });
+  const payPill = (r: Rental): PhonePill[] => {
+    const pn = nextPay(r.pay, now);
+    return full && r.pay && pn.amount && (r.pay.state === 'overdue' || r.pay.state === 'soon') ? [{ label: r.pay.state === 'overdue' ? `${pn.amount} overdue` : `${pn.amount} due ${pn.label.replace(/^(Today|Tomorrow)/, (w) => w.toLowerCase())}`, tone: r.pay.state === 'overdue' ? 'red' : 'grey' }] : [];
+  };
+  const duePill = (r: Rental): PhonePill => { const c = countdown(r.return_at, now); return { label: c.late ? `Overdue ${c.text.replace(' late', '')}` : `Due ${c.text}`, tone: c.late ? 'red' : r.due === 'today' ? 'ink' : 'grey' }; };
+  const facts = (r: Rental) => {
+    const pn = nextPay(r.pay, now), dep = depositWords(r.deposit), seenOut = [km(r.km_out), fuel(r.fuel_out) && `fuel ${fuel(r.fuel_out)}`].filter(Boolean).join(', ');
+    return <IconFacts facts={[
+      { icon: 'key', label: r.unrecorded ? 'Booked pickup' : r.backdated ? 'Out, entered after pickup' : 'Out', value: when(r.unrecorded ? r.booked_pickup_at : r.pickup_at, now) },
+      { icon: 'calendar', label: 'Due back', value: when(r.return_at, now) },
+      ...(full ? [{ icon: 'wallet', label: `Next payment${pn.sub ? `, ${pn.sub.toLowerCase()}` : ''}`, value: [pn.amount, pn.label].filter(Boolean).join(' ') || 'None' },
+        { icon: 'file', label: r.bill_to && r.bill_to !== 'renter' && r.pay?.plan !== 'insurer' ? `Plan, ${BILL_WORDS[r.bill_to]}` : 'Plan', value: planWords(r.pay) || 'None' }, { icon: 'shield', label: 'Deposit', value: dep.text }] : []),
+      { icon: 'speed', label: 'Out at', value: seenOut || 'not recorded' },
+      ...(r.car.code || r.car.plate ? [{ icon: 'car', label: 'Car', value: [r.car.code, r.car.plate].filter(Boolean).join(', ') }] : [])]} />;
+  };
+
+  const tabs: Array<{ k: View_; icon: IconName; n: number; label: string; note: string; urgent?: boolean }> = [
+    { k: 'out', icon: 'key', n: outAll.length, label: 'Out now', note: unrecorded ?? 'on rent', urgent: unrec > 0 },
+    { k: 'back', icon: 'swap', n: back.length, label: 'Back soon', note: `${dueToday} due back today, ${overdue} overdue`, urgent: overdue > 0 },
+    { k: 'going', icon: 'calendar', n: going.length, label: 'Going out', note: 'next 72 hours' },
+    ...(money7 ? [{ k: 'money' as const, icon: 'wallet' as const, n: money7.length, label: 'Payments', note: `${money(moneyCents)} in 7 days${moneyLate ? `, ${moneyLate} overdue` : ''}`, urgent: moneyLate > 0 }] : []),
+    { k: 'free', icon: 'car', n: s.free, label: 'Free cars', note: s.maintenance ? `${s.maintenance} in the shop` : 'ready to rent' }];
+  const list = (rows: WorkRow[], icon: IconName, none: string) => <PhoneWork ctx={ctx} p={{ rows, empty: { icon, title: none } }} />;
+  const filtered = filter !== 'all' || bill !== 'all';
+
   return (
-    <View testID="bookings-now">
-      <View accessibilityLabel="Now in numbers" style={st.sum}>
-        <Tile label="Out now" n={outAll.length} note={unrec ? `${unrec} pickup${unrec === 1 ? '' : 's'} not recorded` : outAll.length ? `${outAll.length === 1 ? 'car' : 'cars'} on rent` : 'none on rent'} />
-        <Tile label="Due back today" n={dueToday} note={dueToday ? 'see Coming back' : 'none today'} />
-        <Tile label="Overdue" n={overdue} urgent={overdue > 0} note={overdue ? 'not back yet' : 'all on time'} />
-        <Tile label="Going out" n={going.length} note="next 72 hours" />
-        {money7 ? <Tile label="Payments due" n={money7.length} urgent={moneyLate > 0} note={`${money(moneyCents)} in 7 days${moneyLate ? `, ${moneyLate} overdue` : ''}`} /> : null}
-        <Tile label="Free cars" n={s.free} note={s.maintenance ? `${s.maintenance} in the shop` : 'ready to rent'} />
-      </View>
-      <View accessibilityLabel="Bill to" style={{ marginTop: space.md }}>
-        <Wrap style={{ alignItems: 'center' }}>
-          <Text style={type.label}>Bill to</Text>
-          {([['all', 'All'], ['renter', 'Renter'], ['insurer', 'Insurer']] as Array<[BillFilter, string]>).map(([k, l]) => <Chip key={k} label={l} on={bill === k} onPress={() => setBill(k)} testID={`bn-bill-${k}`} />)}
-        </Wrap>
-      </View>
-      <View accessibilityLiveRegion="polite" testID="bn-live" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm }}>
-        <View style={[st.dot, err ? { backgroundColor: color.quiet } : null]} />
-        <Text style={[type.small, { flexShrink: 1 }]}>{err ? `Not refreshed: ${err}` : `Live, Toronto time. Updated ${when(new Date(now).toISOString(), now).replace('Today ', '')}`}</Text>
-      </View>
+    <View testID="bookings-now" style={{ gap: GAP }}>
+      <Counts tabs={tabs} at={view} pick={setView} />
+      {err ? <Text accessibilityLiveRegion="polite" testID="bn-live" style={[type.small, { color: color.redPressed }]}>Not refreshed: {err}</Text> : null}
 
-      <View testID="bn-out">
-        <Head title="Out now" count={outAll.length} />
-        <View accessibilityLabel="Show" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md }}>
-          {([['all', 'All'], ['late', 'Overdue'], ['today', 'Due today'], ...(full ? [['pay', 'Payment due']] : [])] as Array<[OutFilter, string]>).map(([k, l]) => <Chip key={k} label={l} on={filter === k} onPress={() => setFilter(k)} testID={`bn-filter-${k}`} />)}
-        </View>
-        {out.length ? out.map((r) => <OutRow key={r.booking_id} r={r} now={now} href={href(r.number)} full={full} mark={full && !!base} refresh={refreshPaths} ctx={ctx} />)
-          : <None>{b.out.length ? 'Nothing matches these filters.' : 'No car is out right now.'}</None>}
-      </View>
-
-      {stale.length > 0 ? (
-        <View testID="bn-stale">
-          <Head title="Ended, never closed" count={stale.length} note="Booked, no check-in recorded, and the car has gone out again since. Close records the pickup and the return at the booked times; add the photos later." />
-          {stale.map((r) => (
-            <Card key={r.booking_id} testID={`bn-stale-${r.number}`}>
-              <Time big={day(r.return_at)} small={`${day(r.booked_pickup_at)} to ${day(r.return_at)}`} late={false} />
-              <CarLine car={r.car} number={r.number} href={href(r.number)} ctx={ctx} />
-              <Who r={r.renter} booking={r.number} ctx={ctx} />
-              {full && base ? <Act ops action="booking_close_ended" payload={{ booking: r.booking_id }} label="Close" title={`Close ${r.number}`} testId={`bn-close-${r.number}`}
-                refresh={refreshPaths} done="Closed: the pickup and the return are recorded. Fleet has a task for the photos." fields={closeFields} /> : null}
-            </Card>))}
+      {view === 'out' ? (
+        <View testID="bn-out">
+          <SectionHead title="Out now" count={out.length} action={filtered ? 'Filtered' : 'Filter'} actionID="bn-sift" onAction={() => setSift(!sift)} style={{ marginTop: 4 }} />
+          {sift ? <View style={[RAISED, { padding: 12, gap: 10, marginBottom: GAP }]}>
+            <View accessibilityLabel="Show"><Wrap>{([['all', 'All'], ['late', 'Overdue'], ['today', 'Due today'], ...(full ? [['pay', 'Payment due']] : [])] as Array<[OutFilter, string]>).map(([k, l]) => <Chip key={k} label={l} on={filter === k} onPress={() => setFilter(k)} testID={`bn-filter-${k}`} />)}</Wrap></View>
+            <View accessibilityLabel="Bill to" style={{ gap: 6 }}><Text style={type.label}>Bill to</Text>
+              <Wrap>{([['all', 'All'], ['renter', 'Renter'], ['insurer', 'Insurer']] as Array<[BillFilter, string]>).map(([k, l]) => <Chip key={k} label={l} on={bill === k} onPress={() => setBill(k)} testID={`bn-bill-${k}`} />)}</Wrap></View>
+          </View> : null}
+          {list(out.map((r) => row(r, { testId: `bn-out-${r.number}`, urgent: r.due === 'overdue',
+            pills: [...(r.unrecorded ? [{ label: 'Pickup not recorded', tone: 'red' as const }] : []), duePill(r), ...payPill(r), ...(full && !depositWords(r.deposit).ok ? [{ label: `Deposit ${depositWords(r.deposit).text}`, tone: 'warn' as const }] : [])],
+            more: <>{facts(r)}{r.unrecorded ? <Text testID={`bn-unrecorded-${r.number}`} style={[type.small, { color: color.redPressed }]}>Out (pickup not recorded) since {when(r.booked_pickup_at, now)}</Text> : null}</>,
+            act: r.unrecorded ? (full && base ? <Act ops action="handover_record_now" payload={{ booking: r.booking_id, kind: 'pickup' }} label="Mark picked up" variant="primary" title={`Mark ${r.number} picked up`}
+              fields={markFields(r.booked_pickup_at)} refresh={refreshPaths} done="Marked picked up. Fleet has a task to add the photos and readings." testId={`bn-mark-${r.number}`} /> : null)
+              : r.due === 'overdue' || r.due === 'today' ? <Returned booking={r.booking_id} number={r.number} refresh={refreshPaths} testId={`bn-returned-${r.number}`} ctx={ctx} /> : null })),
+          'key', b.out.length ? 'Nothing matches these filters.' : 'No car is out right now.')}
+          {stale.length > 0 ? (
+            <View testID="bn-stale" style={{ marginTop: GAP }}>
+              <SectionHead title="Ended, never closed" count={stale.length} style={{ marginBottom: 4 }} />
+              <Text style={[type.small, { marginBottom: 10 }]}>The car has gone out again since. Close records the pickup and the return at the booked times.</Text>
+              {list(stale.map((r) => row(r, { testId: `bn-stale-${r.number}`, pills: [], note: `${day(r.booked_pickup_at)} to ${day(r.return_at)}`,
+                act: full && base ? <Act ops action="booking_close_ended" payload={{ booking: r.booking_id }} label="Close" title={`Close ${r.number}`} testId={`bn-close-${r.number}`}
+                  refresh={refreshPaths} done="Closed: the pickup and the return are recorded. Fleet has a task for the photos." fields={closeFields} /> : null })), 'check', '')}
+            </View>) : null}
         </View>) : null}
 
-      <View testID="bn-back">
-        <Head title="Coming back" count={back.length} note="Overdue, today and tomorrow" />
-        {back.length ? backGroups.filter(([, rows]) => rows.length).map(([g, rows]) => (
-          <View key={g}>
-            <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm, color: g === 'Overdue' ? color.red : color.ink }]}>{g}</Text>
-            {rows.map((r) => {
-              const c = countdown(r.return_at, now);
-              return (
-                <Card key={r.booking_id} testID={`bn-back-${r.number}`} style={c.late ? st.late : undefined}>
-                  <Time big={when(r.return_at, now).replace(/^(Today|Tomorrow) /, '')} small={c.text} late={c.late} />
-                  <CarLine car={r.car} number={r.number} href={href(r.number)} ctx={ctx} compact />
-                  <Who r={r.renter} booking={r.number} ctx={ctx} />
-                  <Tag label={r.return_kind === 'delivery' ? 'We collect' : r.return_kind === 'airport' ? 'Airport' : 'Drop-off'} />
-                  {g !== 'Tomorrow' && !r.unrecorded ? <Returned booking={r.booking_id} number={r.number} refresh={refreshPaths} testId={`bn-back-returned-${r.number}`} ctx={ctx} /> : null}
-                </Card>);
-            })}
-          </View>)) : <None>Nothing due back today or tomorrow.</None>}
-      </View>
+      {view === 'back' ? (
+        <View testID="bn-back">
+          {back.length ? backGroups.filter(([, rows]) => rows.length).map(([g, rows]) => (
+            <View key={g}>
+              <SectionHead title={g} count={rows.length} style={{ marginTop: 4 }} />
+              {list(rows.map((r) => row(r, { testId: `bn-back-${r.number}`, urgent: g === 'Overdue', note: `${when(r.return_at, now)}, ${r.return_kind === 'delivery' ? 'we collect' : r.return_kind === 'airport' ? 'airport' : 'drop-off'}`, pills: [duePill(r)], more: facts(r),
+                act: g !== 'Tomorrow' && !r.unrecorded ? <Returned booking={r.booking_id} number={r.number} refresh={refreshPaths} testId={`bn-back-returned-${r.number}`} ctx={ctx} /> : null })), 'swap', '')}
+            </View>)) : <View style={RAISED}><Nothing icon="swap" title="Nothing due back today or tomorrow." /></View>}
+        </View>) : null}
 
-      <View testID="bn-going">
-        <Head title="Going out" count={going.length} note="Confirmed pickups, next 72 hours" />
-        {going.length ? going.map((r) => {
-          const c = countdown(r.booked_pickup_at, now);
-          return (
-            <Card key={r.booking_id} testID={`bn-going-${r.number}`} style={c.late ? st.late : undefined}>
-              <Time big={when(r.booked_pickup_at, now)} small={c.text} late={c.late} />
-              <CarLine car={r.car} number={r.number} href={href(r.number)} ctx={ctx} compact />
-              <Who r={r.renter} booking={r.number} ctx={ctx} />
-              <Tag label={KIND[r.pickup_kind] ?? 'Pickup'} dark={r.pickup_kind === 'delivery'} hint={r.pickup_place ?? undefined} />
-              {r.pickup_place ? <Text style={type.small} numberOfLines={2}>{r.pickup_place}</Text> : null}
-              {r.ready ? <Readiness r={r} /> : null}
-            </Card>);
-        }) : <None>No pickups in the next 72 hours.</None>}
-      </View>
+      {view === 'going' ? (
+        <View testID="bn-going">
+          <SectionHead title="Next 72 hours" count={going.length} style={{ marginTop: 4 }} />
+          {list(going.map((r) => {
+            const c = countdown(r.booked_pickup_at, now);
+            return row(r, { testId: `bn-going-${r.number}`, urgent: c.late, note: [when(r.booked_pickup_at, now), r.pickup_place].filter(Boolean).join('\n'), pills: [{ label: c.late ? c.text : `Out ${c.text}`, tone: c.late ? 'red' : 'ink' }, { label: KIND[r.pickup_kind] ?? 'Pickup' }],
+              more: r.ready ? <Readiness r={r} /> : null });
+          }), 'calendar', 'No pickups in the next 72 hours.')}
+        </View>) : null}
 
-      {money7 ? (
+      {view === 'money' && money7 ? (
         <View testID="bn-money">
-          <Head title="Money due" count={money7.length} note={<Text><Text style={{ fontFamily: font.semi, color: color.ink }}>{money(moneyCents)}</Text> overdue or due in 7 days</Text>} />
-          {money7.length ? money7.map((r) => {
-            const pn = nextPay(r.pay, now);
-            return (
-              <Card key={r.booking_id} testID={`bn-money-${r.number}`} style={pn.tone === 'red' ? st.late : undefined}>
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, flexWrap: 'wrap' }}>
-                  <Text style={[type.h2, { fontVariant: ['tabular-nums'] }]}>{pn.amount}</Text>
-                  <Text style={[type.label, { color: TONE[pn.tone] }]}>{r.pay?.state === 'overdue' ? 'Overdue' : r.pay?.state === 'soon' ? 'Due soon' : 'Upcoming'}</Text>
-                </View>
-                <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{pn.label}</Text>
-                <Text style={type.small}>{pn.sub || planWords(r.pay)}</Text>
-                <Who r={r.renter} booking={r.number} ctx={ctx} />
-                <CarLine car={r.car} number={r.number} href={href(r.number)} ctx={ctx} compact />
-              </Card>);
-          }) : <None>Nothing due in the next 7 days, nothing overdue.</None>}
+          <SectionHead title={`${money(moneyCents)} due`} style={{ marginTop: 4, marginBottom: 2 }} />
+          <Text style={[type.small, { marginBottom: 10 }]}>Overdue or due in 7 days</Text>
+          {list(money7.map((r) => {
+            const pn = nextPay(r.pay, now), late = r.pay?.state === 'overdue';
+            return { ...row(r, { testId: `bn-money-${r.number}`, urgent: late, pills: [{ label: late ? pn.label : r.pay?.state === 'soon' ? 'Due soon' : 'Upcoming', tone: late ? 'red' : r.pay?.state === 'soon' ? 'ink' : 'grey' }], note: [late ? null : pn.label, pn.sub || planWords(r.pay)].filter(Boolean).join(', ') }), right: pn.amount };
+          }), 'wallet', 'Nothing due in the next 7 days, nothing overdue.')}
         </View>) : null}
 
-      <View testID="bn-free">
-        <Head title="Free now" count={free.length} note={`${shop.length ? `${shop.length} in maintenance or cleaning` : 'Longest idle first'}${s.partner_cars ? `. Partners' cars on request: ${s.partner_cars}` : ''}`} />
-        {b.cars.length ? [...free, ...shop].map((c) => <FreeTile key={c.id} c={c} now={now} base={base} ctx={ctx} />) : <None>Every car is out or booked.</None>}
-      </View>
+      {view === 'free' ? (
+        <View testID="bn-free">
+          <SectionHead title="Free now" count={free.length} style={{ marginTop: 4, marginBottom: s.partner_cars ? 2 : 10 }} />
+          {s.partner_cars ? <Text style={[type.small, { marginBottom: 10 }]}>Partners' cars on request: {s.partner_cars}</Text> : null}
+          {list([...free, ...shop].map((c) => freeRow(c, now, base, picFor(c), ctx)), 'car', 'Every car is out or booked.')}
+        </View>) : null}
+
+      {err ? null : <View accessibilityLiveRegion="polite" testID="bn-live" style={st.live}><View style={st.dot} /><Text style={st.liveT}>Live, Toronto time. Updated {when(new Date(now).toISOString(), now).replace('Today ', '')}</Text></View>}
     </View>
   );
 };
 
-const TONE: Record<'red' | 'dark' | 'ok' | 'quiet', string> = { red: color.redPressed, dark: color.ink, ok: color.ok, quiet: color.muted };
+const SHORT: Record<View_, string> = { out: 'Out', back: 'Back', going: 'Going', money: 'Money', free: 'Free' };
+/** The counts, each a button for its list: the number and one word, the chosen one black. Large words scroll sideways. */
+function Counts({ tabs, at, pick }: { tabs: Array<{ k: View_; icon: IconName; n: number; label: string; note: string; urgent?: boolean }>; at: View_; pick: (v: View_) => void }) {
+  const { fontScale, width } = useWindow();
+  const wide = width >= 640, tight = !wide && (fontScale > 1.05 || width < 390);
+  const tiles = tabs.map((t) => {
+    const on = t.k === at;
+    return (
+      <Pressable key={t.k} testID={`bn-tab-${t.k}`} onPress={() => pick(t.k)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${t.label}: ${t.n}. ${t.urgent ? 'Needs you: ' : ''}${t.note}`}
+        style={({ pressed }) => [RAISED, st.count, tight ? { minWidth: 84 * Math.max(1, fontScale) } : { flex: 1 }, on && { backgroundColor: color.black }, pressed && !on && { backgroundColor: color.field }]}>
+        <Icon name={t.icon} size={20} tint={on ? color.white : t.urgent ? color.red : '#6E6E73'} />
+        <Text style={[st.countN, { color: on ? color.white : t.n ? color.ink : color.quiet }]}>{t.n}</Text>
+        <Text style={[st.countL, on && { color: '#D1D1D6' }]}>{SHORT[t.k]}</Text>
+        {t.urgent ? <View style={st.mark} /> : null}
+      </Pressable>);
+  });
+  return <View accessibilityLabel="Now in numbers" accessibilityRole="tablist">{tight ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.lg }} contentContainerStyle={{ gap: 8, paddingHorizontal: space.lg, paddingBottom: 14 }}>{tiles}</ScrollView> : <View style={{ flexDirection: 'row', gap: 8 }}>{tiles}</View>}</View>;
+}
 
-function Tile({ label, n, note, urgent }: { label: string; n: number; note: string; urgent?: boolean }) {
+/** Under a row: its one action, Call and Text, and Details, which opens the rest in place. */
+function RowFoot({ r, more, ctx, children }: { r: Rental; more?: ReactNode; ctx: ClientCtx; children?: ReactNode }) {
+  const [open, setOpen] = useState(false);
   return (
-    <View accessible accessibilityLabel={`${label}: ${n}. ${urgent ? 'Needs you: ' : ''}${note}`} style={[st.tile, urgent && st.urgent]}>
-      <Text style={st.tileK} numberOfLines={2}>{label}</Text>
-      <Text style={[st.tileN, n === 0 && { color: '#6E6E73' }, urgent && { color: '#FF453A' }]}>{n}</Text>
-      <Text style={[st.tileK, { fontFamily: font.text, fontSize: 12 }, urgent && { color: '#FF6961' }]}>{note}</Text>
-    </View>
-  );
-}
-const None = ({ children }: { children: string }) => <Text style={[type.body, { color: color.muted, marginBottom: space.md }]}>{children}</Text>;
-function Time({ big, small, late }: { big: string; small: string; late: boolean }) {
-  return <View style={{ marginBottom: space.xs }}><Text style={[type.h3, late && { color: color.red }]}>{big}</Text><Text style={[type.small, late && { color: color.red }]}>{small}</Text></View>;
-}
-function Tag({ label, dark, hint }: { label: string; dark?: boolean; hint?: string }) {
-  return <View accessible accessibilityLabel={hint ? `${label}: ${hint}` : label} style={[st.tag, dark && { backgroundColor: color.black }]}><Text style={{ fontFamily: font.semi, fontSize: 12, color: dark ? color.white : color.ink }}>{label}</Text></View>;
-}
-function CarLine({ car, number, href, compact, ctx }: { car: Car; number: string; href: string | null; compact?: boolean; ctx: ClientCtx }) {
-  const id = [car.code, car.plate].filter(Boolean).join(' · ');
-  return (
-    <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center', marginVertical: space.xs }}>
-      {!compact ? <CarPhoto car={car} size={56} /> : null}
-      <View style={{ flex: 1 }}>
-        <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{car.name}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-          <Text style={type.small}>{id}{id && number ? ' · ' : ''}</Text>
-          {number ? href ? <Go label={number} href={href} ctx={ctx} /> : <Text style={type.small}>{number}</Text> : null}
-        </View>
+    <View style={{ flex: 1, minWidth: '100%', gap: 10 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+        {children}
+        {more ? <Button {...rowLook('row', false)} label={open ? 'Less' : 'Details'} hint={`${open ? 'Close' : 'Open'} the details of ${r.number}`} onPress={() => setOpen(!open)} testID={`bn-more-${r.number}`} /> : null}
+        <View style={{ flex: 1 }} />
+        {r.renter ? <Contact phone={r.renter.phone} name={r.renter.name} booking={r.number} ctx={ctx} /> : null}
       </View>
+      {open ? more : null}
     </View>
   );
-}
-function Who({ r, booking, ctx }: { r: Renter | null; booking?: string | null; ctx: ClientCtx }) {
-  if (!r) return <Text style={[type.body, { color: color.muted }]}>No renter</Text>;
-  return <View style={{ gap: space.xs, marginVertical: space.xs }}><Text style={[type.body, { color: color.ink }]}>{r.name}</Text><Contact phone={r.phone} name={r.name} booking={booking} ctx={ctx} /></View>;
 }
 function Returned({ booking, number, refresh, testId, ctx }: { booking: string; number: string; refresh: string[]; testId: string; ctx: ClientCtx }) {
   return <Other id="features/handover/ReturnedButton.tsx#ReturnedButton" ctx={ctx} p={{ booking, number, refresh, testId }}
     fallback={<Go label="Returned" href={`${ctx.path.startsWith('/staff') ? '/staff' : '/admin'}/bookings/${encodeURIComponent(number)}`} ctx={ctx} testID={testId} />} />;
 }
 
-function Tick({ ok, label, state }: { ok: boolean; label: string; state?: 'wait' | 'later' }) {
-  const words = ok ? 'done' : state === 'wait' ? 'scheduled' : state === 'later' ? 'at handover' : 'missing';
-  const c = ok ? color.ok : state ? color.warn : color.red;
-  return (
-    <View accessible accessibilityLabel={`${label}: ${words}`} style={st.tick}>
-      <View style={[st.tickDot, { backgroundColor: c }]} />
-      <Text style={{ fontFamily: font.medium, fontSize: 13, color: ok ? color.muted : color.ink }}>{label}</Text>
-    </View>
-  );
-}
 function Readiness({ r }: { r: Rental }) {
   const x = r.ready!;
+  const ticks: Array<[string, boolean, 'wait' | 'later' | undefined]> = [['Licence', x.licence, undefined], ['Signed', x.agreement, undefined], ...(x.paid !== undefined ? [['Paid', x.paid, undefined] as [string, boolean, undefined]] : []),
+    ['Deposit', x.deposit === 'yes', x.deposit === 'scheduled' ? 'wait' : undefined], ['Photos', x.photos, x.photos ? undefined : 'later']];
   return (
-    <View accessibilityLabel={`Ready for ${r.number}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.sm }}>
-      <Tick ok={x.licence} label="Licence" />
-      <Tick ok={x.agreement} label="Signed" />
-      {x.paid !== undefined ? <Tick ok={x.paid} label="Paid" /> : null}
-      <Tick ok={x.deposit === 'yes'} label="Deposit" state={x.deposit === 'scheduled' ? 'wait' : undefined} />
-      <Tick ok={x.photos} label="Photos" state={!x.photos ? 'later' : undefined} />
+    <View accessibilityLabel={`Ready for ${r.number}`}>
+      {ticks.map(([label, ok, state], i) => {
+        const words = ok ? 'done' : state === 'wait' ? 'scheduled' : state === 'later' ? 'at handover' : 'missing';
+        const tint = ok ? color.ok : state ? color.warn : color.red;
+        return (
+          <View key={label} accessible accessibilityLabel={`${label}: ${words}`} style={[st.tick, i > 0 && st.hair]}>
+            <Icon name={ok ? 'check' : state ? 'clock' : 'alert'} size={20} tint={tint} />
+            <Text style={st.tickT}>{label}</Text><Text style={[type.small, { color: ok ? '#6E6E73' : tint }]}>{words}</Text>
+          </View>);
+      })}
     </View>
   );
 }
@@ -240,76 +247,23 @@ const markFields = (at: string) => [
   { name: 'deposit_waiver_reason', label: 'Admin: deposit not taken, waive it because', type: 'text' as const, wide: true, hint: 'Only when the deposit is not taken. An Admin only.' },
   { name: 'signature_override_reason', label: 'Admin: no renter signature on the check-in report, because', type: 'text' as const, wide: true, hint: 'An Admin only. Recorded on the booking.' }];
 
-function OutRow({ r, now, href, full, mark, refresh, ctx }: { r: Rental; now: number; href: string | null; full: boolean; mark: boolean; refresh: string[]; ctx: ClientCtx }) {
-  const c = countdown(r.return_at, now);
-  const pn = nextPay(r.pay, now);
-  const dep = depositWords(r.deposit);
-  return (
-    <Card testID={`bn-out-${r.number}`} style={r.due === 'overdue' ? st.late : r.due === 'today' ? { borderColor: color.ink, borderWidth: 1.5 } : undefined}>
-      <CarLine car={r.car} number={r.number} href={href} ctx={ctx} />
-      <Who r={r.renter} booking={r.number} ctx={ctx} />
-      {r.unrecorded ? (
-        <View style={{ gap: space.sm }}>
-          <Text testID={`bn-unrecorded-${r.number}`} style={[type.small, st.flag]}>Out (pickup not recorded) since {when(r.booked_pickup_at, now)}</Text>
-          {mark ? <Act ops action="handover_record_now" payload={{ booking: r.booking_id, kind: 'pickup' }} label="Mark picked up" variant="primary" title={`Mark ${r.number} picked up`}
-            fields={markFields(r.booked_pickup_at)} refresh={refresh} done="Marked picked up. Fleet has a task to add the photos and readings." testId={`bn-mark-${r.number}`} /> : null}
-        </View>)
-        : <Text style={type.small}>Out {when(r.pickup_at, now)}{r.backdated ? ' · entered after pickup' : ''}</Text>}
-      <View style={st.cell}>
-        <Text style={st.k}>Due back</Text>
-        <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{when(r.return_at, now)}</Text>
-        <View style={[st.pill, c.late ? { backgroundColor: color.red } : r.due === 'today' ? { backgroundColor: color.black } : null]}>
-          <Text style={{ fontFamily: font.semi, fontSize: 12, color: c.late || r.due === 'today' ? color.white : color.ink }}>{c.late ? `Overdue ${c.text.replace(' late', '')}` : `Due ${c.text}`}</Text>
-        </View>
-      </View>
-      {full ? <View style={st.cell}>
-        <Text style={st.k}>Next payment</Text>
-        <Text style={type.body}>{pn.amount ? <Text style={{ fontFamily: font.semi, color: color.ink }}>{pn.amount} </Text> : null}<Text style={{ color: TONE[pn.tone], fontFamily: font.medium }}>{pn.label}</Text></Text>
-        <Text style={type.small}>{planWords(r.pay)}{pn.sub ? ` · ${pn.sub}` : ''}{r.bill_to && r.bill_to !== 'renter' && r.pay?.plan !== 'insurer' ? ` · ${BILL_WORDS[r.bill_to]}` : ''}</Text>
-      </View> : null}
-      {full ? <View style={st.cell}><Text style={st.k}>Deposit</Text><Text style={[type.body, !dep.ok && { color: color.red }]}>{dep.text}</Text></View> : null}
-      <View style={st.cell}>
-        <Text style={st.k}>Out at</Text>
-        <Text style={type.body}>{[km(r.km_out), fuel(r.fuel_out) && `fuel ${fuel(r.fuel_out)}`].filter(Boolean).join(' · ') || 'not recorded'}</Text>
-        {!r.unrecorded && (r.due === 'overdue' || r.due === 'today') ? <Returned booking={r.booking_id} number={r.number} refresh={refresh} testId={`bn-returned-${r.number}`} ctx={ctx} /> : null}
-      </View>
-    </Card>
-  );
-}
-
-function FreeTile({ c, now, base, ctx }: { c: FreeCar; now: number; base: string | null; ctx: ClientCtx }) {
+function freeRow(c: FreeCar, now: number, base: string | null, pic: CarPic | null, ctx: ClientCtx): WorkRow {
   const shop = c.state === 'maintenance';
   const why = c.why === 'out_of_service' ? 'Out of service' : c.why === 'cleaning' ? 'Cleaning' : c.why === 'repair' ? 'Repair' : c.why === 'service' ? 'Service' : 'In the shop';
-  return (
-    <Card testID={`bn-car-${c.code ?? c.id}`} style={[{ flexDirection: 'row', gap: space.md }, shop && { backgroundColor: color.field }]}>
-      <CarPhoto car={c} size={96} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{c.name}</Text>
-        <Text style={type.small}>{[c.code, c.plate].filter(Boolean).join(' · ')}</Text>
-        {shop ? <Text style={[type.label, { color: color.ink }]}>{why}{c.until ? ` until ${day(c.until)}` : ''}</Text>
-          : <Text style={[type.label, { color: color.ok }]}>{c.idle_days === null ? 'Never rented yet' : c.idle_days === 0 ? 'Back today' : `Idle ${c.idle_days} day${c.idle_days === 1 ? '' : 's'}`}</Text>}
-        {c.next ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}><Text style={type.small}>Next out {when(c.next.pickup_at, now)}{base ? ' · ' : ''}</Text>
-          {base ? <Go label={c.next.number} href={`${base}/bookings/${encodeURIComponent(c.next.number)}`} ctx={ctx} /> : null}</View> : null}
-      </View>
-    </Card>
-  );
+  return { id: c.id, title: c.name, sub: [c.code, c.plate].filter(Boolean).join(' \u00b7 ') || null, pic, testId: `bn-car-${c.code ?? c.id}`, note: c.next ? `Next out ${when(c.next.pickup_at, now)}` : null,
+    pills: [shop ? { label: `${why}${c.until ? ` until ${day(c.until)}` : ''}`, tone: 'warn' } : { label: c.idle_days === null ? 'Never rented yet' : c.idle_days === 0 ? 'Back today' : `Idle ${c.idle_days} day${c.idle_days === 1 ? '' : 's'}`, tone: 'ok' }],
+    act: c.next && base ? <Go label={c.next.number} href={`${base}/bookings/${encodeURIComponent(c.next.number)}`} ctx={ctx} /> : undefined };
 }
 
 const st = StyleSheet.create({
-  // REQ-1116 (Abbas Dec 12 20:51Z: look like the website): the site's black panel of tiles (bookings-now.css .bn-sum), two a
-  // row, a red top line on a tile that needs you
-  sum: { flexDirection: 'row', flexWrap: 'wrap', gap: 1, padding: 1, backgroundColor: color.black, borderRadius: radius.lg, overflow: 'hidden' },
-  tile: { flexBasis: '48%', flexGrow: 1, padding: 12, minHeight: 100, backgroundColor: '#1A1A1A', gap: 2 },
-  urgent: { borderTopWidth: 3, borderTopColor: color.red, backgroundColor: '#2A1214' },
-  tileK: { fontFamily: font.semi, fontSize: 13, color: '#A1A1A6' },
-  tileN: { fontFamily: font.display, fontSize: 32, lineHeight: 36, color: color.white, fontVariant: ['tabular-nums'] },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.ok },
-  late: { borderColor: color.red, borderWidth: 1.5 },
-  tag: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: color.track, marginTop: space.xs },
-  tick: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 8, paddingVertical: 2 },
-  tickDot: { width: 7, height: 7, borderRadius: 4 },
-  cell: { marginTop: space.sm, gap: 2 },
-  k: { fontFamily: font.semi, fontSize: 12, color: color.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
-  pill: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: color.track },
-  flag: { color: color.redPressed, fontFamily: font.semi }
+  count: { paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center', gap: 2 },
+  countN: { fontFamily: font.displayHeavy, fontSize: 24, lineHeight: 29, letterSpacing: -0.4, fontVariant: ['tabular-nums'], marginTop: 4 },
+  countL: { fontFamily: font.semi, fontSize: 12, lineHeight: 16, color: '#6E6E73', textAlign: 'center' },
+  mark: { position: 'absolute', top: 10, right: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: color.red },
+  live: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 4 },
+  liveT: { fontFamily: font.text, fontSize: 13, lineHeight: 18, color: '#6E6E73', flexShrink: 1 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: color.ok },
+  tick: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
+  tickT: { fontFamily: font.semi, fontSize: 15, lineHeight: 20, color: color.ink, flex: 1 },
+  hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E3E3E8' }
 });

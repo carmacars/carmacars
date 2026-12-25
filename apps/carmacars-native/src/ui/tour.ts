@@ -2,13 +2,16 @@ import { router } from 'expo-router';
 import { Settings, Platform } from 'react-native';
 import { API_URL } from '@/native';
 import { screenHref } from '@/logic/links';
+import { hereNow } from '@/ui/problem';
 import type { createClient } from '@/api/client';
 import type { MobileSession } from '@/shared';
 
 // REQ-1281: the crash check on the iPhone Simulator (scripts/sim-tour.mjs). Only a build whose site is the local one can
 // run it (never a store build): the app signs in as the test person the script made, then opens the screens the script
 // names, one after the other, and sends back the links each page holds. The script sees the app close, and on which screen.
-const setting = (k: string): string | null => { const v = Platform.OS === 'ios' ? Settings.get(k) : null; return typeof v === 'string' && v ? v : null; };
+// Android has no launch settings: there a build for the local site always asks the script (scripts/android-widgets.mjs).
+const ANDROID: Record<string, string> = { tourUrl: 'http://localhost:4602', tourEmail: 'widget.admin@example.test', tourPassword: 'local' };
+const setting = (k: string): string | null => { const v: unknown = Platform.OS === 'ios' ? Settings.get(k) : Platform.OS === 'android' ? ANDROID[k] : null; return typeof v === 'string' && v ? v : null; };
 export const tourAt = (): string | null => (/^http:\/\/localhost[:/]/.test(API_URL) ? setting('tourUrl') : null);
 
 export async function runTour(url: string, api: ReturnType<typeof createClient>, signedIn: (s: MobileSession) => Promise<unknown>): Promise<void> {
@@ -17,7 +20,7 @@ export async function runTour(url: string, api: ReturnType<typeof createClient>,
   const inner = globalThis.fetch; let open = 0;
   globalThis.fetch = ((...a: Parameters<typeof fetch>) => { open++; return inner(...a).finally(() => { open--; }); }) as typeof fetch;
   const settled = async () => { for (let quiet = 0, t = 0; quiet < 4 && t < 100; t++) { await wait(250); quiet = open ? 0 : quiet + 1; } };
-  const ask = async (body: unknown): Promise<{ path?: string; done?: boolean }> => (await inner(`${url}/next`, { method: 'POST', body: JSON.stringify(body) })).json() as Promise<{ path?: string }>;
+  const ask = async (body: unknown): Promise<{ path?: string; done?: boolean; hold?: boolean; where?: boolean }> => (await inner(`${url}/next`, { method: 'POST', body: JSON.stringify(body) })).json() as Promise<{ path?: string; hold?: boolean; where?: boolean }>;
   const email = setting('tourEmail'); const password = setting('tourPassword');
   let note = 'signed out';
   if (email && password) {
@@ -29,6 +32,9 @@ export async function runTour(url: string, api: ReturnType<typeof createClient>,
   let last = '';
   for (;;) {
     const n = await ask({ note, links });
+    // scripts/sim-devices.mjs: a finger is at work on this screen, or the script asks which screen is in front
+    if (n.hold) continue;
+    if (n.where) { note = `at ${hereNow()}`; links = []; continue; }
     if (!n.path) return;
     const app = n.path.startsWith('app:') ? n.path.slice(4) : null;
     links = [];

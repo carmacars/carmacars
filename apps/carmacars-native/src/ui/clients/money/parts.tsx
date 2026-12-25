@@ -1,11 +1,14 @@
-import { isValidElement, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { isValidElement, useContext, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Notice } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { Icon } from '@/ui/icons';
+import { RAISED } from '@/ui/look';
+import { RowPlace, rowLook } from '@/ui/screen/place';
 import { Tip } from '../common/info-tip';
 
 // REQ-842 slice 2: the parts the money counterparts share: the server calls, a busy flag, the website's alert line, a card
@@ -61,10 +64,12 @@ export function Panel({ title, aside, children, testID }: { title: string; aside
 /** The site's button sizes and kinds: primary, ghost (outline), quiet (text), danger. */
 export function Btn({ label, onPress, kind = 'primary', busy, disabled, why, testID }: { label: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'quiet' | 'danger'; busy?: boolean; disabled?: boolean;
   /** WhyDisabled: said under a greyed button */ why?: string | null; testID?: string }) {
+  // REQ-1323: beside a red button the others are quiet grey chips on one line, not a wall of outlined ones
+  const row = useContext(RowPlace) === 'row', chip = row && (kind === 'ghost' || kind === 'quiet');
   return (
-    <View>
-      <Button label={label} onPress={onPress} busy={busy} disabled={disabled} testID={testID} hint={disabled && why ? why : undefined}
-        variant={kind === 'primary' ? 'primary' : kind === 'ghost' ? 'outline' : kind === 'danger' ? 'danger' : 'ghost'} />
+    <View style={chip ? { alignSelf: 'flex-start' } : row ? { width: '100%' } : undefined}>
+      <Button {...(chip ? rowLook('row', false) : null)} label={label} onPress={onPress} busy={busy} disabled={disabled} testID={testID} hint={disabled && why ? why : undefined}
+        variant={chip ? 'light' : kind === 'primary' ? 'primary' : kind === 'ghost' ? 'outline' : kind === 'danger' ? 'danger' : 'ghost'} />
       {disabled && why ? <Text style={[type.small, { marginTop: -space.xs, marginBottom: space.sm }]}>{why}</Text> : null}
     </View>
   );
@@ -108,6 +113,9 @@ export function Radios({ label, options, value, onChange, disabled = [], testID 
 /** A select: the chosen option, and the list in a sheet. */
 export function Pick({ label, options, value, onChange, placeholder = 'Choose', disabled, testID, error }: { label: string; options: Array<[string, string]>; value: string; onChange: (v: string) => void; placeholder?: string; disabled?: boolean; testID?: string; error?: string | null }) {
   const [open, setOpen] = useState(false);
+  const [find, setFind] = useState('');
+  const long = options.length > 15;
+  const close = () => { setOpen(false); setFind(''); };
   const shown = options.find(([v]) => v === value)?.[1] ?? placeholder;
   return (
     <View style={{ marginBottom: space.md }}>
@@ -118,9 +126,10 @@ export function Pick({ label, options, value, onChange, placeholder = 'Choose', 
         <Icon name="down" size={18} tint={color.muted} />
       </Pressable>
       {error ? <Text style={[type.small, { color: color.red, marginTop: space.xs }]}>{error}</Text> : null}
-      <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        {options.map(([v, l]) => (
-          <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: v === value }} accessibilityLabel={l} onPress={() => { onChange(v); setOpen(false); }}
+      <Sheet open={open} onClose={close} title={label}>
+        {long ? <TextInput accessibilityLabel="Find" placeholder="Find" placeholderTextColor={color.muted} value={find} onChangeText={setFind} autoCorrect={false} clearButtonMode="while-editing" style={[type.body, st.select, { marginBottom: space.sm }]} /> : null}
+        {(find.trim() ? options.filter(([, l]) => l.toLowerCase().includes(find.trim().toLowerCase())) : options).map(([v, l]) => (
+          <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: v === value }} accessibilityLabel={l} onPress={() => { onChange(v); close(); }}
             style={[st.option, v === value && { backgroundColor: color.field }]}>
             <Text style={[type.body, { color: color.ink, flex: 1 }, v === value && { fontFamily: font.semi }]}>{l}</Text>
             {v === value ? <Icon name="tick" size={16} tint={color.red} /> : null}
@@ -129,6 +138,13 @@ export function Pick({ label, options, value, onChange, placeholder = 'Choose', 
       </Sheet>
     </View>
   );
+}
+
+/** Dec 24: more choices than this fill the page as pills (91 cars, 25 categories), so every chip Pick hands them to this list. */
+export const MANY = 8;
+export function LongPick<V extends string | number>({ options, value, onChange, ...p }: { label?: string; options: ReadonlyArray<readonly [V, string]>; value: V; onChange: (v: V) => void; disabled?: boolean; testID?: string; error?: string | null }) {
+  return <Pick {...p} label={p.label ?? 'Choose'} value={String(value)} options={options.map(([v, l]) => [String(v), l] as [string, string])}
+    onChange={(v) => { const o = options.find(([x]) => String(x) === v); if (o) onChange(o[0]); }} />;
 }
 
 /** A switch with its words (input role="switch"); `box` draws the site's plain checkbox the same way. */
@@ -189,7 +205,7 @@ export function More({ label, children, testID }: { label: string; children: Rea
 export const Lines = ({ items }: { items: string[] }) => <View style={{ gap: space.xs, marginBottom: space.sm }}>{items.map((x, i) => <Text key={i} style={type.small}>{`• ${x}`}</Text>)}</View>;
 
 export const st = StyleSheet.create({
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, gap: space.sm },
+  card: { ...RAISED, padding: space.lg, marginBottom: space.md, gap: space.sm },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, flexWrap: 'wrap', marginBottom: space.xs },
   kv: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 5, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   radio: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TOUCH, paddingVertical: space.xs },

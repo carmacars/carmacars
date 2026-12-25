@@ -4,7 +4,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { openSite } from '@/native';
 import { onPage, PORTAL, screenHref, sitePath } from '@/logic/links';
-import { Busy, Button, Empty, Failed } from '@/ui/kit';
+import { Busy, Button, Empty, Failed, GROUPED_BG, Screen } from '@/ui/kit';
 import { space } from '@/theme';
 import { ScreenNodes, setSite } from '@/ui/screen/render';
 import type { ScreenCtx } from '@/ui/screen/registry';
@@ -43,6 +43,7 @@ export function PortalPage({ path, pull: given, tab = false, onPath }: { path: s
   }), [path, base, doc.reload, open, router, config?.site_url, onPath]);
   const [q, setQ] = useState(() => new URLSearchParams(path.split('?')[1] ?? '').get(pull?.search?.param ?? 'q') ?? '');
   const d = doc.data;
+  const drawn = useMemo<ScreenCtx>(() => ({ ...ctx, title: d?.title }), [ctx, d?.title]);
   // a page that sends the person elsewhere: followed once, after the draw (never during it: a render loop)
   const redirect = d?.status === 307 ? d.redirect ?? null : null;
   useEffect(() => {
@@ -50,8 +51,8 @@ export function PortalPage({ path, pull: given, tab = false, onPath }: { path: s
     const to = sitePath(redirect);
     if (to && PORTAL.test(to)) { if (onPath && to.split('?')[0] === base) onPath(to); else router.replace(screenHref(to) as never); } else if (to) open(to);
   }, [redirect]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (doc.loading && !d) return <Busy label="Loading" />;
-  if (redirect) return <Busy label="Opening" />;
+  if (doc.loading && !d) return <Screen grouped><Busy label="Loading" /></Screen>;
+  if (redirect) return <Screen grouped><Busy label="Opening" /></Screen>;
   if (!d) return <Failed message={doc.error ?? 'This page could not be loaded.'} onRetry={doc.reload} />;
   const search = pull?.search ? {
     value: q, onChange: setQ, placeholder: pull.search.placeholder,
@@ -60,11 +61,11 @@ export function PortalPage({ path, pull: given, tab = false, onPath }: { path: s
   const actions: PullAction[] = (pull?.actions ?? []).map((a) => ({ key: a.key, label: a.label, glyph: a.glyph, onPress: () => ctx.open(a.to) }));
   return (
     <OverlayHost>
-    <PullActions onRefresh={doc.reload} refreshing={doc.refreshing} search={search} actions={actions} testID={`screen-${base}`} padded={false} jump={jump}>
+    <PullActions onRefresh={doc.reload} refreshing={doc.refreshing} search={search} actions={actions} testID={`screen-${base}`} padded={false} tint={GROUPED_BG} jump={jump}>
       {tab ? null : <Stack.Screen options={{ title: d.title }} />}
       <FrameStrip menu={d.menu} ctx={ctx} />
       {/* REQ-1039: never a dead end; a page this account does not open (403) or that is gone (404) offers the way home */}
-      {d.status === 404 || d.status === 403 ? <View style={{ padding: space.lg }}><Empty title={d.status === 403 ? 'Not part of your account' : 'This page has moved'} action={<Button label="Go to my home" onPress={() => router.replace('/' as never)} testID="screen-home" />} /></View> : <ScreenNodes nodes={d.nodes} ctx={ctx} page />}
+      {d.status === 404 || d.status === 403 ? <View style={{ padding: space.lg }}><Empty title={d.status === 403 ? 'Not part of your account' : 'This page has moved'} action={<Button label="Go to my home" onPress={() => router.replace('/' as never)} testID="screen-home" />} /></View> : <ScreenNodes nodes={d.nodes} ctx={drawn} page />}
     </PullActions>
     </OverlayHost>
   );

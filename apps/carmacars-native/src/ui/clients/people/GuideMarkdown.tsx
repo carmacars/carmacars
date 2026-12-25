@@ -23,7 +23,7 @@ export function Inline({ md, style }: { md: string; style?: object }) {
     if (m[1] !== undefined) out.push(<Text key={k++} style={{ fontFamily: font.semi }}>{strip(m[1])}</Text>);
     else if (m[2] !== undefined) out.push(<Text key={k++} style={{ fontStyle: 'italic' }}>{strip(m[2])}</Text>);
     else if (m[3] !== undefined) out.push(<Text key={k++} style={{ fontFamily: font.semi, color: color.red }}>{strip(m[3])}</Text>);
-    else { const href = unesc(m[4]!); out.push(<Text key={k++} accessibilityRole="link" style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => void Linking.openURL(siteUrl(href))}>{strip(m[5]!)}</Text>); }
+    else { const href = unesc(m[4]!); out.push(<Text key={k++} accessibilityRole="link" style={{ color: color.red }} onPress={() => void Linking.openURL(siteUrl(href))}>{strip(m[5]!)}</Text>); }
     last = re.lastIndex;
   }
   if (last < html.length) out.push(strip(html.slice(last)));

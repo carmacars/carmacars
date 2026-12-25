@@ -32,7 +32,7 @@ export function CarPick({ label = 'Car', value, onChange, options, none, placeho
     <View style={{ marginBottom: space.md }}>
       {cars.length > 6 ? <>
         <Field label={`Find ${label.toLowerCase()}`} value={q} onChangeText={setQ} placeholder="Make, model, year, plate or car ID" autoCapitalize="none" autoCorrect={false} editable={!disabled} testID={testID ? `${testID}-search` : undefined} />
-        {choices.length > 1 ? <Picker label="Whose car" value={whose} options={choices.map((c) => [c.key, c.label])} onChange={setWhose} testID={testID ? `${testID}-whose` : undefined} compact /> : null}
+        {choices.length > 1 ? <View style={{ marginBottom: space.md }}><Picker label="Whose car" value={whose} options={choices.map((c) => [c.key, c.label])} onChange={setWhose} testID={testID ? `${testID}-whose` : undefined} compact /></View> : null}
       </> : null}
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <Picker label={label} value={value} onChange={onChange} error={error} placeholder={none ?? first?.[1] ?? placeholder ?? 'Choose the car'} testID={testID}

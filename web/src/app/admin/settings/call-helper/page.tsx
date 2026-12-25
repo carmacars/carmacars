@@ -8,6 +8,8 @@ import { Badge, Card, PageHead, Table } from '@/features/admin/ui';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Call helper', path: '/admin/settings/call-helper', noindex: true, description: 'What staff say on a call: the greetings, the situations with their steps, and the quick answers.' });
 
+/** The preview reads as staff see it: a link shows its words, not its address. */
+const noLinks = (s: string) => s.replace(/\[([^\]\n]+)\]\([^)\s]+\)/g, '$1');
 type Item = { id: string; kind: 'greeting' | 'situation' | 'faq'; code: string; title: string; body: string; keywords: string; sort_order: number; is_active: boolean; updated_at: string; updated_by: string | null; preview: string };
 type Data = { items: Item[]; facts: Array<{ token: string; value: string; from: string }> };
 
@@ -45,12 +47,12 @@ export default async function CallHelperSettings() {
     </Card>
     <Card title="Situations" testId="ch-situations" aside={<Act action="call_helper_save" payload={{ kind: 'situation' }} label="Add a situation" variant="primary" title="New situation" submitLabel="Add" refresh={refresh} done="Added." testId="ch-add-situation" fields={fields('situation')} />}>
       <Table<Item> rows={of('situation')} rowKey={(x) => x.code} empty="No situation yet." cols={[{ key: 'title', label: 'Button' },
-        { key: 'body', label: 'Steps', className: 'wrap', render: (x) => <ol className="small">{x.preview.split('\n').filter((l) => l.trim()).map((l, i) => <li key={i}>{l}</li>)}</ol> },
+        { key: 'body', label: 'Steps', className: 'wrap', render: (x) => <ol className="small">{x.preview.split('\n').filter((l) => l.trim()).map((l, i) => <li key={i}>{noLinks(l)}</li>)}</ol> },
         { key: 'sort_order', label: 'Order', num: true }, { key: 'is_active', label: 'On', render: on }, { key: 'act', label: '', render: (x) => <>{change(x)} {remove(x)}</> }]} />
       <p className="small muted">The steps are shown here as staff read them, with today&apos;s numbers from the settings.</p>
     </Card>
     <Card title="Quick answers" testId="ch-faq" aside={<Act action="call_helper_save" payload={{ kind: 'faq' }} label="Add a question" variant="primary" title="New question" submitLabel="Add" refresh={refresh} done="Added." testId="ch-add-faq" fields={fields('faq')} />}>
-      <Table<Item> rows={of('faq')} rowKey={(x) => x.code} empty="No question yet." cols={[{ key: 'title', label: 'Question' }, { key: 'preview', label: 'Answer', className: 'wrap' },
+      <Table<Item> rows={of('faq')} rowKey={(x) => x.code} empty="No question yet." cols={[{ key: 'title', label: 'Question' }, { key: 'preview', label: 'Answer', className: 'wrap', render: (x) => noLinks(x.preview) },
         { key: 'is_active', label: 'On', render: on }, { key: 'act', label: '', render: (x) => <>{change(x)} {remove(x)}</> }]} />
     </Card>
     <Card title="Numbers from the settings" testId="ch-facts">

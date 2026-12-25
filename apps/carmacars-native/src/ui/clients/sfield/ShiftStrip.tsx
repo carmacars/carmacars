@@ -72,16 +72,16 @@ export const ShiftStrip: ClientComp<{ t: Today; open: OpenMust[] }> = ({ p: { t,
   );
 };
 
-// field-portal.css .fp-shift: the black slab with a red top edge (--fd-slab, --fd-slab-ink, --fd-slab-ink-2, --fd-slab-rule)
+// the dark card of the work screens (clients/phone/work.tsx, the thing to do first)
 const s = StyleSheet.create({
-  slab: { backgroundColor: color.black, borderTopWidth: 6, borderTopColor: color.red, borderRadius: radius.lg, padding: space.lg, marginBottom: space.lg, gap: space.xs },
-  label: { fontSize: 12, fontFamily: font.semi, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, color: COLOR['grey-300'] },
+  slab: { backgroundColor: '#0C0C0D', borderRadius: 18, padding: 16, gap: space.xs, boxShadow: '0px 2px 6px rgba(0,0,0,0.10), 0px 12px 28px rgba(0,0,0,0.12)' },
+  label: { fontSize: 14, lineHeight: 19, fontFamily: font.semi, color: '#A1A1A8' },
   ink: { color: color.white },
-  onSlab: { borderColor: color.white },
+  onSlab: { borderWidth: 0, backgroundColor: 'rgba(255,255,255,0.16)', marginBottom: 0 },
   ink2: { color: COLOR['grey-300'] },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.md },
   time: { fontFamily: font.displayHeavy, fontSize: 24, color: color.white, marginTop: 2, fontVariant: ['tabular-nums'] },
-  clock: { fontFamily: font.displayHeavy, fontSize: 40, lineHeight: 42, color: color.white, fontVariant: ['tabular-nums'] },
+  clock: { fontFamily: font.displayHeavy, fontSize: 28, lineHeight: 32, color: color.white, fontVariant: ['tabular-nums'] },
   track: { height: 8, borderRadius: radius.pill, backgroundColor: COLOR['grey-700'], overflow: 'hidden', marginTop: space.xs },
   fill: { height: 8, borderRadius: radius.pill, backgroundColor: color.ok }
 });

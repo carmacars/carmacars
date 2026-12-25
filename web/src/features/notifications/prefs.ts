@@ -35,7 +35,7 @@ export type PrefChange =
 export const APP_INSTEAD = {
   label: 'App alerts instead of texts and emails',
   hint: 'When a kind has its app alert on, we skip its text and email. Codes, agreements, receipts and charges still come by email.',
-  noApp: 'Sign in to the CarmaCars app on your phone to use this.',
+  noApp: 'Works once you are signed in to the CarmaCars app with its alerts turned on.',
   done: 'App alerts now replace texts and emails.',
   undone: 'Texts and emails are back.'
 } as const;
@@ -71,7 +71,7 @@ export function clockWords(m: number): string {
 export function channelNote(s: PrefState, c: Channel): string | null {
   if (c === 'push') {
     if (!s.channels.push.on) return s.kind === 'partner' ? 'Phone alerts need an account.' : 'Phone alerts are switched off for now.';
-    return s.channels.push.devices > 0 ? null : 'No phone or browser has alerts turned on yet. Turn them on from the bell, then choose here.';
+    return s.channels.push.devices > 0 ? null : 'No phone or browser has alerts turned on yet. Turn them on where you want them, then choose here.';
   }
   if (c === 'text') {
     if (s.channels.text.paused) return 'Texts are going by email right now. Nothing is lost: a text that cannot go is emailed instead.';

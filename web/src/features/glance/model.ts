@@ -19,7 +19,24 @@ export interface GlanceTrip { number: string; car: string; label: string; until:
 /** REQ-1191: the second Live Activity: a staff member's next check-in or check-out (with its clock) or an owner's car that is out now */
 export interface GlanceWork { kind: 'job' | 'owner' | 'help'; title: string; detail: string; until: string | null; path: string }
 export interface GlanceView { at: string; cards: GlanceCard[]; /** a trip whose pickup or return is within a day, or any rental in progress until its return: the Live Activity */ trip: GlanceTrip | null; work: GlanceWork | null;
-  /** what the home and lock screen widgets draw since 1.0.35 (older builds read `cards`) */ board?: GlanceBoard | null }
+  /** what the home and lock screen widgets draw since 1.0.35 (older builds read `cards`) */ board?: GlanceBoard | null;
+  /** REQ-1369: what the widgets show since 1.0.37: one for each choice of this person, the first is Automatic's */ faces?: GlanceFace[] }
+
+/** REQ-1369: one thing a widget can show. The person picks it (hold the widget, or the app's Settings); the server words it. */
+export interface GlancePic { url: string; width: number; height: number }
+/** A car and its moment. `pic`: this car's own cutout, null when it has none (the widget then draws an icon, never another car). */
+export interface GlanceCar { note: string; name: string; time: string; late: boolean; path: string; pic: GlancePic | null }
+export interface GlanceFace {
+  /** the stored choice: a Swift identifier */ key: string;
+  /** the choice in the list: "Cars out" */ name: string; /** over the figure */ label: string;
+  /** the figure; '' when `until` counts down in its place */ value: string; until: string | null;
+  /** the raised chip: what needs attention, else one more fact */ chip: { text: string; tone: GlanceTone } | null;
+  path: string; icon: GlanceIcon;
+  /** what stands on the stage: the next car due, or a car of the fleet with words that name no car */ car: GlanceCar;
+  /** at most three, on the large widget */ stats: GlanceStat[];
+  /** at most four, on the large widget */ next: GlanceCar[]; /** said when there is none */ nothing: string;
+  /** the figure is money: never on the Lock Screen */ money: boolean;
+}
 
 /** REQ-1123 (Abbas Dec 24: "widgets r ugly and not showing useful enough data"): the widget as a small board. The server words
  *  and orders it, the phone only draws it, so what a widget shows changes with a website release, not with an app build. */
@@ -50,14 +67,17 @@ export interface GlanceInput {
   /** REQ-1191: a renter's open accident or breakdown with the written report still owed (number and deadline only) */
   incident?: { number: string; kind: string; due_at: string } | null;
   /** the Admin overview's own figures (app.admin_dashboard) */
-  dash?: { requests: Array<{ awaiting_renter: boolean }>; late: unknown[]; fleet: { by_status: Record<string, number> }; cash: { in_cents: number } } | null;
+  dash?: { requests: Array<{ awaiting_renter: boolean }>; late: unknown[]; /** REQ-1368: bookings on rent now (app.rented_now), never the cars' own status */ rented?: { on_rent: number; not_recorded?: number }; cash: { in_cents: number } } | null;
   /** money taken in the last seven days, one row a payment (the overview's "Cash in" rule) */
   paid?: Array<{ at: string; cents: number }> | null;
   /** a salesperson's own figures (sales_dashboard) */
   sales?: { active: number; open_pool: number; month: { won: number } } | null;
   /** the owner's rentals now and next (month to date), and how many cars they have here */
-  ownerTrips?: Array<{ booking_number: string | null; vehicle_name: string; status: string; pickup_at: string; return_at: string }> | null;
+  ownerTrips?: Array<{ booking_number: string | null; vehicle_name: string; status: string; pickup_at: string; return_at: string; days?: number }> | null;
   ownerCars?: number | null;
+  /** REQ-1369: cutouts by booking number, or by `v:` and the car's name (an owner's cars), and one for a stage that names no car */
+  pics?: { cars: Record<string, GlancePic>; stage: GlancePic | null } | null;
+  /** REQ-1369: the renter's Rewards card */ rewards?: { points: string; tier: string; line: string } | null;
 }
 
 type Row = NonNullable<GlanceInput['handovers']>[number];
@@ -93,7 +113,7 @@ export function glanceView(g: GlanceInput): GlanceView {
   // REQ-1191: a trip in progress shows its return clock the whole rental (iOS ends an activity after 8 hours; the app starts it again when opened)
   const future = !!t && Date.parse(t.until) >= Date.parse(g.now);
   const soon = future && (Math.abs(Date.parse(t!.until) - Date.parse(g.now)) <= LIVE_WINDOW_MS || /^return/i.test(t!.label));
-  return { at: g.now, cards, board: boardOf(g, rows), trip: soon && t ? { ...t, path: `/account/bookings/${encodeURIComponent(t.number)}` } : null, work: workOf(g, rows) };
+  return { at: g.now, cards, board: boardOf(g, rows), faces: facesOf(g, rows), trip: soon && t && !g.roles.admin ? { ...t, path: `/account/bookings/${encodeURIComponent(t.number)}` } : null, work: g.roles.admin ? null : workOf(g, rows) };
 }
 
 const TZ = 'America/Toronto';
@@ -122,13 +142,13 @@ function boardOf(g: GlanceInput, today: Row[]): GlanceBoard | null {
   if (g.roles.admin) {
     const d = g.dash ?? null;
     const waiting = d ? d.requests.filter((r) => !r.awaiting_renter).length : 0;
-    const out = d?.fleet.by_status.on_rent ?? 0;
+    const out = d?.rented?.on_rent;
     const lateN = d ? d.late.length : late;
     const week = g.paid ? moneyWeek(g.now, g.paid) : null;
     const need = g.need ?? 0;
     const stats: GlanceStat[] = [];
-    if (d) stats.push({ value: String(waiting), label: 'Requests', tone: waiting ? 'amber' : 'grey', icon: 'request', path: '/admin/requests' },
-      { value: String(out), label: 'On rent', tone: 'blue', icon: 'car', path: '/admin/bookings?status=on_rent' });
+    if (d) stats.push({ value: String(waiting), label: 'Requests', tone: waiting ? 'amber' : 'grey', icon: 'request', path: '/admin/requests' });
+    if (out !== undefined) stats.push({ value: String(out), label: 'On rent', tone: 'blue', icon: 'car', path: '/admin/bookings?status=on_rent' });
     stats.push({ value: String(lateN), label: 'Late', tone: lateN ? 'red' : 'grey', icon: 'late', path: '/admin/bookings?status=on_rent' });
     if (d) stats.push({ value: shortDollars(d.cash.in_cents), label: 'This month', tone: 'green', icon: 'money', path: '/admin/overview?tab=money' });
     return { who: 'admin', title: 'Today', path: '/admin', lead: { value: String(need), label: need === 1 ? 'needs you' : 'need you', tone: need ? 'red' : 'green', until: null, path: '/admin' },
@@ -167,12 +187,110 @@ function boardOf(g: GlanceInput, today: Row[]): GlanceBoard | null {
   return null;
 }
 
-/** The Live Activity for work: the next check-in or check-out within 6 hours (staff), else an owner's car that is out now. A lock screen shows a booking number and a car only. */
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+/** REQ-1369: every choice of this person, the most useful first. A figure whose read failed is left out, never shown as zero. */
+function facesOf(g: GlanceInput, today: Row[]): GlanceFace[] {
+  const now = Date.parse(g.now);
+  const short = (car: string) => car.replace(/^(19|20)\d\d /, '');
+  const dayTime = (iso: string) => (dayOf(iso) === dayOf(now) ? clock(iso) : `${new Date(iso).toLocaleDateString('en-CA', { weekday: 'short', timeZone: TZ })}, ${clock(iso)}`);
+  const monthDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: TZ });
+  const pic = (key: string) => g.pics?.cars[key] ?? null;
+  const stage = (note: string, name: string, path: string): GlanceCar => ({ note, name, time: '', late: false, path, pic: g.pics?.stage ?? null });
+  const stat = (value: number | string, label: string, tone: GlanceTone, icon: GlanceIcon, path: string): GlanceStat => ({ value: String(value), label, tone: value && value !== '0' ? tone : 'grey', icon, path });
+  const face = (f: Partial<GlanceFace> & Pick<GlanceFace, 'key' | 'name' | 'label' | 'path' | 'icon' | 'car'>): GlanceFace => ({ value: '', until: null, chip: null, stats: [], next: [], nothing: '', money: false, ...f });
+  const work = g.roles.admin ? '/admin' : '/staff/today';
+  const rows: GlanceCar[] = today.map((r) => ({ r, late: r.late || Date.parse(r.at) < now - 30 * 60_000 })).sort((a, b) => Number(b.late) - Number(a.late) || a.r.at.localeCompare(b.r.at))
+    .map(({ r, late }) => ({ note: `${r.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${r.booking_number}`, name: short(r.vehicle), time: late ? 'Late' : clock(r.at), late, path: work, pic: pic(r.booking_number) }));
+  const lateRows = rows.filter((r) => r.late);
+  const due = rows.find((r) => !r.late) ?? rows[0] ?? stage('Today', 'Nothing due', work);
+  const day = { next: rows.slice(0, 4), nothing: 'No check-ins or check-outs today' };
+  const lateChip = (n: number) => (n ? { text: `${n} late`, tone: 'red' as const } : null);
+  const out: GlanceFace[] = [];
+
+  if (g.roles.admin) {
+    const d = g.dash ?? null;
+    const onRent = '/admin/bookings?status=on_rent';
+    const waiting = d ? d.requests.filter((r) => !r.awaiting_renter).length : 0;
+    const cars = d?.rented?.on_rent;
+    const missed = d?.rented?.not_recorded ?? 0;
+    const late = d ? d.late.length : lateRows.length;
+    const all: Array<[string, GlanceStat | null]> = [['check', missed ? stat(missed, 'No check-in', 'red', 'late', '/admin/bookings') : null], ['requests', d ? stat(waiting, 'Requests', 'amber', 'request', '/admin/requests') : null],
+      ['todo', g.need === null ? null : stat(g.need, 'To do', 'red', 'need', '/admin')], ['today', stat(rows.length, 'Today', 'blue', 'clock', '/admin')], ['out', cars === undefined ? null : stat(cars, 'Cars out', 'blue', 'car', onRent)]];
+    const others = (key: string) => all.flatMap(([k, s]) => (s && k !== key ? [s] : [])).slice(0, 3);
+    if (cars !== undefined) out.push(face({ key: 'out', name: 'Cars out', label: 'Cars out', value: String(cars), chip: lateChip(late), path: onRent, icon: 'car', car: due, stats: others('out'), ...day }));
+    if (g.handovers) out.push(face({ key: 'today', name: 'Today', label: 'Today', value: String(rows.length), chip: lateChip(lateRows.length), path: '/admin', icon: 'clock', car: due, stats: others('today'), ...day }));
+    if (d || g.handovers) out.push(face({ key: 'late', name: 'Late cars', label: 'Late', value: String(late), path: onRent, icon: 'late', car: lateRows[0] ?? stage('Late cars', late ? 'Open the list' : 'All on time', onRent), stats: others('late'), ...day }));
+    if (d) out.push(face({ key: 'requests', name: 'New requests', label: 'Requests', value: String(waiting), chip: waiting ? { text: 'To answer', tone: 'red' } : null, path: '/admin/requests', icon: 'request', car: stage('New requests', waiting ? 'Waiting for you' : 'All answered', '/admin/requests'), stats: others('requests'), ...day }));
+    if (g.need !== null) out.push(face({ key: 'todo', name: 'To do', label: 'To do', value: String(g.need), chip: lateChip(late), path: '/admin', icon: 'need', car: stage('To do', g.need ? 'Needs you' : 'All clear', '/admin'), stats: others('todo'), ...day }));
+    return out;
+  }
+  if (g.roles.staff) {
+    if (g.handovers) {
+      const ins = today.filter((r) => r.kind === 'pickup').length;
+      const stats = [stat(ins, 'Check-ins', 'blue', 'in', work), stat(rows.length - ins, 'Check-outs', 'amber', 'out', work), stat(lateRows.length, 'Late', 'red', 'late', work)];
+      const first = rows[0] ?? stage('Today', 'Nothing due', work);
+      // the time it is due, also when that has passed (the chip says late)
+      const firstAt = today.find((r) => rows[0]?.note.endsWith(` ${r.booking_number}`))?.at;
+      const more = { chip: lateChip(lateRows.length) ?? (rows.length > 1 ? { text: `${rows.length} today`, tone: 'grey' as const } : null), path: work, car: first, stats, ...day };
+      out.push(face({ key: 'job', name: 'Next job', label: 'Next job', value: firstAt ? clock(firstAt).replace(/ [ap]\.m\.$/, '') : 'None', icon: 'in', ...more }),
+        face({ key: 'day', name: 'My day', label: 'Today', value: String(rows.length), icon: 'clock', ...more, chip: lateChip(lateRows.length) }));
+    }
+    const s = g.sales ?? null;
+    if (s) {
+      const path = '/staff/sales-leads';
+      const more = { path, stats: [stat(s.open_pool, 'Open leads', 'amber', 'lead', path), stat(s.active, 'Yours', 'blue', 'request', path), stat(s.month.won, 'Won', 'green', 'won', path)], ...day };
+      const leads = [face({ key: 'leads', name: 'Waiting leads', label: 'Open leads', value: String(s.open_pool), chip: { text: `${s.active} yours`, tone: 'grey' }, icon: 'lead', car: stage('Leads', s.open_pool ? 'Ready to call' : 'None waiting', path), ...more }),
+        face({ key: 'won', name: 'Won this month', label: 'Won', value: String(s.month.won), chip: { text: 'This month', tone: 'grey' }, icon: 'won', car: stage('This month', plural(s.month.won, 'booking'), path), ...more })];
+      // a salesperson with nothing to hand over today starts on their leads
+      if (rows.length) out.push(...leads); else out.unshift(...leads);
+    }
+    return out;
+  }
+  const trip = g.roles.renter ? g.trip : null;
+  if (trip) {
+    const path = `/account/bookings/${encodeURIComponent(trip.number)}`;
+    const inn = /^pickup/i.test(trip.label);
+    const late = Date.parse(trip.until) < now;
+    const car: GlanceCar = { note: inn ? 'Check-in' : 'Check-out', name: short(trip.car), time: dayTime(trip.until), late, path, pic: pic(trip.number) };
+    out.push(face({ key: 'trip', name: 'My booking', label: late ? 'Was due' : inn ? 'Check-in in' : 'Return in', value: late ? 'Late' : '', until: late ? null : trip.until, path, icon: inn ? 'in' : 'out', car, next: [{ ...car, note: `Booking ${trip.number}` }] }));
+  }
+  if (g.roles.owner) {
+    const cars = g.carsOut ?? [];
+    const trips = g.ownerTrips ?? [];
+    const next: GlanceCar[] = trips.map((t) => { const goes = t.status !== 'on_rent'; return { goes, at: goes ? t.pickup_at : t.return_at, t }; }).filter((x) => Date.parse(x.at) >= now).sort((a, b) => a.at.localeCompare(b.at)).slice(0, 4)
+      .map(({ goes, at, t }) => ({ note: goes ? 'Goes out' : 'Comes back', name: short(t.vehicle_name), time: monthDay(at), late: false, path: '/owner', pic: pic(`v:${t.vehicle_name}`) }));
+    const booked = trips.reduce((n, t) => n + (t.days ?? 0), 0);
+    const paid = g.earned?.cents ?? null;
+    const outValue = g.ownerCars ? `${cars.length}/${g.ownerCars}` : String(cars.length);
+    const car = next[0] ?? (cars[0] ? { note: 'Out now', name: short(cars[0]), time: '', late: false, path: '/owner', pic: pic(`v:${cars[0]}`) } : stage('Your cars', 'None booked', '/owner'));
+    const more = { path: '/owner', car, next, nothing: 'No rentals coming up this month',
+      stats: [...(g.carsOut ? [stat(outValue, 'Cars out', 'blue', 'car', '/owner')] : []), ...(g.ownerTrips ? [stat(booked, 'Days', 'amber', 'clock', '/owner')] : []), ...(paid === null ? [] : [stat(shortDollars(paid), 'Month', 'green', 'money', '/owner')])] };
+    if (g.carsOut) out.push(face({ key: 'cars', name: 'My cars', label: 'Cars out', value: outValue, chip: booked ? { text: plural(booked, 'day'), tone: 'grey' } : null, icon: 'car', ...more }));
+    if (g.ownerTrips) out.push(face({ key: 'days', name: 'Days booked', label: 'Days booked', value: String(booked), chip: cars.length ? { text: `${cars.length} out`, tone: 'grey' } : null, icon: 'clock', ...more }));
+    if (paid !== null) out.push(face({ key: 'earned', name: 'This month', label: g.earned!.final ? 'Paid out' : 'This month', value: shortDollars(paid), icon: 'money', ...more, money: true }));
+  }
+  if (g.roles.renter && g.rewards) out.push(face({ key: 'rewards', name: 'Rewards', label: 'Points', value: g.rewards.points, path: '/account/rewards', icon: 'won', car: stage('Rewards', g.rewards.tier, '/account/rewards'), nothing: g.rewards.line }));
+  if (g.roles.renter && !trip && !g.roles.owner) out.unshift(face({ key: 'book', name: 'Book a car', label: 'CarmaCars', value: 'Book', path: '/cars', icon: 'car', car: stage('Any day', 'Find your car', '/cars'), nothing: 'See what is free this week' }));
+  return out;
+}
+
+/** REQ-1123 (Abbas, Dec 24: "There's still that black weird notification thing"): app builds before 1.0.32 cannot draw a Live
+ *  Activity and leave an empty black box on the Lock Screen, and builds before 1.0.36 cannot take away one that iOS ended (it
+ *  stays up to 4 hours more). They get none, and the one they left is ended the next time the
+ *  app reads its glance. `app` is the app's header ("1.0.31 ios"). */
+const DRAWS_ACTIVITIES = [1, 0, 36];
+export function glanceForApp(v: GlanceView, app: string | null): GlanceView {
+  const n = (app ?? '').split(' ')[0]!.split('.').map(Number);
+  const d = DRAWS_ACTIVITIES.map((x, i) => (n[i] ?? 0) - x).find((x) => x !== 0) ?? 0;
+  return n.length === 3 && d < 0 ? { ...v, trip: null, work: null } : v;
+}
+
+/** The Live Activity for work (never for an Admin: their widget has it, and the box would stand on the Lock Screen all day): the next check-in or check-out within 6 hours (staff), else an owner's car that is out now. A lock screen shows a booking number and a car only. */
 function workOf(g: GlanceInput, rows: Row[]): GlanceWork | null {
   const now = Date.parse(g.now);
   const next = rows.find((r) => Date.parse(r.at) >= now - 30 * 60_000 && Date.parse(r.at) <= now + 6 * 3600_000);
-  if (next && (g.roles.staff || g.roles.admin)) {
-    return { kind: 'job', title: `${next.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${next.booking_number}`, detail: `${next.vehicle}${next.late ? ' · late' : ''}`.trim(), until: next.at, path: g.roles.admin ? '/admin' : '/staff/today' };
+  if (next && g.roles.staff) {
+    return { kind: 'job', title: `${next.kind === 'pickup' ? 'Check-in' : 'Check-out'} ${next.booking_number}`, detail: `${next.vehicle}${next.late ? ' · late' : ''}`.trim(), until: next.at, path: '/staff/today' };
   }
   // REQ-1191: roadside help: a renter with an accident or breakdown open sees the report clock until the report is in
   if (g.roles.renter && g.incident) {

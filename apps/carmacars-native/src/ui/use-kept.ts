@@ -14,19 +14,22 @@ async function read<T>(key: string): Promise<T | undefined> {
   } catch { return undefined; }
 }
 function write<T>(key: string, v: T): void {
-  try { const f = file(key); if (!f.exists) f.create(); void f.write(JSON.stringify({ at: Date.now(), v })); } catch { /* storage full */ }
+  try { const f = file(key); if (!f.exists) f.create(); f.writeSync(JSON.stringify({ at: Date.now(), v })); } catch { /* storage full */ }
 }
 const plain = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 /** What was typed comes back only where the server still says what it said then: a value changed elsewhere wins. */
 export function mergeKept<T>(initial: T, k: { v: T; base: T }): T {
   const { v, base } = k;
-  if (!plain(initial) || !plain(v) || !plain(base)) return JSON.stringify(initial) === JSON.stringify(base) ? v : initial;
-  const typed = Object.entries(v).filter(([f, x]) => x !== base[f] && initial[f] === base[f]);
+  const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+  if (!plain(initial) || !plain(v) || !plain(base)) return same(initial, base) ? v : initial;
+  const typed = Object.entries(v).filter(([f, x]) => !same(x, base[f]) && same(initial[f], base[f]));
   return { ...initial, ...Object.fromEntries(typed) } as T;
 }
 const without = <T,>(x: T, skip: string[]): T => (plain(x) && skip.length ? Object.fromEntries(Object.entries(x).filter(([f]) => !skip.includes(f))) as T : x);
 
-export function useKept<T>(key: string, initial: T, skip: string[] = []): [T, (next: T | ((was: T) => T)) => void, () => void] {
+/** `follow`: when the server's answer changes while the form is open (a kept copy replaced by the fresh one), its new values
+ *  come in and only what was typed over an unchanged value stays. */
+export function useKept<T>(key: string, initial: T, skip: string[] = [], follow = false): [T, (next: T | ((was: T) => T)) => void, () => void] {
   const [v, setV] = useState(initial);
   const now = useRef({ initial, skip });
   const base = useRef(initial);
@@ -38,6 +41,13 @@ export function useKept<T>(key: string, initial: T, skip: string[] = []): [T, (n
     void read<{ v: T; base: T }>(key).then((k) => { if (live && k) setV(mergeKept(base.current, k)); });
     return () => { live = false; };
   }, [key]);
+  const seen = follow ? JSON.stringify(initial) : '';
+  useEffect(() => {
+    const was = base.current; const next = now.current.initial;
+    if (!follow || JSON.stringify(was) === seen) return;
+    base.current = next;
+    setV((v) => mergeKept(next, { v, base: was }));
+  }, [follow, seen]);
   const set = useCallback((next: T | ((was: T) => T)) => setV((was) => {
     const n = typeof next === 'function' ? (next as (w: T) => T)(was) : next;
     write(key, { v: without(n, now.current.skip), base: without(base.current, now.current.skip) });

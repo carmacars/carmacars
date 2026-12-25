@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Card } from '@/features/admin/ui';
+import { plain, stop } from '@/features/admin/words';
 import { door } from '@/server/door';
 import data from '@/features/investor/updates-data.json';
 import './townhall.css';
@@ -58,7 +59,7 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
     </Card> : null}
     {v.admin && v.meetings && <Card title="Meetings" testId="townhall-meetings">
       <p className="small muted">A townhall nobody attended is recorded as not held and counts nobody absent. One that did not happen, or one you cancel ahead, counts nobody absent either, and a cancelled one sends no reminders.</p>
-      {v.meetings.upcoming.length > 0 && <ul className="small" data-testid="townhall-upcoming">{v.meetings.upcoming.map((m) => <li key={m.meeting_at}>{when(m.meeting_at)}: {m.cancelled ? `cancelled${m.reason ? ` (${m.reason})` : ''}` : 'on'}{' '}
+      {v.meetings.upcoming.length > 0 && <ul className="small" data-testid="townhall-upcoming">{v.meetings.upcoming.map((m) => <li key={m.meeting_at}>{when(m.meeting_at)}: {m.cancelled ? `cancelled${m.reason ? ` (${plain(m.reason)})` : ''}` : 'on'}{' '}
         {m.cancelled ? <Act action="townhall_cancel" payload={{ meeting_at: m.meeting_at, on: false }} label="Put it back on" refresh={refresh} done="Back on: the reminders go as usual." />
           : <Act action="townhall_cancel" payload={{ meeting_at: m.meeting_at, on: true }} label="Cancel this townhall" refresh={refresh} done="Cancelled: no reminders, and nobody counts as absent." testId="townhall-cancel"
             fields={[{ name: 'reason', label: 'Why it is cancelled', type: 'text', required: true }]} />}</li>)}</ul>}
@@ -68,7 +69,7 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
     </Card>}
     {/* 5263 (REQ-156): the list fills itself from the call; Correct only fixes a mistake */}
     {v.admin && v.mark && <Card title="Attendance" testId="townhall-mark">
-      <p className="small muted" data-testid="townhall-mark-how">{v.mark.meeting_at ? `The townhall of ${when(v.mark.meeting_at)}. ` : 'No townhall yet. '}
+      <p className="small muted" data-testid="townhall-mark-how">{v.mark.meeting_at ? `${stop(`The townhall of ${when(v.mark.meeting_at)}`)} ` : 'No townhall yet. '}
         {v.mark.from_call ? `Filled from the call (${v.mark.call_minutes ?? 0} minutes): being in it for ${Math.round((v.mark.share_bps ?? 5000) / 100)}% of it counts as there.` : 'Filled from the call once it starts.'} Change the share in Program settings.</p>
       <ul className="small th-attend">{v.mark.people.map((p) => <li key={p.user_id} data-testid={`townhall-mark-${p.user_id}`}><b>{p.name}</b>: {attendWords(p, !!v.mark!.from_call)}{' '}
         <Act ops action="townhall_mark" payload={{ user_id: p.user_id, present: !p.present, meeting_at: v.mark!.meeting_at }} label="Correct" variant="quiet" title={`Correct ${p.name}'s attendance`}

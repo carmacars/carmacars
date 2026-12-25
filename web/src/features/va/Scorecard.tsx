@@ -25,11 +25,11 @@ export function Scorecard({ s }: { s: Score }) {
             <thead><tr><th scope="col">Measure</th><th scope="col" className="wrap">Target</th>{weeks.map((w) => <th key={w.week_start} scope="col" className="num">Week of {d(w.week_start)}</th>)}</tr></thead>
             <tbody>
               {names.map(([n, target]) => (
-                <tr key={n}><th scope="row" className="wrap">{n}</th><td className="wrap">{target}</td>
+                <tr key={n}><th scope="row" className="wrap">{n}</th><td className="wrap" data-label="Target">{target}</td>
                   {weeks.map((w) => { const m = w.measures.find((x) => x.name === n); return (
-                    <td key={w.week_start} className={`num adm-score${m && m.score_pct !== null && m.score_pct < 90 ? ' adm-score--low' : ''}`}>{m && m.total ? `${pct(m.score_pct)} (${m.met} of ${m.total})` : 'no cases'}</td>); })}</tr>
+                    <td key={w.week_start} data-label={`Week of ${d(w.week_start)}`} className={`num adm-score${m && m.score_pct !== null && m.score_pct < 90 ? ' adm-score--low' : ''}`}>{m && m.total ? `${pct(m.score_pct)} (${m.met} of ${m.total})` : 'no cases'}</td>); })}</tr>
               ))}
-              <tr><th scope="row">Week</th><td />{weeks.map((w) => <td key={w.week_start} className={`num adm-score${w.score_pct !== null && w.score_pct < 90 ? ' adm-score--low' : ''}`}><b>{pct(w.score_pct)}</b></td>)}</tr>
+              <tr><th scope="row">All measures</th><td />{weeks.map((w) => <td key={w.week_start} data-label={`Week of ${d(w.week_start)}`} className={`num adm-score${w.score_pct !== null && w.score_pct < 90 ? ' adm-score--low' : ''}`}><b>{pct(w.score_pct)}</b></td>)}</tr>
             </tbody>
           </table>
         </div>

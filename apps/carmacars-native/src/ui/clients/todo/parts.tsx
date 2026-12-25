@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, CHIP, Notice, Small, useReducedMotion } from '@/ui/kit';
+import { RowPlace } from '@/ui/screen/place';
+import { LongPick, MANY } from '../money/parts';
 
 // The parts the To do pop-ups share (REQ-842): the web <dialog> as a bottom sheet, the radio, the select as chips,
 // the folding <details>, the hint beside a greyed-out button, and one server call with its busy state.
@@ -49,7 +52,7 @@ export function Sheet({ open, onClose, title, children, testID }: { open: boolea
               </Pressable>
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, paddingTop: space.sm }}>
-              {open ? <Appear>{children}</Appear> : null}
+              {open ? <RowPlace.Provider value={null}><Appear>{children}</Appear></RowPlace.Provider> : null}
             </ScrollView>
           </SafeAreaView>
         </KeyboardAvoidingView>
@@ -91,6 +94,7 @@ export function CountChip({ label, n, on, disabled, onPress, testID }: { label: 
 
 /** The web's <select>: its label, then one chip per option. */
 export function Pick<V extends string | number>({ label, value, options, onChange, error, testID }: { label: string; value: V; options: ReadonlyArray<readonly [V, string]>; onChange: (v: V) => void; error?: string | null; testID?: string }) {
+  if (options.length > MANY) return <LongPick label={label} value={value} options={options} onChange={onChange} error={error} testID={testID} />;
   return (
     <View style={{ marginBottom: space.md }} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>

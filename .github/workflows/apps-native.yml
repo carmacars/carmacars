@@ -16,7 +16,7 @@ on:
       platform:
         description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; store-status = where each App Store version, its pictures and its review stand, read only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = version's newest build to App Review with the listing texts and, with apps_run set, that screenshots run's pictures; a version still waiting in line is withdrawn first)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, crash-reports, store-status, sim-tour, sim-widgets, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, crash-reports, store-status, sim-tour, sim-devices, sim-widgets, android-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -40,7 +40,7 @@ on:
         options: [xcode-27, macos-26]
         default: xcode-27
       apps_run:
-        description: sim-widgets, the run whose built apps to use again (kept one day), so a change to the check itself needs no new build; submit, the screenshots run whose pictures go to the App Store
+        description: sim-widgets, sim-devices and android-test, the run whose built apps (and kept answers) to use again (one day), so a change to the check itself needs no new build; submit, the screenshots run whose pictures go to the App Store
         default: ''
 
 # The workflow's token only reads the repository.
@@ -306,9 +306,9 @@ jobs:
           x=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
           sudo xcode-select -s "$x"
           xcodebuild -version
-          # REQ-1031: Apple rejects uploads built with an SDK older than iOS 26 (ITMS-90725, since Apr 28 2026)
+          # REQ-1323: only an app built with the iOS 27.1 SDK (Xcode 27.1) uses the whole iPhone Duo; with an older one it stands in a box
           sdk=$(xcrun --sdk iphoneos --show-sdk-version); echo "iOS SDK $sdk"
-          [ "${sdk%%.*}" -ge 26 ] || { echo "::error::the iOS SDK is $sdk, Apple needs 26 or newer"; exit 1; }
+          [ "$(printf '%s\n' 27.1 "$sdk" | sort -V | head -1)" = 27.1 ] || { echo "::error::$(xcodebuild -version | head -1) has the iOS SDK $sdk: the store build needs Xcode 27.1 (iOS SDK 27.1) for the iPhone Duo"; exit 1; }
       - name: Install and check
         if: steps.has.outputs.ok == '1'
         run: |
@@ -712,6 +712,84 @@ jobs:
         env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
         run: bash scripts/tour-shots.sh "${{ github.run_id }}"
 
+  # REQ-1323 (Abbas Dec 24: "simulate all the app builds ... in iPhone Duo, iPad, regular iPhone, all of the modes"): the real app
+  # with real touches on three devices. The site runs once on Linux and its answers are kept, so a Mac has only the Simulator.
+  devices-site:
+    if: inputs.platform == 'sim-devices' && inputs.apps_run == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: node emails/build.mjs > /dev/null
+      - uses: ./.github/actions/full-stack
+      - name: The app's web export, the kept answers, and the check tried on Linux
+        working-directory: apps/carmacars-native
+        env: { APP_API_URL: "http://localhost:4610", DATABASE_URL: "postgresql://postgres@127.0.0.1:54322/carmacars", NODE_PATH: "${{ github.workspace }}/web/node_modules" }
+        run: |
+          npm ci --no-audit --no-fund
+          npx expo export --platform web --output-dir build/web
+          node scripts/record-answers.mjs --up http://localhost:3000 --web build/web --dir build/answers
+          tar -czf build/answers.tgz -C build answers
+          node scripts/sim-devices.mjs --kind web --web build/web --port 4610 --who renter,admin --max 5 --minutes 8 --out build/tour
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: devices-answers, path: apps/carmacars-native/build/answers.tgz, retention-days: 1, if-no-files-found: warn }
+
+  devices-app:
+    if: inputs.platform == 'sim-devices' && inputs.apps_run == ''
+    runs-on: xcode-27
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      APP_API_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"; xcodebuild -version
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean
+          bash scripts/sim-devices.sh build
+      - uses: actions/upload-artifact@v4
+        with: { name: devices-app, path: apps/carmacars-native/build/app.tgz, retention-days: 1 }
+
+  devices:
+    needs: [devices-site, devices-app]
+    if: inputs.platform == 'sim-devices' && !cancelled() && needs.devices-app.result != 'failure' && needs.devices-app.result != 'cancelled' && (needs.devices-app.result == 'success' || inputs.apps_run != '')
+    runs-on: xcode-27
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [duo, phone, pad]
+    permissions:
+      contents: write   # the pictures go to the app-shots branch
+      actions: read     # the built app of an earlier run
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "devices-*", merge-multiple: true, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: The Simulator
+        run: bash scripts/sim-devices.sh boot ${{ matrix.kind }}
+      - name: Every portal, with real touches
+        timeout-minutes: 55
+        run: |
+          (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}" || true; done) > /dev/null 2>&1 &
+          node scripts/sim-devices.mjs --kind ${{ matrix.kind }} --udid "$SIM" --max 12 --minutes 40
+      - name: Its pictures and result
+        if: always()
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}"
+
   # REQ-1123: seen with data, not judged from the code (Abbas Dec 23: the widgets still said "Sign in", and a black box). The
   # app talks to a few saved answers (scripts/widget-check/api.json), not to a site and a database: with those beside it the
   # Simulator did not get through its first start in 30 minutes.
@@ -767,6 +845,51 @@ jobs:
       - name: The widget and the Live Activity, with data
         timeout-minutes: 60
         run: bash scripts/sim-widgets.sh "$SIM" build/tour
+      - name: Its pictures
+        if: always()
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}"
+
+  # REQ-1123: the Android widget with data, on the emulator (a Linux machine: no Mac to wait for)
+  android-widgets:
+    if: inputs.platform == 'android-widgets'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write   # the pictures go to the app-shots branch
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      APP_API_URL: http://localhost:3000
+      REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      # the check's site is plain http on this machine: only this build may read it
+      - name: The app for the local site
+        run: |
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform android --clean --no-install
+          sed -i 's/android:usesCleartextTraffic="false"/android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
+          cd android && ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=x86_64
+      - name: Emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: The widget, with data
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          working-directory: apps/carmacars-native
+          script: node --experimental-strip-types --no-warnings scripts/android-widgets.mjs android/app/build/outputs/apk/release/app-release.apk build/tour
       - name: Its pictures
         if: always()
         run: bash scripts/tour-shots.sh "${{ github.run_id }}"

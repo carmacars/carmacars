@@ -3,7 +3,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { REQUEST_NEXT, SENT } from '@/logic/book/web';
 import { clock, longDate } from '@/logic/book/dates';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, type, TITLE } from '@/theme';
 import { Appear, Busy, Button, Failed, Notice, Screen } from '@/ui/kit';
 import { RequestNotice, SentMoment } from '@/ui/book/parts';
 import { lastFor } from '@/ui/book/last';
@@ -50,7 +50,7 @@ export default function Sent() {
           <Stack.Screen options={{ title: 'Enquiry sent' }} />
           {head(SENT.enquiryTitle(first), SENT.enquiryNumber, <Text style={[type.lead, { color: color.quiet, marginTop: space.sm }]} testID={d.hasMatch ? 'enquiry-match' : undefined}>{d.hasMatch ? SENT.enquiryMatch : SENT.enquiryLead(T)}</Text>, 'enquiry-title')}
           <View style={s.body}>
-            <Text accessibilityRole="header" style={type.h1}>{SENT.next}</Text>
+            <Text accessibilityRole="header" style={TITLE}>{SENT.next}</Text>
             {SENT.enquirySteps(T, d.hasMatch).map(([h, p, who], i) => <Appear key={h} delay={i * 60}><Step h={h} who={who}>{i === 1 ? <>{SENT.byEmail.trim()}{email}{p}</> : p}</Step></Appear>)}
             <Text accessibilityRole="header" style={[type.h2, { marginTop: space.lg }]}>{SENT.questions}</Text>
             {contact('enquiry')}
@@ -79,6 +79,7 @@ export default function Sent() {
             <View style={s.licence} testID="sent-licence">
               <Text accessibilityRole="header" style={type.h2}>{SENT.licence}</Text>
               <Text style={type.body} testID="sent-turn-offer"><Text style={s.b}>{SENT.turnOffer}.</Text>{SENT.turnOfferBody}</Text>
+              <Button label={SENT.turnOfferLink} variant="ghost" onPress={() => router.push('/account/profile' as never)} testID="sent-profile-link" />
               <Text style={type.body}>{SENT.licenceBody}</Text>
               <Button label={SENT.licenceButton} onPress={() => router.push(`/trip/${encodeURIComponent(number)}/verify` as never)} testID="sent-licence-link" />
               <Text style={type.small}>{SENT.licenceNote}</Text>
@@ -117,7 +118,7 @@ const s = StyleSheet.create({
   plate: { fontFamily: font.semi, fontSize: 20, color: color.ink, backgroundColor: color.white, paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.sm, letterSpacing: 1 },
   body: { padding: space.lg, gap: space.md },
   b: { fontFamily: font.semi, color: color.ink },
-  link: { color: color.red, textDecorationLine: 'underline', fontFamily: font.semi },
+  link: { color: color.red, fontFamily: font.semi },
   licence: { borderWidth: 2, borderColor: color.red, borderRadius: radius.md, padding: space.lg, gap: space.sm },
   step: { borderLeftWidth: 3, borderLeftColor: color.red, paddingLeft: space.md, paddingVertical: space.xs, gap: 2 },
   who: { ...type.small, color: color.muted, fontFamily: font.semi },

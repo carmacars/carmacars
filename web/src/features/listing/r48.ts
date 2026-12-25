@@ -61,19 +61,19 @@ export const R48_MAX_BYTES = 12_000_000;
 export type PlateFamily = 'front' | 'side' | 'rear';
 export interface AngleSpec { shot: string; label: string; exterior: boolean; family: PlateFamily | null; guide: string | null; framing: string }
 /** The sample photos' angles in the sample photos' order (features/car/studio.ts SHOTS: side, lead, rear34, front, rear, dash,
- *  seats, wheel), the side profile first (REQ-003, REQ-144). `guide` is the sample cars' drawing of the view (its SHOTS key),
- *  sent only where the drawing shows that view: the sample "lead" and "rear34" drawings are side profiles (studio.ts carShot
- *  draws carSide for both), so a three-quarter gets no drawing; its words alone set the camera (REQ-144, 5270). */
+ *  seats, wheel), the side profile first (REQ-003, REQ-144). `guide` is the sample cars' drawing of the view. The sample
+ *  "lead" and "rear34" photos are side profiles, so a three-quarter has its own camera drawing (q-front, q-rear:
+ *  features/car/quarter.ts, REQ-1202: every view has a sample angle reference). */
 // r48.4 (5080): the camera of each view only; the car's size and place in the frame are the site's (studio-composite.ts), and
 // the words of the key (keyRule) ask for the whole car with a margin, so no line here asks for a floor or a share of the frame.
 // REQ-144 (5270): each view says where the camera stands, its height, which way the nose points, what must and must not show.
 export const R48_ANGLES: readonly AngleSpec[] = [
   { shot: 'left', label: 'Side profile', exterior: true, family: 'side', guide: 'side',
     framing: 'DRIVER SIDE PROFILE, 90 degrees: the camera square to the driver (left) side of the car, aimed at the middle of the car, level with the wheel hubs (about 0.6 m high), about 8 m away; the car\'s nose points to the LEFT edge of the frame; only the left side shows: no part of the front face (grille, the two headlights side by side) and no part of the back (the tail lights across the back) is visible; both wheels perfectly round and the same size; a 50 mm full-frame lens look; the whole car from bumper to bumper' },
-  { shot: 'front_left', label: 'Front three-quarter', exterior: true, family: 'front', guide: null,
+  { shot: 'front_left', label: 'Front three-quarter', exterior: true, family: 'front', guide: 'q-front',
     framing: 'FRONT THREE-QUARTER from the driver side, 45 degrees: the camera at the front left corner of the car, halfway between straight in front of the car and square to its driver (left) side, about 7 m away, level with the headlights (about 0.7 m high); the car\'s nose points to the LEFT of the frame and towards the camera; the whole front face (the grille and both headlights) AND the whole driver side (both wheels) are visible, the front wheel nearer the camera larger than the rear wheel; not a side profile (the front face must show) and not a straight front view (the side must show); a 50 mm full-frame lens look; the whole car in the frame; the front wheels straight' },
-  { shot: 'rear_left', label: 'Rear three-quarter', exterior: true, family: 'rear', guide: null,
-    framing: 'REAR THREE-QUARTER from the driver side, 45 degrees: the camera at the rear left corner of the car, halfway between straight behind the car and square to its driver (left) side, about 7 m away, level with the tail lights (about 0.8 m high); the car\'s nose points to the RIGHT of the frame, away from the camera; the whole back (both tail lights) AND the whole driver side (both wheels) are visible; not a side profile (the back must show) and not a straight rear view (the side must show); a 50 mm full-frame lens look; the whole car in the frame' },
+  { shot: 'rear_left', label: 'Rear three-quarter', exterior: true, family: 'rear', guide: 'q-rear',
+    framing: 'REAR THREE-QUARTER from the passenger side, 45 degrees: the camera at the rear right corner of the car, halfway between straight behind the car and square to its passenger (right) side, about 7 m away, level with the tail lights (about 0.8 m high); the car\'s nose points to the RIGHT of the frame, away from the camera; the whole back (both tail lights) AND the whole passenger side (both wheels) are visible; not a side profile (the back must show) and not a straight rear view (the side must show); a 50 mm full-frame lens look; the whole car in the frame' },
   { shot: 'front', label: 'Front', exterior: true, family: 'front', guide: 'front',
     framing: 'STRAIGHT FRONT VIEW, 0 degrees: the camera on the car\'s centre line, square to the front, level with the headlights (about 0.8 m high), about 8 m away; the car points straight at the camera; both headlights the same size, the sides of the car hidden except the mirrors; a 70 mm full-frame lens look; the whole front in the frame, both mirrors and both front tyres visible' },
   { shot: 'rear', label: 'Rear', exterior: true, family: 'rear', guide: 'rear',
@@ -194,7 +194,7 @@ export function r48Prompt(o: R48PromptInput): string {
     o.stockOnly && ext ? `THE CAR is a ${carName(o.car)}: the make, model, generation and body of the stock photo, in exactly the colour named here, its body lines and proportions true, nothing warped, clean and damage-free.` : IDENTITY(carName(o.car), o.stock && ext),
     ext ? keyRule(o.key ?? 'green')
       : o.shot === 'wheel' ? 'THE WHEEL: the car\'s own wheel exactly as in the real photos (the same rim design, spokes, finish, centre cap, tyre and brake colour), clean, the tyre black; only the car fills the frame: no floor, no room and no background visible.'
-      : 'THE INTERIOR: no background is swapped; the windows show soft, bright daylight, nothing readable outside. Clean and bright, even soft light, no clutter (no bags, bottles, cables, papers or phones), the screens dark or a plain glow.',
+      : 'THE INTERIOR: remove the background. Whatever shows through the windows, the sunroof or an open door (street, parking lot, sky, buildings, garage, people, other cars) is replaced by a plain, dark, softly lit studio. The interior itself stays exactly as it is. Clean and bright, even soft light, no clutter (no bags, bottles, cables, papers or phones), the screens dark or a plain glow.',
     ext || o.shot === 'wheel' ? REAL_PHOTO_RULE : 'REAL PHOTOGRAPHY: an unretouched interior photograph from a full-frame camera, real material textures (leather grain, stitching, plastics), real light falloff, no render look, no glow, no over-smoothing.',
     plateRule(o.shot, o.plateEnd),
     NO_TEXT_NO_LOGO,
@@ -245,7 +245,7 @@ export const VIEW_WORDS = [
   'right (the same of the passenger side, the nose pointing to the RIGHT of the frame)',
   'front_left (the front face AND the driver side both clearly visible, the camera at the front left corner, the nose pointing to the LEFT of the frame)',
   'front_right (the front face and the passenger side both visible, the nose pointing to the RIGHT of the frame)',
-  'rear_left (the back AND the driver side both clearly visible, the camera at the rear left corner, the nose pointing to the RIGHT of the frame)',
+  'rear_left (the back AND the passenger side both clearly visible, the camera at the rear right corner, the nose pointing to the RIGHT of the frame)',
   'rear_right (the back and the passenger side both visible, the nose pointing to the LEFT of the frame)',
   'front (straight at the front, the sides hidden)', 'rear (straight at the back, the sides hidden)',
   'dashboard', 'front_seats', 'rear_seats', 'trunk', 'wheel (a close-up of one wheel)', 'other'

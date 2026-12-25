@@ -27,6 +27,7 @@ const form = (fields: Record<string, string>, f: Img) => {
 
 export const FNS: Record<string, PortalFn> = {
   'settings.photoBase': async () => ({ ok: true, data: { base: photoUrl('').replace(/\/$/, '') } }),
+  'settings.aiAnswerCheck': async (p) => (await import('@/server/actions/ai-answer-check')).recordAiAnswerCheck(String(p.engine ?? ''), String(p.day ?? ''), (p.cited ?? []) as number[]),
   'settings.saveAddon': (p) => saveAddon(p.p as Record<string, unknown>),
   'settings.uploadAddonPhoto': (p) => uploadAddonPhoto(form({ id: String(p.id) }, p.file as Img)),
   'settings.uploadLogo': (p) => uploadLogo(form({ which: String(p.which) }, p.file as Img)),

@@ -33,12 +33,12 @@ export default async function AdminDeck() {
         { name: 'deck_multiplier', label: 'Multiplier on the money we invest (x)', type: 'number', value: Number(st.deck_multiplier), min: 0.01, max: 99.99, required: true,
           hint: 'The company\'s own figure on the Per car slide, shown as "3.2x" with its footnote (internal and unaudited).' },
         { name: 'deck_return_bps', label: 'Yearly percentage of the current offer', type: 'percent', value: st.deck_return_bps, required: true,
-          hint: 'The Live sheets calculator starts from it for an investor without an agreement. The deck states the terms of the raise (10 to 15% a year, or a 20 to 25% profit share). Each investor\'s percentage is the one in their agreement.' }
+          hint: 'The Live sheets calculator starts from it for an investor without an agreement. The deck states the terms of the raise (10 to 15% a year, or a 20 to 25% profit share that is not open yet). Each investor\'s percentage is the one in their agreement.' }
       ]} />
     </section>
     <section className="adm-card" aria-labelledby="dk-sc" data-testid="deck-search-settings">
       <h2 className="d4" id="dk-sc">Search Console on the deck</h2>
-      <p className="small">Clicks and impressions come from Search Console by itself (the gsc workflow, every few hours). Indexed pages have no API: type the figure from Search Console &gt; Indexing &gt; Pages{search?.indexed_on ? ` (last typed ${search.indexed_on})` : search?.indexed_estimate ? ' (an estimate from a sample shows until you do)' : ''}.</p>
+      <p className="small">Clicks and impressions come from Search Console by itself, every few hours. Indexed pages have no API: type the figure from Search Console &gt; Indexing &gt; Pages{search?.indexed_on ? ` (last typed ${search.indexed_on})` : search?.indexed_estimate ? ' (an estimate from a sample shows until you do)' : ''}.</p>
       <Act inline action="deck_search_indexed" label="Save indexed pages" testId="deck-search-indexed-save" done="Saved." refresh={['/admin/investors/deck', '/investor/deck']}
         fields={[{ name: 'indexed_pages', label: 'Indexed pages (Search Console)', type: 'text', required: true, value: search?.indexed_pages && !search.indexed_estimate ? String(search.indexed_pages) : '' }]} />
     </section>

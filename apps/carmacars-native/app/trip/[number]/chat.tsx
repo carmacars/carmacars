@@ -1,10 +1,14 @@
+import { useNewest } from '@/ui/modal';
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { when } from '@/logic/format';
-import { color, radius, space, type } from '@/theme';
-import { Busy, Button, Empty, Failed, Notice } from '@/ui/kit';
+import { color, font, space } from '@/theme';
+import { AskChip, BubbleBox, ChatBar, DayLine, HAIR, PAGE, said, Under } from '@/ui/chat';
+import { Busy, Failed, Notice, Screen } from '@/ui/kit';
+import { CarStage, Nothing } from '@/ui/look';
 import { loadTrip, type TripData } from '@/trip-data';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { ASK } from '@/logic/renter/shared';
@@ -16,49 +20,58 @@ export default function Chat() {
   const { api, online } = useApp();
   const trip = useLoad<TripData>(`trip:${number}`, () => loadTrip(api, number));
   const { busy, error, act } = useAct();
+  const insets = useSafeAreaInsets();
   // a link with ?ask= (Add a driver, Report a problem) starts the message as the site's booking page does
   const [text, setText] = useState(ask ? ASK[ask] ?? '' : '');
+  const [car, setCar] = useState<string | null>(null);
+  useEffect(() => { void api.call('msg.read', { body: { side: 'renter', what: 'cars', p: {} } } as never).then((r) => { if (r.ok) setCar((r.data as Record<string, string>)[number] ?? null); }); }, [api, number]);
   const list = useRef<FlatList>(null);
   useEffect(() => { const t = setInterval(() => trip.reload(), 20_000); return () => clearInterval(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const newest = useNewest(() => list.current?.scrollToEnd({ animated: false }));
   const send = async () => {
     const body = text.trim();
     if (body.length < 2) return;
     const r = await act('send', () => api.call('trip.message', { params: { number }, body: { body } }));
-    if (r.ok) { setText(''); trip.reload(); }
+    if (r.ok) { setText(''); newest.now(); trip.reload(); }
   };
-  if (trip.loading) return <Busy />;
+  if (trip.loading) return <Screen grouped><Busy /></Screen>;
   if (!trip.data) return <Failed message={trip.error ?? 'The messages could not be loaded.'} onRetry={trip.reload} />;
   const msgs = trip.data.messages;
+  const b = trip.data.booking;
   return (
-    <View style={{ flex: 1, backgroundColor: color.white }}>
-      <Stack.Screen options={{ title: `Messages · ${number}` }} />
+    <View style={{ flex: 1, backgroundColor: PAGE }}>
+      <Stack.Screen options={{ title: 'Messages' }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-        <PullActions onRefresh={trip.reload} refreshing={trip.refreshing} testID="trip-chat" rawFooter footer={<>
-          {error ? <View style={{ paddingHorizontal: space.lg }}><Notice tone="bad">{error}</Notice></View> : null}
-          <View style={s.bar}>
-            <TextInput value={text} onChangeText={setText} placeholder={online ? 'Write a message' : 'No connection'} placeholderTextColor={color.muted} multiline maxLength={4000} accessibilityLabel="Your message" style={s.input} editable={online} testID="message" />
-            <Button label="Send" onPress={() => void send()} busy={busy === 'send'} disabled={text.trim().length < 2 || !online} style={{ marginBottom: 0, minWidth: 84 }} testID="send" />
-          </View>
-        </>} list={(pl) => (
-        <FlatList {...pl} ref={list} data={msgs} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: space.lg, gap: space.sm, flexGrow: 1 }} onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
-          ListEmptyComponent={<Empty title="No messages yet" body="Ask us anything about this trip. We answer here and by alert." />}
-          renderItem={({ item }) => {
+        <View style={s.trip}>
+          <CarStage cutout={car} style={{ width: 68, height: 46, borderRadius: 10 }} icon={24} />
+          <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={s.car}>{`${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`}</Text><Text numberOfLines={1} style={s.num}>{number}</Text></View>
+        </View>
+        <PullActions onRefresh={trip.reload} refreshing={trip.refreshing} testID="trip-chat" grouped still flush rawFooter footer={<View style={[s.foot, { paddingBottom: insets.bottom }]}>
+          {error ? <View style={{ paddingHorizontal: space.lg, paddingTop: 8 }}><Notice tone="bad">{error}</Notice></View> : null}
+          <ChatBar value={text} onChange={setText} onSend={() => void send()} canSend={text.trim().length >= 2 && online} busy={busy === 'send'} placeholder={online ? 'Write a message' : 'No connection'} label="Your message" editable={online} inputID="message" sendID="send" />
+        </View>} list={(pl) => (
+        <FlatList {...pl} ref={list} data={msgs} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: space.lg, flexGrow: 1, justifyContent: msgs.length ? 'flex-end' : 'center' }} onScroll={(e) => { pl.onScroll(e); newest.onScroll(e); }} onContentSizeChange={newest.onContentSizeChange}
+          ListEmptyComponent={<View style={{ gap: 10 }}><Nothing icon="chat" title="No messages yet" body="Ask us anything about this trip. We answer here and by alert." />
+            {['Where do I pick up the car?', 'Can I keep the car longer?', 'Can someone else drive too?'].map((q) => <AskChip key={q} text={q} onPress={() => setText(q)} />)}</View>}
+          renderItem={({ item, index }) => {
             const mine = item.direction === 'inbound';
-            return (
-              <View style={[s.bubble, mine ? s.mine : s.theirs]} accessible accessibilityLabel={`${mine ? 'You' : item.from}, ${when(item.at)}: ${item.body}`}>
-                <Text style={[type.body, { color: mine ? color.white : color.ink, marginBottom: 2 }]}>{item.body}</Text>
-                <Text style={{ fontSize: 11, color: mine ? '#F3C6C9' : color.muted }}>{mine ? 'You' : item.from} · {when(item.at)}</Text>
-              </View>
-            );
+            const prev = msgs[index - 1], next = msgs[index + 1];
+            const same = (o: typeof item | undefined) => !!o && o.direction === item.direction && o.from === item.from && day(o.at) === day(item.at) && Math.abs(Date.parse(o.at) - Date.parse(item.at)) < 600_000;
+            return (<>
+              {!prev || day(prev.at) !== day(item.at) ? <DayLine>{day(item.at)}</DayLine> : null}
+              <BubbleBox mine={mine} first={!same(prev)} last={!same(next)} label={`${mine ? 'You' : item.from}, ${when(item.at)}: ${item.body}`}><Text style={said(mine)}>{item.body}</Text></BubbleBox>
+              {same(next) ? null : <Under mine={mine}>{`${mine ? 'You' : item.from} · ${clock(item.at)}`}</Under>}
+            </>);
           }} />)}>{null}</PullActions>
       </KeyboardAvoidingView>
     </View>
   );
 }
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Toronto' });
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' });
 const s = StyleSheet.create({
-  bubble: { maxWidth: '84%', padding: space.md, borderRadius: radius.lg },
-  mine: { alignSelf: 'flex-end', backgroundColor: color.red, borderBottomRightRadius: 4 },
-  theirs: { alignSelf: 'flex-start', backgroundColor: color.field, borderBottomLeftRadius: 4 },
-  bar: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, padding: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
-  input: { flex: 1, minHeight: 50, maxHeight: 130, borderRadius: radius.md, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, paddingTop: 13, fontSize: 16, color: color.ink }
+  trip: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: space.lg, paddingVertical: 8, backgroundColor: color.white, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: HAIR },
+  car: { fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink },
+  num: { fontFamily: font.text, fontSize: 13, lineHeight: 18, color: '#6E6E73' },
+  foot: { backgroundColor: color.white, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: HAIR }
 });

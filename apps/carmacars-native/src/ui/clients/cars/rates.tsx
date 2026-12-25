@@ -365,7 +365,7 @@ export const BulkRates: ClientComp<{ classes: Array<{ code: string; label: strin
         <Field label="Or add ($)" keyboardType="numbers-and-punctuation" value={f.add} onChangeText={(x) => setF({ ...f, add: x })} />
         <Field label="Round to ($)" keyboardType="decimal-pad" value={f.round} onChangeText={(x) => setF({ ...f, round: x })} />
         <Text style={[type.label, { marginBottom: space.xs }]}>Rates to change</Text>
-        <Wrap style={{ marginBottom: space.md }}>{['daily', 'weekend', 'weekly', 'monthly'].map((x) => <Chip key={x} label={x} on={f.fields.includes(x)} onPress={() => setF({ ...f, fields: f.fields.includes(x) ? f.fields.filter((y) => y !== x) : [...f.fields, x] })} />)}</Wrap>
+        <Wrap style={{ marginBottom: space.md }}>{['daily', 'weekend', 'weekly', 'monthly'].map((x) => <Chip key={x} label={x[0]!.toUpperCase() + x.slice(1)} on={f.fields.includes(x)} onPress={() => setF({ ...f, fields: f.fields.includes(x) ? f.fields.filter((y) => y !== x) : [...f.fields, x] })} />)}</Wrap>
         <Button label="Preview" variant="outline" disabled={pending} onPress={() => go(false)} />
         {rows ? <Button label={`Apply to ${changing} cars`} disabled={pending || !changing} hint={!changing ? 'Change a rate first: nothing would change yet' : undefined} onPress={() => go(true)} /> : null}
         {msg ? <Notice>{msg}</Notice> : null}

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { CarPhoto } from '@/ui/car-photo';
 import { useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { targetFor } from '@/logic/links';
@@ -8,6 +8,9 @@ import { torontoDay } from '@/logic/format';
 import { API_URL, fileBlob, openSite, photoProblem, takePhoto } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Chip, Field, H2, Notice, Pair, Row, Small, Wrap } from '@/ui/kit';
+import { Icon } from '@/ui/icons';
+import { IconTile, ItemRow, Pill as StatePill } from '@/ui/look';
+import { useWindow } from '@/ui/layout';
 import { FadeRow } from '@/ui/fade-row';
 import { WhenField } from '@/ui/inputs';
 import { Milestones } from '@/ui/clients/booking/changes';
@@ -36,10 +39,9 @@ export function useGo() {
 }
 
 const TONE: Record<Tone, 'red' | 'ok' | 'dark' | 'muted'> = { live: 'red', ready: 'ok', accent: 'red', service: 'dark', muted: 'muted' };
+const STATE_TONE: Record<Tone, 'red' | 'ok' | 'ink' | 'grey' | 'warn'> = { live: 'ink', ready: 'ok', accent: 'red', service: 'warn', muted: 'grey' };
 export const PillBadge = ({ pill }: { pill: Pill }) => (pill.label ? <Badge label={pill.label} tone={TONE[pill.tone]} /> : null);
-export const Photo = ({ photo, alt, w, h }: { photo: PhotoView | null; alt: string; w: number | `${number}%`; h: number }) => (photo
-  ? <Image source={{ uri: photo.url }} style={{ width: w, height: h, borderRadius: radius.sm, backgroundColor: color.track }} contentFit="cover" accessibilityLabel={photo.alt || alt} />
-  : <View style={{ width: w, height: h, borderRadius: radius.sm, backgroundColor: color.track }} />);
+export const Photo = ({ photo, alt, w, h }: { photo: PhotoView | null; alt: string; w: number | `${number}%`; h: number }) => <CarPhoto uri={photo?.url} alt={photo?.alt || alt} icon={Math.min(56, h / 3)} style={{ width: w, height: h, borderRadius: radius.sm }} />;
 export const Kicker = ({ children }: { children: ReactNode }) => <Text style={[type.eyebrow, { color: color.red, marginBottom: 2 }]}>{children}</Text>;
 const LinkText = ({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) => (
   <Pressable accessibilityRole="link" onPress={onPress} testID={testID} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{label}</Text></Pressable>
@@ -73,6 +75,7 @@ export function Steps({ steps, testID }: { steps: StepView[]; testID?: string })
 /** Sign first, then cars (owner-path/OwnerPath). */
 export function PathCard({ path }: { path: PathView }) {
   const go = useGo();
+  const [steps, setSteps] = useState(false);
   return (
     <Card testID="owner-path">
       <Kicker>{path.kicker}</Kicker>
@@ -80,7 +83,8 @@ export function PathCard({ path }: { path: PathView }) {
       <Small>{path.note}</Small>
       {path.action ? <Button label={path.action.label} onPress={() => go(path.action!.href)} style={{ marginTop: space.md }} testID="owner-path-action" /> : null}
       {/* the website's stepped tracker (portal-ui/Milestones), drawn by its native port */}
-      <View style={{ marginTop: space.md }}><Milestones p={{ steps: path.steps, storageKey: 'owner-path', testId: 'owner-path-ms', label: 'Your steps with CarmaCars', finish: 'Ready for your first car' }} ctx={{ open: go, reload: () => undefined, path: '/owner' }} /></View>
+      {steps ? <View style={{ marginTop: space.md }}><Milestones p={{ steps: path.steps, storageKey: 'owner-path', testId: 'owner-path-ms', label: 'Your steps with CarmaCars', finish: 'Ready for your first car' }} ctx={{ open: go, reload: () => undefined, path: '/owner' }} /></View> : null}
+      <LinkText label={steps ? 'Hide the steps' : `Show all ${path.steps.length} steps`} onPress={() => setSteps(!steps)} testID="owner-path-all" />
     </Card>
   );
 }
@@ -196,25 +200,24 @@ export function ChecklistCard({ list }: { list: ChecklistView }) {
 /** A car of the owner (owner/VehicleCard): photo, where it is, this month, the next booking and its next step. */
 export function CarCardView({ car, index = 0 }: { car: CarCard; index?: number }) {
   const router = useRouter();
+  const big = useWindow().fontScale > 1.2;
   return (
     <Appear delay={Math.min(index, 6) * 40}>
       <Card onPress={() => router.push(`/owner/vehicles/${car.vehicle_id}` as never)} label={car.name} testID="owner-car" style={{ padding: 0, overflow: 'hidden' }}>
-        <Photo photo={car.photo} alt={car.name} w="100%" h={170} />
-        <View style={{ padding: space.lg, gap: 4 }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Text style={[type.h3, { flex: 1 }]}>{car.name}</Text>
-            <PillBadge pill={car.pill} />
-          </Row>
+        <CarPhoto uri={car.photo?.url} alt={car.photo?.alt || car.name} icon={56} style={{ width: '100%', aspectRatio: 3 / 2 }} />
+        <View style={{ padding: 16, gap: 6 }}>
+          <Text style={[type.h3, { fontSize: 19, lineHeight: 24 }]}>{car.name}</Text>
           <Small>{car.meta}</Small>
-          {car.badge ? <Badge label={car.badge} tone="muted" /> : null}
+          <Wrap style={{ gap: 6, marginTop: 2 }}>{car.pill.label ? <StatePill label={car.pill.label} tone={STATE_TONE[car.pill.tone]} /> : null}{car.badge ? <StatePill label={car.badge} /> : null}</Wrap>
           {car.month ? (
-            <View style={{ marginTop: space.sm }}>
-              <Pair k={CARS.daysRented} v={String(car.month.days)} />
-              <Pair k={CARS.bookings} v={String(car.month.bookings)} />
-              <Pair k={CARS.rentalCharges} v={car.month.rental} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: space.sm }}>
+              {([[CARS.rentalCharges, car.month.rental], [CARS.daysRented, String(car.month.days)], [CARS.bookings, String(car.month.bookings)]] as const).map(([k, v]) => (
+                <View key={k} accessible accessibilityLabel={`${k}: ${v}`} style={{ flexGrow: 1, flexBasis: big ? '46%' : '28%', backgroundColor: '#F4F4F7', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 }}>
+                  <Text style={{ fontFamily: font.display, fontSize: 18, lineHeight: 23, color: v === '0' || v === '$0' ? color.quiet : color.ink, fontVariant: ['tabular-nums'] }}>{v}</Text><Text style={{ fontFamily: font.text, fontSize: 13, lineHeight: 17, color: '#6E6E73' }}>{k}</Text>
+                </View>))}
             </View>
           ) : null}
-          {car.next ? <Pair k={car.next.lead} v={car.next.when} /> : car.noNext ? <Small>{CARS.noneComing}</Small> : null}
+          {car.next ? <Row style={{ gap: 10, marginTop: space.sm }}><Icon name="calendar" size={20} /><Text style={[type.body, { flex: 1, color: color.ink }]}><Text style={{ fontFamily: font.semi }}>{car.next.lead}</Text>  {car.next.when.replace(/,? 20\d\d/, '')}</Text></Row> : car.noNext ? <Row style={{ gap: 10, marginTop: space.sm }}><Icon name="calendar" size={20} tint={color.quiet} /><Small style={{ flex: 1 }}>{CARS.noneComing}</Small></Row> : null}
           {car.km.map((k) => <Small key={k}>{k}</Small>)}
           {car.step ? (
             <View style={{ marginTop: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: car.step.mine ? color.redSoft : color.field }}>
@@ -256,22 +259,9 @@ export function InvoiceRows({ rows }: { rows: InvoiceView[] }) {
 /** The bookings coming up (owner/Coming): the date, what, the amount and whether it is on rent now. */
 export function ComingList({ rows, testID }: { rows: ComingView[]; testID?: string }) {
   return (
-    <Card testID={testID}>
-      {rows.map((b, i) => (
-        <View key={b.id} style={{ paddingVertical: space.sm, borderTopWidth: i ? 1 : 0, borderTopColor: color.line }}>
-          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <View style={{ flex: 1 }}>
-              <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{b.date} · {b.title}</Text>
-              <Small>{b.range}</Small>
-            </View>
-            <View style={{ alignItems: 'flex-end', gap: 4 }}>
-              {b.amount ? <Text style={type.body}>{b.amount}</Text> : null}
-              <Badge label={b.now ? HOME.onRentNow : b.status} tone={b.now ? 'red' : 'muted'} />
-            </View>
-          </Row>
-        </View>
-      ))}
-    </Card>
+    <View testID={testID}>
+      {rows.map((b) => <ItemRow key={b.id} lead={b.photo ? <CarPhoto uri={b.photo.url} alt={b.photo.alt ?? b.title} icon={24} style={{ width: 84, height: 60, borderRadius: 10 }} /> : <IconTile icon="calendar" size={40} tone={b.now ? 'ink' : 'light'} />} title={b.title} sub={b.range.replace(/,? 20\d\d/g, '')} right={b.amount || null} badge={<StatePill label={b.now ? HOME.onRentNow : b.status} tone={b.now ? 'ink' : 'grey'} />} />)}
+    </View>
   );
 }
 
@@ -283,6 +273,7 @@ export function MonthsChart({ months, money, only }: { months: MonthView[]; mone
   const [open, setOpen] = useState<string | null>(months.find((m) => m.current)?.key ?? months[months.length - 1]?.key ?? null);
   const [car, setCar] = useState<string>(only ?? 'all');
   const [view, setView] = useState<'rental' | 'payout'>('rental');
+  const [allCars, setAllCars] = useState(false);
   const cars = months[0]?.cars ?? [];
   const pick = (x: MonthView) => (car === 'all' ? { bookings: x.bookings, days: x.days, rental_cents: x.rental_cents, fees_cents: x.fees_cents } : x.cars.find((c) => c.vehicle_id === car) ?? { bookings: 0, days: 0, rental_cents: 0, fees_cents: 0 });
   const payouts = view === 'payout' && car === 'all';
@@ -298,7 +289,7 @@ export function MonthsChart({ months, money, only }: { months: MonthView[]; mone
       <H2 style={{ marginTop: 0 }}>{payouts ? 'Payouts by month' : `Rental charges by month${carName && !only ? `: ${carName}` : ''}`}</H2>
       {!only ? <Wrap style={{ marginBottom: space.sm }}><Chip label="Rental charges" on={view === 'rental'} onPress={() => setView('rental')} /><Chip label="Payouts" on={view === 'payout'} onPress={() => { setView('payout'); setCar('all'); }} testID="months-payouts" /></Wrap> : null}
       {!only && cars.length > 1 && view === 'rental' ? (
-        <FadeRow tint={color.white} style={{ marginBottom: space.sm }} contentContainerStyle={{ gap: space.sm }}>
+        <FadeRow tint="#F2F2F7" style={{ marginBottom: space.sm }} contentContainerStyle={{ gap: space.sm }}>
           <Chip label="All cars" on={car === 'all'} onPress={() => setCar('all')} />
           {cars.map((c) => <Chip key={c.vehicle_id} label={c.name} on={car === c.vehicle_id} onPress={() => setCar(c.vehicle_id)} testID="months-car" />)}
         </FadeRow>
@@ -307,37 +298,50 @@ export function MonthsChart({ months, money, only }: { months: MonthView[]; mone
         <Row style={{ alignItems: 'flex-end', height: 140, gap: 4 }}>
           {months.map((x) => (
             <Pressable key={x.key} accessibilityRole="button" accessibilityLabel={`${x.label}: ${money(value(x))}`} accessibilityState={{ selected: x.key === open }} onPress={() => setOpen(x.key)} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
-              <Text style={[type.small, { fontSize: 9 }]} numberOfLines={1}>{payouts && x.payout_cents === null ? 'No statement' : money(value(x))}</Text>
+              <Text maxFontSizeMultiplier={1} style={[type.small, { fontSize: 9, lineHeight: 12 }]} numberOfLines={1}>{payouts && x.payout_cents === null ? 'No statement' : money(value(x))}</Text>
               <View style={{ width: '70%', height: `${Math.max(3, Math.round((value(x) / top) * 65))}%`, borderRadius: radius.badge, backgroundColor: x.key === open ? color.red : x.current ? color.black : color.line }} />
-              <Text style={[type.small, { fontSize: 10 }]}>{x.short.toUpperCase()}</Text>
+              <Text maxFontSizeMultiplier={1.2} style={[type.small, { fontSize: 10 }]}>{x.short.toUpperCase()}</Text>
             </Pressable>
           ))}
         </Row>
         <View style={{ marginTop: space.md }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Text style={type.h3}>{m.label}{carName ? `, ${carName}` : ''}</Text>
-            {m.current ? <Badge label="So far this month" tone="red" /> : null}
+            {m.current ? <Badge label="So far this month" tone="muted" /> : null}
           </Row>
-          <Pair k={CARS.bookings} v={String(st.bookings)} />
-          <Pair k={CARS.daysRented} v={BOOKINGS.days(st.days)} />
-          <Pair k="Rental charges, before tax" v={cents2(st.rental_cents)} />
-          <Pair k="Fees billed, before HST" v={cents2(st.fees_cents)} />
+          <Tiles rows={[[CARS.bookings, String(st.bookings)], [CARS.daysRented, String(st.days)], ['Rental charges, before tax', cents2(st.rental_cents)], ['Fees billed, before HST', cents2(st.fees_cents)]]} />
           {car === 'all' ? <Pair k="Payout on the statement" v={m.statement_id ? cents2(m.payout_cents) : m.current ? 'After the month ends' : 'No statement'} strong /> : null}
           {m.statement_id && car === 'all' ? <LinkText label="Open the statement" onPress={() => router.push(`/owner/statements/${m.statement_id}` as never)} /> : null}
           {m.held > 0 ? <Small>{m.held === 1 ? 'One more booking' : `${m.held} more bookings`} this month will show {m.held === 1 ? 'its' : 'their'} figures once CarmaCars approves the statement that covers {m.held === 1 ? 'it' : 'them'}. Your statement always includes every booking.</Small> : null}
         </View>
         {!only && car === 'all' && cars.length > 1 ? (
           <View style={{ marginTop: space.md }} accessibilityLabel={`Each car in ${m.label}`}>
-            {m.cars.map((c) => (
-              <Pressable key={c.vehicle_id} accessibilityRole="button" onPress={() => setCar(c.vehicle_id)} style={{ paddingVertical: space.xs, borderTopWidth: 1, borderColor: color.line }}>
-                <Text style={[type.body, { fontFamily: font.semi }]}>{c.name}</Text>
-                <Small>Days {c.days} · Bookings {c.bookings} · Rental charges {cents2(c.rental_cents)} · Fees {cents2(c.fees_cents)}</Small>
+            {/* REQ-1323: the cars that earned, a figure each; the others behind one line */}
+            {(allCars ? m.cars : m.cars.filter((c) => c.bookings > 0 || c.rental_cents > 0 || c.fees_cents > 0).slice(0, 3)).map((c) => (
+              <Pressable key={c.vehicle_id} accessibilityRole="button" onPress={() => setCar(c.vehicle_id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, borderTopWidth: 1, borderColor: color.line }}>
+                <View style={{ flex: 1, minWidth: 0 }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink, lineHeight: 21 }]}>{c.name}</Text>
+                  <Small>Days {c.days} · Bookings {c.bookings} · Fees {cents2(c.fees_cents)}</Small></View>
+                <Text style={[type.body, { fontFamily: font.semi, color: color.ink, fontVariant: ['tabular-nums'] }]}>{cents2(c.rental_cents)}</Text>
               </Pressable>
             ))}
+            <LinkText label={allCars ? 'Show fewer' : `Show all ${m.cars.length} cars`} onPress={() => setAllCars(!allCars)} testID="months-all-cars" />
           </View>
         ) : null}
         <Small style={{ marginTop: space.sm }}>Rental charges are before tax and after discounts, counted by rental day, so a rental over two months counts in each. Your monthly statement has the final numbers.</Small>
       </Card>
+    </View>
+  );
+}
+
+/** Figures of a card, two a row: the number, its words under it (REQ-1323). */
+export function Tiles({ rows }: { rows: Array<[string, string]> }) {
+  const big = useWindow().fontScale > 1.2;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: space.sm }}>
+      {rows.map(([k, v]) => (
+        <View key={k} accessible accessibilityLabel={`${k}: ${v}`} style={{ flexGrow: 1, flexBasis: big && rows.some(([, v]) => v.length > 8) ? '100%' : '45%', backgroundColor: '#F4F4F7', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 }}>
+          <Text style={{ fontFamily: font.display, fontSize: 18, lineHeight: 23, color: /^\$?0(\.00)?$/.test(v) ? color.quiet : color.ink, fontVariant: ['tabular-nums'] }}>{v}</Text><Text style={{ fontFamily: font.text, fontSize: 13, lineHeight: 17, color: '#6E6E73' }}>{k}</Text>
+        </View>))}
     </View>
   );
 }
@@ -348,7 +352,7 @@ export function ForecastCard({ f }: { f: ForecastView }) {
     <View testID="owner-forecast" style={{ marginTop: space.lg }}>
       <Kicker>The next 12 months</Kicker>
       <H2 style={{ marginTop: 0 }}>Forecast</H2>
-      {f.empty ? <Small>{f.empty}</Small> : <Small style={{ marginBottom: space.sm }}>{f.intro}</Small>}
+      {f.empty ? <Small style={{ marginBottom: space.md }}>{f.empty}</Small> : <Small style={{ marginBottom: space.sm }}>{f.intro}</Small>}
       {f.total ? <Pair k="Next months, every car" v={f.total} strong /> : null}
       {f.cars.map((c) => (
         <Card key={c.name}>
@@ -482,12 +486,13 @@ export function UploadTiles({ vehicleId, tiles, onDone }: { vehicleId: string; t
 
 const BAR: Record<string, string> = { trip: color.red, upcoming: color.black, past: color.quiet, own: color.okStrong, unavailable: color.line };
 /** The six-week timeline (owner/vehicles/BookingsTab): each car a row, each booking a bar; a bar opens nothing on the phone. */
-export function Timeline({ t }: { t: TimelineView }) {
+export function Timeline({ t, bare = false }: { t: TimelineView; /** in a card that already has its title */ bare?: boolean }) {
+  const Box = bare ? View : Card;
   return (
-    <Card testID="owner-timeline">
-      <Text style={type.h3}>{t.title}</Text>
-      <View style={{ marginTop: space.sm, height: 14 }}>
-        {t.weeks.map((w) => <Text key={w.label} style={[type.small, { fontSize: 10, position: 'absolute', left: `${w.left}%` }]}>{w.label}</Text>)}
+    <Box testID="owner-timeline">
+      {bare ? null : <Text style={type.h3}>{t.title}</Text>}
+      <View style={{ marginTop: space.sm, height: 18 }}>
+        {t.weeks.map((w) => <Text key={w.label} maxFontSizeMultiplier={1} style={[type.small, { fontSize: 10, position: 'absolute', left: `${w.left}%` }]}>{w.label}</Text>)}
       </View>
       {t.rows.map((r) => (
         <View key={r.vehicle_id} style={{ marginTop: space.sm }}>
@@ -501,7 +506,7 @@ export function Timeline({ t }: { t: TimelineView }) {
       <Wrap style={{ marginTop: space.sm }}>
         {BOOKINGS.key.map(([k, l]) => <Row key={k} style={{ gap: 4 }}><View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: BAR[k] }} /><Small>{l}</Small></Row>)}
       </Wrap>
-    </Card>
+    </Box>
   );
 }
 

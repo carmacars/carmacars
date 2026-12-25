@@ -1,0 +1,18 @@
+// React Native as the app's own code sees it (metro.config.js sends 'react-native' here from app/ and src/).
+// REQ-1323 (Abbas, Dec 24: "text overlapping"): the phone's text size setting multiplies every word, up to three times.
+// Nothing set a limit, so tiles, tables and bars overran. Words still grow with the setting, up to one and a half times;
+// every screen is looked at in that size (scripts/look.mjs --text 1.5). A Text can set its own limit.
+const React = require('react');
+const RN = require('react-native');
+
+const MOST = 1.5;
+const limited = (name) => {
+  const Limited = (props) => React.createElement(RN[name], { maxFontSizeMultiplier: MOST, ...props });
+  Limited.displayName = name;
+  return Limited;
+};
+// everything else is React Native's own, still loaded only when it is asked for
+module.exports = Object.create(RN, {
+  Text: { value: limited('Text'), enumerable: true },
+  TextInput: { value: limited('TextInput'), enumerable: true }
+});

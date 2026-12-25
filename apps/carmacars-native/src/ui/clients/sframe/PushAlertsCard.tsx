@@ -150,7 +150,7 @@ export const PushAlertsCard: ClientComp<{ publicKey: string | null; portal: Push
                 <Text style={[type.body, { fontFamily: font.semi }]}>{w.label}</Text>
                 <Small>{w.hint}</Small>
               </View>
-              <Switch value={v} disabled={pending} onValueChange={(x) => void toggle(t, x)} accessibilityLabel={w.label} accessibilityHint={w.hint} trackColor={{ true: color.red, false: color.line }} testID={`push-topic-${t}`} />
+              <Switch value={v} disabled={pending} onValueChange={(x) => void toggle(t, x)} accessibilityLabel={w.label} accessibilityHint={w.hint} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} testID={`push-topic-${t}`} />
             </View>
           );
         })}
@@ -158,7 +158,7 @@ export const PushAlertsCard: ClientComp<{ publicKey: string | null; portal: Push
           <View style={s.opt}>
             <Text style={[type.small, { flex: 1, flexShrink: 1, color: color.ink }]}>A different choice on this device only</Text>
             <Switch value={deviceOnly} disabled={pending} onValueChange={(yes) => void saveDevice(yes ? [...topics] : null, own)} accessibilityLabel="A different choice on this device only"
-              trackColor={{ true: color.red, false: color.line }} testID="push-device-only" />
+              trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} testID="push-device-only" />
           </View>
         ) : null}
         <Small style={{ marginTop: space.sm }}>{deviceOnly ? 'This device keeps its own choice; your other devices keep theirs.' : state.chosen ? 'Your choice applies to all your devices.' : 'Set for your role. Your choice applies to all your devices.'} Sign-in links and codes never come as alerts.</Small>

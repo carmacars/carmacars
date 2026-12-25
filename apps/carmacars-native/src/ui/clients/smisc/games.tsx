@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useWindow } from '@/ui/layout';
 import Svg, { Circle, Defs, G, LinearGradient, Mask, Path, Polygon, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { Button } from '@/ui/kit';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
@@ -27,7 +28,7 @@ function Live({ children }: { children: ReactNode }) {
 }
 const B = ({ children }: { children: ReactNode }) => <Text style={{ color: color.red }}>{children}</Text>;
 function Stage({ children }: { children: ReactNode }) { return <View style={s.stage}>{children}</View>; }
-const useBox = (max: number) => { const { width } = useWindowDimensions(); return Math.min(max, width - 2 * space.lg - 2 * space.lg - 8); };
+const useBox = (max: number) => { const { width } = useWindow(); return Math.min(max, width - 2 * space.lg - 2 * space.lg - 8); };
 
 // ---------------------------------------------------------------- the wheel
 const WHEEL = [color.black, color.red, color.white];

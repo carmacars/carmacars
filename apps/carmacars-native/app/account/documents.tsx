@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import type { AccDoc } from '@/logic/account/shared';
 import { when } from '@/logic/format';
 import { openSite } from '@/native';
-import { color, font, space, type } from '@/theme';
-import { Busy, Button, Empty, Failed, Line, Screen, Small } from '@/ui/kit';
-import { Head, Section } from '@/ui/account/parts';
+import { color, space } from '@/theme';
+import { Busy, Empty, Failed, Screen, Small } from '@/ui/kit';
+import { IconTile, ItemRow, SectionHead } from '@/ui/look';
 
 // Your documents (/account/documents): the photo report of each rental checked in, then every agreement, receipt,
 // statement and upload. A file opens from a short-lived signed link the server makes after the database checks it is yours.
@@ -26,37 +26,26 @@ export default function Documents() {
     if (x.ok) await openSite(x.data.url, config?.site_url); else setErr(x.message);
   };
   return (
-    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-documents">
+    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-documents" grouped>
       <Stack.Screen options={{ title: 'Your documents' }} />
-      <Head title="Your documents" purpose="Your rental agreements, receipts, statements and the photos you uploaded." />
       {r.loading ? <Busy label="Loading your documents" /> : !r.data ? <Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /> : (<>
         {r.data.reports.length > 0 ? (
-          <Section title="Photo reports" testID="photo-reports">
-            {r.data.reports.map((n, i) => (
-              <View key={n}>
-                {i > 0 ? <Line /> : null}
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm }}>
-                  <Text style={[type.body, { flexShrink: 1 }]}>Check-in and check-out, booking {n}</Text>
-                  <Button label="View" variant="outline" style={{ marginBottom: 0, minHeight: 40 }} onPress={() => go(`/account/bookings/${encodeURIComponent(n)}/condition-report`)} />
-                </View>
-              </View>
-            ))}
-          </Section>
+          <View testID="photo-reports">
+            <SectionHead title="Photo reports" style={{ marginTop: 0 }} />
+            {r.data.reports.map((n) => <ItemRow key={n} lead={<IconTile icon="camera" size={44} />} title="Check-in and check-out" sub={`Booking ${n}`} onPress={() => go(`/account/bookings/${encodeURIComponent(n)}/condition-report`)} />)}
+          </View>
         ) : null}
         {err ? <Small style={{ color: color.red, marginBottom: space.sm }}>{err}</Small> : null}
-        {!r.data.docs.length ? <Empty title="No documents yet." body="Agreements, receipts and statements appear here once you book." /> : (
-          <Section>
-            {r.data.docs.map((d, i) => (
-              <View key={d.id} testID={`doc-${d.id}`}>
-                {i > 0 ? <Line /> : null}
-                <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{d.kind === 'rental_agreement' && d.title?.startsWith('Blind Spot') ? d.title : KIND[d.kind] ?? d.title}</Text>
-                {ID.includes(d.kind) && d.purge_after ? <Small>Deleted after {when(d.purge_after, false)}</Small> : null}
-                <Small>{[d.booking_number ? `Booking ${d.booking_number}` : null, when(d.created_at, false)].filter(Boolean).join(' · ')}</Small>
-                {d.purged ? <Small>Deleted</Small>
-                  : <Button label={ID.includes(d.kind) ? 'View' : 'Download'} variant="outline" busy={busy === d.id} onPress={() => void open(d)} style={{ marginTop: space.sm, alignSelf: 'flex-start', minHeight: 40 }} />}
-              </View>
+        {!r.data.docs.length ? <Empty title="No documents yet." icon="file" body="Agreements, receipts and statements appear here once you book." /> : (
+          <View>
+            {r.data.reports.length > 0 ? <SectionHead title="Documents" /> : null}
+            {r.data.docs.map((d) => (
+              <ItemRow key={d.id} testID={`doc-${d.id}`} lead={<IconTile icon={ID.includes(d.kind) ? 'user' : d.kind === 'receipt' || d.kind === 'renter_statement' ? 'wallet' : 'file'} size={44} />}
+                title={(d.kind === 'rental_agreement' && d.title?.startsWith('Blind Spot') ? d.title : KIND[d.kind] ?? d.title) || 'Document'}
+                sub={[d.booking_number ? `Booking ${d.booking_number}` : null, when(d.created_at, false), ID.includes(d.kind) && d.purge_after ? `Deleted after ${when(d.purge_after, false)}` : null].filter(Boolean).join(', ')}
+                right={d.purged ? 'Deleted' : busy === d.id ? 'Opening' : null} label={`${ID.includes(d.kind) ? 'View' : 'Download'}: ${KIND[d.kind] ?? d.title}, ${when(d.created_at, false)}`} onPress={d.purged ? undefined : () => void open(d)} />
             ))}
-          </Section>
+          </View>
         )}
       </>)}
     </Screen>
