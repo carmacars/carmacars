@@ -406,3 +406,30 @@ select test.eq('overdue: the rent paid as well, nothing is owed', test.or_owed('
 update booking_line_items set amount_cents = amount_cents + 10000, unit_amount_cents = unit_amount_cents + 10000 where booking_id = test.id('booking:OR-27') and stage = 'booking' and charge_type = 'rental_charge';
 update bookings set total_due_at_booking_cents = total_due_at_booking_cents + 10000 where id = test.id('booking:OR-27');
 select test.eq('overdue: a paid extension folded into the total is not asked for again', test.or_owed('OR-27'), 0::bigint);
+-- a second extension, paid and not folded, beside the folded one: each is judged by itself
+insert into booking_line_items (booking_id, charge_type, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, payment_id, created_at)
+select test.id('booking:OR-27'), 'rental_charge', 1, 12000, 12000, false, 0, f.revenue_class, 'extension', test.or_pay('OR-27', 'ext2', 'extension', 12000), now() + interval '1 day' from fee_types f where f.code = 'rental_charge';
+update bookings set rental_charge_cents = rental_charge_cents + 12000 where id = test.id('booking:OR-27');
+select test.eq('overdue: one extension folded, the next one not, all paid: nothing is owed', test.or_owed('OR-27'), 0::bigint);
+update payments set status = 'failed' where id = test.id('orp:ext');
+select test.eq('overdue: the folded extension not paid is owed, the paid one beside it does not hide it', test.or_owed('OR-27'), 10000::bigint);
+update payments set status = 'succeeded' where id = test.id('orp:ext');
+-- damage, a toll and a deductible paid are never rent, tied to a line or not; the refund cases
+select test.mk_booking('OR-28', 'ORM', 'or_r', '2025-08-01 10:00', '2025-08-04 10:00', 'closed');
+update payments set status = 'failed' where booking_id = test.id('booking:OR-28');
+insert into booking_statements (id, booking_id, statement_number, kind) values (test.id('st:OR-28'), test.id('booking:OR-28'), 'RS-OR28', 'check_in');
+create temp table or_rent28 as select total_due_at_booking_cents as c from bookings where id = test.id('booking:OR-28');
+select test.or_pay('OR-28', 'dmg', 'damage', 500000), test.or_pay('OR-28', 'tolls', 'toll_ticket', 500000), test.or_pay('OR-28', 'ded', 'deductible', 500000);
+select test.eq('overdue: damage, a toll and a deductible paid do not hide the unpaid rent', test.or_owed('OR-28'), (select c from or_rent28));
+select test.or_pay('OR-28', 'rent28', 'booking_total', (select c from or_rent28)), test.or_pay('OR-28', 'tip28', 'tip', 1000), test.or_later('OR-28', 5000, test.or_pay('OR-28', 'fee28', 'post_rental', 5000));
+select test.eq('overdue: with the rent paid nothing is owed', test.or_owed('OR-28'), 0::bigint);
+create function test.or_refund(p_pay text, p_reason text, p_cents bigint) returns void language sql as $$
+  insert into refunds (booking_id, payment_id, reason, amount_cents, status, approved_by, paid_at) values (test.id('booking:OR-28'), test.id('orp:' || p_pay), p_reason, p_cents, 'paid', test.id('or_admin'), now()) $$;
+select test.or_refund('tip28', 'other', 5000);
+select test.eq('overdue: a later charge given back under the wrong payment does not make the rent owed', test.or_owed('OR-28'), 0::bigint);
+select test.or_refund('rent28', 'goodwill', 5000);
+select test.eq('overdue: rent given back as goodwill is not asked for again', test.or_owed('OR-28'), 0::bigint);
+update payments set method = 'card' where id = test.id('orp:rent28');
+select test.eq('overdue: and the Money tab does not ask for it either', app.booking_part_open(test.id('booking:OR-28'), 'balance'), 0::bigint);
+select test.or_refund('rent28', 'duplicate', 7000);
+select test.eq('overdue: rent given back for another reason is owed', test.or_owed('OR-28'), 7000::bigint);
