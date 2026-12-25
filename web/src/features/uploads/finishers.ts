@@ -1,6 +1,9 @@
 import { oneScreenHandover, selfPickup } from '@/server/actions/self-handover';
 import { staffDo } from '@/server/actions/staff-tools';
+import { setReviewPhotos } from '@/server/actions/renter-extras';
+import { renterAccidentMedia } from '@/server/actions/accident';
 import { Refused, type Result } from './outbox-core';
+import { asMedia } from './media';
 
 // The saves that wait for photos. Each gets the arguments the screen had when Save was pressed, plus only the photos
 // that arrived. A server refusal (a deposit not taken, a signature missing) is shown on the upload line with a way back.
@@ -19,6 +22,17 @@ export function allPhotos(p: Pick<Pending, 'kept' | 'tail'>, results: Result[]):
 }
 
 export async function finish(kind: string, args: unknown, results: Result[]): Promise<void> {
+  if (kind === 'review') {
+    const r = await setReviewPhotos((args as { number: string }).number, [...(args as { kept: string[] }).kept, ...results.map((x) => String(x.path))].slice(0, 6));
+    if (!r.ok) throw new Refused(r.message);
+    return;
+  }
+  if (kind === 'accident-media') {
+    const a = args as { number: string; incident: string };
+    const r = await renterAccidentMedia(a.number, a.incident, results.map(asMedia));
+    if (!r.ok) throw new Refused(r.message);
+    return;
+  }
   const p = args as Pending;
   const photos = allPhotos(p, results);
   if (kind === 'returned') {

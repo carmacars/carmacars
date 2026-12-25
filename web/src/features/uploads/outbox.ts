@@ -57,7 +57,8 @@ const store: Store = {
 function make(): Outbox {
   const box = new Outbox(store, Date.now, () => typeof navigator === 'undefined' || navigator.onLine !== false);
   box.sender('form', async (j) => (await import('./senders')).sendForm(j));
-  for (const kind of ['handover', 'owner-handoff', 'returned']) box.finisher(kind, async (args, results) => (await import('./finishers')).finish(kind, args, results));
+  box.sender('owner-doc', async (j) => (await import('./senders')).sendOwnerDoc(j));
+  for (const kind of ['handover', 'owner-handoff', 'returned', 'review', 'accident-media']) box.finisher(kind, async (args, results) => (await import('./finishers')).finish(kind, args, results));
   if (typeof window !== 'undefined') {
     try { void navigator.locks.request(lockName(tab), () => new Promise<void>(() => {})); } catch { /* an old browser: one tab */ }
     window.addEventListener('online', () => box.run());
