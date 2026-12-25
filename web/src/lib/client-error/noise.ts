@@ -28,7 +28,7 @@ export const cutOff = (message: string, digest?: string): boolean => /#419\b/.te
  *  part again (HYDRATION_WATCH_SCRIPT). Elements by tag, test id, id or class; texts as their shape only: every word is "a"
  *  (or "A"), every digit 9, a special space by its code. No text of the page leaves the browser. null: nothing differs. */
 export type DiffNode = { nodeType: number; nodeName: string; nodeValue: string | null; childNodes: ArrayLike<DiffNode>; id?: string; className?: unknown; getAttribute?(n: string): string | null };
-export type DiffRecord = { removedNodes: ArrayLike<DiffNode>; addedNodes: ArrayLike<DiffNode> };
+export type DiffRecord = { target?: DiffNode; removedNodes: ArrayLike<DiffNode>; addedNodes: ArrayLike<DiffNode> };
 export function textShape(s: string): string {
   return s.replace(/\p{Lu}[\p{L}\p{M}]*/gu, 'A').replace(/(?!A)\p{L}[\p{L}\p{M}]*/gu, 'a').replace(/\p{N}/gu, '9').replace(/[^\x20-\x7e]/gu, (c) => `\\u${c.codePointAt(0)!.toString(16)}`).slice(0, 60);
 }
@@ -52,15 +52,19 @@ function firstDifference(a: DiffNode, b: DiffNode, path: string[]): string | nul
   return null;
 }
 export function hydrationDiff(records: ArrayLike<DiffRecord>): string | null {
-  const els = (k: keyof DiffRecord) => Array.from(records).flatMap((r) => Array.from(r[k])).filter((n) => n.nodeType === 1);
+  const els = (k: 'removedNodes' | 'addedNodes') => Array.from(records).flatMap((r) => Array.from(r[k])).filter((n) => n.nodeType === 1 && !/^(link|script|style|meta|title|template)$/i.test(n.nodeName));
   const added = els('addedNodes');
+  let alone: DiffNode | null = null;
   for (const was of els('removedNodes').slice(0, 40)) {
     const i = added.findIndex((n) => nodeLabel(n) === nodeLabel(was));
-    if (i < 0) continue;
+    if (i < 0) { alone ??= was; continue; }
     const d = firstDifference(was, added.splice(i, 1)[0]!, []);
     if (d) return d.slice(0, 300);
   }
-  return null;
+  // an element with no counterpart: the server had one that React did not draw, or the other way round
+  if (!alone && !added.length) return null;
+  const home = Array.from(records).find((r) => Array.from(r[alone ? 'removedNodes' : 'addedNodes']).includes((alone ?? added[0])!))?.target;
+  return `${home ? `${nodeLabel(home)}: ` : ''}only ${alone ? 'on the server' : 'in the browser'} ${nodeLabel((alone ?? added[0])!)}`.slice(0, 300);
 }
 
 /** REQ-1059 (Dec 22): an error from another window (an iframe, or a script an extension or autofill puts in the page) is not

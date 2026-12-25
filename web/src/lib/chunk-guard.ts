@@ -27,7 +27,7 @@ try{w.fetch(w.location.href,{cache:'reload',credentials:'same-origin'}).then(go,
 w.addEventListener('error',function(e){var t=e.target;
 if(t&&t!==w&&(t.tagName==='SCRIPT'||(t.tagName==='LINK'&&/stylesheet|preload/.test(t.rel||'')))){if(ours(t.src||t.href))reload();return}
 var m=e.message||(e.error&&e.error.name)||'';if(RE.test(String(m))||(!w.__ccKeep&&CUT.test(String(m))))reload()},true);
-w.addEventListener('unhandledrejection',function(e){var r=e.reason,m=typeof r==='string'?r:r?(r.name||'')+' '+(r.message||''):'';if(RE.test(m))reload()});
+w.addEventListener('unhandledrejection',function(e){var r=e.reason,m=typeof r==='string'?r:r?(r.name||'')+' '+(r.message||''):'';if(RE.test(m)||(!w.__ccKeep&&CUT.test(m)))reload()});
 w.addEventListener('load',function(){try{var es=w.performance.getEntriesByType('resource');
 for(var i=0;i<es.length;i++){var x=es[i];if(x.name.indexOf('/_next/static/')!==-1&&typeof x.responseStatus==='number'&&x.responseStatus>=400){reload();return}}}catch(e){}});
 })(window);`;

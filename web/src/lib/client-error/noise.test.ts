@@ -59,7 +59,8 @@ test('REQ-1302: a hydration report says where the page differs, with shapes and 
   assert.equal(diff(page('Sam Example, 2:05\u202fp.m.'), page('Sam Example, 14:05')), 'section[bk-CC-9] > p[due]: server "A A, 9:99\\u202fa.a.", browser "A A, 99:99"');
   assert.equal(diff(page('x'), page('x', el('ul', 'late'))), 'section[bk-CC-9]: only in the browser ul[late]');
   assert.equal(diff(page('x', el('form', '')), page('x', el('div', ''))), 'section[bk-CC-9]: server form, browser div');
-  assert.equal(diff(page('x'), page('x')), null);
+  const lost = el('p', 'note', 'x');
+  assert.equal(hydrationDiff([{ target: el('footer', 'site'), removedNodes: [lost], addedNodes: [] }]), 'footer[site]: only on the server p[note]');
   // #419: without a digest the answer was cut off, with one the server failed
   assert.deepEqual([cutOff('Minified React error #419; visit', undefined), cutOff('Minified React error #419; visit', '385313'), cutOff('Minified React error #418; visit')], [true, false, false]);
 });
