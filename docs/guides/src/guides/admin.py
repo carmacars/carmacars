@@ -131,6 +131,13 @@ def build():
         'Change the list only if the business\'s Admin address changes.',
     ])
 
+    g.task('One page per person', 'See who a staff member is and open every record of theirs.')
+    g.steps([
+        f'{P("People", "Staff")}: press the person\'s name. The same page opens from their name on a booking (Sales credit), a task and a receipt.',
+        f'Records opens their open tasks, {B("Sales and commissions")}, {B("Scorecard")}, {B("Academy")} and {B("Agreements")}.',
+        f'Press {B("Manage")} to change their name, functions, manager or access on their row in Staff and roles.',
+    ])
+
     g.task('Staff scorecards', 'See how each assistant is doing against the targets.')
     g.steps([
         f'On a staff member\'s row in Staff and roles, press {B("Scorecard")}.',
@@ -574,6 +581,10 @@ def build():
         'The copy is written by itself from the car\'s facts and published when it passes the checks: nothing to type. To change a line, press Change; that field is then locked and kept by every new version.',
         'Under Photos, each public photo shows its plate state: Plate not checked, Plate covered or No plate visible.',
     ], shot=S('admin/10-listing-review-desktop', 0, 0, 1440, 1100, pins=[(1, 297, 183), (2, 1240, 522), (3, 286, 1175), (4, 1078, 1175)]))
+
+    g.task('Say what each photo shows', f'{P("Cars", "Vehicles")}, a car, then the {B("Listing")} tab.')
+    g.para(f'{B("What each photo shows")} lists the car\'s own photos in the site\'s order. Choose the view each one shows. The side and front views come first, '
+           'so an inside photo never leads the page. A view has one photo: the photo that had it moves down.')
 
     g.task('Cover the licence plate', f'On each public photo press {B("Cover the plate")}. The editor opens.')
     g.steps([

@@ -14,7 +14,8 @@ export interface ChannelState {
   calls: Array<{ at: string; partner: string | null; key: string | null; call: string; ok: boolean; code: string | null }>;
 }
 const SCOPES: Array<[string, string, boolean]> = [['availability:read', 'Locations and cars', true], ['rates:read', 'Availability and prices', true],
-  ['bookings:create', 'Send booking requests', false], ['bookings:cancel', 'Cancel their own requests', false]];
+  ['bookings:create', 'Send booking requests', false], ['bookings:cancel', 'Cancel their own requests', false],
+  ['cars:post', 'Send cars their visitors want to list with us', false]];
 const when = (s: string | null) => (s ? new Date(s).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }) : 'never');
 // A partner company's key (7394, REQ-1278) carries these two scopes only, never a listing scope.
 const PARTNER_SCOPES: Array<[string, string, boolean]> = [['partner:availability', 'Free and busy days', true], ['partner:leads', 'Requests on their cars', true]];

@@ -252,6 +252,22 @@ select test.eq('1 its post is a custom draft by staff, beside the daily post',
   (select count(*)::int from social_drafts where slot_date = app.local_date(now()) and kind = 'custom' and source = 'staff' and caption like 'Test 829 sale at CarmaCars%'), 1);
 select test.eq('1 the daily post is untouched', (select count(*)::int from social_drafts where slot_date = app.local_date(now()) and kind = 'seasonal' and source = 'auto'), 1);
 
+-- 7599 (REQ-669): the email's words, and the To do for an event whose dates nobody entered
+select test.eq('7599 a sale is written in small letters in the email', (select c.payload ->> 'lead_text' from marketing_campaigns c join promo_calendar p on p.id = c.promo_id where p.slug = 'test-829-sale'),
+  'our test 829 sale offer is on. Use the code below on any car.');
+select test.eq('7599 the next usual month: this month counts, a past month is next year, no month is null',
+  app.event_month_next('July and August', date '2026-07-20') || '/' || app.event_month_next('May to October', date '2026-07-20') || '/' || coalesce(app.event_month_next('through the year', date '2026-07-20')::text, 'null'),
+  '2026-07-01/2027-05-01/null');
+create temp table t7599 as select slug, starts_on, ends_on, usual_months from seo_events where slug in ('tiff', 'cne');
+update seo_events set starts_on = null, ends_on = null, usual_months = to_char(app.local_date(now()) + 60, 'FMMonth') where slug = 'tiff';
+update seo_events set starts_on = null, ends_on = null, usual_months = to_char(app.local_date(now()) + 200, 'FMMonth') where slug = 'cne';
+delete from tasks where dedupe_key = 'promo_calendar_settings';
+select app.job_promo_calendar(now());
+select test.eq('7599 the To do names the event held in two months, not the one far off',
+  (select (detail like '%(TIFF)%') || '/' || (detail like '%(CNE)%') from tasks where dedupe_key = 'promo_calendar_settings' and status = 'open'), 'true/false');
+update seo_events e set starts_on = x.starts_on, ends_on = x.ends_on, usual_months = x.usual_months from t7599 x where x.slug = e.slug;
+drop table t7599;
+
 -- a promo whose email day passed weeks ago is not sent late
 insert into promo_calendar (slug, name, kind, starts_on, ends_on, discount_bps, reward_cents)
 values ('test-829-late', 'Test 829 late', 'sale', app.local_date(now()) - 30, app.local_date(now()) + 30, 1000, 0);
@@ -310,3 +326,23 @@ select test.ok('the model names are read',
   and app.car_model_family('BMW', 'X5M', null) ->> 'model' = 'X5 M' and app.car_model_family('BMW', 'X4M40', null) ->> 'trim' = 'M40'
   and app.car_model_family('Mercedes-Benz', 'GTS', null) ->> 'trim' = 'GT S' and app.car_model_family('Mercedes-Benz', 'Maybach', 'Sedan') ->> 'model' = 'S-Class'
   and app.car_model_family('BMW', 'M440i', 'Gran Coupe') ->> 'model' = '4 Series');
+
+-- ================================================================ REQ-1373: a page error that only paused keeps its report open
+select test.heal_errors('/heal-quiet', 15);
+select app.job_heal(now());
+delete from client_errors where path = '/heal-quiet';
+select app.job_heal(now() + interval '20 minutes');
+select app.heal_close_reports(now() + interval '3 hours');
+select test.eq('REQ-1373 an escalated page error that went quiet by itself leaves its report open',
+  (select format('%s|%s|%s', i.status, i.healed_by, b.status) from heal_incidents i join bug_reports b on b.id = i.bug_report_id where i.fingerprint = 'site_error:/heal-quiet'),
+  'healed|itself|new');
+update bug_reports set status = 'fixed', fixed_in = 'self-healing', status_changed_at = now() - interval '1 day'
+ where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id;
+select app.heal_close_reports(now() + interval '3 hours');
+select test.eq('REQ-1373 a report closed by itself opens again when the problem was seen after the close',
+  (select status from bug_reports where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id), 'triaged');
+update heal_incidents set healed_by = 'playbook' where fingerprint = 'site_error:/heal-quiet';
+update bug_reports set context = context || '{"kept_open": true}' where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id;
+select app.heal_close_reports(now() + interval '5 hours');
+select test.eq('REQ-1373 a report a person or a migration kept open is never closed by the sweep',
+  (select status from bug_reports where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id), 'triaged');

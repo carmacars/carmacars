@@ -66,7 +66,7 @@ export default async function StaffPerson({ params, searchParams }: { params: Pr
           ['Access ended', active ? null : [a?.ended_on ? d(a.ended_on) : '', a?.end_reason ?? ''].filter(Boolean).join(': ')],
           ['Approval limits', profile ? `${$(profile.single_limit_cents)} alone, a second approval above ${$(profile.dual_approval_threshold_cents)}` : null]]} />
       </Card>
-      <Card title={`Open tasks (${tasks.rows.length})`} testId="person-tasks">
+      <Card title={`Open tasks (${tasks.rows.length})`} testId="person-tasks" aside={<Link prefetch={false} className="link small" href={`/admin/tasks?person=${id}`}>All of them</Link>}>
         <Table<R> list="tasks" order="To do: what is due first" rows={tasks.rows} limit={10} empty="No open tasks." cols={[
           { key: 'due_at', label: 'Due', render: (r) => <span className={typeof r.due_at === 'string' && new Date(r.due_at) < new Date() ? 'adm-late' : undefined}>{t(r.due_at)}</span> },
           { key: 'title', label: 'Task', className: 'wrap', render: (r) => <Link prefetch={false} className="link" href={adminTaskHref({ task_type: String(r.task_type ?? ''), booking_number: (r.booking_number as string | null) ?? null,
@@ -78,7 +78,7 @@ export default async function StaffPerson({ params, searchParams }: { params: Pr
         <Kv rows={[['Earned', $(pay.totals.earned)], ['Waiting for approval', $(pay.totals.pending)], ['Approved, to pay', $(pay.totals.approved)], ['Paid', $(pay.totals.paid)],
           ['Own commission rate', sales?.staff.commission_bps ? pctBps(sales.staff.commission_bps) : null]]} />
       </Card>}
-      <Card title="Documents" testId="person-documents" aside={<Link prefetch={false} className="link small" href="/admin/settings/staff#c-staff-agreements">Staff agreements</Link>}>
+      <Card title="Documents" testId="person-documents" aside={<span className="row"><Link prefetch={false} className="link small" href={`/admin/academy/staff/${id}`}>Academy</Link><Link prefetch={false} className="link small" href="/admin/settings/staff#c-staff-agreements">Staff agreements</Link></span>}>
         <Kv rows={[['Staff agreement', gate ? stateWords(gate) : agreement?.signed ? `Signed ${d(agreement.signed.on)}` : agreement?.open ? `Sent ${d(agreement.open.sent_at)}, not signed` : 'Not signed'],
           ['Copy', agreementDoc ? <a className="link" href={`/admin/documents/${agreementDoc}`} target="_blank" rel="noreferrer">Open the agreement</a> : null]]} />
       </Card>

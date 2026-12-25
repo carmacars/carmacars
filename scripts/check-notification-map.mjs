@@ -11,6 +11,8 @@
 //   - the code's audience (or also_sent_to) is not the portal it is listed for
 //   - an email code has no template (templates/<code>.html and .txt)
 //   - an event touches no portal, or a portal name is not an audience
+//   - an alert's page (a link_path, a notification_link_paths row or a default page of app.alert_default_path) is no page of the
+//     website and not one of the moved addresses of web/src/lib/moved-paths.ts: a tap would open an empty screen (REQ-1364)
 //   - a code the database emits (app.emit_event('code', ...) in a migration, web/src or an Edge Function) has no catalogue row
 // 'rule:<name>' is an in-app alert of staff_alert_rules (Admins and the people on duty); 'gap: <why>' entries (a portal touched, no message yet) are printed on every run so they are not forgotten.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -88,12 +90,31 @@ for (const f of srcFiles) {
 }
 for (const [code, f] of emitted) if (!codes.has(code)) bad('emitted with no catalogue row', `${code} (${f})`);
 
+// every page a portal alert opens exists (REQ-1364, Dec 24: 24 alerts opened an empty screen in the app)
+const APP_DIR = join(ROOT, 'web', 'src', 'app');
+const moved = [...readFileSync(join(ROOT, 'web', 'src', 'lib', 'moved-paths.ts'), 'utf8').matchAll(/\[\s*'(\/[^']+)'\s*,\s*'[^']*'\s*\]/g)].map((m) => new RegExp(`^${m[1].replace(/:\w+(\([^)]*\))?\*?/g, '[^/]+')}$`));
+const pageAt = (dir, segs) => {
+  if (!segs.length) return existsSync(join(dir, 'page.tsx')) || existsSync(join(dir, 'route.ts'));
+  const dirs = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name) : [];
+  return (dirs.includes(segs[0]) && pageAt(join(dir, segs[0]), segs.slice(1))) || dirs.some((d) => /^\[[^.]+\]$/.test(d) && pageAt(join(dir, d), segs.slice(1)));
+};
+const pages = new Map();
+for (const f of walk(join(ROOT, 'supabase', 'migrations'), (n) => n.endsWith('.sql'))) {
+  const t = readFileSync(f, 'utf8');
+  if (!/notification_link_paths|link_path|function app\.alert_default_path/.test(t)) continue;
+  for (const m of t.matchAll(/'(\/(?:account|owner|investor|admin|staff)(?:\/[^'\s]*)?)'/g)) if (!m[1].endsWith('/') && !pages.has(m[1])) pages.set(m[1], f.replace(ROOT + '/', ''));
+}
+for (const [p, f] of pages) {
+  const path = p.replace(/\{\{[^}]+\}\}/g, 'x').split(/[?#]/)[0].replace(/\/+$/, '');
+  if (!pageAt(APP_DIR, path.split('/').filter(Boolean)) && !moved.some((r) => r.test(path))) bad('an alert opens no page', `${p} (${f})`);
+}
+
 const mapped = new Set(Object.values(map.events).flatMap((p) => Object.values(p).flat()));
 
 const unmapped = [...codes].filter(([c, v]) => v.email && !mapped.has(c)).map(([c]) => c);
 if (process.argv.includes('--json')) console.log(JSON.stringify({ problems, gaps, unmapped }, null, 1));
 else {
-  console.log(`notification map: ${Object.keys(map.events).length} events, ${codes.size} codes (${cat.emails.length} emails), ${emitted.size} emitted codes, ${unmapped.length} email codes not in the map (digests, marketing, reminders)`);
+  console.log(`notification map: ${Object.keys(map.events).length} events, ${codes.size} codes (${cat.emails.length} emails), ${emitted.size} emitted codes, ${pages.size} pages, ${unmapped.length} email codes not in the map (digests, marketing, reminders)`);
   for (const g of gaps) console.log(`  GAP     ${g}`);
   for (const p of problems) console.log(`  FAIL    ${p}`);
 }

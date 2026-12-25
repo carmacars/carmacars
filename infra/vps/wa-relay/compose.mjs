@@ -6,9 +6,9 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 export const MAX_LINES = 10;
 export const MAX_CHARS = 1500;
 
-/** One post for a per-day release (id u<YYYYMMDD>), or null when it has nothing for staff. */
-export function messageFor(id, release) {
-  const items = release?.sections?.staff ?? [];
+/** One post for a per-day release (id u<YYYYMMDD>), or null when it has nothing for staff. `lines` keeps every line the post
+ *  stands for, so a later deploy of the same day posts only what is new. */
+export function messageFor(id, release, items = release?.sections?.staff ?? []) {
   if (!items.length) return null;
   const [y, m, d] = release.date.split('-').map(Number);
   const lines = items.slice(0, MAX_LINES).map((t) => `• ${t}`);
@@ -17,19 +17,35 @@ export function messageFor(id, release) {
   if (more > 0) text += `\n• and ${more} more`;
   text += `\n\nOpen What's new in your portal for the full list.`;
   if (text.length > MAX_CHARS) text = text.slice(0, MAX_CHARS - 1).replace(/\s+\S*$/, '') + '…';
-  return { id, date: release.date, text };
+  return { id, date: release.date, text, lines: items };
 }
 
-/** The posts still owed: releases dated `since` or later, with words for staff, whose id is not in `done` (the ids already
- *  waiting, sent or failed on the server). Oldest first. */
-export function owed(data, since, done) {
-  const have = new Set(done);
+/** The posts still owed: releases dated `since` or later with staff lines no post holds yet. Oldest first.
+ *  `posts`: the ones on the server, { dir: 'outbox' | 'sent' | 'failed', id, lines? }. A day has one id until it is sent; lines
+ *  that ship later the same day join the post while it waits, and go as a second post (u<YYYYMMDD>-2) once it was sent. */
+export function owed(data, since, posts) {
   return Object.entries(data.releases)
-    .filter(([id, r]) => /^u\d{8}$/.test(id) && r.date >= since && !have.has(id))
+    .filter(([id, r]) => /^u\d{8}$/.test(id) && r.date >= since)
     .sort(([, a], [, b]) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
-    .map(([id, r]) => messageFor(id, r))
+    .map(([id, r]) => {
+      const mine = posts.filter((p) => p.id === id || p.id.startsWith(`${id}-`));
+      const gone = mine.filter((p) => p.dir !== 'outbox'), waiting = mine.find((p) => p.dir === 'outbox');
+      if (gone.some((p) => !p.lines)) return null; // sent before posts kept their lines
+      const had = new Set(gone.flatMap((p) => p.lines));
+      const items = (r.sections.staff ?? []).filter((t) => !had.has(t));
+      if (waiting && items.every((t) => waiting.lines?.includes(t))) return null;
+      return messageFor(waiting?.id ?? (gone.length ? `${id}-${gone.length + 1}` : id), r, items);
+    })
     .filter(Boolean);
 }
+
+/** The server's posts from `grep -H "" outbox/u*.json sent/u*.json failed/u*.json`: one "dir/id.json:{...}" a line. */
+export const postsFrom = (text) => text.split('\n').flatMap((l) => {
+  const m = /^(outbox|sent|failed)\/(u\d{8}(?:-\d+)?)\.json:(.*)$/.exec(l);
+  if (!m) return [];
+  let lines; try { lines = JSON.parse(m[3]).lines; } catch { /* a post without its lines */ }
+  return [{ dir: m[1], id: m[2], lines: Array.isArray(lines) ? lines : undefined }];
+});
 
 /** One `wa-relay.sh pair` run waits 10 minutes. A request older than that is dropped: left in place, every reconnect asked WhatsApp
  *  for another code until it refused all of them (rate-overlimit, Dec 18 to 23), so the number could never be linked. */

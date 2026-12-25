@@ -412,7 +412,7 @@ export function buildDepth(x: DepthInput): DepthText {
       const m = v.maintenance;
       // a page of its own car and year: the figures are the tiles, the average they come from is one line
       const from = m.assumptions.split(':')[0]!.trim();
-      sections.push({ id: 'maintenance', heading: `Estimated maintenance cost`, stats: [{ value: money(m.per_year_cents), unit: 'a year', label: 'Maintenance, estimated', icon: 'wrench', key: true }, { value: money(m.per_10k_km_cents), unit: 'per 10,000 km', label: 'Maintenance by distance', icon: 'route' }], paras: x.brief ? [T(`${from}. A guide, not this car's bill.`)] : [T(`About ${money(m.per_year_cents)} a year, or ${money(m.per_10k_km_cents)} per 10,000 km, for this make and segment. ${m.assumptions}`), `Source: ${m.source}.`] });
+      sections.push({ id: 'maintenance', heading: `Estimated maintenance cost`, stats: [{ value: money(Math.round(m.per_year_cents / 100) * 100), unit: 'a year', label: 'Maintenance, estimated', icon: 'wrench', key: true }, { value: money(m.per_10k_km_cents), unit: 'per 10,000 km', label: 'Maintenance by distance', icon: 'route' }], paras: x.brief ? [T(`${from}. A guide, not this car's bill.`)] : [T(`About ${money(m.per_year_cents)} a year, or ${money(m.per_10k_km_cents)} per 10,000 km, for this make and segment. ${m.assumptions}`), `Source: ${m.source}.`] });
       attributions.push(`Maintenance costs: ${m.source_url}`);
     }
   }

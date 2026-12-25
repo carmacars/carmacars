@@ -157,6 +157,26 @@ test('API text: chat completions with the key and the schema, JSON read back; a 
   assert.equal((seen[1]!.body as { reasoning_effort?: string }).reasoning_effort, 'none');
 });
 
+test('REQ-836: on the Workers Free plan the image model answers text, never an interview score; any other refusal stays refused', async () => {
+  const seen: Array<Seen & { auth: string | null }> = [];
+  const free = (b: Record<string, unknown>) => (b.model === conf.textModel
+    ? { status: 403, json: { errors: [{ message: `AiError: Model ${conf.textModel} is not available on the Workers Free plan` }] } }
+    : { json: { choices: [{ message: { content: '{"reply":"Hi"}' } }] } });
+  const r = await apiText(conf, 0, api(free, seen)).generate(chatReq);
+  assert.ok(r.ok);
+  assert.equal(r.model, `workers_ai:${conf.visionModel}`);
+  // thinking off, and never reasoning_effort: the image model answers 400 to it
+  assert.deepEqual(seen.map((x) => { const b = x.body as Record<string, unknown>; return [b.model, b.reasoning_effort, b.chat_template_kwargs]; }),
+    [[conf.textModel, 'none', undefined], [conf.visionModel, undefined, { enable_thinking: false }]]);
+  // never where an answer hires a person or decides on the Protection Plan
+  for (const task of ['interview_score', 'value_estimate'] as const) {
+    const no = await apiText(conf, 0, api(free)).generate({ ...chatReq, task });
+    assert.ok(!no.ok && /Workers Paid/.test(no.message), task);
+  }
+  const off = await apiText(conf, 0, api(() => ({ status: 403, json: { errors: [{ message: 'Authentication error' }] } }))).generate(chatReq);
+  assert.ok(!off.ok && /AI_API_KEY/.test(off.message));
+});
+
 test('API: a bad key is unavailable at once; rate limited is asked again; down is unavailable, never a throw', async () => {
   process.env.AI_API_RETRY_WAIT_MS = '1';
   const bad = await apiText(conf, 0, api(() => ({ status: 401, json: { errors: [{ message: 'auth' }] } }))).generate(chatReq);

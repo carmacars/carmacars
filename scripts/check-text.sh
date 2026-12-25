@@ -47,6 +47,14 @@ if grep -rIl "STAND-IN" web/public 2>/dev/null | grep .; then
   echo "TEXT CHECK FAILED: a public asset carries the placeholder label STAND-IN (remove it or use the real photo)"
   exit 1
 fi
+# the phone number comes from Site settings, never from the code, the apps or the guides (REQ-104). Tests, generated files and the
+# App Store's own review form keep a number; the emails' sample values are not sent.
+OUR_NUMBER="$(git ls-files -z -- web/src web/scripts web/custom-worker.ts apps docs/guides scripts \
+  | xargs -0 grep -l -I -E '289[-. )]{0,2}312[-. ]?5991' -- 2>/dev/null \
+  | grep -v -E '\.test\.ts$|^web/src/generated/|^apps/[^/]+/store/' || true)"
+if [ -n "$OUR_NUMBER" ]; then
+  echo "TEXT CHECK FAILED: our phone number is written in the code (use Site settings; {{support_phone}} in a guide):"; echo "$OUR_NUMBER"; exit 1
+fi
 # the owner's standing requirements: ids, status, Done when, proof and test for done items
 node scripts/check-requirements.mjs
 # the Admin progress board lists every requirement of that file (REQ-530)
