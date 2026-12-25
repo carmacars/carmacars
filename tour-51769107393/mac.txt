@@ -284,3 +284,55 @@ PID    COMMAND          %CPU MEM
 2526   Spotlight        0.0  67M 
 72424  WidgetConfigurat 0.0  65M 
 2525   Family           0.0  64M 
+Fri Dec 25 11:03:13 UTC 2026
+11:03  up 48 mins, 1 user, load averages: 102.12 73.73 83.67
+Load Avg: 102.12, 73.73, 83.67 
+CPU usage: 55.70% user, 44.29% sys, 0.0% idle 
+SharedLibs: 157M resident, 27M data, 67M linkedit.
+MemRegions: 96985 total, 552M resident, 82M private, 1066M shared.
+PhysMem: 6965M used (2088M wired, 2522M compressor), 190M unused.
+VM: 308T vsize, 6144M framework vsize, 13984(0) swapins, 73708(0) swapouts.
+Networks: packets: 7686437/10G in, 500805/178M out.
+Disks: 2592652/74G read, 398493/33G written.
+
+PID    COMMAND          %CPU MEM 
+1610   SimRenderServer  0.0  208M
+1623   SpringBoard      0.0  205M
+1614   SimMetalHost     0.0  203M
+80332  MercuryPosterExt 0.0  180M
+1760   PosterBoard      0.0  115M
+1052   Runner.Worker    0.0  85M 
+1033   Runner.Listener  0.0  78M 
+463    Spotlight        0.0  74M 
+1616   SimMetalHost     0.0  68M 
+1645   backboardd       0.0  67M 
+2526   Spotlight        0.0  67M 
+72424  WidgetConfigurat 0.0  65M 
+2525   Family           0.0  64M 
+2524   WidgetRenderer_D 0.0  63M 
+Fri Dec 25 11:05:18 UTC 2026
+11:05  up 50 mins, 1 user, load averages: 101.75 76.15 82.81
+Load Avg: 111.21, 79.01, 83.75 
+CPU usage: 68.69% user, 31.30% sys, 0.0% idle 
+SharedLibs: 199M resident, 32M data, 64M linkedit.
+MemRegions: 96904 total, 817M resident, 111M private, 858M shared.
+PhysMem: 7017M used (2071M wired, 2499M compressor), 136M unused.
+VM: 308T vsize, 6144M framework vsize, 14316(0) swapins, 73708(0) swapouts.
+Networks: packets: 7923304/10G in, 521765/182M out.
+Disks: 2618157/75G read, 399947/33G written.
+
+PID    COMMAND          %CPU MEM 
+1610   SimRenderServer  0.0  209M
+1623   SpringBoard      0.0  205M
+1614   SimMetalHost     0.0  203M
+80332  MercuryPosterExt 0.0  180M
+1760   PosterBoard      0.0  115M
+1052   Runner.Worker    0.0  88M 
+1033   Runner.Listener  0.0  78M 
+463    Spotlight        0.0  74M 
+1645   backboardd       0.0  67M 
+2526   Spotlight        0.0  67M 
+72424  WidgetConfigurat 0.0  64M 
+2525   Family           0.0  64M 
+2524   WidgetRenderer_D 0.0  63M 
+1616   SimMetalHost     0.0  63M 
