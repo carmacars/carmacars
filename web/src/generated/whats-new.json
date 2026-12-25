@@ -1461,6 +1461,7 @@
     ],
     "staff": [
      "Missed call tasks stay open until you call or text back; unanswered ones of the last two days are back on your list",
+     "Changing a fee after a paid extension no longer charges the extra days twice.",
      "Changing one fee on a booking no longer changes the Protection Plan's price.",
      "Owner leads can now come from a partner site. The lead's message names the site and the car.",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
