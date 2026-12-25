@@ -2,7 +2,7 @@
 -- The order refused it ("not waiting for payment") until a day had passed. While it waits for payment it now takes the newest one.
 -- The first of the order's payments to succeed makes the card active and is written on it; any later one finds the order no longer
 -- waiting and is given back at once. So a payment that was given back can never make a card active, whichever payment the order holds.
--- (The order's id on a payment is written only by our server.) app.gift_order_paid is the live definition with that one change.
+-- (The order's id on a payment is written only by our server.) app.gift_order_paid is the live definition with that change and the line about a closed card.
 create or replace function app.gift_order_intent(p_id uuid, p_intent text) returns void
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
@@ -25,6 +25,8 @@ begin
   select * into g from gift_cards where id = p_id for update;
   if g.id is null then raise exception 'Gift card order not found' using errcode = 'P0002'; end if;
   if g.status = 'active' and g.stripe_intent_id = p ->> 'id' then return jsonb_build_object('ok', true, 'already', true, 'id', g.id); end if;
+  -- its own payment read again after the card was voided or used up: never given back by itself, a person decides that
+  if g.paid_at is not null and g.stripe_intent_id = p ->> 'id' then return jsonb_build_object('ok', false, 'reason', 'closed', 'message', 'This gift card is no longer active.'); end if;
   if g.status <> 'pending_payment' then return jsonb_build_object('ok', false, 'reason', 'not_pending', 'message', 'This gift card order is not waiting for payment.'); end if;
   if coalesce(p ->> 'status', '') <> 'succeeded' then return jsonb_build_object('ok', false, 'reason', 'not_paid', 'message', 'The card was not charged.'); end if;
   if lower(coalesce(p ->> 'currency', '')) <> 'cad' or (p ->> 'amount_cents')::bigint is distinct from g.initial_cents then
