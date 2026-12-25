@@ -298,6 +298,14 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
         return { ...i0, clientSecret: null, lastError: e.message || 'Your card was declined.', lastErrorCode: e.code };
       }
     },
+    async findOffSession(r) {
+      const list = await api.intents({ merchant_order_id: orderId(str(r.metadata), r.idempotencyKey), page_size: 100 });
+      // the two ids create() asks under (with and without the risk data)
+      const ids = [await requestId(r.idempotencyKey), await requestId(`${r.idempotencyKey}:plain`)];
+      const mine = list.items.filter((x) => ids.includes(x.request_id ?? '')).map(view);
+      if (!mine.length && list.has_more) throw new Error('The earlier payment could not be looked up');
+      return mine.find((x) => x.status !== 'canceled') ?? mine[0] ?? null;
+    },
     async refund(r) {
       const id = r.paymentIntentId;
       if (!id) throw new Error(r.chargeId ? `${r.chargeId} is not an Airwallex payment: refund it where it was taken` : 'No payment to refund');

@@ -69,7 +69,7 @@ export default async function GuidePage({ params }: Params) {
           {a.related.length > 0 && <section><h2>More guides</h2><ul className="linklist">{a.related.map((r) => <li key={r.slug}><Link prefetch={false} className="link" href={r.path}>{F(r.title)}</Link></li>)}</ul></section>}
         </aside>
       </div>
-      {faq.length > 0 && <section className="car-sec art__body" aria-labelledby="h-faq"><h2 className="d2" id="h-faq">Questions</h2><Faq items={faq} /></section>}
+      {faq.length > 0 && <section className="car-sec art__body" aria-labelledby="h-faq"><h2 className="d2" id="h-faq">Questions</h2><Faq items={faq} compact /></section>}
       {/* REQ-170: the business information and the ways to rent on every guide */}
       <div className="art__body"><BusinessInfo /></div>
       </div>

@@ -18,6 +18,7 @@ import { CARS_TREE, fullDepth } from './full-depth';
 import { vehicleDepth } from '@/features/seo/depth-data';
 import { SiteReviews } from '@/features/seo/SiteReviews';
 import { DepthSections } from '@/features/seo/Depth';
+import { modelsChart, SectionChart } from './figures';
 import '@/styles/vehicles.css';
 
 // The four vehicle pages (migration 0097; docs/changes/2026-10-21-vehicle-pages.md). Every sentence comes from the
@@ -71,6 +72,7 @@ export async function MakeView({ p }: { p: MakePage }) {
         <section className="vp-sec" aria-labelledby="h-models">
           <h2 className="d3" id="h-models">{name} models</h2>
           {lineup && <p>{lineup}</p>}
+          <SectionChart c={modelsChart(p.models)} />
           {p.models.length ? <ul className="hub-grid" data-testid="vp-models">{p.models.map((m) => (
             <li key={m.slug}><Link prefetch={false} className="hub-card" href={m.path}><h3>{name} {m.name}</h3>
               <p>{m.first_year === m.last_year ? m.first_year : `${m.first_year} to ${m.last_year}`}{m.vclass ? `, ${lower(m.vclass)}` : ''}</p>

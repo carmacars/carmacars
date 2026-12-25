@@ -1,7 +1,7 @@
-import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { myBooking } from '@/server/portal/data';
 import { bookingPath } from '@/features/portal/status';
+import { Back } from '@/features/portal/Blocks';
 import { rpc } from '@/lib/db/repo';
 import { siteUrl } from '@/lib/site';
 import { AccidentSheet } from '@/features/accident-card/AccidentCard';
@@ -17,8 +17,8 @@ export default async function RenterAccidentCard({ params }: { params: Promise<{
   const d = (await rpc('server_accident_card' as never, { p_booking: b.id, p_by: user.id } as never, { role: 'service_role' })) as unknown as AccidentCardData;
   return (
     <div className="stack" data-testid="renter-accident-card">
-      <p><Link prefetch={false} className="link" href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Link></p>
-      <h1 className="d3">Accident card</h1>
+      <p><Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back></p>
+      <h1 className="d2">Accident card</h1>
       <p>Keep it in the glovebox or on your phone. Print it on Letter paper and cut along the corner marks.</p>
       <p><PrintButton label="Print the card" testId="print-accident-card" /></p>
       <div className="ac-print"><AccidentSheet d={d} site={siteUrl()} /></div>

@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, View, type ScrollViewInstance, type AccessibilityRole, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { color } from '@/theme';
 
 // REQ-1039 (Dec 12, fresh-eyes review): a row of pills or buttons that scrolls sideways shows that it does: a soft fade at
 // the edge where more is hidden (labels were cut mid-word, "Cal", "Maintenan", with no cue), and the chosen pill scrolled
 // into view. One part for every sideways row (screen chips, a page's action row).
-const BG = '#F2F2F7';
+const BG = color.grouped;
 /** REQ-1116: the chosen item of a row reports where it sits (onLayout) and the row scrolls it into view (Admin > Expenses
  *  opened with its own pill hidden past the edge). */
 const Focus = createContext<((x: number, width: number) => void) | null>(null);

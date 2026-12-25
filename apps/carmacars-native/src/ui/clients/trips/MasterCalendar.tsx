@@ -57,7 +57,7 @@ const C = COLOR;
 const CAL = {
   line: C['grey-200'], weekend: C['grey-50'],
   busy: { out: '#F9D9DB', booked: '#E4E4E4', maint: '#D9E7F6', block: '#ECE6D8', turo: '#D5ECE8' },
-  freeBg: '#E3F5E8', freeFg: '#0B5D27', offerBg: '#FFF1C7', offerFg: '#4A3300', offerBd: '#A86B00',
+  freeBg: '#E3F5E8', freeFg: '#0B5D27', offerBg: '#FFF1C7', offerFg: '#4A3300', offerBd: color.warnLine,
   maintBg: '#E3EEFA', maintFg: '#1D3F66', maintBd: '#2F5F93', turo: '#0F7B6C', checkoutBg: '#FDECEE', checkoutFg: '#8A1420'
 } as const;
 /** A bar's fill, edge and text (master-calendar.css .mcal__item.is-*). */
