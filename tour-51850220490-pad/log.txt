@@ -1,0 +1,9 @@
+renter: signed in
+typing-renter-1-upright: the box was at {"ok":false,"x":0,"y":0}, is at {"ok":false,"y":0,"x":0} of 1376
+  the app heard: 
+typing-renter-2-upright: the box was at {"ok":false,"y":0,"x":0}, is at {"ok":false,"x":0,"y":0} of 1376
+  the app heard: 
+typing-renter-3-upright: the box was at {"ok":true,"x":516.5,"y":1007}, is at {"ok":true,"x":516.5,"y":1007} of 1376
+  the app heard: 
+renter: signed in
+21:58:08 renter 1/12 /more
