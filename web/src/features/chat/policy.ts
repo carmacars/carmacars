@@ -6,6 +6,7 @@
 import { FOREIGN_LICENCE } from '../site-pages/copy.ts';
 import { plain } from './words.ts';
 import type { ChatFacts, FleetCar } from './agent.ts';
+import { debitFeeWords } from '../../lib/pay-words.ts';
 
 /** What the message is about (rules.ts readAsk): the cars named and the length of the rental. */
 export interface About { cars: FleetCar[]; days?: number; text?: string }
@@ -77,7 +78,7 @@ export const POLICY_TOPICS: Topic[] = [
     () => 'Try the photo again from your phone\'s own browser, on a steady connection, as a normal photo (JPEG or PNG) with the whole card in view. If it still stops, tap Talk to a person and a team member will check it with you.', true],
   ['no_credit_card', /\b((no|don'?t have (a|any)?|do not have (a|any)?|dont have (a|any)?|without (a|any)?|instead of (a|the|my)?) ?(credit ?card|cc)|(only|just) (have )?(a )?debit)\b/i,
     (f) => (f.pay && !f.pay.card_on ? 'You do not need a credit card: the rental and the deposit are paid by Interac e-Transfer, from an account in your name.'
-      : `Yes, you can use a debit card in your own name: the deposit is higher than with a credit card and a fee is added, both shown before you pay. Or pay the rental by Interac e-Transfer. The deposit can be paid by e-Transfer too${(f.pay?.offline_multiplier ?? 1) > 1 ? `, and it is then ${Number(f.pay!.offline_multiplier)} times the amount on the car\'s page` : ''}. It comes back within ${f.pay?.release_days ?? f.rules.deposit_release_days ?? 7} business days after the return when nothing is owed.`), true],
+      : debitFeeWords(`Yes, you can use a debit card in your own name: the deposit is higher than with a credit card and a fee is added, both shown before you pay. Or pay the rental by Interac e-Transfer. The deposit can be paid by e-Transfer too${(f.pay?.offline_multiplier ?? 1) > 1 ? `, and it is then ${Number(f.pay!.offline_multiplier)} times the amount on the car\'s page` : ''}. It comes back within ${f.pay?.release_days ?? f.rules.deposit_release_days ?? 7} business days after the return when nothing is owed.`, f.pay?.debit_fee !== false)), true],
   ['gearbox', /\b(automatic|manual|stick shift|transmission)\b/i, gearWords, true],
   ['hold_car', /\b(hold|save|keep) (it|the car|a car|this car|that car|one)( for me)?\b(?! (a bit |a little )?longer)/i,
     () => 'A request or an offer does not hold the car. It is yours once you accept the offer, sign and pay, so send your request soon. If someone else pays first for the same dates, we offer you another car or other dates.', true],

@@ -30,7 +30,11 @@ export async function POST(req: Request) {
   if (!bytes?.byteLength) return no(413, 'The file must be under 15 MB.');
   const s = imageSniff(bytes);
   if (t.ct !== (s.jpg ? 'image/jpeg' : s.png ? 'image/png' : isPdf(bytes) ? 'application/pdf' : '')) return no(400, 'That file is not a photo or PDF we can read.');
-  try { await (await storage()).put(t.bucket ?? 'documents', t.key, bytes, t.ct); } catch (e) {
+  try {
+    // once stored, a file is never replaced with its own ticket (staff may have looked at it): sent again, the first one stands
+    const s3 = await storage(), bucket = t.bucket ?? 'documents';
+    if (!(await s3.exists(bucket, t.key))) await s3.put(bucket, t.key, bytes, t.ct);
+  } catch (e) {
     console.error('upload relay', e instanceof Error ? e.message : 'storage');
     return no(502, 'Storage did not take the file.');
   }

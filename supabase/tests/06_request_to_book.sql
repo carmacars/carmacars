@@ -429,6 +429,9 @@ select test.rq_can() || '/' || test.rq_try() as can_open \gset
 update payment_requests set expires_at = now() - interval '1 minute' where booking_id = test.b('T');
 update rental_agreements set status = 'open', renter_signed_at = null where booking_id = test.b('T');
 select test.rq_can() || '/' || test.rq_try() as can_unsigned \gset
+update bookings set agreement_on_paper = true where id = test.b('T');
+select test.rq_can() as can_paper \gset
+update bookings set agreement_on_paper = false where id = test.b('T');
 update rental_agreements set status = 'signed', renter_signed_at = now() where booking_id = test.b('T');
 update bookings set insurer_share_cents = insurer_share_cents - 100 where id = test.b('T');
 select test.rq_can() || '/' || (test.rq_try() like '%still open: record the payment first') as can_owed \gset
@@ -437,6 +440,7 @@ set local session_replication_role = origin;
 select test.rq_can() || '/' || test.rq_try() as can_ready \gset
 rollback;
 select test.eq('SW nothing due and signed: staff can confirm it', :'can_ready', 'true/confirmed');
+select test.eq('SW nothing due and signed on paper: staff can confirm it', :'can_paper', 'true');
 select test.eq('SW money due: it still cannot be confirmed', :'can_owed', 'false/true');
 select test.eq('SW nothing due, but not signed or a payment request open: not yet', :'can_unsigned' || ' ' || :'can_open',
   'false/Nothing is due, but the agreement is not signed yet or a payment request is still open false/Nothing is due, but the agreement is not signed yet or a payment request is still open');

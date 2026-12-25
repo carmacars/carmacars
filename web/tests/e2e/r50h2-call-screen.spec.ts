@@ -75,6 +75,18 @@ async function openCallScreen(page: Page) {
   if (await bar.isVisible()) await page.getByTestId('voice-expand').click();
 }
 
+// the round Phone button. On a phone it gives way to an open caller card (REQ-1324), and an Admin also gets the cards of calls
+// other tests made minutes before (phone.spec.ts), so those are closed first, as a person would
+async function phoneButton(page: Page) {
+  const button = page.getByTestId('voice-launch');
+  await expect(async () => {
+    const close = page.getByTestId('caller-close');
+    while (await close.count()) await close.first().click({ timeout: 1000 });
+    await expect(button).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  return button;
+}
+
 // REQ-1178 and REQ-1192 run the same under Chromium and WebKit: a headless engine cannot show the computer's notification or
 // (WebKit on Linux) start its sound, so the page's Notification and the sound's notes are recorded instead.
 async function recordAlerts(page: Page) {
@@ -123,7 +135,7 @@ async function popupsDuringCall(page: Page, sql: ReturnType<typeof db>, me: { id
   const tag = randomBytes(3).toString('hex');
   const from = `+1416${String(2000000 + Math.floor(Math.random() * 7999999))}`;
   await sql`insert into renters (legal_name, date_of_birth, mobile, email, identity_status) values (${`Callum Popup ${tag}`}, '1990-05-05', ${from}, ${`popup.${tag}@example.test`}, 'verified')`;
-  await page.getByTestId('voice-launch').click();
+  await (await phoneButton(page)).click();
   await page.getByTestId('voice-number').fill('6475550126');
   await page.getByTestId('voice-call').click();
   await expect(page.getByTestId('voice-hangup').or(page.getByTestId('voice-bar-end'))).toBeVisible();
@@ -201,7 +213,7 @@ async function popupsDuringCall(page: Page, sql: ReturnType<typeof db>, me: { id
     await expect(page.getByTestId('chat-inbox')).toBeVisible({ timeout: 20_000 });
     await callButtonsFree(page, 'live chat open');
     await page.getByTestId('voice-hangup').or(page.getByTestId('voice-bar-end')).click();
-    await expect(page.getByTestId('voice-launch')).toBeVisible();
+    await phoneButton(page);
 
     // the row of that same alert
     await expect(page.getByTestId('alerts-bell-count')).toHaveText(/^[1-9]/); // an Admin also gets the alerts of what other tests do meanwhile
@@ -235,7 +247,7 @@ test('call screen: dial any number, connect, mute, hold, keypad, end; End while 
     await page.waitForURL((u) => u.pathname.startsWith('/admin'), { timeout: 20_000 });
 
     // the keypad: Call stays off until the number is one we can call
-    await page.getByTestId('voice-launch').click();
+    await (await phoneButton(page)).click();
     const dock = page.getByTestId('voice-dock');
     await expect(dock).toHaveAttribute('data-phase', 'dialing');
     await expect(page.getByTestId('voice-call')).toBeDisabled();
@@ -271,25 +283,25 @@ test('call screen: dial any number, connect, mute, hold, keypad, end; End while 
     await expect(page.getByTestId('voice-hangup')).toBeVisible();
     await page.getByTestId('voice-hangup').click();
     await expect(dock).toHaveCount(0);
-    await expect(page.getByTestId('voice-launch')).toBeVisible();
+    await phoneButton(page);
     expect(await page.evaluate(() => (window as unknown as { __voice: { disconnects: number } }).__voice.disconnects)).toBe(1);
 
     // End while the call is still starting: nothing rings on afterwards
     await page.evaluate(() => { (window as unknown as { __voiceSlow: boolean }).__voiceSlow = true; });
-    await page.getByTestId('voice-launch').click();
+    await (await phoneButton(page)).click();
     await page.getByTestId('voice-number').fill('+16475550124');
     await page.getByTestId('voice-call').click();
     await openCallScreen(page);
     await expect(page.getByTestId('voice-hangup')).toBeEnabled();
     await page.getByTestId('voice-hangup').click();
-    await expect(page.getByTestId('voice-launch')).toBeVisible();
+    await phoneButton(page);
     await page.waitForTimeout(1800);
     await expect(page.getByTestId('voice-dock')).toHaveCount(0);
     expect(await page.evaluate(() => (window as unknown as { __voice: { disconnects: number } }).__voice.disconnects)).toBe(2);
 
     // pagehide (a phone switching apps) leaves a connected call on
     await page.evaluate(() => { (window as unknown as { __voiceSlow: boolean }).__voiceSlow = false; });
-    await page.getByTestId('voice-launch').click();
+    await (await phoneButton(page)).click();
     await page.getByTestId('voice-number').fill('6475550125');
     await page.getByTestId('voice-call').click();
     await openCallScreen(page);
@@ -299,10 +311,10 @@ test('call screen: dial any number, connect, mute, hold, keypad, end; End while 
     await expect(page.getByTestId('voice-dock')).toHaveAttribute('data-phase', 'in_call');
     expect(await page.evaluate(() => (window as unknown as { __voice: { disconnects: number } }).__voice.disconnects)).toBe(before);
     await page.getByTestId('voice-hangup').click();
-    await expect(page.getByTestId('voice-launch')).toBeVisible();
+    await phoneButton(page);
 
     // contacts (5092): the people called last, a search, and a tap that calls by the record (the masked number and the lead)
-    await page.getByTestId('voice-launch').click();
+    await (await phoneButton(page)).click();
     await page.getByTestId('voice-tab-contacts').click();
     await expect(page.getByTestId('voice-tab-contacts')).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('voice-contact')).toHaveCount(1);
@@ -318,7 +330,7 @@ test('call screen: dial any number, connect, mute, hold, keypad, end; End while 
     await expect(page.getByTestId('voice-dock')).toHaveAttribute('data-phase', 'in_call');
     expect(mock.calls.at(-1)).toMatchObject({ action: 'phone_call', via: 'browser', number: MASKED, lead: LEAD, name: 'Lee Lead' });
     await page.getByTestId('voice-hangup').click();
-    await expect(page.getByTestId('voice-launch')).toBeVisible();
+    await phoneButton(page);
 
     await test.step('Admin: pop-ups and an alert during a call', () => popupsDuringCall(page, sql, { id, base: '/admin' }));
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
