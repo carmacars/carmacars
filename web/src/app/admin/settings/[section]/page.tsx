@@ -485,7 +485,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     // staff_agreement_defaults has its own form below, by function (0057)
     // 0360: lead-time pricing has its own card (the tiers as a table); 0361: the partner markup is no longer used
     const keys = Object.keys(s.program).filter((k) => !['id', 'effective_from', 'created_by', 'created_at', 'turnaround_block_minutes', 'owner_debit_show_legal_name', 'staff_agreement_defaults',
-      'lead_time_enabled', 'lead_time_tiers', 'lead_time_insurer', 'partner_markup_bps', 'licence_auto_approver', 'email_production_ready', 'field_default_person', 'guided_photo_steps'].includes(k)
+      'lead_time_enabled', 'lead_time_tiers', 'lead_time_insurer', 'partner_markup_bps', 'licence_auto_approver', 'owner_step_reminders_from', 'email_production_ready', 'field_default_person', 'guided_photo_steps'].includes(k)
       // 0085's booking texts, replaced by Text alerts (0096: Settings > Text alerts)
       && !k.startsWith('phone_sms_'));
     const used = new Set<string>();
