@@ -28,7 +28,7 @@ export function PayoutBoard({ data, base, sp, admin }: { data: PayoutBoardData; 
     <PageHead title="Payouts" purpose="Money going out to owners, staff and partners." />
     <p className="small" data-testid="payouts-state">
       {data.on ? 'Airwallex payouts are on.' : 'Airwallex payouts are off: approved payouts wait.'}{' '}
-      {data.call_open ? 'The Admin call is on now: payouts can be approved.' : `Payouts are approved in the Admin call${data.next_call ? `, next ${t(data.next_call)}` : ''}.`}</p>
+      {data.call_open ? 'The Admin call is on now: payouts can be approved.' : `Payouts are approved in the Admin call${data.next_call ? `, next ${t(data.next_call)}`.replace(/\.$/, '') : ''}.`}</p>
     <Tiles items={[{ k: 'Waiting for the call', v: String(w.length), sub: sum(w), href: `${base}&status=waiting`, warn: w.length > 0 },
       { k: 'Approved, Airwallex sending', v: String(going.length), sub: sum(going), href: `${base}&status=sent` },
       { k: 'Failed', v: String(rows.filter((r) => r.status === 'failed').length), href: `${base}&status=failed`, warn: rows.some((r) => r.status === 'failed') },

@@ -13,8 +13,8 @@ const BUCKETS: Array<[string, string]> = [['', 'All'], ['unmatched', 'Unmatched'
 // The work queues by bucket and age (10-tolls-tickets-damages.md section 5).
 export default async function Tolls({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ read }, sp] = await Promise.all([page('/admin/tolls'), searchParams]);
-  const data = await read<{ queue: Q[]; summary: Array<{ bucket: string; age_band: string; count: number; amount_cents: number }> }>('tolls', sp.bucket ? { bucket: sp.bucket } : {});
-  const count = (b: string) => data.summary.filter((s) => s.bucket === b).reduce((n, s) => n + Number(s.count), 0);
+  const data = await read<{ queue: Q[]; summary: Array<{ bucket: string; age_band: string; notices: number; amount_cents: number }> }>('tolls', sp.bucket ? { bucket: sp.bucket } : {});
+  const count = (b: string) => data.summary.filter((s) => s.bucket === b).reduce((n, s) => n + Number(s.notices), 0);
   const ids = (b: string) => data.queue.filter((q) => q.bucket === b).map((q) => q.id);
   return (<>
     <PageHead title="Tolls and tickets">

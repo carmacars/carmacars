@@ -34,7 +34,7 @@ export default async function Vehicles({ searchParams }: { searchParams: Promise
   const statuses = [...all.reduce((m, v) => m.set(v.status, (m.get(v.status) ?? 0) + 1), new Map<string, number>())].sort((a, z) => z[1] - a[1]).map(([x]) => x);
   const notPublicLine = (c: NotPublic) => (
             <li key={c.vehicle_id} data-testid="car-not-public"><Link prefetch={false} className="link" href={`/admin/vehicles/${c.vehicle_id}`}>{c.name}</Link>{' '}
-              <span className="small">Next: {c.next ?? 'nothing'}{c.gates.length > 1 ? ` (then ${c.gates.slice(1).map((g) => g.label.toLowerCase()).join(', ')})` : ''}</span>
+              <span className="small">Next: {c.next ?? 'nothing'}{c.gates.length > 1 ? ` (then ${c.gates.slice(1).map((g) => g.label.toLowerCase()).join(', ')})` : ''}</span>{' '}
               {c.sample_photos && <span className="adm-flag">sample photos</span>}</li>);
   return (
     <>

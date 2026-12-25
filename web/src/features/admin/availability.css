@@ -5,6 +5,7 @@
 .av__form { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: end; }
 .av__f { display: grid; gap: 2px; flex: 1 1 11rem; min-width: 0; font-size: 0.85rem; }
 .av__f .input, .av__f .select { width: 100%; min-height: 40px; font-size: 16px; }
+.av__f:has(.dp) { flex-basis: 15.5rem; } /* a date with its time is never cut (an iPad showed "Dec 25, 2026,") */
 .av__chk { display: inline-flex; gap: 6px; align-items: center; min-height: 40px; font-size: 0.9rem; }
 .av__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .av__car { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--grey-200); border-left: 5px solid var(--ok); border-radius: var(--ui-r-tile); overflow-wrap: break-word; }

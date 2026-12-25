@@ -132,6 +132,19 @@
   .vc-key { width: 72px; height: 72px; }
   .vc-round { width: 72px; height: 72px; }
 }
+/* a short screen (a phone on its side): the number and the call button on the left, the keys on the right, all in one view (REQ-1307) */
+@media (max-height: 30rem) {
+  .vc--dialing { inset: 0 auto 0 0; width: min(100vw, 40rem); max-height: none; border-radius: 0; gap: 6px; align-content: start; padding: 8px 20px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .vc--dialing .vc-head { position: absolute; top: 6px; right: 14px; margin: 0; }
+  .vc--dialing .vc-tabs { margin-right: 52px; }
+  .vc--dialing .vc-tab { min-height: 44px; }
+  .vc--dialing .vc-dial { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; gap: 6px 24px; }
+  .vc--dialing .vc-pad { grid-area: 1 / 2 / span 3; gap: 6px 12px; }
+  .vc--dialing .vc-dial > :not(.vc-pad, .vh) { grid-column: 1; }
+  .vc--dialing .vc-key { width: 60px; height: 60px; }
+}
+/* the phone button never sits on an open calendar's buttons */
+body:has(.popover-scrim) .vc-launch { display: none; }
 @media print { .vc, .vc-launch { display: none; } }
 @media (prefers-reduced-motion: reduce) { .vc-round, .vc-ctl__b { transition: none; } }
 @media (prefers-color-scheme: dark) {

@@ -161,7 +161,8 @@
 .pt-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .pt-msg { display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-4); background: var(--grey-100); }
 .sigpad__box.is-invalid { border-color: var(--red-600); border-style: solid; border-width: 2px; }
-.pt-dl--money > div { grid-template-columns: minmax(0, 1fr) auto; }
+/* the name keeps its longest word (a long answer pressed "By method" to one letter a line) */
+.pt-dl--money > div { grid-template-columns: minmax(min-content, 1fr) fit-content(70%); }
 .agreement.prose { max-width: none; }
 /* one column on a phone: the column never grows to fit a wide table inside it */
 .pt-split, .pt-home, .pt__body { grid-template-columns: minmax(0, 1fr); }
