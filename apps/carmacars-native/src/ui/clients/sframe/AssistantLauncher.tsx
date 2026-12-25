@@ -31,9 +31,9 @@ let seq = 0;
 const nid = () => `a${++seq}`;
 
 const HINTS: Record<Portal, string[]> = {
-  admin: ['What needs doing today?', 'Which cars are free from 2026-11-02 to 2026-11-04?', 'Send an offer for the Corolla to Jane Doe, Nov 2 10:00 to Nov 4 10:00', 'What does booking R-000123 owe?'],
-  va: ['What needs doing today?', 'Find booking R-000123', 'Add a rental of the Corolla for Jane Doe, Nov 2 10:00 to Nov 4 10:00', 'Create a task: call the renter back about the deposit'],
-  field: ['What needs doing today?', 'Who has the Tesla?', 'Is the Corolla free from 2026-11-02 to 2026-11-04?']
+  admin: ['Who is picking up tomorrow?', 'Which cars are overdue?', 'Which SUV is free this weekend?', 'Who owes us money?', 'How do I extend a rental?'],
+  va: ['What needs doing today?', 'Who is picking up tomorrow?', 'Which cars are free this weekend?', 'How do I extend a rental?'],
+  field: ['What needs doing today?', 'What is coming back today?', 'What are my shifts?', 'What do I do when the renter is late?']
 };
 
 function describe(o?: Out): string {
@@ -113,7 +113,7 @@ export const AssistantLauncher: ClientComp<{ portal: Portal; greeting?: string |
           {!items.length ? (
             <View style={{ gap: 10 }}>
               <Text style={[type.h2, { marginTop: 8 }]} testID={p.greeting ? 'assistant-greeting' : undefined}>{p.greeting ? `Hi ${p.greeting}.` : 'What can I do for you?'}</Text>
-              <Text style={s.lead}>Ask about today&apos;s work, or tell it what to change. Nothing runs until you confirm.</Text>
+              <Text style={s.lead}>Ask about bookings, cars or how something is done. Nothing changes until you confirm.</Text>
               {HINTS[p.portal].map((h, i) => <AskChip key={h} text={h} icon={(['check', 'search', 'pencil', 'money'] as const)[i % 4]} onPress={() => void send(h)} />)}
               {ask ? (
                 <Pressable accessibilityRole="link" onPress={() => go(ask.href)} style={s.guide} testID="assistant-guide-first"><Icon name="book" size={18} tint={color.groupedText} />

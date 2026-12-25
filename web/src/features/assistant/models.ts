@@ -17,7 +17,7 @@ export function apiModel(conf: ApiConf, o: { timeoutMs?: number; fetch?: typeof 
   return {
     name: 'api', service: 'local',
     async step(system, turns): Promise<ModelResult> {
-      const r = await apiChat(conf, conf.textModel, { system, user: '', turns: asText(turns), format: STEP_SCHEMA as unknown as Record<string, unknown>, maxTokens: 400, temperature: 0.1, priority: 'person' },
+      const r = await apiChat(conf, conf.textModel, { system, user: '', turns: asText(turns), format: STEP_SCHEMA as unknown as Record<string, unknown>, maxTokens: 900, temperature: 0.1, priority: 'person' },
         Math.max(o.timeoutMs ?? 0, 120_000), o.fetch ?? fetch);
       return asStep(r, `${conf.provider}:${conf.textModel}`);
     }
@@ -83,6 +83,8 @@ export function fakeModel(): AssistantModel {
       if (process.env.FAKE_LLM_FAIL === '1') return { ok: false, reason: 'unavailable', message: 'The fake model is set to fail' };
       if (process.env.FAKE_LLM_QUOTA === '1') return { ok: false, reason: 'quota', message: '4006: daily free allocation used' };
       const last = [...turns].reverse().find((x) => x.role === 'user')?.text ?? '';
+      // the result of a look-up came back: the answer, with nothing the result does not say
+      if (last.startsWith('Result of ')) return { ok: true, step: { action: 'reply', reply: 'Here is what I found.' }, usage: { units: 0, unit: 'neurons' }, model: 'fake-assistant-v1' };
       // a JSON step typed by a test is used as it is (the end-to-end tests drive every card this way)
       if (last.startsWith('{') && last.endsWith('}')) { try { return { ok: true, step: JSON.parse(last) as Step, usage: { units: 0, unit: 'neurons' }, model: 'fake-assistant-v1' }; } catch { /* a sentence */ } }
       return { ok: true, step: fakeStep(last, tools), usage: { units: Math.ceil(system.length / 40), unit: 'neurons' }, model: 'fake-assistant-v1' };

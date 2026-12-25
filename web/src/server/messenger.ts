@@ -53,6 +53,9 @@ export async function msgRead(w: Who, what: string, p: Record<string, unknown>):
   return call(w, what, p);
 }
 
+/** The message has gone: marking the conversation answered must not make it read as not sent. */
+const sentMark = (w: Who, key: string) => call(w, 'replied', { key }).catch((e: unknown) => console.error('replied mark', e instanceof Error ? e.message.slice(0, 200) : 'failed'));
+
 /** An action. Viewing as someone is read only (the Admin's own Messages is theirs). */
 export async function msgDo(w: Who, action: string, p: Record<string, unknown>): Promise<unknown> {
   if (!(w.side === 'staff' ? STAFF_ACTS : CUSTOMER_ACTS).has(action)) throw new Error('Unknown action');
@@ -75,7 +78,7 @@ export async function msgDo(w: Who, action: string, p: Record<string, unknown>):
     // the live chat's own reply (take over, typing, the visitor's view): checked by the database for this person
     await call(w, 'read', { key });
     const r = await door(w.id, w.admin ? 'admin_do' : 'va_do', 'chat_reply', { id: key.slice(2), body }, w.aal);
-    await call(w, 'replied', { key });
+    await sentMark(w, key);
     return r;
   }
   if (by === 'sms') {
@@ -86,7 +89,7 @@ export async function msgDo(w: Who, action: string, p: Record<string, unknown>):
     if (!t.thread) throw new Error('No texts with this person yet: reply in the portal.');
     const r = await staffReply(staffDoor(w.id, w.admin, w.aal), t.thread, body);
     if (!r.ok) throw new Error(r.error ?? 'The text was not sent');
-    await call(w, 'replied', { key });
+    await sentMark(w, key);
     return { ok: true };
   }
   throw new Error('Choose how to reply');
