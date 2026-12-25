@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState as PhoneState } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { AppState as PhoneState, Platform } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { useRouter } from 'expo-router';
 import { createClient, type Client, type Result } from '@/api/client';
 import { DEMOS, STATE_MS, type AppConfig, type Me, type MobileSession, type Portal, type RouteId } from '@/shared';
-import { API_URL, APP_VERSION, canLock, getFlag, openSite, PLATFORM, sessionStore, setFlag, SITE_HOSTS, unlockWithDevice } from '@/native';
+import { API_URL, APP_VERSION, canLock, deviceSecure, getFlag, openSite, PLATFORM, sessionStore, setFlag, SITE_HOSTS, unlockWithDevice } from '@/native';
 import { onBackground, onForeground, onUnlocked, type LockState } from '@/logic/lock';
 import { targetFor } from '@/logic/links';
 import { homeTab } from '@/logic/roles';
@@ -177,9 +178,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [reloadMe, goHome]);
   endRef.current = () => { void endPreview(); };
   const startKiosk = useCallback(async (): Promise<string | null> => {
+    // leaving is the device's own face, finger or passcode, so a device with none cannot be handed over
+    if (!(await deviceSecure())) return 'Set a passcode on this device first, then start the customer tablet.';
     const r = await api.call('kiosk.start');
     if (!r.ok) return r.message;
     await setFlag(KIOSK_FLAG, r.data.token);
+    // signed out here: nothing of the staff member stays on the device, and no alert of theirs reaches it
+    await stopLocation().catch(() => undefined);
+    await forgetPushOnSignOut(api).catch(() => undefined);
+    await Notifications.dismissAllNotificationsAsync().catch(() => undefined);
+    await api.signOut();
     previewRef.current = { kind: 'kiosk', token: r.data.token }; setPreview(previewRef.current); setQuiet(true);
     forgetLoaded(); setMe(null);
     return null;
@@ -205,13 +213,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     preview, startPreview, endPreview, startKiosk,
     async leaveKiosk() {
       if (previewRef.current?.kind !== 'kiosk') return;
-      // the device's own face, finger or passcode; a device with none signs in again
-      const can = await canLock();
-      if (can && !(await unlockWithDevice('Leave customer tablet'))) return;
+      // the device's own face, finger or passcode, always; then staff sign in again
+      if (Platform.OS !== 'web' && !(await unlockWithDevice('Leave customer tablet'))) return;
       await setFlag(KIOSK_FLAG, null); setQuiet(false); setLock(onUnlocked);
-      if (can) return endPreview();
       previewRef.current = null; setPreview(null); forgetLoaded(); setMe(null);
-      await api.signOut();
       router.replace('/sign-in' as never);
     },
     api, ready, config, session: preview && preview.kind !== 'as' ? null : session, me: preview && preview.kind !== 'as' ? null : me, online: connected && reachable, locked: lock.locked && preview?.kind !== 'kiosk', lockEnabled: lock.enabled, lockAvailable, portal, open, reloadMe,

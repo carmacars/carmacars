@@ -9,7 +9,7 @@ import type { ActionResult } from '@/features/forms/schemas';
 import type { InPersonBoard } from '@/features/kiosk/board';
 import { clearSessionCookies } from '@/server/after-sign-in';
 import { PENDING_COOKIE } from '@/server/capture';
-import { rolesOf } from '@/server/door';
+import { rolesOf, sessionAal } from '@/server/door';
 import { inPersonBoard, KIOSK_TTL_S, kioskPass, newKioskPass } from '@/server/kiosk';
 import { realUser } from '@/server/portal/data';
 
@@ -19,6 +19,7 @@ async function staff(): Promise<{ id: string; admin: boolean } | null> {
   const u = await realUser();
   if (!u) return null;
   const r = await rolesOf(u.id);
+  if (r.two_step_required && (await sessionAal()) !== 'aal2') return null;
   return r.admin || r.va ? { id: u.id, admin: !!r.admin } : null;
 }
 
@@ -52,6 +53,6 @@ export async function leaveKiosk(): Promise<ActionResult<{ to: string }>> {
 
 /** The In person page asks again while it is open. */
 export async function readInPersonBoard(): Promise<InPersonBoard | null> {
-  const u = await realUser();
-  return u ? inPersonBoard(u.id).catch(() => null) : null;
+  const s = await staff();
+  return s ? inPersonBoard(s.id).catch(() => null) : null;
 }

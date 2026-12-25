@@ -133,7 +133,7 @@ export function KioskFlow({ signedIn, wizard, fleet }: { signedIn: boolean; wiza
 
   const onSent = useCallback((r: { number: string; first: string }) => { wipe(); held.current = false; setSent(r); go({ screen: 'sent', slug: '', query: '' }); }, [go]);
   const onWaiting = useCallback((on: boolean) => { held.current = on; }, []);
-  const kiosk = useMemo(() => ({ vid: now?.vid ?? '', query: now?.query ?? '', onSent, onWaiting }), [now?.vid, now?.query, onSent, onWaiting]);
+  const kiosk = useMemo(() => ({ vid: now?.vid ?? '', query: now?.query ?? '', onSent, onWaiting, onAgain: next }), [now?.vid, now?.query, onSent, onWaiting, next]);
 
   if (!now) return <div className="kiosk kiosk--hello on-dark" />;
   if (screen === 'welcome') return (
