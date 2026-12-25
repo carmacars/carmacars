@@ -492,10 +492,13 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- timeouts since 03:00: time, function (last named)"
-          docker logs -t --since 2026-12-25T03:00:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|canceling statement due to statement timeout|PL/pgSQL function [a-z_0-9.]+' | awk '/^2026/{t=substr($0,12);next}/^cancel/{print t, $0;n=0;next}/^PL/{if(n++<2)print t, $0}' | tail -24
-          echo "-- staff agents' check over 2 s"
-          docker logs -t --since 2026-12-25T03:00:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."server_agent[a-z_]*"' | awk '/^2026/{t=substr($0,12);d="";next}/^dur/{d=$2;next}d!=""{print t, int(d), $0}' | tail -14
+          echo "-- timeouts since 05:50: time, functions named"
+          docker logs -t --since 2026-12-25T05:50:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|canceling statement due to statement timeout|PL/pgSQL function [a-z_0-9.]+|SQL function "[a-z_0-9]+"|"public"\."[a-z_]+"' | awk '/^2026/{t=substr($0,12);next}/^cancel/{printf "\n%s ",t;on=1;n=0;next}on&&n++<5{gsub(/PL\/pgSQL function|SQL function/,"");printf "%s ",$0}' | tail -30
+          echo
+          echo "-- agent calls over 2 s"
+          docker logs -t --since 2026-12-25T06:00:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."server_agent[a-z_]*"' | awk '/^2026/{t=substr($0,12);d="";next}/^dur/{d=$2;next}d!=""{print t, int(d), $0}' | tail -30
+          echo "-- slow statements since 06:30 by function: count, max ms"
+          docker logs -t --since 2026-12-25T06:30:00Z supabase-db 2>&1 | grep -oE 'duration: [0-9.]+ ms|"public"\."[a-z_]+"' | awk '/^dur/{d=$2;next}d!=""{c[$0]++;if(d>m[$0])m[$0]=d;d=""}END{for(k in c)print c[k],int(m[k]),k}' | sort -rn | head -15
           echo "== done"
           REMOTE
   db-explain:
