@@ -37,3 +37,13 @@ admin: signed in
   FAIL admin /bookings: a pull at the top refreshes
 03:49:45 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
 03:50:15 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+03:50:42 admin 9/12 /fleet
+03:50:55 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
+03:51:02 admin 11/12 /s?path=%2Fadmin%2Fhandovers
+03:51:11 admin 12/12 /s?path=%2Fadmin%2Frequests
+cs: signed in
+03:51:39 cs 1/12 /more
+  FAIL cs: the tab "More" opens /more (/w4)
+03:52:12 cs 2/12 /s?path=%2Fstaff
+03:52:23 cs 3/12 /s?path=%2Fstaff%2Fmessages
+03:52:47 cs 4/12 /s?path=%2Fstaff%2Fbookings
