@@ -66,3 +66,16 @@ test('REQ-1358: who needs a person now is never hidden by another word, and noth
   assert.equal(planReply(missed('Please do not text me, call me')).answer, null);
   assert.deepEqual([planReply(missed(null, { calls: 3 })).urgent, planReply(missed(null, { calls: 2 })).urgent], [true, false]);
 });
+test('REQ-1357: what callers really say on the voicemail: a call asked for is promised, urgent is urgent, dates are not asked twice', () => {
+  const urgent = planReply(missed('Hello, please do call me back whenever you get my message. It is very urgent and necessary.'));
+  assert.deepEqual([urgent.topic, urgent.person, urgent.urgent, urgent.ask], ['other', true, true, false]);
+  const back = planReply(missed('Hi there. I want to rent a car. Can you please call me back whenever you guys are free?'));
+  assert.ok(back.callBack && back.person && !back.urgent && back.ask && /will call you back/.test(back.answer!));
+  const dates = planReply(missed("I'm looking to rent a vehicle for four days, the twenty fourth through to the twenty seventh"));
+  assert.ok(!dates.person && !/your dates and/.test(dates.answer!), 'they gave their dates');
+  assert.match(planReply(missed("Hi. How are you? I'm looking for a car to drive in.")).answer!, /your dates and the kind of car/);
+  assert.equal(planReply(missed('Not call me, ok?')).answer, null);
+  assert.equal(planReply(missed('Please do not call me anymore')).answer, null);
+  for (const v of ["You don't call me back and I need to rent a car", 'Do not call me, text me about renting a car', 'You did not call me back']) assert.ok(planReply(missed(v)).answer, v);
+  assert.equal(planReply(missed('It is not urgent, call me when you can')).urgent, false);
+});

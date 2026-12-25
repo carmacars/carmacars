@@ -32,7 +32,7 @@ export async function runMissedCalls(): Promise<Record<string, unknown>> {
       let how = 'code';
       if (p.ask && c.voicemail) {
         const a = await ask(c.voicemail).catch(() => null);
-        if (a) { p = { ...p, answer: dress(c, `${a.answer} Reply here if you need anything else.`), person: false, why: null }; how = a.how; }
+        if (a) { p = { ...p, answer: dress(c, `${p.callBack ? 'A person on our team will call you back. ' : ''}${a.answer} Reply here if you need anything else.`), person: p.callBack, why: p.callBack ? p.why : null }; how = a.how; }
         else if (p.person) how = 'person';
       }
       const r = (await rpc('server_missed_call_done', { p: { id: c.id, claim: c.claim, answer: p.answer, how, topic: p.topic, person: p.person, urgent: p.urgent, why: p.why } as unknown as Json }, SR)) as unknown as { send?: Array<{ id: string; to: string; body: string }> };
