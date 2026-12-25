@@ -2,7 +2,7 @@ name: audits
 
 # The page audits that no longer gate a deploy (REQ-789, docs/testing.md): the crawl as every role (every page answers,
 # no 500, no overflow, axe), the link check, the copy lint and the SEO audit. They took 5 to 30 minutes a job and found
-# wording and SEO details; they now run every night on the branch the live website runs and report.
+# wording and SEO details; a third of them runs each night (every page twice a week) on the branch the live website runs.
 # A red run here is a to-do for the next train, never a deploy hold. 07:30 UTC is 02:30 in Toronto.
 # on-live.yml (on main) starts it at 07:30 UTC on the branch the live website runs.
 on:
@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       ref: ${{ steps.pick.outputs.ref }}
+      jobs: ${{ steps.jobs.outputs.jobs }}
     steps:
       - id: pick
         env:
@@ -33,6 +34,29 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "ref=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"; exit 0; fi
           b="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/release/" --jq 'map(.ref|sub("refs/heads/";""))|.[]' | while read -r r; do echo "$(gh api "repos/$GITHUB_REPOSITORY/commits/$r" --jq .commit.committer.date) $r"; done | sort | tail -1 | cut -d' ' -f2)"
           echo "ref=${b:-main}" >> "$GITHUB_OUTPUT"
+      # REQ-088 (Dec 25): all ten jobs took about 360 runner minutes every night. The timed run (on-live.yml, started by
+      # github-actions) now does a third a night, so every page is still crawled twice a week; Sunday has none. A person
+      # who presses Run workflow gets all of them.
+      - id: jobs
+        env:
+          TIMED: ${{ github.actor == 'github-actions[bot]' }}
+        run: |
+          cat > all.json <<'JOBS'
+          [{"night":1,"label":"crawl anon 1 of 3","roles":"anon","part":"1/3"},
+           {"night":1,"label":"crawl anon 2 of 3","roles":"anon","part":"2/3"},
+           {"night":1,"label":"crawl anon 3 of 3","roles":"anon","part":"3/3"},
+           {"night":2,"label":"crawl admin 1 of 2","roles":"admin","part":"1/2"},
+           {"night":2,"label":"crawl admin 2 of 2","roles":"admin","part":"2/2"},
+           {"night":2,"label":"links, crawl owner","links":true,"roles":"owner","part":"1/1"},
+           {"night":2,"label":"copy, crawl investor","copy":true,"roles":"investor","part":"1/1"},
+           {"night":0,"label":"SEO, crawl field and renter","seo":true,"roles":"field,renter","part":"1/1"},
+           {"night":0,"label":"crawl va_finance and va_sales","roles":"va_finance,va_sales","part":"1/1"},
+           {"night":0,"label":"crawl va_cs and va_fleet","roles":"va_cs,va_fleet","part":"1/1"}]
+          JOBS
+          day=$(date -u +%u)   # Monday 1 to Sunday 7
+          if [ "$TIMED" = true ]; then jq -c --argjson d "$day" 'map(select($d != 7 and .night == $d % 3))' all.json; else jq -c . all.json; fi > jobs.json
+          echo "jobs=$(cat jobs.json)" >> "$GITHUB_OUTPUT"
+          echo "::notice title=audits::$(jq -r 'map(.label) | join("; ") | if . == "" then "none on Sunday" else . end' jobs.json)"
 
   # REQ-318: the live public pages' first byte against docs/perf/response-budget.json (5 tries each, p75)
   budget:
@@ -60,23 +84,13 @@ jobs:
   audit:
     name: ${{ matrix.label }}
     needs: pick
+    if: needs.pick.outputs.jobs != '[]'
     runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { label: 'links, crawl owner', links: true, roles: owner, part: '1/1' }
-          - { label: 'copy, crawl investor', copy: true, roles: investor, part: '1/1' }
-          # the visitor's crawl measures every public page at each width: one job ran out of its 30 minutes (Dec 22)
-          - { label: 'crawl anon 1 of 3', roles: anon, part: '1/3' }
-          - { label: 'crawl anon 2 of 3', roles: anon, part: '2/3' }
-          - { label: 'crawl anon 3 of 3', roles: anon, part: '3/3' }
-          - { label: 'SEO, crawl field and renter', seo: true, roles: 'field,renter', part: '1/1' }
-          - { label: 'crawl va_finance and va_sales', roles: 'va_finance,va_sales', part: '1/1' }
-          - { label: 'crawl va_cs and va_fleet', roles: 'va_cs,va_fleet', part: '1/1' }
-          - { label: 'crawl admin 1 of 2', roles: admin, part: '1/2' }
-          - { label: 'crawl admin 2 of 2', roles: admin, part: '2/2' }
+        include: ${{ fromJSON(needs.pick.outputs.jobs) }}
     defaults:
       run:
         working-directory: web
