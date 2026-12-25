@@ -178,8 +178,7 @@ end $$;
 do $$
 declare
   adm uuid := test.id('r35s_admin');
-  rnt uuid := (select r.user_id from renters r where r.user_id is not null
-                and not exists (select 1 from owners o where o.user_id = r.user_id) and not exists (select 1 from user_roles x where x.user_id = r.user_id) limit 1);
+  rnt uuid := test.id('r35s_renter');
   t date := app.today();
   b jsonb; a jsonb; ok boolean;
 begin
@@ -198,7 +197,7 @@ begin
     perform app.visitor_pulse(rnt); ok := false;
   exception when insufficient_privilege then ok := true;
   end;
-  perform test.ok('pulse: a renter cannot read it', rnt is null or ok);
+  perform test.ok('pulse: a renter cannot read it', ok);
   perform test.ok('pulse: never callable by a browser role', not has_function_privilege('authenticated', 'app.visitor_pulse(uuid)', 'execute')
     and not has_function_privilege('anon', 'app.visitor_pulse(uuid)', 'execute'));
   delete from visitor_sessions where visitor_id in ('00000000-0000-4000-8000-00000000a908', '00000000-0000-4000-8000-00000000b908', '00000000-0000-4000-8000-00000000c908');
