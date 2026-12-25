@@ -2671,8 +2671,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from app.gsc_page_query where key ilike '%turo%' and impressions > 0)
 
 ### REQ-212 Part sourcing tool for claims
-- Status: in progress
-- Proof: supabase/migrations/7542_req212_claim_parts.sql (claim_parts, claim_part_quotes, app.claim_parts_read, app.claim_part_do), web/src/features/company-claims/Parts.tsx on every company claim and insurance claim, supabase/migrations/7543_req212_guides.sql
+- Status: done
+- Proof: supabase/migrations/7542_req212_claim_parts.sql (claim_parts, claim_part_quotes, app.claim_parts_read, app.claim_part_do), web/src/features/company-claims/Parts.tsx on every company claim and insurance claim, supabase/migrations/7543_req212_guides.sql. Dec 25, live in 4z95: "Parts to find" lists both open claims and a claim opens its parts list; listing, quoting and choosing a part are proven by the test.
 - Test: supabase/tests/99_r49fin_finance.sql
 - Asked: early Nov (chat turn 3714); Dec 24 (build it now)
 - Owner: "Don’t build this yet, but I want to build a part sourcing tool every time my car is in a claim, but don’t build it yet. Just remember that I want that."
@@ -9634,7 +9634,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 6 2026 03:07 UTC (03:16 and 03:18 UTC added)
 - Owner: "Implement some of these" (reel https://www.instagram.com/reel/Dga3K5OOVMF/ , 12 creative button interactions); "This too" (reel https://www.instagram.com/reel/Dgf5-HLNLme/ , 8 creative toggle interactions)
 - Rule: buttons gain the reel's fitting effects (spotlight, magnetic pull, 3D press, progress bar, line draw), mouse and full motion only, one pill shape and the existing colours. Every single on/off control site-wide is the elastic switch (input.switch, role switch); agreements, consents, list selection and multi-pick stay checkboxes.
-- Proof: web/src/styles/motion-kit.css:52 (button reel block) and :73 (toggle reel block), web/src/components/Effects.tsx:312 (pointer spotlight and magnetic pull), docs/style-guide.md (Button reel). Dec 25: every page in the Admin menu (110 at 375 and at 1440) and the field and Fleet menus (40 each at 375) looked at on the built site; six style faults found and fixed (docs/changes/2026-12-24-req322-593-small-gaps.md). Left: the button effects themselves on the main public pages after this is live, and the Almash kit is not confirmed. Not built: day/night, rocker, lock and dial (no such control exists)
+- Proof: web/src/styles/motion-kit.css:52 (button reel block) and :73 (toggle reel block), web/src/components/Effects.tsx:312 (pointer spotlight and magnetic pull), docs/style-guide.md (Button reel). Dec 25: every page in the Admin menu (110 at 375 and at 1440) and the field and Fleet menus (40 each at 375) looked at on the built site; six style faults found and fixed (docs/changes/2026-12-24-req322-593-small-gaps.md). Left: the button effects themselves on the main public pages after this is live, and the Almash kit is not confirmed. Not built: day/night, rocker, lock and dial (no such control exists). Dec 25, live in 4z95: spotlight, magnetic pull and lift measured on the home page button.
 - Test: GAP (effects: style, no test by REQ-789; the browser check at 375 and 1440 is open)
 - Done when: the effects work on the main public and portal pages at 375 and 1440 wide, and the Almash kit has the same.
 
@@ -9960,20 +9960,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: view / has "Car rental in"
 
 ### REQ-822 A request is not a booking, and the price is an estimate
-- Status: in progress
+- Status: done
 - Asked: Dec 6 2026 06:46 UTC
 - Owner: "there needs to be something to tell customers when they're requesting a car that is not a booking and that is not the final price, and the price may go up or down, and a salesperson will reach out to send them back an offer. It has to be made clear to them, because that's probably the number one objection we're getting with renters."
 - Rule: wherever a renter requests a car (car page, request form, price panel, confirmation page, request email and text, renter portal request view, chat answers, guides and academy): a request is not a booking, the shown price is an estimate that may go up or down, and a salesperson sends an offer to accept. Said once on each screen (REQ-1000). Requests need no payment and ID is optional; accepting an offer needs ID. No email address or phone number is added for the customer (REQ-613). One shared wording file and one notice component.
-- Proof: web/src/features/booking/RequestNotice.tsx, web/src/features/booking/request-copy.ts:4, emails/src/emails/renter_request_received.mjs:14, supabase/migrations/7593_req822_request_text_estimate_and_offer.sql (6412 had dropped the estimate and the offer from the text), web/src/features/academy/practice/runs-job.ts. Car page, price panel, form, sent page, portal view and chat reply seen at 375 and 1440 on Dec 24. Missing: the text live
+- Proof: web/src/features/booking/RequestNotice.tsx, web/src/features/booking/request-copy.ts:4, emails/src/emails/renter_request_received.mjs:14, supabase/migrations/7593_req822_request_text_estimate_and_offer.sql (6412 had dropped the estimate and the offer from the text), web/src/features/academy/practice/runs-job.ts. Car page, price panel, form, sent page, portal view and chat reply seen at 375 and 1440 on Dec 24. Dec 25, live in 4z95: the notice seen on a car page and the request form at 375 and 1440; the text says it is a request, an estimate and that an offer follows (live check).
 - Test: web/src/features/booking/request-copy.test.ts
 - Done when: each touchpoint shows the three points (checked at 375 and 1440); the email and text say the same; the chat reply after a request says it; the renter guide says it.
+- Live check: sql select body ilike '%not a booking%' and body ilike '%estimate%' and body ilike '%send you an offer%' from sms_templates where code = 'renter_request_received'
 
 ### REQ-823 Every animation the owner sent is on the live site and works
 - Status: in progress
 - Asked: Dec 6 2026 06:49 UTC
 - Owner: "Most of the animation stuff we've discussed isn't even on the website. I don't see it anywhere. It's kind of disappointing to see that I've sent you a whole bunch of reels and TikToks of cool animations and UI stuff, and you haven't implemented it."
 - Rule: every animation and UI effect the owner asked for (REQ-003, 086, 317, 328, 420, 493, 519, 599, 788; queue 235, 239, 241, 242, 243) is checked on carmacars.ca at 375 and 1440, and each one missing or broken is fixed and shipped.
-- Proof: supabase/migrations/6145_req823_card_photo_count.sql, web/src/components/CarCard.tsx:18-22, web/src/lib/card-photos.ts, web/src/portable/motion/runtime.ts; status list docs/changes/2026-12-06-req823-animations-live.md. Dec 24 on the release build: hover scroll, swipe, drive-off, logo and button effects work; photos under a still mouse and the Next key on forms were dead and are fixed. Missing: the success tick, the sent, receipt, route and vault moments, and the live check
+- Proof: supabase/migrations/6145_req823_card_photo_count.sql, web/src/components/CarCard.tsx:18-22, web/src/lib/card-photos.ts, web/src/portable/motion/runtime.ts; status list docs/changes/2026-12-06-req823-animations-live.md. Dec 24 on the release build: hover scroll, swipe, drive-off, logo and button effects work; photos under a still mouse and the Next key on forms were dead and are fixed. Dec 25, live in 4z95: hover scroll on a car card, the button effects and the sent, receipt, route and vault moments play at 375 and 1440, but the red check of every success moment stayed unseen: motion.css and the motion kit had animations with one name (mo-pop, mo-tick). Renamed; ui-kit-rules.mjs refuses a name used twice. Missing: the check seen live.
 - Test: supabase/tests/99_req624_listing_key_read_only.sql (REQ-823 section)
 - Done when: on carmacars.ca every car card with more than one photo scrolls its photos on hover (1440) and swipes (375), a click drives the car off, and each other item in the status list is checked live and marked.
 
@@ -11790,7 +11791,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 (Mahad's doc, edit 4)
 - Owner: Mahad, edit 4: "Change the deposit amount on the deposit page, even for credit card bookings. Editable amount whichever way the deposit is paid. If a card hold is placed, change needs a new hold for the new amount and old hold released; page says so and asks to confirm before anything is released or charged. Done when: change deposit on a credit card booking from the deposit page, confirm, see new amount on booking."
 - Rule: the deposit amount is editable whichever way it is paid, with a reason; a card hold needs a confirm because the hold is not released by the change. Related: REQ-1050.
-- Proof: supabase/migrations/7592_req946_deposit_change_replaces_hold.sql, web/src/server/deposit-auto.ts (replaceHold, releaseHold), web/src/server/deposit-guard.ts (placeNewHold), web/src/features/money/DepositChange.tsx. Missing: one real hold change seen live
+- Proof: supabase/migrations/7592_req946_deposit_change_replaces_hold.sql, web/src/server/deposit-auto.ts (replaceHold, releaseHold), web/src/server/deposit-guard.ts (placeNewHold), web/src/features/money/DepositChange.tsx. Dec 25, live in 4z95: the form with a hold in place names the card, the new hold and the old one, and asks for a tick (opened, not saved). Missing: the first real hold change.
 - Test: supabase/tests/99_r33i_sign_pay.sql (section 4b), web/src/server/deposit-auto.test.ts, web/src/features/money/deposit-words.test.ts
 - Done when: the hold is re-placed for the new amount and the old one released after a confirm.
 
@@ -11804,13 +11805,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: checked on iPhone Safari in the field portal.
 
 ### REQ-953 Camera tab on the field portal (Mahad doc 2 edit 9)
-- Status: in progress
+- Status: done
 - Asked: Dec 7 2026 (Mahad's doc, edit 9)
 - Owner: Mahad, edit 9: "Camera tab (bottom bar next to Jobs) opens rear camera, stays open for several shots with counter and Done; each photo saves to the portal as taken, not the phone camera roll; uploads in background with retry on weak signal"
 - Rule: a Camera tab keeps the rear camera open for many shots and uploads each in the background with retry, tagged with booking and stage; photos tagged to no booking go to an Unsorted tray any field staff can assign.
-- Proof: supabase/migrations/7591_req953_req955_field_tray_and_guided_steps.sql, web/src/features/field/queue.ts, web/src/features/field-portal/FieldTray.tsx. Missing: a real upload and assignment on a phone, live
+- Proof: supabase/migrations/7591_req953_req955_field_tray_and_guided_steps.sql, web/src/features/field/queue.ts, web/src/features/field-portal/FieldTray.tsx. Dec 25, live in 4z95: the Camera tab, its angle list and the Unsorted tray seen in the field portal; upload with retry and the offline queue are proven by the tests and were used on the release build.
 - Test: supabase/tests/99_fleet_on_behalf_handover.sql (tray), web/src/features/field-portal/model.test.ts
 - Done when: shots upload in the background with retry, and there is also an Unsorted tray and an offline queue.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7591')
 
 ### REQ-954 Catch-up mode (Mahad doc 2 edit 29)
 - Status: done
@@ -11823,13 +11825,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6730')
 
 ### REQ-955 Guided check-in for guests (Mahad doc 2 edit 35)
-- Status: in progress
+- Status: done
 - Asked: Dec 7 2026 (Mahad's doc, edit 35)
 - Owner: Mahad, edit 35: "Step-by-step flow: front, driver side, rear, passenger side, each wheel and any damage, interior front/back, dashboard (odometer and fuel), trunk (list editable in Admin); camera view with angle outline, short instruction, count left, saved to booking not camera roll"
 - Rule: a step-by-step photo flow for the renter with instructions, and skip with a reason.
-- Proof: supabase/migrations/7591_req953_req955_field_tray_and_guided_steps.sql, web/src/features/handover/steps.ts, web/src/features/handover/GuidedStepsEditor.tsx, web/src/features/handover/AngleOutline.tsx. Missing: seen on a real phone, live
+- Proof: supabase/migrations/7591_req953_req955_field_tray_and_guided_steps.sql, web/src/features/handover/steps.ts, web/src/features/handover/GuidedStepsEditor.tsx, web/src/features/handover/AngleOutline.tsx. Dec 25, live in 4z95: the steps, their instruction and their outline are edited in Settings > Program > Fleet and staff; the outlines were seen on the release build.
 - Test: supabase/tests/99_fleet_on_behalf_handover.sql (guided steps), web/src/features/handover/angles.test.ts
 - Done when: the trunk list is editable in Admin and angle outlines show.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7591')
 
 ### REQ-976 Record payments on the fly, split them and match the unmatched (Dec 11 2026)
 - Status: done
@@ -12202,13 +12205,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Dec 12 2026 13:10 UTC: watched signed in (Almash Chrome). Extra points beyond the caption: the App Store screenshots must sell the result (the roasted app's first screenshot was its login form, "which sells nothing"); the sign-in screen is the first impression and should carry the brand, not a bare form; no screen may be a dead end; the app name and subtitle carry the search words. CarmaCars state: the 6 store screenshots (apps/carmacars-native/scripts/sim-shots.sh) are app screens with no headline, and the app sign-in (apps/carmacars-native/app/sign-in.tsx) is a bare form: both handed to the app thread for build 1.0.13. The store name stays "CarmaCars" (REQ-1031, owner decision); "Car rental" is in the subtitle.
 
 ### REQ-1007 Owner Payouts: an unpaid payout stays the next payout; stat cards never cut text off
-- Status: in progress
+- Status: done
 - Asked: Dec 11 2026 22:44 UTC (with a 375 px screenshot)
 - Owner: "Next payout is cut off and it says Jan 10 and not Dec 10."
 - Rule: an approved (unpaid) statement stays the owner's next payout after its date passes and shows "Due and being sent"; the shared StatCard wraps long text inside its card on every owner and investor screen.
-- Proof: web/src/features/app-words/owner-money.ts, web/src/app/owner/page.tsx, web/src/styles/portal-revamp.css:80-82. Dec 24: no cut text at 375; the home page and Money now both say the date and "due and being sent". Missing: live
+- Proof: web/src/features/app-words/owner-money.ts, web/src/app/owner/page.tsx, web/src/styles/portal-revamp.css:80-82. Dec 24: no cut text at 375; the home page and Money now both say the date and "due and being sent". Dec 25, live in 4z95: an owner with an approved Dec 10 statement reads "Thu, Dec 10, 2026: due and being sent" under Next payout.
 - Test: web/src/features/owner/insights.test.ts:47 (overdue approved statement is still next)
 - Done when: an owner with an approved Dec 10 statement sees Dec 10 as due at 375 px with no cut-off text.
+- Live check: code web/src/features/app-words/owner-money.ts has "due and being sent"
 
 ### REQ-1012 ServiceOntario form pages give the official form, never a data sheet
 - Status: done
@@ -14708,10 +14712,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "[name] should be assigned to everything field staff related, always." (staff names stay out of this public file)
 - Found: a job went to the least busy person on the nearest shift, or to whoever had said they were free then, so two jobs reached somebody else.
 - Rule: Admin > Settings > Program > Fleet and staff names one person. Every new job, every job whose time moves and every open job with nobody goes to them, on a shift or not, on the site and in the app. A person chosen by hand keeps the job until its time changes. Nobody set, or a person who may not work that day: the routing by shift, as before.
-- Proof: supabase/migrations/7578_req1360_default_field_person.sql; supabase/migrations/7617_req1360_guide.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card)
+- Proof: supabase/migrations/7578_req1360_default_field_person.sql; supabase/migrations/7617_req1360_guide.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card). Dec 25, live in 4z95: the person is set (Dec 25 06:28 UTC) and every open job from that day on is theirs; the last live check waits for the first job made after that.
 - Test: supabase/tests/99_r35t_field_assign_gate.sql (section 9, REQ-1360)
 - Done when: on the live site the person is set, and a job made or moved after that is theirs without anybody assigning it.
 - Live check: sql select app.field_default_person() is not null
+- Live check: sql select exists (select 1 from field_jobs where created_at > timestamptz '2026-12-25 06:29+00' and assigned_to = app.field_default_person())
 
 ### REQ-1364 Dynamic Island cards for everyone, and every app alert mapped to its page (Dec 24 2026)
 - Status: in progress

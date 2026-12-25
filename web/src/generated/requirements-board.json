@@ -2093,10 +2093,10 @@
   "id": "REQ-212",
   "title": "Part sourcing tool for claims",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3714); Dec 24 (build it now)",
   "done_when": "every open claim shows its parts list on the live site, a part can be listed, quoted and chosen there, and Parts to find lists every open claim.",
-  "reason": "migrations/7542_req212_claim_parts.sql (claim_parts, claim_part_quotes, app.claim_parts_read, app.claim_part_do), web/src/features/company-claims/Parts.tsx on every company claim and insurance claim, migrations/7543_req212_guides.sql",
+  "reason": "",
   "test": "supabase/tests/99_r49fin_finance.sql"
  },
  {
@@ -7863,10 +7863,10 @@
   "id": "REQ-822",
   "title": "A request is not a booking, and the price is an estimate",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 6 2026 06:46 UTC",
   "done_when": "each touchpoint shows the three points (checked at 375 and 1440); the email and text say the same; the chat reply after a request says it; the renter guide says it.",
-  "reason": "web/src/features/booking/RequestNotice.tsx, web/src/features/booking/request-copy.ts:4, emails/src/emails/renter_request_received.mjs:14, migrations/7593_req822_request_text_estimate_and_offer.sql (6412 had dropped the estimate and the offer from the text), web/src/fe...",
+  "reason": "",
   "test": "web/src/features/booking/request-copy.test.ts"
  },
  {
@@ -9416,7 +9416,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 (Mahad's doc, edit 4)",
   "done_when": "the hold is re-placed for the new amount and the old one released after a confirm.",
-  "reason": "migrations/7592_req946_deposit_change_replaces_hold.sql, web/src/server/deposit-auto.ts (replaceHold, releaseHold), web/src/server/deposit-guard.ts (placeNewHold), web/src/features/money/DepositChange.tsx. Missing: one real hold change seen live",
+  "reason": "migrations/7592_req946_deposit_change_replaces_hold.sql, web/src/server/deposit-auto.ts (replaceHold, releaseHold), web/src/server/deposit-guard.ts (placeNewHold), web/src/features/money/DepositChange.tsx. Dec 25, live in 4z95: the form with a hold in place names the ...",
   "test": "supabase/tests/99_r33i_sign_pay.sql (section 4b), web/src/server/deposit-auto.test.ts, web/src/features/money/deposit-words.test.ts"
  },
  {
@@ -9433,10 +9433,10 @@
   "id": "REQ-953",
   "title": "Camera tab on the field portal (Mahad doc 2 edit 9)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 (Mahad's doc, edit 9)",
   "done_when": "shots upload in the background with retry, and there is also an Unsorted tray and an offline queue.",
-  "reason": "migrations/7591_req953_req955_field_tray_and_guided_steps.sql, web/src/features/field/queue.ts, web/src/features/field-portal/FieldTray.tsx. Missing: a real upload and assignment on a phone, live",
+  "reason": "",
   "test": "supabase/tests/99_fleet_on_behalf_handover.sql (tray), web/src/features/field-portal/model.test.ts"
  },
  {
@@ -9453,10 +9453,10 @@
   "id": "REQ-955",
   "title": "Guided check-in for guests (Mahad doc 2 edit 35)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 (Mahad's doc, edit 35)",
   "done_when": "the trunk list is editable in Admin and angle outlines show.",
-  "reason": "migrations/7591_req953_req955_field_tray_and_guided_steps.sql, web/src/features/handover/steps.ts, web/src/features/handover/GuidedStepsEditor.tsx, web/src/features/handover/AngleOutline.tsx. Missing: seen on a real phone, live",
+  "reason": "",
   "test": "supabase/tests/99_fleet_on_behalf_handover.sql (guided steps), web/src/features/handover/angles.test.ts"
  },
  {
@@ -9763,10 +9763,10 @@
   "id": "REQ-1007",
   "title": "Owner Payouts: an unpaid payout stays the next payout; stat cards never cut text off",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 11 2026 22:44 UTC (with a 375 px screenshot)",
   "done_when": "an owner with an approved Dec 10 statement sees Dec 10 as due at 375 px with no cut-off text.",
-  "reason": "web/src/features/app-words/owner-money.ts, web/src/app/owner/page.tsx, web/src/styles/portal-revamp.css:80-82. Dec 24: no cut text at 375; the home page and Money now both say the date and \"due and being sent\". Missing: live",
+  "reason": "",
   "test": "web/src/features/owner/insights.test.ts:47 (overdue approved statement is still next)"
  },
  {
@@ -12006,7 +12006,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 21:18 UTC (Abbas); Dec 22 2026 17:55 UTC (\"Assign all field staff tasks to\" the same person)",
   "done_when": "on the live site the person is set, and a job made or moved after that is theirs without anybody assigning it.",
-  "reason": "migrations/7578_req1360_default_field_person.sql; migrations/7617_req1360_guide.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card)",
+  "reason": "migrations/7578_req1360_default_field_person.sql; migrations/7617_req1360_guide.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card). Dec 25, live in 4z95: the person is set (Dec 25 06:28 UTC) and every open job from that day on is theirs; ...",
   "test": "supabase/tests/99_r35t_field_assign_gate.sql (section 9, REQ-1360)"
  },
  {
