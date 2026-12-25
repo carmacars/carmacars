@@ -20,3 +20,10 @@
 .av__none { padding: var(--s-2); color: var(--grey-600); }
 .av__list[aria-busy] { opacity: 0.6; }
 .av__all { justify-self: start; }
+/* REQ-1307: the calendar is under this list, 860 px down on a desktop: a free car is one line (its action at the end), as many across as fit; a phone shows three first */
+.av__list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
+.av__car.is-free { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.av__car.is-free .av__why { grid-column: 1; }
+.av__car.is-free .av__acts { grid-column: 2; grid-row: 1; }
+.av__car.is-free .av__badge { display: none; }
+@media (max-width: 39.99rem) { .av:has(.av__all[aria-expanded="false"]) .av__list > li:nth-child(n+4) { display: none; } }

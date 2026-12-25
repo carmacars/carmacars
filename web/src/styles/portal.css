@@ -428,6 +428,5 @@
 }
 
 /* the one car picker (features/car-picker): admin, staff, owner and partner forms */
-.cpk__bar { display: grid; gap: var(--s-2); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--s-2); }
-@media (min-width: 40rem) { .cpk__bar:has(> :nth-child(2)) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+.cpk__bar { display: grid; gap: var(--s-2); align-items: start; grid-template-columns: minmax(0, 1fr); margin-bottom: var(--s-2); }
 .cpk__q, .cpk__w { min-width: 0; max-width: 100%; }

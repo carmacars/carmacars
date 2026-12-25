@@ -113,7 +113,7 @@
   html .adm__rail:has(.gn__groups.is-open) > .th-link, html .adm__rail:has(.gn__groups.is-open) .rsw__more, html .adm__rail:has(.gn__groups.is-open) > .adm__who > .muted { display: block; }
   html .adm__main { padding-top: var(--s-3); gap: var(--s-3); }
   html .pt--dock .pt__top { padding-top: var(--s-2); gap: var(--s-2); }
-  html .pt--dock .pt__top > .iv-frame { padding-top: 0; }
+  html .pt--dock > .iv-frame { padding-top: 0 !important; }
   html .pt--dock .pt__hello { flex-wrap: nowrap; align-items: center; min-height: 44px; }
   html .pt--dock .pt__hello > p { flex: 1 1 0; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   html .pt--dock .pt__hello .gd-frame-links { flex: none; }
