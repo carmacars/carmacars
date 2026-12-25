@@ -505,6 +505,8 @@ create function test.heat_turn(p text, p_age interval default '40 days') returns
   insert into leads (id, kind, name, email, source, status, payload, created_at) values (test.id('lead:heat_' || p), 'contact', 'Heat ' || p, 'heat_' || p || '@example.com', 'text_in', 'contacted', '{}', now() - p_age);
   insert into visitor_sessions (id, visitor_id, known_email, consent, started_at, last_seen_at, current_path) values (test.id('ses:heat_' || p), test.id('vis:heat_' || p), 'heat_' || p || '@example.com', 'analytics', now(), now(), '/cars/some-car'); $$;
 update leads set handled_at = now() where name like 'Heat %';
+-- the leads other files made in the last minutes are hot too, and one run tells of 20 at most: they have had their turn
+select app.job_lead_hot();
 update app.lead_hot set due = false;
 select test.heat_seen('heat_s1', 'heat_s2');
 select test.heat_turn('a1');
