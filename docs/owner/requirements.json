@@ -21330,6 +21330,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1402",
+    "title": "A car the owner asks to see higher leads the lists (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 21:04 UTC (the owner), about the 2019 AMG GT C",
+    "owner_quote": "\"Drop the price of the amg GTC to 650 on the website and make it show up higher in lists\"",
+    "rule": "a car an Admin pins (Admin > the car > Pin to the top) leads /cars, search and the app, the home page's row, its make's and model's page, and a landing page whose list holds it. A sort the visitor picks (price, seats, name) stays as picked.",
+    "done_when": "live, the car is first on /cars, in the home page's row and on /cars/mercedes-benz.",
+    "proof": "the price and the pin were set in Admin on Dec 25; web/src/features/fleet/pinned.ts, web/src/features/home/rail-pool.ts",
+    "test": "web/src/features/home/hero-extras.test.ts",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1401",
     "title": "A renter who has a car and owes money is told now, with a breakdown (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

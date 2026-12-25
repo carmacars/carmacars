@@ -15803,6 +15803,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48_plates_present.sql (REQ-1388, hide, move and links). The draft sets: GAP
 - Done when: he has seen the side by side picture, and every car has a draft set with a count of done, needs a better photo, and missing angles.
 
+### REQ-1402 A car the owner asks to see higher leads the lists (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 21:04 UTC (the owner), about the 2019 AMG GT C
+- Owner: "Drop the price of the amg GTC to 650 on the website and make it show up higher in lists"
+- Rule: a car an Admin pins (Admin > the car > Pin to the top) leads /cars, search and the app, the home page's row, its make's and model's page, and a landing page whose list holds it. A sort the visitor picks (price, seats, name) stays as picked.
+- Proof: the price and the pin were set in Admin on Dec 25; web/src/features/fleet/pinned.ts, web/src/features/home/rail-pool.ts
+- Test: web/src/features/home/hero-extras.test.ts
+- Done when: live, the car is first on /cars, in the home page's row and on /cars/mercedes-benz.
+
 ### REQ-1401 A renter who has a car and owes money is told now, with a breakdown (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 20:14 UTC (the owner)
