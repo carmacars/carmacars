@@ -1,6 +1,5 @@
 -- 99: migration 2321 (release 37): calls go first, texts after. The academy section sits on the call-handling paths with a
--- quiz of at least five questions at the unchanged 90% pass mark; Unanswered lists missed calls above texts. (The guide text
--- is checked by supabase/seed/2321_gen_guides.mjs --check.) Fixtures start with "zk".
+-- quiz of at least five questions at the unchanged 90% pass mark; Unanswered lists missed calls above texts. Fixtures start with "zk".
 select test.suite('99 r37 calls first (2321)');
 
 select test.mk_user('zk_cs', 'va', 'cs');

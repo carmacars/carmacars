@@ -1,3 +1,4 @@
+import { clockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { door } from '@/server/door';
 import { Card } from '@/features/admin/ui';
@@ -8,7 +9,7 @@ import { callLinkLabel, type InterviewCall } from '@/features/careers/model';
 export async function InterviewsToday({ userId }: { userId: string }) {
   const calls = await door<Array<InterviewCall & { score?: number | null; note?: string | null }>>(userId, 'admin_read', 'interviews_today').catch(() => null);
   if (!calls?.length) return null;
-  const time = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+  const time = (iso: string) => clockTo(iso);
   const booked = calls.filter((c) => c.status === 'booked').length;
   return (
     <Card title={`Interviews today (${calls.length})`} testId="interviews-today" tone={booked ? 'next' : undefined} aside={<Link prefetch={false} className="link small" href="/admin/hiring?tab=calls">Calls</Link>}>

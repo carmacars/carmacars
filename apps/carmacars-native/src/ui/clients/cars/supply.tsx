@@ -8,6 +8,7 @@ import { Line, Section, Seg, Select, pickPhotos, useCall, useRun, type Picked, t
 import { RateFields, ratePayload, ratesEmpty, type RateCheck } from './rates';
 import { uploadDoc } from './vehicle';
 import { VinScan } from '../fleet/VinScan';
+import { COLOURS, MAKES } from '../../../../../../web/src/features/vin/vin.ts';
 
 // Supply (REQ-842): Add a car (web/src/features/supply/AddCarForm.tsx, with the VIN entry of features/vin/VinEntry.tsx) and
 // Show or hide sample cars (SampleCarsToggle.tsx). The VIN rules below are copies of vin/vin.ts and vin/entry.ts (pure).
@@ -57,14 +58,7 @@ function vinMessage(s: VinState): string | null {
 const FUEL_WORDS: Record<string, string> = { gasoline: 'Gas', diesel: 'Diesel', hybrid: 'Hybrid', plug_in_hybrid: 'Plug-in hybrid', electric: 'Electric' };
 const carName = (c: Partial<DecodedCar>) => [c.year, c.make, c.model, c.trim].filter((x) => x !== null && x !== undefined && String(x).trim() !== '').join(' ');
 const detailLine = (c: Partial<DecodedCar>) => [c.body, c.seats ? `${c.seats} seats` : '', c.doors ? `${c.doors} doors` : '', c.fuel ? FUEL_WORDS[c.fuel] ?? c.fuel : '', c.drivetrain, c.transmission, c.engine].filter((x) => x && String(x).trim()).join(' · ');
-const COLOURS: ReadonlyArray<{ name: string; hex: string }> = [
-  { name: 'Black', hex: '#111111' }, { name: 'White', hex: '#f6f6f4' }, { name: 'Grey', hex: '#7b7f85' }, { name: 'Silver', hex: '#c4c7cc' },
-  { name: 'Blue', hex: '#1f4fa3' }, { name: 'Red', hex: '#b3202a' }, { name: 'Green', hex: '#2f6b3a' }, { name: 'Brown', hex: '#6b4a2f' },
-  { name: 'Beige', hex: '#d8c8a8' }, { name: 'Gold', hex: '#c8a24a' }, { name: 'Orange', hex: '#e06a1b' }, { name: 'Yellow', hex: '#f2c81f' }, { name: 'Purple', hex: '#5d3b8a' }];
 const yearChoices = () => { const top = new Date().getFullYear() + 1; return Array.from({ length: top - 1989 }, (_, i) => top - i); };
-const MAKES: readonly string[] = ['Acura', 'Alfa Romeo', 'Aston Martin', 'Audi', 'Bentley', 'BMW', 'Buick', 'Cadillac', 'Chevrolet', 'Chrysler', 'Dodge', 'Ferrari', 'FIAT', 'Ford', 'Genesis',
-  'GMC', 'Honda', 'Hyundai', 'Infiniti', 'Jaguar', 'Jeep', 'Kia', 'Lamborghini', 'Land Rover', 'Lexus', 'Lincoln', 'Lucid', 'Maserati', 'Mazda', 'McLaren',
-  'Mercedes-Benz', 'MINI', 'Mitsubishi', 'Nissan', 'Polestar', 'Porsche', 'Ram', 'Rivian', 'Rolls-Royce', 'Subaru', 'Tesla', 'Toyota', 'Volkswagen', 'Volvo'];
 const CLASS_LABEL: Record<string, string> = { economy: 'Economy', standard: 'Standard', premium: 'Premium', suv: 'SUV', luxury: 'Luxury', exotic: 'Exotic' };
 const emptyVin = (): VinValue => ({ mode: 'vin', vin: '', plate: '', facts: null, edits: {}, colour: '', class: 'standard', classSource: 'inferred', classWhy: null, rate: null });
 function effectiveCar(v: VinValue): Partial<DecodedCar> {

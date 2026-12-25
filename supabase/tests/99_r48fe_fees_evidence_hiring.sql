@@ -319,7 +319,7 @@ select test.mk_vehicle('FEK', 'fe_karan', p_enrolled => date '2035-01-01');
 alter table vehicles disable trigger a0_status_flow;
 update vehicles set status = 'onboarding' where id = test.id('vehicle:FEK');
 create temp table fe_ob as select app.owner_book_own_vehicle(test.id('fe_karan'), test.id('vehicle:FEK'), now() + interval '40 days', now() + interval '42 days', 'Family trip') as id;
-select test.eq('a car still onboarding can be booked by its owner (Karan''s Sonata)', (select booking_type::text from bookings where id = (select id from fe_ob)), 'owner');
+select test.eq('a car still onboarding can be booked by its owner (a Sonata)', (select booking_type::text from bookings where id = (select id from fe_ob)), 'owner');
 update vehicles set status = 'out_of_service' where id = test.id('vehicle:FEK');
 select test.throws('a car out of service says why', format($$select app.owner_book_own_vehicle(%L, %L, now() + interval '50 days', now() + interval '51 days')$$, test.id('fe_karan'), test.id('vehicle:FEK')), 'out of service');
 update vehicles set status = 'exited' where id = test.id('vehicle:FEK');

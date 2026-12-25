@@ -2,8 +2,8 @@
 // the PDFs render. Dummy text only: the real agreements are never in the repository.   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { bodyBlocks, documentBlocks, fieldLabel, missingFields, placeholders, signedCopyPath } from './model.ts';
+import { BASELINE_SQL } from '../../lib/db/baseline-sql.ts';
 
 const BODY = '# Parties\n\nThis dummy text binds {{holdco_a}} and {{holdco_b}}.\n\n## Money\n\n- Each puts in {{amount}}\n- {{holdco_a}} pays first';
 
@@ -14,7 +14,7 @@ test('placeholders in order of first use, each once; the missing ones', () => {
 });
 
 test('the database finds the same placeholders (the same pattern as the renderer)', () => {
-  const sql = readFileSync(new URL('../../../../supabase/migrations/5060_r50_company_documents.sql', import.meta.url), 'utf8');
+  const sql = BASELINE_SQL;
   assert.match(sql, /regexp_matches\(coalesce\(p_body, ''\), '\\\{\\\{\(\[A-Za-z0-9_\]\+\)\\\}\\\}', 'g'\)/);
 });
 

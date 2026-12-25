@@ -979,6 +979,42 @@ select test.eq('7730: the Messages list shows the question as waiting, the prize
   (select string_agg(x.convo, ',') from app.msg_list_rows(test.id('ag1217_admin')) x where x.waiting_since is not null and x.convo in ('l:' || test.id('ag1330_prize'), 'l:' || test.id('ag1330_ask2'))), 'l:' || test.id('ag1330_ask2'));
 select test.eq('7730: the conversation shows the site''s line as a system line',
   (select string_agg(i.dir || ' ' || i.body, '|' order by i.at) from app.msg_items('l:' || test.id('ag1330_ask2'), 80) i), 'in ag1330 can I bring a dog|sys ag1330 typed and not sent');
+-- 7750 (REQ-1396): a renter due within a day is answered on each new message, also after a hand back; list_comms shows portal messages
+begin;
+select test.mk_renter('ag1396_soon', false), test.mk_renter('ag1396_later', false), test.mk_vehicle('ag1396_car', 'ag7567_owner'), test.mk_vehicle('ag1396_car2', 'ag7567_owner');
+update renters r set mobile = v.tel, email = v.mail from (values ('ag1396_soon', '416-555-1396', 'soon@ag1396mail.test'), ('ag1396_later', '416-555-1397', 'later@ag1396mail.test')) v(l, tel, mail) where r.id = test.id('renter:' || v.l);
+select test.mk_booking('CC-139601', 'ag1396_car', 'ag1396_soon', to_char(now() at time zone 'America/Toronto' + interval '3 hours', 'YYYY-MM-DD HH24:MI'), to_char(now() at time zone 'America/Toronto' + interval '2 days', 'YYYY-MM-DD HH24:MI'), 'confirmed', 20000);   -- date-safe: the rule is hours from now
+select test.mk_booking('CC-139602', 'ag1396_car2', 'ag1396_later', to_char(now() at time zone 'America/Toronto' + interval '5 days', 'YYYY-MM-DD HH24:MI'), to_char(now() at time zone 'America/Toronto' + interval '7 days', 'YYYY-MM-DD HH24:MI'), 'confirmed', 20000);   -- date-safe: same
+insert into messages (direction, channel, body, renter_id, occurred_at, status)
+select 'inbound', 'portal', b.body, test.id('renter:' || l), now() - b.ago, 'received' from unnest(array['ag1396_soon', 'ag1396_later']) l,
+  (values ('ag1396 first', interval '3 hours'), ('ag1396 are you there', interval '4 minutes')) b(body, ago);   -- date-safe: inside the 14-day window
+insert into agent_escalations (role, source, source_ref, title, priority, status, outcome, created_at, finished_at)
+select 'cs', 'inbox', 'r:' || test.id('renter:' || l) || '@' || floor(extract(epoch from now() - interval '3 hours'))::bigint, 'ag1396 run', 3, 'handed_back', 'ag1396 a person', now() - interval '170 minutes', now() - interval '160 minutes'   -- date-safe: inside the 12-hour hold
+  from unnest(array['ag1396_soon', 'ag1396_later']) l;
+create function pg_temp.w1396(p_now timestamptz default now()) returns text language sql as $$
+  select string_agg(case w.convo when 'r:' || test.id('renter:ag1396_soon') then 'soon' else 'later' end || ' ' || w.said, ',') from app.agent_waits(test.id('ag1217_admin'), p_now) w
+   where w.convo in ('r:' || test.id('renter:ag1396_soon'), 'r:' || test.id('renter:ag1396_later')) $$;
+select test.eq('7750: a renter due today who writes again after a hand back is answered, one due next week keeps the 12-hour hold', pg_temp.w1396(), 'soon ag1396 are you there');
+select test.ok('7750: it waits for a 2 minute pause in their writing', pg_temp.w1396(now() - interval '3 minutes') is null);
+select app.agent_sweep();
+select test.ok('7750: it is first in the queue and names the booking', (select e.priority = 1 and e.detail like '%Due within a day: CC-139601, pickup %' from agent_escalations e
+  where e.source_ref like 'r:' || test.id('renter:ag1396_soon') || '@%' and e.status = 'queued'));
+update agent_escalations set status = 'handed_back', finished_at = now() where source_ref like 'r:' || test.id('renter:ag1396_soon') || '@%' and status = 'queued';
+select test.ok('7750: the same message is never run twice', pg_temp.w1396() is null);
+update agent_escalations set created_at = now() - interval '210 seconds' where source_ref like 'r:' || test.id('renter:ag1396_soon') || '@%' and priority = 1;   -- date-safe: before the next message
+insert into messages (direction, channel, body, renter_id, occurred_at, status) values ('inbound', 'portal', 'ag1396 hello', test.id('renter:ag1396_soon'), now() - interval '3 minutes', 'received');   -- date-safe: same
+select test.eq('7750: their next message is', pg_temp.w1396(), 'soon ag1396 hello');
+insert into agent_escalations (role, source, source_ref, title, priority, status, outcome, created_at, finished_at)
+select 'cs', 'inbox', 'r:' || test.id('renter:ag1396_soon') || '@' || n, 'ag1396 run', 1, 'handed_back', 'x', now() - interval '2 hours', now() - interval '1 hour' from generate_series(1, 4) n;   -- date-safe: inside the day
+select test.ok('7750: after 6 runs in a day its person has it', pg_temp.w1396() is null);
+update agent_escalations set created_at = now() - interval '2 days', finished_at = now() - interval '1 day' where title = 'ag1396 run';   -- date-safe: outside the day
+select test.mk_booking('CC-139603', 'ag1396_car2', 'ag1396_later', to_char(now() at time zone 'America/Toronto' - interval '2 hours', 'YYYY-MM-DD HH24:MI'), to_char(now() at time zone 'America/Toronto' + interval '1 day', 'YYYY-MM-DD HH24:MI'), 'closed', 20000);   -- date-safe: the rule is hours from now
+select test.ok('7750: a renter who picked the car up 2 hours ago counts, one with nothing for days does not', app.renter_due_soon(test.id('renter:ag1396_later'), now()) like 'CC-139603, pickup %'
+  and app.renter_due_soon(test.id('renter:ag1396_later'), now() + interval '3 days') is null);
+select test.eq('7750: list_comms shows the portal messages of a booking, oldest first', (select string_agg((i ->> 'direction') || ' ' || (i ->> 'body'), '|') from jsonb_array_elements(app.comms_list('{"booking":"CC-139601","kinds":["portal"]}') -> 'items') i),
+  'in ag1396 first|in ag1396 are you there|in ag1396 hello');
+select test.ok('7750: they show without asking for a kind, and never on another renter', app.comms_list('{"booking":"CC-139601"}')::text like '%ag1396 hello%' and app.comms_list('{"booking":"CC-139602"}')::text not like '%ag1396 hello%');
+rollback;
 update agent_roles set enabled = false where role = 'field';
 update agent_escalations set status = 'cancelled' where status = 'queued' and (role = 'field' or detail like '%ag1330%' or title like '%ag1330%');
 -- 7339: an agent answers a WhatsApp message the auto reply handed to staff: queued for Meta, the To do closes

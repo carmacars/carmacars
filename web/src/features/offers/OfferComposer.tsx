@@ -1,4 +1,5 @@
 'use client';
+import { clockTo } from '@/lib/clock';
 import { RenterOnFile } from '@/features/booking/RenterOnFile';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { VoiceFill } from '@/features/dictation/VoiceFill';
@@ -422,7 +423,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   return (
     <div className="oc-flow" data-testid="offer-composer" data-guide="offer-composer">
       <form className="pt-card adm-card adm-form adm-form--narrow oc-form" aria-label="The offer" noValidate onSubmit={(e) => { e.preventDefault(); if (!pickupPassed(f.pickup_at)) send(); }}>
-        <p className="small muted" role="status" aria-live="polite" data-testid="oc-draft-status">{savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}: finish it later from Unfinished rentals.` : 'Saved as a draft as you type.'}
+        <p className="small muted" role="status" aria-live="polite" data-testid="oc-draft-status">{savedAt ? `Saved as a draft at ${clockTo(savedAt)}: finish it later from Unfinished rentals.` : 'Saved as a draft as you type.'}
           {draftId && <> <button className="btn btn--quiet btn--sm" type="button" onClick={() => run(async () => { await draftClose(draftId, 'discarded'); router.push(`${base}/offers/new`, scrollOption(`${base}/offers/new`)); })} data-testid="oc-discard-draft">Discard the draft</button></>}</p>
 
         {/* REQ-1190: speak the quote; each find is reviewed before it goes into the form */}

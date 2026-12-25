@@ -1,4 +1,5 @@
 'use client';
+import { dayClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -6,7 +7,7 @@ import { addRequestNote, type RequestNote } from '@/server/actions/portal';
 import { useAct } from './useAct';
 import { WhyDisabled } from '@/components/WhyDisabled';
 
-const at = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const at = (iso: string) => dayClockTo(iso);
 
 // 5132: the renter's notes on their open request (a flight, a question, a change of plan). Our team sees each one on the
 // request at once; the request itself is unchanged.

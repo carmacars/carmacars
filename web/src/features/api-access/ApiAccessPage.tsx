@@ -1,3 +1,4 @@
+import { dateClockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { newestFirst } from '@/lib/sort';
 import { rpc } from '@/lib/db/repo';
@@ -10,7 +11,7 @@ import { KeyPayouts, NewKey, RevokeKey, type KeyRow } from './ApiAccessAdmin';
 const SR = { role: 'service_role' as const };
 interface Call { id: number; at: string; email: string | null; key: string | null; tool: string; target: string | null; ok: boolean; error: string | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null }
 interface View { enabled: boolean; per_minute: number; /** 7581: when a key may issue payouts */ payout_window: 'call' | 'any_day'; admins: Array<{ user_id: string; email: string }>; keys: KeyRow[]; calls: Call[] }
-const when = (s: string | null) => (s ? new Date(s).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }) : 'never');
+const when = (s: string | null) => (s ? dateClockTo(s) : 'never');
 
 export async function ApiAccessPage({ adminId }: { adminId: string }) {
   const v = (await rpc('server_api_access_view', { p_admin: adminId }, SR)) as unknown as View;

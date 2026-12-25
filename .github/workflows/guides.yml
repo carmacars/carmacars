@@ -89,6 +89,11 @@ jobs:
             # SQL and docs elsewhere never start the screenshots and the rewrites (the AI background share)
             echo "::notice title=guides::no screen, style or guide changed since ${LAST::7}: the guides are up to date"
             echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$LAST" ] && git cat-file -e "$LAST^{commit}" 2>/dev/null && [ $(( $(git log -1 --format=%ct HEAD) - $(git log -1 --format=%ct "$LAST") )) -lt 72000 ]; then
+            # REQ-088 (Dec 25): a run takes about 40 minutes and a day can have ten deploys. The first deploy 20 hours after
+            # the last run's commit takes the pictures of all of them.
+            echo "::notice title=guides::the last run is of a commit under 20 hours older (${LAST::7}): the next day's deploy takes these changes"
+            echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "::notice title=guides::changes since ${LAST:-the first run}: ${{ github.sha }}"
             echo "run=true" >> "$GITHUB_OUTPUT"

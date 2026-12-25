@@ -1,3 +1,4 @@
+import { dateClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
@@ -16,7 +17,7 @@ import { bodyBlocks, fieldLabel, statusLabel, type CompanyDocAdmin, type Company
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Company document', path: '/admin/company-documents', noindex: true, description: 'One CarmaCars corporate document, for Admins only.' });
 
-const when = (s: string) => new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Toronto' }).format(new Date(s));
+const when = (s: string) => dateClockTo(s);
 
 // Admin > Company documents > one document (r50, migration 5060). A text to sign: its fill-ins (until the first signature),
 // who signs and who has signed, and for a listed signer the document read to the end, the tick and the platform's signing

@@ -35,7 +35,8 @@ Each rule says how it is enforced. "Test" means it fails CI; "review" means noth
 
 | Rule | Enforced by |
 | --- | --- |
-| Migrations are history: once on `main`, a migration is never edited, renamed or removed. A fix is a new migration. | CI: `scripts/check-migrations.mjs` |
+| Migrations are history: once on `main`, a migration is never edited, renamed or removed. A fix is a new migration. The one exception is a fold (REQ-1378): `scripts/squash-migrations.mjs` replaces every migration up to a number that is live by the baseline (`0001_baseline_schema.sql`, `0002_baseline_data.sql`, `0003_baseline_rules.sql`) and lists them in `supabase/migrations-folded.txt`. The baseline builds test databases only; the live one never runs it, the deploy stops if its history lacks a folded migration, and a new server is restored from a backup. The old text is in git history. | CI: `scripts/check-migrations.mjs` |
+| No real person's email address or phone number in the repository: made-up people use `name@example.test` and 555 numbers, a migration finds one person by id, and a person in a note is `[person N]` or their role (REQ-1382). | CI: `scripts/check-personal-details.mjs` |
 | Migration file names are `NNNN_lower_snake.sql` with a number no other file uses; each helper works in its own number range. | CI: `scripts/check-migrations.mjs` |
 | `web/src/lib/db/types.ts` is generated (`npm run db:types`), never edited by hand. | CI: regenerates and fails on a diff |
 | A migration never reads back a column default of `program_settings`, nor inserts a row by a few columns: the live table keeps none (`scripts/deploy/settings-defaults.sql`, REQ-1059). | CI: `scripts/check-migrations.mjs` |

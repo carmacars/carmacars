@@ -32,24 +32,15 @@ No e-signature account and no SMS account is needed: signing is built into the p
 1. Create a project per environment: `carmacars-staging` and `carmacars-prod`. Region **Canada (Central)**. Save the database password in the password manager.
 2. **Authentication.** Enable email sign-in (magic link or password). Turn off open sign-up for staff: admins, VAs and field staff are invited. Set the site URL and redirect URLs to the app's domain. Require two-step sign-in for admin and VA accounts.
 3. **API settings.** Expose the `public` schema only. Do not expose `app`.
-4. **Extensions.** Turn on `pg_cron` and `pg_net` (Database, Extensions). Migration 0015 creates `pg_cron` itself if it is available; `pg_net` is used later, by the jobs that call an Edge Function.
-5. **Apply the migrations**, in order, each in one transaction:
-
-   ```bash
-   export DATABASE_URL='postgresql://postgres:<password>@<host>:5432/postgres'
-   for f in supabase/migrations/*.sql; do
-     echo "$f"; psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -1 -f "$f" || break
-   done
-   ```
-
-   (The Supabase CLI works too: `supabase link --project-ref <ref>` then `supabase db push`.) Do **not** apply anything under `supabase/tests/`: the shim there stands in for Supabase's own `auth` schema on a plain local database. Once the deploy workflow exists, GitHub Actions applies migrations and this step is not done by hand.
+4. **Extensions.** Turn on `pg_cron` and `pg_net` (Database, Extensions). Do it before the restore; `pg_net` is used later, by the jobs that call an Edge Function.
+5. **Restore the newest backup.** The live database's history and rows are only in its backups. The `0001` to `0003` baseline files are for test databases (REQ-1378): they carry no live rows and no history, and the deploy (`scripts/deploy/supabase.sh`) stops on a database whose history lacks a migration named in `supabase/migrations-folded.txt`. After the restore the deploy applies the newer migrations; never apply them by hand, and never apply anything under `supabase/tests/`.
 6. **Check the schedule.** In the SQL editor:
 
    ```sql
    select jobname, schedule, command from cron.job where jobname like 'carmacars-%' order by jobname;
    ```
 
-   Five rows are expected (`docs/architecture.md` section 5). If there are none, `pg_cron` was not available when migration 0015 ran: turn it on, then run the `do $$ ... $$` block at the end of `supabase/migrations/0015_scheduled_jobs.sql` again. Each run is recorded in `job_runs`.
+   Five rows are expected (`docs/architecture.md` section 5). If there are none, `pg_cron` was not available when the backup was restored: turn it on, then run the `do $$ ... $$` block at the end of the old migration 0015 (`git show 51f9fbc4:supabase/migrations/0015_scheduled_jobs.sql`). Each run is recorded in `job_runs`.
 7. **First admins.** Invite the two admins in Authentication, then, in the SQL editor:
 
    ```sql

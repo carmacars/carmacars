@@ -3,21 +3,21 @@
 -- cover first 1 and last 1.5. Each month, he owes a full month" (21:22), "just build the run urself and do the deductions
 -- properly" (21:09)). One-time repair on the live data, after 7355 (the rule), 7356 (shareholders) and 7357 (the chart and the hold). Read on the live
 -- database Dec 21: no owner chose pay first, no bank debit is in flight, no November owner payout was sent.
---  0. First months decided Dec 21 (coordinator's chart to Abbas): Rajinder's Outlander and Sala's Elantra start in October
---     (their September rentals were kept off the statements); Max's RAV4 first and last month INV-1180 ($700) is issued.
---  1. INV-1222 (a draft made by hand on Dec 12 for Aditya's December; INV-1431 is that month's bill) is voided. The November
+--  0. First months decided Dec 21 (coordinator's chart to Abbas): [person 3]'s Outlander and [person 57]'s Elantra start in October
+--     (their September rentals were kept off the statements); [person 71]'s RAV4 first and last month INV-1180 ($700) is issued.
+--  1. INV-1222 (a draft made by hand on Dec 12 for [person 13]'s December; INV-1431 is that month's bill) is voided. The November
 --     drafts the Dec 15 run made (INV-1424, 1425, 1430, 1436, 1441, 1452, 1462) are owed under the rule and are issued.
 --  2. Every monthly invoice from September to December 2026 not paid or void follows 7355's rule (first month paid by the
 --     prepaid, every later month a full month); an invoice that cannot (money already taken off a paid statement) is named
 --     in a notice and left. The prepaid first month counts as used once its month has passed (one month's Insurance Fee;
---     Karan's extra half month stays prepaid for his last months).
---  3. A month after the first with no bill (Karan's Sonata: its terms wait for the Schedule A signature, so the run skipped
+--     [person 4]'s extra half month stays prepaid for his last months).
+--  3. A month after the first with no bill ([person 4]'s Sonata: its terms wait for the Schedule A signature, so the run skipped
 --     it) is made, at the car's one-month fee if the run still cannot; every draft month with money on it is issued quietly.
 --  4. The open invoices of the owners whose Dec 10 statement is reissued are collected from the payout (bank debit is not
 --     running), and each of those statements is reissued: the payout that failed is cancelled, the statement is built again
 --     with every open invoice billed up to Dec 21 taken off it (Abbas: the Dec 15 insurance goes on this payout) and held:
 --     a draft no owner sees, shown on Owner money > This run, approved only when an Admin approves the run (7357). Every
---     other November draft is held the same way. Karan's CC-10008 share and referral catch-up are in his rebuilt statement.
+--     other November draft is held the same way. [person 4]'s CC-10008 share and referral catch-up are in his rebuilt statement.
 -- SCHEMA_MARKER 7361. No applied migration is edited.
 
 do $$
@@ -38,8 +38,8 @@ begin
 
   select array_agg(distinct owner_id) into v_owners from owner_statements where statement_number = any (v_statements) and status = 'approved';
 
-  -- 0. the first months decided Dec 21: Rajinder's Outlander and Sala's Elantra start in October (their September rentals
-  --    were kept off the statements, Abbas Dec 12), and Max's RAV4 first and last month (INV-1180) is charged
+  -- 0. the first months decided Dec 21: [person 3]'s Outlander and [person 57]'s Elantra start in October (their September rentals
+  --    were kept off the statements, Abbas Dec 12), and [person 71]'s RAV4 first and last month (INV-1180) is charged
   update vehicles set insurance_first_month = date '2026-10-01'
    where (owner_id = 'c0f92065-ac6f-477f-a7d4-8c3caf47e04c' and model ilike 'Outlander%')
       or (owner_id = '4390af3a-e080-4922-bdac-9c953879a709' and model ilike 'Elantra%');
@@ -47,7 +47,7 @@ begin
     perform app.owner_invoice_issue(v_admin, jsonb_build_object('id', r.id, 'quiet', true));
   end loop;
 
-  -- 1. the hand-made duplicate of Aditya's December (INV-1431 is that month's bill)
+  -- 1. the hand-made duplicate of [person 13]'s December (INV-1431 is that month's bill)
   for r in select i.id from owner_invoices i where i.invoice_number = 'INV-1222' and i.status = 'draft' loop
     perform app.owner_invoice_void(v_admin, jsonb_build_object('id', r.id,
       'reason', 'One bill a month (REQ-1261): December is billed on INV-1431'));
@@ -78,7 +78,7 @@ begin
                     (select min(x.amount_cents) from vehicle_prepaids x where x.vehicle_id = p.vehicle_id)))
    where p.kind = 'first_month_insurance' and app.insurance_batch_month(p.vehicle_id) < app.month_start(app.today());
 
-  -- 3. a month after the first one with no bill at all (Karan's Sonata: its terms wait for the Schedule A signature, so the
+  -- 3. a month after the first one with no bill at all ([person 4]'s Sonata: its terms wait for the Schedule A signature, so the
   --    run skipped it), for these owners; then every draft month with money on it is issued quietly
   for r in select v.id, m::date as m from vehicles v
              cross join generate_series(date '2026-09-01', date '2026-12-01', interval '1 month') m
@@ -128,7 +128,7 @@ begin
       raise notice '7361: % not reissued: %', r.statement_number, sqlerrm;
     end;
   end loop;
-  -- every other draft of the month waits for the same approval (Abbas ST-1033, Celeste, Francis)
+  -- every other draft of the month waits for the same approval (Abbas ST-1033, [person 15], [person 17])
   update owner_statements set held_at = now()
    where status = 'draft' and held_at is null and statement_month = date '2026-11-01' and coalesce(statement_number, '') not like 'MTD-%';
 end $$;

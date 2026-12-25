@@ -1,3 +1,4 @@
+import { clockTo } from '@/lib/clock';
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import './unfinished.css';
 import Link from '@/components/Link';
@@ -19,7 +20,7 @@ export function UnfinishedRentals({ rows, base, title = 'Unfinished rentals' }: 
       <div className="unf__main">
         <p className="unf__title"><b>{r.title || r.vehicle || 'Not named yet'}</b>
           {r.quick && <span className="unf__tag">Started at pickup</span>}
-          {r.held_until && <span className="unf__tag unf__tag--held" data-testid="unfinished-held">Car held until {new Date(r.held_until).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}</span>}</p>
+          {r.held_until && <span className="unf__tag unf__tag--held" data-testid="unfinished-held">Car held until {clockTo(r.held_until)}</span>}</p>
         <p className="unf__meta">{draftLine(r)}</p>
         {r.missing.length > 0
           ? <p className="unf__missing"><span className="unf__k">Still missing</span>{draftMissing(r).shown.map((m) => <span key={m} className="unf__chip">{m}</span>)}{draftMissing(r).more > 0 && <span className="unf__chip unf__chip--more">+{draftMissing(r).more} more</span>}</p>

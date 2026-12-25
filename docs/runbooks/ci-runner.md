@@ -15,5 +15,6 @@ Rollback: delete the variable.
 
 ## Risks to know before step 3
 - The runner starts Postgres in Docker, so the `ghrunner` user is effectively root on that machine. Use a separate small server, not the production VPS. Docker also needs about 20 GB free.
-- The repo is public. Only pushes to main, r50-hotfix2 and release/** reach the runner, and only people with write access can push there. Keep it that way. Do not make the runner pick up pull_request runs.
+- The repo is public, and a pull request from a fork brings its own workflow file, so it can name our runner whatever ci.yml says. `infra/vps/scripts/ci-runner-job-guard.sh` runs before every job and refuses anything but a push, a schedule, Run workflow or a run after one of those, from our own repository. Before the token is used, also set repo Settings, Actions, General, "Require approval for all external contributors".
+- One runner does one job at a time. A release run is about 140 minutes of jobs (Dec 25, run 51715415884) and takes 34 minutes on GitHub's machines side by side; on one runner it takes over two hours. Two runners on one machine share ports and /tmp, so each needs its own virtual machine or container.
 - Make the repo private only after one full run is green on the runner (REQ-181 holds until then).

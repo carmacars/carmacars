@@ -20,8 +20,8 @@ export default async function CreateAccount() {
         <h1 className="d2">{AUTH.createAccount}</h1>
         <div className="gm-public"><GuideMe portal="public" /></div>
         <AuthTabs current="new" />
-        <Suspense fallback={null}><ProviderButtons intent="signup" /></Suspense>
-        <Suspense fallback={null}><SignUpForm minAge={t.minAge!} /></Suspense>
+        <Suspense fallback={<div className="auth__hold" aria-hidden="true" />}><ProviderButtons intent="signup" /></Suspense>
+        <Suspense fallback={<div className="auth__hold auth__hold--new" aria-hidden="true" />}><SignUpForm minAge={t.minAge!} /></Suspense>
         <p className="small muted">{AUTH.noAccount} <Link className="link" href="/cars">{AUTH.noAccountLink}</Link>.</p>
       </AuthShell>
     </div>
