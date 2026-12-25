@@ -24,3 +24,18 @@ admin: signed in
 typing-admin-1-upright: the box was at {"y":0,"ok":false,"x":0}, is at {"y":0,"x":0,"ok":false} of 874
   FAIL typing-admin-1-upright: the box stands above the keyboard
   the app heard: will show at 546, a field false; did show at 546, a field true
+admin: signed in
+22:22:03 admin 1/12 /more
+22:22:38 admin 2/12 /todo
+22:22:50 admin 3/12 /s?path=%2Fadmin%2Fmessages
+22:23:19 admin 4/12 /s?path=%2Fadmin%2Fsettings
+22:23:52 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+22:24:08 admin 6/12 /bookings
+22:24:21 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
+22:24:56 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+22:25:34 admin 9/12 /fleet
+22:25:51 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
+22:26:05 admin 11/12 /s?path=%2Fadmin%2Fhandovers
+22:26:18 admin 12/12 /s?path=%2Fadmin%2Frequests
+owner: signed in
+22:27:01 owner 1/12 /more
