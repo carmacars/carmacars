@@ -11958,5 +11958,15 @@
   "done_when": "a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.",
   "reason": "scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy",
   "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync)"
+ },
+ {
+  "id": "REQ-1367",
+  "title": "Field staff clear the renter at the door: \"Good to go\" or \"Not yet\", and one ID match step",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 23:55 UTC (Abbas)",
+  "done_when": "on a phone, website and app, the assigned field person sees \"Good to go\" or \"Not yet\" at the top of the check-in, marks the ID as a match or not, and no routine ID To do goes to an Admin for a job with a field person.",
+  "reason": "migrations/7627_req1367_id_at_the_door.sql, web/src/features/field/ReadyCard.tsx, web/src/features/field/IdMatch.tsx, apps/carmacars-native/src/ui/clients/sfield/IdMatch.tsx",
+  "test": "supabase/tests/99_req1367_id_at_the_door.sql, web/src/features/field/ready.test.ts"
  }
 ]

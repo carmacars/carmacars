@@ -5,6 +5,7 @@ import { AvailabilityGrid } from './AvailabilityGrid';
 import { CameraTab } from './CameraTab';
 import { FieldButton } from './FieldButton';
 import { FieldTabs } from './FieldTabs';
+import { IdMatch } from './IdMatch';
 import { JobCardSteps } from './JobCardSteps';
 import { JobChecklist } from './JobChecklist';
 import { LicenceReview } from './LicenceReview';
@@ -19,6 +20,7 @@ import { WorkCard } from './WorkCard';
 // REQ-844 slice 3 (staff roles): native counterparts of this area's website client components, by the website's id.
 export const CLIENTS: Record<string, ClientComp> = {
   'features/field/FieldButton.tsx#FieldButton': FieldButton,
+  'features/field/IdMatch.tsx#IdMatch': IdMatch,
   'features/field/LicenceReview.tsx#LicenceReview': LicenceReview,
   'features/field/StartChecklist.tsx#StartChecklist': StartChecklist,
   'features/field/JobChecklist.tsx#JobChecklist': JobChecklist,

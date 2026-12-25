@@ -95,6 +95,9 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
   const has = (seq: number) => onServer.has(seq) || q.arrived(seq) || q.pending.some((x) => x.seq === seq && x.mode === 'photo');
   const set = (p: Partial<Report>) => setR((s) => { const n = { ...s, ...p }; try { localStorage.setItem(key, JSON.stringify(n)); } catch { /* private mode */ } return n; });
   const ready = j.ready;
+  // REQ-1367: the match at the top of the job answers the two questions about the person here
+  const [matchSeen, setMatchSeen] = useState(false);
+  if (j.id_check?.match && !matchSeen) { setMatchSeen(true); setR((s) => ({ ...s, renter_present: s.renter_present ?? true, licence_seen: true })); }
   const res = j.resolve ?? null;
   const at = here ?? { signNow: `/staff/field/jobs/${jobId}/sign-now`, self: `/staff/field/jobs/${jobId}` };
 
@@ -227,7 +230,7 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
         <Row ok={ready ? ready.signed !== false : false} text={ready?.signed === false ? 'Awaiting signature: the renter has not signed the rental agreement' : 'Rental agreement signed'}>
           {ready?.signed === false && res && <ResolveSignature j={j} signNow={at.signNow} />}</Row>
         <Row ok={ready?.identity} text="Identity verified for every driver">
-          {ready && !ready.identity && res && <ResolveIdentity j={j} r={res} />}</Row>
+          {ready && !ready.identity && res && <details className="fd-more"><summary>Use the ID check at the top. Reader could not read it? Type it here</summary><ResolveIdentity j={j} r={res} /></details>}</Row>
         <Row ok={ready?.coverage} text="Coverage confirmed">
           {ready && !ready.coverage && <p className="fd-office small">Coverage is confirmed by the office. Call CarmaCars; it shows here as soon as it is done.</p>}</Row>
         <Row ok={ready?.drivers_accepted} text={noExtraDrivers ? 'No additional drivers' : 'Additional drivers accepted'}>
