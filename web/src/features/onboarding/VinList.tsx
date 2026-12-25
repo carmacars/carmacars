@@ -59,7 +59,7 @@ export function VinList({ ownerId, viewer, refresh, done, fleet = false }: { own
       <div className="field"><label className="label" htmlFor={`${id}-f`}>Or a file (CSV or text)</label>
         <input className="input" id={`${id}-f`} type="file" accept=".csv,.txt,text/csv,text/plain" data-testid="vin-list-file"
           onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; if (f.size > 512_000) { setErr('The file must be under 500 KB.'); return; } setText(await f.text()); setRows(null); setMade(null); }} /></div>
-      <div className="row" style={{ gap: 'var(--s-2)' }}><><button type="button" className="btn btn--ghost btn--sm" disabled={pending || !text.trim()} onClick={preview} data-testid="vin-list-preview" aria-describedby="why-vinlist-48">{pending && !rows ? 'Reading the VINs' : 'Preview'}</button><WhyDisabled id="why-vinlist-48" why={((!text.trim())) ? 'Type the message first' : null} /></></div>
+      <div className="row" style={{ gap: 'var(--s-2)' }}><><button type="button" className="btn btn--ghost btn--sm" disabled={pending || !text.trim()} onClick={preview} data-testid="vin-list-preview" aria-describedby="why-vinlist-48">{pending && !rows ? 'Reading the VINs' : 'Preview'}</button><WhyDisabled id="why-vinlist-48" why={((!text.trim())) ? 'Paste or scan a VIN first' : null} /></></div>
       {extra > 0 && <p className="small" role="status">Only the first {VIN_LIST_MAX} are read; {extra} more were left for the next list.</p>}
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
       {rows && (

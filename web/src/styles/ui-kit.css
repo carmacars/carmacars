@@ -136,8 +136,10 @@
 .rw-pref__locked { display: inline-flex; align-items: center; gap: var(--s-2); margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--grey-700); }
 .rw-lock { width: 1rem; height: 1rem; flex: none; }
 .rw-seg { grid-auto-flow: row; }
+@media (max-width: 39.99rem) { .rw-seg { border-radius: var(--ui-r-card); } .rw-seg label { border-radius: var(--ui-r-tile); } }
 .rw-seg label { min-height: 44px; touch-action: manipulation; }
 .rw-quiet { display: grid; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid rgb(0 0 0 / 0.08); }
+.rw-quiet > .switch { min-height: 44px; align-items: center; }
 .rw-quiet__times { display: grid; grid-template-columns: repeat(2, minmax(0, 10rem)); gap: var(--s-3); transition: opacity var(--t-2) var(--ease-in-out); }
 .rw-quiet__times[data-off] { opacity: 0.5; }
 .rw-quiet__times .input { font-size: 1rem; min-height: 44px; }
@@ -295,7 +297,7 @@
 .ms__finish[data-state="done"] .ms__node { background: var(--red-600); border-color: var(--red-600); color: var(--white); box-shadow: 0 0 0 4px rgb(208 17 27 / 0.16); }
 .ms__body { display: grid; gap: 0.15rem; align-content: start; min-width: 0; padding-top: 0.35rem; }
 .ms__label { justify-self: start; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: inherit; text-align: left; text-wrap: pretty; cursor: default; }
-button.ms__label { cursor: pointer; min-height: 2rem; margin-top: -0.35rem; padding: 0.35rem 0; text-decoration: underline; text-decoration-color: rgb(0 0 0 / 0.2); text-underline-offset: 3px; }
+button.ms__label { cursor: pointer; min-height: 2.75rem; margin-block: -0.6rem -0.25rem; padding: 0.6rem 0; text-decoration: underline; text-decoration-color: rgb(0 0 0 / 0.2); text-underline-offset: 3px; }
 button.ms__label:focus-visible { outline: 2px solid var(--red-600); outline-offset: 2px; border-radius: var(--r-1); }
 @media (hover: hover) { button.ms__label:hover { text-decoration-color: currentColor; } }
 .ms__step[data-state="done"] .ms__label { color: var(--grey-700); }

@@ -14,6 +14,7 @@ h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote, fieldset { margin: 0; pad
 /* REQ-1116: a long name in a heading wraps inside its card instead of running past it (Admin > KPIs) */
 h1, h2, h3, h4 { overflow-wrap: break-word; }
 fieldset { border: 0; min-width: 0; }
+fieldset > legend.label { padding: 0; margin-bottom: var(--s-2); }
 ul[class], ol[class], nav ul, nav ol { list-style: none; }
 /* REQ-1116: a numbered list that only sets its text size (steps on the incident card, settings how-tos) keeps its numbers */
 ol.small { list-style: decimal; padding-left: 1.25rem; }
@@ -73,6 +74,8 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 span.stack { display: flex; flex-direction: column; align-items: flex-start; }
 span.stack > * { max-width: 100%; overflow-wrap: anywhere; }
 span.stack > * + * { margin-top: 4px; }
+/* used by the partner desk and the settings cards; it had no rule at all, so their fields and hints touched (a .pt-card spaces its own parts) */
+.stack-sm:not(.pt-card) > * + * { margin-top: var(--s-3); }
 .stack-lg > * + * { margin-top: var(--s-6); }
 .row { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-4); align-items: center; }
 .rule { border: 0; border-top: var(--bw) solid var(--line-strong); margin: 0; }
@@ -224,6 +227,7 @@ input[type="checkbox"][aria-invalid="true"], input[type="radio"][aria-invalid="t
 .fg-summary__list a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .field.is-ok .input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 8.5l3.5 3.5 7.5-8' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.8rem center; background-size: 16px; padding-right: 2.4rem; }
 .field-row { display: grid; gap: var(--s-4); }
+.field-row > .field { align-content: start; } /* beside a taller field (a VIN with its scan buttons) the input keeps its height */
 @media (min-width: 36rem) { .field-row { grid-template-columns: 1fr 1fr; } .field-row--3 { grid-template-columns: 1fr 1fr 1fr; } .field-row--21 { grid-template-columns: 2fr 1fr; } }
 
 .check, .radio { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: start; cursor: pointer; }
@@ -888,15 +892,15 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
   :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) .table-scroll:not(#\#) td { overflow-wrap: anywhere; } /* a value cell may hold a web address or a code (live: the photo note) */
   :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) .table-scroll:not(#\#) table { width: 100%; min-width: 0; font-size: var(--fs-sm); }
   /* a table of three or more columns whose cells carry their column name (data-label) stacks: one small card per row, its
-     first cell the title, every other cell "Column: value" */
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) { overflow: visible; }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) :is(table, tbody, tr) { display: block; width: 100%; min-width: 0; border: 0; border-radius: 0; }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) tr { padding: var(--s-3) 0; border-bottom: var(--bw) solid var(--grey-200); }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) :is(th, td) { display: block; min-width: 0; padding: 0.15rem 0; border: 0; background: none; text-align: start; }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--text); }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td:is([data-label=""], :not([data-label]))::before { content: none; }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td:empty { display: none; } /* REQ-1298: no "Reimbursed:" with nothing after it */
+     first cell the title, every other cell "Column: value" (the portal tables .adm-table--cards and .pu-table have their own card rows) */
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) { overflow: visible; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) :is(table, tbody, tr) { display: block; width: 100%; min-width: 0; border: 0; border-radius: 0; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) tr { padding: var(--s-3) 0; border-bottom: var(--bw) solid var(--grey-200); }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) :is(th, td) { display: block; min-width: 0; padding: 0.15rem 0; border: 0; background: none; text-align: start; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--text); }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) td:is([data-label=""], :not([data-label]))::before { content: none; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) td:empty { display: none; } /* REQ-1298: no "Reimbursed:" with nothing after it */
 }
 h1, h2, h3, h4, .lead { text-wrap: balance; }
 p, li, dd, figcaption, .muted { text-wrap: pretty; }
