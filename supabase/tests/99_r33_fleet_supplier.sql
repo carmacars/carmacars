@@ -107,12 +107,16 @@ select test.eq('the approval page knows the route and each car''s tier and lease
   (select (p ->> 'fleet_supplier') || ':' || (select string_agg((c ->> 'lease_tier') || '=' || (c ->> 'lease_cents'), ',' order by c ->> 'lease_tier') from jsonb_array_elements(p -> 'cars') c)
      from (select app.application_approve_plan(test.id('q33_admin'), jsonb_build_object('id', (select r ->> 'application_id' from q33_app))) p) z),
   'true:regular=58000,troubled=20000');
+select test.eq('REQ-1376: get_owner names the open application approve_owner_car asks for, with its cars',
+  (select string_agg((x ->> 'id') || ':' || (x ->> 'status') || ':' || (x ->> 'waits_for_signature') || ':' || jsonb_array_length(x -> 'cars'), ',') from jsonb_array_elements(app.api_owner_row(test.q33owner()) -> 'applications') x),
+  (select (r ->> 'application_id') || ':new:false:2' from q33_app));
 select test.throws('customer service cannot approve', format($$select app.application_approve(test.id('q33_cs'), '{"id": "%s"}')$$, (select r ->> 'application_id' from q33_app)), 'Admin');
 select test.lives('an Admin approves the application', format($$select app.application_approve(test.id('q33_admin'), '{"id": "%s", "delivered_on": "%s"}')$$,
   (select r ->> 'application_id' from q33_app), app.today()));
 select test.eq('3800 sign first: the approval waits for the supplier''s signature (nothing on the lease yet)', (select status || ':' || (sign_wait_at is not null) from owner_applications where id = (select (r ->> 'application_id')::uuid from q33_app))
   || ':' || (select count(*) from vehicle_owner_arrangements where owner_id = test.q33owner()), 'new:true:0');
 select test.lives('the supplier signs: the approval goes through by itself', $$select test.q33sign('q33-north@example.test')$$);
+select test.eq('REQ-1376: a decided application is not listed', app.api_owner_row(test.q33owner()) -> 'applications', '[]'::jsonb);
 select test.eq('each car is on the lease at the tier he chose, from the delivery date',
   (select string_agg(a.lease_tier || '=' || a.monthly_cents || '@' || (a.starts_on = app.today()), ',' order by v.plate) from vehicle_owner_arrangements a join vehicles v on v.id = a.vehicle_id
     where a.owner_id = test.q33owner() and a.cancelled_at is null), 'regular=58000@true,troubled=20000@true');

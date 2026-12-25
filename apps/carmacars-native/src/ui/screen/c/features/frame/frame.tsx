@@ -24,6 +24,8 @@ function RevampKids({ list, path, kids }: { list: string[]; path: string; kids?:
 }
 for (const id of ['features/push/PushPrompt.tsx#PushPrompt', 'features/push/PushAlerts.tsx#PushInvite', 'features/location/LocationSharer.tsx#LocationSharer',
   'features/motion/AlertPulse.tsx#AlertPulse', 'features/sounds/SoundAlerts.tsx#SoundAlerts']) registerClient(id, () => null);
+// the bell's number as the web keeps it fresh (BellLive): the app draws what the server sent
+registerClient('features/alerts/BellLive.tsx#BellLive', ({ kids }) => <Nodes nodes={kids} />);
 // the header's Menu: its items (Profile, Academy, the assistant, Guide me, Report a bug) in one wrapping row
 registerClient('components/AccountMenu.tsx#AccountMenu', ({ kids }) => <View><Nodes nodes={kids} /></View>);
 // a header link of the frame (the Alerts bell, the plain Guide link) as a row of More (frame-strip.tsx makes these)

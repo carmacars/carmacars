@@ -25,7 +25,7 @@ import { ReadyCars } from '@/features/seo/ReadyCars';
 import { SiteReviews } from '@/features/seo/SiteReviews';
 import { KitFold, KitPrices, KitSection, KitSticky, KitTrust } from '@/features/seo/kit/Kit';
 import { ServicePromo } from '@/features/services/ServicePromo';
-import { landingData, withCopy } from '@/features/seo/landing-data';
+import { pricedTitle, landingData, withCopy } from '@/features/seo/landing-data';
 import { AddonCards } from '@/features/services/AddonCards';
 import { BusinessInfo } from '@/features/seo/BusinessInfo';
 import { landingServiceLd } from '@/features/seo/landing-ld';
@@ -68,7 +68,7 @@ async function landingMeta(slug: string) {
   const { p, hub } = await load(slug);
   if (!p) return hubMeta(hub!);
   const t = await getTokens();
-  const m = await seoMeta({ title: fill(p.copy.seo_title, t), description: fill(p.copy.meta_description, t), path: p.path, noindex: !p.indexable,
+  const m = await seoMeta({ title: pricedTitle(p, fill(p.copy.seo_title, t)), description: fill(p.copy.meta_description, t), path: p.path, noindex: !p.indexable,
     image: OG.pages.includes(p.slug) ? `${siteUrl()}/og/pages/${p.slug}.png` : null, imageAlt: fill(p.copy.h1, t) });
   // release 36: the language versions of the landing page (only the ready languages)
   return withLanguages(m, await langAlternates(p.path, siteUrl()));

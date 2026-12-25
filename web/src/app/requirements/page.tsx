@@ -4,6 +4,7 @@ import { CtaBand, SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
+import { onePerModel } from '@/features/vin/car-identity';
 import { fill, getFacts, getFleet, getSettings, getTokens, listItems } from '@/lib/site';
 import { REQ_PAGE as R, REQ_COVERAGE, REQ_DEPOSIT, REQ_DRIVERS, REQ_FEES as fees, REQ_RULES, CRUMB } from '@/features/site-pages/copy';
 
@@ -41,9 +42,9 @@ export default async function Requirements() {
               <table className="data data--min"><caption>{R.youngCaption}</caption>
                 <thead><tr><th scope="col">{R.youngHead[0]}</th><th scope="col">{R.youngHead[1]}</th><th scope="col" className="r">{R.youngHead[2]}</th><th scope="col" className="r">{R.youngHead[3]}</th></tr></thead>
                 <tbody>
-                  <tr><td data-label={R.youngHead[0]}>{t.youngA}</td><td data-label={R.youngHead[1]}>{R.anyCar}</td><td className="r" data-label={R.youngHead[2]}>{t.ydA}</td><td className="r" data-label={R.youngHead[3]}>{R.noMax}</td></tr>
-                  <tr><td data-label={R.youngHead[0]}>{t.youngB}</td><td data-label={R.youngHead[1]}>{R.anyCar}</td><td className="r" data-label={R.youngHead[2]}>{t.ydB}</td><td className="r" data-label={R.youngHead[3]}>{R.noMax}</td></tr>
-                  <tr><td data-label={R.youngHead[0]}>{t.fullAge} {R.andOver}</td><td data-label={R.youngHead[1]}>{R.anyCar}</td><td className="r" data-label={R.youngHead[2]}>{R.none}</td><td className="r" data-label={R.youngHead[3]}>{R.none}</td></tr>
+                  <tr><th scope="row">{t.youngA}</th><td data-label={R.youngHead[1]}>{R.anyCar}</td><td className="r" data-label={R.youngHead[2]}>{t.ydA}</td><td className="r" data-label={R.youngHead[3]}>{R.noMax}</td></tr>
+                  <tr><th scope="row">{t.youngB}</th><td data-label={R.youngHead[1]}>{R.anyCar}</td><td className="r" data-label={R.youngHead[2]}>{t.ydB}</td><td className="r" data-label={R.youngHead[3]}>{R.noMax}</td></tr>
+                  <tr><th scope="row">{t.fullAge} {R.andOver}</th><td data-label={R.youngHead[1]}>{R.anyCar}</td><td className="r" data-label={R.youngHead[2]}>{R.none}</td><td className="r" data-label={R.youngHead[3]}>{R.none}</td></tr>
                 </tbody>
               </table>
             </div>
@@ -94,7 +95,7 @@ export default async function Requirements() {
             <div className="table-scroll" tabIndex={0} role="region" aria-label="Deposit by car">
               <table className="data"><thead><tr><th scope="col" className="r">{R.depositHead[0]}</th><th scope="col">{R.depositHead[1]}</th></tr></thead><tbody>
                 {f.deposit_tiers_cents.map((tier) => {
-                  const cars = fleet.filter((c) => c.deposit_cents === tier);
+                  const cars = onePerModel(fleet.filter((c) => c.deposit_cents === tier));
                   return <tr key={tier}><td className="r num">{money(tier)}</td><td>{cars.length ? cars.map((c, i) => <span key={c.slug}>{i > 0 && ', '}<Link className="link" href={`/cars/${c.slug}`}>{c.make} {c.model}</Link></span>) : R.noneNow}</td></tr>;
                 })}
               </tbody></table>
@@ -110,7 +111,7 @@ export default async function Requirements() {
           <div className="c-4 stack"><h2 className="d2" id="rq-f">{R.feesH}</h2><p className="muted">{R.feesLead}</p></div>
           <div className="c-8"><div className="table-scroll" tabIndex={0} role="region" aria-label="Schedule of fees">
             <table className="data"><thead><tr><th scope="col">{R.feesHead[0]}</th><th scope="col">{R.feesHead[1]}</th><th scope="col" className="r">{R.feesHead[2]}</th></tr></thead>
-              <tbody>{fees.map(([a, b, c], i) => <tr key={i}><td data-label={R.feesHead[0]}>{a}</td><td data-label={R.feesHead[1]}>{F(b)}</td><td className="r" data-label={R.feesHead[2]}>{F(c)}</td></tr>)}</tbody></table>
+              <tbody>{fees.map(([a, b, c], i) => <tr key={i}><th scope="row">{a}</th><td data-label={R.feesHead[1]}>{F(b)}</td><td className="r" data-label={R.feesHead[2]}>{F(c)}</td></tr>)}</tbody></table>
           </div></div>
         </div>
       </section>

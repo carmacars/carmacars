@@ -20,7 +20,7 @@
 
 /* float labels (Field with float): the label sits in the input until it has a value or focus */
 .field--float { position: relative; }
-.field--float > .label { position: absolute; z-index: 1; left: calc(0.85rem + var(--bw)); top: 0; height: 56px; display: flex; column-gap: 0.3em; align-items: center; line-height: 1.15; color: var(--grey-600); font-weight: 500; font-size: 1rem; pointer-events: none; transform-origin: left center; max-width: calc(100% - 1.7rem); white-space: normal; overflow: hidden; }
+.field--float > .label { position: absolute; z-index: 1; left: calc(0.85rem + var(--bw)); top: 0; height: 56px; display: flex; align-items: center; column-gap: 0.35em; line-height: 1.15; color: var(--grey-600); font-weight: 500; font-size: 1rem; pointer-events: none; transform-origin: left center; max-width: calc(100% - 1.7rem); white-space: normal; overflow: hidden; }
 .field--float > .input, .field--float > .textarea { min-height: 56px; padding-top: 1.45rem; padding-bottom: 0.45rem; }
 .field--float > .textarea { padding-top: 1.75rem; }
 .field--float:focus-within > .label,

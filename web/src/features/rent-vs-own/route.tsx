@@ -6,6 +6,7 @@ import { seoMeta } from '@/features/seo/meta';
 import { getMaintenance } from '@/features/seo/depth-data';
 import { closestPath } from '@/features/vehicles/data';
 import { rpc } from '@/lib/db/repo';
+import { nameOfSlugs } from '@/features/vin/car-identity';
 import { money } from '@/lib/format';
 import { getClasses, getFleet, getSettings } from '@/lib/site';
 import { ownLines, type OwnInputs } from './calc';
@@ -87,7 +88,7 @@ export async function RentVsOwnHub() {
   const pages = rows.map((r) => /^\/rent-vs-own\/([^/]+)\/([^/]+)\/(\d{4})$/.exec(r.path)).filter((m) => m !== null);
   const years = pages.map((m) => Number(m[3])), lo = Math.min(...years), hi = Math.max(...years);
   const facts: Array<[string, string]> = pages.length ? [['Models compared', String(new Set(pages.map((m) => `${m[1]}/${m[2]}`)).size)], ['Makes of car', String(new Set(pages.map((m) => m[1])).size)], [lo === hi ? 'Model year' : 'Model years', lo === hi ? String(lo) : `${lo} to ${hi}`]] : [];
-  const models = pages.map((m) => ({ href: m[0], label: `${m[3]} ${m[1]} ${m[2]}`.replace(/-/g, ' ') })).slice(0, 300);
+  const models = pages.map((m) => ({ href: m[0], label: `${m[3]} ${nameOfSlugs(m[1]!, m[2]!)}` })).slice(0, 300);
   return <SeoShell path="/rent-vs-own" testId="rent-vs-own-hub" trail={[['Home', '/'], ['Renting vs owning']]} h1="Renting vs owning a car in Toronto"
     lead={['The monthly cost of owning a popular model, line by line with sources, against renting one by the month.']} facts={facts} links={models} linksTitle="Models" />;
 }

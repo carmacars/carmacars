@@ -74,6 +74,8 @@
 .vz-card .table-scroll { border-radius: var(--ui-r-tile); }
 
 .vz-card table.data { font-size: var(--fs-sm); }
+/* the blocks of a page's depth keep their distance from what stands above and below (a form's button touched the board) */
+:is(form, table, p, dl) + .vz-glance, .vz-sources + * { margin-top: var(--s-6); }
 .vz-sources { margin: 0; display: grid; gap: 0.15rem; font-size: var(--fs-xs); color: var(--text-2); }
 .vz-sources__title { font-weight: 600; color: var(--text); }
 .vz-sources dd { margin: 0; }

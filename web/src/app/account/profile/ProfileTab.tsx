@@ -17,7 +17,9 @@ import type { RewardBirthday } from '@/features/rewards/types';
 import { ProfileChecklist } from '@/features/portal/ProfileChecklist';
 import type { ProfileMissing } from '@/features/portal/profile-missing';
 
-const STATUS: Record<string, string> = { verified: 'Verified', pending: 'In review', not_started: 'Not verified yet', failed: 'Needs new photos', expired: 'Expired' };
+const STATUS: Record<string, string> = { verified: 'Verified', pending: 'In review', unverified: 'Not verified yet', rejected: 'Needs new photos',
+  // the database's own words (identity_status): "not_started" stood on the page
+  not_started: 'Not verified yet', failed: 'Needs new photos', expired: 'Expired: send new photos' };
 
 // Account > Profile: who you are, how you sign in, your contact details, card on file and drivers.
 export async function ProfileTab({ user }: { user: SessionUser }) {

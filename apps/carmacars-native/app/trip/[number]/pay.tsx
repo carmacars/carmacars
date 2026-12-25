@@ -150,7 +150,7 @@ export default function Pay() {
             </View> : null}
           </Section>
         </>)}
-      </>) : null}
+      </>) : c.etransfer ? <View testID="sign-pay-deposit"><EtransferBox s={c.etransfer} title="Send the deposit by e-Transfer" onDone={again} /></View> : null}
       {c.tips ? <TipPicker number={number} options={c.tips} source="checkout" onDone={again} /> : null}
     </Screen>
   );
