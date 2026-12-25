@@ -133,6 +133,9 @@ jobs:
       GOOGLE_WALLET_ISSUER_ID: ${{ secrets.GOOGLE_WALLET_ISSUER_ID }}
       GOOGLE_WALLET_SA_EMAIL: ${{ secrets.GOOGLE_WALLET_SA_EMAIL }}
       GOOGLE_WALLET_SA_KEY: ${{ secrets.GOOGLE_WALLET_SA_KEY }}
+      # REQ-112: the site's Google OAuth client (reviews, Search Console, calendar), kept in the vault by supabase.sh secrets the same way
+      GOOGLE_REVIEWS_CLIENT_ID: ${{ secrets.GOOGLE_REVIEWS_CLIENT_ID }}
+      GOOGLE_REVIEWS_CLIENT_SECRET: ${{ secrets.GOOGLE_REVIEWS_CLIENT_SECRET }}
       TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
       TWILIO_API_KEY: ${{ secrets.TWILIO_API_KEY }}
       TWILIO_API_SECRET: ${{ secrets.TWILIO_API_SECRET }}
@@ -141,6 +144,7 @@ jobs:
       TWILIO_TWIML_APP_SID: ${{ secrets.TWILIO_TWIML_APP_SID }}
       TWILIO_PUSH_CREDENTIAL_IOS: ${{ secrets.TWILIO_PUSH_CREDENTIAL_IOS }}
       TWILIO_PUSH_CREDENTIAL_ANDROID: ${{ secrets.TWILIO_PUSH_CREDENTIAL_ANDROID }}
+      # REQ-1191: Apple's push key for the Live Activities while the app is closed (the same key Firebase has); unset: they update when the app opens
       META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
       WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
       RENTALCOVER_API_KEY: ${{ secrets.RENTALCOVER_API_KEY }}
@@ -241,7 +245,7 @@ jobs:
               code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 -H "Authorization: Bearer $AI_API_KEY" -H 'content-type: application/json' \
                 -d "{\"model\":\"${AI_TEXT_MODEL:-@cf/deepseek-ai/deepseek-v4.1-flash-1017}\",\"max_tokens\":3,\"messages\":[{\"role\":\"user\",\"content\":\"Say OK\"}]}" "${base%/}/chat/completions" || echo 000)
               if [ "$code" = 200 ]; then echo "- Paid AI API: on and answering (${AI_API_BASE:-Workers AI})."
-              else echo "- Paid AI API: the test call answered HTTP $code"; ai_warn="the AI API test call answered HTTP $code: check the AI_API_KEY secret (REQ-836)"; fi
+              else echo "- Paid AI API: the test call answered HTTP $code"; ai_warn="the AI API test call answered HTTP $code: check the AI_API_KEY secret (REQ-836). 403 with a key that worked: the account is on the Workers Free plan, and the image model answers text until Workers Paid is back"; fi
             else echo "- Paid AI API: OFF (the secret AI_API_KEY is not set). Every AI feature is off (chat and OCR still work: plain code)."; ai_warn="AI_API_KEY is not set: every AI feature of the site is off (REQ-836)"; fi
           } >> "$GITHUB_STEP_SUMMARY"
           [ -z "${ai_warn:-}" ] || echo "::warning title=deploy-vps::$ai_warn"

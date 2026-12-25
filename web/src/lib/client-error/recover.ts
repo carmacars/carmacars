@@ -56,17 +56,28 @@ export const QUIET_CHECKS = 6;
 export function retryDelayS(attempt: number): number {
   return Math.min(60, 5 * 2 ** Math.max(0, attempt));
 }
-export const FALLBACK_CONTACT = { phone: '289-312-5991', email: 'contact@carmacars.ca' };
-/** The site's phone and email, from the page's meta tag (the layout writes it from Site settings), else the defaults. */
+// REQ-104: no number in the code. A page without the tag (the last-resort error page) uses what this browser saw last, else the email alone.
+export const FALLBACK_CONTACT = { phone: '', email: 'contact@carmacars.ca' };
+const SEEN = 'cc-contact';
+const seen = (): { phone: string; email: string } => {
+  try { const c = JSON.parse(localStorage.getItem(SEEN) ?? 'null') as { phone?: string; email?: string } | null; return { phone: c?.phone || '', email: c?.email || FALLBACK_CONTACT.email }; } catch { return { ...FALLBACK_CONTACT }; }
+};
+/** Kept when a page with the tag loads (this file is in every page's bundle through app/error.tsx). */
+export function rememberContact(doc: Parameters<typeof readContact>[0]): void {
+  try { const raw = doc?.querySelector('meta[name="cc-contact"]')?.getAttribute('content'); if (raw && localStorage.getItem(SEEN) !== raw) localStorage.setItem(SEEN, raw); } catch { /* private mode */ }
+}
+/** The site's phone and email, from the page's meta tag (the layout writes it from Site settings), else the last ones seen. */
 export function readContact(doc: { querySelector(s: string): { getAttribute(n: string): string | null } | null } | null | undefined): { phone: string; email: string } {
   try {
     const raw = doc?.querySelector('meta[name="cc-contact"]')?.getAttribute('content');
     const c = raw ? (JSON.parse(raw) as { phone?: string | null; email?: string | null }) : {};
-    return { phone: c.phone || FALLBACK_CONTACT.phone, email: c.email || FALLBACK_CONTACT.email };
-  } catch { return { ...FALLBACK_CONTACT }; }
+    const last = seen();
+    return { phone: c.phone || last.phone, email: c.email || last.email };
+  } catch { return seen(); }
 }
 /** tel: and sms: addresses for a North American number as people write it. */
 export function dialable(phone: string): string {
   const d = phone.replace(/[^0-9+]/g, '');
   return /^\+/.test(d) ? d : d.length === 10 ? `+1${d}` : d.length === 11 && d.startsWith('1') ? `+${d}` : d;
 }
+if (typeof document !== 'undefined') rememberContact(document);

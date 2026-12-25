@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { messageFor, owed, MAX_LINES, pairExpired, PAIR_TTL_MS } from './compose.mjs';
+import { messageFor, owed, postsFrom, MAX_LINES, pairExpired, PAIR_TTL_MS } from './compose.mjs';
 
 const rel = (date, staff) => ({ date, seq: 0, summary: 's', sections: staff ? { staff } : { owners: ['x'] } });
 
@@ -21,8 +21,19 @@ test('a long release is cut to the first lines with a count', () => {
 });
 test('owed: only per-day releases since the date, not already on the server, oldest first', () => {
   const data = { releases: { r50: rel('2026-11-24', ['old']), u20261211: rel('2026-12-11', ['a']), u20261212: rel('2026-12-12', ['b']), u20261213: rel('2026-12-13', ['c']) } };
-  assert.deepEqual(owed(data, '2026-12-12', ['u20261213']).map((m) => m.id), ['u20261212']);
+  assert.deepEqual(owed(data, '2026-12-12', [{ dir: 'sent', id: 'u20261213' }]).map((m) => m.id), ['u20261212']);
   assert.deepEqual(owed(data, '2026-12-11', []).map((m) => m.id), ['u20261211', 'u20261212', 'u20261213']);
+});
+test('lines that ship later the same day are posted too, each line once (REQ-1042)', () => {
+  const day = (...t) => ({ releases: { u20261224: rel('2026-12-24', t) } });
+  const on = (dir, id, lines) => postsFrom(`${dir}/${id}.json:${JSON.stringify({ id, lines })}`)[0];
+  assert.deepEqual(owed(day('a', 'b'), '2026-12-12', [on('outbox', 'u20261224', ['a'])]).map((m) => [m.id, m.lines]), [['u20261224', ['a', 'b']]]);
+  const second = owed(day('a', 'b'), '2026-12-12', [on('sent', 'u20261224', ['a'])]);
+  assert.deepEqual(second.map((m) => [m.id, m.lines]), [['u20261224-2', ['b']]]);
+  assert.ok(!second[0].text.includes('• a'));
+  assert.deepEqual(owed(day('a', 'b'), '2026-12-12', [on('sent', 'u20261224', ['a']), on('sent', 'u20261224-2', ['b'])]), []);
+  assert.deepEqual(owed(day('a'), '2026-12-12', [on('outbox', 'u20261224', ['a'])]), []);
+  assert.equal(owed(day('a', 'b'), '2026-12-12', [on('outbox', 'u20261224')])[0].id, 'u20261224', 'a waiting post from before is made whole');
 });
 test('a pair request is dropped after one pair run, so the server stops asking WhatsApp for codes (REQ-1215)', () => {
   assert.equal(pairExpired(0, PAIR_TTL_MS), false);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fcmAccessToken, fcmAssertion, fcmMessage, fcmOutcomeOf, parseFcmAccount, resetFcmToken, sendFcm, type FcmAccount } from './fcm.ts';
+import { fcmAccessToken, fcmAssertion, fcmLiveMessage, fcmMessage, fcmOutcomeOf, parseFcmAccount, resetFcmToken, sendFcm, type FcmAccount } from './fcm.ts';
 import { alertConvo } from '../../features/messenger/model.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the message is plain JSON read field by field
@@ -99,4 +99,11 @@ test('send: signs in once, posts to the project, and a network failure is a retr
   const down = (async () => { throw new Error('connect failed'); }) as unknown as typeof fetch;
   resetFcmToken();
   assert.deepEqual(await sendFcm({ token: 'tok', payload: {} }, acc, down), { outcome: 'retry', error: 'connect failed' });
+});
+
+// REQ-1364: Firebase sends the Dynamic Island cards: the phone's own token, Apple's token of the card, and the card's state as written
+test('REQ-1364: a Live Activity push names the phone, the card and its state, and is no visible alert of its own', () => {
+  const body = JSON.stringify({ aps: { timestamp: 1000, event: 'update', 'content-state': { name: 'Work', props: '{}' } } });
+  assert.deepEqual(fcmLiveMessage({ token: 'phone', live: 'ab12', body }),
+    { message: { token: 'phone', apns: { live_activity_token: 'ab12', headers: { 'apns-priority': '10' }, payload: JSON.parse(body) } } });
 });

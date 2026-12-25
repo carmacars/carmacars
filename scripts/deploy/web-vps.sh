@@ -60,6 +60,8 @@ envfile() {
   for n in $NAMES; do
     v="${!n:-}"
     [ -n "$v" ] || continue
+    # a certificate or key (PEM) has several lines: written on one line with \n, which the site turns back (REQ-1179, REQ-1191)
+    if [[ "$v" == "-----BEGIN "* ]]; then v="${v//$'\r'/}"; v="${v%$'\n'}"; v="${v//$'\n'/\\n}"; fi
     # one line, single quoted (read as written by docker compose and by a shell); a value that cannot be is left out and named
     if [[ "$v" == *$'\n'* ]] || [[ "$v" == *"'"* ]]; then skipped="$skipped $n"; continue; fi
     printf "%s='%s'\n" "$n" "$v" >> "$out"

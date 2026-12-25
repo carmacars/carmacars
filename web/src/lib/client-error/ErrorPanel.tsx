@@ -70,12 +70,12 @@ export function ErrorPanel({ error, reset, plain = false }: { error: Error & { d
       <h1 className={plain ? undefined : 'd1'} style={plain ? { fontSize: 32, margin: '0 0 12px' } : undefined}>{title}</h1>
       <p className={plain ? undefined : 'lead muted'} style={s?.p} role="status" aria-live="polite">{lead} What you typed is kept.</p>
       <p className={plain ? undefined : 'muted'} style={s?.p}>
-        Need us now? Call or text <a href={`tel:${tel}`} style={s?.a} className={plain ? undefined : 'link'}>{contact.phone}</a>
-        {' '}(<a href={`sms:${tel}`} style={s?.a} className={plain ? undefined : 'link'}>text</a>) or email <a href={`mailto:${contact.email}`} style={s?.a} className={plain ? undefined : 'link'}>{contact.email}</a>.
+        Need us now? {tel ? <>Call or text <a href={`tel:${tel}`} style={s?.a} className={plain ? undefined : 'link'}>{contact.phone}</a>
+        {' '}(<a href={`sms:${tel}`} style={s?.a} className={plain ? undefined : 'link'}>text</a>) or email</> : 'Email'} <a href={`mailto:${contact.email}`} style={s?.a} className={plain ? undefined : 'link'}>{contact.email}</a>.
       </p>
       <p className={plain ? undefined : 'row'} style={plain ? { display: 'flex', gap: 12, flexWrap: 'wrap' } : undefined}>
         <button type="button" className={plain ? undefined : 'btn btn--primary btn--lg'} style={s?.btn} onClick={() => (cause === 'device' ? reset() : window.location.reload())}>Try again now</button>
-        <a className={plain ? undefined : 'btn btn--ghost btn--lg'} style={s?.ghost} href={`tel:${tel}`}>Call {contact.phone}</a>
+        {tel && <a className={plain ? undefined : 'btn btn--ghost btn--lg'} style={s?.ghost} href={`tel:${tel}`}>Call {contact.phone}</a>}
       </p>
     </div>
   );

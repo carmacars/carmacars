@@ -2175,7 +2175,7 @@ const RAW: string[] = [
 '[[".dpr__btn"],{"width":"100%"},{}]',
 '[[".dpr__chips"],{"$flex":true,"marginBottom":16},{}]',
 '[[".pu-hero"],{"position":"relative","overflow":"hidden","backgroundColor":"#000000","borderRadius":16,"paddingTop":24,"paddingRight":24,"paddingBottom":24,"paddingLeft":24,"$grid":true,"rowGap":24,"columnGap":24,"minWidth":0},{"color":"#FFFFFF"}]',
-'[[".pu-hero__head"],{"$grid":true,"rowGap":8,"columnGap":8,"minWidth":0},{}]',
+'[[".pu-hero__head"],{"$grid":true,"$tracks":null,"$cols":1,"rowGap":8,"columnGap":8,"minWidth":0},{}]',
 '[[".pu-hero__kicker"],{"$flex":true,"rowGap":8,"columnGap":8,"alignItems":"center","flexWrap":"wrap"},{"fontSize":12,"fontFamily":"inter-600","letterSpacing":1.28,"textTransform":"uppercase","color":"#A3A3A3"}]',
 '[[".pu-hero__title"],{"marginTop":0,"marginRight":0,"marginBottom":0,"marginLeft":0},{"fontFamily":"inter-display-700","fontSize":28,"$lh":1.04,"letterSpacing":-0.32}]',
 '[[".pu-hero__lead"],{"maxWidth":368,"marginTop":0,"marginRight":0,"marginBottom":0,"marginLeft":0},{"color":"#A3A3A3"}]',

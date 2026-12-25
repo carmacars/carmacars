@@ -6,6 +6,7 @@ import type { ScreenDoc, SNode } from '@/features/mobile-api/screen';
 import { createElement } from 'react';
 import { SCREEN_LAYOUTS, SCREEN_PAGES } from './screen-pages';
 import { withScreenPath } from './context';
+import { movedPath } from '@/lib/moved-paths';
 
 // REQ-842: a portal page of the website as a native screen, with no second copy of the page. The page's own server
 // component runs here, as the app's signed-in person (the mobile call's token, src/server/mobile/context.ts), so it makes
@@ -258,7 +259,11 @@ export async function screenOf(full: string): Promise<ScreenDoc> {
   const u = new URL(full, 'https://app.invalid');
   const path = u.pathname.replace(/\/+$/, '') || '/';
   const m = matchPage(path);
-  if (!m) return { path, title: '', status: 404, nodes: [] };
+  if (!m) {
+    // REQ-1364: an older alert's address opens the page it moved to, as on the website
+    const to = movedPath(path);
+    return to ? { path, title: '', status: 307, redirect: to, nodes: [] } : { path, title: '', status: 404, nodes: [] };
+  }
   const sp: Record<string, string | string[]> = {};
   for (const [k, v] of u.searchParams) { const was = sp[k]; sp[k] = was === undefined ? v : Array.isArray(was) ? [...was, v] : [was, v]; }
   const mod = await SCREEN_PAGES[m.key]!();
