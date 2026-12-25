@@ -2,6 +2,8 @@
 // summary, source). Pure.
 export interface EventLike { name: string; venue: string; venue_address: string | null; city: string; usual_months: string; starts_on: string | null; ends_on: string | null; summary: string; source_name: string; category: string }
 
+/** The usual months inside a line: "February to October" keeps its capitals, "Through the year" does not start with one. */
+export const monthsInLine = (m: string) => (/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(m) ? m : m.charAt(0).toLowerCase() + m.slice(1));
 const fmt = (d: string) => new Intl.DateTimeFormat('en-CA', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`));
 /** "June 5 to 14, 2027" from the announced dates, else "usually in June". */
 export function eventWhen(e: Pick<EventLike, 'starts_on' | 'ends_on' | 'usual_months'>, today = new Date().toISOString().slice(0, 10)): { text: string; announced: boolean } {

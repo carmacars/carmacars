@@ -306,7 +306,7 @@ export function buildDepth(x: DepthInput): DepthText {
     if (f.additionalDriverBps) paras.push(T(`An additional driver costs ${pctOf(f.additionalDriverBps)} of the daily rate for each day, and meets the same rules.`));
     if (f.coverOptions.length) paras.push(T(`Third-party liability coverage is included in every rate. For damage to the car you need one of these before pickup: ${list(f.coverOptions)}.${f.deductibleCents ? ` A claim on our fleet policy costs you the ${money(f.deductibleCents)} deductible.` : ''}`));
     if (f.depositTiersCents.length) paras.push(T(`The deposit is a hold on your card, ${f.depositTiersCents.length > 1 ? `${money(Math.min(...f.depositTiersCents))} to ${money(Math.max(...f.depositTiersCents))} depending on the car` : money(f.depositTiersCents[0]!)}, never a charge.`));
-    paras.push('At pickup, bring your original licence and the card you paid with.');
+    paras.push('At pickup, bring your original licence and, if you paid by card, that card.');
     if (f.noticeHours) paras.push(T(`Book at least ${f.noticeHours} ${f.noticeHours === 1 ? 'hour' : 'hours'} before pickup${p ? `, for delivery to ${where} or pickup in Toronto` : ''}.`));
     const cx = f.cancellation;
     if (cx) paras.push(T(`Cancelling: ${pctOf(cx.graceBps)} back within ${cx.graceHours} hours of booking when pickup is ${cx.earlyHours} hours or more away; ${pctOf(cx.earlyBps)} back ${cx.earlyHours} hours or more before pickup; ${pctOf(cx.midBps)} back ${cx.lateHours} to ${cx.earlyHours} hours before; nothing back later.`));
@@ -320,7 +320,7 @@ export function buildDepth(x: DepthInput): DepthText {
       ...(f.noticeHours ? [{ value: String(f.noticeHours), unit: f.noticeHours === 1 ? 'hour' : 'hours', label: 'Notice to book', icon: 'clock' }] : [])];
     // the rules, the fees and the refunds are the same for every place and car: the figures here, the full text on their own pages
     sections.push({ id: 'requirements', heading: `What you need to rent${where ? ` in ${where}` : ''}`, stats, ...(x.brief
-      ? { paras: x.vehicle && f.noticeHours ? [] : [T(`${f.noticeHours ? `Book at least ${f.noticeHours} ${f.noticeHours === 1 ? 'hour' : 'hours'} before pickup${p ? `, for delivery to ${where} or pickup in Toronto` : ''}.` : 'Bring your original licence and the card you paid with.'}`)],
+      ? { paras: x.vehicle && f.noticeHours ? [] : [T(`${f.noticeHours ? `Book at least ${f.noticeHours} ${f.noticeHours === 1 ? 'hour' : 'hours'} before pickup${p ? `, for delivery to ${where} or pickup in Toronto` : ''}.` : 'Bring your original licence, and the card if you paid by card.'}`)],
         links: [{ href: '/requirements', label: 'Requirements to rent' }, { href: '/cancellation-policy', label: 'Cancellation policy' }] }
       : { paras, table }) });
     if (!x.brief) faq.push({ question: `How old do I have to be to rent with ${f.brand}?`, answer: T(`${f.minAge} or older at pickup.${bands.length ? ` Drivers under ${full} pay a young driver fee${bands[0]!.feeCents !== null ? ` from ${money(Math.min(...bands.map((b) => b.feeCents ?? Infinity)))} a day` : ''}.` : ''}`) });

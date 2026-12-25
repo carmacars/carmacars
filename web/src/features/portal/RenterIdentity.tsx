@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { opsAct } from '@/server/actions/ops';
 import { describedBy, Field } from '@/features/forms/Field';
 import { identityMode } from './identity';
+import { longDate } from '@/lib/dates';
 import { DateInput } from '@/components/DateInput';
 
 // r35 UX (1110): a renter's legal name and date of birth. Saved at once while no licence of theirs is verified; once one is,
@@ -32,7 +33,7 @@ export function RenterIdentity({ d }: { d: RenterIdentityData }) {
   const err = msg && !msg.ok ? msg.text : undefined;
   return (
     <div className="stack" data-testid="renter-identity">
-      <dl className="pt-dl"><div><dt>Date of birth</dt><dd data-testid="ri-dob">{d.date_of_birth ?? 'Not given yet'}</dd></div></dl>
+      <dl className="pt-dl"><div><dt>Date of birth</dt><dd data-testid="ri-dob">{d.date_of_birth ? longDate(d.date_of_birth).replace(/^\w+, /, '') : 'Not given yet'}</dd></div></dl>
       {mode === 'pending' && <p className="small" role="status" data-testid="ri-pending">Correction waiting to be checked against your licence: {d.pending!.requested_name}{d.pending!.requested_dob ? `, born ${d.pending!.requested_dob}` : ''}.</p>}
       {mode !== 'pending' && !open && <p className="small muted">{mode === 'edit' ? 'You can change your name and date of birth until your licence is verified.' : 'Your licence is verified: a change is checked against it by our team.'}{' '}
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setOpen(true); setMsg(null); }} data-testid="ri-open">{mode === 'edit' ? 'Edit my name and date of birth' : 'Ask for a correction'}</button></p>}

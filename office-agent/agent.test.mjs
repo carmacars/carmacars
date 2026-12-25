@@ -59,6 +59,15 @@ test('the General Admin agent cannot confirm, use the browser, or leave the conn
   assert.equal(roles.admin.browser, false);
   for (const t of ['add_expense', 'resend_agreement', 'update_owner']) assert.ok(!roles.admin.write.includes(t), `admin must not write with ${t}`);
 });
+test('REQ-1174: only the Sales agent has add_rental, and it reads the renter and the calendar first', async () => {
+  const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
+  assert.deepEqual(Object.keys(roles).filter((r) => roles[r].write.includes('add_rental')), ['sales']);
+  assert.deepEqual(Object.keys(roles).filter((r) => roles[r].write.includes('record_past_trip')), []);
+  const g = (await import('./guardrails.mjs')).runGuard('sales');
+  assert.match(g('mcp__carmacars__add_rental', {}) ?? '', /list_bookings.*car_calendar/);
+  g('mcp__carmacars__list_bookings', {}); g('mcp__carmacars__car_calendar', {});
+  assert.equal(g('mcp__carmacars__add_rental', {}), null);
+});
 test('the runner passes the guard to the SDK as a PreToolUse hook', () => {
   assert.match(readFileSync(new URL('./sdk-runner.mjs', import.meta.url), 'utf8'), /PreToolUse[\s\S]*permissionDecision: 'deny'/);
   assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /guard: runGuard\(role\)/);

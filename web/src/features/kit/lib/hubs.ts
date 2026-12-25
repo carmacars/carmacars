@@ -138,7 +138,7 @@ export const HUBS: Record<string, Bank> = {
     ['t-newdriver', 'Your licence class matters more than your years of driving: Ontario {{licence}} licences are accepted.'],
     ['t-newcomer', 'Licences from outside Ontario, international ones included, are reviewed by a person before we confirm.'],
     ['t-newcomer', 'New to Canada? Send a request with the licence you have, and we tell you what we can accept.'],
-    ['t-payment', 'A debit card in your name works for the payment and the deposit, which is higher than with a credit card.'],
+    ['t-payment', 'A debit card in your name or an e-Transfer pays for the rental and the deposit. The deposit is higher, and debit adds a fee, both shown before you pay.'],
     ['t-payment', 'Renting is not a loan, so there is no credit check; we check your licence, identity and how the car is covered.'],
     ['t-ev', 'Electric cars show their range and charging details on their page. Return the car with the charge it had at pickup.'],
     ['t-ev', 'An electric rental is a simple way to try one before you buy, at home or on a trip.'],
@@ -199,7 +199,7 @@ export const HUBS: Record<string, Bank> = {
     ['t-record', 'Drivers rebuilding their record need a car for work and family like anyone else.'],
     ['t-newdriver', 'New drivers with a fresh G2 rent for a road trip or a summer job.'],
     ['t-newcomer', 'International students and newcomers rent while they settle in.'],
-    ['t-payment', 'Renters without a credit card can pay by debit, with a higher deposit.'],
+    ['t-payment', 'Renters without a credit card pay by debit card or e-Transfer, with a higher deposit.'],
     ['t-ev', 'People curious about electric cars rent one for a week before buying.'],
     ['t-airportterm', 'Travellers landing at Pearson or Billy Bishop skip the counter.'],
     ['t-delivery', 'Busy people who cannot get to a branch have the car brought to them.'],
@@ -225,8 +225,8 @@ export const HUBS: Record<string, Bank> = {
     'How old do I need to be? || {{minAge}} or older at pickup, with an Ontario {{licence}} licence. Drivers under {{fullAge}} pay a young driver fee each day.'
   ],
   'hr.faq.deposit': [
-    'Is there a deposit? || Yes. Each car shows its deposit. It is taken about {{depLead}} before pickup, never when you book.',
-    'When is the deposit taken? || About {{depLead}} before pickup, never at booking. The amount is on each car\'s page.'
+    'Is there a deposit? || Yes. Each car shows its deposit. It is taken {{depWhen}}, never when you book.',
+    'When is the deposit taken? || {{DepWhen}}, never at booking. The amount is on each car\'s page.'
   ],
   'hr.faq.long': [
     'How long can I rent for? || From one day up to {{maxDays}} days in one booking. Longer stays renew with a new agreement.',

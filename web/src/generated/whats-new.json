@@ -1286,6 +1286,7 @@
      "Update the app to 1.0.36 to see your next check-in or check-out on the Lock Screen. Older versions no longer show it there.",
      "The phone widget now shows today's check-ins and check-outs with times, or your leads if you work in Sales.",
      "Calls on the website connect right after you sign in: no need to reload the page first.",
+     "To do: an agent's hand-back about a conversation closes by itself once one of us has answered the customer. Hand-backs about money stay until a person closes them.",
      "Guide me: drag the card by its top line when it is in the way; it also keeps clear of the call panel",
      "Fill by voice is now on added rentals, invoices and expenses too: say it, check what was heard, press Fill the form.",
      "Finance: a toll that could not be billed opens a To do with the reason.",
@@ -1295,6 +1296,9 @@
      "Finance: a refused deposit hold is tried again by itself until the pickup.",
      "Partner cars with no daily price are off the public site until their rates are set.",
      "Finance: a new urgent To do, \"the client cannot pay by card\", names the invoice and the chauffeur booking. Contact the client and offer e-Transfer.",
+     "\"Call me\" in the website chat opens an urgent To do, \"Call back now\", with the number.",
+     "An offer that ended can be asked for again by the renter in one tap.",
+     "A signed booking that owes nothing can be confirmed from its page.",
      "The phone button has an Insurance tab: every company and adjuster, with Call and Claims",
      "An unknown caller can be saved as an insurance company or adjuster",
      "The phone button has an Insurance tab: every company and adjuster, with Call and Claims",
@@ -1310,6 +1314,8 @@
      "An alert that a caller needs a person now means: call back first",
      "Your iPhone's Lock Screen counts down to a lead you claimed, your next check-in or check-out, and the end of your shift.",
      "Your next job counts down on your iPhone's Lock Screen. Tap it to open the job.",
+     "A message someone on the team has opened no longer shows as a number for you. It still says Waiting until it is answered.",
+     "Opening Alerts, or the page an alert is about, takes it off your number.",
      "Fleet and customer service: on a car's Listing tab, choose what each photo shows, and the page puts the outside views first.",
      "Fleet and Finance: list the parts a claimed car needs, add the prices you find and choose the best. Open Our claims, then Parts to find.",
      "Today now lists every onboarding car that still needs listing photos, not only the 10 oldest.",
@@ -1333,6 +1339,7 @@
      "Calls on the website connect right after you sign in: no need to reload the page first.",
      "Reply channels: Text shows Not connected, with the reason, while the phone provider refuses texts.",
      "Promo calendar: one To do names the events in the next four months that still need their dates.",
+     "Site health > Agent desk > Tell an agent: start with \"Book\", then the renter, the car, the start, the end and the price. The Sales agent enters the booking unpaid and answers with its number. You record the payment.",
      "Guide me: drag the card by its top line when it is in the way; it also keeps clear of the call panel",
      "Fill by voice is now on added rentals, tolls and tickets, all invoices and expenses: say it, check what was heard, press Fill the form.",
      "Gemini studio: the three-quarter views now come with their own angle drawing.",
@@ -1344,6 +1351,7 @@
      "Emails from government offices and marketing desks no longer show up as leads",
      "To dos about payouts close by themselves once the payout is sent, cancelled or replaced",
      "You get an urgent alert when a client cannot pay an invoice link by card.",
+     "Public pages take the deposit hour and the ways to pay from Program settings.",
      "The phone button has an Insurance tab: every company and adjuster, open claims first, with Call and Claims",
      "Bookings > Insurance has Call an insurer; its Rates tab has Download for Quo, the contacts file for the Quo app",
      "On an insurance call in the Quo app you get a notification: tap it for the open claims and notes",
@@ -1361,6 +1369,7 @@
      "A pickup or return today, an accident, a stuck payment or a third call sends an alert at once",
      "Every alert opens the page it is about.",
      "The investor deck now covers the December features and marks what is not switched on yet.",
+     "The same, and the old 99+ starts again from zero. Nothing is deleted.",
      "Open a car, then Listing: \"What each photo shows\" lets you choose the view of each photo. The side and front views lead the page, never an inside photo.",
      "Every claim now has a parts list: search for each part, compare quotes, choose one. Open Our claims, then Parts to find.",
      "Our claims opens again when it holds a claim.",
@@ -1386,6 +1395,15 @@
      "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
      "Your deposit hold goes on your saved card in one tap. No need to type it again.",
      "A card page works whenever you open it, also hours after the email came.",
+     "Taken dates show the next free dates and other cars that are free.",
+     "Prices show the total with HST from the start.",
+     "Licence photos finish by themselves after a lost connection, and a valid licence on file is used again.",
+     "Your booking shows your deposit, any later charges and refunds in one place.",
+     "On a payment plan you pay only the payment that is due.",
+     "The chat understands dates, seats and model names, and passes you to a person instead of repeating itself.",
+     "Pages fit a folded or open iPhone Duo and a phone on its side: nothing covers the price or the booking button.",
+     "The pictures on How it works, Contact, Delivery and List your car have no label in the corner.",
+     "Car pages, About, FAQ, Delivery and the other fixed pages open faster.",
      "Still to pay: charges after your trip and invoices show on Your trips with a Pay button.",
      "Pick your credit card in a request and see up to what car value it covers you.",
      "When the price of your booking changes, you get an email with the new total and what is left to pay or your credit.",
@@ -1401,13 +1419,20 @@
    "summary": "What went live on December 25, 2026.",
    "sections": {
     "renters": [
+     "Pick a make, such as Chevrolet, and you see our cars and the lowest daily price first.",
      "Coming back to the pay page after a first visit always gives a card form that opens."
     ],
     "admins": [
-     "In Settings > Channel partners a key has a new box: Send cars their visitors want to list with us. It is off until you tick it."
+     "Each make's page, and its Google title, now lead with our cars and the lowest daily price.",
+     "The Quo warning now shows when the site first noticed texts had stopped, not the time of the last retry.",
+     "Agent desk: a car owner's message always goes to the Customer service agent, whatever words it uses.",
+     "The Field dispatch agent works for field staff: it gives field jobs to a person on shift and closes the ones that are done. It never records a pickup or a return.",
+     "In Settings > Channel partners a key has a new box: Send cars their visitors want to list with us. It is off until you tick it.",
+     "An assistant connected with an Admin key can find an owner's waiting application by itself and approve it when you say so."
     ],
     "staff": [
-     "Owner leads can now come from a partner site. The lead's message names the site and the car."
+     "Owner leads can now come from a partner site. The lead's message names the site and the car.",
+     "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
     ]
    }
   },

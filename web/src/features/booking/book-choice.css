@@ -1,5 +1,6 @@
 /* r50 (3900): Book instantly or Request to book, one option per row at every width (no squeezed text at 320px) */
 .bkc { border: 0; padding: 0; margin: 0 0 var(--s-3); min-width: 0; }
+* + .bkc { margin-top: var(--s-5); }
 .bkc legend { padding: 0; margin-bottom: var(--s-2); }
 .bkc__opt { min-width: 0; }
 .bkc__opt .option__title, .bkc__opt .option__body { overflow-wrap: anywhere; min-width: 0; }

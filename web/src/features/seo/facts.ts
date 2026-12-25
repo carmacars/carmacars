@@ -82,7 +82,7 @@ export const getEntityFacts = cache(async (): Promise<EntityFacts> => {
     },
     drivers: { minAge: f.min_renter_age, licence: t.licence ?? '', youngBands: [t.youngA, t.youngB].filter(Boolean).join(' and ') },
     policy: {
-      maxDays: f.max_rental_days, weekFrom: f.weekly_from_days, deposits: t.depMin === t.depMax ? t.depMin ?? '' : `${t.depMin} to ${t.depMax}`, hst: t.hst ?? '', noticeHours: t.notice ?? '', depositLead: t.depLead ?? '',
+      maxDays: f.max_rental_days, weekFrom: f.weekly_from_days, deposits: t.depMin === t.depMax ? t.depMin ?? '' : `${t.depMin} to ${t.depMax}`, hst: t.hst ?? '', noticeHours: t.notice ?? '', depositWhen: t.depWhen ?? '', payWays: t.payWays ?? '', depositOther: t.depOther ?? '',
       cancellation: fill(`{{c1}} back within {{cGrace}} hours of booking (when pickup is {{cEarly}} hours or more away), {{c2}} at {{cEarly}} hours or more before pickup, {{c3}} between {{cLate}} and {{cEarly}} hours, none inside {{cLate}} hours`, t)
     },
     airports: f.airports.map((a) => a.name),
