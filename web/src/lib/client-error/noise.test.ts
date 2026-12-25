@@ -56,9 +56,12 @@ test('REQ-1302: a hydration report says where the page differs, with shapes and 
     childNodes: kids.map((k) => (typeof k === 'string' ? { nodeType: 3, nodeName: '#text', nodeValue: k, childNodes: [] } : k)) });
   const page = (t: string, ...more: DiffNode[]) => el('section', 'bk-CC-1042', el('p', '', 'same'), el('p', 'due', t), ...more);
   const diff = (a: DiffNode, b: DiffNode) => hydrationDiff([{ removedNodes: [a], addedNodes: [] }, { removedNodes: [], addedNodes: [el('div', 'other'), b] }]);
-  assert.equal(diff(page('Sam Example, 2:05\u202fp.m.'), page('Sam Example, 14:05')), 'section[bk-CC-9] > p[due]: server "A A, 9:99\\u202fa.a.", browser "A A, 99:99"');
-  assert.equal(diff(page('x'), page('x', el('ul', 'late'))), 'section[bk-CC-9]: only in the browser ul[late]');
-  assert.equal(diff(page('x', el('form', '')), page('x', el('div', ''))), 'section[bk-CC-9]: server form, browser div');
+  assert.equal(diff(page('Sam Example, 2:05\u202fp.m.'), page('Sam Example, 14:05')), 'section[bk-A-9] > p[due]: server "A A, 9:99\\u202fa.a.", browser "A A, 99:99"');
+  assert.equal(diff(page('x'), page('x', el('ul', 'late'))), 'section[bk-A-9]: only in the browser ul[late]');
+  assert.equal(diff(page('x', el('form', '')), page('x', el('div', ''))), 'section[bk-A-9]: server form, browser div');
+  // a row's mark can hold whose row it is
+  for (const [mark, said] of [['team-sam-doe@example.ca', 'team-@'], ['dr-plate-ABCD123', 'dr-plate-A9'], ['lane-9ABC123', 'lane-9A9'], ['cal-group-Sam Example', 'cal-group-A A']] as const)
+    assert.equal(diff(el('p', mark, 'x'), el('p', mark, 'xy z')), `p[${said}]: server "a", browser "a a"`);
   const lost = el('p', 'note', 'x');
   assert.equal(hydrationDiff([{ target: el('footer', 'site'), removedNodes: [lost], addedNodes: [] }]), 'footer[site]: only on the server p[note]');
   // #419: without a digest the answer was cut off, with one the server failed
