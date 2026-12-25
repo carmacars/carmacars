@@ -27,3 +27,6 @@ cs: signed in
 owner: signed in
 08:49:10 owner 1/12 /more
 08:50:33 owner 2/12 /owner
+08:51:45 owner 3/12 /owner/bookings
+08:52:33 owner 4/12 /owner/money
+08:53:35 owner 5/12 /chat
