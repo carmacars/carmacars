@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp, useLoad } from '@/app-state';
 import { FOOTER_LEGAL_LINES, GROUP_LABEL, INVESTOR_LINK, LEGAL_LINKS, TALK_TO_US, navFill, rankItems, type FootLink, type SearchItem, type SiteShell } from '@/shared';
 import { color, font, radius, shadow, space, TOUCH, type } from '@/theme';
-import { BarButton } from '@/ui/bar';
 
 // REQ-844: the website's header (logo, search, Find a car, menu), its menu panel, its footer and its chat button, drawn
 // natively. The link lists are the site's own (web/src/features/site-pages/nav.ts); the facts come from /site.
@@ -17,23 +16,9 @@ export function useSite() {
   return useLoad('site', () => api.call('site'));
 }
 
-/** The public screens' buttons at the right of the bar. Chat is one of them, never a bubble over the page (Dec 12). */
-export function SiteTools({ pushed = false }: { /** a page opened from another one: its title needs the room */ pushed?: boolean }) {
-  const { me } = useApp();
-  const [search, setSearch] = useState(false);
-  return (
-    <>
-      {pushed ? null : <BarButton icon="search" label="Search" onPress={() => setSearch(true)} testID="site-search" />}
-      <BarButton icon="chat" label="Chat with us" onPress={() => router.push('/chat')} testID="chat-button" />
-      {me || pushed ? null : <BarButton icon="user" label="Sign in" role="link" onPress={() => router.push('/sign-in' as never)} testID="site-account" />}
-      <SiteSearch visible={search} onClose={() => setSearch(false)} />
-    </>
-  );
-}
-
 /** The site's one search: the same public list (/api/search/index) and the same ranking (features/search/index-items.ts). */
 let indexLoad: Promise<SearchItem[]> | null = null;
-function SiteSearch({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export function SiteSearch({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const { config, open } = useApp();
   const [items, setItems] = useState<SearchItem[]>([]);

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Parade, SlotScene, Turns } from '@/ui/slot-scene';
 import { EDGE, FoldCard, GAP, IconTile, RAISED, SectionHead } from '@/ui/look';
 import type { IconName } from '@/ui/icons';
+import { useBarTop } from '@/ui/system-bar';
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Linking, Platform, Pressable, Settings, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';
@@ -125,6 +126,8 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
   const base = useRef(0);
   const [query, setQuery] = useState('');
   const [headH, setHeadH] = useState(1);
+  // under an iPhone's own bar the page starts at the top of the screen; a page with no dark top is kept clear of it by its frame
+  const barTop = useBarTop() * (darkTop(doc) ? 1 : 0);
   const scrollTo = useCallback((id: string) => {
     const y = at.current.get(id);
     if (y === undefined) return false;
@@ -151,7 +154,7 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
         <PullActions onRefresh={onRefresh ?? reloadAllLoaded} refreshing={refreshing} onScrollTick={view.onScroll} grouped flush dark={darkTop(doc) ? headH : 0} list={(pl) => (
         <ScrollView {...pl} ref={ref} contentContainerStyle={{ flexGrow: 1, paddingBottom: inTabs || bar ? 0 : low }} keyboardShouldPersistTaps="handled">
           <view.Provider value={view.vp}>
-          <View onLayout={(e) => setHeadH(e.nativeEvent.layout.height)}><PageHead doc={doc} /></View>
+          <View onLayout={(e) => setHeadH(e.nativeEvent.layout.height)} style={darkTop(doc) ? { backgroundColor: color.black, paddingTop: barTop } : { paddingTop: barTop }}><PageHead doc={doc} /></View>
           <View onLayout={(e) => { base.current = e.nativeEvent.layout.y; }}><PageBlocks doc={doc} slots={slots} /></View>
           </view.Provider>
         </ScrollView>)}>{null}</PullActions>

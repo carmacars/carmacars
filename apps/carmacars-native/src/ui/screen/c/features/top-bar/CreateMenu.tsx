@@ -1,8 +1,8 @@
 import { useContext, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { color, font, space, type } from '@/theme';
-import { BarButton } from '@/ui/bar';
-import { Sheet } from '@/ui/book/parts';
+import { color, space, type } from '@/theme';
+import { lookOf } from '@/logic/bar-look';
+import { useBarAct, type BarItem } from '@/ui/head';
 import { HeadCompact } from '@/ui/clients/sframe/parts';
 import { registerClient } from '../../../registry';
 import { useScreen } from '../../../render';
@@ -15,20 +15,9 @@ registerClient('features/top-bar/CreateMenu.tsx#CreateMenu', ({ p }) => {
   const [open, setOpen] = useState(false);
   const compact = useContext(HeadCompact);
   const links = (p.links ?? []) as L[];
-  if (!links.length) return null;
-  // in the app's title bar: a plus that opens the starts as a sheet from the bottom, in thumb reach
-  if (compact === 'row') return null;
-  if (compact === 'head') return (
-    <>
-      <BarButton icon="plus" label="Create" expanded={open} onPress={() => setOpen(true)} testID="create-menu" />
-      <Sheet open={open} onClose={() => setOpen(false)} title="Create">
-        {links.map((l) => (
-          <Pressable key={l.href} accessibilityRole="link" onPress={() => { setOpen(false); ctx.open(l.href); }} style={({ pressed }) => [{ minHeight: 52, justifyContent: 'center', paddingHorizontal: space.sm, borderBottomWidth: 1, borderBottomColor: color.line }, pressed && { backgroundColor: color.field }]}>
-            <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{l.label}</Text>
-          </Pressable>))}
-      </Sheet>
-    </>
-  );
+  // in the app: a plus in the screen's bar that opens the starts as a menu
+  useBarAct('create', compact === 'quiet' && links.length ? { label: 'Create', items: links.map((l) => ({ label: l.label, ...lookOf(l.label), onPress: () => ctx.open(l.href) }) as BarItem) } : null);
+  if (!links.length || compact) return null;
   return (
     <View testID="create-menu">
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 44, paddingHorizontal: space.md, justifyContent: 'center' }}>

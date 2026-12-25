@@ -25,6 +25,11 @@ import { GLOW, RED_PANEL } from './app-skin';
 import { formQuery, formStart, tickKey } from '@/logic/get-form';
 import { AnchorCtx, useAnchor } from './anchors';
 import { Icon as KitIcon } from '@/ui/icons';
+import { useRoute } from 'expo-router';
+import { InBar } from '@/ui/clients/common/act';
+import { useBarAct, useHead, type BarItem } from '@/ui/head';
+import { lookOf } from '@/logic/bar-look';
+import { SYSTEM_BAR } from '@/ui/system-bar';
 import { cssWidthFor, gridChanges, headingInherit, inlineCss, matchCss, passText, rawStyles, ScopeCtx, setCssWidth, textOut, useScope, type Comp, type Match } from './css';
 
 /** Counterparts kept by area (src/ui/clients, the Admin slices), next to the ones registered here. */
@@ -354,7 +359,7 @@ function BlockInner({ n, m, inRow, mid, even, cell }: { mid?: boolean; n: SNode;
   if (c.some((x) => ACTION_ROWS.includes(x))) {
     const parts = n.kids.filter((k) => k.t !== 'text' || k.v.trim());
     const forms = parts.filter(isSearch); const acts = parts.filter((k) => !isSearch(k));
-    return <>{forms.length ? <View style={{ width: '100%' }}><Nodes nodes={forms} /></View> : null}<Acts acts={acts} menu={c.includes('adm-head__actions')} /></>;
+    return <>{forms.length ? <HeadForms forms={forms} /> : null}{c.includes('adm-head__actions') || c.includes('bk-head__acts') ? <HeadActs acts={acts} /> : <Acts acts={acts} />}</>;
   }
   // a grid cell fills its row's height, as CSS grid stretches it (the To do tiles stood at uneven heights)
   // a flex item shrinks to its row as CSS's flex-shrink: 1 does, class or no class (Dec 12: the Bookings head's
@@ -913,8 +918,23 @@ export const smallBtnStyle: ViewStyle = { minHeight: TOUCH, alignSelf: 'flex-sta
 type FormState = { /** it has a date field: its buttons stand level with the date's box */ dates: boolean; values: Record<string, string>; set: (k: string, v: string) => void; submit: () => void } | null;
 const FormCtx = createContext<FormState>(null);
 
+/** The one box a form asks for, when it asks for no more than words to look for. */
+function onlySearch(n: SNode): boolean {
+  const found: SNode[] = [];
+  const visit = (k: SNode): void => {
+    if (k.t === 'c') { found.push(k); return; }
+    if (k.t !== 'el') return;
+    if (['input', 'select', 'textarea'].includes(k.tag) && k.a?.type !== 'hidden' && k.a?.type !== 'submit') found.push(k);
+    k.kids.forEach(visit);
+  };
+  visit(n);
+  const f = found[0];
+  return found.length === 1 && f?.t === 'el' && f.tag === 'input' && f.a?.name === 'q';
+}
 function GetForm({ n }: { n: SNode }) {
   const ctx = useScreen();
+  // the system's search field in the bar is this form already
+  const inBar = !!useHead(useRoute().key).field && SYSTEM_BAR && onlySearch(n);
   const tail = useTail();
   const init = useMemo(() => formStart(n), [n]);
   const [values, setValues] = useState(init);
@@ -925,6 +945,7 @@ function GetForm({ n }: { n: SNode }) {
     const q = formQuery(values);
     ctx.open(q ? `${action}?${q}` : action);
   };
+  if (inBar && method === 'get') return null;
   if (method !== 'get') return <View style={[...boxStyle(classes(n)), tail ? null : s.noGap]}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View>;
   const hasDate = (k: SNode): boolean => (k.t === 'c' && /DateInput/.test(k.c)) || (k.t !== 'text' && !!k.kids?.some(hasDate));
   const dates = hasDate(n);
@@ -942,27 +963,32 @@ export const useFormField = (name: string | undefined): { value: string; set: (v
 /** A head's buttons in their sideways row. On a phone a sentence with links in it ("Authorized vs billed: CSV PDF") stands
  *  under them on lines of its own: in the row its words were cut at the screen's edge. */
 const isWords = (k: SNode) => k.t === 'el' && k.tag === 'span' && !isButton(k) && k.kids.some((x) => x.t === 'text' && x.v.trim()) && k.kids.some((x) => { const h = asHost(x); return h.t === 'el' && h.tag === 'a'; });
-function Acts({ acts, menu = false }: { acts: SNode[]; menu?: boolean }) {
+/** A page head's own buttons stand in the screen's bar (REQ-1323): the main one in sight, the others in its menu. What is
+ *  no plain button (a switch, a date, a sentence with links) stays on the page. */
+const ACT = 'features/admin/Act.tsx#Act';
+const isLink = (k: SNode) => { const h = asHost(k); return h.t === 'el' && h.tag === 'a' && typeof h.a?.href === 'string' && !!textOf(h.kids).trim(); };
+function HeadActs({ acts }: { acts: SNode[] }) {
+  const isMain = (k: SNode) => (k.t === 'c' && k.p.variant === 'primary') || classes(asHost(k)).includes('btn--primary');
+  const main = acts.find((k) => isMain(k) && (isLink(k) || (k.t === 'c' && k.c === ACT)));
+  const stay = acts.filter((k) => !isLink(k) && !(k.t === 'c' && k.c === ACT));
+  return <>{acts.map((k, i) => (isLink(k) ? <BarLink key={i} n={k} main={k === main} /> : stay.includes(k) ? null : <InBar.Provider key={i} value={k === main ? 'primary' : 'page'}><Nodes nodes={[k]} /></InBar.Provider>))}{stay.length ? <Acts acts={stay} /> : null}</>;
+}
+function BarLink({ n, main }: { n: SNode; main: boolean }) {
+  const ctx = useScreen();
+  const h = asHost(n) as Extract<SNode, { t: 'el' }>;
+  const label = textOf(h.kids).trim().replace(/^\+\s*/, '');
+  useBarAct(main ? 'primary' : 'page', { label, ...lookOf(label), onPress: () => ctx.open(String(h.a!.href)) } as BarItem);
+  return null;
+}
+/** The page's own search box, unless the bar has the list's search field already. */
+function HeadForms({ forms }: { forms: SNode[] }) {
+  const h = useHead(useRoute().key);
+  return h.field ? null : <View style={{ width: '100%' }}><Nodes nodes={forms} /></View>;
+}
+function Acts({ acts }: { acts: SNode[] }) {
   const { width } = useWindow();
-  const [more, setMore] = useState(false);
   const words = width < 768 ? acts.filter(isWords) : [];
   const row = words.length ? acts.filter((k) => !words.includes(k)) : acts;
-  // REQ-1323: a page head shows its one main button; the others wait behind a round "more" beside it, never a row of rivals
-  if (menu && width < 768 && row.length > 2) {
-    const main = row.find((k) => (k.t === 'c' && k.p.variant === 'primary') || classes(asHost(k)).includes('btn--primary')) ?? row[0]!;
-    return (
-      <View style={{ width: '100%' }}>
-        <View style={s.mainAct}>
-          <View style={{ flex: 1, minWidth: 0 }}><Nodes nodes={[main]} /></View>
-          <Pressable accessibilityRole="button" accessibilityLabel="More actions" accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} testID="head-more" style={({ pressed }) => [s.moreAct, (pressed || more) && { backgroundColor: '#E5E5EA' }]}>
-            {[0, 1, 2].map((i) => <View key={i} style={s.moreDot} />)}
-          </Pressable>
-        </View>
-        {more ? <View style={s.moreBox}><Nodes nodes={row.filter((k) => k !== main)} /></View> : null}
-        {words.length ? <Nodes nodes={words} /> : null}
-      </View>
-    );
-  }
   return <>{row.length === 1 ? <View style={s.oneAct}><Nodes nodes={row} /></View> : row.length ? <ActRow><Nodes nodes={row} /></ActRow> : null}{words.length ? <View style={{ width: '100%' }}><Nodes nodes={words} /></View> : null}</>;
 }
 
@@ -1107,10 +1133,6 @@ const s = StyleSheet.create({
   loneLink: { minHeight: 44, maxWidth: '100%', justifyContent: 'center' },
   noGap: { marginBottom: 0 },
   plain: { textDecorationLine: 'none' },
-  mainAct: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  moreAct: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCDCE2', flexDirection: 'row', gap: 3, alignItems: 'center', justifyContent: 'center' },
-  moreDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#000000' },
-  moreBox: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, padding: 12, borderRadius: 16, backgroundColor: '#FFFFFF' },
   oneAct: { flexDirection: 'row', alignSelf: 'stretch' },
   sheet: { backgroundColor: color.white, borderRadius: 12 },
   values: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4 },

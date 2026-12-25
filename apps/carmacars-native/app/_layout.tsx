@@ -13,8 +13,9 @@ import { color } from '@/theme';
 import { useFonts } from 'expo-font';
 import { LockScreen, OfflineBanner, PreviewBar } from '@/ui/shell';
 import { LaunchScreen } from '@/ui/loader';
-import { SiteTools } from '@/ui/site';
 import { AppBar } from '@/ui/bar';
+import { BarDefaults } from '@/ui/bar-items';
+import { PushedFrame, SYSTEM_BAR, SYSTEM_HEADER } from '@/ui/system-bar';
 import { useTone } from '@/ui/head';
 import { RailFrame, useStrip } from '@/ui/rail';
 import { useWidgetSync } from '@/widgets/sync';
@@ -88,14 +89,15 @@ function Shell() {
     <>
       <StatusBar style={bar} />
       <RailFrame tabs={ready && !shut}>
-      {/* every screen's bar is ui/bar.tsx */}
-      <Stack screenOptions={({ route }) => ({ title: routeTitle(route.name), header: (p) => <AppBar {...p} />, contentStyle: { backgroundColor: color.white }, animation: 'default', statusBarStyle: bar })}>
+      {/* every screen's bar: the system's own on an iPhone and an iPad (ui/system-bar.ios.tsx), ui/bar.tsx on Android */}
+      <Stack screenOptions={({ route }) => ({ title: routeTitle(route.name), ...(SYSTEM_BAR ? SYSTEM_HEADER : { header: (p) => <AppBar {...p} /> }), contentStyle: { backgroundColor: color.white }, animation: 'default', statusBarStyle: bar })}
+        screenLayout={({ children, route }) => <PushedFrame>{children}{route.name === '(tabs)' ? null : <BarDefaults name={route.name} />}</PushedFrame>}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
         <Stack.Screen name="two-step" options={{ title: 'Two-step sign-in', presentation: 'modal' }} />
-        <Stack.Screen name="info/[page]" options={{ title: '', header: (p) => <AppBar {...p} tools={<SiteTools pushed />} /> }} />
-        <Stack.Screen name="deal/[slug]" options={{ title: 'Deal', header: (p) => <AppBar {...p} tools={<SiteTools pushed />} /> }} />
-        <Stack.Screen name="car/[slug]" options={{ title: '', headerTransparent: true, header: (p) => <AppBar {...p} over /> }} />
+        <Stack.Screen name="info/[page]" options={{ title: '' }} />
+        <Stack.Screen name="deal/[slug]" options={{ title: 'Deal' }} />
+        <Stack.Screen name="car/[slug]" options={{ title: '', headerTransparent: true, ...(SYSTEM_BAR ? {} : { header: (p) => <AppBar {...p} over /> }) }} />
         <Stack.Screen name="chat" options={{ title: 'Chat' }} />
       </Stack>
       <OfflineBanner />

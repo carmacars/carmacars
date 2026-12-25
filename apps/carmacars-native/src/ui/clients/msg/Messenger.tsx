@@ -25,6 +25,8 @@ import { Avatar, CarStage, IconTile, Nothing, Pill, RAISED } from '@/ui/look';
 import { Sheet as Drawer } from '../common/parts';
 import type { ClientComp } from '../types';
 import { usePoll } from '../ops/_kit';
+import { useBarAct, useBarSearch } from '@/ui/head';
+import { SYSTEM_BAR } from '@/ui/system-bar';
 
 type Side = Msg.Side;
 type P = { side: Side; base?: string; initialKey?: string | null; initialQ?: string; initialNew?: boolean; field?: boolean };
@@ -111,18 +113,18 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
   const two = tablet && side !== 'owner';
   const bare = side === 'renter' && !q && rows !== null && !rows.length;
 
+  useBarSearch(SYSTEM_BAR && side !== 'owner' && !bare ? { placeholder: side === 'staff' ? 'Name, booking or car' : 'Search bookings', value: q, onChange: setQ } : null);
+  useBarAct('compose', side === 'staff' ? { label: 'New message', onPress: () => setNewChat(true) } : null);
+
   const listView = (
     <View testID="msg-list" style={{ gap: 12 }}>
-      {bare ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      {/* the search is the bar's own field on an iPhone, and New is a button of the bar */}
+      {bare || SYSTEM_BAR ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={s.search}>
           <Icon name="search" size={19} tint="#8E8E93" />
           <TextInput value={q} onChangeText={setQ} accessibilityLabel="Search messages" placeholder={side === 'staff' ? 'Name, booking or car' : 'Search bookings'} placeholderTextColor="#8E8E93" autoCorrect={false} returnKeyType="search" style={s.searchT} testID="msg-search" />
           {q ? <Pressable accessibilityRole="button" accessibilityLabel="Clear the search" onPress={() => setQ('')} hitSlop={12}><Icon name="close" size={16} tint="#8E8E93" /></Pressable> : null}
         </View>
-        {side === 'staff' ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="New" onPress={() => setNewChat(true)} testID="msg-new" style={({ pressed }) => [s.fresh, pressed && { backgroundColor: color.redPressed }]}>
-            <Icon name="plus" size={18} tint={color.white} stroke={2.6} /><Text style={s.freshT}>New</Text>
-          </Pressable>) : null}
       </View>}
       {side === 'staff' ? <FadeRow contentContainerStyle={{ gap: 8, paddingRight: 20 }}>{Msg.FILTERS.map(([f, label]) => (
         <FocusItem key={f} on={filter === f}><Pressable accessibilityRole="button" accessibilityState={{ selected: filter === f }} onPress={() => setFilter(f)} testID={`msg-filter-${f}`} hitSlop={{ top: 5, bottom: 5 }}
@@ -510,10 +512,10 @@ function NewChat({ admin, onClose, onOpen }: { admin: boolean; onClose: () => vo
 }
 
 const s = StyleSheet.create({
-  search: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#E4E4EA' },
-  searchT: { flex: 1, minWidth: 0, minHeight: 44, paddingVertical: 0, fontFamily: font.text, fontSize: 16, color: color.ink, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } as object : null) },
   fresh: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingLeft: 12, paddingRight: 16, borderRadius: 22, backgroundColor: color.red },
   freshT: { fontFamily: font.semi, fontSize: 16, color: color.white },
+  search: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#E4E4EA' },
+  searchT: { flex: 1, minWidth: 0, minHeight: 44, paddingVertical: 0, fontFamily: font.text, fontSize: 16, color: color.ink, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } as object : null) },
   filter: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', backgroundColor: '#E4E4EA' },
   filterT: { fontFamily: font.semi, fontSize: 14, color: '#3A3A3C' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, paddingVertical: 11, paddingHorizontal: 14 },

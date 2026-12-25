@@ -1,6 +1,7 @@
 import { useNewest } from '@/ui/modal';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
+import { SYSTEM_BAR } from '@/ui/system-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp, useLoad } from '@/app-state';
@@ -41,7 +42,7 @@ export default function Chat() {
   return (
     <View style={{ flex: 1, backgroundColor: PAGE }}>
       <Stack.Screen options={{ title: 'Messages' }} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={SYSTEM_BAR ? 0 : 90}>
         <View style={s.trip}>
           <CarStage cutout={car} style={{ width: 68, height: 46, borderRadius: 10 }} icon={24} />
           <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={s.car}>{`${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`}</Text><Text numberOfLines={1} style={s.num}>{number}</Text></View>

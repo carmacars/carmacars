@@ -646,7 +646,10 @@ jobs:
         env: { APP_API_URL: "http://localhost:4610", DATABASE_URL: "postgresql://postgres@127.0.0.1:54322/carmacars", NODE_PATH: "${{ github.workspace }}/web/node_modules" }
         run: |
           npm ci --no-audit --no-fund
+          # the web export's own package: the app itself does not ship it
+          npm i --no-save --no-audit --no-fund react-native-web@0.21.4
           npx expo export --platform web --output-dir build/web
+          node scripts/real-photos.mjs
           node scripts/record-answers.mjs --up http://localhost:3000 --web build/web --dir build/answers
           tar -czf build/answers.tgz -C build answers
           node scripts/sim-devices.mjs --kind web --web build/web --port 4610 --who renter,admin --max 5 --minutes 8 --out build/tour

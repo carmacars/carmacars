@@ -3,13 +3,16 @@ import { color } from '@/theme';
 
 // The app's line icons (24 grid, 1.8 stroke, round ends), drawn like the website's icon set: never a text glyph or an emoji,
 // which each phone draws its own way (Abbas, Dec 11: the tab bar showed a truck and an envelope emoji).
-export type IconName = 'speed' | 'seat' | 'fuel' | 'gearbox' | 'bolt' | 'compass' | 'bug' | 'cap' | 'live' | 'gear' | 'star' | 'wrench' | 'tag' | 'file' | 'megaphone' | 'key' | 'pin' | 'pinned' | 'logout' | 'trash' | 'plane' | 'truck' | 'lock' | 'chat' | 'swap' | 'book' | 'alert' | 'info' | 'phoneApp' | 'home' | 'search' | 'calendar' | 'check' | 'mail' | 'phone' | 'car' | 'chart' | 'menu' | 'user' | 'list' | 'bell' | 'help' | 'grid' | 'users' | 'briefcase' | 'back' | 'close' | 'share' | 'plus' | 'tick' | 'next' | 'prev' | 'down' | 'heart' | 'heartOn' | 'gift' | 'wallet' | 'map' | 'money' | 'shield' | 'eye' | 'clock' | 'camera'
-  | 'send' | 'mic' | 'more' | 'mute' | 'pencil' | 'image' | 'bolt' | 'play' | 'spark';
+export type IconName = 'speed' | 'seat' | 'fuel' | 'gearbox' | 'bolt' | 'compass' | 'bug' | 'cap' | 'live' | 'gear' | 'star' | 'wrench' | 'tag' | 'file' | 'megaphone' | 'key' | 'pin' | 'pinned' | 'logout' | 'trash' | 'plane' | 'truck' | 'lock' | 'chat' | 'swap' | 'book' | 'alert' | 'info' | 'phoneApp' | 'home' | 'search' | 'calendar' | 'check' | 'mail' | 'phone' | 'car' | 'chart' | 'menu' | 'user' | 'list' | 'bell' | 'help' | 'grid' | 'users' | 'briefcase' | 'back' | 'close' | 'share' | 'plus' | 'tick' | 'next' | 'prev' | 'down' | 'heart' | 'heartOn' | 'gift' | 'wallet' | 'map' | 'money' | 'shield' | 'eye' | 'clock' | 'camera' | 'pencil' | 'filter' | 'dots'
+  | 'send' | 'mic' | 'more' | 'mute' | 'image' | 'play' | 'spark';
 
 export function Icon({ name, size = 24, tint = color.ink, stroke = 1.8 }: { name: IconName; size?: number; tint?: string; stroke?: number }) {
   const p = { fill: 'none', stroke: tint, strokeWidth: stroke, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...p} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {name === 'pencil' ? <><Path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5" /><Path d="M17.500 3.500l3 3L12 15l-4 1 1-4z" /></> : null}
+      {name === 'filter' ? <Path d="M4 7h16M7 12h10M10 17h4" /> : null}
+      {name === 'dots' ? <><Circle cx={12} cy={5} r={1} fill={tint} /><Circle cx={12} cy={12} r={1} fill={tint} /><Circle cx={12} cy={19} r={1} fill={tint} /></> : null}
       {name === 'home' ? <><Path d="M3.5 10.5 12 4l8.5 6.5" /><Path d="M5.5 9v10.5h13V9" /><Path d="M10 19.5v-5h4v5" /></> : null}
       {name === 'search' ? <><Circle cx={11} cy={11} r={6.5} /><Path d="m16 16 4.5 4.5" /></> : null}
       {name === 'calendar' ? <><Rect x={3.5} y={5} width={17} height={15.5} rx={2.5} /><Path d="M3.5 10h17M8 3v4M16 3v4" /></> : null}
@@ -76,7 +79,6 @@ export function Icon({ name, size = 24, tint = color.ink, stroke = 1.8 }: { name
       {name === 'mic' ? <><Rect x={9} y={3} width={6} height={11} rx={3} /><Path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /></> : null}
       {name === 'more' ? <><Circle cx={5.5} cy={12} r={1.2} fill={tint} /><Circle cx={12} cy={12} r={1.2} fill={tint} /><Circle cx={18.5} cy={12} r={1.2} fill={tint} /></> : null}
       {name === 'mute' ? <><Path d="M6 16.5V11a6 6 0 0 1 9.5-4.9M18 10.5v6l1.5 2H8M4 4l16 16" /><Path d="M10 20.5a2 2 0 0 0 4 0" /></> : null}
-      {name === 'pencil' ? <><Path d="M4.5 19.5l1-4L16 5l3 3L8.5 18.5z" /><Path d="M14 7l3 3" /></> : null}
       {name === 'image' ? <><Rect x={3.5} y={4.5} width={17} height={15} rx={2.5} /><Circle cx={9} cy={9.5} r={1.5} /><Path d="m4 17 5-4.5 3.5 3 3-2.5 5 4.5" /></> : null}
       {name === 'bolt' ? <Path d="M13 3 5.5 13.5h5.5L10.5 21 18.5 10.5H13z" /> : null}
       {name === 'play' ? <Path d="M8 5.5v13l10.5-6.5z" fill={tint} /> : null}

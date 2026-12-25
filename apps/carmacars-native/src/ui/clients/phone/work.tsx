@@ -1,4 +1,5 @@
-import { UnderBig } from '@/ui/head';
+import { lookOf } from '@/logic/bar-look';
+import { UnderBig, useBarAct, type BarItem } from '@/ui/head';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CarPic } from '../../../../../../web/src/features/phone/Phone.tsx';
@@ -57,7 +58,8 @@ export function FigureGrid({ items, open }: { items: WorkFigure[]; open: Ctx['op
 export const PhoneTop: ClientComp<{ section?: boolean; day?: string; lead?: string; figures?: WorkFigure[]; periods?: Array<[string, WorkFigure[]]>; menu?: WorkLink[]; act?: ReactNode; testId?: string }> = ({ p, ctx }) => {
   // under a tab's large title the page's first line is its subtitle
   const under = useContext(UnderBig);
-  const [menu, setMenu] = useState(false);
+  // the page's other places are in the menu of the screen's bar
+  useBarAct('page', p.menu?.length ? { label: 'Go to', sf: 'square.grid.2x2', icon: 'grid', items: p.menu.map((m) => ({ label: m.label, ...lookOf(m.label), icon: m.icon, onPress: () => ctx.open(m.href) }) as BarItem) } : null);
   const [all, setAll] = useState(false);
   const [at, setAt] = useState(0);
   const figures = (p.periods ? p.periods[at]?.[1] : p.figures) ?? [];
@@ -70,15 +72,7 @@ export const PhoneTop: ClientComp<{ section?: boolean; day?: string; lead?: stri
           {p.day ? <Text style={s.day}>{p.day}</Text> : null}
         </View>
         {p.act}
-        {p.menu?.length ? (
-          <Pressable testID="work-more" accessibilityRole="button" accessibilityLabel="More places" accessibilityState={{ expanded: menu }} onPress={() => setMenu(!menu)} hitSlop={4} style={({ pressed }) => [RAISED, s.more, (pressed || menu) && { backgroundColor: '#E5E5EA' }]}>
-            <Icon name="more" size={22} />
-          </Pressable>) : null}
       </View>
-      {menu && p.menu ? <View style={[RAISED, { overflow: 'hidden' }]}>{p.menu.map((m, i) => (
-        <Pressable key={m.href + m.label} testID={m.testId} accessibilityRole="button" accessibilityLabel={m.label} onPress={() => { setMenu(false); ctx.open(m.href); }} style={({ pressed }) => [s.menuRow, i > 0 && s.hair, pressed && { backgroundColor: color.field }]}>
-          <IconTile icon={m.icon as IconName} size={32} /><Text style={[s.title, { flex: 1 }]}>{m.label}</Text><Icon name="next" size={16} tint={FAINT} />
-        </Pressable>))}</View> : null}
       {p.periods ? <View style={s.seg} accessibilityRole="tablist">{p.periods.map(([l], i) => (
         <Pressable key={l} accessibilityRole="tab" accessibilityState={{ selected: i === at }} onPress={() => setAt(i)} style={[s.segB, i === at && s.segOn]}><Text style={[s.segT, i === at && { color: color.ink }]}>{l}</Text></Pressable>))}</View> : null}
       {figures.length ? <FigureGrid items={all ? figures : figures.slice(0, 4)} open={ctx.open} /> : null}
@@ -259,8 +253,6 @@ const s = StyleSheet.create({
   leadUnder: { fontFamily: font.semi, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
   lead: { fontFamily: font.displayHeavy, fontSize: 26, lineHeight: 31, letterSpacing: -0.5, color: color.ink },
   day: { fontFamily: font.text, fontSize: 15, lineHeight: 20, color: GREY, marginTop: 2 },
-  more: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: PAD, paddingVertical: 8 },
   hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#DCDCE2' },
   fig: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, minHeight: 66, flexGrow: 1 },
   figN: { fontFamily: font.displayHeavy, fontSize: 22, lineHeight: 26, letterSpacing: -0.4, color: color.ink, fontVariant: ['tabular-nums'] },

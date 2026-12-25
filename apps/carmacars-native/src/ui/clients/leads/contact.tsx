@@ -3,6 +3,8 @@ import { Linking } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { Button, Field, Notice, Small } from '@/ui/kit';
 import { callView, checkMyNumber, phoneMasked, type CallAnswer, type CallView } from './model';
+import { useRoute } from 'expo-router';
+import { headOf, useBarAct } from '@/ui/head';
 import { RowButton } from '../common/parts';
 import { Sheet, useLeads } from './parts';
 
@@ -26,6 +28,9 @@ export function ContactButtons({ phone, name, lead, only, onUsed }: { phone: str
     if (!masked) { void Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => undefined); return; }
     setSheet('call'); void start();
   };
+  // the page of one lead has both in its bar
+  const one = /\/sales-leads\/[^/?]+/.test(headOf(useRoute().key).path ?? '');
+  useBarAct(only === 'call' ? 'callthem' : 'message', one ? { label: `${only === 'call' ? 'Call' : 'Text'} ${who}`, onPress: only === 'call' ? onCall : () => { onUsed?.(); setSheet('text'); } } : null);
   if (only === 'call') return (<>
     <RowButton label="Call" variant="outline" onPress={onCall} hint={`Call ${who}`} testID="lead-call" />
     <Sheet title={`Call ${who}`} open={sheet === 'call'} onClose={() => setSheet(null)} testID="lead-call-sheet">
