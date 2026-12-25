@@ -11671,10 +11671,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: owned by Remove staff not in the team group.
 - Done when: both lists match, with Abbas approving the removal list.
 - Decided Dec 14: remove portal access only for the 12 accounts locked for inactivity on the Dec 12 list; keep the 4 recently active ones (Admin shows 3 of them joined the Team group). The chat members with no portal account leave the chat unless they get an account this week.
-- Proof: Dec 25 2026: the five active staff locked for inactivity were unlocked once in Admin > Settings > Staff (page read again after: their locks are gone); the 5-day lock stays. Team group read the same day in WhatsApp: 19 members. Of the 11 active staff, 7 are in it with a member tag, 2 are in it without a tag, 2 were not found in it. This corrects the Dec 24 line that all 11 were in the group with a tag. The two people in question from Dec 24 are in the group without a tag, so their access stays off. Also in the group: two more people with ended access and three with no portal account found.
+- Proof: Dec 25 2026: the five active staff locked for inactivity were unlocked once in Admin > Settings > Staff (page read again after: their locks are gone); the 5-day lock stays. Team group read the same day in WhatsApp: 19 members. Of the 11 active staff, 7 are in it with a member tag, 2 are in it without a tag, 2 were not found in it. This corrects the Dec 24 line that all 11 were in the group with a tag. The two people in question from Dec 24 are in the group without a tag, so their access stays off. Two more people with ended access were removed from the Team group on Dec 25 (the owner's yes of Dec 21), which leaves 17 members. Three members have no portal account found and stay for now.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.team_chat_missing')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')
-- Live check: owner WhatsApp > Team group > Group info: the active staff without a member tag add theirs, and the members whose portal access has ended leave the group
+- Live check: owner WhatsApp > Team group > Group info: the active staff without a member tag add theirs
 
 ## REQ-933 Portal calls show only your own calls (Admin sees all) (Dec 7 2026)
 - Status: done
