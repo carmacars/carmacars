@@ -162,4 +162,4 @@ on conflict (code) do update set
 select app.notification_catalogue_refresh();
 -- CATALOGUE 7685 END
 -- a kind a person cannot switch off or move to a summary (Onboarding, access and suspension)
-update notification_catalogue set pref_type = 'staff_onboarding', emitted_by = 'app.job_staff_details (7685): the daily job carmacars-staff-details' where code = 'staff_details_needed';
+update notification_catalogue set pref_type = 'staff_onboarding', push_topic = 'documents', emitted_by = 'app.job_staff_details (7685): the daily job carmacars-staff-details' where code = 'staff_details_needed';
