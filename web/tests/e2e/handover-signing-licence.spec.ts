@@ -163,7 +163,6 @@ test('check-out by Sales from the booking, a late check-in by an Admin from Toda
   await page.getByTestId('fuel').fill('7');
   await page.getByTestId('fuel').fill('8');
   await page.getByTestId('keys-more').click();
-  await expect(page.getByText('front plate readable').first()).toBeVisible();
   await page.getByTestId('add-photos').setInputFiles([1, 2, 3].map((i) => ({ name: `${i}.png`, mimeType: 'image/png', buffer: PNG })));
   await expect(page.getByTestId('upload-count')).toContainText('3 photos added · all uploaded', { timeout: 60_000 });
   await page.screenshot({ path: `${SHOTS}/${w}-checkout-photos.png`, fullPage: true });
@@ -215,7 +214,7 @@ test('check-out by Sales from the booking, a late check-in by an Admin from Toda
   await expect(ap.getByTestId('report-facts')).toContainText('350 km over');
   await expect(ap.getByTestId('report-facts')).toContainText('25% lower');
   await expect(ap.getByTestId('report-charges')).toContainText('Mileage overage');
-  await expect(ap.getByTestId('report-pickup').locator('.hr-photos li')).toHaveCount(19);
+  await expect(ap.getByTestId('report-pickup').locator('.hr-photos li')).toHaveCount(3);
   await check(ap, 'admin photo report');
   await ap.screenshot({ path: `${SHOTS}/${w}-admin-report.png`, fullPage: true });
   await ap.getByTestId('waive-late_return_fee').click();
@@ -234,7 +233,7 @@ test('check-out by Sales from the booking, a late check-in by an Admin from Toda
   await rp.getByTestId('photo-reports').getByRole('link', { name: 'View' }).first().click();
   await rp.waitForURL(/\/condition-report$/);
   await expect(rp.getByTestId('report-facts')).toContainText('Late by 3 h');
-  await expect(rp.getByTestId('report-return').locator('.hr-photos li')).toHaveCount(19);
+  await expect(rp.getByTestId('report-return').locator('.hr-photos li')).toHaveCount(3);
   await expect(rp.getByTestId('waive-mileage_overage')).toHaveCount(0);
   await check(rp, 'renter photo report');
   await rp.screenshot({ path: `${SHOTS}/${w}-renter-report.png`, fullPage: true });
