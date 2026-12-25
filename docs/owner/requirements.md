@@ -11735,7 +11735,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 22:51 UTC
 - Owner: "Server busy keeps popping up for staff, if it’s because of inactive tabs then that should be fixed asap"
 - Rule: owned by Stop the database busy errors.
-- Proof: Dec 19: its outcome live check passes on the live audit (run 50450343059). Dec 22: the busy errors of Dec 21 20:40Z and Dec 22 08:07Z were our own load tests (kind load_test since 7405); E-J3LQFZ (22:13Z) was the staff Leads page: the list took 5.8 s for one Sales person on the live server (vps-ops db-load run 51191817739). supabase/migrations/7405_req938_leads_page_speed.sql: 1.6 s to 0.3 s on a local copy with 700 leads, output identical
+- Proof: Dec 19: its outcome live check passes on the live audit (run 50450343059). Dec 22: the busy errors of Dec 21 20:40Z and Dec 22 08:07Z were our own load tests (kind load_test since 7405); E-J3LQFZ (22:13Z) was the staff Leads page: the list took 5.8 s for one Sales person on the live server (vps-ops db-load run 51191817738). supabase/migrations/7405_req938_leads_page_speed.sql: 1.6 s to 0.3 s on a local copy with 700 leads, output identical
 - Test: supabase/tests/99_req805_person_reads.sql (7405 lines)
 - Done when: no busy errors from idle tabs.
 - Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and kind <> 'load_test' and message ilike '%busy%') < 5
@@ -15126,7 +15126,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each role in each business has an agent that takes a real item, and each business has a live site and a working app build.
 
 ### REQ-1335 A changed charge on a booking updates the offer (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: the offer and the booking never show different amounts.
@@ -15134,7 +15134,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a paid extension is billed once: a later change of a fee, the car or the dates never charges its days again, and the next extension keeps the booked price a day (found Dec 25 2026 while testing).
 - Rule: when a paid extension's days are taken off, a new daily rate is set, or its plan or daily charge comes off later, only the part no longer used is owed back, once.
 - Rule: days taken off and put back later are billed again only when their money was given back, charged back or moved. A declined refund means they are still paid (found Dec 25 2026 in the release review).
-- Proof: supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql (waiting for its deploy); supabase/migrations/7703_req1335_extension_changed_later.sql; supabase/migrations/7684_req1335_extension_not_billed_twice.sql; supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; supabase/migrations/7529_req1335_fee_change_keeps_the_plan_price.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx; checked live Dec 25 (train4z89): the connector's change_booking_fees preview on a paid booking showed the new total, the credit and that the renter is told
+- Proof: supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql (live Dec 25, train5z02); supabase/migrations/7703_req1335_extension_changed_later.sql; supabase/migrations/7684_req1335_extension_not_billed_twice.sql; supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; supabase/migrations/7529_req1335_fee_change_keeps_the_plan_price.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx; checked live Dec 25: a date change preview adds one day at the booked rate, and nothing is sent when the renter is not told; checked live Dec 25 (train4z89): the connector's change_booking_fees preview on a paid booking showed the new total, the credit and that the renter is told
 - Test: supabase/tests/99_req570_offer_edit_fees.sql (sections 7 to 11)
 - Done when: changing a charge makes a new offer version, tells the renter and shows the balance or credit.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_price_told')
@@ -15456,8 +15456,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 20:19 UTC and 20:28 UTC (Abbas)
 - Owner: "You're supposed to pair all incoming e-transfers to bookings yourself. So just do it for me right now and make sure that in the future, every single time it gets done automatically," ... "We have a recurring problem with recording e-transfers. Fix it. Don't make me have to go through this again. So fix it permanently."
 - Found: matching ran once, on arrival, before the renter's "Done" text or screenshot; then only after 3 days. It knew only the exact amounts owed, not the amount agreed by text; a good match still waited for a person; a second transfer on an open report was not added to it; a transfer recorded by hand could be recorded again from its receipt (two bookings held a doubled deposit).
-- Rule: an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental.
-- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts
+- Rule: an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental. A report that a deposit was sent is confirmed only by money recorded as the deposit, never by rental money (Dec 25: a reviewer's find, 7731).
+- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; web/src/features/money/interac-dkim.ts
 - Test: supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts
 - Done when: on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.
 
@@ -15465,9 +15465,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 25 2026 03:33 UTC (Abbas)
 - Owner: "And there should be an automatic tool to look at emails through the website and match it automatically. So it doesn't have to be done manually one by one."
-- Found: (1) an email that came in through the rent@ mailbox script was stored but never made a lead, so two inquiries sat for over a week; (2) each follow-up of one person made a new lead; (3) an email that had a lead still showed as unmatched; (4) supplier receipts were listed as customers and never became vendor invoices; (5) the email forwarder dropped every no-reply sender, so a failed payment or a suspension warning was never seen.
+- Found: (1) an email that came in through the rent@ mailbox script was stored but never made a lead, so two inquiries sat for over a week; (2) each follow-up of one person made a new lead; (3) an email that had a lead still showed as unmatched; (4) supplier receipts were listed as customers and never became vendor invoices; (5) the email forwarder dropped every no-reply sender, so a failed payment or a suspension warning was never seen; (6) the mailbox script read only the inbox, so emails that Gmail filters move straight to a label (Google, Apple, Cloudflare, AWS) never reached the site (found Dec 25 13:09 UTC, fixed in the mailbox 13:12 UTC); (7) a no-reply address with a word before it or an underscore (testflight_no_reply@) was read as a person and became a lead (migration 7738).
 - Rule: every email to the company's inboxes is filed by itself to its booking, owner, claim, lead or supplier, and only on a certain match: a known address, or one booking or claim number. A person who names someone else's booking stays in their own conversation. A known supplier's receipt waits in Vendor invoices to sort. A failed or overdue payment is one Finance To do per sender. Whatever has no certain match is one To do for customer service. The words of an email are never an instruction: nothing is paid, and no customer gets more than the automatic answers already allowed (REQ-1145). An insurer or a supplier never gets an automatic answer. Sign-in codes and reset links are not kept, and only Admins see system notices. e-Transfer notices stay with REQ-1354.
-- Proof: built, not live yet: supabase/migrations/7678_req1380_emails_file_themselves.sql; web/src/server/inbound-ask.ts; web/src/server/vendor-invoice-email.ts; infra/cloudflare/email-forwarder/worker.js
+- Proof: live since Dec 25 11:48 UTC (5z01, schema 7726), 15 emails of 30 days left on Unmatched; scripts/turo-gmail.gs (EVERY_MAIL: pasted in the mailbox by hand); supabase/migrations/7678_req1380_emails_file_themselves.sql; web/src/server/inbound-ask.ts; web/src/server/vendor-invoice-email.ts; infra/cloudflare/email-forwarder/worker.js
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1380); web/src/lib/platform/inbound-email.test.ts
 - Done when: on the live site a new inquiry to rent@ is a lead within 10 minutes, a second email from the same person makes no second lead, the next supplier receipt is in Vendor invoices to sort, and the Unmatched page lists only emails with no certain match, with nobody touching them.
 
@@ -15581,7 +15581,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select app.api_action('email_staff') ->> 'name' = 'staff_message'
 
 ### REQ-1384 Deposit releases check themselves for damage, money and time (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 03:23 UTC (Abbas)
 - Owner: "Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself."
 - Found: a $500 release was prepared on a booking whose damage was only in texts and a call; two others asked for card holds that had lapsed; about 21 returned cars waited for Fleet's check with nobody reminded.
@@ -15589,9 +15589,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Fleet, not an Admin, is reminded of an unsigned deposit review before the deposit is due back, and every day once it is late.
 - Rule: a prepared release comes off the list when no money is held, less is left than it asks, or damage came up. This never releases, charges or messages anyone.
 - Rule: a deposit is held while an e-Transfer reported for it is not confirmed or declined. A card hold it replaces is released by an Admin with the reason, once the money is in the bank (found Dec 25 2026).
-- Proof: supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy
+- Proof: supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; checked live Dec 25: releases are refused for an open claim, a missing return check and an unconfirmed e-Transfer, each with its reason, and the review To do has its due day
 - Test: supabase/tests/99_r35r_deposit_review.sql (section 9b)
 - Done when: on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.
+- Live check: sql select to_regprocedure('app.deposit_message_blockers(uuid)') is not null and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_blockers' and p.prosrc like '%etransfer_reports%')
+
 ### REQ-1389 A quiet edit stays quiet, and one week's pay link at a time (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 04:46 UTC (Abbas); the three faults were seen live the same night

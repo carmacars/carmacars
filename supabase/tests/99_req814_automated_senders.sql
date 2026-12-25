@@ -3,6 +3,9 @@ select test.suite('99 req814 automated senders');
 select test.ok('code text is automated', app.sender_is_automated(null, 'Your Airwallex verification code is 482910'));
 select test.ok('code-only is automated', app.sender_is_automated(null, '482910'));
 select test.ok('no-reply email is automated', app.sender_is_automated('noreply@accounts.example.test', null));
+select test.ok('a no-reply inside a longer address is automated, a name that only looks like it is not (REQ-1380)',
+  app.sender_is_automated('testflight_no_reply@accounts.example.test', null) and app.sender_is_automated('billing.do-not-reply+7@accounts.example.test', null)
+  and not app.sender_is_automated('nora.replyman@people.example', null) and not app.sender_is_automated('bruno.reply@people.example', null));
 select test.ok('short code is automated', app.sender_is_automated('22395', null));
 select test.ok('a person asking is not', not app.sender_is_automated('+14165550123', 'Is the Civic free on Friday? Booking is 10482'));
 select test.ok('empty is not', not app.sender_is_automated(null, null));
