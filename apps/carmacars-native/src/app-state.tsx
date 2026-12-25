@@ -1,3 +1,4 @@
+import { publicRead, tooOld } from '@/logic/renew';
 import { draftsAs, wipeDrafts } from '@/ui/drafts';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import * as Notifications from 'expo-notifications';
@@ -322,6 +323,12 @@ export function useLoad<T>(key: string | null, load: () => Promise<{ ok: true; d
   useEffect(() => { run(false); }, [run]);
   // REQ-1251: a pull on a screen with no reload of its own reloads every read on screen (reloadAllLoaded)
   useEffect(() => { const f = () => run(true); mounted.add(f); return () => { mounted.delete(f); }; }, [run]);
+  // back in the app after a while: what a public page shows is read again, out of sight (logic/renew.ts)
+  useEffect(() => {
+    if (!key || !publicRead(key)) return;
+    const sub = PhoneState.addEventListener('change', (st) => { if (st === 'active' && tooOld(lastGood.get(key)?.at, Date.now())) run(false, true); });
+    return () => sub.remove();
+  }, [key, run]);
   const missed = unreached(state.code);
   useEffect(() => { if (!missed) return; const f = () => run(true); unanswered.add(f); return () => { unanswered.delete(f); }; }, [missed, run]);
   // a kept copy on screen: the server is asked again every 20 seconds, out of sight
