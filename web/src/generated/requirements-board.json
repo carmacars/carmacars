@@ -12510,6 +12510,16 @@
   "test": "supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts"
  },
  {
+  "id": "REQ-1380",
+  "title": "Every email that reaches the company is read and filed by itself (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 03:33 UTC (Abbas)",
+  "done_when": "on the live site a new inquiry to rent@ is a lead within 10 minutes, a second email from the same person makes no second lead, the next supplier receipt is in Vendor invoices to sort, and the Unmatched page lists only emails with no certain match, with nobody touching them.",
+  "reason": "built, not live yet: migrations/7678_req1380_emails_file_themselves.sql; web/src/server/inbound-ask.ts; web/src/server/vendor-invoice-email.ts; infra/hosting/email-forwarder/worker.js",
+  "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1380); web/src/lib/platform/inbound-email.test.ts"
+ },
+ {
   "id": "REQ-1373",
   "title": "A bug report is not closed while its problem is still there",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

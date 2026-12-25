@@ -10,9 +10,9 @@ const SR = { role: 'service_role' as const };
 export const displayName = (from: string) => { const n = /^\s*"?([^"<@]+?)"?\s*</.exec(from)?.[1]?.trim(); return n && n.length > 1 ? n.slice(0, 120) : ''; };
 
 /** What an email to one of our inboxes sets off: the lead (REQ-917), the instant "we got it" (REQ-1145) and the answer (REQ-732).
- *  null: not one of the inboxes with answers or leads. Used by /api/inbound/ask (the email forwarder) and /api/inbound/store (the
+ *  answer false: the lead only (an older email a person may have answered already). null: not one of the inboxes with answers or leads. Used by /api/inbound/ask (the email forwarder) and /api/inbound/store (the
  *  rent@ mailbox script, whose emails never became leads: REQ-1380). A message seen before does nothing. */
-export async function askInbound(m: Mime, to: string, from: string): Promise<{ status?: string; skipped?: string } | null> {
+export async function askInbound(m: Mime, to: string, from: string, answer = true): Promise<{ status?: string; skipped?: string } | null> {
   const local = to.split('@')[0] ?? '';
   const inboxes = ((await rpc('server_auto_reply_inboxes', {}, SR).catch(() => null)) as unknown as string[] | null) ?? [];
   // REQ-917 (6441): an inbox that is not answered by the model can still be a lead inbox (owners, contact, hello, rent, info, sales, help)
@@ -36,6 +36,7 @@ export async function askInbound(m: Mime, to: string, from: string): Promise<{ s
   // REQ-1145: every inbox that makes a lead is answered too (it was help@ only): 1. the instant "we got it" email (the REQ-1104
   // confirmation, once a day), 2. the answer below, 3. the lead above and the 6780 watch. A message seen before gets nothing.
   if (duplicate) return { status: 'duplicate' };
+  if (!answer) return { status: 'lead' };
   const ack = await inboundAck('email', from, displayName(m.from) || null, `${m.subject}\n${m.text.slice(0, 800)}`);
   if (!answered && !ack.answer) return { status: 'lead' };
   // the question: the subject and the new part of the message (quoted replies and signatures cut)

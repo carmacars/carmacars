@@ -8,9 +8,11 @@ import { readAmounts } from '@/features/vendor-invoices/caption';
 import { sha256Hex } from '@/server/links';
 
 // REQ-1380 (7678): a known supplier's receipt by email. The database made the row in Vendor invoices to sort; this adds the amounts
-// read from the words and the first PDF or photo. A person files it: nothing is logged, charged or paid from here.
+// read from the words and its PDF or photo. A person files it: nothing is logged, charged or paid from here.
 export async function vendorInvoiceFromEmail(emailId: string, m: Mime, raw: string): Promise<void> {
-  const file = mimeFiles(raw).find((f) => f.bytes.length <= MAX_VENDOR_FILE_BYTES && claimFileKind(f.bytes));
+  // the PDF; with none, a picture big enough to be a receipt and not the logo of a signature
+  const files = mimeFiles(raw).filter((f) => f.bytes.length <= MAX_VENDOR_FILE_BYTES && claimFileKind(f.bytes));
+  const file = files.find((f) => claimFileKind(f.bytes)?.ext === 'pdf') ?? files.find((f) => f.bytes.length > 60_000);
   const kind = file ? claimFileKind(file.bytes) : null;
   const st = file && kind ? await storage() : null;
   const path = kind ? `vendor-invoices/${new Date().getUTCFullYear()}/${crypto.randomUUID()}.${kind.ext}` : '';

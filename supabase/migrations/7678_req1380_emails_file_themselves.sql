@@ -11,7 +11,7 @@
 --   5. The Unmatched list leaves out emails that have a lead; what is left is one customer service To do that closes by itself.
 --      Admins also see what was filed (suppliers, payment problems, system notices).
 -- Nothing in an email is an instruction: no money moves and nobody is answered from here.
--- No applied migration is edited: live functions are redefined, patched or wrapped. SCHEMA_MARKER 7678.
+-- No applied migration is edited: live functions are redefined, patched or wrapped. The emails so far: 7680.
 set local check_function_bodies = off;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -79,21 +79,27 @@ language sql immutable set search_path = public, app, pg_temp as $$
      and concat_ws(' ', p_subject, app.email_new_words(p_body)) ~* '\m(receipt|invoice|sold to|amount (due|paid)|statement of account)\M'
 $$;
 
+-- p_body null: the subject alone. What follows an "if" or "unless" has not happened; an amount past due in the small print of a bill
+-- counts only in the subject. A renter's own failed payment (it names a booking) is not our bill.
 create function app.email_payment_problem(p_subject text, p_body text) returns boolean
 language sql immutable set search_path = public, app, pg_temp as $$
-  select x.t ~* '\m(payment|charge|card|invoice|bill|transaction)s? (has |have |was |is |could not be |couldn''t be )?(been )?(failed|declined|rejected|unsuccessful|overdue|past due|not processed|processed because)\M'
-      or x.t ~* '\m(failed|declined|unsuccessful|overdue|missed|past[- ]due) (payment|charge|invoice|bill|balance)'
+  select coalesce(p_subject, '') !~* '\mCC-\d{4,6}\M' and (
+         coalesce(p_subject, '') ~* '\m(final notice|past[- ]due|overdue)\M'
+      or x.t ~* '\m(payment|charge|card|invoice|bill|transaction)s? (has |have |was |is |could not be |couldn''t be )?(been )?(failed|declined|rejected|unsuccessful|not processed|processed because)\M'
+      or x.t ~* '\m(failed|declined|unsuccessful|missed) (payment|charge)\M'
       or x.t ~* '\m(unable to|could not|couldn''t|cannot|can''t) (charge|collect|process) (your|the|a|this)\M[^.]{0,40}(payment|card|invoice)'
-      or x.t ~* '\m(account|service|subscription)s? (will be|has been|have been|is|may be) (suspended|terminated|paused|disabled|cancelled|canceled)\M'
-      or x.t ~* '\mfinal notice\M' or x.t ~* '\mpast due\M'
-    from (select left(concat_ws(E'\n', p_subject, app.email_new_words(p_body)), 3000) as t) x
+      or x.t ~* '\m(account|service|subscription)s? (will be|has been|have been|is) (suspended|terminated|paused|disabled|cancelled|canceled)\M')
+    from (select regexp_replace(left(concat_ws(E'\n', p_subject, app.email_new_words(p_body)), 3000), '\m(if|unless|in case|when)\M[^.!?\n]*', '', 'gi') as t) x
 $$;
 
--- a sign-in code or a reset link of a company account: the words are not kept
-create function app.email_is_secret(p_subject text, p_body text) returns boolean
-language sql immutable set search_path = public, app, pg_temp as $$
-  select app.sender_is_automated(null, left(concat_ws(' ', p_subject, p_body), 4000))
-      or left(concat_ws(' ', p_subject, p_body), 4000) ~* '\m(reset (your|the) password|password reset|magic link|sign-?in link|log-?in link|(verify|confirm) your (email|account|identity)|recovery code)\M'
+-- a sign-in code or a reset link of a company account (the subject or the first lines say so, not a footer): the words are not kept
+create function app.email_is_secret(p_from text, p_subject text, p_body text) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select (app.sender_is_automated(null, x.t) or x.t ~* '\m(reset (your|the) password|password reset|magic link|sign-?in link|log-?in link|(verify|confirm) your (email|account|identity)|recovery code)\M')
+     and not app.email_payment_problem(p_subject, null) and not app.email_is_bill(p_subject, p_body)
+     and (app.sender_is_automated(lower(btrim(p_from)), null) or (app.email_sender_known(p_from)).id is not null
+          or lower(btrim(p_from)) ~ '^(accounts?|login|sign-?in|auth|notify|hello|team|support|info|service)[a-z0-9._+-]*@')
+    from (select left(concat_ws(' ', p_subject, p_body), 500) as t) x
 $$;
 
 -- ================================================================ 2. certain matches only
@@ -110,7 +116,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   with hits as (
     select b.id, b.pickup_at, upper(regexp_replace(b.insurer_claim_number, '[^A-Za-z0-9]', '', 'g')) as claim
       from bookings b
-     where length(regexp_replace(coalesce(b.insurer_claim_number, ''), '[^A-Za-z0-9]', '', 'g')) >= 6
+     where length(regexp_replace(coalesce(b.insurer_claim_number, ''), '[^A-Za-z0-9]', '', 'g')) >= 6 and b.insurer_claim_number ~ '\d.*\d.*\d'   -- never 'pending'
        and p_text ~* ('(^|[^A-Za-z0-9])' || regexp_replace(regexp_replace(b.insurer_claim_number, '[^A-Za-z0-9]', '', 'g'), '(.)(?!$)', '\1[ -]?', 'g') || '($|[^A-Za-z0-9])'))
   select h.id from hits h where (select count(distinct x.claim) from hits x) = 1
    order by abs(extract(epoch from (p_at - h.pickup_at))) limit 1
@@ -176,7 +182,11 @@ begin
     v_b := app.email_claim_booking(v_text, v_at);
     if v_b is not null and (select b.insurer_id is distinct from x.insurer_id from bookings b, app.insurer_for_email(v_from, null, v_b, true) x where b.id = v_b) then v_b := null; end if;
     if v_b is not null then v_how := 'claim_number'; end if;
-    if app.email_is_secret(v_subject, v_body) then v_body := '(A sign-in code or an account link: the words are not kept.)'; end if;
+  end if;
+  if v_r is null and v_o is null and v_b is null and app.email_is_secret(v_from, v_subject, v_body) then
+    v_auto := true;
+    v_subject := regexp_replace(v_subject, '[0-9]{3}[- ]?[0-9]{1,5}', '***', 'g');
+    v_body := '(A sign-in code or an account link: the words are not kept.)';
   end if;
   insert into inbound_emails (message_id, from_address, from_name, to_address, subject, body, received_at, automated, renter_id, owner_id, booking_id, match_how)
   values (v_ref, v_from, v_name, left(lower(nullif(btrim(coalesce(p ->> 'to', '')), '')), 320), v_subject, v_body, v_at, v_auto, v_r, v_o, v_b, v_how)
@@ -234,12 +244,14 @@ begin
   elsif not e.automated then
     v_lead := coalesce(e.lead_id, (select l.id from leads l where l.payload ->> 'message_id' = e.message_id and l.source = 'email' limit 1),
                        case when e.insurer_id is null then (select l.id from leads l where lower(btrim(l.email)) = lower(e.from_address)
-                         order by (l.merged_into is null) desc, abs(extract(epoch from (l.created_at - e.received_at))) limit 1) end);
+                         and l.merged_into is null and l.status::text not in ('closed', 'converted', 'spam')
+                         order by abs(extract(epoch from (l.created_at - e.received_at))) limit 1) end);
     if v_lead is not null then v_as := 'lead'; end if;
   else
     s := app.email_sender_known(e.from_address);
     if e.from_address ~ '@([a-z0-9-]+\.)*(interac\.ca|turo\.com)$' then v_as := 'system';
-    elsif app.email_payment_problem(e.subject, case when s.id is not null then e.body end) then
+    elsif e.from_address !~ '@([a-z0-9-]+\.)*(carmacars\.ca|airwallex\.com)$'   -- our own notices, and the card company's about a renter's card
+          and (app.email_payment_problem(e.subject, null) or (s.id is not null and not app.email_is_bill(e.subject, e.body) and app.email_payment_problem(e.subject, e.body))) then
       v_as := 'payment_problem';
       if e.received_at > now() - interval '14 days' then
         perform app.raise_task('email_payment_problem', left('A bill was not paid: ' || coalesce(s.name, split_part(e.from_address, '@', 2)), 200),
@@ -254,7 +266,7 @@ begin
       v_on := least((e.received_at at time zone 'America/Toronto')::date, app.today());
       m := app.vendor_invoice_match(jsonb_build_object('text', left(concat_ws(' ', e.subject, e.body), 6000), 'invoice_on', v_on));
       insert into vendor_invoices (source, submitted_by, vendor, invoice_on, category, match, vehicle_id, status, note)
-      values ('email', null, s.name, v_on, coalesce(s.category, 'other'), m, (m ->> 'vehicle_id')::uuid, 'review', 'By email. Check that it is not logged already.')
+      values ('email', null, s.name, v_on, coalesce(s.category, 'other'), m, (m ->> 'vehicle_id')::uuid, 'review', 'By email. Check that it is not logged already. No amount here: it is in the email.')
       returning id into v_inv;
       perform app.vendor_invoice_task_sync();
     else v_as := 'system'; end if;
@@ -278,9 +290,12 @@ begin
   select v.* into r from vendor_invoices v join inbound_emails e on e.vendor_invoice_id = v.id where e.id::text = p ->> 'id' for update of v;
   if r.id is null or r.status <> 'review' or r.document_id is not null then return jsonb_build_object('ok', false); end if;
   if v_sha is not null and exists (select 1 from vendor_invoices x where x.sha256 = v_sha and x.id <> r.id and x.status <> 'discarded') then
-    update vendor_invoices set status = 'discarded', note = 'This file was sent before', filed_at = now() where id = r.id;
-    perform app.vendor_invoice_task_sync();
-    return jsonb_build_object('ok', true, 'duplicate', true);
+    if p #>> '{file,mime}' = 'application/pdf' then
+      update vendor_invoices set status = 'discarded', note = 'This file was sent before', filed_at = now() where id = r.id;
+      perform app.vendor_invoice_task_sync();
+      return jsonb_build_object('ok', true, 'duplicate', true);
+    end if;
+    v_sha := null;   -- the same picture twice is a logo, not the same receipt
   end if;
   if v_sha is not null then
     if p #>> '{file,path}' !~ '^vendor-invoices/[0-9]{4}/[0-9a-f-]{36}\.(jpg|png|pdf)$' or coalesce(p #>> '{file,mime}', '') not in ('image/jpeg', 'image/png', 'application/pdf') then
@@ -293,7 +308,7 @@ begin
   select c.expense_on into v_on from company_expenses c
    where c.voided_at is null and v_amount is not null and c.amount_cents + c.hst_cents = v_amount + v_hst and c.expense_on between r.invoice_on - 10 and r.invoice_on + 10 limit 1;
   update vendor_invoices set amount_cents = v_amount, hst_cents = v_hst, document_id = v_doc, sha256 = v_sha,
-         note = case when v_on is not null then 'An expense of the same amount is logged on ' || to_char(v_on, 'Mon FMDD') || ': set this aside if it is the same one.' else note end
+         note = case when v_amount is not null and v_on is null then 'By email. Check that it is not logged already.' when v_on is not null then 'An expense of the same amount is logged on ' || to_char(v_on, 'Mon FMDD') || ': set this aside if it is the same one.' else note end
    where id = r.id;
   return jsonb_build_object('ok', true, 'used_file', v_doc is not null);
 end $$;
@@ -325,10 +340,9 @@ begin
   if v_r is not null and v_kind = 'contact' and exists (select 1 from bookings b where b.renter_id = v_r and b.status::text in ('requested', 'offered', 'approved', 'pending_payment', 'confirmed', 'on_rent')) then
     return jsonb_build_object('ok', true, 'skipped', 'a renter with a booking: in their conversation');
   end if;
-  if exists (select 1 from leads x where x.source = 'email' and x.payload ->> 'message_id' = v_ref) or e.lead_id is not null and v_ref = any (coalesce(array(
-       select jsonb_array_elements_text(x.payload -> 'more_message_ids') from leads x where x.id = e.lead_id), '{}')) then
-    return jsonb_build_object('ok', true, 'duplicate', true, 'lead_id', coalesce(e.lead_id, (select x.id from leads x where x.source = 'email' and x.payload ->> 'message_id' = v_ref limit 1)));
-  end if;
+  select x.* into l from leads x
+   where (x.source = 'email' and x.payload ->> 'message_id' = v_ref) or (lower(btrim(x.email)) = v_from and x.payload -> 'more_message_ids' ? v_ref) limit 1;
+  if l.id is not null then return jsonb_build_object('ok', true, 'duplicate', true, 'lead_id', l.id); end if;
   select x.* into l from leads x
    where lower(btrim(x.email)) = v_from and x.merged_into is null and x.status::text not in ('closed', 'converted', 'spam')
      and (x.kind = 'owner_program') = (v_kind = 'owner_program') and x.created_at > now() - interval '60 days'
@@ -362,8 +376,7 @@ $n$or v_email ~ '@([a-z0-9-]+\.)*(interac\.ca|turo\.com|airwallex\.com|quo\.com|
        or app.email_from_insurer(v_email) or (app.email_sender_known(v_email)).id is not null then$n$);
 select pg_temp.patch_fn('app.email_no_answer(uuid)'::regprocedure,
 $o$  if e.renter_id is not null then return$o$,
-$n$  if e.match_how = 'claim_number' then return 'It names an insurance claim: a person answers it'; end if;
-  if (app.email_sender_known(e.from_address)).id is not null then return 'A supplier or a service: a person answers it'; end if;
+$n$  if (app.email_sender_known(e.from_address)).id is not null then return 'A supplier or a service: a person answers it'; end if;
   if e.renter_id is not null then return$n$);
 
 -- ================================================================ 5. the list, its To do and what was filed
@@ -435,7 +448,11 @@ begin
   if e.renter_id is not null or e.owner_id is not null or e.booking_id is not null then raise exception 'That email is tied to a renter, an owner or a booking' using errcode = '23514'; end if;
   if app.email_from_insurer(e.from_address) then raise exception 'That address is an insurance company''s: tie the email to its rental' using errcode = '23514'; end if;
   -- a personal mailbox counts for that one address only
+  -- and so does a service that sends for many shops
   v_pattern := coalesce(app.email_company_domain(e.from_address), lower(e.from_address));
+  if v_pattern in ('intuit.com', 'squareup.com', 'square.com', 'shopify.com', 'paypal.com', 'paypal.ca', 'waveapps.com', 'freshbooks.com', 'xero.com', 'amazonses.com', 'moneris.com', 'clover.com', 'lightspeedhq.com') then
+    v_pattern := lower(e.from_address);
+  end if;
   insert into email_senders (pattern, name, kind, category, created_by) values (v_pattern, v_name, 'vendor', 'other', p_by)
   on conflict (pattern) do update set name = excluded.name, is_active = true;
   insert into comms_reviewed (kind, item_id, reason, marked_by) values ('email', e.id, 'A supplier: ' || v_name, p_by) on conflict (kind, item_id) do nothing;
@@ -475,7 +492,7 @@ $n$  -- h. 7678: where each email went; one with no certain match is looked at a
 do $$
 declare f regprocedure;
 begin
-  foreach f in array array['app.email_sender_known(text)', 'app.email_new_words(text)', 'app.email_is_bill(text, text)', 'app.email_payment_problem(text, text)', 'app.email_is_secret(text, text)',
+  foreach f in array array['app.email_sender_known(text)', 'app.email_new_words(text)', 'app.email_is_bill(text, text)', 'app.email_payment_problem(text, text)', 'app.email_is_secret(text, text, text)',
     'app.email_claim_booking(text, timestamptz)', 'app.email_from_insurer(text)', 'app.inbound_email_file(uuid)', 'app.email_vendor_invoice(jsonb)', 'public.server_email_vendor_invoice(jsonb)',
     'app.inbound_unmatched(timestamptz)', 'app.email_unmatched_sync()', 'app.email_lead_capture_pre7678(jsonb)', 'app.comms_unmatched_pre7678(uuid, jsonb)', 'app.comms_link_pre7678(uuid, jsonb)']::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
@@ -489,9 +506,3 @@ $o$    elsif coalesce(new.channel, 'email') in ('email', 'both') and app.email_s
 $n$    elsif new.to_address ~* '@([a-z0-9-]+\.)*invalid$' then
       new.status := 'suppressed'; new.status_reason := 'no mailbox: an agent''s login';
     elsif coalesce(new.channel, 'email') in ('email', 'both') and app.email_suppressed($n$);
-
--- the emails so far
-update inbound_emails set automated = true
- where not automated and renter_id is null and owner_id is null and booking_id is null and received_at > now() - interval '30 days'
-   and (app.email_sender_known(from_address)).kind = 'vendor' and app.email_is_bill(subject, body);
-select app.job_comms_relink(now(), 30);

@@ -371,7 +371,9 @@ select test.mail('12', 'billing@supabase.com', 'Payment failed again');
 select test.ok('a failed payment is one Finance To do a sender, and nothing is paid',
   (select count(*) = 2 from inbound_emails where message_id in ('<m1380-11@x>', '<m1380-12@x>') and filed_as = 'payment_problem')
   and (select count(*) = 1 and bool_and(queue = 'finance') from tasks where dedupe_key = 'email_payment_problem:supabase.com' and status = 'open'));
-select test.ok('a sign-in code is not kept', (select (e).body not like '%482910%' and (e).filed_as = 'system' from test.mail('13', 'no-reply@supabase.com', 'Sign in', 'Your verification code is 482910') e));
+select test.ok('a sign-in code is not kept, in the subject either', (select (e).subject || (e).body not like '%482910%' and (e).filed_as = 'system' from test.mail('13', 'account@tools1380.test', '482910 is your verification code', 'Your verification code is 482910') e));
+select test.ok('small print is no unpaid bill and wipes no receipt', not app.email_payment_problem('Your bill', 'If your payment is declined we will tell you. Past due amount: $0.00') and not app.email_payment_problem('Payment failed for CC-10001', '')
+  and (select (e).filed_as = 'vendor' and (e).body like '%Sold to%' from test.mail('17', 'orders@order.homedepot.com', 'Your receipt', 'Sold to CarmaCars. Reset your password any time.') e));
 select test.ok('Admin sees what filed itself, a staff member does not', app.comms_unmatched(test.id('c999_admin'), '{}') -> 'filed' @> '[{"filed_as":"vendor","from":"orders@order.homedepot.com"}]');
 
 -- staff mark a sender as a supplier: this receipt and the next go to the same place; a personal mailbox counts for that address only
