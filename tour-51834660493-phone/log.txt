@@ -14,3 +14,14 @@ renter: signed in
 19:48:16 renter 2/12 /trips
 19:48:33 renter 3/12 /trip/S-00001/chat
 19:48:58 renter 4/12 /chat
+19:49:19 renter 5/12 /trip/S-00001
+19:49:57 renter 6/12 /cars
+19:50:47 renter 7/12 /account/profile
+19:51:28 renter 8/12 /account/rewards
+19:51:53 renter 9/12 /trip/S-00001/pay
+19:52:10 renter 10/12 /trip/S-00001/sign
+19:52:23 renter 11/12 /trip/S-00001/check-in
+19:52:39 renter 12/12 /account/documents
+admin: signed in
+19:53:13 admin 1/12 /more
+19:54:08 admin 2/12 /todo
