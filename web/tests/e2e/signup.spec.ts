@@ -28,11 +28,17 @@ async function accountEmails(sql: Sql, email: string) {
                        where u.email = ${email} and e.code in ${sql(ACCOUNT_CODES)} order by e.id`;
   return r.map((x) => x.k as string);
 }
+let before = 0;
+test.beforeEach(async () => { const sql = db(); before = Number((await sql`select coalesce(max(id), 0) id from app_events`)[0]!.id); await sql.end(); });
 /** Every app email decided for this address (outbox rows after the events are processed). */
 async function outbox(sql: Sql, email: string) {
-  // a few at a time, as every test's events wait here: all of them in one go took a minute and held up the sign-ins of the
-  // test beside this one (REQ-1387)
-  while ((await sql`select app.process_events(10) n`)[0]!.n > 0) { /* the next few */ }
+  // only what this test caused: the notices every other test left waiting take a minute, and hold up the test beside this one (REQ-1387)
+  const others = db();
+  await others.begin(async (held) => {
+    await held`select id from app_events where processed_at is null and id <= ${before} for update skip locked`;
+    await sql`select app.process_events(1000)`;
+  });
+  await others.end();
   return (await sql`select code, missing_variables::text mv from notification_outbox where lower(to_address) = ${email} order by created_at, code`) as unknown as Array<{ code: string; mv: string }>;
 }
 const local = (link: string) => { const u = new URL(link); return u.pathname + u.search; };
@@ -56,7 +62,6 @@ function expectWelcome(code: string, link: string) {
 }
 
 test('create account: one confirmation email; before it, sign-in says confirm first and sends a new link; the link lands in /account; one welcome', async ({ page }, info) => {
-  test.setTimeout(180_000);
   const errors = watch(page);
   const sql = db();
   await sql`delete from app.rate_limit_hits`;
@@ -178,7 +183,6 @@ for (const variant of ['plain', 'invitation'] as const) {
 }
 
 test('booking request, then create account with the same address: no email at the request; one link to choose the password; /account; one welcome', async ({ page }, info) => {
-  test.setTimeout(180_000);
   const sql = db();
   await sql`delete from app.rate_limit_hits`;
   const email = `signup.guest.${info.project.name}.${Date.now()}@example.test`;
