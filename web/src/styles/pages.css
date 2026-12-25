@@ -176,8 +176,8 @@
 /* ---------- home: owner band, reviews ---------- */
 .owner-band__grid { display: grid; gap: var(--s-6); padding-block: var(--section) 0; }
 .owner-band__media { aspect-ratio: 1 / 1; margin-inline: calc(var(--gutter) * -1); }
-@media (min-width: 48rem) { .owner-band__grid { grid-template-columns: 5fr 6fr; align-items: center; padding-block: 0; gap: var(--s-7); } .owner-band__media { aspect-ratio: 4 / 3; margin-inline: 0 calc(var(--gutter) * -1); margin-block: 0; } .owner-band__grid > .stack { padding-block: var(--section); } }
-@media (min-width: 90rem) { .owner-band__media { margin-right: calc((100vw - var(--maxw)) / -2); } }
+@media (min-width: 48rem) { .owner-band__grid { grid-template-columns: 5fr 6fr; align-items: center; padding-block: 0; gap: var(--s-7); } .owner-band__media { aspect-ratio: auto; align-self: stretch; margin-inline: 0 calc(var(--gutter) * -1); margin-block: 0; } .owner-band__grid > .stack { padding-block: var(--section); } }
+@media (min-width: 90rem) { .owner-band__media { margin-right: calc(max(var(--gutter), (100vw - var(--maxw)) / 2) * -1); } }
 .reviews { display: grid; gap: var(--s-5); }
 .reviews__list { display: grid; gap: var(--s-5); }
 .review { border-top: var(--bw) solid var(--black); padding-top: var(--s-4); display: grid; gap: var(--s-3); align-content: start; justify-items: start; }
