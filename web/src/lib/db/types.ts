@@ -8472,8 +8472,9 @@ export type Database = {
           flat_arrangement_id: string | null;
           flat_month: string | null;
           claim_id: string | null;
+          credit_note_id: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['owner_credits']['Row'], 'id' | 'vehicle_id' | 'booking_id' | 'status' | 'owner_statement_id' | 'created_by' | 'created_at' | 'flat_arrangement_id' | 'flat_month' | 'claim_id'>;
+        Insert: Insert<Database['public']['Tables']['owner_credits']['Row'], 'id' | 'vehicle_id' | 'booking_id' | 'status' | 'owner_statement_id' | 'created_by' | 'created_at' | 'flat_arrangement_id' | 'flat_month' | 'claim_id' | 'credit_note_id'>;
         Update: Partial<Database['public']['Tables']['owner_credits']['Row']>;
         Relationships: [];
       };
