@@ -21,7 +21,8 @@ const sql = postgres(url, { onnotice: () => {}, max: 1 });
 /** Publishes the chapters whose text changed since their last release. */
 async function releaseChanged(tx, portal, sections) {
   const released = new Map((await tx`select slug, released from guide_sections where portal = ${portal}`).map((r) => [r.slug, r.released]));
-  let after = null, changed = 0;
+  let after = null;
+  const changed = [];
   for (const s of sections) {
     const prev = after, old = released.get(s.slug), blurb = s.blurb ?? null;
     after = s.slug;
@@ -29,9 +30,9 @@ async function releaseChanged(tx, portal, sections) {
     const { html, warnings } = renderGuide([{ ...s, id: 'x' }]);
     if (warnings.length) throw new Error(`${portal}/${s.slug}: ${warnings.join('; ')}`);
     const [{ r }] = await tx`select app.guide_release_changed(${portal}, ${s.slug}, ${s.kind}, ${prev}, ${s.title}, ${blurb}, ${s.body_md}, ${html.x}) r`;
-    if (r !== 'same') changed++;
+    if (r !== 'same') changed.push(s.slug);
   }
-  return `${changed} of ${sections.length} chapters published`;
+  return `${changed.length} of ${sections.length} chapters published${changed.length ? ` (${changed.join(', ')})` : ''}`;
 }
 
 export async function seedGuides() {
