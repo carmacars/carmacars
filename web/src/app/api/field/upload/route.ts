@@ -2,12 +2,13 @@ import { NextResponse } from 'next/server';
 import { currentUser } from '@/server/portal/data';
 import { door, rolesOf, sessionAal } from '@/server/door';
 import { storage } from '@/integrations/storage';
+import { reportPhotoKey } from '@/features/handover/angles';
 import { imageSniff } from '@/lib/file-sniff';
 import { foreignOrigin } from '@/lib/security/same-origin';
 
 // A photo or a signature from the field checklist (06-field.md section 6). The phone resized it; here the
 // job is checked to be the user's, the bytes are checked to be a JPEG or PNG under 8 MB, the file goes to
-// private storage under bookings/{booking}/{pickup|return}/{seq}-{shot}, and a photo of the photo set is
+// private storage under bookings/{booking}/{pickup|return}/{seq}-{shot}-{its own id}, and a photo of the photo set is
 // registered on the Condition Report (a retake replaces the shot). Signatures and late-damage close-ups
 // are stored and their key returned.
 export const dynamic = 'force-dynamic';
@@ -62,7 +63,7 @@ export async function POST(req: Request) {
   const leg = j.report_kind ?? 'other';
   const owner = j.job.booking_id ? `bookings/${j.job.booking_id}` : `vehicles/${j.job.vehicle_id}`;
   const bucket = shot === 'licence' ? 'identity' : 'condition-photos';
-  const key = `${owner}/${leg}/${mode === 'raw' ? `${shot}-${crypto.randomUUID().slice(0, 8)}` : `${seq}-${shot}`}.${jpg ? 'jpg' : 'png'}`;
+  const key = reportPhotoKey(owner, leg, shot, mode === 'raw' ? null : seq, crypto.randomUUID(), !jpg);
   await (await storage()).put(bucket, key, bytes, jpg ? 'image/jpeg' : 'image/png');
   if (mode === 'raw') return NextResponse.json({ ok: true, key });
   const meta = (k: string) => { const v = form?.get(k); return typeof v === 'string' && v ? v : null; };

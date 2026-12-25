@@ -82,7 +82,7 @@ export const PORTAL_PAGES: Record<PortalKind, string> = {
     admin/applications/[id] admin/bookings/[number] admin/bookings/[number]/accident-card admin/bookings/[number]/deposit-review
     admin/bookings/[number]/handover/[job] admin/bookings/[number]/report admin/bookings/[number]/rideshare admin/check-ins/[id] admin/damages/[id]
     admin/hiring/[id] admin/incidents/[id] admin/insurance-replacements/[number] admin/insurers/[id] admin/investors/[id] admin/marketing/recruit/[id]
-    admin/meetings/[id] admin/owners/[id] admin/partners/[id] admin/referral-partners/[id] admin/renters/[id] admin/sales-leads/[id]
+    admin/meetings/[id] admin/owners/[id] admin/partners/[id] admin/referral-partners/[id] admin/renters/[id] admin/sales-leads/[id] admin/staff/[id]
     staff/bookings/[number] staff/bookings/[number]/accident-card staff/bookings/[number]/deposit-review staff/bookings/[number]/handover/[job]
     staff/bookings/[number]/report staff/bookings/[number]/rideshare staff/check-ins/[id] staff/field/check-ins/[id] staff/field/help/[number]
     staff/field/jobs/[id] staff/insurance-replacements/[number] staff/meetings/[id] staff/owners/[id] staff/partners/[id] staff/referral-partners/[id]

@@ -32,7 +32,7 @@ Not built here: the SEO and polish items belong to their threads and are only re
 | DgYqNXOR27g | Built: the app's launch screen (`apps/carmacars-native/app.config.ts`, expo-splash-screen with the mark). |
 | DgXMk-3olLf | Built in part: the refer-a-friend free day and the wallet card code (`web/src/features/wallet`); the Apple and Google Wallet pass waits on the wallet keys (REQ-351). |
 | DgapQd5R3xU | Built: Next and Done on the phone keyboard in every web form (`web/src/lib/forms/guard-dom.ts`, enterKeyFor) and Done on every one-line field of the app (`apps/carmacars-native/src/ui/kit.tsx` Field). |
-| vt.tiktok.com/ZSsPh53uf | Not reviewed: a TikTok short link needs a signed-in browser to open, and no record of what it shows exists. Owner step: say in one line what the TikTok shows, or paste its caption. |
+| vt.tiktok.com/ZSsPh53uf | Reviewed in REQ-1005 (Dec 11): the Cloudflare setting that tells AI search agents about the site. It was already on, so nothing to build. |
 
 ## Guides
 No guide change: the thread listed no chapter for this record (added by the release owner to pass the gate). The deploy starts the guides workflow, and a guide review of this change stays open.

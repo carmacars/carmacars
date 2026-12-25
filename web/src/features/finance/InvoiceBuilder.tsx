@@ -7,8 +7,10 @@ import { moneyDo } from '@/server/actions/money-edits';
 import { money } from '@/lib/format';
 import { DateInput } from '@/components/DateInput';
 import { CarPicker } from '@/features/car-picker/CarPicker';
-import { linePayload, moveLine, totals, type DraftLine } from '@/features/partner-invoices/model';
+import { billTo, linePayload, moveLine, totals, type DraftLine } from '@/features/partner-invoices/model';
 import { InvoicePaper } from '@/features/partner-invoices/InvoicePaper';
+import { INVOICE_VOICE, VoiceFillAs } from '@/features/dictation/VoiceFill';
+import { putLines } from '@/features/dictation/extract-forms';
 
 // REQ-978 (Mahad doc 2 edit 25): an invoice to anyone, no booking needed. Who it is for, the lines (description, quantity,
 // price, HST), the due date, the notes and an optional booking, car or claim. Saved as a draft; Send numbers it (INV-) and
@@ -20,14 +22,14 @@ export interface GeneralInvoiceIn {
 const d = (c: number | null | undefined) => (c ? (c / 100).toFixed(2) : '');
 const blank = (): DraftLine => ({ description: '', quantity: '1', unit: '', percent: '', base: '', hst: true });
 
-export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: GeneralInvoiceIn; base: string; cars?: Array<{ id: string; name: string }>; preset?: { booking?: string; claim?: string; vehicle_id?: string } }) {
+export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: GeneralInvoiceIn; base: string; cars?: Array<{ id: string; name: string }>; preset?: { to_name?: string; to_email?: string; to_phone?: string; booking?: string; claim?: string; vehicle_id?: string } }) {
   const router = useRouter();
-  const [f, setF] = useState({ to_name: inv?.to_name ?? '', to_email: inv?.to_email ?? '', to_phone: inv?.to_phone ?? '', to_address: inv?.to_address ?? '',
+  const [f, setF] = useState({ to_name: inv?.to_name ?? preset.to_name ?? '', to_email: inv?.to_email ?? preset.to_email ?? '', to_phone: inv?.to_phone ?? preset.to_phone ?? '', to_address: inv?.to_address ?? '',
     booking: inv?.booking_number ?? preset.booking ?? '', claim: inv?.company_claim_number ?? preset.claim ?? '', vehicle_id: inv?.vehicle_id ?? preset.vehicle_id ?? '', due_on: inv?.due_on ?? '', notes: inv?.notes ?? '' });
   const [lines, setLines] = useState<DraftLine[]>(() => inv?.lines?.length ? inv.lines.map((l) => ({ description: l.description, quantity: String(l.quantity), unit: d(l.unit_cents), percent: '', base: '', hst: l.hst })) : [blank()]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
-  const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
+  const set = (k: keyof typeof f) => (v: string) => setF((s) => (k === 'to_name' ? billTo(s, preset, v) : { ...s, [k]: v }));
   const setLine = (i: number, p: Partial<DraftLine>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...p } : l)));
   const t = totals(lines);
   const save = (send: '' | 'email' | 'link') => start(async () => {
@@ -46,6 +48,10 @@ export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: Ge
   return (
     <div className="inv-split">
     <form className="stack adm-form" data-testid="gi-builder" onSubmit={(e) => { e.preventDefault(); save(''); }}>
+      <VoiceFillAs testId="gi-voice" as={INVOICE_VOICE} onApply={(v) => {
+        setF((s) => ({ ...s, to_name: v.name ?? s.to_name, to_email: v.email ?? s.to_email, to_phone: v.phone ?? s.to_phone, booking: v.booking ?? s.booking, claim: v.claim ?? s.claim, due_on: v.due_on ?? s.due_on }));
+        setLines((ls) => putLines(ls, v.lines, (l) => ({ ...blank(), ...l })));
+      }} />
       <div className="adm-fields">
         {input('to_name', 'Who it is for (name or company)', { required: true })}
         {input('to_email', 'Email (to send it)', { type: 'email', autoComplete: 'off' })}

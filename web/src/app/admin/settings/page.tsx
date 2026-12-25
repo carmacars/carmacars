@@ -15,7 +15,7 @@ export default async function Settings() {
   const { read } = await page('/admin/settings');
   const s = await read<{ problems: Array<{ message: string; href?: string | null }> }>('settings');
   // setup that needs a key only the owner's accounts can give (Release 22): listed until it is done
-  if (!walletReady()) s.problems.push({ message: 'Add to Apple Wallet is hidden until CarmaCars has an Apple Pass Type ID certificate. In the Apple Developer account (Certificates, Identifiers & Profiles), create a Pass Type ID (pass.ca.carmacars.booking) and its certificate, then add both to the saved keys of the site; after the next deploy the button then shows on every confirmed booking.', href: null });
+  if (!walletReady()) s.problems.push({ message: 'Add to Apple Wallet is hidden until CarmaCars has an Apple Pass Type ID certificate. The GitHub action Native apps, platform wallet-cert, makes it and stores it; the next deploy shows the button on every confirmed booking.', href: null });
   if (!googleWalletReady()) s.problems.push({ message: 'Add to Google Wallet (the stamp card and the booking pass) is hidden until Google Wallet is set up. It is free: a Google Wallet issuer account and its key are still to be added.' });
   return (
     <>

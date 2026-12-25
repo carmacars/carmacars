@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '../../..');
@@ -98,6 +98,28 @@ test('the website on the server never ships a Quo key without the webhook secret
   const secrets = sh.slice(sh.indexOf('\nsecrets()'), sh.indexOf('\n}\n', sh.indexOf('\nsecrets()')));
   assert.match(secrets, /quo_webhook_secret:QUO_WEBHOOK_SECRET/);
   assert.match(secrets, /auth_sms_hook_secret:AUTH_SMS_HOOK_SECRET/);
+});
+
+// REQ-112: B2 of the guide named two GitHub secrets no workflow read, so the paste did nothing
+test('owner setup guide: every GitHub secret it asks for is read by a workflow, and the Google client reaches the vault (REQ-112)', () => {
+  const guide = readFileSync(join(ROOT, 'docs/runbooks/owner-setup-guide.md'), 'utf8');
+  const dir = join(ROOT, '.github/workflows');
+  const yml = readdirSync(dir).map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
+  const asked = [...new Set([...guide.matchAll(/`([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)`/g)].map((m) => m[1]!))];
+  assert.ok(asked.length > 20);
+  assert.deepEqual(asked.filter((n) => !new RegExp(`(secrets|vars)\\.${n}\\b`).test(yml)), []);
+  const sh = readFileSync(join(ROOT, 'scripts/deploy/supabase.sh'), 'utf8');
+  assert.match(sh, /google_reviews_client_id:GOOGLE_REVIEWS_CLIENT_ID google_reviews_client_secret:GOOGLE_REVIEWS_CLIENT_SECRET; do/);
+});
+
+test('REQ-1179, REQ-1191: a certificate or key of several lines reaches the server on one line, never left out', async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const f = join(mkdtempSync(join(tmpdir(), 'env-')), 'web.env');
+  const pem = '-----BEGIN PRIVATE KEY-----\nab\ncd\n-----END PRIVATE KEY-----\n';
+  const out = execFileSync('bash', [join(ROOT, 'scripts/deploy/web-vps.sh'), 'envfile', f], { encoding: 'utf8', env: { ...process.env, CALLS_PROVIDER: 'off', QUO_API_KEY: '', WALLET_PASS_KEY: pem } });
+  assert.doesNotMatch(out, /left out/);
+  for (const n of ['WALLET_PASS_KEY']) assert.ok(readFileSync(f, 'utf8').includes(`${n}='${pem.trim().replace(/\n/g, '\\n')}'\n`), n);
 });
 
 test('REQ-661, REQ-732: no deploy gives the website the Gemini key, so the site cannot spend on Google AI', () => {
