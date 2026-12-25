@@ -15,6 +15,8 @@ import { door } from '@/server/door';
 import { invoiceFacts, invoiceIdFor, invoiceIntent, settleInvoiceIntent, type InvoiceSettle, type StartedInvoicePayment } from '@/server/owner/payment';
 import { bankProblem, debitSetupRefusal, type DebitBank } from '@/features/owner/debit-rules';
 import { startDebitSetup } from '@/server/owner/debit';
+import { cardStartFailed } from '@/server/card-provider';
+import { cardStarted } from '@/server/portal/intent-key';
 import { settleOwnerCardSave, startOwnerCardSave } from '@/server/owner/card';
 
 // Every owner action: a server action run for the signed-in user. The database checks again that
@@ -69,8 +71,10 @@ export async function startInvoicePayment(number: string): Promise<R<StartedInvo
     if (!f.payable) return fail('This invoice cannot be paid online. Call us and we will help.', 'not_payable');
     const i = await invoiceIntent(f);
     const p = await payments();
-    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, ownerName: home.owner.owner_type === 'corporation' ? home.owner.corporation_name ?? home.owner.legal_name : home.owner.legal_name, ownerEmail: home.owner.email ?? user.email } };
-  } catch (e) { return fail(dbMessage(e)); }
+    const s = cardStarted(p.name, i);
+    if (!s.ok) return s;
+    return { ok: true, data: { ...s.data, ownerName: home.owner.owner_type === 'corporation' ? home.owner.corporation_name ?? home.owner.legal_name : home.owner.legal_name, ownerEmail: home.owner.email ?? user.email } };
+  } catch (e) { return fail(await cardStartFailed(e, `/owner/invoices/${number}`, 'startInvoicePayment')); }
 }
 
 async function ownIntent(number: string, intentId: string) {
@@ -130,8 +134,8 @@ export async function startOwnerCard(): Promise<R<{ provider: 'airwallex' | 'fak
     const { user } = await owner();
     const r = await startOwnerCardSave(user.id);
     if (!r.ok) return fail(r.message, 'card_off');
-    return { ok: true, data: { provider: r.provider, intentId: r.intentId, clientSecret: r.clientSecret, amountCents: 0 } };
-  } catch (e) { return fail(dbMessage(e, 'The card form could not open. Try again in a moment, or call us.')); }
+    return cardStarted(r.provider, { id: r.intentId, clientSecret: r.clientSecret, amountCents: 0 });
+  } catch (e) { return fail(await cardStartFailed(e, '/owner/account', 'startOwnerCard', 'The card form could not open. Try again in a moment, or call us.')); }
 }
 
 /** Fake adapter only: what the processor's card frame does in the browser. */

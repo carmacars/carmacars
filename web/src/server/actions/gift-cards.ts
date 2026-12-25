@@ -1,5 +1,6 @@
 'use server';
-import { cardOffMessage } from '@/server/card-provider';
+import { cardOffMessage, cardStartFailed } from '@/server/card-provider';
+import { cardStarted } from '@/server/portal/intent-key';
 import { revalidatePath } from 'next/cache';
 import { DbError, rpc } from '@/lib/db/repo';
 import { payments, fakeOnly } from '@/integrations/payments';
@@ -56,8 +57,9 @@ export async function startGiftPurchase(input: GiftInput): Promise<R<StartedGift
     } }, SR)) as unknown as GiftOrder;
     const i = await giftIntent(o, user.id);
     const p = await payments();
-    return { ok: true, data: { id: o.id, provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, rentalText: o.rental_text } };
-  } catch (e) { return fail(dbMessage(e)); }
+    const s = cardStarted(p.name, i);
+    return s.ok ? { ok: true, data: { id: o.id, ...s.data, rentalText: o.rental_text } } : s;
+  } catch (e) { return fail(await cardStartFailed(e, '/gift-cards', 'startGiftPurchase')); }
 }
 
 /** Fake adapter only: what Stripe's frame does in the browser. */

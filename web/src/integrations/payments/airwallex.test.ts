@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { airwallexApi, requestId, signAirwallexWebhook, verifyAirwallexWebhook, type AwxIntent } from './airwallex-api.ts';
-import { payRefusal } from '../../server/portal/intent-key.ts';
+import { cardStarted, payLinkSpent, payRefusal } from '../../server/portal/intent-key.ts';
 import { renterCustomer } from './renter-customer.ts';
 import { dropInLapsed } from './airwallex-token.ts';
 import { airwallexAdapter, cardOf, consentOf, readDropInToken, refundOf, riskParts, statusOf, toIntent } from './airwallex.ts';
@@ -311,6 +311,19 @@ test('REQ-1309: an invoice link opened again and again always has a payment that
   now += 5 * 3600_000;
   const again = await open();
   assert.equal(again.id + again.status, `${last.id}succeeded`);
+  // every card page: a paid, held or processing payment has no form, so it is said, never opened empty, and never replaced
+  assert.ok(cardStarted('airwallex', last).ok);
+  for (const status of ['SUCCEEDED', 'REQUIRES_CAPTURE', 'PENDING']) {
+    fake.intents.get(last.id)!.status = status;
+    const i = await open(), s = cardStarted('airwallex', i);
+    assert.deepEqual([i.id, s.ok, !s.ok && s.code, payLinkSpent(i)], [last.id, false, 'pending', false], status);
+  }
+  fake.intents.get(last.id)!.status = 'SUCCEEDED';
+  // a pay link's own payment, timed out, left at the bank check or cancelled, can never be paid: replaced
+  for (const status of ['REQUIRES_PAYMENT_METHOD', 'REQUIRES_CUSTOMER_ACTION', 'CANCELLED']) assert.ok(payLinkSpent(toIntent({ ...fake.intents.get(last.id)!, status }, 'demo', now)), status);
+  assert.equal(payLinkSpent(last), false, 'one that can still be paid is kept');
+  const actions = fileURLToPath(new URL('../../server/actions/', import.meta.url));
+  assert.deepEqual(readdirSync(actions).filter((f) => /clientSecret: i\.clientSecret/.test(readFileSync(`${actions}${f}`, 'utf8'))), [], 'a card page starts its form with cardStarted (server/portal/intent-key.ts)');
   assert.equal(usable(), 0);
   assert.equal((fake.calls.find((c) => c.path.endsWith('/payment_intents/create'))!.body!.customer as { email: string }).email, 'x@example.test');
 });

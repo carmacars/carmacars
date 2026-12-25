@@ -1,15 +1,18 @@
 'use server';
 import type { ActionResult } from '@/features/forms/schemas';
-import { rpc } from '@/lib/db/repo';
+import { DbError, rpc } from '@/lib/db/repo';
 import { fakeOnly, payments } from '@/integrations/payments';
 import { extendedRefusedText } from '@/server/pay-card';
 import { extendedHolds, payLinkFacts, payreqSavedCard, reopenSavedLink, settlePayreq, trySavedHold, type HoldSavedCard, type PayLinkFacts } from '@/server/paylink';
+import { cardStarted, payLinkSpent } from '@/server/portal/intent-key';
 import { CARD_OFF_RENTER, cardPaymentsOn } from '@/server/card-provider';
 
 // The pay page of a card request staff started (0129): no account needed, the link's token is the key. The renter types
 // the card in Stripe's frame; the result is read again from Stripe here, never taken from the browser, and recorded.
 type R<T = unknown> = ActionResult<T>;
 const fail = (m: string): R<never> => ({ ok: false, code: 'refused', message: m });
+/** the database's own words; anything else (the processor's) is never shown */
+const said = (e: unknown, fallback: string) => (e instanceof DbError ? e.message.replace(/^.*?ERROR:\s*/, '') : fallback);
 
 export interface PayLinkStart { provider: 'airwallex' | 'fake' | 'off'; clientSecret: string; kind: PayLinkFacts['kind']; amountCents: number; legalName: string }
 export async function payLinkStart(token: string): Promise<R<PayLinkStart>> {
@@ -26,15 +29,24 @@ export async function payLinkStart(token: string): Promise<R<PayLinkStart>> {
   // REQ-741: an Airwallex client secret lasts 60 minutes and cannot be renewed: a link opened later gets a new intent with
   // the same amount and purpose, captured by settlePayreq after its checks as before. The old one is cancelled first, so a
   // tab still open on it can never pay it too.
-  if (p.name === 'airwallex' && f.kind !== 'setup' && i.status === 'requires_payment_method' && !i.clientSecret) {
-    try { await p.cancelIntent(i.id, `payreq:${f.id}:renew-cancel:${i.id}`); } catch { return fail('This link was just used. Reload the page.'); }
+  if (p.name === 'airwallex' && f.kind !== 'setup' && payLinkSpent(i)) {
+    // REQ-1309: cancelled for a hold on the saved card since it was asked above: that hold is with the bank, never a second one
+    if (f.kind === 'hold' && i.status === 'canceled') {
+      const now = await payreqSavedCard(f.id);
+      if (now?.busy || now?.taken) return fail(WAIT);
+    }
+    try { if (i.status !== 'canceled') await p.cancelIntent(i.id, `payreq:${f.id}:renew-cancel:${i.id}`); } catch { return fail('This link was just used. Reload the page.'); }
     const fresh = await p.createStaffIntent({ amountCents: i.amountCents, customerId: i.customerId ?? '', capture: 'manual',
       extendedHold: f.kind === 'hold' && i.metadata.capture === 'preauth', description: `CarmaCars booking ${i.metadata.booking_number ?? ''}`.trim(),
-      metadata: { ...i.metadata }, idempotencyKey: `payreq:${f.id}:renew:${i.id}` });
+      metadata: { ...i.metadata },
+      // a cancelled one: the key settlePayreq uses after a refused card, so both make the same payment
+      idempotencyKey: `payreq:${f.id}:${i.status === 'canceled' ? 'after' : 'renew'}:${i.id}` });
     await rpc('server_payreq_attach', { p_id: f.id, p_intent: fresh.id }, { role: 'service_role' });
     i = fresh;
   }
-  return { ok: true, data: { provider: p.name, clientSecret: i.clientSecret ?? '', kind: f.kind, amountCents: f.amount_cents, legalName: f.renter_name } };
+  const s = cardStarted(p.name, i);
+  if (!s.ok) return s;
+  return { ok: true, data: { provider: s.data.provider, clientSecret: s.data.clientSecret, kind: f.kind, amountCents: f.amount_cents, legalName: f.renter_name } };
 }
 
 /** The local stand-in for the processor's frame (tests): a test card number confirms the intent. */
@@ -69,7 +81,7 @@ export async function payLinkFinish(token: string): Promise<R<{ ok: boolean; rea
   const f = await payLinkFacts(token);
   if (!f?.intent_id) return fail('This link is no longer open.');
   if (f.status === 'paid') return { ok: true, data: { ok: true } };
-  try { return { ok: true, data: await settlePayreq(f.id, f.intent_id, f.kind) }; } catch (e) { return fail(e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'We could not record the payment. Call us.'); }
+  try { return { ok: true, data: await settlePayreq(f.id, f.intent_id, f.kind) }; } catch (e) { return fail(said(e, 'We could not record the payment. Call us.')); }
 }
 
 const WAIT = 'The bank has not answered yet. Do not pay again: wait a minute, then reload this page.';
@@ -98,5 +110,5 @@ export async function payLinkHoldSaved(token: string): Promise<R<{ ok: boolean; 
     if (r.next === 'unclear') return fail(WAIT);
     await reopenSavedLink(f.id, f.amount_cents, f.intent_id, f.booking_number, extendedHold);
     return { ok: true, data: { ok: false, message: 'The saved card was not accepted. Nothing was charged or held. Enter it again, or another card, below.' } };
-  } catch (e) { return fail(e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'We could not place the hold. Call us.'); }
+  } catch (e) { return fail(said(e, 'We could not place the hold. Call us.')); }
 }

@@ -12,3 +12,14 @@ export function payRefusal(e: unknown): string {
   const x = (e ?? {}) as { status?: number; code?: string | null; message?: string };
   return `pay refused: ${[x.status, x.code].filter(Boolean).join(' ')}: ${String(x.message ?? e).replace(/\b(cus|int|cst|cc)_\w+/g, '$1_***').replace(/\d{6,}/g, '***').slice(0, 300)}`;
 }
+
+/** REQ-1309: what every card page hands its form. A payment with no form to open (held, being checked or already paid) is said plainly, never an empty form. */
+export function cardStarted<P extends string>(provider: P, i: { id: string; clientSecret: string | null; amountCents: number }):
+  { ok: true; data: { provider: P; intentId: string; clientSecret: string; amountCents: number } } | { ok: false; code: 'pending'; message: string } {
+  if (provider === 'airwallex' && !i.clientSecret) return { ok: false, code: 'pending', message: 'Your last card payment is still being checked. Reload this page in a minute.' };
+  return { ok: true, data: { provider, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents } };
+}
+
+/** REQ-1309: a pay link's payment that can never be paid any more (timed out, a bank check left half way, or cancelled) is replaced. One held, being checked or paid never is. */
+export const payLinkSpent = (i: { status: string; clientSecret: string | null }): boolean =>
+  !i.clientSecret && ['requires_payment_method', 'requires_action', 'canceled'].includes(i.status);
