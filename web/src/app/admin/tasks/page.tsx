@@ -19,11 +19,14 @@ const inADay = () => new Date(Date.now() + 86_400_000).toISOString();
 
 // Tasks in every queue: assign, snooze, complete, escalate, and each one's link to where its work is done (0078).
 export default async function Tasks({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const [{ list, user }, sp] = await Promise.all([page('/admin/tasks'), searchParams]);
+  const [{ list, read, user }, sp] = await Promise.all([page('/admin/tasks'), searchParams]);
   const eq: Record<string, unknown> = { status: sp.status === 'done' ? ['done', 'cancelled'] : ['open', 'in_progress', 'waiting'] };
   if (sp.queue) eq.queue = sp.queue;
   if (sp.mine) eq.assigned_to = user.id;
-  const { rows, count } = await list('tasks', { eq, order: 'due_at', asc: true, limit: 300 });
+  const person = /^[0-9a-f-]{36}$/.test(sp.person ?? '') ? sp.person! : null;   // REQ-990: from the person's page
+  if (person) eq.assigned_to = person;
+  const [{ rows, count }, who] = await Promise.all([list('tasks', { eq, order: 'due_at', asc: true, limit: 300 }),
+    person ? read<{ staff: Array<{ id: string; full_name: string | null; email: string }> }>('settings').then((s) => s.staff.find((x) => x.id === person) ?? null) : null]);
   const R = ['/admin/tasks'];
   const tomorrow = inADay();
   const [byCar, byBooking] = await Promise.all([carPics(rows), bookingPics(rows.map((r) => r.booking_number as string | null))]);
@@ -39,9 +42,11 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Re
     escalate: (r: R) => (r.escalated ? null : <Act action="task_escalate" payload={{ id: r.id }} label="Escalate" fields={[{ name: 'reason', label: 'Reason', required: true }]} refresh={R} />)
   };
   return (<PhoneOrder>
-    <PhoneSlot at={1}><PhoneTop testId="tasks-top" lead={sp.status === 'done' ? `${count} done` : count ? `${count} open ${count === 1 ? 'task' : 'tasks'}` : 'No open tasks'} day={sp.status === 'done' ? 'Done and cancelled' : overdue ? `${overdue} overdue` : 'None overdue'}
+    <PhoneSlot at={1}><PhoneTop testId="tasks-top" lead={sp.status === 'done' ? `${count} done` : count ? `${count} open ${count === 1 ? 'task' : 'tasks'}` : 'No open tasks'} day={who ? `For ${who.full_name ?? who.email}` : sp.status === 'done' ? 'Done and cancelled' : overdue ? `${overdue} overdue` : 'None overdue'}
       menu={[{ href: '/admin/tasks?queue=finance', label: 'Finance tasks', icon: 'money' }, sp.status === 'done' ? { href: '/admin/tasks', label: 'Open tasks', icon: 'list' } : { href: '/admin/tasks?status=done', label: 'Done tasks', icon: 'tick' }]}>
-    <PageHead title="Staff tasks" kicker={`${count} shown`} purpose="Every open task in every queue. Your own list is To do." /></PhoneTop></PhoneSlot>
+    <PageHead title={who ? `Tasks of ${who.full_name ?? who.email}` : 'Staff tasks'} kicker={`${count} shown`} purpose={person ? undefined : 'Every open task in every queue. Your own list is To do.'}>
+      {person && <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/tasks">Everyone&apos;s tasks</Link>}
+    </PageHead></PhoneTop></PhoneSlot>
     <PhoneSlot at={2}><ListFilters id="admin-tasks-queue" base="/admin/tasks" sp={sp} chips={{ name: 'queue', label: 'Queue', value: sp.queue ?? '', options: [['', 'All queues'], ['admin', 'Admin'], ['cs', 'Customer service'], ['sales', 'Sales'], ['fleet', 'Fleet']] }} /></PhoneSlot>
     {/* r32: five chips; Finance's tasks and the done ones are links (the old ?queue= and ?status= still work) */}
     <p className="small"><Link prefetch={false} className="link" href="/admin/tasks?queue=finance">Finance tasks</Link> · <Link prefetch={false} className="link" href="/admin/tasks?status=done">Done tasks</Link></p>
@@ -54,7 +59,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Re
       { key: 'due_at', label: 'Due', render: (r) => <span className={typeof r.due_at === 'string' && new Date(r.due_at) < new Date() ? 'adm-late' : undefined}>{t(r.due_at)}</span> },
       { key: 'priority', label: 'Priority', render: (r) => <Badge s={r.priority === 'urgent' ? 'failed' : 'open'}>{sentence(r.priority)}</Badge> }, { key: 'queue', label: 'Queue', render: (r) => fnWord(r.queue) },
       { key: 'booking_number', label: 'Booking', render: (r) => r.booking_number ? <BookingLink n={r.booking_number} /> : null },
-      { key: 'go', label: 'Where', render: (r) => { const href = where(r); return href && <Link prefetch={false} className="link" href={href} data-testid="task-go">Open</Link>; } }, { key: 'assignee_name', label: 'Assigned' }, { key: 'status', label: 'Status', render: (r) => sentence(r.status) },
+      { key: 'go', label: 'Where', render: (r) => { const href = where(r); return href && <Link prefetch={false} className="link" href={href} data-testid="task-go">Open</Link>; } }, { key: 'assignee_name', label: 'Assigned', render: (r) => (r.assigned_to ? <Link prefetch={false} className="link" href={`/admin/staff/${String(r.assigned_to)}`}>{String(r.assignee_name ?? 'Someone')}</Link> : null) }, { key: 'status', label: 'Status', render: (r) => sentence(r.status) },
       { key: 'act', label: 'Actions', render: (r) => ['done', 'cancelled'].includes(String(r.status)) ? null : <span className="adm-actions">{act.mine(r)}{act.snooze(r)}{act.done(r)}{act.escalate(r)}</span> }]} /></PhoneWork></PhoneSlot>
   </PhoneOrder>);
 }

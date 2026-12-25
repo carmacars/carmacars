@@ -4,7 +4,7 @@ import { Modal } from '@/ui/modal';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp, useLoad } from '@/app-state';
-import { FOOTER_LEGAL_LINES, GROUP_LABEL, INVESTOR_LINK, LEGAL_LINKS, TALK_TO_US, navFill, rankItems, type FootLink, type SearchItem, type SiteShell } from '@/shared';
+import { FOOTER_LEGAL_LINES, GROUP_LABEL, INVESTOR_LINK, LEGAL_LINKS, TALK_TO_US, navFill, rankItems, type FootLink, setCompanyPhones, type SearchItem, type SiteShell } from '@/shared';
 import { color, font, radius, shadow, space, TOUCH, type } from '@/theme';
 
 // REQ-844: the website's header (logo, search, Find a car, menu), its menu panel, its footer and its chat button, drawn
@@ -13,7 +13,8 @@ const LOGO = require('../../../../web/public/brand/carma-logo-white-1000w.png');
 
 export function useSite() {
   const { api } = useApp();
-  return useLoad('site', () => api.call('site'));
+  // the number staff may send comes from Site settings (REQ-104)
+  return useLoad('site', async () => { const r = await api.call('site'); if (r.ok) setCompanyPhones([r.data.phone]); return r; });
 }
 
 /** The site's one search: the same public list (/api/search/index) and the same ranking (features/search/index-items.ts). */

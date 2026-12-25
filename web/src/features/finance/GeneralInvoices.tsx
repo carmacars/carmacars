@@ -19,9 +19,11 @@ type One = GeneralInvoiceIn & { id: string; invoice_number: string | null; statu
 
 export async function GeneralInvoices({ userId, aal, base, sp }: { userId: string; aal?: 'aal1' | 'aal2' | null; base: string; sp: Record<string, string | undefined> }) {
   const filter = { booking: sp.booking ?? '', claim: sp.claim ?? '', vehicle_id: sp.car ?? '', owner_id: sp.owner ?? '' };
-  const [l, cars, one] = await Promise.all([door<L>(userId, 'ops_read', 'invoices', filter, aal),
+  const [l, cars, one, renter] = await Promise.all([door<L>(userId, 'ops_read', 'invoices', filter, aal),
     door<Array<{ id: string; name: string }>>(userId, 'ops_read', 'profit_cars', {}, aal).catch(() => []),
-    sp.invoice ? door<One>(userId, 'ops_read', 'invoices', { id: sp.invoice }, aal).catch(() => null) : null]);
+    sp.invoice ? door<One>(userId, 'ops_read', 'invoices', { id: sp.invoice }, aal).catch(() => null) : null,
+    // 7526 (REQ-1346): an invoice for a booking opens with its renter's name and email, whatever the booking's status
+    sp.booking && !sp.invoice ? door<{ to_name?: string; to_email?: string; to_phone?: string } | null>(userId, 'ops_read', 'invoice_for', { booking: sp.booking }, aal).catch(() => null) : null]);
   const refresh = [base.split('?')[0]!];
   const link = (q: string) => `${base}${base.includes('?') ? '&' : '?'}${q}`;
   const payUrl = one?.invoice_number && one.status === 'sent' ? `${siteUrl()}/pay/invoice/${one.view_token}` : null;
@@ -43,7 +45,7 @@ export async function GeneralInvoices({ userId, aal, base, sp }: { userId: strin
           { key: 'reference', label: 'Reference' }, { key: 'voided_at', label: '', render: (r) => (r.voided_at ? 'Voided' : r.method === 'card' ? '' : <Act ops action="partner_invoice_pay" payload={{ id: one.id, void_payment: r.id }} label="Void" confirm="Void this payment?" refresh={refresh} />) }]} />}
         {one.status === 'draft' && <InvoiceBuilder inv={one} base={base} cars={cars} />}
         <p><Link prefetch={false} className="link" href={base}>All invoices</Link></p>
-      </Card> : <PhoneFold title="New invoice" hint="To anyone, with a pay link" icon="plus" open={!!(sp.booking || sp.claim || sp.car)}><Card title="New invoice" testId="gi-new"><InvoiceBuilder base={base} cars={cars} preset={{ booking: sp.booking, claim: sp.claim, vehicle_id: sp.car }} /></Card></PhoneFold>}</PhoneSlot>
+      </Card> : <PhoneFold title="New invoice" hint="To anyone, with a pay link" icon="plus" open={!!(sp.booking || sp.claim || sp.car)}><Card title="New invoice" testId="gi-new"><InvoiceBuilder base={base} cars={cars} preset={{ ...renter, booking: sp.booking, claim: sp.claim, vehicle_id: sp.car }} /></Card></PhoneFold>}</PhoneSlot>
       <PhoneSlot at={one ? 4 : 2}><PhoneWork title={one ? 'All invoices' : undefined} empty={{ icon: 'file', title: 'No invoices yet' }} rows={l.rows.map((r) => ({ id: String(r.id), icon: 'file', href: link(`invoice=${String(r.id)}`), title: String(r.to_name ?? 'No name yet'), sub: [r.invoice_number ?? 'Draft', r.booking_number, r.claim_number ? `claim ${String(r.claim_number)}` : null].filter(Boolean).join(' \u00b7 '), right: $(Number(r.balance_cents) || r.total_cents), rightSub: Number(r.balance_cents) ? 'owed' : 'total', urgent: r.state === 'overdue',
         pills: [statePill(r.state, STATE_WORDS[String(r.state)]), ...(r.due_on ? [{ label: `Due ${d(r.due_on)}` }] : [])] }))}>
       <Card title="Invoices to anyone"><Table rows={l.rows} empty="No invoices yet." cols={[

@@ -3,10 +3,12 @@ import { Text, View } from 'react-native';
 import { space, type } from '@/theme';
 import { Button, Check, Field, Notice, Pair, Row } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
+import { INVOICE_VOICE, VoiceFillAs } from '@/ui/speak';
+import { putLines } from '@/shared';
 import type { ClientComp } from '../types';
 import { Select, useCall, useRun } from '../booking/parts';
 import { FilePick, wire, type Picked } from '../common/pick';
-import { linePayload, totals, type DraftLine } from '../../../../../../web/src/features/partner-invoices/model.ts';
+import { billTo, linePayload, totals, type DraftLine } from '../../../../../../web/src/features/partner-invoices/model.ts';
 import { cents as centsOf } from '../../../../../../web/src/features/offers/model.ts';
 
 // REQ-1131 (Abbas Dec 13: "Every single feature of the website needs to be on the app"): the native counterparts of four
@@ -23,15 +25,15 @@ interface GeneralInvoiceIn { id?: string; to_name?: string | null; to_email?: st
 const blank = (): DraftLine => ({ description: '', quantity: '1', unit: '', percent: '', base: '', hst: true });
 const d2 = (c: number | null | undefined) => (c ? (c / 100).toFixed(2) : '');
 
-export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; cars?: Array<{ id: string; name: string }>; preset?: { booking?: string; claim?: string; vehicle_id?: string } }> = ({ p, ctx }) => {
+export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; cars?: Array<{ id: string; name: string }>; preset?: { to_name?: string; to_email?: string; to_phone?: string; booking?: string; claim?: string; vehicle_id?: string } }> = ({ p, ctx }) => {
   const { act } = useCall();
   const [pending, run] = useRun();
   const inv = p.inv, preset = p.preset ?? {}, cars = p.cars ?? [];
-  const [f, setF] = useState({ to_name: inv?.to_name ?? '', to_email: inv?.to_email ?? '', to_phone: inv?.to_phone ?? '', to_address: inv?.to_address ?? '',
+  const [f, setF] = useState({ to_name: inv?.to_name ?? preset.to_name ?? '', to_email: inv?.to_email ?? preset.to_email ?? '', to_phone: inv?.to_phone ?? preset.to_phone ?? '', to_address: inv?.to_address ?? '',
     booking: inv?.booking_number ?? preset.booking ?? '', claim: inv?.company_claim_number ?? preset.claim ?? '', vehicle_id: inv?.vehicle_id ?? preset.vehicle_id ?? '', due_on: inv?.due_on ?? '', notes: inv?.notes ?? '' });
   const [lines, setLines] = useState<DraftLine[]>(() => (inv?.lines?.length ? inv.lines.map((l) => ({ description: l.description, quantity: String(l.quantity), unit: d2(l.unit_cents), percent: '', base: '', hst: l.hst })) : [blank()]));
   const [msg, setMsg] = useState<Msg>(null);
-  const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
+  const set = (k: keyof typeof f) => (v: string) => setF((s) => (k === 'to_name' ? billTo(s, preset, v) : { ...s, [k]: v }));
   const setLine = (i: number, x: Partial<DraftLine>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...x } : l)));
   const t = totals(lines);
   const save = (send: '' | 'email' | 'link') => run(async () => {
@@ -46,6 +48,10 @@ export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; 
   });
   return (
     <View style={{ gap: space.sm }} testID="gi-builder">
+      <VoiceFillAs testID="gi-voice" as={INVOICE_VOICE} onApply={(v) => {
+        setF((s) => ({ ...s, to_name: v.name ?? s.to_name, to_email: v.email ?? s.to_email, to_phone: v.phone ?? s.to_phone, booking: v.booking ?? s.booking, claim: v.claim ?? s.claim, due_on: v.due_on ?? s.due_on }));
+        setLines((ls) => putLines(ls, v.lines, (l) => ({ ...blank(), ...l })));
+      }} />
       <Field label="Who it is for (name or company)" value={f.to_name} onChangeText={set('to_name')} testID="gi-to_name" />
       <Field label="Email (to send it)" value={f.to_email} onChangeText={set('to_email')} keyboardType="email-address" autoCapitalize="none" testID="gi-to_email" />
       <Field label="Phone (optional)" value={f.to_phone} onChangeText={set('to_phone')} keyboardType="phone-pad" />

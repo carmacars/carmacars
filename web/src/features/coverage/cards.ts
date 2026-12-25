@@ -112,3 +112,10 @@ export function coverageLimitLines(c: { card_id: string | null; max_msrp_cents: 
   lines.push(c.max_days ? `It covers rentals of up to ${c.max_days} days. Yours is ${c.rental_days} ${c.rental_days === 1 ? 'day' : 'days'}.` : `The card does not state a day limit. Your rental is ${c.rental_days} ${c.rental_days === 1 ? 'day' : 'days'}.`);
   return lines;
 }
+
+/** REQ-1344: under the answer of the request form's card check, how much a card with rental cover covers. Nothing for a card
+ *  without it (the answer says so) or an answer from before 7527. */
+export function coverAmountLines(c: { card_id: string | null; has_cover?: string; max_msrp_cents?: number | null; max_days?: number | null; vehicle_value_cents?: number | null; rental_days?: number }): string[] {
+  if (c.has_cover !== 'yes' || !c.rental_days) return [];
+  return coverageLimitLines({ card_id: c.card_id, max_msrp_cents: c.max_msrp_cents ?? null, max_days: c.max_days ?? null, vehicle_value_cents: c.vehicle_value_cents ?? null, rental_days: c.rental_days });
+}

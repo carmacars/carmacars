@@ -248,7 +248,7 @@ def admin(g):
         'A strip on Visitors shows 30-day unique visitors and signed-in active users by renter, owner and staff.',
         'The live map draws real streets (OpenStreetMap). A pin is a city, never a street. The visitor pulse on the Owner, Investor and Staff homes shows totals only.',
         f'{B("Growth")} (the Growth function and {P("Marketing", "Growth")}): open leads, the salespeople, each car\'s views, requests, bookings and revenue over 30 days, the next town hall and Admin call.',
-        f'Promo calendar: a promo for each holiday, GTA event and sale. The discount, reward and end date start empty and a promo waits until you fill them. One To do names the promos coming up that miss them.',
+        f'Promo calendar: a promo for each holiday, GTA event and sale. The discount, reward and end date start empty and a promo waits until you fill them. One To do names the promos coming up that miss them, and the events within four months whose dates nobody has entered.',
         f'{P("Expenses", "Subscriptions")} lists each subscription. Flag one to cancel: the To do falls due on the renewal date. You still cancel at the provider.',
         'The Settings setup checklist lists every required setting still empty, with a link.',
         'A new discount game, the gas pump: stop the meter on exactly $100.00. The Admin setting Discount games turns it off with weight 0.',

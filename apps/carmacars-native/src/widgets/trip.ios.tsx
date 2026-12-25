@@ -13,6 +13,8 @@ const Trip = (p: TripProps, env: LiveActivityEnvironment) => {
   // a clock takes only its own width: without a frame it asks for half the row and cuts the title
   const due = new Date(p.until);
   // past its time there is nothing to count down: it says so instead of an empty space
+  const left = due.getTime() - Date.now();
+  const wide = left < 3_600_000 ? 66 : left < 36_000_000 ? 88 : 104;
   const late = env.isStale || due.getTime() <= Date.now();
   const icon = p.pickup ? 'key.fill' : 'car.fill';
   const head = late ? (p.pickup ? 'Pickup' : 'Return') : p.pickup ? 'Pickup in' : 'Return in';
@@ -32,11 +34,11 @@ const Trip = (p: TripProps, env: LiveActivityEnvironment) => {
         <Spacer />
         <VStack alignment="trailing" spacing={2}>
           <Text modifiers={[font({ size: 12 }), foregroundStyle('#B3B3B3')]}>{head}</Text>
-          {late ? <Text modifiers={[font({ size: 22, weight: 'heavy' }), foregroundStyle('#FFFFFF'), monospacedDigit()]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[font({ size: 22, weight: 'heavy' }), foregroundStyle('#FFFFFF'), monospacedDigit(), multilineTextAlignment('trailing'), frame({ width: 104, alignment: 'trailing' })]} />}
+          {late ? <Text modifiers={[font({ size: 22, weight: 'heavy' }), foregroundStyle('#FFFFFF'), monospacedDigit()]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[font({ size: 22, weight: 'heavy' }), foregroundStyle('#FFFFFF'), monospacedDigit(), multilineTextAlignment('trailing'), frame({ width: wide, alignment: 'trailing' })]} />}
         </VStack>
       </HStack>),
     compactLeading: <Image systemName={icon} color={tint} />,
-    compactTrailing: late ? <Text modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' })]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' }), multilineTextAlignment('trailing'), frame({ width: due.getTime() - Date.now() > 86_400_000 ? 78 : 62, alignment: 'trailing' })]} />,
+    compactTrailing: late ? <Text modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' })]}>Due now</Text> : <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' }), multilineTextAlignment('trailing'), frame({ width: wide === 104 ? 78 : 62, alignment: 'trailing' })]} />,
     minimal: <Image systemName={icon} color={tint} />,
     expandedLeading: (
       <VStack alignment="leading" modifiers={[padding({ all: 8 })]}>

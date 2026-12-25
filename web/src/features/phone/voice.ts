@@ -7,6 +7,7 @@
 import { httpReason, voiceErrorText } from './twilio.ts';
 import { startHoldMusic, type HoldMusic } from './hold-music.ts';
 import { tabLead, type LeadMsg, type TabLead } from '../../lib/tabs/lead.ts';
+import { voicePage } from '../../lib/security/csp.ts';
 
 export const VOICE_SDK = '/vendor/twilio-voice-sdk-2.18.5/twilio.min.js';
 
@@ -266,11 +267,26 @@ function onRole(r: 'lead' | 'follow' | 'solo'): void {
   });
 }
 
+/** REQ-1172: true when the tab was opened on a page whose policy blocks calls (a public page or an account page) and moved to the
+ *  portal without a new document: one reload gives the portal's own policy. Never twice within a minute. */
+export function reloadForCalls(): boolean {
+  try {
+    const opened = performance.getEntriesByType('navigation')[0]?.name;
+    if (!opened || voicePage(new URL(opened).pathname)) return false;
+    const last = Number(sessionStorage.getItem('cc-voice-reload') ?? 0);
+    if (Date.now() - last < 60_000) return false;
+    sessionStorage.setItem('cc-voice-reload', String(Date.now()));
+    window.location.reload();
+    return true;
+  } catch { return false; }
+}
+
 type Nav = { locks?: unknown };
 /** On a staff page: get ready to ring for incoming calls (only the people the database says ring), in one tab of the
  *  browser (REQ-763). */
 export function startVoice(): void {
   if (typeof window === 'undefined' || lead) return;
+  if (reloadForCalls()) return;
   const nav = (typeof navigator !== 'undefined' ? navigator : {}) as Nav;
   lead = tabLead('cc-voice', {
     locks: (nav.locks ?? null) as Parameters<typeof tabLead>[1]['locks'],

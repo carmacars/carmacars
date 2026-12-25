@@ -45,8 +45,11 @@ async function register(kind: 'trip' | 'work', a: Tok & { getId(): string }, sen
   a.addPushTokenListener((e) => post(e.pushToken));
 }
 
+/** When the card's clock runs out, only while that is still ahead: a card already past its time has no such moment. */
+const ahead = (until: string | undefined): Date | undefined => (until && Date.parse(until) > Date.now() ? new Date(until) : undefined);
+
 async function showWork(p: WorkProps | null, send: SendToken) {
-  const stale = p?.until ? new Date(p.until) : undefined;
+  const stale = ahead(p?.until);
   const f = Work as unknown as FactoryW | null;
   if (!f) return;
   try {
@@ -54,7 +57,7 @@ async function showWork(p: WorkProps | null, send: SendToken) {
     if (!p) { await Promise.all(all.map((a) => a.end('immediate').catch(() => undefined))); return; }
     const [first, ...rest] = all;
     await Promise.all(rest.map((a) => a.end('immediate').catch(() => undefined)));
-    const live = first ? (await first.update(p, stale), first) : f.start(p, `carmacars://${p.path.replace(/^\//, '')}`, stale);
+    const live = first ? (await first.update(p, stale), first) : f.start(p, undefined, stale);
     await register('work', live, send);
   } catch { /* Live Activities turned off in Settings, or an iPhone without them */ }
 }
@@ -67,7 +70,7 @@ async function showTrip(p: TripProps | null, url: string | null, send: SendToken
     if (!p) { await Promise.all(all.map((a) => a.end('immediate').catch(() => undefined))); return; }
     const [first, ...rest] = all;
     await Promise.all(rest.map((a) => a.end('immediate').catch(() => undefined)));
-    const live = first ? (await first.update(p, new Date(p.until)), first) : f.start(p, url ?? undefined, new Date(p.until));
+    const live = first ? (await first.update(p, ahead(p.until)), first) : f.start(p, url ?? undefined, ahead(p.until));
     await register('trip', live, send);
   } catch { /* Live Activities turned off in Settings, or an iPhone without them */ }
 }

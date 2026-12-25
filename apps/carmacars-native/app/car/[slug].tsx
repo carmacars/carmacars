@@ -13,7 +13,7 @@ import { money, torontoDay } from '@/logic/format';
 import { BOOKING as W, photoLocked, type BookHow, type BookResponses } from '@/logic/book/web';
 import { COLOR } from '@/shared';
 import { color, font, radius, space, type } from '@/theme';
-import { Badge, Busy, Button, Chip, Failed, Notice, Wrap } from '@/ui/kit';
+import { Badge, Busy, Button, Chip, Failed, Glow, Notice, Wrap } from '@/ui/kit';
 import { CarCard } from '@/ui/book/CarCard';
 import { rememberCar } from '@/ui/book/lists';
 import { img } from '@/ui/book/img';
@@ -156,6 +156,7 @@ export default function CarScreen() {
                   <Pressable onPress={() => setFull(index)} accessibilityRole="imagebutton" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`}>
                     <Image source={{ uri: img(item.url) }} style={{ width, aspectRatio: 3 / 2, backgroundColor: color.ink }} contentFit="cover" transition={150} />
                   </Pressable>)} />
+              <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: Math.round(topH * 0.42) }}><Glow id="car-shade" tone="shade" /></View>
               <PhotoMark size={28} />
             </View>
           ) : <View style={{ width, aspectRatio: 3 / 2, backgroundColor: color.ink }} />}

@@ -4,6 +4,7 @@ import { GeminiRedoCar, ListingCapture, ListingReview, ListingSteps, NeedCell, P
 import { StudioSet } from './StudioSet';
 import { ListingCover } from './Cover';
 import { ExtraOrder } from './ExtraOrder';
+import { PhotoViews } from './PhotoViews';
 import { DriveImport } from './drive-import';
 import { CarCopyPanel, DeleteCar, DeleteSampleCars, HashTab, MakeAgain, OwnerHandoffForm, RecordService, Registration, RepairCostForm } from './vehicle';
 import { BulkRates, CarLeadTime, PriceLimitsForm, PriceLimitsView, RateCardForm } from './rates';
@@ -24,6 +25,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/listing/StudioSet.tsx#StudioSet': StudioSet,
   'features/listing/Cover.tsx#ListingCover': ListingCover,
   'features/listing/ExtraOrder.tsx#ExtraOrder': ExtraOrder,
+  'features/listing/PhotoViews.tsx#PhotoViews': PhotoViews,
   'features/admin/ListingReview.tsx#ListingReview': ListingReview,
   'features/listing/ListingCapture.tsx#ListingCapture': ListingCapture,
   'features/drive-import/DriveImport.tsx#DriveImport': DriveImport,

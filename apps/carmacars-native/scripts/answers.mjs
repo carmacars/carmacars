@@ -45,6 +45,7 @@ export function record({ dir, up, port, web }) {
     // the phone app names no website it comes from; a browser does, and the site refuses a sign-in from another one
     for (const k of Object.keys(headers)) if (/^(origin|referer|sec-)/.test(k)) delete headers[k];
     // the answers are for the iPhone app, though a browser asks
+    for (const k of Object.keys(headers)) if (/^(origin|referer|sec-)/.test(k)) delete headers[k];
     if (headers['x-carmacars-app']) headers['x-carmacars-app'] = headers['x-carmacars-app'].replace('android', 'ios');
     let r; try { r = await fetch(up + req.url, { method: req.method, headers, body: body.length ? body : undefined, redirect: 'manual' });
       // a photo real-photos.mjs gave a sample car: the public one
