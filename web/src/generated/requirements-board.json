@@ -12538,5 +12538,15 @@
   "done_when": "on the live site get_owner for an owner with a waiting application returns that application's id.",
   "reason": "migrations/7664_req1376_owner_applications_lookup.sql (app.api_owner_row)",
   "test": "supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)"
+ },
+ {
+  "id": "REQ-1379",
+  "title": "The Admin connector emails a staff member from their staff record (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 03:09 UTC (Abbas)",
+  "done_when": "on the live site email_staff previews a message to a staff member with the address of their record.",
+  "reason": "migrations/7676_req1379_email_staff.sql (app.staff_admin_message); web/src/features/api-access/tools.ts (email_staff); emails/src/emails/staff_admin_message.mjs",
+  "test": "supabase/tests/99_r34o_book_now_connector.sql (7676 block); web/src/features/api-access/tools.test.ts"
  }
 ]

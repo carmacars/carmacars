@@ -20616,5 +20616,20 @@
     "live_checks": [
       "sql select pg_get_functiondef('app.api_owner_row(uuid)'::regprocedure) like '%waiting_on_owner%'"
     ]
+  },
+  {
+    "id": "REQ-1379",
+    "title": "The Admin connector emails a staff member from their staff record (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 03:09 UTC (Abbas)",
+    "owner_quote": "\"Email staff that you need stuff from.\"",
+    "rule": "one tool, email_staff: Admins only (no agent), preview then confirm, CarmaCars branding, only to the address on the staff record, one email per preview, by itself and never in the digest, kept with the other emails. It also reaches someone whose access is locked or ended.",
+    "done_when": "on the live site email_staff previews a message to a staff member with the address of their record.",
+    "proof": "supabase/migrations/7676_req1379_email_staff.sql (app.staff_admin_message); web/src/features/api-access/tools.ts (email_staff); emails/src/emails/staff_admin_message.mjs",
+    "test": "supabase/tests/99_r34o_book_now_connector.sql (7676 block); web/src/features/api-access/tools.test.ts",
+    "live_checks": [
+      "sql select app.api_action('email_staff') ->> 'name' = 'staff_message'"
+    ]
   }
 ]
