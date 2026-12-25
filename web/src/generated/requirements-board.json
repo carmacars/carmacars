@@ -12738,5 +12738,15 @@
   "done_when": "on the live site the daily job has run and every active staff member with something missing has a sent email for it.",
   "reason": "migrations/7685_req1383_staff_details_reminder.sql (app.staff_details_missing, app.job_staff_details, cron carmacars-staff-details), emails/src/emails/staff_details_needed.mjs",
   "test": "supabase/tests/99_r35c_payroll.sql (REQ-1383 block)"
+ },
+ {
+  "id": "REQ-1391",
+  "title": "The agents' 5-minute check always finds new work, however many To dos are open (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 21:20 UTC (Abbas; found by the live check of REQ-1330)",
+  "done_when": "on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on.",
+  "reason": "migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in the same order)",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs)"
  }
 ]
