@@ -1743,10 +1743,10 @@
   "id": "REQ-112",
   "title": "Secrets in GitHub for setup steps",
   "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 12 (T4411)",
   "done_when": "Each owner setup step is one paste and one click.",
-  "reason": "scripts/deploy/database.sh:287-304 reads the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the server vault); docs/runbooks/owner-setup-guide.md:31 gives the one paste and one click Dec 24: the secret AUTH_GOOGLE_CLIENT_SECRET is set (the deploy masks its value) and sign-in...",
+  "reason": "",
   "test": "web/src/lib/deploy-scripts.test.ts (REQ-112: every secret the guide names is read by a workflow)"
  },
  {
@@ -2743,10 +2743,10 @@
   "id": "REQ-277",
   "title": "Staff sign a confidentiality, non-solicit and (contractors) non-compete agreement",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 20 (chat turn 5587)",
   "done_when": "A new staff agreement shows the clauses, and an existing staff user sees the one-tap pop-up at next sign-in.",
-  "reason": "Dec 24 2026: every active staff member has an agreement on record live. On the production build at 375 px a new agreement sent by an Admin shows the filled fields and one Sign button, and its PDF carries the confidentiality and non-solicit clauses. Left: a lawyer reviews claus...",
+  "reason": "",
   "test": "supabase/tests/99_r33f_signatures_terms.sql (the pop-up); web/tests/e2e/staff.spec.ts 'va: finance asks for a refund' (REQ-277: text, filled fields and one Sign button at 375)"
  },
  {
@@ -2833,10 +2833,10 @@
   "id": "REQ-286",
   "title": "Laptop clicks: one numbered list with the exact tab, button and file",
   "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 28 about 22:30, 23:00 and Nov 29 03:18 (chat turns 6916, 6924, 6961)",
   "done_when": "every CarmaCars laptop item on docs/owner/laptop.md is written this way and the list is sent whenever the owner says the laptop is on.",
-  "reason": "docs/owner/laptop.md rewritten Dec 22: five owner clicks, each with the page address, the button and what happens after; two finished items (mail for in.carmacars.ca, checked by its MX records; the Apple account) taken off. Dec 24: the App Group click is gone (no longer needed...",
+  "reason": "",
   "test": "web/src/lib/vendor-names.test.ts (laptop list: page, button and what happens after on every owner click)"
  },
  {
@@ -4836,8 +4836,8 @@
   "status": "in progress",
   "asked": "Nov 29 15:50",
   "done_when": "each open bug report is fixed (status fixed, with a reply), already fixed, or marked as needing the owner; each error group of the last 14 days has a cause and a fix commit or a named next step; each fix has a test that fails before it.",
-  "reason": "branch be14 (not live yet). Nov 29 read: 5 open reports, 25 error clusters of the last 14 days. Already fixed before this pass: sitemap timeouts (5430), ads job timeout, marketplace retry loop and ops-watch race (ddfd7354), job locks. Fixed here: a read that the Visitors pages...",
-  "test": "supabase/tests/99_req785_crawler_errors.sql (9d, 9e); web/src/lib/caught-read.test.ts"
+  "reason": "Dec 25 2026: a connector link to a file that is not in storage threw a server error; 70 in an hour made self-healing restart the website at 05:54 UTC. It answers 404 now (web/src/app/api/connector/file/route.ts). The one open report (BR-489) and the /api/agent timeouts are fix...",
+  "test": "supabase/tests/99_req785_crawler_errors.sql (9d, 9e); web/src/lib/caught-read.test.ts; web/src/lib/client-error/noise.test.ts"
  },
  {
   "id": "REQ-484",
@@ -7303,10 +7303,10 @@
   "id": "REQ-726",
   "title": "Record the waiver on every e-Transfer or cash deposit taken below the 2x rule",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 4 10:38 and 10:59",
   "done_when": "the query finds no booking with an unwaived offline deposit shortfall; each listed booking shows the waiver and owes no deposit top-up; a test covers the waiver through the connector.",
-  "reason": "Tooling live: migrations/5575_req575_waive_deposit_any_time.sql (part waiver of an offline deposit shortfall, nothing sent to the renter); connector waive_deposit, preview then confirm (web/src/features/api-access/tools.ts:672). The waivers themselves are production d...",
+  "reason": "",
   "test": "supabase/tests/99_req575_waive_deposit.sql (the connector waiver; section 6: 7596, what it waives and what it leaves)"
  },
  {
@@ -8593,10 +8593,10 @@
   "id": "REQ-864",
   "title": "Fix every open staff bug report (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 11 2026 15:17 UTC",
   "done_when": "the 6390 train is live, the Taurus shows on Moosa's Today, and each of the 29 reports is marked fixed or triaged with a note.",
-  "reason": "Live: migrations/6390_req864_staff_bug_reports.sql, 6391_req864_no_deposit_owed_handover.sql; web/src/lib/nav/same-page.ts; booking-page/BookingPage.tsx. Left: the reports marked in Admin Dec 24: read live: no report of Dec 11 or earlier is open (the one open report i...",
+  "reason": "",
   "test": "supabase/tests/99_r35t_field_assign_gate.sql (REQ-864); supabase/tests/99_req575_waive_deposit.sql; web/src/lib/nav/nav.test.ts"
  },
  {
@@ -9623,10 +9623,10 @@
   "id": "REQ-990",
   "title": "Team section names (Mahad edit 21, Dec 11 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Mahad's edit list, Dec 7 2026; scope by the coordinator Dec 11",
   "done_when": "Team has the Pay and commissions and Documents tabs (or the owner says they stay in Money and Settings, where a page is listed once); one profile page per person opens from the staff list, a booking, a task and a receipt.",
-  "reason": "Dec 24 2026: web/src/app/admin/staff/[id]/page.tsx, one page per person (who they are; open tasks, sales and commissions, scorecard, academy, agreement), linked from Staff and roles, a booking (Sales credit), Staff tasks (Assigned) and receipts (Paid by). Left: the owner decid...",
+  "reason": "",
   "test": "web/src/features/admin/hubs.test.ts; the page itself has no kind in docs/testing.md (a read page with links)"
  },
  {
@@ -10783,10 +10783,10 @@
   "id": "REQ-1083",
   "title": "A callback To do closes when the customer is called or texted back",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 13:57 UTC",
   "done_when": "after the deploy the backlog of handled callbacks closes.",
-  "reason": "Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; migrations/7307_req1083_todo_auto_close_restored.sql (guarded: no change where 6662 was already applied) wraps app.dh_resolved_tasks",
+  "reason": "",
   "test": "supabase/tests/99_offer_claims.sql (7307/7308 and 7524 blocks)"
  },
  {
@@ -10923,10 +10923,10 @@
   "id": "REQ-1173",
   "title": "Automatic replies on text, chat, email and social: code first, then AI, then a human",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A test message on every channel gets a reply or a flag.",
-  "reason": "Built Dec 18 (7224, live in 4z15): /admin/reply-channels matrix, daily probe job reply-probe, alert rule reply_channel_dead; code first (FAQ), then assistant, then a person (REQ-1145 6780). WhatsApp, Messenger and Instagram show Not connected until the owner connects them (REQ...",
+  "reason": "",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (the matrix and the probe); supabase/tests/99_phone_gate.sql (unanswered people are flagged, also while Quo is paused)"
  },
  {
@@ -10973,10 +10973,10 @@
   "id": "REQ-1178",
   "title": "Admin pop-ups: guide in the way, notes are not a real pop-up",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "During a call guide and notes open, move and close without covering call buttons on Chrome and Safari.",
-  "reason": "web/src/features/guide-me/guide-me.css, web/src/features/caller/caller.css, web/src/features/phone/phone.css (call panel and phone above the guide; guide offer moves to the top right during a call). The call panel (with the notes and Call helper) is draggable inside the screen...",
+  "reason": "",
   "test": "web/src/features/caller/model.test.ts (layer order, drag maths); web/tests/e2e/caller-popup.spec.ts (Customer service: the guide opens, moves and closes during a call, the call buttons can be pressed)"
  },
  {
@@ -12743,10 +12743,10 @@
   "id": "REQ-1376",
   "title": "The connector finds an owner's open application, so an approval needs no portal page (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 01:24 UTC (Abbas)",
   "done_when": "on the live site get_owner for an owner with a waiting application returns that application's id.",
-  "reason": "migrations/7664_req1376_owner_applications_lookup.sql (app.api_owner_row)",
+  "reason": "",
   "test": "supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)"
  },
  {
@@ -12763,10 +12763,10 @@
   "id": "REQ-1379",
   "title": "The Admin connector emails a staff member from their staff record (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 03:09 UTC (Abbas)",
   "done_when": "on the live site email_staff previews a message to a staff member with the address of their record.",
-  "reason": "migrations/7676_req1379_email_staff.sql (app.staff_admin_message); web/src/features/api-access/tools.ts (email_staff); emails/src/emails/staff_admin_message.mjs",
+  "reason": "",
   "test": "supabase/tests/99_r34o_book_now_connector.sql (7676 block); web/src/features/api-access/tools.test.ts"
  },
  {
@@ -12788,5 +12788,25 @@
   "done_when": "on the live site the daily job has run and every active staff member with something missing has a sent email for it.",
   "reason": "migrations/7685_req1383_staff_details_reminder.sql (app.staff_details_missing, app.job_staff_details, cron carmacars-staff-details), emails/src/emails/staff_details_needed.mjs",
   "test": "supabase/tests/99_r35c_payroll.sql (REQ-1383 block)"
+ },
+ {
+  "id": "REQ-1386",
+  "title": "A paid charge after a return never hides unpaid rent in Overdue payments (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 04:44 UTC (the coordinator, for the Dec 24 ask of REQ-1362)",
+  "done_when": "on the live site a rental with unpaid rent and a paid later charge is on Overdue payments with its full unpaid rent.",
+  "reason": "migrations/7694_req1386_later_payments_not_rent.sql (app.booking_rental_paid_cents)",
+  "test": "supabase/tests/99_overdue_returns.sql (REQ-1386 lines)"
+ },
+ {
+  "id": "REQ-1391",
+  "title": "The agents' 5-minute check always finds new work, however many To dos are open (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 21:20 UTC (Abbas; found by the live check of REQ-1330)",
+  "done_when": "on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on.",
+  "reason": "migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in the same order)",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs)"
  }
 ]

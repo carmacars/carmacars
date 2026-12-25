@@ -83,7 +83,7 @@ const FAKE_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
  * a request to book. The check itself is the site's own page (/app-check) in a small sheet, usually invisible and done
  * in a second; its token goes with the request and the server verifies it exactly as it does for the website.
  */
-export function useBotCheck(): { ask: () => Promise<string | null>; sheet: ReactNode } {
+export function useBotCheck(): { ask: () => Promise<string | null>; sheet: ReactNode; open: boolean } {
   const { config } = useApp();
   const [open, setOpen] = useState(false);
   const done = useRef<((t: string | null) => void) | null>(null);
@@ -109,7 +109,7 @@ export function useBotCheck(): { ask: () => Promise<string | null>; sheet: React
       </View>
     </Modal>
   );
-  return { ask, sheet };
+  return { ask, sheet, open };
 }
 export const BOT_CHECK_FAILED = 'The security check did not finish. Check your connection and try again.';
 
