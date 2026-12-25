@@ -380,7 +380,7 @@ select app.job_etransfer_pair(now() + interval '12 minutes');
 select test.eq('7548: a part recorded under its reference is not all of it', test.h57_rcpt('a7777777p') || '/' || (select match_how like 'Only $50.00 of it is recorded%' from etransfer_receipts where id = (test.h57v('a7777777p') ->> 'id')::uuid)::text, 'unmatched/-/true');
 
 -- a deposit is reported; the rental comes in parts that add up to more than it: the report waits for the deposit itself
-select test.h57_offer(k, n, k || '.h57@example.test', make_interval(days => d)) from (values ('c111111111', 'Ivo Brantwood', 108), ('c1111111111', 'Jonas Ketterby', 114)) v(k, n, d);
+select test.h57_offer(k, n, k || '.h57@example.test', make_interval(days => d)) from (values ('c111111111', 'Ivo Brantwood', 108), ('c1111111111', 'Jonas Ketterby', 114), ('c11111111111', 'Harriet Vellacott', 120)) v(k, n, d);
 insert into test.h57 select 'rent_' || k, to_jsonb(test.h57_rent(k)) from unnest(array['c111111111', 'c1111111111']) k;
 insert into etransfer_reports (booking_id, amount_cents, covers, reported_by, proof_document_id)
 select (test.h57b(k)).id, c, 'deposit', test.id('h57_admin'), (select min(id::text)::uuid from documents) from (values ('c111111111', 25000), ('c1111111111', 1500)) v(k, c);
@@ -391,6 +391,9 @@ select test.h57_in('c10x', 'Ivo Brantwood', 16000);
 select test.h57_in('c10y', 'Ivo Brantwood', 16000);
 select test.eq('REQ-1354: rental money never confirms a report of the deposit', test.h57_rcpt('c10x') || '/' || test.h57_rcpt('c10y') || '/' || test.h57_report('c111111111'),
   'recorded/' || (test.h57b('c111111111')).booking_number || '/recorded/' || (test.h57b('c111111111')).booking_number || '/open/0');
+select test.throws('REQ-1354: nor can a person confirm it with the reference of the rental e-Transfer', $$select app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_decide',
+  jsonb_build_object('report', (select report_number from etransfer_reports where booking_id = (test.h57b('c111111111')).id and status = 'open'), 'decision', 'confirm',
+    'reference', (select bank_reference from etransfer_receipts where id = (test.h57v('c10x') ->> 'id')::uuid)))$$, 'recorded as the rental');
 select test.h57_in('c10z', 'Ivo Brantwood', 25000);
 select test.eq('REQ-1354: the reported amount arrives: it goes to the deposit, as reported, and the report is confirmed',
   test.h57_report('c111111111') || '/' || (test.h57_rent('c111111111') = (test.h57v('rent_c111111111')::text)::bigint - 32000)::text, 'confirmed/25000/true');
@@ -403,6 +406,13 @@ select test.eq('REQ-1354: nor does the whole rental when the deposit is on a car
 update deposits set status = 'settled', released_cents = amount_cents, released_at = now(), release_approved_by = test.id('h57_admin') where booking_id = (test.h57b('c1111111111')).id;
 select test.h57_in('c11y', 'Jonas Ketterby', 1500);
 select test.eq('REQ-1354: the reported deposit arrives after the hold was released: recorded as the deposit, the report confirmed', test.h57_report('c1111111111'), 'confirmed/1500');
+
+-- more than the deposit is reported as the deposit: it is paid in full first, the rest is rental
+insert into etransfer_reports (booking_id, amount_cents, covers, reported_by, proof_document_id)
+select x.id, app.deposit_for_method(x, 'e_transfer') + 5000, 'deposit', test.id('h57_admin'), (select min(d.id::text)::uuid from documents d) from (select (test.h57b('c11111111111')).*) x;
+select test.h57_in('c12x', 'Harriet Vellacott', app.deposit_for_method(test.h57b('c11111111111'), 'e_transfer') + 5000);
+select test.eq('REQ-1354: a report of more than the deposit is confirmed once the deposit is paid in full', test.h57_report('c11111111111'),
+  'confirmed/' || app.deposit_for_method(test.h57b('c11111111111'), 'e_transfer'));
 
 -- voided: back on the list, and never placed there again by itself
 select app.void_manual_payment(test.id('h57_admin'), m.id, 'h57 wrong booking') from manual_payments m where m.booking_id = (test.h57b('a333')).id and m.voided_at is null;
