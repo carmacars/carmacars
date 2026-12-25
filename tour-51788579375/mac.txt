@@ -232,3 +232,55 @@ PID    COMMAND          %CPU MEM
 470    Spotlight        0.0  76M 
 2761   MercuryPosterExt 0.0  74M 
 2450   Spotlight        0.0  67M 
+Fri Dec 25 13:49:15 UTC 2026
+13:49  up 43 mins, 1 user, load averages: 37.39 45.46 56.41
+Load Avg: 37.39, 45.46, 56.41 
+CPU usage: 44.82% user, 53.10% sys, 2.6% idle 
+SharedLibs: 155M resident, 31M data, 70M linkedit.
+MemRegions: 93080 total, 653M resident, 95M private, 933M shared.
+PhysMem: 7027M used (2026M wired, 2560M compressor), 124M unused.
+VM: 289T vsize, 6144M framework vsize, 21030(0) swapins, 68424(0) swapouts.
+Networks: packets: 8230177/11G in, 400383/152M out.
+Disks: 2720996/76G read, 436291/35G written.
+
+PID    COMMAND          %CPU MEM 
+1529   SimRenderServer  0.0  217M
+1550   SimMetalHost     0.0  216M
+1614   SpringBoard      0.0  208M
+76146  MercuryPosterExt 0.0  179M
+1745   PosterBoard      0.0  116M
+1061   Runner.Worker    0.0  85M 
+1054   Runner.Listener  0.0  83M 
+470    Spotlight        0.0  76M 
+1636   backboardd       0.0  70M 
+2450   Spotlight        0.0  67M 
+69578  WidgetConfigurat 0.0  67M 
+1551   SimMetalHost     0.0  64M 
+2448   WidgetRenderer_D 0.0  64M 
+2449   Family           0.0  64M 
+Fri Dec 25 13:49:31 UTC 2026
+13:49  up 43 mins, 1 user, load averages: 32.52 43.94 55.68
+Load Avg: 32.52, 43.94, 55.68 
+CPU usage: 30.39% user, 58.82% sys, 10.78% idle 
+SharedLibs: 159M resident, 31M data, 70M linkedit.
+MemRegions: 93011 total, 689M resident, 105M private, 916M shared.
+PhysMem: 7060M used (2000M wired, 2548M compressor), 93M unused.
+VM: 291T vsize, 6144M framework vsize, 21030(0) swapins, 68424(0) swapouts.
+Networks: packets: 8231936/11G in, 401996/152M out.
+Disks: 2722468/76G read, 436345/35G written.
+
+PID    COMMAND          %CPU MEM 
+1550   SimMetalHost     0.0  215M
+1614   SpringBoard      0.0  208M
+1529   SimRenderServer  0.0  201M
+76146  MercuryPosterExt 0.0  179M
+1745   PosterBoard      0.0  116M
+1061   Runner.Worker    0.0  92M 
+1054   Runner.Listener  0.0  83M 
+470    Spotlight        0.0  76M 
+1636   backboardd       0.0  70M 
+2450   Spotlight        0.0  67M 
+69578  WidgetConfigurat 0.0  67M 
+2448   WidgetRenderer_D 0.0  64M 
+2449   Family           0.0  64M 
+9191   MobileCal        0.0  61M 

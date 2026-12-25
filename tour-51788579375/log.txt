@@ -73,3 +73,19 @@ Test Case '-[WidgetCheck.WidgetCheck test6Tinted]' passed (35.233 seconds).
 13:43:53 app without the activity's drawing code installed
 ca.carmacars.app: 96567
 the app: signed in
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' started.
+SEEN lock: Check-in S-00024
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' passed (24.788 seconds).
+** TEST SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' started.
+SEEN 8-left-behind: Check-in S-00024
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' passed (14.137 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' started.
+SEEN 8-opened-before-1.0.36: Check-in S-00024
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' passed (11.282 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' started.
+SEEN 8-opened-now: 
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' passed (11.116 seconds).
+** TEST EXECUTE SUCCEEDED **
