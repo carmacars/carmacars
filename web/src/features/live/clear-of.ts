@@ -1,6 +1,6 @@
 // The chat button never sits on a button of the page (REQ-1317: at 375 px it covered "Request to book" on car pages and "Deliver
 // it to me" on the home page), and neither does its greeting. It looks at what is under it and moves up to the first free place;
-// with no free place it waits out of sight until the page moves.
+// with no free place it waits out of sight until the page moves (the Cookies button stays: see `also`).
 export const STEP = 24, MOST = 14;
 
 /** The lift in px of the first free place, or null when each one covers something. */
@@ -34,8 +34,9 @@ export function keepClear(box: HTMLElement, also = ''): () => void {
         return !!hit && e.contains(hit);
       });
     };
-    // a page full of links and titles (/faq on a phone) has no place clear of both: then over a title, never out of sight for one
-    const lift = firstFree(covers(true)) ?? (also ? firstFree(covers(false)) : null);
+    // /faq is one list of links and titles, so no place is clear: the Cookies button then goes over a title, or stays at the bottom.
+    // It is the only way to answer the cookie question, so it is never out of sight; the page scrolls out from under it
+    const lift = firstFree(covers(true)) ?? (also ? firstFree(covers(false)) ?? 0 : null);
     box.style.translate = lift ? `0 ${-lift}px` : '';
     box.style.visibility = lift === null ? 'hidden' : '';
   };
