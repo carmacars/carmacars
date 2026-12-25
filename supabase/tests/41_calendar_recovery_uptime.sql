@@ -291,7 +291,7 @@ select test.eq('job: not due again within 5 minutes (0063 reports both counts)',
 select test.eq('page details in words', app.uptime_page_detail(503, '<html>error code: 1102</html>', false, null) || ' | ' || app.uptime_page_detail(null, null, true, null) || ' | ' || app.uptime_page_detail(502, '', false, null),
   'Answered 503 with Error 1102 (the web host stopped the page) | No answer within 15 seconds | Answered 502 (server error)');
 select test.eq('the car page check reads a public car''s page', app.uptime_url('car_page') ~ '^https://carmacars\.ca/cars', true);
-select test.eq('the status panel: every check, for Admins', (select jsonb_array_length(app.door(test.id('c62_admin'), '', 'admin_read', 'site_health') -> 'checks')), 11);
+select test.eq('the status panel: every check, for Admins', (select jsonb_array_length(app.door(test.id('c62_admin'), '', 'admin_read', 'site_health') -> 'checks')), 12);
 select test.throws('the status panel is not for assistants', $$ select app.site_health(test.id('c62_cs')) $$, null);
 select test.eq('the health answer', public.health_ping() ->> 'ok', 'true');
 
