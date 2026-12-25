@@ -169,12 +169,25 @@ select test.eq('Fleet: no money, no contact, a first name', (select not (v ? 'mo
 select test.throws('Sales: only what the staff booking page opens for Sales', $$select pg_temp.look('ug_sales', 'va', '{"kind": "booking", "q": "UG-90001"}')$$, 'requests and offers only');
 select test.throws('field staff: only the bookings of their own jobs', $$select pg_temp.look('ug_field', 'field', '{"kind": "booking", "q": "UG-90001"}')$$, 'own jobs');
 select test.throws('Growth: no bookings', $$select pg_temp.look('ug_growth', 'va', '{"kind": "schedule", "from": "2027-03-06"}')$$, 'Bookings are for');
+select test.eq('Sales and field staff: another person''s rental weeks away is not listed, as on Bookings now',
+  jsonb_array_length(pg_temp.look('ug_sales', 'va', '{"kind": "schedule", "from": "2027-03-06"}') -> 'rows') + jsonb_array_length(pg_temp.look('ug_field', 'field', '{"kind": "schedule", "from": "2027-03-06"}') -> 'rows'), 0);
+select test.eq('Growth and Sales: a car''s page without whose booking is next', (select bool_or(pg_temp.look(u, 'va', '{"kind": "car", "q": "2023 corolla"}') -> 'rows' -> 0 ? 'next') from unnest(array['ug_growth', 'ug_sales']) u), false);
+set session_replication_role = replica;
+update bookings set status = 'cancelled' where booking_number = 'UG-90001';
+reset session_replication_role;
+select test.eq('a cancelled booking asks for no rental money', (pg_temp.look('ug_admin', 'admin', '{"kind": "booking", "q": "UG-90001"}') #>> '{money,pay,open_cents}'), '0');
+set session_replication_role = replica;
+update bookings set status = 'confirmed' where booking_number = 'UG-90001';
+reset session_replication_role;
 select test.throws('who works: an Admin only', $$select pg_temp.look('ug_cs', 'va', '{"kind": "team"}')$$, 'Only an Admin');
 select test.eq('a car by its words: rates and next booking; expiry dates and the policy for Fleet, not for customer service',
   (select (f -> 'rates' ->> 'daily') || ' ' || (f -> 'next' ->> 'booking_number') || ' ' || (f ? 'on_policy')::text || ' ' || (c ? 'on_policy' or c ? 'expiries')::text
      from (select pg_temp.look('ug_fleet', 'va', '{"kind": "car", "q": "2023 corolla"}') -> 'rows' -> 0 f, pg_temp.look('ug_cs', 'va', '{"kind": "car", "q": "ugcar1"}') -> 'rows' -> 0 c) x), '10000 UG-90001 true false');
 select test.eq('a question is kept with whether it had an answer', (app.door(test.id('ug_cs'), '', 'ops_do', 'assistant_log', '{"portal": "va", "question": "when is the car wash open", "tools": ["how_to"], "answered": false}') ->> 'ok')::boolean, true);
 select test.eq('an Admin reads what had no answer', (select r ->> 'question' from jsonb_array_elements(pg_temp.look('ug_admin', 'admin', '{"kind": "questions"}') -> 'rows') r limit 1), 'when is the car wash open');
+select app.door(test.id('ug_cs'), '', 'ops_do', 'assistant_log', '{"portal": "va", "question": "why does jane@example.com 416-555-0142 D1234-56789-01234 not work", "answered": false}');
+select app.door(test.id('ug_cs'), '', 'ops_do', 'assistant_log', '{"portal": "va", "question": "add a rental for Jane born 1998-03-04", "change": true, "answered": false}');
+select test.eq('no email, phone, licence or birth date is kept', (select count(*) from assistant_questions where question ~ '@|\d{3}'), 0::bigint);
 select test.throws('nobody else does', $$select pg_temp.look('ug_cs', 'va', '{"kind": "questions"}')$$, 'Only an Admin');
 select test.eq('only the server calls these', has_function_privilege('authenticated', 'app.assistant_look(uuid, jsonb)', 'execute') or has_function_privilege('anon', 'app.assistant_log(uuid, jsonb)', 'execute')
   or has_table_privilege('anon', 'public.assistant_questions', 'select') or has_table_privilege('authenticated', 'public.assistant_questions', 'insert'), false);

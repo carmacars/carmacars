@@ -6,7 +6,8 @@ import { env } from '@/lib/env';
 import { torontoInstant } from '@/lib/dates';
 import { ask, type AssistantModel, type Deps, type Details, type Out, type Turn } from '@/features/assistant/agent';
 import { apiModel, fakeModel } from '@/features/assistant/models';
-import type { Portal, VaFn, Who } from '@/features/assistant/tools';
+import { TOOLS, type Portal, type VaFn, type Who } from '@/features/assistant/tools';
+import { asksChange } from '@/features/assistant/route';
 import type { FieldList } from '@/features/field/types';
 import type { Todo } from '@/features/admin/todo/types';
 import { needCount, ownLines, teamLine } from '@/features/admin/todo/need';
@@ -99,7 +100,7 @@ export async function runAssistant(i: AskInput): Promise<Out[]> {
   const t0 = Date.now();
   const r = await ask(deps, { text: i.text, history: i.history });
   // 7762: each question and whether it had an answer, so the gaps show ("What could you not answer?", Admins)
-  await door(i.userId, 'ops_do', 'assistant_log', { portal: i.portal, question: i.text, tools: r.tools, answered: r.answered, by_code: r.by_code, ms: Date.now() - t0, ...extra }, i.aal).catch(() => undefined);
+  await door(i.userId, 'ops_do', 'assistant_log', { portal: i.portal, question: i.text, change: asksChange(i.text) || r.tools.some((x) => TOOLS[x].change), tools: r.tools, answered: r.answered, by_code: r.by_code, ms: Date.now() - t0, ...extra }, i.aal).catch(() => undefined);
   return r.out;
 }
 

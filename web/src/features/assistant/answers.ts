@@ -59,8 +59,8 @@ export async function look(d: Deps, tool: ToolName, a: R): Promise<Read | null> 
       const line = (r: R): Row => ({ title: `${days ? at(r.at) : time(r.at)}: ${side === 'both' ? `${String(r.side)}, ` : ''}${String(r.renter || 'no name')}, ${String(r.car)}`,
         sub: join(r.booking_number, r.plate, r.how, r.done ? 'done' : r.late ? 'late' : r.status === 'pending_payment' ? 'waiting to sign and pay' : needsWords(r.needs) && `still needs: ${needsWords(r.needs)}`, r.staff && `with ${String(r.staff)}`),
         href: bookingHref(p, r.booking_number) });
-      return { out: [{ type: 'results', title: `${what} ${span(from, to, d.today)}`, rows: rows.slice(0, 30).map(line), empty: 'None in the calendar.' }],
-        facts: rows.length > 30 ? `Only the first 30 are listed.` : undefined };
+      return { out: [{ type: 'results', title: `${what} ${span(from, to, d.today)}`, rows: rows.slice(0, 30).map(line), empty: v.near ? 'None that you see: cars out, going out in the next 3 days, and your own.' : 'None in the calendar.' }],
+        facts: join(rows.length > 30 && 'Only the first 30 are listed.', v.near && 'Only cars out, going out in the next 3 days, and their own customers or jobs are counted.') || undefined };
     }
     case 'cars_now': {
       const v = await d.ops('bookings_now', {});
@@ -99,7 +99,7 @@ export async function look(d: Deps, tool: ToolName, a: R): Promise<Read | null> 
       const one = (c: R): Row[] => {
         const r = obj(c.rates), now = obj(c.now), next = obj(c.next), b = obj(c.blocked);
         return [{ title: String(c.car), sub: join(c.plate, c.colour, c.car_code, plain(c.status), c.odometer_km && `${Number(c.odometer_km).toLocaleString('en-CA')} km`, c.listing && `listing ${plain(c.listing)}`, c.on_policy === undefined ? '' : c.on_policy ? 'on the fleet policy' : 'not on the fleet policy'), href: carHref(p, c.id) },
-          { title: now.booking_number ? `${String(now.renter)} has it, back ${at(now.back)}${now.late ? ' (late)' : ''}` : b.reason ? `Blocked: ${plain(b.reason)}${b.until ? ` until ${at(b.until)}` : ''}` : 'Nobody has it now', sub: join(now.booking_number, next.booking_number && `next: ${String(next.booking_number)}, ${at(next.pickup_at)} to ${at(next.return_at)}`) },
+          { title: now.booking_number ? `${String(now.renter)} has it, back ${at(now.back)}${now.late ? ' (late)' : ''}${now.unrecorded ? ', check-in not recorded' : ''}` : b.reason ? `Blocked: ${plain(b.reason)}${b.until ? ` until ${at(b.until)}` : ''}` : 'Nobody has it now', sub: join(now.booking_number, next.booking_number && `next: ${String(next.booking_number)}, ${at(next.pickup_at)} to ${at(next.return_at)}`) },
           ...(r.daily ? [{ title: `${money(r.daily)} a day`, sub: join(r.weekly && `${money(r.weekly)} a week`, r.monthly && `${money(r.monthly)} a month`, r.deposit && `deposit ${money(r.deposit)}`, r.km && `${String(r.km)} km a day`) }] : []),
           ...(arr(c.expiries).length ? [{ title: 'Expiry dates', sub: arr(c.expiries).map((e) => `${String(e.label)}: ${at(e.on)}`).join(' · ') }] : [])];
       };

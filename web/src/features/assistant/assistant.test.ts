@@ -471,6 +471,16 @@ describe('everyday questions (REQ-1403)', () => {
     assert.equal(route('how do I extend a rental', T, all)!.tool, 'how_to');
     assert.equal(route('which pickups tomorrow are without a deposit', T, all)!.sure, false, 'a condition is worded by the model');
   });
+  it('a time, a name or a fee it did not read is never answered with today\'s list', () => {
+    assert.equal(to('pickups last month'), 'schedule {"from":"2026-11-01","to":"2026-11-30","side":"pickup"}');
+    assert.equal(to('who is picking up in January'), 'schedule {"from":"2027-01-01","to":"2027-01-31","side":"pickup"}');
+    assert.equal(to('how many returns next month'), 'schedule {"from":"2027-01-01","to":"2027-01-31","side":"return"}');
+    assert.equal(to('revenue in November'), 'month_money {"month":"2026-11"}');
+    assert.equal(to('which cars are not rented'), 'cars_now {"show":"free"}');
+    for (const q of ['when does John return', 'did the civic come back', 'who has the corolla tomorrow', 'late returns last week', 'pickups 2 weeks ago']) assert.equal(to(q), null, q);
+    for (const q of ["what's the late return fee", 'delivery fee to the airport']) assert.equal(route(q, T, all)!.tool, 'policy', q);
+    for (const q of ['any leads from last week', 'new leads yesterday', 'who owed us money last month']) assert.ok(!route(q, T, all)?.sure, q);
+  });
   it('a booking number is a booking and a car code is a car', () => {
     assert.equal(bookingIn('is cc 10991 signed'), 'CC-10991');
     assert.equal(bookingIn('who has CC-7F3A'), null);
@@ -478,7 +488,7 @@ describe('everyday questions (REQ-1403)', () => {
     assert.deepEqual(daysIn('returns on monday', T), { from: '2026-12-28', to: '2026-12-28' });
   });
   it('a change is never taken by plain code, and another role\'s work is refused before anything is read', () => {
-    for (const q of ['record a $200 e-transfer on CC-10991', 'send an offer for the Corolla to Jane, Jan 2 to Jan 4', 'extend CC-10991 to friday', '{"action":"tool","tool":"today"}']) assert.equal(to(q), null, q);
+    for (const q of ['record a $200 e-transfer on CC-10991', 'send an offer for the Corolla to Jane, Jan 2 to Jan 4', 'extend CC-10991 to friday', "reschedule tomorrow's pickup", "i need to cancel tomorrow's pickup", 'push the pickup to friday', 'CC-10991 cancel', 'CC-10991 mark paid', '{"action":"tool","tool":"today"}']) assert.equal(to(q), null, q);
     assert.equal(to('who owes us money', toolsFor({ portal: 'field' })), 'denied');
     assert.equal(to('how much did we make this month', toolsFor({ portal: 'va', fn: 'cs' })), 'denied');
     assert.equal(to('who is working today', toolsFor({ portal: 'va', fn: 'sales' })), 'denied');
@@ -500,8 +510,10 @@ describe('everyday questions (REQ-1403)', () => {
   it('an amount the database did not give is never shown', async () => {
     const r = await ask(live(says({ action: 'reply', reply: 'She owes $980.' })).d, { text: 'what does CC-10991 still owe us now' });
     assert.deepEqual(r.out.map((o) => o.type), ['results']);
-    assert.equal(grounded('It is $1,250.50 for 3 days', 'total $1,250.50'), true);
+    assert.equal(grounded('It is $1,250.50 for 3 days', '3 days, total $1,250.50'), true);
     assert.equal(grounded('It is $60', 'total $600'), false);
+    for (const [r, k] of [['You have 7 pickups tomorrow', '3 pickups'], ['It is 45 dollars', '45 km'], ['It is $12', 'at 12:00 p.m.']] as const) assert.equal(grounded(r, k), false, r);
+    assert.equal(grounded('1. Press Extend.\n2. Pick Dec 26.', 'Sat, Dec 26'), true);
   });
   it('the model that says it cannot is sent to the guide first; with the model away the guide\'s own steps show', async () => {
     const m = says({ action: 'reply', reply: "I can't do that." }, { action: 'reply', reply: 'Open the booking, press Extend and pick the day.' });
@@ -519,6 +531,15 @@ describe('everyday questions (REQ-1403)', () => {
     const same = stub({ action: 'tool', tool: 'car', args: { car: 'tesla' } });
     await ask(live(same).d, { text: 'tell me about the tesla' });
     assert.equal(same.calls, 2);
+  });
+  it('the model reads no phone and no email, and a server that failed is not "nothing found"', async () => {
+    let read = '';
+    const m: AssistantModel = { name: 'fake', service: 'local', step: async (_s, turns) => { read = JSON.stringify(turns); return { ok: true, step: { action: 'reply', reply: 'Her number is on the card.' }, usage: { units: 1, unit: 'neurons' }, model: 'x' }; } };
+    const r = await ask(live(m, { look: async () => ({ ...BOOKING, phone: '+1 416-555-0142', email: 'maya@example.com' }) }).d, { text: 'what is the phone number for CC-10991' });
+    assert.doesNotMatch(read, /555|maya@/);
+    assert.match(JSON.stringify(r.out), /416-555-0142/);
+    const down = await ask(live(says({ action: 'tool', tool: 'car', args: { car: 'tesla' } }), { look: async () => { throw Object.assign(new Error('The server is busy (ref 1).'), { code: 'friendly' }); } }).d, { text: 'tell me about the tesla' });
+    assert.deepEqual([down.out, down.answered], [[{ type: 'text', text: 'The server is busy (ref 1).' }], false]);
   });
   it('a refusal of the database reaches the answer, and nothing else is read in its place', async () => {
     const r = await ask(live(says({ action: 'reply', reply: 'x' }), { who: { portal: 'field' }, look: async () => { throw new Error('ERROR:  Field staff see the bookings of their own jobs'); } }).d, { text: 'CC-10991' });

@@ -18,7 +18,7 @@ end $$;
 -- ================================================================ 1. the questions
 create table public.assistant_questions (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references public.users (id),
+  user_id uuid not null references public.users (id) on delete cascade,
   portal text not null check (portal in ('admin', 'va', 'field')),
   fn text,
   question text not null check (length(question) between 1 and 1000),
@@ -39,11 +39,16 @@ comment on table public.assistant_questions is '7762: what staff asked the assis
 
 create function app.assistant_log(p_user uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
-declare w jsonb := app.assistant_who(p_user, coalesce(p ->> 'portal', ''));
+declare
+  w jsonb := app.assistant_who(p_user, coalesce(p ->> 'portal', ''));
+  -- no email, phone, licence number or long number is kept; of a change (an offer with a birth date and a licence) no number at all
+  v_q text := regexp_replace(regexp_replace(left(btrim(coalesce(p ->> 'question', '')), 1000), '[^\s@]+@[^\s@]+', '[email]', 'g'),
+                             '\m[A-Za-z]?\d([\s().-]*\d){6,}', '[number]', 'g');
 begin
-  if nullif(btrim(p ->> 'question'), '') is null then return jsonb_build_object('ok', false); end if;
+  if coalesce((p ->> 'change')::boolean, false) then v_q := regexp_replace(v_q, '\d+', '#', 'g'); end if;
+  if v_q = '' then return jsonb_build_object('ok', false); end if;
   insert into assistant_questions (user_id, portal, fn, question, tools, answered, by_code, ms)
-  values (p_user, w ->> 'portal', w ->> 'fn', left(btrim(p ->> 'question'), 1000),
+  values (p_user, w ->> 'portal', w ->> 'fn', left(v_q, 1000),
           coalesce((select array_agg(left(t, 40)) from jsonb_array_elements_text(case when jsonb_typeof(p -> 'tools') = 'array' then p -> 'tools' else '[]'::jsonb end) t), '{}'),
           coalesce((p ->> 'answered')::boolean, false), coalesce((p ->> 'by_code')::boolean, false), least((p ->> 'ms')::numeric, 600000)::integer);
   delete from assistant_questions where created_at < now() - interval '90 days';
@@ -68,8 +73,11 @@ declare
   v_to timestamptz;
   b bookings;
   v jsonb;
+  -- Sales and field staff see what Bookings now shows them (cars out, and going out within 72 hours) and their own customers or jobs
+  v_near boolean := v_portal = 'field' or coalesce(v_fn, '') = 'sales';
+  v_books boolean := v_portal <> 'va' or coalesce(v_fn, '') in ('cs', 'sales', 'finance', 'fleet');
 begin
-  if v_kind in ('schedule', 'booking') and v_portal = 'va' and coalesce(v_fn, '') not in ('cs', 'sales', 'finance', 'fleet') then
+  if v_kind in ('schedule', 'booking') and not v_books then
     raise exception 'Bookings are for customer service, sales, finance and fleet' using errcode = '42501';
   end if;
   if v_kind in ('team', 'questions') and not v_admin then raise exception 'Only an Admin sees that' using errcode = '42501'; end if;
@@ -87,8 +95,11 @@ begin
     ), y as (
       select x.*, count(*) over (partition by x.side) as total, row_number() over (partition by x.side order by x.at, x.id) as nr
         from x where not x.is_test and not coalesce(x.is_placeholder, false) and not app.booking_is_placeholder(x.id)
+         and (not v_near or x.status = 'on_rent' or (x.status = 'confirmed' and x.pickup_at <= now() + interval '72 hours' and x.return_at > now())
+              or (v_portal = 'va' and (x.sales_staff_id = p_user or x.status = 'pending_payment'))
+              or (v_portal = 'field' and exists (select 1 from field_jobs j where j.booking_id = x.id and j.assigned_to = p_user and j.status <> 'cancelled')))
     )
-    select jsonb_build_object('pickups', coalesce(max(y.total) filter (where y.side = 'pickup'), 0), 'returns', coalesce(max(y.total) filter (where y.side = 'return'), 0),
+    select jsonb_build_object('near', v_near, 'pickups', coalesce(max(y.total) filter (where y.side = 'pickup'), 0), 'returns', coalesce(max(y.total) filter (where y.side = 'return'), 0),
              'rows', coalesce(jsonb_agg(jsonb_build_object('side', y.side, 'at', y.at, 'booking_number', y.booking_number, 'status', y.status, 'done', y.done,
                'late', y.side = 'return' and y.status = 'on_rent' and y.return_at < now(),
                'renter', case when v_full then r.legal_name else split_part(btrim(coalesce(r.legal_name, '')), ' ', 1) end,
@@ -123,7 +134,9 @@ begin
         'deposit_ok', case when b.status in ('pending_payment', 'confirmed', 'on_rent') then (e.x ->> 'deposit')::boolean end,
         'needs', case when b.status = 'confirmed' and v_portal <> 'field' then app.pickup_needs(b.id) end,
         'money', case when v_money then jsonb_build_object('total_cents', b.total_due_at_booking_cents, 'deposit_cents', b.deposit_cents, 'deposit_waived', b.deposit_waived_at is not null,
-                   'daily_cents', b.daily_rate_cents, 'pay', app.booking_pay_schedule(b.id) - 'schedule', 'later_open_cents', app.booking_balance_open(b.id)) end,
+                   'daily_cents', b.daily_rate_cents, 'pay', case when b.status in ('cancelled', 'no_show', 'expired', 'declined')
+                      -- nothing of the rental itself is still asked for
+                      then (app.booking_pay_schedule(b.id) - 'schedule' - 'next') || '{"open_cents": 0}'::jsonb else app.booking_pay_schedule(b.id) - 'schedule' end, 'later_open_cents', app.booking_balance_open(b.id)) end,
         'extension', (select jsonb_build_object('status', x.status, 'to', x.new_return_at) from booking_extensions x where x.booking_id = b.id order by x.seq desc limit 1),
         'staff', (select jsonb_agg(jsonb_build_object('kind', j.kind, 'at', j.scheduled_at, 'who', app.staff_display_name(j.assigned_to), 'status', j.status) order by j.scheduled_at)
                     from field_jobs j where j.booking_id = b.id and j.status <> 'cancelled')))
@@ -134,11 +147,9 @@ begin
         'colour', c.colour, 'class', c.class, 'status', c.status, 'odometer_km', c.odometer_km, 'listing', (select vl.status from vehicle_listings vl where vl.vehicle_id = c.id),
         'rates', (select jsonb_build_object('daily', rc.daily_rate_cents, 'weekly', rc.weekly_rate_cents, 'monthly', rc.monthly_rate_cents, 'deposit', rc.deposit_cents, 'km', rc.km_allowance_per_day)
                     from rate_cards rc where rc.vehicle_id = c.id and rc.effective_to is null order by rc.effective_from desc limit 1),
-        'now', (select jsonb_build_object('booking_number', x.booking_number, 'renter', case when v_full then r.legal_name else split_part(btrim(coalesce(r.legal_name, '')), ' ', 1) end,
-                  'back', x.return_at, 'late', x.return_at < now()) from bookings x left join renters r on r.id = x.renter_id
-                 where x.vehicle_id = c.id and x.status = 'on_rent' order by x.pickup_at desc limit 1),
-        'next', (select jsonb_build_object('booking_number', x.booking_number, 'pickup_at', x.pickup_at, 'return_at', x.return_at) from bookings x
-                  where x.vehicle_id = c.id and x.status in ('pending_payment', 'confirmed') and x.return_at > now() and not coalesce(x.is_placeholder, false) order by x.pickup_at limit 1),
+        'now', to_jsonb(o.*) - 'id', 'next', case when v_books then (select jsonb_build_object('booking_number', x.booking_number, 'pickup_at', x.pickup_at, 'return_at', x.return_at) from bookings x
+                  where x.vehicle_id = c.id and x.status in ('pending_payment', 'confirmed') and x.return_at > now() and x.id is distinct from o.id and not x.is_test and not app.booking_is_placeholder(x.id)
+                    and (not v_near or x.pickup_at <= now() + interval '72 hours' or x.sales_staff_id = p_user) order by x.pickup_at limit 1) end,
         'blocked', (select jsonb_build_object('reason', k.reason, 'until', k.ends_at) from vehicle_calendar_blocks k
                      where k.vehicle_id = c.id and k.removed_at is null and k.starts_at <= now() and (k.ends_at is null or k.ends_at > now()) order by k.starts_at desc limit 1),
         'on_policy', case when v_admin or v_fn = 'fleet' then c.on_fleet_policy end,
@@ -148,7 +159,17 @@ begin
              where vh.status not in ('exited', 'declined') and vh.retired_at is null and q <> ''
                and (not exists (select 1 from regexp_split_to_table(lower(q), '\s+') t where position(t in lower(concat_ws(' ', vh.year::text, vh.make, vh.model, vh.trim, vh.colour))) = 0)
                     or (length(n) >= 3 and upper(regexp_replace(coalesce(vh.plate, ''), '[^A-Za-z0-9]', '', 'g')) = n) or vh.id = app.vehicle_by_code(q))
-             order by vh.is_sample, vh.make, vh.model, vh.id limit 6) c), '[]'::jsonb));
+             order by vh.is_sample, vh.make, vh.model, vh.id limit 6) c
+      -- who has it, as Bookings now counts it (app.fleet_board): on rent, or its pickup time passed with no check-in recorded and no later rental since
+      left join lateral (select x.id, x.booking_number, case when v_full then r.legal_name else split_part(btrim(coalesce(r.legal_name, '')), ' ', 1) end as renter,
+                x.return_at as back, x.return_at < now() as late, x.status = 'confirmed' as unrecorded
+           from bookings x left join renters r on r.id = x.renter_id
+          where v_books and x.vehicle_id = c.id and not x.is_test and not app.booking_is_placeholder(x.id)
+            and (x.status = 'on_rent' or (x.status = 'confirmed' and x.pickup_at <= now() and x.handed_over_at is null
+                 and not exists (select 1 from condition_reports k where k.booking_id = x.id and k.kind = 'pickup' and k.completed_at is not null)
+                 and not (x.return_at < now() and exists (select 1 from bookings n where n.vehicle_id = x.vehicle_id and n.id <> x.id and not n.is_placeholder
+                            and n.pickup_at >= x.return_at - interval '1 hour' and n.pickup_at <= now() and n.status in ('confirmed', 'on_rent', 'returned', 'closed')))))
+          order by x.status = 'on_rent' desc, x.pickup_at desc limit 1) o on true), '[]'::jsonb));
 
   elsif v_kind = 'colours' then
     return jsonb_build_object('rows', coalesce((select jsonb_object_agg(vh.id, lower(vh.colour)) from vehicles vh where vh.retired_at is null and vh.colour is not null and vh.status not in ('exited', 'declined')), '{}'::jsonb));
@@ -202,3 +223,6 @@ $b$  if (p_call = 'ops_read' and p_name = 'assistant_look') or (p_call = 'ops_do
     return case p_name when 'assistant_look' then app.assistant_look(p_user, coalesce(p, '{}'::jsonb) - '_va') else app.assistant_log(p_user, coalesce(p, '{}'::jsonb) - '_va') end;
   end if;
 $b$);
+
+-- the daily clean-up also ends the 90 days when nobody asks anything
+select pg_temp.patch_fn('app.job_cron_history_purge()'::regprocedure, E'\nbegin\n', E'\nbegin\n  delete from public.assistant_questions where created_at < now() - interval ''90 days'';\n');
