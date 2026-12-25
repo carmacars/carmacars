@@ -108,6 +108,14 @@ values (test.id('vehicle:RFM4'), test.id('owner:rfmt_own'), 2021, 'Rolls-Royce',
 select app.listing_body_fill();
 select test.ok('7727: the scan fills the missing body, and only that', (select body_style from vehicle_listings where vehicle_id = test.id('vehicle:RFM4')) = 'SUV'
   and (select body_style from vehicle_listings where vehicle_id = test.id('vehicle:RFM2')) is null);
+-- 7748: a model sold with an open top as well is not called a coupe, and a corrected body moves the car to its class
+insert into vehicles (id, owner_id, year, make, model, trim, colour, vin, plate, class, status, management_mode, onboarding_method)
+values (test.id('vehicle:RFM5'), test.id('owner:rfmt_own'), 2021, 'Audi', 'R8', 'V10', 'Black', null, 'RFM5AA', 'exotic', 'available', 'managed', 'transfer');
+select app.listing_body_fill();
+select test.ok('7748: an R8 without a body stays without one', (select body_style from vehicle_listings where vehicle_id = test.id('vehicle:RFM5')) is null);
+update vehicle_listings set body_style = 'Coupe' where vehicle_id = test.id('vehicle:RFM5');
+update vehicle_listings set body_style = 'Convertible' where vehicle_id = test.id('vehicle:RFM5');
+select test.eq('7748: a corrected body moves the car out of its old class', (select string_agg(class_code, ',' order by class_code) from vehicle_class_links where vehicle_id = test.id('vehicle:RFM5')), 'convertible,exotic');
 select test.ok('7727: a two-seater without a body is never a sedan', app.car_copy_blurb('{"car": {"make": "McLaren", "seats": 2}}') !~* 'sedan|family'
   and app.car_copy_blurb('{"car": {"make": "Volkswagen", "seats": 7}}') !~* 'sedan');
 
