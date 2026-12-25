@@ -16392,6 +16392,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      lead_follow_ups: {
+        Row: {
+          lead_id: string;
+          by_user: string;
+          due_at: string;
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          lead_id: string;
+          by_user: string;
+          due_at: string;
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          lead_id?: string;
+          by_user?: string;
+          due_at?: string;
+          note?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       lead_gen_credits: {
         Row: {
           id: string;
@@ -43980,6 +44004,7 @@ export type Database = {
       server_id_face_trial_record: { Args: { p: Json }; Returns: undefined };
       server_id_review_due: { Args: { p_limit: number }; Returns: Json };
       server_id_review_record: { Args: { p: Json }; Returns: Json };
+      server_in_person_board: { Args: { p_by: string }; Returns: Json };
       server_in_person_lines: { Args: { p_request: string }; Returns: Json };
       server_inbound_ack: { Args: { p: Json }; Returns: Json };
       server_inbound_email_store: { Args: { p: Json }; Returns: Json };
