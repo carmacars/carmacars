@@ -177,6 +177,9 @@ jobs:
       - name: No new reference to a service we do not use (docs/owner/services.md)
         working-directory: .
         run: node scripts/check-services.mjs
+      - name: No real person's email address or phone number (REQ-1382; docs/engineering-rules.md)
+        working-directory: .
+        run: node scripts/check-personal-details.mjs --self-test && node scripts/check-personal-details.mjs
       - name: Applied migrations are never edited (names, numbers, history; docs/engineering-rules.md)
         working-directory: .
         run: node scripts/check-migrations.mjs
@@ -460,7 +463,7 @@ jobs:
   # database it was built on, each running a third of the tests at one width (375 or 1440, with axe), then rendering the
   # emails its tests queued. Before, four jobs each built the Cloudflare Worker, which visitors no longer get, and
   # deploy-vps built and tested the server's version again. Nothing here waits for the fast job; the deploy waits for all.
-  # The page crawls (every role), link check, copy lint and SEO audit run every night in audits.yml and report there.
+  # The page crawls (every role), link check, copy lint and SEO audit run in audits.yml (a third a night, REQ-088) and report there.
   # The job named full waits for the browser jobs and fails when one did; deploy needs full.
   site:
     name: site (one build for every browser job)

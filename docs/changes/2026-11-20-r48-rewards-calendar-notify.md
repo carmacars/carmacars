@@ -25,7 +25,7 @@ everyone chooses their own notifications (13:03).
   `notify_summary`. Optional push and texts wait for the end of quiet hours.
 - **A text that cannot go still falls back to email** (3113), whatever was chosen for email.
 - **Today's defaults stay**: each kind starts as it was sent before this release. Migrated: `users.staff_notices_off`
-  (Dwight Laird) is **Turn every optional notification off**; the emails muted under 0018 and the push topics turned off
+  ([person 2]) is **Turn every optional notification off**; the emails muted under 0018 and the push topics turned off
   are per-kind choices. Owners are still not told about new bookings: the three owner booking emails are back in the
   catalogue behind the kind **New bookings on your cars**, off unless the owner turns it on.
 - **Admin > Settings > Notification preferences**: what each kind starts as, the locked kinds, each person's choices

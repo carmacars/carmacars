@@ -49,8 +49,8 @@ fresh, runs the CI gates, the touched database tests and the touched browser tes
    (`scripts/affected-tests.mjs`). When it touches a shared file it says so, and the thread runs ci.yml with full=true
    instead. The deploy thread merges a head only when `scripts/head-accepted.sh <branch>` says accepted.
    A branch that changes what a visitor is served from memory (`web/scripts/vps-server.mjs`, `web/src/lib/edge/page-cache.ts`,
-   `web/src/lib/platform/node-edge.ts`, the shared reads) also runs signin.spec.ts and admin.spec.ts against the Node build, as
-   deploy-vps.yml's node-smoke job does: ci.yml tests the Worker build only (Dec 23: 4z52 passed ci.yml and stopped at the deploy).
+   `web/src/lib/platform/node-edge.ts`, the shared reads) also runs signin.spec.ts and admin.spec.ts
+   (`scripts/preflight.sh` serves the build the server runs, and so does ci.yml since REQ-1387).
 3. **A nightly full run.** `nightly.yml` runs the full suite (no deploy) at 01:30 Toronto on the newest release/* branch. A
    break is found the morning after it was merged, by the branch that caused it.
 4. **Date-safe tests.** A changed test must not depend on today's date or the clock (`scripts/check-date-safe.mjs`, run in
@@ -73,7 +73,7 @@ fresh, runs the CI gates, the touched database tests and the touched browser tes
 
 ## Dec 6: the suite cut and the AI review (REQ-789)
 
-Abbas asked for the cut on Dec 6. The browser suite is now 4 jobs of the critical flows; page crawls, links, copy and SEO
+Abbas asked for the cut on Dec 6. The browser suite is now 6 jobs of the critical flows on one shared build; page crawls, links, copy and SEO
 moved to the nightly audits.yml; the AI review and AI fix jobs in ci.yml fix reds before a deploy. docs/testing.md has the
 review, the before and after counts and the rules.
 
@@ -127,3 +127,24 @@ In each train run `node scripts/agent-rules-digest.mjs` and commit office-agent/
 ## Guides reach production by migration only (Dec 12)
 
 A chapter edited in docs/guides/content is invisible on the site until a migration with a GUIDES block publishes it. CI runs scripts/check-guides-published.mjs on release branches: every chapter that differs from the train base must be called in a migration added since. Fix: add a migration with GUIDES markers and run `node supabase/seed/gen-guides.mjs NNNN`.
+
+## From merge to live (REQ-1387, Dec 25 2026)
+
+Abbas, Dec 25: "The CI/DC has to always be good, has to always be clean and work quickly, right?"
+
+One run of ci.yml with deploy=true does it all; nobody starts the website by hand.
+
+| Minute (estimate until the first real run) | What runs |
+| --- | --- |
+| 0 | `fast`, `db-fresh` (every migration, then a database dump), `site` (one build, as the server runs it) and the AI review, side by side |
+| 2 | `db-base` and the 6 `db` slices, each on the dump |
+| 5 | 6 browser jobs and the page speed job, each starting the one build with its database |
+| 11 | the database deploy, then deploy-vps.yml starts by itself (`tested=true`: the build was just tested) |
+| 17 | live and checked; then guides.yml and gsc.yml |
+
+- A release file (99_) that needs data the base files leave is listed in `supabase/tests/needs-base.txt` and runs after them.
+  Better: the test makes its own data and stays off the list. The list only shrinks.
+- A browser test never fails because another company's address is down (`watch` in web/tests/e2e/helpers.ts).
+- `web=false` on ci.yml deploys the database alone. deploy-vps.yml by hand still tests its own build first.
+- The reverse-order database pass runs in the nightly full run, not on the way to live.
+- App builds and films (apps-native.yml) wait in one line, so they never take the runners of a release.

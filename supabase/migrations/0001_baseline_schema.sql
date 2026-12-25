@@ -85602,7 +85602,7 @@ begin
       v_lines := v_lines || (s.statement_number || ': ' || (select string_agg(x ->> 'label', '; ') from jsonb_array_elements(v_problems) x));
     end if;
   end loop;
-  -- a lease or flat monthly payment owed (owner Dec 12 10:24 UTC: Andrew's lease "gets prorated by the number of days")
+  -- a lease or flat monthly payment owed (owner Dec 12 10:24 UTC: [person 16]'s lease "gets prorated by the number of days")
   -- with no statement of the month to pay it
   for s in select distinct o.id, coalesce(nullif(btrim(coalesce(o.first_name, '') || ' ' || coalesce(o.last_name, '')), ''), o.corporation_name, 'Owner') as who
              from owner_credits c join owners o on o.id = c.owner_id

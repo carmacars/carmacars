@@ -5,7 +5,7 @@
 -- contributed to that month or it's a rollover from insurance not being paid from the previous month.")
 -- Cause: the monthly invoice (0007 generate_owner_invoice, kept by every later wrapper) billed the start month by the day and
 -- spent the prepaid first month on it, then credited "the unused part to the next charge", month after month, until it ran
--- out. Karan's 2.5 months upfront (stored as $426 first and $284 last) paid October, November and part of December, so
+-- out. [person 4]'s 2.5 months upfront (stored as $426 first and $284 last) paid October, November and part of December, so
 -- December showed $151.16 and $233.61 instead of a full $284. The monthly run on the 15th also remade the previous month for
 -- every car, so a month an Admin had voided came back as a new draft (INV-1424, 1425, 1430, 1436, 1441, 1452, 1462 on Dec 15).
 --  1. app.insurance_batch_month(car): insurance months run from the 15th to the 14th; a car joins the batch of the 15th on

@@ -66,7 +66,7 @@ select test.ok('a lead owner with a not yet enrolled car, rented in March 2032, 
   exists (select 1 from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id
            where s.owner_id = test.id('owner:rq1026_lee') and s.statement_month = date '2032-03-01' and l.booking_id = test.id('booking:RQ1026-N')));
 
--- REQ-1026: a person with a login and no owner record is made an active owner from the login (Bassam), once, no email
+-- REQ-1026: a person with a login and no owner record is made an active owner from the login ([person 1]), once, no email
 select test.mk_user('rq1026_bw', 'renter');
 select app.req1026_make_owner('rq1026_bw@example.test', '+14165550126', 'Bea', 'Wren');
 select app.req1026_make_owner('rq1026_bw@example.test', '+14165550126', 'Bea', 'Wren');

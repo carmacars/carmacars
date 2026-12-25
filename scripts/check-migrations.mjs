@@ -18,6 +18,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = 'supabase/migrations';
 const BASE = process.env.MIGRATIONS_BASE || 'origin/main';
+// REQ-1382: files whose wording changed once, each pinned to its exact new content
+const WORDING = JSON.parse(readFileSync(join(ROOT, 'scripts/migrations-wording.json'), 'utf8')).files;
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 const problems = [];
@@ -52,7 +54,7 @@ if (base) {
     if (!now.has(path) && folded.has(path.slice(DIR.length + 1))) continue;
     if (!now.has(path)) { problems.push(`${path}: on ${BASE} but removed or renamed here (an applied migration stays)`); continue; }
     compared++;
-    if (now.get(path) !== blob) problems.push(`${path}: changed since ${BASE}; write a new migration instead of editing an applied one`);
+    if (now.get(path) !== blob && now.get(path) !== WORDING[path.slice(DIR.length + 1)]) problems.push(`${path}: changed since ${BASE}; write a new migration instead of editing an applied one`);
   }
 } else {
   console.log(`notice: ${BASE} is not available here, so the history check was skipped`);

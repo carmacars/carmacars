@@ -21,7 +21,7 @@ export default {
     small('The Late Fee is set out in section 4.4 and Schedule B of your Enrollment Agreement. Questions? Reply to this email.'),
   ],
   sample: {
-    first_name: 'Karan', invoice_number: 'INV-1090', applied: true,
+    first_name: 'Pat', invoice_number: 'INV-1090', applied: true,
     late_title: 'A Late Fee of $25.43 was added to invoice INV-1090',
     late_text: 'The insurance for your 2021 Hyundai Sonata was not paid on time. The Late Fee is 5% of the unpaid insurance of $450.00: $22.50 plus $2.93 HST.',
     late_how: 'The unpaid insurance and the Late Fee are deducted from your next statement, as two separate lines. There is nothing to do. You can also pay the invoice now from its page.',

@@ -64,6 +64,7 @@ on:
 
 permissions:
   contents: read
+  actions: write   # starts guides.yml and gsc.yml after a deploy
 
 concurrency:
   group: deploy-vps
