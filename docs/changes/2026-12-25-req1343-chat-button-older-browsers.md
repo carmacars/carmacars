@@ -4,7 +4,7 @@
 - A lint rule refuses the same mistake in any script.
 
 ## Guides
-- None: no button, page or path changed.
+- No guide change: no button, page or path changed.
 
 ## For renters
 - The chat button now also shows in older phone browsers.

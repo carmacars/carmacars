@@ -5,7 +5,7 @@
 - The deposit line in a booking no longer ends in two dots after "a.m." (REQ-946).
 
 ## Guides
-- None: no button, page or path changed.
+- No guide change: no button, page or path changed.
 
 ## For renters
 - A red check now confirms each finished step: booked, signed, paid.
