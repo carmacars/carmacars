@@ -14060,6 +14060,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: apps/carmacars-native/src/logic/report-error.test.ts, scripts/check-words.mjs (ci.yml fast, npm run check: words outside a Text, in every screen), scripts/crash-test.mjs, scripts/sim-tour.mjs (apps-native.yml sim-tour: the real app on the iPhone Simulator); GAP: a run on a phone with the store build
 - Done when: the Simulator tour opens every portal's screens with no close, and a week of the store build shows no crash in App Store Connect.
 
+### REQ-1366 A car posted on a partner site reaches CarmaCars as an owner's car waiting for approval (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:47 UTC (Abbas)
+- Owner: "but allow people to post cards onto a book and a jar directly, and then the stuff added there goes to karma cards or to a book through there, and do the same thing for jet skis, vehicles, chauffeur, boats, and small cities as well. So don't force people to go through the respective business, just allow it to be connected."
+- Rule: a car posted on a site with a Channel API key that has the scope cars:post becomes one owner lead here (one per reference), with the words the owner agreed to and the time. Without that agreement it is refused. No car is made or published by the call: the owner pipeline, the owner's agreement and an Admin's approval stay as they are. The sending site reads only received, in review, live or closed.
+- Owner (Dec 25 2026 00:45 UTC): "Make sure all future cars are automatically being added via and api or something". The public fleet API that partner sites read is kept 1 minute instead of 5.
+- Proof: supabase/migrations/7623_req1366_cars_posted_elsewhere.sql; web/src/app/api/channel/v1/[...path]/route.ts; docs/channel-api.md
+- Test: supabase/tests/99_req624_listing_key_read_only.sql (section 3)
+- Done when: on the live site a car posted on a partner site appears as an owner lead that names the site, a second send makes no second lead, and the site shows the owner where the car stands.
+
 ### REQ-1278 01 Motors and Sauga City Rentals each get their own read-only API: availability and leads for their cars (Dec 22 2026)
 - Status: in progress
 - Asked: Dec 22 2026 18:32 UTC (Abbas)
