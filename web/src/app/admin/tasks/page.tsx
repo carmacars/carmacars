@@ -45,7 +45,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Re
     <PageHead title={who ? `Tasks of ${who.full_name ?? who.email}` : 'Staff tasks'} kicker={`${count} shown`} purpose={person ? undefined : 'Every open task in every queue. Your own list is To do.'}>
       {person && <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/tasks">Everyone&apos;s tasks</Link>}
     </PageHead></PhoneTop></PhoneSlot>
-    <PhoneSlot at={2}><ListFilters id="admin-tasks-queue" base="/admin/tasks" sp={sp} chips={{ name: 'queue', label: 'Queue', value: sp.queue ?? '', options: [['', 'All queues'], ['admin', 'Admin'], ['cs', 'Customer service'], ['sales', 'Sales'], ['fleet', 'Fleet']] }} /></PhoneSlot>
+    <PhoneSlot at={2}><ListFilters id="admin-tasks-queue" base="/admin/tasks" sp={sp} chips={{ name: 'queue', label: 'Queue', value: sp.queue ?? '', options: [['', 'All queues'], ['admin', 'Admin'], ['cs', 'Customer service'], ['sales', 'Sales'], ['fleet', 'Fleet'], ['tech', 'Website (Claude)']] }} /></PhoneSlot>
     {/* r32: five chips; Finance's tasks and the done ones are links (the old ?queue= and ?status= still work) */}
     <p className="small"><Link prefetch={false} className="link" href="/admin/tasks?queue=finance">Finance tasks</Link> · <Link prefetch={false} className="link" href="/admin/tasks?status=done">Done tasks</Link></p>
     <PhoneSlot at={3}><PhoneWork testId="tasks" empty={{ icon: 'tick', title: 'No open tasks' }} rows={rows.map((r) => { const done = ['done', 'cancelled'].includes(String(r.status)); const href = where(r); return {

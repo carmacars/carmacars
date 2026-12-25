@@ -108,9 +108,9 @@ select test.throws('reject: a decided image is not decided twice', format($$sele
   test.fljob('FL-1'), test.flup('FL-1', 'licence_front')), 'not waiting for review');
 -- the renter sends a new front; the list still shows the booking while something waits
 select test.fl_upload('FL-1', 'licence_front');
+-- 7627: for 5 minutes a new photo is still being read
+update verification_uploads set uploaded_at = uploaded_at - interval '10 minutes' where booking_id = test.flb('FL-1');
 select test.eq('list: the new front and the two others wait', (select (x ->> 'waiting') from jsonb_array_elements(test.fl_door('fl_field_a', 'field_read', 'licences')) x), '3');
--- REQ-1367: a photo still being read is not approved; this one has had its few minutes
-update verification_uploads set uploaded_at = now() - interval '10 minutes' where booking_id = test.flb('FL-1') and status = 'submitted';
 select test.eq('approve all: the three waiting are approved, nothing refused, the driver is verified',
   (select (x ->> 'approved') || '/' || jsonb_array_length(x -> 'refused') || '/' || (x #>> '{readiness,all_drivers_verified}')
      from test.fl_door('fl_field_a', 'field_do', 'licence_approve_all', jsonb_build_object('job', test.fljob('FL-1'))) x), '3/0/true');
@@ -143,7 +143,7 @@ select test.eq('field staff on FL-2 see the front and back still waiting and the
   (select (x ->> 'waiting') from test.fl_door('fl_field_b', 'field_read', 'licence_review', jsonb_build_object('job', test.fljob('FL-2'))) x), '2');
 
 -- ================================================================ REQ-1100 (7318): one licence alert per booking, not one per image
-select test.eq('alerts: the licence sides and the new front of a booking make one "Licence to review" alert, not one per image',
+select test.eq('alerts: the licence sides and the new front of a booking make one "Licence to review" alert, not one per image; none for FL-1 to FL-3, whose field job checks the ID (7627)',
   (select count(*) || '/' || count(distinct entity_id) from app_events
     where payload ->> 'rule' = 'licence_review' and entity_id in (select test.flb(n) from unnest(array['FL-1', 'FL-2', 'FL-3', 'FL-4', 'FL-5']) n)), '2/2');
 

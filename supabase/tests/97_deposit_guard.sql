@@ -248,7 +248,7 @@ insert into test.dg select 'b10', public.server_deposit_capture_begin((test.dgd(
 insert into test.dg select 'f10', public.server_money_action_finish((test.dgv('b10') ->> 'payment_id')::uuid, '{"ok": false, "intent_status": "canceled", "error": "status of canceled"}');
 select test.eq('lapsed: the hold is recorded as lost and the deposit charged to the saved card (a step for the server)',
   (select status from test.dgd('DG-10')) || '/' || (test.dgv('f10') #>> '{next,next,action}') || '/' || (test.dgv('f10') #>> '{next,next,amount_cents}'), 'failed/deposit_charge/100000');
-select test.eq('Finance is told at once', (select priority || '/' || escalated from tasks where booking_id = test.dgb('DG-10') and task_type = 'deposit_hold_lapsed'), 'urgent/true');
+select test.eq('Finance is told at once, and may escalate it (REQ-1377)', (select queue || '/' || priority || '/' || escalated from tasks where booking_id = test.dgb('DG-10') and task_type = 'deposit_hold_lapsed'), 'finance/urgent/false');
 select public.server_money_action_finish((test.dgv('f10') #>> '{next,next,payment_id}')::uuid, '{"ok": true, "intent_id": "pi_dg10c", "charge_id": "ch_dg10c"}');
 select test.eq('charged: the deposit is a charged deposit, collected; the task is done',
   (select method || '/' || status || '/' || captured_cents from test.dgd('DG-10')) || '/' || (select status from tasks where booking_id = test.dgb('DG-10') and task_type = 'deposit_hold_lapsed'), 'charged/captured/100000/done');

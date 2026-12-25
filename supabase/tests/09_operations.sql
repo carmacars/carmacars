@@ -957,7 +957,7 @@ select test.eq('J a job 90 minutes away that nobody acknowledged is a Fleet task
   (select queue || '/' || priority || '/' || title from tasks where related_id = test.b('jobV') and task_type = 'job_unacknowledged'), 'fleet/high/Handover job at 10:00: not acknowledged');
 select test.eq('J an offer expiring within 6 hours goes to Sales', test.op_tasks('opO', 'chase_offer'), '1:sales:normal');
 select test.eq('J a car still out after its return time: an urgent Fleet task, and an Admin once it is 2 hours overdue',
-  test.op_tasks('opW', 'late_return') || ' ' || test.op_tasks('opW', 'late_return_admin'), '1:fleet:urgent 1:admin:urgent');
+  test.op_tasks('opW', 'late_return') || ' ' || test.op_tasks('opW', 'late_return_admin'), '1:fleet:urgent 1:cs:urgent');
 select test.eq('J the opening checks are raised an hour before they are due, the closing checks not yet',
   (select string_agg(task_type || ':' || to_char(due_at at time zone 'America/Toronto', 'HH24:MI'), ' ') from tasks where dedupe_key in ('opening_checks:2031-09-04', 'closing_checks:2031-09-04')), 'opening_checks:09:00');
 select test.eq('J a second run a minute later has nothing new to do', app.job_ops_watch(test.at('2031-09-04 08:31')), 'not_due');
@@ -1263,7 +1263,7 @@ insert into rq_live select 1, app.req_live_audit_report('{"results": [{"id": "RE
 insert into rq_live select 2, app.req_live_audit_report('{"results": [{"id": "REQ-999901", "title": "T", "status": "done", "ok": false, "failed": ["page / has x"]}]}');
 select test.eq('REQ-1021 a failed done REQ opens one Admin To do, twice the same',
   (select string_agg(r ->> 'opened', '/' order by k) from rq_live)
-  || '/' || (select count(*) from tasks where dedupe_key = 'req_live:REQ-999901' and queue = 'admin' and status = 'open'), '1/0/1');
+  || '/' || (select count(*) from tasks where dedupe_key = 'req_live:REQ-999901' and queue = 'tech' and status = 'open'), '1/0/1');
 insert into rq_live select 3, app.req_live_audit_report('{"results": [{"id": "REQ-999902", "status": "in progress", "ok": false}, {"id": "REQ-999901", "status": "done", "ok": true}]}');
 select test.eq('REQ-1021 a REQ not done never opens one; the To do closes when the check passes',
   (select r ->> 'closed' from rq_live where k = 3)

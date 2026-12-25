@@ -9,7 +9,7 @@ import { releaseCustomerTracker } from '@/server/actions/tracker-customer-admin'
 import { payIdentityReveal, spendDo } from '@/server/actions/field-work';
 import { insuranceDo, insuranceFaxInfo, insuranceFaxMarked, insuranceParse } from '@/server/actions/insurance';
 import { offersDo } from '@/server/actions/offers';
-import { logExpense, saveSupplierQuote } from '@/server/actions/ops-uploads';
+import { logExpense, receiptInboxPhoto, saveSupplierQuote } from '@/server/actions/ops-uploads';
 import { staffDo, staffRead, uploadNotice, uploadRentalForm, uploadRentalSignature } from '@/server/actions/staff-tools';
 import { draftClose, draftSave } from '@/server/actions/supply';
 
@@ -95,6 +95,9 @@ export const FNS: Record<string, PortalFn> = {
   'claims.tollReadContext': () => staffRead('toll_read_context'),
   'claims.financeFeedSync': () => financeFeedSync(),
   'claims.releaseCustomerTracker': (p) => releaseCustomerTracker(p.id as string),
+  'claims.receiptInboxPhoto': (p) => receiptInboxPhoto(p.id as string),
+  // REQ-976: the website's Record a payment, its receipt optional
+  'claims.recordPayment': async (p) => { const fd = new FormData(); fd.set('payment', JSON.stringify(p.payment)); if (p.proof) fd.set('proof', file(p.proof)); return (await import('@/server/actions/money-edits')).recordPayment(fd); },
   'claims.recordBookingPayment': (p) => offersDo('record_booking_payment', p.p as Record<string, unknown>),
   'claims.fieldSpendDecide': (p) => spendDo('field_spend_decide', p.p as never),
   'claims.fieldSpendPaidBack': (p) => spendDo('field_spend_paid_back', p.p as never),

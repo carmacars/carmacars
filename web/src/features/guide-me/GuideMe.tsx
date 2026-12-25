@@ -17,7 +17,7 @@ const LOCAL = 'cc-guide-me-run';
 const OFFERED = 'cc-guide-me-offered';
 const GUIDE_HREF: Record<string, string> = { admin: '/admin/guide', va: '/staff/guide', field: '/staff/field/guide', owner: '/owner/guide', renter: '/account/guide', investor: '/investor/guide' };
 // never over Report a bug, the field tabs, or a primary button other than the one it points at
-const AVOID = '[data-testid="bug-report-open"], [data-bug-report-ui], .fp-tabs, .btn--primary';
+const AVOID = '[data-testid="bug-report-open"], [data-bug-report-ui], .btn--primary';
 // REQ-1178: the call panel, its chips and the phone lie over the card: the card goes beside them
 const CALL = '.cpop-panel, .cpop-chip, .vc, .vc-bar';
 const NONE: string[] = [];

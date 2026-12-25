@@ -170,11 +170,11 @@ select test.throws('checks: a Problem needs a note',
 select app.raise_task(p_type => 'opening_checks', p_title => 'Opening checks', p_due_at => app.local_midnight(app.today()) + interval '9 hours', p_dedupe => 'gc_opening');
 create temp table gc_dc as select public.door(test.id('gc_fleet'), null, 'va_do', 'daily_check_save', jsonb_build_object('kind', 'opening', 'items', jsonb_build_object('1', jsonb_build_object('result', 'ok'),
     '2', jsonb_build_object('result', 'ok'), '3', jsonb_build_object('result', 'ok'), '4', jsonb_build_object('result', 'problem', 'note', 'GC-2 not back; calling'), '5', jsonb_build_object('result', 'ok')))) r;
-select test.eq('checks: the check is recorded with who did it; a Problem escalates to an Admin; the opening task closes',
+select test.eq('checks: the check is recorded with who did it; a Problem goes to Fleet (REQ-1377); the opening task closes',
   (select (r ->> 'problems') from gc_dc) || '/' || (select completed_by from daily_checks where check_date = app.today() and kind = 'opening')
     || '/' || (select queue || ':' || escalated from tasks where task_type = 'daily_check_problem' and related_id = ((select r from gc_dc) ->> 'id')::uuid)
     || '/' || (select status from tasks where dedupe_key = 'gc_opening'),
-  '1/' || test.id('gc_fleet') || '/admin:true/done');
+  '1/' || test.id('gc_fleet') || '/fleet:false/done');
 select test.throws('checks: customer service does not fill the Fleet checks',
   format($$select public.door(%L, null, 'va_read', 'daily_check', '{}'::jsonb)$$, test.id('gc_cs')), 'Fleet work');
 
