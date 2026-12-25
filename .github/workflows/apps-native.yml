@@ -637,7 +637,7 @@ jobs:
   # REQ-1323 (Abbas Dec 24: "simulate all the app builds ... in iPhone Duo, iPad, regular iPhone, all of the modes"): the real app
   # with real touches on three devices. The site runs once on Linux and its answers are kept, so a Mac has only the Simulator.
   devices-site:
-    if: inputs.platform == 'sim-devices' && inputs.apps_run == ''
+    if: inputs.platform == 'sim-devices'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -650,7 +650,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           # the web export's own package: the app itself does not ship it
-          npm i --no-save --no-audit --no-fund react-native-web@0.21.4
+          npm i --no-save --legacy-peer-deps --no-audit --no-fund react-native-web@0.21.4
           npx expo export --platform web --output-dir build/web
           node scripts/real-photos.mjs
           node scripts/record-answers.mjs --up http://localhost:3000 --web build/web --dir build/answers
@@ -683,7 +683,7 @@ jobs:
 
   devices:
     needs: [devices-site, devices-app]
-    if: inputs.platform == 'sim-devices' && !cancelled() && needs.devices-app.result != 'failure' && needs.devices-app.result != 'cancelled' && (needs.devices-app.result == 'success' || inputs.apps_run != '')
+    if: inputs.platform == 'sim-devices' && !cancelled() && needs.devices-site.result == 'success' && needs.devices-app.result != 'failure' && needs.devices-app.result != 'cancelled' && (needs.devices-app.result == 'success' || inputs.apps_run != '')
     runs-on: xcode-27
     timeout-minutes: 80
     strategy:
@@ -703,7 +703,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - uses: actions/download-artifact@v4
-        with: { pattern: "devices-*", merge-multiple: true, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
+        with: { name: devices-answers, path: apps/carmacars-native/build }
+      - uses: actions/download-artifact@v4
+        with: { name: devices-app, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
       - name: The Simulator
         run: bash scripts/sim-devices.sh boot ${{ matrix.kind }}
       - name: Every portal, with real touches

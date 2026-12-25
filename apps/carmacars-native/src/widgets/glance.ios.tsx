@@ -216,4 +216,6 @@ const Glance = (props: GlanceProps, env: WidgetEnvironment<Config>) => {
     </VStack>);
 };
 
-export default createWidget<GlanceProps, Config>('Glance', Glance, { faces: '', pics: '', show: '', at: '', state: 'new' });
+/** Creating the widget gives the phone its drawing; the app does it again when the phone did not keep it (widgets/sync.ts). */
+export const newWidget = () => createWidget<GlanceProps, Config>('Glance', Glance, { faces: '', pics: '', show: '', at: '', state: 'new' });
+export default newWidget();
