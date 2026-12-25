@@ -12716,7 +12716,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:19 UTC and 20:28 UTC (Abbas)",
   "done_when": "on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.",
-  "reason": "migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts",
+  "reason": "migrations/7548_req1354_etransfer_pairs_itself.sql; migrations/7731_req1354_report_waits_for_its_part.sql; web/src/features/money/interac-dkim.ts",
   "test": "supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts"
  },
  {
