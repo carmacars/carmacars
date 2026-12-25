@@ -11,7 +11,21 @@ import type { Lane } from './lanes';
 // components/portal-ui/queue.css.
 
 /** The single most urgent task, as a dark card: what it is, how long it has waited, and the action in one click. */
-export function NextUp({ task, lane, now, target, userId }: { task: Task | null; lane: Lane | null; now: number; target: number; userId: string }) {
+export function NextUp({ task, lane, now, target, userId, waiting = null }: { /** REQ-1299: with no task, the renter who waits longest (a request, a chat) */ waiting?: WaitingItem | null; task: Task | null; lane: Lane | null; now: number; target: number; userId: string }) {
+  if ((!task || !lane) && waiting) {
+    return (
+      <section className="va-next" aria-labelledby="va-next-h" data-testid="va-next">
+        <span className="va-next__icon" aria-hidden="true"><PuIcon name="clock" /></span>
+        <div className="va-next__body">
+          <h2 className="va-next__kicker" id="va-next-h">Next up: {waiting.what.toLowerCase()}</h2>
+          <p className="va-next__title">{waiting.who}</p>
+          {waiting.detail && <p className="va-next__meta"><span>{waiting.detail}</span></p>}
+        </div>
+        <div className="va-next__timer"><WaitTimer since={waiting.since} targetMin={target} now={now} bar testId="va-next-timer" /></div>
+        <div className="va-next__actions"><Link prefetch={false} className="btn btn--primary" href={waiting.href} data-testid="va-next-open">{waiting.cta}</Link></div>
+      </section>
+    );
+  }
   if (!task || !lane) {
     return (
       <section className="va-next va-next--clear" aria-labelledby="va-next-h" data-testid="va-next">
@@ -93,7 +107,7 @@ export function ReplyBoard({ items, now, target, more }: { items: WaitingItem[];
         <p className="va-section__note">{items.length ? `${items.length} waiting${late ? `, ${late} past ${target} minutes` : ''}. Oldest first.` : `Every renter has a reply. Target: ${target} minutes.`}</p>
       </div>
       {items.length ? (
-        <ul className="va-replies">{items.map((i) => (
+        <ul className="va-replies">{/* order: the longest waiting first (REQ-109) */ items.map((i) => (
           <li key={i.key} className="va-reply" data-testid={i.testId}>
             <WaitTimer since={i.since} targetMin={target} now={now} bar />
             <span className="va-reply__text"><span className="va-reply__what">{i.what}</span><span className="va-reply__who">{i.who}{i.detail ? <span className="va-reply__detail">{i.detail}</span> : null}</span></span>

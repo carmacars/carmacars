@@ -567,6 +567,10 @@ function build() {
   add('r883-checkout-findings-tires',
     S('See it: findings and tires', 'Tick what you found at the check-out, take the photos, and keep the tire size and season on the car.',
       flow('Findings and tires', [['check', 'Tick what you found'], ['camera', 'Take the photos'], ['doc', 'Tire size and season']])));
+  // REQ-1277 (7393): check the records before confirming
+  add('r1277-check-the-records',
+    S('See it: check the records', 'Read the booking, the agreement, the payments and our messages before you confirm anything.',
+      flow('Check before you confirm', [['doc', 'Booking and agreement'], ['check', 'Payments and messages'], ['doc', 'Confirm']])));
   // REQ-804 (6091): a field person's check-in or check-out entered by Fleet or an Admin
   add('r804-on-behalf',
     S('See it: check in or out for a field person', 'Open the booking, pick the field person, upload the photos and the selfie they sent, then save. They keep the credit.',

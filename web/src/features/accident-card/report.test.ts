@@ -23,6 +23,9 @@ test('what happened, anyone hurt and can it be driven are required; the rest is 
   assert.match(draftProblem(d)!, /driven/);
   d.drivable = 'yes';
   assert.equal(draftProblem(d), null);
+  d.occurred_at = '2026-12-10T15:06';
+  assert.match(draftProblem(d, new Date('2026-12-10T20:00:00Z'))!, /future/, '3:06 pm in Toronto is 20:06 UTC, whatever the zone of the browser or the server');
+  assert.equal(draftProblem(d, new Date('2026-12-10T20:05:00Z')), null);
   d.occurred_at = '2999-01-01T10:00';
   assert.match(draftProblem(d)!, /future/);
 });
@@ -33,6 +36,9 @@ test('the payload: the other party only when given, answers as booleans', () => 
   assert.equal(p.other_party, null);
   assert.equal(p.anyone_hurt, false);
   assert.equal(p.drivable, true);
+  assert.equal(draftPayload('b1', { ...d, occurred_at: '2026-12-10T10:00' }).occurred_at, '2026-12-10T15:00:00.000Z', 'the box is Toronto time (winter)');
+  assert.equal(draftPayload('b1', { ...d, occurred_at: '2026-07-10T10:00' }).occurred_at, '2026-07-10T14:00:00.000Z', 'the box is Toronto time (summer)');
+  assert.equal(draftPayload('b1', { ...d, occurred_at: '2026-12-10T15:00:00.000Z' }).occurred_at, '2026-12-10T15:00:00.000Z', 'the app sends the instant');
   const q = draftPayload('b1', { ...d, other_plate: 'ABCD 123' });
   assert.deepEqual(q.other_party, { name: '', phone: '', plate: 'ABCD 123', coverage: '' });
 });

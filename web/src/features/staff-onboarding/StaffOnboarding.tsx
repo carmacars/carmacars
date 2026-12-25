@@ -15,7 +15,7 @@ export function StaffOnboarding({ rows }: { rows: OnboardingRow[] }) {
       <p className="small">{held.length ? `${held.length} not fully onboarded: they open only Welcome and their onboarding until done.` : 'Everyone is onboarded.'} The order: the academy, the staff agreement, then the WhatsApp groups (Sales: the Sales group and the Team group; everyone else the Team group), confirmed by the person or marked here.</p>
       {bulk.length > 0 && <div><Act ops action="staff_whatsapp_mark_all" label={`Mark joined: ${bulk.length} signed, not confirmed`} variant="primary" refresh={REFRESH} done="Marked."
         confirm={`Mark the WhatsApp groups joined for ${bulk.map((r) => r.name).join(', ')}?`} testId="onboarding-mark-all" /></div>}
-      <ul className="mr-list">{rows.map((r) => (
+      <ul className="mr-list">{/* order: the staff by name */ rows.map((r) => (
         <li key={r.user_id} data-testid={`onboarding-row-${r.user_id}`}>
           <span><b>{r.name}</b> ({STEP_LABEL[r.onboarded ? 'done' : r.state.step]}): {rowWords(r)}
             {!r.onboarded && waitingWords(r.state.waiting_on) && <span className="small muted" data-testid={`onboarding-row-waiting-${r.user_id}`}><br />{waitingWords(r.state.waiting_on)}</span>}</span>

@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { money } from '@/lib/format';
 import { day } from '@/features/owner/Blocks';
 import { STATUS_LABEL, type OwnerHistory } from './model';
@@ -16,7 +17,7 @@ export function ServiceHistory({ h }: { h: OwnerHistory }) {
       {h.tires && <p className="small">Tires on the car: <b>{h.tires.season}</b>{h.tires.tread_mm !== null ? `, ${h.tires.tread_mm} mm of tread` : ''}.</p>}
       {due.length > 0 && <ul className="small" data-testid="owner-service-due">{due.map((i) => <li key={i.label}><b>{i.label}</b>: {STATUS_LABEL[i.status].toLowerCase()}{i.detail ? ` (${i.detail})` : ''}</li>)}</ul>}
       {h.records.length ? (
-        <ul className="ow-rows" data-testid="owner-service-history">{h.records.map((r, n) => (
+        <ul className="ow-rows" data-testid="owner-service-history">{newestFirst(h.records, 'done_on').map((r, n) => (
           <li key={n}><span>{r.items ?? 'Service'}</span><span className="ow-amount">{r.billed_to_you_cents !== null ? money(r.billed_to_you_cents, { cents: true }) : ''}</span>
             <span className="ow-meta"><span>{day(r.done_on)}</span>{r.odometer_km ? <span>{r.odometer_km.toLocaleString('en-CA')} km</span> : null}{r.shop ? <span>{r.shop}</span> : null}<span>Paid by: {r.paid_by}</span></span></li>))}
         </ul>
@@ -24,7 +25,7 @@ export function ServiceHistory({ h }: { h: OwnerHistory }) {
       {/* r50 (4000): the monthly check-in visits of a long rental: the car's condition as we found it */}
       {(h.checkins?.length ?? 0) > 0 && <>
         <h3 className="d5" id="ow-ci">Check-in visits</h3>
-        <ul className="ow-rows" aria-labelledby="ow-ci" data-testid="owner-checkins">{h.checkins!.map((c, n) => (
+        <ul className="ow-rows" aria-labelledby="ow-ci" data-testid="owner-checkins">{newestFirst(h.checkins!, 'done_on').map((c, n) => (
           <li key={n}><span>{c.summary}</span><span className="ow-amount" />
             <span className="ow-meta"><span>{day(c.done_on)}</span>{c.odometer_km ? <span>{c.odometer_km.toLocaleString('en-CA')} km</span> : null}{c.tread_mm !== null ? <span>Tread {c.tread_mm} mm</span> : null}{c.next_service ? <span>Next: {c.next_service}</span> : null}</span></li>))}
         </ul></>}

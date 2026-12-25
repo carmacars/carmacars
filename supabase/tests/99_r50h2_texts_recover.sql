@@ -214,6 +214,8 @@ select test.eq('every renter and staff notice a person acts on has a push topic 
   (select count(*) from notification_catalogue where in_catalogue and push_topic is null and category = 'transactional'
      and audience in ('renter', 'owner', 'partner', 'staff_field', 'staff_va_cs', 'staff_va_finance', 'staff_va_fleet', 'staff_va_sales', 'staff_admin')
      and code !~ '(code|sign_in_link|password_reset|digest|summary|_weekly|staff_alert_|transcript|auto_reply|account_created|lead_welcome|text_fell_back|game_code|contact_confirm|email_confirm|partner_invite)'), 0::bigint);
+select test.ok('an alert may open the pages REQ-1339 and REQ-1340 added (7570, REQ-1088)',
+  position('^/admin/send-to-sign$' in pg_get_functiondef('app.alert_routes()'::regprocedure)) > 0 and position('^/admin/supplier-quotes$' in pg_get_functiondef('app.alert_routes()'::regprocedure)) > 0);
 delete from notification_outbox where dedupe_key like 'zrh2-appy:%';
 delete from notify_prefs where subject_id = (select uid from zrh2_appy);
 delete from notify_profiles where subject_id = (select uid from zrh2_appy);

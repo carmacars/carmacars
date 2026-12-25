@@ -333,6 +333,7 @@ const LABELS: Record<string, string> = {
   notify_lead_new: 'New lead: alert staff (app and phone)', notify_request_unfinished: 'Unfinished request: alert staff (app and phone)',
   notify_owner_lead_new: 'New owner lead: alert staff (app and phone)', notify_hot_visitor: 'Hot visitor: alert staff (app and phone)',
   notify_lead_burst_count: 'Lead alerts: more than this many in the window become one alert', notify_lead_burst_minutes: 'Lead alerts: the window (minutes)',
+  api_access_enabled: 'API keys and Claude connections work', api_calls_per_minute: 'API keys: calls one key may make a minute', api_payout_daily_cap_cents: 'API keys: the most all keys of one person may send in payouts in a day', api_payout_window: 'API keys: when a key may send payouts',
   alert_money_threshold_cents: 'Staff alert for a payment at or over (cents)', alert_escalate_enabled: 'Pass on an urgent alert nobody opened',
   alert_escalate_minutes: 'Pass it on after (minutes)', alert_brief_enabled: 'Morning brief (8 am) and evening wrap (9 pm)',
   alert_burst_count: 'Group alerts: more than this many of one kind in the window', alert_burst_minutes: 'Group alerts: the window (minutes)',
@@ -539,6 +540,7 @@ const HINTS: Record<string, string> = {
   sms_generic_text: '{{subject}} is the email\'s subject and {{link}} the page. Keep CarmaCars and {{link}}; no long dashes. Every customer email has its own text, so this is only for one added later.',
   sms_stop_confirm_text: 'Quo sends no confirmation of its own. Texted once, right away (even in the quiet hours), when someone replies STOP. Name CarmaCars and say how to undo it (START).',
   sms_start_confirm_text: 'Texted once, right away, when someone replies START. Name CarmaCars and say how to stop (STOP).',
+  api_payout_daily_cap_cents: 'Needs two-step sign-in. At most $50,000. 0: none.', api_payout_window: 'Needs two-step sign-in. Any day: a key does not wait for the Sunday call; every other check stays.',
   deposit_timing: 'On the morning of pickup day (the default): the deposit hold is placed on the card on file at the hour below (at once when the booking is confirmed later that day, from midnight when the pickup is earlier). If it does not go through, the renter gets the deposit link and staff a task "Deposit not taken". At handover (old): the hold is taken at the handover, with the deposit link texted before pickup.',
   deposit_auto_hour: 'The hour, Toronto time (0 to 23), the deposit hold is placed on the pickup day (8: 8:00 am).',
   deposit_extended_holds: 'On: the card processor approved extended authorization on the account. Every deposit hold (the pay link, the saved card on the pickup day, Re-authorize) asks the card processor for an extended authorization: about 30 days on Visa, Mastercard, Amex and Discover cards. A card that does not allow it gets a standard hold (about 7 days). Never used on the rental payment.',
@@ -589,6 +591,7 @@ function fieldForBase(k: string, v: unknown, options?: Array<[string, string]>):
 const OPTIONS: Record<string, Array<[string, string]>> = {
   search_scope: [['full', 'Full (every page)'], ['core', 'Core (about 23,000 pages)']],
   card_provider: [['airwallex', 'Airwallex']],
+  api_payout_window: [['any_day', 'Any day (default)'], ['call', 'Only around the Sunday call']],
   card_types_accepted: [['credit', 'Credit only (default)'], ['any', 'Credit, debit and prepaid']],
   deposit_timing: [['pickup_day', 'On the morning of pickup day (default)'], ['handover', 'At handover (old)']],
   owner_revenue_visibility: [['right_away', 'Right away (default)'], ['after_return', 'After the return'], ['statement', 'When the statement is approved']]

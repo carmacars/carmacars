@@ -46,9 +46,9 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
     return <><PageHead title="Countdowns" purpose="Red within 24 hours or late, amber within 48." />
       <CountdownTable c={c} base="/staff/money?tab=countdowns" bookingBase="/staff/bookings" /></>;
   }
-  if (tab === 'payments') return <Payments ctx={ctx} status={one('status')} />;
-  if (tab === 'refunds') return <Refunds ctx={ctx} status={one('status')} />;
-  if (tab === 'deposits') return <Deposits ctx={ctx} />;
+  if (tab === 'payments') return <Payments ctx={ctx} status={one('status')} sort={one('sort')} />;
+  if (tab === 'refunds') return <Refunds ctx={ctx} status={one('status')} sort={one('sort')} />;
+  if (tab === 'deposits') return <Deposits ctx={ctx} sort={one('sort')} />;
   // 0547: invoices to partners (body shops, tow trucks, storage) and the money they send
   // r29 (0581): kickbacks and repair costs for the business, by owner and by car
   if (tab === 'kickbacks') return <ProfitExtras userId={ctx.user.id} aal={ctx.aal} level="business" sp={Object.fromEntries(['from', 'to'].map((k) => [k, one(k)]))} base="/staff/money?tab=kickbacks" carLink={(v) => `/staff/vehicles/${v}`} />;

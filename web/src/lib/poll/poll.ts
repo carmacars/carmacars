@@ -9,9 +9,9 @@ export const IDLE_AFTER_MS = 120_000;
 export const IDLE_EVERY_MS = 60_000;
 
 /** Whether a tick that runs every `baseMs` should ask now. Pure. */
-export function pollDue(now: number, lastRun: number, lastActive: number, baseMs: number): boolean {
+export function pollDue(now: number, lastRun: number, lastActive: number, baseMs: number, idleEvery = IDLE_EVERY_MS): boolean {
   const idle = now - lastActive >= IDLE_AFTER_MS;
-  const every = idle ? Math.max(baseMs, IDLE_EVERY_MS) : baseMs;
+  const every = idle ? Math.max(baseMs, idleEvery) : baseMs;
   return now - lastRun >= every - 250;
 }
 
@@ -25,13 +25,13 @@ function listen() {
 }
 
 /** A gate for a setInterval tick: true when the screen is visible and the pace says it is time. */
-export function poller(baseMs: number): () => boolean {
+export function poller(baseMs: number, idleEvery = IDLE_EVERY_MS): () => boolean {
   listen();
   let lastRun = Date.now();
   return () => {
     if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return false;
     const now = Date.now();
-    if (!pollDue(now, lastRun, lastActive, baseMs)) return false;
+    if (!pollDue(now, lastRun, lastActive, baseMs, idleEvery)) return false;
     lastRun = now;
     return true;
   };

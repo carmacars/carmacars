@@ -224,6 +224,8 @@
 
 .fd-odo__box { position: relative; display: block; }
 .fd-odo__box .fd-num { padding-right: 4rem; }
+/* the tick of a filled-in field stands left of the km, not on it */
+.fd-odo__box .fd-num[data-mo-valid] { background-position: right 3.75rem center; padding-right: 6rem; }
 .fd-odo__unit { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); font-weight: 700; font-size: 1.25rem; color: var(--grey-600); pointer-events: none; }
 
 /* fuel in eighths: a row of segments to tap, E to F */
@@ -283,6 +285,7 @@
 .fd-shotgrid li.is-failed .fd-shot { border-color: var(--fd-bad); background: var(--fd-bad-bg); }
 .fd-shotgrid li.is-failed .fd-shot__state { color: var(--fd-bad); }
 .fd-shots li { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--fd-hair); }
+.fd-shots li > span:last-child:not(:first-child) { flex: none; max-width: 60%; } /* REQ-1307: "7 h 20 min" stood one word a line */
 .fd-shots li.is-done b::after { content: " \2713"; color: var(--fd-ok); }
 .fd-cam { cursor: pointer; flex-shrink: 0; }
 
@@ -319,8 +322,9 @@
 .fd-office { font-size: var(--fs-sm); }
 
 /* the desktop: the phone column, centred, with room around it */
+@media (min-width: 40rem) { .fd__frame { max-width: 44rem; } }
 @media (min-width: 48rem) {
-  .fd__frame { padding-top: var(--s-5); }
+  .fd__frame { padding-top: var(--s-5); } /* REQ-1307: 30rem left a week of shifts in three 150 px cards on an iPad */
   .fd-next__time { font-size: 4rem; }
 }
 

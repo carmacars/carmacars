@@ -30,7 +30,7 @@ export function DateRangePicker({ id, label, fromName = 'from', toName = 'to', f
   const submit = useRef(false);
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 43.99rem)');
+    const mq = window.matchMedia('(max-width: 43.99rem), (max-height: 30rem)');
     const set = () => setPhone(mq.matches);
     set(); mq.addEventListener('change', set); return () => mq.removeEventListener('change', set);
   }, []);

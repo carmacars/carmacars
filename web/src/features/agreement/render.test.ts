@@ -138,3 +138,13 @@ test('r50: the signer\'s drawn signature is printed on their own row only, never
   const all = pages.map((p) => p.text).join(' ');
   assert.ok(all.includes(COUNTERSIGN.slice(0, 30)), 'Part 2 prints the CarmaCars countersignature wording');
 });
+
+test('REQ-1307: an invoice never puts one last line alone on another page, and a long one keeps its rows', async () => {
+  const doc = async (rows: number) => read(await agreementPdf([{ t: 'title', text: 'Invoice' }, { t: 'table', head: ['Item', ''], kv: true, rows: Array.from({ length: rows }, (_, i) => [`Line ${i}`, '$1.00']) },
+    { t: 'p', text: 'Please quote the invoice.' }], { title: 'Invoice', createdAt: new Date(AT), brand: true, valuesRight: true, footer: 'Invoice.' }));
+  let full = 20; while ((await doc(full + 1)).length === 1) full++; // the most rows one page takes
+  assert.ok(full > 29, `the rows move closer before a second page starts (${full})`);
+  const two = await doc(full + 1);
+  assert.equal(two.length, 2);
+  assert.ok(two[1]!.items.length > 5, 'the second page holds more than one line');
+});

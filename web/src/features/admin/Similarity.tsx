@@ -13,7 +13,7 @@ const KIND: Record<Flag['kind'], string> = { vin: 'VIN one character apart', pla
 
 export function SimilarityTable({ rows, base, refresh, showVehicle = true }: { rows: Flag[]; base: '/admin' | '/staff'; refresh: string[]; showVehicle?: boolean }) {
   return (
-    <Table<Flag> testId="similar-cars" rows={rows} empty="No possible duplicates." cols={[
+    <Table<Flag> order="cars to compare, no date" testId="similar-cars" rows={rows} empty="No possible duplicates." cols={[
       ...(showVehicle ? [{ key: 'vehicle_name', label: 'Car', render: (r: Flag) => base === '/admin' ? <a className="link" href={`/admin/vehicles/${r.vehicle_id}`}>{r.vehicle_name}</a> : r.vehicle_name }] : []),
       { key: 'kind', label: 'Looks like', render: (r) => <><b>{KIND[r.kind]}</b>{r.blocking ? <span className="adm-flag">stops publishing</span> : null}<br /><span className="small">{r.other_vehicle_name}{r.other_plate ? ` (${r.other_plate})` : ''}</span></> },
       { key: 'detail', label: 'Detail', className: 'wrap' },

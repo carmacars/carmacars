@@ -203,6 +203,8 @@ function evaluate(form: Scope) {
     for (const a of alerts) {
       for (const id of fieldsNamedIn(a.text, refs)) {
         const c = document.getElementById(id) as Control | null;
+        // the choices of one question carry its name: it is one thing to fix, not five
+        if (c?.type === 'radio' && [...desired.keys()].some((x) => x.type === 'radio' && x.name === c.name)) continue;
         if (c && st.dismissed.get(c) !== a.text && !desired.has(c)) desired.set(c, { message: a.text, stale: st.stale.has(a.text), src: 'server' });
       }
     }

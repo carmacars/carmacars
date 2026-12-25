@@ -40,11 +40,12 @@ export interface SignedRequest {
   record: { signer_role: string; signer_name: string; method: string; signed_at: string; ip_address: string | null; user_agent: string | null; provider_signature: string | null; typed_name: string | null; initials: Record<string, string> | null };
 }
 
-/** A drawn signature, checked and stored once (a signing package uses the one file for each of its documents). */
-export async function storeDrawnSignature(userId: string, dataUrl: string): Promise<string> {
+/** A drawn signature, checked and stored once (a signing package uses the one file for each of its documents). folder: the
+ *  signer's account, or pdf-sign for a signer who has none (REQ-1339). */
+export async function storeDrawnSignature(folder: string, dataUrl: string): Promise<string> {
   const png = pngBytes(dataUrl);
   if (!png) throw new Error('Please sign your name in the box.');
-  const path = `signatures/${userId}/${crypto.randomUUID()}.png`;
+  const path = `signatures/${folder}/${crypto.randomUUID()}.png`;
   await (await storage()).put('agreements', path, png, 'image/png');
   return path;
 }

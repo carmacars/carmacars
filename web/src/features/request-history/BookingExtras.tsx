@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { when } from '@/features/agreement/model';
 import { Card } from '@/features/admin/ui';
@@ -29,7 +30,7 @@ export function RideshareStaffCard({ f, lettersHref }: { f: RideshareFacts | nul
   if (!f || f.requests.length === 0) return null;
   return (
     <Card title="Rideshare documents" testId="rideshare-staff">
-      <ul className="small">{f.requests.map((r) => <li key={r.id}>{r.labels.join(', ')} · {when(r.created_at)}</li>)}</ul>
+      <ul className="small">{newestFirst(f.requests, 'created_at').map((r) => <li key={r.id}>{r.labels.join(', ')} · {when(r.created_at)}</li>)}</ul>
       <p className="small muted">The renter made the rental agreement copy, the coverage letter and the vehicle letter from their booking. The letters name only the company.</p>
       <p><Link prefetch={false} className="btn btn--ghost btn--sm" href={lettersHref} data-testid="rideshare-staff-open">See the letters</Link></p>
     </Card>

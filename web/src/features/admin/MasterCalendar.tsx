@@ -5,6 +5,7 @@ import './master-calendar.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { money } from '@/lib/format';
+import { DAYS, MONTHS, addDays, dow, torontoInstant, torontoToday } from '@/lib/dates';
 import { when } from '@/features/agreement/model';
 import { useDoor } from './door';
 import { BAR, lane, rowHeight, stack, topOf } from './calendar-stack';
@@ -18,6 +19,8 @@ import { GROUP_H, JOB_H, NO_FILTER, VIRTUAL_FROM, chipWords, filterCount, groupC
   type AvailFilter, type FleetFilter, type GroupBy, type JobEntry } from './calendar-fleet';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarFilterBar, clearCarFilter, useCarFilter } from '@/features/car-picker/CarFilter';
+import { carChosen } from '@/features/car-picker/model';
 // The master calendar (03-admin.md section 5): vehicles as rows, days as columns. Bookings are bars by
 // status (requests and offers hatched on the lower lane, non-blocking bookings outlined), blocks striped,
 // Turo trips teal, jobs as small named chips under the bars (r48 ops: the Return check-out with its time and the Post-trip
@@ -45,8 +48,10 @@ const SNAP = 30 * 60_000;
 const DRAGGABLE = ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent'];
 const FLEET_KEY = 'cc-cal-fleet';
 const HEAD_H = 52;
-const torontoMidnight = (d: Date) => { const s = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); return new Date(`${s}T00:00:00`); };
-const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// REQ-1302: the calendar's days are Toronto days whatever zone the browser is in. Read in the browser's own zone, staff abroad
+// got the wrong days and the page did not match the server's (React #418).
+const midnight = (iso: string) => new Date(torontoInstant(iso, '00:00'));
+const torontoMidnight = (d: Date) => midnight(torontoToday(d));
 const snap = (ms: number) => Math.round(ms / SNAP) * SNAP;
 
 function cls(e: Entry, now: number) {
@@ -99,9 +104,8 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
   const [onlyNonBlocking, setOnlyNonBlocking] = useState(sp.get('nb') === '1');
   const [onlyInsurer, setOnlyInsurer] = useState(sp.get('ins') === '1');
   const [onlyFree, setOnlyFree] = useState(sp.get('free') === '1'); // r48: only cars free every day shown
-  const [supply, setSupply] = useState(sp.get('supply') ?? ''); // 0046: who supplies the car
   // r48 ops: the long fleet: filters, groups that fold (kept in this browser), and the rows near the screen
-  const [filter, setFilter] = useState<FleetFilter>(() => ({ status: sp.get('status') ?? '', cls: sp.get('class') ?? '', owner: sp.get('owner') ?? '', avail: (sp.get('avail') ?? '') as AvailFilter }));
+  const [filter, setFilter] = useState<FleetFilter>(() => ({ status: sp.get('status') ?? '', avail: (sp.get('avail') ?? '') as AvailFilter }));
   const [groupBy, setGroupByState] = useState<GroupBy>((sp.get('group') as GroupBy | null) ?? 'none');
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const [scroll, setScroll] = useState({ top: 0, h: 800 });
@@ -143,34 +147,36 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
     const f = torontoMidnight(startAt); const t = new Date(f.getTime() + (VIEWS[v] ?? VIEWS.two!).days * DAY);
     const r = await adminPreview<CalData>('calendar', { from: f.toISOString(), to: t.toISOString(), vehicle: vehicleId ?? '' });
     if (r.ok) { setData(r.data); setProblem(null); setHeights(new Map()); } else setProblem(r.message);
-    const p = new URLSearchParams(sp.toString()); p.set('start', isoDay(f)); p.set('view', v);
+    const p = new URLSearchParams(sp.toString()); p.set('start', torontoToday(f)); p.set('view', v);
     router.replace(`?${p.toString()}`, { scroll: false });
   }), [view, vehicleId, router, sp, adminPreview]);
-  const shift = (n: number) => load(new Date(from + n * DAY));
+  const shift = (n: number) => load(midnight(addDays(torontoToday(new Date(from)), n)));
 
   // by calendar day, not 24 hours at a time: on the night the clocks go back 24 hours later is still the same date ("1 Nov" twice)
-  const dayList = useMemo(() => Array.from({ length: days }, (_, i) => { const d = new Date(from); d.setDate(d.getDate() + i); return d; }), [from, days]);
+  const dayList = useMemo(() => { const first = torontoToday(new Date(from)); return Array.from({ length: days }, (_, i) => addDays(first, i)); }, [from, days]);
   const todayStart = torontoMidnight(new Date(now)).getTime();
   // r48: each car's availability, now and over the days shown from today on (calendar-label.ts)
   const avail = useMemo(() => {
-    const ranges = dayList.map((d) => { const e = new Date(d); e.setDate(e.getDate() + 1); return [d.getTime(), e.getTime()] as [number, number]; });
+    const ranges = dayList.map((d) => [midnight(d).getTime(), midnight(addDays(d, 1)).getTime()] as [number, number]);
     return new Map(data.vehicles.map((v) => [v.id, availability(v, now, ranges, todayStart)]));
   }, [data, dayList, now, todayStart]);
-  const matching = useMemo(() => data.vehicles.filter((v) => {
+  // REQ-1356: whose car, make, model and class, in the address like every other list
+  const refs = useMemo(() => (vehicleId ? null : data.vehicles.map((v) => v.id)), [data, vehicleId]);
+  const { keeps, value: carChoice } = useCarFilter(refs);
+  const matching = useMemo(() => data.vehicles.filter((v, i) => {
     const s = q.trim().toLowerCase();
     const hit = !s || [v.label, v.plate, v.fleet_number].some((x) => x?.toLowerCase().includes(s)) || v.entries.some((e) => [e.booking_number, e.renter].some((x) => x?.toLowerCase().includes(s)));
     const nb = !onlyNonBlocking || v.entries.some((e) => e.type === 'booking' && e.blocks === false);
     const ins = !onlyInsurer || v.entries.some((e) => e.bill_to && e.bill_to !== 'renter');
-    const sup = !supply || (v.supply_type ?? 'program_owner') === supply;
-    return hit && nb && ins && sup && passes(v, avail.get(v.id), filter);
-  }), [data, q, onlyNonBlocking, onlyInsurer, supply, filter, avail]);
+    return keeps(i) && hit && nb && ins && passes(v, avail.get(v.id), filter);
+  }), [data, q, onlyNonBlocking, onlyInsurer, keeps, filter, avail]);
   const vehicles = useMemo(() => onlyFree ? matching.filter((v) => avail.get(v.id)?.freeAll) : matching, [matching, onlyFree, avail]);
   const freeToday = matching.filter((v) => avail.get(v.id)?.freeToday).length;
   // REQ-453: the filters are always in view, each with how many cars it matches
   const nbCount = data ? data.vehicles.filter((v) => v.entries.some((e) => e.type === 'booking' && e.blocks === false)).length : 0;
   const insCount = data ? data.vehicles.filter((v) => v.entries.some((e) => e.bill_to && e.bill_to !== 'renter')).length : 0;
-  const dirty = !!q.trim() || onlyFree || onlyNonBlocking || onlyInsurer || !!supply || filterCount(filter) > 0;
-  const clear = () => { setQ(''); setOnlyFree(false); setOnlyNonBlocking(false); setOnlyInsurer(false); setSupply(''); setFilter(NO_FILTER); };
+  const dirty = !!q.trim() || onlyFree || onlyNonBlocking || onlyInsurer || carChosen(carChoice) || filterCount(filter) > 0;
+  const clear = () => { setQ(''); setOnlyFree(false); setOnlyNonBlocking(false); setOnlyInsurer(false); setFilter(NO_FILTER); clearCarFilter(); };
   // each car's row: its bars stacked, its jobs as chips under them, and the height that takes
   const layout = useMemo(() => new Map(vehicles.map((v) => {
     const end = from + days * DAY;
@@ -275,7 +281,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
   const pos = (s: number, e: number) => ({ left: Math.max(0, (s - from) * pxPerMs), width: Math.max(6, (Math.min(e, from + days * DAY) - Math.max(s, from)) * pxPerMs) });
   const width = `calc(var(--namew) + ${days * dw}px)`;
   const cols = `var(--namew) ${days * dw}px`;
-  const todayIdx = dayList.findIndex((d) => isoDay(d) === isoDay(torontoMidnight(new Date(now))));
+  const todayIdx = dayList.indexOf(torontoToday(new Date(now)));
 
   return (
     <div className="mcal" data-testid="master-calendar">
@@ -285,7 +291,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
           <button className="btn btn--ghost btn--sm" type="button" onClick={() => load(new Date())}>Today</button>
           <button className="btn btn--ghost btn--sm" type="button" onClick={() => shift(Math.max(1, Math.floor(days / 2)))} aria-label="Later">→</button>
           <label className="vh" htmlFor="cal-start">Start date</label>
-          <DateInput className="input" style={{ minHeight: 36, width: '10rem' }} id="cal-start" type="date" value={isoDay(new Date(from))} onChange={(e) => e.target.value && load(new Date(`${e.target.value}T12:00:00`))} />
+          <DateInput className="input" style={{ minHeight: 36, width: '10rem' }} id="cal-start" type="date" value={torontoToday(new Date(from))} onChange={(e) => e.target.value && load(midnight(e.target.value))} />
           <label className="vh" htmlFor="cal-view">View</label>
           <select className="select" style={{ minHeight: 36, width: 'auto' }} id="cal-view" value={view} onChange={(e) => { setView(e.target.value); load(new Date(from), e.target.value); }}>
             {Object.entries(VIEWS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
@@ -302,10 +308,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
         {!vehicleId && <div className="row mcal__more" data-testid="cal-more-filters">
           <label className="check small"><input type="checkbox" role="switch" className="switch" checked={onlyNonBlocking} onChange={(e) => setOnlyNonBlocking(e.target.checked)} /> <span>Not blocking ({nbCount})</span></label>
           <label className="check small"><input type="checkbox" role="switch" className="switch" checked={onlyInsurer} onChange={(e) => setOnlyInsurer(e.target.checked)} /> <span>Insurer ({insCount})</span></label>
-          <label className="vh" htmlFor="cal-supply">Who supplies the car</label>
-          <select className="select" id="cal-supply" value={supply} onChange={(e) => setSupply(e.target.value)} data-testid="cal-supply">
-            <option value="">Every car ({data.vehicles.length})</option>
-            {([['program_owner', 'Program owners\u2019 cars'], ['company', 'Company fleet'], ['partner', 'Partners\u2019 cars']] as const).map(([k, l]) => <option key={k} value={k}>{l} ({data.vehicles.filter((v) => (v.supply_type ?? 'program_owner') === k).length})</option>)}</select>
+          <CarFilterBar refs={refs} local />
         </div>}
       </div>
       {problem && <p className="alert alert--error" role="alert"><span>{problem}</span></p>}
@@ -330,7 +333,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
             for (const it of items) { const k = dayHead(it.at); const g = days_[days_.length - 1]; if (g && g[0] === k) g[1].push(it); else days_.push([k, [it]]); }
             return days_.map(([k, list]) => (
               <section key={k} className="mcal__aday"><h3>{k}</h3>
-                <ul>{list.map(({ v, e, j }) => {
+                <ul>{/* order: a day's schedule by time */ list.map(({ v, e, j }) => {
                   if (j) { const l = jobLabel(j); const src = j.type === 'block' ? v.entries.find((x) => x.type === 'block' && x.id === j.id) : undefined; return (
                     <li key={`job${j.type}${j.id}`}><button type="button" className="mcal__acard" data-kind={`job-${l.kind}`} onClick={() => setSel(src ? { entry: src } : { job: j })} data-testid={`agenda-job-${l.kind}`}>
                       <span className="mcal__atime"><b>{hm(l.done && j.done_at ? j.done_at : j.starts_at)}</b><span>{l.done ? (l.kind === 'checkout' ? 'came back' : 'done') : 'due'}</span></span>
@@ -357,16 +360,16 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
             <div className="mcal__head" style={{ gridTemplateColumns: cols }}>
               <div className="mcal__corner"><b>{new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'long', year: 'numeric' }).format(new Date(from))}</b><span data-testid="cal-free-count">{freeToday} of {matching.length} free today</span></div>
               <div className="mcal__days" style={{ width: days * dw }}>
-                {dayList.map((d, i) => { const td = i === todayIdx; const we = d.getDay() === 0 || d.getDay() === 6; return (
-                  <div key={d.toISOString()} className={`mcal__day${td ? ' is-today' : ''}${we ? ' is-weekend' : ''}`} style={{ left: i * dw, width: dw }} aria-current={td ? 'date' : undefined}>
+                {dayList.map((d, i) => { const td = i === todayIdx; const we = dow(d) === 0 || dow(d) === 6; const monthStart = i > 0 && d.endsWith('-01'); return (
+                  <div key={d} className={`mcal__day${td ? ' is-today' : ''}${we ? ' is-weekend' : ''}`} style={{ left: i * dw, width: dw }} aria-current={td ? 'date' : undefined}>
                     {/* the 1st of a month says the month where the weekday goes; the corner names the first month */}
-                    <span className={i > 0 && d.getDate() === 1 ? 'mcal__wd mcal__mo' : 'mcal__wd'}>{new Intl.DateTimeFormat('en-CA', i > 0 && d.getDate() === 1 ? { month: 'short' } : { weekday: 'short' }).format(d).replace('.', '')}</span><b>{d.getDate()}</b></div>); })}
+                    <span className={monthStart ? 'mcal__wd mcal__mo' : 'mcal__wd'}>{monthStart ? MONTHS[Number(d.slice(5, 7)) - 1]!.slice(0, 3) : DAYS[dow(d)]!.slice(0, 3)}</span><b>{Number(d.slice(8))}</b></div>); })}
               </div>
             </div>
             {vehicles.length === 0 && <div className="mcal__empty" data-testid="cal-empty"><p className="adm-empty">{dirty ? 'No car matches the search and filters.' : 'No vehicles match.'}</p>
               {dirty && <button className="btn btn--ghost btn--sm" type="button" onClick={clear}>Clear the search and filters</button>}</div>}
             {win.before > 0 && <div style={{ height: win.before }} aria-hidden="true" />}
-            {rows.slice(win.start, win.end).map((r) => { if (r.kind === 'group') return (
+            {/* order: a calendar */ /* cars: already filtered above */ rows.slice(win.start, win.end).map((r) => { if (r.kind === 'group') return (
               <div key={r.key} className="mcal__group" data-row={r.key} data-testid="cal-group-row">
                 <button type="button" className="mcal__gbtn" aria-expanded={r.open} onClick={() => fold(r.key.slice(2))} data-testid={`cal-group-${r.label}`}>
                   <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -380,15 +383,15 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
                   style={{ minHeight: L.height }}
                   onDoubleClick={(ev) => { const r = (ev.currentTarget as HTMLElement).getBoundingClientRect(); setSel({ vehicle: v, at: snap(from + (ev.clientX - r.left) / pxPerMs) }); }}>
                   {/* r48: what takes the car, tinted across the row, so white is free */}
-                  {v.entries.filter(takes).map((e) => { const s0 = Date.parse(e.starts_at); const e0 = e.ends_at ? Date.parse(e.ends_at) : from + days * DAY;
+                  {/* order: a calendar */ v.entries.filter(takes).map((e) => { const s0 = Date.parse(e.starts_at); const e0 = e.ends_at ? Date.parse(e.ends_at) : from + days * DAY;
                     if (e0 <= from || s0 >= from + days * DAY) return null; const p = pos(s0, e0);
                     return <span key={`busy${e.type}${e.id}`} className={`mcal__busy is-${busyKind(e)}`} style={{ left: p.left, width: p.width }} aria-hidden="true" />; })}
                   {/* r48 (2961): an open offer or an accepted booking not paid yet, a light hatched hold until it ends */}
-                  {v.entries.filter((e) => holding(e, now)).map((e) => { const s0 = Date.parse(e.starts_at); const e0 = e.ends_at ? Date.parse(e.ends_at) : from + days * DAY;
+                  {/* order: a calendar */ v.entries.filter((e) => holding(e, now)).map((e) => { const s0 = Date.parse(e.starts_at); const e0 = e.ends_at ? Date.parse(e.ends_at) : from + days * DAY;
                     if (e0 <= from || s0 >= from + days * DAY) return null; const p = pos(s0, e0);
                     return <span key={`hold${e.id}`} className="mcal__busy is-hold" style={{ left: p.left, width: p.width }} aria-hidden="true" data-testid="cal-hold" />; })}
                   {now >= from && now <= from + days * DAY && <span className="mcal__now" style={{ left: (now - from) * pxPerMs }} aria-hidden="true" />}
-                  {v.entries.map((e) => {
+                  {/* order: a calendar */ v.entries.map((e) => {
                     // r48 ops: field jobs and the post-trip cleaning are named chips under the bars (below)
                     if (e.type === 'field_job' || isCleaningJob(e)) return null;
                     const s = new Date(e.starts_at).getTime(); const en = e.ends_at ? new Date(e.ends_at).getTime() : from + days * DAY;

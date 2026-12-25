@@ -17,7 +17,7 @@ export function Cosigners({ ownerId, ownerName, rows, locked }: { ownerId: strin
   return (
     <div className="stack" data-testid="owner-cosigners">
       <p className="small">{ownerName} signs in the owner portal. Each other Owner named in the Title Schedule (a co-owner, or the person beside an Owner Corporation) signs with their own link, sent by email when the documents open.</p>
-      {rows.length ? <ul className="small">{rows.map((r) => (
+      {rows.length ? <ul className="small">{/* order: the signers of one agreement */ rows.map((r) => (
         <li key={r.id} data-testid="cosigner-row">{r.name} ({r.email}): {r.status === 'signed' ? `signed ${day(r.signed_at)}` : r.link_sent_at ? `link sent ${day(r.link_sent_at)}${r.link_sent_count > 1 ? `, ${r.link_sent_count} times` : ''}` : 'link not sent yet (sent when the documents open)'}
           {r.status === 'pending' && <> <button type="button" className="btn btn--quiet btn--sm" disabled={a.pending} onClick={() => a.run(() => resendCosigner(ownerId, r.id), () => router.refresh())}>Send the link again</button>
             <button type="button" className="btn btn--quiet btn--sm" disabled={a.pending} onClick={() => { const why = window.prompt(`Why is ${r.name} removed?`); if (why) a.run(() => removeCosigner(ownerId, r.id, why), () => router.refresh()); }}>Remove</button></>}
@@ -43,7 +43,7 @@ export function InvestmentCountersign({ investorId, rows }: { investorId: string
   if (!rows.length) return null;
   return (
     <div className="stack" data-testid="investment-countersign">
-      {rows.map((r) => (
+      {/* order: waiting for a signature */ rows.map((r) => (
         <p key={r.agreement_id} className="small">Agreement {r.agreement_number}: {r.awaiting_countersignature
           ? <><b data-testid="awaiting-countersignature">Awaiting countersignature</b> by the signing officer{r.signing_officer ? ` (${r.signing_officer})` : ''}. It is fully signed only then. {r.may_countersign && (
             <button type="button" className="btn btn--primary btn--sm" disabled={a.pending} data-testid="countersign"

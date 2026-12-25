@@ -1,4 +1,5 @@
 'use client';
+import { KIOSK } from '@/features/kiosk/kiosk-copy';
 import { WorkSteps } from '@/portable/motion/react';
 import { ReferrerPicker } from './ReferrerPicker';
 import { AppleRelayNote } from '@/features/forms/AppleRelayNote';
@@ -7,8 +8,8 @@ import { scrollOption } from '@/lib/nav/same-page';
 import { AffiliateNote } from '@/features/coverage/AffiliateNote';
 import { coverAmountLines } from '@/features/coverage/cards';
 import Link from '@/components/Link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Calendar } from '@/features/calendar/Calendar';
 import { TimeSelect } from '@/features/calendar/TimeSelect';
 import { clash, timeProblem } from '@/features/calendar/availability';
@@ -60,20 +61,29 @@ export interface WizardProps {
   affiliate?: string | null;
   /** 0280: the phone number box (site_facts().phone_gate) */
   gate?: GateRules | null;
+  /** REQ-1306: the form on the customer tablet (features/kiosk/KioskFlow.tsx) */
+  kiosk?: KioskForm;
 }
+/** What the customer tablet changes: one customer's own visitor id, the dates chosen with the car (as a query), and what
+ *  happens instead of leaving the page. What they typed stays in this tab only (sessionStorage), never in localStorage. */
+export interface KioskForm { vid: string; query: string; onSent: (r: { number: string; first: string }) => void; onWaiting: (on: boolean) => void; onAgain: () => void }
 
 const KEY = 'cc.request.v2';
 import { STEPS, WIZ } from './wizard-copy';
 import { INSURANCE_COMPANIES } from '@/features/insurers/companies';
 const LAST = STEPS.length;
-type Store = { data: RequestData; step: number; token: string | null; draftId: string | null; key: string; at: number; how?: BookHow };
-const readStore = (): Store | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') as Store | null; } catch { return null; } };
-const writeStore = (s: Store) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } };
+type Store = { data: RequestData; step: number; token: string | null; draftId: string | null; key: string; at: number; how?: BookHow; /** REQ-1306: pressed Send with no connection: goes again by itself */ wait?: boolean };
+// REQ-1306: on the customer tablet in this tab only (sessionStorage)
+const readStore = (inTab: boolean): Store | null => { try { return JSON.parse((inTab ? sessionStorage : localStorage).getItem(KEY) ?? 'null') as Store | null; } catch { return null; } };
+const writeStore = (inTab: boolean, s: Omit<Store, 'at'>) => { try { (inTab ? sessionStorage : localStorage).setItem(KEY, JSON.stringify({ ...s, at: Date.now() })); } catch { /* private mode */ } };
 const newKey = () => `web-${crypto.randomUUID()}`;
 
 export function RequestWizard(p: WizardProps) {
   const router = useRouter();
-  const kiosk = (usePathname() ?? '').startsWith('/kiosk');
+  const kiosk = p.kiosk ?? null;
+  const inTab = !!kiosk;
+  /** the browser's own autofill never offers one customer's details to the next */
+  const fillIn = (name: string) => (kiosk ? 'off' : name);
   const today = torontoToday();
   const [d, setD] = useState<RequestData>(() => ({ ...emptyRequest(), car: p.initialSlug ?? '' }));
   const [step, setStep] = useState(1);
@@ -82,6 +92,13 @@ export function RequestWizard(p: WizardProps) {
   const [saved, setSaved] = useState(false);
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState('');
+  // REQ-1306: on the tablet a request pressed with no connection waits and goes by itself, with the same key (never twice)
+  const [waiting, setWaiting] = useState(false);
+  const busy = useRef(false);
+  // a save that answers after the tablet moved on to the next customer writes nothing back
+  const gone = useRef(false);
+  useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
+  const keep = useCallback((s: Omit<Store, 'at'>) => { if (!inTab || !gone.current) writeStore(inTab, s); }, [inTab]);
   const meta = useRef<{ token: string | null; draftId: string | null; key: string }>({ token: null, draftId: null, key: '' });
   const ready = useRef(false);
   // r38: the person typed before the draft lookup answered: the autosave runs once the form is ready (it skipped those changes)
@@ -92,20 +109,20 @@ export function RequestWizard(p: WizardProps) {
   useEffect(() => { if (moved) touched.current = true; }, [moved]);
   const form = useRef<HTMLFormElement>(null);
   // contact capture (0090): the name, email and phone are saved as each becomes valid, with this draft
-  const cap = useCapture('booking_request', () => ({ ref: meta.current.draftId, draftToken: meta.current.token }));
+  const cap = useCapture('booking_request', () => ({ ref: meta.current.draftId, draftToken: meta.current.token }), kiosk?.vid);
   const { relink } = cap;
   // 0280: the number given in the phone number box fills the form; with the box on before a request (off by default) it
   // is asked before the first step's Continue, and the form shows that number instead of asking it again
-  const { ask: askGate, dialog: gateDialog } = usePhoneGate(p.gate);
-  const gateRequest = gateOn(p.gate, 'request');
+  const { ask: askGate, dialog: gateDialog } = usePhoneGate(kiosk ? null : p.gate);
+  const gateRequest = !kiosk && gateOn(p.gate, 'request');
   const [gatePh, setGatePh] = useState<string | null>(null);
   const [editPhone, setEditPhone] = useState(false);
   const [focusDriver, setFocusDriver] = useState(-1);
   useEffect(() => {
-    const g = gatePhone();
+    const g = kiosk ? null : gatePhone();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (g) setGatePh(g);
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!gatePh || !ready.current) return;
     setD((x) => (x.phone ? x : { ...x, phone: formatPhone(gatePh) }));
@@ -119,8 +136,9 @@ export function RequestWizard(p: WizardProps) {
   const [how, setHow] = useState<BookHow>(() => { try { return new URLSearchParams(window.location.search).get('how') === 'instant' ? 'instant' : 'request'; } catch { return 'request'; } });
   const [fromProfile, setFromProfile] = useState<string[]>([]);
   useEffect(() => {
+    if (kiosk) return;
     requestAccount().then((r) => { if (r.ok) { setAccount(r.data); if (r.data.signedIn) setInstantHint(r.data.canBookNow); } }).catch(() => undefined);
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!account?.signedIn || !ready.current) return;
     const prof = account.profile ?? null;
@@ -145,8 +163,8 @@ export function RequestWizard(p: WizardProps) {
 
   // start: the link's car and dates win over a saved draft for a different car or dates
   useEffect(() => {
-    const sp = new URLSearchParams(window.location.search);
-    const s = readStore();
+    const sp = new URLSearchParams(kiosk ? kiosk.query : window.location.search);
+    const s = readStore(inTab);
     const linkCar = p.initialSlug; const linkFrom = sp.get('from');
     const fresh = (linkCar && s && s.data.car !== linkCar) || (validIso(linkFrom) && s && linkFrom !== s.data.from);
     meta.current = { token: s?.token ?? null, draftId: s?.draftId ?? null, key: s?.key || newKey() };
@@ -166,14 +184,15 @@ export function RequestWizard(p: WizardProps) {
     // a promo code from the link (?promo=), or the code a discount game gave on this device (0066)
     const linkPromo = sp.get('promo');
     if (linkPromo && /^[A-Za-z0-9-]{3,40}$/.test(linkPromo)) fromLink.promo = linkPromo.toUpperCase();
-    else { try { const g = JSON.parse(localStorage.getItem('cc_game') ?? 'null') as { code?: string } | null; if (g?.code && /^[A-Z0-9-]{3,40}$/.test(g.code)) fromLink.promo = g.code; } catch { /* private mode */ } }
+    else if (!kiosk) { try { const g = JSON.parse(localStorage.getItem('cc_game') ?? 'null') as { code?: string } | null; if (g?.code && /^[A-Z0-9-]{3,40}$/.test(g.code)) fromLink.promo = g.code; } catch { /* private mode */ } }
     const apply = (base: RequestData, st: number, was: boolean) => {
       const next = migrateExtras({ ...base, ...fromLink });
       if (next.from && next.from < today) { next.from = ''; next.to = ''; }
       setD(next); setStep(fresh ? 1 : Math.min(Math.max(st, 1), LAST)); setRestored(was && !fresh); ready.current = true; setReadyTick((n) => n + 1);
     };
     // a link to another car or other dates starts at step 1 with everything typed kept (the extras belong to the car)
-    if (s) apply({ ...emptyRequest(), ...s.data, ...(linkCar && s.data.car !== linkCar ? { addons: [] } : {}) }, s.step, true);
+    if (s) { apply({ ...emptyRequest(), ...s.data, ...(linkCar && s.data.car !== linkCar ? { addons: [] } : {}) }, s.step, !kiosk); if (kiosk && s.wait) setWaiting(true); }
+    else if (kiosk) apply({ ...emptyRequest(), car: p.initialSlug ?? '' }, 1, false);
     else {
       // 0102: the link's car and dates show at once (the price starts loading) while a draft from another device is looked up
       setD((x) => { const next = migrateExtras({ ...x, ...fromLink }); if (next.from && next.from < today) { next.from = ''; next.to = ''; } return next; });
@@ -190,14 +209,16 @@ export function RequestWizard(p: WizardProps) {
   // autosave: this device at once, the server after a pause
   useEffect(() => {
     if (!ready.current) return;
-    writeStore({ data: d, step, ...meta.current, at: Date.now(), how });
+    keep({ data: d, step, ...meta.current, how });
     const t = setTimeout(() => {
+      // on the tablet a request on its way is not saved again: the late save would be a new, unfinished one on In person
+      if (inTab && busy.current) return;
       saveRequestDraft({ data: d, step, token: meta.current.token }).then((r) => {
-        if (r.ok) { meta.current.token = r.data.token; meta.current.draftId = r.data.draftId; writeStore({ data: d, step, ...meta.current, at: Date.now(), how }); setSaved(true); relink(); }
+        if (r.ok) { meta.current.token = r.data.token; meta.current.draftId = r.data.draftId; keep({ data: d, step, ...meta.current, how }); setSaved(true); relink(); }
       }).catch(() => setSaved(true));
     }, 800);
     return () => clearTimeout(t);
-  }, [d, step, relink, readyTick, how]);
+  }, [d, step, relink, readyTick, how, keep, inTab]);
 
   // 0102: the car's details come with the page for the car it opens on, and are read when another car is chosen
   const [cars, setCars] = useState<Record<string, WizardCar>>(() => (p.initialCar ? { [p.initialCar.slug]: p.initialCar } : {}));
@@ -260,7 +281,7 @@ export function RequestWizard(p: WizardProps) {
   const promoText = !d.promo ? '' : !q ? 'The price beside the form is being updated.' : q.promo?.applied
     ? `Code ${q.promo.code} applied: ${money(-(q.lines.find((l) => l.charge_type === 'promo_discount')?.amount_cents ?? 0), { cents: true })} off the rental charge.`
     : q.promo?.problem ? (/expired|no longer active|used up|already been used/.test(q.promo.problem) ? `${q.promo.problem}. You can still send your request without it.` : `${q.promo.problem}. The code stays yours until it expires.`) : '';
-  const game = useBookingGame({ step, steps: [4, 5], first: d.first, email: d.email, phone: d.phone, promoApplied: !!(d.promo && q?.promo?.applied), applied: promoText,
+  const game = useBookingGame({ off: !!kiosk, step, steps: [4, 5], first: d.first, email: d.email, phone: d.phone, promoApplied: !!(d.promo && q?.promo?.applied), applied: promoText,
     onCode: (code) => set('promo', code) });
   const problem = haveDates ? timeProblem({ name: car!.name, from: d.from, tf: d.tf, to: d.to, tt: d.tt, blocks, todayIso: today, nowMinutes: torontoMinutesNow(), noticeMinutes: p.rules.noticeMinutes, noticeText: p.tokens.notice, turnaroundText: p.tokens.turnaround }) : '';
 
@@ -295,29 +316,39 @@ export function RequestWizard(p: WizardProps) {
   // REQ-1171: an insurance replacement is never booked at the website price
   const instant = how === 'instant' && !!account?.canBookNow && d.coverage !== '5';
   async function send(e: React.FormEvent) {
-    e.preventDefault(); setFailure('');
+    e.preventDefault();
+    // two taps in the same moment are one send
+    if (busy.current) return;
+    busy.current = true;
+    try { await sendNow(); } finally { busy.current = false; }
+  }
+  async function sendNow() {
+    setFailure('');
     const now = instant;
-    for (let n = 1; n <= LAST; n++) if (!validate(n)) { if (n !== step) show(n); setTimeout(() => validate(n), 0); return; }
+    for (let n = 1; n <= LAST; n++) if (!validate(n)) { setWaiting(false); if (n !== step) show(n); setTimeout(() => validate(n), 0); return; }
     setSending(true);
     // a fresh security-check token just before sending (single use, 5 minutes: a long form or a second try outlives one)
     const token = form.current ? await freshTurnstileToken(form.current) : (publicEnv.turnstileMode !== 'cloudflare' ? FAKE_TOKEN : null);
+    if (!token && kiosk && !navigator.onLine) { setSending(false); wait(); return; }
     if (!token) { setSending(false); setFailure('Our security check did not load in this browser (a content blocker or a privacy setting such as iCloud Private Relay can block it). Turn it off for carmacars.ca or try another browser; your request is kept.'); return; }
     // a request sent before the autosave's pause still closes its draft: the draft is saved first when it has no id yet
     if (!meta.current.draftId) {
       const sv = await saveRequestDraft({ data: d, step, token: meta.current.token }).catch(() => null);
       if (sv?.ok) { meta.current.token = sv.data.token; meta.current.draftId = sv.data.draftId; }
     }
-    let r = await submitBookingRequest({ data: { ...d, bookingType }, requestKey: meta.current.key, token, draftId: meta.current.draftId, bookNow: now }).catch(() => null);
+    let r = await submitBookingRequest({ data: { ...d, bookingType }, requestKey: meta.current.key, token, draftId: meta.current.draftId, bookNow: now, vid: kiosk?.vid }).catch(() => null);
     if (r && !r.ok && r.code === 'turnstile' && form.current) {
       const again = await freshTurnstileToken(form.current);
-      if (again) r = await submitBookingRequest({ data: { ...d, bookingType }, requestKey: meta.current.key, token: again, draftId: meta.current.draftId, bookNow: now }).catch(() => null);
+      if (again) r = await submitBookingRequest({ data: { ...d, bookingType }, requestKey: meta.current.key, token: again, draftId: meta.current.draftId, bookNow: now, vid: kiosk?.vid }).catch(() => null);
     }
     setSending(false);
     if (!r || !r.ok) {
       // 2670: nothing typed is lost: the draft is saved at once (this device already has it), whatever the reason
-      writeStore({ data: d, step, ...meta.current, at: Date.now(), how });
-      void saveRequestDraft({ data: d, step, token: meta.current.token }).then((sv) => { if (sv.ok) { meta.current.token = sv.data.token; meta.current.draftId = sv.data.draftId; writeStore({ data: d, step, ...meta.current, at: Date.now(), how }); } }).catch(() => undefined);
+      keep({ data: d, step, ...meta.current, how });
+      void saveRequestDraft({ data: d, step, token: meta.current.token }).then((sv) => { if (sv.ok) { meta.current.token = sv.data.token; meta.current.draftId = sv.data.draftId; keep({ data: d, step, ...meta.current, how }); } }).catch(() => undefined);
     }
+    if (!r && kiosk) { wait(); return; }
+    setWaiting(false);
     if (!r) { setFailure(WIZ.offline); return; }
     if (!r.ok) {
       // the reason beside its field, on the step that has it
@@ -327,14 +358,39 @@ export function RequestWizard(p: WizardProps) {
       }
       setFailure(r.message); return;
     }
+    if (kiosk) { kiosk.onSent({ number: r.data.bookingNumber, first: d.first.trim() }); return; }
     try {
       sessionStorage.setItem('cc.lastRequest', JSON.stringify({ number: r.data.bookingNumber, car: car ? [car.year, car.name].filter(Boolean).join(' ') : '', from: d.from, to: d.to, tf: d.tf, tt: d.tt, deliver: far(d.pickupAt), total: d.coverage === '5' ? null : q?.total_cents ?? r.data.totalCents, deposit: d.coverage === '5' ? null : q?.deposit_cents ?? r.data.depositCents, days: q?.billable_days ?? null, email: d.email, first: d.first, coverage: d.coverage }));
       localStorage.removeItem(KEY);
     } catch { /* ignore */ }
     // r35a (1304): booked at once (a verified repeat renter): straight to Sign and pay
-    const next = r.data.instant ? `/account/bookings/${encodeURIComponent(r.data.bookingNumber)}/checkout?instant=1` : `/book/sent/${encodeURIComponent(r.data.bookingNumber)}${now ? '?instant=no' : ''}${kiosk ? `${now ? '&' : '?'}kiosk=1` : ''}`;
+    const next = r.data.instant ? `/account/bookings/${encodeURIComponent(r.data.bookingNumber)}/checkout?instant=1` : `/book/sent/${encodeURIComponent(r.data.bookingNumber)}${now ? '?instant=no' : ''}`;
     router.push(next, scrollOption(next));
   }
+
+  function wait() {
+    setWaiting(true);
+    keep({ data: d, step, ...meta.current, how, wait: true });
+  }
+  // the connection is asked again every 8 seconds and as soon as the device says it is back
+  const again = useRef<() => void>(() => undefined);
+  useEffect(() => { again.current = () => form.current?.requestSubmit(); });
+  const onWaiting = kiosk?.onWaiting;
+  useEffect(() => { onWaiting?.(waiting || sending); }, [onWaiting, waiting, sending]);
+  useEffect(() => {
+    if (!kiosk) return;
+    if (!waiting) return;
+    const go = () => {
+      // a release while the request waited: the old page can no longer send it, so load the new one (the answers are kept)
+      void fetch('/api/build', { cache: 'no-store' }).then((r) => r.json()).then((j: { build?: string }) => {
+        if (j.build && process.env.NEXT_PUBLIC_BUILD && j.build !== process.env.NEXT_PUBLIC_BUILD) window.location.reload();
+        else again.current();
+      }).catch(() => again.current());
+    };
+    const t = setInterval(go, 8000);
+    window.addEventListener('online', go);
+    return () => { clearInterval(t); window.removeEventListener('online', go); };
+  }, [waiting]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const err = (k: string) => errors[k];
   const fieldCls = (k: string, extra = '') => `field${err(k) ? ' has-error' : ''}${extra ? ' ' + extra : ''}`;
@@ -384,9 +440,9 @@ export function RequestWizard(p: WizardProps) {
   const renderDob = ({ prefix, y, m, dd, k, onChange, label = WIZ.dob }: { prefix: string; y: string; m: string; dd: string; k: string; onChange: (part: 'dobY' | 'dobM' | 'dobD', v: string) => void; label?: string }) => (
     <fieldset className={fieldCls(k)}><legend className="label">{label}</legend>
       <div className="dob">
-        <div><label className="xs muted" htmlFor={`${prefix}m`}>{WIZ.month}</label><select className="select" id={`${prefix}m`} value={m} autoComplete={prefix === 'rq-dob' ? 'bday-month' : 'off'} onChange={(e) => onChange('dobM', e.target.value)} {...aria(k, prefix)}><option value="">{WIZ.month}</option>{MONTHS.map((x, i) => <option key={x} value={String(i + 1)}>{x}</option>)}</select></div>
-        <div><label className="xs muted" htmlFor={`${prefix}d`}>{WIZ.day}</label><input className="input" id={`${prefix}d`} inputMode="numeric" maxLength={2} placeholder="DD" value={dd} autoComplete={prefix === 'rq-dob' ? 'bday-day' : 'off'} onChange={(e) => onChange('dobD', e.target.value.replace(/\D/g, ''))} {...aria(k, prefix)} /></div>
-        <div><label className="xs muted" htmlFor={`${prefix}y`}>{WIZ.year}</label><input className="input" id={`${prefix}y`} inputMode="numeric" maxLength={4} placeholder="YYYY" value={y} autoComplete={prefix === 'rq-dob' ? 'bday-year' : 'off'} onChange={(e) => onChange('dobY', e.target.value.replace(/\D/g, ''))} {...aria(k, prefix)} /></div>
+        <div><label className="xs muted" htmlFor={`${prefix}m`}>{WIZ.month}</label><select className="select" id={`${prefix}m`} value={m} autoComplete={!kiosk && prefix === 'rq-dob' ? 'bday-month' : 'off'} onChange={(e) => onChange('dobM', e.target.value)} {...aria(k, prefix)}><option value="">{WIZ.month}</option>{MONTHS.map((x, i) => <option key={x} value={String(i + 1)}>{x}</option>)}</select></div>
+        <div><label className="xs muted" htmlFor={`${prefix}d`}>{WIZ.day}</label><input className="input" id={`${prefix}d`} inputMode="numeric" maxLength={2} placeholder="DD" value={dd} autoComplete={!kiosk && prefix === 'rq-dob' ? 'bday-day' : 'off'} onChange={(e) => onChange('dobD', e.target.value.replace(/\D/g, ''))} {...aria(k, prefix)} /></div>
+        <div><label className="xs muted" htmlFor={`${prefix}y`}>{WIZ.year}</label><input className="input" id={`${prefix}y`} inputMode="numeric" maxLength={4} placeholder="YYYY" value={y} autoComplete={!kiosk && prefix === 'rq-dob' ? 'bday-year' : 'off'} onChange={(e) => onChange('dobY', e.target.value.replace(/\D/g, ''))} {...aria(k, prefix)} /></div>
       </div>
       {errEl(k, prefix)}
     </fieldset>
@@ -422,7 +478,7 @@ export function RequestWizard(p: WizardProps) {
   return (
     <div data-page="request" className="req">
       <div className="wrap req__head">
-        <p className="small muted"><Link className="link" href="/cars">{WIZ.crumb}</Link> / {WIZ.title}</p>
+        {!kiosk && <p className="small muted"><Link className="link" href="/cars">{WIZ.crumb}</Link> / {WIZ.title}</p>}
         <h1 className="d2">{WIZ.title}</h1>
         {!instant && <RequestNotice testId="rq-request-notice" />}
         <ol className="steps" aria-label="Progress">
@@ -436,7 +492,7 @@ export function RequestWizard(p: WizardProps) {
           })}
         </ol>
         <p className="req__meta small"><span className="strong">{WIZ.stepOf(step, LAST)}</span>{saved && <span className="muted">{WIZ.saved}</span>}
-          <button type="button" className="link" onClick={() => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } meta.current = { token: null, draftId: null, key: newKey() }; setD({ ...emptyRequest(), car: d.car }); setErrors({}); setRestored(false); show(1); }}>{WIZ.startOver}</button></p>
+          {!kiosk && <button type="button" className="link" onClick={() => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } meta.current = { token: null, draftId: null, key: newKey() }; setD({ ...emptyRequest(), car: d.car }); setErrors({}); setRestored(false); show(1); }}>{WIZ.startOver}</button>}</p>
         {restored && <p className="alert alert--ok"><span className="alert__title">{WIZ.kept}</span><span>{WIZ.keptBody}</span></p>}
       </div>
 
@@ -474,16 +530,16 @@ export function RequestWizard(p: WizardProps) {
               {profileNotes.map((n) => <span key={n.key} className="small" data-testid={`rq-stale-${n.key}`}><b>{WIZ.toUpdate}</b> {n.message}</span>)}
             </div>}
             <div className="field-row">
-              <div className={fieldCls('first')}><label className="label" htmlFor="rq-first">{WIZ.first}</label><input className="input" id="rq-first" autoComplete="given-name" value={d.first} onChange={(e) => set('first', e.target.value)} {...aria('first', 'rq-first')} />{errEl('first', 'rq-first')}</div>
-              <div className={fieldCls('last')}><label className="label" htmlFor="rq-last">{WIZ.last}</label><input className="input" id="rq-last" autoComplete="family-name" value={d.last} onChange={(e) => set('last', e.target.value)} {...aria('last', 'rq-last')} />{errEl('last', 'rq-last')}</div>
+              <div className={fieldCls('first')}><label className="label" htmlFor="rq-first">{WIZ.first}</label><input className="input" id="rq-first" autoComplete={fillIn('given-name')} value={d.first} onChange={(e) => set('first', e.target.value)} {...aria('first', 'rq-first')} />{errEl('first', 'rq-first')}</div>
+              <div className={fieldCls('last')}><label className="label" htmlFor="rq-last">{WIZ.last}</label><input className="input" id="rq-last" autoComplete={fillIn('family-name')} value={d.last} onChange={(e) => set('last', e.target.value)} {...aria('last', 'rq-last')} />{errEl('last', 'rq-last')}</div>
             </div>
             <div className="field-row">
-              <div className={fieldCls('email')}><label className="label" htmlFor="rq-email">{WIZ.email}{emailOptional && <> <span className="opt">{WIZ.optional}</span></>}</label><input className="input" id="rq-email" type="email" autoComplete="email" value={d.email} onChange={(e) => set('email', e.target.value)} {...aria('email', 'rq-email', true)} /><p className="hint" id="rq-email-hint">{WIZ.emailHint(emailOptional)}</p>{errEl('email', 'rq-email')}<AppleRelayNote inputId="rq-email" /></div>
+              <div className={fieldCls('email')}><label className="label" htmlFor="rq-email">{WIZ.email}{emailOptional && <> <span className="opt">{WIZ.optional}</span></>}</label><input className="input" id="rq-email" type="email" autoComplete={fillIn('email')} value={d.email} onChange={(e) => set('email', e.target.value)} {...aria('email', 'rq-email', true)} /><p className="hint" id="rq-email-hint">{WIZ.emailHint(emailOptional)}</p>{errEl('email', 'rq-email')}<AppleRelayNote inputId="rq-email" /></div>
               {gateRequest && gatePh && !editPhone && d.phone === formatPhone(gatePh)
                 ? <div className="field" data-testid="rq-phone-given"><span className="label">{WIZ.mobile}</span><p><span className="num">{d.phone}</span> <button type="button" className="link small" onClick={() => setEditPhone(true)}>{WIZ.change}</button></p></div>
-                : <div className={fieldCls('phone')}><label className="label" htmlFor="rq-phone">{WIZ.mobile}</label><input className="input" id="rq-phone" type="tel" autoComplete="tel" value={d.phone} onChange={(e) => set('phone', e.target.value)} {...aria('phone', 'rq-phone', true)} /><p className="hint" id="rq-phone-hint">{WIZ.mobileHint}</p>{errEl('phone', 'rq-phone')}</div>}
+                : <div className={fieldCls('phone')}><label className="label" htmlFor="rq-phone">{WIZ.mobile}</label><input className="input" id="rq-phone" type="tel" autoComplete={fillIn('tel')} value={d.phone} onChange={(e) => set('phone', e.target.value)} {...aria('phone', 'rq-phone', true)} /><p className="hint" id="rq-phone-hint">{WIZ.mobileHint}</p>{errEl('phone', 'rq-phone')}</div>}
             </div>
-            <CaptureNote reply={cap.reply} />
+            {!kiosk && <CaptureNote reply={cap.reply} />}
             <SavedAsYouType />
             <ChannelChoice name="rq-channel" legend={WIZ.reach} value={channel} onChange={(c) => set('notifyChannel', c)} hint={channelHint} testId="rq-channel" />
             {renderDob({ prefix: 'rq-dob', y: d.dobY, m: d.dobM, dd: d.dobD, k: 'dob', onChange: (part, v) => set(part, v) })}
@@ -622,10 +678,10 @@ export function RequestWizard(p: WizardProps) {
               <p className="error" role="alert" id="rq-agree-err">{err('agree') ?? ''}</p>
             </div>
             <Turnstile action="booking_request" />
-            {!account?.canBookNow && d.coverage !== '5' && (
+            {!kiosk && !account?.canBookNow && d.coverage !== '5' && (
               <div className="alert alert--info" data-testid="rq-instant-tip"><span className="alert__title">{WIZ.instantTipTitle}</span>
                 <span>{WIZ.instantTipBody}{' '}<a className="link" href={account?.signedIn ? '/account/profile' : '/sign-in?next=/account/profile'} target="_blank" rel="noreferrer noopener">{WIZ.instantTipLink}</a></span></div>)}
-            <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow && d.coverage !== '5'} cardsOn={account?.cardsOn !== false} carOk={!car?.isSample} />
+            {!kiosk && <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow && d.coverage !== '5'} cardsOn={account?.cardsOn !== false} carOk={!car?.isSample} />}
             <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(4)}>{WIZ.back}</button><button type="submit" data-guide="book-submit" className="btn btn--primary btn--lg" disabled={sending} data-testid={instant ? 'rq-book-now' : 'rq-send'}>{sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send}</button></div>
           <WorkSteps on={sending} steps={['Checking the dates', 'Pricing your trip', 'Sending it to our team']} />
             {/* REQ-1000: a request is explained once, by the notice at the top */}
@@ -653,7 +709,11 @@ export function RequestWizard(p: WizardProps) {
         </aside>
       </div>
       {game.popup}
-      <StuckHelp active={step === 4 || step === 5} stepKey={step} phone={p.phone ?? null} />
+      {!kiosk && <StuckHelp active={step === 4 || step === 5} stepKey={step} phone={p.phone ?? null} />}
+      {waiting && <div className="kiosk-over" role="alertdialog" aria-modal="true" aria-labelledby="rq-wait-h" data-testid="kiosk-waiting"><div className="kiosk-over__box stack">
+        <h2 className="d2" id="rq-wait-h">{WIZ.waitTitle}</h2><p className="lead">{WIZ.waitBody}</p>
+        <button type="button" className="btn btn--primary btn--lg" disabled={sending} onClick={() => again.current()}>{sending ? WIZ.sending : WIZ.tryNow}</button>
+        <button type="button" className="btn btn--ghost btn--lg" onClick={() => kiosk?.onAgain()} data-testid="kiosk-waiting-again">{KIOSK.again}</button></div></div>}
     </div>
   );
 }

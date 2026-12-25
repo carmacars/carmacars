@@ -17,7 +17,7 @@ export function Paths({ paths, base }: { paths: PathRow[]; base: string }) {
                 <li key={s.id} data-testid={`section-${s.slug}`}>
                   <span>{s.open ? <Link prefetch={false} className="link" href={`${base}/${p.code}/${s.slug}`}>{s.title}</Link> : <span>{s.title}</span>}
                     {s.core && <span className="ac-badge ac-badge--core">Basics</span>}<span className="small muted"> · {s.lessons} lessons, {s.questions} questions{s.best_bps !== null ? ` · best ${pct(s.best_bps)}` : ''}</span></span>
-                  <span className={`ac-badge${s.passed ? ' ac-badge--ok' : s.open ? '' : ' ac-badge--locked'}`}>{s.passed ? 'Passed' : s.open ? (s.unlocked_early ? 'Opened by an Admin' : 'Open') : 'Pass the one before'}</span>
+                  <span className={`ac-badge${s.new_optional ? '' : s.passed ? ' ac-badge--ok' : s.open ? '' : ' ac-badge--locked'}`}>{s.new_optional ? 'New, optional' : s.passed ? 'Passed' : s.open ? (s.unlocked_early ? 'Opened by an Admin' : 'Open') : 'Pass the one before'}</span>
                 </li>
               ))}
             </ol>

@@ -1,4 +1,5 @@
 // Mirrors features/meetings/MeetingsDesk.tsx (and SlotPicker.tsx): book a meeting, the meetings ahead, the person's weekly hours.
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, Card, Check, Chip, Field, H3, Line, Notice, Row, Small, Wrap } from '@/ui/kit';
@@ -178,7 +179,7 @@ export const MeetingsDesk: ClientComp<{ v: MeetingsPage; portal: '/admin' | '/st
       {v.past.length > 0 ? (
         <Card testID="meetings-past">
           <H3>Last 30 days</H3>
-          {v.past.map((m) => <Small key={m.id}>• {m.title}: {span(m.starts_at, m.ends_at)}</Small>)}
+          {newestFirst(v.past, 'starts_at').map((m) => <Small key={m.id}>• {m.title}: {span(m.starts_at, m.ends_at)}</Small>)}
         </Card>) : null}
     </View>
   );

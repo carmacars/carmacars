@@ -9,11 +9,11 @@ export const SALES_STEPS: Array<[string, string]> = [
 
 export function SalesSteps() {
   return (
-    <section className="va-section pu-panel" aria-labelledby="sales-steps-h" data-testid="sales-steps">
-      <div className="va-section__head"><h2 className="va-section__title" id="sales-steps-h">Your steps for every lead</h2></div>
-      <ol className="stack small" style={{ margin: 0, paddingLeft: 'var(--s-4)' }}>
+    <details className="va-section pu-panel" data-testid="sales-steps">
+      <summary><b>Your steps for every lead</b></summary>
+      <ol className="stack small" style={{ margin: 'var(--s-2) 0 0', paddingLeft: 'var(--s-4)' }}>
         {SALES_STEPS.map(([k, v]) => <li key={k}><b>{k}.</b> {v}</li>)}
       </ol>
-    </section>
+    </details>
   );
 }
