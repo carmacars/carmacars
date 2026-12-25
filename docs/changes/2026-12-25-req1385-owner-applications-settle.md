@@ -5,6 +5,8 @@
 - The first and last month invoice of a car the website approved is made once the owner signs. The car is not published by itself before that.
 - An owner's answer and an account without a car go to Sales. A corrected address or plate before signing raises no To do. Publishing a car that is ready goes to Fleet.
 
+- A choice stays with the person who made it: a draft or no first invoice, or terms an Admin left open, waits for an Admin. A car withdrawn or declined after signing gets no invoice.
+
 ## Guides
 `admin/owners-and-onboarding` and `va/sales` (published by migration 7725).
 

@@ -22099,6 +22099,7 @@ export type Database = {
           note: string | null;
           created_by: string | null;
           created_at: string;
+          list_terms: Json | null;
         };
         Insert: {
           id?: string;
@@ -22115,6 +22116,7 @@ export type Database = {
           note?: string | null;
           created_by?: string | null;
           created_at?: string;
+          list_terms?: Json | null;
         };
         Update: {
           id?: string;
@@ -22131,6 +22133,7 @@ export type Database = {
           note?: string | null;
           created_by?: string | null;
           created_at?: string;
+          list_terms?: Json | null;
         };
         Relationships: [];
       };
