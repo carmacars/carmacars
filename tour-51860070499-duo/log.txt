@@ -16,3 +16,8 @@ renter: signed in
 23:43:52 renter 6/12 /cars
 23:45:25 renter 7/12 /account/profile
 23:46:24 renter 8/12 /account/rewards
+23:47:22 renter 9/12 /trip/S-00001/pay
+23:48:04 renter 10/12 /trip/S-00001/sign
+23:48:43 renter 11/12 /trip/S-00001/check-in
+23:49:25 renter 12/12 /account/documents
+admin: signed in
