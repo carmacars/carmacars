@@ -149,3 +149,6 @@ select test.ok('checks: RLS on, and the functions are for the server only', (sel
   and not has_function_privilege('authenticated', 'public.server_pickup_identity_record(uuid, jsonb)', 'execute')
   and not has_function_privilege('anon', 'public.server_pickup_identity_view(uuid, uuid)', 'execute')
   and not has_function_privilege('authenticated', 'public.server_pickup_identity_source(uuid, uuid, uuid)', 'execute'));
+select test.eq('REQ-1378: the Check-in list holds the person''s own check-in still to do',
+  (select string_agg(x ->> 'booking_number', ',') || ' ' || bool_and((x ->> 'kind') = 'pickup') from jsonb_array_elements(test.iad_door('field_read', 'check_list')) x), 'IAD-1 true');
+select test.ok('REQ-1378: the list is the server''s only', not has_function_privilege('authenticated', 'app.field_check_list(uuid)', 'execute'));

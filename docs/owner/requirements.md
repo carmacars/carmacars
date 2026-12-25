@@ -14667,3 +14667,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_offer_claims.sql (7654 block)
 - Done when: on the live site no person has two new, unassigned follow-ups or "Answer Email" To dos outside a booking, and no past "not acknowledged" job alarm sits beside its booking's pickup or return To do.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7654')
+
+## REQ-1378: field staff reach a check-in from the top bar
+- Asked: Dec 24 2026, Abbas: "Do this" (with a field staff member's message asking for "a check-in there like on the top" beside To do, Requests, Messages, Alerts and Menu, so they do not have to look for the booking).
+- Status: in progress
+- Done when: everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.
+- Proof: migration 7676, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts
+- Test: supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts

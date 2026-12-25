@@ -443,6 +443,8 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
 .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-go[aria-current="page"] { background: var(--black); color: var(--white); }
 .adm .adm__who .hd-go .al-bell__n, .adm .adm__who .gd-frame-links:has(.hd-go) .al-bell__n { top: 3px; right: auto; left: calc(50% + 3px); min-width: 1rem; height: 1rem; padding: 0 0.25rem; font-size: 0.625rem; line-height: 1rem; }
 @media (max-width: 22rem) { .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-act, .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { font-size: 0.625rem; letter-spacing: -0.02em; } }
+/* REQ-1378: with Check-in the phone bar holds six, so the words are a size smaller and none is cut */
+@media (max-width: 30rem) { .adm .adm__who .gd-frame-links:has([data-testid="top-checkin"]) > .hd-act, .adm .adm__who .gd-frame-links:has([data-testid="top-checkin"]) > .hd-more > .hd-more__btn { font-size: 0.625rem; letter-spacing: -0.02em; padding-inline: 0; } }
 /* REQ-984 (Dec 12, "There's just too many of them"): a phone keeps five buttons on the bar (the first two links, Messages,
    Alerts, Menu); the other links and Create are in Menu (.hd-narrow, features/top-bar/TopLinks PhoneMore). The header's
    search button goes too: the search field under the bar is the same search. A desktop (the rail) shows them all. */

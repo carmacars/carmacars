@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mergeAnswers, prefill, sourceHint, stillNeeded, toEighths, type HandoverDefaults } from './one-screen.ts';
+import { checkRows, type CheckRow } from './check-list.ts';
 
 const d = (o: Partial<HandoverDefaults> = {}): HandoverDefaults => ({ odometer_km: 48210, odometer_from: 'tracker', fuel_pct: 74, fuel_from: 'tracker', keys_count: 2, keys_from: 'last_report', cleanliness: null, tracker_at: '2026-11-12T15:00:00Z', ...o });
 
@@ -53,4 +54,9 @@ test('the deposit at the check-in is a hold, whatever the length of the rental',
   const src = readFileSync(new URL('./ReadyResolve.tsx', import.meta.url), 'utf8');
   assert.match(src, /startCardRequest\(\{[^}]*kind: 'hold'/);
   assert.doesNotMatch(src, /'setup'/);
+});
+test('REQ-1378: the Check-in search finds by name, plate or booking number', () => {
+  const row = { id: '1', renter: 'Ana Li', plate: 'ABCD 123', booking_number: 'CC-1' } as CheckRow;
+  for (const q of ['', 'ana', 'abcd123', 'cc1']) assert.equal(checkRows([row], q).length, 1);
+  assert.equal(checkRows([row], 'bo').length, 0);
 });

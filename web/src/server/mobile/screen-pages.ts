@@ -317,6 +317,7 @@ export const SCREEN_PAGES: Record<string, () => Promise<PageModule>> = {
   "/staff/field-hours": () => import("@/app/staff/field-hours/page"),
   "/staff/field-spending": () => import("@/app/staff/field-spending/page"),
   "/staff/field/camera": () => import("@/app/staff/field/camera/page"),
+  "/staff/field/check-in": () => import("@/app/staff/field/check-in/page"),
   "/staff/field/check-ins": () => import("@/app/staff/field/check-ins/page"),
   "/staff/field/check-ins/[id]": () => import("@/app/staff/field/check-ins/[id]/page"),
   "/staff/field/guide": () => import("@/app/staff/field/guide/page"),

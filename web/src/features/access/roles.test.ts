@@ -76,9 +76,9 @@ test('REQ-1240: field plus sales is one staff role, one top bar, one Create list
   assert.deepEqual(oneStaffRole(rolesFor(R({ va: 'finance', va_functions: ['finance', 'fleet'] }))).map((r) => r.key), ['fleet', 'finance'], 'two office functions stay switchable: they decide which pages open');
   assert.deepEqual(oneStaffRole(rolesFor(R({ field: true, owner: true }))).map((r) => r.key), ['field', 'owner'], 'field alone is unchanged');
   const top = staffTop('sales', ['sales', 'field']).map((l) => l.href);
-  assert.deepEqual(top, ['/staff', '/staff/requests', '/staff/visitors', '/staff/field', '/staff/field/shifts', '/staff/my-sales']);
+  assert.deepEqual(top, ['/staff', '/staff/requests', '/staff/field/check-in', '/staff/visitors', '/staff/field', '/staff/my-sales']);
   assert.equal(new Set(top).size, top.length, 'no page twice');
-  assert.deepEqual(staffTop(null, ['field']).map((l) => l.href), ['/staff/field', '/staff/field/shifts', '/staff/field/pay']);
+  assert.deepEqual(staffTop(null, ['field']).map((l) => l.href), ['/staff/field', '/staff/field/check-in', '/staff/field/shifts', '/staff/field/pay']);
   const create = staffCreate(['sales', 'field']).map((l) => l.label);
   assert.ok(create.includes('Upload a receipt') && create.includes('Send an offer'));
   assert.equal(staffCreate(['field']).find((l) => l.label === 'Upload a receipt')?.href, '/staff/field?add=money');
