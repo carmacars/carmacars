@@ -145,7 +145,7 @@ select public.server_live_activity_start_register(test.id('w351_renter'), repeat
 insert into push_subscriptions (user_id, endpoint, kind, platform) values (test.id('w351_renter'), 'fcm:w351-phone-token-0123456789', 'fcm', 'ios');
 select public.server_live_activity_start_done((select id from live_activity_starts limit 1), 'h', '', false);
 select test.eq('REQ-1364: looked at just now, it waits', jsonb_array_length(public.server_live_activity_start_due(10)), 0);
-insert into notifications (user_id, code, title) values (test.id('w351_renter'), 'renter_offer_ready', 'Your offer');
+insert into notifications (user_id, code, title, dedupe_key) values (test.id('w351_renter'), 'renter_offer_ready', 'Your offer', 'w351:offer');
 select test.eq('REQ-1364: a notice makes it due, with the app version and the phone', (select concat_ws(' ', x ->> 'app', x ->> 'fcm') from jsonb_array_elements(public.server_live_activity_start_due(10)) x), '1.0.38 ios w351-phone-token-0123456789');
 select public.server_live_activity_start_done((select id from live_activity_starts limit 1), '', '', true);
 select test.eq('a refused token is dropped', (select count(*) from live_activity_starts), 0::bigint);
