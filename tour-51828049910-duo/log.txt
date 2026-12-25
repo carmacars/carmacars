@@ -40,3 +40,8 @@ cs: signed in
 19:46:40 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
 19:47:55 cs 6/12 /s?path=%2Fstaff%2Frequests
 19:48:43 cs 7/12 /s?path=%2Fstaff%2Fcalendar
+19:50:39 cs 8/12 /s?path=%2Fstaff%2Frenters
+19:51:32 cs 9/12 /s?path=%2Fstaff%2Fhandovers
+19:52:20 cs 10/12 /s?path=%2Fstaff%2Foffers%2Fnew
+owner: signed in
+19:53:46 owner 1/12 /more
