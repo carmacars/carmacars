@@ -308,9 +308,11 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
         merchant_trigger_reason: 'unscheduled', metadata: { owner_id: r.ownerId, purpose: 'owner_debit_setup' } });
       const v = await api.verifyConsent(c.id, { request_id: await requestId(`verify:${r.idempotencyKey}`),
         payment_method: { type: 'eft_direct_debit', eft_direct_debit: { account_number: r.account, institution_number: r.institution, transit_number: r.transit,
-          owner_name: r.accountHolder, owner_email: r.ownerEmail, business_account: r.business } },
-        verification_options: { eft_direct_debit: { method: 'micro_deposit' } } });
-      return consentOf({ ...c, ...v, customer_id: v.customer_id ?? c.customer_id ?? r.customerId });
+          owner_name: r.accountHolder, owner_email: r.ownerEmail, business_account: r.business, mandate_version: '1.0' } },
+        descriptor: 'CARMACARS', return_url: r.returnUrl, verification_options: { eft_direct_debit: { method: 'micro_deposit' } } });
+      const consent = consentOf({ ...c, ...v, customer_id: v.customer_id ?? c.customer_id ?? r.customerId });
+      // REQ-1152: an accepted set-up whose answer leaves the bank account out is still a set-up: its last 4 digits are the ones just sent
+      return { ...consent, bank: consent.bank ?? { name: null, last4: r.account.slice(-4) } };
     },
     async retrieveDebitConsent(id) { return consentOf(await api.consent(id)); },
     // a debit: one intent per attempt (its key), confirmed with the consent. Never renewed: a second intent could debit twice.
