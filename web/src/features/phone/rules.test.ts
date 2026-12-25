@@ -74,6 +74,8 @@ test('REQ-1357: what callers really say on the voicemail: a call asked for is pr
   const dates = planReply(missed("I'm looking to rent a vehicle for four days, the twenty fourth through to the twenty seventh"));
   assert.ok(!dates.person && !/your dates and/.test(dates.answer!), 'they gave their dates');
   assert.match(planReply(missed("Hi. How are you? I'm looking for a car to drive in.")).answer!, /your dates and the kind of car/);
+  const own = planReply(missed('I want to list my car with you, please call me back')); assert.ok(own.topic === 'owner' && own.person && /will call you back/.test(own.answer!));
+  assert.match(planReply(missed('I need a car, it is urgent')).answer!, /will call you back/);
   assert.equal(planReply(missed('Not call me, ok?')).answer, null);
   assert.equal(planReply(missed('Please do not call me anymore')).answer, null);
   for (const v of ["You don't call me back and I need to rent a car", 'Do not call me, text me about renting a car', 'You did not call me back']) assert.ok(planReply(missed(v)).answer, v);

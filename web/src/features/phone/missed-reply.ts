@@ -65,8 +65,8 @@ export function dress(c: Pick<MissedCall, 'name' | 'voicemail'>, body: string): 
 /** The reply, or none. What the caller needs is told to a person also when nothing may be written to them. */
 export function planReply(c: MissedCall): MissedPlan {
   let p = plan(c);
+  if (URGENT.test(c.voicemail ?? '') && !['spam', 'job', 'owner'].includes(p.topic)) p = { ...p, person: true, urgent: true, why: ['They say it is urgent', p.why].filter(Boolean).join('. ') };
   // a third try in two hours is somebody who needs us now
-  if (URGENT.test(c.voicemail ?? '') && !['spam', 'job', 'owner'].includes(p.topic)) p = { ...p, person: true, urgent: true, callBack: true, why: ['They say it is urgent', p.why].filter(Boolean).join('. ') };
   if (c.calls >= 3 && p.topic !== 'spam') p = { ...p, person: true, urgent: true, why: [`They called ${c.calls} times`, p.why].filter(Boolean).join('. ') };
   const hold = c.hold ?? (NO_TEXT.test(c.voicemail ?? '') ? 'they asked for no text'
     : NO_CALL.test(c.voicemail ?? '') && p.topic !== 'accident' && !/\btext\b/i.test(c.voicemail ?? '') ? 'they asked us not to call' : null);
@@ -74,7 +74,7 @@ export function planReply(c: MissedCall): MissedPlan {
 }
 function plan(c: MissedCall): MissedPlan {
   const b = c.booking, today = !!b && (b.pickup_today || b.return_today);
-  const vm = c.voicemail ?? '', callBack = CALL_BACK.test(vm);
+  const vm = c.voicemail ?? '', callBack = CALL_BACK.test(vm) || URGENT.test(vm), called = callBack ? 'A person on our team will call you back. ' : '';
   let topic = !vm ? 'none' : c.hold === 'an insurance company' ? 'insurer' : topicOf(vm, b);
   // a pickup or a return today is what matters, whatever else the words sound like
   if (today && ['spam', 'job', 'owner'].includes(topic)) topic = 'other';
@@ -97,10 +97,11 @@ function plan(c: MissedCall): MissedPlan {
     case 'handover': if (b && LIVE.has(b.status)) return say(`${facts}${soon}`, { person: true, urgent: today || WAITING.test(vm), why: day ?? 'About a pickup or a return' });
       return say(b ? `${facts}${soon}` : `Reply here with your booking number if you have one. ${soon}`, { ask: !b, person: true, urgent: !b && /\b(outside|here now|waiting)\b/i.test(vm), why: b ? 'About a pickup or a return' : 'About a pickup or a return, and we found no booking for this number' });
     case 'job': return say('Our open positions are at carmacars.ca/careers, and you can apply there in a few minutes.');
-    case 'owner': return say('You can see what your car could earn and list it at carmacars.ca/list-your-car. Reply here with the year, make and model if you have a question first.');
+    case 'owner': return say(`${called}You can see what your car could earn and list it at carmacars.ca/list-your-car. Reply here with the year, make and model if you have a question first.`,
+      { person: callBack, why: callBack ? 'They want to list a car and asked for a call' : null });
     // a new renter's question may have an answer in the FAQ or from the assistant; without one, this is where to look
     case 'rent': if (b) return say(`${facts}${soon}`, { person: true, urgent: today, why: day ?? 'About their booking' });
-      return say(`${callBack ? 'A person on our team will call you back. ' : ''}You can see every car, with its price for your dates, at carmacars.ca/cars and send a booking request there. Or reply here with ${SAID_WHEN.test(vm) ? '' : 'your dates and '}the kind of car you need.`,
+      return say(`${called}You can see every car, with its price for your dates, at carmacars.ca/cars and send a booking request there. Or reply here with ${SAID_WHEN.test(vm) ? '' : 'your dates and '}the kind of car you need.`,
         { ask: true, person: callBack, why: callBack ? 'They want to rent a car and asked for a call' : null });
     case 'none':
       if (today) return say(`${facts}Reply here with what you need. A person on our team has been told and will call you back as soon as they can.`, { person: true, urgent: true, why: day });
