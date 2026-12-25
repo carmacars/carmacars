@@ -135,5 +135,13 @@ select test.eq('the price table asks more today', (app.coverage_plan_line(test.i
 select app.booking_custom_fee(test.id('q5_admin'), '{"booking": "Q5-6", "label": "Map", "amount_cents": 1000, "hst": false}');
 select app.booking_fees_change(test.id('q5_admin'), '{"booking": "Q5-6", "lines": {"custom_fee": 0}, "reason": "Not needed", "tell_renter": false}');
 select test.eq('another fee changed: the plan keeps its price', test.q5_plan(), (select cents from q5_plan_was));
+select app.door(test.id('q5_admin'), 'aal2', 'ops_do', 'winter_tire_set', jsonb_build_object('booking', 'Q5-6', 'rate_cents', 1000, 'reason', 'Asked for them'));
+select test.eq('winter tires added: the plan keeps its price', test.q5_plan(), (select cents from q5_plan_was));
+select app.booking_addon_remove(test.id('q5_admin'), (select id from booking_addons where booking_id = test.id('booking:Q5-6') and status = 'confirmed'), 'Not needed');
+select test.eq('and taken off: still its price', test.q5_plan(), (select cents from q5_plan_was));
+select test.eq('nothing is left behind that would freeze the plan', (select count(*) from booking_line_overrides where booking_id = test.id('booking:Q5-6') and line_key = 'coverage_sold'), 0::bigint);
+select test.eq('new dates price the plan afresh',
+  (select l ->> 'amount_cents' from jsonb_array_elements(app.price_lines(app.booking_price_spec(test.id('booking:Q5-6'),
+     jsonb_build_object('return_at', (select return_at + interval '2 days' from bookings where booking_number = 'Q5-6')))) -> 'lines') l where l ->> 'charge_type' = 'coverage_sold'), '39600');
 select app.booking_fees_change(test.id('q5_admin'), '{"booking": "Q5-6", "lines": {"coverage_sold": null}, "reason": "Back to the table", "tell_renter": false}');
 select test.eq('asked for: the plan goes to the price table', test.q5_plan(), 19800::bigint);
