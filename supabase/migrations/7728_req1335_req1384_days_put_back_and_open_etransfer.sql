@@ -138,7 +138,7 @@ revoke all on function app.deposit_hold_replaced(deposits) from public, anon, au
 grant execute on function app.deposit_hold_replaced(deposits) to service_role;
 select pg_temp.patch_fn('app.record_offline_deposit(uuid,uuid,text,bigint,text,date,text)'::regprocedure, $o$  if d.id is not null and d.status not in ('pending', 'failed') then$o$,
   $n$  if p_method = 'e_transfer' and app.deposit_hold_replaced(d) then
-    update deposits set status = 'pending', released_cents = 0, released_at = null, release_approved_by = null, release_due_on = null, hold_lapsed_at = null where id = d.id returning * into d;
+    update deposits set status = 'pending', released_cents = 0, released_at = null, release_approved_by = null, hold_lapsed_at = null where id = d.id returning * into d;
   end if;
   if d.id is not null and d.status not in ('pending', 'failed') then$n$);
 select pg_temp.patch_fn('app.etransfer_plan(uuid,bigint)'::regprocedure, $o$when d.id is null or d.status in ('pending', 'failed') then$o$,
