@@ -38,7 +38,7 @@ async function signedBooking(sql: Sql) {
   type Bk = { ok: boolean; booking_id: string; booking_number: string };
   let bk = null as Bk | null;
   for (let i = 0; i < 12 && !bk?.ok; i++) {
-    const from = new Date(Date.now() + (60 + Math.floor(Math.random() * 300)) * 86_400_000); const to = new Date(from.getTime() + 3 * 86_400_000);
+    const from = new Date(Date.now() + (60 + Math.floor(Math.random() * 300)) * 86_400_000); const to = new Date(from.getTime() + 3 * 86_400_000); // date-safe: any free 3 days from two months out, no day count is checked
     const ymd = (d: Date) => d.toISOString().slice(0, 10);
     const req = {
       request_key: randomUUID(), vehicle_id: car!.id, pickup_at: `${ymd(from)}T10:00:00-04:00`, return_at: `${ymd(to)}T10:00:00-04:00`, booking_type: 'standard',
