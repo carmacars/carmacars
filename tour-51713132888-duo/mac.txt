@@ -336,3 +336,29 @@ PID    COMMAND          %CPU MEM
 1925   SimMetalHost     0.0  36M 
 21046  ExpoWidgetsTarge 0.0  34M 
 19193  node             0.0  33M 
+Fri Dec 25 04:16:14 UTC 2026
+ 4:16  up 53 mins, 1 user, load averages: 83.11 74.57 87.32
+Load Avg: 83.11, 74.57, 87.32 
+CPU usage: 15.70% user, 57.85% sys, 26.44% idle 
+SharedLibs: 115M resident, 32M data, 51M linkedit.
+MemRegions: 92281 total, 835M resident, 203M private, 668M shared.
+PhysMem: 6395M used (2185M wired, 1573M compressor), 762M unused.
+VM: 426T vsize, 57G framework vsize, 29954(0) swapins, 53996(0) swapouts.
+Networks: packets: 5041684/6624M in, 394433/95M out.
+Disks: 1341266/93G read, 371565/21G written.
+
+PID    COMMAND          %CPU MEM 
+1921   SimRenderServer  0.0  341M
+1924   SimMetalHost     0.0  289M
+1933   SpringBoard      0.0  113M
+1063   Runner.Worker    0.0  92M 
+1045   Runner.Listener  0.0  84M 
+1954   backboardd       0.0  67M 
+166    WindowServer     0.0  58M 
+237    syspolicyd       0.0  54M 
+413    Siri AI          0.0  52M 
+1925   SimMetalHost     0.0  43M 
+10999  MobileCal        0.0  36M 
+21046  ExpoWidgetsTarge 0.0  34M 
+19193  node             0.0  33M 
+5032   NewsToday2       0.0  32M 
