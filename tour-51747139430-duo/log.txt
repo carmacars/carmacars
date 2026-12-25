@@ -20,3 +20,7 @@ admin: signed in
 08:41:36 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
 cs: signed in
 08:42:36 cs 1/12 /more
+08:44:12 cs 2/12 /s?path=%2Fstaff
+08:45:26 cs 3/12 /s?path=%2Fstaff%2Fmessages
+08:46:30 cs 4/12 /s?path=%2Fstaff%2Fbookings
+08:47:26 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
