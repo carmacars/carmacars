@@ -1,0 +1,52 @@
+Fri Dec 25 01:28:40 UTC 2026
+ 1:28  up 5 mins, 1 user, load averages: 236.30 99.74 43.37
+Load Avg: 274.11, 126.24, 55.64 
+CPU usage: 81.37% user, 18.62% sys, 0.0% idle 
+SharedLibs: 226M resident, 73M data, 79M linkedit.
+MemRegions: 65279 total, 932M resident, 277M private, 587M shared.
+PhysMem: 7080M used (1642M wired, 934M compressor), 77M unused.
+VM: 316T vsize, 57G framework vsize, 0(0) swapins, 0(0) swapouts.
+Networks: packets: 489276/692M in, 9419/1689K out.
+Disks: 320239/9084M read, 105961/3815M written.
+
+PID   COMMAND         %CPU MEM 
+2383  SimRenderServer 0.0  113M
+1073  Runner.Worker   0.0  99M 
+2387  SimMetalHost    0.0  93M 
+1066  Runner.Listener 0.0  76M 
+2396  SpringBoard     0.0  73M 
+166   WindowServer    0.0  64M 
+411   Siri AI         0.0  61M 
+2337  diskimagesiod   0.0  48M 
+547   sirittsd        0.0  32M 
+123   mds             0.0  31M 
+217   syspolicyd      0.0  31M 
+368   ControlCenter   0.0  28M 
+372   Finder          0.0  27M 
+253   softwareupdated 0.0  24M 
+Fri Dec 25 01:29:55 UTC 2026
+ 1:29  up 6 mins, 1 user, load averages: 311.45 149.18 66.39
+Load Avg: 331.65, 161.52, 72.23 
+CPU usage: 82.2% user, 17.97% sys, 0.0% idle 
+SharedLibs: 214M resident, 68M data, 65M linkedit.
+MemRegions: 69194 total, 988M resident, 337M private, 596M shared.
+PhysMem: 7072M used (1670M wired, 892M compressor), 85M unused.
+VM: 331T vsize, 57G framework vsize, 0(0) swapins, 0(0) swapouts.
+Networks: packets: 495576/695M in, 15140/2948K out.
+Disks: 343570/9756M read, 118615/4001M written.
+
+PID   COMMAND         %CPU MEM 
+2383  SimRenderServer 0.0  114M
+1073  Runner.Worker   0.0  100M
+2387  SimMetalHost    0.0  94M 
+1066  Runner.Listener 0.0  76M 
+2396  SpringBoard     0.0  76M 
+166   WindowServer    0.0  64M 
+411   Siri AI         0.0  61M 
+2337  diskimagesiod   0.0  48M 
+547   sirittsd        0.0  32M 
+123   mds             0.0  31M 
+217   syspolicyd      0.0  31M 
+2397  logd            0.0  28M 
+368   ControlCenter   0.0  28M 
+372   Finder          0.0  27M 
