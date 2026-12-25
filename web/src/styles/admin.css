@@ -81,6 +81,7 @@
 
 /* tabs and filters */
 .adm-tabs, .adm-filters { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.adm-filters > .btn { flex: none; align-self: end; } /* REQ-1307: "Show free cars" was squeezed to a circle beside the dates */
 .adm-tabs a, .adm-filters a { display: inline-flex; align-items: center; gap: 0.35em; min-height: 36px; padding: 0 var(--s-3); border: 1px solid var(--grey-300); background: var(--white); color: var(--text); font-size: var(--fs-xs); font-weight: 600; text-decoration: none; }
 .adm-filters a { border-radius: var(--ui-r-pill); padding: 0 var(--s-4); } /* filters are chips (October 16, 2026) */
 .adm-tabs a:hover, .adm-filters a:hover { border-color: var(--black); }
@@ -102,7 +103,9 @@
 a.adm-tile:hover { border-color: var(--black); }
 .adm-tile.is-warn { border-top: 3px solid var(--red-600); }
 .adm-tile__k { font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-2); font-weight: 600; }
-.adm-tile__v { font-family: var(--font-display); font-size: var(--fs-d4); line-height: var(--lh-tight); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.adm-tile__v { font-family: var(--font-display); font-size: min(var(--fs-d4), max(0.85rem, 14cqi)); line-height: var(--lh-tight); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+/* REQ-1307: a long amount (a minus and six figures) follows its tile's width and is never cut in two */
+.adm-tile { container-type: inline-size; }
 .adm-tile__s { font-size: var(--fs-2xs); color: var(--text-2); }
 
 /* cards and grids */
@@ -756,3 +759,14 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 /* REQ-455: the Rental agreements card keeps its summary in view and folds the editing tools */
 .agreement-tools > summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; font-size: var(--fs-sm); font-weight: 600; }
 .agreement-tools[open] > summary { margin-bottom: var(--s-2); }
+
+/* REQ-1307: a finger needs 44 px. On a touch screen of any width (an iPhone Duo opened and an iPad are wider than the phone
+   rules above) the small controls of the Admin and staff pages are as tall as on a phone. */
+@media (pointer: coarse) {
+  .adm.adm .adm-table .btn, .adm .hub--sub .hub__tabs a, .adm .bn-chip, .adm .al__chip, .adm.adm .adm-filters a { min-height: 44px; }
+  .adm .check:has(> input) { min-height: 44px; align-items: center; }
+  .adm :is(p, div, article, section) > a.link.small, .adm details > summary.link { display: inline-flex; align-items: center; min-height: 40px; }
+  .adm .qb-icon { width: 44px; height: 44px; }
+}
+/* REQ-1307: the time left, the date and what happens then, one under the other (they ran together: "23 hThu") */
+.cd-cell { display: inline-grid; gap: 2px; vertical-align: top; }

@@ -31,7 +31,7 @@
 .rc-red { color: var(--red-600); }
 .sl-pick { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 2.75rem; }
 .sl-bulk { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: var(--r-2); }
-.sl-bulk select { max-width: 100%; }
+.sl-bulk .select { width: auto; max-width: 100%; }
 /* 3230: where a lead came from (the badge of a card) and its duplicates (the lead page) */
 .sl-src { display: inline-flex; align-items: center; max-width: 100%; min-height: 1.5rem; padding: 0.15rem 0.6rem; border-radius: var(--ui-r-pill); border: 1px solid rgb(0 0 0 / 0.14); background: var(--grey-50); font-weight: 600; overflow-wrap: anywhere; }
 .sl-src--ai { background: var(--black); color: var(--white); border-color: var(--black); }

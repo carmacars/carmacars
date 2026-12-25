@@ -18,7 +18,7 @@ export function Redeem({ balance, min, centsPerPoint, validDays }: { balance: nu
     <div className="stack" data-testid="rewards-redeem" data-guide="rewards-redeem">
       <div className="field">
         <label htmlFor="rw-points">Points to use</label>
-        <select id="rw-points" value={points} onChange={(e) => setPoints(Number(e.target.value))}>
+        <select className="select" id="rw-points" value={points} onChange={(e) => setPoints(Number(e.target.value))}>
           {steps.map((p) => <option key={p} value={p}>{p.toLocaleString('en-CA')} points: {money(pointsWorth(p, centsPerPoint), { cents: true })} off</option>)}
         </select>
       </div>

@@ -67,7 +67,7 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
       // the live call takes the place of the card opened by hand
       setHand((h) => (visibleCalls(next, readStore(KEY)).some((c) => sameInsurer(c, h)) ? null : h));
     }
-    catch (e) { if (e instanceof Error && /Admins, customer service and Fleet|Admins and customer service|Admins and office staff|Sign in|Unknown read/.test(e.message)) stopped.current = true; }
+    catch (e) { if (e instanceof Error && /Admins, customer service and Fleet|Admins and customer service|Admins and office staff|Sign in|Unknown read|Finish your onboarding/.test(e.message)) stopped.current = true; }
   }, []);
   useLive(quiet || !topic ? [] : [topic], useCallback(() => { void load(); }, [load]));
   // REQ-563: a call placed from the site shows its card (and the Call helper) at once, not at the next 10-second read

@@ -11,7 +11,7 @@ export function SlotPicker({ slots, value, onPick, testId, none = 'No free time 
   return (
     <div className="stack" style={{ gap: 'var(--s-2)' }} data-testid={testId}>
       <label className="stack small">Day
-        <select value={Math.min(day, days.length - 1)} onChange={(e) => setDay(Number(e.target.value))} data-testid={`${testId}-day`}>
+        <select className="select" value={Math.min(day, days.length - 1)} onChange={(e) => setDay(Number(e.target.value))} data-testid={`${testId}-day`}>
           {days.map((g, i) => <option key={g.key} value={i}>{g.label} ({g.times.length} free)</option>)}
         </select>
       </label>
