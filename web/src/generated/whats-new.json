@@ -1610,7 +1610,8 @@
      "Ask Claude to email a staff member through the CarmaCars connector. You see the address and the words first, then you confirm.",
      "The email is in Settings > Logs > Emails.",
      "Missing photos, odometer or fuel are chased for you: first the person who did the handover, then Fleet. A reading that never comes is not charged to the customer.",
-     "The website now emails staff about their own missing details (bank account, SIN, birthday and so on) until they are in. You do not need to chase anyone."
+     "The website now emails staff about their own missing details (bank account, SIN, birthday and so on) until they are in. You do not need to chase anyone.",
+     "Overdue payments: unpaid rent stays on the list when the renter only paid a charge added after the return."
     ],
     "staff": [
      "Missed call tasks stay open until you call or text back; unanswered ones of the last two days are back on your list",
@@ -1640,6 +1641,7 @@
      "If something is missing on your record, you get an email with a link to each page where you add it. The emails stop once everything is in.",
      "A text or call that mentions damage now holds the deposit until Fleet checks it: open Deposit reviews.",
      "Returned cars whose deposit is due back show the day on the To do.",
+     "Overdue payments: unpaid rent stays on the list when the renter only paid a charge added after the return.",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
     ],
     "owners": [

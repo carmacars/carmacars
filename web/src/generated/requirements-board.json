@@ -12738,5 +12738,15 @@
   "done_when": "on the live site the daily job has run and every active staff member with something missing has a sent email for it.",
   "reason": "migrations/7685_req1383_staff_details_reminder.sql (app.staff_details_missing, app.job_staff_details, cron carmacars-staff-details), emails/src/emails/staff_details_needed.mjs",
   "test": "supabase/tests/99_r35c_payroll.sql (REQ-1383 block)"
+ },
+ {
+  "id": "REQ-1386",
+  "title": "A paid charge after a return never hides unpaid rent in Overdue payments (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 04:44 UTC (the coordinator, for the Dec 24 ask of REQ-1362)",
+  "done_when": "on the live site a rental with unpaid rent and a paid later charge is on Overdue payments with its full unpaid rent.",
+  "reason": "migrations/7694_req1386_later_payments_not_rent.sql (app.booking_rental_paid_cents)",
+  "test": "supabase/tests/99_overdue_returns.sql (REQ-1386 lines)"
  }
 ]

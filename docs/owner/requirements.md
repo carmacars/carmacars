@@ -15445,6 +15445,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy
 - Test: supabase/tests/99_r35r_deposit_review.sql (section 9b)
 - Done when: on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.
+
 ### REQ-1383 The website asks staff for their missing details by itself, until everything is in (Dec 24 2026)
 - Status: in progress
 - Asked: Dec 25 2026 03:09 UTC, 03:13 UTC and 03:23 UTC (Abbas)
@@ -15455,3 +15456,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35c_payroll.sql (REQ-1383 block)
 - Done when: on the live site the daily job has run and every active staff member with something missing has a sent email for it.
 - Live check: sql select to_regprocedure('app.job_staff_details(timestamptz)') is not null and exists (select 1 from cron.job where jobname = 'carmacars-staff-details')
+
+### REQ-1386 A paid charge after a return never hides unpaid rent in Overdue payments (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 04:44 UTC (the coordinator, for the Dec 24 ask of REQ-1362)
+- Owner: "Filter out unfinished check outs and over due payments on admin portal"
+- Found: the payment schedule counted every payment except the deposit, so a paid later charge, a paid extension or a tip stood as rent paid.
+- Rule: a payment counts for the rent only after the later charges it paid are taken off; tips and the insurer's payments never count. A paid extension counts only once a reprice folded it into the total. Money paid past the later charges still counts for the rent.
+- Proof: supabase/migrations/7694_req1386_later_payments_not_rent.sql (app.booking_rental_paid_cents)
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1386 lines)
+- Done when: on the live site a rental with unpaid rent and a paid later charge is on Overdue payments with its full unpaid rent.
+- Live check: sql select pg_get_functiondef('app.booking_pay_schedule(uuid,timestamptz)'::regprocedure) like '%booking_rental_paid_cents%'
