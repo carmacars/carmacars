@@ -9,7 +9,7 @@ export type Recipient = 'renter' | 'adjuster';
 export type Sender = 'carmacars' | 'blindspot';
 
 export interface Conversation {
-  booking: string; booking_id: string; status: string; bill_to: string; insurer_billed: boolean;
+  booking: string; booking_id: string; status: string; bill_to: string; insurer_billed: boolean; do_not_email?: boolean;
   insurer_name: string | null; claim_number: string | null;
   renter: { name: string | null; email: string | null } | null;
   adjuster: { name: string | null; email: string | null } | null;
@@ -45,6 +45,12 @@ export function senderChoices(c: Facts, to: Recipient): Array<[Sender, string]> 
 export function pickSender(c: Facts, to: Recipient, wanted?: Sender | null): Sender {
   const offered = senderChoices(c, to).map(([k]) => k);
   return wanted && offered.includes(wanted) ? wanted : (offered[0] ?? 'carmacars');
+}
+
+/** What the form says after a send (REQ-1011: on a "do not email" booking the message stays in the renter's account). */
+export function sentWords(to: Recipient, emailed: boolean): string {
+  if (to === 'adjuster') return 'Sent to the adjuster. It is in the list below.';
+  return emailed ? 'Sent. The renter gets it by email and in their account.' : 'Saved in the renter\'s account. It was not emailed.';
 }
 
 /** Why the form cannot send yet (null when it can). The database refuses the same. */

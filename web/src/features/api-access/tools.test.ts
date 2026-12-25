@@ -181,7 +181,7 @@ const SQL2896 = readFileSync(new URL('../../../../supabase/migrations/2896_r47b_
 test('2896: photo_standard is a read-only admin:read tool the database answers, logged, never a write', () => {
   const t = PHOTO_TOOLS.find((x) => x.name === 'photo_standard')!;
   assert.ok(t && t.readOnly && t.scope === 'admin:read');
-  assert.deepEqual(Object.keys((t.inputSchema as { properties: Record<string, unknown> }).properties).sort(), ['limit', 'vehicle']);
+  assert.deepEqual(Object.keys((t.inputSchema as { properties: Record<string, unknown> }).properties).sort(), ['limit', 'offset', 'vehicle']);
   assert.ok(TOOLS.includes(t));
   assert.ok(toolsFor(['admin:read']).some((x) => x.name === 'photo_standard'));
   assert.ok(!toolsFor(['bookings:read']).some((x) => x.name === 'photo_standard'));

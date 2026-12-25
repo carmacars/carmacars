@@ -20,6 +20,7 @@ import logoData from './presets/showroom-logo.json' with { type: 'json' };
 import { letteringName } from '../car/studio.ts';
 import { SHOWROOM_FIT, decodePng, type Rgba } from './subject-frame.ts';
 import { fillPolys } from './raster.ts';
+import { imageSize } from '../drive-import/image-size.ts';
 
 export const SHOWROOM_PRESET = 'studio_showroom_v2';
 /** r44 (2780): the listing photo standard. Every photo made under an older standard is made again (the database compares
@@ -433,7 +434,22 @@ export function encodeJpeg(img: Rgba, quality = 88): Uint8Array {
   return new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
 }
 
-/** A JPEG or PNG as RGBA; null when it cannot be read. */
+/** REQ-1393: the pixels turned the way the camera says (EXIF 1 to 8): the decoder gives them as the sensor held them, so a phone
+ *  photo came out on its side. */
+export function upright(img: Rgba, orientation: number): Rgba {
+  if (orientation < 2 || orientation > 8) return img;
+  const { width: w, height: h } = img, swap = orientation >= 5;
+  const W = swap ? h : w, H = swap ? w : h;
+  const src = new Uint32Array(img.data.buffer, img.data.byteOffset, w * h), out = new Uint32Array(W * H);
+  const flipX = [2, 3, 7, 8].includes(orientation), flipY = [3, 4, 6, 7].includes(orientation);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const a = swap ? y : x, b = swap ? x : y;
+    out[y * W + x] = src[(flipY ? h - 1 - b : b) * w + (flipX ? w - 1 - a : a)]!;
+  }
+  return { width: W, height: H, data: new Uint8ClampedArray(out.buffer) };
+}
+
+/** A JPEG or PNG as RGBA, upright; null when it cannot be read. */
 export async function decodeImage(bytes: Uint8Array): Promise<Rgba | null> {
   if (bytes[0] === 0x89 && bytes[1] === 0x50) return decodePng(bytes);
   // REQ-367 (5813): a shrunk original is a WebP; read with sharp where it is installed (our server), else not readable here
@@ -441,7 +457,7 @@ export async function decodeImage(bytes: Uint8Array): Promise<Rgba | null> {
   if (bytes[0] === 0xff && bytes[1] === 0xd8) {
     try {
       const j = jpeg.decode(bytes, { useTArray: true, formatAsRGBA: true, maxResolutionInMP: 40, maxMemoryUsageInMB: 400 });
-      return { width: j.width, height: j.height, data: new Uint8ClampedArray(j.data.buffer, j.data.byteOffset, j.data.byteLength) };
+      return upright({ width: j.width, height: j.height, data: new Uint8ClampedArray(j.data.buffer, j.data.byteOffset, j.data.byteLength) }, imageSize(bytes)?.orientation ?? 1);
     } catch { return null; }
   }
   return null;
@@ -452,7 +468,7 @@ async function decodeWebp(bytes: Uint8Array): Promise<Rgba | null> {
   try {
     const name = 'sharp';
     const sharp = ((await import(/* webpackIgnore: true */ name)) as { default: typeof import('sharp').default }).default;
-    const { data, info } = await sharp(Buffer.from(bytes)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { data, info } = await sharp(Buffer.from(bytes)).rotate().ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     return { width: info.width, height: info.height, data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength) };
   } catch { return null; }
 }

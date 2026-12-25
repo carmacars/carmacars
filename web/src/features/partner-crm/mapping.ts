@@ -5,7 +5,7 @@
 // objects, and as a row of the read-only feed (JSON or CSV) and the widget.
 // In: their car, from a custom object record, a product or their feed, normalised for app.partner_crm_inbound_apply.
 
-import { carMakeModel } from '../vin/car-identity.ts';
+import { carMakeModel, carModelWhole } from '../vin/car-identity.ts';
 
 export type SupplyType = 'company' | 'program_owner' | 'partner';
 export interface Availability { available_today: boolean; next_free_date: string | null; free_days_30: number; free_days_60: number; booked: Array<{ from: string; to: string }> }
@@ -195,7 +195,7 @@ export function parseName(name: string): { year: number | null; make: string | n
   // "Range Rover Sport" keeps Range Rover in the model
   const model = make.toLowerCase() === 'range rover' ? `Range Rover${rest[0] ? ` ${rest[0]}` : ''}` : rest[0] ?? null;
   const trim = (make.toLowerCase() === 'range rover' ? rest.slice(1) : rest.slice(1)).join(' ') || null;
-  return { year, make: canon, model, trim };
+  return { year, make: canon, ...(model ? carModelWhole(canon, model, trim) : { model, trim }) };   // "Santa" "Fe" is a Santa Fe (REQ-1377)
 }
 
 /** Dollars, "$1,250.00", "1250", 1250 (dollars) -> cents. */

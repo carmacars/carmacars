@@ -49,3 +49,11 @@ create temp table dh_make as select (c ->> 'count')::integer n from jsonb_array_
 update vehicles set make = 'Aaagarage', model = 'Thing' where id = test.id('vehicle:mtf_car');
 select test.ok('data health lists a make nobody knows, and did not list the corrected car', (select (c ->> 'count')::integer = (select n + 1 from dh_make) and (c -> 'items')::text like '%Aaagarage%is not a make we know%'
   from jsonb_array_elements(app.data_health() -> 'checks') c where c ->> 'key' = 'model_family'));
+
+-- REQ-1377 (7741): a model cut in two is put together (the same cases as web/src/features/vin/car-identity.test.ts)
+select test.eq('a model cut in two', (select string_agg(x.o_model || '|' || coalesce(x.o_trim, ''), ', ' order by c.i)
+    from (values (1, 'Hyundai', 'Santa', 'Fe'), (2, 'Jeep', 'Grand', 'Cherokee L'), (3, 'Tesla', 'Model', '3'), (4, 'Ford', 'Bronco', 'Sport'), (5, 'Ford', 'F', '150 XLT'), (6, 'Lamborghini', 'Huracan', 'Evo'), (7, 'BMW', '3', 'Series'), (8, 'Acme', 'Santa', 'Fe')) c(i, mk, mo, tr)
+    cross join lateral app.car_model_whole(c.mk, c.mo, c.tr) x),
+  'Santa Fe|, Grand Cherokee|L, Model 3|, Bronco|Sport, F-150|XLT, Huracan|Evo, 3|Series, Santa|Fe');
+update vehicles set make = 'Hyundai', model = 'Santa', trim = 'Fe' where id = test.id('vehicle:mtf_car');
+select test.eq('saved, it is one model with no trim', (select concat_ws('|', make, model, coalesce(trim, '-'), model_family) from vehicles where id = test.id('vehicle:mtf_car')), 'Hyundai|Santa Fe|-|Santa Fe');
