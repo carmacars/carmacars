@@ -30,12 +30,13 @@ function ago(iso: string, now = Date.now()): string {
 export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: string }> = ({ p, ctx }) => {
   const [items, setItems] = useState(p.initial);
   // REQ-1192: a new alert joins the open list when the page is read again; what was read here stays
-  const [from, setFrom] = useState(p.initial);
-  if (from !== p.initial) {
-    setFrom(p.initial);
+  const [from, setFrom] = useState({ initial: p.initial, filter: p.filter });
+  if (from.initial !== p.initial) {
+    setFrom({ initial: p.initial, filter: p.filter });
+    if (from.filter !== p.filter) setItems(p.initial);
     const have = new Set(items.map((x) => x.id));
     const fresh = p.initial.filter((x) => !have.has(x.id));
-    if (fresh.length) setItems([...fresh, ...items]);
+    if (from.filter === p.filter && fresh.length) setItems([...fresh, ...items]);
   }
   const [msg, setMsg] = useState<string | null>(null);
   const { busy, fn } = useCall();

@@ -57,7 +57,10 @@ export const ExpenseCapture: ClientComp<{ inbox?: string | null }> = ({ p, ctx: 
       const shot: Shot = { key: randomUUID(), pic, state: ctx.vision ? 'reading' : 'not_read', note: ctx.vision ? undefined : 'Reading is off: type the details' };
       setShots([...shotsRef.current, shot]);
       if (!ctx.vision) continue;
-      const r = await askVision(fn, 'receipt_read', pic.b64, pic.mime);
+      // a PDF is kept as it is; its first scanned page is what is read (the reader takes pictures only)
+      const scan = pic.mime === 'application/pdf' ? await fn<{ scans?: Array<string | null> }>('claims.pdfRead', { file: { b64: pic.b64 }, maxPages: 1 }) : null;
+      const page = scan ? (scan.ok ? scan.data.scans?.[0] ?? null : null) : pic.b64;
+      const r = page ? await askVision(fn, 'receipt_read', page, scan ? 'image/jpeg' : pic.mime) : { ok: false as const, message: 'This PDF could not be read: type the details' };
       const next = shotsRef.current.map((x) => (x.key !== shot.key ? x : r.ok
         ? { ...x, state: 'read' as const, read: normalizeReceipt(r.data, { cars: ctx.cars, categories: ctx.categories.map((c) => c.code), today: torontoToday() }) }
         : { ...x, state: 'not_read' as const, note: r.message }));
