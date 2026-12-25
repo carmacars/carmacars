@@ -1,6 +1,7 @@
 'use client';
 import Link from '@/components/Link';
 import { useEffect, useState } from 'react';
+import { useNow } from '@/lib/use-toronto-now';
 import { at, nearestFree, type Block } from '@/features/calendar/availability';
 import { BOOKING as W } from '@/features/car/booking-copy';
 import { browserRpc } from '@/lib/browser-rpc';
@@ -28,8 +29,9 @@ export function FreeInstead({ slug, cls, daily, from, to, tf, tt, blocks, notice
       .then((rows) => { if (live) setGot({ key, cars: rows }); }).catch(() => undefined);
     return () => { live = false; };
   }, [key, from, to, tf, tt, filters]);
-  const today = torontoToday();
-  const dates = nearestFree({ from, tf, to, tt, blocks, earliest: at(today) + torontoMinutesNow() + noticeMinutes, until: addDays(today, 182) });
+  const now = useNow();
+  const today = torontoToday(new Date(now));
+  const dates = !now ? [] : nearestFree({ from, tf, to, tt, blocks, earliest: at(today) + torontoMinutesNow(new Date(now)) + noticeMinutes, until: addDays(today, 182) });
   const far = (c: Free) => Math.abs(c.daily_rate_cents - daily) + (cls && c.vehicle_class !== cls ? daily : 0);
   const cars = (got?.key === key ? got.cars : []).filter((c) => c.slug !== slug && !examples.includes(c.slug)).sort((a, b) => far(a) - far(b)).slice(0, 3);
   const query = new URLSearchParams({ from, to, tf, tt }).toString();

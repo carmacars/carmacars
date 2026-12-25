@@ -58,7 +58,7 @@ export async function GuideView({ g, portal, pdfHref, admin = false }: { g: Guid
           </ol></nav>
         </details>
         <div className="gd-body">
-          {numbered.map((x) => (
+          {/* order: a guide's sections */ numbered.map((x) => (
             <section key={x.id} id={x.slug} className={`gd-sec gd-sec--${x.kind}`} data-gd-section aria-labelledby={`${x.slug}-t`}>
               <header className="gd-sec-head">
                 {x.num ? <div className="gd-sec-num" aria-hidden="true">{String(x.num).padStart(2, '0')}</div> : null}

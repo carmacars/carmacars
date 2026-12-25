@@ -7,6 +7,7 @@ import type { Json } from '@/lib/db/types';
 import { ipKey, storedPage } from '@/lib/track/shared';
 import { realUser } from '@/server/portal/data';
 import { requestMeta } from '@/server/request';
+import { kioskPass } from '@/server/kiosk';
 import { DRAFT_COOKIE } from '@/features/owner/apply-schema';
 import { CAPTURE_FORMS, cleanFields, type CaptureForm, type CaptureReply } from '@/features/capture/fields';
 
@@ -57,8 +58,8 @@ export async function pendingAddBooking(bookingNumber: string): Promise<void> {
 }
 
 /** The form was sent: its captures are done (their leads and follow-ups close). */
-export async function captureDone(form: CaptureForm, ref?: string | null): Promise<void> {
-  const vid = await visitorCookie();
+export async function captureDone(form: CaptureForm, ref?: string | null, who?: string | null): Promise<void> {
+  const vid = who !== undefined ? (who && UUID.test(who) ? who : null) : await visitorCookie();
   if (vid) await rpc('server_capture_done', { p: { visitor_id: vid, form, ref: ref ?? '' } as unknown as Json }, SR).catch(() => undefined);
 }
 
@@ -83,11 +84,15 @@ interface DbReply { ok: boolean; error?: string; saved?: boolean; state?: Captur
 export async function capture(input: { form?: unknown; ref?: unknown; draftToken?: unknown; vid?: unknown; name?: unknown; email?: unknown; phone?: unknown; page?: unknown }): Promise<CaptureReply> {
   const form = typeof input.form === 'string' && (CAPTURE_FORMS as readonly string[]).includes(input.form) ? (input.form as CaptureForm) : null;
   if (!form) return { ok: false };
-  const f = cleanFields({ name: input.name, email: input.email, phone: input.phone });
+  // REQ-1306: on the customer tablet each customer is a visitor of their own (the page's id, never the device's cookies),
+  // and only the name and phone are kept as a lead: an email here would open an account or email its owner from a shared
+  // device. The email stays in the draft. Nothing the reply says tells one customer about another.
+  const shop = !!(await kioskPass());
+  const f = cleanFields({ name: input.name, email: shop ? undefined : input.email, phone: input.phone });
   if (!f.name && !f.email && !f.phone) return { ok: true, state: null };
-  const vid = (await visitorCookie()) ?? (typeof input.vid === 'string' && UUID.test(input.vid) ? input.vid : null);
+  const vid = (shop ? null : await visitorCookie()) ?? (typeof input.vid === 'string' && UUID.test(input.vid) ? input.vid : null);
   if (!vid) return { ok: false };
-  const user = await realUser().catch(() => null);
+  const user = shop ? null : await realUser().catch(() => null);
   let ref = typeof input.ref === 'string' && UUID.test(input.ref) ? input.ref : '';
   let draftToken = typeof input.draftToken === 'string' && input.draftToken.length <= 200 ? input.draftToken : null;
   if (form === 'owner_application' && !user) {
@@ -101,9 +106,10 @@ export async function capture(input: { form?: unknown; ref?: unknown; draftToken
     visitor_id: vid, form, ref, draft_token: draftToken, name: f.name, email: f.email, phone: f.phone,
     page: storedPage(input.page) ?? null, browser: true,
     ip_key: await ipKey(meta.ip, (env().SUPABASE_SERVICE_ROLE_KEY ?? 'local').slice(-24)).catch(() => null),
-    session_token: await pendingToken(), signed_in: user?.id ?? null
+    session_token: shop ? null : await pendingToken(), signed_in: user?.id ?? null
   } as unknown as Json }, SR)) as unknown as DbReply;
   if (!r.ok) return { ok: false, rateLimited: r.error === 'rate_limited' };
+  if (shop) return { ok: true, state: null };
   const a = await auth();
   if (r.discard_user && a.deleteAccount) await a.deleteAccount(r.discard_user).catch(() => undefined);
   if (r.make_sign_in && r.user_id && r.email) await ensureSignIn(r.user_id, r.email, r.name ?? r.email).catch(() => undefined);

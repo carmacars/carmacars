@@ -57,7 +57,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
           {sec.note && <p className="small muted">{sec.note}</p>}
         </Card>))}</div>}
       {level === 'total' && cs.total && <Card title="Every column of the total"><dl className="pt-dl pt-dl--money">{Object.entries(cs.total).filter(([k, v]) => k.endsWith('_cents') && typeof v === 'number').map(([k, v]) => <div key={k}><dt>{nice(k)}</dt><dd>{$(v)}</dd></div>)}</dl></Card>}
-      {level !== 'total' && <Table rows={level === 'owner' ? cs.owners : cs.vehicles} rowKey={(r, i) => String(r.id ?? i)} cols={[{ key: 'name', label: level === 'owner' ? 'Owner' : 'Vehicle', render: (r) => String(level === 'owner' ? r.owner_name : r.vehicle_name ?? '') },
+      {level !== 'total' && <Table order="totals by owner or car" rows={level === 'owner' ? cs.owners : cs.vehicles} rowKey={(r, i) => String(r.id ?? i)} cols={[{ key: 'name', label: level === 'owner' ? 'Owner' : 'Vehicle', render: (r) => String(level === 'owner' ? r.owner_name : r.vehicle_name ?? '') },
         ...COLS.map((k) => ({ key: k, label: nice(k), num: true, render: (r: R) => $(r[k]) }))]} />}
       {!(sections ?? []).length && <Card title="Checks"><pre className="pt-mono" style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(cs.statement.checks, null, 1)}</pre></Card>}
     </>}

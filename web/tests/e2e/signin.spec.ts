@@ -115,6 +115,7 @@ test('sign-in: several roles: one portal with a role switcher, no chooser; the r
   await page.getByTestId('fn-switch').getByRole('button', { name: 'Fleet' }).click();
   await expect(page.getByTestId('fn-switch').getByRole('button', { name: 'Fleet' })).toHaveAttribute('aria-pressed', 'true');
   // merged navigation: the owner pages are one tap away from the staff frame
+  if (phone) await page.locator('.gn__menu').click(); // on a phone they are in the menu, so a page starts at the top (REQ-1307)
   await sw.getByTestId('role-nav').locator('summary').click();
   await expect(sw.getByTestId('role-nav').getByLabel('Owner pages').getByRole('link', { name: 'Money' })).toHaveAttribute('href', '/owner/money');
   await sw.getByRole('link', { name: 'Owner', exact: true }).click();

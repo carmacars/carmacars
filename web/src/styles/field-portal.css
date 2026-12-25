@@ -127,7 +127,7 @@
 .fp-shiftcard.is-offer { border-color: var(--fd-red); }
 .fp-shiftcard.is-past { border-color: var(--fd-hair); }
 .fp-plan { margin: 0; padding-left: 1.1em; font-size: var(--fs-sm); color: var(--fd-ink-2); }
-.fp-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-1); text-align: center; }
+.fp-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 45%), 1fr)); gap: var(--s-1); text-align: center; }
 .fp-facts div { background: var(--fd-surface); border-radius: var(--r-2); padding: var(--s-2) var(--s-1); }
 .fp-facts b { display: block; font-family: var(--font-display); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .fp-facts span { font-size: var(--fs-xs); color: var(--fd-ink-2); font-weight: 600; }

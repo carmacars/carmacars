@@ -72,7 +72,7 @@ export function when(iso: string | null | undefined, withTime = true): string {
 
 // ---------------------------------------------------------------- lib/dates.ts (torontoToday, torontoInputOf, instantOfTorontoInput)
 /** Today's date in Toronto, "2026-12-07". */
-export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 /** A date and time box's value ("YYYY-MM-DDTHH:MM") for an instant, in Toronto wall-clock time. */
 export function torontoInputOf(instant: string | Date): string {
   const p = torontoAt(instant);

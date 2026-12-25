@@ -7,7 +7,7 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop, Circle as SvgCircle } from
 import { Camera, GeoJSONSource, Layer, Map, ViewAnnotation, type CameraRef, type GeoJSONSourceRef, type MapRef } from '@maplibre/maplibre-react-native';
 import { color, font } from '@/theme';
 import { useReducedMotion } from '@/ui/kit';
-import { FLEET_STATUS, GLYPHS, HOME_BOUNDS, MAX_BOUNDS, OSM_TILES, OWN_TILES, OWN_TILES_STATUS, REGIONS, arc, frameBounds, separate } from './_web';
+import { BASEMAP, BRAND, FLEET_STATUS, GLYPHS, HIGHWAYS, HOME_BOUNDS, MAX_BOUNDS, OSM_TILES, OWN_TILES, OWN_TILES_STATUS, REGIONS, arc, frameBounds, separate } from './_web';
 
 export interface DotSpec { id: string; lng: number; lat: number; colour: string; hot: boolean; live: boolean; fresh: boolean; lead: boolean; who: string; known: boolean; photo?: { src: string | null; initial: string; route: boolean } }
 export interface CarSpec { id: string; lng: number; lat: number; status: keyof typeof FLEET_STATUS; heading: number | null; label: string; photo: string | null;
@@ -24,7 +24,8 @@ const z = (a: number, b: number) => ['interpolate', ['linear'], ['zoom'], 7, a *
 const HWY = ['in', ['get', 'class'], ['literal', ['motorway', 'trunk']]];
 
 /** The tile source, as the website's tileSource: the site's own Ontario PMTiles file when its status says ready, else
- * OpenFreeMap when that answers within 6 s, else '' (the map then draws the regions only). Once per site. */
+ * OpenFreeMap when that answers within 6 s, else '' (the map then draws the site's own simple map: water, roads, city names,
+ * and asks again every minute, REQ-1305). An answer is kept per site, a failure is not. */
 const tiles: Record<string, Promise<string>> = {};
 async function reachable(url: string): Promise<boolean> {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
@@ -42,6 +43,7 @@ function tileSource(site: string): Promise<string> {
       } catch { return (await reachable(OSM_TILES)) ? OSM_TILES : ''; }
     })();
     tiles[site] = p;
+    void p.then((u) => { if (!u) delete tiles[site]; });
   }
   return p;
 }
@@ -51,7 +53,8 @@ function baseStyle(site: string, tileUrl: string, globe: boolean) {
   return {
     version: 8, glyphs: `${site}${GLYPHS}`,
     ...(globe ? { projection: { type: 'globe' } } : {}),
-    sources: { ...(tileUrl ? { ofm: { type: 'vector', url: tileUrl } } : {}), land: { type: 'geojson', data: `${site}${REGIONS}` } },
+    sources: { ...(tileUrl ? { ofm: { type: 'vector', url: tileUrl } } : {}), land: { type: 'geojson', data: `${site}${REGIONS}` },
+      ...(tileUrl ? {} : { base: { type: 'geojson', data: `${site}${BASEMAP}` }, hwy: { type: 'geojson', data: `${site}${HIGHWAYS}` } }) },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': '#11161f' } },
       { id: 'gta', type: 'fill', source: 'land', filter: ['==', ['get', 'k'], 'muni'], paint: { 'fill-color': '#161d29', 'fill-antialias': false } },
@@ -65,6 +68,17 @@ function baseStyle(site: string, tileUrl: string, globe: boolean) {
         paint: { 'line-color': '#5b6f96', 'line-width': z(5, 8), 'line-blur': z(4, 7), 'line-opacity': 0.16 } },
       { id: 'border', type: 'line', source: 'land', filter: ['all', ['==', ['get', 'k'], 'border'], ['==', ['get', 'lvl'], 'region']], layout: { 'line-join': 'round' },
         paint: { 'line-color': '#55678a', 'line-width': z(1.1, 1.6), 'line-opacity': 0.8 } },
+      // engine.ts SIMPLE: the site's own simple map, drawn while the street map's host does not answer
+      ...(tileUrl ? [] : [
+        { id: 'b-water', type: 'fill', source: 'base', filter: ['==', ['get', 'k'], 'water'], paint: { 'fill-color': '#07090e' } },
+        { id: 'b-shore', type: 'line', source: 'base', filter: ['==', ['get', 'k'], 'water'], paint: { 'line-color': '#334560', 'line-width': 0.9 * k, 'line-opacity': 0.85 } },
+        { id: 'b-road', type: 'line', source: 'base', filter: ['==', ['get', 'k'], 'road'], paint: { 'line-color': '#6e5a3c', 'line-width': z(0.7, 1.1), 'line-opacity': 0.5 } },
+        { id: 'b-arterial', type: 'line', source: 'land', filter: ['==', ['get', 'k'], 'arterial'], paint: { 'line-color': '#5d6a82', 'line-width': z(0.7, 1.3), 'line-opacity': 0.6 } },
+        { id: 'b-hwy', type: 'line', source: 'hwy', paint: { 'line-color': '#b8925a', 'line-width': z(1, 1.8), 'line-opacity': 0.8 } },
+        { id: 'b-cities', type: 'symbol', source: 'base', filter: ['==', ['get', 'k'], 'city'],
+          layout: { 'text-field': ['get', 'name'], 'text-font': ['noto-medium'], 'text-size': 13 * k, 'symbol-sort-key': ['get', 'rank'], 'text-letter-spacing': 0.18, 'text-transform': 'uppercase', 'text-padding': 4 * k },
+          paint: { 'text-color': '#c3cee0', 'text-halo-color': '#0b0e14', 'text-halo-width': 1.6 * k } }
+      ]),
       { id: 'water', type: 'fill', source: 'ofm', 'source-layer': 'water', paint: { 'fill-color': '#07090e', 'fill-antialias': true } },
       { id: 'waterway', type: 'line', source: 'ofm', 'source-layer': 'waterway', minzoom: 9, paint: { 'line-color': '#0b1019', 'line-width': 1 * k } },
       { id: 'shore-glow', type: 'line', source: 'ofm', 'source-layer': 'water', paint: { 'line-color': '#24344d', 'line-width': 4 * k, 'line-blur': 4 * k, 'line-opacity': 0.5 } },
@@ -211,7 +225,7 @@ function HqMarker({ at, reduce }: { at: { lat: number; lng: number }; reduce: bo
   const s = 30, box = 84;
   return (
     <ViewAnnotation id="hq" lngLat={[at.lng, at.lat]}>
-      <View accessibilityRole="image" accessibilityLabel="CarmaCars home base" style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
+      <View accessibilityRole="image" accessibilityLabel={`${BRAND.name} home base`} style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
         {reduce ? null : <Animated.View style={{ position: 'absolute', width: s * 1.4, height: s * 1.4, borderRadius: 14, borderWidth: 2, borderColor: 'rgba(34,211,238,.6)',
           opacity: p.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }), transform: [{ scale: p.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.9] }) }] }} />}
         <View style={{ width: s, height: s, borderRadius: 9, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(10,12,18,.9)', alignItems: 'center', justifyContent: 'center', ...glow(CYAN, 19, 0.55) }}>
@@ -219,7 +233,7 @@ function HqMarker({ at, reduce }: { at: { lat: number; lng: number }; reduce: bo
             <Defs><LinearGradient id="hq" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#22d3ee" /><Stop offset="1" stopColor="#a855f7" /></LinearGradient></Defs>
             <Rect width={s} height={s} fill="url(#hq)" />
           </Svg>
-          <Text style={{ color: '#0b0f17', fontFamily: font.displayHeavy, fontSize: s * 0.55 }}>C</Text>
+          <Text style={{ color: '#0b0f17', fontFamily: font.displayHeavy, fontSize: s * 0.55 }}>{BRAND.initial}</Text>
         </View>
       </View>
     </ViewAnnotation>
@@ -288,7 +302,12 @@ function MapOnPhone({ site, dots, cars, people, focus, tv, hq = null, orders = [
   const mapRef = useRef<MapRef>(null);
   const src = useRef<GeoJSONSourceRef>(null);
   const [tileUrl, setTileUrl] = useState<string | null>(null);
-  useEffect(() => { let live = true; void tileSource(site).then((u) => { if (live) setTileUrl(u); }); return () => { live = false; }; }, [site]);
+  useEffect(() => {
+    let live = true, t: ReturnType<typeof setTimeout> | undefined;
+    const ask = () => void tileSource(site).then((u) => { if (!live) return; setTileUrl(u); if (!u) t = setTimeout(ask, 60_000); });
+    ask();
+    return () => { live = false; clearTimeout(t); };
+  }, [site]);
   const style = useMemo(() => {
     const b = baseStyle(site, tileUrl ?? '', globe);
     return { ...b, layers: b.layers.concat((tileUrl ? LABELS : []) as never) };

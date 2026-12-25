@@ -289,7 +289,7 @@ export function ChatWidget() {
           </header>
           <div className="ccw-log" ref={log} role="log" aria-live="polite" aria-label="Messages" tabIndex={0} data-testid="chat-log">
             {!msgs.length && <p className="ccw-sys">{CHAT.hello}</p>}
-            {msgs.map((m) => m.sender === 'system'
+            {/* order: a chat reads oldest first */ msgs.map((m) => m.sender === 'system'
               ? <p key={m.id} className="ccw-sys">{m.body}</p>
               : (
                 <div key={m.id} className={`ccw-msg ccw-msg--${m.sender === 'visitor' ? 'me' : 'them'}`} data-sender={m.sender}>

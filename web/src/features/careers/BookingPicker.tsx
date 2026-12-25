@@ -63,11 +63,11 @@ export function BookingPicker({ token, v }: { token: string; v: BookingView }) {
       {days.length === 0
         ? <p className="alert" role="status" data-testid="book-none"><span>{CAREER.noTimes}</span></p>
         : <div className="stack-lg">
-            {days.map(([day, slots]) => (
+            {/* order: times to pick, by date */ days.map(([day, slots]) => (
               <fieldset key={day} className="cr-day">
                 <legend className="d4">{fmtDay(day)}</legend>
                 <div className="cr-slots">
-                  {slots.map((s) => {
+                  {/* order: times to pick, by date */ slots.map((s) => {
                     const mine = booked?.slot_id === s.id;
                     return (
                       <label key={s.id} className={`cr-slot${pick === s.id ? ' is-picked' : ''}${mine ? ' is-mine' : ''}`}>

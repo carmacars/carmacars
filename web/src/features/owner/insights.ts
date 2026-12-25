@@ -1,10 +1,10 @@
 // What the owner portal's charts and figures show, worked out from the owner's own reads (owner_portal_home and
 // owner_portal_bookings): their cars, their bookings, their invoices and their statements. Display only: nothing here
 // bills, splits or pays; the statement stays the record of what is paid. No fleet-wide figure is read or shown.
-import type { OwnerBooking, OwnerHome, OwnerVehicle, OwnerView, PayoutStep } from './types.ts';
+import type { OwnerBooking, OwnerHome, OwnerMonthToDate, OwnerVehicle, OwnerView, PayoutStep } from './types.ts';
 
 const TZ = 'America/Toronto';
-const ymdFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const ymdFmt = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 /** The Toronto calendar date of an instant, YYYY-MM-DD. */
 export const torontoDay = (iso: string | Date) => ymdFmt.format(typeof iso === 'string' ? new Date(iso) : iso);
 const dayNum = (ymd: string) => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10))) / 86_400_000;
@@ -125,6 +125,12 @@ export function nextPayout(home: Pick<OwnerHome, 'statements' | 'next_payout_dat
   return due ? { date: due.payout_date, cents: due.payout_cents, statement_id: due.id, ...(late ? { overdue: true } : {}) } : { date: home.next_payout_date, cents: null, statement_id: null };
 }
 
+/** Rows about cars in the order of the owner's Cars page (home.vehicles); a car that is no longer there comes last, as it came. */
+export function inCarsOrder<T extends { vehicle_id: string }>(rows: T[], cars: ReadonlyArray<{ vehicle_id: string }>): T[] {
+  const at = new Map(cars.map((c, i) => [c.vehicle_id, i]));
+  return [...rows].sort((a, b) => (at.get(a.vehicle_id) ?? cars.length) - (at.get(b.vehicle_id) ?? cars.length));
+}
+
 /** The bookings still to come or under way, soonest first. */
 export function upcoming(bookings: OwnerBooking[], now = new Date(), limit = 6): OwnerBooking[] {
   const t = now.getTime();
@@ -140,4 +146,18 @@ export function carThisMonth(months: MonthStat[], vehicleId: string): MonthCar |
  *  invoice option), shown wherever the payout or statement would show; empty for an owner with no car yet. */
 export function payoutWaitingOn(home: Pick<OwnerHome, 'payout_waiting_on' | 'vehicles'>): PayoutStep[] {
   return home.vehicles.length > 0 ? home.payout_waiting_on ?? [] : [];
+}
+
+/** REQ-1301: when the owner is paid next, in one answer for home, Money, Admin and the app: an approved payout (it waits on the
+ *  owner, it is late on our side, or it goes on its date), else what this month gives so far, else the date alone. */
+export type PayoutState = 'waiting' | 'late' | 'on' | 'expected' | 'date';
+export interface PayoutLine { cents: number | null; date: string; state: PayoutState; statement_id: string | null }
+export function payoutLine(home: Pick<OwnerHome, 'statements' | 'next_payout_date' | 'payout_waiting_on'> & { vehicles?: unknown[] }, mtd: OwnerMonthToDate | null, today = torontoDay(new Date())): PayoutLine {
+  const next = nextPayout(home, today);
+  if (next.cents !== null) {
+    const waits = next.cents > 0 && (home.vehicles?.length ?? 0) > 0 && (home.payout_waiting_on ?? []).length > 0;
+    return { cents: next.cents, date: next.date, state: waits ? 'waiting' : next.overdue ? 'late' : 'on', statement_id: next.statement_id };
+  }
+  const soFar = mtd && !mtd.final ? mtd.totals?.payout_cents ?? 0 : 0;
+  return soFar > 0 ? { cents: soFar, date: mtd!.payout_date ?? next.date, state: 'expected', statement_id: null } : { cents: null, date: next.date, state: 'date', statement_id: null };
 }

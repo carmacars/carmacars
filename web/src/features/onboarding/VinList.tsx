@@ -59,14 +59,14 @@ export function VinList({ ownerId, viewer, refresh, done, fleet = false }: { own
       <div className="field"><label className="label" htmlFor={`${id}-f`}>Or a file (CSV or text)</label>
         <input className="input" id={`${id}-f`} type="file" accept=".csv,.txt,text/csv,text/plain" data-testid="vin-list-file"
           onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; if (f.size > 512_000) { setErr('The file must be under 500 KB.'); return; } setText(await f.text()); setRows(null); setMade(null); }} /></div>
-      <div className="row" style={{ gap: 'var(--s-2)' }}><><button type="button" className="btn btn--ghost btn--sm" disabled={pending || !text.trim()} onClick={preview} data-testid="vin-list-preview" aria-describedby="why-vinlist-48">{pending && !rows ? 'Reading the VINs' : 'Preview'}</button><WhyDisabled id="why-vinlist-48" why={((!text.trim())) ? 'Type the message first' : null} /></></div>
+      <div className="row" style={{ gap: 'var(--s-2)' }}><><button type="button" className="btn btn--ghost btn--sm" disabled={pending || !text.trim()} onClick={preview} data-testid="vin-list-preview" aria-describedby="why-vinlist-48">{pending && !rows ? 'Reading the VINs' : 'Preview'}</button><WhyDisabled id="why-vinlist-48" why={((!text.trim())) ? 'Paste or scan a VIN first' : null} /></></div>
       {extra > 0 && <p className="small" role="status">Only the first {VIN_LIST_MAX} are read; {extra} more were left for the next list.</p>}
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
       {rows && (
         <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="The VINs read">
           <table className="adm-table adm-table--dense adm-table--cards ob-vins" role="table" data-testid="vin-list-table">
             <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">VIN</th><th role="columnheader" scope="col">Car</th><th role="columnheader" scope="col">{fleet ? 'Tier and plate' : 'It is'}</th><th role="columnheader" scope="col">Kilometres</th><th role="columnheader" scope="col">Tires</th><th role="columnheader" scope="col">Result</th></tr></thead>
-            <tbody role="rowgroup">{rows.map((r, i) => (
+            <tbody role="rowgroup">{/* cars: one owner's cars */ rows.map((r, i) => (
               <tr key={`${r.vin}-${i}`} role="row" data-testid="vin-list-row" data-ok={r.ok ? 'yes' : 'no'}>
                 <th role="rowheader" scope="row"><code>{r.vin}</code></th>
                 <td role="cell" data-label="Car">{r.year ? `${r.year} ${r.make ?? ''} ${r.model ?? ''}${r.trim ? ` ${r.trim}` : ''}` : <span className="muted">Not read</span>}</td>

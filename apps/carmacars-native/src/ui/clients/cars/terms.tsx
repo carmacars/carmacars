@@ -4,6 +4,7 @@ import { color, font, space, type } from '@/theme';
 import { Appear, Badge, Button, Check, Field, Notice, Row } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import type { ClientComp, ClientCtx } from '../types';
+import { CarList } from '../common/car-filter';
 import { Line, Section, Seg, Select, moneyCents, useCall, useRun, type R } from './parts';
 
 // Owner terms per car (REQ-842): the native counterpart of web/src/features/owner-billing/CarTerms.tsx#CarTermsTable.
@@ -295,7 +296,7 @@ function CarRow({ c, data, paths, ctx }: { c: Row_; data: Data; paths: string[];
 export const CarTermsTable: ClientComp<{ data: Data; paths: string[]; title?: string; testId?: string }> = ({ p: { data, paths, title = 'Cars and terms', testId = 'car-terms' }, ctx }) => (
   <Section title={title} testID={testId}>
     <Line muted>Each car&apos;s own terms. Press Edit to change a car; Review shows what happens before anything is saved. History has every period and notice.</Line>
-    {data.cars.length ? data.cars.map((c) => <CarRow key={c.vehicle_id} c={c} data={data} paths={paths} ctx={ctx} />) : <Line muted>No cars yet.</Line>}
+    {data.cars.length ? <CarList rows={data.cars}>{(c) => <CarRow key={c.vehicle_id} c={c} data={data} paths={paths} ctx={ctx} />}</CarList> : <Line muted>No cars yet.</Line>}
   </Section>
 );
 

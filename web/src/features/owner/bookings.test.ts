@@ -1,3 +1,4 @@
+import { carMeta } from './types.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bookingMoney, bookingsHref, bucketOf, bucketParam, bucketTotals, firstBucket, nights, sortBookings, statusOf, timeline, windowFor } from './bookings.ts';
@@ -95,4 +96,10 @@ test('r50: a long rental: the charge for every day, and what the approved statem
   assert.equal(m.note, 'Before tax, for all 48 days. On your statements so far: $448.00 for 16 of 48 days; the rest on later statements');
   assert.deepEqual(bookingMoney(x), m, 'stable');
   assert.equal(bookingMoney(b('11', 1, 4, { rental_days: 3 })).note, 'Before tax, for all 3 days; your share is on your statement');
+});
+
+test('REQ-1307: a partner car with no insurance and no share shows neither, an owner car shows both', () => {
+  const v = { plate: 'TEST1', management_mode: 'managed', insurance_fee_cents: 0, tracker_fee_cents: 0, revenue_share_bps: 0 };
+  assert.equal(carMeta(v, false), 'TEST1 · Managed');
+  assert.equal(carMeta({ ...v, insurance_fee_cents: 45000, revenue_share_bps: 3500 }, false), 'TEST1 · Managed · $450 insurance a month · 35% Revenue Share');
 });

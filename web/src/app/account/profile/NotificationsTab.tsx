@@ -14,7 +14,7 @@ export async function NotificationsTab({ user, title = NOTICES.title, portal = '
   // summary; the marketing consent keeps its own box (the anti-spam law asks for it by itself)
   return (<>
     <div className="pt-split">
-      <section className="stack" aria-labelledby="pt-inbox"><h2 className="pt-section-title" id="pt-inbox">{title}</h2><NoticeList items={items} /></section>
+      <section className="stack" aria-labelledby="pt-inbox"><h2 className="pt-section-title" id="pt-inbox">{title}</h2><NoticeList items={items} max={portal === 'owner' ? 8 : undefined} /></section>
       <aside className="pt-split__aside"><section className="pt-card" aria-labelledby="pt-prefs"><h2 className="d4" id="pt-prefs">{NOTICES.offersTitle}</h2>
         <Preferences prefs={[]} marketing={profile.user?.marketing_on ?? !!profile.user?.marketing_opt_in} marketingText={c.marketing.text} />
       </section></aside>

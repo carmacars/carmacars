@@ -29,7 +29,7 @@ export async function ReferralPartnersView({ userId, base, sp, read }: { userId:
   if (tab === 'payments') {
     const r = await read<{ payouts: R[] }>('referral_earnings');
     return (<>{head}{tabs}
-      <Table<R> testId="rp-payments" rows={r.payouts} rowKey={(x) => String(x.id)} empty="No kickback paid yet." cols={[
+      <Table<R> list="referral-payouts" testId="rp-payments" rows={r.payouts} rowKey={(x) => String(x.id)} empty="No kickback paid yet." cols={[
         { key: 'paid_on', label: 'Paid', render: (x) => d(x.paid_on) }, { key: 'partner', label: 'Partner', render: (x) => <Link prefetch={false} className="link" href={`${base}/referral-partners/${String(x.partner_id)}`}>{String(x.partner)}</Link> },
         { key: 'amount_cents', label: 'Amount', num: true, render: (x) => $(x.amount_cents) }, { key: 'method', label: 'How', render: (x) => PAYOUT_METHODS.find((m) => m[0] === x.method)?.[1] ?? String(x.method) },
         { key: 'reference', label: 'Reference' }, { key: 'note', label: 'Note', className: 'wrap' }]} /></>);
@@ -39,7 +39,7 @@ export async function ReferralPartnersView({ userId, base, sp, read }: { userId:
     return (<>{head}{tabs}
       <p className="small muted">A kickback is earned when the rental is completed and paid in full, on the rental charge after discounts. Approve it, then record how you paid it under Partners.</p>
       <ListFilters id="admin-referral-partners-status" base={`${root}?tab=ledger`} sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['pending_approval', 'Pending approval'], ['approved', 'Approved'], ['accruing', 'Not earned yet'], ['paid', 'Paid']] }} />
-      <Table<Ledger & R> testId="rp-ledger" rows={r.rows as Array<Ledger & R>} rowKey={(x) => x.id} empty="No kickbacks with this status." cols={[
+      <Table<Ledger & R> list="referral-ledger" testId="rp-ledger" rows={r.rows as Array<Ledger & R>} rowKey={(x) => x.id} empty="No kickbacks with this status." cols={[
         { key: 'partner', label: 'Partner', render: (x) => <Link prefetch={false} className="link" href={`${base}/referral-partners/${x.partner_id}`}>{x.partner}</Link> },
         { key: 'booking_number', label: 'Booking', render: (x) => <BookingLink n={x.booking_number} /> }, { key: 'first_name', label: 'Renter' }, { key: 'month', label: 'Month' },
         { key: 'base_cents', label: 'Rental charge', num: true, render: (x) => $(x.base_cents) }, { key: 'amount_cents', label: 'Kickback', num: true, render: (x) => $(x.amount_cents) },
@@ -53,7 +53,7 @@ export async function ReferralPartnersView({ userId, base, sp, read }: { userId:
   const partners = list.partners;
   return (<>{head}{tabs}
     <Card title={`Partners (${partners.length})`} testId="rp-partners">
-      <Table<Partner & R> rows={partners as Array<Partner & R>} rowKey={(x) => x.id} empty="No referral partners yet." cols={[
+      <Table<Partner & R> order="one row a partner, with totals" rows={partners as Array<Partner & R>} rowKey={(x) => x.id} empty="No referral partners yet." cols={[
         { key: 'business_name', label: 'Partner', render: (x) => <Link prefetch={false} className="link" href={`${base}/referral-partners/${x.id}`} data-testid={`rp-${x.referral_code}`}>{x.business_name}</Link> },
         { key: 'kind', label: 'Kind', render: (x) => kindLabel(x.kind) },
         { key: 'status', label: 'Status', render: (x) => <Badge s={x.status === 'active' ? 'published' : x.status === 'pending' ? 'draft' : 'closed'}>{STATUS_WORDS[x.status] ?? x.status}</Badge> },

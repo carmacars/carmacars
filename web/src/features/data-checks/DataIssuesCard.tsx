@@ -15,7 +15,7 @@ export async function DataIssuesCard({ userId, audience, refresh }: { userId: st
   return (
     <Card title={`${WHO[audience]}: data to check (${rows.length})`} testId={`data-issues-${audience}`}>
       {!rows.length ? <p className="small muted">Nothing looks wrong on anyone&apos;s record. Each person sees a pop-up with the fix when something does.</p> : (
-        <ul className="ow-rows">{rows.map((r) => (
+        <ul className="ow-rows">{/* order: the most urgent first */ rows.map((r) => (
           <li key={r.user_id} data-testid={`data-issues-${r.user_id}`}>
             <span><b>{r.name}</b>{r.email ? ` (${r.email})` : ''}
               {r.issues.map((i) => <span key={i.key} className="small"><br />{i.severity === 'blocking' ? 'Blocking: ' : ''}{i.message}</span>)}

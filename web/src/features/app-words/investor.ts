@@ -182,7 +182,7 @@ export const PROFILE = {
   phone: 'Phone',
   address: 'Address',
   bank: 'Bank account',
-  bankEnding: (last4: string | null) => (last4 ? `ending ${last4}` : 'none on file'),
+  bankEnding: (last4: string | null) => (last4 ? `ending ${last4}` : 'none on file'), none: 'none on file',
   askUs: 'To update the rest of these, ask us; we confirm by phone.',
   filesAt: 'Your agreement, schedules and statements are under',
   filesLink: 'Documents',
@@ -396,6 +396,9 @@ export const UPDATES = {
   everyArea: 'Every area',
   count: (releases: number, items: number) => `${releases} release${releases === 1 ? '' : 's'}, ${items} item${items === 1 ? '' : 's'}`,
   live: (day: string) => `Live ${day}`,
+  /** the button under the releases shown first (REQ-1302) */
+  added: (n: number) => `What it added (${n})`,
+  older: (n: number) => `Show ${n} older release${n === 1 ? '' : 's'}`,
   none: 'Nothing matches. Try another word or every area.',
   loadFailed: 'The updates could not be loaded.'
 } as const;
@@ -403,8 +406,10 @@ export const UPDATES = {
 export const WHATS_NEW = {
   title: 'What\'s new at CarmaCars',
   lead: 'What each release of the CarmaCars platform added, in plain words, newest first.',
-  release: (r: string) => `Release ${r.replace(/^r/, '')}`,
-  all: 'Every update'
+  /** a dated update (u20261214) has its day beside it, not a number */
+  release: (r: string) => (/^u\d{8}/.test(r) ? 'Update' : `Release ${r.replace(/^r/, '')}`),
+  all: 'Every update',
+  older: 'Earlier releases'
 } as const;
 
 // ---------------------------------------------------------------- Documents to sign (/investor/sign, features/manual/SignPages.tsx)

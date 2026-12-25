@@ -59,13 +59,16 @@ export function NoticeList({ items, onChanged }: { items: SiteNotice[]; onChange
   const { api, open } = useApp();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // the newest 8, then a button for the rest: the settings sit under this list
+  const [all, setAll] = useState(false);
+  const shown = all || items.length <= 10 ? items : items.slice(0, 8);
   const mark = async (ids: string[] | null) => { setBusy(true); setErr(null); const r = await api.call('notices.read', { body: { ids: ids ?? undefined } }); setBusy(false); if (r.ok) onChanged(); else setErr(r.message); };
   if (!items.length) return <Card><CardTitle>{NOTICES.emptyTitle}</CardTitle><Small>{NOTICES.emptyBody}</Small></Card>;
   return (
     <View>
       {err ? <Notice tone="bad">{err}</Notice> : null}
       {items.some((n) => !n.read_at) ? <Button label={NOTICES.markAll} variant="outline" onPress={() => void mark(null)} busy={busy} testID="notices-read-all" /> : null}
-      {items.map((n, i) => (
+      {shown.map((n, i) => (
         <Appear key={n.id} delay={Math.min(i, 8) * 30}>
           <Card style={!n.read_at ? { borderColor: color.red, borderLeftWidth: 3 } : undefined} testID={`notice-${n.id}`}>
             <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]} accessibilityLabel={`${noTags(n.title)}${n.read_at ? '' : NOTICES.unread}`}>{noTags(n.title)}</Text>
@@ -78,6 +81,7 @@ export function NoticeList({ items, onChanged }: { items: SiteNotice[]; onChange
           </Card>
         </Appear>
       ))}
+      {shown.length < items.length ? <Button label={NOTICES.older(items.length - shown.length)} variant="outline" onPress={() => setAll(true)} testID="notices-older" /> : null}
     </View>
   );
 }

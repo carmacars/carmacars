@@ -31,7 +31,7 @@ export default async function Channels() {
     <Card title="Channels" testId="channels" aside={<Act action="listing_channel_save" label="Add a channel" refresh={refresh} done="Added." testId="channel-add"
       fields={[{ name: 'name', label: 'Site name', type: 'text', required: true }, { name: 'url', label: 'Address (https://...)', type: 'text' },
         { name: 'kind', label: 'Kind', type: 'select', value: 'directory', options: Object.entries(KIND) }, { name: 'login_owner', label: 'Who holds the login', type: 'text' }, { name: 'notes', label: 'Notes', type: 'textarea' }]} />}>
-      <Table<Channel> rows={d.channels} rowKey={(c) => c.id} cols={[
+      <Table<Channel> order="settings: channels by name" rows={d.channels} rowKey={(c) => c.id} cols={[
         { key: 'name', label: 'Channel', render: (c) => <span>{c.url ? <a className="link" href={c.url} target="_blank" rel="noopener noreferrer">{c.name}</a> : c.name}<br /><span className="xs muted">{KIND[c.kind] ?? c.kind}</span></span> },
         { key: 'status', label: 'Status', render: (c) => <Badge s={tone(c.status)}>{STATUS.find((s) => s[0] === c.status)?.[1] ?? c.status}</Badge> },
         { key: 'login_owner', label: 'Login' },
@@ -49,7 +49,7 @@ export default async function Channels() {
     </Card>
     <Card title="Cars in the feeds" testId="channel-cars">
       <p className="small muted">CarmaCars&apos; own and co-hosted cars on the site. {d.partner_cars} partner cars (01 Motors and others) are never in any feed.</p>
-      <Table<Car> rows={d.cars} rowKey={(c) => c.id} empty="No cars." cols={[{ key: 'name', label: 'Car' }, { key: 'car_code', label: 'Code' },
+      <Table<Car> order="cars by name" rows={d.cars} rowKey={(c) => c.id} empty="No cars." cols={[{ key: 'name', label: 'Car' }, { key: 'car_code', label: 'Code' },
         { key: 'supply_type', label: 'Supply', render: (c) => (c.supply_type === 'company' ? 'CarmaCars' : 'Co-hosted') },
         { key: 'in', label: 'In the feeds', render: (c) => (!c.listed ? <span className="small muted">Not on the site</span> : c.opt_out ? <Badge s="closed">Kept out</Badge> : <Badge s="published">Yes</Badge>) },
         { key: 'act', label: '', render: (c) => <Act action="vehicle_channel_opt_out" payload={{ vehicle: c.id, opt_out: !c.opt_out }} label={c.opt_out ? 'Put back' : 'Keep out'} variant="quiet" refresh={refresh} done="Saved." testId={`channel-car-${c.id.slice(0, 8)}`} /> }]} />

@@ -195,7 +195,7 @@ function Safety({ x, name }: { x: BuyExtras; name: string }) {
       {r.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label={`${name} recalls`}>
         <table className="data" data-testid="buy-recalls"><caption className="vh">{name} recall campaigns</caption>
           <thead><tr><th scope="col">Campaign</th><th scope="col">Date</th><th scope="col">Component</th><th scope="col">Summary</th></tr></thead>
-          <tbody>{r.slice(0, 20).map((k) => <tr key={k.campaign}><th scope="row">{k.campaign}</th><td data-label="Date">{k.date ?? ''}</td><td data-label="Component">{k.component?.toLowerCase() ?? ''}</td><td className="wrap" data-label="Summary">{k.summary ?? ''}</td></tr>)}</tbody></table></div>}
+          <tbody>{/* order: as the recall source lists them */ r.slice(0, 20).map((k) => <tr key={k.campaign}><th scope="row">{k.campaign}</th><td data-label="Date">{k.date ?? ''}</td><td data-label="Component">{k.component?.toLowerCase() ?? ''}</td><td className="wrap" data-label="Summary">{k.summary ?? ''}</td></tr>)}</tbody></table></div>}
       <p className="xs muted">{SW.recallSource}</p>
     </section>
   );
@@ -336,7 +336,7 @@ export async function TwinView(tw: Twin) {
         {isTier(p) && p.city && <CityBlock c={p.city} name={name} linkBase={at(tree, p.trim_path)} colour={p.colour?.slug} />}
         {p.level === 'make' && <section className="vp-sec" aria-labelledby="h-models"><h2 className="d3" id="h-models">{o.make} models</h2>
           <SectionChart c={modelsChart((p as MakePage).models)} />
-          <ul className="hub-grid" data-testid="vp-models">{(p as MakePage).models.map((m) => <li key={m.slug}><Link prefetch={false} className="hub-card" href={at(tree, m.path)}><h3>{o.make} {m.name}</h3>
+          <ul className="hub-grid" data-testid="vp-models">{/* order: the models by name */ (p as MakePage).models.map((m) => <li key={m.slug}><Link prefetch={false} className="hub-card" href={at(tree, m.path)}><h3>{o.make} {m.name}</h3>
             <p>{m.first_year === m.last_year ? m.first_year : `${m.first_year} to ${m.last_year}`}</p></Link></li>)}</ul></section>}
         {p.level === 'model' && <section className="vp-sec" aria-labelledby="h-years"><h2 className="d3" id="h-years">Every {name} year</h2>
           <SectionChart c={yearsChart((p as ModelPage).years)} />
@@ -354,7 +354,7 @@ export async function TwinView(tw: Twin) {
         <KitText sections={text.sections} source={text.source} look="vehicle" />
         <SiteReviews look="vehicle" />
         {p.level === 'year' && (p as YearPage).trims.length > 0 && <section className="vp-sec" aria-labelledby="h-trims"><h2 className="d3" id="h-trims">The {name} trims in Canada</h2>
-          <ul className="chips">{(p as YearPage).trims.map((tr) => <li key={tr.slug}><Link prefetch={false} className="chip" href={at(tree, tr.path)}>{tr.name}</Link></li>)}</ul></section>}
+          <ul className="chips">{/* order: the trims by name */ (p as YearPage).trims.map((tr) => <li key={tr.slug}><Link prefetch={false} className="chip" href={at(tree, tr.path)}>{tr.name}</Link></li>)}</ul></section>}
         {(p.level === 'trim' || isTier(p)) && <TwinLinks tree={tree} base={at(tree, trimPath)} tiers={tiers} city={isTier(p) ? p.city?.slug : null} colour={isTier(p) ? p.colour?.slug : null} siblings={(p as TrimPage).siblings} trim={(p as TrimPage).trim.slug} trimPath={trimPath} />}
         {mode === 'sale' && <RentFirst rentPath={rentPath} name={full} testId="buy-rent-first" title={SW.buyFirst.title}
           text={SW.buyFirst.text(full)} request={SW.buyFirst.request(full)} />}
@@ -377,7 +377,7 @@ function TwinLinks({ tree, base, tiers, city, colour, siblings, trim, trimPath }
   return (
     <section className="vp-sec" aria-labelledby="h-btiers" data-testid="buy-tiers">
       <h2 className="d3" id="h-btiers">Other trims, places, colours and searches</h2>
-      <ul className="chips">{siblings.filter((s) => s.slug !== trim).map((s) => <li key={s.slug}><Link prefetch={false} className="chip" href={`${at(tree, s.path)}${tail}`}>{s.name}</Link></li>)}</ul>
+      <ul className="chips">{/* order: the trims by name */ siblings.filter((s) => s.slug !== trim).map((s) => <li key={s.slug}><Link prefetch={false} className="chip" href={`${at(tree, s.path)}${tail}`}>{s.name}</Link></li>)}</ul>
       <ul className="chips">{tiers.places.filter((c) => c.slug !== city).map((c) => <li key={c.slug}><Link prefetch={false} className="chip" href={`${base}/${c.slug}${colour ? `/${colour}` : ''}`}>{c.name}</Link></li>)}</ul>
       <ul className="chips">{tiers.colours.filter((c) => c.slug !== colour).map((c) => <li key={c.slug}><Link prefetch={false} className="chip" href={city ? `${base}/${city}/${c.slug}` : `${base}/colour/${c.slug}`}>{c.name}</Link></li>)}</ul>
       <ul className="chips"><li><Link prefetch={false} className="chip" href={`/cars${rest}`}>Rent</Link></li><li><Link prefetch={false} className="chip" href={`/buy${rest}`}>For sale</Link></li>

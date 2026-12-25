@@ -12,7 +12,7 @@ export interface ReferredCar {
 export function ReferredCars({ cars }: { cars: ReferredCar[] }) {
   return (
     <ul className="ow-cars" data-testid="referred-cars">
-      {cars.map((c) => (
+      {/* order: the cars by name */ cars.map((c) => (
         <li key={c.vehicle_id} className="pt-card stack" data-testid="referred-car">
           <div className="pt-card__head"><h2 className="d4">{c.name ?? 'Car'}{c.fleet_number ? ` · ${c.fleet_number}` : ''}</h2><span className="small muted">Your share: {(c.share_bps / 100).toFixed(c.share_bps % 100 ? 2 : 0)} points of its revenue</span></div>
           <dl className="pt-dl pt-dl--money">
@@ -22,7 +22,7 @@ export function ReferredCars({ cars }: { cars: ReferredCar[] }) {
             <div><dt>Revenue, last 3 months</dt><dd>{money(c.revenue_3m_cents, { cents: true })}</dd></div>
             <div><dt>Referral share paid to you</dt><dd>{money(c.share_paid_cents, { cents: true })}</dd></div>
           </dl>
-          {c.upcoming.length > 0 && <div><p className="small"><b>Booked</b></p><ul className="small">{c.upcoming.slice(0, 6).map((u) => <li key={u.pickup_at}>{when(u.pickup_at)} to {when(u.return_at)}</li>)}</ul></div>}
+          {c.upcoming.length > 0 && <div><p className="small"><b>Booked</b></p><ul className="small">{/* order: the next booking first */ c.upcoming.slice(0, 6).map((u) => <li key={u.pickup_at}>{when(u.pickup_at)} to {when(u.return_at)}</li>)}</ul></div>}
         </li>
       ))}
     </ul>

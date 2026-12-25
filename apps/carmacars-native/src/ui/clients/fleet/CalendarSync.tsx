@@ -8,6 +8,7 @@ import { Appear, Badge, Button, Card, Field, H2, H3, Notice, Row } from '@/ui/ki
 import type { ClientComp } from '../types';
 import { Small, Disclose, Select, stamp, dayWords } from './parts';
 import { TuroCar, TuroPanel, type TuroCarData, type TuroData } from './TuroSync';
+import { CarList } from '../common/car-filter';
 
 interface Upcoming { summary: string | null; starts_at: string; ends_at: string; all_day: boolean; blocked: boolean }
 interface FeedRow { id: string; platform: 'turo' | 'getaround' | 'google' | 'other'; platform_name: string; name: string; label: string | null; url: string; enabled: boolean; status: 'new' | 'ok' | 'error';
@@ -95,10 +96,13 @@ function CarCard({ car, minutes, turo, bookingBase, act, ctx }: { car: CarRow; m
   const [msg, setMsg] = useState<string | null>(null);
   const done = (m: string) => { setMsg(m); ctx.reload(); };
   const base = car.export.url;
+  const broken = car.feeds.some((f) => f.enabled && f.status === 'error');
   return (
     <Appear><Card testID={`cs-car-${car.id}`} style={{ marginBottom: space.md }}>
       <H2>{car.name}</H2>
-      <Small>{car.plate ?? 'No plate'}{car.is_sample ? ' · sample car' : ''} · turnaround {hours(car.turnaround_minutes)}</Small>
+      <Small>{car.plate ?? 'No plate'}{car.is_sample ? ' · sample car' : ''} · {broken ? 'a link is not working' : car.feeds.length ? `${car.feeds.length} calendar link${car.feeds.length === 1 ? '' : 's'}` : 'no calendar link'}</Small>
+      <Disclose title={broken ? 'Fix the link' : 'Open'} open={broken}>
+      <Small>Turnaround {hours(car.turnaround_minutes)}.</Small>
       <TuroCar car={car} enabled={turo.enabled} bookingBase={bookingBase} onDone={done} open={ctx.open} />
       <H3 style={{ marginTop: space.md }}>Calendar links (Getaround, Google Calendar, others)</H3>
       {car.feeds.length ? car.feeds.map((f) => <Feed key={f.id} f={f} act={act} onDone={done} />)
@@ -111,6 +115,7 @@ function CarCard({ car, minutes, turo, bookingBase, act, ctx }: { car: CarRow; m
       <Copy url={`${base}?for=other`} label="For any other platform" testID={`export-other-${car.id}`} />
       <Small>{car.export.fetches ? `Read ${car.export.fetches} times, last ${stamp(car.export.last_fetched_at)}` : 'Not read by any platform yet'}</Small>
       <Button label="Make a new link" variant="outline" onPress={() => Alert.alert('Make a new link? The old link stops working: paste the new one into every platform again.', undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Make a new link', onPress: () => void act('fn', 'fleet.calendarAct', { action: 'calendar_export_rotate', p: { vehicle: car.id } }).then((r) => { const d = r.ok ? (r.data as R) : null; done(r.ok && d?.ok ? 'New link made. Paste it into each platform again.' : (r.ok ? d?.message : r.message) ?? 'That did not work.'); }) }])} />
+      </Disclose>
       {msg ? <Small testID="cs-msg">{msg}</Small> : null}
     </Card></Appear>
   );
@@ -131,18 +136,18 @@ export const CalendarSync: ClientComp<{ data: SyncData; bookingBase: string }> =
       {clashes.length > 0 ? (
         <Card testID="cs-clashes" style={{ marginVertical: space.md }}>
           <H2>Double bookings ({clashes.length})</H2>
-          {clashes.map((c) => <Text key={c.id} style={[type.body, { marginBottom: space.sm }]}><Text style={{ fontWeight: '700' }}>{c.vehicle}</Text>: {c.platform} {span(c.starts_at, c.ends_at, false)} ({c.summary || 'Booked'}) overlaps {link(c.booking_number)} ({stamp(c.pickup_at)} to {stamp(c.return_at)})</Text>)}
+          <CarList rows={clashes}>{(c) => <Text key={c.id} style={[type.body, { marginBottom: space.sm }]}><Text style={{ fontWeight: '700' }}>{c.vehicle}</Text>: {c.platform} {span(c.starts_at, c.ends_at, false)} ({c.summary || 'Booked'}) overlaps {link(c.booking_number)} ({stamp(c.pickup_at)} to {stamp(c.return_at)})</Text>}</CarList>
           <Small>Move, swap or cancel one of the two. The task closes by itself once they no longer overlap.</Small>
         </Card>
       ) : null}
       {offers.length > 0 ? (
         <Card style={{ marginVertical: space.md }}>
           <H2>Offers over a trip on another platform ({offers.length})</H2>
-          {offers.map((c) => <Text key={c.id} style={[type.body, { marginBottom: space.sm }]}>{c.vehicle}: {link(c.booking_number)} ({c.booking_status.replace(/_/g, ' ')}) overlaps {c.platform} {span(c.starts_at, c.ends_at, false)}. Its payment would be refused.</Text>)}
+          <CarList rows={offers}>{(c) => <Text key={c.id} style={[type.body, { marginBottom: space.sm }]}>{c.vehicle}: {link(c.booking_number)} ({c.booking_status.replace(/_/g, ' ')}) overlaps {c.platform} {span(c.starts_at, c.ends_at, false)}. Its payment would be refused.</Text>}</CarList>
         </Card>
       ) : null}
       <Field label="Find a car" placeholder="Name or plate" value={q} onChangeText={setQ} autoCapitalize="none" />
-      {cars.map((c) => <CarCard key={c.id} car={c} minutes={data.minutes} turo={data.turo} bookingBase={bookingBase} act={act} ctx={ctx} />)}
+      <CarList rows={cars}>{(c) => <CarCard key={c.id} car={c} minutes={data.minutes} turo={data.turo} bookingBase={bookingBase} act={act} ctx={ctx} />}</CarList>
       {!cars.length ? <Notice>No car matches.</Notice> : null}
     </View>
   );

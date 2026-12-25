@@ -26,7 +26,9 @@ export function WatchLive({ session, who, onClose }: { session: string; who: str
       try {
         const f = await lensRead<LensFrame>('lens_frame', { session, since: since.current });
         if (!alive) return;
-        if (!f.watching) { setState('ended'); return; }
+        // one watch row per visitor: another staff member who stops watching ends it for everyone. While this is open it asks again,
+        // and the server refuses with the reason when the visitor has left
+        if (!f.watching) { since.current = -1; setState('waiting'); await lensDo('lens_watch', { session }); return; }
         if (f.waiting || f.seq === undefined) { setState('waiting'); return; }
         if (f.html) { since.current = f.seq; setHtml(f.html); }
         if (f.pos) setPos(f.pos);
@@ -59,7 +61,7 @@ export function WatchLive({ session, who, onClose }: { session: string; who: str
       </div>
       {err ? <p className="pt-note" role="alert">{err}</p>
         : html && pos ? (
-          <Viewer html={html} vw={pos.vw} height={pos.vh} onReady={ready} label={`Live page of ${who}`}>
+          <Viewer html={html} vw={pos.vw} height={pos.vh} follow={pos.cx} onReady={ready} label={`Live page of ${who}`}>
             {() => <span className="lens-cursor" style={{ transform: `translate(${pos.cx}px, ${pos.cy}px)` }} aria-hidden />}
           </Viewer>)
           : <p className="vs-empty" data-testid="lens-watch-wait">{state === 'ended' ? 'The watch ended.' : slow ? NO_PICTURE : 'Connecting to the visitor’s page. This takes up to 10 seconds.'}</p>}

@@ -45,7 +45,7 @@ export function paperDocs(items: ChecklistItem[], signer: string): PaperDoc[] {
 export function ChecklistItems({ items }: { items: ChecklistItem[] }) {
   return (
     <ul className="ck-items">
-      {items.filter((i) => i.status !== 'not_needed').map((i, n) => (
+      {/* cars: one owner's cars */ items.filter((i) => i.status !== 'not_needed').map((i, n) => (
         <li key={`${i.code}-${i.target_id}-${n}`} data-status={i.status} data-code={i.code}>
           <span className={`ck-dot is-${i.status}`} aria-hidden="true" />
           <span><b>{i.label}</b>{i.vehicle_name && i.code !== 'upfront_payment' && i.code !== 'tracker_payment' ? `, ${i.vehicle_name}` : ''}: <span data-testid="checklist-status">{itemStatus(i)}</span></span>

@@ -167,6 +167,9 @@ http.createServer(async (req, res) => {
     const g = scraperGuard.outOfMarket(security); res.writeHead(g.status, Object.fromEntries(g.headers)); res.end(req.method === 'HEAD' ? undefined : await g.text()); return;
   }
   if (pathname === '/__test/fault' && req.method === 'POST' && testing() && loopback(req)) { testFault(req, res); return; }
+  // REQ-1306: a device in customer tablet mode shows only /kiosk, as the Worker and the VPS front answer (portal-gate.ts)
+  { const held = portalGate?.kioskHold(req.method, `http://${req.headers.host ?? 'localhost'}${req.url ?? '/'}`, { get: (n) => { const v = req.headers[n.toLowerCase()]; return v === undefined ? null : Array.isArray(v) ? v.join(', ') : v; } });
+    if (held) { res.writeHead(307, { ...security, location: held, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }); res.end(); req.resume(); return; } }
   // a public page or its RSC payload without a session: through the last good copy (0106)
   const webReq = { method: req.method, url: `http://${req.headers.host || 'localhost'}${req.url}`, headers: new Headers(Object.entries(req.headers).flatMap(([k, v]) => [].concat(v).map((x) => [k, String(x)]))) };
   const sKey = pageCache && req.method === 'GET' && (String(req.headers.accept || '').includes('text/html') || req.headers.rsc === '1') ? pageCache.staleKey(webReq) : null;
