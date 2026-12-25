@@ -5,3 +5,14 @@ public: signed out
 12:49:22 public 4/10 /car/bmw-x4
 12:49:39 public 5/10 /chat
 12:50:01 public 6/10 /book
+12:50:18 public 7/10 /saved
+12:50:33 public 8/10 /list-your-car/apply
+12:50:44 public 9/10 /info/how-it-works
+12:51:00 public 10/10 /info/faq
+renter: signed in
+12:51:23 renter 1/12 /more
+12:52:06 renter 2/12 /trips
+12:52:18 renter 3/12 /trip/S-00001/chat
+12:52:38 renter 4/12 /chat
+12:52:58 renter 5/12 /trip/S-00001
+12:53:13 renter 6/12 /cars
