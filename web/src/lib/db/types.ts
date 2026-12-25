@@ -16597,7 +16597,7 @@ export type Database = {
           shrunk_at: string | null;
           hidden_at: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['vehicle_photos']['Row'], 'id' | 'photo_job_id' | 'processed_path' | 'status' | 'sort_order' | 'is_cover' | 'uploaded_by' | 'approved_by' | 'created_at' | 'intake_id' | 'shot_type' | 'alt_text' | 'width' | 'height' | 'byte_size' | 'mime_type' | 'variants' | 'background_status' | 'is_public' | 'approved_at' | 'replaced_at' | 'quality_flags' | 'provider' | 'preset_version' | 'content_sha256' | 'plate_status' | 'plate_boxes' | 'plate_style' | 'plate_checked_by' | 'plate_checked_at' | 'uncovered_path' | 'plate_suggestion' | 'enhance' | 'enhance_off' | 'reframed_at' | 'cutout' | 'edit_version' | 'plate_carry' | 'scene' | 'showroom' | 'plate_auto' | 'photo_spec_tried' | 'resort' | 'ai_generated' | 'r45' | 'r48' | 'r48_source' | 'shrink_level' | 'shrunk_at'>;
+        Insert: Insert<Database['public']['Tables']['vehicle_photos']['Row'], 'id' | 'photo_job_id' | 'processed_path' | 'status' | 'sort_order' | 'is_cover' | 'uploaded_by' | 'approved_by' | 'created_at' | 'intake_id' | 'shot_type' | 'alt_text' | 'width' | 'height' | 'byte_size' | 'mime_type' | 'variants' | 'background_status' | 'is_public' | 'approved_at' | 'replaced_at' | 'quality_flags' | 'provider' | 'preset_version' | 'content_sha256' | 'plate_status' | 'plate_boxes' | 'plate_style' | 'plate_checked_by' | 'plate_checked_at' | 'uncovered_path' | 'plate_suggestion' | 'enhance' | 'enhance_off' | 'reframed_at' | 'cutout' | 'edit_version' | 'plate_carry' | 'scene' | 'showroom' | 'plate_auto' | 'photo_spec_tried' | 'resort' | 'ai_generated' | 'r45' | 'r48' | 'r48_source' | 'shrink_level' | 'shrunk_at' | 'hidden_at'>;
         Update: Partial<Database['public']['Tables']['vehicle_photos']['Row']>;
         Relationships: [];
       };
@@ -18672,6 +18672,7 @@ export type Database = {
       photo_file_meta: { Args: { p_path: string }; Returns: Json };
       photo_meta_due: { Args: { p_limit?: number }; Returns: Json };
       photo_meta_mark: { Args: { p_paths: string[] }; Returns: number };
+      photo_old_gone: { Args: { p_path: string }; Returns: boolean };
       photo_render_backfill: { Args: never; Returns: Json };
       place_alt_name_index: { Args: never; Returns: Json };
       place_alt_names: { Args: { p_slug: string }; Returns: string[] };
@@ -19703,7 +19704,6 @@ export type Database = {
       vehicle_makes: { Args: never; Returns: Json };
       vehicle_model_page: { Args: { p_make: string; p_model: string }; Returns: Json };
       vehicle_page_extras: { Args: { p_make: string; p_model: string; p_year: number; p_place: string }; Returns: Json };
-      photo_old_gone: { Args: { p_path: string }; Returns: boolean };
       vehicle_photos_public: { Args: { p_slug: string }; Returns: Json };
       vehicle_rivals: { Args: { p_make: string; p_model: string; p_year: number }; Returns: Json };
       vehicle_sitemap: { Args: { p_file: string }; Returns: Json };
