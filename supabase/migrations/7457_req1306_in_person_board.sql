@@ -1,15 +1,17 @@
 -- 7457 (REQ-1306, after REQ-574): what the In person page shows. The customer tablet (/kiosk on the website, the same flow in
 -- the app) marks a request with request_details.kiosk; this read lists the tablet's requests and the ones a customer started
--- and did not send, newest first, for the last 24 hours. Staff with customer service or Sales, and an Admin.
+-- and did not send, newest first, for the last 24 hours. Staff with customer service or Sales, and an Admin; Sales read a phone
+-- number masked (REQ-495), as on every read through the door (2900), which this read does not pass.
 create function app.in_person_board(p_by uuid) returns jsonb
-language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   v_since timestamptz := now() - interval '24 hours';
+  v jsonb;
 begin
   if not (app.user_is_admin(p_by) or app.user_va_has(p_by, 'cs', 'sales')) then
     raise exception 'Not permitted' using errcode = '42501';
   end if;
-  return jsonb_build_object(
+  v := jsonb_build_object(
     'sent', coalesce((select jsonb_agg(x.j order by x.at desc) from (
       select b.requested_at as at, jsonb_build_object('number', b.booking_number, 'status', b.status, 'at', b.requested_at,
                'name', r.legal_name, 'car', app.vehicle_name(b.vehicle_id), 'pickup_at', b.pickup_at, 'return_at', b.return_at,
@@ -34,11 +36,12 @@ begin
          and not exists (select 1 from bookings b join renters r on r.id = b.renter_id
                           where b.requested_at > greatest(v_since, d.created_at) and b.request_details ? 'kiosk' and lower(r.email) = lower(nullif(d.data ->> 'email', '')))
        order by d.updated_at desc limit 20) x), '[]'::jsonb));
+  return case when app.viewer_masks_phones(p_by) then app.mask_phones_in(p_by, v, app.phone_our_number()) else v end;
 end $$;
 revoke all on function app.in_person_board(uuid) from public, anon, authenticated;
 grant execute on function app.in_person_board(uuid) to service_role;
 
 create function public.server_in_person_board(p_by uuid) returns jsonb
-language sql stable set search_path = public, app as $$ select app.in_person_board(p_by) $$;
+language sql set search_path = public, app as $$ select app.in_person_board(p_by) $$;
 revoke all on function public.server_in_person_board(uuid) from public, anon, authenticated;
 grant execute on function public.server_in_person_board(uuid) to service_role;
