@@ -11966,8 +11966,8 @@
   "status": "in progress",
   "asked": "Dec 24 2026 21:33 UTC (Abbas)",
   "done_when": "on the live site an Admin allows a partner's key to send payouts, that key issues one waiting payout and it is paid, and every other key is refused.",
-  "reason": "migrations/7581_req1363_issue_payout.sql (app.payout_issue, app.payout_same_source, app.api_key_payouts); web/src/features/api-access (tools.ts PAYOUT_ISSUE_TOOLS, ApiAccessAdmin.tsx, ApiAccessPage.tsx); web/src/server/actions/api-access.ts setKeyPayouts; apps/carmaca...",
-  "test": "supabase/tests/99_airwallex_payouts.sql (section 12: every refusal, two confirms at once, the daily limit, the queue); web/src/features/api-access/tools.test.ts (REQ-1363)"
+  "reason": "migrations/7581_req1363_issue_payout.sql (app.payout_issue, app.payout_same_source, app.statement_paid_twice, app.payout_payee_differs, app.program_settings_api_payouts, app.api_key_payouts); web/src/features/api-access (tools.ts PAYOUT_ISSUE_TOOLS, ApiAccessAdmin.tsx...",
+  "test": "supabase/tests/99_airwallex_payouts.sql (section 12: every refusal, brought forward statements by key, site, send step and statement approval, the payee, the two settings, two confirms at once, the daily limit, the queue); web/src/features/api-access/tools.test.ts (REQ-1363)"
  },
  {
   "id": "REQ-1359",

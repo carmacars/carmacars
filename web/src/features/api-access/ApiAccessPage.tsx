@@ -1,3 +1,4 @@
+import Link from '@/components/Link';
 import { newestFirst } from '@/lib/sort';
 import { rpc } from '@/lib/db/repo';
 import { siteUrl } from '@/lib/site';
@@ -8,7 +9,7 @@ import { KeyPayouts, NewKey, RevokeKey, type KeyRow } from './ApiAccessAdmin';
 // every call with the values before and after.
 const SR = { role: 'service_role' as const };
 interface Call { id: number; at: string; email: string | null; key: string | null; tool: string; target: string | null; ok: boolean; error: string | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null }
-interface View { enabled: boolean; per_minute: number; admins: Array<{ user_id: string; email: string }>; keys: KeyRow[]; calls: Call[] }
+interface View { enabled: boolean; per_minute: number; /** 7581: when a key may issue payouts */ payout_window: 'call' | 'any_day'; admins: Array<{ user_id: string; email: string }>; keys: KeyRow[]; calls: Call[] }
 const when = (s: string | null) => (s ? new Date(s).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }) : 'never');
 
 export async function ApiAccessPage({ adminId }: { adminId: string }) {
@@ -41,6 +42,7 @@ export async function ApiAccessPage({ adminId }: { adminId: string }) {
 
       <section className="pt-card adm-card stack" aria-labelledby="api-h-keys">
         <div className="pt-card__head"><h2 className="d4" id="api-h-keys">Keys and connections ({live.length} working)</h2></div>
+        <p className="small muted" data-testid="api-payout-window">API payouts: <b>{v.payout_window === 'any_day' ? 'any day' : 'only around the Sunday call'}</b>. <Link prefetch={false} className="link" href="/admin/settings/program">Change</Link></p>
         {v.keys.length ? (
           <div className="adm-scroll"><table className="adm-table adm-table--cards" data-testid="api-keys">
             <thead><tr><th scope="col">Name</th><th scope="col">Person</th><th scope="col">Scopes</th><th scope="col">Can send payouts</th><th scope="col">Last used</th><th scope="col">State</th><th scope="col"><span className="vh">Revoke</span></th></tr></thead>

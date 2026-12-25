@@ -551,7 +551,7 @@ test('REQ-1363 (7581): one payout at a time, its exact amount, previewed; the in
   const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
   assert.match(read('../../app/api/mcp/route.ts'), /never done here, except payout_run_release_once[^']*issue_payout, one payout at a time, for a key an Admin allowed/);
   // the permission is a switch on the site: no tool gives it, names it or changes the daily limit
-  assert.ok(!TOOLS.some((x) => /api_key|payout_daily_cap/.test(JSON.stringify(x))));
+  assert.ok(!TOOLS.some((x) => /api_key|payout_daily_cap|payout_window/.test(JSON.stringify(x))));
   // the only Airwallex call for a payout stays in the payouts job: the tool never reaches it
   assert.ok(!/createTransfer|sendPayout|runPayouts/.test(read('../../app/api/mcp/route.ts')));
 });
