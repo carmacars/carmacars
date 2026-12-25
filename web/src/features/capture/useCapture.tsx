@@ -8,7 +8,8 @@ import { captureNote, cleanFields, keepReply, type CaptureFields, type CaptureFo
 // Contact capture (migration 0090), the browser's side: when a field loses focus and is valid, what the person typed
 // (name, email, phone, nothing else) is sent to /api/capture after a short pause, once per change. Never blocks the
 // form; a failure is silent and the form works as before.
-export function useCapture(form: CaptureForm, ctx?: () => { ref?: string | null; draftToken?: string | null }) {
+/** `who`: the visitor id to use instead of this browser's own (REQ-1306: on the customer tablet each customer is a new one). */
+export function useCapture(form: CaptureForm, ctx?: () => { ref?: string | null; draftToken?: string | null }, who?: string) {
   const last = useRef('');
   const sent = useRef<{ f: CaptureFields; ref: string } | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -30,14 +31,14 @@ export function useCapture(form: CaptureForm, ctx?: () => { ref?: string | null;
       last.current = key;
       sent.current = { f, ref: c.ref ?? '' };
       let vid: string | undefined;
-      try { vid = visitorId(); } catch { vid = undefined; }
+      try { vid = who ?? visitorId(); } catch { vid = undefined; }
       flight.current = flight.current.then(() => fetch('/api/capture', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', keepalive: true,
         body: JSON.stringify({ form, ...f, ref: c.ref ?? null, draftToken: c.draftToken ?? null, vid, page: location.pathname }) })
         .then((r) => (r.ok ? (r.json() as Promise<CaptureReply>) : null))
         .then((r) => { if (r) setReply((prev) => keepReply(prev, r)); })
         .catch(() => { last.current = ''; }));
     }, 600);
-  }, [form]);
+  }, [form, who]);
   /** The form got its draft after the last save: the same values again, now with the draft (never new values). */
   const relink = useCallback(() => {
     const prev = sent.current;

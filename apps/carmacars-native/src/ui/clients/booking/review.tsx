@@ -13,6 +13,7 @@ import {
   type LineChoices, type Revert, type SheetRate, type TaxMode
 } from './rules';
 import { CarPick } from '../common/car-pick';
+import { ClaimOff } from './changes';
 
 // The native counterpart of web/src/features/admin/BookingReview.tsx#BookingReview: review and adjust a booking request
 // or an offer that is out, priced live by the database (adminPreview booking_preview), and one main action: Send the
@@ -120,7 +121,7 @@ const Diffs = ({ diffs }: { diffs: Array<[string, string, string]> }) => (
   </View>
 );
 
-export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; insurerRates?: SheetRate[]; revert?: Revert | null; ownerTrip?: boolean; warnings?: boolean }> = ({ p, ctx }) => {
+export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; insurerRates?: SheetRate[]; revert?: Revert | null; ownerTrip?: boolean; warnings?: boolean; noCredit?: boolean }> = ({ p, ctx }) => {
   const { b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false, warnings = false } = p;
   const { act } = useCall();
   const va = false; // the app is the Admin's door (useDoor kind admin)
@@ -144,7 +145,7 @@ export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; nam
   const [v, setV] = useState<V>(() => (revert ? { ...start, ...revertValues(revert, b, start) } : start));
   const [preview, setPreview] = useState<{ booking: B; available: boolean; blocker?: string | null } | null>(null);
   const needChoice = !b.sales_choice && !b.sales_claim_by;
-  const [choice, setChoice] = useState<Choice>('');
+  const [choice, setChoice] = useState<Choice>(p.noCredit && needChoice ? 'for_carmacars' : '');
   const [problem, setProblem] = useState<string | null>(null);
   const [ovr, setOvr] = useState('');
   const ovrOn = useRef(false);
@@ -508,6 +509,7 @@ export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; nam
                 <Button label="Send anyway" disabled={ovr.trim().length < 3} hint={ovr.trim().length < 3 ? 'Write why you are sending it anyway first' : undefined} testID="review-override-go"
                   onPress={() => { ovrOn.current = true; setProblem(null); setTimeout(primary, 0); }} /></View>) : null}
             {sendable && warnings ? <Notice>Check the warnings above before you send.</Notice> : null}
+            <ClaimOff />
             {sendable ? <Button label={primaryLabel} busy={pending} disabled={!fresh || passed || !!doneLabel} onPress={primary} testID="review-send"
               hint={passed ? 'The pickup time has passed: choose a later pickup first' : !fresh ? 'Refresh the price first' : undefined} /> : null}
             <Button label={pending && !sendable ? 'Saving' : doneLabel && !sendable ? `${doneLabel} ✓` : 'Save without sending'} variant={sendable ? 'ghost' : 'primary'} busy={pending && !sendable} disabled={pending || !fresh || !!doneLabel} onPress={quiet} testID="review-save" />

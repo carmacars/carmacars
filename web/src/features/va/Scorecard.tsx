@@ -1,6 +1,7 @@
-import { Card, d } from '@/features/admin/ui';
+import { Card } from '@/features/admin/ui';
 import { MonthTarget, type MonthProgress } from '@/features/sales/Commissions';
 import { KpiWeeks } from '@/features/kpis/Kpis';
+import { WeekGrid } from '@/features/kpis/WeekGrid';
 import type { Kpi } from '@/features/kpis/model';
 
 // The weekly scorecard (VA hiring package section 7; 05-va.md section 6): each measure is the share of its
@@ -20,19 +21,10 @@ export function Scorecard({ s }: { s: Score }) {
       {s.kpis && <KpiWeeks weeks={s.kpis} title="KPIs by week" />}
       {s.review && <p className="alert alert--warn" role="status" data-testid="score-review"><span className="alert__title">Review</span><span>Two weeks running under 90%.</span></p>}
       <Card title="By week" testId="scorecard">
-        <div className="adm-scroll" tabIndex={0} role="region" aria-label="Scorecard by week">
-          <table className="adm-table adm-table--dense">
-            <thead><tr><th scope="col">Measure</th><th scope="col" className="wrap">Target</th>{weeks.map((w) => <th key={w.week_start} scope="col" className="num">Week of {d(w.week_start)}</th>)}</tr></thead>
-            <tbody>
-              {names.map(([n, target]) => (
-                <tr key={n}><th scope="row" className="wrap">{n}</th><td className="wrap">{target}</td>
-                  {weeks.map((w) => { const m = w.measures.find((x) => x.name === n); return (
-                    <td key={w.week_start} className={`num adm-score${m && m.score_pct !== null && m.score_pct < 90 ? ' adm-score--low' : ''}`}>{m && m.total ? `${pct(m.score_pct)} (${m.met} of ${m.total})` : 'no cases'}</td>); })}</tr>
-              ))}
-              <tr><th scope="row">Week</th><td />{weeks.map((w) => <td key={w.week_start} className={`num adm-score${w.score_pct !== null && w.score_pct < 90 ? ' adm-score--low' : ''}`}><b>{pct(w.score_pct)}</b></td>)}</tr>
-            </tbody>
-          </table>
-        </div>
+        <WeekGrid label="Scorecard by week" first="Measure" weeks={weeks.map((w) => w.week_start)}
+          rows={[...names.map(([n, target]) => ({ key: n, name: n, target, cells: weeks.map((w) => { const m = w.measures.find((x) => x.name === n);
+            return { text: m && m.total ? `${pct(m.score_pct)} (${m.met} of ${m.total})` : 'no cases', low: !!m && m.score_pct !== null && m.score_pct < 90 }; }) })),
+          { key: 'week', name: 'Week', total: true, cells: weeks.map((w) => ({ text: pct(w.score_pct), low: w.score_pct !== null && w.score_pct < 90 })) }]} />
         <p className="small muted">A task met its target when it was done by its due time; one still open after its due time missed it. Daily checks count when done by 9:00 and 18:00.</p>
       </Card>
     </>

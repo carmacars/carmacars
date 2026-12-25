@@ -11,7 +11,7 @@ const STATE: Record<FieldTodayRow['state'], string> = { on: 'On shift now', late
 export function FieldTodayCard({ rows }: { rows: FieldTodayRow[] }) {
   return (
     <Card title={`Field staff working today (${rows.length})`} testId="field-today">
-      {rows.length ? <ul className="adm-list">{rows.map((r) => (
+      {rows.length ? <ul className="adm-list">{/* order: the day's shifts by time */ rows.map((r) => (
         <li key={r.user_id} data-testid={`field-today-${r.user_id}`}>
           <span><b>{r.name}</b> · {hm(r.starts_at)} to {hm(r.ends_at)}{r.phone ? <> · <a className="link" href={`tel:${r.phone}`}>{r.phone}</a></> : null}</span>
           <span className="adm-sub">{STATE[r.state]}</span>

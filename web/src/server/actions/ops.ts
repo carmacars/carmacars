@@ -68,7 +68,7 @@ export async function opsAct<T = Record<string, unknown>>(action: string, p: Rec
   } catch (e) { return fail(e); }
 }
 
-export async function opsRead<T = Record<string, unknown>>(what: 'deposit_preview' | 'files' | 'listing_budget', p: Record<string, unknown> = {}): Promise<R<T>> {
+export async function opsRead<T = Record<string, unknown>>(what: 'deposit_preview' | 'files' | 'listing_budget' | 'admin_search', p: Record<string, unknown> = {}): Promise<R<T>> {
   try {
     const { user, aal } = await me();
     return { ok: true, data: await door<T>(user.id, 'ops_read', what, p, aal) };

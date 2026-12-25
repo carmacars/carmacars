@@ -52,14 +52,14 @@ export default async function Insurers({ searchParams }: { searchParams: Promise
     </PageHead>
     <Card title="Rate sheet" testId="ir-sheet" aside={<span className="small muted">today {d(s.today)}</span>}>
       <p className="small">A change is saved from a date and never overwrites the rate before it: open an insurer for its history. A car takes the rate of its pricing class, else of its other classes in the list&apos;s order.</p>
-      <Table<Ins & Record<string, unknown>> testId="ir-grid" caption="Rates by insurer and class" rows={active as Array<Ins & Record<string, unknown>>}
+      <Table<Ins & Record<string, unknown>> order="rate table by insurer" testId="ir-grid" caption="Rates by insurer and class" rows={active as Array<Ins & Record<string, unknown>>}
         empty="No insurer yet. Add one in Settings > Insurers."
         cols={[{ key: 'name', label: 'Insurer', render: (i) => <Link prefetch={false} className="link" href={`/admin/insurers/${i.id}`} data-testid={`ir-open-${i.id}`}>{i.name}</Link> },
           ...s.classes.map((c) => ({ key: `c_${c.code}`, label: c.label, render: (i: Ins) => cell(i, c) }))]} />
     </Card>
     <Card title="Billed by insurer and class" testId="ir-billed">
       <p className="small">Bookings billed to an insurer. Open an insurer for each car and adjuster.</p>
-      <Table<Billed> rows={s.billed ?? []} rowKey={(b) => `${b.insurer_id}-${b.class_code}`} empty="Nothing billed to an insurer yet."
+      <Table<Billed> order="totals by insurer and class" rows={s.billed ?? []} rowKey={(b) => `${b.insurer_id}-${b.class_code}`} empty="Nothing billed to an insurer yet."
         cols={[{ key: 'insurer', label: 'Insurer', render: (b) => <Link prefetch={false} className="link" href={`/admin/insurers/${b.insurer_id}`}>{b.insurer}</Link> },
           { key: 'class_label', label: 'Class', render: (b) => b.class_label ?? b.class_code }, { key: 'bookings', label: 'Bookings', num: true }, { key: 'days', label: 'Days', num: true },
           { key: 'average_rate_cents', label: 'Average daily rate', num: true, render: (b) => (b.average_rate_cents == null ? '' : $(b.average_rate_cents)) },
@@ -70,7 +70,7 @@ export default async function Insurers({ searchParams }: { searchParams: Promise
     </Card>
     <Card title="By insurer: rates charged and paid" testId="ir-by-insurer">
       <p className="small">Each insurer over all its bookings: the average daily rate charged, what it was billed, what it paid and what it still owes. Open an insurer for the same by adjuster.</p>
-      <Table<ByInsurer> rows={byInsurer(s.billed ?? [])} rowKey={(b) => b.insurer_id} empty="Nothing billed to an insurer yet."
+      <Table<ByInsurer> order="totals, most billed first" rows={byInsurer(s.billed ?? [])} rowKey={(b) => b.insurer_id} empty="Nothing billed to an insurer yet."
         cols={[{ key: 'insurer', label: 'Insurer', render: (b) => <Link prefetch={false} className="link" href={`/admin/insurers/${b.insurer_id}`}>{b.insurer}</Link> },
           { key: 'bookings', label: 'Bookings', num: true }, { key: 'days', label: 'Days', num: true },
           { key: 'average_rate_cents', label: 'Average daily rate', num: true, render: (b) => (b.average_rate_cents == null ? '' : $(b.average_rate_cents)) },
@@ -79,7 +79,7 @@ export default async function Insurers({ searchParams }: { searchParams: Promise
     </Card>
     <Card title="By adjuster: rates charged and paid" testId="ir-by-adjuster">
       <p className="small">Every adjuster at every insurer: the average daily rate charged on their bookings, what was billed, what they paid and what is still owed.</p>
-      <Table<NonNullable<Sheet['by_adjuster']>[number]> rows={s.by_adjuster ?? []} rowKey={(b) => `${b.insurer_id}-${b.adjuster_id ?? 'none'}`} empty="Nothing billed to an insurer yet."
+      <Table<NonNullable<Sheet['by_adjuster']>[number]> order="totals by adjuster" rows={s.by_adjuster ?? []} rowKey={(b) => `${b.insurer_id}-${b.adjuster_id ?? 'none'}`} empty="Nothing billed to an insurer yet."
         cols={[{ key: 'adjuster', label: 'Adjuster' }, { key: 'insurer', label: 'Insurer', render: (b) => <Link prefetch={false} className="link" href={`/admin/insurers/${b.insurer_id}`}>{b.insurer}</Link> },
           { key: 'bookings', label: 'Bookings', num: true }, { key: 'days', label: 'Days', num: true },
           { key: 'average_rate_cents', label: 'Average daily rate', num: true, render: (b) => (b.average_rate_cents == null ? '' : $(b.average_rate_cents)) },
@@ -87,7 +87,7 @@ export default async function Insurers({ searchParams }: { searchParams: Promise
           { key: 'outstanding_cents', label: 'Outstanding', num: true, render: (b) => $(b.outstanding_cents) }]} />
     </Card>
     <Card title="What each insurer owes" testId="ir-owed">
-      <Table<Ins & Record<string, unknown>> rows={s.insurers as Array<Ins & Record<string, unknown>>} empty="No insurer yet."
+      <Table<Ins & Record<string, unknown>> order="insurers by name, with totals" rows={s.insurers as Array<Ins & Record<string, unknown>>} empty="No insurer yet."
         cols={[{ key: 'name', label: 'Insurer', render: (i) => <Link prefetch={false} className="link" href={`/admin/insurers/${i.id}`}>{i.name}{i.is_active ? '' : ' (inactive)'}</Link> },
           { key: 'open_bookings', label: 'Open bookings', num: true },
           { key: 'billed_cents', label: 'Billed', num: true, render: (i) => $(i.billed_cents) },

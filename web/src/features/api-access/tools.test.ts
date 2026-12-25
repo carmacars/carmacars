@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, claimFileKind } from './tools.ts';
+import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, SUPPLIER_QUOTE_TOOLS, FIELD_JOB_TOOLS, claimFileKind } from './tools.ts';
 
 test('every tool names a known scope, and only the update tools write', () => {
   for (const t of TOOLS) assert.ok(t.scope === 'any' || (SCOPES as readonly string[]).includes(t.scope), t.name);
@@ -52,6 +52,8 @@ const SQL = readFileSync(new URL('../../../../supabase/migrations/0732_connector
   + readFileSync(new URL('../../../../supabase/migrations/5732_req800_overlap_override.sql', import.meta.url), 'utf8')
   // REQ-860 (6371): correct_handover_time, create_claim
   + readFileSync(new URL('../../../../supabase/migrations/6371_req860_time_fix_claim_create.sql', import.meta.url), 'utf8')
+  // REQ-1219 (7630): correct_readings
+  + readFileSync(new URL('../../../../supabase/migrations/7630_req1219_readings_after_the_return.sql', import.meta.url), 'utf8')
   // REQ-863 (6372): change_signin_email
   + readFileSync(new URL('../../../../supabase/migrations/6372_req863_owner_signin_email.sql', import.meta.url), 'utf8')
   // REQ-1027 (6548): update_lead
@@ -197,6 +199,7 @@ test('r48 (2970): record_handover takes deposit_pending with its reason, preview
   const props = (t!.inputSchema as { properties: Record<string, { type?: string }> }).properties;
   assert.equal(props.deposit_pending?.type, 'boolean');
   assert.equal(props.deposit_pending_reason?.type, 'string');
+  assert.equal(props.odometer_confirmed?.type, 'boolean', 'REQ-1300: a checked high odometer can be recorded');
   assert.ok(props.preview_id || props.confirm, 'a write: preview first, then confirm');
   assert.match(t!.description, /deposit_pending true and deposit_pending_reason/);
 });
@@ -529,6 +532,42 @@ test('REQ-1284: the one tool that releases payouts takes only the approved total
   const t = TOOLS.find((x) => x.name === 'payout_run_release_once')!;
   assert.deepEqual([t.scope, t.destructive, t.inputSchema.required], ['admin:write', true, ['total_cents', 'approval']]);
   assert.deepEqual(Object.keys(t.inputSchema.properties as object).sort(), ['approval', 'confirm', 'preview_id', 'silent', 'total_cents']);
+});
+
+test('REQ-1340 (7555): supplier quotes are read and saved with a preview; no tool confirms a price, and each is wired in the database', () => {
+  const names = SUPPLIER_QUOTE_TOOLS.map((x) => [x.name, x.scope]);
+  assert.deepEqual(names, [['list_supplier_quotes', 'admin:read'], ['list_supplier_quote_emails', 'admin:read'], ['save_sourcing_item', 'admin:write'], ['save_supplier', 'admin:write'], ['save_supplier_quote', 'admin:write']]);
+  const sql = readFileSync(new URL('../../../../supabase/migrations/7555_req1340_supplier_quotes.sql', import.meta.url), 'utf8');
+  for (const t of SUPPLIER_QUOTE_TOOLS) {
+    assert.ok(TOOLS.includes(t) && sql.includes(`'${t.name}'`), t.name);
+    const props = Object.keys(t.inputSchema.properties as object);
+    assert.ok(!props.some((k) => /verif|confirmed/.test(k)), t.name);
+    assert.equal(props.includes('preview_id'), !t.readOnly, t.name);
+  }
+});
+
+// REQ-1348 (7553): cancel and unassign a field job
+test('7553: the field job fixes are the database\'s, two-step, and a cancel needs its reason', () => {
+  const sql = readFileSync(new URL('../../../../supabase/migrations/7553_req1348_field_job_connector.sql', import.meta.url), 'utf8');
+  const inDb = [...sql.matchAll(/when '([a-z_]+)' then '\{"call"/g)].map((m) => m[1]).sort();
+  assert.deepEqual(FIELD_JOB_TOOLS.map((t) => t.name).sort(), inDb);
+  for (const t of FIELD_JOB_TOOLS) {
+    const s = t.inputSchema as { properties: Record<string, unknown>; required: string[] };
+    assert.ok(TOOLS.includes(t) && t.scope === 'admin:write' && s.properties.confirm && s.properties.preview_id, t.name);
+    assert.deepEqual(s.required, t.name === 'cancel_field_job' ? ['id', 'reason'] : ['id']);
+  }
+});
+
+test('REQ-1363 (7581): one payout at a time, its exact amount, previewed; the instructions and the database agree on who may', () => {
+  const t = TOOLS.find((x) => x.name === 'issue_payout')!;
+  assert.deepEqual([t.scope, t.readOnly, t.destructive, t.inputSchema.required], ['admin:write', false, true, ['payout_id', 'amount_cents', 'reason']]);
+  assert.deepEqual(Object.keys(t.inputSchema.properties as object).sort(), ['amount_cents', 'confirm', 'payout_id', 'preview_id', 'reason', 'silent']);
+  const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  assert.match(read('../../app/api/mcp/route.ts'), /never done here, except payout_run_release_once[^']*issue_payout, one payout at a time, for a key an Admin allowed/);
+  // the permission is a switch on the site: no tool gives it, names it or changes the daily limit
+  assert.ok(!TOOLS.some((x) => /api_key|payout_daily_cap|payout_window/.test(JSON.stringify(x))));
+  // the only Airwallex call for a payout stays in the payouts job: the tool never reaches it
+  assert.ok(!/createTransfer|sendPayout|runPayouts/.test(read('../../app/api/mcp/route.ts')));
 });
 
 test('REQ-1071: a confirm in any form the database accepts counts as a confirm, so an agent held to previews is refused', async () => {

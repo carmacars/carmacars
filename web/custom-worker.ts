@@ -16,7 +16,7 @@ import { EDGE_CACHE_NAME, STALE_HEADER, STALE_TTL_S, busyPage, crawlerCopy, hasS
 import { BUSY_KEY, BUSY_MS, BusyMeter, PLACE_FOREIGN_KEY, PLACE_MARKET_KEY, USAGE_CACHED_KEY, VPAGE_MIN_YEAR_KEY, checkPage, deletedPlace, httpsRedirect, longTail, marketOf, marketStored, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, renderFailed, scraperGuard, tailServing, tooMany, vehiclePageYear, verifiedSearchEngine } from './src/lib/edge/scraper-guard';
 import { jobsToRun, pushWaiting } from './src/lib/edge/cron-gate';
 import { RATE_LIMITED_BOT, isCrawler, keptToScope, shield, shieldResponse } from './src/lib/edge/bot-shield';
-import { PATH_HEADER, portalPathHeader, portalSignIn } from './src/lib/edge/portal-gate';
+import { kioskHold, PATH_HEADER, portalPathHeader, portalSignIn } from './src/lib/edge/portal-gate';
 import { CPU_GUARD_KEY, SEARCH_SCOPE_KEY, FLEET_SIG_CONFIRM_KEY, FLEET_SIG_KEY, fleetRows, signatureOf } from './src/lib/edge/fleet-sig';
 import { WARM_KEY, warmBatch, warmDone, warmPaths, warmValue } from './src/lib/edge/warm';
 import { readNumber, writeNumber } from './src/lib/edge/page-cache';
@@ -397,6 +397,9 @@ const worker = {
     if (secure) return new Response(null, { status: request.method === 'GET' || request.method === 'HEAD' ? 301 : 308, headers: { location: secure, 'cache-control': 'public, max-age=86400', ...securityHeaders() } });
     const path = new URL(request.url).pathname;
     if (path.startsWith('/media/')) return media(request, env, path, ctx);
+    // REQ-1306: a device in customer tablet mode shows only /kiosk, before any kept copy answers (src/lib/edge/portal-gate.ts)
+    const held = kioskHold(request.method, request.url, request.headers);
+    if (held) return new Response(null, { status: 307, headers: { location: held, 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...securityHeaders() } });
     // 2026-11-06: a build file the static assets do not have (a page from an older build than the 8 days the deploy keeps,
     // scripts/deploy/keep-assets.mjs) is a plain 404 here, never the app's HTML 404 page (a stylesheet or script answered
     // with HTML is what left the page half styled); the page's guard then reloads it once (src/lib/chunk-guard.ts)

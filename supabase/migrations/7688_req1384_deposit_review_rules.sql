@@ -170,9 +170,9 @@ insert into task_rules (task_type, queue, title, priority, due_kind, auto_close,
   ('deposit_message_check', 'fleet', 'A message mentions damage: check it before the deposit goes back', 'high', 'none', 'person',
    'Closes by itself once the messages are checked or an incident is open',
    'Open the deposit review and read the words under Damage in the messages. Not damage to charge: say why. Damage: open an incident on the booking (REQ-1384).');
-insert into notification_catalogue (code, audience, also_sent_to, category, subject, preheader, has_email, priority, emitted_by, link_path)
+insert into notification_catalogue (code, audience, also_sent_to, category, subject, preheader, has_email, priority, emitted_by, link_path, push_topic)
 values ('staff_deposit_review_due', 'staff_va_fleet', array['staff_va_finance'], 'transactional', 'Returned cars to check',
-        'Their deposits are due back.', false, 3, 'app.deposit_review_chase (7688)', null);
+        'Their deposits are due back.', false, 3, 'app.deposit_review_chase (7688)', null, 'alerts');
 
 create function app.deposit_review_chase(p_now timestamptz default now()) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$

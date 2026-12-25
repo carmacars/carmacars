@@ -17,7 +17,7 @@ type What = 'menu' | 'money' | 'service' | 'photos' | 'problem';
 type Props = { cars: Car[]; bookings: Booking[]; reportCars: Array<{ id: string; name: string; job: string }>; preps?: Record<string, string>; startOpen?: What | null };
 const ITEMS: Array<[string, string]> = [['oil_filter', 'Oil and filter'], ['tire_rotation', 'Tire rotation'], ['brake_inspection', 'Brake inspection'], ['brake_pads_rotors', 'Brake pads and rotors'],
   ['tires', 'New tires'], ['battery', 'Battery'], ['wipers', 'Wiper blades'], ['alignment', 'Wheel alignment'], ['fluids', 'Fluids']];
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const TITLE: Record<What, string> = { menu: 'Add', money: 'Money spent', service: 'Service record', photos: 'Photos of a car', problem: 'A problem with a car' };
 const CHOICES: Array<[What, IconName, string, string]> = [
   ['money', 'receipt', 'Money spent', 'Gas, a wash, parts, parking. With the receipt photo.'],

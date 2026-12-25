@@ -1,29 +1,36 @@
 import './bookings-now.css';
 import Link from '@/components/Link';
+import type { StaffFn } from '@/features/shared-pages/viewer';
 
-// Bookings' two tabs (the owner, Release 26: "There's way too many tabs at the moment and information is spread out too
-// much", "We need less pages not more"): Now (what is out, coming back, going out, owed and free) and All bookings (the
-// search and the list by status). Requests and offers and the Calendar are the menu's other two Trips pages.
-export type BookingsTab = 'now' | 'all';
-export const BOOKINGS_TABS: Array<[BookingsTab, string, string]> = [['now', '/admin/bookings', 'Now'], ['all', '/admin/bookings?view=all', 'All bookings']];
+// Bookings' tabs, one job each (the owner, Release 26: "We need less pages not more"): Now (what is out, coming back, going
+// out, owed and free), Going out today (REQ-1361), Unfinished check-outs and Overdue payments (REQ-1362) and, for an Admin,
+// All bookings (the search and the list by status). Staff get the tabs their role may read; the database checks each read.
+export type BookingsTab = 'now' | 'today' | 'returns' | 'overdue' | 'all';
+const TEXT: Record<BookingsTab, string> = { now: 'Now', today: 'Going out today', returns: 'Unfinished check-outs', overdue: 'Overdue payments', all: 'All bookings' };
+const STAFF_TABS: Partial<Record<string, BookingsTab[]>> = { fleet: ['now', 'today', 'returns'], finance: ['now', 'today', 'returns', 'overdue'], cs: ['now', 'today', 'overdue'], sales: ['now', 'today'] };
 
-export function BookingsTabs({ current, counts = {} }: { current: BookingsTab; counts?: Partial<Record<BookingsTab, number>> }) {
+/** The tabs a person has: an Admin (no function) all of them, staff those of their function. */
+export const tabsOf = (fn: StaffFn | null): BookingsTab[] => (fn === null ? ['now', 'today', 'returns', 'overdue', 'all'] : STAFF_TABS[fn] ?? ['now']);
+export const tabHref = (tab: BookingsTab, base: '/admin' | '/staff'): string =>
+  tab === 'returns' ? (base === '/admin' ? '/admin/bookings/past-trips' : '/staff/past-trips') : `${base}/bookings${tab === 'now' ? '' : `?view=${tab}`}`;
+
+export function BookingsTabs({ current, counts = {}, fn = null }: { current: BookingsTab; counts?: Partial<Record<BookingsTab, number>>; fn?: StaffFn | null }) {
   return (
     <nav className="bk-tabs" aria-label="Bookings" data-testid="bookings-tabs">
-      {BOOKINGS_TABS.map(([k, href, text]) => (
-        <Link key={k} prefetch={false} href={href} aria-current={k === current ? 'page' : undefined} data-testid={`bookings-tab-${k}`}>
-          {text}{counts[k] ? <span className="bk-tabs__n">{counts[k]}</span> : null}
+      {tabsOf(fn).map((k) => (
+        <Link key={k} prefetch={false} href={tabHref(k, fn === null ? '/admin' : '/staff')} aria-current={k === current ? 'page' : undefined} data-testid={`bookings-tab-${k}`}>
+          {TEXT[k]}{counts[k] ? <span className={`bk-tabs__n${k === 'today' ? ' is-quiet' : ''}`}>{counts[k]}</span> : null}
         </Link>))}
     </nav>
   );
 }
 
-/** The head of Now and All bookings: the title, what it is, the two ways to add one, then the tabs. */
-export function BookingsHead({ current, lead, counts, children }: { current: BookingsTab; lead: string; counts?: Partial<Record<BookingsTab, number>>; children?: React.ReactNode }) {
+/** The head of an Admin's Bookings pages: the title, the two ways to add one, then the tabs. */
+export function BookingsHead({ current, lead, counts, children }: { current: BookingsTab; lead?: string; counts?: Partial<Record<BookingsTab, number>>; children?: React.ReactNode }) {
   return (
     <header className="bk-head">
       <div className="bk-head__top">
-        <div><h1 className="bk-head__title">Bookings</h1><p className="bk-head__lead">{lead}</p></div>
+        <div><h1 className="bk-head__title">Bookings</h1>{lead && <p className="bk-head__lead">{lead}</p>}</div>
         <div className="bk-head__acts">
           {children}
           <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/offers/new" data-testid="send-offer-link">Send an offer</Link>

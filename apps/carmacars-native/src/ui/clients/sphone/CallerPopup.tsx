@@ -59,7 +59,7 @@ export const CallerPopup: ClientComp<{ portal: Portal; quiet?: boolean; topic?: 
   const load = useCallback(async () => {
     if (stopped.current) return;
     try { setCalls((await phoneRead<CallerLive>('caller_live')).calls); }
-    catch (e) { if (e instanceof Error && /Admins, customer service and Fleet|Admins and customer service|Admins and office staff|Sign in|Unknown read/.test(e.message)) stopped.current = true; }
+    catch (e) { if (e instanceof Error && /Admins, customer service and Fleet|Admins and customer service|Admins and office staff|Sign in|Unknown read|Finish your onboarding/.test(e.message)) stopped.current = true; }
   }, []);
   useEffect(() => (quiet || !top ? undefined : onCallStarted(() => { void load(); })), [load, quiet, top]);
   useEffect(() => {

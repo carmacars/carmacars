@@ -2,6 +2,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { motionOK } from '@/lib/motion';
+import { hydrated } from '@/portable/motion/runtime';
 import { cardPhotos } from '@/lib/card-photos';
 import { CAR_OUTLINE_SVG, PHOTO_SELECTOR, SAMPLE_FALLBACK, fallbackStep, imageBroken } from '@/lib/car-placeholder';
 
@@ -23,8 +24,8 @@ const WAIT_MS = 220; // the longest a View Transition holds the old page while t
 
 type DocVT = Document & { startViewTransition?: (cb: () => Promise<void>) => { finished: Promise<void>; ready: Promise<void> } };
 
-// React marks every element it owns (hydrated or rendered) with a fiber key (as src/portable/motion/runtime.ts hydrated())
-const owned = (el: Element) => Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
+// an element React has finished hydrating (or rendered itself)
+const owned = hydrated;
 // REQ-1059 (4z): an element React does not own yet is waiting for its hydration only when it sits in a streamed part: the
 // outermost such element under one React owns follows a Suspense marker (comment $, $? or $!) or is still in the hidden
 // holder of a streamed part (div hidden id S:n). One a script put in (a widget, a test) is not React's and is changed at once.
@@ -192,7 +193,13 @@ export function Effects() {
 
   // REQ-1044: a side column taller than the screen does not stick (sticky, its lower cards such as View as could not be reached)
   useEffect(() => {
-    const tall = () => document.querySelectorAll<HTMLElement>('.pt-split__aside').forEach((a) => { a.classList.toggle('is-tall', a.offsetHeight > window.innerHeight - 96); });
+    // a column React has not hydrated yet is looked at again a moment later (REQ-1307: a class put on it before that is a hydration mismatch)
+    let later = 0, tries = 0;
+    const tall = () => {
+      let waiting = false;
+      document.querySelectorAll<HTMLElement>('.pt-split__aside').forEach((a) => { if (!owned(a)) waiting = true; else a.classList.toggle('is-tall', a.offsetHeight > window.innerHeight - 96); });
+      if (waiting && ++tries <= 25) { window.clearTimeout(later); later = window.setTimeout(tall, 400); }
+    };
     const ro = 'ResizeObserver' in window ? new ResizeObserver(tall) : null;
     const seen = new WeakSet<Element>();
     // a side column streamed in after this ran (a loading.tsx boundary) is watched too (Dec 12: the owner page's was not)
@@ -203,7 +210,7 @@ export function Effects() {
     if (main) mo.observe(main, { childList: true, subtree: true });
     watch();
     window.addEventListener('resize', tall, { passive: true });
-    return () => { ro?.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('resize', tall); };
+    return () => { ro?.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); window.clearTimeout(later); window.removeEventListener('resize', tall); };
   }, [path]);
 
   // reveals, image fade-in, counters (and again for what client components add later)

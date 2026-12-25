@@ -53,10 +53,11 @@ export function Practice({ run, base, done }: { run: Run; base: string; done: bo
     if (why) { setMistakes((m) => m + 1); setWrongPicks((x) => ({ ...x, [w.id]: why })); }
     else setWrongPicks((x) => { const y = { ...x }; delete y[w.id]; return y; });
   };
+  const [why, setWhy] = useState(''); // the server's own reason (a run finished under 15 seconds is refused)
   const finish = async () => {
     setFinished('saving');
     const r = await opsAct<{ academy_done: boolean; opened: boolean }>('academy_practice_done', { run: run.code, mode, mistakes, seconds: secondsSince(started.current) });
-    if (r.ok) { setFinished('saved'); setOpened(Boolean(r.data.opened)); router.refresh(); } else setFinished('error');
+    if (r.ok) { setFinished('saved'); setOpened(Boolean(r.data.opened)); router.refresh(); } else { setWhy(r.message); setFinished('error'); }
   };
   const go = (label: string | null) => {
     const r = press(step, v, label);
@@ -87,7 +88,7 @@ export function Practice({ run, base, done }: { run: Run; base: string; done: bo
       {msg?.tone === 'ok' && <p className="pr-result">{msg.text}</p>}
       <p>{run.title}: {mistakes === 0 ? 'no mistakes' : `${mistakes} mistake${mistakes === 1 ? '' : 's'}`}, {mode === 'own' ? 'on your own' : 'with each step shown'}.</p>
       {finished === 'saving' && <p className="small muted">Recording that you finished it…</p>}
-      {finished === 'error' && <p className="alert alert--error"><span>Your run could not be recorded. Check your connection and press Try again.</span></p>}
+      {finished === 'error' && <p className="alert alert--error"><span>{why || 'Your run could not be recorded. Check your connection.'} Then press Try again.</span></p>}
       {finished === 'saved' && opened && <p className="alert alert--ok" data-testid="practice-opened"><span>Your academy is done: your portal is open.</span></p>}
       <div className="pr-row">
         {finished === 'error' && <button type="button" className="btn btn--primary" onClick={() => void finish()}>Try again</button>}

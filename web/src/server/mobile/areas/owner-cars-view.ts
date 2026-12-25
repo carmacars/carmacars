@@ -1,11 +1,11 @@
 import 'server-only';
-import { money, pct } from '@/lib/format';
+import { money } from '@/lib/format';
 import { photoUrl } from '@/lib/photo';
 import type { Photo } from '@/lib/types';
 import { when } from '@/features/agreement/model';
 import { day, monthOf } from '@/features/owner/Blocks';
 import { amountText, viewOf, type Live, type MonthCar, type MonthStat } from '@/features/owner/insights';
-import { debitLine, invoiceStatus, invoiceTitle, MODE_LABEL, ONBOARDING_STATUS, type FleetLeaseView, type OwnerBooking, type OwnerInvoiceRow, type OwnerVehicle } from '@/features/owner/types';
+import { carMeta, debitLine, invoiceStatus, invoiceTitle, ONBOARDING_STATUS, type FleetLeaseView, type OwnerBooking, type OwnerInvoiceRow, type OwnerVehicle } from '@/features/owner/types';
 import { basisLine, monthShort, pctOf, totals, type OwnerForecast } from '@/features/owner/forecast';
 import { ownerPath, type SignStatus } from '@/features/owner-path/path';
 import { actionFor, daysWords, progressLine, waitsOn, type Stages } from '@/features/owner-stages/model';
@@ -83,9 +83,7 @@ export function checklistView(o: Overview | null, title: string, only?: string):
 export function carCard(v: OwnerVehicle, x: { trackers: boolean; photo?: Photo | null; live?: Live; month?: MonthCar | null; next?: OwnerBooking | null; service?: OwnerHistory | null }): CarCard {
   const status = statusWord(v);
   const enrolled = !!x.live && x.live.key !== 'onboarding';
-  const meta = [v.plate, MODE_LABEL[v.management_mode] ?? v.management_mode,
-    v.insurance_fee_cents !== null ? (x.trackers ? `${money(v.insurance_fee_cents)} insurance, ${money(v.tracker_fee_cents)} tracker a month` : `${money(v.insurance_fee_cents)} insurance a month`) : null,
-    v.revenue_share_bps !== null && v.management_mode !== 'self_managed' ? `${pct(v.revenue_share_bps)} Revenue Share` : null].filter(Boolean).join(' · ');
+  const meta = carMeta(v, x.trackers);
   return {
     vehicle_id: v.vehicle_id, name: v.name, photo: photoView(x.photo), pill: pillOf(x.live, status), badge: x.live?.key === 'onboarding' ? status : null, meta,
     month: enrolled && x.month ? { days: x.month.days, bookings: x.month.bookings, rental: money(x.month.rental_cents) } : null,

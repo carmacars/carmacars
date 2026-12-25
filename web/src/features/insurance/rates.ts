@@ -28,7 +28,7 @@ export const AUTH_KIND: Record<AuthLine['kind'], string> = { initial: 'First aut
 export const ENTERED_SOURCE: Record<RateCompare['entered']['source'], string> = {
   booking: 'from the booking (no invoice yet)', draft: 'the draft invoice', next_version: 'the next version (changes not sent)', sent: 'the invoice as sent' };
 
-export const day = (iso: string | null | undefined) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : '');
+export const day = (iso: string | null | undefined) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' }) : '');
 const $ = (c: number | null | undefined) => (c == null ? 'not given' : money(c, { cents: true }));
 const n = (v: number | null | undefined) => (v == null ? 'not given' : String(+v.toFixed(2)));
 /** A signed gap: "+$5.00", "-2", "none"; "" when a side is not given. */

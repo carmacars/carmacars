@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import type { ReactNode } from 'react';
 import { FaxVersion } from './FaxVersion';
 import './insurance.css';
@@ -5,7 +6,9 @@ import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { $, Badge, Card, d, Kv, PageHead, t } from '@/features/admin/ui';
 import { InvoiceEditor, type FeeOption, type Working } from './InvoiceEditor';
-import { CLAIM_STATUS, claimStatusLine, diffVersions, stageLabel, type ClaimStatus, type Snapshot } from './model';
+import { SegTabs } from '@/components/ui';
+import { formatPhone } from '@/features/auth/phone';
+import { CLAIM_STATUS, claimStatusLine, dialHref, diffVersions, nextStep, stageLabel, type ClaimStatus, type RentalTab, type Snapshot } from './model';
 import type { InsBase } from './InsuranceList';
 import { AUTH_KIND, ENTERED_SOURCE, aboveWarning, compareRows, type RateCompare } from './rates';
 
@@ -54,18 +57,26 @@ export interface InsRental {
 }
 export type FleetCar = { id: string; name: string; plate: string | null; retired: boolean };
 
-const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
 const METHOD: Record<string, string> = { cheque: 'Cheque', e_transfer: 'e-Transfer', bank_transfer: 'Direct deposit' };
 const AT_FAULT: Record<string, string> = { yes: 'At fault', no: 'Not at fault', unknown: 'Not known yet' };
 const OUTCOME: Record<string, string> = { repair: 'Repaired', write_off: 'Written off' };
 
 // One insurance replacement (5120): the claim, the car and dates (extend it here), the invoice and every version sent with
 // what changed, getting paid, and the history. Every action goes through the database (ops_do), which checks who may.
-export function InsuranceRental({ x, base, added, packReady = false, cars = [] }: { x: InsRental; base: InsBase; added?: boolean; packReady?: boolean; cars?: FleetCar[] }) {
+export function InsuranceRental({ x, base, added, packReady = false, cars = [], tab: asked = 'rental' }: { x: InsRental; base: InsBase; added?: boolean; packReady?: boolean; cars?: FleetCar[]; tab?: RentalTab }) {
   const b = x.booking; const i = x.invoice; const n = b.booking_number;
   const R: string[] = [];
   const sentInvoice = i && ['sent', 'part_paid'].includes(i.status);
   const money = x.may_invoices !== false;
+  // REQ-1302: one job per view. Every part stays on the page and only the tab's own part shows, so an invoice being typed is
+  // still there after a look at another tab.
+  const tab: RentalTab = !money && (asked === 'invoice' || asked === 'payment') ? 'rental' : asked;
+  const at = (k: RentalTab) => `${base}/insurance-replacements/${encodeURIComponent(n)}${k === 'rental' ? '' : `?tab=${k}`}`;
+  const step = nextStep({ now: new Date().getTime(), booking: b.status, return_at: b.return_at, claim_number: x.claim.claim_number, invoice_email: x.claim.adjuster_email ?? x.claim.insurer_billing_email,
+    bounced: !!x.versions[x.versions.length - 1]?.bounced_at && !x.versions[x.versions.length - 1]?.fallback_to, cheque_mailed: !!x.cheque?.mailed_on && !x.cheque.arrived_on,
+    invoice: i ? { status: i.status, balance_cents: i.balance_cents, aging_days: i.aging_days, negotiating: !!i.negotiating_at } : null });
+  const next = step && (money || step.tab === 'rental') ? step : null;
   return (<>
     <PageHead title={`${x.claim.insurer}: claim ${x.claim.claim_number ?? 'not given'}`}
       kicker={<Link prefetch={false} className="link" href={`${base}/insurance-replacements`}>Insurance replacements</Link>}
@@ -73,7 +84,11 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
       <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/bookings/${encodeURIComponent(n)}`}>Booking {n}</Link>
     </PageHead>
     {added && <p className="alert alert--ok" role="status" data-testid="ins-added"><span>Added as {n}. Finance and the Admins were told.</span></p>}
+    <SegTabs label="This rental" testId="ins-tabs" current={at(tab)} items={([['rental', 'Rental'], ['invoice', 'Invoice'], ['payment', 'Payment'], ['notes', 'Notes']] as Array<[RentalTab, string]>)
+      .filter(([k]) => money || k === 'rental' || k === 'notes').map(([k, label]) => ({ href: at(k), label, testId: `ins-tab-${k}` }))} />
+    {next ? <p className={`alert ${next.urgent ? 'alert--warn' : ''}`} role="status" data-testid="ins-next"><span><b>Next:</b> {next.text}{next.tab !== tab ? <> <Link prefetch={false} scroll={false} className="link" href={at(next.tab)}>Open</Link></> : null}</span></p> : null}
 
+    <div className="ins-part" hidden={tab !== 'rental'} data-testid="ins-part-rental">
     <Card title="Claim" testId="ins-claim" aside={<Act ops action="insurer_rental_update" payload={{ booking: n }} label="Edit" title="The claim and the renter" testId="ins-edit-claim" refresh={R} done="Saved."
       fields={[{ name: 'claim_number', label: 'Claim number', required: true, value: x.claim.claim_number }, { name: 'insurer_id', label: 'Insurer', type: 'select', value: x.claim.insurer_id, options: x.insurers.map((o) => [o.id, o.name] as [string, string]) },
         { name: 'adjuster_name', label: 'Adjuster', value: x.claim.adjuster_name }, { name: 'adjuster_email', label: 'Adjuster\'s email', type: 'email', value: x.claim.adjuster_email },
@@ -91,10 +106,10 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
         {x.adjusters?.length ? <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Use a saved adjuster" variant="quiet" title="The insurer's adjusters" testId="ins-pick-adjuster" refresh={R} done="Saved."
           fields={[{ name: 'adjuster_id', label: 'Adjuster', type: 'select', required: true, options: x.adjusters.map((a) => [a.id, [a.name, a.email, a.phone].filter(Boolean).join(', ')] as [string, string]) }]} /> : null}</div>
       <Kv rows={[['Insurer', x.claim.insurer], ['Claim number', x.claim.claim_number ?? 'not given'],
-        ['Adjuster', [x.claim.adjuster_name, x.claim.adjuster_email, x.claim.adjuster_phone].filter(Boolean).join(', ') || 'not given'],
-        ...(x.claim.insurer_claims_phone ? [['Insurer\'s claims phone', x.claim.insurer_claims_phone] as [string, string]] : []),
+        ['Adjuster', <Person key="a" name={x.claim.adjuster_name} email={x.claim.adjuster_email} phone={x.claim.adjuster_phone} />],
+        ...(x.claim.insurer_claims_phone ? [['Insurer\'s claims phone', <Person key="cp" name={null} email={null} phone={x.claim.insurer_claims_phone} />] as [string, ReactNode]] : []),
         ['At fault', <span key="f" data-testid="ins-at-fault">{x.claim.at_fault ? AT_FAULT[x.claim.at_fault] : 'not recorded'}{x.claim.outcome ? `; own car ${OUTCOME[x.claim.outcome]!.toLowerCase()}` : ''}</span>],
-        ['Renter', [x.renter.name, x.renter.phone, x.renter.email].filter(Boolean).join(', ')],
+        ['Renter', <Person key="r" name={x.renter.name} email={x.renter.email} phone={x.renter.phone} />],
         ['The insurer pays', b.bill_to === 'split' ? 'The rental only' : 'The rental and the fees'],
         ['Referral partner', x.referral_partner?.name ?? 'None'],
         ...(b.notes ? [['Notes', b.notes] as [string, string]] : [])]} />
@@ -124,7 +139,7 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
         fields={[{ name: 'year', label: 'Year', type: 'number', value: x.car.year, required: true }, { name: 'make', label: 'Make', value: x.car.make, required: true },
           { name: 'model', label: 'Model', value: x.car.model, required: true }, { name: 'plate', label: 'Plate', value: x.car.plate }]} />}</span>}>
       <Kv rows={[x.cars_driven && x.cars_driven.length > 1
-        ? ['Cars driven', <span key="cd" className="stack" data-testid="ins-cars-driven">{x.cars_driven.map((c) => <span key={c.from}>{c.car}, from {d(c.from)}: {c.days} day{c.days === 1 ? '' : 's'}</span>)}</span>] as [string, ReactNode]
+        ? ['Cars driven', <span key="cd" className="stack" data-testid="ins-cars-driven">{/* order: the cars of one rental in turn */ /* cars: one rental */ x.cars_driven.map((c) => <span key={c.from}>{c.car}, from {d(c.from)}: {c.days} day{c.days === 1 ? '' : 's'}</span>)}</span>] as [string, ReactNode]
         : ['Car driven', `${x.car.name}${x.car.plate ? `, ${x.car.plate}` : ''}${x.car.outside_fleet ? ' (not in the fleet)' : ''}`] as [string, ReactNode],
         ['The insurer authorized', <span key="a" data-testid="ins-authorized-vehicle">{b.authorized_vehicle || b.authorized_class_label ? [b.authorized_vehicle, b.authorized_class_label ? `${b.authorized_class_label} class` : null].filter(Boolean).join(', ') : 'the car driven'}</span>],
         ['Pickup', t(b.pickup_at)], ['Return', <span key="r" data-testid="ins-return">{t(b.return_at)}</span>], ['Booking', <Badge key="s" s={b.status} />],
@@ -132,8 +147,11 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
       {x.car.outside_fleet ? <p className="small muted" data-testid="ins-outside-note">A car typed in has no owner to pay. If the renter drives a car of the fleet, use Change the car driven and keep the insurer&apos;s vehicle as the vehicle authorized.</p> : null}
     </Card>
 
-    {money ? <>{x.rates ? <RatesCard r={x.rates} n={n} refresh={R} classes={x.classes ?? []} /> : null}
+    {money && x.rates ? <RatesCard r={x.rates} n={n} refresh={R} classes={x.classes ?? []} /> : null}
+    {money ? null : <p className="small muted" data-testid="ins-money-hidden">Finance, customer service or an Admin handles the invoice and payments.</p>}
+    </div>
 
+    {money ? <><div className="ins-part" hidden={tab !== 'invoice'} data-testid="ins-part-invoice">
     <Card title={i ? `Invoice ${i.invoice_number}` : 'Invoice'} testId="ins-invoice"
       aside={i ? <span className="ins-actions"><Badge s={i.status} />{i.version ? <span className="small muted">{i.version} version{i.version === 1 ? '' : 's'} sent</span> : null}
         <a className="link small" href={`/files/insurer_invoice/${i.id}`} data-testid="ins-invoice-pdf">View PDF (latest)</a>
@@ -145,7 +163,7 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
     </Card>
 
     <Card title="Versions sent" testId="ins-versions">
-      {x.versions.length ? <ol className="ins-versions">{[...x.versions].reverse().map((v) => {
+      {x.versions.length ? <ol className="ins-versions">{/* order: the newest version first (reversed here) */ [...x.versions].reverse().map((v) => {
         const prev = x.versions.filter((p) => p.version < v.version).pop() ?? null;
         const changes = diffVersions(prev?.snapshot ?? null, v.snapshot);
         return (<li key={v.id} data-testid="ins-version">
@@ -163,6 +181,9 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
       })}</ol> : <p className="small muted">Nothing sent yet.</p>}
     </Card>
 
+    </div>
+
+    <div className="ins-part" hidden={tab !== 'payment'} data-testid="ins-part-payment">
     <Card title="Getting paid" testId="ins-money">
       <Kv rows={[...(i ? [['Invoice number', <span key="n" data-testid="ins-invoice-number">{i.invoice_number}{x.booking_invoice_number && x.booking_invoice_number !== i.invoice_number
           ? <span className="small ins-flag"> The booking says {x.booking_invoice_number}</span> : null}</span>] as [string, ReactNode]] : []),
@@ -174,7 +195,7 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
       {i && <div className="ins-actions"><Act ops action="insurer_invoice_number_sync" payload={{ booking: n }} label="Match invoice numbers" variant="quiet" title="Match the invoice number to the booking" testId="ins-match-number" refresh={R}
         done="The invoice number matches the booking." fields={[{ name: 'invoice_number', label: 'Invoice number on the booking', required: true, value: x.booking_invoice_number ?? i.invoice_number,
           hint: 'The invoice and every copy of it take this number. A number another invoice has is refused.' }]} /></div>}
-      {x.payments.length > 0 && <ul className="ins-history" data-testid="ins-payments">{x.payments.map((p, k) => <li key={k}><time>{d(p.at)}</time>{$(p.amount_cents)} by {METHOD[p.method] ?? p.method}</li>)}</ul>}
+      {x.payments.length > 0 && <ul className="ins-history" data-testid="ins-payments">{newestFirst(x.payments, 'at').map((p, k) => <li key={k}><time>{d(p.at)}</time>{$(p.amount_cents)} by {METHOD[p.method] ?? p.method}</li>)}</ul>}
       {x.may_money && i?.status === 'written_off' ? <div className="ins-actions">
         <p className="small" data-testid="ins-written-off">This invoice is written off{i.written_off_reason ? `: ${i.written_off_reason}` : ''}.</p>
         <Act ops action="insurer_money" payload={{ booking: n, action: 'undo_write_off' }} label="Undo the write-off" variant="primary" title={`Owed again: ${$(i.balance_cents)}`} testId="ins-undo-write-off" refresh={R} done="The invoice is open again."
@@ -199,22 +220,10 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
           fields={[{ name: 'amount_cents', label: 'Amount received', type: 'money', required: true, value: i.total_cents },
             { name: 'method', label: 'How', type: 'select', required: true, value: 'cheque', options: [['cheque', 'Cheque'], ['e_transfer', 'e-Transfer'], ['direct_deposit', 'Direct deposit']] },
             { name: 'reference', label: 'Reference (cheque or transfer number)' }, { name: 'received_on', label: 'Received on', type: 'date', value: today() }]} />
-      </div> : x.may_money ? <p className="small muted">Send the invoice first: payments, the approved amount and write-offs go on a sent invoice.</p> : <p className="small muted">Finance or an Admin records payments.</p>}
-    </Card></> : <p className="small muted" data-testid="ins-money-hidden">Finance, customer service or an Admin handles the invoice and payments.</p>}
-
-    {/* REQ-1207: what the adjuster and the insurer wrote (rent@ inbox) */}
-    <Card title="Emails with the adjuster" testId="ins-adjuster-emails">
-      {x.adjuster_emails?.length ? <ul className="ins-history">{x.adjuster_emails.map((e) => <li key={e.id}><time>{t(e.at)}</time><b>{e.subject || '(no subject)'}</b>
-        <span className="muted">, {e.from}</span><details><summary className="small">Read</summary><p className="small">{e.excerpt}</p></details></li>)}</ul>
-        : <p className="small muted">No email from {x.claim.adjuster_email ?? 'the adjuster'} yet.</p>}
+      </div> : x.may_money ? i ? null : <p className="small muted">Send the invoice first: payments, the approved amount and write-offs go on a sent invoice.</p> : <p className="small muted">Finance or an Admin records payments.</p>}
     </Card>
 
-    <Card title="Notes" testId="ins-notes" aside={<Act ops action="insurer_rental_update" payload={{ booking: n }} label="Add a note" title="A note on this rental" testId="ins-add-note" refresh={R} done="Note added."
-      fields={[{ name: 'add_note', label: 'Note', type: 'textarea', required: true }]} />}>
-      {x.notes?.length ? <ul className="ins-history" data-testid="ins-note-list">{x.notes.map((o) => <li key={o.id}><time>{t(o.at)}</time>{o.body}{o.by ? <span className="muted">, {o.by}</span> : null}</li>)}</ul> : <p className="small muted">No notes yet.</p>}
-    </Card>
-
-    {money ? <><Card title="Cheque" testId="ins-cheque" aside={<span className="ins-actions">
+    <Card title="Cheque" testId="ins-cheque" aside={<span className="ins-actions">
       <Act ops action="insurer_rental_update" payload={{ booking: n }} label={x.cheque?.mailed_on ? 'Change the mailed date' : 'Mark the cheque mailed'} variant="quiet" title="The day the insurer mailed the cheque" testId="ins-cheque-mailed" refresh={R} done="Saved."
         fields={[{ name: 'cheque_mailed_on', label: 'Mailed on (empty to clear)', type: 'date', value: x.cheque?.mailed_on ?? today() }]} />
       {x.may_money && !x.cheque?.arrived_on && i && ['sent', 'part_paid', 'paid'].includes(i.status) ? <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Mark the cheque arrived and paid" variant="primary" title="The cheque arrived" testId="ins-cheque-arrived" refresh={R} done="Recorded as a payment."
@@ -223,12 +232,36 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
       <Kv rows={[['Mailed', x.cheque?.mailed_on ? d(x.cheque.mailed_on) : 'not yet'], ['Arrived', x.cheque?.arrived_on ? d(x.cheque.arrived_on) : 'not yet'],
         ['Invoice', i && i.status !== 'draft' ? (i.status === 'paid' ? 'Paid' : `Owed ${$(i.balance_cents)}`) : 'not invoiced yet']]} />
       {!x.may_money ? <p className="small muted">Finance or an Admin marks the cheque arrived: it records the payment.</p> : null}
-    </Card></> : null}
+    </Card>
+    </div></> : null}
+
+    <div className="ins-part" hidden={tab !== 'notes'} data-testid="ins-part-notes">
+    {/* REQ-1207: what the adjuster and the insurer wrote (rent@ inbox) */}
+    <Card title="Emails with the adjuster" testId="ins-adjuster-emails">
+      {x.adjuster_emails?.length ? <ul className="ins-history">{newestFirst(x.adjuster_emails, 'at').map((e) => <li key={e.id}><time>{t(e.at)}</time><b>{e.subject || '(no subject)'}</b>
+        <span className="muted">, {e.from}</span><details><summary className="small">Read</summary><p className="small">{e.excerpt}</p></details></li>)}</ul>
+        : <p className="small muted">No email from {x.claim.adjuster_email ?? 'the adjuster'} yet.</p>}
+    </Card>
+
+    <Card title="Notes" testId="ins-notes" aside={<Act ops action="insurer_rental_update" payload={{ booking: n }} label="Add a note" title="A note on this rental" testId="ins-add-note" refresh={R} done="Note added."
+      fields={[{ name: 'add_note', label: 'Note', type: 'textarea', required: true }]} />}>
+      {x.notes?.length ? <ul className="ins-history" data-testid="ins-note-list">{newestFirst(x.notes, 'at').map((o) => <li key={o.id}><time>{t(o.at)}</time>{o.body}{o.by ? <span className="muted">, {o.by}</span> : null}</li>)}</ul> : <p className="small muted">No notes yet.</p>}
+    </Card>
 
     <Card title="History" testId="ins-history">
-      {x.history.length ? <ul className="ins-history">{x.history.map((h, k) => <li key={k}><time>{t(h.at)}</time>{h.note}{h.by ? <span className="muted">, {h.by}</span> : null}</li>)}</ul> : <p className="small muted">Nothing yet.</p>}
+      {x.history.length ? <ul className="ins-history">{newestFirst(x.history, 'at').map((h, k) => <li key={k}><time>{t(h.at)}</time>{h.note}{h.by ? <span className="muted">, {h.by}</span> : null}</li>)}</ul> : <p className="small muted">Nothing yet.</p>}
     </Card>
+    </div>
   </>);
+}
+
+/** A person of the claim: the name, then a number that dials and an address that opens an email. */
+function Person({ name, email, phone }: { name: string | null; email: string | null; phone: string | null }) {
+  if (!name && !email && !phone) return <>not given</>;
+  const dial = dialHref(phone); const [num = '', ext] = (phone ?? '').split(/\s*(?:x|ext\.?)\s*/i);
+  const shown = dial ? `${formatPhone(num)}${ext ? ` ext ${ext}` : ''}` : phone;
+  return (<span className="stack">{name ? <span>{name}</span> : null}{phone ? dial ? <a className="link" href={dial}>{shown}</a> : <span>{phone}</span> : null}
+    {email ? <a className="link" href={`mailto:${email}`}>{email}</a> : null}</span>);
 }
 
 const td = (iso: string | null | undefined) => (iso ? d(iso) : 'not recorded');
@@ -264,7 +297,7 @@ function RatesCard({ r, n, refresh, classes }: { r: NonNullable<InsRental['rates
           <Kv rows={rows.map((x) => [x.k === 'Total (rate x days)' ? 'Total' : x.k, <span key={x.k} className={x.above ? 'ins-late' : undefined}>{x.gap || 'a side is not given'}</span>] as [string, ReactNode])} /></section>
       </div>
       <h3 className="small"><b>Authorizations</b></h3>
-      {r.history.length ? <ul className="ins-history" data-testid="ins-auth-history">{r.history.map((h) => <li key={h.id}><time>{td(h.authorized_on)}</time>
+      {r.history.length ? <ul className="ins-history" data-testid="ins-auth-history">{/* cars: one rental */ newestFirst(r.history, 'at').map((h) => <li key={h.id}><time>{td(h.authorized_on)}</time>
         {AUTH_KIND[h.kind]}: {h.vehicle ? `${h.vehicle}, ` : ''}{h.daily_rate_cents == null ? 'no rate' : `${$(h.daily_rate_cents)} a day`}, {h.days == null ? 'days not given' : `${h.days} day${h.days === 1 ? '' : 's'}`}
         {h.total_cents == null ? '' : ` (${$(h.total_cents)})`}{h.return_at ? `, return ${t(h.return_at)}` : ''}{h.reference ? `, reference ${h.reference}` : ''}{h.note ? `: ${h.note}` : ''}
         {h.by ? <span className="muted">, {h.by}</span> : null}</li>)}</ul> : <p className="small muted">No authorization recorded yet.</p>}

@@ -1,4 +1,5 @@
 // Mirrors web/src/features/social/ShortVideo.tsx
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -90,7 +91,7 @@ export const ShortVideo: ClientComp<{ vehicle: string }> = ({ p }) => {
         <Row><Button label={state.busy && state.progress > 0 ? `Recording… ${Math.round(state.progress * 100)}%` : 'Make a short video'} disabled={state.busy} onPress={() => void make()} testID="short-video-make" /><Small>About {videoSeconds(kit.photos.length, per)} seconds.</Small></Row>)}
       <View style={{ alignItems: 'flex-start' }}><Button label="Upload a filmed clip (a reel needs real footage)" variant="outline" style={FIT} textStyle={FIT_TEXT} disabled={state.busy} onPress={() => void upload()} testID="short-video-upload" /></View>
       <MsgNotice m={state.msg} />
-      {kit.videos.length > 0 ? <View testID="short-video-list" style={{ gap: space.md }}>{kit.videos.map((v) => (
+      {kit.videos.length > 0 ? <View testID="short-video-list" style={{ gap: space.md }}>{newestFirst(kit.videos, 'at').map((v) => (
         <View key={v.id} style={{ gap: space.xs }}>
           <Clip uri={url(v.path)} />
           <Text style={type.small}>{when(v.at)} · {v.seconds} s · {mb(v.bytes)} · {v.mime === 'video/mp4' ? 'MP4' : 'WebM'} · {v.kind === 'filmed' ? 'Filmed (can be a reel)' : 'Slideshow (not a reel)'}</Text>

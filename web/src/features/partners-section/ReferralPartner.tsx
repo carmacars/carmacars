@@ -73,7 +73,7 @@ export async function ReferralPartnerView({ base, id, read }: { base: '/admin' |
     </Card>
     {base === '/admin' && p.insurer_id && (r.past_count ?? 0) > 0 && <Card title="Past rentals of the insurer" testId="rp-past">
       <p className="small muted">{r.past_count} past {r.past_count === 1 ? 'rental' : 'rentals'} billed to {(p as { insurer_name?: string | null }).insurer_name} {r.past_count === 1 ? 'has' : 'have'} no partner. Check the list, then tie them to this partner: the kickback and the sourcer&apos;s commission follow, each earned once the rental is paid in full.</p>
-      <Table<PastRental & R> rows={(r.past ?? []) as Array<PastRental & R>} rowKey={(x) => x.booking_number} testId="rp-past-list" cols={[
+      <Table<PastRental & R> list="referral-past" rows={(r.past ?? []) as Array<PastRental & R>} rowKey={(x) => x.booking_number} testId="rp-past-list" cols={[
         { key: 'booking_number', label: 'Booking', render: (x) => <BookingLink n={x.booking_number} /> }, { key: 'date', label: 'Pickup', render: (x) => d(x.date) }, { key: 'claim_number', label: 'Claim' }]} />
       <Act action="referral_partner_attribute_past" payload={{ id, confirm: true }} label="Attribute past rentals" testId="rp-attribute-past" refresh={refresh} done="Past rentals tied to the partner."
         confirm={`Tie ${r.past_count} past ${r.past_count === 1 ? 'rental' : 'rentals'} of ${(p as { insurer_name?: string | null }).insurer_name} to ${p.business_name}?`} />
@@ -81,14 +81,14 @@ export async function ReferralPartnerView({ base, id, read }: { base: '/admin' |
     {/* the sourcer's commission is for an Admin only (5851): Finance gets no rows */}
     {base === '/admin' && r.sourced && <Card title="Sourcer's commission" testId="rp-sourced">
       <p className="small muted">{(p as { sourced_by_name?: string | null }).sourced_by_name} earns {(p as { sourced_by_text?: string | null }).sourced_by_text ?? 'no percentage set'}. Computed only: it is paid with their staff commissions after an Admin approves it.</p>
-      <Table<SourcedRow & R> rows={r.sourced as Array<SourcedRow & R>} rowKey={(x) => x.booking_number} empty="No referred rental yet." cols={[
+      <Table<SourcedRow & R> list="referral-sourced" rows={r.sourced as Array<SourcedRow & R>} rowKey={(x) => x.booking_number} empty="No referred rental yet." cols={[
         { key: 'booking_number', label: 'Booking', render: (x) => <BookingLink n={x.booking_number} /> }, { key: 'date', label: 'Date', render: (x) => d(x.date) },
         { key: 'base_cents', label: 'Rental before tax', num: true, render: (x) => $(x.base_cents) },
         { key: 'amount_cents', label: 'Sourcer\'s commission', num: true, render: (x) => $(x.amount_cents) },
         { key: 'status', label: 'Status', render: (x) => commissionWords(x.status) }]} />
     </Card>}
     <Card title="Kickbacks" testId="rp-earnings">
-      <Table<Earning & R> rows={r.earnings as Array<Earning & R>} rowKey={(x) => x.id} empty="No referred booking yet." cols={[
+      <Table<Earning & R> list="referral-earnings" rows={r.earnings as Array<Earning & R>} rowKey={(x) => x.id} empty="No referred booking yet." cols={[
         { key: 'booking_number', label: 'Booking', render: (x) => <BookingLink n={x.booking_number} /> }, { key: 'first_name', label: 'Renter' }, { key: 'month', label: 'Month' },
         { key: 'base_cents', label: 'Rental charge', num: true, render: (x) => $(x.base_cents) }, { key: 'amount_cents', label: 'Kickback', num: true, render: (x) => $(x.amount_cents) },
         { key: 'status', label: 'Status', className: 'wrap', render: (x) => <span>{x.kind === 'clawback' ? 'Clawback: ' : ''}{EARNING_WORDS[x.status] ?? x.status}{x.reason ? <span className="adm-sub">{x.reason}</span> : null}</span> },
@@ -99,7 +99,7 @@ export async function ReferralPartnerView({ base, id, read }: { base: '/admin' |
           { name: 'paid_on', label: 'Date paid', type: 'date', required: true, value: r.today }, { name: 'note', label: 'Note', type: 'text' }]} />}
     </Card>
     <Card title="Payments made">
-      <Table<R> rows={r.payouts} rowKey={(x) => String(x.id)} empty="Nothing paid yet." cols={[{ key: 'paid_on', label: 'Paid', render: (x) => d(x.paid_on) }, { key: 'amount_cents', label: 'Amount', num: true, render: (x) => $(x.amount_cents) },
+      <Table<R> list="referral-payouts" rows={r.payouts} rowKey={(x) => String(x.id)} empty="Nothing paid yet." cols={[{ key: 'paid_on', label: 'Paid', render: (x) => d(x.paid_on) }, { key: 'amount_cents', label: 'Amount', num: true, render: (x) => $(x.amount_cents) },
         { key: 'method', label: 'How', render: (x) => PAYOUT_METHODS.find((m) => m[0] === x.method)?.[1] ?? String(x.method) }, { key: 'reference', label: 'Reference' }, { key: 'created_at', label: 'Recorded', render: (x) => t(x.created_at) }]} />
     </Card>
   </>);

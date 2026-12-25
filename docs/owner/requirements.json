@@ -9818,7 +9818,7 @@
     "rule": "A one-screen in-person flow where staff and the customer build the request and offer together, for an agreed price or a new quote.",
     "done_when": "A walk-in customer gets a request and offer in one session.",
     "proof": "web/src/app/kiosk/page.tsx:16 (the customer builds the request on the shop tablet); web/src/features/offers/OfferComposer.tsx:293 (staff send the offer at an agreed price or the quote, then Sign and pay on this device)",
-    "test": "GAP",
+    "test": "web/tests/e2e/handover-signing-licence.spec.ts",
     "live_checks": [
       "code web/src/app/kiosk/page.tsx has \"REQ-574\"",
       "code web/src/features/offers/OfferComposer.tsx has \"oc-in-person\""
@@ -11349,12 +11349,12 @@
     "owner_quote": "\"we need to make it easier for sales staff to see what cars are available and filter it by 01 motors and other partners and our own inventory\"",
     "rule": "The Sales car view shows available cars with a filter for 01 Motors, other partners and our own fleet.",
     "done_when": "The Sales view has the three filters; a test covers each.",
-    "proof": "web/src/app/staff/cars/page.tsx:28-54 (Whose car filter); web/src/features/partner/supply.ts:7-15 (Our own, 01 Motors, Other partners)",
+    "proof": "since REQ-1356 the shared car filter: web/src/features/car-picker/CarFilter.tsx (Whose car: ours, each partner by name, each owner), on /staff/cars by CarBar",
     "test": "web/src/features/partner/supply.test.ts",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'vehicle_supply_group')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5700')",
-      "code web/src/app/staff/cars/page.tsx has \"supply-filter\"",
+      "code web/src/features/car-picker/CarFilter.tsx has \"Whose car\"",
       "sql select not exists (select 1 from vehicles v join partners p on p.id = v.partner_id where v.supply_type = 'partner' and lower(p.business_name) = '01 motors' and app.vehicle_supply_group(v.id) <> 'o1_motors')"
     ]
   },
@@ -12787,7 +12787,7 @@
     "owner_quote": "\"Also, the guides and the academies have to be updated once you implement all of these changes, because a lot of things are going to look a little bit different, right?\" (Dec 6, 04:25 UTC). Covers REQ-785 (Googlebot watch), 786 (academy practice runs), 787 (meetings), 788 (button motion, switches), 790/791 (single-owner cleanup), 689 (Stripe and Helcim removal) and the Airwallex payouts with Sunday-call approval.",
     "rule": "any change that alters a screen updates its guide chapter and its academy section in the same branch (CLAUDE.md, Owner requirements 7). A guide never names a button or a path that no screen has (upkeep.test.ts).",
     "done_when": "every change on the train that a staff member, Admin, field worker or owner sees has its guide text and academy section for every role, and the guide and academy checks pass.",
-    "proof": "6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py Dec 24: both migrations are live, and the guide checks pass on the current train: no stale name or route in 126 chapters, every changed chapter published, every change note names its guide chapter.",
+    "proof": "6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py; 7589_req795_academy_present_provider.sql (no old card company, deposit on pickup day, a payouts lesson; nobody passes a section again)",
     "test": "scripts/check-guides-accuracy.mjs; scripts/check-guides-published.mjs; scripts/check-change-guides.mjs; supabase/tests/99_r50_heal.sql",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6070')",
@@ -16478,7 +16478,7 @@
     "proof": "web/src/lib/slot-cars.ts, web/src/components/SlotCars.tsx, web/src/features/fleet/fleet-filter.ts, web/src/app/page.tsx. Dec 22: NOT met live: an unedited interior photo led /cars, because `rendered` counts any real photo since 6145. Fixed: fleet-filter.ts and rail-pool.ts read cover.generated; Dec 23, live after 4z51 at 375 and 1440 px: the first cars on /cars and in the home page row all show studio photos, and the home row came in another order on each visit",
     "test": "web/src/features/fleet/quiz.test.ts; web/src/features/home/hero-extras.test.ts",
     "live_checks": [
-      "code web/src/features/home/hero-keyframes.ts has \"REQ-1017\""
+      "code web/src/components/SlotCars.tsx has \"slot-parade\""
     ]
   },
   {
@@ -18749,7 +18749,7 @@
     "owner_quote": "\"And that finance is actually actively checking 407, all jurisdictions for tickets and downloading statements, paying the fines, disputing them sometimes, and then billing them against customer's deposits and if there's no deposit then charging them. And make sure that km overage automatically does the same as well and same with gas as well.\"",
     "rule": "changes REQ-1040 (\"dispute every single one\" becomes \"disputing them sometimes\"). A notice is disputed only with grounds (the plate is not one of our cars, or the same charge is on another notice); Finance may still dispute any notice. Every other notice gets an Admin To do to pay the issuer (money out is only prepared; one To do per 407 statement) and the renter is charged at once. Every hour from 8 am to 9 pm Toronto the system charges each confirmed renter match and, a day after a return, the km overage, fuel and other return charges: the deposit first, the rest stays owed and the deposit guard emails the pay link. It never releases a deposit. A return is confirmed by itself when nothing new is damaged and both readings are there; otherwise Fleet gets a To do. A return older than the automatic limit (14 days) gets a Finance To do to bill or waive. Missing odometer or fuel readings make a Fleet To do. The Finance role agent gets the deposit check sweep (407 account statement download and upload, every ticket place), each notice with grounds and each charge that did not go through as its own work.",
     "done_when": "on the live site the 38 renter 407 tolls stuck at \"dispute it first\" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.",
-    "proof": "supabase/migrations/7431_req1219_stored_407_file_and_return_readings.sql; supabase/migrations/7436_req1219_tolls_reach_a_statement.sql; .github/workflows/vps-ops.yml (charges-check)",
+    "proof": "supabase/migrations/7630_req1219_readings_after_the_return.sql (app.booking_readings_write, booking_readings_set, the one screen after a return); web/src/features/handover/HandoverReport.tsx (Correct the readings); web/src/features/api-access/tools.ts (correct_readings)",
     "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7296')",
@@ -19029,7 +19029,7 @@
     "id": "REQ-1234",
     "title": "Every UI component has one owner and an adaptive layout, guarded by lint rules",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "done",
+    "status": "in progress",
     "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
     "owner_quote": "\"simplify architecture of all my ui components to use single owner architecture and to use adaptive layouts. also use lint rules to prevent any ai agents from breaking this infrastructure\"",
     "rule": "one shared component per UI concern (REQ-791), layouts adapt from 320 px to desktop without per-page overrides; npm run lint fails a new duplicate component or fixed-width layout.",
@@ -19950,12 +19950,12 @@
     "id": "REQ-1357",
     "title": "Missed calls and voicemails get a reply that fits, by code first, then AI, then a person (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 24 2026 20:47 UTC (Abbas)",
     "owner_quote": "\"We should have a system that responds like human-like to missed calls, and it also looks through voicemail transcripts and it gives relevant messages back to them. It should be done with code first and then AI and then prompted to a human if needed.\"",
     "rule": "a caller who asks for a call (not about a job) is promised one and stays on a person's list, whatever the assistant answered; dates they gave are not asked again; who asks not to be called is not promised a call. A call picked up while nobody on our side spoke is a missed call (CC-10993, twice on Dec 24). What the caller said on it is read as a voicemail is. An answer from the FAQ or the assistant never takes a person off a caller who needs one now. The call-back To do stays open after a call picked up while nobody spoke, and the phone line's own fixed texts are never a person's reply (7575).",
     "done_when": "a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.",
-    "proof": "supabase/migrations/7573_req1357_missed_call_replies.sql; supabase/migrations/7574_req1357_silent_calls.sql; supabase/migrations/7575_req1357_silent_calls_todo.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
+    "proof": "Live since Dec 25 2026 (4z89, 4z90, 4z93). On Dec 24 at 9:18 pm Toronto a real voicemail was answered by email (texts were paused) with the caller's own booking, and the caller wrote back; one with no email on file went to a call-back To do with its words. supabase/migrations/7573_req1357_missed_call_replies.sql; supabase/migrations/7574_req1357_silent_calls.sql; supabase/migrations/7575_req1357_silent_calls_todo.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts",
     "live_checks": [
       "sql select exists (select 1 from missed_call_replies where status in ('sent', 'person'))"
@@ -19970,7 +19970,7 @@
     "owner_quote": "\"It should be done with code first and then AI and then prompted to a human if needed.\"",
     "rule": "the Admins and customer service on duty get an urgent alert when a missed caller has a pickup or a return that day, an accident or a breakdown, a payment they say is stuck, a voicemail that says it is urgent, when they called three times in two hours, or when our reply could not reach them. The call-back task carries the voicemail's words and what we answered.",
     "done_when": "a missed call from a renter with a pickup that day alerts a person at the next five-minute run.",
-    "proof": "supabase/migrations/7573_req1357_missed_call_replies.sql",
+    "proof": "Live since Dec 25 2026; not yet seen on the live site with a renter whose pickup is that day. supabase/migrations/7573_req1357_missed_call_replies.sql",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
     "live_checks": [
       "sql select exists (select 1 from staff_alert_rules where rule = 'missed_call_person' and tier = 'urgent')"
@@ -20348,79 +20348,91 @@
     "id": "REQ-1336",
     "title": "Every list shows newest first and remembers the chosen sort (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc section 20. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "all portal lists default to newest first.",
     "done_when": "each list in every portal opens newest first, keeps a Sort control and remembers it.",
-    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-    "test": "GAP",
-    "live_checks": []
+    "proof": "every list with its order before and now is in docs/lists-order.md; the shared order in web/src/lib/sort.ts and web/src/lib/lists.ts, the Sort control in web/src/features/admin/SortTable.tsx and web/src/components/portal-ui/SortedList.tsx; the choice per person in web/src/server/list-sorts.ts, web/src/app/api/list-sort/route.ts and supabase/migrations/7558_req1336_list_sorts.sql; the app in apps/carmacars-native/src/ui/sorted-list.tsx; lists of work keep the order the database gives (order beside list)",
+    "test": "web/src/features/sales-leads/model.test.ts (every list id opens newest first; lists of work open in their own order; the lint rule), web/tests/lint/component-rules.mjs (list-order), supabase/tests/04_rls.sql (list sorts)",
+    "live_checks": [
+      "sql select to_regclass('public.list_sorts') is not null and not has_table_privilege('anon', 'public.list_sorts', 'select')"
+    ]
   },
   {
     "id": "REQ-1337",
     "title": "Hot leads show why and alert the salesperson on shift (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "\"the salespeople don't see that as the most immediate people\" (queue doc section 23)",
     "rule": "a hot lead says why it is hot.",
     "done_when": "each hot lead shows its reasons and a live badge, and the on shift salesperson is alerted.",
-    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-    "test": "GAP",
-    "live_checks": []
+    "proof": "migrations 7556_req1337_lead_heat.sql (app.lead_heat: one heat and its reasons for sl_priority, the list and the lead page; app.job_lead_hot; rule lead_hot; app.lead_hot_run, its last run) and 7557_req1337_lead_hot_job.sql; web/src/features/sales-leads/LeadHeat.tsx; apps/carmacars-native/src/ui/clients/leads/LeadHeat.tsx",
+    "test": "supabase/tests/99_offer_claims.sql (REQ-1337 block: who hears it, business hours, a gap in the job); web/src/features/sales-leads/model.test.ts",
+    "live_checks": [
+      "sql select to_regprocedure('app.lead_heat(uuid[],timestamptz)') is not null and exists (select 1 from staff_alert_rules where rule = 'lead_hot') and exists (select 1 from cron.job where jobname = 'carmacars-lead-hot' and active)"
+    ]
   },
   {
     "id": "REQ-1338",
     "title": "Every staff request notifies the right person (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc section 38. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "no staff request waits unseen.",
     "done_when": "each kind of staff request is listed with who it notifies, and each notice is sent.",
-    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-    "test": "GAP",
-    "live_checks": []
+    "proof": "docs/staff-requests.md (each kind, who it notifies, where it is decided, who hears the answer); supabase/migrations/7554_req1338_staff_requests_notify.sql; web/src/features/admin/PayCheckCard.tsx; web/src/features/admin/NameChangeCard.tsx (Settings > Staff); web/src/features/va/tasks.ts (adminTaskHref); docs/changes/2026-12-24-req1338-staff-requests.md. Built and tested, waits for the release",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (99 req1338 staff requests notify); web/src/features/va/tasks.test.ts",
+    "live_checks": [
+      "sql select (select count(*) from pg_trigger where tgname in ('tasks_staff_request', 'tasks_staff_request_answered') and tgenabled <> 'D') = 2 and (select count(*) from staff_alert_rules where rule in ('staff_request', 'staff_request_decided')) = 2 and to_regprocedure('app.staff_payout_waiting(uuid)') is not null"
+    ]
   },
   {
     "id": "REQ-1339",
     "title": "Upload any PDF for signature from any portal (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc section 21 (he could not find it). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "any PDF can be sent to sign with found fields and a certificate.",
     "done_when": "Admin, partner, owner and staff can find it, upload a PDF, place fields, send it and get the signed copy.",
-    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-    "test": "GAP",
-    "live_checks": []
+    "proof": "supabase/migrations/7552_req1339_send_to_sign.sql; web/src/features/pdf-sign/PdfSignNew.tsx; web/src/features/pdf-sign/PdfSignEdit.tsx; web/src/features/pdf-sign/SignDocument.tsx; web/src/server/pdf-sign.ts; web/src/features/company-documents/pdf-detect.ts; web/src/features/company-documents/pdf-safe.ts; app.redact_links (7552); docs/changes/2026-12-24-req1339-send-to-sign.md",
+    "test": "supabase/tests/99_company_doc_cosign.sql (send to sign, REQ-1339: also no private link in a stored message, active accounts only, limits a day); web/src/features/company-documents/pdf-fields.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from notification_catalogue where code = 'pdf_sign_request') and not exists (select 1 from pdf_sign_documents where status = 'signed' and signed_document_id is null and completed_at < now() - interval '1 hour')"
+    ]
   },
   {
     "id": "REQ-1340",
     "title": "Compare supplier quotes in one place (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc section 16. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "quotes from email and PDF are compared side by side.",
     "done_when": "each product shows every supplier quote and payment method, unasked quotes apart, and products with no quote are listed.",
-    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-    "test": "GAP",
-    "live_checks": []
+    "proof": "supabase/migrations/7555_req1340_supplier_quotes.sql (suppliers, sourcing_items, supplier_quotes); web/src/app/admin/supplier-quotes/page.tsx; web/src/features/sourcing/{quote.ts,SupplierQuoteForm.tsx,SupplierQuotes.tsx}; connector tools in web/src/features/api-access/tools.ts; app form apps/carmacars-native/src/ui/clients/claims/SupplierQuoteForm.tsx. Still open: the real quotes are not loaded and no supplier has been asked about Alipay or cards.",
+    "test": "supabase/tests/99_r50h2_expense_receipts.sql (REQ-1340 section); web/src/features/expenses/receipt-read.test.ts; web/src/features/api-access/tools.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7555')"
+    ]
   },
   {
     "id": "REQ-1341",
     "title": "Agent activity view with undo (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc section 14. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "what each agent did can be seen and undone where possible.",
     "done_when": "Admin sees each agent action, escalation and failure, and can undo those that can be undone.",
-    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-    "test": "GAP",
-    "live_checks": []
+    "proof": "supabase/migrations/7560_req1341_agent_activity_undo.sql, web/src/app/admin/agents/page.tsx (Activity tab), web/src/features/agents/AgentActivity.tsx, web/src/features/agents/UndoAction.tsx, web/src/features/agents/activity.ts, web/src/server/agents.ts, apps/carmacars-native/src/ui/clients/ops/UndoAction.tsx",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (99 req1341), web/src/features/agents/model.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7560') and to_regclass('public.agent_undos') is not null"
+    ]
   },
   {
     "id": "REQ-1342",
@@ -20441,11 +20453,11 @@
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
     "asked": "Dec 13 2026 21:25 UTC (Abbas)",
-    "owner_quote": "\"Someone is sharing their screen and showing me the website and it keeps refreshing and showing a white error page that says problem repeatedly occurred. And the refresh animation isn't showing up for them\"",
-    "rule": "the site never reload loops on a phone.",
+    "owner_quote": "\"Someone is sharing their screen and showing me the website and it keeps refreshing and showing a white error page that says problem repeatedly occurred. And the refresh animation isn't showing up for them\"; Dec 25 2026 05:14 UTC: \"Someone told me that they opened up the website and it was like bugging on the homepage and everything was flashing and stuff. [...] And this can never happen again, right? So make sure it's good.\"; 05:14 UTC: \"Don't add new tests for flashing, jumping, and reload loops. That's not the point. The point is to make sure that it doesn't become buggy ever again, right? Like, don't create a fucked up CI.\"",
+    "rule": "the site never reload loops on a phone. A page never reloads itself for a new version: it stays as it is, the next link opens the new version, and a line with a Refresh button shows when something on it needs the new version. A car picture never turns see-through while the next one arrives. A day in code is written with sv-SE, never en-CA (Chrome 110 to 112 write 12/25/2026), and an extra of the page frame that fails never takes the page down (web/src/components/Extra.tsx). No CI tests for flashing, jumping or reload loops.",
     "done_when": "the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.",
-    "proof": "built and tested on Dec 24, waiting for its release and a check on a real iPhone: at most one automatic reload in 10 minutes and none without a kept mark (web/src/lib/chunk-guard.ts, web/src/lib/client-error/recover.ts, web/src/lib/edge/page-cache.ts), and photos away from the screen on /cars are dropped from memory (873 MB to about 56 MB). Dec 25: an address that does not exist shows the finished page without scripts (web/src/lib/edge/drawn-404.ts), waiting for its release",
-    "test": "web/src/lib/chunk-guard.test.ts; web/src/lib/client-error/recover.test.ts; web/src/lib/edge/page-cache-stale.test.ts (REQ-1343)",
+    "proof": "built and tested on Dec 24, waiting for its release and a check on a real iPhone: at most one automatic reload in 10 minutes and none without a kept mark (web/src/lib/chunk-guard.ts, web/src/lib/client-error/recover.ts, web/src/lib/edge/page-cache.ts), and photos away from the screen on /cars are dropped from memory (873 MB to about 56 MB). Dec 25: an address that does not exist shows the finished page without scripts (web/src/lib/edge/drawn-404.ts), waiting for its release. Dec 25: the home page, /cars and /book open again in Chrome 99 to 103 and 110 to 112 (Samsung Internet 18 to 22), where a day in the wrong format and the chat button broke the page (web/src/features/calendar/Calendar.tsx, web/src/features/live/clear-of.ts), waiting for its release; the self-reload for a new version is gone (web/src/components/NewVersion.tsx, web/src/lib/new-version.ts), a missing server action shows the Refresh line (noticeIfStale), the cars cross-fade solid (web/src/features/home/hero-keyframes.ts)",
+    "test": "web/src/lib/chunk-guard.test.ts; web/src/lib/client-error/recover.test.ts; web/src/lib/edge/page-cache-stale.test.ts; web/src/features/calendar/ical.test.ts (REQ-1343)",
     "live_checks": []
   },
   {
@@ -20467,14 +20479,16 @@
     "id": "REQ-1345",
     "title": "Upload many car registrations at once (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 18 2026 10:21 UTC (Abbas)",
     "owner_quote": "\"No, don't block anything, but maybe just implement like a mass registration upload tool or something.\"",
     "rule": "registrations for existing cars can be added in one go.",
     "done_when": "Admin drops many registration files and each is matched to its car, with the unmatched ones listed.",
-    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-    "test": "GAP",
-    "live_checks": []
+    "proof": "web/src/features/vehicles/PermitBulk.tsx (drop area, a result for each file, the unmatched list with a car picker) at /admin/ownership-documents and /staff/ownership-documents, called Registrations; linked from the cars list and a car's documents; apps/carmacars-native/src/ui/clients/fleet/PermitBulk.tsx; supabase/migrations/7561_req1345_registrations_in_bulk.sql (the same file is not filed twice). Nothing blocks a car",
+    "test": "supabase/tests/99_r51_plate_later.sql section 5b; web/src/features/vehicles/permit-read.test.ts (permitOutcome)",
+    "live_checks": [
+      "sql select position('already' in pg_get_functiondef(p.oid)) > 0 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'permit_file'"
+    ]
   },
   {
     "id": "REQ-1346",
@@ -20511,14 +20525,16 @@
     "id": "REQ-1348",
     "title": "Cancel or unassign a field job from the Admin connector (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc notes (role agent work). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "agents can fix a wrong field job.",
     "done_when": "the connector can cancel and unassign a field job with a preview first.",
-    "proof": "not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check",
-    "test": "GAP",
-    "live_checks": []
+    "proof": "supabase/migrations/7553_req1348_field_job_connector.sql (app.field_job_fix over app.cancel_field_job and app.assign_field_job; the preview names the job, booking, time, who holds it and who is told); web/src/features/api-access/tools.ts FIELD_JOB_TOOLS; the Fleet agent may use both (office-agent/roles.json)",
+    "test": "supabase/tests/99_req785_crawler_errors.sql section 14; web/src/features/api-access/tools.test.ts (7553)",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'field_job_fix')"
+    ]
   },
   {
     "id": "REQ-1355",
@@ -20534,6 +20550,66 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1356",
+    "title": "Every list that shows a car filters by whose car, make, model and class (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:48 UTC (Abbas). A repeat of REQ-1078 (Dec 12), which reached the car pickers and a few lists only.",
+    "owner_quote": "\"All of the lists where cars exist are not filterable by who owns the vehicle, what make and model it is. You have to do a better job with that. Or by class. It has to be in every single list where the car exists. Because there's many situations where you need to see what cars we have, and it's not easy to filter out by if it belongs to a partner company, if it's ours, or what cars are there.\"",
+    "rule": "one shared filter on every Admin and staff list whose rows are a car or name one, on the website and in the app: whose car (ours, a partner company by name, an owner), make, model, class. It is part of the shared table and lists, so a new list has it. Who owns a car is for Admin and staff only: never on the public site, to renters, owners or partners. Not on: a list of one owner's cars or one booking, a form, and money lists that name no car. A lead names its car in words: plain code reads the car, make, model or class out of them (a car page's link, a booking or a car code gives the car itself), the card says whose cars fit, and a lead that names no car we know is under Car not recognized, never hidden without a choice for it.",
+    "done_when": "on the live site every Admin and staff list that shows cars, leads included, has the filter, and choosing a partner, a make, a model or a class leaves only those cars, in the app too.",
+    "proof": "web/src/features/car-picker (model.ts, CarFilter.tsx, facts.ts), web/src/features/admin/SortTable.tsx, web/src/components/portal-ui/SortedList.tsx (CarBar, CarItems), web/src/server/car-scope.ts (long lists search every record), web/src/app/api/staff/car-index/route.ts, supabase/migrations/7570_req1356_car_filters.sql, for leads web/src/features/car-picker/typed.ts, web/src/server/lead-cars.ts and supabase/migrations/7666_req1356_lead_cars.sql, apps/carmacars-native/src/ui/clients/common/car-filter.tsx; the rule car-filter in web/tests/lint/component-rules.mjs fails a new staff list that shows a car without it",
+    "test": "web/src/features/partner/supply.test.ts; web/src/features/sales-leads/model.test.ts (the lint rule); supabase/tests/99_req556_manager_invite_door.sql (car_refs, who may read it; lead_cars, the bulk assign keeps to the filter)",
+    "live_checks": [
+      "sql select to_regprocedure('public.car_refs(uuid,text[])') is not null and to_regprocedure('app.lead_cars(uuid[])') is not null"
+    ]
+  },
+  {
+    "id": "REQ-1361",
+    "title": "Every car going out today on one list (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:48 UTC (Abbas)",
+    "owner_quote": "\"Make it easier to look at bookings or offers going out today\"",
+    "rule": "a tab of Bookings on Admin and the staff portals, Cars now for field staff, and the app: every car leaving today, booked, waiting for payment or still on an offer or a request; the time, the place, the renter with Call and Text, who hands it over, and what is left. Late and unfinished ones first. Sales and field staff see no money.",
+    "done_when": "on the live site and in the app, Bookings > Going out today lists every car leaving today with the late ones first, for Admin and each staff role.",
+    "proof": "supabase/migrations/7559_req1361_going_out_today.sql (app.going_out_today); web/src/features/bookings-now/OutToday.tsx; apps/carmacars-native/src/ui/clients/trips/OutToday.tsx",
+    "test": "supabase/tests/99_overdue_returns.sql (REQ-1361); web/src/features/bookings-now/model.test.ts (REQ-1361)",
+    "live_checks": [
+      "sql select to_regprocedure('app.going_out_today(uuid,jsonb)') is not null"
+    ]
+  },
+  {
+    "id": "REQ-1362",
+    "title": "Unfinished check-outs and overdue payments as their own lists (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:48 UTC (Abbas)",
+    "owner_quote": "\"Filter out unfinished check outs and over due payments on admin portal\"",
+    "rule": "read as two quick filters, each its own list with a count: trips past their return and not closed (a check-out is the car coming back), and every payment past its date. Nothing overdue is hidden anywhere; the overdue list has no cut-off.",
+    "done_when": "on the live site Bookings has both tabs with their counts, and every rental with a payment past its date is on the overdue list.",
+    "proof": "supabase/migrations/7559_req1361_going_out_today.sql (app.overdue_payments); web/src/features/bookings-now/OverduePayments.tsx; web/src/app/admin/bookings/past-trips",
+    "test": "supabase/tests/99_overdue_returns.sql (REQ-1362); web/src/features/bookings-now/model.test.ts (REQ-1362)",
+    "live_checks": [
+      "sql select to_regprocedure('app.overdue_payments(uuid,jsonb)') is not null"
+    ]
+  },
+  {
+    "id": "REQ-1363",
+    "title": "A partner's API key does everything an Admin does, payouts included (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 21:33 UTC (Abbas)",
+    "owner_quote": "\"make sure [partner]'s API is letting him to do everything that he should be able to do. It should be able to do overrides, it should be able to add bookings, look at statements, payouts, issue payouts. They should be able to do all that stuff through his API.\"",
+    "rule": "an Admin's key can hold every scope (Everything on the key screen). Sending payouts is a separate permission per key: off for every key, on only on the site by an Admin with two-step sign-in, never for an agent's key, gone when the key is revoked. issue_payout approves one payout at its exact amount through the site's own approval, so every site rule holds (holds, switches, the wallet guard), and never pays the same thing twice, a statement brought forward to a later one included (on the site as well). A key issues payouts on any day (the default) unless an Admin limits it to around the Sunday call. All keys of one person together issue at most the daily limit: $5,000 to start, $50,000 at most. Both settings are in Settings > Program > API keys, change only with two-step sign-in and never through the connector. A payout goes only to the payee its statement, pay line or commission names.",
+    "done_when": "on the live site an Admin allows a partner's key to send payouts, that key issues one waiting payout and it is paid, and every other key is refused.",
+    "proof": "supabase/migrations/7581_req1363_issue_payout.sql (app.payout_issue, app.payout_same_source, app.statement_paid_twice, app.payout_payee_differs, app.program_settings_api_payouts, app.api_key_payouts); web/src/features/api-access (tools.ts PAYOUT_ISSUE_TOOLS, ApiAccessAdmin.tsx, ApiAccessPage.tsx); web/src/server/actions/api-access.ts setKeyPayouts; apps/carmacars-native/src/ui/clients/settings/ApiAccessAdmin.tsx",
+    "test": "supabase/tests/99_airwallex_payouts.sql (section 12: every refusal, brought forward statements by key, site, send step and statement approval, the payee, the two settings, two confirms at once, the daily limit, the queue); web/src/features/api-access/tools.test.ts (REQ-1363)",
+    "live_checks": [
+      "sql select to_regprocedure('app.payout_issue(uuid,uuid,bigint,text,jsonb,boolean)') is not null"
+    ]
+  },
+  {
     "id": "REQ-1359",
     "title": "Bring every site and app to full, tested quality: server upkeep (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -20544,6 +20620,149 @@
     "done_when": "a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.",
     "proof": "scripts/deploy/web-vps-remote.sh caddyfile_sync; supabase/migrations/7595_req1359_database_permissions.sql, web/src/server/sign-in-ip.ts twoStepPaused, web/src/features/handover/angles.ts reportPhotoKey (live in 4z89); supabase/migrations/7662_req1359_settings_reads.sql, waiting for its deploy",
     "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; supabase/tests/99_hotfix_card_off.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1297",
+    "title": "Admin pages are shorter, and times typed are Toronto times (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 (Abbas)",
+    "owner_quote": "\"Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now.\" (Dec 24 20:14 UTC)",
+    "rule": null,
+    "done_when": "every Admin screen opens on the thing to do now, a person has one page, and a time typed anywhere is saved as Toronto time.",
+    "proof": "web/src/app/admin/staff/[id]; web/src/features/admin; docs/changes/2026-12-24-req1297-shorter-admin-pages.md, 2026-12-24-req1297-toronto-time-everywhere.md",
+    "test": "web/src/lib/clock.test.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1298",
+    "title": "Money pages: right totals, invoices in one tap (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 (Abbas)",
+    "owner_quote": "\"Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now.\" (Dec 24 20:14 UTC)",
+    "rule": null,
+    "done_when": "the Finance overview counts each dollar once, a new invoice opens filled in from a booking, a car or a claim, and every money page can be used on a phone.",
+    "proof": "supabase/migrations/7448_req1298_finance_totals_and_invoices.sql; docs/changes/2026-12-24-req1298-money-pages.md",
+    "test": "supabase/tests/99_r48rw_owner_money.sql",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1299",
+    "title": "A sales call is noted and followed up in one step (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 (Abbas)",
+    "owner_quote": "\"Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now.\" (Dec 24 20:14 UTC)",
+    "rule": null,
+    "done_when": "Claim and call, Call result, the next lead and an offer from a lead work without retyping, and the call-back date is kept.",
+    "proof": "supabase/migrations/7450_req1299_lead_call_result.sql; 7451_req1299_offer_from_lead.sql; docs/changes/2026-12-24-req1299-lead-call-result.md",
+    "test": "supabase/tests/99_r46_lead_phone_unlock.sql",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1300",
+    "title": "The handover day: photos in one tap each, no wrong odometer bill, no missed check-in (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 (Abbas)",
+    "owner_quote": "\"Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now.\" (Dec 24 20:14 UTC)",
+    "rule": null,
+    "done_when": "the camera stays open between photos, an odometer that cannot be right asks for a tick, a check-in nobody recorded stays on Today for a week, and cars with missing details are on one list.",
+    "proof": "supabase/migrations/7452_req1300_handover_day.sql; 7453_req1300_car_gaps.sql; docs/changes/2026-12-24-req1300-handover-day.md",
+    "test": "supabase/tests/99_overdue_returns.sql",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1301",
+    "title": "Owner money first, and the partner desk keeps what is typed (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 (Abbas)",
+    "owner_quote": "\"Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now.\" (Dec 24 20:14 UTC)",
+    "rule": null,
+    "done_when": "the owner home says what was earned, when it is paid and what to do; the rest of a partly paid invoice comes off a payout the owner chose to deduct from; partner forms keep what was typed.",
+    "proof": "supabase/migrations/7454_req1301_partly_paid_invoice_off_payout.sql; 7455_req1301_partner_home_pay_basis.sql; docs/changes/2026-12-24-req1301-owner-money-first.md",
+    "test": "supabase/tests/99_r48rw_owner_money.sql",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1302",
+    "title": "Insurance rentals in tabs, investor portal on a phone, pages that broke on opening (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 (Abbas)",
+    "owner_quote": "\"Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now.\" (Dec 24 20:14 UTC)",
+    "rule": null,
+    "done_when": "an insurance rental shows its next step first, Sales read no insurer amounts, and no portal page redraws itself on opening because of the clock.",
+    "proof": "supabase/migrations/7456_req1302_sales_rental_history.sql; web/tests/lint/clock-render.mjs; docs/changes/2026-12-24-req1302-insurance-rental-tabs.md",
+    "test": "supabase/tests/99_r50i_insurance_replacements.sql",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1303",
+    "title": "Staff scroll What's new to the end, and an Academy update never makes anyone redo it (part of REQ-1365) (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 (Abbas)",
+    "owner_quote": "\"And make sure that when you're updating the Academy, you're not forcing people to redo it, because that would be extremely irritating for staff. But just make sure that staff have to scroll through the what's new in order to move forward so they can see the changes that have been made.\" (Dec 24 21:57 UTC)",
+    "rule": null,
+    "done_when": "staff cannot press Got it before the end of the list is on screen, on the website and in the app, and a person who finished the Academy stays finished after any update.",
+    "proof": "supabase/migrations/7447_req1303_academy_update_keeps_finished.sql; web/src/features/whats-new/gate.ts; apps/carmacars-native/src/ui/clients/sframe/WhatsNew.tsx",
+    "test": "web/src/features/investor/updates.test.ts; supabase/tests/99_r50_heal.sql",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1304",
+    "title": "Rental started and return messages say only what was recorded (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 (Abbas)",
+    "owner_quote": "reported by the coordinator Dec 24 20:32 UTC from a live booking: the email said the signed condition report and photos were saved when none were recorded. Falls under Abbas Dec 24: \"very thorough testing on every single build\".",
+    "rule": null,
+    "done_when": "the messages name a report, photos, odometer or fuel only when they exist.",
+    "proof": "supabase/migrations/7446_req1304_only_what_was_recorded.sql",
+    "test": "supabase/tests/82_handover_signing_licence.sql",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1305",
+    "title": "The live map works very well (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 (Abbas)",
+    "owner_quote": "\"bring everything live and make sure the live map is working very well, and make sure it's implemented to other businesses as well.\" (Dec 24 21:43 UTC)",
+    "rule": null,
+    "done_when": "a visitor's step shows on the open map within about 5 seconds, the map is never an empty box, one tap opens the chat or the visitor, and the thread for the other businesses has the list of files to carry over.",
+    "proof": "supabase/migrations/7449_req1305_live_map_now.sql; web/src/features/live-map; web/src/features/tracking",
+    "test": "supabase/tests/99_person_roles.sql; web/src/lib/track/shared.test.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1306",
+    "title": "The customer tablet (kiosk) works on the website and in the app (follows REQ-574) (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 (Abbas)",
+    "owner_quote": "\"make sure the kiosk mode is working, and it's an extension of the app as well as the website, and it's live and thoroughly tested and reviewed.\" (Dec 24 21:44 UTC) \"It's in the code base and I've created it before. Just make sure it's edited and working fully and has all the new updates that have applied everywhere else into it.\" (21:56 UTC) \"I'll make sure the kiosk mode is built to its best ability, and it's built very thoroughly and nicely.\" (22:25 UTC)",
+    "rule": null,
+    "done_when": "a customer in the shop sends a request on the tablet by themselves, staff see it at once and make the offer, the next customer sees nothing of the last one, on the website and in the app, checked on the live site.",
+    "proof": "supabase/migrations/7457_req1306_in_person_board.sql; web/src/app/kiosk; web/src/features/booking; docs/changes/2026-12-24-req1306-customer-tablet.md",
+    "test": "web/tests/e2e/handover-signing-licence.spec.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1307",
+    "title": "Every portal looked at on iPhone, iPhone Duo and iPad, both directions (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 (Abbas)",
+    "owner_quote": "\"These apps shouldn't be spotted by me. Sorry, these bugs in the app. I mean, you should be spotting them out yourself. So please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone, all of the modes\" (Dec 24 21:58 UTC). \"There's a lot of stuff that still looks like it's buggy and has text overlapping.\" (20:43 UTC)",
+    "rule": null,
+    "done_when": "every page of every portal has been opened at each of those sizes and looked at, nothing overlaps, is cut off or cannot be reached, and touch scrolling works.",
+    "proof": "docs/changes/2026-12-24-req1307-every-screen-size.md",
+    "test": "web/tests/lint/component-rules.mjs",
     "live_checks": []
   },
   {
@@ -20603,6 +20822,19 @@
     ]
   },
   {
+    "id": "REQ-1365",
+    "title": "Guides, Academy, What's new and the investor deck follow every change; nobody redoes the Academy (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 21:57 UTC, Abbas",
+    "owner_quote": "\"Make sure the guides and Academy and Investor Deck are updated with all of the stuff that you're implementing. And make sure that when you're updating the Academy, you're not forcing people to redo it, because that would be extremely irritating for staff. But just make sure that staff have to scroll through the what's new in order to move forward so they can see the changes that have been made.\"",
+    "rule": null,
+    "done_when": "the guides describe what is live; no staff member who passed the Academy has to redo a lesson after an update; staff must scroll What's new to the end before they continue, on the website and in the app; the investor deck shows what is live and marks what is still being built.",
+    "proof": "supabase/migrations/7706_req1365_guides.sql, supabase/migrations/7588_req1365_academy_see_it.sql (What's new step and deck in their own commits); 7589_req795_academy_present_provider.sql; the What's new step is built as REQ-1303",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1376",
     "title": "The connector finds an owner's open application, so an approval needs no portal page (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -20615,6 +20847,21 @@
     "test": "supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)",
     "live_checks": [
       "sql select pg_get_functiondef('app.api_owner_row(uuid)'::regprocedure) like '%waiting_on_owner%'"
+    ]
+  },
+  {
+    "id": "REQ-1381",
+    "title": "Missing pickup and return records are chased by the system, with no step for an Admin (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 03:23 UTC (Abbas)",
+    "owner_quote": "\"Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself. You have access to my email, you have access to everything, just figure it out. Make sure that you never have to ask me stuff again, just automate it.\"",
+    "rule": "the person who did the handover is told once a day for two days (alert and text, all of theirs in one), then Fleet once a day, never an Admin. After 7 days with a reading still missing the To do closes and nothing is charged for that reading; it can still be added. It stays open while only photos are missing, while the deposit is still held, or when the pickup or return was never recorded at all (the car still counts as out). Odometer and fuel stay optional when staff save (Dec 24 2026).",
+    "done_when": "on the live site a missing record has alerted the person who did the handover and then Fleet, no Admin got one of these alerts, and a To do with no reading after 7 days closed with no charge.",
+    "proof": "supabase/migrations/7683_req1381_handover_records_chased.sql (built, not live yet: it ships with the next release; app.handover_person, app.job_handover_chase, pg_cron carmacars-handover-chase)",
+    "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1381 block)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7683')"
     ]
   },
   {
@@ -20657,5 +20904,20 @@
     "proof": "supabase/migrations/7705_req1389_quiet_edit_one_week.sql; web/src/features/api-access/tools.ts; waiting for its deploy",
     "test": "supabase/tests/99_overdue_returns.sql (sections 10 and 11); supabase/tests/99_r48_money_fixes.sql",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1383",
+    "title": "The website asks staff for their missing details by itself, until everything is in (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 03:09 UTC, 03:13 UTC and 03:23 UTC (Abbas)",
+    "owner_quote": "\"Email staff that you need stuff from.\" ... \"I don't want to be doing this stuff manually anymore. Please make sure that you implement permanent processes that all this stuff can be done automatically from now on.\" ... \"Automate all of these things so I never have to do them again\"",
+    "rule": "one email a person with everything missing on their own record (bank account, legal name, SIN, void cheque, birthday, home address, phone, licence number for the agreement, signed agreement), each item a link to the page that takes it. It repeats every 3 days four times, then every 7 days, until nothing is missing. It never asks for a number by email, never goes to someone whose access ended or is locked or whose staff notifications are off, and puts nothing on an Admin.",
+    "done_when": "on the live site the daily job has run and every active staff member with something missing has a sent email for it.",
+    "proof": "supabase/migrations/7685_req1383_staff_details_reminder.sql (app.staff_details_missing, app.job_staff_details, cron carmacars-staff-details), emails/src/emails/staff_details_needed.mjs",
+    "test": "supabase/tests/99_r35c_payroll.sql (REQ-1383 block)",
+    "live_checks": [
+      "sql select to_regprocedure('app.job_staff_details(timestamptz)') is not null and exists (select 1 from cron.job where jobname = 'carmacars-staff-details')"
+    ]
   }
 ]

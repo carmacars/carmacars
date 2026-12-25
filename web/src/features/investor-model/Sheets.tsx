@@ -65,7 +65,7 @@ export function InvestmentCalculator({ amount, start, rate, lockupMonths, reinve
           <div className="im-scroll" tabIndex={0} role="region" aria-label={CALC.schedule}>
             <table className="im-table" data-testid="calc-table">
               <thead><tr>{CALC.cols.map((h, i) => <th key={h} scope="col" className={i > 2 ? 'num' : undefined}>{h}</th>)}</tr></thead>
-              <tbody>{res.rows.map((x) => (
+              <tbody>{/* order: a projection month by month */ res.rows.map((x) => (
                 <tr key={x.n} className={x.n === 24 || x.n === 36 ? 'is-mark' : x.phase === 'Lockup' ? 'is-lock' : undefined}>
                   <td>{x.n}</td><td>{longDate(x.date)}</td><td>{x.phase}</td><td className="num">{$0(x.balanceStart)}</td><td className="num">{$(x.earned)}</td><td className="num">{$(x.paid)}</td><td className="num">{$0(x.cumPaid)}</td><td className="num">{$0(x.balanceEnd)}</td>
                 </tr>))}</tbody>
@@ -137,7 +137,7 @@ export function FundACar({ firstMonth, dailyRateCents }: { firstMonth: string; d
         <div className="im-scroll" tabIndex={0} role="region" aria-label={FUND_CAR.schedule}>
           <table className="im-table">
             <thead><tr>{FUND_CAR.cols.map((h, i) => <th key={h} scope="col" className={i > 1 ? 'num' : undefined}>{h}</th>)}</tr></thead>
-            <tbody>{sched.map((s) => <tr key={s.month}><td>{monthLabel(s.month)}</td><td>{longDate(s.paidOn)}</td><td className="num">{$0(s.payout)}</td><td className="num">{$0(s.cumulative)}</td></tr>)}</tbody>
+            <tbody>{/* order: a projection month by month */ sched.map((s) => <tr key={s.month}><td>{monthLabel(s.month)}</td><td>{longDate(s.paidOn)}</td><td className="num">{$0(s.payout)}</td><td className="num">{$0(s.cumulative)}</td></tr>)}</tbody>
           </table>
         </div>
         <p className="small muted">{FUND_CAR.note(FOOTNOTES.illustration)}</p>

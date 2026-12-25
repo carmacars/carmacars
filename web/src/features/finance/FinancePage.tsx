@@ -34,7 +34,7 @@ export function FinancePage({ tab, dash, lines, base, bookingBase, invoices, unm
       : tab === 'unmatched' && unmatched ? <Unmatched v={unmatched} page={page} admin={base === '/admin'} />
       : tab === 'invoices' ? (<>
         <GeneralInvoices userId={userId} aal={aal} base={`${page}?tab=invoices`} sp={sp} />
-        <InvoicesHub owner={invoices?.owner ?? []} insurer={invoices?.insurer ?? null} bookingBase={bookingBase} admin={base === '/admin'} />
+        {sp.invoice || sp.new === '1' ? null : <InvoicesHub owner={invoices?.owner ?? []} insurer={invoices?.insurer ?? null} bookingBase={bookingBase} admin={base === '/admin'} />}
       </>) : tab === 'bank' && lines ? (<>
         <BankImport accounts={lines.accounts} refresh={page} />
         <BankLines v={lines} page={page} />

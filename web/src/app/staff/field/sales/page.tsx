@@ -5,6 +5,7 @@ import type { StaffSales } from '@/features/va/SalesBoard';
 import Link from '@/components/Link';
 import { FieldButton } from '@/features/field/FieldButton';
 import type { PathRow } from '@/features/academy/model';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'My sales', path: '/staff/field/sales', noindex: true, description: 'Your rentals and commissions.' });
@@ -36,8 +37,8 @@ export default async function FieldSales() {
       <p className="small muted">The rentals you sourced or added, and the commission on each.</p>
       <Commissions c={s.commissions} own compact />
       <section className="fd-card" aria-labelledby="fs-deals"><h2 className="d4" id="fs-deals">Rentals</h2>
-        {s.deals.length ? <ul className="fd-shots" data-testid="field-deals">{s.deals.map((x) => (
-          <li key={x.booking_number}><span>{x.booking_number} · {x.vehicle}</span><span>{x.sourced ? 'You sourced it' : x.credited ? 'Entered for CarmaCars' : 'Not credited to you'}{x.commission ? `, commission ${x.commission.status.replace(/_/g, ' ')}` : ''}</span></li>))}</ul>
+        {s.deals.length ? <><CarBar rows={s.deals} /><ul className="fd-shots" data-testid="field-deals">{<CarItems rows={s.deals}>{(x) => (
+          <li key={x.booking_number}><span>{x.booking_number} · {x.vehicle}</span><span>{x.sourced ? 'You sourced it' : x.credited ? 'Entered for CarmaCars' : 'Not credited to you'}{x.commission ? `, commission ${x.commission.status.replace(/_/g, ' ')}` : ''}</span></li>)}</CarItems>}</ul></>
           : <p className="small muted">No rentals yet. Add one from Add a rental, or share your referral link.</p>}
       </section>
     </div>

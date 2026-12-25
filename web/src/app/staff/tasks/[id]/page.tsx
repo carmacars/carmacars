@@ -38,7 +38,7 @@ export default async function TaskSheet({ params }: { params: Promise<{ id: stri
           {work !== `/staff/tasks/${id}` && <p><Link prefetch={false} className="btn btn--primary btn--sm" href={work} data-testid="task-work">Open the working screen</Link></p>}
         </Card>
         <Card title="Notes">
-          {x.notes.length ? <ol className="adm-timeline">{x.notes.map((n, i) => <li key={i}><time>{t(n.at)}</time><span>{n.body} <span className="muted small">{n.by ?? ''}</span></span></li>)}</ol> : <p className="small muted">No notes yet.</p>}
+          {x.notes.length ? <ol className="adm-timeline">{/* order: a conversation reads oldest first */ x.notes.map((n, i) => <li key={i}><time>{t(n.at)}</time><span>{n.body} <span className="muted small">{n.by ?? ''}</span></span></li>)}</ol> : <p className="small muted">No notes yet.</p>}
           {open && <Act action="task_note" payload={{ id }} label="Add a note" inline fields={[{ name: 'body', label: 'Note', type: 'textarea', required: true }]} refresh={R} done="Note added." />}
         </Card>
       </div>

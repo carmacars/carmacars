@@ -26,7 +26,7 @@ export async function aiAssistant(): Promise<AssistantModel> {
   return a ? apiModel(a) : fakeModel();
 }
 
-const todayToronto = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const todayToronto = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const time = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 
 /** What needs doing today, read the way each portal's home page reads it. */

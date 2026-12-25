@@ -206,7 +206,8 @@ select test.ok('intents: not callable by signed-in users', not has_function_priv
 select test.ok('car code: every car has one, unique, CC- and at least 4 characters with a letter',
   not exists (select 1 from vehicles where car_code is null or car_code !~ '^CC-[A-HJKMNP-Z2-9]{4,}$' or car_code !~ '^CC-.*[A-Z]')
   and (select count(*) = count(distinct car_code) from vehicles));
-select test.eq('car code: stable (the same car, the same code)', (select car_code from vehicles where id = test.id('vehicle:AF1')), app.car_code_make(test.id('vehicle:AF1'), 4));
+-- most test cars have random ids: now and then one shares this car's first 4 characters and this car has the longer code (Dec 25)
+select test.eq('car code: stable (the same car, the same code)', v.car_code, app.car_code_make(v.id, length(v.car_code) - 3)) from vehicles v where v.id = test.id('vehicle:AF1');
 select test.ok('car code: never the fleet number', not exists (select 1 from vehicles where car_code ilike '%' || coalesce(nullif(fleet_number, ''), '#none#') || '%'));
 -- a clash takes a longer code
 insert into vehicles (id, owner_id, year, make, model, plate, class, status, management_mode, onboarding_method, car_code)

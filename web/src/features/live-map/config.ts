@@ -26,7 +26,7 @@ export const OSM_TILES = 'https://tiles.openfreemap.org/planet';
 export const PMTILES_VERSION = '4.5.0';
 export const PMTILES_JS = `/vendor/pmtiles-${PMTILES_VERSION}/pmtiles.js`;
 export const GLYPHS = '/live-map/fonts/{fontstack}/{range}.pbf';
-export const MAP_ATTRIBUTION = 'Map data: OpenStreetMap contributors (ODbL). Fallback map: Natural Earth. Boundaries: Statistics Canada via geoBoundaries (ODbL). GTA highways, arterial roads and ridges of the fallback map: CarmaCars';
+export const MAP_ATTRIBUTION = 'Map: OpenStreetMap contributors and Statistics Canada via geoBoundaries (ODbL), Natural Earth';
 
 /** [west, south, east, north]. */
 export type Bounds = [number, number, number, number];
@@ -40,6 +40,14 @@ export const FRAME_MAX_ZOOM = 9.6;
 /** The farthest the map zooms out or fits to: southern Ontario. A pin outside it is counted, not drawn. */
 export const MAX_BOUNDS: Bounds = [-83.6, 41.6, -74.3, 46.6];
 
+/** The business whose map this is: home base's marker and its name. The only words of the engine that name a brand. */
+export const BRAND = { name: 'CarmaCars', initial: 'C' };
+
+/** REQ-1305: who is on the site now, asked this often while someone uses the page, and this often on a screen nobody touches (a TV). */
+export const NOW_MS = 5_000;
+export const NOW_IDLE_MS = 15_000;
+/** The server keeps that light answer this long, so twenty open maps cost one read. */
+export const NOW_CACHE_MS = 3_000;
 /** Refresh every 30 seconds; the server keeps one answer 20 seconds. */
 export const REFRESH_MS = 30_000;
 export const CACHE_MS = 20_000;

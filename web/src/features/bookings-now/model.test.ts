@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { countdown, depositWords, expiredForLong, filterOut, fuel, initial, money, nextPay, phoneHref, planWords, span, when, type Pay, type Rental } from './model.ts';
+import { overdueSince, todayGroups, todayNeeds, type OverdueRow, type TodayRow } from './today.ts';
 
 // noon, November 4 2026, Toronto (17:00 UTC)
 const NOW = Date.parse('2026-11-04T17:00:00Z');
@@ -79,4 +80,17 @@ test('r33: an offer expired for 7 days or more leaves Requests and offers', () =
   assert.equal(expiredForLong('expired', new Date(NOW - 7 * day + 60_000).toISOString(), NOW), false);
   assert.equal(expiredForLong('expired', null, NOW), false);
   assert.equal(expiredForLong('offered', new Date(NOW - 30 * day).toISOString(), NOW), false);
+});
+
+test('REQ-1361: going out today: late first, then not ready, ready and gone, and what is left in words', () => {
+  const row = (number: string, p: Partial<TodayRow>) => ({ number, gone: false, late: false, needs: [], ...p }) as TodayRow;
+  const g = todayGroups([row('A', { late: true, needs: ['nobody'] }), row('B', { needs: ['offer'] }), row('C', {}), row('D', { gone: true, late: false })]);
+  assert.deepEqual(g.map(([k, r]) => [k, r.map((x) => x.number).join()]), [['Late', 'A'], ['Not ready', 'B'], ['Ready', 'C'], ['Gone', 'D']]);
+  assert.deepEqual(todayNeeds({ needs: ['nobody', 'signature', 'id_review', 'payment'], pay: pay({ state: 'overdue' }) }).map((x) => `${x.tone}: ${x.word}`), ['red: Agreement not signed', 'amber: ID waiting for review', 'red: $700 not paid']);
+});
+
+test('REQ-1362: overdue since the oldest payment missed, or the return for charges after it', () => {
+  const row = (p: Pay) => ({ return_at: '2026-11-01T17:00:00Z', pay: p }) as unknown as OverdueRow;
+  assert.equal(overdueSince(row(pay({ state: 'overdue' }))), '2026-11-08T17:00:00Z');
+  assert.equal(overdueSince(row(pay({ state: 'paid' }))), '2026-11-01T17:00:00Z');
 });

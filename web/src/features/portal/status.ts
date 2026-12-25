@@ -16,7 +16,10 @@ export const STATUS: Record<BookingStatus, { label: string; badge: string; blurb
   closed: { label: 'Closed', badge: 'badge--grey', blurb: 'This rental is complete.' },
   cancelled: { label: 'Cancelled', badge: 'badge--grey', blurb: 'This booking was cancelled.' },
   expired: { label: 'Expired', badge: 'badge--grey', blurb: 'This request is closed and nothing was charged. Ask us to open it again.' },
-  declined: { label: 'Declined', badge: 'badge--grey', blurb: 'This request was declined or withdrawn.' }
+  declined: { label: 'Declined', badge: 'badge--grey', blurb: 'This request was declined or withdrawn.' },
+  // REQ-1302: both exist in the database and were missing here: one such booking broke the renter's trips and its own page
+  no_show: { label: 'No show', badge: 'badge--grey', blurb: 'The car was not picked up, so this booking has ended.' },
+  tentative: { label: 'On hold', badge: 'badge--outline', blurb: 'We are holding this booking while we check it.' }
 };
 
 /** A rental added by hand by staff, confirmed but not signed yet (0051): the car is not released until it is. */

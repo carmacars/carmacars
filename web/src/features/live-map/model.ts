@@ -83,7 +83,54 @@ export interface MapView { working: Working[]; leaderboard: Leader[]; celebratio
   /** Release 26: phones and emails are in this answer ("Show contact" on); without it they are never sent. */
   contact: boolean;
   /** 0400: the fleet layer is Fleet tracking's demo mode (simulated cars) */ fleet_demo?: boolean;
-  /** 1080: the layers that could not be read this time */ failed?: string[] }
+  /** 1080: the layers that could not be read this time */ failed?: string[];
+  /** REQ-1305: how old this answer was when the server sent it (a kept answer while the database is busy) */ age_ms?: number }
+
+/** REQ-1305: who is on the site at this moment (the map's light read, every NOW_MS): a page change, someone arriving or leaving
+ *  shows within seconds; the whole map (people, cars, scores) is read again on its own slower pace, or at once when `mark` moves. */
+export interface NowVisit { id: string; session_id: string; renter_id: string | null; name: string | null; at: string; path: string | null; city: string | null;
+  lat: number | null; lng: number | null; device: string | null; pages: number; seconds: number }
+export interface LiveNow { at: string; mark: string | null; now: NowVisit[] }
+
+const onPage = (path: string | null) => (path ? `On ${path}` : 'On the site');
+/** The view with the light read laid over it: new visitors get their pin, known ones their page and place, those who left go
+ *  (a lead or a renter who left stays, no longer "on the site now"). An answer older than the view changes nothing. */
+export function mergeNow(v: MapView, n: LiveNow): MapView {
+  if (Date.parse(n.at) < Date.parse(v.at)) return v;
+  const here = new Map(n.now.map((x) => [x.id, x])), had = new Set<string>();
+  const pins: Pin[] = [];
+  let changed = false;
+  for (const p of v.pins) {
+    const x = here.get(p.id);
+    had.add(p.id);
+    if (!x) {
+      if (p.type === 'session') { changed = true; continue; }
+      if (p.online) { changed = true; pins.push({ ...p, online: false }); } else pins.push(p);
+      continue;
+    }
+    const detail = p.type === 'session' ? onPage(x.path) : p.detail;
+    // a person on rent stays on the car's tracker; anyone else moves to where this visit is
+    const place = p.precision !== 'tracker' && x.lat !== null && x.lng !== null && (p.lat !== x.lat || p.lng !== x.lng) ? { lat: x.lat, lng: x.lng, precision: 'visit' as const } : null;
+    if (p.online && p.detail === detail && p.session_id === x.session_id && !place && p.seconds === x.seconds) { pins.push(p); continue; }
+    changed = true;
+    pins.push({ ...p, online: true, session_id: x.session_id, at: x.at, detail, seconds: x.seconds, ...place });
+  }
+  for (const x of n.now) {
+    if (had.has(x.id)) continue;
+    changed = true;
+    const raw: RawPin = { id: x.id, type: 'session', types: ['session'], at: x.at, detail: onPage(x.path), booking_number: null, renter_id: x.renter_id, session_id: x.session_id, name: x.name,
+      email: null, phone: null, city: x.city, lat: x.lat, lng: x.lng, precision: x.lat !== null ? 'visit' : null, online: true, device: x.device, from_ad: false, car: null,
+      facts: { pages: x.pages, seconds: x.seconds, cars: 0, visit: 0, past: 0, game: false, claimed: false, live_score: null, reasons: [] } };
+    pins.push(toPin(raw, v.contact));
+  }
+  if (!changed && v.kpi.active_now === n.now.length) return v;
+  return { ...v, pins, kpi: { ...v.kpi, active_now: n.now.length }, totals: { ...v.totals, session: pins.reduce((c, p) => c + Number(p.type === 'session'), 0) } };
+}
+/** "3 min": how old the map is, said once it is a minute behind; null while it is fresh. */
+export function behind(ms: number): string | null {
+  const m = Math.floor(ms / 60_000);
+  return m < 1 ? null : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h`;
+}
 
 /** Most advanced first; the legend's order. Colours are for a dark map (each has 4.5:1 or more against #0b1020). */
 export const TYPES: Array<{ type: LeadType; label: string; short: string; colour: string }> = [
@@ -152,7 +199,7 @@ export function carLabel(car: Pick<MapCar, 'name' | 'code'> | null | undefined):
 }
 /** The cars on the road today: on rent now, or booked with pickup today (Toronto), earliest due first. */
 export function onTheRoad(pins: Pin[], now = Date.now()): Pin[] {
-  const day = (iso: string | number) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+  const day = (iso: string | number) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
   const today = day(now);
   return pins.filter((p) => p.type === 'on_rent' || (p.type === 'booking' && !!p.pickup_at && day(p.pickup_at) === today))
     .sort((a, b) => (a.type === b.type ? 0 : a.type === 'on_rent' ? -1 : 1) || String(a.return_at ?? a.pickup_at).localeCompare(String(b.return_at ?? b.pickup_at)));
@@ -244,21 +291,24 @@ export function toView(raw: RawMap, contact: boolean): MapView {
   const fleetAt = new Map((raw.fleet ?? []).map((c) => [c.vehicle_id, c]));
   const pins = (raw.pins ?? []).map((p): Pin => {
     const tracked = p.type === 'on_rent' && p.car?.id ? fleetAt.get(p.car.id) : undefined;
-    if (tracked) p = { ...p, lat: tracked.lat, lng: tracked.lng, precision: 'tracker' };
-    const signals = signalsOf(p), score = scoreOf(signals);
-    const known = shortName(p.name);
-    return {
-      id: p.id, type: p.type, types: p.types ?? [p.type], at: p.at, detail: p.detail, booking_number: p.booking_number, renter_id: p.renter_id, session_id: p.session_id,
-      pickup_at: p.pickup_at ?? null, return_at: p.return_at ?? null,
-      who: known ?? visitorLabel(p.city), anonymous: !known, name: known ? (p.name ?? '').trim().replace(/\s+/g, ' ') : null,
-      email: contact ? p.email || null : null, phone: contact ? p.phone || null : null,
-      city: p.city, lat: num(p.lat), lng: num(p.lng), precision: p.precision, online: !!p.online, device: p.device,
-      score, band: bandOf(score), signals, car: p.car, seconds: num(p.facts?.seconds),
-      roles: Array.isArray(p.roles) ? p.roles : [], owner_id: p.owner_id ?? null, intent: p.intent ?? null
-    };
+    return toPin(tracked ? { ...p, lat: tracked.lat, lng: tracked.lng, precision: 'tracker' } : p, contact);
   });
   const hq = raw.hq && num(raw.hq.lat) !== null && num(raw.hq.lng) !== null ? { lat: num(raw.hq.lat)!, lng: num(raw.hq.lng)! } : null;
   return { working: raw.working ?? [], leaderboard: raw.leaderboard ?? [], celebrations: raw.celebrations ?? [], at: raw.at, days: raw.days, cap: raw.cap, hq, kpi: raw.kpi, totals: raw.totals ?? {}, pins, fleet: raw.fleet ?? [], contact, failed: raw.failed ?? [] };
+}
+/** One person of the read, scored and named (toView says what is left out). */
+function toPin(p: RawPin, contact: boolean): Pin {
+  const signals = signalsOf(p), score = scoreOf(signals);
+  const known = shortName(p.name);
+  return {
+    id: p.id, type: p.type, types: p.types ?? [p.type], at: p.at, detail: p.detail, booking_number: p.booking_number, renter_id: p.renter_id, session_id: p.session_id,
+    pickup_at: p.pickup_at ?? null, return_at: p.return_at ?? null,
+    who: known ?? visitorLabel(p.city), anonymous: !known, name: known ? (p.name ?? '').trim().replace(/\s+/g, ' ') : null,
+    email: contact ? p.email || null : null, phone: contact ? p.phone || null : null,
+    city: p.city, lat: num(p.lat), lng: num(p.lng), precision: p.precision, online: !!p.online, device: p.device,
+    score, band: bandOf(score), signals, car: p.car, seconds: num(p.facts?.seconds),
+    roles: Array.isArray(p.roles) ? p.roles : [], owner_id: p.owner_id ?? null, intent: p.intent ?? null
+  };
 }
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
 
@@ -516,6 +566,26 @@ export function splitZoom(pts: ClusterIn[], from: number, max: number, radiusAt:
     if (r.clusters.length === 0 || r.singles.length + r.clusters.length > 1) return z;
   }
   return null;
+}
+/** The one nearest to a press, among those close enough to be asked. */
+export function nearest<T extends { x: number; y: number }>(at: T[], x: number, y: number): T | undefined {
+  return at.reduce<T | undefined>((b, q) => (!b || Math.hypot(q.x - x, q.y - y) < Math.hypot(b.x - x, b.y - y) ? q : b), undefined);
+}
+/** REQ-1305: home base steps aside, as little as it can, when it would cover a person or a count (`r` each one's radius): how far, in pixels. */
+export function aside(x: number, y: number, size: number, others: Array<{ x: number; y: number; r: number }>): [number, number] {
+  const clear = (a: number, b: number) => others.every((o) => Math.hypot(o.x - a, o.y - b) >= o.r + size * 0.6);
+  for (let d = 0; d <= size * 3; d += size / 5) for (let i = 0; i < 16; i++) {
+    const t = (i * Math.PI) / 8, dx = Math.cos(t) * d, dy = Math.sin(t) * d;
+    if (clear(x + dx, y + dy)) return [dx, dy];
+  }
+  return [0, 0];
+}
+/** REQ-1305: cars that would cover each other (parked at one yard) as one count each; the chosen car and a yard that was opened stay apart. */
+export function yards<T extends { id: string; lng: number; lat: number }>(cars: T[], world: number, radius: number, open: readonly string[], chosen: string | null): { alone: T[]; yards: Array<{ key: string; ids: string[]; lng: number; lat: number }> } {
+  const apart = new Set([...open, ...(chosen ? [chosen] : [])]);
+  const g = clusterPins(cars.filter((c) => !apart.has(c.id)).map((c) => ({ id: c.id, lng: c.lng, lat: c.lat, hot: false, score: 0, colour: '' })), world, radius);
+  const alone = new Set(g.singles.map((c) => c.id));
+  return { alone: cars.filter((c) => apart.has(c.id) || alone.has(c.id)), yards: g.clusters.map((c) => ({ key: c.key, ids: c.ids, lng: c.lng, lat: c.lat })) };
 }
 /** Where a bubble's members go when it is opened on the spot: on a circle round its middle (a spiral past 8), pixel offsets. */
 export function spiderOffsets(n: number, r0 = 34): Array<[number, number]> {
