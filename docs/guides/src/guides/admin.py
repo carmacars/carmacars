@@ -608,6 +608,7 @@ def build():
     ])
     g.warn('The plate check never holds a car back: a real photo whose plate is not checked stays private (the other photos, or the sample photos, '
            'show instead) and goes public by itself once its plate is covered or marked not visible. Listings already live show "Plate not checked" on such photos.')
+    g.para('Each new photo is checked automatically within a few minutes and any plate found is blurred, a partner car\'s photos included. Check the ones that still show "Plate not checked". Covered where there is no plate? Press Undo.')
 
     g.task('A listing without photos yet: sample photos', 'A car can be listed before its photos are taken. Until then the site shows a sample photo.')
     g.steps([
@@ -875,7 +876,7 @@ def build():
         'Who sourced the owner: Entered for CarmaCars, or I sourced this owner (only then are you recorded as the one who brought the owner). How the owner signs: by email, or on paper.',
         f'Press {B("Add the car and set it up")}. The owner gets one email: review the details, correct anything, and sign. An owner with no sign-in gets the link to choose a password in that same email.',
     ])
-    g.para(f'Customer service and fleet assistants add cars the same way from their portal; on the standard terms theirs are approved at once; with other terms they wait in Applications for you, with the terms and invoices they proposed already filled in. On an approved application staff entered, {B("Send the set-up email again")} sends the owner the email with a fresh link.')
+    g.para(f'Customer service and fleet assistants add cars the same way from their portal; on the standard terms, with the first invoice on Send now, theirs are approved at once; with other terms or another choice for the invoice they wait in Applications for you, with the terms and invoices they proposed already filled in. On an approved application staff entered, {B("Send the set-up email again")} sends the owner the email with a fresh link.')
     g.task('Owners', f'{P("People", "Owners")}. Every owner, with their cars and where onboarding stands.')
     g.steps([
         'Each owner shows their application, how many cars, and where onboarding stands.',

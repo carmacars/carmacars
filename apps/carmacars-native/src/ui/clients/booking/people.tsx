@@ -6,8 +6,10 @@ import { Appear, Button, Card, Field } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { when } from '@/logic/format';
 import type { ClientComp } from '../types';
+import { AddressLookup } from '../owners/AddressInput';
 import { B, Fold, Head, Hint, PhotoField, Said, Select, Sheet, Small, Toggle, openOut, useCall, useRun, wire, type Msg, type Picked } from './parts';
-import { SENDERS, emailProblem, pickSender, recipientChoices, senderChoices, type Conversation, type Recipient, type Sender } from './rules';
+import { SENDERS, emailProblem, pickSender, recipientChoices, senderChoices, sentWords, type Conversation, type Recipient, type Sender } from './rules';
+import { Msg as MsgRules } from '@/shared';
 
 // The native counterparts of the booking page's renter and message parts: RenterEdit (web: features/money/RenterEdit.tsx),
 // RenterMerge and RenterMerges (features/money/RenterMerge.tsx), EmailRenter (features/messages), NoteRemove and
@@ -54,6 +56,7 @@ export const RenterEdit: ClientComp<{ x: RenterForm; startOpen?: boolean }> = ({
         <Appear>
           {input('full_name')}{input('email', 'email')}{input('mobile', 'tel')}{input('date_of_birth', 'date')}
           {input('licence_number')}{input('licence_expiry', 'date')}{input('licence_class')}{input('licence_issuer')}
+          <AddressLookup idp="re-home" label="Find the home address" onParts={(pp) => setF((s) => ({ ...s, ...(pp.street ? { address_line1: pp.street } : {}), ...(pp.unit ? { address_line2: `Unit ${pp.unit}` } : {}), ...(pp.city ? { city: pp.city } : {}), ...(pp.postal_code ? { postal_code: pp.postal_code } : {}) }))} />
           {input('address_line1')}{input('address_line2')}{input('city')}{input('province')}{input('postal_code')}
           <Field label="Staff note (staff only)" multiline value={f.staff_note} onChangeText={(v) => setF((s) => ({ ...s, staff_note: v }))} testID="re-staff_note" />
           <Field label="Why (optional)" value={reason} onChangeText={setReason} testID="re-reason" />
@@ -134,6 +137,7 @@ export const EmailRenter: ClientComp<{ c: Conversation; initialTo?: Recipient }>
   const [sender, setSender] = useState<Sender>(pickSender(c, to));
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
+  const [anyway, setAnyway] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, run] = useRun();
   if (!tos.length) return <Hint>This booking has no renter to write to.</Hint>;
@@ -141,10 +145,11 @@ export const EmailRenter: ClientComp<{ c: Conversation; initialTo?: Recipient }>
   const from = pickSender(c, to, sender);
   const address = to === 'adjuster' ? c.adjuster?.email : c.renter?.email;
   const problem = emailProblem(subject, body);
+  const held = to === 'renter' && !!c.do_not_email;
   const send = () => { if (problem) { setMsg({ ok: false, text: problem }); return; } run(async () => {
-    const r = await act('ops', 'booking_email', { booking: c.booking_id, to, sender: from, subject: subject.trim(), body });
-    setMsg(r.ok ? { ok: true, text: to === 'adjuster' ? 'Sent to the adjuster. It is in the list below.' : 'Sent. The renter gets it by email and in their account.' } : { ok: false, text: r.message });
-    if (r.ok) { setSubject(''); setBody(''); ctx.reload(); }
+    const r = await act('ops', 'booking_email', { booking: c.booking_id, to, sender: from, subject: subject.trim(), body, email_anyway: held && anyway });
+    setMsg(r.ok ? { ok: true, text: sentWords(to, (r.data as { emailed?: boolean } | undefined)?.emailed !== false) } : { ok: false, text: r.message });
+    if (r.ok) { setSubject(''); setBody(''); setAnyway(false); ctx.reload(); }
   }); };
   return (
     <View testID="email-renter">
@@ -156,6 +161,7 @@ export const EmailRenter: ClientComp<{ c: Conversation; initialTo?: Recipient }>
         onChange={(id) => { const q = c.quick_replies.find((x) => x.id === id); if (q) { setBody(q.body); if (!subject.trim()) setSubject(q.title); } }} /> : null}
       <Field label="Subject" maxLength={150} value={subject} onChangeText={setSubject} placeholder={`Your booking ${c.booking}`} />
       <Field label="Message" multiline maxLength={4000} value={body} onChangeText={setBody} style={{ minHeight: 140 }} />
+      {held ? <Toggle label={MsgRules.EMAIL_ANYWAY_WORDS} hint={MsgRules.EMAIL_HELD_WORDS} on={anyway} onChange={setAnyway} testID="email-anyway" /> : null}
       <Said m={msg} />
       <Button label={pending ? 'Sending' : to === 'adjuster' ? 'Email the adjuster' : 'Email the renter'} busy={pending} disabled={!!problem} hint={problem ?? undefined} onPress={send} testID="email-send" />
     </View>

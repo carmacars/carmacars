@@ -148,7 +148,7 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
         <View key="pane" ref={fill.ref} onLayout={fill.onLayout} style={[RAISED, { height: fill.height, overflow: 'hidden', backgroundColor: PAGE }, two && { flex: 0.58, minWidth: 0 }]}>
           {chat ?? <View style={{ flex: 1, justifyContent: 'center' }}><Nothing icon="chat" title="Choose a conversation." /></View>}
         </View>) : (
-        <Modal visible={!!chat} animationType={reduce ? 'none' : 'fade'} onRequestClose={() => setKey(null)} supportedOrientations={['portrait', 'landscape']} statusBarTranslucent>
+        <Modal visible={!!chat} animationType={reduce ? 'none' : 'fade'} onRequestClose={() => setKey(null)} statusBarTranslucent>
           <AtEdges>{(at) => <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.white, paddingTop: at.top, paddingBottom: at.bottom, paddingHorizontal: Math.max(0, gutter - 16) }}>{chat}</KeyboardAvoidingView>}</AtEdges>
         </Modal>)}
       {newChat && side === 'staff' ? <NewChat admin={!!list?.admin} onClose={() => setNewChat(false)} onOpen={(k) => { setNewChat(false); void load(); setKey(k); }} /> : null}
@@ -331,25 +331,34 @@ function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; 
   const stopped = !!(ctx?.texts_stopped || ctx?.opted_out);
   const choices = side === 'staff' ? Msg.replyChoices(t.kind, { textsStopped: stopped, field }) : [];
   const by = side === 'staff' ? Msg.replyBy(t.kind, t.items, { textsStopped: stopped, field, choice }) : 'portal';
+  const [anyway, setAnyway] = useState(false);
+  const held = side === 'staff' && !note && Msg.emailHeld(t.kind, by, ctx);
   const target = side === 'renter' ? { booking: convo } : side === 'staff' ? { key: convo } : {};
   const canFile = side !== 'staff' || by === 'portal' || by === 'post';
 
-  const send = async (body: string, fileId?: string) => {
+  const send = async (body: string, fileId?: string, last = true) => {
     if (!body.trim() && !fileId) return;
     setBusy(true); onErr('');
+    let unsent = false;
     try {
       if (side !== 'staff') await m.act(side, 'send', { ...target, body, file_id: fileId });
       else if (note) await m.act('staff', 'note', { key: convo, body });
-      else await m.act('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number });
-      setText('');
+      else {
+        // several files are several messages: the choice emails the last one (the website's rule)
+        const email = held && last && anyway;
+        const r = await m.act<{ emailed?: boolean }>('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number, email_anyway: email });
+        unsent = r?.emailed === false && (!held || email);
+      }
+      setText(''); if (last) setAnyway(false);
       await onSent();
+      if (unsent) onErr(Msg.NOT_EMAILED_WORDS);
     } catch (e) { onErr(words(e, 'Not sent')); }
     setBusy(false);
   };
   // several go one after another, the typed words with the last one
   const attach = async (file: { uri: string; name: string; type: string }, last = true) => {
     setBusy(true); onErr('');
-    try { const r = await m.upload(side, side === 'staff' ? convo : '', file); setBusy(false); await send(last ? text : '', r.id); }
+    try { const r = await m.upload(side, side === 'staff' ? convo : '', file); setBusy(false); await send(last ? text : '', r.id, last); }
     catch (e) { onErr(words(e, 'Not sent')); setBusy(false); }
   };
   const photo = async (library: boolean) => {
@@ -392,6 +401,8 @@ function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; 
           {mode('msg-note-mode', 'Staff note (not sent)', note, () => { setTray(false); setQuick(null); setNote(!note); }, 'pencil')}
         </FadeRow>
         {!note && stopped ? <Text style={[s.whoS, { paddingHorizontal: 16, paddingTop: 6 }]}>Texts stopped by the customer</Text> : null}
+        {held ? <View testID="msg-held" style={{ paddingHorizontal: 12, paddingTop: 6, gap: 4, alignItems: 'flex-start' }}><Text style={s.whoS}>{Msg.EMAIL_HELD_WORDS}</Text>
+          {mode('msg-email-anyway', Msg.EMAIL_ANYWAY_WORDS, anyway, () => setAnyway(!anyway), 'mail')}</View> : null}
       </>) : null}
       {quick ? <ScrollView style={{ maxHeight: 220, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 10, gap: 8 }} keyboardShouldPersistTaps="handled">{quick.length ? quick.map((r) => (
         <Pressable key={r.id} accessibilityRole="button" onPress={() => { setText(Msg.fillReply(r.body, ctx, Msg.clockWhen)); setQuick(null); }} style={({ pressed }) => [s.quick, pressed && { backgroundColor: color.hair }]}>

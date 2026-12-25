@@ -223,7 +223,7 @@ const s = StyleSheet.create({
   liveText: { fontFamily: font.display, fontSize: 17, color: VP.text, fontVariant: ['tabular-nums'] },
   dot: { width: 10, height: 10, borderRadius: 5 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  stat: { flexBasis: '47%', flexGrow: 1, backgroundColor: VP.tile, borderWidth: 1, borderColor: VP.line, borderRadius: radius.md, padding: space.md, gap: 4 },
+  stat: { width: '47%', flexGrow: 1, backgroundColor: VP.tile, borderWidth: 1, borderColor: VP.line, borderRadius: radius.md, padding: space.md, gap: 4 },
   statLabel: { fontFamily: font.semi, fontSize: 11, letterSpacing: 1.3, textTransform: 'uppercase', color: VP.text2 },
   statValue: { fontFamily: font.display, fontSize: 30, lineHeight: 34, color: VP.white },
   delta: { fontFamily: font.semi, fontSize: 12 },

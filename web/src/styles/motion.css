@@ -10,7 +10,7 @@
 :root {
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);        /* long settle, for entrances */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* a small overshoot, for pops */
-  --rv-y: 22px;
+  --rv-y: 14px;
 }
 
 /* ---------- static states (no movement, so outside the media query) ---------- */
@@ -73,8 +73,8 @@
 
   /* ---------- scroll reveals (Effects marks only what is below the viewport). fx-rv, never rv: rv is the Admin revamp scope
      (RevampScope wraps whole pages), and a reveal class on it made every control read as hidden (REQ-1073, Dec 12) ---------- */
-  .fx-rv { opacity: 0; transform: translate3d(0, var(--rv-y), 0); }
-  .fx-rv.is-in { opacity: 1; transform: none; transition: opacity 300ms var(--ease-out) var(--rv-d, 0ms), transform 300ms var(--ease-out) var(--rv-d, 0ms); }
+  .fx-rv { transform: translate3d(0, var(--rv-y), 0); }
+  .fx-rv.is-in { transform: none; transition: transform 300ms var(--ease-out) var(--rv-d, 0ms); }
 
   /* ---------- images: fade in from a blur when they arrive (lazy images only) ---------- */
   img.img-wait { opacity: 0; filter: blur(14px); transform: scale(1.04); }
@@ -161,9 +161,9 @@
 
 @keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(12px); } }
-@keyframes page-enter { from { opacity: 0; transform: translateY(10px); } }
-@keyframes step-in { from { opacity: 0; transform: translateX(18px); } }
-@keyframes step-back { from { opacity: 0; transform: translateX(-18px); } }
+@keyframes page-enter { from { transform: translateY(10px); } }
+@keyframes step-in { from { transform: translateX(18px); } }
+@keyframes step-back { from { transform: translateX(-18px); } }
 @keyframes gallery-depth { 0% { transform: translateX(-8%) scale(1.16); } 50% { transform: none; } 100% { transform: translateX(8%) scale(1.16); } }
 @keyframes ripple { 0% { opacity: 0.22; transform: scale(0); } 100% { opacity: 0; transform: scale(36); } }
 @keyframes pop-in { from { opacity: 0; transform: scale(0.82); } }

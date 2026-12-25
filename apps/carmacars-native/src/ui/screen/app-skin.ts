@@ -196,7 +196,7 @@ export const appSkin = (w: number): CssRule[] => [
   [['.va-next__icon'], { backgroundColor: WHITE, $grid: false, $flex: true, alignItems: 'center', justifyContent: 'center' }, { color: RED }],
   [['.va-next--clear', '.va-next__icon'], { backgroundColor: WHITE }, { color: RED }],
   [['.va-next__body'], { flexShrink: 1, flexGrow: 1, flexBasis: 0 }, {}],
-  [['.va-next__actions'], { flexBasis: '100%' }, {}],
+  [['.va-next__actions'], { width: '100%' }, {}],
   [['.va-next--clear', '.va-next__kicker'], {}, { color: 'rgba(255,255,255,0.8)' }],
   [['.va-next__flag'], {}, { color: WHITE }],
   [['.va-next__kicker'], {}, { color: 'rgba(255,255,255,0.8)', fontSize: 13, fontFamily: 'inter-600', textTransform: 'none', letterSpacing: 0 }],

@@ -404,7 +404,7 @@ export function VisitorPulse() {
 }
 
 const s = StyleSheet.create({
-  stat: { flexGrow: 1, flexBasis: '45%', borderRadius: 12, padding: 12, gap: 2, backgroundColor: color.wash },
+  stat: { flexGrow: 1, width: '45%', borderRadius: 12, padding: 12, gap: 2, backgroundColor: color.wash },
   panel: { ...RAISED, padding: space.lg, marginBottom: space.md },
   tab: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   badge: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: color.redSoft, alignItems: 'center', justifyContent: 'center' },

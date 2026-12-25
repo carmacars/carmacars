@@ -216,9 +216,9 @@ def build():
     g.steps([
         'The owner: find them by name, email or phone, or choose New owner and enter the name, email, phone and address.',
         'The car: type the VIN. The car is looked up at once and shown in one line with the year, make, model, trim and details (Edit if something is wrong). No VIN at hand: add it by its plate and choose the year, make and model. Tap the colour and check the class. Upload the ownership permit, the insurance slip and the lender\'s information if you have them. Photos are optional.',
-        'Terms and first invoice: what was agreed with the owner, to the cent. An Admin checks them before anything is sent.',
+        'Terms and first invoice: what was agreed with the owner, to the cent. On other terms than the price list, an Admin decides first.',
         'Who sourced the owner: Entered for CarmaCars, or I sourced this owner. How the owner signs: by email, or on paper.',
-        f'Press {B("Add the car and send to an Admin")}. The application waits in the Admin\'s Applications, marked Entered by staff with your name. When the Admin approves, the owner gets one email to review and sign.',
+        f'Press {B("Add the car")}. On the standard terms, with the first invoice on Send now, it is approved at once. With other terms or another choice for the invoice it waits in the Admin\'s Applications, marked Entered by staff with your name. When it is approved, the owner gets one email to review and sign.',
     ])
     g.task('Owner forms (Forms C and D)')
     g.steps([
@@ -492,6 +492,7 @@ def build():
         f'No plate in the shot? {B("No plate visible on this photo")}.',
     ], shot=S('admin/11-plate-editor-phone', 0, 0, 390, 776, hdr=True, pins=[(3, 205, 612), (4, 195, 340), (5, 240, 482), (6, 168, 716)]))
     g.warn('The plate check never holds a car back: a photo whose plate is not checked stays private, and goes public by itself once it is covered or marked. The covered photo replaces the public one; the original is kept privately.')
+    g.para('Each new photo is checked automatically within a few minutes and any plate found is blurred, a partner car\'s photos included. Check the ones that still show "Plate not checked". Covered where there is no plate? Press Undo.')
     g.task('Missing angles and short videos', 'On a listing, below First photo (Sales: in the Marketplace kit of the car).')
     g.steps([
         f'A required angle with no photo? Fleet and Sales press {B("Make")} and the angle (for example {B("Make Rear")}): the image model makes the view from the car\'s photos, within its free daily use. Check it is the same car, then {B("Approve")} or {B("Reject")}.',

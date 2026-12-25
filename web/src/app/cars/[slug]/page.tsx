@@ -15,6 +15,7 @@ import { RememberCar } from '@/features/car-lists/RememberCar';
 import { KitTrust } from '@/features/seo/kit/Kit';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { Gallery } from '@/features/car/Gallery';
+import { debitFeeWords } from '@/lib/pay-words';
 import { carFaq, perDayFees } from '@/features/car/faq';
 import { absPhoto, absUrl, breadcrumbLd, faqLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { getSeoLinks } from '@/features/seo/data';
@@ -127,7 +128,7 @@ export default async function CarPage({ params }: Params) {
   // the car's own questions after the common ones, never the same question twice
   const common = carFaq(c, { ydA, ydB, ev }, t);
   const key = (q: string) => q.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const faq0 = [...common, ...c.faq.filter((q) => !common.some((x) => key(x.question) === key(q.question)))];
+  const faq0 = [...common, ...c.faq.filter((q) => !common.some((x) => key(x.question) === key(q.question))).map((q) => ({ ...q, answer: debitFeeWords(q.answer, t.debitFee !== '') }))];
   // 2000: the closest cars, the popular ones last, rotated by the page (a popular car's page shows six, not three)
   const similar = pickSimilar(fleet.filter((x) => x.slug !== c.slug)
     .map((x) => ({ x, d: (x.class === c.class ? 0 : 6000) + Math.abs(x.daily_rate_cents - c.daily_rate_cents) }))

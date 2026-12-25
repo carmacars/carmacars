@@ -11,7 +11,7 @@ export interface Row {
   unread: number; waiting_since: string | null; pinned: boolean; muted: boolean; assigned_name: string | null; typing: boolean; ref: string | null;
 }
 export interface List { scope: 'all' | 'sales' | 'field' | 'none'; admin: boolean; me: string; rows: Row[] }
-export interface Booking { number: string; status: string; car: string | null; pickup_at: string; return_at: string; total_cents: number | null }
+export interface Booking { number: string; status: string; car: string | null; pickup_at: string; return_at: string; total_cents: number | null; do_not_email?: boolean }
 export interface Context {
   kind: 'renter' | 'owner' | 'lead' | 'chat' | 'number' | 'staff'; id?: string; name?: string | null; first_name?: string | null; texts_stopped?: boolean; opted_out?: boolean;
   bookings?: Booking[]; cars?: string[]; lead_kind?: string; status?: string; car?: string | null; assigned?: string | null; number?: string; booking?: string | null; lead_id?: string | null;
@@ -55,6 +55,12 @@ export function replyChoices(kind: Kind, o: { textsStopped?: boolean; field?: bo
   if (!o.field && !o.textsStopped) out.push('sms');
   return out;
 }
+/** REQ-1011: a portal reply is about the first booking of the list. Marked "do not email", it stays in the renter's account
+ *  unless the person writing chooses to email that one reply. */
+export const emailHeld = (kind: Kind, by: ReplyBy, c: Context | null) => kind === 'r' && by === 'portal' && !!c?.bookings?.[0]?.do_not_email;
+export const EMAIL_HELD_WORDS = 'This booking is marked "do not email". Your reply stays in their account.';
+export const NOT_EMAILED_WORDS = 'Saved in their account, not emailed: this booking is marked "do not email".';
+export const EMAIL_ANYWAY_WORDS = 'Email this reply anyway';
 export const REPLY_WORDS: Record<ReplyBy, string> = { sms: 'Text', portal: 'Portal and email', chat: 'Live chat', post: 'Message', none: 'No way to reply' };
 
 /** A quick reply with the conversation's values: {first_name} {booking_number} {car} {pickup} {return} {total}. */
@@ -123,7 +129,7 @@ export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 export function customerRows(rows: CustomerRow[]): Row[] {
   return rows.map((r) => ({ convo: r.booking, kind: 'r', title: `Booking ${r.booking}`, sub: r.car, last_body: r.last, last_at: r.last_at,
     last_dir: r.last_dir === 'inbound' ? 'out' : r.last_dir ? 'in' : null, last_by: null, unread: Number(r.unread) || 0, waiting_since: null, pinned: false, muted: false,
-    assigned_name: null, typing: false, ref: r.status.replace(/_/g, ' ') }));
+    assigned_name: null, typing: false, ref: r.status === 'pending_payment' ? 'payment due' : r.status.replace(/_/g, ' ') }));
 }
 /** A renter's or owner's conversation as a thread (no staff parts). */
 export function customerThread(side: 'renter' | 'owner', convo: string, c: CustomerThread): Thread {

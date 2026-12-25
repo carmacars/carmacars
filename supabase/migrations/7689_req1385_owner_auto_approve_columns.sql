@@ -7,4 +7,6 @@ comment on column program_settings.owner_auto_approve is 'REQ-1385: the website 
 comment on column program_settings.owner_auto_approve_from is 'REQ-1385: only applications made from this moment on (the day this went live): the ones that waited before are decided by a person.';
 alter table owner_applications add column auto_approved_at timestamptz;
 comment on column owner_applications.auto_approved_at is 'REQ-1385: the website approved this application by itself; decided_by is the signing Admin it was done for.';
+alter table owner_terms add column list_terms jsonb;
+comment on column owner_terms.list_terms is 'REQ-1385: set when the website approved the car: the price list fees it wrote. While the row still has them, nobody agreed other terms.';
 select set_config('app.settings_gen', gen_random_uuid()::text, true);

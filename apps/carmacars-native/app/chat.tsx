@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { SYSTEM_BAR } from '@/ui/system-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PullActions } from '@/ui/screen/pull-actions';
-import { Stack } from 'expo-router';
+import { Stack, useIsFocused } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { useApp } from '@/app-state';
 import { getFlag, setFlag } from '@/native';
@@ -55,14 +55,15 @@ export default function ChatScreen() {
 
   // a conversation already going on this phone
   useEffect(() => { void getFlag('chat.token').then((t) => { if (t && /^[0-9a-f]{64}$/.test(t)) setConv({ token: t, number: '', status: 'ai' }); }); }, []);
-  // new messages every few seconds while the chat is open
+  // new messages every few seconds while the chat is open and in front
+  const front = useIsFocused();
   useEffect(() => {
-    if (!conv?.token || !config) return;
+    if (!conv?.token || !config || !front) return;
     const tick = () => void post<Poll>({ action: 'poll', token: conv.token, after: last.current }).then(merge).catch(() => undefined);
     tick();
     const t = setInterval(tick, 4000);
     return () => clearInterval(t);
-  }, [conv?.token, config, post, merge]);
+  }, [conv?.token, config, post, merge, front]);
 
   // pulled down: the messages are read again now, not at the next tick
   const [reading, setReading] = useState(false);

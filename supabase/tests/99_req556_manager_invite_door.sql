@@ -962,9 +962,9 @@ select test.throws('REQ-1330: a car has one open detail job', format($$select ap
 begin;
 update field_shift_plans set cancelled_at = now() where cancelled_at is null;
 update field_shift_slots set cancelled_at = now() where cancelled_at is null;
-create temp table ag7730_first as select (regexp_match(app.agent_shift_lines(now()), 'the first one first: [^(]*\(([0-9a-f-]{36})\)'))[1]::uuid as id;
-select app.assign_field_job((select id from field_jobs where vehicle_id = (select id from test.ag1330_car) and kind = 'detail'), (select id from ag7730_first), test.id('ag1330_field'));
-select test.ok('7730: with nobody on shift the detail goes to the first field person the item names', (select j.assigned_to = f.id and app.is_field_person(f.id) from field_jobs j, ag7730_first f where j.vehicle_id = (select id from test.ag1330_car) and j.kind = 'detail'));
+create temp table ag7728_first as select (regexp_match(app.agent_shift_lines(now()), 'the first one first: [^(]*\(([0-9a-f-]{36})\)'))[1]::uuid as id;
+select app.assign_field_job((select id from field_jobs where vehicle_id = (select id from test.ag1330_car) and kind = 'detail'), (select id from ag7728_first), test.id('ag1330_field'));
+select test.ok('7730: with nobody on shift the detail goes to the first field person the item names', (select j.assigned_to = f.id and app.is_field_person(f.id) from field_jobs j, ag7728_first f where j.vehicle_id = (select id from test.ag1330_car) and j.kind = 'detail'));
 rollback;
 -- 7730: the site's own line on a lead is not the person's words: it never waits, and it does not hide a real question before it
 alter table leads disable trigger leads_zzz_auto_merge;

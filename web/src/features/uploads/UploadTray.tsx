@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { useOutbox } from './outbox';
 
-// The one line that shows what is still on its way, on every page: photos being sent, a save waiting for them, and
+// The one line that shows what is still on its way, on every portal page: photos being sent, a save waiting for them, and
 // anything that failed (retry it, or go back to the screen and remove it). Nothing to show, nothing on the screen.
 export function UploadTray() {
   const box = useOutbox();

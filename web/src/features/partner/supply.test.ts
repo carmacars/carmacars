@@ -36,6 +36,7 @@ test('REQ-1356: the car filter keeps ours, a partner, a make, a model and a clas
   assert.deepEqual([ids({}), ids({ whose: 'ours' }), ids({ whose: 'p1' }), ids({ make: 'Honda' }), ids({ cls: 'Economy' }), ids({ whose: 'ours', cls: 'Economy' })], ['abc', 'ac', 'b', 'a', 'ab', 'a']);
   assert.equal(carPasses(undefined, by({ make: 'Honda' })), false); // a row with no car is not "a Honda"
   assert.deepEqual(carFacets(all, by({ whose: 'ours' })).make.map((o) => o.label), ['Honda (1)', 'Porsche (1)']);
+  assert.equal(carFacets(all, by({ whose: 'partners' })).whose.at(-1)!.label, 'All partner cars (1)'); // one partner on the list: the choice still says how many it keeps
   assert.deepEqual(withCarChoice(by({ make: 'Honda', model: 'Civic' }), 'make', 'Toyota'), by({ make: 'Toyota' }));
   assert.deepEqual(readCarChoice((n) => ({ car_whose: 'p1', car_class: 'SUV' })[n]), by({ whose: 'p1', cls: 'SUV' }));
 });

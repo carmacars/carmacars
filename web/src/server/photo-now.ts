@@ -1,0 +1,14 @@
+import 'server-only';
+import { getFleet } from '@/lib/site';
+import { rpc } from '@/lib/db/repo';
+import type { Photo } from '@/lib/types';
+import { carOfPhoto, photoNow } from '@/lib/photo-now';
+
+/** The stored photo that took the place of `old` on its car's public page (lib/photo-now.ts), or null. */
+export async function currentPhoto(old: string): Promise<string | null> {
+  const id = carOfPhoto(old);
+  const car = id ? (await getFleet()).find((c) => c.vehicle_id === id) : null;
+  if (!car) return null;
+  const rows = (await rpc('vehicle_photos_public', { p_slug: car.slug })) as unknown;
+  return photoNow(old, (Array.isArray(rows) ? (rows as Photo[]) : []).map((p) => p.path));
+}

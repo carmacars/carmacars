@@ -144,8 +144,9 @@ const config: ExpoConfig = {
       ios: { supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge', 'accessoryCircular', 'accessoryRectangular', 'accessoryInline'], initialLayout: 'src/widgets/glance.ios.tsx',
         // REQ-1369: the look draws to the edge and keeps its own margins; Edit Widget > Show lists the signed-in person's own choices
         // (src/widgets/sync.ts fills them after sign-in and clears them at sign-out, then only Automatic is left)
+        // Apple's sheet writes the stored value itself beside Show, so the value is the plain name, never a code word ("auto")
         contentMarginsDisabled: true,
-        configuration: { title: 'CarmaCars', description: 'Choose what this widget shows.', parameters: { show: { title: 'Show', type: 'enum', dynamic: true, values: [{ name: 'Automatic', value: 'auto' }], default: 'auto' } } } },
+        configuration: { title: 'CarmaCars', description: 'Choose what this widget shows.', parameters: { show: { title: 'Show', type: 'enum', dynamic: true, values: [{ name: 'Automatic', value: 'Automatic' }], default: 'Automatic' } } } },
       android: { minWidth: 180, minHeight: 110, targetCellWidth: 4, targetCellHeight: 2, resizeMode: 'both', initialLayout: 'src/widgets/glance.android.tsx' } }] }],
     // REQ-1122: Add to calendar straight into the phone's calendar (the system's own event sheet)
     ['expo-calendar', { writeOnlyAccess: true, calendarPermission: 'CarmaCars adds your pickup, return or meeting to your calendar when you ask it to.', writeOnlyCalendarPermission: 'CarmaCars adds your pickup, return or meeting to your calendar when you ask it to.', remindersPermission: false }],

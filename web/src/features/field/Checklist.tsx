@@ -182,7 +182,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
   const group = `field:${jobId}`;
   const added = box.group(group);
   const filed = new Set((j.report?.photos ?? []).filter((p) => p.shot !== 'damage_closeup' && !p.shot.startsWith('clean_')).map((p) => p.storage_path));
-  const sending = added.filter((x) => x.state !== 'done').length;
+  const sending = added.filter((x) => x.state !== 'done' && (x.state !== 'failed' || x.retry)).length;
   const count = new Set([...filed, ...added.flatMap((x) => (x.result ? [String(x.result.path)] : []))]).size + sending;
   const refused = added.find((x) => x.state === 'failed' && !x.retry)?.error;
   const addPhotos = (files: File[]) => {

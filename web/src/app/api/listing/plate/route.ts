@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal } from '@/server/door';
 import { storage } from '@/integrations/storage';
+import { revalidateCars } from '@/server/plates';
 import { foreignOrigin } from '@/lib/security/same-origin';
 
 // A listing photo with its plate covered (migration 0042). The browser drew the cover, pixelation or blur on a
@@ -14,7 +14,6 @@ export const dynamic = 'force-dynamic';
 const MAX = 15 * 1024 * 1024;
 type Ctx = { id: string; vehicle_id: string; processed_path: string | null; variants: Array<{ width: number; format: string; path: string }> | null; uncovered_path: string | null; replaced: boolean;
   plate_status?: string; plate_auto?: { who?: string; uncovered?: string | null; prev_path?: string | null } | null };
-const revalidateCars = () => { revalidatePath('/cars/[slug]', 'page'); revalidatePath('/cars'); for (const x of ['/cars/[slug]/[model]', '/cars/[slug]/[model]/[year]', '/cars/[slug]/[model]/[year]/[trim]']) revalidatePath(x, 'page'); revalidatePath('/', 'layout'); };
 const errText = (e: unknown, d: string) => (e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : d);
 
 /** r41 (2530): an automatic decision undone. A cover: the photo as it was (kept privately when it was covered) goes back on the
@@ -136,6 +135,6 @@ export async function POST(req: Request) {
   for (const p of [res.previous_path, ...(res.previous_variants ?? []).map((v) => v.path)]) {
     if (p && !written.includes(p)) await s.remove('vehicle-public', p).catch(() => undefined);
   }
-  revalidatePath('/cars/[slug]', 'page'); revalidatePath('/cars'); for (const x of ['/cars/[slug]/[model]', '/cars/[slug]/[model]/[year]', '/cars/[slug]/[model]/[year]/[trim]']) revalidatePath(x, 'page'); revalidatePath('/', 'layout');
+  revalidateCars();
   return NextResponse.json({ ok: true, path, variants: outVariants });
 }

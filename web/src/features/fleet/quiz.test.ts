@@ -87,6 +87,7 @@ test('REQ-1317, REQ-412, REQ-1107: the public pages say the payment ways and the
   assert.deepEqual([now.debitFee, free.debitFee, free.depOther], ['3%', '', 'With a debit card or by e-Transfer the deposit is twice the credit card amount.']);
   const lines = ['The deposit is lowest with a credit card, and debit adds a fee. A card stays', 'The deposit is higher, and debit adds a fee, both shown before you pay.', 'The deposit is higher and a fee is added, both shown before you pay.', 'with a credit card, and a debit card adds a fee. If'];
   assert.deepEqual(lines.map((x) => debitFeeWords(x, true)), lines);
+  assert.equal(debitFeeWords('Yes, with a higher deposit and a fee, both shown before you pay. It is twice as much, and a fee is added. You see both before you pay.', false), 'Yes, with a higher deposit, shown before you pay. It is twice as much. You see it before you pay.');
   assert.deepEqual(lines.map((x) => debitFeeWords(x, false)), ['The deposit is lowest with a credit card. A card stays', 'The deposit is higher, shown before you pay.', 'The deposit is higher, shown before you pay.', 'with a credit card. If']);
   const other = payTokens({ deposit_timing: 'handover', card_payments: false, offline_deposit_multiplier: 1 });
   assert.deepEqual([other.payWays, other.depWhen, other.depOther], ['e-Transfer', 'at the handover', '']);
