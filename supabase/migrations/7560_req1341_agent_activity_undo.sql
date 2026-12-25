@@ -122,8 +122,9 @@ begin
   when 'update_claim' then
     v_steps := jsonb_build_array(jsonb_build_object('call', 'admin_do', 'name', 'claim_status', 'p', jsonb_build_object('id', b ->> 'claim_id', 'status', b ->> 'status', 'reason', b ->> 'denied_reason')));
   when 'complete_todo' then
-    -- two kinds did more than close when they were completed (tasks_ads_done, account_deletion_task_done): those stay done
-    if exists (select 1 from tasks t where t.id = app.sr_uuid(b ->> 'id') and t.task_type in ('ad_update', 'account_deletion')) then return jsonb_build_object('why', 'Completing it already did its work'); end if;
+    -- three kinds did more than close when they were completed (tasks_ads_done, account_deletion_task_done,
+    -- tasks_return_check_done): those stay done
+    if exists (select 1 from tasks t where t.id = app.sr_uuid(b ->> 'id') and t.task_type in ('ad_update', 'account_deletion', 'return_unconfirmed')) then return jsonb_build_object('why', 'Completing it already did its work'); end if;
     v_steps := jsonb_build_array(jsonb_build_object('call', 'todo', 'p', jsonb_build_object('id', b ->> 'id', 'status', b ->> 'status')));
   when 'bug_report_update' then
     v_steps := jsonb_build_array(jsonb_build_object('call', 'bug', 'p', jsonb_build_object('id', c.target, 'status', b ->> 'status', 'note', 'Undo of an agent''s change')));
@@ -190,6 +191,23 @@ begin
   if (select status from tasks where id = t.id) = 'cancelled' then raise exception 'The same To do is already open' using errcode = '23505'; end if;
 end $$;
 
+/* The record the call changed is locked before it is compared with the log, so a change made meanwhile is seen, not written over. */
+create function app.agent_undo_lock(c api_calls) returns void language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  case c.tool
+  when 'update_booking', 'update_request' then perform 1 from bookings where booking_number = upper(btrim(c.args ->> 'booking_number')) for update;
+  when 'update_owner' then perform 1 from owners where id = app.sr_uuid(c.args ->> 'owner_id') for update;
+  when 'update_renter' then perform 1 from renters where id = app.sr_uuid(c.before ->> 'renter_id') for update;
+  when 'bug_report_update' then perform 1 from bug_reports where 'BR-' || number = c.target for update;
+  when 'set_car_status', 'set_car_plate' then perform 1 from vehicles where id = app.sr_uuid(c.before ->> 'vehicle_id') for update;
+  when 'assign_field_job' then perform 1 from field_jobs where id = app.sr_uuid(c.before ->> 'id') for update;
+  when 'complete_todo' then perform 1 from tasks where id = app.sr_uuid(c.before ->> 'id') for update;
+  when 'update_claim' then perform 1 from claims where id = app.sr_uuid(c.before ->> 'claim_id') for update;
+  when 'update_lead' then perform 1 from leads where id = app.sr_uuid(c.before ->> 'lead_id') for update;
+  else null;
+  end case;
+end $$;
+
 /* Anything on its way to somebody outside the staff, written in this transaction after the marks. */
 create function app.agent_undo_tells(p_event bigint, p_texts integer, p_mails integer) returns boolean language sql volatile security definer set search_path = public, app, pg_temp as $$
   select exists (select 1 from app_events e left join notification_catalogue n on n.code = e.code
@@ -222,6 +240,7 @@ begin
     if not found then raise exception 'It was already undone' using errcode = '23505'; end if;
   elsif exists (select 1 from agent_undos u where u.call_id = c.id) then raise exception 'It was already undone' using errcode = '23505';
   end if;
+  perform app.agent_undo_lock(c);
   v_plan := app.agent_undo_plan(c);
   if v_plan ? 'why' then raise exception '%', v_plan ->> 'why' using errcode = '23514'; end if;
   v_before := app.agent_undo_state(c);
@@ -247,6 +266,8 @@ begin
                       and not (c.tool = 'update_lead' and k = 'status' and c.before ->> 'status' = 'new' and v_after ->> 'status' = 'contacted')
                       and not (c.tool = 'complete_todo' and v_after ->> 'status' in ('open', 'in_progress')));
     if cardinality(v_bad) > 0 then raise exception 'It cannot be put back as it was: change it on the record' using errcode = '23514'; end if;
+    -- a trigger held back to the commit can message a customer too: run them now, so the check below sees it
+    set constraints all immediate;
     if app.agent_undo_tells(v_event, v_texts, v_mails) then raise exception 'Undoing this would message a customer: change it on the record' using errcode = '23514'; end if;
     if not p_confirm then raise exception 'cc_undo_preview'; end if;
   exception when raise_exception then
@@ -324,10 +345,20 @@ do $$
 declare f regprocedure;
 begin
   for f in select oid::regprocedure from pg_proc where (pronamespace = 'app'::regnamespace and proname in ('agent_accounts', 'agent_call_record', 'agent_undo_state', 'agent_undo_typed', 'agent_undo_plan',
-      'agent_undo_fields', 'agent_undo_todo', 'agent_undo_tells', 'agent_action_undo', 'agent_activity')) or (pronamespace = 'public'::regnamespace and proname in ('server_agent_activity', 'server_agent_action_undo')) loop
+      'agent_undo_fields', 'agent_undo_todo', 'agent_undo_lock', 'agent_undo_tells', 'agent_action_undo', 'agent_activity')) or (pronamespace = 'public'::regnamespace and proname in ('server_agent_activity', 'server_agent_action_undo')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
+end $$;
+
+-- Pages that an alert may open and the list of 7534 missed.
+do $$
+declare
+  v_fn regprocedure := 'app.alert_routes()'::regprocedure;
+  v_def text := pg_get_functiondef(v_fn);
+begin
+  if position($o$'^/admin$',$o$ in v_def) = 0 then raise exception '7560: the text to change was not found in %', v_fn; end if;
+  execute replace(v_def, $o$'^/admin$',$o$, $n$'^/admin$', '^/admin/car-gaps$', '^/admin/staff/[^/]+$', '^/staff/car-gaps$',$n$);
 end $$;
 
 -- ================================================================ the table and the index, last: they lock api_calls and users

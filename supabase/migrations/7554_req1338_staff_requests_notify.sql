@@ -72,7 +72,7 @@ begin
     -- these have their own notice; an escalation is staff_approval_needed (0020); any other urgent To do is emailed to the Admins at once (0583)
     if new.related_table = 'tasks' or new.task_type in ('name_change_approve', 'deposit_waive_request', 'override_approve', 'approve_refund', 'approve_deposit_release', 'approve_tracker_disable',
          'etransfer_check', 'verify_staff_payout', 'incident')
-       or (new.priority = 'urgent' and new.task_type <> 'staff_task') then return null; end if;
+       or new.priority = 'urgent' then return null; end if;
   elsif new.task_type not in ('field_report', 'field_job_problem', 'lost_property', 'recovery_done', 'record_registration') or not app.user_is_field(new.created_by) then
     return null;
   end if;

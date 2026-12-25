@@ -334,12 +334,16 @@ select test.ok('car index: a staff member reads the car with make, plate, fleet 
 -- 7570 (REQ-1356): the car of a list's row, by booking number, booking id or the row's own id; staff only
 select test.ok('car index: each car has its classes', (select jsonb_array_length(c -> 'classes') > 0 from jsonb_array_elements(app.car_index(test.id('ul6548_sales'))) c where c ->> 'id' = test.id('vehicle:ci6658_car')::text));
 select test.throws('car refs: staff only', format($$select public.car_refs(%L, array['CC-1'])$$, test.id('ci6658_renter')), 'Staff only');
+-- its own booking and payment: which rows other files or a seeded copy leave says nothing here
+select test.mk_renter('ci6658_driver');
+select test.mk_booking('CC-9966580', 'ci6658_car', 'ci6658_driver', '2031-05-05 10:00', '2031-05-08 10:00', 'confirmed');
+insert into payments (id, booking_id, purpose, kind, amount_cents)
+select test.id('ci6658_pay'), id, 'booking_total', 'charge', 1000 from bookings where booking_number = 'CC-9966580';
 select test.ok('car refs: a booking number and a booking id give the booking''s car',
   (select public.car_refs(test.id('ul6548_sales'), array[b.booking_number, b.id::text]) = jsonb_build_object(b.booking_number, b.vehicle_id, b.id, b.vehicle_id)
-     from bookings b where b.vehicle_id is not null order by b.id limit 1));
+     from bookings b where b.booking_number = 'CC-9966580'));
 select test.ok('car refs: a record that names a booking gives that booking''s car, and an unknown id gives nothing',
-  (select public.car_refs(test.id('ul6548_sales'), array[y.id::text, gen_random_uuid()::text]) = jsonb_build_object(y.id, b.vehicle_id)
-     from payments y join bookings b on b.id = y.booking_id where b.vehicle_id is not null order by y.id limit 1));
+  public.car_refs(test.id('ul6548_sales'), array[test.id('ci6658_pay')::text, gen_random_uuid()::text]) = jsonb_build_object(test.id('ci6658_pay'), test.id('vehicle:ci6658_car')));
 select test.ok('car refs: the browser roles cannot call it', not has_function_privilege('authenticated', 'public.car_refs(uuid, text[])', 'execute') and not has_function_privilege('anon', 'public.car_refs(uuid, text[])', 'execute'));
 select test.ok('6674: a group lead alert already says "Sent to All Sales", so the Not opened alert never adds a name to it', position($$'Not opened. %2$s'$$ in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) > 0);
 
@@ -765,7 +769,8 @@ select test.mk_vehicle('rq1341_car', 'rq1341_owner');
 select test.mk_renter('rq1341_renter');
 select test.mk_booking('CC-9913410', 'rq1341_car', 'rq1341_renter', '2031-03-10 10:00', '2031-03-14 10:00', 'confirmed');
 insert into leads (id, kind, name, email) values (test.id('rq1341_lead'), 'contact', 'Rq1341 Lead', 'rq1341@example.test');
-insert into tasks (id, queue, task_type, title) values (test.id('rq1341_todo'), 'cs', 'rq1341', 'Rq1341 call back'), (test.id('rq1341_ad'), 'cs', 'account_deletion', 'Rq1341 delete an account');
+insert into tasks (id, queue, task_type, title) values (test.id('rq1341_todo'), 'cs', 'rq1341', 'Rq1341 call back'), (test.id('rq1341_ad'), 'cs', 'account_deletion', 'Rq1341 delete an account'),
+  (test.id('rq1341_ret'), 'cs', 'return_unconfirmed', 'Rq1341 is the car back');
 update api_keys set scopes = scopes || array['bookings:write', 'owners:write'] where key_hash = test.ag1217_h('ag1217-cs');
 create table test.rq1341 (k text primary key, id bigint);
 create function test.rq1341_do(p_k text, p_tool text, a jsonb) returns void language plpgsql as $$
@@ -792,13 +797,16 @@ select test.rq1341_do('car', 'set_car_status', jsonb_build_object('vehicle', tes
 select test.rq1341_do('lead', 'update_lead', jsonb_build_object('lead_id', test.id('rq1341_lead'), 'status', 'closed', 'reason', 'Wrong number'));
 select test.rq1341_do('todo', 'complete_todo', jsonb_build_object('id', test.id('rq1341_todo'), 'note', 'Called'));
 select test.rq1341_do('ad', 'complete_todo', jsonb_build_object('id', test.id('rq1341_ad'), 'note', 'Done'));
+select test.rq1341_do('ret', 'complete_todo', jsonb_build_object('id', test.id('rq1341_ret'), 'note', 'It is back'));
 select test.rq1341_do('expense', 'add_expense', '{"category": "other", "description": "Rq1341 soap", "amount_cents": 1000, "expense_on": "2026-03-10"}');
 
 select test.eq('activity: a change names the record and links it', test.rq1341_row('note2') #>> '{record,path}', '/admin/bookings/CC-9913410');
 select test.eq('activity: a change that can be undone says nothing against it', test.rq1341_row('note2') -> 'undo', '{}'::jsonb);
 select test.eq('activity: a value set again since is not offered', test.rq1341_row('note') #>> '{undo,why}', 'It was changed again since');
 select test.eq('activity: money is not undone here', test.rq1341_row('expense') #>> '{undo,why}', 'Touches money: correct it on the record');
+create table test.rq1341_x as select xmax::text x from bookings where booking_number = 'CC-9913410';
 select test.throws('undo: refused when the record changed since', $$ select test.rq1341_undo('note', true) $$, 'changed again since');
+select test.ok('undo: the record is locked before it is compared', (select b.xmax::text <> o.x from bookings b, test.rq1341_x o where b.booking_number = 'CC-9913410'));
 
 select test.eq('undo: the preview says what will change', test.rq1341_undo('note2', false) #>> '{changes,notes,after}', 'Agent note');
 select test.eq('undo: the preview changes nothing', (select notes from bookings where booking_number = 'CC-9913410'), 'Agent note two');
@@ -806,6 +814,14 @@ select test.throws('undo: staff may not', format($$ select public.server_agent_a
 select test.throws('activity: staff may not', format($$ select public.server_agent_activity(%L, '{}') $$, test.id('rq6150_staff')), 'Only an Admin');
 select test.ok('undo: the server only may call it', not has_function_privilege('authenticated', 'public.server_agent_action_undo(uuid, bigint, boolean)', 'execute')
   and not has_function_privilege('anon', 'public.server_agent_activity(uuid, jsonb)', 'execute'));
+create function test.rq1341_tell() returns trigger language plpgsql as $$
+begin
+  insert into app_events (code, entity, entity_id) values ('renter_booking_confirmed', 'booking', new.id);
+  return null;
+end $$;
+create constraint trigger rq1341_tell after update on bookings deferrable initially deferred for each row when (new.booking_number = 'CC-9913410') execute function test.rq1341_tell();
+select test.throws('undo: refused when a trigger held back to the commit would message the renter', $$ select test.rq1341_undo('note2', false) $$, 'would message a customer');
+drop trigger rq1341_tell on bookings;
 select test.eq('undo: done', test.rq1341_undo('note2', true) ->> 'done', 'true');
 select test.eq('undo: the old value is back', (select notes from bookings where booking_number = 'CC-9913410'), 'Agent note');
 select test.throws('undo: once only', $$ select test.rq1341_undo('note2', true) $$, 'already undone');
@@ -818,6 +834,7 @@ select test.eq('undo: a closed lead is open again', (select status || '/' || (ha
 select test.eq('undo: a To do is open again', (select status || '/' || (completed_at is null) from tasks where id = test.id('rq1341_todo')), 'open/true');
 select test.throws('undo: a To do whose completion did more stays done', $$ select test.rq1341_undo('ad', true) $$, 'already did its work');
 select test.eq('activity: that To do offers no undo', test.rq1341_row('ad') #>> '{undo,why}', 'Completing it already did its work');
+select test.eq('activity: nor does the To do that cleared a return check', test.rq1341_row('ret') #>> '{undo,why}', 'Completing it already did its work');
 insert into api_calls (user_id, tool, target, before, after, ok) values (test.id('ag1217_admin'), 'set_car_status', 'rq1341 person', '{"status": "available"}', '{"status": "cleaning"}', true);
 select test.throws('undo: a person''s own call is not an agent''s action', format($$ select public.server_agent_action_undo(%L, %s, false) $$, test.id('ag1217_admin'),
   (select id from api_calls where target = 'rq1341 person')), 'not an agent');
@@ -905,6 +922,12 @@ select pg_temp.rq('deposit waiver', $$select app.deposit_waive_request(test.id('
 select pg_temp.rq('refund', $$select app.door(test.id('rq1338_fin'), 'aal2', 'va_do', 'request_refund', '{"booking": "RQ1338-1", "amount_cents": 5000, "reason": "goodwill", "note": "late car"}')$$, 'rq1338_admin', '/admin/bookings/RQ1338-1');
 select pg_temp.rq('refund declined', $$select app.refund_decide(test.id('rq1338_admin'), jsonb_build_object('id', (select id from refunds where booking_id = test.id('booking:RQ1338-1')), 'approve', false, 'reason', 'No'))$$, 'rq1338_fin', '/staff/bookings/RQ1338-1');
 select pg_temp.rq('a To do for the Admins', $$select app.task_create(test.id('rq1338_cs'), '{"title": "Rq1338 order key tags", "queue": "admin"}')$$, 'rq1338_admin', '/admin/tasks');
+select app.task_create(test.id('rq1338_cs'), '{"title": "Rq1338 urgent keys", "queue": "admin", "priority": "urgent"}');
+select app.process_events();
+select test.eq('an urgent To do tells the Admins once: no second notice beside the urgent email',
+  (select count(*)::integer from notifications where user_id = test.id('rq1338_admin') and title like '%Rq1338 urgent keys%'), 0);
+select test.eq('...and the urgent email is queued', (select count(*)::integer from notification_outbox where recipient_user_id = test.id('rq1338_admin')
+  and dedupe_key like 'admin_now|task:' || (select id from tasks where title = 'Rq1338 urgent keys') || '|%'), 1);
 select pg_temp.rq('a To do answered', $$select app.complete_task((select id from tasks where title = 'Rq1338 order key tags'), test.id('rq1338_admin'), 'Ordered', false)$$, 'rq1338_cs', '/staff/tasks/');
 select pg_temp.rq('sourcing claim', $$select app.offer_sales_choice_pre2360(test.id('rq1338_sales'), test.id('booking:RQ1338-1'), 'sourced')$$, 'rq1338_admin', '/admin/bookings/RQ1338-1');
 select pg_temp.rq('sourcing claim declined', $$select app.sales_claim_decide(test.id('rq1338_admin'), '{"booking": "RQ1338-1", "accept": false, "reason": "Web lead"}')$$, 'rq1338_sales');
