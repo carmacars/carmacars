@@ -284,3 +284,55 @@ PID    COMMAND          %CPU MEM
 1804   SimMetalHost     0.0  42M 
 16191  node             0.0  36M 
 21005  MobileCal        0.0  34M 
+Fri Dec 25 18:15:50 UTC 2026
+18:15  up  1:14, 1 user, load averages: 90.02 105.98 107.99
+Load Avg: 90.02, 105.98, 107.99 
+CPU usage: 45.97% user, 54.2% sys, 0.0% idle 
+SharedLibs: 154M resident, 28M data, 49M linkedit.
+MemRegions: 92071 total, 617M resident, 94M private, 556M shared.
+PhysMem: 7073M used (2215M wired, 2012M compressor), 84M unused.
+VM: 407T vsize, 57G framework vsize, 7570(0) swapins, 15572(0) swapouts.
+Networks: packets: 11667223/15G in, 605497/141M out.
+Disks: 1978761/129G read, 443744/42G written.
+
+PID    COMMAND          %CPU MEM 
+70275  CarmaCars        0.0  339M
+1798   SimRenderServer  0.0  333M
+1803   SimMetalHost     0.0  298M
+1812   SpringBoard      0.0  103M
+1104   Runner.Worker    0.0  99M 
+1094   Runner.Listener  0.0  84M 
+1804   SimMetalHost     0.0  66M 
+166    WindowServer     0.0  58M 
+1833   backboardd       0.0  55M 
+223    syspolicyd       0.0  53M 
+443    Siri AI          0.0  52M 
+590    com.apple.Stream 0.0  41M 
+16191  node             0.0  36M 
+21005  MobileCal        0.0  34M 
+Fri Dec 25 18:17:40 UTC 2026
+18:17  up  1:16, 1 user, load averages: 125.75 113.32 110.49
+Load Avg: 125.75, 113.32, 110.49 
+CPU usage: 44.44% user, 55.55% sys, 0.0% idle 
+SharedLibs: 99M resident, 29M data, 49M linkedit.
+MemRegions: 92016 total, 662M resident, 83M private, 703M shared.
+PhysMem: 7089M used (2163M wired, 2144M compressor), 68M unused.
+VM: 408T vsize, 57G framework vsize, 7570(0) swapins, 15572(0) swapouts.
+Networks: packets: 12641998/16G in, 626164/144M out.
+Disks: 2027157/132G read, 456525/45G written.
+
+PID    COMMAND          %CPU MEM 
+70275  CarmaCars        0.0  346M
+1798   SimRenderServer  0.0  333M
+1803   SimMetalHost     0.0  299M
+99204  git              0.0  126M
+1812   SpringBoard      0.0  103M
+1104   Runner.Worker    0.0  100M
+1094   Runner.Listener  0.0  84M 
+166    WindowServer     0.0  58M 
+1833   backboardd       0.0  55M 
+223    syspolicyd       0.0  53M 
+443    Siri AI          0.0  52M 
+590    com.apple.Stream 0.0  41M 
+1804   SimMetalHost     0.0  41M 
+16191  node             0.0  36M 

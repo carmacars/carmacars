@@ -44,3 +44,4 @@ owner: signed in
 18:12:27 owner 4/12 /owner/money
 18:13:40 owner 5/12 /chat
 18:15:12 owner 6/12 /owner/vehicles
+18:17:20 owner 7/12 /owner/statements
