@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -137,6 +137,8 @@ export function Pill({ label, tone = 'grey' }: { label: string; tone?: 'grey' | 
 /** One line that opens on a tap: its icon, its name, a short line, and the rest under it when open. */
 export function FoldCard({ icon, title, sub, children, start = false, testID, style }: { icon?: IconName; title: string; sub?: string | null; children: ReactNode; start?: boolean; testID?: string; style?: StyleProp<ViewStyle> }) {
   const [open, setOpen] = useState(start);
+  // the page can ask for it after it is drawn (Edit at the top of a booking opens the edit form further down)
+  useEffect(() => { if (start) setOpen(true); }, [start]);
   return (
     <View style={[RAISED, { marginBottom: 10 }, style]} testID={testID}>
       <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, padding: 12, paddingRight: PAD }}>

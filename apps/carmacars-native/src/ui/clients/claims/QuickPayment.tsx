@@ -10,9 +10,9 @@ const FOR: Array<[string, string]> = [['both', 'Rental and fees'], ['rental', 'R
 const HOW: Array<[string, string]> = [['cash', 'Cash'], ['e_transfer', 'e-Transfer'], ['card', 'Card (typed in by hand)'], ['cheque', 'Cheque'], ['bank_transfer', 'Bank transfer']];
 const cents = (v: string) => { const n = Math.round(Number(v.replace(/[$,\s]/g, '')) * 100); return Number.isFinite(n) ? n : 0; };
 
-export const QuickPayment: ClientComp<{ bookingBase: string; refresh: string }> = ({ p, ctx }) => {
+export const QuickPayment: ClientComp<{ bookingBase: string; refresh: string; booking?: string }> = ({ p, ctx }) => {
   const { busy, fn } = useCall();
-  const [booking, setBooking] = useState('');
+  const [booking, setBooking] = useState(p.booking ?? '');
   const [covers, setCovers] = useState('both');
   const [method, setMethod] = useState('cash');
   const [amount, setAmount] = useState('');
