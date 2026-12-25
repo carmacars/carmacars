@@ -4,3 +4,6 @@ public: signed out
 03:43:53 public 3/10 /cars
 03:45:07 public 4/10 /car/bmw-x4
 03:46:01 public 5/10 /chat
+renter: signed in
+03:47:32 renter 1/12 /more
+03:48:55 renter 2/12 /trips
