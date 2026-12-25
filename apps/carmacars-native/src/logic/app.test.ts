@@ -294,3 +294,8 @@ test('REQ-1359: answers typed on a shared phone go at sign-out and before anothe
   const state = readFileSync(`${src}/app-state.tsx`, 'utf8');
   assert.match(state, /async signOut\(\)[^\n]*forgetLoaded\(\); wipeDrafts\(\);/);
 });
+
+test('REQ-1323: a screen gets the same action function on every render, so an effect that names it runs once', () => {
+  // Dec 25: a new function each time made the car filter ask, answer and draw without end, and the app stood still
+  assert.match(readFileSync(new URL('../api/portal.ts', import.meta.url), 'utf8'), /return useCallback\(async [\s\S]+\}, \[api\]\);/);
+});
