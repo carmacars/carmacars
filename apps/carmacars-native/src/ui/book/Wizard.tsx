@@ -377,7 +377,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       <Stack.Screen options={{ title: '' }} />
       {bot.sheet}
       {game.popup}
-      <Over open={waiting} title={WIZ.waitTitle} body={WIZ.waitBody}><Button size="lg" label={sending ? WIZ.sending : WIZ.tryNow} busy={sending} onPress={() => again.current()} testID="kiosk-waiting" />
+      <Over open={waiting && !bot.open} title={WIZ.waitTitle} body={WIZ.waitBody}><Button size="lg" label={sending ? WIZ.sending : WIZ.tryNow} busy={sending} onPress={() => again.current()} testID="kiosk-waiting" />
         <Button size="lg" variant="ghost" label={KIOSK.again} onPress={() => kiosk?.again()} testID="kiosk-waiting-again" /></Over>
       <PullActions onRefresh={reloadAllLoaded} refreshing={wiz.refreshing} list={(pl) => (
       <ScrollView {...pl} ref={scroll} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
