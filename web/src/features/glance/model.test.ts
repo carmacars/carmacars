@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { glanceView, type GlanceInput } from './model.ts';
@@ -120,3 +121,11 @@ test('a spoken card number is removed before anything is kept', () => {
   assert.equal(extractSpoken('the card is 4111111111111111', NOW).text.includes('4111'), false);
 });
 }
+
+test('REQ-1323: car pictures in Messages are only for bookings this person can read, never ones the app names', () => {
+  const src = readFileSync(new URL('../../server/messenger.ts', import.meta.url), 'utf8');
+  const fn = src.slice(src.indexOf('async function carPictures'), src.indexOf('export async function msgRead'));
+  assert.match(fn, /call\(w, 'list', \{\}\)/);
+  assert.match(fn, /call\(w, 'thread', \{ key: p\.key \}\)/);
+  assert.equal((fn.match(/\bp\./g) ?? []).length, 1, 'the conversation key is the only thing taken from the request');
+});

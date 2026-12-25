@@ -128,7 +128,7 @@ export default function CarScreen() {
     ? `${q.dates.days} ${q.dates.days === 1 ? 'day' : 'days'}, ${q.dates.from.split(', ')[1]} to ${q.dates.to.split(', ')[1]}, with HST` : W.barPick;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: color.white }} edges={['left', 'right']} testID="car">
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.taking_requests && !barOn ? color.black : color.white }} edges={['left', 'right']} testID="car">
       <Stack.Screen options={{ title: w.name, headerRight: () => (
         <View style={{ flexDirection: 'row', gap: space.sm, marginRight: Platform.OS === 'web' ? space.lg : 0 }}>
           <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share" hitSlop={10} testID="car-share"><Icon name="share" tint={color.white} size={22} /></Pressable>
