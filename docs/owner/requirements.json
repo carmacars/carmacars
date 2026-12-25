@@ -4682,8 +4682,7 @@
     "proof": "Dec 25 2026: the lawyer's answer on clause 6.4 goes with the other lawyer questions of REQ-345; the agreement itself is finished.",
     "test": "supabase/tests/99_r33f_signatures_terms.sql (the pop-up); web/tests/e2e/staff.spec.ts 'va: finance asks for a refund' (REQ-277: text, filled fields and one Sign button at 375)",
     "live_checks": [
-      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='agreement_clauses')",
-      "owner Have a lawyer review the contractor non-compete (docs/source/va_agreement.md 6.4) and say keep, change or remove"
+      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='agreement_clauses')"
     ]
   },
   {

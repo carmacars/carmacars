@@ -3500,7 +3500,6 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Proof: Dec 24 2026: every active staff member has an agreement on record live. On the production build at 375 px a new agreement sent by an Admin shows the filled fields and one Sign button, and its PDF carries the confidentiality and non-solicit clauses. Left: a lawyer reviews clause 6.4 (contractor non-compete) and the owner says keep, change or remove.
 - Proof: Dec 25 2026: the lawyer's answer on clause 6.4 goes with the other lawyer questions of REQ-345; the agreement itself is finished.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='agreement_clauses')
-- Live check: owner Have a lawyer review the contractor non-compete (docs/source/va_agreement.md 6.4) and say keep, change or remove
 
 ### REQ-278 Smart data-check pop-ups with the fix inline
 - Status: done
