@@ -19055,6 +19055,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1366",
+    "title": "A car posted on a partner site reaches CarmaCars as an owner's car waiting for approval (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 21:47 UTC (Abbas)",
+    "owner_quote": "\"but allow people to post cards onto a book and a jar directly, and then the stuff added there goes to karma cards or to a book through there, and do the same thing for jet skis, vehicles, chauffeur, boats, and small cities as well. So don't force people to go through the respective business, just allow it to be connected.\"",
+    "rule": "a car posted on a site with a Channel API key that has the scope cars:post becomes one owner lead here (one per reference), with the words the owner agreed to and the time. Without that agreement it is refused. No car is made or published by the call: the owner pipeline, the owner's agreement and an Admin's approval stay as they are. The sending site reads only received, in review, live or closed.",
+    "done_when": "on the live site a car posted on a partner site appears as an owner lead that names the site, a second send makes no second lead, and the site shows the owner where the car stands.",
+    "proof": "supabase/migrations/7623_req1366_cars_posted_elsewhere.sql; web/src/app/api/channel/v1/[...path]/route.ts; docs/channel-api.md",
+    "test": "supabase/tests/99_req624_listing_key_read_only.sql (section 3)",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1278",
     "title": "01 Motors and Sauga City Rentals each get their own read-only API: availability and leads for their cars (Dec 22 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

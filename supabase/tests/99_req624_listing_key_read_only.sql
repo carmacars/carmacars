@@ -158,3 +158,30 @@ select count(pg_temp.r78('b', 'partner_leads'));
 select test.eq('2 a partner over its calls a minute is refused', pg_temp.r78('b', 'partner_leads') ->> 'code', 'rate');
 select pg_temp.adm('channel_key_revoke', jsonb_build_object('id', (select id from channel_keys where key_hash = encode(sha256(convert_to((select k from r78k where who = 'a'), 'UTF8')), 'hex'))));
 select test.eq('2 a revoked key is refused at once', pg_temp.r78('a', 'partner_leads') ->> 'code', 'key');
+
+-- 99: REQ-1366 (7623): a car posted on a partner site arrives as an owner's car waiting for the normal steps. Fixtures "R1366".
+insert into channel_partners (name, calls_per_minute) values ('R1366 Site', 60), ('R1366 Other', 60);
+create temp table r66k as select n, pg_temp.adm('channel_key_create', jsonb_build_object('partner', (select id from channel_partners where name = n), 'scopes', jsonb_build_array('cars:post'))) ->> 'new_key' k
+  from (values ('R1366 Site'), ('R1366 Other')) x(n);
+create function pg_temp.r66(p_call text, p jsonb, p_who text default 'R1366 Site') returns jsonb language sql as $$ select public.channel_api((select k from r66k where n = p_who), p_call, p) $$;
+create temp table r66p as select jsonb_build_object('ref', 'car-0001', 'title', '2022 Honda Civic', 'town', 'Barrie', 'url', 'https://site.example.test/l/1',
+  'owner', jsonb_build_object('name', 'Omar Poster', 'email', 'r1366@example.test'), 'agreed_text', 'I agree that my car and my contact details go to CarmaCars for approval.', 'agreed_at', now() - interval '1 minute') p;
+select test.eq('3 a key without cars:post cannot send a car', (select public.channel_api(k, 'car_post', (select p from r66p)) ->> 'code' from r624k), 'scope');
+select test.eq('3 no agreement, no car', pg_temp.r66('car_post', (select p - 'agreed_text' from r66p)) ->> 'code', 'refused');
+select test.eq('3 a car with no title is refused', pg_temp.r66('car_post', (select p - 'title' from r66p)) ->> 'code', 'refused');
+select test.eq('3 the car is received', pg_temp.r66('car_post', (select p from r66p)) -> 'data' ->> 'status', 'received');
+select test.eq('3 it is an owner lead at the first stage that names the car and the site, and no car is made',
+  (select format('%s %s %s %s', l.kind, l.pipeline_stage, l.payload ->> 'vehicle', l.payload ->> 'channel') || ' ' || (select count(*) from vehicles v where v.created_at >= l.created_at)
+     from leads l join channel_posted_cars c on c.lead_id = l.id where c.ref = 'car-0001'), 'owner_program new 2022 Honda Civic R1366 Site 0');
+select test.eq('3 the owner lead has its To do', (select count(*) from tasks t join channel_posted_cars c on c.lead_id = t.related_id where c.ref = 'car-0001'), 1::bigint);
+select count(pg_temp.r66('car_post', (select p from r66p)));
+select test.eq('3 sending it again makes no second lead', (select count(*) from leads where email = 'r1366@example.test'), 1::bigint);
+select test.eq('3 another site cannot read it', pg_temp.r66('car_status', '{"ref": "car-0001"}', 'R1366 Other') ->> 'message', 'We have no car with this ref from you');
+update leads set pipeline_stage = 'agreement_sent' where email = 'r1366@example.test';
+select test.eq('3 the site learns the stage and nothing about the owner', (select string_agg(k || case when k = 'status' then '=' || (d ->> k) else '' end, ',' order by k) from (select pg_temp.r66('car_status', '{"ref": "car-0001"}') -> 'data' d) x, jsonb_object_keys(d) k), 'received_at,ref,status=in_review');
+update leads set pipeline_stage = 'car_onboarded' where email = 'r1366@example.test';
+select test.eq('3 a car on the site is live', pg_temp.r66('car_status', '{"ref": "car-0001"}') -> 'data' ->> 'status', 'live');
+select test.eq('3 no owner program emails follow: they agreed to be contacted about the car', (select followup_stopped_at is not null from leads where email = 'r1366@example.test'), true);
+select count(pg_temp.r66('car_post', (select p || '{"ref": "car-0002", "title": "2021 Honda Accord"}' from r66p)));
+select test.eq('3 a second car of the same owner is kept with its own reference', (select format('%s %s', x.car ->> 'title', pg_temp.r66('car_status', '{"ref": "car-0002"}') -> 'data' ->> 'status' in ('received', 'in_review')) from channel_posted_cars x where x.ref = 'car-0002'), '2021 Honda Accord t');
+select test.eq('3 an automated address makes no lead and gets a plain answer', pg_temp.r66('car_post', (select p || '{"ref": "car-0003", "owner": {"name": "Robot", "email": "no-reply@example.test"}}' from r66p)) ->> 'message', 'We cannot take this car with these contact details');

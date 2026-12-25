@@ -6369,6 +6369,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      channel_posted_cars: {
+        Row: {
+          id: string;
+          partner_id: string;
+          ref: string;
+          lead_id: string | null;
+          car: Json;
+          agreed_text: string;
+          agreed_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          partner_id: string;
+          ref: string;
+          lead_id?: string | null;
+          car: Json;
+          agreed_text: string;
+          agreed_at: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          partner_id?: string;
+          ref?: string;
+          lead_id?: string | null;
+          car?: Json;
+          agreed_text?: string;
+          agreed_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       chat_conversations: {
         Row: {
           id: string;
