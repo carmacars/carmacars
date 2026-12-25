@@ -12,21 +12,21 @@ declare
   pc promo_codes;
   c game_claims;
   v_problem text;
+  v_renter uuid := app.comms_renter(a ->> 'renter', null);
 begin
   perform app.assert_live_staff(p_by);
   if length(v_code) < 3 then raise exception 'Give the whole code, for example WIN-ABCD-1234' using errcode = '22023'; end if;
   select p.* into pc from promo_codes p where p.code = v_code;
   if pc.id is null then return jsonb_build_object('code', v_code, 'found', false, 'usable', false, 'problem', 'This code is not known'); end if;
   select g.* into c from game_claims g where g.promo_code_id = pc.id;
-  -- the site's own answer when the code is typed in; a prize also ends on its claim's day (app.game_claim_status)
-  v_problem := app.promo_code_problem(pc.code, coalesce(pc.renter_id, c.renter_id));
-  if v_problem is null and c.expires_at <= now() then v_problem := 'This code has expired'; end if;
-  return jsonb_build_object('code', pc.code, 'found', true, 'usable', v_problem is null, 'problem', v_problem,
+  -- the site's own answer when the code is typed in, for the renter named (a code can be once a renter, or for one renter only)
+  v_problem := app.promo_code_problem(pc.code, coalesce(v_renter, pc.renter_id));
+  return jsonb_build_object('code', pc.code, 'found', true, 'usable', v_problem is null, 'problem', v_problem, 'checked_for_renter', v_renter is not null,
     'gives', app.promo_label(pc), 'applies_to', app.promo_applies_to(pc), 'last_day', app.promo_last_day(pc),
     'prize', c.id is not null,
     'booking', (select b.booking_number from promo_redemptions r join bookings b on b.id = r.booking_id
                  where r.promo_code_id = pc.id and r.status in ('applied', 'redeemed') and c.id is not null order by r.applied_at desc limit 1),
-    'for_renter', case when coalesce(pc.renter_id, c.renter_id) is not null then 'r:' || coalesce(pc.renter_id, c.renter_id) end,
+    'for_renter', 'r:' || pc.renter_id,
     'lead', case when c.lead_id is not null then 'l:' || c.lead_id end);
 end $$;
 

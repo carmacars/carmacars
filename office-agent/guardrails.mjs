@@ -14,7 +14,7 @@ export function guardCall(role, tool, input) {
 // REQ-1277 (Abbas Dec 22: "Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."):
 // an agent never confirms or changes a date, price or payment on a renter's word alone. In one run, before such a step, it must
 // have read the booking or request, and our own side of it: our messages and calls for a date or price, the payments for money.
-const BOOKING_READS = ['get_booking', 'get_booking_invoice', 'list_bookings', 'list_requests', 'car_calendar', 'get_agreement', 'get_insurer_rental', 'find_promo_code'];
+const BOOKING_READS = ['get_booking', 'get_booking_invoice', 'list_bookings', 'list_requests', 'car_calendar', 'get_agreement', 'get_insurer_rental'];
 const RECORD_READS = ['message_thread', 'list_comms', 'list_chats', 'get_call_recording'];
 const PAYMENT_READS = ['get_booking_invoice', 'etransfer_receipts', 'airwallex_find_payments', 'list_payouts'];
 const DATE_PRICE_WRITES = ['create_offer', 'send_offer', 'revise_offer', 'update_request'];
@@ -39,7 +39,8 @@ export function runGuard(role) {
     const t = String(tool ?? '').replace(/^mcp__carmacars__/, '');
     const needs = [];
     if (DATE_PRICE_WRITES.includes(t) || (MESSAGE_WRITES.includes(t) && STATES_FACTS.test(String(input?.body ?? '')))) {
-      if (!read(BOOKING_READS)) needs.push('the booking or request (get_booking, list_bookings or list_requests)');
+      // a message about a discount code states what the code's own record shows (REQ-1391); an offer still needs the booking
+      if (!read(BOOKING_READS) && !(MESSAGE_WRITES.includes(t) && seen.has('find_promo_code'))) needs.push('the booking or request (get_booking, list_bookings or list_requests)');
       if (!read(RECORD_READS)) needs.push('our own messages and calls with them (message_thread or list_comms)');
     }
     // REQ-1174: a booking is entered on an Admin's word (the site checks whose item it is); the renter and the car's calendar are read first

@@ -705,7 +705,10 @@ create temp table ag7712 as select c, app.api_call(test.ag1217_h('ag1217-sales')
   from unnest(array[' win-ag77-good', 'WIN-AG77-OFFF', 'WIN-AG77-NONE']) c;
 select test.eq('7712: a good code, one switched off and an unknown one', (select string_agg((j #>> '{result,found}') || ' ' || (j #>> '{result,usable}') || ' ' || coalesce(j #>> '{result,problem}', j #>> '{result,gives}'), '; ' order by c) from ag7712),
   'true true 5% off; false false This code is not known; true false This code is no longer active');
-select test.ok('7712: each lookup is in the audit log', (select count(*) = 3 from api_calls where tool = 'find_promo_code' and ok));
+update promo_codes set renter_id = (select id from renters order by created_at, id limit 1) where code = 'WIN-AG77-GOOD';
+select test.eq('7712: a code made for one renter is refused for another', app.api_call(test.ag1217_h('ag1217-sales'), 'find_promo_code',
+  jsonb_build_object('code', 'WIN-AG77-GOOD', 'renter', (select id from renters where merged_into is null order by created_at desc, id desc limit 1)), 'test') #>> '{result,problem}', 'This code was issued to another customer');
+select test.ok('7712: each lookup is in the audit log', (select count(*) = 4 from api_calls where tool = 'find_promo_code' and ok));
 select test.throws('7712: a renter cannot look a code up', format('select app.find_promo_code(%L, ''{"code":"WIN-AG77-GOOD"}'')', (select user_id from renters where user_id is not null and not exists (select 1 from staff_profiles s where s.user_id = renters.user_id) limit 1)), '');
 update agent_escalations set created_at = now() where source_ref in (select test.id('ag7711_t' || i)::text from generate_series(1, 20) i);   -- date-safe: today's count
 select app.agent_sweep();
