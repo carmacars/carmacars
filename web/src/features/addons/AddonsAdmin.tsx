@@ -150,23 +150,23 @@ export function AddonsAdmin({ data }: { data: AddonsData }) {
   return (
     <div className="stack" data-testid="addons-admin">
       <p className="small muted">Add-ons are offered until {data.cutoff_hours} hours before pickup. Their revenue is CarmaCars&apos; own: never Owner Revenue.</p>
-      <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Add-ons"><table className="adm-table adm-table--dense" data-testid="addons-table"><caption className="sr-only">Add-ons</caption>
+      <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Add-ons"><table className="adm-table adm-table--dense adm-table--cards" role="table" data-testid="addons-table"><caption className="sr-only">Add-ons</caption>
         <thead><tr><th scope="col">Add-on</th><th scope="col">Price</th><th scope="col">On</th><th scope="col">Notice</th><th scope="col">Stock</th><th scope="col">Booked, next 30 days</th>{data.may_edit && <th scope="col"><span className="sr-only">Edit</span></th>}</tr></thead>
         <tbody>{data.addons.map((a) => (
           <tr key={a.id} data-addon={a.code}>
-            <td>{a.photo_path && (
+            <td role="cell" data-label="Add-on"><span>{a.photo_path && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={photoUrl(a.photo_path)} alt="" width={40} height={40} style={{ objectFit: 'cover', verticalAlign: 'middle', marginRight: 8 }} />)}
               <b>{a.name}</b>{a.needs_confirmation ? <span className="small muted"> · staff confirm</span> : null}{a.needs_prep ? <span className="small muted"> · Fleet prepares</span> : null}
-              {a.prepaid_fuel ? <span className="small muted"> · prepaid fuel</span> : null}</td>
-            <td className="num">{a.price_cents === null ? <span className="muted">No price</span> : addonPrice({ ...a, unit_price_cents: a.price_cents })}
+              {a.prepaid_fuel ? <span className="small muted"> · prepaid fuel</span> : null}</span></td>
+            <td role="cell" data-label="Price" className="num">{a.price_cents === null ? <span className="muted">No price</span> : addonPrice({ ...a, unit_price_cents: a.price_cents })}
               {a.price_overrides.length ? <span className="small muted"><br />{a.price_overrides.map((o) => `${[...(o.classes ?? []), ...(o.body_types ?? [])].join(', ')}: ${money(o.price_cents)}`).join('; ')}</span> : null}
               <span className="small muted"><br />{UNIT[a.pricing_unit]}{a.hst_applies ? ', plus HST' : ', no HST'}</span></td>
-            <td>{a.active ? 'Yes' : 'No'}</td>
-            <td>{a.lead_time_hours ? `${a.lead_time_hours} h` : 'None'}</td>
-            <td>{data.may_stock ? <Stock a={a} /> : a.stock_count ?? 'Not counted'}{a.out_now ? <span className="small muted"><br />{a.out_now} out now</span> : null}</td>
-            <td className="num">{a.booked_next_30_days}</td>
-            {data.may_edit && <td><button className="btn btn--quiet btn--sm" type="button" onClick={() => setOpen(open === a.id ? null : a.id)} data-testid={`addon-open-${a.code}`}>{open === a.id ? 'Close' : 'Edit'}</button></td>}
+            <td role="cell" data-label="On">{a.active ? 'Yes' : 'No'}</td>
+            <td role="cell" data-label="Notice">{a.lead_time_hours ? `${a.lead_time_hours} h` : 'None'}</td>
+            <td role="cell" data-label="Stock">{data.may_stock ? <Stock a={a} /> : a.stock_count ?? 'Not counted'}{a.out_now ? <span className="small muted"><br />{a.out_now} out now</span> : null}</td>
+            <td role="cell" data-label="Booked, next 30 days" className="num">{a.booked_next_30_days}</td>
+            {data.may_edit && <td role="cell" data-label=""><button className="btn btn--quiet btn--sm" type="button" onClick={() => setOpen(open === a.id ? null : a.id)} data-testid={`addon-open-${a.code}`}>{open === a.id ? 'Close' : 'Edit'}</button></td>}
           </tr>))}</tbody>
       </table></div>
       {data.may_edit && open && open !== 'new' && (() => { const a = data.addons.find((x) => x.id === open)!; return (
