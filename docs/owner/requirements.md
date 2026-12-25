@@ -15211,7 +15211,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 25 2026 00:42 UTC (Abbas), with a field staff complaint about the 19 numbered photo boxes
 - Owner: "Rather than this it should just be all photos and then u sort it into angles so that fleet staff / agent can compare images for check in and check out for damages"
 - Rule: one Add photos button, no numbered boxes; the site sorts into angles (unsure ones are Other, one tap moves them; field staff are never asked to sort); a missing angle is one short line; fleet staff, Admin and the fleet agent compare check-in and check-out side by side by angle; likely new damage is a suggestion a person confirms; nothing is charged or sent by itself; photos already filed under the 19 slots show in the compare view.
-- Proof: web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7694_req1371_photo_guides.sql
+- Proof: web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7695_req1371_photo_guides.sql
 - Test: web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql
 - Done when: field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.
 

@@ -12566,7 +12566,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 00:42 UTC (Abbas), with a field staff complaint about the 19 numbered photo boxes",
   "done_when": "field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.",
-  "reason": "web/src/features/field/Checklist.tsx AddPhotos, migrations/7635_req1371_photo_angles.sql, 7694_req1371_photo_guides.sql",
+  "reason": "web/src/features/field/Checklist.tsx AddPhotos, migrations/7635_req1371_photo_angles.sql, 7695_req1371_photo_guides.sql",
   "test": "web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql"
  },
  {
