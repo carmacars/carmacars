@@ -31,7 +31,7 @@
 .lens-split.is-open { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1100px) { .lens-split.is-open { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; } }
 .lens-split__view { display: grid; gap: 10px; min-width: 0; }
-.lens-view { position: relative; width: 100%; overflow: hidden; background: var(--white); border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); }
+.lens-view { position: relative; width: 100%; contain: inline-size; overflow: auto hidden; overscroll-behavior-x: contain; background: var(--white); border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); }
 .lens-view__stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .lens-view__frame { display: block; border: 0; background: var(--white); pointer-events: none; }
 .lens-cursor { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -2px 0 0 -2px; border-radius: 50% 50% 50% 0; background: var(--red-600); border: 2px solid var(--white); box-shadow: 0 2px 8px rgb(0 0 0 / .4); transition: transform .12s ease; pointer-events: none; z-index: 3; }
@@ -47,6 +47,7 @@
 .lens-targets li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; min-width: 0; }
 .lens-targets code { overflow-wrap: anywhere; min-width: 0; }
 .lens-watch { display: grid; gap: 10px; min-width: 0; background: var(--grey-100); border-radius: var(--ui-r-tile); padding: var(--s-4, 16px); }
+@media (max-width: 40rem) { .lens-watch { padding: 10px 0 0; background: none; } }
 .lens-watch__head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
 .lens-dot { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: var(--fs-sm); }
 .lens-dot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--grey-400); }

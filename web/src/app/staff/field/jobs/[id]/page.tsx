@@ -14,7 +14,8 @@ import type { FieldJob, LicenceCard } from '@/features/field/types';
 import { when } from '@/features/agreement/model';
 import { Plate } from '@/features/field/Plate';
 import { FdIcon } from '@/features/field/icons';
-import { KIND, STATUS, clock, maps } from '@/features/field/format';
+import { KIND, STATUS, clock, dayWords, maps, oneLine } from '@/features/field/format';
+import { titleCase } from '@/lib/format';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 import { HandoverOverride } from '@/features/handover/HandoverOverride';
 import { OwnerHandoffs } from '@/features/handover/OwnerHandoffs';
@@ -72,8 +73,8 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
         {b && <details className="fd-more" open={!running || undefined}><summary>Booking {b.booking_number}</summary><dl className="fd-facts">
           {b.renter && <div><dt>Renter</dt><dd>{b.renter.name}{b.renter.mobile ? <>, <ContactButtons phone={b.renter.mobile} name={b.renter.name} booking={b.booking_number} look="link" testId="fd-renter-num">{b.renter.mobile}</ContactButtons></> : null}</dd></div>}
           {b.emergency_contact && <div data-testid="job-emergency-contact"><dt>Emergency contact</dt><dd>{b.emergency_contact.name} ({b.emergency_contact.relationship}){b.emergency_contact.phone ? <>, <ContactButtons phone={b.emergency_contact.phone} name={b.emergency_contact.name} booking={b.booking_number} look="link" testId="fd-emergency-num">{b.emergency_contact.phone}</ContactButtons></> : null}</dd></div>}
-          {b.card?.last4 && <div><dt>Card on File</dt><dd>{b.card.brand ?? 'card'} ending {b.card.last4}</dd></div>}
-          {b.drivers.map((d) => <div key={d.name}><dt>{d.role === 'renter' ? 'Driver' : d.role.replace(/_/g, ' ')}</dt><dd>{d.name}: licence {d.licence_number ?? ''}, class {d.licence_class ?? ''}, expires {d.licence_expiry ?? ''}</dd></div>)}
+          {b.card?.last4 && <div><dt>Card on File</dt><dd>{titleCase(b.card.brand ?? 'card')} ending {b.card.last4}</dd></div>}
+          {b.drivers.map((d) => <div key={d.name}><dt>{d.role === 'renter' ? 'Driver' : d.role.replace(/_/g, ' ')}</dt><dd>{d.name}: licence {oneLine(d.licence_number)}, class {d.licence_class ?? ''}, expires {dayWords(d.licence_expiry)}</dd></div>)}
         </dl></details>}
         {b?.unattended && <p className="small"><b>Unattended handover approved.</b></p>}
         {j.walkthrough && j.report_kind !== 'ready' && <p className={`fd-walk small${j.walkthrough.read >= j.walkthrough.of ? ' is-ok' : ''}`} data-testid="job-walkthrough">

@@ -10,5 +10,5 @@ export const metadata = pageMeta({ title: 'Check my phone', path: '/staff/call-c
 // kept in the error log, so a report needs no questions.
 export default async function CallCheck() {
   await vaPage('/staff/call-check');
-  return (<><PageHead title="Check my phone" purpose="Tests the call path from this browser." /><VoiceSelfCheck staff /></>);
+  return (<><PageHead title="Check my phone" /><VoiceSelfCheck staff /></>);
 }

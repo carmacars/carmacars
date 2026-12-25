@@ -34,3 +34,9 @@ export function dayLabel(iso: string, now: Date | string = new Date()): string {
   if (days === 1) return 'Tomorrow';
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(iso));
 }
+
+/** A calendar day (YYYY-MM-DD) in words, on one line: "Jan 1, 2031", not a 2031-01-01 that breaks at its hyphens. */
+export const dayWords = (day: string | null | undefined): string => day && /^\d{4}-\d\d-\d\d$/.test(day)
+  ? new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(`${day}T12:00:00Z`)).replace(/ /g, '\u00a0') : day ?? '';
+/** A licence number on one line: its hyphens do not break. */
+export const oneLine = (s: string | null | undefined): string => (s ?? '').replace(/-/g, '\u2011');
