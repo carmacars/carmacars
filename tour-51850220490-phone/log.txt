@@ -10,3 +10,20 @@ typing-renter-3-upright: the box was at {"ok":true,"x":201,"y":693.6666495005289
   the app heard: 
 renter: signed in
 22:03:51 renter 1/12 /more
+22:04:48 renter 2/12 /trips
+22:05:07 renter 3/12 /trip/S-00001/chat
+22:05:28 renter 4/12 /chat
+22:05:49 renter 5/12 /trip/S-00001
+22:06:27 renter 6/12 /cars
+22:07:11 renter 7/12 /account/profile
+22:07:49 renter 8/12 /account/rewards
+22:08:08 renter 9/12 /trip/S-00001/pay
+22:08:23 renter 10/12 /trip/S-00001/sign
+22:08:37 renter 11/12 /trip/S-00001/check-in
+22:08:50 renter 12/12 /account/documents
+renter: signed in
+22:09:40 renter-text 1/5 /trips
+22:09:43 renter-text 2/5 /trip/S-00001/chat
+22:09:46 renter-text 3/5 /chat
+22:09:49 renter-text 4/5 /trip/S-00001
+22:09:52 renter-text 5/5 /cars
