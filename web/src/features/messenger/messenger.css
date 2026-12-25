@@ -80,8 +80,11 @@
 .msg__dialog::backdrop { background: rgb(0 0 0 / .35); }
 @media (max-width: 64rem) { .msg--info { grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr); } .msg--info .msg__info { display: none; } .msg--info.msg--infoopen .msg__info { display: flex; position: absolute; inset: 0 0 0 auto; width: min(20rem, 100%); background: var(--surface); z-index: 4; box-shadow: var(--shadow-3); } .msg { position: relative; } }
 @media (max-width: 48rem) {
-  .msg, .msg--info { grid-template-columns: minmax(0, 1fr); height: calc(100dvh - var(--header-h, 64px) - 96px); border-radius: 0; border-left: 0; border-right: 0; }
+  .msg, .msg--info { grid-template-columns: minmax(0, 1fr); height: calc(100dvh - var(--header-h, 64px) - var(--dock-room, 0px) - 172px); min-height: 18rem; border-radius: 0; border-left: 0; border-right: 0; }
   .msg__list { border-right: 0; }
+  /* an open chat has the screen: the page's title steps aside, and the box to write in stands on the bottom bar (REQ-1307) */
+  .msg.msg--open { height: calc(100dvh - var(--header-h, 64px) - var(--dock-room, 0px) - 76px); }
+  :is(.adm__main, .pt__body):has(.msg--open) :is(.adm-head, .ui-head) { display: none; }
   .msg--open .msg__list { display: none; }
   .msg:not(.msg--open) .msg__chat { display: none; }
   .msg__back { display: inline-flex; }

@@ -51,7 +51,7 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
     mySorts()
   ]);
   return (
-    <div className="pt pt--lux pt--rv">
+    <div className="pt pt--lux pt--rv pt--dock">
       <div className="wrap pt__top">
         <div className="pt__hello">
           <p className="small muted">{partner ? 'Partner portal' : 'Owner portal'} · <b data-testid="account-email">{user.email}</b></p>

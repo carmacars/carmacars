@@ -48,3 +48,111 @@
   html .gd-banner { background: var(--white); color: var(--text); border: 0; border-radius: var(--ui-r-tile); }
   html .gd-banner .btn--ghost, html .gd-banner .btn--quiet { color: var(--red-600); border-color: transparent; background: transparent; }
 }
+
+/* REQ-1307 (Dec 25): the signed-in frame on a phone and a tablet. The frame took 280 to 450 px before a page's title, and the
+   round phone and chat buttons lay over amounts. Now the portal's main buttons are one bar at the bottom of the screen (To do,
+   Messages, Alerts, Menu, Call; an owner's Cars, Money, Messages), with Call and Chat as its last cells, and the page leaves
+   room for it. On top is one row: where you are (it opens the menu) and the search. The website's own bar is not shown in a
+   portal (two "Menu" buttons). The app has the same: its tab bar with the phone bar on it (clients/sphone/VoiceDock.tsx). */
+@media (max-width: 63.99rem) {
+  html:has(.adm__rail, .pt--dock) { --dock-h: 58px; --dock-room: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px)); --header-h: 0px; scroll-padding-bottom: calc(var(--dock-room) + var(--s-3)); }
+  html:has(.adm__rail, .pt--dock) .site-header { display: none; }
+  html:has(.adm__rail, .pt--dock) body { padding-bottom: var(--dock-room); }
+  html .adm:has(.adm__rail), html .pt--dock { padding-top: env(safe-area-inset-top, 0px); }
+
+  /* the bar */
+  html .adm .adm__who .gd-frame-links:has(.hd-act), html .pt--dock .pm { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 2px; box-sizing: border-box;
+    width: auto; height: var(--dock-room); margin: 0; padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); background: var(--white); border: 0; border-top: 1px solid var(--grey-200); border-radius: 0; }
+  html .adm .adm__who .gd-frame-links > .hd-act, html .adm .adm__who .gd-frame-links > .hd-more > .hd-more__btn, html .pt--dock .pm a { min-height: 0 !important; height: 100%; }
+  html .adm .adm__who .gd-frame-links > .hd-more { min-width: 0; }
+  html .pt--dock .pm a { flex-direction: column; gap: 3px; padding: 0 2px; font-size: 0.6875rem; line-height: 1.05; }
+  html .pt--dock .pm a, html .adm .adm__who .gd-frame-links:has(.hd-act) > .hd-act { justify-self: center; width: 100%; max-width: 7rem; }
+  html .pt--dock .pm__icon { width: 20px; height: 20px; }
+  html .pt--dock .pm__count { position: absolute; top: 2px; right: calc(50% - 24px); }
+  /* the last cell: Call (an office portal), Chat (a portal with no Messages of its own) */
+  html:has(.vc-launch, .vc, .vc-bar) .adm .adm__who .gd-frame-links:has(.hd-act) { padding-right: calc(100% / 6); }
+  html .vc-launch, html:has(.pt--dock) .ccw-launch { position: fixed; left: auto; right: 0; bottom: 0; z-index: 46; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; box-sizing: border-box; min-height: 0;
+    width: calc(100% / 6); height: var(--dock-room); padding: 0 0 env(safe-area-inset-bottom, 0px); border: 0; border-radius: 0; background: none; color: var(--vc-go, var(--text-2)); box-shadow: none; font-size: 0.6875rem; font-weight: 600; line-height: 1.1; }
+  html .vc-launch:hover { background: none; color: var(--vc-go-hover); }
+  html .vc-launch .vc-ic { width: 20px; height: 20px; }
+  html .vc-launch__t { display: block; }
+  html:has(.pt--dock) .ccw-launch { width: calc(100% / 7); }
+  html:has(.pt--dock):has(.ccw-launch) .pt--dock .pm:not([data-testid="owner-nav"]) { padding-right: calc(100% / 7); }
+  html:has(.pt--dock) .ccw-launch span:not(.ccw-badge) { display: block; }
+  html:has(.pt--dock) .ccw-badge { top: 2px; right: 8px; }
+  html:has([data-testid="owner-nav"]) .ccw-launch:not(:has(.ccw-badge)) { display: none; }
+
+  /* its Menu opens as a sheet over the bar */
+  html .adm .adm__who .hd-more.is-open .hd-more__panel { position: fixed; top: auto; left: 0; right: 0; bottom: var(--dock-room); z-index: 47; max-height: calc(100dvh - var(--dock-room) - var(--s-7)); margin: 0; padding: var(--s-3) var(--gutter) var(--s-4); overflow-y: auto; overscroll-behavior: contain;
+    border-radius: var(--ui-r-card) var(--ui-r-card) 0 0; box-shadow: 0 -12px 40px rgb(0 0 0 / 0.22); }
+
+  /* the one row on top */
+  html .adm__rail { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: var(--s-2); align-items: center; position: relative; padding: var(--s-2) var(--gutter); }
+  html .adm__rail > * { grid-column: 1 / -1; margin: 0; padding: 0 !important; }
+  html .adm__rail > .adm__who { display: contents; }
+  html .adm__rail > .adm__who > .muted { display: none; grid-column: 1 / -1; }
+  html .adm__rail > .gn { grid-column: 1; grid-row: 1; }
+  html .adm__rail > .adm__find { grid-column: 2; grid-row: 1; display: block; height: 44px; }
+  html .adm__rail .gn__menu, html .adm__find .gn-search .input { border-color: var(--grey-300); border-radius: var(--ui-r-tile); }
+  html .adm__find .gn-search { position: absolute; z-index: 2; top: var(--s-2); right: var(--gutter); width: 44px; height: 44px; padding: 0; }
+  html .adm__find .gn-search:focus-within { left: var(--gutter); width: auto; }
+  html .adm__find .gn-search .input { width: 100%; height: 44px; min-height: 44px; padding: 0 44px 0 var(--s-3); }
+  html .adm__find .gn-search:not(:focus-within) .input { padding: 0; color: transparent; cursor: pointer; }
+  html .adm__find .gn-search:not(:focus-within) .input::placeholder { color: transparent; }
+  html .adm__find .gn-search .gn-search__go { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 40px; min-height: 40px; padding: 0; border-color: transparent; background: none; }
+  html .adm__find .gn-search:not(:focus-within) .gn-search__go { pointer-events: none; }
+  /* the townhall line shows here while the call is on, the other roles' pages and who is signed in with the open menu */
+  html .adm__rail > .th-link:not(:has(.btn--primary)), html .adm__rail .rsw__more { display: none; }
+  html .adm__rail .rsw__list { width: 100%; padding: 0; background: none; border-radius: 0; }
+  html .adm__rail .rsw__role { min-height: 44px; }
+  html .adm__rail .rsw__role:not([aria-pressed="true"]):not([aria-current="true"]) { background: var(--grey-100); }
+  html .adm__rail:has(.gn__groups.is-open) { position: fixed; inset: 0 0 var(--dock-room); z-index: 44; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
+  html .adm__rail:has(.gn__groups.is-open) > .gn { display: contents; }
+  html .adm__rail:has(.gn__groups.is-open) .gn__menu { position: static; grid-column: 1; grid-row: 1; }
+  html .adm__rail:has(.gn__groups.is-open) .gn__groups { grid-column: 1 / -1; margin: 0 !important; }
+  html .adm__rail:has(.gn__groups.is-open) > .th-link, html .adm__rail:has(.gn__groups.is-open) .rsw__more, html .adm__rail:has(.gn__groups.is-open) > .adm__who > .muted { display: block; }
+  html .adm__main { padding-top: var(--s-3); gap: var(--s-3); }
+  html .pt--dock .pt__top { padding-top: var(--s-2); gap: var(--s-2); }
+  html .pt--dock > .iv-frame { padding-top: 0 !important; }
+  html .pt--dock .pt__hello { flex-wrap: nowrap; align-items: center; min-height: 44px; }
+  html .pt--dock .pt__hello > p { flex: 1 1 0; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html .pt--dock .pt__hello .gd-frame-links { flex: none; }
+  html .pt--dock .pt__hello .hd-more__panel { right: 0; left: auto; }
+  html .pt--dock .pt__body { padding-top: var(--s-3); }
+
+  /* a page's section tabs: one row (the menu button over them already names the section) */
+  html .hub-rows { margin: 0; }
+  html .hub { flex-direction: row; align-items: center; gap: var(--s-1); padding: 0; background: none; border: 0; border-radius: 0; }
+  html .hub__name { display: none; }
+  html a.hub__name { display: inline-flex; min-height: 44px; padding: 0 var(--s-2) 0 0; letter-spacing: 0; text-transform: none; font-size: var(--fs-xs); }
+  html .hub__tabs a { min-height: 44px; }
+
+  /* the guide offer, on the portal's first page: one line */
+  html .gd-banner { flex-wrap: nowrap; padding: 0 var(--s-3); min-height: 44px; }
+  html .gd-banner p { flex: 1 1 0; min-width: 0; }
+  html .gd-banner .btn--primary { display: none; }
+  html .gd-banner .btn--quiet { flex: none; }
+
+  /* what stands on the bottom of the screen stands on the bar */
+  html:has(.adm__rail, .pt--dock) :is(.oc-summary, .lists-bar, .tg__accept, .cr-confirm, .ss-save, .fd-sticky, .btn.pay-thumb, .ready-next, .fd-bar, .sn__next) { bottom: var(--dock-room); }
+  html:has(.adm__rail, .pt--dock) :is(.cookie, .cookie-chip, .stk, .cpop, .br-float, .stuck-help, .ccg) { bottom: calc(var(--dock-room) + var(--s-2)); }
+}
+.gd-banner__read { color: inherit; }
+/* a tablet: the call card and the call bar stand on the bar */
+@media (min-width: 48rem) and (max-width: 63.99rem) { html .vc, html .vc-bar { bottom: calc(var(--dock-room, 0px) + var(--s-2)); max-height: calc(100dvh - var(--dock-room, 0px) - var(--s-5)); } }
+/* six links and Chat on a phone */
+@media (max-width: 40rem) { html .pt--dock .pm:has(> :nth-child(6)) a { padding: 0; font-size: 0.625rem; letter-spacing: -0.03em; } }
+/* a phone on its side: the bar is one line of 44 px, the word beside its icon */
+@media (max-width: 63.99rem) and (max-height: 30rem) {
+  html:has(.adm__rail, .pt--dock) { --dock-h: 46px; }
+  html .adm .adm__who .gd-frame-links:has(.hd-act) > .hd-act, html .adm .adm__who .gd-frame-links:has(.hd-act) > .hd-more > .hd-more__btn, html .pt--dock .pm a, html body .vc-launch.vc-launch, html:has(.pt--dock) .ccw-launch { flex-direction: row; gap: 6px; }
+  html .adm .adm__who .gd-frame-links:has(.hd-act) .al-bell__n { left: 6px; }
+}
+/* a desktop: the round phone button has the foot of the rail to itself, never over the menu; the site footer ends above it */
+@media (min-width: 64rem) {
+  html:has(.vc-launch) .adm__rail { max-height: calc(100dvh - 76px); }
+  html:has(.vc-launch) .site-footer { padding-bottom: 76px; }
+}
+/* the renter holds the device on a sign-now page: no staff bar under the signature */
+html:has(.hr-sign, .hr-sign__handoff) .adm .adm__who .gd-frame-links { display: none; }
+@media print { html .adm .adm__who .gd-frame-links, html .pt--dock .pm { display: none; } }
