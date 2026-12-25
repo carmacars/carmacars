@@ -1,5 +1,5 @@
+import { withArticle } from '@/lib/article';
 import 'server-only';
-import { withArticle } from '@/features/kit/facts';
 import type { PageBlock, PageDoc } from '@/features/mobile-api/contract';
 import { chooseText, writeKit } from '@/features/kit';
 import { vehicleInput, vehicleKit } from '@/features/kit/pages';
@@ -54,7 +54,7 @@ function inventory(inv: Inventory, name: string, exactLabel: string, sameLabel: 
   return [
     { t: 'seoCars', title: inv.exact.length ? exactLabel : INVENTORY.none(name), ...(inv.exact.length ? {} : { lead: INVENTORY.noneP(name) }), cars: inv.exact.map(carCard) },
     ...(inv.same_model.length ? [{ t: 'seoCars', title: sameLabel, cars: inv.same_model.map(carCard) } as PageBlock] : []),
-    { t: 'seoCars', title: inv.similar.length ? INVENTORY.similar : '', cars: inv.similar.map(carCard), request: { title: W.requestH, body: W.requestP(`a ${name}`), label: W.requestBtn, to: requestHref(name) } }];
+    { t: 'seoCars', title: inv.similar.length ? INVENTORY.similar : '', cars: inv.similar.map(carCard), request: { title: W.requestH, body: W.requestP(`${withArticle(name)}`), label: W.requestBtn, to: requestHref(name) } }];
 }
 /** Questions: the questions, then the business facts and the other services (parts.tsx Questions). */
 async function questions(items: Faq, title: string): Promise<PageBlock[]> {

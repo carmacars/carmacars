@@ -36,13 +36,19 @@ export function Calendar({ months = 1, blocks = [], maxDays, legend = true, sing
   const sel = { from, to };
   const [focusState, setFocus] = useState(from || start || min);
   const [view, setView] = useState((from || start || min).slice(0, 7));
-  const [status, setStatus] = useState<{ msg: string; bad: boolean }>(() => {
+  const span = () => {
     if (!from || !to) return { msg: '', bad: false };
     const n = Math.max(1, diffDays(from, to));
     return { msg: `${shortDate(from)} to ${shortDate(to)}, ${n} ${n === 1 ? 'day' : 'days'}.`, bad: false };
-  });
-  const [seenFrom, setSeenFrom] = useState(from);
-  if (from !== seenFrom) { setSeenFrom(from); if (from) { setFocus(from); setView(from.slice(0, 7)); } }
+  };
+  const [status, setStatus] = useState<{ msg: string; bad: boolean }>(span);
+  // Dates set outside the calendar (a "nearest free dates" button, taken dates cleared): the month and the line under it
+  // follow them (REQ-1311: the line kept the taken dates after the free ones were chosen).
+  const [seen, setSeen] = useState(sel);
+  if (from !== seen.from || to !== seen.to) {
+    setSeen(sel); setStatus(span());
+    if (from && from !== seen.from) { setFocus(from); setView(from.slice(0, 7)); }
+  }
   // useId, not a module counter: the server and the browser count differently, so a counter's ids broke hydration
   const uid = `cal${useId().replace(/[^\w-]/g, '')}`;
   const root = useRef<HTMLDivElement>(null);
@@ -92,7 +98,7 @@ export function Calendar({ months = 1, blocks = [], maxDays, legend = true, sing
       const n = Math.max(1, diffDays(sel.from, iso)); const zp = partOf(iso);
       say(`${shortDate(sel.from)} to ${shortDate(iso)}, ${n} ${n === 1 ? 'day' : 'days'}.${zp ? ` On ${shortDate(iso)} the car is ${partText(zp)}.` : ''}`);
     }
-    setSeenFrom(next.from); setFocus(iso); setView(iso.slice(0, 7)); wantFocus.current = true;
+    setSeen(next); setFocus(iso); setView(iso.slice(0, 7)); wantFocus.current = true;
     onChange?.(next);
   }
 

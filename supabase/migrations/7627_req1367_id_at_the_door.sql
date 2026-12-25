@@ -17,13 +17,19 @@ create function app.id_at_door(p_booking uuid) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select exists (select 1 from field_jobs j join bookings b on b.id = j.booking_id
                   where j.booking_id = p_booking and j.kind in ('handover', 'delivery') and j.status not in ('cancelled', 'done')
-                    and j.assigned_to is not null and app.user_is_field(j.assigned_to) and b.handed_over_at is null and not b.unattended_handover)
+                    and j.assigned_to is not null and app.user_is_field(j.assigned_to) and b.handed_over_at is null and not b.unattended_handover
+                    and not exists (select 1 from renters r where r.id = b.renter_id and r.user_id = j.assigned_to))
 $$;
 
 select pg_temp.patch_fn('app.field_licence_can(uuid,uuid)'::regprocedure,
   $o$and app.local_date(j.scheduled_at) between app.today() and app.today() + 7)$o$,
   $n$and (app.local_date(j.scheduled_at) between app.today() and app.today() + 7   -- 7627: or the handover is running late
                          or (app.local_date(j.scheduled_at) < app.today() and j.kind in ('handover', 'delivery') and j.status <> 'done' and app.id_at_door(p_booking))))$n$);
+
+-- nobody decides on their own licence: a field staff member who rents the car themselves leaves it to the office
+select pg_temp.patch_fn('app.field_licence_can(uuid,uuid)'::regprocedure, 'and app.user_is_field(p_user)',
+  'and app.user_is_field(p_user)
+     and not exists (select 1 from bookings b join renters r on r.id = b.renter_id where b.id = p_booking and r.user_id = p_user)');
 
 -- ================================================================ 1. the office is not asked
 create function app.verify_task_at_door() returns trigger

@@ -73,7 +73,7 @@ export async function ServicePage({ v }: { v: 'detailing' | 'bodyshop' }) {
       {(() => {
         const price = priced.length ? `From ${money(Math.min(...priced))}; other work priced on request` : 'Price on request, for your car and the work';
         const names = d.services.map((x) => midName(x.name));
-        return <AnswerBlock lead={`${s.brand_name} offers ${c.label.toLowerCase()} in Toronto: ${names.join(', ')}. ${price}. We work within about ${d.reach_km} km of ${d.origin.label === 'our location' ? 'our location' : 'central Toronto'}, and can deliver a rental car while yours is with us. Send a request below${s.phone_display ? ` or call ${s.phone_display}` : ''}.`}
+        return <AnswerBlock lead={`${s.brand_name} ${v === 'bodyshop' ? 'does auto body work' : `offers ${c.label.toLowerCase()}`} in Toronto: ${names.join(', ')}. ${price}. We work within about ${d.reach_km} km of ${d.origin.label === 'our location' ? 'our location' : 'central Toronto'}, and can deliver a rental car while yours is with us. Send a request below${s.phone_display ? ` or call ${s.phone_display}` : ''}.`}
           rows={[['Services', d.services.map((x) => x.name).join(', ')], ['Price', price], ['Where', `The Toronto area, within about ${d.reach_km} km`], ['How to book', 'Send a request with your car and the work. We reply with a price before any work.'],
             ...(s.phone_display ? [['Phone', s.phone_display] as [string, string]] : [])]} />;
       })()}

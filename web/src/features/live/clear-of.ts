@@ -11,8 +11,8 @@ export function firstFree(blocked: (lift: number) => boolean): number | null {
 
 const CONTROL = 'a, button, input, select, textarea, label, summary, [role="button"], [role="switch"], [role="tab"]';
 
-/** Keep `box` (fixed at the bottom of the screen) clear of the page's controls; returns the stop function. */
-export function keepClear(box: HTMLElement): () => void {
+/** Keep `box` (fixed at the bottom of the screen) clear of the page's controls, and of what `also` selects; returns the stop function. */
+export function keepClear(box: HTMLElement, also = ''): () => void {
   let t = 0;
   const look = () => {
     // REQ-1343: Chrome before 104 and Samsung Internet before 20 have no style.translate (undefined): reading it took the whole page down
@@ -20,7 +20,7 @@ export function keepClear(box: HTMLElement): () => void {
     const top = now.top + lifted;
     // a whole card that is a link is content, not a button; a label counts when it holds its input (REQ-1343: Chrome before 105 and
     // Firefox before 121 refuse `:has()` in a selector, and the error took the chat button away)
-    const near = [...document.querySelectorAll<HTMLElement>(CONTROL)].filter((e) => !box.contains(e) && (e.tagName !== 'LABEL' || !!e.querySelector('input'))).flatMap((e) => [...e.getClientRects()].map((r) => ({ e, r })))
+    const near = [...document.querySelectorAll<HTMLElement>(CONTROL + also)].filter((e) => !box.contains(e) && (e.tagName !== 'LABEL' || !!also || !!e.querySelector('input'))).flatMap((e) => [...e.getClientRects()].map((r) => ({ e, r })))
       .filter(({ r }) => r.width > 0 && r.height <= 140 && r.right > now.left && r.left < now.right && r.bottom > 0 && r.top < innerHeight);
     const lift = firstFree((up) => {
       const y = top - up;

@@ -1,5 +1,5 @@
+import { withArticle } from '@/lib/article';
 import 'server-only';
-import { withArticle } from '@/features/kit/facts';
 import { SERVICE_WORDS as SW } from './service-words';
 import Link from '@/components/Link';
 import type { Metadata } from 'next';

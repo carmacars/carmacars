@@ -55,10 +55,12 @@ body:has(.fp-tabs) .gm-card--offer { bottom: calc(5rem + env(safe-area-inset-bot
 .gm-card__x svg { width: 1rem; height: 1rem; }
 .gm-card__more { margin: var(--s-2) 0 0; }
 /* on a page that is not the step's: one line that leads back, so the page under it can be read (REQ-1307) */
-.gm-card--away { display: flex; align-items: center; gap: var(--s-2); padding-block: var(--s-1); }
+.gm-card--away { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding-block: var(--s-1); }
+/* always in the same corner, over the portal's bottom bar and never on it (the place for a step is an inline transform) */
+.gm-card--away { left: auto; top: auto; right: var(--s-3); bottom: calc(var(--dock-room, 0px) + var(--s-3)); transform: none !important; }
 .gm-card--away > :is(.gm-card__bar, .gm-card__text, .gm-card__more), .gm-card--away .gm-card__flow, .gm-card--away .gm-card__acts > .btn { display: none; }
 .gm-card--away > .gm-card__top { order: 1; margin: 0; }
-.gm-card--away > p.small { flex: 1; min-width: 0; margin: 0; }
+.gm-card--away > p.small { flex: 1 1 8rem; min-width: 0; margin: 0; }
 .gm-card--away > .gm-card__acts { order: 2; }
 .gm-card__more .link, .gm-card .link { color: var(--white); }
 .gm-link { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; touch-action: manipulation; }
