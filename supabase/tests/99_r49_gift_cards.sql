@@ -33,6 +33,8 @@ insert into test.gx select 'g1', app.gift_order_create(test.id('gcx_buyer'), '{"
 select test.eq('a second press is the same order', (app.gift_order_create(test.id('gcx_buyer'), '{"amount_cents":15000,"recipient_name":"Jo Gift","recipient_email":"jo.gx@example.test","message":"Happy birthday","buyer_name":"Sam Buyer"}') ->> 'id')::uuid, test.gxid('g1'));
 select test.eq('an order waits for payment with no balance', (test.gxg('g1')).status || '/' || (test.gxg('g1')).balance_cents, 'pending_payment/0');
 select test.ok('the code is in the stored form', (test.gxg('g1')).code ~ '^CCGC-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$');
+-- REQ-1309: the form timed out and the payment was renewed: the order takes the new one, and the old one pays nothing
+select app.gift_order_intent(test.gxid('g1'), 'pi_other');
 select app.gift_order_intent(test.gxid('g1'), 'pi_g1');
 select test.eq('another payment is refused', app.gift_order_paid(test.gxid('g1'), '{"id":"pi_other","amount_cents":15000,"currency":"cad","status":"succeeded"}') ->> 'reason', 'other_payment');
 select test.eq('a different amount is refused', app.gift_order_paid(test.gxid('g1'), '{"id":"pi_g1","amount_cents":14999,"currency":"cad","status":"succeeded"}') ->> 'reason', 'amount_mismatch');

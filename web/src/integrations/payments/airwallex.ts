@@ -272,11 +272,11 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
       const amount = Math.min(amountCents ?? cents(i.amount), cents(i.amount));
       return view(await api.capture(id, { request_id: await requestId(`capture:${key}`), amount: dollars(amount) }));
     },
-    async cancelIntent(id, key) {
+    async cancelIntent(id, key, onlyOpen = false) {
       const i = await must(id);
       const s = statusOf(i.status);
       if (s === 'canceled') return view(i);
-      if (s === 'succeeded') throw new Error('You cannot cancel this payment because it has a status of succeeded.');
+      if (s === 'succeeded' || (onlyOpen && (s === 'requires_capture' || s === 'processing'))) throw new Error(`You cannot cancel this payment because it has a status of ${s}.`);
       return view(await api.cancel(id, { request_id: await requestId(`cancel:${key}`), cancellation_reason: 'Released by CarmaCars' }));
     },
     // a later charge or hold on the saved card (the payment consent): merchant initiated, never the renter's input

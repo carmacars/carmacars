@@ -136,7 +136,7 @@ export async function reopenSavedLink(id: string, amountCents: number, oldIntent
   const old = await p.retrieveIntent(oldIntent);
   if (old.status === 'canceled') {
     const fresh = await p.createStaffIntent({ amountCents, customerId: old.customerId ?? '', capture: 'manual', extendedHold, description: `CarmaCars booking ${bookingNumber}: deposit hold`,
-      metadata: { ...old.metadata }, idempotencyKey: `payreq:${id}:after-saved:${old.id}` });
+      metadata: { ...old.metadata }, idempotencyKey: `payreq:${id}:after:${old.id}` });
     await rpc('server_payreq_attach', { p_id: id, p_intent: fresh.id }, SR);
   }
   await rpc('server_payreq_saved_release', { p_id: id }, SR);

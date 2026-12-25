@@ -4,7 +4,7 @@ import { DbError, rpc } from '@/lib/db/repo';
 import { fakeOnly, payments } from '@/integrations/payments';
 import { extendedRefusedText } from '@/server/pay-card';
 import { extendedHolds, payLinkFacts, payreqSavedCard, reopenSavedLink, settlePayreq, trySavedHold, type HoldSavedCard, type PayLinkFacts } from '@/server/paylink';
-import { cardStarted, payLinkSpent } from '@/server/portal/intent-key';
+import { cardStarted, payLinkSpent, renewPayLink } from '@/server/portal/intent-key';
 import { CARD_OFF_RENTER, cardPaymentsOn } from '@/server/card-provider';
 
 // The pay page of a card request staff started (0129): no account needed, the link's token is the key. The renter types
@@ -26,22 +26,13 @@ export async function payLinkStart(token: string): Promise<R<PayLinkStart>> {
   if (saved?.busy) return fail(WAIT);
   const p = await payments();
   let i = f.kind === 'setup' ? await p.retrieveCardSetup(f.intent_id) : await p.retrieveIntent(f.intent_id);
-  // REQ-741: an Airwallex client secret lasts 60 minutes and cannot be renewed: a link opened later gets a new intent with
-  // the same amount and purpose, captured by settlePayreq after its checks as before. The old one is cancelled first, so a
-  // tab still open on it can never pay it too.
   if (p.name === 'airwallex' && f.kind !== 'setup' && payLinkSpent(i)) {
-    // REQ-1309: cancelled for a hold on the saved card since it was asked above: that hold is with the bank, never a second one
-    if (f.kind === 'hold' && i.status === 'canceled') {
-      const now = await payreqSavedCard(f.id);
-      if (now?.busy || now?.taken) return fail(WAIT);
-    }
-    try { if (i.status !== 'canceled') await p.cancelIntent(i.id, `payreq:${f.id}:renew-cancel:${i.id}`); } catch { return fail('This link was just used. Reload the page.'); }
-    const fresh = await p.createStaffIntent({ amountCents: i.amountCents, customerId: i.customerId ?? '', capture: 'manual',
-      extendedHold: f.kind === 'hold' && i.metadata.capture === 'preauth', description: `CarmaCars booking ${i.metadata.booking_number ?? ''}`.trim(),
-      metadata: { ...i.metadata },
-      // a cancelled one: the key settlePayreq uses after a refused card, so both make the same payment
-      idempotencyKey: `payreq:${f.id}:${i.status === 'canceled' ? 'after' : 'renew'}:${i.id}` });
-    await rpc('server_payreq_attach', { p_id: f.id, p_intent: fresh.id }, { role: 'service_role' });
+    const fresh = await renewPayLink(p, f, i, {
+      facts: () => payLinkFacts(token), saved: () => payreqSavedCard(f.id), wait: () => new Promise((r) => setTimeout(r, 2000)),
+      attach: async (intent) => { await rpc('server_payreq_attach', { p_id: f.id, p_intent: intent }, { role: 'service_role' }); }
+    });
+    if (fresh === 'saved_card') return fail(WAIT);
+    if (fresh === 'used') return fail('This link was just used. Reload the page.');
     i = fresh;
   }
   const s = cardStarted(p.name, i);
@@ -102,7 +93,7 @@ export async function payLinkHoldSaved(token: string): Promise<R<{ ok: boolean; 
     try {
       const old = await p.retrieveIntent(f.intent_id);
       if (old.status === 'requires_capture' || old.status === 'succeeded') { const r = await settlePayreq(f.id, old.id, 'hold', old); await release(); return { ok: true, data: r }; }
-      if (old.status !== 'canceled') await p.cancelIntent(old.id, `payreq:${f.id}:saved-cancel:${old.id}`);
+      if (old.status !== 'canceled') await p.cancelIntent(old.id, `payreq:${f.id}:saved-cancel:${old.id}`, true);
     } catch { await release(); return fail('This link was just used. Reload the page.'); }
     const extendedHold = await extendedHolds();
     const r = await trySavedHold({ id: f.id, booking_id: f.booking_id, booking_number: f.booking_number, amount_cents: f.amount_cents, key: card.key, customer_id: card.customer_id, method_id: card.method_id }, extendedHold);
