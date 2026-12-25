@@ -1,9 +1,10 @@
+import { Extra } from '@/components/Extra';
+import { UploadTray } from '@/features/uploads/UploadTray';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { getSettings } from '@/lib/site';
 import { readClaim } from '@/features/returns/server';
 import { sentence } from '@/features/portal/now';
-import { UploadTray } from '@/features/uploads/UploadTray';
 import { ReturnedForm } from '@/features/returns/ReturnedForm';
 
 export const dynamic = 'force-dynamic';
@@ -38,11 +39,11 @@ export default async function Returned({ params }: { params: Promise<{ token: st
           {c.status === 'confirmed' && <p className="alert alert--info" role="note" data-testid="returned-pickup-not-recorded"><span>We never recorded your pickup. That is fine: sending this records the pickup at your booked time and your return together. Documents we are still checking, the deposit or anything owed never stop a return: we sort them out with you afterwards.</span></p>}
           {c.claim?.status === 'denied' && <p className="alert alert--warn" role="status"><span>We could not confirm your last report{c.claim.decision_note ? `: ${c.claim.decision_note}` : ''}. Send it again once the car is back.</span></p>}
           <ReturnedForm token={token} />
-          <UploadTray />
           <p className="small muted">Not back yet? Return it now or extend in your booking. The late notices go on until the car is back.</p>
         </>)}
         <p><Link className="link" href="/account">Your bookings</Link></p>
       </div>
+      <Extra><UploadTray /></Extra>
     </section>
   );
 }

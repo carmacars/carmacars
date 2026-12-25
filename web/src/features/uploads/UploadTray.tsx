@@ -6,8 +6,6 @@ import { useOutbox } from './outbox';
 
 // The one line that shows what is still on its way, on every portal page: photos being sent, a save waiting for them, and
 // anything that failed (retry it, or go back to the screen and remove it). Nothing to show, nothing on the screen.
-// It sits in the portal layouts, never in the root one: its senders name the portals' server actions, and there every
-// public page carried them (1.8 MiB of the Worker) and asked the server whose queue it is.
 export function UploadTray() {
   const box = useOutbox();
   const router = useRouter();
