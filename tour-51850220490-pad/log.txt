@@ -7,3 +7,14 @@ typing-renter-3-upright: the box was at {"ok":true,"x":516.5,"y":1007}, is at {"
   the app heard: 
 renter: signed in
 21:58:08 renter 1/12 /more
+21:59:11 renter 2/12 /trips
+21:59:28 renter 3/12 /trip/S-00001/chat
+21:59:51 renter 4/12 /chat
+22:00:13 renter 5/12 /trip/S-00001
+22:00:53 renter 6/12 /cars
+22:02:08 renter 7/12 /account/profile
+22:02:55 renter 8/12 /account/rewards
+22:03:10 renter 9/12 /trip/S-00001/pay
+22:03:27 renter 10/12 /trip/S-00001/sign
+22:03:42 renter 11/12 /trip/S-00001/check-in
+22:03:58 renter 12/12 /account/documents
