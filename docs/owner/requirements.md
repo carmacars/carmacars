@@ -15476,3 +15476,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1386 lines)
 - Done when: on the live site a rental with unpaid rent and a paid later charge is on Overdue payments with its full unpaid rent.
 - Live check: sql select pg_get_functiondef('app.booking_pay_schedule(uuid,timestamptz)'::regprocedure) like '%booking_rental_paid_cents%'
+### REQ-1391 The agents' 5-minute check always finds new work, however many To dos are open (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:20 UTC (Abbas; found by the live check of REQ-1330)
+- Owner: "Make sure every single agent is live and working"
+- Found: from Dec 25 05:15 UTC the check reached the database's 8 second limit on every try, so no agent got new work. 7667 made its first part fast; its To do part read the agents' whole history again for every open To do (40 s on the live data).
+- Rule: the check reads the agents' history once. The limits of REQ-1276 stay: no To do type that agents never finish, at most 20 To dos a role a day. The field agent is switched on by the rule of 7567, now that it has passed its training.
+- Proof: supabase/migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in the same order)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs)
+- Done when: on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on.
+- Live check: sql select exists (select 1 from agent_roles where role = 'field' and enabled) and exists (select 1 from agent_escalations where created_at > now() - interval '24 hours')

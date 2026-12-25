@@ -678,6 +678,31 @@ update agent_escalations set priority = 2 where role = 'cs' and status = 'queued
 select test.eq('7393: near the cap, urgent work is taken', public.server_agent_op(test.ag1217_h('ag1217-cs'), 'next', '{"max_priority": 3}', 'test') #>> '{item,priority}', '2');
 delete from chat_messages where conversation_id = test.id('ag1217_chat') and body in ('ag1217 we are on it', 'ag1217 any news?');   -- the tests below count this chat's messages
 
+-- 7711 (REQ-1391): the check reads the agents' To do history once, not once per To do. 300 open To dos and 3,000 finished runs took
+-- over 3 s here in the form of 7563 (40 s live) and stopped every agent on Dec 25; the limits of 7393 stay (never-done types, 20 To dos a role a day)
+update agent_escalations set status = 'cancelled' where role = 'cs' and status = 'queued';
+insert into tasks (id, queue, task_type, title, priority, status, completed_at, due_at, created_at)
+select test.id('ag7711_t' || i), 'cs', case when i <= 3000 then 'ag7711_run' else 'ag7393_never' end, 'ag7711 ' || i, 'urgent', case when i <= 3000 then 'done' else 'open' end,
+       case when i <= 3000 then now() - interval '2 days' end, now() - interval '9 days', now() - interval '2 days' from generate_series(1, 3300) i;   -- date-safe: older than the 20-minute wait
+insert into tasks (id, queue, task_type, title, priority, due_at, created_at)
+values (test.id('ag7711_fine'), 'cs', 'ag7711_fine', 'ag7711 can be done', 'urgent', now() - interval '10 days', now() - interval '1 hour');   -- date-safe: relative wait
+insert into agent_escalations (role, source, source_ref, title, priority, status, created_at, finished_at)
+select 'cs', 'todo', test.id('ag7711_t' || i)::text, 'ag7711 run ' || i, 4, 'done', now() - interval '2 days', now() - interval '2 days' from generate_series(1, 3000) i;   -- date-safe: before today, inside 14 days
+analyze tasks; analyze agent_escalations;
+create temp table ag7711_time as select clock_timestamp() as t0;
+select app.agent_sweep();
+select test.ok('7711: the check with 300 open To dos and 3,000 finished runs takes under 3 seconds', (select clock_timestamp() - t0 < interval '3 seconds' from ag7711_time));
+select test.eq('7711: a type agents never finish is still skipped, another To do is queued',
+  (select count(*) from agent_escalations e join tasks t on t.id::text = e.source_ref where e.source = 'todo' and e.status = 'queued' and t.title like 'ag7711 %' and t.task_type = 'ag7393_never')::text
+  || '/' || (select count(*) from agent_escalations where source = 'todo' and status = 'queued' and source_ref = test.id('ag7711_fine')::text)::text, '0/1');
+delete from agent_escalations where source_ref = test.id('ag7711_fine')::text;
+update agent_escalations set created_at = now() where source_ref in (select test.id('ag7711_t' || i)::text from generate_series(1, 20) i);   -- date-safe: today's count
+select app.agent_sweep();
+select test.eq('7711: after 20 To dos in a day the role gets no more', (select count(*) from agent_escalations where source_ref = test.id('ag7711_fine')::text)::integer, 0);
+delete from agent_escalations where source_ref in (select id::text from tasks where title like 'ag7711 %');
+delete from tasks where title like 'ag7711 %';
+analyze tasks; analyze agent_escalations;
+
 -- 7423 (REQ-1022): an item handed back only because the agents were paused is queued again once they work, never during the pause;
 -- its hand-back To do closes, one with an agent's own note stays
 insert into chat_messages (conversation_id, sender, body, at) values
