@@ -587,7 +587,10 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             'photo_meta_done',
                             -- the photo files found missing in storage (7171, REQ-1150): a list of paths written by the studio and
                             -- the partner re-sync; no money, pricing or status
-                            'photo_dead_sources')
+                            'photo_dead_sources',
+                            -- upload bookkeeping (7634, 7635, REQ-1370): the keys of queued saves already made and the day's count
+                            -- of photo sorting calls; no money, pricing or status (the reports they save are audited)
+                            'handover_saves', 'handover_ai_use')
       and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'audit_' || c.relname)), null::text);
 select test.eq('A a new rate card is logged',
   (select count(*) > 0 from audit_log where entity_table = 'rate_cards' and action = 'INSERT' and after ->> 'daily_rate_cents' = '10000'), true);

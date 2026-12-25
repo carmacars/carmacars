@@ -20,7 +20,8 @@ async function report(number: string) {
 export async function moveHandoverPhoto(number: string, path: string, angle: string, refresh: string): Promise<{ ok: boolean }> {
   const x = await report(number);
   if (!x || !(SORT_ANGLES as readonly string[]).includes(angle) || !x.r.reports.some((s) => s.photos.some((p) => p.path === path))) return { ok: false };
-  await rpc('server_handover_angle_move' as never, { p_by: x.user.id, p_path: path, p_angle: angle } as never, SR);
+  // the database refuses a role that may read the report but not hand over
+  try { await rpc('server_handover_angle_move' as never, { p_by: x.user.id, p_path: path, p_angle: angle } as never, SR); } catch { return { ok: false }; }
   revalidatePath(refresh);
   return { ok: true };
 }

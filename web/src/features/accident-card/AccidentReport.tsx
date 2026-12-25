@@ -58,11 +58,13 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
     const full = { ...d, media: sent ? d.media : media };
     const problem = draftProblem(full);
     if (problem) { setErr(problem); return; }
+    // only what is on this report leaves the queue: a photo that arrives while it sends is added after
+    const onIt = box.group(group).filter((j) => j.state === 'done').map((j) => j.id);
     const r = await renterAccidentReport(number, draftPayload(booking, full));
     if (!r.ok) { setErr(r.message); return; }
     // what already arrived is on the report; anything still on its way is added to it by the queue
-    for (const j of box.group(group)) if (j.state === 'done') await outbox.remove(j.id);
-    if (outbox.unsent(group)) await later(r.data.incident_id);
+    for (const id of onIt) await outbox.remove(id);
+    if (outbox.group(group).length) await later(r.data.incident_id);
     setSent(r.data);
     try { localStorage.removeItem(KEY(booking)); } catch { /* no storage */ }
   });

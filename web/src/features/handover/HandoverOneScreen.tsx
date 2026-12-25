@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { DateInput } from '@/components/DateInput';
 import { instantOfTorontoInput, shortDate, torontoInputOf, torontoParts } from '@/lib/dates';
 import { PhotoPicker, photoGroup } from './PhotoPicker';
-import { outbox } from '@/features/uploads/outbox';
+import { outbox, useOutbox } from '@/features/uploads/outbox';
 import { DashReading } from './DashReading';
 import { emptyReading, readingPayload, readingPhotos, readingProblem, readingValues } from './reading';
 import type { PickedPhoto } from './angles';
@@ -60,6 +60,10 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
   const [pending, start] = useTransition();
   const [queued, setQueued] = useState(false);
   const pickup = kind === 'pickup';
+  // a queued save that was refused: the button works again, with the reason
+  const box = useOutbox();
+  const held = box.waiting(photoGroup(who === 'renter' ? 'self-pickup' : 'one-screen', booking, `os-${kind}-photos`));
+  const refused = held?.state === 'failed' && !held.retry ? held.error : undefined;
   // REQ-684: one button reuses the other side's photos, odometer and fuel (the check-out from the check-in; the check-in
   // from the car's last check-out); the note carries where they came from
   const [reusedFrom, setReusedFrom] = useState('');
@@ -154,8 +158,9 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
       {who === 'staff' && pickup && isAdmin && <details><summary className="small link">Admin: without the deposit or the renter&apos;s signature</summary>
         <div className="field"><label className="label" htmlFor="os-dep">Deposit not taken: the reason it is waived</label><input className="input" id="os-dep" value={dep} onChange={(e) => setDep(e.target.value)} /></div>
         <div className="field"><label className="label" htmlFor="os-sig">Without the renter&apos;s signature on the report: the reason</label><input className="input" id="os-sig" value={sig} onChange={(e) => setSig(e.target.value)} /></div></details>}
-      {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
-      <button className="btn btn--primary" type="submit" disabled={pending || queued || readingBusy} data-testid={`os-${kind}-go`} data-guide={`os-${kind}-go`}>{pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'}</button>
+      {refused && <p className="alert alert--error" role="alert"><span>{refused}</span></p>}
+      {msg && !refused && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
+      <button className="btn btn--primary" type="submit" disabled={pending || (queued && !refused) || readingBusy} data-testid={`os-${kind}-go`} data-guide={`os-${kind}-go`}>{pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'}</button>
     </form>
     {who === 'staff' && <SkipPhotos booking={booking} kind={kind} at={instantOfTorontoInput(at) ?? undefined} refresh={refresh} testId={`os-${kind}-skip`}
       extra={{ deposit_pending_reason: owed || null, ...(isAdmin ? { deposit_waiver_reason: dep || null, signature_override_reason: sig || null } : {}) }} />}

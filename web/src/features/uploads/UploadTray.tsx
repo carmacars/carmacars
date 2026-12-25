@@ -9,17 +9,18 @@ import { useOutbox } from './outbox';
 export function UploadTray() {
   const box = useOutbox();
   const router = useRouter();
-  const sending = box.jobs.filter((j) => j.state !== 'done' && !(j.state === 'failed' && !j.retry)).length;
-  const refused = box.jobs.filter((j) => j.state === 'failed' && !j.retry);
-  const stuck = box.finishes.filter((f) => f.state === 'failed' && !f.retry);
-  const waiting = box.finishes.filter((f) => !stuck.includes(f));
+  const { jobs, finishes } = box.own();
+  const sending = jobs.filter((j) => j.state !== 'done' && !(j.state === 'failed' && !j.retry)).length;
+  const refused = jobs.filter((j) => j.state === 'failed' && !j.retry);
+  const stuck = finishes.filter((f) => f.state === 'failed' && !f.retry);
+  const waiting = finishes.filter((f) => !stuck.includes(f));
   // a waiting save went through: the page on screen is read again
   const saves = useRef(0);
   useEffect(() => {
-    if (saves.current > box.finishes.length) router.refresh();
-    saves.current = box.finishes.length;
+    if (saves.current > finishes.length) router.refresh();
+    saves.current = finishes.length;
   });
-  if (!sending && !refused.length && !box.finishes.length) return null;
+  if (!sending && !refused.length && !finishes.length) return null;
   return (
     <div className="upl" role="status" aria-live="polite" data-testid="upload-tray">
       {sending > 0 && <p>Sending {sending} photo{sending === 1 ? '' : 's'}{typeof navigator !== 'undefined' && navigator.onLine === false ? ': waiting for a connection' : ''}</p>}

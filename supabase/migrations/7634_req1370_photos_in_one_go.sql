@@ -73,4 +73,34 @@ begin
   return app.field_do_pre7634(p_user, 'save_report', jsonb_build_object('job', p ->> 'job',
     'report', jsonb_build_object('photos', jsonb_build_array(ph || jsonb_build_object('seq', v_seq, 'shot', 'other')))));
 end $$;
-select pg_temp.copy_grants('app.field_do_pre7634(uuid, text, jsonb)'::regprocedure, 'app.field_do(uuid, text, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.field_do(uuid, text, jsonb)'::regprocedure, 'app.field_do_pre7634(uuid, text, jsonb)'::regprocedure);
+
+-- a queued save that is sent again (its answer was lost) is recognised by its key
+create table public.handover_saves (
+  key text primary key check (length(key) between 8 and 60), user_id uuid not null, result jsonb not null, at timestamptz not null default now()
+);
+alter table public.handover_saves enable row level security;
+create policy admin_all on public.handover_saves for all to authenticated using (app.is_admin()) with check (app.is_admin());
+revoke all on public.handover_saves from public, anon, authenticated;
+grant select, insert on public.handover_saves to service_role;
+create function public.server_save_seen(p_user uuid, p_key text) returns jsonb
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as
+  $$ select jsonb_build_object('result', result) from handover_saves where key = p_key and user_id = p_user $$;
+create function public.server_save_record(p_user uuid, p_key text, p_result jsonb) returns void
+language sql security definer set search_path to 'public', 'app', 'pg_temp' as
+  $$ insert into handover_saves (key, user_id, result) values (p_key, p_user, p_result) on conflict (key) do nothing $$;
+
+-- review photos sent in batches add up (up to 6); set checks that the person is the renter
+create function public.server_review_photos_add(p_booking uuid, p_by uuid, p_photos jsonb) returns jsonb
+language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+declare v jsonb;
+begin
+  select coalesce(jsonb_agg(jsonb_build_object('path', path) order by first), '[]'::jsonb) into v
+    from (select path, min(n) as first from (
+            select x ->> 'path' as path, n from jsonb_array_elements(
+              coalesce((select photos from reviews where booking_id = p_booking order by created_at desc limit 1), '[]'::jsonb) || coalesce(p_photos, '[]'::jsonb)
+            ) with ordinality as t(x, n)) y group by path order by min(n) limit 6) z;
+  return public.server_review_photos_set(p_booking, p_by, v);
+end $$;
+revoke all on function public.server_save_seen(uuid, text), public.server_save_record(uuid, text, jsonb), public.server_review_photos_add(uuid, uuid, jsonb) from public, anon, authenticated;
+grant execute on function public.server_save_seen(uuid, text), public.server_save_record(uuid, text, jsonb), public.server_review_photos_add(uuid, uuid, jsonb) to service_role;

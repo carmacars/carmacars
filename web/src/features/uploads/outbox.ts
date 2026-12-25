@@ -54,15 +54,33 @@ const store: Store = {
   async del(key) { await tx('readwrite', (s) => s.delete(key)); }
 };
 
+// whose queue this is: asked of the server (kept 15 s); with no signal, the last answer
+let asked = { at: 0, id: '' };
+async function who(): Promise<string> {
+  if (Date.now() - asked.at < 15_000 && asked.id) return asked.id;
+  try {
+    const r = await fetch('/api/outbox-who', { credentials: 'same-origin', cache: 'no-store' });
+    const id = ((await r.json()) as { id: string }).id;
+    asked = { at: Date.now(), id };
+    localStorage.setItem('cc-outbox-who', id);
+    return id;
+  } catch {
+    try { return localStorage.getItem('cc-outbox-who') ?? ''; } catch { return ''; }
+  }
+}
+
 function make(): Outbox {
-  const box = new Outbox(store, Date.now, () => typeof navigator === 'undefined' || navigator.onLine !== false);
+  const box = new Outbox(store, Date.now, () => typeof navigator === 'undefined' || navigator.onLine !== false, who);
   box.sender('form', async (j) => (await import('./senders')).sendForm(j));
+  for (const name of ['evidence', 'claim-item', 'onboarding']) box.sender(name, async (j) => (await import('./senders')).sendAction(j));
   box.sender('owner-doc', async (j) => (await import('./senders')).sendOwnerDoc(j));
-  for (const kind of ['handover', 'owner-handoff', 'returned', 'review', 'accident-media']) box.finisher(kind, async (args, results) => (await import('./finishers')).finish(kind, args, results));
+  // nothing to save after these: the page on screen is read again when they are all in
+  box.finisher('sent', async () => {});
+  for (const kind of ['handover', 'owner-handoff', 'returned', 'review', 'accident-media']) box.finisher(kind, async (args, results, id) => (await import('./finishers')).finish(kind, args, results, id));
   if (typeof window !== 'undefined') {
     try { void navigator.locks.request(lockName(tab), () => new Promise<void>(() => {})); } catch { /* an old browser: one tab */ }
     window.addEventListener('online', () => box.run());
-    setInterval(() => box.run(), 2_000);
+    setInterval(() => { if (box.jobs.length || box.finishes.length) void box.identify().then(() => box.run()); }, 2_000);
   }
   return box;
 }
@@ -82,3 +100,9 @@ export function sendPhotos(group: string, files: File[], url: string, fields: Re
   for (const f of files) void outbox.add({ group, name: f.name, blob: f, sender: 'form', args: { url, ...fields } });
 }
 export type { Result };
+
+/** Puts several files in the queue for a server action, one call each, and reads the page again when all are in. */
+export function sendEach(sender: 'evidence' | 'claim-item' | 'onboarding', group: string, files: File[], args: Record<string, string>, label: string): void {
+  for (const f of files) void outbox.add({ group, name: f.name, blob: f, sender, args });
+  void outbox.finishWhenSent({ group, kind: 'sent', args: null, label, href: window.location.pathname + window.location.search });
+}

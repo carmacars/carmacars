@@ -16,6 +16,7 @@ const small = async (bucket: string, path: string) => {
   return bytes ? decodeImage(new Uint8Array(bytes)) : null;
 };
 const busy = new Set<string>();
+const take = async () => (await rpc('server_handover_ai_take' as never, {} as never, SR)) as unknown as boolean;
 
 export async function sortHandover(booking: string): Promise<void> {
   if (busy.has(booking)) return;
@@ -27,6 +28,7 @@ export async function sortHandover(booking: string): Promise<void> {
     for (const p of u.photos) {
       const img = await small(p.bucket, p.path).catch(() => null);
       if (!img) continue;
+      if (!(await take())) break;
       const r = await vision.read({ purpose: 'handover_sort', imageDataUrl: smallJpegDataUrl(img, 640), system: SORT_SYSTEM, prompt: SORT_PROMPT, maxOutputTokens: 40 },
         [u.model, u.fallback_model ?? ''].filter(Boolean));
       // no answer (allowance, timeout): left unsorted, tried again the next time
@@ -42,7 +44,7 @@ export async function sortHandover(booking: string): Promise<void> {
 export async function newDamage(booking: string, before: { bucket: string; path: string }, after: { bucket: string; path: string }): Promise<{ ok: true; found: string[] } | { ok: false }> {
   const u = await unsorted(booking);
   const a = await small(before.bucket, before.path); const b = await small(after.bucket, after.path);
-  if (!u?.model || !a || !b) return { ok: false };
+  if (!u?.model || !a || !b || !(await take())) return { ok: false };
   const l = shrink(a, 640); const r = shrink(b, 640);
   const width = l.width + r.width; const height = Math.max(l.height, r.height);
   const data = new Uint8Array(width * height * 4).fill(255);

@@ -12,6 +12,7 @@ export function HandoverCompare({ number, before, after, refresh }: { number: st
   const rows = compareRows(before, after);
   const [found, setFound] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
+  const [refused, setRefused] = useState(false);
   const look = (angle: string, a: string, b: string) => start(async () => {
     const r = await checkNewDamage(number, a, b);
     setFound((f) => ({ ...f, [angle]: !r.ok ? 'Could not check. Compare by eye.' : r.found.length ? `Possible new damage, look closely: ${r.found.join('; ')}.` : 'Nothing new seen. Compare by eye too.' }));
@@ -26,13 +27,14 @@ export function HandoverCompare({ number, before, after, refresh }: { number: st
         <figure key={p.path}>
           {/* eslint-disable-next-line @next/next/no-img-element -- signed private photo */}
           {p.src && <a href={p.src} target="_blank" rel="noreferrer"><img src={p.src} alt={`${label}, ${angleLabel(p.angle)}`} loading="lazy" decoding="async" width={320} height={213} /></a>}
-          <select className="select" aria-label="Angle of this photo" value="" disabled={pending} onChange={(e) => { const to = e.target.value; if (to) start(async () => { await moveHandoverPhoto(number, p.path, to, refresh); }); }}>
+          <select className="select" aria-label="Angle of this photo" value="" disabled={pending} onChange={(e) => { const to = e.target.value; if (to) start(async () => { const r = await moveHandoverPhoto(number, p.path, to, refresh); setRefused(!r.ok); }); }}>
             <option value="">Move</option>{SORT_ANGLES.map((a) => <option key={a} value={a}>{a === 'other' ? 'Other' : angleLabel(a)}</option>)}</select>
         </figure>))}
     </div>);
   return (
     <section className="pt-card" aria-labelledby="hr-cmp" data-testid="report-compare">
       <h2 className="d4" id="hr-cmp">Compare by angle</h2>
+      {refused && <p className="alert alert--warn" role="alert"><span>Not moved: your role cannot change this report.</span></p>}
       {missing.map(([k, v]) => <p key={k} className="small" data-testid="compare-missing">{k === 'check-in' ? 'Check-in' : 'Check-out'}: {v}</p>)}
       {rows.map((r) => (
         <div key={r.angle} className="hr-cmp" data-testid={`compare-${r.angle}`}>

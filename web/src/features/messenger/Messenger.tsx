@@ -245,10 +245,11 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
     } catch (e) { onErr(e instanceof Error ? e.message : 'Not sent'); }
     setBusy(false);
   };
-  const attach = async (f: File | Blob, name: string) => {
+  // several go one after another, the typed words with the last one
+  const attach = async (f: File | Blob, name: string, last = true) => {
     if (side === 'staff' && (by === 'sms' || by === 'chat')) { onErr('Files go in the portal or a staff chat: choose Portal and email to send it.'); return; }
     setBusy(true); onErr('');
-    try { const r = await msgUpload(side, side === 'staff' ? convo : '', f, name); setBusy(false); await send(text, r.id); }
+    try { const r = await msgUpload(side, side === 'staff' ? convo : '', f, name); setBusy(false); await send(last ? text : '', r.id); }
     catch (e) { onErr(e instanceof Error ? e.message : 'Not sent'); setBusy(false); }
   };
   const record = async () => {
@@ -286,7 +287,7 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
               : <li className="small muted">No quick replies yet.</li>}</ul>}
           </div>)}
         {!note && canFile && (<>
-          <input ref={fileIn} type="file" hidden accept="image/jpeg,image/png,image/webp,application/pdf,audio/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void attach(f, f.name); }} />
+          <input ref={fileIn} type="file" hidden accept="image/jpeg,image/png,image/webp,application/pdf,audio/*" multiple onChange={(e) => { const all = [...(e.target.files ?? [])]; e.target.value = ''; void (async () => { for (const f of all) await attach(f, f.name, f === all[all.length - 1]); })(); }} />
           <button type="button" className="msg__icon" onClick={() => fileIn.current?.click()} disabled={busy} aria-label="Send a photo or a file" data-testid="msg-attach">File</button>
           <button type="button" className={`msg__icon${rec ? ' msg__rec' : ''}`} onClick={() => void record()} disabled={busy && !rec} aria-label={rec ? 'Stop and send the voice note' : 'Record a voice note'} data-testid="msg-voice">{rec ? 'Stop' : 'Voice'}</button>
         </>)}

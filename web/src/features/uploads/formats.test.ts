@@ -90,3 +90,27 @@ test('a reload keeps what was not sent, and the refused save is shown, not repea
   assert.equal(tries, 1);
   assert.equal(again.finishes[0]!.error, 'The deposit is not taken.');
 });
+
+test('another sign-in gets none of it, and a save keeps what was added while it ran', async () => {
+  const store = memory();
+  const a = new Outbox(store, Date.now, () => false, async () => 'a');
+  await a.add(file());
+  const b = new Outbox(store, Date.now, () => true, async () => 'b');
+  let sent = 0;
+  b.sender('s', async () => { sent += 1; return { path: 'p' }; });
+  await b.load(); b.run(); await tick();
+  assert.equal(sent, 0);
+  assert.equal(b.group('g').length, 0);
+
+  const box = new Outbox(memory());
+  let release!: () => void;
+  const gate = new Promise<void>((r) => { release = r; });
+  box.sender('s', async (j) => ({ path: j.id }));
+  box.finisher('save', async () => { await gate; });
+  await box.add(file());
+  await box.finishWhenSent({ group: 'g', kind: 'save', args: {}, label: 'x', href: '/' });
+  await tick();
+  await box.add(file()); await tick();
+  release(); await tick();
+  assert.equal(box.group('g').length, 1, 'the later file stays');
+});

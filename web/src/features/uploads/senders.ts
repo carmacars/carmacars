@@ -20,7 +20,7 @@ export async function sendForm(job: Job): Promise<Result> {
   const r = await fetch(url!, { method: 'POST', body: fd, credentials: 'same-origin' });
   const j = (await r.json().catch(() => null)) as { ok?: boolean; path?: string; bucket?: string; video?: boolean; message?: string } | null;
   if (j?.ok && j.path) return { bucket: j.bucket ?? 'condition-photos', path: j.path, name: job.name, angle: angle ?? null, video: !!j.video };
-  if (r.status >= 500 || r.status === 429 || !j) throw new Error('busy');
+  if (r.status >= 500 || r.status === 429 || r.status === 401 || !j) throw new Error('busy');
   throw new Refused(j.message ?? 'The photo could not be uploaded.');
 }
 
@@ -37,5 +37,23 @@ export async function sendOwnerDoc(job: Job): Promise<Result> {
   if (!put.ok) throw new Error('busy');
   const c = await confirmOwnerUpload(t.data.ticket);
   if (!c.ok) throw new Refused(c.message);
+  return { path: job.id };
+}
+
+// a photo or PDF that goes with a few words, through its own server action (fee evidence, a claim photo, an owner's
+// onboarding photo): args are the form's fields, "name" the file's field
+export async function sendAction(job: Job): Promise<Result> {
+  const file = job.blob as File;
+  const pdf = file.type === 'application/pdf';
+  let body: Blob;
+  try { body = pdf ? file : await toStandardImage(file); }
+  catch (e) { throw new Refused(e instanceof Error ? e.message : 'That file could not be read.'); }
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(job.args)) fd.set(k, v);
+  fd.set('file', new File([body], pdf ? 'photo.pdf' : 'photo.jpg', { type: pdf ? 'application/pdf' : 'image/jpeg' }));
+  const r = job.sender === 'evidence' ? await (await import('@/server/actions/fee-evidence')).feeEvidenceUpload(fd)
+    : job.sender === 'claim-item' ? await (await import('@/server/actions/money-edits')).claimItem(fd)
+      : await (await import('@/server/actions/onboarding')).onboardingPhotoAdd(fd);
+  if (!r.ok) throw new Refused(r.message);
   return { path: job.id };
 }

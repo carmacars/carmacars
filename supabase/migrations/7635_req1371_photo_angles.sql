@@ -42,5 +42,21 @@ begin
    where storage_path = p_path and shot <> 'damage_closeup';
 end $$;
 
+-- the allowance above caps nothing by itself (5910), so these calls have their own daily limit
+create table public.handover_ai_use (day date primary key, n integer not null default 0);
+alter table public.handover_ai_use enable row level security;
+create policy admin_all on public.handover_ai_use for all to authenticated using (app.is_admin()) with check (app.is_admin());
+revoke all on public.handover_ai_use from public, anon, authenticated;
+create function public.server_handover_ai_take() returns boolean
+language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+declare v_n integer;
+begin
+  insert into handover_ai_use as u (day, n) values ((now() at time zone 'America/Toronto')::date, 1)
+    on conflict (day) do update set n = u.n + 1 returning n into v_n;
+  return v_n <= 600;
+end $$;
+revoke all on function public.server_handover_ai_take() from public, anon, authenticated;
+grant execute on function public.server_handover_ai_take() to service_role;
+
 revoke all on function public.server_handover_unsorted(uuid), public.server_handover_angle(text, text), public.server_handover_angle_move(uuid, text, text) from public, anon, authenticated;
 grant execute on function public.server_handover_unsorted(uuid), public.server_handover_angle(text, text), public.server_handover_angle_move(uuid, text, text) to service_role;

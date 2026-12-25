@@ -1,5 +1,4 @@
-import { oneScreenHandover, selfPickup } from '@/server/actions/self-handover';
-import { staffDo } from '@/server/actions/staff-tools';
+import { oneScreenHandover, ownerHandoffOnce, selfPickup } from '@/server/actions/self-handover';
 import { setReviewPhotos } from '@/server/actions/renter-extras';
 import { renterAccidentMedia } from '@/server/actions/accident';
 import { Refused, type Result } from './outbox-core';
@@ -21,16 +20,19 @@ export function allPhotos(p: Pick<Pending, 'kept' | 'tail'>, results: Result[]):
   return [...p.kept, ...came, ...p.tail];
 }
 
-export async function finish(kind: string, args: unknown, results: Result[]): Promise<void> {
+export async function finish(kind: string, args: unknown, results: Result[], key: string): Promise<void> {
   if (kind === 'review') {
-    const r = await setReviewPhotos((args as { number: string }).number, [...(args as { kept: string[] }).kept, ...results.map((x) => String(x.path))].slice(0, 6));
+    const r = await setReviewPhotos((args as { number: string }).number, results.map((x) => String(x.path)), true);
     if (!r.ok) throw new Refused(r.message);
     return;
   }
   if (kind === 'accident-media') {
     const a = args as { number: string; incident: string };
-    const r = await renterAccidentMedia(a.number, a.incident, results.map(asMedia));
-    if (!r.ok) throw new Refused(r.message);
+    // the server takes 20 at a time
+    for (let i = 0; i < results.length; i += 20) {
+      const r = await renterAccidentMedia(a.number, a.incident, results.slice(i, i + 20).map(asMedia));
+      if (!r.ok) throw new Refused(r.message);
+    }
     return;
   }
   const p = args as Pending;
@@ -43,8 +45,8 @@ export async function finish(kind: string, args: unknown, results: Result[]): Pr
     return;
   }
   const body = { ...p.payload, photos };
-  const r = kind === 'owner-handoff' ? await staffDo('owner_handoff_save', body, p.refresh)
-    : p.who === 'renter' ? await selfPickup(body as unknown as Parameters<typeof selfPickup>[0])
-      : await oneScreenHandover(body as unknown as Parameters<typeof oneScreenHandover>[0]);
+  const r = kind === 'owner-handoff' ? await ownerHandoffOnce(body, p.refresh ?? [], key)
+    : p.who === 'renter' ? await selfPickup({ ...body, save_key: key } as unknown as Parameters<typeof selfPickup>[0])
+      : await oneScreenHandover({ ...body, save_key: key } as unknown as Parameters<typeof oneScreenHandover>[0]);
   if (!r.ok) throw new Refused(r.message);
 }

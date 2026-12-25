@@ -22,7 +22,9 @@ export function OwnerUpload({ vehicleId, kind, title, hint, done }: { vehicleId:
   const pick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])].slice(0, 4);
     e.target.value = '';
-    void box.clear(group).then(() => files.forEach((f) => void box.add({ group, name: f.name, blob: f, sender: 'owner-doc', args: { vehicle: vehicleId, kind } })));
+    // what is finished with leaves the list; pages still on their way stay
+    for (const j of jobs) if (j.state === 'done' || (j.state === 'failed' && !j.retry)) void box.remove(j.id);
+    files.forEach((f) => void box.add({ group, name: f.name, blob: f, sender: 'owner-doc', args: { vehicle: vehicleId, kind } }));
   };
   const have = done || arrived > 0;
   return (

@@ -7,7 +7,7 @@ import { DateInput } from '@/components/DateInput';
 import { staffDo } from '@/server/actions/staff-tools';
 import { FUEL_LEVELS } from '@/features/returns/claim';
 import { PhotoPicker, photoGroup } from './PhotoPicker';
-import { outbox } from '@/features/uploads/outbox';
+import { outbox, useOutbox } from '@/features/uploads/outbox';
 import type { PickedPhoto } from './angles';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -28,6 +28,9 @@ export function OwnerHandoffForm({ vehicleId, addTo, refresh = [] }: { vehicleId
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const pickerId = addTo ? `ohf-photos-${addTo}` : `ohf-photos-${vehicleId}`;
+  const box = useOutbox();
+  const held = box.waiting(photoGroup('owner-handoff', vehicleId, pickerId));
+  const refused = held?.state === 'failed' && !held.retry ? held.error : undefined;
   const save = () => start(async () => {
     const group = photoGroup('owner-handoff', vehicleId, pickerId);
     const ph = photos.map(({ bucket, path, angle }) => ({ bucket, path, angle }));
@@ -62,8 +65,9 @@ export function OwnerHandoffForm({ vehicleId, addTo, refresh = [] }: { vehicleId
         <div className="field"><label className="label" htmlFor={`ohf-notes-${addTo ?? vehicleId}`}>Notes</label>
           <textarea className="textarea" id={`ohf-notes-${addTo ?? vehicleId}`} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
           <SpeakButton value={notes} onText={setNotes} max={2000} testId={`ohf-notes-speak-${addTo ?? vehicleId}`} /></div>
-        {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
-        <><button className="btn btn--primary btn--sm" type="button" disabled={pending || queued || (!!addTo && !photos.length && !outbox.unsent(photoGroup('owner-handoff', vehicleId, pickerId)))} onClick={save} aria-describedby="why-ownerhandoffform-54">{pending ? 'Saving' : 'Save'}</button><WhyDisabled id="why-ownerhandoffform-54" why={(((!!addTo && !photos.length))) ? 'Add the photos first' : null} /></>
+        {refused && <p className="alert alert--error" role="alert"><span>{refused}</span></p>}
+        {msg && !refused && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
+        <><button className="btn btn--primary btn--sm" type="button" disabled={pending || (queued && !refused) || (!!addTo && !photos.length && !outbox.unsent(photoGroup('owner-handoff', vehicleId, pickerId)))} onClick={save} aria-describedby="why-ownerhandoffform-54">{pending ? 'Saving' : 'Save'}</button><WhyDisabled id="why-ownerhandoffform-54" why={(((!!addTo && !photos.length))) ? 'Add the photos first' : null} /></>
       </div>
     </details>
   );

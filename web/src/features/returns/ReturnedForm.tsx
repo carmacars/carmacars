@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { DateInput } from '@/components/DateInput';
 import { MAX_PICKED_PHOTOS, claimPayload, reportNote } from './claim';
 import { PhotoPicker, photoGroup } from '@/features/handover/PhotoPicker';
-import { outbox } from '@/features/uploads/outbox';
+import { outbox, useOutbox } from '@/features/uploads/outbox';
 import { DashReading } from '@/features/handover/DashReading';
 import { emptyReading, readingPayload, readingPhotos, readingProblem, readingValues } from '@/features/handover/reading';
 import type { PickedPhoto } from '@/features/handover/angles';
@@ -40,6 +40,10 @@ export function ReturnedForm({ token }: { token: string }) {
   };
 
   const group = photoGroup('return-claim', token, 'returned-photos');
+
+  const box = useOutbox();
+  const held = box.waiting(group);
+  const refused = held?.state === 'failed' && !held.retry ? held.error : undefined;
 
   async function send() {
     setErr(null);
@@ -78,7 +82,7 @@ export function ReturnedForm({ token }: { token: string }) {
     }
   }
 
-  if (queued) return (
+  if (queued && !refused) return (
     <div className="pt-ok" role="status" data-testid="returned-queued">
       <h2 className="d4">Almost done</h2>
       <p>Your report sends itself when the photos arrive. Keep this page open until the line at the bottom is gone.</p>
@@ -105,6 +109,7 @@ export function ReturnedForm({ token }: { token: string }) {
         <label className="label" htmlFor="ret-note">Where are the car and keys? (optional)</label>
         <textarea className="textarea" id="ret-note" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
+      {refused && <p className="alert alert--error" role="alert"><span>{refused}</span></p>}
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
       <button className="btn btn--primary" type="submit" disabled={busy || readingBusy} data-testid="returned-submit">{busy ? 'Sending' : "I've returned the car"}</button>
     </form>
