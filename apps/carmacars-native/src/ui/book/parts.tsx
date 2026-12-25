@@ -1,3 +1,4 @@
+import { WEEKDAY } from '@/ui/layout';
 import { Bullets } from '@/ui/bullets';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -373,7 +374,7 @@ const s = StyleSheet.create({
   calHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, marginBottom: space.md },
   calTitle: { fontFamily: font.displaySemi, fontSize: 16, lineHeight: 19, color: color.black, letterSpacing: -0.2 },
   monthName: { fontFamily: font.semi, fontSize: 14, color: color.black, marginBottom: space.sm },
-  dow: { width: `${100 / 7}%`, fontFamily: font.medium, fontSize: 11, color: GREY[600], textAlign: 'center', paddingVertical: 5 },
+  dow: { width: WEEKDAY, fontFamily: font.medium, fontSize: 11, color: GREY[600], textAlign: 'center', paddingVertical: 5 },
   day: { height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.badge },
   dayT: { fontFamily: font.medium, fontSize: 14, color: color.black, fontVariant: ['tabular-nums'] },
   booked: { backgroundColor: GREY[200], borderRadius: 0 },
@@ -401,7 +402,7 @@ const s = StyleSheet.create({
   icon: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   iconT: { fontSize: 22, color: color.ink, lineHeight: 24 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, paddingVertical: 1 },
+  cell: { width: WEEKDAY, paddingVertical: 1 },
   chev: { width: 8, height: 8, borderRightWidth: 2, borderBottomWidth: 2, borderColor: color.black, transform: [{ rotate: '45deg' }], marginTop: -4, marginRight: 4 },
   select: { minHeight: 50, borderRadius: radius.sm, borderWidth: 1.5, borderColor: GREY[500], backgroundColor: color.white, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },

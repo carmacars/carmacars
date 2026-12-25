@@ -1,3 +1,4 @@
+import { WEEKDAY } from '@/ui/layout';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Stack } from 'expo-router';
@@ -120,10 +121,10 @@ export default function OwnerBookings() {
           <Text style={type.h3}>{m.title}</Text>
           <Small style={{ marginBottom: space.sm }}>{m.summary}</Small>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-            {DAY_NAMES.map((n, i) => <Text key={`h${i}`} style={[type.small, { width: `${100 / 7}%`, textAlign: 'center' }]}>{n}</Text>)}
-            {Array.from({ length: m.lead }, (_, i) => <View key={`l${i}`} style={{ width: `${100 / 7}%` }} />)}
+            {DAY_NAMES.map((n, i) => <Text key={`h${i}`} style={[type.small, { width: WEEKDAY, textAlign: 'center' }]}>{n}</Text>)}
+            {Array.from({ length: m.lead }, (_, i) => <View key={`l${i}`} style={{ width: WEEKDAY }} />)}
             {m.days.map((x) => (
-              <View key={x.d} accessibilityLabel={`${x.d}: ${x.booked.map((k) => k.label).join(', ') || 'free'}`} style={{ width: `${100 / 7}%`, aspectRatio: 1, padding: 2 }}>
+              <View key={x.d} accessibilityLabel={`${x.d}: ${x.booked.map((k) => k.label).join(', ') || 'free'}`} style={{ width: WEEKDAY, aspectRatio: 1, padding: 2 }}>
                 <View style={{ flex: 1, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: x.booked.length ? (x.booked.some((k) => k.own) ? color.okSoft : color.redSoft) : color.field }}>
                   <Text style={[type.small, { color: x.booked.length ? color.ink : color.muted, fontFamily: x.booked.length ? font.semi : font.text }]}>{x.d}</Text>
                 </View>
