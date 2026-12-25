@@ -68,7 +68,7 @@ export const reaching = (rows: CardRow[], dollarsMin: number) => rows.filter((c)
 export function cardFaq(rows: CardRow[]): Array<{ question: string; answer: string }> {
   const ca = rows.filter((c) => c.country === 'CA' && c.coverage !== 'none');
   const at = (n: number) => ca.filter((c) => c.max_msrp_cents === n * 100).length;
-  const over = reaching(ca, 100000).map((c) => `${c.issuer} ${c.card}`);
+  const over = reaching(ca, 100000).map(cardName);
   const cards = (n: number) => `${n} Canadian ${n === 1 ? 'card stops' : 'cards stop'}`;
   return [
     { question: 'Does my credit card cover a rental car from CarmaCars?',
@@ -100,7 +100,7 @@ export function searchCards(rows: CardRow[], q: string, limit = 12): CardRow[] {
   if (!words.length) return live.slice(0, limit);
   return live.filter((c) => { const hay = norm(`${c.issuer} ${c.card} ${c.network ?? ''}`); return words.every((w) => hay.includes(w)); }).slice(0, limit);
 }
-export const cardName = (c: Pick<CardRow, 'issuer' | 'card'>) => `${c.issuer} ${c.card}`;
+export const cardName = (c: Pick<CardRow, 'issuer' | 'card'>) => (c.card.startsWith(c.issuer) ? c.card : `${c.issuer} ${c.card}`);
 
 /** What a card's check says in plain words: the limit it covers, the car's value against it, and the days. Shown to the renter
  *  right after they pick the card (REQ-761). Empty when the check has no card behind it. */

@@ -16,8 +16,8 @@ export const RestoreButton: ClientComp<{ token: string }> = ({ p }) => {
       <Button label={busy ? 'Sending…' : 'Restore my access'} busy={busy} disabled={!p.token} testID="restore-request"
         onPress={() => void (async () => {
           setBusy(true);
-          const r = (await fn('restore', { token: p.token }).catch(() => null)) as unknown as { ok: boolean; message: string } | null;
-          setMsg(r ?? { ok: false, message: 'Something went wrong. Try again.' }); setBusy(false);
+          const r = (await fn('restore', { token: p.token }).catch(() => null)) as { ok: true; data: { message: string } } | { ok: false; message: string } | null;
+          setMsg(r ? { ok: r.ok, message: r.ok ? r.data.message : r.message } : { ok: false, message: 'Something went wrong. Try again.' }); setBusy(false);
         })()} />
       {!p.token ? <Small>Open the link from the email we sent you: this page needs it to know whose access to restore</Small> : null}
     </View>

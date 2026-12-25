@@ -1,6 +1,7 @@
 // Mirrors web/src/features/tolls/SourceView.tsx: the notice beside its lines (a PDF page drawn, a photo or scan as it is, the rows of a CSV), the line being checked marked on its page.
 import { useEffect, useState } from 'react';
-import { Image, Modal, View } from 'react-native';
+import { Image, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import Pdf from 'react-native-pdf';
 import { color, radius, space } from '@/theme';
 import { Button, Card, H2, Small } from '@/ui/kit';

@@ -2,6 +2,7 @@
 // conversation, then choose the next step (reply, quote, search_cars, start_request or handoff). No model call, so a slow or
 // busy server model can never leave a visitor waiting. Every price still comes from the database's pricing functions through the
 // same tools, and every reply still passes checkReply (guardrails.ts). A message no rule understands is handed to a person.
+import { withArticle } from '../../lib/article.ts';
 import { carByCode, codesIn, CONTACT_ASK, quoteWords, type AgentInput, type ChatFacts, type FleetCar, type QuoteResult, type SearchRow, type Step, type Turn } from './agent.ts';
 import { money, needsPerson } from './guardrails.ts';
 import { kmWords, policyExtra } from './policy.ts';
@@ -280,7 +281,7 @@ function rowsReply(f: ChatFacts, input: AgentInput, slots: Slots, rows: NonNulla
   const order = nearest(f, failed ? { car: failed.car } : slots, all.map((r) => r.c));
   const shown = order.filter((c) => !failed || c.slug !== failed.car.slug).slice(0, 3).map((c) => all.find((r) => r.c === c)!);
   const none = failed ? `${KM.test(plain(input.text)) ? `${kmWords(f, { cars: [failed.car] })} ` : ''}The ${failed.car.name} is not free from ${when}.`
-    : slots.missing ? `We do not have a ${slots.missing.name} right now.`
+    : slots.missing ? `We do not have ${withArticle(slots.missing.name)} right now.`
     : slots.seats && !f.fleet.some((c) => c.seats >= slots.seats!) ? `We do not have a car with ${slots.seats} seats.` : `No ${askedWords(slots)} is free from ${when}.`;
   return { action: 'reply', reply: `${none} The nearest ${slots.seats ? 'by seats ' : ''}that are free${slots.missing || slots.seats ? ` ${when}` : ' on those dates'}:${lines(shown.map(line))}${tail}` };
 }
@@ -407,7 +408,7 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
     const pool = open.filter((c) => !c.sample && fits(f, slots, c));
     const none = !pool.length && wantsType(slots);
     const shown = (none ? nearest(f, slots, open.filter((c) => !c.sample)) : pool.sort((a, b) => a.daily_rate_cents - b.daily_rate_cents)).slice(0, 4);
-    const sorry = !none ? '' : slots.missing ? `We do not have a ${slots.missing.name} right now. The nearest we have:` : `We have no ${askedWords(slots)} available right now. The closest we have:`;
+    const sorry = !none ? '' : slots.missing ? `We do not have ${withArticle(slots.missing.name)} right now. The nearest we have:` : `We have no ${askedWords(slots)} available right now. The closest we have:`;
     if (shown.length) return { action: 'reply', reply: `${sorry || 'We have:'}${lines(shown.map((c, i) => (weekly && c.weekly_rate_cents ? carLine(c, i, shown).replace(`${money(c.daily_rate_cents)} a day`, `${money(c.weekly_rate_cents)} a week`) : carLine(c, i, shown))))}${slots.pickup ? `Pickup on ${dayWords(slots.pickup, f.today)}. What day will you bring the car back?` : DATES_ASK_LIST}` };
   }
 

@@ -9,11 +9,15 @@ import { AppProvider, useApp } from '@/app-state';
 import { homeTab, mustChoosePortal } from '@/logic/roles';
 import { portalsFor } from '@/logic/auth/shared-auth';
 import { usePortalChoice } from '@/ui/auth/portal-choice';
-import { color, font } from '@/theme';
+import { color } from '@/theme';
 import { useFonts } from 'expo-font';
 import { LockScreen, OfflineBanner, PreviewBar } from '@/ui/shell';
 import { LaunchScreen } from '@/ui/loader';
-import { SiteHeader } from '@/ui/site';
+import { AppBar } from '@/ui/bar';
+import { BarDefaults } from '@/ui/bar-items';
+import { PushedFrame, SYSTEM_BAR, SYSTEM_HEADER } from '@/ui/system-bar';
+import { useTone } from '@/ui/head';
+import { RailFrame, useStrip } from '@/ui/rail';
 import { useWidgetSync } from '@/widgets/sync';
 import { useShortcuts } from '@/ui/shortcuts';
 import { alertsMayOpen } from '@/push';
@@ -42,7 +46,7 @@ const FONT_FILES = {
 
 function Shell() {
   const [fontsReady] = useFonts(FONT_FILES);
-  const { ready: appReady, me, preview, api, signedIn } = useApp();
+  const { ready: appReady, me, preview, api, signedIn, locked } = useApp();
   const ready = appReady && fontsReady;
   const router = useRouter();
   const started = useRef(false);
@@ -79,22 +83,31 @@ function Shell() {
     if (!ready || !me || preview || tourAt() || !chosen.loaded || pathname.startsWith('/auth/') || pathname === '/two-step' || pathname === '/sign-in') return;
     if (mustChoosePortal(portalsFor(me.roles).map((p) => p.key), chosen.portal)) router.replace('/auth/choose-portal' as never);
   }, [ready, me, preview, chosen.loaded, chosen.portal, pathname, router]);
+  const tone = useTone();
+  const shut = !ready || (locked && !(preview?.kind === 'public' && preview.locked));
+  // the clock stands on the black of the start screen, the lock and the iPhone Duo's strip; else on the page
+  const strip = useStrip();
+  const bar = shut || strip ? 'light' : tone;
   return (
     <>
-      <StatusBar style="light" />
-      <Stack screenOptions={({ route }) => ({ title: routeTitle(route.name), headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.displayHeavy }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal',
-        contentStyle: { backgroundColor: color.white }, animation: 'default' })}>
+      <StatusBar style={bar} />
+      <RailFrame tabs={ready && !shut && !tablet}>
+      {/* every screen's bar: the system's own on an iPhone and an iPad (ui/system-bar.ios.tsx), ui/bar.tsx on Android */}
+      <Stack screenOptions={({ route }) => ({ title: routeTitle(route.name), ...(SYSTEM_BAR ? SYSTEM_HEADER : { header: (p) => <AppBar {...p} /> }), contentStyle: { backgroundColor: color.white }, animation: 'default', statusBarStyle: bar })}
+        screenLayout={({ children, route }) => <PushedFrame>{children}{route.name === '(tabs)' || route.name === 'kiosk' ? null : <BarDefaults name={route.name} />}</PushedFrame>}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
         <Stack.Screen name="two-step" options={{ title: 'Two-step sign-in', presentation: 'modal' }} />
-        <Stack.Screen name="info/[page]" options={{ title: '', header: () => <SiteHeader back /> }} />
-        <Stack.Screen name="deal/[slug]" options={{ title: 'Deal', header: () => <SiteHeader back /> }} />
+        <Stack.Screen name="info/[page]" options={{ title: '' }} />
+        <Stack.Screen name="deal/[slug]" options={{ title: 'Deal' }} />
+        <Stack.Screen name="car/[slug]" options={{ title: '', headerTransparent: true, ...(SYSTEM_BAR ? {} : { header: (p) => <AppBar {...p} over /> }) }} />
         <Stack.Screen name="kiosk" options={{ headerShown: false, gestureEnabled: false, animation: 'none' }} />
-        <Stack.Screen name="chat" options={{ title: 'Chat', presentation: 'modal' }} />
+        <Stack.Screen name="chat" options={{ title: 'Chat' }} />
       </Stack>
       <OfflineBanner />
       <PreviewBar />
       <LockScreen />
+      </RailFrame>
       {/* one loader from the phone's splash to the first screen's content; the splash goes once this is painted */}
       <LaunchScreen ready={ready} onShown={hideSplash} />
     </>

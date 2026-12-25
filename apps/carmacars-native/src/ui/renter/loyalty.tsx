@@ -6,6 +6,7 @@ import { openSite } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Button, Card, Row, Small } from '@/ui/kit';
 import { CopyButton } from '@/ui/account/parts';
+import { IconTile } from '@/ui/look';
 
 // The direct-booking loyalty card under the trips (the site's features/loyalty/LoyaltyCard.tsx): the tier and the points to
 // the next one, the stamp card (8 trips to a card) with its Wallet pass, the next holiday weekend and the refer-a-friend link.
@@ -18,11 +19,11 @@ export function LoyaltyCard({ l, onRewards }: { l: LoyaltyView; onRewards: () =>
   const showWallet = Platform.OS === 'ios' ? l.wallet.apple : l.wallet.google;
   return (
     <Appear><Card testID="loyalty-card">
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <View style={{ flex: 1 }}><Text style={[type.eyebrow, { color: color.red }]}>Booking direct</Text><Text accessibilityRole="header" style={type.h3}>{l.tier}</Text></View>
-        <Button label="Rewards" variant="outline" onPress={onRewards} style={{ minHeight: 40 }} />
+      <Row style={{ gap: 12 }}>
+        <IconTile icon="gift" size={44} tone="ink" />
+        <View style={{ flex: 1, minWidth: 0 }}><Text style={[type.eyebrow, { color: color.red }]}>Booking direct</Text><Text accessibilityRole="header" style={type.h3}>{l.tier}</Text></View>
+        <View style={{ alignItems: 'flex-end' }}><Text style={{ fontFamily: font.displayHeavy, color: color.ink, fontSize: 28, lineHeight: 32, fontVariant: ['tabular-nums'] }}>{l.points}</Text><Small>points</Small></View>
       </Row>
-      <Text style={[type.body, { marginTop: space.sm }]}><Text style={{ fontFamily: font.displayHeavy, color: color.ink, fontSize: 28 }}>{l.points}</Text> points</Text>
       {l.ladder ? (<>
         <View accessibilityRole="progressbar" accessibilityLabel={l.ladder.line} accessibilityValue={{ min: 0, max: 100, now: Math.round(l.ladder.progress * 100) }}
           style={{ height: 8, borderRadius: radius.pill, backgroundColor: color.track, overflow: 'hidden', marginTop: space.sm }}>
@@ -40,8 +41,9 @@ export function LoyaltyCard({ l, onRewards }: { l: LoyaltyView; onRewards: () =>
         <Small style={{ color: color.muted, marginTop: space.xs }}>{l.stamps.line}</Small>
         {showWallet ? <Button label={Platform.OS === 'ios' ? 'Add to Apple Wallet' : 'Add to Google Wallet'} variant="outline" busy={!!a.busy} onPress={() => void wallet()} testID="loyalty-wallet" style={{ alignSelf: 'flex-start' }} /> : null}
       </View>
+      <Button label="Rewards" variant="outline" size="sm" flat onPress={onRewards} style={{ alignSelf: 'flex-start', marginTop: space.md, marginBottom: 0 }} />
       {l.season ? <View testID="loyalty-season" style={{ backgroundColor: color.field, borderRadius: radius.md, padding: space.md, marginTop: space.md }}><Text style={type.body}>{l.season}</Text></View> : null}
-      <View style={{ marginTop: space.md }}>
+      <View style={{ marginTop: space.md, paddingTop: space.md, borderTopWidth: 1, borderTopColor: color.track }}>
         <Text style={type.small}><Text style={{ fontFamily: font.semi, color: color.ink }}>Refer a friend.</Text> You both earn points on their first rental.</Text>
         <Text selectable style={[type.small, { color: color.ink, marginVertical: space.xs }]}>{l.referral_url}</Text>
         <CopyButton text={l.referral_url} label="Copy my link" done="Copied" />

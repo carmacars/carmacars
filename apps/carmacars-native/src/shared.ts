@@ -54,7 +54,7 @@ export { CAR_FILTER_ROWS, CAR_PARAMS, carChosen, carFacets, carPasses, carRefs, 
 export { isWords, wordFacts, wordsRef } from '../../../web/src/features/car-picker/typed.ts';
 // REQ-1123: the widgets' card and the trip's Live Activity
 export { liveProps } from '../../../web/src/features/glance/model.ts';
-export type { GlanceBoard, GlanceCard, GlanceNext, GlanceStat, GlanceTrip, GlanceView, GlanceWork, LiveKind } from '../../../web/src/features/glance/model.ts';
+export type { GlanceBoard, GlanceCar, GlanceCard, GlanceFace, GlanceNext, GlanceStat, GlanceTrip, GlanceView, GlanceWork, LiveKind } from '../../../web/src/features/glance/model.ts';
 // REQ-1190: what a spoken quote holds   web/src/features/dictation/extract.ts
 export { extractSpoken, spokenFinds, type Spoken } from '../../../web/src/features/dictation/extract.ts';
 // REQ-1361: Going out today, its groups and what a car still needs   web/src/features/bookings-now/today.ts

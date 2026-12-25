@@ -32,9 +32,9 @@ export const SoundSettings: ClientComp<{ userId: string }> = ({ p }) => {
   };
   return (
     <Card testID="sound-settings">
-      <H3>Sounds in this browser</H3>
-      <Small>A short sound plays while a CarmaCars tab is open. Nothing plays for your own actions.</Small>
-      <Check label="Play sounds. The speaker button at the top of every page does the same." on={prefs?.on ?? true} onChange={(on) => { if (prefs) set({ ...prefs, on }); }} testID="sound-on" />
+      <H3>Sounds</H3>
+      <Small>A short sound plays while the app is open. Nothing plays for your own actions.</Small>
+      <Check label="Play sounds" on={prefs?.on ?? true} onChange={(on) => { if (prefs) set({ ...prefs, on }); }} testID="sound-on" />
       {KINDS.map((k) => (
         <View key={k}>
           <Row>

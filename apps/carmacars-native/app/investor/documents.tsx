@@ -19,7 +19,7 @@ export default function Documents() {
   const current: Key = INVESTOR_DOC_TAB_LIST.find((t) => t.key === tab)?.key ?? 'statements';
   const sign = useInvestor<SignList>('investor.signList', 'investor.signList');
   return (
-    <Screen testID="investor-documents" onRefresh={sign.reload} refreshing={sign.refreshing}>
+    <Screen grouped testID="investor-documents" onRefresh={sign.reload} refreshing={sign.refreshing}>
       <Stack.Screen options={{ title: DOCS.title }} />
       <Tabs tabs={INVESTOR_DOC_TAB_LIST} current={current} counts={{ sign: sign.data?.open.length ?? 0 }} onChange={(k) => router.setParams({ tab: k === 'statements' ? undefined : k })} />
       {current === 'sign' ? <SignTab l={sign} /> : current === 'files' ? <FilesTab /> : current === 'library' ? <LibraryTab /> : <StatementsTab />}

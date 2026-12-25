@@ -39,5 +39,5 @@ export function DateSearch() {
 }
 
 const s = StyleSheet.create({
-  search: { gap: space.lg, padding: space.lg, marginTop: space.md, backgroundColor: color.white, borderRadius: radius.lg, ...shadow }
+  search: { gap: 14, padding: space.lg, backgroundColor: color.white, borderRadius: radius.lg, ...shadow }
 });

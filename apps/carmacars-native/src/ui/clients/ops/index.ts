@@ -11,6 +11,7 @@ import { PhoneTimeline } from './PhoneTimeline';
 import { CallBody } from './CallBody';
 import { HistoryRows } from './HistoryRows';
 import { RenterNotesLoader } from './RenterNotes';
+import { ReplyChannels } from './ReplyChannels';
 
 // REQ-842 slice 5 (Admin rest): the native counterparts of the website's client components in this area, by the
 // website's id (module#Export, the id the screen route sends).
@@ -27,5 +28,6 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/phone/PhoneTimeline.tsx#PhoneTimeline': PhoneTimeline,
   'features/phone/client.tsx#CallBody': CallBody,
   'features/caller/RenterNotes.tsx#RenterNotesLoader': RenterNotesLoader,
+  'features/reply-channels/ReplyChannels.tsx#ReplyChannels': ReplyChannels,
   'features/visitors/HistoryRows.tsx#HistoryRows': HistoryRows
 };

@@ -25,7 +25,7 @@ export default function InvestorTab() {
   ];
   const reinvesting = h.investments.length > 0 && h.investments.every((x) => x.mode === 'reinvest');
   return (
-    <Screen onRefresh={l.reload} refreshing={l.refreshing} testID="investor-home">
+    <Screen onRefresh={l.reload} refreshing={l.refreshing} testID="investor-home" grouped>
       <Tabs.Screen options={{ title: HOME.title }} />
       <ActionTiles items={attention} title={HOME.needsYou} />
       <Hero testID="investor-hero" kicker={HOME.kicker(h.agreement?.agreement_number ?? null)} title={h.investor.legal_name}
@@ -44,7 +44,6 @@ export default function InvestorTab() {
             { key: 'ret', label: HOME.chartReturns, values: plan.chart.returns, tone: 'accent' },
             { key: 'proj', label: HOME.chartProjected, values: plan.chart.projected, tone: 'dash' }]} />
         </> : undefined} />
-      <VisitorPulse />
       {h.investments.map((x) => {
         const locked = x.lockup_end_date > today;
         const total = Math.max(1, (Date.parse(x.lockup_end_date) - Date.parse(x.investment_date)) / 86_400_000);
@@ -101,6 +100,7 @@ export default function InvestorTab() {
           <Button label={HOME.deckOpen} onPress={() => go('/investor/deck')} testID="deck-open" style={{ marginTop: space.md }} />
         </Panel>
       ) : null}
+      <VisitorPulse />
       <Traction t={traction} today={today} portal />
       <WhatsNew feed={feed} compact onAll={() => go('/investor/updates')} />
       {h.requests.length > 0 ? (

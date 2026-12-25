@@ -21,7 +21,7 @@ export async function ApiAccessPage({ adminId }: { adminId: string }) {
       {!v.enabled && <p className="alert alert--warn" role="status">API access is off (Settings &gt; Program, api_access_enabled): every key and connection is refused.</p>}
       <section className="pt-card adm-card stack" aria-labelledby="api-h-setup">
         <div className="pt-card__head"><h2 className="d4" id="api-h-setup">Connect Claude</h2></div>
-        <p className="alert alert--info" role="note" data-testid="api-connect-claude"><b>Connect from Claude:</b> in Claude, Settings &gt; Connectors &gt; Add custom connector, paste <code className="pt-mono">{CONNECTOR_URL}</code>, press Connect and sign in here as an Admin.</p>
+        <p className="alert alert--info" role="note" data-testid="api-connect-claude"><span><b>Connect from Claude:</b> in Claude, Settings &gt; Connectors &gt; Add custom connector, paste <code className="pt-mono">{CONNECTOR_URL}</code>, press Connect and sign in here as an Admin.</span></p>
         <p>Claude can then run CarmaCars for you, as you: bookings, offers, payments, refunds, returns, cars, rates, listings, owners, invoices, staff and hiring.</p>
         <ol className="stack">
           <li><b>Claude (claude.ai, Desktop or the phone app):</b> Settings &gt; Connectors &gt; Add custom connector. Name it CarmaCars and paste the address <code className="pt-mono">{mcp}</code>. Press Connect: Claude opens CarmaCars, you sign in (with your second step), choose what it may do and press Allow. It stays connected for 30 days of use; disconnect it here or in Claude.</li>

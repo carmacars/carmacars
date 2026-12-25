@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Dimensions, Image, PixelRatio, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { captureScreen } from 'react-native-view-shot';
-import { color, radius, space, TOUCH, type } from '@/theme';
-import { Button, Notice, Small } from '@/ui/kit';
+import { TOUCH, color, font, radius, space, textSize, type } from '@/theme';
+import { Icon } from '@/ui/icons';
+import { Button, Notice } from '@/ui/kit';
+import { Nothing } from '@/ui/look';
 import { useApp } from '@/app-state';
 import { APP_VERSION } from '@/native';
 import type { ActResult } from '@/api/portal';
@@ -53,6 +55,7 @@ export const BugReportButton: ClientComp<{ portal: 'admin' | 'staff' | 'field'; 
   const [happened, setHappened] = useState('');
   const [expected, setExpected] = useState('');
   const [steps, setSteps] = useState('');
+  const [more, setMore] = useState(false);
   const [severity, setSeverity] = useState<Severity | ''>('');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<{ number: string; blocks: boolean } | null>(null);
@@ -114,70 +117,76 @@ export const BugReportButton: ClientComp<{ portal: 'admin' | 'staff' | 'field'; 
     <HeadButton g="bug" label={busy === 'capture' ? 'Capturing…' : 'Report a bug'} onPress={() => void start()} disabled={busy === 'capture'} testID="bug-report-open" />
     <Sheet open={open} title={sent ? `Thank you: ${sent.number} is sent` : 'Report a bug'} onClose={() => setOpen(false)} testID="bug-report-dialog">
       {sent ? (<>
-        <Text style={[type.body, { marginBottom: space.md }]}>The Admins see it with the page, your phone and its last errors. {sent.blocks ? 'They are alerted now.' : ''} You can follow its status in My bug reports.</Text>
-        <View style={s.acts}>
-          <Button label="My bug reports" variant="outline" onPress={mine} testID="bug-report-mine" style={s.btn} />
-          <Button label="Close" onPress={() => setOpen(false)} style={s.btn} />
+        <Nothing icon="tick" title={`${sent.number} is sent`} body={`The Admins see it with the page, your phone and its last errors. ${sent.blocks ? 'They are alerted now. ' : ''}You can follow its status in My bug reports.`} />
+        <Button label="Close" onPress={() => setOpen(false)} />
+        <Button label="My bug reports" variant="ghost" onPress={mine} testID="bug-report-mine" />
+      </>) : (<View testID="bug-report-form" style={{ gap: 18 }}>
+        <Area label="What happened?" need value={happened} onChange={setHappened} rows={4} max={4000} testID="bug-report-happened" note={left > 0 ? `${left} more characters` : 'Thank you'}
+          placeholder="What you did and what you saw" />
+        <View>
+          <Text style={s.label} accessibilityRole="header">How bad is it? <Text style={{ color: color.red }}>*</Text></Text>
+          <View accessibilityRole="radiogroup" style={s.group}>
+            {SEVERITIES.map(([k, l], i) => (
+              <Pressable key={k} accessibilityRole="radio" accessibilityLabel={l} accessibilityState={{ checked: severity === k }} onPress={() => setSeverity(k)} style={({ pressed }) => [s.radio, i > 0 && s.line, pressed && { opacity: 0.6 }]} testID={`bug-report-sev-${k}`}>
+                <Text style={[type.body, { flex: 1, minWidth: 0, color: color.ink }, severity === k && { fontFamily: font.semi }]}>{l}</Text>
+                <View style={[s.dot, severity === k && s.dotOn]}>{severity === k ? <Icon name="tick" size={14} tint={color.white} stroke={3} /> : null}</View>
+              </Pressable>
+            ))}
+          </View>
         </View>
-      </>) : (<View testID="bug-report-form">
-        <Small style={{ marginBottom: space.md }}>This page, your phone and its recent errors are attached. Passwords are hidden in the picture.</Small>
-        <Area label="What happened?" need value={happened} onChange={setHappened} rows={4} max={4000} testID="bug-report-happened"
-          placeholder="What you did, what you saw (an error message, a wrong number, a button that does nothing)" />
-        <Small style={{ marginTop: -space.sm, marginBottom: space.md }}>{left > 0 ? `${left} more characters` : 'Thank you'}</Small>
-        <Area label="What did you expect?" value={expected} onChange={setExpected} rows={2} max={2000} testID="bug-report-expected" />
-        <Area label="Steps to make it happen again (optional)" value={steps} onChange={setSteps} rows={3} max={4000} placeholder={'1. Open ...\n2. Press ...'} testID="bug-report-steps" />
-        <Text style={[type.label, { marginBottom: space.xs }]} accessibilityRole="header">How bad is it? <Text style={{ color: color.red }}>*</Text></Text>
-        <View accessibilityRole="radiogroup" style={{ marginBottom: space.md }}>
-          {SEVERITIES.map(([k, l]) => (
-            <Pressable key={k} accessibilityRole="radio" accessibilityLabel={l} accessibilityState={{ checked: severity === k }} onPress={() => setSeverity(k)} style={s.radio} testID={`bug-report-sev-${k}`}>
-              <View style={[s.dot, severity === k && s.dotOn]}>{severity === k ? <View style={s.dotIn} /> : null}</View>
-              <Text style={type.body}>{l}</Text>
-            </Pressable>
-          ))}
+        <View>
+          <Text style={s.label}>Pictures ({pics.length} of {MAX_SHOTS})</Text>
+          <View style={s.pics}>
+            {pics.map((x, i) => (
+              <View key={x.uri} style={s.pic}>
+                <Image source={{ uri: x.uri }} style={StyleSheet.absoluteFill} accessibilityLabel={x.auto ? 'Picture of this page' : `Picture ${i + 1}`} resizeMode="cover" />
+                <Pressable accessibilityRole="button" accessibilityLabel="Remove" onPress={() => setPics((cur) => cur.filter((_, j) => j !== i))} style={s.off}><View style={s.offIn}><Icon name="close" size={14} tint={color.white} stroke={2.4} /></View></Pressable>
+              </View>
+            ))}
+            {pics.length < MAX_SHOTS ? (<>
+              <Pressable accessibilityRole="button" accessibilityLabel="Add a picture" onPress={() => void choose()} testID="bug-report-file" style={({ pressed }) => [s.pic, s.add, pressed && { opacity: 0.6 }]}><Icon name="image" size={26} /><Text style={s.addT}>Add a picture</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Capture my screen" onPress={() => void grabScreen()} style={({ pressed }) => [s.pic, s.add, pressed && { opacity: 0.6 }]}><Icon name="camera" size={26} /><Text style={s.addT}>Capture my screen</Text></Pressable>
+            </>) : null}
+          </View>
         </View>
-        <Text style={[type.label, { marginBottom: space.xs }]}>Pictures ({pics.length} of {MAX_SHOTS})</Text>
-        <View style={s.pics}>
-          {pics.map((x, i) => (
-            <View key={x.uri} style={s.pic}>
-              <Image source={{ uri: x.uri }} style={s.thumb} accessibilityLabel={x.auto ? 'Picture of this page' : `Picture ${i + 1}`} resizeMode="cover" />
-              <Button label="Remove" variant="outline" onPress={() => setPics((cur) => cur.filter((_, j) => j !== i))} style={{ marginBottom: 0 }} />
-            </View>
-          ))}
+        {more || expected || steps ? (<>
+          <Area label="What did you expect?" value={expected} onChange={setExpected} rows={2} max={2000} testID="bug-report-expected" />
+          <Area label="Steps to make it happen again (optional)" value={steps} onChange={setSteps} rows={3} max={4000} placeholder={'1. Open ...\n2. Press ...'} testID="bug-report-steps" />
+        </>) : <Pressable accessibilityRole="button" onPress={() => setMore(true)} testID="bug-report-more" style={[s.group, s.radio]}><Icon name="plus" size={20} /><Text style={[type.body, { flex: 1, minWidth: 0, color: color.ink }]}>What you expected, and the steps</Text></Pressable>}
+        <View>
+          {error ? <View testID="bug-report-error"><Notice tone="bad">{error}</Notice></View> : null}
+          <Button label={busy === 'send' ? 'Sending…' : 'Send report'} busy={busy === 'send'} onPress={() => void send()} testID="bug-report-send" />
+          <Text style={s.fine}>This page, your phone and its recent errors are attached. Passwords are hidden in the picture.</Text>
+          <Button label="My bug reports" variant="ghost" onPress={mine} style={{ marginBottom: 0 }} />
         </View>
-        <View style={s.acts}>
-          <Button label="Add a picture" variant="outline" disabled={pics.length >= MAX_SHOTS} onPress={() => void choose()} testID="bug-report-file" style={s.btn} />
-          <Button label="Capture my screen" variant="outline" disabled={pics.length >= MAX_SHOTS} onPress={() => void grabScreen()} style={s.btn} />
-        </View>
-        {error ? <View style={{ marginTop: space.sm }} testID="bug-report-error"><Notice tone="bad">{error}</Notice></View> : null}
-        <View style={[s.acts, { marginTop: space.md }]}>
-          <Button label="Cancel" variant="ghost" onPress={() => setOpen(false)} style={s.btn} />
-          <Button label="My bug reports" variant="outline" onPress={mine} style={s.btn} />
-        </View>
-        <Button label={busy === 'send' ? 'Sending…' : 'Send report'} busy={busy === 'send'} onPress={() => void send()} testID="bug-report-send" />
       </View>)}
     </Sheet>
   </>);
 };
 
-function Area({ label, need, value, onChange, rows, max, placeholder, testID }: { label: string; need?: boolean; value: string; onChange: (v: string) => void; rows: number; max: number; placeholder?: string; testID?: string }) {
+function Area({ label, need, value, onChange, rows, max, placeholder, testID, note }: { label: string; need?: boolean; value: string; onChange: (v: string) => void; rows: number; max: number; placeholder?: string; testID?: string; note?: string }) {
   return (
-    <View style={{ marginBottom: space.md }}>
-      <Text style={[type.label, { marginBottom: space.xs }]}>{label}{need ? <Text style={{ color: color.red }}> *</Text> : null}</Text>
-      <TextInput value={value} onChangeText={onChange} multiline maxLength={max} placeholder={placeholder} placeholderTextColor={color.muted} accessibilityLabel={label}
-        style={[s.area, { minHeight: Math.max(TOUCH, rows * 22 + space.md) }]} textAlignVertical="top" testID={testID} />
+    <View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 8 }}><Text style={s.label}>{label}{need ? <Text style={{ color: color.red }}> *</Text> : null}</Text>{note ? <Text style={[s.fine, { marginTop: 0 }]}>{note}</Text> : null}</View>
+      <TextInput value={value} onChangeText={onChange} multiline maxLength={max} placeholder={placeholder} placeholderTextColor={color.mark} accessibilityLabel={label}
+        style={[s.area, { minHeight: Math.max(TOUCH, rows * 22 + space.lg) }]} textAlignVertical="top" testID={testID} />
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  acts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  btn: { flexGrow: 1, marginBottom: 0 },
-  area: { ...type.body, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, padding: space.sm, backgroundColor: color.field },
-  radio: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TOUCH },
-  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center' },
-  dotOn: { borderColor: color.red },
-  dotIn: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.red },
-  pics: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.sm },
-  pic: { width: 104, alignItems: 'center', gap: 2 },
-  thumb: { width: 104, height: 140, borderRadius: radius.sm, borderWidth: 1, borderColor: color.line, backgroundColor: color.track }
+  label: { fontFamily: font.semi, fontSize: textSize.sub, lineHeight: 20, color: color.ink, marginBottom: 8 },
+  fine: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 18, color: color.groupedText, marginTop: 4, textAlign: 'center' },
+  area: { ...type.body, color: color.ink, borderRadius: radius.lg, padding: 14, backgroundColor: color.grouped },
+  group: { borderRadius: radius.lg, backgroundColor: color.grouped, overflow: 'hidden' },
+  radio: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingHorizontal: 14, paddingVertical: 8 },
+  line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.onDarkStrong },
+  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: color.groupedMark, alignItems: 'center', justifyContent: 'center' },
+  dotOn: { borderColor: color.red, backgroundColor: color.red },
+  pics: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  pic: { width: 98, height: 128, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: color.hair },
+  add: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8, backgroundColor: color.grouped },
+  addT: { fontFamily: font.medium, fontSize: textSize.xs, lineHeight: 17, color: color.ink, textAlign: 'center' },
+  off: { position: 'absolute', top: 0, right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  offIn: { width: 26, height: 26, borderRadius: 13, backgroundColor: color.scrimDark, alignItems: 'center', justifyContent: 'center' }
 });

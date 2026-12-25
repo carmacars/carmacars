@@ -74,8 +74,8 @@ export function elapsedClock(startedAt: string, now: number): string {
 
 // ---------------------------------------------------------------- the availability grid (shift-picker.ts)
 export const PARTS = [
-  { key: 'am', label: 'Morning', short: 'AM', hours: '6 AM to 12 PM' },
-  { key: 'pm', label: 'Afternoon', short: 'PM', hours: '12 to 5 PM' },
+  { key: 'am', label: 'Morning', short: 'AM', hours: '6 AM to noon' },
+  { key: 'pm', label: 'Afternoon', short: 'PM', hours: 'Noon to 5 PM' },
   { key: 'eve', label: 'Evening', short: 'Eve', hours: '5 to 11 PM' }
 ] as const;
 export type PartKey = typeof PARTS[number]['key'];
@@ -111,4 +111,4 @@ export function availabilityWords(slots: string[] | null | undefined): string {
 }
 
 // REQ-1116: the field portal's tabs come from the website's own model (build once; the copy here had lost Camera)
-export { activeTab, fieldTabs, lateDay, officeNote, type Tab } from '../../../../../../web/src/features/field-portal/model.ts';
+export { lateDay, officeNote } from '../../../../../../web/src/features/field-portal/model.ts';

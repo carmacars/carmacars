@@ -10,7 +10,7 @@ export const metadata = pageMeta({ title: 'Admin guide', path: '/admin/guide', n
 export default async function AdminGuide() {
   const { user } = await requireAdmin('/admin/guide');
   return (<>
-    <nav className="row small gd-noprint" aria-label="Every guide" style={{ flexWrap: 'wrap', gap: 'var(--s-3)' }}>
+    <nav className="row small gd-noprint" aria-label="Every guide" style={{ flexWrap: 'wrap', columnGap: 'var(--s-3)', rowGap: 'var(--s-1)' }}>
       <span className="muted">Guides:</span>{GUIDE_PORTALS.map((p) => <Link prefetch={false} key={p} className="link" href={p === 'admin' ? '/admin/guide' : `/admin/guide/${p}`} aria-current={p === 'admin' ? 'page' : undefined}>{GUIDE_NAME[p]}</Link>)}
       <Link prefetch={false} className="link" href="/admin/settings/guides">Edit the guides</Link>
     </nav>

@@ -213,6 +213,7 @@ export const LISTS = {
   'trackers-unpaired': 'last_seen',
   'turo-trips': 'ends_at',
   'unmatched-emails': 'received_at',
+  'unmatched-filed': 'received_at',
   'unmatched-threads': 'last_at',
   'vendor-invoices': 'invoice_on',
   'vendor-invoices-review': 'invoice_on'

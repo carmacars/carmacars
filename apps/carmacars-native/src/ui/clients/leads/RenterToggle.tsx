@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Badge, Busy, Button, Small } from '@/ui/kit';
+import { RowButton } from '../common/parts';
 import type { ClientComp, ClientCtx } from '../types';
 import { $, contextLine, d, DEPOSIT_WORDS, owedWords, signalGroup, statusWord, t, type LeadContext, type Signal } from './model';
 import { useLeads } from './parts';
@@ -27,7 +28,7 @@ export const RenterToggle: ClientComp<{ lead: string; portal: Portal; renterLink
   };
   return (
     <View>
-      <Button label={open ? 'Hide the person' : 'The person'} variant="ghost" onPress={() => void toggle()} testID="lead-renter-toggle" />
+      <RowButton label={open ? 'Hide the person' : 'The person'} variant="ghost" onPress={() => void toggle()} testID="lead-renter-toggle" />
       {open ? (pending && !c ? <Busy label="Loading everything we know…" rows={3} />
         : err ? <Text accessibilityRole="alert" style={type.small}>{err}</Text>
           : c ? <Appear><RenterContext c={c} portal={portal} renterLink={renterLink} ctx={ctx} /></Appear> : null) : null}
@@ -41,7 +42,7 @@ const B = ({ children }: { children: ReactNode }) => <Text style={{ fontFamily: 
 const Red = ({ children }: { children: ReactNode }) => <Text style={{ fontFamily: font.semi, color: color.red }}>{children}</Text>;
 const Line = ({ children, muted }: { children: ReactNode; muted?: boolean }) => <Text style={[type.small, { color: muted ? color.muted : color.body, marginBottom: space.xs }]}>{children}</Text>;
 const None = ({ what }: { what: string }) => <Line muted>{what}</Line>;
-const Go = ({ label, onPress }: { label: string; onPress: () => void }) => <Text accessibilityRole="link" onPress={onPress} style={{ color: color.red, textDecorationLine: 'underline' }}>{label}</Text>;
+const Go = ({ label, onPress }: { label: string; onPress: () => void }) => <Text accessibilityRole="link" onPress={onPress} style={{ color: color.red }}>{label}</Text>;
 
 function Section({ title, n, children, testId, open: first = false }: { title: string; n?: number; children: ReactNode; testId: string; open?: boolean }) {
   const [open, setOpen] = useState(first);

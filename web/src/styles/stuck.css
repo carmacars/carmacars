@@ -26,7 +26,4 @@
   :root { --dock-h: calc(64px + env(safe-area-inset-bottom, 0px)); }
   body:has(.vc-launch) .stk { bottom: calc(var(--dock-h) + var(--s-2)); }
   body:has(.vc-launch) .adm__main { padding-bottom: calc(var(--dock-h) + var(--s-3)); }
-  /* the field portal's tab bar is pinned to the bottom too: the Call button rides above it */
-  body:has(.fp-tabs) .vc-launch { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
-  body:has(.fp-tabs) .stk { bottom: calc(4.75rem + 64px + env(safe-area-inset-bottom, 0px)); }
 }

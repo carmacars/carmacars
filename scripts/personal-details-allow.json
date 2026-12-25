@@ -11,7 +11,10 @@
   "system.gserviceaccount.com",
   "carmacars-test.iam.gserviceaccount.com",
   "example.iam.gserviceaccount.com",
-  "x.iam.gserviceaccount.com"
+  "x.iam.gserviceaccount.com",
+  "supabase.com",
+  "homedepot.com",
+  "order.homedepot.com"
  ],
  "emails": [
   "+claudebot@anthropic.com",
@@ -36,6 +39,7 @@
   "bob@gmail.com",
   "c@d.ca",
   "ci@users.noreply.github.com",
+  "else.m1380@gmail.com",
   "fe.%@applicant-mail.ca",
   "fe.idle@applicant-mail.ca",
   "fe.quick@applicant-mail.ca",
@@ -58,6 +62,7 @@
   "sam@gmail.com",
   "sam@x.com",
   "service@imagin.studio",
+  "shop.m1380@gmail.com",
   "sns.ca-central-1.amazonaws.com@evil.com",
   "spider-feedback@bytedance.com",
   "support@info.airwallex.com",

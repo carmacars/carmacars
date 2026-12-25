@@ -6,6 +6,7 @@ import { useId, useMemo, useState, useTransition } from 'react';
 import { CarFilterBar, useCarFilter } from '@/features/car-picker/CarFilter';
 import { money } from '@/lib/format';
 import './availability.css';
+import type { CarPic } from '@/features/phone/Phone';
 
 // Release 44 (2792): which cars are free for the customer's dates, above the calendar of every portal that books cars
 // (Admin, customer service, Sales; fleet reads it too). Pick the pickup and the return: every car is Available or Not
@@ -22,7 +23,7 @@ const fmt = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { ti
 const AVAIL_FIRST = 6;
 const BLOCKING = new Set(['booked', 'on_rent', 'placeholder', 'maintenance', 'blocked', 'out_of_service', 'exit']);
 
-export function AvailabilityView({ data, from, to, base, canOffer, error }: { data: AvailData | null; from: string; to: string; base: '/admin' | '/staff'; canOffer: boolean; error?: string | null }) {
+export function AvailabilityView({ data, from, to, base, canOffer, error }: { data: AvailData | null; from: string; to: string; base: '/admin' | '/staff'; canOffer: boolean; error?: string | null; /** the cars' pictures, drawn by the app (REQ-1323) */ pics?: Record<string, CarPic> }) {
   const router = useRouter();
   const sp = useSearchParams();
   const id = useId();

@@ -26,7 +26,7 @@ export function AgreementView({ blocks, id = 'agreement', label = 'Rental agreem
               <div key={i} className="table-scroll" tabIndex={0} role="region" aria-label={b.head.join(' and ')}>
                 <table className={`data${b.kv ? ' data--kv' : ''}`}>
                   <thead><tr>{b.head.map((h, k) => <th key={k} scope="col">{h}</th>)}</tr></thead>
-                  <tbody>{b.rows.map((r, k) => <tr key={k}>{r.map((c, j) => (j === 0 ? <th key={j} scope="row">{inline(c)}</th> : <td key={j}>{inline(c)}</td>))}</tr>)}</tbody>
+                  <tbody>{b.rows.map((r, k) => <tr key={k}>{r.map((c, j) => (j === 0 ? <th key={j} scope="row">{inline(c)}</th> : <td key={j} data-label={!b.kv && b.head.length > 2 ? b.head[j] : undefined}>{inline(c)}</td>))}</tr>)}</tbody>
                 </table>
               </div>
             );
@@ -35,7 +35,7 @@ export function AgreementView({ blocks, id = 'agreement', label = 'Rental agreem
               <div key={i} className="table-scroll" tabIndex={0} role="region" aria-label="Signatures">
                 <table className="data">
                   <thead><tr><th scope="col">Party</th><th scope="col">Name</th><th scope="col">Electronic signature</th><th scope="col">Date and time</th></tr></thead>
-                  <tbody>{b.rows.map((r, k) => <tr key={k}><th scope="row">{r.party}</th><td>{r.name}</td><td>{r.signature}</td><td>{r.when}</td></tr>)}</tbody>
+                  <tbody>{b.rows.map((r, k) => <tr key={k}><th scope="row">{r.party}</th><td data-label="Name">{r.name}</td><td data-label="Signature">{r.signature}</td><td data-label="When">{r.when}</td></tr>)}</tbody>
                 </table>
               </div>
             );

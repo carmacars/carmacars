@@ -1,5 +1,6 @@
 // The vehicle pages (migration 0097): slugs, unit conversions, the gate, the catalog normaliser and the page text.
 //   node --test --experimental-strip-types src/features/vehicles/vehicles.test.ts   (npm run test:unit)
+import { withArticle } from '../../lib/article.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -168,6 +169,9 @@ test('what changed between years, and how a trim differs, come from the data', (
 });
 
 test('titles and descriptions are unique per page and never use an em dash', () => {
+  // "Rent a Acura" was on the live site (Dec 25)
+  for (const [w, a] of [['Acura', 'an'], ['Audi A4', 'an'], ['Honda Civic', 'a'], ['2022 Audi A4', 'a'], ['SUV', 'an'], ['RAM 1500', 'a'], ['MINI Cooper', 'a'], ['BMW X5', 'a']] as const) assert.equal(withArticle(w), `${a} ${w}`);
+  assert.ok(titleFor({ make: 'Acura', model: 'MDX' }).startsWith('Rent an Acura MDX'));
   const pages = [
     { make: 'Volkswagen' }, { make: 'Volkswagen', model: 'Jetta' }, { make: 'Volkswagen', model: 'Jetta', year: 2020 }, { make: 'Volkswagen', model: 'Jetta', year: 2021 },
     { make: 'Volkswagen', model: 'Jetta', year: 2020, trim: 'Sportline' }, { make: 'Volkswagen', model: 'Jetta', year: 2020, trim: 'Highline' }

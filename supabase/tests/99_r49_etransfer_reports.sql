@@ -72,8 +72,8 @@ select test.eq('the report is open, numbered ET-', (select status || '/' || (rep
 select test.eq('Sales recorded no money: no payment, no manual payment, still waiting for payment',
   (select count(*) from manual_payments where booking_id = (test.etrb('b1')).id)::text || '/' || (select count(*) from payments where booking_id = (test.etrb('b1')).id and status = 'succeeded' and method = 'e_transfer')::text
     || '/' || (test.etrb('b1')).status::text, '0/0/pending_payment');
-select test.eq('two To dos: Finance and the Admins', (select string_agg(t.queue, ',' order by t.queue) from tasks t
-  where t.task_type = 'etransfer_check' and t.related_id = (test.etrv('r1') ->> 'id')::uuid and t.status = 'open'), 'admin,finance');
+select test.eq('one To do, for Finance (REQ-1377: no twin for an Admin)', (select string_agg(t.queue, ',' order by t.queue) from tasks t
+  where t.task_type = 'etransfer_check' and t.related_id = (test.etrv('r1') ->> 'id')::uuid and t.status = 'open'), 'finance');
 select test.eq('the To do is on the booking', (select count(*) from tasks t where t.task_type = 'etransfer_check' and t.booking_id = (test.etrb('b1')).id), 2::bigint);
 select test.eq('Finance and the Admins are told once, with the amount and the rep',
   (select count(*)::text || '/' || max(payload ->> 'reporter_name') || '/' || max(payload ->> 'etransfer_covers') from app_events where code = 'staff_etransfer_reported' and (payload ->> 'report_id') = test.etrv('r1') ->> 'id'),
@@ -118,7 +118,7 @@ select test.eq('sent back: declined with the reason, nothing recorded, still wai
   (select status || '/' || decline_reason from etransfer_reports where id = (test.etrv('r1') ->> 'id')::uuid) || '/'
     || (select count(*) from manual_payments where booking_id = (test.etrb('b1')).id)::text || '/' || (test.etrb('b1')).status::text,
   'declined/Nothing from this sender in the bank yet/0/pending_payment');
-select test.eq('both To dos are done', (select count(*) from tasks where task_type = 'etransfer_check' and related_id = (test.etrv('r1') ->> 'id')::uuid and status = 'done'), 2::bigint);
+select test.eq('the To do is done', (select count(*) from tasks where task_type = 'etransfer_check' and related_id = (test.etrv('r1') ->> 'id')::uuid and status = 'done'), 1::bigint);
 select test.eq('the rep is told, at their own address only',
   (select string_agg(x.audience || ':' || x.email, ',') from app_events e, app.notification_recipients(e, (select c from notification_catalogue c where c.code = 'staff_etransfer_declined')) x
     where e.code = 'staff_etransfer_declined' and (e.payload ->> 'report_id') = test.etrv('r1') ->> 'id'), 'staff_va_sales:etr_sales@example.test');
@@ -142,7 +142,7 @@ select test.eq('the report is confirmed with its payments', (select status || '/
   'confirmed/' || (select count(*)::text from manual_payments where booking_id = (test.etrb('b1')).id));
 select test.eq('the renter''s receipt went as for any payment recorded', (select count(*) > 0 from app_events where code = 'renter_payment_receipt' and (payload ->> 'booking_id')::uuid = (test.etrb('b1')).id), true);
 select test.eq('the rep is told it is confirmed', (select payload ->> 'booking_status' from app_events where code = 'staff_etransfer_confirmed' and (payload ->> 'report_id') = test.etrv('r2') ->> 'id'), 'Confirmed');
-select test.eq('the To dos are done', (select count(*) from tasks where task_type = 'etransfer_check' and related_id = (test.etrv('r2') ->> 'id')::uuid and status = 'done'), 2::bigint);
+select test.eq('the To do is done', (select count(*) from tasks where task_type = 'etransfer_check' and related_id = (test.etrv('r2') ->> 'id')::uuid and status = 'done'), 1::bigint);
 select test.eq('audit rows: the report and the confirmation', (select count(*) from audit_log where action in ('etransfer_report', 'etransfer_confirm') and entity_id = test.etrv('r2') ->> 'id'), 2::bigint);
 select test.throws('a booking no longer waiting for payment takes no report', $$select test.etr_report('etr_sales', 'b1', 5000, 'rental')$$, 'waiting for payment');
 

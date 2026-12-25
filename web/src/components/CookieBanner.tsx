@@ -2,6 +2,7 @@
 import Link from '@/components/Link';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { keepClear } from '@/features/live/clear-of';
 import type { CookieWording } from '@/lib/types';
 import { browserRpc } from '@/lib/browser-rpc';
 import { toast } from '@/lib/toast';
@@ -48,7 +49,10 @@ function CookieChoice({ w }: { w: CookieWording | null }) {
   const [analytics, setAnalytics] = useState(false);
   const [notice, setNotice] = useState(false);
   const [chip, setChip] = useState(false);
+  const chipBox = useRef<HTMLButtonElement>(null);
   const path = usePathname();
+  // the chip moves up off a button or a field it would cover, as the chat button does
+  useEffect(() => (chip && !show && chipBox.current ? keepClear(chipBox.current, ', main :is(h1, h2, h3, legend, label)') : undefined), [chip, show, path]);
   const firstPath = useRef(path);
 
   useEffect(() => {
@@ -130,7 +134,7 @@ function CookieChoice({ w }: { w: CookieWording | null }) {
         </section>
       )}
       {chip && !show && !notice && (
-        <button type="button" className="cookie-chip" onClick={() => { setChip(false); setShow(true); }} data-testid="cookie-chip">Cookies</button>
+        <button type="button" ref={chipBox} className="cookie-chip" onClick={() => { setChip(false); setShow(true); }} data-testid="cookie-chip">Cookies</button>
       )}
       {show && !notice && (
         <section className="cookie cookie--compact on-dark" aria-labelledby="ck-t" data-testid="cookie-banner">

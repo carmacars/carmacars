@@ -74,7 +74,7 @@ export const SignInSettings: ClientComp<{ state: State }> = ({ p, ctx }) => {
     <Card testID="signin-settings">
       <H3>Sign-in</H3>
       <Pair k="Email" v={state.email ? `${state.email}${state.email_verified ? '' : ' (not confirmed yet: open the link we emailed)'}` : 'None yet'} />
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 8 }}>
         <View style={{ flex: 1 }}><Pair k="Phone" v={state.phone_verified && state.phone ? formatPhone(state.phone) : state.phone_on_file ? `${formatPhone(state.phone_on_file)} (contact number, not verified)` : 'Not added'} /></View>
         {state.phone_verified && state.phone ? <Badge label="Verified" tone="ok" /> : null}
       </View>

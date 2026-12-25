@@ -2,6 +2,7 @@ import Link from '@/components/Link';
 import { door } from '@/server/door';
 import { Act } from '@/features/admin/Act';
 import { $, BookingLink, Kv, PageHead, Table, Tabs } from '@/features/admin/ui';
+import { monthWord, sentence } from '@/features/admin/words';
 import { More } from '@/features/portal/Chrome';
 import { InviteLinkMaker } from './InviteLinkMaker';
 import { torontoToday } from '@/lib/dates';
@@ -35,10 +36,10 @@ export async function PartnersView({ userId, base, month }: { userId: string; ba
         { key: 'commission_effective_bps', label: 'Commission', num: true, render: (r) => r.payout_basis === 'purchase' ? 'None: we buy each rental' : `${r.commission_effective_bps / 100}%${r.commission_is_default ? ' (default)' : ''}` },
         { key: 'agreement_status', label: 'Agreement', render: (r) => r.agreement_status.replace(/_/g, ' ') },
         { key: 'insurance_warning', label: 'Insurance', render: (r) => r.insurance_warning ? <span className="adm-flag adm-flag--red">{r.insurance_warning}</span> : 'On file' },
-        { key: 'has_portal', label: 'Portal', render: (r) => (r.has_portal ? 'Yes' : 'No') }, { key: 'status', label: 'Status' }]} />
+        { key: 'has_portal', label: 'Portal', render: (r) => (r.has_portal ? 'Yes' : 'No') }, { key: 'status', label: 'Status', render: (r) => sentence(r.status) }]} />
       {base === '/admin' && <More summary="Invite a new partner" testId="partner-invite-new"><p className="small muted">The link registers the company for the partner portal in about a minute: its contact, then a password link. One use; it expires.</p><InviteLinkMaker refresh={[`${base}/partners`]} /></More>}
-      {profit && <More summary={`Profit on partner cars we re-rent: ${$(profit.profit_cents)} in ${m}`} open={!!month} testId="partner-profit-report">
-        <Tabs label="Month" current={`${base}/partners?month=${m}`} items={months.map((x) => [`${base}/partners?month=${x}`, x])} />
+      {profit && <More summary={`Profit on partner cars we re-rent: ${$(profit.profit_cents)} in ${monthWord(m)}`} open={!!month} testId="partner-profit-report">
+        <Tabs label="Month" current={`${base}/partners?month=${m}`} items={months.map((x) => [`${base}/partners?month=${x}`, monthWord(x)])} />
         <Kv rows={[['Charged to renters', $(profit.charge_cents)], ['Paid to partners', $(profit.cost_cents)], ['Profit', $(profit.profit_cents)], ['Cost not written yet', `${profit.cost_missing} booking${profit.cost_missing === 1 ? '' : 's'}`]]} />
         <Table order="totals by booking, no date" rows={profit.rows} empty="No bookings of these cars this month." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> },
           { key: 'partner', label: 'Partner' }, { key: 'vehicle', label: 'Car' }, { key: 'charge_cents', label: 'Charged', num: true, render: (r) => $(r.charge_cents) },

@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import './sales-leads.css';
 import { Filters, t, Table } from '@/features/admin/ui';
+import { PhoneTop } from '@/features/phone/Work';
 import { minutes, pct, type CallTeam, type Dashboard, type Figures, type FollowUp } from './model';
 
 const PERIODS: Array<['today' | 'week' | 'month', string]> = [['today', 'Today'], ['week', 'This week'], ['month', 'This month']];
@@ -15,14 +16,17 @@ function SalesDashboardTiles({ f, testId, all = false }: { f: Figures; testId: s
 /** A salesperson's own numbers (their home and the lead list): claimed, won, close rate = won / claimed, contacted %,
  *  average time from claim to first contact, claims that ran out; today, this week, this month. */
 export function SalesDashboard({ d, base }: { d: Dashboard; /** the lead list, when this is not already on it */ base?: string }) {
+  const of = (f: Figures, k: string) => [{ key: `${k}c`, icon: 'users', value: f.claimed, label: 'Leads claimed' }, { key: `${k}w`, icon: 'star', value: f.won, label: 'Won' }, { key: `${k}r`, icon: 'chart', value: pct(f.close_rate, f.claimed), label: 'Close rate' }, { key: `${k}t`, icon: 'phone', value: pct(f.contacted_pct, f.claimed), label: 'Contacted' },
+    { key: `${k}f`, icon: 'clock', value: minutes(f.first_contact_minutes), label: 'First contact in' }, { key: `${k}x`, icon: 'alert', value: f.expired, label: 'Claims that ran out' }];
   return (
+    <PhoneTop section testId="sales-dashboard" lead="My leads" day={`${d.active} claimed now of ${d.max_active} · ${d.open_pool} open in the pool`} figures={of(d.today, 'd')} periods={[['Today', of(d.today, 'd')], ['This week', of(d.week, 'w')], ['This month', of(d.month, 'm')]]} menu={base ? [{ label: 'Open the lead list', href: base, icon: 'list' }] : []}>
     <section className="va-section pu-panel" aria-labelledby="sl-dash-h" data-testid="sales-dashboard">
       <div className="va-section__head"><h2 className="va-section__title" id="sl-dash-h">My leads</h2>
         <p className="va-section__note">{d.active} claimed now of {d.max_active} · {d.open_pool} open in the pool{base && <> · <Link prefetch={false} className="link" href={base}>Open the lead list</Link></>}</p></div>
       <h3 className="small">Today</h3><SalesDashboardTiles f={d.today} testId="sales-dash-today" />
       <details><summary className="small link">This week and this month</summary>
         {PERIODS.slice(1).map(([k, l]) => <div key={k} className="stack" style={{ gap: 'var(--s-2)', marginTop: 'var(--s-3)' }}><h3 className="small">{l}</h3><SalesDashboardTiles f={d[k]} testId={`sales-dash-${k}`} all /></div>)}</details>
-    </section>
+    </section></PhoneTop>
   );
 }
 

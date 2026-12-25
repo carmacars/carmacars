@@ -91,7 +91,7 @@ export const GeminiStudio: ClientComp<{ cars: Car[]; copies: MarketingItem[] }> 
     setFill(j?.ok ? `${j.queued ?? 0} views of ${j.cars ?? 0} cars queued. They show here within a few minutes.` : j?.message ?? (r.ok ? 'Could not queue the cars.' : r.message));
     ctx.reload();
   };
-  const carLink = (slug: string | null) => (slug ? <Pressable accessibilityRole="link" onPress={() => ctx.open(`/cars/${slug}`)} hitSlop={8}><Text style={[type.small, { color: color.red, textDecorationLine: 'underline' }]}>Car page</Text></Pressable> : null);
+  const carLink = (slug: string | null) => (slug ? <Pressable accessibilityRole="link" onPress={() => ctx.open(`/cars/${slug}`)} hitSlop={8}><Text style={[type.small, { color: color.red }]}>Car page</Text></Pressable> : null);
   return (
     <View style={{ gap: space.md }}>
       <Wrap>
@@ -100,12 +100,12 @@ export const GeminiStudio: ClientComp<{ cars: Car[]; copies: MarketingItem[] }> 
       </Wrap>
       {fill ? <Small>{fill}</Small> : null}
       {p.cars.length === 0 ? <Small>No view is waiting for an image. Queue the next cars to start.</Small> : <CarList rows={p.cars}>{(c) => (
-        <Appear key={c.vehicleId}><Card testID="gs-car"><Row style={{ justifyContent: 'space-between' }}><H3>{c.car}</H3>{carLink(c.slug)}</Row>
+        <Appear key={c.vehicleId}><Card testID="gs-car"><Row style={{ justifyContent: 'space-between' }}><H3 style={{ flexShrink: 1 }}>{c.car}</H3>{carLink(c.slug)}</Row>
           {c.items.map((it) => <View1 key={it.photoId} it={fromView(it)} onDone={() => setTimeout(() => ctx.reload(), 1500)} />)}</Card></Appear>)}</CarList>}
       <H2>Marketplace and social photos</H2>
       <Small>Each copy of a car&apos;s marketing set that needs a new place or a person.</Small>
       {p.copies.length === 0 ? <Small>No Marketplace or social copy is waiting for an image.</Small> : <CarList rows={groupCopies(p.copies)}>{(c) => (
-        <Appear key={c.vehicleId}><Card testID="gs-copies"><Row style={{ justifyContent: 'space-between' }}><H3>{c.car}</H3>{carLink(c.slug)}</Row>
+        <Appear key={c.vehicleId}><Card testID="gs-copies"><Row style={{ justifyContent: 'space-between' }}><H3 style={{ flexShrink: 1 }}>{c.car}</H3>{carLink(c.slug)}</Row>
           {c.items.map((it) => <View1 key={it.copyId} it={fromCopy(it)} onDone={() => setTimeout(() => ctx.reload(), 1500)} />)}</Card></Appear>)}</CarList>}
     </View>
   );

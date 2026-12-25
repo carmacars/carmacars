@@ -17,7 +17,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/staff/PayDetails.tsx#PayDetails': PayDetails,
   'features/staff/ResignForm.tsx#ResignForm': ResignForm,
   'features/staff-onboarding/MemberTag.tsx#MemberTag': MemberTag,
-  'features/staff-onboarding/SignNow.tsx#SignNow': SignNow,
+  'features/staff-onboarding/SignNow.tsx#StaffOnboardingSignNow': SignNow,
   'app/staff/welcome/TaskDone.tsx#TaskDone': TaskDone,
   'app/staff-restore/RestoreButton.tsx#RestoreButton': RestoreButton,
   'features/signing/PackageSignForm.tsx#PackageSignForm': PackageSignForm,

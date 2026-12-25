@@ -415,3 +415,24 @@
 /* 5136: a salesperson's shift claims waiting for an Admin */
 .fd-claims { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
 .fd-claims li { overflow-wrap: anywhere; text-wrap: pretty; }
+
+/* REQ-1367: the answer at the top of a check-in and the one ID step */
+.fd-go-card { border: 3px solid var(--fd-rule); border-radius: var(--r-3); padding: var(--s-4); display: grid; gap: var(--s-3); background: var(--fd-surface); }
+.fd-go-card.is-go { border-color: var(--fd-ink); background: var(--fd-ink); color: var(--fd-bg); }
+.fd-go-card.is-stop { border-color: var(--red-600); }
+.fd-go-card__h { margin: 0; font-size: 2rem; line-height: 1.1; }
+.fd-go-card.is-go .fd-go-card__h::before { content: "✓ "; }
+.fd-go-card.is-stop .fd-go-card__h { color: var(--red-600); }
+.fd-go-card__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.fd-go-card__list > li { border-top: 2px solid var(--fd-hair); padding-top: var(--s-3); display: grid; gap: var(--s-2); }
+.fd-go-card__list > li > p { margin: 0; font-weight: 700; font-size: 1.0625rem; }
+.fd-id, .fd-id__driver { display: grid; gap: var(--s-2); }
+.fd-id__who { margin: 0; }
+.fd-id__pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.fd-id__shot { margin: 0; display: grid; gap: var(--s-1); align-content: start; min-width: 0; }
+.fd-id__shot.is-licence_back { grid-column: 1 / -1; grid-template-columns: 8rem 1fr; align-items: center; }
+.fd-id__shot img, .fd-id__none { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; max-height: 22rem; object-fit: contain; border: 2px solid var(--fd-rule); border-radius: var(--r-2); background: var(--fd-surface); }
+.fd-id__shot.is-licence_back img, .fd-id__shot.is-licence_back .fd-id__none { aspect-ratio: 3 / 2; }
+.fd-id__shot figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-1); font-weight: 600; }
+.fd-id__yes { min-height: 3.5rem; font-size: 1.125rem; }
+.fd-go-card__money { list-style: none; margin: var(--sp-3) 0 0; padding: var(--sp-2) 0 0; border-top: 1px solid currentColor; }

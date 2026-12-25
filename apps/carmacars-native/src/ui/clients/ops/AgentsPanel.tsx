@@ -183,7 +183,7 @@ export const AgentsPanel: ClientComp<{ data: AgentOverview }> = ({ p, ctx }) => 
               {r.agent ? <Small>Account: {r.agent}{r.last_seen ? `. Last call ${when(r.last_seen)}` : '. Has not called yet'}</Small> : null}
               {agentSilent(r) ? <View testID="ag-silent"><Notice tone="bad">Work is waiting and this agent has not called for 15 minutes: check that the office PC is on and signed in.</Notice></View> : null}
               <Chat role={r} items={data.items} onDone={refresh} />
-              <Setup role={r} admins={data.admins} onDone={refresh} />
+              <Disc title="Setup"><Setup role={r} admins={data.admins} onDone={refresh} /></Disc>
             </View>))}
         </Card>
       ) : null}

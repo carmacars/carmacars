@@ -4,21 +4,32 @@ import { type } from '@/theme';
 import { Field, Notice } from '@/ui/kit';
 import type { ClientComp, ClientCtx } from '../types';
 import { carChangePayload, carLabel, previewLine, typedRental, type CarOptions, type CarPreview, type PriceChoice } from './pure';
-import { Btn, Msg, Pick, Radios, refusal, Sheet, Small, useMoneyAct, useRun, type MsgState } from './parts';
+import { Btn, Msg, Radios, refusal, Sheet, Small, useMoneyAct, useRun, type MsgState } from './parts';
 import { CarPick } from '../common/car-pick';
 
 // REQ-842: web/src/features/booking-page/CarChange.tsx#CarChange: change the car before pickup, keep the same price or adjust
 // it; the preview is the database's own result of the change, rolled back (car_change_preview).
-interface Props { booking: string; opts: CarOptions; refresh: string[] }
+interface Props { booking: string; refresh: string[] }
 export const CarChange: ClientComp<Props> = ({ p, ctx }) => <Change {...p} ctx={ctx} />;
 
-function Change({ booking, opts, ctx }: Props & { ctx: ClientCtx }) {
+function Change({ booking, ctx }: Props & { ctx: ClientCtx }) {
   const { fn, offers } = useMoneyAct();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState<{ vehicle: string; price: PriceChoice; rental: string; reason: string }>({ vehicle: '', price: 'keep', rental: '', reason: '' });
   const [preview, setPreview] = useState<{ key: string; data: CarPreview } | null>(null);
   const [msg, setMsg] = useState<MsgState>(null);
   const [pending, run] = useRun();
+  // REQ-1053: the cars and their prices are read when the form opens, not with the page
+  const [cars, setCars] = useState<CarOptions['cars'] | null>(null);
+  useEffect(() => {
+    if (!open || cars) return;
+    let live = true;
+    void fn<CarOptions>('money.offersRead', { what: 'car_change_options', p: { booking } }).then((r) => {
+      if (!live) return;
+      if (r.ok) setCars(r.data.cars); else setMsg({ ok: false, text: refusal(r) });
+    });
+    return () => { live = false; };
+  }, [open, cars, booking]); // eslint-disable-line react-hooks/exhaustive-deps
   const badRental = f.price === 'adjust' && Number.isNaN(typedRental(f.rental) ?? 0);
   const ask = open && f.vehicle && !badRental ? JSON.stringify(carChangePayload({ booking, ...f, reason: 'Preview' })) : null;
   const shown = ask && preview?.key === ask ? preview.data : null;
@@ -49,7 +60,7 @@ function Change({ booking, opts, ctx }: Props & { ctx: ClientCtx }) {
       {msg?.ok ? <Text accessibilityLiveRegion="polite" style={type.small} testID="car-change-done">{msg.text}</Text> : null}
       <Sheet open={open} onClose={() => setOpen(false)} title="Change the car before pickup" testID="car-change-form">
         <CarPick label="The new car (free for these dates)" value={f.vehicle} onChange={(v) => setF((s) => ({ ...s, vehicle: v }))} testID="car-change-vehicle"
-          placeholder={opts.cars.length ? 'Choose the car' : 'No other car is free for these dates'} options={opts.cars.map((v) => [v.vehicle_id, carLabel(v)] as [string, string])} />
+          placeholder={!cars ? 'Finding the free cars' : cars.length ? 'Choose the car' : 'No other car is free for these dates'} disabled={!cars?.length} options={(cars ?? []).map((v) => [v.vehicle_id, carLabel(v)] as [string, string])} />
         <Radios label="The price" value={f.price} onChange={(v) => setF((s) => ({ ...s, price: v as PriceChoice }))} testID="car-change"
           options={[['keep', 'Keep the same price (rental, fees and total as booked)'], ['adjust', 'Adjust the price']]} />
         {f.price === 'adjust' ? <Field label="Rental charge for the whole trip, before fees and tax ($)" keyboardType="decimal-pad" value={f.rental} onChangeText={(v) => setF((s) => ({ ...s, rental: v }))}

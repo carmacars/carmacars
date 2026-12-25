@@ -1,11 +1,15 @@
 // r48: the name of an optional email in Notifications > Email preferences. The catalogue's subject is a template
 // ("{{discount_percent}}% off your next CarmaCars rental"), so it is never shown as it is: a plain name for the known
-// codes, otherwise the subject with every merge tag taken out. Pure: the preferences and the unit test read it.
+// codes, otherwise the subject with every merge tag taken out (the car's name is "your car"). Pure: the preferences and the unit test read it.
 const NAMES: Record<string, string> = {
   renter_comeback_1w: 'A discount a week after your rental',
   renter_comeback_1m: 'A discount a month after your rental',
   renter_promo_expiry_3d: 'Your discount code ends in 3 days',
   renter_promo_expiry_1d: 'Your discount code ends tomorrow',
+  renter_game_code: 'Your prize code from the game',
+  renter_game_code_reminder: 'A reminder of your prize code',
+  renter_game_code_reminder_3d: 'Your prize code ends in a few days',
+  renter_rewards_free_day_ending: 'Your free rental day ends soon',
   renter_review_request: 'Asking for your review',
   renter_review_preask: 'How was your trip',
   renter_review_ask: 'Asking for your review',
@@ -31,7 +35,7 @@ const NAMES: Record<string, string> = {
 
 /** a text with every {{tag}} (and its {{#if}} sections' tags) taken out, the spaces and punctuation left tidy */
 export function noTags(s: string | null | undefined): string {
-  return String(s ?? '').replace(/\{\{[^}]*\}\}%?/g, '').replace(/\s+([,.:;!?])/g, '$1').replace(/\s{2,}/g, ' ').replace(/^[\s,.:;]+/, '').replace(/[\s,:;]+$/, '').trim();
+  return String(s ?? '').replace(/(?:the |a |your )?\{\{vehicle_name\}\}/g, 'your car').replace(/\{\{[^}]*\}\}%?/g, '').replace(/\s+([,.:;!?])/g, '$1').replace(/\s{2,}/g, ' ').replace(/^[\s,.:;]+/, '').replace(/[\s,:;]+$/, '').trim();
 }
 
 export function prefLabel(code: string, subject: string | null | undefined): string {

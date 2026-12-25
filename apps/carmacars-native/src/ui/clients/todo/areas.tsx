@@ -1,9 +1,11 @@
-import { Fragment, isValidElement, useMemo, useState, type ReactNode } from 'react';
+import { isValidElement, useMemo, useState, type ReactNode } from 'react';
 import { FadeRow } from '@/ui/fade-row';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Icon } from '@/ui/icons';
-import { useButtonPlace } from '@/ui/screen/place';
-import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { Icon, type IconName } from '@/ui/icons';
+import { IconTile, RAISED } from '@/ui/look';
+import { LineCtx } from '../phone/work';
+import { rowLook, useButtonPlace } from '@/ui/screen/place';
+import { color, font, space, textSize } from '@/theme';
 import { Appear, Button } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { CarFilterBar, useCarKeeps } from '../common/car-filter';
@@ -15,7 +17,15 @@ import { CountChip, kitVariant, Sheet } from './parts';
 type When = 1 | 2 | 3;
 interface AreaSection { area: string; label: string; counts: Record<When, number>; summary: string; open: boolean; lines: Array<{ key: string; when: When; cars?: string[]; node: ReactNode }> }
 const WHEN_LABEL: Array<['all' | When, string]> = [['all', 'All'], [1, 'Now'], [2, 'Today'], [3, 'When you can']];
+const AREA_ICON: Record<string, IconName> = { bookings: 'calendar', chats: 'chat', money: 'money', cars: 'car', staff: 'users', site: 'shield', other: 'list' };
 const drawn = (n: unknown): ReactNode => (isValidElement(n) || typeof n === 'string' || typeof n === 'number' || Array.isArray(n) ? (n as ReactNode) : null);
+
+/** The reason a drawn line gives (PhoneLine's row), looked up through what draws it. */
+function whyOf(n: unknown): string | null {
+  if (!isValidElement(n)) return null;
+  const nodes = (n.props as { nodes?: Array<{ p?: { row?: { note?: string | null } } }> }).nodes;
+  return nodes?.[0]?.p?.row?.note ?? null;
+}
 
 export const TodoAreas: ClientComp<{ sections: AreaSection[] }> = ({ p, ctx, kids }) => {
   // REQ-1356: with cars chosen, a line stays when one of its cars passes; the counts follow
@@ -31,26 +41,33 @@ export const TodoAreas: ClientComp<{ sections: AreaSection[] }> = ({ p, ctx, kid
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const total = (w: 'all' | When) => sections.reduce((n, s) => n + (w === 'all' ? s.lines.length : (s.counts[w] ?? 0)), 0);
   const shown = sections.map((s) => ({ ...s, lines: s.lines.filter((l) => when === 'all' || l.when === when) })).filter((s) => s.lines.length > 0);
+  // the first thing a person waits for is shown large, above its area; a reason said on the row above is not said again
+  const first = when === 'all' ? shown[0]?.lines[0] : undefined;
+  const lead = first?.when === 1 ? first : undefined;
   return (
-    <View style={{ gap: space.md }} testID="todo-areas">
+    <View style={{ gap: 12 }} testID="todo-areas">
       <CarFilterBar p={{ refs }} ctx={ctx} kids={kids} />
       <FadeRow contentContainerStyle={st.filter} accessibilityRole="radiogroup" accessibilityLabel="Show by urgency" testID="todo-filter">
         {WHEN_LABEL.map(([w, l]) => <CountChip key={String(w)} label={l} n={total(w)} on={when === w} disabled={w !== 'all' && total(w) === 0} onPress={() => setWhen(w)} />)}
       </FadeRow>
+      {lead ? <LineCtx.Provider value={{ lead: true }}>{drawn(lead.node)}</LineCtx.Provider> : null}
       {shown.map((s) => {
         const isOpen = open[s.area] ?? (s.open || when !== 'all');
+        const lines = s.lines.filter((l) => l !== lead);
+        if (!lines.length) return null;
         return (
-          <View key={s.area} style={st.area} testID={`todo-area-${s.area}`}>
+          <View key={s.area} style={[RAISED, { paddingHorizontal: 14 }]} testID={`todo-area-${s.area}`}>
             <Pressable onPress={() => setOpen((x) => ({ ...x, [s.area]: !isOpen }))} accessibilityRole="button" accessibilityState={{ expanded: isOpen }}
-              accessibilityLabel={`${s.label}, ${s.lines.length}. ${s.summary}`} style={[st.head, isOpen && st.headOpen]}>
-              <View style={{ flex: 1, flexShrink: 1 }}>
-                <Text style={[type.body, { fontFamily: font.displayHeavy, color: color.ink }]}>{s.label}</Text>
-                <Text style={type.small}>{s.summary}</Text>
+              accessibilityLabel={`${s.label}, ${s.lines.length}. ${s.summary}`} style={({ pressed }) => [st.head, pressed && { opacity: 0.6 }]}>
+              <IconTile icon={AREA_ICON[s.area] ?? 'list'} size={36} tint={s.counts[1] ? color.red : undefined} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={st.name}>{s.label}</Text>
+                <Text style={st.sum}>{s.summary}</Text>
               </View>
-              <Text style={[type.body, { color: s.counts[1] ? color.red : color.groupedText, fontVariant: ['tabular-nums'] }]}>{s.lines.length}</Text>
-              <View style={{ transform: [{ rotate: isOpen ? '90deg' : '0deg' }] }}><Icon name="next" size={16} tint={color.groupedMark} /></View>
+              <Text style={[st.n, s.counts[1] ? { color: color.red } : null]}>{s.lines.length}</Text>
+              <View style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint={color.groupedMark} /></View>
             </Pressable>
-            {isOpen ? <Appear>{s.lines.map((l) => <Fragment key={l.key}>{drawn(l.node)}</Fragment>)}</Appear> : null}
+            {isOpen ? <Appear>{lines.map((l, i) => <View key={l.key} style={st.hair}><LineCtx.Provider value={{ hideNote: i > 0 && whyOf(l.node) === whyOf(lines[i - 1]!.node) }}>{drawn(l.node)}</LineCtx.Provider></View>)}</Appear> : null}
           </View>
         );
       })}
@@ -64,7 +81,7 @@ export function PopBox({ label, title, children, variant = 'primary', testId }: 
   const place = useButtonPlace();
   return (
     <>
-      {place === 'card' ? <Button label={label} variant="text" flat onPress={() => setOpen(true)} hint="Opens a pop-up" testID={testId} />
+      {place === 'row' || place === 'hero' ? <Button label={label} {...rowLook(place, variant === 'primary')} size="sm" flat onPress={() => setOpen(true)} hint="Opens a pop-up" testID={testId} /> : place === 'card' ? <Button label={label} variant="text" flat onPress={() => setOpen(true)} hint="Opens a pop-up" testID={testId} />
         : <Button label={label} variant={kitVariant(variant)} flat={!!place} onPress={() => setOpen(true)} hint="Opens a pop-up" testID={testId} />}
       <Sheet open={open} onClose={() => setOpen(false)} title={title} testID={testId ? `${testId}-dialog` : undefined}>{children}</Sheet>
     </>
@@ -75,10 +92,9 @@ export const Pop: ClientComp<{ label: string; title: string; variant?: 'primary'
   <PopBox label={p.label} title={p.title} variant={p.variant} testId={p.testId}>{kids}</PopBox>;
 
 const st = StyleSheet.create({
-  // one row of chips that scrolls; each area a white group with hairline rows (REQ-998 design pass)
   filter: { flexDirection: 'row', gap: space.sm },
-  area: { borderRadius: 12, backgroundColor: color.field, paddingHorizontal: space.md },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TOUCH, paddingVertical: space.md },
-  headOpen: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
-  count: { minWidth: 32, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: color.track, alignItems: 'center' }
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10 },
+  name: { fontFamily: font.display, fontSize: textSize.lead, lineHeight: 22, color: color.ink }, sum: { fontFamily: font.text, fontSize: textSize.sm, lineHeight: 19, color: color.groupedText },
+  n: { fontFamily: font.display, fontSize: textSize.d4, lineHeight: 22, color: color.ink, fontVariant: ['tabular-nums'] },
+  hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.fillLine }
 });

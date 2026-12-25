@@ -1,6 +1,12 @@
 import 'server-only';
 import { door, rolesOf } from '@/server/door';
+import { rpc } from '@/lib/db/repo';
+import { moverUrl } from '@/lib/movers';
+import { photoUrl } from '@/lib/photo';
+import { publicEnv } from '@/lib/public-env';
 import { glanceView, type GlanceInput, type GlanceView } from '@/features/glance/model';
+
+type Cut = { path: string; width: number; height: number };
 
 // REQ-1123: the widgets' and the Live Activity's read (route `glance`). Each part is the same read its portal page makes
 // (Admin To do's count, the staff Today list's check-ins and check-outs, the renter home's trip clock, the owner home's
@@ -9,7 +15,7 @@ export async function glanceFor(u: { id: string; email: string; aal: 'aal1' | 'a
   const roles = await rolesOf(u.id);
   const staffish = roles.admin || roles.staff || roles.field || !!roles.va;
   const week = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const [need, handovers, trip, month, home, incident, dash, paid, sales, live] = await Promise.all([
+  const [need, handovers, mine, month, home, incident, dash, paid, sales, live] = await Promise.all([
     roles.admin
       ? door<import('@/features/admin/todo/types').Todo>(u.id, 'ops_read', 'admin_todo', {}, u.aal)
           .then(async (d) => (await import('@/features/admin/todo/need')).needCount(d)).catch(() => null)
@@ -17,7 +23,7 @@ export async function glanceFor(u: { id: string; email: string; aal: 'aal1' | 'a
     staffish ? door<NonNullable<GlanceInput['handovers']>>(u.id, 'ops_read', 'handovers_today', {}, u.aal).catch(() => null) : Promise.resolve(null),
     roles.renter
       ? import('./renter-views').then((m) => m.homeView({ id: u.id, email: u.email }))
-          .then((h) => (h.hero?.clock ? { number: h.hero.number, car: h.hero.car, label: h.hero.clock.label, until: h.hero.clock.until } : null)).catch(() => null)
+          .then((h) => ({ trip: h.hero?.clock ? { number: h.hero.number, car: h.hero.car, label: h.hero.clock.label, until: h.hero.clock.until } : null, loyalty: h.loyalty })).catch(() => null)
       : Promise.resolve(null),
     roles.owner
       ? import('@/server/owner/data').then((d) => d.ownerMonthToDate({ id: u.id, email: u.email }))
@@ -40,7 +46,17 @@ export async function glanceFor(u: { id: string; email: string; aal: 'aal1' | 'a
     roles.admin ? Promise.resolve(null) : import('@/lib/db/repo').then((m) => m.rpc('server_live_facts', { p_user: u.id }, { role: 'service_role' })).then((r) => r as unknown as GlanceInput['live']).catch(() => null)]);
   const earned = month ? (await import('@/features/owner/now')).earnedThisMonth(month) : null;
   const carsOut = home ? home.vehicles.filter((v) => v.status === 'on_rent').map((v) => v.name) : null;
-  return glanceView({ now: new Date().toISOString(), roles: { admin: roles.admin, staff: staffish && !roles.admin, owner: roles.owner, renter: roles.renter }, need, handovers, trip, earned, carsOut, incident, dash, paid, sales, live, ownerTrips: month?.in_progress ?? null, ownerCars: home?.vehicles.length ?? null });
+  const trip = mine?.trip ?? null;
+  // REQ-1369: the cutouts of the cars the widget names (migration 7632); without them it draws icons
+  const vehicles = home?.vehicles ?? [];
+  const pics = await rpc('server_widget_cars', { p_bookings: [...(handovers ?? []).map((h) => h.booking_number), ...(trip ? [trip.number] : [])], p_vehicles: vehicles.map((v) => v.vehicle_id) }, { role: 'service_role' })
+    .then((x) => {
+      const got = x as unknown as { cars: Record<string, Cut>; stage: Cut | null };
+      const pic = (c: Cut) => ({ url: moverUrl(c.path, publicEnv.appUrl, photoUrl), width: c.width, height: c.height });
+      const key = (k: string) => { const v = vehicles.find((x) => x.vehicle_id === k); return v ? `v:${v.name}` : k; };
+      return { stage: got.stage ? pic(got.stage) : null, cars: Object.fromEntries(Object.entries(got.cars).map(([k, c]) => [key(k), pic(c)])) };
+    }).catch(() => null);
+  return glanceView({ now: new Date().toISOString(), roles: { admin: roles.admin, staff: staffish && !roles.admin, owner: roles.owner, renter: roles.renter }, need, handovers, trip, earned, carsOut, incident, dash, paid, sales, live, ownerTrips: month?.in_progress ?? null, ownerCars: home?.vehicles.length ?? null, pics, rewards: mine?.loyalty ? { points: mine.loyalty.points, tier: mine.loyalty.tier, line: mine.loyalty.ladder?.line ?? '' } : null });
 }
 
 /** REQ-1364: the same view for the server's own job (live-activity-push.ts), cards only. It reads no staff page: a portal read counts
