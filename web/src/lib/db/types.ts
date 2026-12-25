@@ -17621,7 +17621,6 @@ export type Database = {
       };
       live_activity_starts: {
         Row: {
-          app: string | null;
           id: string;
           user_id: string;
           push_token: string;
@@ -17630,9 +17629,9 @@ export type Database = {
           checked_at: string | null;
           updated_at: string;
           created_at: string;
+          app: string | null;
         };
         Insert: {
-          app?: string | null;
           id?: string;
           user_id: string;
           push_token: string;
@@ -17641,9 +17640,9 @@ export type Database = {
           checked_at?: string | null;
           updated_at?: string;
           created_at?: string;
+          app?: string | null;
         };
         Update: {
-          app?: string | null;
           id?: string;
           user_id?: string;
           push_token?: string;
@@ -17652,12 +17651,12 @@ export type Database = {
           checked_at?: string | null;
           updated_at?: string;
           created_at?: string;
+          app?: string | null;
         };
         Relationships: [];
       };
       live_activity_tokens: {
         Row: {
-          app: string | null;
           id: string;
           user_id: string;
           kind: string;
@@ -17666,9 +17665,9 @@ export type Database = {
           last_hash: string | null;
           sent_at: string | null;
           created_at: string;
+          app: string | null;
         };
         Insert: {
-          app?: string | null;
           id?: string;
           user_id: string;
           kind: string;
@@ -17677,9 +17676,9 @@ export type Database = {
           last_hash?: string | null;
           sent_at?: string | null;
           created_at?: string;
+          app?: string | null;
         };
         Update: {
-          app?: string | null;
           id?: string;
           user_id?: string;
           kind?: string;
@@ -17688,6 +17687,7 @@ export type Database = {
           last_hash?: string | null;
           sent_at?: string | null;
           created_at?: string;
+          app?: string | null;
         };
         Relationships: [];
       };
