@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useApp, useAct, useLoad } from '@/app-state';
 import type { AccProfile } from '@/logic/account/shared';
-import { space, type } from '@/theme';
+import { space, textSize, type } from '@/theme';
 import { Avatar, Pill } from '@/ui/look';
 import { Busy, Button, Failed, Field, Screen, Small } from '@/ui/kit';
 import { AccountTabs, breakable, Dl, Say, Section } from '@/ui/account/parts';
@@ -34,7 +34,7 @@ export default function Profile() {
             <Avatar name={rn?.legal_name ?? p.user?.full_name ?? ''} size={56} tone="ink" />
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
               <Text style={type.h3} accessibilityLabel={`Legal name: ${rn?.legal_name ?? p.user?.full_name ?? ''}`}>{rn?.legal_name ?? p.user?.full_name ?? ''}</Text>
-              <Text style={[type.small, { fontSize: 15, lineHeight: 20 }]}>{breakable(p.user?.email ?? p.email ?? '')}</Text>
+              <Text style={[type.small, { fontSize: textSize.sub, lineHeight: 20 }]}>{breakable(p.user?.email ?? p.email ?? '')}</Text>
               <Pill label={rn ? STATUS[rn.identity_status] ?? rn.identity_status : 'Checked with your first booking'} tone={rn?.identity_status === 'verified' ? 'ok' : rn?.identity_status === 'rejected' ? 'red' : 'grey'} />
             </View>
           </View>

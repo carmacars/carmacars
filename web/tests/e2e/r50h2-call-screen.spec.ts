@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { acceptCookies, db, noOverflow } from './helpers';
+import { signQuo } from '../../src/features/phone/webhook';
+import { SAMPLES } from '../../src/features/phone/samples';
 
 // R50 hotfix 2: the call screen (VoiceDock). Twilio is mocked in the page: the token, the call's start on our server and the
 // Voice SDK itself (a fake Device whose call connects, mutes and disconnects like the real one). An Admin opens the keypad,
@@ -73,13 +75,157 @@ async function openCallScreen(page: Page) {
   if (await bar.isVisible()) await page.getByTestId('voice-expand').click();
 }
 
+// REQ-1178 and REQ-1192 run the same under Chromium and WebKit: a headless engine cannot show the computer's notification or
+// (WebKit on Linux) start its sound, so the page's Notification and the sound's notes are recorded instead.
+async function recordAlerts(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __notes: string[]; __tones: number; Notification: unknown; AudioContext?: typeof AudioContext };
+    w.__notes = []; w.__tones = 0;
+    class N { static permission = 'granted'; static requestPermission = async () => 'granted'; onclick = null; constructor(t: string) { w.__notes.push(t); } close() {} }
+    Object.defineProperty(window, 'Notification', { value: N, configurable: true, writable: true });
+    // the alerts invitation never shows to a test browser
+    Object.defineProperty(navigator, 'webdriver', { get: () => true, configurable: true });
+    if (w.AudioContext) {
+      const make = w.AudioContext.prototype.createOscillator;
+      w.AudioContext.prototype.createOscillator = function (this: AudioContext) { w.__tones++; return make.call(this); };
+      Object.defineProperty(w.AudioContext.prototype, 'state', { get: () => 'running', configurable: true });
+    }
+  });
+}
+const recorded = (page: Page) => page.evaluate(() => { const w = window as unknown as { __notes: string[]; __tones: number }; return { notes: [...w.__notes], tones: w.__tones }; });
+
+/** Every button of the phone, the caller panel's own two and its chips: what lies on its centre is the button itself. */
+async function callButtonsFree(page: Page, when: string) {
+  await expect.poll(() => page.evaluate(() => {
+    const all = [...document.querySelectorAll('.vc button, .vc-bar button, .cpop-card:first-of-type .cpop-tool, .cpop-chip')].filter((b) => b.getBoundingClientRect().width > 0);
+    if (!document.querySelector('[data-testid="voice-hangup"], [data-testid="voice-bar-end"]')) return ['no End button'];
+    return all.flatMap((b) => {
+      const r = b.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return t && b.contains(t) ? [] : [`${b.getAttribute('data-testid') ?? b.className} under ${t?.closest('[data-testid]')?.getAttribute('data-testid') ?? t?.className ?? 'nothing: off the screen'}`];
+    });
+  }), { message: `call buttons covered: ${when}`, timeout: 5000 }).toEqual([]);
+}
+/** One fast move, as a flick: the panel must not leave the screen. */
+async function drag(page: Page, handle: string, x: number, y: number) {
+  const b = (await page.locator(handle).first().boundingBox())!;
+  await page.mouse.move(b.x + 40, b.y + 6);
+  await page.mouse.down();
+  await page.mouse.move(x, y);
+  await page.mouse.up();
+}
+async function notice(sql: ReturnType<typeof db>, user: string, title: string, url: string) {
+  await sql`insert into notifications (user_id, code, title, body, url, dedupe_key) values (${user}, 'staff_renter_replied', ${title}, 'e2e', ${url}, ${`e2e:${randomUUID()}`})`;
+}
+
+/** REQ-1178 (guide, notes, live chat and an alert during a call never cover its buttons) and REQ-1192 (one alert: sound,
+ *  line on screen, the computer's notification, the row in Alerts), for one signed-in person. */
+async function popupsDuringCall(page: Page, sql: ReturnType<typeof db>, me: { id: string; base: '/admin' | '/staff' }) {
+  const tag = randomBytes(3).toString('hex');
+  const from = `+1416${String(2000000 + Math.floor(Math.random() * 7999999))}`;
+  await sql`insert into renters (legal_name, date_of_birth, mobile, email, identity_status) values (${`Callum Popup ${tag}`}, '1990-05-05', ${from}, ${`popup.${tag}@example.test`}, 'verified')`;
+  await page.getByTestId('voice-launch').click();
+  await page.getByTestId('voice-number').fill('6475550126');
+  await page.getByTestId('voice-call').click();
+  await expect(page.getByTestId('voice-hangup').or(page.getByTestId('voice-bar-end'))).toBeVisible();
+  const ours = (await sql<Array<{ n: string }>>`select app.phone_our_number() as n`)[0]!.n;
+  const body = JSON.parse(JSON.stringify(SAMPLES.callRinging)) as { id: string; data: { resource: Record<string, unknown>; context: Record<string, unknown> } };
+  body.id = `EV${randomUUID()}`;
+  Object.assign(body.data.resource, { id: `AC${tag}${tag}`, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+  body.data.context.participants = { workspace: [ours], external: [from], resolution: 'available' };
+  const raw = JSON.stringify(body);
+  const sent = await page.request.post('/api/webhooks/quo', { data: raw, headers: { 'content-type': 'application/json', ...(await signQuo(raw, 'whsec_' + 'Y2FybWFjYXJzLWxvY2FsLXF1by13ZWJob29rLXNlY3JldA==', `msg_${randomUUID()}`)) } });
+  expect(sent.status()).toBe(200);
+  try {
+    await sql`update phone_activity a set sent_by = ${me.id} from phone_threads t where t.id = a.thread_id and a.kind = 'call' and a.ended_at is null and t.number = ${from}`;
+    const card = page.getByTestId('caller-card').filter({ hasText: `Callum Popup ${tag}` });
+    await expect(card).toBeVisible({ timeout: 25_000 });
+    await callButtonsFree(page, 'the notes open');
+
+    // the guide: its menu, then a walk-through beside the notes
+    await page.getByTestId('account-menu-button').click();
+    await page.getByTestId('guide-me-open').click();
+    await expect(page.getByTestId('guide-me-menu')).toBeVisible();
+    await callButtonsFree(page, 'the guide menu open');
+    await page.locator('[data-testid^="guide-me-start-"]').first().click();
+    const guide = page.getByTestId('guide-me-card');
+    await expect(guide).toBeVisible({ timeout: 20_000 });
+    await page.getByTestId('caller-chip').filter({ hasText: `Callum Popup ${tag}` }).click();
+    await expect(card).toBeVisible();
+    await callButtonsFree(page, 'the guide and the notes open');
+    await expect.poll(() => page.evaluate(() => {
+      const r = document.querySelector('[data-testid="guide-me-exit"]')!.getBoundingClientRect();
+      return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[data-testid="guide-me-card"]');
+    }), { message: 'the guide is not stuck behind the call panel' }).toBe(true);
+
+    // the notes stay open, with the words typed, while the phone and the guide are used
+    await card.getByTestId('renter-note-body').fill('Half a note');
+    await page.getByTestId('voice-mute').or(page.getByTestId('voice-bar-mute')).click();
+    const at = (await guide.boundingBox())!;
+    await drag(page, '[data-testid="guide-me-card"]', at.x + 60, at.y + 90);
+    await callButtonsFree(page, 'the guide dragged');
+    await expect(card.getByTestId('renter-note-body')).toHaveValue('Half a note');
+    const view = page.viewportSize()!;
+    for (const [x, y] of [[view.width / 2, -600], [-600, view.height], [0, 0]] as const) {
+      await drag(page, '.cpop-head', x, y);
+      await callButtonsFree(page, `the notes dragged to ${x}, ${y}`);
+    }
+    const box = (await page.getByTestId('caller-popup').boundingBox())!;
+    expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width && box.y + box.height <= view.height, `the notes stay on the screen: ${JSON.stringify(box)}`).toBe(true);
+
+    // one alert during the call, with nobody looking at the page: all four, and the line waits until they are back
+    await page.evaluate(() => { document.hasFocus = () => false; });
+    const before = await recorded(page);
+    const title = `Test alert ${tag}: Dana wrote back`;
+    await notice(sql, me.id, title, `${me.base}/alerts`);
+    const line = page.getByTestId('pill').filter({ hasText: title });
+    await expect(line, 'the line on screen, in the words of the alert').toBeVisible({ timeout: 25_000 });
+    await expect.poll(async () => (await recorded(page)).notes, { message: "the computer's notification" }).toContain(title);
+    expect((await recorded(page)).tones, 'the sound').toBeGreaterThan(before.tones);
+    await callButtonsFree(page, 'an alert over the call');
+    await page.waitForTimeout(7000);
+    await expect(line, 'still there for someone who was away').toBeVisible();
+    await page.evaluate(() => { document.hasFocus = () => true; window.dispatchEvent(new Event('focus')); });
+    await expect(line, 'goes by itself once seen').toHaveCount(0, { timeout: 12_000 });
+
+    // both close
+    await guide.getByTestId('guide-me-exit').click();
+    await expect(guide).toHaveCount(0);
+    await card.getByTestId('caller-close').click();
+    await expect(card).toHaveCount(0);
+
+    // live chat, opened during the call without a page load
+    await page.getByTestId('account-menu-button').click();
+    await page.getByTestId('account-menu-panel').getByRole('link', { name: 'Visitors', exact: true }).click();
+    await page.waitForURL(/\/visitors/);
+    await page.locator('a[href*="view=chat"]').first().click();
+    await expect(page.getByTestId('chat-inbox')).toBeVisible({ timeout: 20_000 });
+    await callButtonsFree(page, 'live chat open');
+    await page.getByTestId('voice-hangup').or(page.getByTestId('voice-bar-end')).click();
+    await expect(page.getByTestId('voice-launch')).toBeVisible();
+
+    // the row of that same alert
+    await expect(page.getByTestId('alerts-bell-count')).toHaveText(/^[1-9]/); // an Admin also gets the alerts of what other tests do meanwhile
+    await page.goto(`${me.base}/alerts`, { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('alerts-feed').getByText(title)).toBeVisible();
+  } finally {
+    await sql`update phone_activity a set started_at = now() - interval '40 minutes', ended_at = now() - interval '35 minutes' from phone_threads t where t.id = a.thread_id and a.kind = 'call' and a.ended_at is null and t.number = ${from}`;
+  }
+}
+
 test('call screen: dial any number, connect, mute, hold, keypad, end; End while starting; pagehide keeps a connected call', async ({ page }) => {
+  test.setTimeout(300_000);
   const sql = db();
   const id = randomUUID(); const email = `admin.vc.${Date.now()}.${randomBytes(3).toString('hex')}@example.test`;
   await sql`insert into local_auth.users (id, email, password_hash) values (${id}, ${email}, ${hash(PW)})`;
   await sql`insert into users (id, email, full_name) values (${id}, ${email}, ${'Val Caller'})`;
   await sql`insert into user_roles (user_id, role) values (${id}, 'admin')`;
+  const rep = randomUUID(); const repEmail = `sales.vc.${Date.now()}.${randomBytes(3).toString('hex')}@example.test`;
+  await sql`insert into local_auth.users (id, email, password_hash) values (${rep}, ${repEmail}, ${hash(PW)})`;
+  await sql`insert into users (id, email, full_name) values (${rep}, ${repEmail}, ${'Sam Sales'})`;
+  await sql`insert into user_roles (user_id, role) values (${rep}, 'va')`;
+  await sql`insert into staff_profiles (user_id, home_address, home_postal_code, staff_type, va_function) values (${rep}, '1 Test Lane, Testville', 'X9X 9X9', 'va', 'sales')`;
   try {
+    await recordAlerts(page);
     const mock = await mockTwilio(page);
     await page.goto('/sign-in', { waitUntil: 'networkidle' });
     await acceptCookies(page);
@@ -173,8 +319,19 @@ test('call screen: dial any number, connect, mute, hold, keypad, end; End while 
     expect(mock.calls.at(-1)).toMatchObject({ action: 'phone_call', via: 'browser', number: MASKED, lead: LEAD, name: 'Lee Lead' });
     await page.getByTestId('voice-hangup').click();
     await expect(page.getByTestId('voice-launch')).toBeVisible();
+
+    await test.step('Admin: pop-ups and an alert during a call', () => popupsDuringCall(page, sql, { id, base: '/admin' }));
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.context().clearCookies();
+    await page.goto('/sign-in', { waitUntil: 'networkidle' });
+    await acceptCookies(page);
+    await page.locator('input[type="email"]').fill(repEmail);
+    await page.locator('input[type="password"]').fill(PW);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.waitForURL((u) => u.pathname.startsWith('/staff'), { timeout: 20_000 });
+    await test.step('Sales: pop-ups and an alert during a call', () => popupsDuringCall(page, sql, { id: rep, base: '/staff' }));
   } finally {
-    await sql`delete from user_roles where user_id = ${id}`.catch(() => undefined);
+    await sql`delete from user_roles where user_id in (${id}, ${rep})`.catch(() => undefined);
     await sql`update users set status = 'inactive' where id = ${id}`.catch(() => undefined);
     await sql.end();
   }

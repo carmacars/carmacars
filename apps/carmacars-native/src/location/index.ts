@@ -15,6 +15,7 @@ import { createClient, type Client } from '@/api/client';
 import { API_URL, APP_VERSION, PLATFORM, getFlag, sessionStore, setFlag } from '@/native';
 import { STATE_MS, type MyLocation } from '@/shared';
 import { TASK_OPTIONS, afterReport, decide, reportBody, shouldSend, wantsBackground, type Fix, type Grant, type Mode, type Perms, type Sent } from '@/logic/location';
+import { color } from '@/theme';
 
 export const LOCATION_TASK = 'carmacars-live-map';
 const NOTICE = { title: 'CarmaCars is sharing your location', body: 'Only while you are on shift or on a job. Turn it off in Profile, Location on the live map.' };
@@ -89,7 +90,7 @@ async function apply(next: Mode): Promise<void> {
       await Location.startLocationUpdatesAsync(LOCATION_TASK, {
         accuracy: Location.Accuracy.High, ...TASK_OPTIONS, deferredUpdatesInterval: TASK_OPTIONS.timeInterval,
         activityType: Location.ActivityType.AutomotiveNavigation, pausesUpdatesAutomatically: true, showsBackgroundLocationIndicator: true,
-        foregroundService: { notificationTitle: NOTICE.title, notificationBody: NOTICE.body, notificationColor: '#D0111B', killServiceOnDestroy: false }
+        foregroundService: { notificationTitle: NOTICE.title, notificationBody: NOTICE.body, notificationColor: color.red, killServiceOnDestroy: false }
       });
     } catch { next = 'off'; }
   }

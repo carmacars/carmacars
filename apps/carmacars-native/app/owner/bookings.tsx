@@ -57,7 +57,7 @@ export default function OwnerBookings() {
       <Stack.Screen options={{ title: CARS_TAB_LABELS.bookings }} />
       <Small style={{ marginBottom: space.md }}>{CARS.purposeBookings}</Small>
       {d.cars.length > 1 ? (
-        <FadeRow tint="#F2F2F7" contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.md }}>
+        <FadeRow tint={color.grouped} contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.md }}>
           <Chip label={BOOKINGS.allCars} on={!car} onPress={() => setCar(null)} testID="bookings-car-all" />
           {d.cars.map((c) => <Chip key={c.vehicle_id} label={c.name} on={car === c.vehicle_id} onPress={() => setCar(c.vehicle_id)} />)}
         </FadeRow>
@@ -83,7 +83,7 @@ export default function OwnerBookings() {
         <View testID="rental-history">
           <Tiles rows={h.totals} />
           {h.cars.length > 1 ? (
-            <FadeRow tint="#F2F2F7" contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.sm }}>
+            <FadeRow tint={color.grouped} contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.sm }}>
               <Chip label={HISTORY.allCars} on={!h.car} onPress={() => setHq({ ...hq, hcar: null, page: 1 })} />
               {h.cars.map((c) => <Chip key={c.vehicle_id} label={c.label} on={h.car === c.vehicle_id} onPress={() => setHq({ ...hq, hcar: c.vehicle_id, page: 1 })} />)}
             </FadeRow>

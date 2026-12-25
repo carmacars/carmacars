@@ -8,7 +8,7 @@ import { COLOR, type Available } from '@/shared';
 import { money, torontoDay } from '@/logic/format';
 import { FLEET as W, QUIZ, QUIZ_EMPTY, QUIZ_QUESTIONS, SEATS, SORTS, TRANS, fleetRows, quizFits, quizScore, quizSummary, type Avail, type Quiz } from '@/logic/book/web';
 import { shortDate } from '@/logic/book/dates';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, textSize, type } from '@/theme';
 import { IconTile, RAISED } from '@/ui/look';
 import { Icon } from '@/ui/icons';
 import { FadeRow } from '@/ui/fade-row';
@@ -109,20 +109,20 @@ export default function Cars() {
       <View style={s.bar}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${W.when}: ${when}`} onPress={() => setSheet('dates')} style={({ pressed }) => [RAISED, s.when, pressed && { backgroundColor: color.field }]} testID="fleet-dates-open">
           <IconTile icon="calendar" size={40} tone={hasDates ? 'ink' : 'light'} />
-          <View style={{ flex: 1, minWidth: 0 }}><Text style={[type.label, { fontSize: 16, lineHeight: 21 }]}>{W.when}</Text><Text style={[type.small, { fontSize: 15, lineHeight: 20, color: hasDates ? color.ink : color.muted }]} numberOfLines={2}>{when}</Text></View>
-          <Icon name="next" size={16} tint="#C4C4C7" />
+          <View style={{ flex: 1, minWidth: 0 }}><Text style={[type.label, { fontSize: textSize.body, lineHeight: 21 }]}>{W.when}</Text><Text style={[type.small, { fontSize: textSize.sub, lineHeight: 20, color: hasDates ? color.ink : color.muted }]} numberOfLines={2}>{when}</Text></View>
+          <Icon name="next" size={16} tint={color.groupedMark} />
         </Pressable>
       </View>
       {/* sort, filters, the saved cars and the kinds of car in one line that slides */}
-      <FadeRow tint="#F2F2F7" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.lg, paddingBottom: 4 }}>
-        <Pressable accessibilityRole="button" onPress={() => setSheet('filters')} style={({ pressed }) => [s.pill, chips.length > 0 && s.pillOn, pressed && { transform: [{ scale: 0.97 }] }]} testID="filters">
+      <FadeRow tint={color.grouped} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.lg, paddingBottom: 4 }}>
+        <Pressable hitSlop={4} accessibilityRole="button" onPress={() => setSheet('filters')} style={({ pressed }) => [s.pill, chips.length > 0 && s.pillOn, pressed && { transform: [{ scale: 0.97 }] }]} testID="filters">
           <View style={s.filterIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{[14, 8, 3].map((w) => <View key={w} style={[s.fl, { width: w }, chips.length > 0 && { backgroundColor: color.white }]} />)}</View>
           <Text style={[type.label, { color: chips.length ? color.white : color.ink }]}>{W.filters}{chips.length ? ` (${chips.length})` : ''}</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${W.sortBy}: ${SORTS.find(([v]) => v === sort)?.[1]}`} onPress={() => setSheet('sort')} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]}>
+        <Pressable hitSlop={4} accessibilityRole="button" accessibilityLabel={`${W.sortBy}: ${SORTS.find(([v]) => v === sort)?.[1]}`} onPress={() => setSheet('sort')} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]}>
           <Icon name="swap" size={16} /><Text style={[type.label, { color: color.ink }]} numberOfLines={1}>{SORTS.find(([v]) => v === sort)?.[1]}</Text></Pressable>
-        {saved.list.length ? <Pressable accessibilityRole="button" accessibilityLabel={`Saved (${saved.list.length})`} onPress={() => router.push('/saved' as never)} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]}>
+        {saved.list.length ? <Pressable hitSlop={4} accessibilityRole="button" accessibilityLabel={`Saved (${saved.list.length})`} onPress={() => router.push('/saved' as never)} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]}>
           <Icon name="heartOn" size={16} tint={color.red} /><Text style={[type.label, { color: color.ink }]}>Saved ({saved.list.length})</Text></Pressable> : null}
-        {d.used.map((c) => <Pressable key={c} accessibilityRole="button" accessibilityState={{ selected: cls.includes(c) }} onPress={() => setCls(toggle(cls, c))} style={({ pressed }) => [s.pill, cls.includes(c) && s.pillOn, pressed && { transform: [{ scale: 0.97 }] }]}>
+        {d.used.map((c) => <Pressable hitSlop={4} key={c} accessibilityRole="button" accessibilityState={{ selected: cls.includes(c) }} onPress={() => setCls(toggle(cls, c))} style={({ pressed }) => [s.pill, cls.includes(c) && s.pillOn, pressed && { transform: [{ scale: 0.97 }] }]}>
           <Text style={[type.label, { color: cls.includes(c) ? color.white : color.ink }]}>{labels[c] ?? c}</Text></Pressable>)}
       </FadeRow>
       <View style={{ paddingHorizontal: space.lg }}>
@@ -147,7 +147,7 @@ export default function Cars() {
     </View>
   );
   return (
-    <View style={{ flex: 1, backgroundColor: '#F2F2F7' }} testID="explore">
+    <View style={{ flex: 1, backgroundColor: color.grouped }} testID="explore">
       <CarsBar open={setSheet} on={chips.length} dated={hasDates} />
       <PullActions grouped glide onRefresh={fleet.reload} refreshing={fleet.refreshing} testID="explore-pull" padded={false} list={(pl) => (
       <FlatList {...pl} key={`cols-${lay.cols}`} numColumns={lay.cols} columnWrapperStyle={lay.cols > 1 ? { gap: lay.split ? Math.max(space.lg, lay.split.gap) : space.lg, paddingHorizontal: lay.gutter } : undefined}
@@ -225,7 +225,7 @@ export default function Cars() {
 const GREY500 = COLOR['grey-500'];
 const s = StyleSheet.create({
   when: { minHeight: 64, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  pill: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: '#DCDCE2', backgroundColor: color.white },
+  pill: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: color.fillLine, backgroundColor: color.white },
   pillOn: { backgroundColor: color.black, borderColor: color.black },
   bar: { paddingHorizontal: space.lg, paddingVertical: 12 },
   barRow: { flexDirection: 'row', gap: space.md, marginTop: space.md },

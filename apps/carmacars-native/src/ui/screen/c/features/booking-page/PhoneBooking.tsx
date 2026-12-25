@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { PhoneBookingProps } from '../../../../../../../../web/src/features/booking-page/PhoneBooking.tsx';
 import type { SNode } from '../../../../../shared.ts';
-import { color, font } from '@/theme';
+import { color, font, lift, radius, textSize } from '@/theme';
 import { Icon, type IconName } from '@/ui/icons';
 import { Button } from '@/ui/kit';
 import { useWindow } from '@/ui/layout';
@@ -56,7 +56,7 @@ function PhoneBooking({ p, kids, ctx }: ClientProps) {
             <Text testID="next-step-who" style={s.quiet}>Who: {step.who}</Text>
             {need.length ? <View testID="next-step-essentials" accessibilityLabel="Before the car goes out" style={{ gap: 6, marginTop: 8 }}>{need.map((e) => (
               <View key={e.key} testID={`essential-${e.key}`} accessible accessibilityLabel={`${e.done ? 'Done' : 'Needed'}: ${e.label}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-                <Icon name={e.done ? 'check' : 'alert'} size={18} tint={e.done ? '#34C759' : '#FF6961'} /><Text style={[s.need, e.done && { color: '#A1A1A8' }]}>{e.label}</Text>
+                <Icon name={e.done ? 'check' : 'alert'} size={18} tint={e.done ? color.go : color.onDarkRed} /><Text style={[s.need, e.done && { color: color.onDark }]}>{e.label}</Text>
               </View>))}</View> : null}
           </View>) : null}
         {main.length || act ? <RowPlace.Provider value="hero"><View style={{ gap: 8 }}>
@@ -97,19 +97,19 @@ function PhoneBooking({ p, kids, ctx }: ClientProps) {
 }
 registerClient('features/booking-page/PhoneBooking.tsx#PhoneBooking', PhoneBooking);
 
-const GREY = '#6E6E73', LIGHT = '#A1A1A8', HAIR = '#E3E3E8';
+const GREY = color.groupedText, LIGHT = color.onDark, HAIR = color.hair;
 const s = StyleSheet.create({
-  hero: { backgroundColor: '#0C0C0D', borderRadius: 20, overflow: 'hidden', boxShadow: '0px 2px 6px rgba(0,0,0,0.10), 0px 12px 28px rgba(0,0,0,0.14)' },
-  car: { fontFamily: font.displayHeavy, fontSize: 24, lineHeight: 29, letterSpacing: -0.4, color: color.white },
-  quiet: { fontFamily: font.text, fontSize: 14, lineHeight: 19, color: LIGHT },
-  seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: '#3A3A3C' },
-  say: { fontFamily: font.semi, fontSize: 17, lineHeight: 23, color: color.white },
-  need: { fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: color.white, flexShrink: 1 },
+  hero: { backgroundColor: color.stage, borderRadius: radius.lg, overflow: 'hidden', boxShadow: lift.stage },
+  car: { fontFamily: font.displayHeavy, fontSize: textSize.figure, lineHeight: 29, letterSpacing: -0.4, color: color.white },
+  quiet: { fontFamily: font.text, fontSize: textSize.sm, lineHeight: 19, color: LIGHT },
+  seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: color.nightLine },
+  say: { fontFamily: font.semi, fontSize: textSize.lead, lineHeight: 23, color: color.white },
+  need: { fontFamily: font.medium, fontSize: textSize.sub, lineHeight: 20, color: color.white, flexShrink: 1 },
   who: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: 14 },
-  name: { fontFamily: font.display, fontSize: 18, lineHeight: 23, color: color.ink }, sub: { fontFamily: font.text, fontSize: 14, lineHeight: 19, color: GREY },
+  name: { fontFamily: font.display, fontSize: textSize.d4, lineHeight: 23, color: color.ink }, sub: { fontFamily: font.text, fontSize: textSize.sm, lineHeight: 19, color: GREY },
   dates: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: HAIR, padding: 14 },
   dateR: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: HAIR, paddingLeft: 14, marginLeft: 14 },
-  k: { fontFamily: font.text, fontSize: 13, lineHeight: 17, color: GREY }, day: { fontFamily: font.display, fontSize: 18, lineHeight: 23, color: color.ink, marginTop: 1 },
-  facts: { flexDirection: 'row', gap: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: HAIR, padding: 14 }, fact: { fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink, fontVariant: ['tabular-nums'] },
-  circleBox: { alignItems: 'center', gap: 6, minWidth: 64 }, circle: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }, circleT: { fontFamily: font.medium, fontSize: 13, lineHeight: 17, color: color.ink }
+  k: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 17, color: GREY }, day: { fontFamily: font.display, fontSize: textSize.d4, lineHeight: 23, color: color.ink, marginTop: 1 },
+  facts: { flexDirection: 'row', gap: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: HAIR, padding: 14 }, fact: { fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink, fontVariant: ['tabular-nums'] },
+  circleBox: { alignItems: 'center', gap: 6, minWidth: 64 }, circle: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }, circleT: { fontFamily: font.medium, fontSize: textSize.xs, lineHeight: 17, color: color.ink }
 });

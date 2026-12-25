@@ -219,7 +219,7 @@ export default function TripScreen() {
         <Section testID="trip-more">
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: moreOpen }} onPress={() => setMoreOpen(!moreOpen)} testID="trip-more-menu" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
             <IconTile icon="list" /><Text style={[type.body, { fontFamily: font.semi, color: color.ink, flex: 1 }]}>More options for this trip</Text>
-            <View style={moreOpen ? { transform: [{ rotate: '180deg' }] } : undefined}><Icon name="down" size={18} tint="#A1A1A8" /></View>
+            <View style={moreOpen ? { transform: [{ rotate: '180deg' }] } : undefined}><Icon name="down" size={18} tint={color.onDark} /></View>
           </Pressable>
           {moreOpen ? <Appear style={{ marginTop: space.md }}>
             {b.more.secondary ? <View testID="trip-secondary-contact" style={{ marginBottom: space.md }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>Secondary contact</Text><Small style={{ marginBottom: space.sm }}>{b.more.secondary}</Small>
@@ -255,7 +255,7 @@ function DetailsBox({ d, number, onDone }: { d: import('@/logic/renter/shared').
       <Vh>Complete your details</Vh>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderTopWidth: 1, borderTopColor: color.line }}>
         <IconTile icon="pencil" /><Text style={[type.body, { fontFamily: font.semi, color: color.ink, flex: 1 }]}>Your details for the agreement</Text><Text style={[type.label, { color: color.red }]}>Needed</Text>
-        <View style={open ? { transform: [{ rotate: '180deg' }] } : undefined}><Icon name="down" size={18} tint="#A1A1A8" /></View>
+        <View style={open ? { transform: [{ rotate: '180deg' }] } : undefined}><Icon name="down" size={18} tint={color.onDark} /></View>
       </Pressable>
       {open ? <Appear><DetailsForm number={number} d={d} onDone={onDone} /></Appear> : null}
     </View>

@@ -13,7 +13,7 @@ import { useApp, useLoad } from '@/app-state';
 import { money, torontoDay } from '@/logic/format';
 import { BOOKING as W, photoLocked, type BookHow, type BookResponses } from '@/logic/book/web';
 import { COLOR } from '@/shared';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, textSize, type } from '@/theme';
 import { Badge, Busy, Button, Chip, Failed, Glow, Notice, Wrap } from '@/ui/kit';
 import { CarCard } from '@/ui/book/CarCard';
 import { rememberCar } from '@/ui/book/lists';
@@ -151,7 +151,7 @@ export default function CarScreen() {
         <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; setDarkH(e.nativeEvent.layout.height); }}>
           {photos.length ? (
             <View>
-              <FlatList ref={gallery} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(ph, i) => `${i}-${ph.url}`} onMomentumScrollEnd={onSwipe} onScrollEndDrag={onLoopDrag(photos.length, show)}
+              <FlatList ref={gallery} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} keyExtractor={(ph, i) => `${i}-${ph.url}`} onMomentumScrollEnd={onSwipe} onScrollEndDrag={onLoopDrag(photos.length, show)}
                 accessibilityLabel={`${w.name} photos`}
                 renderItem={({ item, index }) => (
                   <Pressable onPress={() => setFull(index)} accessibilityRole="imagebutton" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`}>
@@ -165,24 +165,24 @@ export default function CarScreen() {
             <View style={s.galUi}>
               <Text style={s.countT} accessibilityLiveRegion="polite"><Text style={{ fontFamily: font.semi, color: color.white, fontVariant: ['tabular-nums'] }}>{at + 1} / {photos.length}</Text>   {photos[at]?.label}{photos[at]?.generated ? ' (rendered)' : photos[at]?.real && rendered > 0 ? ' (real photo)' : ''}</Text>
               <View style={{ flexDirection: 'row', gap: space.sm }}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Previous photo" disabled={at === 0} onPress={() => show(at - 1)} style={[s.galBtn, at === 0 && { opacity: 0.4 }]}><Icon name="prev" size={18} tint={color.white} /></Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Next photo" disabled={at >= photos.length - 1} onPress={() => show(at + 1)} style={[s.galBtn, at >= photos.length - 1 && { opacity: 0.4 }]}><Icon name="next" size={18} tint={color.white} /></Pressable>
+                <Pressable hitSlop={4} accessibilityRole="button" accessibilityLabel="Previous photo" onPress={() => show((at - 1 + photos.length) % photos.length)} style={s.galBtn}><Icon name="prev" size={18} tint={color.white} /></Pressable>
+                <Pressable hitSlop={4} accessibilityRole="button" accessibilityLabel="Next photo" onPress={() => show((at + 1) % photos.length)} style={s.galBtn}><Icon name="next" size={18} tint={color.white} /></Pressable>
               </View>
             </View>) : null}
 
           <View style={{ paddingHorizontal: space.lg, paddingBottom: space.xl }}>
             <Text accessibilityRole="header" style={[type.d1, s.name]}><Text style={s.make}>{w.heading.make}{'\n'}</Text>{w.heading.rest}</Text>
-            <Text style={[type.body, { color: '#B8B8BD', marginTop: 6 }]}>{w.lead}</Text>
+            <Text style={[type.body, { color: color.onDarkSoft, marginTop: 6 }]}>{w.lead}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6, marginTop: 14 }}>
               <Text style={s.per}>From</Text><Text style={s.price} testID="car-from-price">{w.from}</Text><Text style={s.per}>a day</Text>
             </View>
-            {w.guideline ? <Text style={[type.small, { color: '#B8B8BD' }]}>{w.guideline}</Text> : null}
+            {w.guideline ? <Text style={[type.small, { color: color.onDarkSoft }]}>{w.guideline}</Text> : null}
             {w.perks.length || w.example ? <Wrap style={{ marginTop: 10 }}>{w.example ? <Badge label={'Example car'} tone="muted" /> : null}{w.perks.map((x) => <Badge key={x} label={x} tone="ok" />)}</Wrap> : null}
             <View style={{ marginTop: 16 }}><IconFacts dark facts={w.keySpecs.map(([label, value]) => ({ label, value }))} /></View>
             {c.taking_requests ? (
               <View style={{ gap: space.sm, marginTop: 18 }}>
                 <Button label={w.cta.check} onPress={() => go('dates')} style={{ marginBottom: 0 }} testID="car-check" />
-                {!c.is_sample ? <Pressable accessibilityRole="button" accessibilityLabel={w.cta.direct} onPress={book} testID="car-request-direct" style={({ pressed }) => [s.second, pressed && { backgroundColor: '#1C1C1E' }]}><Text style={[type.button, { color: color.white }]}>{w.cta.direct}</Text></Pressable> : null}
+                {!c.is_sample ? <Pressable accessibilityRole="button" accessibilityLabel={w.cta.direct} onPress={book} testID="car-request-direct" style={({ pressed }) => [s.second, pressed && { backgroundColor: color.night }]}><Text style={[type.button, { color: color.white }]}>{w.cta.direct}</Text></Pressable> : null}
               </View>
             ) : <View style={{ marginTop: 18 }}><Notice><Text style={type.body}>{w.cta.bookedUp} <Text style={s.link} onPress={() => go('similar')}>{w.cta.similarReady}</Text>.</Text></Notice></View>}
           </View>
@@ -195,7 +195,7 @@ export default function CarScreen() {
 
         <View style={{ paddingHorizontal: space.lg }} onLayout={(e) => { tops.current.body = e.nativeEvent.layout.y; }}>
           <View style={{ paddingTop: space.lg, gap: 14 }}>
-            {w.description.map((x, i) => <Text key={i} style={[type.body, { fontSize: 17, lineHeight: 25, color: color.ink }]}>{x}</Text>)}
+            {w.description.map((x, i) => <Text key={i} style={[type.body, { fontSize: textSize.lead, lineHeight: 25, color: color.ink }]}>{x}</Text>)}
             {w.trust.length ? <View style={s.tile}>{w.trust.map((x) => <View key={x} style={s.tickRow}><Icon name="tick" size={18} tint={color.okStrong} stroke={2.4} /><Text style={s.tickT}>{x}</Text></View>)}</View> : null}
             {w.popular ? <Text style={type.small}><Text style={{ fontFamily: font.semi, color: color.ink }}>{w.popular.lead}</Text> {w.popular.body} <Text style={s.link} onPress={() => go('similar')}>{w.popular.link}</Text> {w.popular.after}</Text> : null}
           </View>
@@ -205,7 +205,7 @@ export default function CarScreen() {
             </View>
             {/* the tiles say the price; tax stays in sight, the small print opens on a tap */}
             {w.clarity.length ? <Text style={[type.body, { color: color.ink, marginVertical: 14 }]}>{w.clarity[w.clarity.length - 1]}</Text> : null}
-            <FoldCard icon="info" title="How the rate works" sub={w.code || null} style={{ borderWidth: StyleSheet.hairlineWidth, borderColor: '#E3E3E8' }}>
+            <FoldCard icon="info" title="How the rate works" sub={w.code || null} style={{ borderWidth: StyleSheet.hairlineWidth, borderColor: color.hair }}>
               <View style={{ gap: 6 }}>{w.clarity.slice(0, -1).map((x) => <Item key={x} style={type.body}>{x}</Item>)}<Text style={type.small}>{w.rates.note}</Text><Text style={type.small}>{w.note}</Text></View>
             </FoldCard>
             {w.rates.guideline ? <Text style={[type.small, { color: color.ink }]}>{w.rates.guideline}</Text> : null}
@@ -370,15 +370,15 @@ const s = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white },
   galUi: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.lg, paddingVertical: space.md, paddingHorizontal: space.lg },
   countT: { ...type.small, color: COLOR['grey-400'], flexShrink: 1 },
-  galBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#2C2C2E', alignItems: 'center', justifyContent: 'center' },
-  name: { color: color.white, fontSize: 40, lineHeight: 44, letterSpacing: -1.2 },
-  per: { fontFamily: font.text, fontSize: 16, color: '#B8B8BD' }, price: { fontFamily: font.displayHeavy, fontSize: 32, lineHeight: 38, letterSpacing: -0.8, color: color.white, fontVariant: ['tabular-nums'] },
-  second: { minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: '#48484A', alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg },
-  tile: { borderRadius: 16, backgroundColor: '#F4F4F7', padding: 14 },
-  tickRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 }, tickT: { flex: 1, fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: color.ink },
-  rate: { flexGrow: 1, flexBasis: '46%', gap: 1 }, rateK: { fontFamily: font.semi, fontSize: 14, lineHeight: 19, color: color.ink }, rateV: { fontFamily: font.displayHeavy, fontSize: 24, lineHeight: 30, letterSpacing: -0.5, color: color.ink, fontVariant: ['tabular-nums'] }, rateN: { fontFamily: font.text, fontSize: 13, lineHeight: 17, color: '#6E6E73' },
-  has: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.pill, backgroundColor: '#F4F4F7', paddingHorizontal: 12, paddingVertical: 8 },
-  make: { fontFamily: font.semi, fontSize: 17, lineHeight: 24, letterSpacing: -0.3, color: COLOR['grey-400'] },
+  galBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.nightTop, alignItems: 'center', justifyContent: 'center' },
+  name: { color: color.white, fontSize: textSize.hero, lineHeight: 44, letterSpacing: -1.2 },
+  per: { fontFamily: font.text, fontSize: textSize.body, color: color.onDarkSoft }, price: { fontFamily: font.displayHeavy, fontSize: textSize.big, lineHeight: 38, letterSpacing: -0.8, color: color.white, fontVariant: ['tabular-nums'] },
+  second: { minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.nightMid, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg },
+  tile: { borderRadius: 16, backgroundColor: color.wash, padding: 14 },
+  tickRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 }, tickT: { flex: 1, fontFamily: font.medium, fontSize: textSize.sub, lineHeight: 20, color: color.ink },
+  rate: { flexGrow: 1, flexBasis: '46%', gap: 1 }, rateK: { fontFamily: font.semi, fontSize: textSize.sm, lineHeight: 19, color: color.ink }, rateV: { fontFamily: font.displayHeavy, fontSize: textSize.figure, lineHeight: 30, letterSpacing: -0.5, color: color.ink, fontVariant: ['tabular-nums'] }, rateN: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 17, color: color.groupedText },
+  has: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.pill, backgroundColor: color.wash, paddingHorizontal: 12, paddingVertical: 8 },
+  make: { fontFamily: font.semi, fontSize: textSize.lead, lineHeight: 24, letterSpacing: -0.3, color: COLOR['grey-400'] },
   navItem: { paddingVertical: space.lg },
   navT: { ...type.small, color: color.ink, fontFamily: font.medium },
   close: { position: 'absolute', top: space.xxl, right: space.lg, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }

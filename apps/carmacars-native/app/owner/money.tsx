@@ -33,7 +33,7 @@ export default function MoneyScreen() {
       {home.fleet_lease ? <FleetLeaseCard d={d} /> : null}
       {/* REQ-1323: what comes next to the owner first, in one black card; then what is earned and what is billed */}
       <Wrap style={{ gap: space.md, marginBottom: space.md }}>
-        <Stat lead icon="calendar" testID="money-receive" label={LEDGER.receive} value={n.receive.cents ?? day(n.receive.date)} sub={n.receive.overdue ? LEDGER.overdue : n.receive.cents !== null ? LEDGER.receiveOn(day(n.receive.date)) : LEDGER.onStatement} />
+        <Stat lead icon="calendar" testID="money-receive" label={LEDGER.receive} value={n.receive.cents ?? day(n.receive.date)} sub={n.receive.overdue ? LEDGER.overdue(day(n.receive.date)) : n.receive.cents !== null ? LEDGER.receiveOn(day(n.receive.date)) : LEDGER.onStatement} />
         <Stat icon="chart" testID="money-earned" label={n.earned.final ? LEDGER.earnedFinal : LEDGER.earned} value={n.earned.cents ?? LEDGER.onStatement} sub={n.earned.cents !== null && !n.earned.final ? LEDGER.provisional : undefined} />
         {!nofees ? <Stat icon="file" testID="money-billed" label={LEDGER.billed} value={n.billed.cents} sub={LEDGER.open(n.billed.count)} /> : null}
       </Wrap>

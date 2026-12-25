@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { color, font } from '@/theme';
+import { color, font, textSize } from '@/theme';
 import { useWindow } from '@/ui/layout';
 import { Icon, type IconName } from '@/ui/icons';
 import { IconTile } from '@/ui/look';
@@ -16,9 +16,9 @@ export function IconFacts({ facts, dark = false }: { facts: Fact[]; dark?: boole
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
       {facts.map((f) => (
-        <View key={f.label} accessible accessibilityLabel={`${f.label}: ${f.value}`} style={[s.fact, { flexBasis: each, backgroundColor: dark ? '#1C1C1E' : '#F4F4F7' }]}>
+        <View key={f.label} accessible accessibilityLabel={`${f.label}: ${f.value}`} style={[s.fact, { flexBasis: each, backgroundColor: dark ? color.night : color.wash }]}>
           <Icon name={(f.icon as IconName | undefined) ?? factIcon(f.label)} size={22} tint={dark ? color.white : color.ink} />
-          <View style={{ flex: 1, minWidth: 0 }}><Text style={[s.v, dark && { color: color.white }]}>{f.value}</Text><Text style={[s.l, dark && { color: '#A1A1A8' }]}>{f.label}</Text></View>
+          <View style={{ flex: 1, minWidth: 0 }}><Text style={[s.v, dark && { color: color.white }]}>{f.value}</Text><Text style={[s.l, dark && { color: color.onDark }]}>{f.label}</Text></View>
         </View>))}
     </View>
   );
@@ -39,8 +39,8 @@ export function FactRows({ rows, flip = false }: { rows: Array<[string, string]>
 
 const s = StyleSheet.create({
   fact: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, minHeight: 58 },
-  v: { fontFamily: font.semi, fontSize: 15, lineHeight: 19, color: color.ink }, l: { fontFamily: font.text, fontSize: 13, lineHeight: 17, color: '#6E6E73' },
-  rows: { borderRadius: 16, backgroundColor: '#F4F4F7', paddingHorizontal: 14 },
-  row: { flexDirection: 'row', gap: 12, paddingVertical: 12, alignItems: 'center' }, hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#D9D9E0' },
-  t: { fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink }, d: { fontFamily: font.text, fontSize: 14, lineHeight: 20, color: '#55555B' }
+  v: { fontFamily: font.semi, fontSize: textSize.sub, lineHeight: 19, color: color.ink }, l: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 17, color: color.groupedText },
+  rows: { borderRadius: 16, backgroundColor: color.wash, paddingHorizontal: 14 },
+  row: { flexDirection: 'row', gap: 12, paddingVertical: 12, alignItems: 'center' }, hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.fillLine },
+  t: { fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink }, d: { fontFamily: font.text, fontSize: textSize.sm, lineHeight: 20, color: color.nightMid }
 });

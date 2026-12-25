@@ -5,8 +5,8 @@ import type { ClientComp } from '../types';
 
 // Mirrors web/src/features/ads/ChannelChart.tsx: a bar per channel, requests in grey with the bookings inside them.
 type ChannelRow = { channel: string; label: string; requests: number; bookings: number };
-const GREY = '#C9C9CE';
-const Key = ({ tint, label }: { tint: string; label: string }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: tint }} /><Small>{label}</Small></View>;
+const GREY = color.groupedMark;
+const Key = ({ tint, label }: { tint: string; label: string }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 12, height: 12, borderRadius: radius.badge, backgroundColor: tint }} /><Small>{label}</Small></View>;
 
 export const ChannelChart: ClientComp<{ rows: ChannelRow[] }> = ({ p }) => {
   if (!p.rows.length) return <Small testID="ads-chart-empty" style={{ marginBottom: space.md }}>No requests in these dates yet.</Small>;

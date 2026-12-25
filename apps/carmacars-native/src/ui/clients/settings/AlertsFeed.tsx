@@ -5,7 +5,7 @@ import { Chip, Notice, Wrap } from '@/ui/kit';
 import { Icon, type IconName } from '@/ui/icons';
 import { IconTile, Nothing, Pill, RAISED } from '@/ui/look';
 import { hhmm, useCall } from './_ui';
-import { color, font } from '@/theme';
+import { color, font, textSize } from '@/theme';
 import type { ClientComp } from '../types';
 
 type Tier = 'urgent' | 'normal' | 'digest';
@@ -53,7 +53,7 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
     <View testID="alerts-feed">
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <Wrap style={{ flexGrow: 1 }}>{FILTERS.map(([f, label]) => <Chip key={f} label={label} on={f === p.filter} onPress={() => ctx.open(f === 'unread' ? p.base : `${p.base}?f=${f}`)} testID={`alerts-filter-${f}`} />)}</Wrap>
-        {unread > 0 ? <Pressable accessibilityRole="button" accessibilityHint={`${unread} unread`} disabled={busy} onPress={() => void read(null)} testID="alerts-read-all" style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ fontFamily: font.semi, fontSize: 15, color: color.red }}>Mark all read</Text></Pressable> : null}
+        {unread > 0 ? <Pressable accessibilityRole="button" accessibilityHint={`${unread} unread`} disabled={busy} onPress={() => void read(null)} testID="alerts-read-all" style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ fontFamily: font.semi, fontSize: textSize.sub, color: color.red }}>Mark all read</Text></Pressable> : null}
       </View>
       {msg ? <Notice>{msg}</Notice> : null}
       {items.length === 0 ? (
@@ -66,7 +66,7 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
             <Pressable accessibilityRole="link" accessibilityLabel={`${fresh ? 'Unread: ' : ''}${x.title}${x.body ? `. ${x.body}` : ''}`} onPress={() => { if (fresh) void read(x.ids ?? [x.id]); ctx.open(x.url || '/'); }} style={({ pressed }) => [s.main, pressed && { opacity: 0.6 }]}>
               <IconTile icon={iconOf(x)} size={40} tone={hot && fresh ? 'red' : 'light'} />
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text style={[s.title, !fresh && { fontFamily: font.medium, color: '#48484A' }]} numberOfLines={3}>{x.title}</Text>
+                <Text style={[s.title, !fresh && { fontFamily: font.medium, color: color.nightMid }]} numberOfLines={3}>{x.title}</Text>
                 {x.body ? <Text style={s.body} numberOfLines={3}>{x.body}</Text> : null}
                 {x.names && x.ids && x.ids.length > 1 ? <Text style={s.body}>{`Who (${x.names.length}): ${x.names.join(', ')}`}</Text> : null}
                 <Text style={s.when}>{[x.tier === 'digest' ? TIER_LABEL.digest : null, x.group === 'Other' ? null : x.group, ago(x.created_at, now), slept].filter(Boolean).join(' · ')}</Text>
@@ -83,14 +83,14 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', paddingLeft: 14, paddingRight: 4, paddingVertical: 12 },
-  line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#D8D8DD' },
+  line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.fillLine },
   main: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', gap: 12, paddingRight: 8 },
-  title: { fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink },
-  body: { fontFamily: font.text, fontSize: 14, lineHeight: 19, color: '#6E6E73' },
-  when: { fontFamily: font.text, fontSize: 13, lineHeight: 18, color: '#8E8E93', marginTop: 2 },
+  title: { fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink },
+  body: { fontFamily: font.text, fontSize: textSize.sm, lineHeight: 19, color: color.groupedText },
+  when: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 18, color: color.mark, marginTop: 2 },
   tick: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  tickIn: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#EFEFF3', alignItems: 'center', justifyContent: 'center' },
+  tickIn: { width: 32, height: 32, borderRadius: 16, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
   hot: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingLeft: 52, marginTop: 8 },
-  snooze: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: '#EFEFF3' },
-  snoozeT: { fontFamily: font.semi, fontSize: 13, color: color.ink }
+  snooze: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: color.fill },
+  snoozeT: { fontFamily: font.semi, fontSize: textSize.xs, color: color.ink }
 });

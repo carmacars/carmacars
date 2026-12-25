@@ -9,7 +9,7 @@ import * as Crypto from 'expo-crypto';
 import { useApp } from '@/app-state';
 import { getFlag, setFlag } from '@/native';
 import { aiWriting, CHAT, chatStatus, contactAsk, type ChatConv, type ChatMsg } from '@/shared';
-import { color, font, space, type } from '@/theme';
+import { color, font, space, textSize, type } from '@/theme';
 import { AskChip, BubbleBox, ChatBar, HAIR, PAGE, said, SysLine, Typing, Under } from '@/ui/chat';
 import { Icon, type IconName } from '@/ui/icons';
 import { Button, Check, Field, Notice } from '@/ui/kit';
@@ -105,7 +105,7 @@ export default function ChatScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: PAGE }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={SYSTEM_BAR ? 0 : 90}>
       <Stack.Screen options={{ title: CHAT.title }} />
       {msgs.length ? <View style={s.status}>
-        <View style={[s.live, conv?.status === 'closed' && { backgroundColor: '#8E8E93' }]} />
+        <View style={[s.live, conv?.status === 'closed' && { backgroundColor: color.mark }]} />
         <Text style={s.statusT} testID="chat-status">{chatStatus(conv)}</Text>
       </View> : null}
       <PullActions onRefresh={again} refreshing={reading} testID="chat-pull" grouped still flush list={(pl) => (
@@ -136,8 +136,8 @@ export default function ChatScreen() {
         {offer ? (
           <View style={[RAISED, s.offer]}>
             <Pressable accessibilityRole="button" onPress={() => setOpened(true)} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
-              <IconTile icon="mail" size={36} /><Text style={{ flex: 1, minWidth: 0, fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: color.ink }}>{CHAT.offer}</Text></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setSkipped(conv!.token)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} tint="#8E8E93" /></Pressable>
+              <IconTile icon="mail" size={36} /><Text style={{ flex: 1, minWidth: 0, fontFamily: font.medium, fontSize: textSize.sub, lineHeight: 20, color: color.ink }}>{CHAT.offer}</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setSkipped(conv!.token)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} tint={color.mark} /></Pressable>
           </View>
         ) : null}
         {ask && conv ? <ContactForm token={conv.token} post={post} onDone={() => setConv({ ...conv, has_contact: true })} onSkip={must ? undefined : () => setOpened(false)} /> : null}
@@ -171,7 +171,7 @@ function ContactForm({ token, post, onDone, onSkip }: { token: string; post: <T>
   };
   return (
     <View style={[RAISED, s.contact]} testID="chat-contact">
-      <Text style={{ fontFamily: font.medium, fontSize: 15, lineHeight: 21, color: color.ink }}>{CHAT.contactLead}</Text>
+      <Text style={{ fontFamily: font.medium, fontSize: textSize.sub, lineHeight: 21, color: color.ink }}>{CHAT.contactLead}</Text>
       <Field label="Name" value={v.name} onChangeText={(t) => setV({ ...v, name: t })} autoComplete="name" />
       <Field label="Email" value={v.email} onChangeText={(t) => setV({ ...v, email: t })} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
       <Field label="Phone" value={v.phone} onChangeText={(t) => setV({ ...v, phone: t })} keyboardType="phone-pad" autoComplete="tel" error={err || null} />
@@ -184,10 +184,10 @@ function ContactForm({ token, post, onDone, onSkip }: { token: string; post: <T>
 
 const s = StyleSheet.create({
   status: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.lg, paddingVertical: 10, backgroundColor: color.white, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: HAIR },
-  statusT: { flex: 1, minWidth: 0, fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: '#6E6E73' },
-  live: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#34C759' },
-  hello: { fontFamily: font.text, fontSize: 16, lineHeight: 22, color: '#6E6E73', textAlign: 'center', maxWidth: 300 },
-  foothint: { fontFamily: font.text, fontSize: 13, lineHeight: 18, color: '#6E6E73', textAlign: 'center', marginTop: 8 },
+  statusT: { flex: 1, minWidth: 0, fontFamily: font.medium, fontSize: textSize.xs, lineHeight: 18, color: color.groupedText },
+  live: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.go },
+  hello: { fontFamily: font.text, fontSize: 16, lineHeight: 22, color: color.groupedText, textAlign: 'center', maxWidth: 300 },
+  foothint: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 18, color: color.groupedText, textAlign: 'center', marginTop: 8 },
   offer: { flexDirection: 'row', alignItems: 'center', paddingLeft: 12, paddingVertical: 8, marginTop: 14 },
   contact: { padding: 14, gap: space.sm, marginTop: 14 },
   foot: { backgroundColor: color.white, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: HAIR },

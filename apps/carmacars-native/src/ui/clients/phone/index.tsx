@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CarPic, PhonePill, PhoneRow, PhoneSort } from '../../../../../../web/src/features/phone/Phone.tsx';
-import { color, font, type } from '@/theme';
+import { color, font, textSize, type } from '@/theme';
 import { IconFacts, type Fact } from '@/ui/book/facts';
 import { CarStage, EDGE, Figures, GAP, IconTile, ItemRow, Pill, RAISED } from '@/ui/look';
 import { Columns, useWindow } from '@/ui/layout';
@@ -31,7 +31,7 @@ export function RowList({ rows, sorts, open, testID }: { rows: PhoneRow[]; sorts
       {sorts?.length && rows.length > 1 ? (
         <View style={{ marginBottom: 10 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`Sort: ${sorts[by]!.label}`} accessibilityState={{ expanded: picking }} onPress={() => setPicking(!picking)} hitSlop={8} style={s.sort}>
-            <Icon name="swap" size={16} tint="#6E6E73" /><Text style={s.sortT}>{sorts[by]!.label}</Text><Icon name="down" size={14} tint="#6E6E73" />
+            <Icon name="swap" size={16} tint={color.groupedText} /><Text style={s.sortT}>{sorts[by]!.label}</Text><Icon name="down" size={14} tint={color.groupedText} />
           </Pressable>
           {picking ? <View style={[RAISED, { marginTop: 6, overflow: 'hidden' }]}>{sorts.map((o, i) => (
             <Pressable key={o.label} accessibilityRole="button" accessibilityState={{ selected: i === by }} onPress={() => { setBy(i); setPicking(false); }} style={({ pressed }) => [s.pick, i > 0 && s.hair, pressed && { backgroundColor: color.field }]}>
@@ -67,7 +67,7 @@ const PhoneFold: ClientComp<{ title: string; hint?: string | null; count?: numbe
         <IconTile icon={(p.icon ?? 'list') as IconName} size={36} tone={p.urgent ? 'red' : 'light'} />
         <View style={{ flex: 1, minWidth: 0 }}><Text style={s.foldT}>{p.title}</Text>{p.hint ? <Text style={s.foldH} numberOfLines={2}>{p.hint}</Text> : null}</View>
         {typeof p.count === 'number' ? <Text style={s.foldN}>{p.count}</Text> : null}
-        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint="#C4C4C7" /></View>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint={color.groupedMark} /></View>
       </Pressable>
       {open && p.rows ? <View style={{ marginTop: 10 }}><RowList rows={p.rows} open={ctx.open} /></View> : null}
     </View>
@@ -83,7 +83,7 @@ export function CarHead({ name, sub, pic, pills, facts, children }: { name: stri
     <View style={[RAISED, { overflow: 'hidden' }]} testID="car-head">
       <CarStage {...picOf(pic)} alt={name} style={{ height: Math.min(260, Math.round((width - EDGE * 2) * 0.5)), borderRadius: 0 }} icon={64} />
       <View style={{ padding: 16, gap: 10 }}>
-        <View style={{ gap: 3 }}><Text accessibilityRole="header" style={type.h2}>{name}</Text>{sub ? <Text style={[type.small, { fontSize: 15, lineHeight: 20 }]}>{sub}</Text> : null}</View>
+        <View style={{ gap: 3 }}><Text accessibilityRole="header" style={type.h2}>{name}</Text>{sub ? <Text style={[type.small, { fontSize: textSize.sub, lineHeight: 20 }]}>{sub}</Text> : null}</View>
         {pills?.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}><Pills pills={pills} /></View> : null}
         {facts?.length ? <IconFacts facts={facts} /> : null}
         {children}
@@ -102,11 +102,11 @@ export const CLIENTS: Record<string, ClientComp> = { [`${M}#PhoneRows`]: PhoneRo
 
 const s = StyleSheet.create({
   sort: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 32 },
-  sortT: { fontFamily: font.semi, fontSize: 14, color: '#3A3A3C' },
+  sortT: { fontFamily: font.semi, fontSize: textSize.sm, color: color.nightLine },
   pick: { minHeight: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
-  hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E3E3E8' },
+  hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.hair },
   fold: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, minHeight: 60 },
-  foldT: { fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink }, foldH: { fontFamily: font.text, fontSize: 14, lineHeight: 19, color: '#6E6E73' },
-  foldN: { fontFamily: font.display, fontSize: 18, color: color.ink, fontVariant: ['tabular-nums'] },
-  shut: { alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center', paddingHorizontal: 4, marginTop: -8 }, shutT: { fontFamily: font.semi, fontSize: 15, color: color.red }
+  foldT: { fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink }, foldH: { fontFamily: font.text, fontSize: textSize.sm, lineHeight: 19, color: color.groupedText },
+  foldN: { fontFamily: font.display, fontSize: textSize.d4, color: color.ink, fontVariant: ['tabular-nums'] },
+  shut: { alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center', paddingHorizontal: 4, marginTop: -8 }, shutT: { fontFamily: font.semi, fontSize: textSize.sub, color: color.red }
 });

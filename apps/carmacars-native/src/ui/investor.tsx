@@ -7,7 +7,7 @@ import { useAct, useApp, useLoad, type Loaded } from '@/app-state';
 import type { RouteId } from '@/shared';
 import { openSite } from '@/native';
 import { BLENDED, INVESTOR_NAV, INVESTOR_NAV_LABEL, compact, cents, day, figure, growth, headline, monthWords, NO_ACCESS, SEARCH, TRACTION, trendBars, tractionBars, change, WHATS_NEW, type DeckSearch, type DeckTraction } from '@/logic/investor';
-import { color, font, motion, radius, shadow, space, type } from '@/theme';
+import { color, font, motion, radius, shadow, space, textSize, type } from '@/theme';
 import { Appear, Busy, Button, Card, Empty, Failed, Notice, Row, Screen, Small, useReducedMotion, Wrap } from '@/ui/kit';
 import { Icon, type IconName } from '@/ui/icons';
 import { IconTile, ItemRow, RAISED } from '@/ui/look';
@@ -169,7 +169,7 @@ export function Tabs<K extends string>({ tabs, current, onChange, counts = {} }:
       {tabs.map((t) => {
         const on = t.key === current; const n = counts[t.key];
         return (
-          <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(t.key)} style={[s.tab, on && { backgroundColor: color.black, borderColor: color.black }]} testID={`tab-${t.key}`}>
+          <Pressable key={t.key} hitSlop={4} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(t.key)} style={[s.tab, on && { backgroundColor: color.black, borderColor: color.black }]} testID={`tab-${t.key}`}>
             <Text style={[type.label, { color: on ? color.white : color.ink }]}>{t.label}{n ? `  ${n}` : ''}</Text>
           </Pressable>
         );
@@ -369,7 +369,7 @@ export function VisitorPulse() {
   return (
     <Panel testID="visitor-pulse">
       <Row style={{ marginBottom: 6 }}><Text accessibilityRole="header" style={[type.h3, { flex: 1 }]}>Visitors</Text>
-        <Pressable accessibilityRole="button" onPress={() => setHide(!hide)} hitSlop={12} testID="vp-hide"><Text style={[type.label, { fontSize: 14, color: color.red }]}>{hide ? 'Show numbers' : 'Hide numbers'}</Text></Pressable></Row>
+        <Pressable accessibilityRole="button" onPress={() => setHide(!hide)} hitSlop={12} testID="vp-hide"><Text style={[type.label, { fontSize: textSize.sm, color: color.red }]}>{hide ? 'Show numbers' : 'Hide numbers'}</Text></Pressable></Row>
       <View testID="vp-live"><Row><View style={s.live} /><Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{d ? `${n(d.live_now)} on the site now` : 'Loading'}</Text></Row></View>
       <Wrap style={{ marginTop: space.sm }}>
         <Stat label="Today" value={n(d?.today ?? 0)} sub={d ? delta(d.today, d.yesterday, 'vs yesterday') : null} testID="vp-today" />
@@ -404,7 +404,7 @@ export function VisitorPulse() {
 }
 
 const s = StyleSheet.create({
-  stat: { flexGrow: 1, flexBasis: '45%', borderRadius: 12, padding: 12, gap: 2, backgroundColor: '#F4F4F7' },
+  stat: { flexGrow: 1, flexBasis: '45%', borderRadius: 12, padding: 12, gap: 2, backgroundColor: color.wash },
   panel: { ...RAISED, padding: space.lg, marginBottom: space.md },
   tab: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   badge: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: color.redSoft, alignItems: 'center', justifyContent: 'center' },

@@ -527,7 +527,7 @@ export const LEDGER = {
   billed: 'Billed, still open',
   receive: 'You receive next',
   receiveOn: (day: string) => `On ${day}`,
-  overdue: 'Late: we are on it',
+  overdue: (day: string) => `${day}: due and being sent`, // REQ-1007: the date stays, never only 'late'
   onStatement: 'On your statement',
   provisional: 'Provisional',
   open: (n: number) => (n === 1 ? '1 open invoice' : `${n} open invoices`),

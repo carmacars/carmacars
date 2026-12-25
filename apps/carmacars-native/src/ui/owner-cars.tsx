@@ -6,7 +6,7 @@ import { useAct, useApp } from '@/app-state';
 import { ownMessages, targetFor } from '@/logic/links';
 import { torontoDay } from '@/logic/format';
 import { API_URL, fileBlob, openSite, photoProblem, takePhoto } from '@/native';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, textSize, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Chip, Field, H2, Notice, Pair, Row, Small, Wrap } from '@/ui/kit';
 import { Icon } from '@/ui/icons';
 import { IconTile, ItemRow, Pill as StatePill } from '@/ui/look';
@@ -206,14 +206,14 @@ export function CarCardView({ car, index = 0 }: { car: CarCard; index?: number }
       <Card onPress={() => router.push(`/owner/vehicles/${car.vehicle_id}` as never)} label={car.name} testID="owner-car" style={{ padding: 0, overflow: 'hidden' }}>
         <CarPhoto uri={car.photo?.url} alt={car.photo?.alt || car.name} icon={56} style={{ width: '100%', aspectRatio: 3 / 2 }} />
         <View style={{ padding: 16, gap: 6 }}>
-          <Text style={[type.h3, { fontSize: 19, lineHeight: 24 }]}>{car.name}</Text>
+          <Text style={[type.h3, { fontSize: textSize.d4, lineHeight: 24 }]}>{car.name}</Text>
           <Small>{car.meta}</Small>
           <Wrap style={{ gap: 6, marginTop: 2 }}>{car.pill.label ? <StatePill label={car.pill.label} tone={STATE_TONE[car.pill.tone]} /> : null}{car.badge ? <StatePill label={car.badge} /> : null}</Wrap>
           {car.month ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: space.sm }}>
               {([[CARS.rentalCharges, car.month.rental], [CARS.daysRented, String(car.month.days)], [CARS.bookings, String(car.month.bookings)]] as const).map(([k, v]) => (
-                <View key={k} accessible accessibilityLabel={`${k}: ${v}`} style={{ flexGrow: 1, flexBasis: big ? '46%' : '28%', backgroundColor: '#F4F4F7', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 }}>
-                  <Text style={{ fontFamily: font.display, fontSize: 18, lineHeight: 23, color: v === '0' || v === '$0' ? color.quiet : color.ink, fontVariant: ['tabular-nums'] }}>{v}</Text><Text style={{ fontFamily: font.text, fontSize: 13, lineHeight: 17, color: '#6E6E73' }}>{k}</Text>
+                <View key={k} accessible accessibilityLabel={`${k}: ${v}`} style={{ flexGrow: 1, flexBasis: big ? '46%' : '28%', backgroundColor: color.wash, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 }}>
+                  <Text style={{ fontFamily: font.display, fontSize: textSize.d4, lineHeight: 23, color: v === '0' || v === '$0' ? color.quiet : color.ink, fontVariant: ['tabular-nums'] }}>{v}</Text><Text style={{ fontFamily: font.text, fontSize: textSize.xs, lineHeight: 17, color: color.groupedText }}>{k}</Text>
                 </View>))}
             </View>
           ) : null}
@@ -260,7 +260,7 @@ export function InvoiceRows({ rows }: { rows: InvoiceView[] }) {
 export function ComingList({ rows, testID }: { rows: ComingView[]; testID?: string }) {
   return (
     <View testID={testID}>
-      {rows.map((b) => <ItemRow key={b.id} lead={b.photo ? <CarPhoto uri={b.photo.url} alt={b.photo.alt ?? b.title} icon={24} style={{ width: 84, height: 60, borderRadius: 10 }} /> : <IconTile icon="calendar" size={40} tone={b.now ? 'ink' : 'light'} />} title={b.title} sub={b.range.replace(/,? 20\d\d/g, '')} right={b.amount || null} badge={<StatePill label={b.now ? HOME.onRentNow : b.status} tone={b.now ? 'ink' : 'grey'} />} />)}
+      {rows.map((b) => <ItemRow key={b.id} lead={b.photo ? <CarPhoto uri={b.photo.url} alt={b.photo.alt ?? b.title} icon={24} style={{ width: 84, height: 60, borderRadius: radius.md }} /> : <IconTile icon="calendar" size={40} tone={b.now ? 'ink' : 'light'} />} title={b.title} sub={b.range.replace(/,? 20\d\d/g, '')} right={b.amount || null} badge={<StatePill label={b.now ? HOME.onRentNow : b.status} tone={b.now ? 'ink' : 'grey'} />} />)}
     </View>
   );
 }
@@ -289,7 +289,7 @@ export function MonthsChart({ months, money, only }: { months: MonthView[]; mone
       <H2 style={{ marginTop: 0 }}>{payouts ? 'Payouts by month' : `Rental charges by month${carName && !only ? `: ${carName}` : ''}`}</H2>
       {!only ? <Wrap style={{ marginBottom: space.sm }}><Chip label="Rental charges" on={view === 'rental'} onPress={() => setView('rental')} /><Chip label="Payouts" on={view === 'payout'} onPress={() => { setView('payout'); setCar('all'); }} testID="months-payouts" /></Wrap> : null}
       {!only && cars.length > 1 && view === 'rental' ? (
-        <FadeRow tint="#F2F2F7" style={{ marginBottom: space.sm }} contentContainerStyle={{ gap: space.sm }}>
+        <FadeRow tint={color.grouped} style={{ marginBottom: space.sm }} contentContainerStyle={{ gap: space.sm }}>
           <Chip label="All cars" on={car === 'all'} onPress={() => setCar('all')} />
           {cars.map((c) => <Chip key={c.vehicle_id} label={c.name} on={car === c.vehicle_id} onPress={() => setCar(c.vehicle_id)} testID="months-car" />)}
         </FadeRow>
@@ -339,8 +339,8 @@ export function Tiles({ rows }: { rows: Array<[string, string]> }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: space.sm }}>
       {rows.map(([k, v]) => (
-        <View key={k} accessible accessibilityLabel={`${k}: ${v}`} style={{ flexGrow: 1, flexBasis: big && rows.some(([, v]) => v.length > 8) ? '100%' : '45%', backgroundColor: '#F4F4F7', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 }}>
-          <Text style={{ fontFamily: font.display, fontSize: 18, lineHeight: 23, color: /^\$?0(\.00)?$/.test(v) ? color.quiet : color.ink, fontVariant: ['tabular-nums'] }}>{v}</Text><Text style={{ fontFamily: font.text, fontSize: 13, lineHeight: 17, color: '#6E6E73' }}>{k}</Text>
+        <View key={k} accessible accessibilityLabel={`${k}: ${v}`} style={{ flexGrow: 1, flexBasis: big && rows.some(([, v]) => v.length > 8) ? '100%' : '45%', backgroundColor: color.wash, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 }}>
+          <Text style={{ fontFamily: font.display, fontSize: textSize.d4, lineHeight: 23, color: /^\$?0(\.00)?$/.test(v) ? color.quiet : color.ink, fontVariant: ['tabular-nums'] }}>{v}</Text><Text style={{ fontFamily: font.text, fontSize: textSize.xs, lineHeight: 17, color: color.groupedText }}>{k}</Text>
         </View>))}
     </View>
   );

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { CarPic, PhonePill } from '../../../../../../web/src/features/phone/Phone.tsx';
 import type { WorkRow } from '../../../../../../web/src/features/phone/Work.tsx';
-import { color, font, space, type } from '@/theme';
+import { color, font, space, textSize, type } from '@/theme';
 import { IconFacts } from '@/ui/book/facts';
 import { Icon, type IconName } from '@/ui/icons';
 import { Button, Chip, Wrap } from '@/ui/kit';
@@ -186,9 +186,9 @@ function Counts({ tabs, at, pick }: { tabs: Array<{ k: View_; icon: IconName; n:
     return (
       <Pressable key={t.k} testID={`bn-tab-${t.k}`} onPress={() => pick(t.k)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${t.label}: ${t.n}. ${t.urgent ? 'Needs you: ' : ''}${t.note}`}
         style={({ pressed }) => [RAISED, st.count, tight ? { minWidth: 84 * Math.max(1, fontScale) } : { flex: 1 }, on && { backgroundColor: color.black }, pressed && !on && { backgroundColor: color.field }]}>
-        <Icon name={t.icon} size={20} tint={on ? color.white : t.urgent ? color.red : '#6E6E73'} />
+        <Icon name={t.icon} size={20} tint={on ? color.white : t.urgent ? color.red : color.groupedText} />
         <Text style={[st.countN, { color: on ? color.white : t.n ? color.ink : color.quiet }]}>{t.n}</Text>
-        <Text style={[st.countL, on && { color: '#D1D1D6' }]}>{SHORT[t.k]}</Text>
+        <Text style={[st.countL, on && { color: color.onDarkStrong }]}>{SHORT[t.k]}</Text>
         {t.urgent ? <View style={st.mark} /> : null}
       </Pressable>);
   });
@@ -227,7 +227,7 @@ function Readiness({ r }: { r: Rental }) {
         return (
           <View key={label} accessible accessibilityLabel={`${label}: ${words}`} style={[st.tick, i > 0 && st.hair]}>
             <Icon name={ok ? 'check' : state ? 'clock' : 'alert'} size={20} tint={tint} />
-            <Text style={st.tickT}>{label}</Text><Text style={[type.small, { color: ok ? '#6E6E73' : tint }]}>{words}</Text>
+            <Text style={st.tickT}>{label}</Text><Text style={[type.small, { color: ok ? color.groupedText : tint }]}>{words}</Text>
           </View>);
       })}
     </View>
@@ -257,13 +257,13 @@ function freeRow(c: FreeCar, now: number, base: string | null, pic: CarPic | nul
 
 const st = StyleSheet.create({
   count: { paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center', gap: 2 },
-  countN: { fontFamily: font.displayHeavy, fontSize: 24, lineHeight: 29, letterSpacing: -0.4, fontVariant: ['tabular-nums'], marginTop: 4 },
-  countL: { fontFamily: font.semi, fontSize: 12, lineHeight: 16, color: '#6E6E73', textAlign: 'center' },
+  countN: { fontFamily: font.displayHeavy, fontSize: textSize.figure, lineHeight: 29, letterSpacing: -0.4, fontVariant: ['tabular-nums'], marginTop: 4 },
+  countL: { fontFamily: font.semi, fontSize: 12, lineHeight: 16, color: color.groupedText, textAlign: 'center' },
   mark: { position: 'absolute', top: 10, right: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: color.red },
   live: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 4 },
-  liveT: { fontFamily: font.text, fontSize: 13, lineHeight: 18, color: '#6E6E73', flexShrink: 1 },
+  liveT: { fontFamily: font.text, fontSize: 13, lineHeight: 18, color: color.groupedText, flexShrink: 1 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: color.ok },
   tick: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
-  tickT: { fontFamily: font.semi, fontSize: 15, lineHeight: 20, color: color.ink, flex: 1 },
-  hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E3E3E8' }
+  tickT: { fontFamily: font.semi, fontSize: textSize.sub, lineHeight: 20, color: color.ink, flex: 1 },
+  hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.hair }
 });

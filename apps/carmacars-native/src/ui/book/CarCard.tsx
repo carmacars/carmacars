@@ -9,7 +9,7 @@ import { DRIVE_MS } from '@/shared';
 import type { CardCar } from '@/logic/book/web';
 import { money } from '@/logic/format';
 import { FLEET } from '@/logic/book/web';
-import { color, font, radius, shadow, space, type } from '@/theme';
+import { color, font, radius, shadow, space, textSize, type } from '@/theme';
 import { Appear, useReducedMotion } from '@/ui/kit';
 import { Icon, type IconName } from '@/ui/icons';
 import { RAISED } from '@/ui/look';
@@ -106,7 +106,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   const line = <Text style={[type.small, { marginTop: 2 }]}>{[[c.year, c.trim].filter(Boolean).join(' '), c.car_code ? W.code(c.car_code).replace(/^ · /, '') : ''].filter(Boolean).join(' · ')}</Text>;
   const cost = (
     <View style={row ? { flexDirection: 'row', alignItems: 'baseline', gap: space.xs, marginTop: space.sm, flexWrap: 'wrap' } : { alignItems: 'flex-end' }}>
-      <Text style={[type.h2, { fontVariant: ['tabular-nums'] }, row ? { fontSize: 20, lineHeight: 24 } : { fontSize: 22, lineHeight: 26 }]}>{price ?? money(c.daily_rate_cents)}</Text>
+      <Text style={[type.h2, { fontVariant: ['tabular-nums'] }, row ? { fontSize: 20, lineHeight: 24 } : { fontSize: textSize.d3, lineHeight: 26 }]}>{price ?? money(c.daily_rate_cents)}</Text>
       <Text style={type.small}>{unit ?? W.aDay}</Text>
     </View>);
   return (
@@ -144,15 +144,15 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
         </View>
         <View style={row ? { flex: 1 } : undefined}>
         <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={name} style={row ? { gap: 3 } : { padding: 14, paddingBottom: 6 }}>
-          {row ? <Text style={[type.h3, { fontSize: 19, lineHeight: 22 }]} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text> : (
+          {row ? <Text style={[type.h3, { fontSize: textSize.d4, lineHeight: 22 }]} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text> : (
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 170, minWidth: 0 }}><Text style={[type.h3, { fontSize: 19, lineHeight: 24 }]} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text>{line}</View>
+              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 170, minWidth: 0 }}><Text style={[type.h3, { fontSize: textSize.d4, lineHeight: 24 }]} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text>{line}</View>
               {cost}
             </View>)}
           {row ? line : null}
           {c.insurance_included ? <Text style={[type.small, { color: color.ok, fontFamily: font.semi, marginTop: space.xs }]}>{W.perk(c.no_credit_card)}</Text> : null}
           {row ? cost : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4, marginTop: row ? space.xs : 10 }}>{specs.map((x) => row ? <Text key={x} style={type.small}>{x}</Text> : <View key={x} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Icon name={specIcon(x)} size={16} tint="#6E6E73" /><Text style={type.small}>{x}</Text></View>)}</View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4, marginTop: row ? space.xs : 10 }}>{specs.map((x) => row ? <Text key={x} style={type.small}>{x}</Text> : <View key={x} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Icon name={specIcon(x)} size={16} tint={color.groupedText} /><Text style={type.small}>{x}</Text></View>)}</View>
         </Pressable>
         {row ? null : <View style={{ height: space.sm }} />}
         </View>

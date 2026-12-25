@@ -5,7 +5,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, Card, Check, Chip, Field, H3, Line, Notice, Row, Small, Wrap } from '@/ui/kit';
 
 import { WhenField } from '@/ui/inputs';
-import { color, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { Choice, Disclosure, Label, MsgLine, useBusy, usePeopleFn, type Msg } from './bits';
 import { LENGTHS, WEEKDAYS, extraBlocks, groupSlots, hoursRows, span, type Meeting, type MeetingsPage } from './rules';
@@ -108,7 +108,7 @@ function MeetingRow({ m, me, portal, onDone, ctx }: { m: Meeting; me: string; po
   });
   return (
     <View testID={`meeting-${m.id}`} style={{ paddingVertical: space.sm }}>
-      <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><Text style={[type.body, { fontFamily: 'inter-600', flex: 1 }]}>{m.title}</Text><Small>{m.status === 'cancelled' ? 'Cancelled' : m.mode === 'video' ? 'Video call' : 'Phone call'}</Small></Row>
+      <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><Text style={[type.body, { fontFamily: font.semi, flex: 1 }]}>{m.title}</Text><Small>{m.status === 'cancelled' ? 'Cancelled' : m.mode === 'video' ? 'Video call' : 'Phone call'}</Small></Row>
       <Small>{span(m.starts_at, m.ends_at)}</Small>
       <Small>With {others.join(', ') || (m.lead ? '' : 'you only')}{m.lead ? `${others.length ? ' and ' : ''}${m.lead.name} (owner lead)` : ''}{m.booked_by === 'lead' ? ', booked by the owner' : ''}</Small>
       {m.status === 'cancelled' && m.cancel_reason ? <Small>Why: {m.cancel_reason}</Small> : null}

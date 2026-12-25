@@ -4,7 +4,7 @@ import { CarPhoto } from '@/ui/car-photo';
 import { useRouter } from 'expo-router';
 import { keepAhead, useAct, useApp, useLoad } from '@/app-state';
 import type { HomeView, TripRow } from '@/logic/renter/shared';
-import { color, font, space, type } from '@/theme';
+import { color, font, space, textSize, type } from '@/theme';
 import { Appear, Busy, Button, Card, Failed, Notice, P, Row, Screen, Small } from '@/ui/kit';
 import { CheckinLine, HeroCard, NextPanel, OwedList, StatusBadge, Tracker, useGo } from '@/ui/renter/parts';
 import { IconTile, ItemRow, Nothing, SectionHead } from '@/ui/look';
@@ -95,7 +95,7 @@ export default function Trips() {
           <SectionHead title="Trips where you are a driver" />
           {h.driver_trips.map((d) => (
             <ItemRow key={d.number} lead={<IconTile icon="user" />} title={d.car} sub={`${d.dates}. ${d.note}`}
-              foot={<Text accessibilityRole="link" style={[type.label, { color: color.red, fontSize: 14, minHeight: 24 }]} onPress={() => go(`/account/incident?b=${encodeURIComponent(d.number)}`)} testID={`driver-incident-${d.number}`}>Incident card</Text>} />
+              foot={<Text accessibilityRole="link" style={[type.label, { color: color.red, fontSize: textSize.sm, minHeight: 24 }]} onPress={() => go(`/account/incident?b=${encodeURIComponent(d.number)}`)} testID={`driver-incident-${d.number}`}>Incident card</Text>} />
           ))}
         </View>
       ) : null}

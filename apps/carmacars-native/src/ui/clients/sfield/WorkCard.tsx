@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CarPic } from '../../../../../../web/src/features/phone/Phone.tsx';
-import { color, font, space, type } from '@/theme';
+import { color, font, space, textSize, type } from '@/theme';
 import { CarStage, RAISED } from '@/ui/look';
 import { useWindow } from '@/ui/layout';
 import { Icon } from '@/ui/icons';
@@ -25,7 +25,7 @@ export const WorkCard: ClientComp<{ c: Card; now: number; pic?: CarPic | null; f
   // the one to do now is large, its car on the stage; the others keep it small beside their words
   const big = !!first && !!(pic?.cut || pic?.photo);
   const look = first ? 'primary' as const : 'light' as const;
-  const quiet = first ? undefined : { backgroundColor: '#EFEFF3', marginBottom: 0 };
+  const quiet = first ? undefined : { backgroundColor: color.fill, marginBottom: 0 };
   const [open, setOpen] = useState(false);
   const [more, setMore] = useState(false);
   const step = nextStep(c);
@@ -37,7 +37,7 @@ export const WorkCard: ClientComp<{ c: Card; now: number; pic?: CarPic | null; f
     if (step.what === 'open' && c.id && (c.leg === 'pickup' || c.leg === 'return')) return <StartButton job={c.id} status={c.status ?? 'scheduled'} label={step.label} testId={c.leg === 'pickup' ? 'field-checkout' : 'field-checkin'} open={ctx.open} variant={look} style={quiet} />;
     if (step.what === 'open' && jobHref) return <Button label={step.label} variant={look} style={quiet} onPress={() => ctx.open(jobHref)} testID="card-go" />;
     if (step.what === 'done') return <Done text="Done" />;
-    return <Button label={open ? 'Close' : step.label} variant={open ? 'light' : look} style={open ? { backgroundColor: '#EFEFF3', marginBottom: 0 } : quiet} onPress={() => setOpen(!open)} testID="card-go" />;
+    return <Button label={open ? 'Close' : step.label} variant={open ? 'light' : look} style={open ? { backgroundColor: color.fill, marginBottom: 0 } : quiet} onPress={() => setOpen(!open)} testID="card-go" />;
   };
   return (
     <View testID={c.type === 'job' ? 'job-card' : 'work-card'} style={[RAISED, { overflow: 'hidden', marginBottom: 12 }, c.done && { opacity: 0.6 }]}>
@@ -47,7 +47,7 @@ export const WorkCard: ClientComp<{ c: Card; now: number; pic?: CarPic | null; f
         {big ? null : <CarThumb pic={pic} w={fontScale > 1.3 ? 76 : 96} />}
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <Text style={[s.what, { flexShrink: 1 }, big && { fontSize: 20, lineHeight: 25 }]}>{cardTitle(c)}</Text>
+            <Text style={[s.what, { flexShrink: 1 }, big && { fontSize: textSize.title, lineHeight: 25 }]}>{cardTitle(c)}</Text>
             {c.at && c.type !== 'prep' ? <Text style={[s.time, soon && { color: color.red }]}>{clockText(c.at)}</Text> : null}
           </View>
           <Text style={s.sub}>{c.vehicle.name}</Text>
@@ -79,7 +79,7 @@ export const WorkCard: ClientComp<{ c: Card; now: number; pic?: CarPic | null; f
       {jobHref || ((c.place || c.booking) && !c.done) ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 }}>
         {jobHref ? <Pressable accessibilityRole="link" onPress={() => ctx.open(jobHref)} testID="open-job" style={s.link} hitSlop={4}><Text style={s.linkT}>Open the {c.leg === 'return' ? 'return' : c.leg === 'pickup' ? 'pickup' : 'job'}</Text></Pressable> : <View />}
         {(c.place || c.booking) && !c.done ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} style={s.link} hitSlop={4}>
-          <Text style={s.linkT}>More</Text><View style={{ transform: [{ rotate: more ? '180deg' : '0deg' }] }}><Icon name="down" size={14} tint="#6E6E73" /></View></Pressable> : null}
+          <Text style={s.linkT}>More</Text><View style={{ transform: [{ rotate: more ? '180deg' : '0deg' }] }}><Icon name="down" size={14} tint={color.groupedText} /></View></Pressable> : null}
       </View> : null}
       {(c.place || c.booking) && !c.done ? (
         <View>
@@ -104,12 +104,12 @@ export const WorkCard: ClientComp<{ c: Card; now: number; pic?: CarPic | null; f
 };
 
 const s = StyleSheet.create({
-  what: { fontFamily: font.display, fontSize: 17, lineHeight: 22, color: color.ink },
-  time: { fontFamily: font.display, fontSize: 17, lineHeight: 22, color: color.ink, fontVariant: ['tabular-nums'] },
-  sub: { fontFamily: font.text, fontSize: 15, lineHeight: 20, color: '#6E6E73' },
+  what: { fontFamily: font.display, fontSize: textSize.lead, lineHeight: 22, color: color.ink },
+  time: { fontFamily: font.display, fontSize: textSize.lead, lineHeight: 22, color: color.ink, fontVariant: ['tabular-nums'] },
+  sub: { fontFamily: font.text, fontSize: textSize.sub, lineHeight: 20, color: color.groupedText },
   id: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  note: { backgroundColor: '#F4F4F7', borderRadius: 12, padding: 12 },
+  note: { backgroundColor: color.wash, borderRadius: 12, padding: 12 },
   mark: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.quiet, alignItems: 'center', justifyContent: 'center' },
-  link: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6 }, linkT: { fontFamily: font.semi, fontSize: 15, lineHeight: 20, color: '#3A3A3C' }
+  link: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6 }, linkT: { fontFamily: font.semi, fontSize: textSize.sub, lineHeight: 20, color: color.nightLine }
 });

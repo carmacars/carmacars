@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Keyboard, StyleSheet, Text, View } from 'react-native';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, textSize, type } from '@/theme';
 import { Button, Chip, Field, Notice } from '@/ui/kit';
 import type { ClientCtx } from '../types';
 import { dayClockTo } from '../../../../../../web/src/lib/clock.ts';
@@ -151,5 +151,5 @@ const s = StyleSheet.create({
   claim: { gap: 4, padding: 14, borderWidth: 1, borderColor: color.line, borderRadius: 16 },
   acts: { flexDirection: 'row', gap: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  v: { fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink }
+  v: { fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink }
 });

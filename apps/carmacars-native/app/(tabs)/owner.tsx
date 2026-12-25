@@ -108,7 +108,7 @@ export default function OwnerHome() {
           <FoldCard key={m.href} icon={MENU_ICON(m.href)} title={m.label}>
             {[{ label: m.label, href: m.href, id: `owner-menu-${m.href.split('/').pop()}` }, ...m.items.filter((i) => i.href !== m.href).map((i) => ({ ...i, id: `owner-menu-item-${i.href.split('/').pop()}` }))].map((i) => (
               <Pressable key={i.id} accessibilityRole="link" testID={i.id} onPress={() => go(i.href)} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line }}>
-                <Text style={[type.body, { flex: 1, color: color.ink }]}>{i.label}</Text><Icon name="next" size={16} tint="#C4C4C7" /></Pressable>))}
+                <Text style={[type.body, { flex: 1, color: color.ink }]}>{i.label}</Text><Icon name="next" size={16} tint={color.groupedMark} /></Pressable>))}
           </FoldCard>
         ))}
       </View>

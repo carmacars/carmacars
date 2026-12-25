@@ -135,11 +135,16 @@ export type Picked = { name: string; type: string; b64: string; uri: string; siz
 export async function pickPhoto(o: { camera?: boolean; front?: boolean; name?: string } = {}): Promise<{ ok: true; file: Picked } | { ok: false; message: string | null }> {
   const r = await takePhoto({ front: o.front, library: !o.camera });
   if (!r.ok) return { ok: false, message: photoProblem(r) };
+  const file = await readPicked(r.shot.uri, o.name ?? r.shot.name, r.shot.type);
+  return file ? { ok: true, file } : { ok: false, message: 'The photo could not be read. Try again.' };
+}
+/** A photo on this phone as the server line takes it; null when it cannot be read. */
+export async function readPicked(uri: string, name: string, mime = 'image/jpeg'): Promise<Picked | null> {
   try {
-    const blob = await (await fetch(r.shot.uri)).blob();
+    const blob = await (await fetch(uri)).blob();
     const b64 = await new Promise<string>((done, fail) => { const fr = new FileReader(); fr.onload = () => done(String(fr.result).replace(/^data:[^,]*,/, '')); fr.onerror = () => fail(new Error('read')); fr.readAsDataURL(blob); });
-    return { ok: true, file: { name: o.name ?? r.shot.name, type: r.shot.type, b64, uri: r.shot.uri, size: blob.size } };
-  } catch { return { ok: false, message: 'The photo could not be read. Try again.' }; }
+    return { name, type: mime, b64, uri, size: blob.size };
+  } catch { return null; }
 }
 /** The file as the server line takes it (without the phone's own address). */
 export const wire = (f: Picked) => ({ name: f.name, type: f.type, b64: f.b64 });

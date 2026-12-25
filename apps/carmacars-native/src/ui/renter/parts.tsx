@@ -8,7 +8,7 @@ import { moneyOf } from '@/logic/renter/shared';
 // the site's money on the booking pages: always with cents ($0.00), a minus as the site writes it
 const money = (c: number | null | undefined) => moneyOf(c ?? 0, { cents: true });
 import { span, type ClockView, type DocRow, type Hero, type MoneyPart, type NextActionView, type OweRow, type Price, type QuickTile, type StatusView, type TodoView, type TrackView } from '@/logic/renter/shared';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, textSize, type } from '@/theme';
 import { Appear, Button, Card, Glow, Pair, Row, Small, StepBar } from '@/ui/kit';
 import { IconTile, Pill, RAISED } from '@/ui/look';
 import { Icon, type IconName } from '@/ui/icons';
@@ -154,8 +154,8 @@ export function NextPanel({ a, extra, car, onCar, testID = 'next-step' }: { a: N
       {car ? (
         // REQ-1323: the car itself first; its picture runs into the black the words stand on
         <Pressable disabled={!onCar} onPress={onCar} accessibilityRole={onCar ? 'button' : undefined} accessibilityLabel={onCar ? car.car : undefined} style={s.nowCar}>
-          <CarPhoto uri={car.photo?.url} alt={car.photo?.alt ?? car.car} icon={56} style={[StyleSheet.absoluteFill, { backgroundColor: '#1C1C1E' }]} />
-          <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%"><Defs><LinearGradient id={`fade-${testID}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0.72" stopColor="#000" stopOpacity={0} /><Stop offset="1" stopColor="#000" stopOpacity={1} /></LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#fade-${testID})`} /></Svg>
+          <CarPhoto uri={car.photo?.url} alt={car.photo?.alt ?? car.car} icon={56} style={[StyleSheet.absoluteFill, { backgroundColor: color.night }]} />
+          <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%"><Defs><LinearGradient id={`fade-${testID}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0.72" stopColor={color.black} stopOpacity={0} /><Stop offset="1" stopColor={color.black} stopOpacity={1} /></LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#fade-${testID})`} /></Svg>
         </Pressable>) : <Glow id={`glow-${testID}`} />}
       <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 6 }}><Text style={[type.eyebrow, { color: LATE, flexShrink: 1 }]}>{a.kicker}</Text>{car ? <Pill label={car.status.label} tone={car.status.tone === 'red' ? 'red' : 'grey'} /> : null}</Row>
       <Text accessibilityRole="header" style={[type.h2, { color: color.white, marginTop: space.xs }]}>{a.headline}</Text>
@@ -205,7 +205,7 @@ export function Todos({ list }: { list: TodoView[] }) {
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={[s.todo, { minHeight: 48 }]} testID="todo-done">
           <View style={[s.mark, { backgroundColor: color.ok, borderColor: color.ok }]}><Tick /></View>
           <Text style={[type.body, { color: color.muted, flex: 1 }]}>{`${did.length} done`}</Text>
-          <View style={open ? { transform: [{ rotate: '180deg' }] } : undefined}><Icon name="down" size={18} tint="#A1A1A8" /></View>
+          <View style={open ? { transform: [{ rotate: '180deg' }] } : undefined}><Icon name="down" size={18} tint={color.onDark} /></View>
         </Pressable>
         {open ? <Appear>{did.map((t) => row(t, 1))}</Appear> : null}
       </>) : did.map((t, i) => row(t, left.length + i))}
@@ -242,7 +242,7 @@ export function Tracker({ t, children }: { t: TrackView; children?: ReactNode })
                 {every || complete ? <View style={[s.rail, { backgroundColor: x.state === 'done' ? color.ink : color.line }]} /> : null}
               </View>
               <View style={{ flex: 1, paddingBottom: space.md }}>
-                <Pressable disabled={!detail} onPress={() => setOpen(open ? null : x.key)} accessibilityRole={detail ? 'button' : undefined} accessibilityState={detail ? { expanded: open } : undefined} style={{ minHeight: 36, justifyContent: 'center' }}>
+                <Pressable hitSlop={4} disabled={!detail} onPress={() => setOpen(open ? null : x.key)} accessibilityRole={detail ? 'button' : undefined} accessibilityState={detail ? { expanded: open } : undefined} style={{ minHeight: 36, justifyContent: 'center' }}>
                   <Text style={[type.body, { fontFamily: x.state === 'now' ? font.semi : font.text, color: x.state === 'later' ? color.muted : color.ink }]}>{x.label}<Vh>{`, ${WORD[x.state]}`}</Vh></Text>
                 </Pressable>
                 {x.state === 'now' ? <Text style={[s.turn, x.yours && { backgroundColor: color.redSoft, color: color.red }]}>{x.yours ? 'Your turn' : 'Our turn: nothing to do for now'}</Text> : null}
@@ -263,7 +263,7 @@ export function Tracker({ t, children }: { t: TrackView; children?: ReactNode })
         </View> : null}
       </View>
       {!complete && nowAt >= 0 ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: every }} onPress={() => setEvery(!every)} testID="step-tracker-all" style={{ minHeight: 44, justifyContent: 'center' }}>
-        <Text style={[type.label, { color: color.red, fontSize: 14 }]}>{every ? 'Show this step only' : `Show all ${t.stages.length} steps`}</Text></Pressable> : null}
+        <Text style={[type.label, { color: color.red, fontSize: textSize.sm }]}>{every ? 'Show this step only' : `Show all ${t.stages.length} steps`}</Text></Pressable> : null}
       {t.todos.length ? <><Text style={[type.eyebrow, { color: color.muted, marginTop: space.sm }]}>To do</Text><Todos list={t.todos} /></> : null}
       {children}
     </Section>
@@ -281,7 +281,7 @@ export function HeroCard({ h, children, onPress, bare = false, brief = false }: 
       {bare ? null : <CarPhoto uri={h.photo?.url} alt={h.photo?.alt ?? h.car} icon={56} style={{ width: '100%', aspectRatio: 16 / 10 }} />}
       <View style={{ padding: space.lg }}>
         <Row style={{ flexWrap: 'wrap', rowGap: 2 }}>{bare ? null : <StatusBadge s={h.status} />}<Small>{h.number}</Small></Row>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text accessibilityRole="header" style={[type.h2, { marginTop: bare ? 0 : space.sm, flex: 1 }]}>{h.car}</Text>{onPress ? <Icon name="next" size={18} tint="#C4C4C7" /> : null}</View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text accessibilityRole="header" style={[type.h2, { marginTop: bare ? 0 : space.sm, flex: 1 }]}>{h.car}</Text>{onPress ? <Icon name="next" size={18} tint={color.groupedMark} /> : null}</View>
         <Small>{h.subtitle}</Small>
         {h.clock && !(bare && brief) ? <View style={{ marginTop: space.xs }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{h.clock.label}</Text><LiveCount c={h.clock} style={{ fontFamily: font.semi, color: color.ink }} /></View> : null}
         <View style={s.tiles}>
@@ -311,7 +311,7 @@ export function QuickTiles({ list }: { list: QuickTile[] }) {
           style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 10 }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line }, pressed && { opacity: 0.6 }]}>
           <IconTile icon={QUICK.find(([re]) => re.test(t.title))?.[1] ?? 'list'} tone={t.tone === 'brand' ? 'red' : 'light'} />
           <View style={{ flex: 1, minWidth: 0 }}><Text style={[type.body, { color: color.ink, fontFamily: font.semi, lineHeight: 21 }]}>{t.title}</Text><Small style={t.tone === 'warn' ? { color: color.warn } : undefined}>{t.note}</Small></View>
-          <Icon name="next" size={16} tint="#C4C4C7" />
+          <Icon name="next" size={16} tint={color.groupedMark} />
         </Pressable>
       ))}
     </View>

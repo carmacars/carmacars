@@ -12,7 +12,7 @@ import { emptyRequest, fromLink, requestKey, type Driver, type RequestForm } fro
 import { addDriver, addonsFromQuery, ageOn, CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, nonRefAllowed, noOwnerPlace, quoteOptions, removeLastDriver, stepOfKey, stepperHint, STEPS, WIZ, INSURANCE_COMPANIES,
   type BookHow, type BookResponses, type Channel, type Place } from '@/logic/book/web';
 import { COLOR } from '@/shared';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, lift, radius, space, textSize, type } from '@/theme';
 import { Busy, Button, Check, Failed, Field, Notice, useReducedMotion, Wrap } from '@/ui/kit';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
 import { AddonList, BookChoice, Calendar, Chevron, Choice, Estimate, RequestNotice, Sheet, TimeSelect, Tween } from './parts';
@@ -328,7 +328,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#F2F2F7' }} testID="request">
+    <View style={{ flex: 1, backgroundColor: color.grouped }} testID="request">
       <Stack.Screen options={{ title: WIZ.title }} />
       {bot.sheet}
       {game.popup}
@@ -347,7 +347,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
           {STEPS.map(([b, rest], i) => {
             const n = i + 1; const cur = n === step; const done = n < step;
             return (
-              <Pressable key={b} disabled={!done} onPress={() => show(n)} hitSlop={{ top: 8, bottom: 8 }} accessibilityRole={done ? 'button' : undefined} accessibilityState={{ selected: cur }} accessibilityLabel={`${b}${rest}${done ? WIZ.done : ''}`} style={s.step}>
+              <Pressable key={b} disabled={!done} onPress={() => show(n)} hitSlop={{ top: 10, bottom: 10 }} accessibilityRole={done ? 'button' : undefined} accessibilityState={{ selected: cur }} accessibilityLabel={`${b}${rest}${done ? WIZ.done : ''}`} style={s.step}>
                 <View style={[s.stepBar, (cur || done) && { backgroundColor: done ? color.black : color.red }]} />
               </Pressable>);
           })}
@@ -365,7 +365,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                 {car ? <Text style={type.small}>{fromDay(car.from)}</Text> : option ? <Text style={type.small}>{fromDay(option.from)}</Text> : null}
                 {option && !option.yearConfirmed ? <Text style={type.small}>{WIZ.yearLater}</Text> : null}
               </View>
-              <Icon name="down" size={18} tint="#A1A1A8" />
+              <Icon name="down" size={18} tint={color.onDark} />
             </Pressable>
             {err('car') ? <ErrorText text={err('car')!} /> : null}
             {!instant ? <RequestNotice /> : null}
@@ -596,12 +596,12 @@ function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 }
 
 const s = StyleSheet.create({
-  h2: { ...type.h1, fontSize: 28, lineHeight: 34, marginBottom: GAP },
-  legend: { ...type.h3, fontSize: 18, lineHeight: 23, color: color.ink, marginBottom: space.sm },
+  h2: { ...type.h1, fontSize: textSize.d2, lineHeight: 34, marginBottom: GAP },
+  legend: { ...type.h3, fontSize: textSize.d4, lineHeight: 23, color: color.ink, marginBottom: space.sm },
   group: { marginBottom: space.md },
   link: { color: color.red, fontFamily: font.semi },
   box: { ...RAISED, padding: space.lg, marginBottom: GAP },
-  car: { flexDirection: 'row', alignItems: 'center', gap: GAP, padding: 12, marginBottom: GAP }, carPic: { width: 112, height: 75, borderRadius: 10, backgroundColor: color.black },
+  car: { flexDirection: 'row', alignItems: 'center', gap: GAP, padding: 12, marginBottom: GAP }, carPic: { width: 112, height: 75, borderRadius: radius.md, backgroundColor: color.black },
   steps: { flexDirection: 'row', gap: 6, marginTop: space.sm },
   step: { flex: 1, height: 24, justifyContent: 'center' },
   stepBar: { height: 5, borderRadius: 3, backgroundColor: COLOR['grey-300'] },
@@ -615,6 +615,6 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.md, alignItems: 'center', paddingVertical: 12 }, hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   pill: { borderWidth: 1.5, borderColor: color.line, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 10, minHeight: 44, justifyContent: 'center' },
   stuck: { borderWidth: 1.5, borderColor: color.ink, borderRadius: radius.md, padding: space.md, marginTop: space.lg, backgroundColor: color.white, gap: space.xs },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white, boxShadow: '0px -4px 16px rgba(0,0,0,0.06)' },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white, boxShadow: lift.up },
   thumb: { width: 56, height: 38, borderRadius: radius.sm }
 });

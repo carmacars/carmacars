@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type C
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
-import { btn, color, font, radius, space, TOUCH, type } from '@/theme';
+import { TOUCH, btn, color, font, radius, space, textSize, type } from '@/theme';
 import { Badge, Button, Check, Chip, FlatCards, Glow, Notice, Small, Wrap } from '@/ui/kit';
 import { useLayout, useWindow } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
@@ -257,7 +257,7 @@ const fillOf = (m: Match): string | undefined => (typeof m.v.backgroundColor ===
 /** A filled chip beside words, in the colours its CSS gives it. */
 function Pill({ n }: { n: Extract<SNode, { t: 'el' }> }) {
   const m = look(n, useScope().chain);
-  return <View style={[s.pill, { backgroundColor: fillOf(m) }]}><Text style={[{ fontSize: 12, fontFamily: font.semi, color: color.ink }, textOut(m.t)]}>{keep(textOf(n.kids))}</Text></View>;
+  return <View style={[s.pill, { backgroundColor: fillOf(m) }]}><Text style={[{ fontSize: textSize['2xs'], fontFamily: font.semi, color: color.ink }, textOut(m.t)]}>{keep(textOf(n.kids))}</Text></View>;
 }
 
 function inlineStyle(n: SNode): TextStyle {
@@ -266,7 +266,7 @@ function inlineStyle(n: SNode): TextStyle {
   if (n.t === 'el' && (n.tag === 'strong' || n.tag === 'b')) st.fontFamily = font.semi;
   if (n.t === 'el' && (n.tag === 'em' || n.tag === 'i')) st.fontStyle = 'italic';
   if (n.t === 'el' && (n.tag === 'small' || c.includes('small'))) Object.assign(st, { fontSize: type.small.fontSize });
-  if (n.t === 'el' && n.tag === 'code') st.fontFamily = 'Courier';
+  if (n.t === 'el' && n.tag === 'code') st.fontFamily = font.mono;
   if (c.includes('muted')) st.color = color.muted;
   if (c.includes('adm-late') || c.includes('error') || c.includes('is-bad')) st.color = color.red;
   if (c.includes('adm-b')) return { ...st, fontFamily: font.semi };
@@ -440,7 +440,7 @@ function Ring({ n }: { n: Extract<SNode, { t: 'el' }> }) {
   return (
     <View accessibilityRole="image" accessibilityLabel={String(n.a?.['aria-label'] ?? '')} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark ? 'rgba(255,255,255,0.18)' : '#E2E2E2'} strokeWidth={wide} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark ? 'rgba(255,255,255,0.18)' : color.line} strokeWidth={wide} fill="none" />
         {share > 0 ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark === 'red' ? color.white : color.red} strokeWidth={wide} fill="none" strokeLinecap="round"
           strokeDasharray={`${around * share} ${around}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null}
       </Svg>
@@ -823,7 +823,7 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
         if (cell === at?.cell) return (
           <View key={j} style={s.rowHead}>
             <View style={{ flex: 1, minWidth: 0 }}>{href && title ? <><Text style={s.rowTitle}>{keep(title)}</Text>{under ? <Text style={type.small}>{keep(under)}</Text> : null}</> : <ScopeCtx.Provider value={inTitle}><Nodes nodes={kids} text={s.rowTitle} /></ScopeCtx.Provider>}</View>
-            {href ? <KitIcon name="next" size={18} tint="#C4C4C7" /> : null}
+            {href ? <KitIcon name="next" size={18} tint={color.groupedMark} /> : null}
           </View>);
         const label = head[j] === '#' ? 'Rank' : head[j] ?? '';
         // a long value (a task's whole text) reads from the left under its label, not as a ragged right column
@@ -919,7 +919,7 @@ function Details({ n }: { n: SNode }) {
     <View style={[s.details, boxStyle(classes(n)), { marginTop: 0, marginBottom: tail ? space.sm : 0 }]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={s.summary}>
         <Text style={[type.h3, { flex: 1, minWidth: 0 }]}>{textOf(summary?.t === 'el' ? summary.kids : [])}</Text>
-        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><KitIcon name="down" size={16} tint="#A1A1A8" /></View>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><KitIcon name="down" size={16} tint={color.onDark} /></View>
       </Pressable>
       {open ? <Nodes nodes={rest} /> : null}
     </View>
@@ -1097,7 +1097,7 @@ export function ScreenButton({ label, cls, onPress, disabled, style, textStyle }
   return <Button label={label} variant={v} flat size={cls.includes('btn--sm') ? 'sm' : 'md'} onPress={onPress} disabled={disabled} style={style} textStyle={textStyle} />;
 }
 
-const ON_DARK = { outline: { borderColor: 'rgba(255,255,255,0.7)' }, text: { color: '#FFFFFF' }, fill: { backgroundColor: '#FFFFFF' }, fillText: { color: '#000000' } } as const;
+const ON_DARK = { outline: { borderColor: 'rgba(255,255,255,0.7)' }, text: { color: color.white }, fill: { backgroundColor: color.white }, fillText: { color: color.black } } as const;
 
 /** A host button: inside a GET form it sends the form; elsewhere it is the page's words only (its work runs on the site). */
 function HostButton({ n, m, inRow, mid, even }: { mid?: boolean; n: SNode; m?: Match | null; inRow?: boolean; even?: boolean }) {
@@ -1189,7 +1189,7 @@ const s = StyleSheet.create({
   actRowIn: { gap: space.sm, alignItems: 'center' },
   headBox: { marginBottom: space.lg, gap: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, shadowColor: color.black, shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   cardHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, marginBottom: space.sm },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
   tile: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, backgroundColor: color.white, gap: 2 },
@@ -1198,10 +1198,10 @@ const s = StyleSheet.create({
   emptyRow: { flexDirection: 'row', gap: space.md },
   emptyMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' },
   hr: { height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginVertical: space.md },
-  rowCard: { borderRadius: 12, paddingHorizontal: space.lg, paddingVertical: space.md, marginBottom: space.sm, backgroundColor: color.white, borderWidth: StyleSheet.hairlineWidth, borderColor: '#E5E5EA' },
+  rowCard: { borderRadius: 12, paddingHorizontal: space.lg, paddingVertical: space.md, marginBottom: space.sm, backgroundColor: color.white, borderWidth: StyleSheet.hairlineWidth, borderColor: color.hair },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28, marginBottom: 2 },
   rowTitle: { fontFamily: font.semi, fontSize: 17, lineHeight: 22, color: color.ink },
-  rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E5E5EA', paddingVertical: 8 },
+  rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.hair, paddingVertical: 8 },
   rowMore: { minHeight: 36, justifyContent: 'center', marginTop: 2 },
   tRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   tCell: { width: 150, paddingVertical: space.sm, paddingHorizontal: space.md },

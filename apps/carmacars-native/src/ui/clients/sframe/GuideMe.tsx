@@ -192,7 +192,7 @@ function Coach({ view, step, base, path, onAct, onExit, onOpen, portal }: { view
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: '#1C1C1E', borderRadius: 18, padding: space.lg, gap: 10, marginVertical: space.sm },
+  card: { backgroundColor: color.night, borderRadius: radius.lg, padding: space.lg, gap: 10, marginVertical: space.sm },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   x: { minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center', marginRight: -space.sm },
   bar: { height: 4, borderRadius: 2, backgroundColor: color.ink, overflow: 'hidden' },

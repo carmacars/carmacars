@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 import { Alert, AppState, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { NativeMap, type CarSpec } from '../ops/MapView';
 import { useApp } from '@/app-state';
-import { color, radius, space, TOUCH, type } from '@/theme';
+import { TOUCH, color, radius, space, textSize, type } from '@/theme';
 import { Button, Notice, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { useCall, usePhotoUrls, type Res } from './parts';
@@ -156,7 +156,7 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
         {tracked.map(carRow)}
         {bare.length ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`No tracker yet, ${bare.length} cars`} accessibilityState={{ expanded: bareOpen }} onPress={() => setBareOpen(!bareOpen)} style={({ pressed }) => [RAISED, s.fold, pressed && { backgroundColor: color.field }]} testID="ft-bare">
-            <IconTile icon="pin" /><Text style={[s.b, { flex: 1, fontSize: 16 }]}>No tracker yet</Text><Text style={s.b}>{bare.length}</Text>
+            <IconTile icon="pin" /><Text style={[s.b, { flex: 1, fontSize: textSize.body }]}>No tracker yet</Text><Text style={s.b}>{bare.length}</Text>
             <View style={{ transform: [{ rotate: bareOpen ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint="#C4C4C7" /></View>
           </Pressable>) : null}
         {bareOpen ? bare.map(carRow) : null}

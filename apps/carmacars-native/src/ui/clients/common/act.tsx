@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Animated, Switch, Text, View } from 'react-native';
-import { color, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 import { Field as KitField, Notice, Row, Small } from '@/ui/kit';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { useButtonPlace } from '@/ui/screen/place';
@@ -102,7 +102,7 @@ export function ActField({ f, value, set, err }: { f: Field; value: Val; set: (v
   return (
     <View>
       <KitField label={label} labelStyle={tip ? { paddingRight: 32 } : undefined} error={err} help={f.hint} value={String(value)} placeholder={f.placeholder} keyboardType={keyboard} testID={f.name}
-        multiline={t === 'textarea' || t === 'json'} style={t === 'json' ? { fontFamily: 'Courier', minHeight: 140 } : undefined}
+        multiline={t === 'textarea' || t === 'json'} style={t === 'json' ? { fontFamily: font.mono, minHeight: 140 } : undefined}
         autoCapitalize={t === 'email' || t === 'json' || t === 'vin' ? (t === 'vin' ? 'characters' : 'none') : undefined} autoCorrect={t === 'vin' || t === 'json' || t === 'email' ? false : undefined}
         maxLength={t === 'vin' ? 24 : undefined} textContentType={t === 'address' ? 'fullStreetAddress' : t === 'email' ? 'emailAddress' : t === 'tel' ? 'telephoneNumber' : undefined}
         onChangeText={(v) => set(t === 'vin' ? v.toUpperCase() : v)} />

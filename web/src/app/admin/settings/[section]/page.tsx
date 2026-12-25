@@ -1,4 +1,8 @@
 import { PhotoPages, type PhotoPagesData } from '@/features/vehicles/PhotoPages';
+import type { Person } from '@/features/va/FieldJobs';
+import { Disclosure } from '@/components/portal-ui';
+import { GuidedStepsEditor } from '@/features/handover/GuidedStepsEditor';
+import type { GuidedStep } from '@/features/handover/steps';
 import { AutoReplies } from '@/features/auto-reply/AutoReplies';
 import { isTestStaffEmail } from '@/features/staff/test-accounts';
 import { dayWords, resignBadge, type StaffResignation } from '@/features/staff/resign';
@@ -474,12 +478,13 @@ export default async function Section({ params, searchParams }: { params: Promis
     // staff_agreement_defaults has its own form below, by function (0057)
     // 0360: lead-time pricing has its own card (the tiers as a table); 0361: the partner markup is no longer used
     const keys = Object.keys(s.program).filter((k) => !['id', 'effective_from', 'created_by', 'created_at', 'turnaround_block_minutes', 'owner_debit_show_legal_name', 'staff_agreement_defaults',
-      'lead_time_enabled', 'lead_time_tiers', 'lead_time_insurer', 'partner_markup_bps', 'licence_auto_approver', 'email_production_ready'].includes(k)
+      'lead_time_enabled', 'lead_time_tiers', 'lead_time_insurer', 'partner_markup_bps', 'licence_auto_approver', 'email_production_ready', 'field_default_person', 'guided_photo_steps'].includes(k)
       // 0085's booking texts, replaced by Text alerts (0096: Settings > Text alerts)
       && !k.startsWith('phone_sms_'));
     const used = new Set<string>();
     const cp = await cardPayments();
     const { cur, bar } = tabsOf([['money', 'Booking and money'], ['messages', 'Messages and site'], ['fleet', 'Fleet and staff']] as const);
+    const fieldPeople = cur === 'fleet' ? (await door<{ staff: Person[] }>(user.id, 'ops_read', 'field_board')).staff.filter((x) => x.eligible && !x.admin) : [];
     const tabOfGroup = (title: string) => (/^(Card payments|Company|Booking requests|Owner-use|Fuel|Coverage|Owner debits|Deposits|Speeding|Return charges|Delivery|Close returned|Tolls|Invoices:|Insurer invoices|Add-ons)/.test(title) ? 'money'
       : /^(Notification|Email and|AI auto|Live visitors|Review requests|Search copy|Vehicle pages|Forms left|Phone number box|Text alerts|Phone and texts|Sign-in by phone|The CarmaCars app|Advertising|Promo codes|Discount games|Facebook|Listings)/.test(title) ? 'messages' : 'fleet');
     return (<>{head}{bar}
@@ -499,6 +504,11 @@ export default async function Section({ params, searchParams }: { params: Promis
       {/* r48 (2971): fewer texts, more email: the channel of each message type and the switch for production email */}
       {cur === 'messages' && <ChannelPolicyCard l={await door<PolicyList>(user.id, 'admin_read', 'channel_policy').catch(() => null)} ready={s.program.email_production_ready === true} refresh="/admin/settings/program" />}
       {cur === 'fleet' && <>
+      {/* REQ-1360 (7578): the one person every field job goes to */}
+      <Card title="Who gets field jobs" testId="field-default-card"><SaveForm table="program_settings" rowKey="current" testId="field-default" fields={[{ name: 'field_default_person', label: 'Give every field job to', type: 'select', value: s.program.field_default_person ?? '',
+        options: fieldPeople.map((x) => [x.id, x.name] as [string, string]), hint: 'New and moved jobs go to this person, on a shift or not. Someone you choose on a job keeps it until its time changes. None: jobs are shared by shift.' }]} /></Card>
+      {/* REQ-955 (7591): the steps of the renter's guided check-in photos */}
+      <Card title="Guided check-in photos" testId="guided-steps-card"><Disclosure summary="The steps a renter follows"><GuidedStepsEditor value={(s.program.guided_photo_steps ?? null) as GuidedStep[] | null} /></Disclosure></Card>
       {/* r35 S2 (1053): the marketing photo scenes and the photo of each one's real place */}
       <Card title="Marketing scenes" testId="marketing-scenes-card"><SceneReferences /></Card>
       {/* r47 (2900): the background plates of the generated listing views */}

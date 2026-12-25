@@ -4,7 +4,7 @@ import { useApp, useLoad } from '@/app-state';
 import { CarPhoto } from '@/ui/car-photo';
 import { money } from '@/logic/format';
 import { noFilters, searchCars, type Hit } from '@/logic/search';
-import { color, radius, space, type } from '@/theme';
+import { color, radius, space, textSize, type } from '@/theme';
 import { Appear, Badge, Card, Row, Small } from '@/ui/kit';
 import { img } from '@/ui/book/img';
 import { EDGE, GAP, IconTile, RAISED, SectionHead } from '@/ui/look';
@@ -58,7 +58,7 @@ export function CarRail({ title, lead, limit = 7 }: { title?: string; lead?: str
               style={({ pressed }) => [RAISED, { width: RAIL }, pressed && { opacity: 0.85 }]}>
               <CarPhoto uri={c.cover ? img(c.cover.url) : null} alt={c.cover?.alt ?? name} icon={56} style={{ width: '100%', aspectRatio: 16 / 10, borderTopLeftRadius: 16, borderTopRightRadius: 16 }} />
               <View style={{ padding: 14, gap: 2, flexGrow: 1 }}>
-                <Text style={[type.h3, { fontSize: 17, lineHeight: 22 }]} numberOfLines={2}>{name}</Text>
+                <Text style={[type.h3, { fontSize: textSize.lead, lineHeight: 22 }]} numberOfLines={2}>{name}</Text>
                 <Small>{[c.seats ? `${c.seats} seats` : null, c.transmission].filter(Boolean).join(' · ')}</Small>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5, marginTop: 'auto', paddingTop: 6 }}><Text style={[type.h3, { fontVariant: ['tabular-nums'] }]}>{money(rate)}</Text><Small>a day</Small></View>
               </View>
@@ -66,8 +66,8 @@ export function CarRail({ title, lead, limit = 7 }: { title?: string; lead?: str
         })}
         <Pressable onPress={() => router.push('/cars' as never)} accessibilityRole="button" accessibilityLabel="See every car" style={({ pressed }) => [RAISED, { width: 160, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 14 }, pressed && { backgroundColor: color.field }]}>
           <IconTile icon="car" size={56} tone="ink" />
-          <Text style={[type.h3, { fontSize: 17, lineHeight: 22, textAlign: 'center' }]}>See every car</Text>
-          <Text style={[type.label, { color: color.red, fontSize: 14 }]}>Open the fleet</Text>
+          <Text style={[type.h3, { fontSize: textSize.lead, lineHeight: 22, textAlign: 'center' }]}>See every car</Text>
+          <Text style={[type.label, { color: color.red, fontSize: textSize.sm }]}>Open the fleet</Text>
         </Pressable>
       </ScrollView>
     </View>

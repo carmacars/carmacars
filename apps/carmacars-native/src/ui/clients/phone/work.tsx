@@ -4,7 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CarPic } from '../../../../../../web/src/features/phone/Phone.tsx';
 import type { WorkFigure, WorkLink, WorkRow } from '../../../../../../web/src/features/phone/Work.tsx';
-import { color, font } from '@/theme';
+import { color, font, lift, radius, textSize } from '@/theme';
 import { Avatar, CarStage, GAP, IconTile, PAD, Pill, RAISED, SectionHead } from '@/ui/look';
 import { useWindow } from '@/ui/layout';
 import { keep } from '@/logic/keep';
@@ -23,7 +23,7 @@ import { CountChip } from '../todo/parts';
 /** A car's picture as the server names it: its cutout on the stage, else its photo, else a line car. */
 export const picOf = (p: CarPic | null | undefined) => ({ cutout: p?.cut ? img(p.cut) : null, photo: p?.photo ? img(p.photo) : null });
 export const CarThumb = ({ pic, w = 96 }: { pic?: CarPic | null; w?: number }) => <CarStage {...picOf(pic)} style={{ width: w, height: Math.round(w * 0.66) }} icon={Math.round(w * 0.32)} />;
-const GREY = '#6E6E73', FAINT = '#C4C4C7';
+const GREY = color.groupedText, FAINT = color.groupedMark;
 type Ctx = Pick<ClientCtx, 'open'>;
 /** Text that is large on this phone gets the row's whole width. */
 const useBig = () => useWindow().fontScale > 1.3;
@@ -68,16 +68,16 @@ export const PhoneTop: ClientComp<{ section?: boolean; day?: string; lead?: stri
     <View testID={p.testId} style={{ gap: GAP }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          {p.lead ? <Text accessibilityRole="header" style={[s.lead, under && !p.section && s.leadUnder, p.section && { fontSize: 20, lineHeight: 25, letterSpacing: -0.2, fontFamily: font.display }]}>{p.lead}</Text> : null}
+          {p.lead ? <Text accessibilityRole="header" style={[s.lead, under && !p.section && s.leadUnder, p.section && { fontSize: textSize.title, lineHeight: 25, letterSpacing: -0.2, fontFamily: font.display }]}>{p.lead}</Text> : null}
           {p.day ? <Text style={s.day}>{p.day}</Text> : null}
         </View>
         {p.act}
       </View>
       {p.periods ? <View style={s.seg} accessibilityRole="tablist">{p.periods.map(([l], i) => (
-        <Pressable key={l} accessibilityRole="tab" accessibilityState={{ selected: i === at }} onPress={() => setAt(i)} style={[s.segB, i === at && s.segOn]}><Text style={[s.segT, i === at && { color: color.ink }]}>{l}</Text></Pressable>))}</View> : null}
+        <Pressable key={l} accessibilityRole="tab" accessibilityState={{ selected: i === at }} onPress={() => setAt(i)} hitSlop={4} style={[s.segB, i === at && s.segOn]}><Text style={[s.segT, i === at && { color: color.ink }]}>{l}</Text></Pressable>))}</View> : null}
       {figures.length ? <FigureGrid items={all ? figures : figures.slice(0, 4)} open={ctx.open} /> : null}
       {rest.length ? (
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: all }} onPress={() => setAll(!all)} hitSlop={8} style={s.rest}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: all }} onPress={() => setAll(!all)} hitSlop={10} style={s.rest}>
           <Text style={s.restT}>{all ? 'Fewer figures' : `${rest.length} more ${rest.length === 1 ? 'figure' : 'figures'}`}</Text>
           {!all && rest.some((f) => f.urgent) ? <View style={s.dot} /> : null}
           <View style={{ transform: [{ rotate: all ? '180deg' : '0deg' }] }}><Icon name="down" size={14} tint={GREY} /></View>
@@ -103,7 +103,7 @@ function Acts({ r, kind = 'row' }: { r: WorkRow; kind?: 'row' | 'hero' }) {
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
           <View style={[s.acts, { flex: 1 }]}>{r.act}</View>
           {r.more ? <Pressable accessibilityRole="button" accessibilityLabel={`More for ${r.title}`} accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} hitSlop={4} testID="row-more"
-            style={({ pressed }) => [s.dots, hero && { backgroundColor: 'rgba(255,255,255,0.16)' }, (pressed || more) && { opacity: 0.6 }]}><Icon name="more" size={20} tint={hero ? color.white : color.ink} /></Pressable> : null}
+            style={({ pressed }) => [s.dots, hero && { backgroundColor: color.glass }, (pressed || more) && { opacity: 0.6 }]}><Icon name="more" size={20} tint={hero ? color.white : color.ink} /></Pressable> : null}
         </View>
         {more ? <View style={s.acts}>{r.more}</View> : null}
       </View>
@@ -115,8 +115,8 @@ function Quote({ text, dark }: { text: string; dark?: boolean }) {
   const [all, setAll] = useState(false);
   const long = text.length > 140;
   return (
-    <Pressable disabled={!long} accessibilityRole={long ? 'button' : undefined} accessibilityState={long ? { expanded: all } : undefined} onPress={() => setAll(!all)} style={[s.quote, dark && { backgroundColor: 'rgba(255,255,255,0.1)' }]}>
-      <Text style={[s.quoteT, dark && { color: '#E5E5EA' }]} numberOfLines={long && !all ? 3 : undefined}>{text}</Text>
+    <Pressable disabled={!long} accessibilityRole={long ? 'button' : undefined} accessibilityState={long ? { expanded: all } : undefined} onPress={() => setAll(!all)} style={[s.quote, dark && { backgroundColor: color.glassSoft }]}>
+      <Text style={[s.quoteT, dark && { color: color.hair }]} numberOfLines={long && !all ? 3 : undefined}>{text}</Text>
       {long ? <Text style={[s.quoteT, { fontFamily: font.semi, marginTop: 4 }, dark && { color: color.white }]}>{all ? 'Show less' : 'Show all'}</Text> : null}
     </Pressable>
   );
@@ -217,7 +217,7 @@ export const PhoneWork: ClientComp<{ title?: string; count?: number | null; hint
   return (
     <View testID={p.testId}>
       {p.title ? <SectionHead title={p.title} count={p.count || null} action={p.action?.label} onAction={p.action ? () => ctx.open(p.action!.href) : undefined} style={{ marginTop: 8 }} /> : null}
-      {rows.length ? list : <View style={[RAISED, s.fold]}><IconTile icon={p.empty!.icon as IconName} size={36} tone={p.empty!.icon === 'tick' ? 'ok' : 'light'} /><Text style={[s.sub, { flex: 1, fontSize: 15 }]}>{p.empty!.title}</Text></View>}
+      {rows.length ? list : <View style={[RAISED, s.fold]}><IconTile icon={p.empty!.icon as IconName} size={36} tone={p.empty!.icon === 'tick' ? 'ok' : 'light'} /><Text style={[s.sub, { flex: 1, fontSize: textSize.sub }]}>{p.empty!.title}</Text></View>}
     </View>
   );
 };
@@ -250,32 +250,32 @@ export const PhoneLine: ClientComp<{ row: WorkRow }> = ({ p, ctx }) => {
 
 
 const s = StyleSheet.create({
-  leadUnder: { fontFamily: font.semi, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
-  lead: { fontFamily: font.displayHeavy, fontSize: 26, lineHeight: 31, letterSpacing: -0.5, color: color.ink },
-  day: { fontFamily: font.text, fontSize: 15, lineHeight: 20, color: GREY, marginTop: 2 },
-  hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#DCDCE2' },
+  leadUnder: { fontFamily: font.semi, fontSize: textSize.lead, lineHeight: 22, letterSpacing: -0.2 },
+  lead: { fontFamily: font.displayHeavy, fontSize: textSize.figure, lineHeight: 31, letterSpacing: -0.5, color: color.ink },
+  day: { fontFamily: font.text, fontSize: textSize.sub, lineHeight: 20, color: GREY, marginTop: 2 },
+  hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.fillLine },
   fig: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, minHeight: 66, flexGrow: 1 },
-  figN: { fontFamily: font.displayHeavy, fontSize: 22, lineHeight: 26, letterSpacing: -0.4, color: color.ink, fontVariant: ['tabular-nums'] },
-  figHint: { fontFamily: font.semi, fontSize: 13, lineHeight: 17, color: GREY },
-  figL: { fontFamily: font.text, fontSize: 13, lineHeight: 17, color: GREY },
+  figN: { fontFamily: font.displayHeavy, fontSize: textSize.d3, lineHeight: 26, letterSpacing: -0.4, color: color.ink, fontVariant: ['tabular-nums'] },
+  figHint: { fontFamily: font.semi, fontSize: textSize.xs, lineHeight: 17, color: GREY },
+  figL: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 17, color: GREY },
   rest: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', minHeight: 24 },
-  restT: { fontFamily: font.semi, fontSize: 14, lineHeight: 18, color: GREY },
+  restT: { fontFamily: font.semi, fontSize: textSize.sm, lineHeight: 18, color: GREY },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: color.red },
-  seg: { flexDirection: 'row', backgroundColor: '#E5E5EA', borderRadius: 10, padding: 2 },
-  segB: { flex: 1, minHeight: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }, segOn: { backgroundColor: color.white },
-  segT: { fontFamily: font.semi, fontSize: 14, lineHeight: 18, color: GREY, textAlign: 'center' },
-  title: { fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink },
-  sub: { fontFamily: font.text, fontSize: 14, lineHeight: 19, color: GREY },
-  note: { fontFamily: font.text, fontSize: 13, lineHeight: 18, color: GREY },
-  right: { fontFamily: font.display, fontSize: 17, lineHeight: 21, color: color.ink, fontVariant: ['tabular-nums'] },
+  seg: { flexDirection: 'row', backgroundColor: color.hair, borderRadius: radius.md, padding: 2 },
+  segB: { flex: 1, minHeight: 36, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }, segOn: { backgroundColor: color.white },
+  segT: { fontFamily: font.semi, fontSize: textSize.sm, lineHeight: 18, color: GREY, textAlign: 'center' },
+  title: { fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink },
+  sub: { fontFamily: font.text, fontSize: textSize.sm, lineHeight: 19, color: GREY },
+  note: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 18, color: GREY },
+  right: { fontFamily: font.display, fontSize: textSize.lead, lineHeight: 21, color: color.ink, fontVariant: ['tabular-nums'] },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  dots: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#EFEFF3', alignItems: 'center', justifyContent: 'center' },
-  quote: { backgroundColor: '#F4F4F7', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, marginTop: 10 },
-  quoteT: { fontFamily: font.text, fontSize: 14, lineHeight: 20, color: '#3A3A3C' },
-  hero: { backgroundColor: '#0C0C0D', borderRadius: 18, overflow: 'hidden', boxShadow: '0px 2px 6px rgba(0,0,0,0.10), 0px 12px 28px rgba(0,0,0,0.12)' },
-  heroT: { fontFamily: font.display, fontSize: 20, lineHeight: 25, letterSpacing: -0.2, color: color.white },
-  heroS: { fontFamily: font.text, fontSize: 15, lineHeight: 20, color: '#A1A1A8' },
+  dots: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
+  quote: { backgroundColor: color.wash, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, marginTop: 10 },
+  quoteT: { fontFamily: font.text, fontSize: textSize.sm, lineHeight: 20, color: color.nightLine },
+  hero: { backgroundColor: color.stage, borderRadius: radius.lg, overflow: 'hidden', boxShadow: lift.stage },
+  heroT: { fontFamily: font.display, fontSize: textSize.title, lineHeight: 25, letterSpacing: -0.2, color: color.white },
+  heroS: { fontFamily: font.text, fontSize: textSize.sub, lineHeight: 20, color: color.onDark },
   fold: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, minHeight: 60 },
-  link: { fontFamily: font.semi, fontSize: 15, lineHeight: 20, color: color.red }
+  link: { fontFamily: font.semi, fontSize: textSize.sub, lineHeight: 20, color: color.red }
 });

@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import './sales-leads.css';
-import { Filters } from '@/features/admin/ui';
+import { Filters, Table } from '@/features/admin/ui';
 import { PhoneTop } from '@/features/phone/Work';
 import { minutes, pct, type CallTeam, type Dashboard, type Figures } from './model';
 
@@ -37,13 +37,16 @@ export function SalesTeam({ d, base, sp, calls }: { d: Dashboard; base: string; 
   return (
     <section className="stack" data-testid="sales-team">
       <Filters base={base} name="period" value={d.period} sp={sp} options={PERIODS} />
-      {team.length ? <div className="sl-table-wrap"><table className="table" data-testid="sales-leaderboard">
-        <caption className="vh">Sales leaderboard</caption>
-        <thead><tr><th scope="col">#</th><th scope="col">Person</th><th scope="col" className="num">Claimed</th><th scope="col" className="num">Won</th><th scope="col" className="num">Close rate</th>
-          <th scope="col" className="num">Contacted</th><th scope="col" className="num">First contact</th><th scope="col" className="num">Ran out</th><th scope="col" className="num">Holding now (of their cap)</th>{calls && <th scope="col" className="num">Call minutes, this month</th>}</tr></thead>
-        <tbody>{team.map((r) => <tr key={r.id}><td>{r.rank}</td><td>{r.name}</td><td className="num">{r.claimed}</td><td className="num">{r.won}</td><td className="num">{pct(r.close_rate, r.claimed)}</td>
-          <td className="num">{pct(r.contacted_pct, r.claimed)}</td><td className="num">{minutes(r.first_contact_minutes)}</td><td className="num">{r.expired}</td><td className="num" data-testid={`sales-holding-${r.id}`}>{r.active}{r.cap ? ` of ${r.cap.cap}` : ''}</td>{calls && <td className="num" data-testid={`sales-call-minutes-${r.id}`}>{(mins.get(r.id) ?? 0).toFixed(1)}</td>}</tr>)}</tbody>
-      </table></div> : <p className="small muted">Nobody in Sales has claimed a lead yet.</p>}
+      {team.length ? <Table caption="Sales leaderboard" testId="sales-leaderboard" sort={false} rowKey={(r) => r.id} rows={team.map((r) => ({ ...r }))} cols={[
+        { key: 'name', label: 'Person', render: (r) => `${r.rank}. ${r.name}` },
+        { key: 'claimed', label: 'Claimed', num: true }, { key: 'won', label: 'Won', num: true },
+        { key: 'close_rate', label: 'Close rate', num: true, render: (r) => pct(r.close_rate, r.claimed) },
+        { key: 'contacted_pct', label: 'Contacted', num: true, render: (r) => pct(r.contacted_pct, r.claimed) },
+        { key: 'first_contact_minutes', label: 'First contact', num: true, render: (r) => minutes(r.first_contact_minutes) },
+        { key: 'expired', label: 'Ran out', num: true },
+        { key: 'active', label: 'Holding now (of their cap)', num: true, render: (r) => <span data-testid={`sales-holding-${r.id}`}>{r.active}{r.cap ? ` of ${r.cap.cap}` : ''}</span> },
+        ...(calls ? [{ key: 'calls', label: 'Call minutes, this month', num: true, render: (r: { id: string }) => <span data-testid={`sales-call-minutes-${r.id}`}>{(mins.get(r.id) ?? 0).toFixed(1)}</span> }] : []),
+      ]} /> : <p className="small muted">Nobody in Sales has claimed a lead yet.</p>}
     </section>
   );
 }

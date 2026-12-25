@@ -257,5 +257,5 @@ const s = StyleSheet.create({
   icon: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   link: { minHeight: TOUCH, justifyContent: 'center', flexShrink: 1 },
   // among a row's own buttons (screen/place.ts): the same quiet chip as they are
-  inRow: { width: 40, height: 40, borderWidth: 0, backgroundColor: '#EFEFF3' }, inHero: { width: 40, height: 40, borderWidth: 0, backgroundColor: 'rgba(255,255,255,0.16)' }
+  inRow: { width: 40, height: 40, borderWidth: 0, backgroundColor: color.fill }, inHero: { width: 40, height: 40, borderWidth: 0, backgroundColor: color.glass }
 });

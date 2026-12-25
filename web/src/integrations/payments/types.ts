@@ -202,6 +202,8 @@ export interface PaymentsAdapter {
   cancelIntent(id: string, idempotencyKey: string, onlyOpen?: boolean): Promise<Intent>;
   /** Charges the saved Card on File (extensions, later charges). */
   chargeOffSession(r: OffSessionChargeRequest): Promise<Intent>;
+  /** REQ-946: the payment an earlier chargeOffSession of this request made, or null when it made none. Moves nothing; throws when it cannot say. */
+  findOffSession(r: OffSessionChargeRequest): Promise<Intent | null>;
   /** Refunds a card payment; a repeated call with the same key returns the same refund. */
   refund(r: RefundRequest): Promise<Refund>;
   /** REQ-792: saves an owner's bank account for the pre-authorized debit (verification by small deposits). */

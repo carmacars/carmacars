@@ -2,7 +2,7 @@ import { IntentCard } from '@/features/intent/IntentCard';
 import type { Intent } from '@/features/intent/model';
 import { notFound, redirect } from 'next/navigation';
 import type { PageCtx } from '@/features/shared-pages/context';
-import { PageHead } from '@/features/admin/ui';
+import { PageHead, Table } from '@/features/admin/ui';
 import { rpc } from '@/lib/db/repo';
 import { clock, longDate, torontoParts } from '@/lib/dates';
 import { isBusy, keptReader } from './busy';
@@ -30,12 +30,12 @@ export function RequestFailuresCard({ d }: { d: RequestFailures | null }) {
     <details className="panel" data-testid="request-failures">
       <summary><b>Requests that did not go through: <span className="num" data-testid="request-failures-count">{d.count}</span></b> <span className="small muted">last 14 days, not sent since. Each one is a Sales To-do.</span></summary>
       <ul className="small" style={{ margin: 'var(--s-2) 0' }}>{d.reasons.map((r) => <li key={r.code}><b className="num">{r.n}</b> {r.reason}</li>)}</ul>
-      <div className="table-wrap"><table className="table small"><thead><tr><th>Who</th><th>Car and dates</th><th>Reason shown to them</th><th>Tries</th><th>Last try</th></tr></thead><tbody>
-        {d.rows.map((r) => (
-          <tr key={r.id}><td><b>{r.name ?? 'No name'}</b><br />{r.email && <a className="link" href={`mailto:${r.email}`}>{r.email}</a>}{r.email && r.phone ? ' ' : ''}{r.phone && <a className="link num" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a>}</td>
-            <td>{r.car || 'No car chosen'}<br /><span className="muted">{when(r.pickup_at)} to {when(r.return_at)}</span></td>
-            <td>{r.reason}{r.unexpected && r.raw ? <><br /><span className="muted">The system said: {r.raw}</span></> : null}</td><td className="num">{r.tries}</td><td>{when(r.last_at)}</td></tr>))}
-      </tbody></table></div>
+      <Table caption="Requests that did not go through" sort={false} rowKey={(r) => r.id} rows={d.rows} cols={[
+        { key: 'name', label: 'Who', render: (r) => <span><b>{r.name ?? 'No name'}</b><br />{r.email && <a className="link" href={`mailto:${r.email}`}>{r.email}</a>}{r.email && r.phone ? ' ' : ''}{r.phone && <a className="link num" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a>}</span> },
+        { key: 'car', label: 'Car and dates', className: 'wrap', render: (r) => <span>{r.car || 'No car chosen'}<br /><span className="muted">{when(r.pickup_at)} to {when(r.return_at)}</span></span> },
+        { key: 'reason', label: 'Reason shown to them', className: 'wrap', render: (r) => <span>{r.reason}{r.unexpected && r.raw ? <><br /><span className="muted">The system said: {r.raw}</span></> : null}</span> },
+        { key: 'tries', label: 'Tries', num: true }, { key: 'last_at', label: 'Last try', render: (r) => when(r.last_at) },
+      ]} />
     </details></PhoneWork>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { COLOR } from '@/shared';
-import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { TOUCH, color, font, radius, space, textSize, type } from '@/theme';
 import { Button, Field, Notice, Pair, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { usePortalAct } from '@/api/portal';
@@ -60,7 +60,7 @@ const C = COLOR;
 const CAL = {
   line: C['grey-200'], weekend: C['grey-50'],
   busy: { out: '#F9D9DB', booked: '#E4E4E4', maint: '#D9E7F6', block: '#ECE6D8', turo: '#D5ECE8' },
-  freeBg: '#E3F5E8', freeFg: '#0B5D27', offerBg: '#FFF1C7', offerFg: '#4A3300', offerBd: '#A86B00',
+  freeBg: '#E3F5E8', freeFg: '#0B5D27', offerBg: '#FFF1C7', offerFg: '#4A3300', offerBd: color.warnLine,
   maintBg: '#E3EEFA', maintFg: '#1D3F66', maintBd: '#2F5F93', turo: '#0F7B6C', checkoutBg: '#FDECEE', checkoutFg: '#8A1420'
 } as const;
 /** A bar's fill, edge and text (master-calendar.css .mcal__item.is-*). */
@@ -486,7 +486,7 @@ function Legend() {
     [sw(C['grey-100'], C['red-600']), 'dates taken'], [sw(CAL.turo, CAL.turo), 'Turo'], [sw(CAL.checkoutBg, CAL.checkoutFg), 'return check-out, with its time'], [sw(CAL.maintBg, CAL.maintFg), 'post-trip cleaning']];
   // REQ-1323: the days come first; what the colours mean opens on a tap
   return <View style={{ marginTop: space.md, gap: 10 }}><Text accessibilityRole="header" style={type.label}>What the colours mean</Text><Text style={type.small}>Tap a bar for its details.</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, rowGap: 10 }}>
-    {items.map(([s0, l]) => <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{s0}<Text style={{ fontSize: 13, color: color.ink, flexShrink: 1 }}>{l}</Text></View>)}</View></View>;
+    {items.map(([s0, l]) => <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{s0}<Text style={{ fontSize: textSize.xs, color: color.ink, flexShrink: 1 }}>{l}</Text></View>)}</View></View>;
 }
 
 function FleetBar({ cars, filter, onFilter, groupBy, onGroupBy, shown, freeToday, groups, allFolded, onFoldAll, onClear, dirty }: {

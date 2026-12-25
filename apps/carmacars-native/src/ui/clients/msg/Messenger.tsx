@@ -14,7 +14,7 @@ import { createAudioPlayer, RecordingPresets, requestRecordingPermissionsAsync, 
 import { useApp } from '@/app-state';
 import { Msg } from '@/shared';
 import { takePhoto, photoProblem } from '@/native';
-import { color, font, space, type, TOUCH } from '@/theme';
+import { TOUCH, color, font, radius, space, textSize, type } from '@/theme';
 import { Button, Check, Field, Notice, Small, useReducedMotion } from '@/ui/kit';
 import { useInTabs, useLayout } from '@/ui/layout';
 import { BubbleBox, ChatBar, DayLine, GREY, HAIR, OUT, PAGE, RoundButton, said, SysLine, Typing, Under } from '@/ui/chat';
@@ -121,9 +121,9 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
       {/* the search is the bar's own field on an iPhone, and New is a button of the bar */}
       {bare || SYSTEM_BAR ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={s.search}>
-          <Icon name="search" size={19} tint="#8E8E93" />
-          <TextInput value={q} onChangeText={setQ} accessibilityLabel="Search messages" placeholder={side === 'staff' ? 'Name, booking or car' : 'Search bookings'} placeholderTextColor="#8E8E93" autoCorrect={false} returnKeyType="search" style={s.searchT} testID="msg-search" />
-          {q ? <Pressable accessibilityRole="button" accessibilityLabel="Clear the search" onPress={() => setQ('')} hitSlop={12}><Icon name="close" size={16} tint="#8E8E93" /></Pressable> : null}
+          <Icon name="search" size={19} tint={color.mark} />
+          <TextInput value={q} onChangeText={setQ} accessibilityLabel="Search messages" placeholder={side === 'staff' ? 'Name, booking or car' : 'Search bookings'} placeholderTextColor={color.mark} autoCorrect={false} returnKeyType="search" style={s.searchT} testID="msg-search" />
+          {q ? <Pressable accessibilityRole="button" accessibilityLabel="Clear the search" onPress={() => setQ('')} hitSlop={12}><Icon name="close" size={16} tint={color.mark} /></Pressable> : null}
         </View>
       </View>}
       {side === 'staff' ? <FadeRow contentContainerStyle={{ gap: 8, paddingRight: 20 }}>{Msg.FILTERS.map(([f, label]) => (
@@ -167,7 +167,7 @@ function Face({ kind, title, size = 48 }: { kind: Msg.Kind; title: string; size?
   const named = /^[A-Za-z\u00C0-\u024F]/.test(title.trim());
   return (
     <View style={{ width: size, height: size }}>
-      {kind === 'g' || !named ? <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: kind === 'g' ? OUT : '#E4E4EA', alignItems: 'center', justifyContent: 'center' }}><Icon name={kind === 'g' ? 'users' : KIND_ICON[kind]} size={size * 0.48} tint={kind === 'g' ? color.white : '#3A3A3C'} /></View>
+      {kind === 'g' || !named ? <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: kind === 'g' ? OUT : color.hair, alignItems: 'center', justifyContent: 'center' }}><Icon name={kind === 'g' ? 'users' : KIND_ICON[kind]} size={size * 0.48} tint={kind === 'g' ? color.white : color.nightLine} /></View>
         : <Avatar name={title} size={size} />}
       {named && kind !== 'g' && kind !== 'r' ? <View style={{ position: 'absolute', right: -3, bottom: -2, width: mark, height: mark, borderRadius: mark / 2, backgroundColor: color.white, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: HAIR }}><Icon name={KIND_ICON[kind]} size={mark * 0.62} tint={color.ink} stroke={2} /></View> : null}
     </View>
@@ -195,7 +195,7 @@ function RowItem({ r, on, now, first, cutout, onOpen }: { r: Msg.Row; on: boolea
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text numberOfLines={1} style={[s.last, fresh && { color: color.ink, fontFamily: font.medium }, r.typing && { color: color.okStrong }]}>{last}</Text>
-          {fresh ? <View style={[s.badge, r.muted && { backgroundColor: '#AEAEB2' }]}><Text allowFontScaling={false} style={s.badgeT}>{r.unread > 99 ? '99+' : r.unread}</Text></View> : null}
+          {fresh ? <View style={[s.badge, r.muted && { backgroundColor: color.onDarkSoft }]}><Text allowFontScaling={false} style={s.badgeT}>{r.unread > 99 ? '99+' : r.unread}</Text></View> : null}
         </View>
         {under || wait ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
           {wait ? <Pill label={`Waiting ${wait}`} tone="red" /> : null}{under ? <Text numberOfLines={1} style={s.under}>{under}</Text> : null}</View> : null}
@@ -242,16 +242,16 @@ function Chat({ side, convo, row, base, field, keep, cutout, open, onBack, onCha
       <View style={s.top}>
         {onBack ? <RoundButton icon="back" label="Back" onPress={onBack} testID="msg-back" plain /> : <View style={{ width: 8 }} />}
         <Pressable disabled={side !== 'staff' || !t?.context} accessibilityRole={side === 'staff' ? 'button' : undefined} accessibilityHint={side === 'staff' ? 'Details' : undefined} onPress={() => setInfo(true)} style={s.who}>
-          {side === 'renter' ? <CarStage cutout={cutout} style={{ width: 58, height: 40, borderRadius: 10 }} icon={22} /> : side === 'owner' ? <IconTile icon="chat" size={40} tone="red" /> : <Face kind={kind} title={title} size={40} />}
+          {side === 'renter' ? <CarStage cutout={cutout} style={{ width: 58, height: 40, borderRadius: radius.md }} icon={22} /> : side === 'owner' ? <IconTile icon="chat" size={40} tone="red" /> : <Face kind={kind} title={title} size={40} />}
           <View style={{ flex: 1, minWidth: 0 }}><Text accessibilityRole="header" numberOfLines={1} style={s.whoT}>{title}</Text>{sub ? <Text numberOfLines={1} style={s.whoS}>{sub}</Text> : null}</View>
         </Pressable>
         {side === 'staff' && t ? <RoundButton icon="more" label="More" onPress={() => setMenu(true)} testID="msg-more" plain /> : null}
       </View>
       {trip ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`${trip.car ?? 'Booking'}, ${trip.number}. Details`} onPress={() => setInfo(true)} style={({ pressed }) => [s.trip, pressed && { backgroundColor: '#F7F7FA' }]}>
-          <CarStage cutout={cars[trip.number] ?? null} style={{ width: 62, height: 42, borderRadius: 10 }} icon={22} />
+        <Pressable accessibilityRole="button" accessibilityLabel={`${trip.car ?? 'Booking'}, ${trip.number}. Details`} onPress={() => setInfo(true)} style={({ pressed }) => [s.trip, pressed && { backgroundColor: color.wash }]}>
+          <CarStage cutout={cars[trip.number] ?? null} style={{ width: 62, height: 42, borderRadius: radius.md }} icon={22} />
           <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={s.tripT}>{trip.car ?? trip.number}</Text><Text numberOfLines={1} style={s.whoS}>{dayWords(trip.pickup_at)} to {dayWords(trip.return_at)} · {trip.status.replace(/_/g, ' ')}</Text></View>
-          <Icon name="next" size={16} tint="#C4C4C7" />
+          <Icon name="next" size={16} tint={color.groupedMark} />
         </Pressable>) : null}
       <InnerScroll ref={scroll} testID="msg-log" style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 12, paddingBottom: 12 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" onScroll={newest.onScroll} onContentSizeChange={newest.onContentSizeChange} onLayout={newest.onContentSizeChange}>
         {!t ? <Text style={[s.whoS, { textAlign: 'center' }]}>Loading</Text> : !t.items.length ? <View style={{ flex: 1, justifyContent: 'center' }}><Nothing icon="chat" title="No messages yet. Say hello." /></View>
@@ -282,8 +282,8 @@ function Bubble({ m, prev, next, side, convo, theirRead }: { m: Msg.Item; prev: 
   if (m.channel === 'call') return <>{day}<SysLine icon="phone">{`${m.body ?? 'Call'} · ${clockOf(m.at)}`}</SysLine></>;
   if (m.dir === 'note') return (<>{day}
     <BubbleBox mine={false} tone="note" testID="msg-note">
-      <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Icon name="pencil" size={15} tint={color.warn} /><Text style={{ fontFamily: font.semi, fontSize: 13, color: color.warn, flexShrink: 1 }}>Staff note, not sent{m.by ? `: ${m.by}` : ''}</Text></View>
-      <Text style={said(false)}>{m.body}</Text><Text style={{ fontFamily: font.text, fontSize: 12, color: color.warn }}>{clockOf(m.at)}</Text>
+      <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Icon name="pencil" size={15} tint={color.warn} /><Text style={{ fontFamily: font.semi, fontSize: textSize.xs, color: color.warn, flexShrink: 1 }}>Staff note, not sent{m.by ? `: ${m.by}` : ''}</Text></View>
+      <Text style={said(false)}>{m.body}</Text><Text style={{ fontFamily: font.text, fontSize: textSize['2xs'], color: color.warn }}>{clockOf(m.at)}</Text>
     </BubbleBox></>);
   const out = m.dir === 'out';
   const first = !together(prev, m), last = !together(m, next);
@@ -305,12 +305,12 @@ function FileView({ side, convo, f, light }: { side: Side; convo: string; f: Msg
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => { if (f.kind === 'photo') void m.fileUrl(side, side === 'staff' ? convo : '', f.id).then(setUrl, () => undefined); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [f.id]);
   const openIt = async () => { try { const u = url ?? await m.fileUrl(side, side === 'staff' ? convo : '', f.id); if (f.kind === 'voice') { await setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined); createAudioPlayer(u).play(); } else await WebBrowser.openBrowserAsync(u); } catch { /* the link failed: nothing opens */ } };
-  if (f.kind === 'photo') return <Pressable accessibilityRole="imagebutton" accessibilityLabel={f.name} onPress={() => void openIt()} testID={url ? undefined : 'msg-file'} style={{ width: 236, maxWidth: '100%', aspectRatio: 1, borderRadius: 17, overflow: 'hidden', backgroundColor: '#D9D9E0', alignItems: 'center', justifyContent: 'center' }}>
-    {url ? <Image source={{ uri: url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : <Icon name="image" size={34} tint="#8E8E93" />}</Pressable>;
+  if (f.kind === 'photo') return <Pressable accessibilityRole="imagebutton" accessibilityLabel={f.name} onPress={() => void openIt()} testID={url ? undefined : 'msg-file'} style={{ width: 236, maxWidth: '100%', aspectRatio: 1, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: color.fillLine, alignItems: 'center', justifyContent: 'center' }}>
+    {url ? <Image source={{ uri: url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : <Icon name="image" size={34} tint={color.mark} />}</Pressable>;
   const voice = f.kind === 'voice';
   return <Pressable accessibilityRole="button" onPress={() => void openIt()} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 }} testID="msg-file">
-    <View style={{ width: 36, height: 36, borderRadius: voice ? 18 : 10, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' }}><Icon name={voice ? 'play' : 'file'} size={20} tint={color.white} /></View>
-    <View style={{ flexShrink: 1 }}><Text numberOfLines={2} style={[said(light), { fontFamily: font.semi }]}>{voice ? 'Play the voice note' : f.name}</Text>{voice ? null : <Text style={{ fontFamily: font.text, fontSize: 13, color: light ? '#AEAEB2' : GREY }}>{`${Math.max(1, Math.round(f.bytes / 1024))} KB`}</Text>}</View></Pressable>;
+    <View style={{ width: 36, height: 36, borderRadius: voice ? radius.pill : radius.md, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' }}><Icon name={voice ? 'play' : 'file'} size={20} tint={color.white} /></View>
+    <View style={{ flexShrink: 1 }}><Text numberOfLines={2} style={[said(light), { fontFamily: font.semi }]}>{voice ? 'Play the voice note' : f.name}</Text>{voice ? null : <Text style={{ fontFamily: font.text, fontSize: textSize.xs, color: light ? color.onDarkSoft : GREY }}>{`${Math.max(1, Math.round(f.bytes / 1024))} KB`}</Text>}</View></Pressable>;
 }
 
 function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; side: Side; convo: string; t: Msg.Thread; field: boolean; onSent: () => Promise<void>; onErr: (s: string) => void }) {
@@ -371,7 +371,7 @@ function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; 
     ...(canFile ? [{ icon: 'image' as const, label: 'Photo', run: () => void photo(true), id: 'msg-photo' }, { icon: 'camera' as const, label: 'Camera', run: () => void photo(false), id: 'msg-camera' }, { icon: 'file' as const, label: 'File', run: () => void pdf(), id: 'msg-attach' }] : []),
     ...(side === 'staff' ? [{ icon: 'bolt' as const, label: 'Quick', run: () => void openQuick(), id: 'msg-quick' }] : [])];
   const mode = (id: string, label: string, on: boolean, press: () => void, icon?: IconName) => (
-    <Pressable key={id} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={press} testID={id} hitSlop={{ top: 6, bottom: 6 }} style={[s.mode, on && { backgroundColor: icon ? color.warnSoft : '#E4E4EA' }]}>
+    <Pressable key={id} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={press} testID={id} hitSlop={{ top: 6, bottom: 6 }} style={[s.mode, on && { backgroundColor: icon ? color.warnSoft : color.hair }]}>
       {icon ? <Icon name={icon} size={15} tint={on ? color.warn : GREY} /> : null}<Text style={[s.modeT, on && { color: icon ? color.warn : color.ink, fontFamily: font.semi }]}>{label}</Text></Pressable>);
   return (
     <View testID="msg-compose" style={{ backgroundColor: color.white, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: HAIR }}>
@@ -383,10 +383,10 @@ function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; 
         {!note && stopped ? <Text style={[s.whoS, { paddingHorizontal: 16, paddingTop: 6 }]}>Texts stopped by the customer</Text> : null}
       </>) : null}
       {quick ? <ScrollView style={{ maxHeight: 220, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 10, gap: 8 }} keyboardShouldPersistTaps="handled">{quick.length ? quick.map((r) => (
-        <Pressable key={r.id} accessibilityRole="button" onPress={() => { setText(Msg.fillReply(r.body, ctx, Msg.clockWhen)); setQuick(null); }} style={({ pressed }) => [s.quick, pressed && { backgroundColor: '#E4E4EA' }]}>
-          <Text style={{ fontFamily: font.semi, fontSize: 15, color: color.ink }}>{r.label}</Text><Text numberOfLines={2} style={s.whoS}>{r.body}</Text></Pressable>)) : <Small>No quick replies yet.</Small>}</ScrollView> : null}
+        <Pressable key={r.id} accessibilityRole="button" onPress={() => { setText(Msg.fillReply(r.body, ctx, Msg.clockWhen)); setQuick(null); }} style={({ pressed }) => [s.quick, pressed && { backgroundColor: color.hair }]}>
+          <Text style={{ fontFamily: font.semi, fontSize: textSize.sub, color: color.ink }}>{r.label}</Text><Text numberOfLines={2} style={s.whoS}>{r.body}</Text></Pressable>)) : <Small>No quick replies yet.</Small>}</ScrollView> : null}
       {rec ? (
-        <View style={s.rec}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color.red }} /><Text style={{ flex: 1, fontFamily: font.medium, fontSize: 16, color: color.ink }}>Recording</Text>
+        <View style={s.rec}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color.red }} /><Text style={{ flex: 1, fontFamily: font.medium, fontSize: textSize.body, color: color.ink }}>Recording</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Stop and send" onPress={() => void voice()} testID="msg-voice" style={({ pressed }) => [s.fresh, pressed && { backgroundColor: color.redPressed }]}><Icon name="send" size={18} tint={color.white} stroke={2.4} /><Text style={s.freshT}>Stop and send</Text></Pressable></View>
       ) : (
         <ChatBar value={text} canSend={!!text.trim()} busy={busy} onSend={() => void send(text)} placeholder={note ? 'A note only staff see' : 'Message'} label={note ? 'Staff note' : 'Message'} sendLabel={note ? 'Add note' : 'Send'} tone={note ? 'note' : undefined} inputID="msg-input" sendID="msg-send"
@@ -395,7 +395,7 @@ function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; 
           right={!note && canFile ? <RoundButton icon="mic" label="Voice" onPress={() => void voice()} disabled={busy} testID="msg-voice" plain /> : undefined} />)}
       {tray ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, paddingTop: 6, paddingBottom: 12 }}>{tools.map((x) => (
         <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={x.label} disabled={busy} onPress={pick(x.run)} testID={x.id} style={({ pressed }) => [{ width: '25%', minWidth: 76, alignItems: 'center', gap: 6, paddingVertical: 4 }, pressed && { opacity: 0.6 }]}>
-          <IconTile icon={x.icon} size={54} /><Text style={{ fontFamily: font.medium, fontSize: 13, color: color.ink }}>{x.label}</Text></Pressable>))}</View> : null}
+          <IconTile icon={x.icon} size={54} /><Text style={{ fontFamily: font.medium, fontSize: textSize.xs, color: color.ink }}>{x.label}</Text></Pressable>))}</View> : null}
     </View>
   );
 }
@@ -416,7 +416,7 @@ function Details({ c, t, title, cars, base, open }: { c: Msg.Context; t: Msg.Thr
           <View key={k.number} style={[RAISED, { overflow: 'hidden' }]} testID="msg-booking">
             <CarStage cutout={cars[k.number] ?? null} style={{ height: 132, borderRadius: 0 }} icon={48}><View style={{ position: 'absolute', left: 12, top: 12 }}><Pill label={k.status.replace(/_/g, ' ')} tone="ink" /></View></CarStage>
             <View style={{ padding: 14, gap: 2 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}><Text style={[s.tripT, { flexGrow: 1, flexShrink: 1, fontSize: 18, lineHeight: 23 }]}>{k.car ?? k.number}</Text>{k.total_cents != null ? <Text style={[s.tripT, { fontFamily: font.display, fontSize: 18, lineHeight: 23 }]}>{`$${(k.total_cents / 100).toFixed(2)}`}</Text> : null}</View>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}><Text style={[s.tripT, { flexGrow: 1, flexShrink: 1, fontSize: textSize.d4, lineHeight: 23 }]}>{k.car ?? k.number}</Text>{k.total_cents != null ? <Text style={[s.tripT, { fontFamily: font.display, fontSize: textSize.d4, lineHeight: 23 }]}>{`$${(k.total_cents / 100).toFixed(2)}`}</Text> : null}</View>
               <Text style={s.whoS}>{k.number} · {Msg.clockWhen(k.pickup_at)} to {Msg.clockWhen(k.return_at)}</Text>
             </View>
             <View style={s.line}><ListRow icon="calendar" label="Open" onPress={() => at(k.number)} /></View>
@@ -441,8 +441,8 @@ function People({ title, foot, people, on, onPick, testID }: { title?: string; f
   return (
     <ListGroup title={title} foot={foot}>{people.map((x) => (
       <Pressable key={x.id} disabled={!onPick} accessibilityRole={!onPick ? undefined : on ? 'checkbox' : 'button'} accessibilityLabel={x.name} accessibilityState={on ? { checked: on(x.id) } : undefined} onPress={() => onPick?.(x.id)} testID={testID} style={({ pressed }) => [s.person, pressed && { backgroundColor: PAGE }]}>
-        {x.id ? <Avatar name={x.name} size={36} /> : <IconTile icon="back" size={36} />}<Text style={{ flex: 1, minWidth: 0, fontFamily: font.text, fontSize: 17, color: color.ink }}>{x.name}</Text>
-        {on ? <View style={[s.dot, on(x.id) && { backgroundColor: color.red, borderColor: color.red }]}>{on(x.id) ? <Icon name="tick" size={14} tint={color.white} stroke={3} /> : null}</View> : onPick ? <Icon name="next" size={16} tint="#C4C4C7" /> : null}
+        {x.id ? <Avatar name={x.name} size={36} /> : <IconTile icon="back" size={36} />}<Text style={{ flex: 1, minWidth: 0, fontFamily: font.text, fontSize: textSize.lead, color: color.ink }}>{x.name}</Text>
+        {on ? <View style={[s.dot, on(x.id) && { backgroundColor: color.red, borderColor: color.red }]}>{on(x.id) ? <Icon name="tick" size={14} tint={color.white} stroke={3} /> : null}</View> : onPick ? <Icon name="next" size={16} tint={color.groupedMark} /> : null}
       </Pressable>))}</ListGroup>
   );
 }
@@ -462,8 +462,8 @@ function Sheet({ title, onClose, children, done = 'Cancel', foot }: { title: str
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: PAGE, paddingTop: Platform.OS === 'ios' ? 0 : insets.top }}>
-        <View style={s.sheetTop}><Text accessibilityRole="header" style={[type.h3, { flex: 1, minWidth: 0, fontSize: 20, lineHeight: 25 }]}>{title}</Text>
-          <Pressable accessibilityRole="button" onPress={onClose} style={{ minHeight: TOUCH, justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ fontFamily: font.semi, fontSize: 17, color: color.ink }}>{done}</Text></Pressable></View>
+        <View style={s.sheetTop}><Text accessibilityRole="header" style={[type.h3, { flex: 1, minWidth: 0, fontSize: textSize.title, lineHeight: 25 }]}>{title}</Text>
+          <Pressable accessibilityRole="button" onPress={onClose} style={{ minHeight: TOUCH, justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ fontFamily: font.semi, fontSize: textSize.lead, color: color.ink }}>{done}</Text></Pressable></View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: side, paddingTop: 8, paddingBottom: insets.bottom + space.xl, gap: space.md }}>{children}</ScrollView>
         {foot ? <View style={{ paddingHorizontal: side, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12), backgroundColor: color.white, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: HAIR }}>{foot}</View> : null}
       </KeyboardAvoidingView>
@@ -503,7 +503,7 @@ function NewChat({ admin, onClose, onOpen }: { admin: boolean; onClose: () => vo
         <Field label="Group name" value={name} onChangeText={setName} maxLength={80} />
         <People people={people ?? []} on={(id) => members.includes(id)} onPick={(id) => setMembers(members.includes(id) ? members.filter((y) => y !== id) : [...members, id])} />
       </>) : (<>
-        {(people?.length ?? 0) > 8 ? <View style={s.search}><Icon name="search" size={19} tint="#8E8E93" /><TextInput value={q} onChangeText={setQ} accessibilityLabel="Find a person" placeholder="Find a person" placeholderTextColor="#8E8E93" autoCorrect={false} style={s.searchT} testID="msg-find" /></View> : null}
+        {(people?.length ?? 0) > 8 ? <View style={s.search}><Icon name="search" size={19} tint={color.mark} /><TextInput value={q} onChangeText={setQ} accessibilityLabel="Find a person" placeholder="Find a person" placeholderTextColor={color.mark} autoCorrect={false} style={s.searchT} testID="msg-find" /></View> : null}
         {admin ? <ListGroup><ListRow icon="users" label="Make a named group" onPress={() => setGroup(true)} testID="msg-group" /></ListGroup> : null}
         {people === null ? <Waiting /> : shown.length ? <People title="Write to a colleague" foot="Your team groups are already in your list." people={shown} onPick={(id) => void go('direct', { to: id })} testID="msg-person" /> : <Nothing icon="search" title="Nobody matches." />}
       </>)}
@@ -513,34 +513,34 @@ function NewChat({ admin, onClose, onOpen }: { admin: boolean; onClose: () => vo
 
 const s = StyleSheet.create({
   fresh: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingLeft: 12, paddingRight: 16, borderRadius: 22, backgroundColor: color.red },
-  freshT: { fontFamily: font.semi, fontSize: 16, color: color.white },
-  search: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#E4E4EA' },
-  searchT: { flex: 1, minWidth: 0, minHeight: 44, paddingVertical: 0, fontFamily: font.text, fontSize: 16, color: color.ink, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } as object : null) },
-  filter: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', backgroundColor: '#E4E4EA' },
-  filterT: { fontFamily: font.semi, fontSize: 14, color: '#3A3A3C' },
+  freshT: { fontFamily: font.semi, fontSize: textSize.body, color: color.white },
+  search: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: color.hair },
+  searchT: { flex: 1, minWidth: 0, minHeight: 44, paddingVertical: 0, fontFamily: font.text, fontSize: textSize.body, color: color.ink, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } as object : null) },
+  filter: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', backgroundColor: color.hair },
+  filterT: { fontFamily: font.semi, fontSize: textSize.sm, color: color.nightLine },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, paddingVertical: 11, paddingHorizontal: 14 },
-  hair: { position: 'absolute', top: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: '#D8D8DD' },
-  ghost: { height: 12, borderRadius: 6, backgroundColor: '#EDEDF1' },
-  name: { flexShrink: 1, fontFamily: font.semi, fontSize: 16, lineHeight: 21, color: color.ink },
-  time: { flexShrink: 0, fontFamily: font.text, fontSize: 13, lineHeight: 18, color: GREY },
-  last: { flex: 1, minWidth: 0, fontFamily: font.text, fontSize: 15, lineHeight: 20, color: GREY },
-  under: { flexShrink: 1, fontFamily: font.text, fontSize: 13, lineHeight: 17, color: '#8E8E93' },
+  hair: { position: 'absolute', top: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: color.fillLine },
+  ghost: { height: 12, borderRadius: 6, backgroundColor: color.fill },
+  name: { flexShrink: 1, fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink },
+  time: { flexShrink: 0, fontFamily: font.text, fontSize: textSize.xs, lineHeight: 18, color: GREY },
+  last: { flex: 1, minWidth: 0, fontFamily: font.text, fontSize: textSize.sub, lineHeight: 20, color: GREY },
+  under: { flexShrink: 1, fontFamily: font.text, fontSize: textSize.xs, lineHeight: 17, color: color.mark },
   badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' },
-  badgeT: { color: color.white, fontFamily: font.semi, fontSize: 12 },
+  badgeT: { color: color.white, fontFamily: font.semi, fontSize: textSize['2xs'] },
   top: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingHorizontal: 4, paddingVertical: 6, gap: 4, backgroundColor: color.white, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: HAIR },
   who: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  whoT: { fontFamily: font.display, fontSize: 17, lineHeight: 22, color: color.ink },
-  whoS: { fontFamily: font.text, fontSize: 13, lineHeight: 18, color: GREY },
+  whoT: { fontFamily: font.display, fontSize: textSize.lead, lineHeight: 22, color: color.ink },
+  whoS: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 18, color: GREY },
   trip: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: color.white, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: HAIR },
-  tripT: { fontFamily: font.semi, fontSize: 15, lineHeight: 20, color: color.ink },
-  by: { fontFamily: font.semi, fontSize: 12, lineHeight: 16, color: GREY, marginTop: 12, marginLeft: 8, marginBottom: -6 },
+  tripT: { fontFamily: font.semi, fontSize: textSize.sub, lineHeight: 20, color: color.ink },
+  by: { fontFamily: font.semi, fontSize: textSize['2xs'], lineHeight: 16, color: GREY, marginTop: 12, marginLeft: 8, marginBottom: -6 },
   mode: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 32, paddingHorizontal: 12, borderRadius: 16 },
-  modeT: { fontFamily: font.medium, fontSize: 13, color: GREY },
-  quick: { padding: 12, borderRadius: 14, backgroundColor: PAGE, minHeight: TOUCH, gap: 2 },
+  modeT: { fontFamily: font.medium, fontSize: textSize.xs, color: GREY },
+  quick: { padding: 12, borderRadius: radius.lg, backgroundColor: PAGE, minHeight: TOUCH, gap: 2 },
   rec: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
   card: { padding: 14, gap: 8 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: HAIR },
   person: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 8 },
-  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: '#C7C7CC', alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: color.groupedMark, alignItems: 'center', justifyContent: 'center' },
   sheetTop: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: space.lg, paddingTop: 14, paddingBottom: 6 }
 });

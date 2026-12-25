@@ -78,7 +78,7 @@ function PageEnter({ children }: { children: ReactNode }) {
 const ScrollCtx = createContext<{ scrollTo: (y: number) => void } | null>(null);
 /** REQ-998: a signed-in portal screen (Trips, Account, an owner's or investor's tab) is an iOS grouped list: a grey
  *  background with white, borderless 12 pt cards. Screen grouped sets it; Card and Notice read it. */
-export const GROUPED_BG = '#F2F2F7';
+export const GROUPED_BG = color.grouped;
 const GroupedCtx = createContext(false);
 export const useGrouped = () => useContext(GroupedCtx);
 /** REQ-845: a grouped screen drawn by the shared pull-down (screen/pull-actions.tsx) instead of Screen. */
@@ -241,8 +241,8 @@ export function Glow({ id = 'glow', tone = 'corner' }: { id?: string; tone?: 'co
           {tone === 'shade' ? (
             // over the top of a photo, so the bar's white buttons are read on a white wall too
             <LinearGradient id={id} x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
-              <Stop offset="0" stopColor="#000000" stopOpacity={0.62} />
-              <Stop offset="1" stopColor="#000000" stopOpacity={0} />
+              <Stop offset="0" stopColor={color.black} stopOpacity={0.62} />
+              <Stop offset="1" stopColor={color.black} stopOpacity={0} />
             </LinearGradient>
           ) : tone === 'red' ? (
             // the brand's red panel (the pull to refresh band, the site's red hero buttons): deep red to red, corner to corner
@@ -311,7 +311,7 @@ export function Notice({ tone = 'info', children, title, testID }: { tone?: 'inf
 }
 
 /** A filter chip: 34 pt, white with a fine line inside its edge, black when chosen, on the white and the grey pages alike (REQ-998 design pass). Every chip row of the app uses it. */
-export const CHIP: ViewStyle = { maxWidth: '100%', minHeight: 34, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: '#DCDCE2', alignItems: 'center', justifyContent: 'center', backgroundColor: color.white };
+export const CHIP: ViewStyle = { maxWidth: '100%', minHeight: 34, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: color.fillLine, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white };
 export function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} hitSlop={6}

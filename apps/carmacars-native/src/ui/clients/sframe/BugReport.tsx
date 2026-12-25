@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Dimensions, Image, PixelRatio, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { captureScreen } from 'react-native-view-shot';
-import { color, font, space, TOUCH, type } from '@/theme';
+import { TOUCH, color, font, radius, space, textSize, type } from '@/theme';
 import { Icon } from '@/ui/icons';
 import { Button, Notice } from '@/ui/kit';
 import { Nothing } from '@/ui/look';
@@ -168,25 +168,25 @@ function Area({ label, need, value, onChange, rows, max, placeholder, testID, no
   return (
     <View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 8 }}><Text style={s.label}>{label}{need ? <Text style={{ color: color.red }}> *</Text> : null}</Text>{note ? <Text style={[s.fine, { marginTop: 0 }]}>{note}</Text> : null}</View>
-      <TextInput value={value} onChangeText={onChange} multiline maxLength={max} placeholder={placeholder} placeholderTextColor="#8E8E93" accessibilityLabel={label}
+      <TextInput value={value} onChangeText={onChange} multiline maxLength={max} placeholder={placeholder} placeholderTextColor={color.mark} accessibilityLabel={label}
         style={[s.area, { minHeight: Math.max(TOUCH, rows * 22 + space.lg) }]} textAlignVertical="top" testID={testID} />
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  label: { fontFamily: font.semi, fontSize: 15, lineHeight: 20, color: color.ink, marginBottom: 8 },
-  fine: { fontFamily: font.text, fontSize: 13, lineHeight: 18, color: '#6E6E73', marginTop: 4, textAlign: 'center' },
-  area: { ...type.body, color: color.ink, borderRadius: 14, padding: 14, backgroundColor: '#F2F2F7' },
-  group: { borderRadius: 14, backgroundColor: '#F2F2F7', overflow: 'hidden' },
+  label: { fontFamily: font.semi, fontSize: textSize.sub, lineHeight: 20, color: color.ink, marginBottom: 8 },
+  fine: { fontFamily: font.text, fontSize: textSize.xs, lineHeight: 18, color: color.groupedText, marginTop: 4, textAlign: 'center' },
+  area: { ...type.body, color: color.ink, borderRadius: radius.lg, padding: 14, backgroundColor: color.grouped },
+  group: { borderRadius: radius.lg, backgroundColor: color.grouped, overflow: 'hidden' },
   radio: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingHorizontal: 14, paddingVertical: 8 },
-  line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#D1D1D6' },
-  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: '#C7C7CC', alignItems: 'center', justifyContent: 'center' },
+  line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.onDarkStrong },
+  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: color.groupedMark, alignItems: 'center', justifyContent: 'center' },
   dotOn: { borderColor: color.red, backgroundColor: color.red },
   pics: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  pic: { width: 98, height: 128, borderRadius: 14, overflow: 'hidden', backgroundColor: '#E4E4EA' },
-  add: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8, backgroundColor: '#F2F2F7' },
-  addT: { fontFamily: font.medium, fontSize: 13, lineHeight: 17, color: color.ink, textAlign: 'center' },
+  pic: { width: 98, height: 128, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: color.hair },
+  add: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8, backgroundColor: color.grouped },
+  addT: { fontFamily: font.medium, fontSize: textSize.xs, lineHeight: 17, color: color.ink, textAlign: 'center' },
   off: { position: 'absolute', top: 0, right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  offIn: { width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' }
+  offIn: { width: 26, height: 26, borderRadius: 13, backgroundColor: color.scrimDark, alignItems: 'center', justifyContent: 'center' }
 });

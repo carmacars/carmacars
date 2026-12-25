@@ -5,7 +5,7 @@ import { Icon, type IconName } from '@/ui/icons';
 import { IconTile, RAISED } from '@/ui/look';
 import { LineCtx } from '../phone/work';
 import { rowLook, useButtonPlace } from '@/ui/screen/place';
-import { color, font, space } from '@/theme';
+import { color, font, space, textSize } from '@/theme';
 import { Appear, Button } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { CountChip, kitVariant, Sheet } from './parts';
@@ -56,7 +56,7 @@ export const TodoAreas: ClientComp<{ sections: AreaSection[] }> = ({ p }) => {
                 <Text style={st.sum}>{s.summary}</Text>
               </View>
               <Text style={[st.n, s.counts[1] ? { color: color.red } : null]}>{s.lines.length}</Text>
-              <View style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint="#C4C4C7" /></View>
+              <View style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint={color.groupedMark} /></View>
             </Pressable>
             {isOpen ? <Appear>{lines.map((l, i) => <View key={l.key} style={st.hair}><LineCtx.Provider value={{ hideNote: i > 0 && whyOf(l.node) === whyOf(lines[i - 1]!.node) }}>{drawn(l.node)}</LineCtx.Provider></View>)}</Appear> : null}
           </View>
@@ -85,7 +85,7 @@ export const Pop: ClientComp<{ label: string; title: string; variant?: 'primary'
 const st = StyleSheet.create({
   filter: { flexDirection: 'row', gap: space.sm },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10 },
-  name: { fontFamily: font.display, fontSize: 17, lineHeight: 22, color: color.ink }, sum: { fontFamily: font.text, fontSize: 14, lineHeight: 19, color: '#6E6E73' },
-  n: { fontFamily: font.display, fontSize: 18, lineHeight: 22, color: color.ink, fontVariant: ['tabular-nums'] },
-  hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#DCDCE2' }
+  name: { fontFamily: font.display, fontSize: textSize.lead, lineHeight: 22, color: color.ink }, sum: { fontFamily: font.text, fontSize: textSize.sm, lineHeight: 19, color: color.groupedText },
+  n: { fontFamily: font.display, fontSize: textSize.d4, lineHeight: 22, color: color.ink, fontVariant: ['tabular-nums'] },
+  hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.fillLine }
 });

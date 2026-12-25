@@ -252,6 +252,7 @@
   .mo.is-out { opacity: 0; transition: opacity 300ms var(--ease); }
   .mo::before { content: ""; position: absolute; inset: 0; background: rgba(10, 10, 12, .58); }
   .mo--sent::before { background: rgba(10, 10, 12, .38); }
+  html[data-motion="reduced"] .mo { display: none; } /* the footer's Pause animations */
   @keyframes mo-in { from { opacity: 0; } to { opacity: 1; } }
   /* the mark: a red disc with a white tick, a ring that breathes out behind it */
   .mo-check { position: absolute; left: 50%; top: 40%; margin: -48px 0 0 -48px; width: 96px; height: 96px; opacity: 0; transform: scale(.4);
