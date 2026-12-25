@@ -11,7 +11,7 @@ import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import type { CarRow, ContentBlock, CookieWording, FaqItem, SiteFacts, SiteSettings, SlotPhoto } from '@/lib/types';
 import { hours, list, money, ordinal, pct, plural } from '@/lib/format';
-import { payTokens } from './pay-words';
+import { debitFeeWords, payTokens } from './pay-words';
 
 // Everything a public page prints that an admin can change: site settings (0022, 0025), policy
 // numbers and fees (0027 site_facts), editable copy (site_content_blocks) and the fleet. Read once
@@ -149,7 +149,7 @@ export function lateHourly(f: Pick<SiteFacts, 'late_fee_hourly_bps' | 'late_fee_
 }
 
 export function fill(text: string, t: Tokens): string {
-  return text.replace(/\{\{(\w+)\}\}/g, (m, k: string) => {
+  return debitFeeWords(text, t.debitFee !== '').replace(/\{\{(\w+)\}\}/g, (m, k: string) => {
     if (!(k in t)) throw new Error(`Unknown token ${m}`);
     return t[k]!;
   });

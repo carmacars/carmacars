@@ -40,7 +40,7 @@ begin
   -- requirements
   update site_content_blocks set data = replace(data::text, '"label": "Card"', '"label": "Payment"')::jsonb where block_key = 'home.requirements' and data::text like '%"label": "Card"%';
   perform pg_temp.say('home.requirements', 'A credit card in your own name, or a debit card with a higher deposit. It pays for the booking and stays on file for the rental.',
-    'Credit card, debit card or e-Transfer, in your own name. The deposit is lowest with a credit card. A card stays on file for the rental.');
+    'Credit card, debit card or e-Transfer, in your own name. The deposit is lowest with a credit card, and debit adds a fee. A card stays on file for the rental.');
   perform pg_temp.say('home.requirements', 'Taken about {{depLead}} before pickup, never when you book.', 'Taken on the morning of pickup day, never when you send a request.');
   -- questions
   perform pg_temp.say('home.faq', 'About {{depLead}} before pickup. It is a hold on your card, not a charge, renewed on your card before it lapses on a longer rental.',
@@ -48,7 +48,7 @@ begin
   perform pg_temp.say('home.faq', 'About {{depLead}} before pickup. For rentals of {{holdDays}} days or less it is a hold on your card. For longer rentals it is charged and refunded.',
     'On the morning of pickup day. It is a hold on your card, not a charge, renewed on your card before it lapses on a longer rental.');
   perform pg_temp.say('faq.payment', 'Through our online checkout, with a credit card in the renter’s own name. A debit card or an e-Transfer works too, with a higher deposit. That card stays on file for the rental.',
-    'By credit card, debit card or e-Transfer, in the renter’s own name. You choose when you sign and pay, and the page shows the deposit for each one: it is lowest with a credit card. If you use your credit card’s rental coverage, you pay with that credit card. A card you pay with stays on file for the rental.');
+    'By credit card, debit card or e-Transfer, in the renter’s own name. You choose when you sign and pay, and the page shows the deposit for each one: it is lowest with a credit card, and a debit card adds a fee. If you use your credit card’s rental coverage, you pay with that credit card. A card you pay with stays on file for the rental.');
   perform pg_temp.say('faq.payment', 'About {{depLead}} before pickup. For rentals of {{holdDays}} days or less it is a hold on your card. For longer rentals it is charged and later refunded.',
     'On the morning of pickup day, never when you send a request. On a card it is a hold, not a charge, renewed before it lapses on a longer rental.');
   perform pg_temp.say('faq.delivery', 'Your original licence and the physical card you paid with. We hand the car only to the renter, in person.',

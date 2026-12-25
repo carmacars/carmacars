@@ -1,23 +1,29 @@
 // How a renter can pay and when the deposit is taken, once for every public page (REQ-1317, REQ-412, REQ-1107): the page
 // that asks for the money is Sign and pay (features/money/pay-choice.ts), and these are its rules in words. Pure.
 import type { SiteFacts } from './types';
+import { pct } from './format.ts';
 
 const clock = (h: number) => (h === 0 ? 'midnight' : h === 12 ? 'noon' : `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`);
 const times = (n: number) => (n === 2 ? 'twice' : `${n} times`);
 const cap = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
-type PayFacts = Pick<SiteFacts, 'deposit_timing' | 'deposit_auto_hour' | 'card_payments' | 'debit_deposit_multiplier' | 'offline_deposit_multiplier'>;
+type PayFacts = Pick<SiteFacts, 'deposit_timing' | 'deposit_auto_hour' | 'card_payments' | 'debit_deposit_multiplier' | 'offline_deposit_multiplier' | 'debit_deposit_fee_bps'>;
 
-/** {{payWays}}, {{depWhen}}, {{DepWhen}} and {{depOther}}. A fact the database does not send yet reads as today's setting. */
+/** The copy names the debit fee while Program settings charge one. At a fee of 0 the words leave every sentence by themselves. */
+export const debitFeeWords = (s: string, charged: boolean): string => (charged || !/fee/.test(s) ? s
+  : s.replace(/(?:, and debit adds a fee|,? and a fee is added), both shown before you pay/g, ', shown before you pay').replace(/, and (?:a debit card|debit) adds a fee/g, ''));
+
+/** {{payWays}}, {{depWhen}}, {{DepWhen}} and {{depOther}}, and debitFee ('' when none is charged). A fact the database does not send yet reads as today's setting. */
 export function payTokens(f: PayFacts): Record<string, string> {
   const card = f.card_payments !== false;
   const when = f.deposit_timing === 'handover' ? 'at the handover' : `at ${clock(f.deposit_auto_hour ?? 8)} on pickup day`;
-  const debit = Number(f.debit_deposit_multiplier ?? 2), offline = Number(f.offline_deposit_multiplier ?? 2);
+  const debit = Number(f.debit_deposit_multiplier ?? 2), offline = Number(f.offline_deposit_multiplier ?? 2), fee = f.debit_deposit_fee_bps ?? 300;
+  const feeWords = fee > 0 ? `, and a ${pct(fee)} processing fee on that deposit is added to the rental` : '';
   const same = card && debit === offline;
   const other = [
-    ...(card && debit > 1 ? [`With a debit card${same ? ' or by e-Transfer' : ''} the deposit is ${times(debit)} the credit card amount, and the full cost is shown before you pay.`] : []),
+    ...(card && (debit > 1 || fee > 0) ? [`With a debit card${same ? ' or by e-Transfer' : ''} the deposit is ${debit > 1 ? times(debit) : 'the same as'} the credit card amount${same && fee > 0 ? `. With debit, a ${pct(fee)} processing fee on that deposit is added to the rental` : feeWords}.`] : []),
     ...(!same && offline > 1 ? [`By e-Transfer the deposit is ${times(offline)} the ${card ? 'credit card' : 'listed'} amount.`] : [])
   ];
-  return { payWays: card ? 'credit card, debit card or e-Transfer' : 'e-Transfer', depWhen: when, DepWhen: cap(when), depOther: other.join(' ') };
+  return { payWays: card ? 'credit card, debit card or e-Transfer' : 'e-Transfer', depWhen: when, DepWhen: cap(when), depOther: other.join(' '), debitFee: card && fee > 0 ? pct(fee) : '' };
 }
 
 const NAME = "(your|their|the renter['’]s)( own)? name";
