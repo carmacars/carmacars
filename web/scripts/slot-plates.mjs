@@ -19,12 +19,16 @@ const DATA = path.join(WEB, 'src', 'lib', 'slot-cars-data.ts');
 const FACING = { 'home-delivery': 'right', 'delivery-hero': 'right' };
 const check = process.argv.includes('--check');
 
+// REQ-1320: the section photos themselves too (<slot>-wide.svg, -tall.svg): the site draws them from here (src/lib/photo.ts), the
+// copies in storage are from before and carry a placeholder label
+const PHOTOS = path.dirname(SRC);
 const files = fs.readdirSync(SRC).filter((f) => f.endsWith('.svg')).sort();
 const slots = {};
 let stale = false;
-for (const f of files.filter((x) => x.endsWith('-plate.svg'))) {
+const whole = Object.values(JSON.parse(fs.readFileSync(path.join(PHOTOS, '..', 'photos.json'), 'utf8')).slots).flatMap((s) => [s.wide.src, s.tall.src]).map((f) => path.basename(f)).filter((f) => f.endsWith('.svg'));
+for (const [dir, f] of [...files.filter((x) => x.endsWith('-plate.svg')).map((x) => [SRC, x]), ...whole.map((x) => [PHOTOS, x])]) {
   const dst = path.join(OUT, f);
-  const body = fs.readFileSync(path.join(SRC, f));
+  const body = fs.readFileSync(path.join(dir, f));
   if (check) { if (!fs.existsSync(dst) || !fs.readFileSync(dst).equals(body)) { console.error(`stale: public/site-plates/${f}`); stale = true; } }
   else { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(dst, body); }
 }

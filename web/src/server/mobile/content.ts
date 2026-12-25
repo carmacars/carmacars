@@ -31,7 +31,9 @@ const scened = (slot: string, p: SlotPhoto | null, cutouts: readonly SiteCutout[
   const sc = appScene(slotScene(slot, p, cutouts, o), car);
   return sc ? { ...base, scene: { ...sc, plate: siteUrl() + sc.plate } } : base;
 };
-const photo = (p: SlotPhoto | null): Photo | null => (p ? { url: photoUrl(p.tall?.path ?? p.wide.path), alt: p.alt, width: p.tall?.width ?? p.wide.width, height: p.tall?.height ?? p.wide.height } : null);
+/** REQ-1320: the app needs a whole address, also for a picture that comes with the site (/site-plates/...). */
+const whole = (u: string) => (u.startsWith('/') ? siteUrl() + u : u);
+const photo = (p: SlotPhoto | null): Photo | null => (p ? { url: whole(photoUrl(p.tall?.path ?? p.wide.path)), alt: p.alt, width: p.tall?.width ?? p.wide.width, height: p.tall?.height ?? p.wide.height } : null);
 const rows = (r: Rows, F: (x: string) => string): Array<[string, string]> => r.map(([k, v]) => [F(k), F(v)]);
 const faqOf = (items: FaqItem[], F: (x: string) => string) => items.map((q) => ({ question: F(q.question), answer: F(q.answer) }));
 const go = (label: string, to: string): PageBlock => ({ t: 'links', go: true, items: [{ label, to }] });

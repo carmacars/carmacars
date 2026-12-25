@@ -11910,6 +11910,16 @@
   "test": "web/src/lib/edge/nonce-stream.test.ts"
  },
  {
+  "id": "REQ-1320",
+  "title": "No placeholder label on a picture people see (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:43 UTC (Abbas); the label itself found Dec 25 by the app test",
+  "done_when": "the live /how-it-works, /contact, /delivery and /list-your-car pages and the app's own pages name no picture with the label.",
+  "reason": "built Dec 25, waiting for its release and a live check: prototype/tools/make-standins.mjs draws no label; web/scripts/slot-plates.mjs copies the drawings to web/public/site-plates; web/src/lib/photo.ts and web/src/server/mobile/content.ts use them",
+  "test": "scripts/check-text.sh"
+ },
+ {
   "id": "REQ-1331",
   "title": "Business listings with identical details and LocalBusiness data (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
