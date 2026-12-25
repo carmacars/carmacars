@@ -12393,10 +12393,10 @@
   "id": "REQ-1336",
   "title": "Every list shows newest first and remembers the chosen sort (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "each list in every portal opens newest first, keeps a Sort control and remembers it.",
-  "reason": "every list with its order before and now is in docs/lists-order.md; the shared order in web/src/lib/sort.ts and web/src/lib/lists.ts, the Sort control in web/src/features/admin/SortTable.tsx and web/src/components/portal-ui/SortedList.tsx; the choice per person in web/src/serv...",
+  "reason": "",
   "test": "web/src/features/sales-leads/model.test.ts (every list id opens newest first; lists of work open in their own order; the lint rule), web/tests/lint/component-rules.mjs (list-order), supabase/tests/04_rls.sql (list sorts)"
  },
  {
@@ -12443,10 +12443,10 @@
   "id": "REQ-1341",
   "title": "Agent activity view with undo (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "Admin sees each agent action, escalation and failure, and can undo those that can be undone.",
-  "reason": "migrations/7560_req1341_agent_activity_undo.sql, web/src/app/admin/agents/page.tsx (Activity tab), web/src/features/agents/AgentActivity.tsx, web/src/features/agents/UndoAction.tsx, web/src/features/agents/activity.ts, web/src/server/agents.ts, apps/carmacars-native/s...",
+  "reason": "",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (99 req1341), web/src/features/agents/model.test.ts"
  },
  {
@@ -12483,10 +12483,10 @@
   "id": "REQ-1345",
   "title": "Upload many car registrations at once (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 18 2026 10:21 UTC (Abbas)",
   "done_when": "Admin drops many registration files and each is matched to its car, with the unmatched ones listed.",
-  "reason": "web/src/features/vehicles/PermitBulk.tsx (drop area, a result for each file, the unmatched list with a car picker) at /admin/ownership-documents and /staff/ownership-documents, called Registrations; linked from the cars list and a car's documents; apps/carmacars-native/src/ui/...",
+  "reason": "",
   "test": "supabase/tests/99_r51_plate_later.sql section 5b; web/src/features/vehicles/permit-read.test.ts (permitOutcome)"
  },
  {
@@ -12546,17 +12546,17 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:48 UTC (Abbas)",
   "done_when": "on the live site and in the app, Bookings > Going out today lists every car leaving today with the late ones first, for Admin and each staff role.",
-  "reason": "migrations/7559_req1361_going_out_today.sql (app.going_out_today); web/src/features/bookings-now/OutToday.tsx; apps/carmacars-native/src/ui/clients/trips/OutToday.tsx",
+  "reason": "migrations/7559_req1361_going_out_today.sql (app.going_out_today); web/src/features/bookings-now/OutToday.tsx; apps/carmacars-native/src/ui/clients/trips/OutToday.tsx. Live Dec 25 2026 (release 4z99): live check passes and the Admin list opens with the late cars first...",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1361); web/src/features/bookings-now/model.test.ts (REQ-1361)"
  },
  {
   "id": "REQ-1362",
   "title": "Unfinished check-outs and overdue payments as their own lists (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:48 UTC (Abbas)",
   "done_when": "on the live site Bookings has both tabs with their counts, and every rental with a payment past its date is on the overdue list.",
-  "reason": "migrations/7559_req1361_going_out_today.sql (app.overdue_payments); web/src/features/bookings-now/OverduePayments.tsx; web/src/app/admin/bookings/past-trips",
+  "reason": "",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1362); web/src/features/bookings-now/model.test.ts (REQ-1362)"
  },
  {
@@ -12843,10 +12843,10 @@
   "id": "REQ-1386",
   "title": "A paid charge after a return never hides unpaid rent in Overdue payments (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 04:44 UTC (the coordinator, for the Dec 24 ask of REQ-1362)",
   "done_when": "on the live site a rental with unpaid rent and a paid later charge is on Overdue payments with its full unpaid rent.",
-  "reason": "migrations/7694_req1386_later_payments_not_rent.sql (app.booking_rental_paid_cents)",
+  "reason": "",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1386 lines)"
  },
  {
