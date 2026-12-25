@@ -1,1 +1,0 @@
-__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),Object.defineProperty(e,"default",{enumerable:!0,get:function(){return u}});var t=r(d[0]),n=r(d[1]),s=r(d[2]);function u(){const{path:u}=(0,t.useLocalSearchParams)();return(0,s.jsx)(n.PortalPage,{path:'string'==typeof u&&u.startsWith('/')?u:'/staff'})}},873,[906,917,6]);

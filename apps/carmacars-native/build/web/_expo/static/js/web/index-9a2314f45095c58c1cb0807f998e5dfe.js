@@ -1,1 +1,0 @@
-__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),Object.defineProperty(e,"default",{enumerable:!0,get:function(){return n}});var t=r(d[0]),u=r(d[1]),c=r(d[2]);function n(){const n=(0,t.useLocalSearchParams)();return(0,c.jsx)(u.RequestWizard,{params:{...n,slug:n.car&&/^[a-z0-9-]{1,120}$/.test(n.car)?n.car:void 0}})}},803,[906,1023,6]);
