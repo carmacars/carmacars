@@ -37,9 +37,9 @@ A test stays only if it guards one of these. Everything else was removed (git ke
 | Suite | Before | After | Run time |
 | --- | --- | --- | --- |
 | Browser (e2e) | 206 specs, 597 tests, 16 jobs of 25 to 49 min (page audits included) | 30 specs, 91 tests, 4 jobs | before: 520 job minutes a run; after: estimated 12 to 15 min a job |
-| Database release files (99_) | 500 files | 204 files | slice seconds from timings.json: 2,833 s before, 1,034 s after |
+| Database release files (99_) | 500 files | 204 files | 2,833 s before, 1,034 s after |
 | Database base files (00_ to 98_) | 110 files | 70 files | local base phase with every migration: 11 min 45 s |
-| Database checks run | 21,883 (CI run 47597212231) | 11,254 (local, 0 failed) | release files locally in 3 slices: 4 min 13 s |
+| Database checks run | 21,883 (CI run 47597212231) | 11,254 (local, 0 failed) | release files locally: 2 min 32 s, each on its own database (Dec 25) |
 | Unit | 529 files, 3,155 tests (1 min 10 s locally) | 390 files, 2,292 tests | 54 s locally |
 | Page audits (crawl every role, links, copy, SEO) | in every deploy run | nightly report, audits.yml | not on the deploy path |
 

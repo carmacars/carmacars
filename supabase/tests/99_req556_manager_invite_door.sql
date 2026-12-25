@@ -333,15 +333,17 @@ insert into notifications (user_id, code, title, dedupe_key) select test.id('tl6
 select test.eq('6674: the Not opened alert names the group, not its people', app.escalation_group_label('staff_lead_new', null::bigint, 'tl6674 lead', now()), 'All Sales');
 select test.ok('6674: the escalation code lists no names', position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0 and position('did not open it in' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0);
 -- 7666 (REQ-1356): the lead list says which car each lead is about, and reads and assigns only the leads the car filter keeps
+select test.mk_owner('lc7666_o'); select test.mk_vehicle('LC7666', 'lc7666_o'); select test.mk_renter('lc7666_r');
+select test.mk_booking('LC-7666', 'LC7666', 'lc7666_r', '2031-07-01 10:00', '2031-07-03 10:00', 'confirmed');
 -- any listed car: its address stays as it is (it may be published already, by another file of the slice)
 create temp table lc7666_car as select vehicle_id, slug from vehicle_listings where slug is not null order by vehicle_id limit 1;
 insert into leads (kind, name, phone, message, source, source_url, status, payload)
 select 'contact', 'Lc7666 ' || k, '+1416555763' || k, case k when 2 then 'A Honda CR-V please' end, 'web', case k when 3 then 'https://carmacars.ca/cars/' || (select slug from lc7666_car) end, 'new',
-       case k when 1 then (select jsonb_build_object('booking_id', b.id) from bookings b where b.vehicle_id is not null order by b.id limit 1) else '{}'::jsonb end
+       case k when 1 then jsonb_build_object('booking_id', test.id('booking:LC-7666')) else '{}'::jsonb end
   from generate_series(1, 3) k;
 create temp table lc7666 as select c.* from jsonb_to_recordset(app.sales_leads(test.id('rq6150_admin'), '{"q":"lc7666","cars":true,"limit":1}'::jsonb) -> 'cars') c(id uuid, car uuid, text text);
 select test.ok('lead cars: every lead of the list, not only the page, with its booking''s car, its link''s car or its words',
-  (select count(*) = 3 and count(*) filter (where car = (select b.vehicle_id from bookings b where b.vehicle_id is not null order by b.id limit 1)) >= 1
+  (select count(*) = 3 and count(*) filter (where car = test.id('vehicle:LC7666')) >= 1
       and count(*) filter (where car = (select vehicle_id from lc7666_car)) >= 1 and count(*) filter (where car is null and text like '%Honda CR-V%') = 1 from lc7666));
 update leads set payload = jsonb_build_object('merged', jsonb_build_array(jsonb_build_object('id', (select id from leads where name = 'Lc7666 3')))) where name = 'Lc7666 2';
 select test.eq('lead cars: the merged duplicate''s link gives the car', (select app.lead_cars(array[id]) -> 0 ->> 'car' from lc7666 where car is null), (select vehicle_id::text from lc7666_car));

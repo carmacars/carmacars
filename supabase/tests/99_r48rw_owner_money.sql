@@ -248,7 +248,8 @@ select test.eq('H an Owner Booking''s Money tab carries its owner invoice, how i
 select test.eq('H after 7 days the Money tab says the invoice is deducted from the next statement',
   app.booking_money(test.id('zrm_admin'), '{"booking": "ZRM-N"}') #>> '{owner_use,invoices,0,state}', 'deducting');
 select test.ok('H it says when an unpaid invoice is deducted', (app.booking_money(test.id('zrm_admin'), '{"booking": "ZRM-P"}') #>> '{owner_use,invoices,0,deduct_after}') is not null);
-select test.ok('H a renter booking has no owner-use block', not (app.booking_money(test.id('zrm_admin'), jsonb_build_object('booking', (select booking_number from bookings where booking_type::text <> 'owner' order by created_at limit 1))) ? 'owner_use'));
+select test.mk_booking('ZRM-R', 'ZRMC', 'zrm_r', '2027-02-01 10:00', '2027-02-03 10:00', 'closed');
+select test.ok('H a renter booking has no owner-use block', not (app.booking_money(test.id('zrm_admin'), '{"booking": "ZRM-R"}') ? 'owner_use'));
 
 -- ================================================================ I. the first month is charged once per car (REQ-981, 6480)
 -- The upfront invoice is deducted from payouts (never paid): issued is enough to fund the prepaid months, so the
