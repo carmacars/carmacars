@@ -110,7 +110,7 @@ create temp table qp_fin as select user_id, is_active from staff_profiles where 
 update staff_profiles set is_active = false where user_id in (select user_id from qp_fin);
 update program_settings set phone_missed_call_queue = 'finance';
 select test.qmissed('AC-qp-m6', '+17055550188');
-select test.eq('nobody holds the function (finance): the Admins get the task', (select queue from tasks where dedupe_key = 'phone_missed:' || (select id from test.qthread('+17055550188'))), 'admin');
+select test.eq('nobody holds the function (finance): customer service gets the task, not an Admin (REQ-1377)', (select queue from tasks where dedupe_key = 'phone_missed:' || (select id from test.qthread('+17055550188'))), 'cs');
 update program_settings set phone_missed_call_queue = 'cs';
 update staff_profiles p set is_active = f.is_active from qp_fin f where f.user_id = p.user_id;
 -- the sent text is recorded
