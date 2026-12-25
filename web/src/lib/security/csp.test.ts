@@ -40,7 +40,7 @@ test('5521: the Twilio Voice SDK may post its call reports to the region gateway
   for (const p of ['/', '/sign-in-help', '/account', '/cars/sonata']) assert.ok(!voicePage(p), p);
 });
 
-// Francis, Dec 12: the owner's government form is a filled PDF shown in an iframe from a blob: link. frame-src had no
+// [person 17], Dec 12: the owner's government form is a filled PDF shown in an iframe from a blob: link. frame-src had no
 // blob:, so Chrome showed "This content is blocked". Blob links are made in the page itself, never from another site.
 test('the policy lets the page show its own blob: PDF in a frame', () => {
   const p = Object.fromEntries(cspHeader('n').split('; ').map((d) => { const [k, ...v] = d.split(' '); return [k!, v]; }));

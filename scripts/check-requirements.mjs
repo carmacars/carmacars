@@ -69,6 +69,7 @@ export function liveError(line, status) {
     const [, kind, file, text] = m
     if (kind === 'doc' && /^(web|apps|emails|supabase|prototype)\//.test(file)) return 'a code file: use "code", which reads the live build'
     m = [null, file, text]
+    if (folded.has(path.basename(m[1]))) return null // the live server ran it; the audit reads its text from git history
     if (!fs.existsSync(path.join(root, m[1]))) return status === 'done' ? `file not found: ${m[1]}` : null
     if (status !== 'done') return null
     return fs.readFileSync(path.join(root, m[1]), 'utf8').includes(m[2]) ? null : `${m[1]} no longer says "${m[2]}"`
@@ -82,6 +83,8 @@ export function liveError(line, status) {
   if (/^owner \S/.test(line)) return status === 'done' ? 'a done item cannot wait on the owner' : null
   return 'unknown kind (page, view, sql, ci, code, doc, owner or superseded)'
 }
+// the migrations folded into the baseline (REQ-1378): a Proof may still name one, its text is in git history
+const folded = new Set(fs.readFileSync(path.join(root, 'supabase/migrations-folded.txt'), 'utf8').split('\n').filter(Boolean))
 const allIds = new Set(items.map((x) => x.id))
 const seen = new Set()
 let gaps = 0
@@ -100,7 +103,7 @@ for (const it of items) {
   // REQ-1223 (Dec 19): a train revert (b29a8f7e8, Dec 14) removed six REQs' migrations while their Proof still named them, and
   // nobody noticed for 5 days. A Proof that names a migration file must point at one that exists, whatever the status.
   for (const q of (f['Proof'] ?? '').match(/supabase\/migrations\/[\w.-]+\.sql/g) ?? []) {
-    if (!fs.existsSync(path.join(root, q))) fail(`${it.id} Proof names a migration that does not exist (removed by a revert?): ${q}`)
+    if (!fs.existsSync(path.join(root, q)) && !folded.has(path.basename(q))) fail(`${it.id} Proof names a migration that does not exist (removed by a revert?): ${q}`)
   }
   if (f['Status'] === 'done') {
     if (!f['Proof'] || /^none/i.test(f['Proof'])) fail(`${it.id} is done but has no Proof`)

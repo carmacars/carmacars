@@ -1,9 +1,20 @@
-// Pure rules copied from the website's people modules (academy/model.ts, academy/practice/model.ts, careers/hire.ts,
-// careers/model.ts, admin/applications.ts, meetings/model.ts, company-documents/model.ts and pdf-layout.ts,
-// partner-agreements/model.ts, onboarding/missing.ts). Those files are not on metro's watch list: the integrator may move
-// them into src/shared.ts and delete this copy.
-
+// The rules of the people screens, read from the website's own files. What stays here differs from the website's.
 import { hasContact } from '../../../../../../web/src/features/contact-guard/contact-leaks.ts';
+export { HONEST_NOTE } from '../../../../../../web/src/features/academy/integrity.ts';
+import { type Criterion } from '../../../../../../web/src/features/careers/model.ts';
+export { DECISIONS } from '../../../../../../web/src/features/careers/model.ts';
+export { type Criterion };
+export { CHECKS, CHECK_RESULT } from '../../../../../../web/src/features/admin/applications.ts';
+import { type Hours } from '../../../../../../web/src/features/meetings/model.ts';
+export { type MeetingPerson, type Meeting, type MeetingsPage, LENGTHS, clock, dayOf, span, groupSlots } from '../../../../../../web/src/features/meetings/model.ts';
+export { type Hours };
+import { WEEKDAYS } from '../../../../../../web/src/features/field-portal/shift-picker.ts';
+export { WEEKDAYS };
+export { itemOwner, type CompanyDocAdmin } from '../../../../../../web/src/features/company-documents/model.ts';
+export { BOX_LABEL, boxName, fitBox, layoutProblems, parseLayout, remapSigners, serializeLayout, type Box, type BoxKind } from '../../../../../../web/src/features/company-documents/pdf-layout.ts';
+import { FIELD_KINDS, type Field } from '../../../../../../web/src/features/partner-agreements/model.ts';
+export { type FieldKind, type FieldSource, SOURCES, type PageSize } from '../../../../../../web/src/features/partner-agreements/model.ts';
+export { FIELD_KINDS, type Field };
 // ---- academy
 export type Visual =
   | { kind: 'title'; heading: string; text?: string }
@@ -28,7 +39,6 @@ export interface QuizFixResult { fix: true; passed: false; wrong: string[]; corr
 export interface QuizResult { correct: number; total: number; score_bps: number; passed: boolean; pass_bps: number; results: Array<{ id: string; given: number | null; answer: number | null; right: boolean; explain: string }>; quiz?: QuizWait; flagged?: boolean; fixed?: boolean }
 export interface QuizVoided { voided: true; passed: false; message: string; reasons: string[]; reason_words: string; quiz?: QuizWait }
 
-export const HONEST_NOTE = 'Answer yourself. Using AI tools, browser agents or computer-use software on this test is not allowed and breaks your agreement; CarmaCars may take legal action.';
 const OWN_QUIPS = ['Nice try. Funny, but not the answer.', 'Nice try. Good one, wrong one.', 'Nice try. We laughed; the quiz did not.', 'Nice try. Save that one for the townhall.'] as const;
 export const ownJokeQuip = (option: string | undefined): string => {
   if (!option) return '';
@@ -156,8 +166,6 @@ export function onboardingChecklist(steps: HireStep[], approval: { step?: string
   ];
   return { items, next: items.find((i) => i.next)?.next ?? null };
 }
-export const DECISIONS: Array<[string, string]> = [['hire', 'Hire'], ['maybe', 'Maybe'], ['no', 'No'], ['sales', 'Good fit for Sales instead'], ['no_show', 'No show']];
-export interface Criterion { key: string; label: string; weight: number; hint: string }
 export function interviewScore(criteria: Criterion[], scores: Record<string, number | undefined>): number | null {
   if (!criteria.some((c) => typeof scores[c.key] === 'number')) return null;
   return Math.round(criteria.reduce((s, c) => s + (scores[c.key] ?? 0) * c.weight, 0) / 5);
@@ -165,8 +173,6 @@ export function interviewScore(criteria: Criterion[], scores: Record<string, num
 export const finalScore = (screening: number | null, interview: number | null): number | null => (interview === null ? null : Math.round(((screening ?? 0) * 0.4 + interview * 0.6) * 10) / 10);
 
 // ---- owner applications
-export const CHECKS: Array<[string, string]> = [['licence', 'Driver\'s licence'], ['ownership', 'Ownership'], ['insurance', 'Insurance'], ['lender', 'Lender or lessor']];
-export const CHECK_RESULT: Record<string, string> = { ok: 'Checked, fine', problem: 'Problem', not_needed: 'Not needed', not_checked: 'Not checked' };
 
 // ---- government forms
 export const readableMissing = (list: readonly string[]): string[] => {
@@ -175,32 +181,7 @@ export const readableMissing = (list: readonly string[]): string[] => {
 };
 
 // ---- meetings
-export interface MeetingPerson { user_id: string; name: string }
-export interface Meeting { id: string; title: string; mode: 'video' | 'phone'; starts_at: string; ends_at: string; status: 'booked' | 'cancelled'; minutes: number; note: string; booked_by: 'staff' | 'lead'; cancel_reason: string | null; cancelled_at: string | null;
-  organizer: MeetingPerson; people: MeetingPerson[]; lead: { id: string; name: string } | null; mine: boolean; can_change: boolean; join_open: boolean }
-export interface Hours { weekday: number; from: string; to: string }
-export interface MeetingsPage { me: string; admin: boolean; scope: 'mine' | 'all'; upcoming: Meeting[]; past: Meeting[]; people: Array<MeetingPerson & { admin: boolean }>; hours: Hours[]; minutes: number; days_ahead: number; in_site: boolean }
-export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
-export const LENGTHS = [15, 30, 45, 60, 90] as const;
 const TZ = 'America/Toronto';
-const dayKey = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
-const dayLabel = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric' });
-const timeLabel = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
-export const clock = (iso: string): string => timeLabel.format(new Date(iso)).replace(/\s?a\.m\./i, ' am').replace(/\s?p\.m\./i, ' pm');
-export const dayOf = (iso: string): string => dayLabel.format(new Date(iso));
-export const span = (from: string, to: string): string => `${dayOf(from)}, ${clock(from)} to ${clock(to)}`;
-export function groupSlots(slots: string[]): Array<{ key: string; label: string; times: Array<{ iso: string; label: string }> }> {
-  const out: Array<{ key: string; label: string; times: Array<{ iso: string; label: string }> }> = [];
-  for (const iso of [...slots].sort()) {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) continue;
-    const key = dayKey.format(d);
-    let g = out[out.length - 1];
-    if (!g || g.key !== key) { g = { key, label: dayLabel.format(d), times: [] }; out.push(g); }
-    g.times.push({ iso: d.toISOString(), label: clock(iso) });
-  }
-  return out;
-}
 export const hoursRows = (h: Hours[]): Array<{ weekday: number; on: boolean; from: string; to: string }> => WEEKDAYS.map((_, i) => {
   const b = h.find((x) => x.weekday === i + 1);
   return { weekday: i + 1, on: !!b, from: b?.from ?? '09:00', to: b?.to ?? '17:00' };
@@ -209,19 +190,7 @@ export const extraBlocks = (h: Hours[]): Hours[] => h.filter((b, i) => h.findInd
 export const whenToronto = (iso: string): string => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 
 // ---- company documents
-export const itemOwner = (key: string): number => (/^s[1-9]_/.test(key) ? Number(key[1]) : 0);
 export const fieldLabel = (k: string): string => { const s = k.replace(/^s[1-9]_/, '').replace(/_/g, ' ').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
-export interface CompanyDocAdmin { id: string; name: string; email: string }
-export { BOX_LABEL, boxName, fitBox, layoutProblems, parseLayout, remapSigners, serializeLayout, type Box, type BoxKind } from '../../../../../../web/src/features/company-documents/pdf-layout.ts';
 
 // ---- partner agreements
-export type FieldKind = 'signature' | 'initials' | 'date' | 'name' | 'text';
-export const FIELD_KINDS: Array<{ kind: FieldKind; label: string }> = [
-  { kind: 'signature', label: 'Signature' }, { kind: 'initials', label: 'Initials' }, { kind: 'date', label: 'Date signed' }, { kind: 'name', label: 'Renter name' }, { kind: 'text', label: 'Text from the booking' }];
-export type FieldSource = 'booking_number' | 'renter_email' | 'renter_phone' | 'renter_address' | 'licence_number' | 'car' | 'plate' | 'pickup' | 'return' | 'fixed';
-export const SOURCES: Array<{ source: FieldSource; label: string }> = [
-  { source: 'booking_number', label: 'Booking number' }, { source: 'renter_email', label: 'Renter email' }, { source: 'renter_phone', label: 'Renter phone' }, { source: 'renter_address', label: 'Renter address' },
-  { source: 'licence_number', label: 'Licence number' }, { source: 'car', label: 'Car' }, { source: 'plate', label: 'Plate' }, { source: 'pickup', label: 'Pickup date and time' }, { source: 'return', label: 'Return date and time' }, { source: 'fixed', label: 'Fixed text' }];
-export interface Field { id: string; kind: FieldKind; page: number; x: number; y: number; w: number; h: number; label?: string; source?: FieldSource; value?: string }
-export interface PageSize { w: number; h: number }
 export const fieldName = (f: Field): string => `${f.label || FIELD_KINDS.find((k) => k.kind === f.kind)?.label || f.kind}, page ${f.page}`;

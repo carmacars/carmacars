@@ -5,6 +5,7 @@ import { color, radius, space, type } from '@/theme';
 import { Badge, Busy, Button, Field, Notice, P, Small } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { Buttons, Fold, kitVariant, Kicker, Msg, Sheet, useCall, Why } from './parts';
+import { approveLabel } from '../../../../../../web/src/features/admin/doc-approve.ts';
 
 // Renter documents of one booking (migration 0078, 0151; web features/admin/DocumentReview.tsx and the parts it uses:
 // LicenceChecks, PrimarySwapPanel, AcceptCard, DocView). Every licence image, selfie, proof of coverage and the Protection
@@ -42,11 +43,6 @@ function approvableItems(d: DocReview | null, covWaiting: boolean, planWaiting: 
   if (!d) return [];
   const ups = d.uploads.filter((u) => u.status === 'submitted').map((u) => ITEM[u.kind] ?? u.kind.replace(/_/g, ' '));
   return [...ups, ...(covWaiting ? ['proof of coverage'] : []), ...(planWaiting ? ['Protection Plan'] : [])];
-}
-function approveLabel(items: string[]): string {
-  if (items.length === 0) return 'Approve all';
-  if (items.length === 1) return `Approve the ${items[0]}`;
-  return `Approve all ${items.length}: ${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
 const Shown = ({ url, pdf, label, testID }: { url: string; pdf: boolean; label: string; testID?: string }) => (pdf

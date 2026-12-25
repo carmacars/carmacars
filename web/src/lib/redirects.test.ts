@@ -42,3 +42,8 @@ test('REQ-1364: every moved address of a portal ends on a page that exists', () 
   assert.equal(movedPath('/account/bookings/CC-10842/agreement'), '/account/bookings/CC-10842/sign');
   assert.equal(movedPath('/account/bookings/CC-10842/pickup'), null);
 });
+
+test('REQ-1378: the jobs link of a staff calendar feed opens the field portal; one job keeps its own page', () => {
+  assert.equal(movedPath('/staff/field/jobs'), '/staff/field');
+  assert.equal(movedPath('/staff/field/jobs/1b2c'), null);
+});

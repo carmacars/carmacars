@@ -5,21 +5,10 @@ import { Badge, Button, Card, Field, H3, Notice, Pair, Row, Small, Check } from 
 import { Pick, Status, useCall, type Say } from './_ui';
 import type { ClientComp } from '../types';
 import { ChangeEmail } from './ChangeEmail';
+import { formatPhone } from '../../../../../../web/src/features/auth/phone.ts';
 
 interface State { email: string | null; email_verified: boolean; phone: string | null; phone_verified: boolean; phone_on_file: string | null; preferred: 'email' | 'phone'; us_allowed: boolean; enabled: boolean }
 // the website's phone helpers (features/auth/phone.ts)
-function toE164(input: string | null | undefined): string | null {
-  const raw = String(input ?? '').trim(); const d = raw.replace(/\D/g, '');
-  if (/^[2-9]\d{9}$/.test(d)) return `+1${d}`;
-  if (/^1[2-9]\d{9}$/.test(d)) return `+${d}`;
-  if (raw.startsWith('+') && d.length >= 8 && d.length <= 15 && d[0] !== '0') return `+${d}`;
-  return null;
-}
-function formatPhone(input: string | null | undefined): string {
-  const n = toE164(input); if (!n) return String(input ?? '');
-  const m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(n);
-  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : n;
-}
 const cleanCode = (input: string | null | undefined): string | null => { const d = String(input ?? '').replace(/[\s-]/g, ''); return /^\d{6}$/.test(d) ? d : null; };
 
 export const SignInSettings: ClientComp<{ state: State }> = ({ p, ctx }) => {

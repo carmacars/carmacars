@@ -72,7 +72,7 @@ const inApp = (label) => {
 
 const settingKeys = new Set([...(corpus + '\n' + migs).matchAll(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g)].map((m) => m[0]));
 const allow = existsSync(join(ROOT, 'scripts', 'guides-accuracy-allow.json')) ? JSON.parse(readFileSync(join(ROOT, 'scripts', 'guides-accuracy-allow.json'), 'utf8')) : { labels: [], paths: [], settings: [] };
-const allowLabel = new Set((allow.labels ?? []).map(norm));
+const allowLabel = new Set([...(allow.labels ?? []), ...(allow.folded_labels ?? [])].map(norm));
 const allowPath = new Set(allow.paths ?? []);
 const allowSetting = new Set(allow.settings ?? []);
 

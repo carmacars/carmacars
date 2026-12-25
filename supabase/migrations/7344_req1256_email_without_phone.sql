@@ -1,5 +1,5 @@
 -- 7344 (REQ-1256, BR-501): a lead or request with no phone number to call is not held to "call first".
--- BR-501 (Darren P, Dec 20): "Email is the only contact method because owner lead did not provide phone number. But does not
+-- BR-501 ([person 68] P, Dec 20): "Email is the only contact method because owner lead did not provide phone number. But does not
 -- let me email because i didn't call first." app.contact_blocked (6400) asked for a call attempt even when there was no number
 -- to dial. With no number it now answers false, so Text and Email come on at once; the screens and lead_contact read it.
 set local check_function_bodies = off;

@@ -3,12 +3,12 @@
 // and the certificate names each term initialled in words.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { DOC_CONSENTS, DOC_TERMS, DOC_TERM_LABELS, formCTerms } from './terms.ts';
 import { certificateLines, type Certificate } from './certificate.ts';
+import { BASELINE_SQL, baselineFn } from '../../lib/db/baseline-sql.ts';
 
-const migration = readFileSync(new URL('../../../../supabase/migrations/0193_esign_everywhere.sql', import.meta.url), 'utf8');
-const fn = /create or replace function app\.esign_doc_initials[\s\S]*?\$\$;/.exec(migration)![0];
+const migration = BASELINE_SQL;
+const fn = baselineFn('app.esign_doc_initials');
 const codes = [...new Set([...fn.matchAll(/array\[([^\]]+)\]/g)].flatMap((m) => [...m[1]!.matchAll(/'([a-z_]+)'/g)].map((x) => x[1]!)))];
 
 test('every key term the database asks to initial has its words on the page and in the certificate', () => {

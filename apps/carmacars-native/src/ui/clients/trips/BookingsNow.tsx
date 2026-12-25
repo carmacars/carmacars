@@ -19,7 +19,7 @@ import { Contact, Go, Other, usePhotoUrl } from './parts';
 import {
   BILL_WORDS, KIND, billed, countdown, day, depositWords, filterOut, fuel, km, money, nextPay, photoPath, planWords, when,
   type BillFilter, type Board, type Car, type FreeCar, type OutFilter, type Rental
-} from './pure/now-model';
+} from '../../../../../../web/src/features/bookings-now/model.ts';
 
 // Bookings > Now (web/src/features/bookings-now/BookingsNow.tsx). REQ-1323: the website's five lists one at a time: a strip
 // of counts (out, coming back, going out, money due, free) picks the list under it, and each rental is one row with its

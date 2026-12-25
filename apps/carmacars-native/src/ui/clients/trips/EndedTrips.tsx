@@ -7,7 +7,7 @@ import { usePortalAct } from '@/api/portal';
 import type { ClientComp } from '../types';
 import { useCarList } from '../common/car-filter';
 import { DateTime, Go, Pick } from './parts';
-import { DEPOSIT_WORDS, depositChoices, moneyLine, pastDue, type EndedRow } from './pure/ended';
+import { DEPOSIT_WORDS, depositChoices, moneyLine, pastDue, type EndedRow } from '../../../../../../web/src/features/past-trips/ended.ts';
 import { instantOfTorontoInput } from './pure/format';
 
 // Close ended trips (web/src/features/past-trips/EndedTrips.tsx): tick trips past their return, mark them returned on

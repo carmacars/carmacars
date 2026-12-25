@@ -8,9 +8,9 @@ select test.mk_user('cl50_field', 'field');
 create function test.cl50(p_user text, p_call text, p_name text, p jsonb) returns jsonb language sql as $$ select app.door(test.id(p_user), 'aal2', p_call, p_name, p) $$;
 
 -- ================================================================ 1. joining the townhall
--- the townhall is now: today, starting 5 minutes ago (Toronto)
+-- the townhall is now: today, starting 5 minutes ago (Toronto), or at midnight in the first 5 minutes of a day
 update program_settings set townhall_weekday = extract(isodow from now() at time zone 'America/Toronto')::int,
-       townhall_time = to_char((now() - interval '5 minutes') at time zone 'America/Toronto', 'HH24:MI'), townhall_minutes = 45, calls_mode = 'in_site'
+       townhall_time = to_char(greatest((now() - interval '5 minutes') at time zone 'America/Toronto', date_trunc('day', now() at time zone 'America/Toronto')), 'HH24:MI'), townhall_minutes = 45, calls_mode = 'in_site'
  where id = (app.settings()).id;
 create temp table cl50_j as select test.cl50('cl50_cs', 'ops_read', 'call_join', '{"room":"townhall"}') j;
 select test.ok('a staff member may join the townhall call', (select j ->> 'room' from cl50_j) like 'townhall-%');
