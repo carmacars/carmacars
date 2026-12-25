@@ -11,13 +11,14 @@ on:
     - cron: '20 11 * * *'   # req-live-audit, 06:20 Toronto
     - cron: '30 6 * * *'    # nightly full suite, 01:30 Toronto
     - cron: '41 */3 * * *'  # academy-videos
+    - cron: '30 7 * * *'    # audits, 02:30 Toronto (main's own copy tested release/registry, a notes branch with old code)
     - cron: '10 8 * * *'    # pagespeed, 03:10 Toronto (REQ-913: main's own copy measured with old scripts)
   workflow_dispatch:
     inputs:
       workflow:
         description: Workflow file to start on the live branch
         type: choice
-        options: [req-live-audit.yml, nightly.yml, academy-videos.yml, pagespeed.yml]
+        options: [req-live-audit.yml, nightly.yml, academy-videos.yml, pagespeed.yml, audits.yml]
         default: req-live-audit.yml
 
 permissions:
@@ -38,6 +39,7 @@ jobs:
             '20 11 * * *') wf=req-live-audit.yml ;;
             '30 6 * * *') wf=nightly.yml ;;
             '41 */3 * * *') wf=academy-videos.yml ;;
+            '30 7 * * *') wf=audits.yml ;;
             '10 8 * * *') wf=pagespeed.yml ;;
             *) wf='${{ inputs.workflow }}' ;;
           esac
