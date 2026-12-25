@@ -43,6 +43,7 @@ test('robots, lists, bounces and our own address never get an answer', () => {
   assert.equal(robotEmail({ precedence: 'bulk' }, 'a@example.test'), true);
   assert.equal(robotEmail({ 'list-id': '<x>' }, 'a@example.test'), true);
   assert.equal(robotEmail({}, 'No Reply <noreply@example.test>'), true);
+  assert.equal(robotEmail({}, 'Bills <billing-noreply@example.test>'), true);
   assert.equal(robotEmail({}, 'info@carmacars.ca'), true);
   assert.equal(robotEmail({}, 'Ana <ana@example.test>'), false);
 });
@@ -72,7 +73,9 @@ test('REQ-266: a booking, payment or complaint never gets an automatic answer; a
 });
 
 test('REQ-1295: government, marketing and hiring emails make no lead; a renter does', async () => {
-  const { notACustomer } = await import('./faq.ts');
+  const { notACustomer, toInsuranceDesk } = await import('./faq.ts');
+  assert.equal(toInsuranceDesk({ to: 'Rentals <blindspotdesk@example.test>' }), true, 'the insurance desk sends no automatic answer');
+  assert.equal(toInsuranceDesk({ to: 'rent@example.test' }), false);
   assert.equal(notACustomer('newbusinessregistry@ontario.ca', 'Payment Receipt'), true);
   assert.equal(notACustomer('affiliates@example.test', 'Join the waitlist'), true);
   assert.equal(notACustomer('a@example.test', 'Re: Reminder: your CarmaCars interview'), true);

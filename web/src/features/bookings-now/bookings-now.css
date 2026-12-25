@@ -177,7 +177,7 @@
 .bk-head__title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem); letter-spacing: -0.025em; line-height: 1.05; }
 .bk-head__lead { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--text-2); }
 .bk-head__acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.bk-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: var(--ui-r-tile); background: var(--grey-100); max-width: 100%; }
+.bk-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 2px; padding: 3px; border-radius: var(--ui-r-tile); background: var(--grey-100); max-width: 100%; }
 .bk-tabs::-webkit-scrollbar { display: none; }
 .bk-tabs a { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 var(--s-3); border-radius: var(--ui-r-tile); color: var(--text-2); font-size: var(--fs-sm); font-weight: 650; text-decoration: none; white-space: nowrap; transition: background var(--t-1), color var(--t-1); }
 .bk-tabs a:hover { color: var(--text); background: rgb(255 255 255 / 0.6); }
@@ -242,10 +242,15 @@
 .rq__suggest { grid-area: suggest; display: grid; gap: 4px; min-width: 0; font-size: var(--fs-xs); }
 .rq__suggest ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .rq__note { margin: 0; color: var(--text-2); text-wrap: pretty; overflow-wrap: anywhere; }
-@media (min-width: 64rem) {
+@media (min-width: 84rem) {
   .rq--sample { grid-template-columns: 9rem minmax(12rem, 1.3fr) minmax(12rem, 1.2fr) minmax(12rem, 1.2fr) minmax(12rem, 1fr); grid-template-areas: "when car who suggest act"; }
 }
-@media (min-width: 64rem) {
+/* REQ-1307: a tablet held sideways: five columns are wider than the page beside the menu, so the buttons take their own row */
+@media (min-width: 64rem) and (max-width: 83.99rem) {
+  .rq { grid-template-columns: 7.5rem minmax(0, 1.2fr) minmax(0, 1.2fr) auto; grid-template-areas: "when car who money" "act act act act"; }
+  .rq--sample { grid-template-areas: "when car who who" "suggest suggest suggest suggest" "act act act act"; }
+}
+@media (min-width: 84rem) {
   .rq { grid-template-columns: 9rem minmax(14rem, 1.5fr) minmax(13rem, 1.3fr) 6rem minmax(13rem, 1.2fr); grid-template-areas: "when car who money act"; align-items: center; padding: var(--s-3) var(--s-4); }
   .rq__money { justify-items: start; }
   .rq__act { flex-direction: column; align-items: flex-start; }

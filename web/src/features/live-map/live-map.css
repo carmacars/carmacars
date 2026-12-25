@@ -294,6 +294,7 @@ html.lm-tv-root .adm__rail, html.lm-tv-root [data-testid='guide-banner'] { displ
   .lm--page > .lm-legend, .lm-foot { padding-left: 14px; padding-right: 14px; }
   .lm-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
   .lm-kpis li { border-left: 0; padding: 0; }
+  .lm .lm-kpis li:nth-child(odd) { padding-left: 0; } /* two by two: the second row starts under the first */
   .lm-kpi__v { font-size: 1.8rem; }
   .lm--page .lm-map { height: 56vh; }
   /* REQ-1305: on a phone the layer switches sit under the map, not over the people on it (Fleet tracking's already did) */

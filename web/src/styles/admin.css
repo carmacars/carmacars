@@ -18,7 +18,8 @@
 .adm-nav a[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--red-600); }
 @media (min-width: 64rem) {
   .adm__frame { grid-template-columns: 13.5rem minmax(0, 1fr); }
-  .adm__rail { border-bottom: 0; border-right: 1px solid var(--grey-200); position: sticky; top: 0; align-self: start; max-height: 100vh; max-height: 100dvh; overflow-y: auto; }
+  .adm__rail { border-bottom: 0; border-right: 1px solid var(--grey-200); position: sticky; top: var(--header-h); align-self: start; max-height: calc(100vh - var(--header-h)); max-height: calc(100dvh - var(--header-h)); overflow-y: auto; }
+  body:has(.vc-launch) .adm__rail { padding-bottom: 5rem; } /* the last menu item scrolls clear of the call button */
   .adm__who { flex-direction: column; align-items: start; padding-inline: var(--s-4); }
   .adm__who form .btn { padding-inline: 0; }
   .adm-nav { display: grid; gap: 0; padding: 0 0 var(--s-5); overflow: visible; }
@@ -795,3 +796,11 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 }
 /* REQ-1307: the time left, the date and what happens then, one under the other (they ran together: "23 hThu") */
 .cd-cell { display: inline-grid; gap: 2px; vertical-align: top; }
+
+/* REQ-1307: a screen wider than any page (4K, a TV): the menu and the page sit in the middle, not in a strip at the left */
+@media (min-width: 125rem) { .adm__frame { max-width: 112rem; margin-inline: auto; } }
+/* a tablet held sideways: the due time and the buttons take two lines, so who has the task and its status stay in view */
+@media (min-width: 48rem) and (max-width: 84rem) {
+  .adm-table--dense:has(.task-acts) :is(td, th):first-child { white-space: normal; min-width: 5.5rem; }
+  .task-acts > .adm-actions { flex-wrap: wrap; max-width: 8.75rem; }
+}

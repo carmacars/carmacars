@@ -9,5 +9,5 @@
 <rect y="1260" width="1200" height="240" fill="url(#fl)"/>
 <ellipse cx="840" cy="1312.8" rx="624" ry="120" fill="url(#pool)"/>
 <rect y="1259" width="1200" height="2" fill="#fff" opacity=".1"/>
-<path d="M 360,1260 V 957.6 L 756,783.36 L 1152,957.6 V 1260 Z" fill="#141414"/><rect x="455.03999999999996" y="1102.752" width="158.4" height="157.248" fill="#f4f4f4"/><rect x="455.03999999999996" y="1102.752" width="158.4" height="157.248" fill="url(#pool)"/><rect x="756" y="1072.512" width="269.28000000000003" height="90.71999999999998" fill="#8f8f8f"/><path d="M 890.64,1072.512 v 90.71999999999998" stroke="#141414" stroke-width="4"/><path d="M 423.36,1260 L 645.12,1260 L 835.2,1500 L 201.6,1500 Z" fill="#fff" opacity=".07"/>
+<path d="M 360,1260 V 957.6 L 756,783.36 L 1152,957.6 V 1260 Z" fill="#141414"/><rect x="455.03999999999996" y="1102.752" width="158.4" height="157.248" fill="#262626"/><rect x="455.03999999999996" y="1102.752" width="158.4" height="157.248" fill="url(#pool)"/><rect x="756" y="1072.512" width="269.28000000000003" height="90.71999999999998" fill="#474747"/><path d="M 890.64,1072.512 v 90.71999999999998" stroke="#141414" stroke-width="4"/><path d="M 423.36,1260 L 645.12,1260 L 835.2,1500 L 201.6,1500 Z" fill="#fff" opacity=".07"/>
 </svg>

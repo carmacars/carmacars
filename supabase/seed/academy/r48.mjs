@@ -269,7 +269,7 @@ export const RENTER_SECTIONS = [
       L('Pay to confirm',
         S('What you pay now', 'The pay step shows What you pay now and the Pay button with the amount. The card is authorized now and charged once the booking is confirmed.', shot('Pay', 'renter/sign-and-pay', 'renter-07-pay-desktop-705896d6.jpg')),
         S('The deposit is not today', 'The refundable deposit is taken on the morning of pickup day, on the card they paid with. It is a hold, not a charge.', chat(['renter', 'Why was I not charged the deposit?'], ['you', 'The deposit is a hold placed on the morning of pickup day on the card you paid with. It is released after the return.'])),
-        S('Debit and prepaid cards', 'On a debit or prepaid card the deposit may be charged instead of held, with a non-refundable card processing fee shown before they pay. The deposit comes back; the fee does not.', rule('Debit deposit', 'The fee is shown first and is not refunded.', 'warn'))),
+        S('Debit and prepaid cards', 'A debit card takes a higher deposit than a credit card. The pay page shows the amount before they pay, and the deposit comes back after the return.', rule('Debit deposit', 'Higher than on a credit card, and shown before they pay.', 'warn'))),
       L('Problems with paying',
         S('This car was just taken', 'Someone confirmed the same car first. The authorization is released and we offer another car or dates.', chat(['renter', 'It says this car was just taken!'], ['you', 'Someone confirmed it a moment before you. Your card is released. Let me find you another car for the same dates.'])),
         S('Card coverage', 'With credit card coverage the pay page says Pay with the card that covers this rental and names its network. Another network is stopped.', rule('The covering card', 'Pay with the card that covers it, or change the coverage.', 'warn')),
@@ -277,7 +277,7 @@ export const RENTER_SECTIONS = [
     ],
     quiz: [
       Q('When is the deposit taken?', ['When they send the request', 'On the morning of pickup day', 'After the return', 'Never'], 1, 'The deposit is taken on the morning of pickup day.'),
-      Q('A renter pays with a debit card. What may happen to the deposit?', ['Nothing differs', 'It may be charged, with a non-refundable card processing fee', 'It is waived', 'It doubles'], 1, 'Charged instead of held, with the fee shown first.'),
+      Q('A renter pays with a debit card. What is different about the deposit?', ['Nothing differs', 'It is higher, and shown before they pay', 'It is waived', 'It is never returned'], 1, 'A debit deposit is higher than a credit card one, shown first, and comes back after the return.'),
       Q('The renter sees This car was just taken. What happened to their card?', ['It was charged', 'The authorization is released', 'It was frozen', 'Nothing'], 1, 'The authorization is released and we offer another car or dates.'),
       Q('With credit card coverage, which card must the renter pay with?', ['Any card', 'The card that covers this rental', 'A debit card', 'Cash'], 1, 'The covering card: another network is stopped.'),
       Q('The booking says Deposit still owed. What do you tell the renter?', ['It is a charge for damage', 'Tap the secure link to place the hold, released after the rental', 'Ignore it', 'Cancel the booking'], 1, 'It is a hold, not a charge: tap the link or call us.')

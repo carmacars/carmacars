@@ -68,7 +68,7 @@ test('REQ-065: VA only for remote assistants, never for in-person staff', () => 
 
 // REQ-1240: a person with two staff functions gets one staff role in the switcher and one combined top bar; REQ-1239: field Create has Upload a receipt
 test('REQ-1240: field plus sales is one staff role, one top bar, one Create list', async () => {
-  const { staffTop, staffCreate } = await import('../top-bar/links.ts');
+  const { phoneKeep, staffTop, staffCreate } = await import('../top-bar/links.ts');
   const roles = rolesFor(R({ va: 'sales', va_functions: ['sales'], field: true, owner: true, functions: ['sales', 'field'] }));
   const one = oneStaffRole(roles);
   assert.deepEqual(one.map((r) => r.key), ['sales', 'owner'], 'no second Field work portal beside Sales');
@@ -78,7 +78,9 @@ test('REQ-1240: field plus sales is one staff role, one top bar, one Create list
   const top = staffTop('sales', ['sales', 'field']).map((l) => l.href);
   assert.deepEqual(top, ['/staff', '/staff/requests', '/staff/field/check-in', '/staff/visitors', '/staff/field', '/staff/my-sales']);
   assert.equal(new Set(top).size, top.length, 'no page twice');
-  assert.deepEqual(staffTop(null, ['field']).map((l) => l.href), ['/staff/field', '/staff/field/check-in', '/staff/field/shifts', '/staff/field/pay']);
+  assert.deepEqual(staffTop(null, ['field']).map((l) => l.href), ['/staff/field', '/staff/field/check-in', '/staff/field/camera', '/staff/field/shifts', '/staff/field/pay']);
+  assert.equal(phoneKeep(staffTop(null, ['field'])), 3, 'a phone shows Today, Check-in and Camera');
+  assert.equal(phoneKeep(JSON.parse(JSON.stringify(staffTop('sales', ['sales', 'field'])))), 3, 'and Check-in beside an office function');
   const create = staffCreate(['sales', 'field']).map((l) => l.label);
   assert.ok(create.includes('Upload a receipt') && create.includes('Send an offer'));
   assert.equal(staffCreate(['field']).find((l) => l.label === 'Upload a receipt')?.href, '/staff/field?add=money');

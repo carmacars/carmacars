@@ -211,7 +211,6 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
   const step = view ? currentStep(view.flow, view.run) : null;
   const stepKey = view ? `${view.flow.id}:${view.run.index}` : '';
   const shown = ui && ui.key === stepKey ? ui : null;
-  const here = shown ? shown.here : true;
 
   // a new step: its element into view
   useEffect(() => {
@@ -256,7 +255,11 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
   const pg = view ? progress(view.run) : null;
   const nextOk = !!shown?.nextOk;
   const pos = shown && shown.card ? { ring: shown.ring, card: shown.card } : null;
-  const href = step?.href && view ? step.href.replace('{base}', view.run.base) : null;
+  // away: nothing of this step is on the page, and the page is not the one the last step with a page was on
+  const past = view ? view.run.steps.slice(0, view.run.index + 1).map((x) => view.flow.steps.find((y) => y.id === x)).reverse() : [];
+  const on1 = past.find((x) => x?.on)?.on;
+  const away = !!view && !!shown && !shown.ring && !!on1 && !routeMatches(on1, pathname ?? '', window.location.search, view.run.base);
+  const href = view ? (past.find((x) => x?.href)?.href ?? startFor(view.flow, portal, view.run.base)).replace('{base}', view.run.base) : null;
   const guide = view?.flow.guide && GUIDE_HREF[view.flow.guide.portal] && view.flow.guide.portal === portal ? `${GUIDE_HREF[portal]}#${view.flow.guide.slug}` : null;
   return (<>
     <span className="gm-anchor">
@@ -281,16 +284,16 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
     {mounted && createPortal(<>
       {view && step && pos?.ring && <div className="gm-ring" aria-hidden="true" style={{ transform: `translate(${pos.ring.x}px, ${pos.ring.y}px)`, width: pos.ring.w, height: pos.ring.h }} data-guide-me-ui />}
       {view && step && pg && (
-        <GuideCard boxRef={card} at={pos ? `${pos.card.x} ${pos.card.y}` : ''} key={stepKey} className={`gm-card gm-card--${pos?.card.side ?? 'float'}`} role="dialog" aria-modal="false" aria-labelledby="gm-text" data-guide-me-ui data-testid="guide-me-card"
+        <GuideCard boxRef={card} at={pos ? `${pos.card.x} ${pos.card.y}` : ''} key={stepKey} className={`gm-card gm-card--${pos?.card.side ?? 'float'}${away ? ' gm-card--away' : ''}`} role="dialog" aria-modal="false" aria-labelledby="gm-text" data-guide-me-ui data-testid="guide-me-card"
           data-step={step.id} style={pos ? { transform: `translate(${pos.card.x}px, ${pos.card.y}px)` } : { visibility: 'hidden' }}>
           {pos?.card.arrowX != null && <span className="gm-card__arrow" style={{ left: pos.card.arrowX }} aria-hidden="true" />}
           <p className="gm-card__top" data-testid="guide-me-drag"><span className="gm-card__flow">{view.flow.title}</span><span className="gm-card__n" data-testid="guide-me-progress">Step {pg.at} of {pg.of}</span></p>
           <div className="gm-card__bar" aria-hidden="true"><span style={{ width: `${Math.round((pg.at / pg.of) * 100)}%` }} /></div>
           <p className="gm-card__text" id="gm-text" aria-live="polite" data-testid="guide-me-text">{step.text}</p>
-          {!here && href && <p className="small"><a className="link" href={href} onClick={(e) => { e.preventDefault(); router.push(href); }} data-testid="guide-me-go">Go to the page</a></p>}
+          {away && href && <p className="small"><a className="link" href={href} onClick={(e) => { e.preventDefault(); router.push(href); }} data-testid="guide-me-go">Continue: {view.flow.title}</a></p>}
           {nextOk && step.done && !step.read && <p className="gm-card__ok small" role="status"><span aria-hidden="true">✓</span> Done</p>}
           <div className="gm-card__acts">
-            <button type="button" className="btn btn--quiet btn--sm" onClick={() => act('back')} disabled={view.run.index === 0} title={view.run.index === 0 ? 'This is the first step' : undefined} data-testid="guide-me-back">Back</button>
+            {view.run.index > 0 && <button type="button" className="btn btn--quiet btn--sm" onClick={() => act('back')} data-testid="guide-me-back">Back</button>}
             <button type="button" className="btn btn--quiet btn--sm" onClick={() => act('skip')} data-testid="guide-me-skip">Skip</button>
             <button type="button" className="btn btn--primary btn--sm" onClick={() => act('next')} disabled={!nextOk} data-testid="guide-me-next"
               title={nextOk ? undefined : 'Do this step on the page: it moves on by itself'}>{view.run.index + 1 >= view.run.steps.length ? 'Finish' : 'Next'}</button>

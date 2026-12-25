@@ -1,4 +1,4 @@
-import { withArticle } from '@/features/kit/facts';
+import { withArticle } from '@/lib/article';
 import Link from '@/components/Link';
 import type { Metadata } from 'next';
 import { JsonLd } from '@/components/JsonLd';

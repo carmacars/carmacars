@@ -39,7 +39,8 @@
 .va-hero-ring:hover { border-color: rgb(255 255 255 / 0.5); }
 .va-hero-ring:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
 .va-hero-ring .pu-ring__label { font-size: var(--fs-d4); }
-.va-hero-ring__text { display: grid; gap: 0.2rem; min-width: 0; }
+.va-hero-ring { flex-wrap: wrap; } /* large text: the words go under the ring instead of past the edge */
+.va-hero-ring__text { display: grid; gap: 0.2rem; min-width: 0; flex: 1 1 8rem; overflow-wrap: anywhere; }
 .va-hero-ring__text b { font-family: var(--font-display); font-size: var(--fs-d4); }
 .va-hero-ring__text span { color: var(--pu-on-ink-2); font-size: var(--fs-sm); }
 .va-hero-ring__text .va-hero-ring__more { color: var(--white); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }

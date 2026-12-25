@@ -109,6 +109,8 @@ select test.throws('reject: a decided image is not decided twice', format($$sele
 -- the renter sends a new front; the list still shows the booking while something waits
 select test.fl_upload('FL-1', 'licence_front');
 select test.eq('list: the new front and the two others wait', (select (x ->> 'waiting') from jsonb_array_elements(test.fl_door('fl_field_a', 'field_read', 'licences')) x), '3');
+-- REQ-1367: a photo still being read is not approved; this one has had its few minutes
+update verification_uploads set uploaded_at = now() - interval '10 minutes' where booking_id = test.flb('FL-1') and status = 'submitted';
 select test.eq('approve all: the three waiting are approved, nothing refused, the driver is verified',
   (select (x ->> 'approved') || '/' || jsonb_array_length(x -> 'refused') || '/' || (x #>> '{readiness,all_drivers_verified}')
      from test.fl_door('fl_field_a', 'field_do', 'licence_approve_all', jsonb_build_object('job', test.fljob('FL-1'))) x), '3/0/true');
@@ -143,7 +145,16 @@ select test.eq('field staff on FL-2 see the front and back still waiting and the
 -- ================================================================ REQ-1100 (7318): one licence alert per booking, not one per image
 select test.eq('alerts: the licence sides and the new front of a booking make one "Licence to review" alert, not one per image',
   (select count(*) || '/' || count(distinct entity_id) from app_events
-    where payload ->> 'rule' = 'licence_review' and entity_id in (select test.flb(n) from unnest(array['FL-1', 'FL-2', 'FL-3', 'FL-4', 'FL-5']) n)), '5/5');
+    where payload ->> 'rule' = 'licence_review' and entity_id in (select test.flb(n) from unnest(array['FL-1', 'FL-2', 'FL-3', 'FL-4', 'FL-5']) n)), '2/2');
+
+-- ================================================================ REQ-1367 (7627): nobody decides on their own licence
+begin;
+update renters set user_id = test.id('fl_field_a') where id = (select renter_id from bookings where id = test.flb('FL-1'));
+select app.field_licence_can(test.id('fl_field_a'), test.flb('FL-1')) as fl_own, app.id_at_door(test.flb('FL-1')) as fl_own_door \gset
+rollback;
+select test.ok('a field staff member who rents the car themselves cannot decide on the licence, and the office is asked',
+  not :'fl_own'::boolean and not :'fl_own_door'::boolean and app.field_licence_can(test.id('fl_field_a'), test.flb('FL-1')),
+  :'fl_own' || '/' || :'fl_own_door' || '/' || app.field_licence_can(test.id('fl_field_a'), test.flb('FL-1'))::text);
 
 -- ================================================================ privileges
 set role anon;

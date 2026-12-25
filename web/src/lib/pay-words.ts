@@ -16,7 +16,7 @@ export const debitFeeWords = (s: string, charged: boolean): string => (charged |
 export function payTokens(f: PayFacts): Record<string, string> {
   const card = f.card_payments !== false;
   const when = f.deposit_timing === 'handover' ? 'at the handover' : `at ${clock(f.deposit_auto_hour ?? 8)} on pickup day`;
-  const debit = Number(f.debit_deposit_multiplier ?? 2), offline = Number(f.offline_deposit_multiplier ?? 2), fee = f.debit_deposit_fee_bps ?? 300;
+  const debit = Number(f.debit_deposit_multiplier ?? 2), offline = Number(f.offline_deposit_multiplier ?? 2), fee = f.debit_deposit_fee_bps ?? 0;
   const feeWords = fee > 0 ? `, and a ${pct(fee)} processing fee on that deposit is added to the rental` : '';
   const same = card && debit === offline;
   const other = [

@@ -214,7 +214,7 @@ td span.stack > * + * { margin-top: 0; }
 .badge--hatch { color: var(--black); border-color: var(--grey-600); background: repeating-linear-gradient(135deg, var(--grey-300) 0 4px, var(--white) 4px 8px); text-shadow: 0 0 3px var(--white), 0 0 3px var(--white), 0 0 3px var(--white); }
 
 /* ---------- forms ---------- */
-.field { display: grid; gap: 0.4rem; }
+.field { display: grid; gap: 0.4rem; align-content: start; }
 .label { font-size: var(--fs-sm); font-weight: 600; }
 .label .opt { font-weight: 400; color: var(--text-2); }
 .hint { font-size: var(--fs-xs); color: var(--text-2); }
@@ -248,9 +248,11 @@ input[type="checkbox"][aria-invalid="true"], input[type="radio"][aria-invalid="t
 .fg-summary__list a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .field.is-ok .input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 8.5l3.5 3.5 7.5-8' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.8rem center; background-size: 16px; padding-right: 2.4rem; }
 /* the i of a group sits beside its title, not alone on the next line */
-fieldset > legend:has(+ .info) { float: left; }
+fieldset:has(> legend + .info) { display: block; }
+fieldset > legend:has(+ .info) { float: left; margin-bottom: 0; }
 fieldset > legend + .info + * { clear: both; }
-fieldset > legend.label { margin-bottom: var(--s-2); }
+fieldset > legend + .info ~ * { margin-top: var(--s-2); }
+fieldset > legend.label:not(:has(+ .info)) { margin-bottom: var(--s-2); }
 .field-row { display: grid; gap: var(--s-4); }
 .field-row > .field { align-content: start; } /* beside a taller field (a VIN with its scan buttons) the input keeps its height */
 /* one step between fields, in a row of two or one under the other (a phone showed three different gaps in one form) */
@@ -725,28 +727,17 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 @media (min-width: 80rem) { .footer-rent ul { columns: 3; } }
 
 /* ---------- scroll effects ----------
-   Native scroll-driven animations where supported; app.js adds .is-in via
-   IntersectionObserver elsewhere. Only transform, opacity and clip-path move. */
-.fx-wipe { clip-path: inset(0 0 0 0); }
+   Native scroll-driven animations where supported; elsewhere the finished state, at once. Nothing starts invisible (REQ-1343, Dec 25:
+   a picture or tile hidden until its scroll step was an empty box on a fast scroll). Only transform moves. */
 .fx-line { transform-origin: left; }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .fx-wipe { animation: fx-wipe var(--ease-out) both; animation-timeline: view(); animation-range: entry 5% entry 75%; }
-    .fx-wipe img { animation: fx-settle var(--ease-out) both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
+    .fx-settle img { animation: fx-settle var(--ease-out) both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
     .fx-drift img { animation: fx-drift var(--ease-in-out) both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
     .fx-line { animation: fx-line var(--ease-out) both; animation-timeline: view(); animation-range: entry 20% cover 35%; }
     .fx-grow-y { transform-origin: top; animation: fx-grow-y var(--ease-out) both; animation-timeline: view(); animation-range: entry 30% exit 40%; }
   }
-  @supports not (animation-timeline: view()) {
-    .js .fx-wipe { clip-path: inset(0 0 100% 0); transition: clip-path var(--t-4) var(--ease); }
-    .js .fx-wipe.is-in { clip-path: inset(0 0 0 0); }
-    .js .fx-line { transform: scaleX(0); transition: transform var(--t-4) var(--ease); }
-    .js .fx-line.is-in { transform: none; }
-    .js .fx-grow-y { transform-origin: top; transform: scaleY(0); transition: transform 300ms var(--ease); }
-    .js .fx-grow-y.is-in { transform: none; }
-  }
 }
-@keyframes fx-wipe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes fx-settle { from { transform: scale(1.14); } to { transform: scale(1); } }
 @keyframes fx-drift { from { transform: translateY(-7%) scale(1.16); } to { transform: translateY(7%) scale(1.16); } }
 @keyframes fx-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -1032,8 +1023,11 @@ dialog.pgate--live { position: fixed; inset: auto 0 0 0; margin: 0 auto; z-index
 .cookie--notice .cookie__link, .cookie--compact .cookie__more .cookie__link { font-size: 0.75rem; opacity: 0.85; }
 @media (min-width: 48rem) { .cookie--compact { max-width: 36rem; } }
 body:has(.menu-panel.is-open, .popover[role="dialog"]:not([hidden])) :is(.cookie-chip, .cookie) { display: none; } /* it sat on the menu and on the open calendar; the filters lie over it */
+body:has(.adm__rail, .pt--dock) .cookie-chip { display: none; } /* a portal has Cookie choices in its footer; the chip lay under the call button and on the side menu */
 body:has(.cookie-chip) .site-footer { padding-bottom: 4rem; } /* the last footer line stays clear of it */
 .cookie-chip { position: fixed; z-index: 60; left: var(--s-3); bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); background: var(--black); color: var(--white); border: 0; border-radius: var(--ui-r-pill); padding: 0.35rem 0.8rem; min-height: 32px; font: inherit; font-size: 0.75rem; cursor: pointer; box-shadow: var(--shadow-float); }
 /* above the page's own bottom bar, never on its price or title (REQ-1318: it covered "From $119" on car pages) */
-@media (max-width: 63.99rem) { body:has(.sk-sticky) .cookie-chip { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 63.99rem) { body:has(.sk-sticky) :is(.cookie, .cookie-chip) { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); } }
+/* on a narrow phone the words of that bar take two lines each: the notice, its button and the chat button stand clear of it */
+@media (max-width: 29.99rem) { html:not([data-shell='app']):has(.sk-sticky) :is(.cookie, .cookie-chip, .ccw) { bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px)); } }
 body:has(.bookbar.is-on) .cookie-chip { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }

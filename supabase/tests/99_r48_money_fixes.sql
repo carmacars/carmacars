@@ -184,3 +184,5 @@ insert into payment_requests (id, booking_id, kind, covers, amount_cents, token_
 select test.id('x51:q2'), test.id('booking:CC-X51I'), 'charge', 'fees', 2000, 'x51-q2', 'text', now() + interval '1 day', test.id('x51_admin');
 select test.throws('two open links: the amount chooses', $$select app.pay_link_to_cancel(null, 'CC-X51I', null)$$, 'Give amount_cents');
 select test.eq('two open links: by the booking and the amount (a link never opened, no intent)', (app.pay_link_to_cancel(null, 'CC-X51I', 2000)).id, test.id('x51:q2'));
+select test.throws('two open links: the answer gives each link''s id', $$select app.pay_link_to_cancel(null, 'CC-X51I', null)$$, test.id('x51:q2')::text);
+select test.eq('and a link nobody opened is chosen by that id', (app.pay_link_to_cancel(test.id('x51:q2')::text, null, null)).id, test.id('x51:q2'));
