@@ -448,8 +448,8 @@ test('r50h2: update_renter is a write (admin:write) that runs in the database wi
 test('REQ-741: the Airwallex tools read live, and write only with a preview and an Admin key', () => {
   const by = (n: string) => TOOLS.find((x) => x.name === n);
   for (const n of ['airwallex_account', 'airwallex_find_payments']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, true, n); }
-  for (const n of ['airwallex_record_paid', 'airwallex_payment_link', 'airwallex_import_payouts']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, false, n); assert.equal(by(n)!.scope, 'admin:write', n); }
-  assert.equal(AIRWALLEX_TOOLS.length, 5);
+  for (const n of ['create_invoice', 'airwallex_record_paid', 'airwallex_payment_link', 'airwallex_import_payouts']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, false, n); assert.equal(by(n)!.scope, 'admin:write', n); }
+  assert.equal(AIRWALLEX_TOOLS.length, 6);
   assert.equal(by('list_staff_cards')?.readOnly, true);
   assert.equal(by('staff_card_switch')?.readOnly, false);
   assert.equal(by('staff_card_switch')?.scope, 'admin:write');
@@ -520,4 +520,10 @@ test('REQ-1284: the one tool that releases payouts takes only the approved total
   const t = TOOLS.find((x) => x.name === 'payout_run_release_once')!;
   assert.deepEqual([t.scope, t.destructive, t.inputSchema.required], ['admin:write', true, ['total_cents', 'approval']]);
   assert.deepEqual(Object.keys(t.inputSchema.properties as object).sort(), ['approval', 'confirm', 'preview_id', 'silent', 'total_cents']);
+});
+
+test('REQ-1071: a confirm in any form the database accepts counts as a confirm, so an agent held to previews is refused', async () => {
+  const { asksConfirm } = await import('./tools.ts');
+  for (const c of [true, 'true', 't', 'yes', '1', 1]) assert.equal(asksConfirm({ confirm: c }), true, String(c));
+  for (const a of [{}, { confirm: false }, { confirm: 'false' }, { confirm: null }, null, undefined]) assert.equal(asksConfirm(a), false);
 });
