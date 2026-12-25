@@ -20,3 +20,7 @@ renter: signed in
   FAIL renter: the tab "Rewards" opens /rewards (/more)
   FAIL renter: the tab "Account" opens /profile (/more)
 11:20:09 renter 2/12 /trips
+11:21:35 renter 3/12 /trip/S-00001/chat
+11:22:28 renter 4/12 /chat
+11:23:19 renter 5/12 /trip/S-00001
+11:24:29 renter 6/12 /cars
