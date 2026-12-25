@@ -63,3 +63,8 @@ cs: signed in
 11:47:55 cs 9/12 /s?path=%2Fstaff%2Fhandovers
 11:48:34 cs 10/12 /s?path=%2Fstaff%2Foffers%2Fnew
 11:49:16 cs 11/12 /s?path=%2Fstaff%2Fcars
+STUCK, its threads:
+
+CRASH {"who":"cs","path":"/s?path=%2Fstaff%2Fcars","kind":"stuck for 90 s"}
+cs: signed in
+11:52:27 cs 12/12 /s?path=%2Fstaff%2Fscorecard

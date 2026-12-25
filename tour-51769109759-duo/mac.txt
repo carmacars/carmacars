@@ -284,3 +284,55 @@ PID    COMMAND          %CPU MEM
 19115  ExpoWidgetsTarge 0.0  33M 
 2434   NewsToday2       0.0  33M 
 1993   sirittsd         0.0  32M 
+Fri Dec 25 11:50:35 UTC 2026
+11:50  up 59 mins, 1 user, load averages: 23.42 33.69 48.85
+Load Avg: 23.42, 33.69, 48.85 
+CPU usage: 54.1% user, 45.98% sys, 0.0% idle 
+SharedLibs: 138M resident, 35M data, 45M linkedit.
+MemRegions: 97505 total, 714M resident, 102M private, 511M shared.
+PhysMem: 7032M used (2203M wired, 1830M compressor), 126M unused.
+VM: 429T vsize, 57G framework vsize, 40603(0) swapins, 58544(0) swapouts.
+Networks: packets: 8250922/11G in, 426617/90M out.
+Disks: 1523469/102G read, 409801/31G written.
+
+PID    COMMAND          %CPU MEM 
+52857  CarmaCars        0.0  430M
+1739   SimRenderServer  0.0  329M
+1743   SimMetalHost     0.0  289M
+1751   SpringBoard      0.0  99M 
+1121   Runner.Worker    0.0  98M 
+1772   backboardd       0.0  88M 
+1115   Runner.Listener  0.0  84M 
+168    WindowServer     0.0  58M 
+220    syspolicyd       0.0  54M 
+398    Siri AI          0.0  52M 
+10353  MobileCal        0.0  41M 
+1745   SimMetalHost     0.0  39M 
+19115  ExpoWidgetsTarge 0.0  33M 
+2434   NewsToday2       0.0  32M 
+Fri Dec 25 11:51:42 UTC 2026
+11:51  up 1 hr, 1 user, load averages: 32.11 33.93 47.80
+Load Avg: 33.14, 34.11, 47.79 
+CPU usage: 76.53% user, 23.46% sys, 0.0% idle 
+SharedLibs: 140M resident, 19M data, 14M linkedit.
+MemRegions: 99096 total, 703M resident, 62M private, 1259M shared.
+PhysMem: 7052M used (2209M wired, 1981M compressor), 106M unused.
+VM: 431T vsize, 57G framework vsize, 40619(0) swapins, 58544(0) swapouts.
+Networks: packets: 8822077/11G in, 436769/92M out.
+Disks: 1550493/104G read, 414336/33G written.
+
+PID    COMMAND          %CPU MEM 
+52857  CarmaCars        0.0  440M
+1739   SimRenderServer  0.0  329M
+1743   SimMetalHost     0.0  289M
+6153   sample           0.0  288M
+1751   SpringBoard      0.0  99M 
+1121   Runner.Worker    0.0  98M 
+1772   backboardd       0.0  88M 
+1115   Runner.Listener  0.0  84M 
+168    WindowServer     0.0  58M 
+220    syspolicyd       0.0  54M 
+398    Siri AI          0.0  52M 
+10353  MobileCal        0.0  41M 
+19115  ExpoWidgetsTarge 0.0  33M 
+2434   NewsToday2       0.0  32M 
