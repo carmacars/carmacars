@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { cleanBeacon, cleanBeat, isBeat, maskLinks, storedPage, storedPath, within } from './shared.ts';
-import { cleanLens, createRage, lensSkip, maskText, sanitizeCopy, signedInCookie } from '../../features/lens/model.ts';
+import { cleanLens, createRage, lensSkip, maskText, pinVh, sanitizeCopy, signedInCookie } from '../../features/lens/model.ts';
 import { behind, mergeNow, toView } from '../../features/live-map/model.ts';
 import { locationLine } from '../../features/tracking/location.ts';
 import { pollDue } from '../poll/poll.ts';
@@ -86,6 +86,8 @@ test('REQ-1096 Lens copy is a picture: no script, no event attributes, and a bad
   assert.match(page, /<title>Cars<\/title><\/head><body><h1>Cars to rent<\/h1><p>Pick one<\/p><\/body><\/html>$/);
   assert.ok(!/<base|<meta|<embed/.test(page));
   assert.equal(sanitizeCopy('<p>a</p><me<base>ta http-equiv="refresh" content="0;url=//e"><p>b</p>'), '<p>a</p><p>b</p>');
+  // a heat map's tall frame: screen heights become pixels of the visitor's screen, or every click is drawn beside its place
+  assert.equal(pinVh('min-height: calc(100svh - 4rem); height: 62.5vh', 800), 'min-height: calc(800px - 4rem); height: 500px');
   assert.equal(cleanLens({ sid: 'nope' }), null);
   assert.equal(cleanLens(null), null);
 });

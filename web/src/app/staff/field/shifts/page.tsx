@@ -59,6 +59,8 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
     ...(s.locked ? [] : openSlots.map((o) => ({ kind: 'open' as const, id: o.id, starts_at: o.starts_at, ends_at: o.ends_at, free: o.capacity - o.taken, capacity: o.capacity, jobs: o.jobs, fits: o.fits }))),
     ...s.swaps.filter((x) => x.incoming).map((x) => ({ kind: 'swap' as const, id: x.id, swapId: x.id, starts_at: x.theirs.starts_at, ends_at: x.theirs.ends_at, from: x.who, theirs: shiftText(x.mine.starts_at, x.mine.ends_at) }))];
   const min = minimumWords(s.rules);
+  // REQ-483: while the office plans the shifts by hand nothing is open to claim, so nothing here asks for a claim
+  const claims = openSlots.length + s.offers.length > 0;
   return (
     <>
       <header className="fp-hello"><h1>My shifts</h1><p>{s.mine.length} coming up</p></header>
@@ -72,7 +74,7 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
           <span className="small">{c.status === 'pending' ? 'Waiting for an Admin to approve' : c.status === 'approved' ? 'Approved: the shift is yours' : c.status === 'denied' ? `Denied${c.note ? `: ${c.note}` : ''}` : 'Not decided before it started'}</span>
         </li>)}</ul>
       </section>}
-      {!min.off && <div className={`sp-min${min.met ? ' is-met' : ''}`} data-testid="shift-minimum"><p className="sp-min__n">{min.text}</p>
+      {!min.off && claims && <div className={`sp-min${min.met ? ' is-met' : ''}`} data-testid="shift-minimum"><p className="sp-min__n">{min.text}</p>
         <p className="small">{min.met ? 'You hold the minimum. Claim more any time.' : 'Claim shifts below or set a standing weekly shift. Until then you get a reminder each day.'}</p></div>}
       <nav className="sp-tabs" aria-label="View"><Link prefetch={false} href="/staff/field/shifts" aria-current={list ? undefined : 'page'} data-testid="view-week">Week</Link>
         <Link prefetch={false} href="/staff/field/shifts?view=list" aria-current={list ? 'page' : undefined} data-testid="view-list">List</Link></nav>
@@ -114,14 +116,14 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
           {new Date(x.starts_at).getTime() > now && <>
             {s.others.length > 0 && !asked && <FieldButton action="swap_ask" payload={{ mine: x.id }} label="Swap with someone" sheet={{ confirm: 'Ask for the swap', title: 'Swap this shift' }} testId={`swap-${x.id}`}
               fields={[{ name: 'theirs', label: 'Their shift', options: s.others.filter((o) => o.starts_at !== x.starts_at).map((o) => [o.id, `${o.who}: ${shiftText(o.starts_at, o.ends_at)}`] as [string, string]) }]} />}
-            <FieldButton action="shift_cancel" payload={{ id: x.id }} label="Give this shift up" sheet={{ confirm: late ? 'Give it up (marked late)' : 'Give it up', title: late ? 'Under 24 hours: this is marked late on your record' : 'It is offered to everyone free then' }}
+            <FieldButton action="shift_cancel" payload={{ id: x.id }} label="Give this shift up" sheet={{ confirm: late ? 'Give it up (marked late)' : 'Give it up', title: late ? 'Under 24 hours: this is marked late on your record' : claims ? 'It is offered to everyone free then' : 'The office is told, so they can find someone else' }}
               testId={`drop-${x.id}`} fields={[{ name: 'reason', label: 'Why you cannot work it', required: true }]} />
           </>}
         </section>;
-      })}</div> : <p className="small fp-stack">You have no shifts yet. Jobs are put on shifts: claim one above and its jobs are yours.</p>}
+      })}</div> : <p className="small fp-stack">{claims ? 'You have no shifts yet. Jobs are put on shifts: claim one above and its jobs are yours.' : 'You have no shifts yet. The office plans them from the times you can work, below.'}</p>}
       {s.late_cancels > 0 && <p className="small">Late give-ups in the last 90 days: {s.late_cancels}.</p>}
       </>}
-      <StandingShifts list={s.standing ?? []} locked={s.locked} />
+      {(claims || (s.standing ?? []).length > 0) && <StandingShifts list={s.standing ?? []} locked={s.locked} />}
       <details className="fp-shiftcard fp-more" style={{ marginTop: 'var(--s-3)' }} data-testid="shifts-availability" data-guide="shifts-availability"><summary>When you can work: {availabilityWords(s.availability?.slots)}</summary>
         <AvailabilityGrid value={s.availability ?? null} testId="shifts-availability-grid" /></details>
       </>}
@@ -141,13 +143,13 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
       </div> : <p className="small fp-stack">Nothing. When you pay with your own money, choose &quot;My own money (pay me back)&quot; and it shows here until it is paid back.</p>}
       </>}
       {tab === 'past' && <>
-      <ShiftFeedCard userId={user.id} call="field_read" />
       <h2 className="fp-group-h">Past shifts</h2>
       {s.past.length ? <div className="fp-stack">{s.past.map((d) => <section key={d.day} className="fp-shiftcard is-past" data-testid="past-shift">
         <p className="fp-shiftcard__when">{pastDay(d.day)}</p>
         <div className="fp-facts"><div><b>{hoursText(d.minutes)}</b><span>hours</span></div><div><b>{d.jobs.length}</b><span>jobs</span></div><div><b>{d.photos}</b><span>photos</span></div><div><b>{money(d.spent_cents)}</b><span>spent</span></div></div>
         {d.jobs.length > 0 && <><CarBar rows={d.jobs} /><ul className="fp-plan">{<CarItems rows={d.jobs}>{(j, i) => <li key={i}>{cardTitle({ type: 'job', kind: j.kind })}: {j.vehicle}{j.booking ? `, ${j.booking}` : ''}</li>}</CarItems>}</ul></>}
       </section>)}</div> : <p className="small">Your past shifts of the last 30 days show here with what you did.</p>}
+      <ShiftFeedCard userId={user.id} call="field_read" />
       </>}
     </>
   );

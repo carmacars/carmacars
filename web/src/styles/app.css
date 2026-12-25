@@ -135,7 +135,9 @@
    sideways (the roles wrap again from a tablet up), and on a short screen the other roles' pages sit beside it */
 @media (max-width: 63.99rem) {
   .rsw__k { display: none; }
-  .rsw__list { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  /* a shade at an edge while more roles lie past it (the row itself scrolls over the shade, so it goes at the end of the row) */
+  .rsw__list { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; background: linear-gradient(to right, var(--grey-100) 45%, transparent) left / 3.5rem 100% no-repeat local, linear-gradient(to left, var(--grey-100) 45%, transparent) right / 3.5rem 100% no-repeat local,
+    linear-gradient(to right, rgb(0 0 0 / 0.32), transparent) left / 1.25rem 100% no-repeat, linear-gradient(to left, rgb(0 0 0 / 0.32), transparent) right / 1.25rem 100% no-repeat, var(--grey-100); }
   .rsw__list::-webkit-scrollbar { display: none; }
   .rsw__list li { flex: none; }
   .rsw__more > summary { min-height: 44px; }

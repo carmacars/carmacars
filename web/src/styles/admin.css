@@ -245,6 +245,21 @@ a.adm-tile:hover { border-color: var(--black); }
 .adm-check__choice { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .adm-score { font-variant-numeric: tabular-nums; }
 .adm-score--low { color: var(--red-600); font-weight: 700; }
+/* REQ-1307: measures by week (features/kpis/WeekGrid.tsx): a table, and on a phone one week at a time */
+.wkg-phone { display: none; }
+@media (max-width: 40rem) {
+  .wkg-wide { display: none; }
+  .wkg-phone { display: grid; }
+  .wkg-phone details { border-bottom: 1px solid var(--grey-200); }
+  .wkg-phone summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 700; cursor: pointer; }
+  .wkg-phone summary::after { content: "+"; font-size: 1.25rem; }
+  .wkg-phone details[open] > summary::after { content: "\2212"; }
+  .wkg-phone dl { margin: 0 0 var(--s-3); display: grid; gap: var(--s-2); }
+  .wkg-phone dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); }
+  .wkg-phone dt { min-width: 0; font-size: var(--fs-sm); }
+  .wkg-phone dt small { display: block; color: var(--text-2); font-size: var(--fs-xs); }
+  .wkg-phone dd { margin: 0; text-align: right; font-weight: 600; flex: 0 1 auto; max-width: 55%; }
+}
 
 /* 0042: reading toll notices (the notice beside its lines), the plate editor, the official forms */
 .tr-review { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-items: start; }

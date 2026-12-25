@@ -155,3 +155,7 @@ export function stateAt(track: number[][], t: number): { cx: number; cy: number;
   }
   return { cx, cy, sy };
 }
+
+/** REQ-1245: a heat map draws the whole page in one tall frame, where 100vh is the page, not the screen: the first screen of the home
+ *  page stood 10,000 px tall and the clicks lay beside their buttons. The units become pixels of the visitor's own screen. */
+export const pinVh = (css: string, screenH: number): string => css.replace(/(-?\d*\.?\d+)[sld]?vh\b/g, (_, n: string) => `${+((Number(n) * screenH) / 100).toFixed(2)}px`);

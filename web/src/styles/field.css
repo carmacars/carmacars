@@ -224,6 +224,8 @@
 
 .fd-odo__box { position: relative; display: block; }
 .fd-odo__box .fd-num { padding-right: 4rem; }
+/* the tick of a filled-in field stands left of the km, not on it */
+.fd-odo__box .fd-num[data-mo-valid] { background-position: right 3.75rem center; padding-right: 6rem; }
 .fd-odo__unit { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); font-weight: 700; font-size: 1.25rem; color: var(--grey-600); pointer-events: none; }
 
 /* fuel in eighths: a row of segments to tap, E to F */
@@ -321,7 +323,7 @@
 
 /* the desktop: the phone column, centred, with room around it */
 @media (min-width: 48rem) {
-  .fd__frame { padding-top: var(--s-5); }
+  .fd__frame { padding-top: var(--s-5); max-width: 44rem; } /* REQ-1307: 30rem left a week of shifts in three 150 px cards on an iPad */
   .fd-next__time { font-size: 4rem; }
 }
 
