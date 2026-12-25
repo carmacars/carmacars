@@ -22,7 +22,7 @@ insert into documents (id, kind, title, storage_bucket, storage_path, mime_type,
 values (test.id('ci_doc'), 'id_front', 'Licence, front: Ci Rita', 'identity', 'ci/front.jpg', 'image/jpeg', 'id_face_90d', test.id('renter:ci_rita'), test.id('booking:CI-1'));
 insert into verification_uploads (id, booking_id, driver_id, kind, document_id, status, reviewed_by, reviewed_at)
 values (test.id('ci_up'), test.id('booking:CI-1'), test.id('driver:ci_rita'), 'licence_front', test.id('ci_doc'), 'approved', test.id('ci_admin'), now());
-update booking_drivers set identity_verified_on = current_date, identity_method = 'staff_review' where booking_id = test.id('booking:CI-1') and driver_id = test.id('driver:ci_rita');
+update booking_drivers set identity_verified_on = current_date, identity_method = 'staff_review' where booking_id = test.id('booking:CI-1') and driver_id = test.id('driver:ci_rita'); -- date-safe: identity verified on the day of the run, never a due date
 
 create temp table ci as select null::text as k, null::uuid as id limit 0;
 create or replace function pg_temp.photo(p_by text, p_booking text, p_side text, p_path text) returns uuid language sql as $$
