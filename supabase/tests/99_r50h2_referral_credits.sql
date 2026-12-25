@@ -301,3 +301,49 @@ insert into messages (direction, channel, body, owner_id, user_id, sent_by, stat
 select test.eq('answers: none within 2 hours of a person''s reply', public.server_msg_owner(test.id('rfr_step2'), 'auto_answer', '{"next":true}'), '{"answered": false}'::jsonb);
 select test.ok('marketing: someone who only lists a car gets no rental emails', app.owner_only_email('rfr_step2@example.test') and not app.marketing_can_email('rfr_step2@example.test'));
 select test.ok('the new functions are closed to the public', not has_function_privilege('anon', 'public.server_owner_email_answer(jsonb)', 'execute') and not has_function_privilege('authenticated', 'app.owner_next_step(uuid)', 'execute'));
+
+-- ================================================================ REQ-1385 (7690): an owner's normal application settles by itself
+create function pg_temp.rfa(p_key text, p_vehicle jsonb default '{}') returns jsonb language plpgsql as $f$
+begin
+  insert into users (id, email, full_name) values (test.id('rfa_' || p_key), 'rfa_' || p_key || '@example.test', 'Ada ' || initcap(p_key));
+  return public.server_submit_owner_application(jsonb_build_object('source', 'web',
+    'owner', jsonb_build_object('owner_type', 'corporation', 'legal_name', 'Ada ' || p_key || ' Ltd.', 'corporation_name', 'Ada ' || p_key || ' Ltd.', 'corporation_number', '1234567', 'first_name', 'Ada',
+      'signing_officer_name', 'Ada Owner', 'signing_officer_title', 'President', 'email', 'rfa_' || p_key || '@example.test', 'phone', '+1647555' || lpad((abs(hashtext(p_key)) % 10000)::text, 4, '0'),
+      'address_line1', '2 Bay Street', 'city', 'Toronto', 'province', 'ON', 'postal_code', 'M5J 2R8'),
+    'vehicles', jsonb_build_array(jsonb_build_object('vin', upper(substr(md5('rfa' || p_key), 1, 17)), 'year', 2022, 'make', 'Honda', 'model', 'Civic', 'colour', 'Grey', 'odometer_km', 40000,
+      'title_status', 'owned_outright', 'management_mode', 'managed', 'onboarding_method', 'transfer', 'current_insurer', 'Aviva', 'title_brand_clear', true) || p_vehicle)), test.id('rfa_' || p_key));
+end $f$;
+update program_settings set trackers_available = false, owner_auto_approve = true, owner_auto_approve_from = now() - interval '1 hour';
+create temp table rfa as select k, pg_temp.rfa(k) as j from unnest(array['plain', 'terms', 'old', 'stop', 'reply']) k;
+update owners o set user_id = test.id('rfa_' || k) from rfa where o.id = (j ->> 'owner_id')::uuid;
+create function pg_temp.rfa_app(p text) returns uuid language sql as $f$ select (j ->> 'application_id')::uuid from rfa where k = p $f$;
+create function pg_temp.rfa_car(p text) returns uuid language sql as $f$ select (j #>> '{vehicles,0,vehicle_id}')::uuid from rfa where k = p $f$;
+insert into owner_terms (owner_id, vehicle_id, revenue_share_bps, effective_from) select (j ->> 'owner_id')::uuid, null, 3000, app.today() from rfa where k = 'terms';
+update owner_applications set created_at = now() - interval '3 days' where id = pg_temp.rfa_app('old');
+insert into leads (kind, name, email, status, source, closed_reason) values ('owner_program', 'Ada Stop', 'rfa_stop@example.test', 'closed', 'web', 'Asked to be taken off the list');
+update owner_applications set status = 'waiting_on_owner' where id = pg_temp.rfa_app('reply');
+select app.application_owner_reply(test.id('rfa_reply'), jsonb_build_object('id', pg_temp.rfa_app('reply'), 'reply', 'Here it is'));
+select test.eq('own approval: an owner''s answer goes to Sales', (select queue::text from tasks where task_type = 'owner_application_reply' and related_id = pg_temp.rfa_app('reply')), 'sales');
+select test.ok('own approval: the tracker asks nobody to approve it', not exists (select 1 from tasks where task_type = 'owner_stage_turn' and vehicle_id = pg_temp.rfa_car('plain') and status = 'open'),
+  app.owner_app_hold(pg_temp.rfa_app('plain')));
+select app.owner_apps_settle();
+select test.eq('own approval: only the one on the standard terms',
+  (select string_agg(k || ':' || a.status, ' ' order by k) from rfa join owner_applications a on a.id = (j ->> 'application_id')::uuid), 'old:new plain:approved reply:new stop:new terms:new');
+select test.ok('own approval: the reason is said', app.owner_app_hold(pg_temp.rfa_app('terms')) like 'terms were agreed%' and app.owner_app_hold(pg_temp.rfa_app('stop')) like 'nothing automatic%');
+select test.eq('own approval: the price list, and no tracker or install fee while there are no trackers',
+  (select concat_ws('/', s.insurance_fee_cents = g.insurance_fee_cents, s.revenue_share_bps = g.revenue_share_bps, s.tracker_fee_cents, s.install_fee_cents)
+     from vehicle_schedules s, app.standard_terms((select (j ->> 'owner_id')::uuid from rfa where k = 'plain'), 'managed') g where s.vehicle_id = pg_temp.rfa_car('plain') and s.superseded_by is null), 't/t/0/0');
+select test.ok('own approval: before the signature nothing is invoiced, asked or published',
+  not exists (select 1 from owner_invoices where vehicle_id = pg_temp.rfa_car('plain')) and not exists (select 1 from tasks where task_type = 'first_last_decide' and vehicle_id = pg_temp.rfa_car('plain'))
+  and app.listing_auto_publish(pg_temp.rfa_car('plain')) ->> 'published' = 'false');
+update tasks set status = 'done', completed_at = now() where task_type = 'owner_application_reply' and related_id = pg_temp.rfa_app('reply');
+select app.owner_apps_settle();
+select test.eq('own approval: once Sales read the answer', (select status from owner_applications where id = pg_temp.rfa_app('reply')), 'approved');
+update vehicle_schedules set signed_at = now() where vehicle_id = pg_temp.rfa_car('plain') and superseded_by is null;
+select app.owner_apps_settle();
+select app.issue_upfront_invoices((select (j ->> 'owner_id')::uuid from rfa where k = 'plain'));
+select test.eq('own approval: the signature makes the first and last month invoice once, for the signed amount', (select count(*) || '/' || max(i.fees_cents - 2 * s.insurance_fee_cents) || '/' || count(*) filter (where i.status = 'draft')
+  from owner_invoices i join vehicle_schedules s on s.vehicle_id = i.vehicle_id and s.superseded_by is null where i.vehicle_id = pg_temp.rfa_car('plain') and i.kind = 'upfront'), '1/0/0');
+update program_settings set owner_auto_approve = false;
+select test.eq('own approval: the switch', app.owner_app_hold(pg_temp.rfa_app('old')), 'approving by itself is switched off');
+select test.ok('own approval: closed to the public', not has_function_privilege('authenticated', 'app.owner_app_settle(uuid)', 'execute') and not has_function_privilege('anon', 'app.owner_app_settle(uuid)', 'execute'));

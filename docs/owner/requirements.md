@@ -14836,3 +14836,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_referral_credits.sql (REQ-1374 block); web/src/features/owner-stages/model.test.ts; web/src/features/auto-reply/faq.test.ts
 - Done when: on the live site an owner in onboarding sees one card with their next step, a step that waits on them is reminded without a person, and "what is next" in Messages is answered at once.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7651')
+
+### REQ-1385 An owner's normal application settles by itself (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 01:02 UTC and 03:23 UTC (Abbas)
+- Owner: "Car owners shouldn't need so much salespeople involvement." ... "Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself." ... on trackers: "we don’t have the trackers yet right"
+- Rule: a car owner's application on exactly the standard terms is approved by the website, on the price list of the day. While there are no trackers, no tracker fee and no install fee are proposed or approved.
+- Rule: a person decides when anything differs: terms agreed with this owner or proposed by staff, a commission to decide, a fleet supplier, a shareholder's car, details missing, an owner who asked us to stop or whose lead was closed, or an answer nobody has read yet.
+- Rule: applications that were waiting before this went live are not touched, and the deploy writes to nobody.
+- Rule: the first and last month invoice of a car the website approved is made once the owner has signed, for the amount in the signed schedule. Before that nothing is invoiced and nobody is asked.
+- Rule: an owner's answer about an application and an account opened without a car go to Sales. A corrected address or plate before signing raises no To do: the change is in the audit log and the agreement is made again with it.
+- Proof: supabase/migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts
+- Test: supabase/tests/99_r50h2_referral_credits.sql (REQ-1385 block)
+- Done when: on the live site a new application on standard terms is approved without a person within 15 minutes, one with other terms waits with the reason, and none of the six sign-up To do kinds is raised for an Admin when the website or Sales can settle it.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7690') and (app.settings()).owner_auto_approve

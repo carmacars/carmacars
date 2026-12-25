@@ -20120,5 +20120,20 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7651')"
     ]
+  },
+  {
+    "id": "REQ-1385",
+    "title": "An owner's normal application settles by itself (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 01:02 UTC and 03:23 UTC (Abbas)",
+    "owner_quote": "\"Car owners shouldn't need so much salespeople involvement.\" ... \"Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself.\" ... on trackers: \"we don’t have the trackers yet right\"",
+    "rule": "an owner's answer about an application and an account opened without a car go to Sales. A corrected address or plate before signing raises no To do: the change is in the audit log and the agreement is made again with it.",
+    "done_when": "on the live site a new application on standard terms is approved without a person within 15 minutes, one with other terms waits with the reason, and none of the six sign-up To do kinds is raised for an Admin when the website or Sales can settle it.",
+    "proof": "supabase/migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts",
+    "test": "supabase/tests/99_r50h2_referral_credits.sql (REQ-1385 block)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7690') and (app.settings()).owner_auto_approve"
+    ]
   }
 ]
