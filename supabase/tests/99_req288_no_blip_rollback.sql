@@ -52,13 +52,15 @@ insert into api_keys (user_id, name, prefix, key_hash, scopes) values (:'ps7741'
 create temp table ps7741_all as select app.photo_standard_read(:'ps7741', '{"limit": 500}') j;
 create temp table ps7741_a as select app.photo_standard_read(:'ps7741', '{"limit": 2}') j;
 create temp table ps7741_b as select app.api_call(repeat('7', 64), 'photo_standard', jsonb_build_object('limit', 500, 'offset', (select (j ->> 'next_offset')::integer from ps7741_a)), 'test') -> 'result' j;
-select test.eq('REQ-1059: a part says where to go on and how many cars are left',
-  (select (a.j ->> 'next_offset') || '/' || (jsonb_array_length(x.j -> 'cars') - 2 - (a.j ->> 'cars_left')::integer) || '/' || (b.j ? 'next_offset')::text from ps7741_a a, ps7741_b b, ps7741_all x), '2/0/false');
-select test.ok('REQ-1059: the parts together are the whole read, and no helper field shows',
-  (select jsonb_array_length(x.j -> 'cars') >= 5 and (a.j -> 'cars') || (b.j -> 'cars') = x.j -> 'cars' and not (x.j -> 'cars' -> 0 ? 'cover_generated') from ps7741_a a, ps7741_b b, ps7741_all x));
+-- the values are kept, then checked after the rollback: a result written before it would be rolled back too
+select (a.j ->> 'next_offset') || '/' || (jsonb_array_length(x.j -> 'cars') - 2 - (a.j ->> 'cars_left')::integer) || '/' || (b.j ? 'next_offset')::text as ps7741_next,
+  jsonb_array_length(x.j -> 'cars') >= 5 and (a.j -> 'cars') || (b.j -> 'cars') = x.j -> 'cars' and not (x.j -> 'cars' -> 0 ? 'cover_generated') as ps7741_whole
+from ps7741_a a, ps7741_b b, ps7741_all x \gset
+rollback;
+select test.eq('REQ-1059: a part says where to go on and how many cars are left', :'ps7741_next', '2/0/false');
+select test.ok('REQ-1059: the parts together are the whole read, and no helper field shows', nullif(:'ps7741_whole', '')::boolean);
 select test.eq('REQ-1059: each car''s listing row is built once',
   (select count(*) from pg_proc where proname in ('photo_standard_car', 'photo_standard_car_pre3700', 'photo_standard_car_pre3030') and prosrc like '%public_listing_row(%'), 1);
-rollback;
 -- REQ-1059: partner website cars that match two cars on file are one Admin To do, updated each run, closed when none is left
 select public.server_partner_site_ambiguous('00000000-0000-4000-8000-000000001059', '["BMW M4", "Audi Q7"]'::jsonb);
 select public.server_partner_site_ambiguous('00000000-0000-4000-8000-000000001059', '["BMW M4"]'::jsonb);
