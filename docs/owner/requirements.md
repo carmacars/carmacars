@@ -15804,13 +15804,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: he has seen the side by side picture, and every car has a draft set with a count of done, needs a better photo, and missing angles.
 
 ### REQ-1402 A car the owner asks to see higher leads the lists (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 21:04 UTC (the owner), about the 2019 AMG GT C
 - Owner: "Drop the price of the amg GTC to 650 on the website and make it show up higher in lists"
 - Rule: a car an Admin pins (Admin > the car > Pin to the top) leads /cars, search and the app, the home page's row, its make's and model's page, and a landing page whose list holds it. A sort the visitor picks (price, seats, name) stays as picked.
-- Proof: the price and the pin were set in Admin on Dec 25; web/src/features/fleet/pinned.ts, web/src/features/home/rail-pool.ts
+- Proof: the price and the pin were set in Admin on Dec 25; web/src/features/fleet/pinned.ts, web/src/features/home/rail-pool.ts. Live Dec 25 2026 (5z19), at 375 and 1440 px: the pinned car is first in the home page row, on /cars/mercedes-benz and on /cars, with no sideways overflow
 - Test: web/src/features/home/hero-extras.test.ts
 - Done when: live, the car is first on /cars, in the home page's row and on /cars/mercedes-benz.
+- Live check: page /cars/mercedes-benz status 200
+- Live check: code web/src/features/vehicles/data.ts has "pinnedFirst(p.inventory.exact"
 
 ### REQ-1401 A renter who has a car and owes money is told now, with a breakdown (Dec 25 2026)
 - Status: in progress

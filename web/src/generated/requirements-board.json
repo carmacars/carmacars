@@ -13003,10 +13003,10 @@
   "id": "REQ-1402",
   "title": "A car the owner asks to see higher leads the lists (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 21:04 UTC (the owner), about the 2019 AMG GT C",
   "done_when": "live, the car is first on /cars, in the home page's row and on /cars/mercedes-benz.",
-  "reason": "the price and the pin were set in Admin on Dec 25; web/src/features/fleet/pinned.ts, web/src/features/home/rail-pool.ts",
+  "reason": "",
   "test": "web/src/features/home/hero-extras.test.ts"
  },
  {
