@@ -9,6 +9,8 @@
 - 7702: a page (one term in one place) with a click, or 5 or more showings at average place 20 or better, is in search and in
   the sitemaps for good, even outside the ring. About 150 addresses meet the rule today. The place's other pages stay out, and
   the detailing and body shop families stay out as decided on Dec 14.
+- 7713: 9 of 141 earned addresses are old synonyms that forward to a page still kept out (moving day car rental forwards to truck
+  rental). The page they forward to now counts as earned.
 - Test: supabase/tests/99_req785_crawler_errors.sql, part 12.
 
 ## Guides

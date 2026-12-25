@@ -85,8 +85,13 @@ def build():
         'Leaving explains the exit notice and has the button to give it.',
     ], shot=S('owner/03-vehicle-desktop', 0, 230, 1440, 1400,
               pins=[(1, 800, 470), (2, 1200, 630), (3, 525, 835), (4, 1170, 990)]))
-    g.para('While a car is being set up, its page also shows the onboarding checklist and the uploads it still needs: '
-           'the ownership permit, the lender\'s permission and the insurance.')
+    g.task('While your car is being set up', 'Home and the car\'s page show the same card: the one thing to do now.')
+    g.bullets([
+        'The card says whose turn it is, what to do and why, how long it takes, what to bring and what comes after. When it is with us, there is nothing for you to do: we email you when it is your turn.',
+        f'{B("Questions about this step")} opens the answers to what owners ask at that step.',
+        f'Anything else: write in {B("Messages")} or reply to one of our emails. Common questions, and "What is next?", are answered at once. A person answers the rest.',
+        'If a step waits for you, we remind you by email after 2, 5 and 10 days.',
+    ])
 
     g.task('Service and maintenance', 'On a car\'s page, under Service and maintenance.')
     g.bullets([

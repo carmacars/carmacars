@@ -587,6 +587,8 @@ def build():
         f'Press {B("Update")} to set the status. When you close a lead, say why.',
         'Owner applications, last 90 days, shows who applied and how far onboarding has come.',
     ], shot=S('va-sales/04-leads-desktop', 210, 60, 1440, 460, pins=[(1, 290, 166), (3, 1376, 236), (4, 400, 312)]))
+    g.para('Once an owner has applied, the site reminds them by itself (after 2, 5 and 10 days) and answers their common questions in Messages and by email. '
+           'You get a To do only after the last reminder. It says what is already done: do not ask for it again.')
     g.task('A lead\'s phone number', f'Customer numbers show with dots in place of most digits. {B("Call")} and {B("Text")} still reach the person through the business number.')
     g.steps([
         f'Need the whole number of one lead? On the lead, press {B("Ask an Admin to show the number")}. An Admin gets a To do on that lead; asking again adds no second one.',
