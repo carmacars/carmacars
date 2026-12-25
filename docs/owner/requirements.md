@@ -15677,6 +15677,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP (the owner asked for no new tests here)
 - Done when: every website portal and all 10 app portals are walked, pressed and filmed on the version that is live, the faults found are fixed, and the owner has the films.
 
+### REQ-1398 Crediting an owner invoice that was already deducted gives the owner the money (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 18:11 UTC (Abbas, about two owners' December insurance bills that were already deducted from their payouts)
+- Owner: "Just remove the invoice for December for each thing"
+- Found: an invoice that was paid or deducted cannot be voided, and its credit note was only a paper: the owner was emailed a credit that no statement ever paid.
+- Rule: a credit note puts its amount on the owner's next statement, once. All credits on one invoice are never more than was paid on it. The month that was billed is not billed again. Voiding the note takes the credit off, unless a statement already paid it.
+- Proof: supabase/migrations/7754_req1398_credit_note_reaches_the_payout.sql; web/src/features/api-access/tools.ts (credit_owner_invoice)
+- Test: supabase/tests/46_owner_terms_invoices.sql (7754 block); web/src/features/api-access/tools.test.ts
+- Done when: on the live site both December invoices are credited, each owner's January statement shows the credit once, and neither month is billed again.
+- Live check: sql select exists (select 1 from owner_credits where credit_note_id is not null) and not exists (select 1 from owner_invoices i where i.kind = 'credit_note' and i.status = 'issued' and i.issued_at > '2026-12-25 18:00+00' and not exists (select 1 from owner_credits c where c.credit_note_id = i.id))
+
 ### REQ-1396 A renter due today gets an answer to every message, and list_comms shows portal messages (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 24 2026 21:20 UTC (Abbas; found Dec 25 when two renters with a pickup that morning waited 15 and 45 minutes)
