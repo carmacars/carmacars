@@ -54,7 +54,8 @@ export async function noDuplicateEditors(page: Page) {
     document.querySelectorAll('[id]').forEach((e) => ids.set(e.id, (ids.get(e.id) ?? 0) + 1));
     ids.forEach((n, id) => { if (n > 1 && id) out.push(`id "${id}" x${n}`); });
     const tids = new Map<string, number>();
-    document.querySelectorAll('[data-testid]').forEach((e) => { if (e.querySelector('input, select, textarea')) tids.set(e.getAttribute('data-testid')!, (tids.get(e.getAttribute('data-testid')!) ?? 0) + 1); });
+    // the caller pop-up shows one card for each call ringing now, and a test beside this one can have a call of its own
+    document.querySelectorAll('[data-testid]').forEach((e) => { if (!e.closest('[data-testid="caller-card"]') && e.querySelector('input, select, textarea')) tids.set(e.getAttribute('data-testid')!, (tids.get(e.getAttribute('data-testid')!) ?? 0) + 1); });
     tids.forEach((n, t) => { if (n > 1) out.push(`editor data-testid "${t}" x${n}`); });
     return out;
   });

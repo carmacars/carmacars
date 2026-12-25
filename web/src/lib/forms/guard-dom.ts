@@ -169,12 +169,14 @@ function renderSummary(form: Scope, problems: Problem[], hint: Element | null) {
   if (fresh) { const s = submitSpot(form, hint); s.parent.insertBefore(box, s.before); }
 }
 
+let moving = false; // the guard itself is moving the focus
 /** Scroll to the field and put the focus in it. */
 export function goTo(id: string) {
   const el = document.getElementById(id) as HTMLElement | null;
   if (!el) return;
   (el.closest('.field, label, fieldset') ?? el).scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' });
-  try { el.focus({ preventScroll: true }); } catch { /* a field that cannot take the focus */ }
+  moving = true;
+  try { el.focus({ preventScroll: true }); } catch { /* a field that cannot take the focus */ } finally { moving = false; }
 }
 
 const OBS: MutationObserverInit = { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-invalid'] };
@@ -335,6 +337,10 @@ export function installFormGuard(): () => void {
   const typedIn = (form: Element) => [...form.querySelectorAll('input')].filter((i) => enterKeyFor(i.type, 0, 1) && !i.disabled && !i.readOnly && i.offsetParent !== null);
   const onFocusIn = (e: Event) => {
     const c = e.target;
+    // the person went to a field after the attempt (the browser's own move comes at once): the focus is theirs from here, or
+    // the password they start typing lands in the email field
+    const st = !moving && c instanceof Element && isControl(c) ? states.get(stateOwner(c)!) : undefined;
+    if (st && Date.now() - st.beganAt > 200) st.editing = true;
     if (!(c instanceof HTMLInputElement) || (c.hasAttribute('enterkeyhint') && !c.hasAttribute('data-fg-key')) || !matchMedia('(pointer: coarse)').matches) return;
     const form = c.form;
     if (!form || off(form)) return;
