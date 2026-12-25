@@ -15139,15 +15139,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 
-### REQ-1367 Field staff clear the renter at the door: "Good to go" or "Not yet", and one ID match step
-- Status: in progress
-- Asked: Dec 24 2026 23:55 UTC (Abbas)
-- Owner: "It needs to be cleaner and just simpler for field staff to understand when the customer is good to go or not. And they have to be able to, see if the ID matches and mark it as a match and shit like that, because everything like that should be done by field staff. There's no need for admin to be doing that. Doesn't make sense."
-- Rule: the check-in job starts with one answer, "Good to go" or "Not yet", with only what is missing and one button for each. The ID is one step: licence photo and selfie side by side, "It's a match" or "Not a match". The assigned field person owns the normal ID check; an Admin gets only the exceptions (not a match, G1, expired, under age, main driver without an Ontario licence). Who matched and when is kept on the booking.
-- Proof: supabase/migrations/7627_req1367_id_at_the_door.sql, web/src/features/field/ReadyCard.tsx, web/src/features/field/IdMatch.tsx, apps/carmacars-native/src/ui/clients/sfield/IdMatch.tsx
-- Test: supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts
-- Done when: on a phone, website and app, the assigned field person sees "Good to go" or "Not yet" at the top of the check-in, marks the ID as a match or not, and no routine ID To do goes to an Admin for a job with a field person.
-
 ### REQ-1372 A number goes away once the alert or message is opened (Dec 24 2026)
 - Status: in progress
 - Asked: Dec 24 2026 (Abbas)
@@ -15165,7 +15156,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7627_req1367_id_at_the_door.sql, web/src/features/field/ReadyCard.tsx, web/src/features/field/IdMatch.tsx, apps/carmacars-native/src/ui/clients/sfield/IdMatch.tsx
 - Test: supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts
 - Done when: on a phone, website and app, the assigned field person sees "Good to go" or "Not yet" at the top of the check-in, marks the ID as a match or not, and no routine ID To do goes to an Admin for a job with a field person.
-
 
 ### REQ-1354 Every incoming e-Transfer is paired to its booking by itself, and never counted twice (Dec 24 2026)
 - Status: in progress
