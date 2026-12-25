@@ -9,6 +9,8 @@ export async function currentPhoto(old: string): Promise<string | null> {
   const id = carOfPhoto(old);
   const car = id ? (await getFleet()).find((c) => c.vehicle_id === id) : null;
   if (!car) return null;
+  // REQ-1388 (7749): a photo that was hidden, or moved off this car, leads nowhere
+  if (await rpc('photo_old_gone', { p_path: old }, { role: 'service_role' })) return null;
   const rows = (await rpc('vehicle_photos_public', { p_slug: car.slug })) as unknown;
   return photoNow(old, (Array.isArray(rows) ? (rows as Photo[]) : []).map((p) => p.path));
 }

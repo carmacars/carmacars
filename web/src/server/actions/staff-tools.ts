@@ -51,7 +51,7 @@ export async function staffDo<T = Record<string, unknown>>(action: string, p: Re
     const data = await door<T>(user.id, 'ops_do', action, p, aal);
     for (const x of refresh) revalidatePath(x);
     // a plate decision changes what the car's public page shows
-    if (action === 'photo_plate_record' || action === 'photo_view_set' || action === 'photo_showroom' || action === 'photo_r45_redo' || action === 'photo_r48_angle' || action === 'photo_r48_scene' || action === 'photo_render_backfill' || action === 'listing_cover_set' || action === 'listing_angle_decide') { revalidatePath('/cars/[slug]', 'page'); revalidatePath('/cars'); revalidatePath('/', 'layout'); }
+    if (action === 'photo_plate_record' || action === 'photo_view_set' || action === 'photo_hide' || action === 'photo_move' || action === 'photo_showroom' || action === 'photo_r45_redo' || action === 'photo_r48_angle' || action === 'photo_r48_scene' || action === 'photo_render_backfill' || action === 'listing_cover_set' || action === 'listing_angle_decide') { revalidatePath('/cars/[slug]', 'page'); revalidatePath('/cars'); revalidatePath('/', 'layout'); }
     return { ok: true, data };
   } catch (e) { return fail(e); }
 }

@@ -45,6 +45,8 @@ test('the bearer of an Authorization header', () => {
 
 // release 33 (0732): the Admin's actions
 const SQL = BASELINE_SQL
+  // REQ-1388 (7749): photo_hide, photo_move
+  + readFileSync(new URL('../../../../supabase/migrations/7749_req1388_photo_hide_move.sql', import.meta.url), 'utf8')
   // REQ-1398 (7757): credit_owner_invoice
   + readFileSync(new URL('../../../../supabase/migrations/7757_req1398_credit_note_reaches_the_payout.sql', import.meta.url), 'utf8');
 

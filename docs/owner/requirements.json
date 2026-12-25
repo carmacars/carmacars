@@ -21317,6 +21317,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1388",
+    "title": "Listing photos for every car made by Claude from our real photos, compared with Gemini (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 05:03 UTC (Abbas)",
+    "owner_quote": "\"Rather than using Gemini, since we have all this usage right now, can you do all of the listing photos right now for all of the cars through Claude? Give it a shot and see if it's comparable to Gemini.\"",
+    "rule": "edit real photos with code (free background removal, plate removal, the site's own showroom). Never invent an angle, part or colour, never hide damage, keep every original, never replace a better live photo. Results are drafts until approved.",
+    "done_when": "he has seen the side by side picture, and every car has a draft set with a count of done, needs a better photo, and missing angles.",
+    "proof": "supabase/migrations/7749_req1388_photo_hide_move.sql; web/src/features/listing/PhotoViews.tsx (hide, move and links). The draft sets: GAP",
+    "test": "supabase/tests/99_r48_plates_present.sql (REQ-1388, hide, move and links). The draft sets: GAP",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1401",
     "title": "A renter who has a car and owes money is told now, with a breakdown (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
