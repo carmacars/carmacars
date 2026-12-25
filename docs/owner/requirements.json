@@ -21114,6 +21114,19 @@
     ]
   },
   {
+    "id": "REQ-1395",
+    "title": "Every portal walked, pressed and filmed (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 21:07 UTC, with more on Dec 25 05:14 and 05:17 UTC",
+    "owner_quote": null,
+    "rule": "a one-time review of every page and button in every portal, on phones, tablets, folding phones and desktops, in Chrome, Safari and Firefox and in old versions. Made-up people only. No film is ever a public file, and nothing is added to CI for it.",
+    "done_when": "every website portal and all 10 app portals are walked, pressed and filmed on the version that is live, the faults found are fixed, and the owner has the films.",
+    "proof": "the website is reviewed and its 20 films are with the owner; the app is filmed by apps-native.yml platform sim-video, films encrypted before upload.",
+    "test": "GAP (the owner asked for no new tests here)",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1391",
     "title": "The agents' 5-minute check always finds new work, however many To dos are open (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

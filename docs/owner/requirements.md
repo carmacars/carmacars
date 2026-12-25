@@ -15634,6 +15634,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1386 lines)
 - Done when: on the live site a rental with unpaid rent and a paid later charge is on Overdue payments with its full unpaid rent.
 - Live check: sql select pg_get_functiondef('app.booking_pay_schedule(uuid,timestamptz)'::regprocedure) like '%booking_rental_paid_cents%'
+### REQ-1395 Every portal walked, pressed and filmed (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:07 UTC, with more on Dec 25 05:14 and 05:17 UTC
+- Owner (Dec 24): "I would like for you to actually simulate the application itself in like a simulator, and I would like for you to actually go through everything, like, and record a video for me of all of it, and then give me the video so I can watch it."
+- Owner (Dec 25): "Make sure every single app and website is optimized for every single type of device that has ever existed." and "Don't add new tests for flashing, jumping, and reload loops."
+- Rule: a one-time review of every page and button in every portal, on phones, tablets, folding phones and desktops, in Chrome, Safari and Firefox and in old versions. Made-up people only. No film is ever a public file, and nothing is added to CI for it.
+- Proof: the website is reviewed and its 20 films are with the owner; the app is filmed by apps-native.yml platform sim-video, films encrypted before upload.
+- Test: GAP (the owner asked for no new tests here)
+- Done when: every website portal and all 10 app portals are walked, pressed and filmed on the version that is live, the faults found are fixed, and the owner has the films.
+
 ### REQ-1391 The agents' 5-minute check always finds new work, however many To dos are open (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 24 2026 21:20 UTC (Abbas; found by the live check of REQ-1330)
