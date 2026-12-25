@@ -172,7 +172,7 @@ async function carsPage(c: C) {
 }
 
 const TZ = 'America/Toronto';
-const ymd = (dt: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(dt);
+const ymd = (dt: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(dt);
 const dm = (iso: string) => { const dt = new Date(iso); return { d: new Intl.DateTimeFormat('en-CA', { timeZone: TZ, day: 'numeric' }).format(dt), m: new Intl.DateTimeFormat('en-CA', { timeZone: TZ, month: 'short' }).format(dt).replace('.', '') }; };
 const EXPENSE: Record<string, string> = { cleaning: 'Cleaning', repair: 'Repair', fuel: 'Fuel', platform_fee: 'Platform fee', other: 'Other' };
 const tlView = (t: Tl, title: string): TimelineView | null => (t.rows.length ? { title, weeks: t.weeks, today: t.today, rows: t.rows.map((r) => ({ vehicle_id: r.vehicle_id, name: r.name, bars: r.bars.map((b) => ({ id: b.id, left: b.left, width: b.width, kind: b.kind, title: b.title })) })) } : null);

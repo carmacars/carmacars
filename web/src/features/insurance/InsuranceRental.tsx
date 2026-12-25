@@ -57,7 +57,7 @@ export interface InsRental {
 }
 export type FleetCar = { id: string; name: string; plate: string | null; retired: boolean };
 
-const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
 const METHOD: Record<string, string> = { cheque: 'Cheque', e_transfer: 'e-Transfer', bank_transfer: 'Direct deposit' };
 const AT_FAULT: Record<string, string> = { yes: 'At fault', no: 'Not at fault', unknown: 'Not known yet' };
 const OUTCOME: Record<string, string> = { repair: 'Repaired', write_off: 'Written off' };

@@ -4,7 +4,7 @@ import { vaPage } from '@/server/va';
 import { door } from '@/server/door';
 import { Act } from '@/features/admin/Act';
 import { Card, PageHead } from '@/features/admin/ui';
-import type { PathRow } from '@/features/academy/model';
+import { nextSection, type PathRow } from '@/features/academy/model';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Do sales too', path: '/staff/sales-start', noindex: true, description: 'Finance staff opt in to sales: the Sales path first, then the Sales pages.' });
@@ -25,7 +25,7 @@ export default async function SalesStart() {
       {!st?.opted_in ? <><p className="small">Your Finance work stays as it is. The Sales path is added to your academy; the Sales pages open once you pass it.</p>
         <Act ops action="finance_sales_optin" payload={{ on: true }} label="I want to do sales too" variant="primary" testId="sales-on" refresh={R} done="The Sales path is on your academy." /></>
         : !st.ready ? <><p className="small">First, the Sales path: {done} of {total} sections passed. The Sales pages open once it is passed.</p>
-          <div className="row" style={{ gap: 'var(--s-2)' }}><Link prefetch={false} className="btn btn--primary btn--sm" href={`/staff/academy/${st.path}`}>Continue the Sales path</Link>
+          <div className="row" style={{ gap: 'var(--s-2)' }}><Link prefetch={false} className="btn btn--primary btn--sm" href={nextSection(st.progress)}>Continue the Sales path</Link>
             <Act ops action="finance_sales_optin" payload={{ on: false }} label="Stop" testId="sales-off" refresh={R} confirm="Take the Sales path off your academy?" /></div></>
         : <><p className="small">You do sales too. Your Sales pages are in the menu.</p>
           <div className="row" style={{ gap: 'var(--s-2)' }}><Link prefetch={false} className="btn btn--primary btn--sm" href="/staff/requests">Requests and offers</Link>

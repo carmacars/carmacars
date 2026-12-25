@@ -8,7 +8,7 @@ import { addressWords, licenceWords, profileFlags, type ProfileDriver, type Rent
 // r45 (2860): staff pick an existing renter on Send an offer or Add a rental and see what is on file (the licence, the
 // home address, the drivers named before), with what is out of date flagged to ask the renter about. The booking takes
 // the renter's record; onDrivers (Add a rental) fills its additional drivers from the ones on file in one tap.
-const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const todayIso = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 export function RenterOnFile({ renterId, returnIso, onDrivers, base, testId = 'renter-on-file' }: { base?: string; renterId: string | null; returnIso?: string | null; onDrivers?: (d: ProfileDriver[]) => void; testId?: string }) {
   const [p, setP] = useState<RenterProfile | null>(null);

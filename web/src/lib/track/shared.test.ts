@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { cleanBeacon, cleanBeat, isBeat, maskLinks, storedPage, storedPath, within } from './shared.ts';
 import { cleanLens, createRage, lensSkip, maskText, pinVh, sanitizeCopy, signedInCookie } from '../../features/lens/model.ts';
-import { behind, mergeNow, toView } from '../../features/live-map/model.ts';
+import { behind, mergeNow, tally, toView } from '../../features/live-map/model.ts';
 import { locationLine } from '../../features/tracking/location.ts';
 import { pollDue } from '../poll/poll.ts';
 
@@ -167,6 +167,10 @@ test('an on-rent pin takes the tracker position of its car', () => {
   assert.equal(v.pins[0]?.lat, 43.7);
   assert.equal(v.pins[0]?.lng, -79.4);
   assert.equal(v.pins[0]?.precision, 'tracker');
+  // REQ-1086 (Dec 25): a player of the last 30 days is not on the website now, one playing at this moment is
+  const play = (id: string, online: boolean) => ({ ...raw.pins[0], id, type: 'game', types: ['game'], online, car: null });
+  const t = tally(toView({ ...raw, totals: { session: 1, game: 9 }, pins: [play('p', false), play('q', true)] } as never, false), () => true);
+  assert.deepEqual([t.byStage.site, t.byStage.played], [2, 8]);
 });
 
 // REQ-1059 (Dec 16): the staff Visitors page read the whole live map in one call next to the map's own refresh; three

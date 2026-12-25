@@ -18,6 +18,6 @@ export default async function AdminReport({ params }: { params: Promise<{ number
   const base = `/admin/bookings/${encodeURIComponent(n)}`;
   return (<>
     <PageHead kicker={<><Link prefetch={false} className="link" href="/admin/bookings">Bookings</Link> · <Link prefetch={false} className="link" href={base}>{n}</Link></>} title="Photo report" purpose="Check-in and check-out: times, km, fuel, photos, damage, charges." />
-    <HandoverReport r={r} staff canWaive canCorrect refresh={[`${base}/report`, base]} />
+    <HandoverReport r={r} staff canWaive canCorrect canReadings refresh={[`${base}/report`, base]} />
   </>);
 }

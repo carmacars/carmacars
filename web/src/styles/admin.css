@@ -796,3 +796,11 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 }
 /* REQ-1307: the time left, the date and what happens then, one under the other (they ran together: "23 hThu") */
 .cd-cell { display: inline-grid; gap: 2px; vertical-align: top; }
+
+/* REQ-1307: a screen wider than any page (4K, a TV): the menu and the page sit in the middle, not in a strip at the left */
+@media (min-width: 125rem) { .adm__frame { max-width: 112rem; margin-inline: auto; } }
+/* a tablet held sideways: the due time and the buttons take two lines, so who has the task and its status stay in view */
+@media (min-width: 48rem) and (max-width: 84rem) {
+  .adm-table--dense:has(.task-acts) :is(td, th):first-child { white-space: normal; min-width: 5.5rem; }
+  .task-acts > .adm-actions { flex-wrap: wrap; max-width: 8.75rem; }
+}

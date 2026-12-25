@@ -114,7 +114,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
       <Tabs items={tabs} current={tab === 'overview' ? `/admin/owners/${id}` : `/admin/owners/${id}?tab=${tab}`} label="Owner" />
     </>
   );
-  const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const todayIso = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   // every car's own terms, editable in place (0135): on Overview and on the Terms tab
   const carTerms = tab === 'money' || tab === 'records' ? null : await door<CarTermsData>(user.id, 'ops_read', 'car_terms', { owner_id: id });
   if (tab === 'terms') {
@@ -179,7 +179,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
   const o = d.owner;
   // r35 part X (0930): field staff prep each car joining the fleet; Fleet and Admin give it and see its progress
   const preps = await Promise.all((ob.overview?.cars ?? []).map(async (c) => [c, await door<PrepList>(user.id, 'ops_read', 'field_prep', { vehicle: c.vehicle_id }).catch(() => null)] as const));
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const issuable = d.vehicles.filter((v) => !v.upfront_invoice && ISSUABLE.includes(v.onboarding.status) && v.schedule && ['managed', 'self_managed'].includes(v.billing_case)).length;
   return (
     <>

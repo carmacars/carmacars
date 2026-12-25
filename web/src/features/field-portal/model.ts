@@ -85,7 +85,7 @@ export const officeNote = (s: string | null | undefined): string | null => (!s |
 /** REQ-1300: a job of an earlier day still to do (7452 keeps it on Today for a week): "Late, was Mon, Dec 21". */
 export function lateDay(c: Pick<Card, 'type' | 'at' | 'done'>, now: number): string | null {
   if (c.type !== 'job' || c.done || !c.at) return null;
-  const day = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date(ms));
+  const day = (ms: number) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date(ms));
   return day(Date.parse(c.at)) < day(now) ? `Late, was ${dayText(c.at)}` : null;
 }
 

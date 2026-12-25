@@ -9,7 +9,7 @@ import { codeDayOptions, days, endingSoon, fill, fmtDay, headline, pct, progress
 // + discounts from day one"): on every staff portal. The card on the portal home (compact) and the page (everything): the
 // discount and its code, the month's tier, progress to the next free day, free days and their codes, the rules. Remote
 // and international staff see why there are no rental perks on their account. Every number is the database's.
-const torontoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
+const torontoToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date());
 
 export async function loadMyRewards(userId: string, aal?: 'aal1' | 'aal2' | null): Promise<StaffRewards | null> {
   return door<StaffRewards>(userId, 'ops_read', 'my_rewards', {}, aal).catch(() => null);

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hasCardBox, loadCardJs } from '@/lib/card-js';
 import { scrollOption } from '@/lib/nav/same-page';
-import { reloadIfStale } from '@/lib/client-error/recover';
+import { noticeIfStale } from '@/lib/client-error/recover';
 import { reportClientError } from '@/lib/client-error/report';
 import type { PayTrouble } from '@/features/money/pay-trouble';
 import { useRouter } from 'next/navigation';
@@ -72,7 +72,7 @@ export function CardPayForm({ number, id, amountCents, page, actions, lead, subm
   useEffect(() => {
     let live = true;
     open(() => live).catch((e) => {
-      if (reloadIfStale(e) || !live) return;
+      if (noticeIfStale(e) || !live) return;
       reportClientError(new Error(`invoice pay form did not load: ${e instanceof Error ? e.message : String(e)}`));
       trouble('not_loaded');
       setMsg({ kind: 'error', text: PAY_FORM.noLoad });

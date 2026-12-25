@@ -46,7 +46,7 @@ body:has(.fp-tabs) .gm-card--offer { bottom: calc(5rem + env(safe-area-inset-bot
 .gm-card__ok { margin: 0 0 var(--s-2); color: var(--ui-ok-on-ink); }
 .gm-card__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .gm-card__acts .btn--quiet { color: var(--white); }
-.gm-card__acts .btn:disabled { opacity: 1; color: var(--grey-300); }
+.gm-card__acts .btn:disabled { opacity: 1; color: var(--grey-300); background: none; border-color: var(--grey-600); }
 .gm-card__x { margin-left: auto; display: inline-grid; place-items: center; width: 2rem; height: 2rem; padding: 0; background: none; border: 0; border-radius: 50%; color: var(--white); cursor: pointer;
   touch-action: manipulation; transition: background-color var(--t-1) var(--ease), scale var(--t-1) var(--ease-out); }
 .gm-card__x:focus-visible { background: rgb(255 255 255 / 0.12); }

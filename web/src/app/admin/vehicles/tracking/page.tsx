@@ -31,7 +31,7 @@ export default async function Tracking({ searchParams }: { searchParams: Promise
   const s = f?.settings;
   const carOptions = (f?.cars ?? []).map((c) => [c.vehicle_id, `${c.name}${c.code ? ` (${c.code})` : ''}${c.device ? ' · has a tracker' : ''}`] as [string, string]);
   const paired = (f?.cars ?? []).filter((c) => c.device);
-  const today = new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+  const today = new Date(at).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
   const pairFields = (device?: string) => [
     ...(device ? [] : [{ name: 'device', label: 'Device ID (IMEI or serial)', type: 'text' as const, required: true }]),
     { name: 'vehicle_id', label: 'Car', type: 'car' as const, required: true, options: carOptions },

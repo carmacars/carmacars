@@ -642,7 +642,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     const waitingFor = new Map(approvals.map((a) => [a.user_id, a]));
     const staffIds = new Set(s.staff.map((r) => String(r.id)));
     const nameChanges = allNameChanges.filter((n) => staffIds.has(n.user_id));
-    const torontoToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const torontoToday = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     // REQ-611, REQ-708: search, and current staff only unless "previous hires" is ticked
     const tsp = (await searchParams) ?? {};
     const tq = (tsp.q ?? '').trim(); const tall = tsp.all === '1';
@@ -753,7 +753,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       })()}
       <Card title="Voicemails and phone lines" testId="staff-voicemails-card"><StaffVoicemails data={voicemails} /></Card>
       <Card title="Staff agreements" testId="staff-agreements"><AgreementGate rows={(await door<AgreementGateRow[]>(user.id, 'ops_read', 'staff_agreements_status', {}).catch(() => [] as AgreementGateRow[])).filter((r) => !isTestStaffEmail(r.email))} />
-        <StaffAgreements rows={(await door<StaffAgreementRow[]>(user.id, 'ops_read', 'staff_agreements', {}).catch(() => [] as StaffAgreementRow[])).filter((r) => !isTestStaffEmail(r.email))} today={new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())} /></Card>
+        <StaffAgreements rows={(await door<StaffAgreementRow[]>(user.id, 'ops_read', 'staff_agreements', {}).catch(() => [] as StaffAgreementRow[])).filter((r) => !isTestStaffEmail(r.email))} today={new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())} /></Card>
     </>);
   }
   }
@@ -794,6 +794,6 @@ async function AiAnswers({ admin }: { admin: string }) {
         { key: 'ok', label: 'Answered 200', num: true }, { key: 'e5xx', label: 'Server errors', num: true }, { key: 'last', label: 'Last seen', render: (r) => t(r.last) }]} />
         : <p className="small muted">No bot seen yet. Counting starts when the website with this change is live.</p>}
     </Card>
-    <Card title="Record a run" testId="ai-check-record"><AiAnswerCheck today={new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })} /></Card>
+    <Card title="Record a run" testId="ai-check-record"><AiAnswerCheck today={new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' })} /></Card>
   </>);
 }

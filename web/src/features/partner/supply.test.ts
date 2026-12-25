@@ -48,6 +48,27 @@ test('REQ-1356: the car of a row is its car id, else its booking or its own id, 
   assert.equal(carRefs([{ amount_cents: 5, id }]), null);
 });
 
+// REQ-1356: a lead names its car in words; no lead may drop out of view because its words name no car we know
+import { readWords, wordFacts, wordsRef } from '../car-picker/typed.ts';
+test('REQ-1356: a lead\'s words give the make, model and class, and unknown words stay under Car not recognized', () => {
+  const index = new Map([['a', cf('a', { code: 'CC-7F3A', classes: ['Sedan'] })], ['b', cf('b', { model: 'CR-V', group: 'partner', whose_id: 'p1', whose: '01 Motors', classes: ['SUV'] })],
+    ['c', cf('c', { make: 'BMW', model: '8 Series', group: 'company', whose_id: 'o9' })], ['d', cf('d', { make: 'Audi', model: 'A4', classes: ['Sedan'] })], ['e', cf('e', { make: 'Ram', model: '1500', classes: ['Pickup'] })],
+    ['f', cf('f', { make: 'Hyundai', model: 'Elantra' })], ['g', cf('g', { make: 'Hyundai', model: 'Elantra N' })], ['h', cf('h', { make: 'Kia', model: 'Soul' })]]);
+  const says = (w: string) => readWords(w, index).say;
+  for (const [w, say] of [['is cc-7f3a free?', 'CC-7F3A'], ['a crv please', 'Honda CR-V'], ['2025 BMW 8 Series M850i', 'BMW 8 Series'], ['BMW for 800 km', 'BMW'], ['Audi for a 4 day trip', 'Audi'], ['audi a4', 'Audi A4'],
+    ['about 1500 km', ''], ['Dodge Ram 1500', 'Ram 1500'], ['Hyundai Elantra N Line', 'Hyundai Elantra N'], ['Toyota RAV4', ''], ['with all my soul', ''], ['Honda Pilot', 'Honda'], ['a midsize SUV', 'SUV'], ['Pickup on Saturday', '']] as const) {
+    assert.equal(says(w), say, w);
+    assert.equal(says(say), say, `${w}: read again`);
+  }
+  const rows = [wordsRef('Honda CR-V or Civic'), wordsRef('Toyota RAV4'), wordsRef('Honda Civic', true), wordsRef(null)].map((r) => wordFacts(r, index));
+  const kept = (c: Partial<CarChoice>) => rows.map((f, i) => (carPasses(f, by(c)) ? i : '')).join('');
+  // both cars a lead names count; an owner's own car is nobody's here; what is not recognized has its own choice
+  assert.deepEqual([kept({}), kept({ whose: 'p1' }), kept({ whose: 'ours' }), kept({ make: 'Honda', model: 'Civic' }), kept({ make: 'none' })], ['0123', '0', '0', '02', '13']);
+  // an owner who wants to list a CR-V does not take the partner's CR-V out of the choices
+  assert.ok(carFacets([rows[0], wordFacts(wordsRef('Honda CR-V', true), index)], by({})).whose.some((o) => o.key === 'p1'));
+  for (const c of [{}, { make: 'Honda' }, { make: 'none' }]) assert.equal(carFacets(rows, by(c)).make.at(-1)!.label, 'Car not recognized (2)');
+});
+
 // REQ-1078: the car search with owner and partner names is for staff only: no public, renter or owner page or feature uses it
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';

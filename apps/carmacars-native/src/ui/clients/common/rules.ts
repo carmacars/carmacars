@@ -8,7 +8,7 @@ export { infoText } from '../../../../../../web/src/features/info/text.ts';
 // ---------------------------------------------------------------- dates (web/src/lib/dates.ts)
 const TZ = 'America/Toronto';
 export function torontoToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 function torontoMinutesNow(now = new Date()): number {
   const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);

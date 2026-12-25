@@ -15,7 +15,8 @@ const CONTROL = 'a, button, input, select, textarea, label:has(input), summary, 
 export function keepClear(box: HTMLElement): () => void {
   let t = 0;
   const look = () => {
-    const now = box.getBoundingClientRect(), lifted = -parseFloat(box.style.translate.split(' ')[1] ?? '0') || 0;
+    // REQ-1343: Chrome before 104 and Samsung Internet before 20 have no style.translate (undefined): reading it took the whole page down
+    const now = box.getBoundingClientRect(), lifted = -parseFloat((box.style.translate || '').split(' ')[1] ?? '0') || 0;
     const top = now.top + lifted;
     // a whole card that is a link is content, not a button
     const near = [...document.querySelectorAll<HTMLElement>(CONTROL)].filter((e) => !box.contains(e)).flatMap((e) => [...e.getClientRects()].map((r) => ({ e, r })))

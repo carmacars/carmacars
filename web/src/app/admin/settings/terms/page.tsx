@@ -23,7 +23,7 @@ export default async function UpdatedTerms({ searchParams }: { searchParams: Pro
   const { v } = await searchParams;
   const r = await door<{ versions: Version[] }>(user.id, 'admin_read', 'terms_versions', v && /^[0-9a-f-]{36}$/.test(v) ? { version_id: v } : {});
   const shown = r.versions.find((x) => x.id === v);
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} title="Updated terms"
       purpose="Publish a new version of the terms." />

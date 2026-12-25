@@ -440,7 +440,7 @@ def build():
     g.steps([
         f'On a confirmed booking press {B("Check in (pickup)")}; on a booking on rent, {B("Check out (return)")}. Today lists the ones due, each with its button.',
         'The checklist field staff use opens: readings (km and fuel or charge), the photo set with the plate and the gauges, damage close-ups and both signatures.',
-        f'Afterwards press {B("Photo report")}: times, Late by, kilometres, fuel, photos and the return charges. Fleet waives a charge with {B("Waive")} and a reason.',
+        f'Afterwards press {B("Photo report")}: times, Late by, kilometres, fuel, photos and the return charges. Fleet waives a charge with {B("Waive")} and a reason. A reading missing after the return? Fleet and Finance press {B("Correct the readings")} on the photo report and type what the dashboard photo shows. The km and fuel are then billed by themselves.',
     ])
 
     g.task('Check in or out for a field person', 'A field person sends you the photos and the selfie (for example on WhatsApp). You enter the check-in (pickup) or check-out (return) for them, and they keep the credit.')
@@ -455,6 +455,13 @@ def build():
     g.task('Photo reviews after a return')
     g.para(f'After each return, the field photo set waits under {B("Photo reviews")}. Compare it with the pickup set. '
            f'Press {B("Review done")}, or {B("Ask for a re-shoot")} if a photo is missing or unclear.')
+
+    g.task('Sign the deposit review in time', 'Each returned car has a deposit review, and its deposit cannot go back until Fleet has signed. The To do gets the day the deposit is due back, and you get one notice a day for all of them.')
+    g.steps([
+        f'Open {B("Deposit reviews")}, open the booking and compare the pickup and return photos. Press {B("Sign")} on each item.',
+        f'{B("Damage in the messages")} shows the words of a text, call, email or chat since the pickup that mention damage. They hold the deposit until somebody checks them.',
+        f'It is not damage to charge: press {B("Not damage to charge")} and say why. It is damage: open an incident on the booking, which holds the deposit instead.',
+    ])
 
     g.task('Cars to buy', 'Fleet and Growth: open Cars to buy under Listings (Fleet) or in your Growth menu. Each make, model and class shows its views, requests, offers, bookings, calls, messages, emails and leads with an advice: Buy more, Hold, Do not buy or Too little data. Change the window to 30, 90, 180 or 365 days.')
     g.task('Similar cars', 'A possible duplicate never keeps a car off the site: it shows on the car\'s checklist until you decide. Only Same car takes it off.')

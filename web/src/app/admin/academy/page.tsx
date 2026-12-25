@@ -37,7 +37,7 @@ export default async function AdminAcademy() {
           { key: 'paths', label: 'Paths', render: (r) => r.paths.map((x) => PATH[x] ?? x).join(', ') },
           { key: 'passed', label: 'Sections passed', num: true, render: (r) => `${r.passed} of ${r.sections}` },
           { key: 'done', label: 'Status', render: (r) => (r.done ? 'Passed' : r.passed ? 'In progress' : 'Not started') },
-          { key: 'last', label: 'Last quiz', render: (r) => (r.last ? new Date(r.last).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : '') }]} />
+          { key: 'last', label: 'Last quiz', render: (r) => (r.last ? new Date(r.last).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' }) : '') }]} />
       </Card>
       <Card title="Guide me: walkthroughs in the live screens" testId="guide-me-report">
         <p className="small muted">The last 30 days. A staff member turns Guide me on from the header; each workflow it walks them through is counted here: started, completed, and the step people stop at most.</p>

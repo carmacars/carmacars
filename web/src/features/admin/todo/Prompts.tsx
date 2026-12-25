@@ -18,7 +18,7 @@ import './todo.css';
 // Admin > Today as a list of prompts (migration 0078): each line says what to do and why, and its button opens a small
 // pop-up that does it in place, pre-filled. A line disappears when its work is done. Most urgent first.
 const R = ['/admin'];
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const inADay = () => new Date(Date.now() + 86_400_000).toISOString();
 const go = (href: string, label: string, testId: string, variant: 'primary' | 'ghost' = 'primary') =>
   <Link prefetch={false} className={`btn btn--sm ${variant === 'primary' ? 'btn--primary' : 'btn--ghost'}`} href={href} data-testid={testId}>{label}</Link>;

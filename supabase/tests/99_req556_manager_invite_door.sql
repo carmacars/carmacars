@@ -332,6 +332,22 @@ select test.eq('6674: the request rule alert goes to the Admins only (staff_book
 insert into notifications (user_id, code, title, dedupe_key) select test.id('tl6674_s1'), 'staff_lead_new', 'tl6674 lead', 'tl6674:a' union all select test.id('tl6674_s2'), 'staff_lead_new', 'tl6674 lead', 'tl6674:b';
 select test.eq('6674: the Not opened alert names the group, not its people', app.escalation_group_label('staff_lead_new', null::bigint, 'tl6674 lead', now()), 'All Sales');
 select test.ok('6674: the escalation code lists no names', position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0 and position('did not open it in' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0);
+-- 7666 (REQ-1356): the lead list says which car each lead is about, and reads and assigns only the leads the car filter keeps
+update vehicle_listings set slug = 'lc7666-car' where vehicle_id = (select vehicle_id from vehicle_listings order by vehicle_id limit 1);
+insert into leads (kind, name, phone, message, source, source_url, status, payload)
+select 'contact', 'Lc7666 ' || k, '+1416555763' || k, case k when 2 then 'A Honda CR-V please' end, 'web', case k when 3 then 'https://carmacars.ca/cars/' || 'lc7666-car' end, 'new',
+       case k when 1 then (select jsonb_build_object('booking_id', b.id) from bookings b where b.vehicle_id is not null order by b.id limit 1) else '{}'::jsonb end
+  from generate_series(1, 3) k;
+create temp table lc7666 as select c.* from jsonb_to_recordset(app.sales_leads(test.id('rq6150_admin'), '{"q":"lc7666","cars":true,"limit":1}'::jsonb) -> 'cars') c(id uuid, car uuid, text text);
+select test.ok('lead cars: every lead of the list, not only the page, with its booking''s car, its link''s car or its words',
+  (select count(*) = 3 and count(*) filter (where car = (select b.vehicle_id from bookings b where b.vehicle_id is not null order by b.id limit 1)) >= 1
+      and count(*) filter (where car = (select vehicle_id from vehicle_listings where slug = 'lc7666-car')) >= 1 and count(*) filter (where car is null and text like '%Honda CR-V%') = 1 from lc7666));
+update leads set payload = jsonb_build_object('merged', jsonb_build_array(jsonb_build_object('id', (select id from leads where name = 'Lc7666 3')))) where name = 'Lc7666 2';
+select test.eq('lead cars: the merged duplicate''s link gives the car', (select app.lead_cars(array[id]) -> 0 ->> 'car' from lc7666 where car is null), (select vehicle_id::text from vehicle_listings where slug = 'lc7666-car'));
+select test.ok('lead ids: the list and the bulk assign keep to the chosen leads',
+  (select app.sales_leads(test.id('rq6150_admin'), jsonb_build_object('q', 'lc7666', 'ids', jsonb_build_array(id))) ->> 'count' = '1'
+      and (select array_agg(x) from app.lead_bulk_targets(jsonb_build_object('filter', jsonb_build_object('q', 'lc7666', 'ids', jsonb_build_array(id)))) x) = array[id] from lc7666 where car is null));
+select test.ok('lead cars: the browser roles cannot call it', not has_function_privilege('authenticated', 'app.lead_cars(uuid[])', 'execute') and not has_function_privilege('anon', 'app.lead_cars(uuid[])', 'execute'));
 select test.ok('6674: a group lead alert already says "Sent to All Sales", so the Not opened alert never adds a name to it', position($$'Not opened. %2$s'$$ in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) > 0);
 -- 6658 (REQ-1078): the car index for the staff car pickers: staff only, each car with its owner, partner and fleet number
 select test.mk_owner('ci6658_owner');
@@ -661,6 +677,31 @@ select test.eq('7393: near the cap, no urgent work means no item', public.server
 update agent_escalations set priority = 2 where role = 'cs' and status = 'queued' and source_ref = test.id('ag7393_fine')::text;
 select test.eq('7393: near the cap, urgent work is taken', public.server_agent_op(test.ag1217_h('ag1217-cs'), 'next', '{"max_priority": 3}', 'test') #>> '{item,priority}', '2');
 delete from chat_messages where conversation_id = test.id('ag1217_chat') and body in ('ag1217 we are on it', 'ag1217 any news?');   -- the tests below count this chat's messages
+
+-- 7711 (REQ-1391): the check reads the agents' To do history once, not once per To do. 300 open To dos and 3,000 finished runs took
+-- over 3 s here in the form of 7563 (40 s live) and stopped every agent on Dec 25; the limits of 7393 stay (never-done types, 20 To dos a role a day)
+update agent_escalations set status = 'cancelled' where role = 'cs' and status = 'queued';
+insert into tasks (id, queue, task_type, title, priority, status, completed_at, due_at, created_at)
+select test.id('ag7711_t' || i), 'cs', case when i <= 3000 then 'ag7711_run' else 'ag7393_never' end, 'ag7711 ' || i, 'urgent', case when i <= 3000 then 'done' else 'open' end,
+       case when i <= 3000 then now() - interval '2 days' end, now() - interval '9 days', now() - interval '2 days' from generate_series(1, 3300) i;   -- date-safe: older than the 20-minute wait
+insert into tasks (id, queue, task_type, title, priority, due_at, created_at)
+values (test.id('ag7711_fine'), 'cs', 'ag7711_fine', 'ag7711 can be done', 'urgent', now() - interval '10 days', now() - interval '1 hour');   -- date-safe: relative wait
+insert into agent_escalations (role, source, source_ref, title, priority, status, created_at, finished_at)
+select 'cs', 'todo', test.id('ag7711_t' || i)::text, 'ag7711 run ' || i, 4, 'done', now() - interval '2 days', now() - interval '2 days' from generate_series(1, 3000) i;   -- date-safe: before today, inside 14 days
+analyze tasks; analyze agent_escalations;
+create temp table ag7711_time as select clock_timestamp() as t0;
+select app.agent_sweep();
+select test.ok('7711: the check with 300 open To dos and 3,000 finished runs takes under 3 seconds', (select clock_timestamp() - t0 < interval '3 seconds' from ag7711_time));
+select test.eq('7711: a type agents never finish is still skipped, another To do is queued',
+  (select count(*) from agent_escalations e join tasks t on t.id::text = e.source_ref where e.source = 'todo' and e.status = 'queued' and t.title like 'ag7711 %' and t.task_type = 'ag7393_never')::text
+  || '/' || (select count(*) from agent_escalations where source = 'todo' and status = 'queued' and source_ref = test.id('ag7711_fine')::text)::text, '0/1');
+delete from agent_escalations where source_ref = test.id('ag7711_fine')::text;
+update agent_escalations set created_at = now() where source_ref in (select test.id('ag7711_t' || i)::text from generate_series(1, 20) i);   -- date-safe: today's count
+select app.agent_sweep();
+select test.eq('7711: after 20 To dos in a day the role gets no more', (select count(*) from agent_escalations where source_ref = test.id('ag7711_fine')::text)::integer, 0);
+delete from agent_escalations where source_ref in (select id::text from tasks where title like 'ag7711 %');
+delete from tasks where title like 'ag7711 %';
+analyze tasks; analyze agent_escalations;
 
 -- 7423 (REQ-1022): an item handed back only because the agents were paused is queued again once they work, never during the pause;
 -- its hand-back To do closes, one with an agent's own note stays
@@ -1223,7 +1264,7 @@ select test.mk_booking('RQ1338-1', 'RQ1338A', 'rq1338_r', '2031-03-03 10:00', '2
 select test.mk_booking('RQ1338-2', 'RQ1338B', 'rq1338_r', '2031-04-03 10:00', '2031-04-06 10:00', 'pending_payment');
 update owners set recruited_by = test.id('rq1338_sales') where id = test.id('owner:rq1338_o');
 insert into leads (id, kind, name, email, phone, source, message, assigned_to)
-values (test.id('lead:rq1338'), 'contact', 'Rq Lead', 'rq1338_lead@example.test', '905-555-0171', 'web', 'A car', test.id('rq1338_sales'));
+values (test.id('lead:rq1338'), 'contact', 'Rq Lead', 'rq1338_lead@example.test', '905-555-0191', 'web', 'A car', test.id('rq1338_sales'));
 select app.door(test.id('rq1338_admin'), 'aal2', 'ops_do', 'lead_reassign', jsonb_build_object('lead', test.id('lead:rq1338'), 'to', test.id('rq1338_sales')));
 insert into field_jobs (id, kind, assigned_to, vehicle_id, scheduled_at, status) values (test.id('rq1338_job'), 'detail', test.id('rq1338_f1'), test.id('vehicle:RQ1338A'), now(), 'scheduled');
 
