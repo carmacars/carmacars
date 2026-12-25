@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useState, useTransition } from 'react';
-import { toStandardImage } from '@/features/uploads/standard-image';
+import { outbox, sendPhotos, useOutbox } from '@/features/uploads/outbox';
+import { asMedia } from '@/features/uploads/media';
 import { DateInput } from '@/components/DateInput';
-import { renterAccidentMedia, renterAccidentReport, type AccidentSent } from '@/server/actions/accident';
+import { renterAccidentReport, type AccidentSent } from '@/server/actions/accident';
 import { draftPayload, draftProblem, emptyDraft, type AccidentDraft } from './report';
 
 // Report an accident (release 35, migration 0912), from the accident card on the renter's booking while they have the car.
@@ -10,17 +11,6 @@ import { draftPayload, draftProblem, emptyDraft, type AccidentDraft } from './re
 // it); each photo or video uploads as it is picked. Sent, it opens the incident staff work, alerts Admin and Fleet at once,
 // and shows the next steps with our phone number.
 const KEY = (b: string) => `cc-accident-draft:${b}`;
-type Media = AccidentDraft['media'][number];
-
-async function upload(booking: string, f: File): Promise<Media> {
-  const blob = f.type.startsWith('image/') ? await toStandardImage(f) : f;
-  const fd = new FormData();
-  fd.append('file', blob, f.name || 'file'); fd.append('booking', booking);
-  const r = await fetch('/api/accident-media', { method: 'POST', body: fd });
-  const j = (await r.json().catch(() => ({}))) as { ok?: boolean; bucket?: string; path?: string; video?: boolean; message?: string };
-  if (!j.ok || !j.path) throw new Error(j.message ?? 'The file could not be uploaded.');
-  return { bucket: j.bucket ?? 'condition-photos', path: j.path, video: !!j.video, name: f.name || 'file' };
-}
 
 function YesNo({ id, label, value, set }: { id: string; label: string; value: '' | 'yes' | 'no'; set: (v: 'yes' | 'no') => void }) {
   return (
@@ -34,7 +24,10 @@ function YesNo({ id, label, value, set }: { id: string; label: string; value: ''
 export function AccidentReport({ booking, number, phone }: { booking: string; number: string; phone: string | null }) {
   const [open, setOpen] = useState(false);
   const [d, setD] = useState<AccidentDraft>(emptyDraft());
-  const [busy, setBusy] = useState(0);
+  const box = useOutbox();
+  const group = `accident:${booking}`;
+  const busy = box.unsent(group);
+  const failed = box.group(group).filter((j) => j.state === 'failed' && !j.retry);
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState<AccidentSent | null>(null);
   const [pending, start] = useTransition();
@@ -46,15 +39,14 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
   useEffect(() => { if (!open || sent) return; try { localStorage.setItem(KEY(booking), JSON.stringify(d)); } catch { /* no storage */ } }, [d, open, sent, booking]);
   const set = (patch: Partial<AccidentDraft>) => setD((x) => ({ ...x, ...patch }));
 
+  // what arrived in the queue counts with what the draft already had (kept by the queue, so a reload loses neither)
+  const media = [...d.media, ...box.results(group).map(asMedia).filter((m) => !d.media.some((x) => x.path === m.path))];
+  const later = async (incident: string) => outbox.finishWhenSent({ group, kind: 'accident-media', label: 'Your accident photos', href: window.location.pathname, args: { number, incident } });
   async function addFiles(files: FileList | null) {
     if (!files?.length) return;
     setErr(null);
-    const list = Array.from(files).slice(0, 20);
-    setBusy((n) => n + list.length);
-    const got: Media[] = [];
-    await Promise.all(list.map(async (f) => { try { got.push(await upload(booking, f)); } catch (e) { setErr(e instanceof Error ? e.message : 'A file could not be uploaded.'); } finally { setBusy((n) => n - 1); } }));
-    if (sent) { const r = await renterAccidentMedia(number, sent.incident_id, got); if (!r.ok) setErr(r.message); else setSent({ ...sent, media: sent.media + r.data.added }); }
-    else setD((x) => ({ ...x, media: [...x.media, ...got] }));
+    sendPhotos(group, Array.from(files).slice(0, 20), '/api/accident-media', { booking });
+    if (sent) await later(sent.incident_id);
   }
   function locate() {
     if (!navigator.geolocation) { setErr('This phone does not give its location: type the place.'); return; }
@@ -63,10 +55,16 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
   }
   const send = () => start(async () => {
     setErr(null);
-    const problem = draftProblem(d);
+    const full = { ...d, media: sent ? d.media : media };
+    const problem = draftProblem(full);
     if (problem) { setErr(problem); return; }
-    const r = await renterAccidentReport(number, draftPayload(booking, d));
+    // only what is on this report leaves the queue: a photo that arrives while it sends is added after
+    const onIt = box.group(group).filter((j) => j.state === 'done').map((j) => j.id);
+    const r = await renterAccidentReport(number, draftPayload(booking, full));
     if (!r.ok) { setErr(r.message); return; }
+    // what already arrived is on the report; anything still on its way is added to it by the queue
+    for (const id of onIt) await outbox.remove(id);
+    if (outbox.group(group).length) await later(r.data.incident_id);
     setSent(r.data);
     try { localStorage.removeItem(KEY(booking)); } catch { /* no storage */ }
   });
@@ -83,7 +81,7 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
         <li>Send any more photos or videos below within {sent.report_hours} hours.</li>
       </ol>
       {sent.phone && <p><a className="btn btn--primary" href={tel(sent.phone)} data-testid="accident-call">Call us {sent.phone}</a></p>}
-      <div className="field"><label className="label" htmlFor="acc-more">Add more photos or videos ({sent.media} sent)</label>
+      <div className="field"><label className="label" htmlFor="acc-more">Add more photos or videos ({sent.media} sent{busy ? `, ${busy} sending` : ''})</label>
         <input className="input" id="acc-more" type="file" accept="image/*,video/*" multiple onChange={(e) => { void addFiles(e.target.files); e.target.value = ''; }} /></div>
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
     </div>
@@ -101,7 +99,7 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
         <p className="small"><button className="btn btn--ghost btn--sm" type="button" onClick={locate} data-testid="accident-locate">Use my location</button>{d.latitude !== null ? ' Location added.' : ''}</p></div>
       <div className="field"><label className="label" htmlFor="acc-media">Photos and videos (from the camera roll)</label>
         <input className="input" id="acc-media" type="file" accept="image/*,video/*" multiple onChange={(e) => { void addFiles(e.target.files); e.target.value = ''; }} data-testid="accident-media" />
-        <p className="small muted">{d.media.length} added{busy ? `, uploading ${busy}` : ''}. All the cars, the plates, the damage and the scene.</p></div>
+        <p className="small muted">{media.length} added{busy ? `, ${busy} still sending: you can send the report now` : ''}. All the cars, the plates, the damage and the scene.</p></div>
       <fieldset className="stack"><legend className="label">The other party (if any)</legend>
         <input className="input" aria-label="Their name" placeholder="Name" value={d.other_name} onChange={(e) => set({ other_name: e.target.value })} />
         <input className="input" aria-label="Their phone" placeholder="Phone" inputMode="tel" value={d.other_phone} onChange={(e) => set({ other_phone: e.target.value })} />
@@ -112,8 +110,9 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
         <input className="input" id="acc-police" value={d.police} onChange={(e) => set({ police: e.target.value })} /></div>
       <YesNo id="accident-hurt" label="Is anyone hurt?" value={d.anyone_hurt} set={(v) => set({ anyone_hurt: v })} />
       <YesNo id="accident-drivable" label="Can the car be driven?" value={d.drivable} set={(v) => set({ drivable: v })} />
+      {failed.map((j) => <p key={j.id} className="alert alert--error" role="alert"><span>{j.name || 'A file'}: {j.error} <button className="btn btn--quiet btn--sm" type="button" onClick={() => void box.remove(j.id)}>Remove</button></span></p>)}
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
-      <button className="btn btn--primary" type="submit" disabled={pending || busy > 0} data-testid="accident-send">{pending ? 'Sending' : busy ? 'Uploading' : 'Send the report'}</button>
+      <button className="btn btn--primary" type="submit" disabled={pending} data-testid="accident-send">{pending ? 'Sending' : 'Send the report'}</button>
     </form>
   );
 }

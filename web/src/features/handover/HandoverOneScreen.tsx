@@ -3,7 +3,8 @@ import { useEffect, useState, useSyncExternalStore, useTransition } from 'react'
 import { useRouter } from 'next/navigation';
 import { DateInput } from '@/components/DateInput';
 import { instantOfTorontoInput, shortDate, torontoInputOf, torontoParts } from '@/lib/dates';
-import { PhotoPicker } from './PhotoPicker';
+import { PhotoPicker, photoGroup } from './PhotoPicker';
+import { outbox, useOutbox } from '@/features/uploads/outbox';
 import { DashReading } from './DashReading';
 import { emptyReading, readingPayload, readingPhotos, readingProblem, readingValues } from './reading';
 import type { PickedPhoto } from './angles';
@@ -54,7 +55,6 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
   // 6416 (REQ-955): the guided photos, one step at a time (the renter's own check-in offers it first)
   const [guided, setGuided] = useState(false);
   const [skipped, setSkipped] = useState('');
-  const [busy, setBusy] = useState(0);
   const [dep, setDep] = useState('');
   const [owed, setOwed] = useState('');
   const [sig, setSig] = useState('');
@@ -66,7 +66,12 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
   useEffect(() => { if (who === 'staff') void trayWaiting(booking, kind).then((t) => { if (t.length) setPhotos((cur) => [...cur, ...t.filter((x) => !cur.some((y) => y.path === x.path))]); }); }, [who, booking, kind]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const [queued, setQueued] = useState(false);
   const pickup = kind === 'pickup';
+  // a queued save that was refused: the button works again, with the reason
+  const box = useOutbox();
+  const held = box.waiting(photoGroup(who === 'renter' ? 'self-pickup' : 'one-screen', booking, `os-${kind}-photos`));
+  const refused = held?.state === 'failed' && !held.retry ? held.error : undefined;
   // REQ-684: one button reuses the other side's photos, odometer and fuel (the check-out from the check-in; the check-in
   // from the car's last check-out); the note carries where they came from
   const [reusedFrom, setReusedFrom] = useState('');
@@ -108,16 +113,29 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
     const ph = [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), ...readingPhotos(reading)];
     const { odometer_km: km, fuel_pct: fuel } = readingValues(reading);
     const rd = readingPayload(reading);
-    if (who === 'renter') {
-      const r = await selfPickup({ number, at: instantOfTorontoInput(at) ?? undefined, odometer_km: km, fuel_pct: fuel, note: [note, skipped].filter(Boolean).join(' '), photos: ph, reading: rd });
-      setMsg(r.ok ? { ok: true, text: r.data.status === 'applied' ? 'You are checked in. Drive safely: your photos and readings are on the check-in report.' : `Thank you, we have your photos and readings. Not finished by itself yet${r.data.reason ? `: ${r.data.reason}` : ''}. A team member confirms the pickup with you shortly.` } : { ok: false, text: r.message });
-      if (r.ok) router.refresh();
+    const group = photoGroup(who === 'renter' ? 'self-pickup' : 'one-screen', booking, `os-${kind}-photos`);
+    const payload = who === 'renter' ? { number, at: instantOfTorontoInput(at) ?? undefined, odometer_km: km, fuel_pct: fuel, note: [note, skipped].filter(Boolean).join(' '), reading: rd }
+      : { booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, reused: !!reusedFrom, condition: kind === 'return' && anyFound(found) ? found : undefined };
+    // photos still on their way: the save waits for them in the queue and the person goes on
+    if (outbox.unsent(group)) {
+      const tail = readingPhotos(reading);
+      await outbox.finishWhenSent({ group, kind: 'handover', label: `${pickup ? 'Check-in' : 'Check-out'} ${number}`, href: window.location.pathname + window.location.search,
+        args: { who, payload: who === 'renter' ? payload : { ...payload, refresh }, kept: photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), tail } });
+      setMsg({ ok: true, text: 'Carry on: this saves by itself when the photos arrive. Keep the site open; the line at the bottom shows progress.' });
+      setQueued(true);
       return;
     }
-    const r = await oneScreenHandover({ booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, refresh, reused: !!reusedFrom, odometer_confirmed: sure || undefined, condition: kind === 'return' && anyFound(found) ? found : undefined });
+    if (who === 'renter') {
+      const r = await selfPickup({ ...(payload as Omit<Parameters<typeof selfPickup>[0], 'photos'>), photos: ph });
+      setMsg(r.ok ? { ok: true, text: r.data.status === 'applied' ? 'You are checked in. Drive safely: your photos and readings are on the check-in report.' : `Thank you, we have your photos and readings. Not finished by itself yet${r.data.reason ? `: ${r.data.reason}` : ''}. A team member confirms the pickup with you shortly.` } : { ok: false, text: r.message });
+      setDoubted(!r.ok && isOdometerDoubt(r.message));
+    if (r.ok) { void outbox.clear(group); router.refresh(); }
+      return;
+    }
+    const r = await oneScreenHandover({ ...(payload as Omit<Parameters<typeof oneScreenHandover>[0], 'photos'>), photos: ph, refresh });
     setMsg(r.ok ? { ok: true, text: (onBehalf ? `Entered for ${people.find((x) => x.id === onBehalf)?.name ?? 'the field person'}, who gets the credit. ` : '') + (pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.') } : { ok: false, text: r.message });
     setDoubted(!r.ok && isOdometerDoubt(r.message));
-    if (r.ok) { onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setFound(noneFound()); router.refresh(); }
+    if (r.ok) { void outbox.clear(group); onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setFound(noneFound()); router.refresh(); }
   });
   return (<>
     <form className="stack" data-testid={`one-screen-${kind}`} onSubmit={(e) => { e.preventDefault(); go(); }}>
@@ -133,8 +151,8 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
           note="The photos are copied under this booking. You can still add or remove photos before saving." />}
         {reusedFrom && <p className="small" data-testid={`os-${kind}-reused`}>{reusedFrom}</p>}</div>}
       {who === 'renter' && <div className="row"><button className="btn btn--ghost btn--sm" type="button" onClick={() => setGuided((g) => !g)} aria-pressed={guided} data-testid={`os-${kind}-guided-toggle`}>{guided ? 'Hide the step-by-step guide' : 'Guide me step by step'}</button></div>}
-      {guided && <GuidedShots scope="self-pickup" id={booking} photos={photos} onChange={setPhotos} onSkips={setSkipped} steps={steps} testId={`os-${kind}-guided`} />}
-      <PhotoPicker scope={who === 'renter' ? 'self-pickup' : 'one-screen'} id={booking} photos={photos} onChange={setPhotos} onBusy={setBusy}
+      {guided && <GuidedShots scope="self-pickup" id={booking} photos={photos} pickerId={`os-${kind}-photos`} onSkips={setSkipped} steps={steps} testId={`os-${kind}-guided`} />}
+      <PhotoPicker scope={who === 'renter' ? 'self-pickup' : 'one-screen'} id={booking} photos={photos} onChange={setPhotos}
         label={who === 'renter' ? 'Photos of the car as you get it (all sides, inside, any damage)' : 'Photos (add to the renter\'s, if they took some)'} testId={`os-${kind}-photos`} />
       {pickup && <PickupIdentityStep booking={booking} who={who} call="ops_read" />}
       <div className="field-row">
@@ -154,8 +172,9 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
         <div className="field"><label className="label" htmlFor="os-dep">Deposit not taken: the reason it is waived</label><input className="input" id="os-dep" value={dep} onChange={(e) => setDep(e.target.value)} /></div>
         <div className="field"><label className="label" htmlFor="os-sig">Without the renter&apos;s signature on the report: the reason</label><input className="input" id="os-sig" value={sig} onChange={(e) => setSig(e.target.value)} /></div></details>}
       {doubted && <label className="check"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} data-testid={`os-${kind}-sure`} /> <span>I checked the dash: the odometer is right</span></label>}
-      {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
-      <button className="btn btn--primary" type="submit" disabled={pending || busy > 0 || readingBusy} data-testid={`os-${kind}-go`} data-guide={`os-${kind}-go`}>{pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'}</button>
+      {refused && <p className="alert alert--error" role="alert"><span>{refused}</span></p>}
+      {msg && !refused && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
+      <button className="btn btn--primary" type="submit" disabled={pending || (queued && !refused) || readingBusy} data-testid={`os-${kind}-go`} data-guide={`os-${kind}-go`}>{pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'}</button>
     </form>
     {who === 'staff' && <SkipPhotos booking={booking} kind={kind} at={instantOfTorontoInput(at) ?? undefined} refresh={refresh} testId={`os-${kind}-skip`}
       extra={{ deposit_pending_reason: owed || null, ...(isAdmin ? { deposit_waiver_reason: dep || null, signature_override_reason: sig || null } : {}) }} />}

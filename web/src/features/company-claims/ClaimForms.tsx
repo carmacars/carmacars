@@ -2,6 +2,7 @@
 import { scrollOption } from '@/lib/nav/same-page';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { sendEach } from '@/features/uploads/outbox';
 import { claimItem, moneyDo } from '@/server/actions/money-edits';
 import { DateInput } from '@/components/DateInput';
 import { KINDS, STATUSES } from './lists';
@@ -56,12 +57,19 @@ export function ClaimItemForm({ claim }: { claim: string }) {
   const router = useRouter();
   const [f, setF] = useState({ kind: 'estimate', amount: '', from_party: 'insurer', on_date: '', vendor: '', description: '' });
   const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
   const money = !['photo', 'note'].includes(f.kind);
   const add = () => start(async () => {
     const fd = new FormData();
+    // many photos at once go behind the person, one claim photo each
+    if (f.kind === 'photo' && files.length > 1) {
+      sendEach('claim-item', `claim:${claim}`, files, { item: JSON.stringify({ claim, kind: 'photo', amount_cents: null, from_party: null, on_date: f.on_date, vendor: '', description: f.description }) }, 'Claim photos');
+      setMsg({ ok: true, text: `Sending ${files.length}: you can carry on.` }); setF((s) => ({ ...s, description: '' })); setFiles([]); setFile(null);
+      return;
+    }
     fd.append('item', JSON.stringify({ claim, kind: f.kind, amount_cents: money ? cents(f.amount) : null, from_party: f.kind === 'recovery' ? f.from_party : null, on_date: f.on_date, vendor: f.vendor, description: f.description }));
     if (file) fd.append('file', file);
     const r = await claimItem(fd);
@@ -79,7 +87,7 @@ export function ClaimItemForm({ claim }: { claim: string }) {
         <div className="field adm-field"><label className="label" htmlFor="ci-on">Date</label><DateInput className="input" id="ci-on" type="date" value={f.on_date} onChange={(e) => set('on_date')(e.target.value)} /></div>
         {money && f.kind !== 'recovery' && <div className="field adm-field"><label className="label" htmlFor="ci-vendor">Shop or vendor</label><input className="input" id="ci-vendor" value={f.vendor} onChange={(e) => set('vendor')(e.target.value)} /></div>}
         <div className="field adm-field adm-field--wide"><label className="label" htmlFor="ci-desc">{f.kind === 'note' ? 'Note' : 'Description (optional)'}</label><input className="input" id="ci-desc" value={f.description} onChange={(e) => set('description')(e.target.value)} /></div>
-        <div className="field adm-field adm-field--wide"><label className="label" htmlFor="ci-file">File (photo or PDF{f.kind === 'photo' ? '' : ', optional'})</label><input className="input" id="ci-file" type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
+        <div className="field adm-field adm-field--wide"><label className="label" htmlFor="ci-file">File (photo or PDF{f.kind === 'photo' ? '' : ', optional'})</label><input className="input" id="ci-file" type="file" multiple={f.kind === 'photo'} accept="image/jpeg,image/png,application/pdf" onChange={(e) => { const all = [...(e.target.files ?? [])]; setFiles(all); setFile(all[0] ?? null); }} /></div>
       </div>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="ci-add">{pending ? 'Adding' : 'Add to the claim'}</button></div>

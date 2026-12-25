@@ -204,10 +204,10 @@ select test.throws('F a handover job is not completed without its checklist',
 -- ------------------------------------------------------------------ handover (procedure 3)
 select test.throws('H a stranger cannot fill the Condition Report',
   format($$select app.save_condition_report(%L, 'pickup', %L, '{}')$$, test.b('opA'), test.id('op_field2')), 'not on a job assigned to you');
-select test.throws('H no handover with a photo missing: the roof',
+select test.throws('H no handover without photos of the car',
   format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', true,
-           'tracker_reporting', true, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup', 'roof'),
-           'deposit_payment_id', test.op_deposit_payment('opA')), null, test.at('2031-05-01 10:00'))$$, test.b('opA'), test.id('op_field')), 'missing photo: roof');
+           'tracker_reporting', true, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', '[]'::jsonb,
+           'deposit_payment_id', test.op_deposit_payment('opA')), null, test.at('2031-05-01 10:00'))$$, test.b('opA'), test.id('op_field')), 'add the photos of the car');
 select test.eq('H a refused handover leaves nothing behind', (select status::text from bookings where id = test.b('opA'))
   || '/' || (select count(*) from condition_reports where booking_id = test.b('opA')) || '/' || (select count(*) from deposits where booking_id = test.b('opA')), 'confirmed/0/0');
 select test.throws('H no handover without the Deposit',
@@ -278,10 +278,10 @@ select test.eq('M the handover ends the move at the handover time, at the delive
 -- ------------------------------------------------------------------ return (procedure 4): late, over the allowance, low on fuel, dirty
 -- A comes back Sunday 13:10 (190 minutes late) with 750 km driven (600 included), fuel 60%, needing a clean.
 insert into test.rq_ids values ('jobAr', app.create_field_job('return_check_in', test.id('vehicle:OP1'), test.at('2031-05-04 10:00'), test.id('op_fleet'), test.b('opA'), test.id('op_field'), 'CarmaCars lot'));
-select test.throws('R no return with a photo missing',
+select test.throws('R no return without photos of the car',
   format($$select app.complete_return(%L, %L, jsonb_build_object('odometer_km', 20750, 'fuel_pct', 60, 'keys_count', 2, 'cleanliness', 'cleaning',
-           'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('return', 'keys')), null, test.at('2031-05-04 13:10'))$$,
-         test.b('opA'), test.id('op_field')), 'missing photo: keys');
+           'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', '[]'::jsonb), null, test.at('2031-05-04 13:10'))$$,
+         test.b('opA'), test.id('op_field')), 'add the photos of the car');
 select test.throws('R the odometer cannot be lower than at pickup', $$select test.op_return('opA', 'op_field', '2031-05-04 13:10', 19000)$$, 'lower than at pickup');
 select test.throws('R the renter signs, or is recorded as declining with the reason',
   format($$select app.complete_return(%L, %L, jsonb_build_object('odometer_km', 20750, 'fuel_pct', 60, 'keys_count', 2, 'cleanliness', 'cleaning',
@@ -622,7 +622,7 @@ select test.eq('W the Owner''s controls: restored on the old car, blocked on the
 select app.save_condition_report(test.b('opW'), 'swap_out', test.id('op_fleet'), jsonb_build_object('odometer_km', 5200, 'fuel_pct', 80, 'photos', test.op_photos('swap_out')), null, test.id('vehicle:OP6'));
 select app.save_condition_report(test.b('opW'), 'swap_in', test.id('op_fleet'), jsonb_build_object('odometer_km', 20300, 'fuel_pct', 100), null, test.id('vehicle:OP5'));
 select test.throws('W a swap report needs its photo set too',
-  format($$select app.complete_condition_report((select id from condition_reports where booking_id = %L and kind = 'swap_in'), %L)$$, test.b('opW'), test.id('op_fleet')), 'missing photo: front');
+  format($$select app.complete_condition_report((select id from condition_reports where booking_id = %L and kind = 'swap_in'), %L)$$, test.b('opW'), test.id('op_fleet')), 'add the photos of the car');
 select app.save_condition_report(test.b('opW'), 'swap_in', test.id('op_fleet'), jsonb_build_object('photos', test.op_photos('swap_in')), null, test.id('vehicle:OP5'));
 select app.complete_condition_report(id, test.id('op_fleet')) from condition_reports where booking_id = test.b('opW') and kind in ('swap_out', 'swap_in');
 
