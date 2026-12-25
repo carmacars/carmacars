@@ -49,3 +49,11 @@ cs: signed in
 09:56:12 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
 09:57:14 cs 6/12 /s?path=%2Fstaff%2Frequests
 09:57:54 cs 7/12 /s?path=%2Fstaff%2Fcalendar
+owner: signed in
+09:59:42 owner 1/12 /more
+  FAIL owner: the tab "Earnings" opens /owner (/more)
+  FAIL owner: the tab "Cars" opens /ocars (/more)
+  FAIL owner: the tab "Messages" opens /inbox (/more)
+  FAIL owner: the tab "Rewards" opens /rewards (/more)
+  FAIL owner: the tab "Account" opens /profile (/more)
+10:00:58 owner 2/12 /owner

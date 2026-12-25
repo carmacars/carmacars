@@ -206,3 +206,55 @@ PID    COMMAND          %CPU MEM
 13802  MobileCal        0.0  35M 
 27791  ExpoWidgetsTarge 0.0  34M 
 3009   sirittsd         0.0  32M 
+Fri Dec 25 10:00:30 UTC 2026
+10:00  up 46 mins, 1 user, load averages: 60.27 41.61 52.80
+Load Avg: 60.27, 41.61, 52.80 
+CPU usage: 54.46% user, 45.53% sys, 0.0% idle 
+SharedLibs: 190M resident, 38M data, 61M linkedit.
+MemRegions: 93394 total, 977M resident, 231M private, 686M shared.
+PhysMem: 6951M used (2121M wired, 1432M compressor), 206M unused.
+VM: 425T vsize, 57G framework vsize, 80813(0) swapins, 108497(0) swapouts.
+Networks: packets: 5588693/7327M in, 401298/86M out.
+Disks: 1311563/93G read, 418415/24G written.
+
+PID    COMMAND          %CPU MEM 
+2653   SimRenderServer  0.0  328M
+2657   SimMetalHost     0.0  289M
+56309  CarmaCars        0.0  136M
+2665   SpringBoard      0.0  99M 
+1074   Runner.Worker    0.0  93M 
+1064   Runner.Listener  0.0  84M 
+164    WindowServer     0.0  58M 
+237    syspolicyd       0.0  53M 
+429    Siri AI          0.0  52M 
+2686   backboardd       0.0  39M 
+13802  MobileCal        0.0  35M 
+27791  ExpoWidgetsTarge 0.0  34M 
+3009   sirittsd         0.0  32M 
+5857   NewsToday2       0.0  32M 
+Fri Dec 25 10:01:02 UTC 2026
+10:01  up 46 mins, 1 user, load averages: 47.74 40.68 52.10
+Load Avg: 47.12, 40.67, 52.03 
+CPU usage: 44.97% user, 55.2% sys, 0.0% idle 
+SharedLibs: 184M resident, 38M data, 56M linkedit.
+MemRegions: 93977 total, 1046M resident, 233M private, 717M shared.
+PhysMem: 7057M used (2119M wired, 1391M compressor), 101M unused.
+VM: 426T vsize, 57G framework vsize, 80921(0) swapins, 108497(0) swapouts.
+Networks: packets: 5592239/7329M in, 404552/87M out.
+Disks: 1314297/93G read, 418645/24G written.
+
+PID    COMMAND          %CPU MEM 
+2653   SimRenderServer  0.0  329M
+2657   SimMetalHost     0.0  289M
+56309  CarmaCars        0.0  184M
+2665   SpringBoard      0.0  99M 
+1074   Runner.Worker    0.0  96M 
+1064   Runner.Listener  0.0  84M 
+164    WindowServer     0.0  58M 
+237    syspolicyd       0.0  53M 
+429    Siri AI          0.0  52M 
+2686   backboardd       0.0  39M 
+13802  MobileCal        0.0  35M 
+27791  ExpoWidgetsTarge 0.0  34M 
+3009   sirittsd         0.0  32M 
+5857   NewsToday2       0.0  32M 
