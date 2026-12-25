@@ -1,9 +1,12 @@
-# REQ-1399: every car coming back has its next rental
+# REQ-1399: the agents ask about extending, then line up the next rental
 
-A car due back within 48 hours with no rental in the 3 days after it gets a "Line up the next rental" To do (7758, hourly job `carmacars-next-rental`). The Sales agent reads the renter's messages, then offers the car to an open request or a recent lead. It never accepts for a renter. The To do closes itself when a rental follows. Owner use and rolling weekly rentals are skipped.
+A rental ending within 72 hours gets an "extend or returning" To do for the Customer service agent (7758, job `carmacars-next-rental`, every 15 minutes). It asks the renter, reads the answer, chases once, then tells a person. Only a confirmed return with no rental in the 3 days after gets the Sales "line up the next rental" To do. Nothing is accepted or charged. The To dos close themselves when the return moves or a rental follows. Owner use and rolling weekly rentals are skipped.
 
 ## Guides
 No guide change: no button or screen is new.
 
+## For customer service
+- New To do before every return: ask whether the renter keeps the car. The Customer service agent takes it first.
+
 ## For sales
-- New To do "Line up the next rental" for a car coming back with nothing after it. The Sales agent takes it first.
+- A car confirmed coming back with nothing after it gets a To do to line up the next rental. The Sales agent takes it first.
