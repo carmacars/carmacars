@@ -12078,5 +12078,15 @@
   "done_when": "on the live site no person has two new, unassigned follow-ups or \"Answer Email\" To dos outside a booking, and no past \"not acknowledged\" job alarm sits beside its booking's pickup or return To do.",
   "reason": "migrations/7654_req1375_todo_repeats.sql (built, not live yet: it ships with the next release)",
   "test": "supabase/tests/99_offer_claims.sql (7654 block)"
+ },
+ {
+  "id": "REQ-1378",
+  "title": "The code base is about half its size, with nothing lost (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 03:04 UTC (Abbas)",
+  "done_when": "the count is about half of the first one, the full test suite passes, and the live site runs that build.",
+  "reason": "scripts/squash-migrations.mjs; migrations-folded.txt; scripts/deploy/database.sh (migrate)",
+  "test": "web/src/lib/deploy-scripts.test.ts (REQ-1378); the whole database suite on a database built from the baseline"
  }
 ]

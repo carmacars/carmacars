@@ -160,7 +160,7 @@ const STYLE_RULES = [
   `Avoid these words and phrases: ${AI_WORDS.slice(0, 40).join(', ')}.`
 ];
 
-/** The voice of the car pages: the blurbs of the sample cars (supabase/seed/sample_cars_gen.mjs, prototype/tools/src/data.mjs). */
+/** The voice of the car pages: the blurbs of the sample cars (prototype/tools/src/data.mjs). */
 export const VOICE_EXAMPLES = [
   'Room for four adults and their bags, and the quiet cabin Toyota is known for.',
   'A roomy trunk and a soft ride. The commuter that does not mind a road trip.',

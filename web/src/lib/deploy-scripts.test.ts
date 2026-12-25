@@ -4,7 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '../../..');
@@ -153,4 +154,25 @@ test('the deploy builds the emails from emails/src before it loads them (the bui
   // the AI review jobs (REQ-789) only read the diff and never load an email
   const jobs = ci.replace(/^  ai-[a-z-]+:\n(?:(?:    .*|)\n)*/gm, '');
   assert.equal(jobs.split('uses: actions/checkout@v4').length - 1, jobs.split('run: node emails/build.mjs').length - 1, 'every CI job builds the emails after checkout');
+});
+
+test('REQ-1378: the deploy never runs the baseline: a history without every folded migration stops it before any SQL', () => {
+  const names = (p: string) => readFileSync(join(ROOT, p), 'utf8').split('\n').filter(Boolean).map((f) => f.slice(0, 4));
+  const folded = names('supabase/migrations-folded.txt');
+  assert.ok(folded.length > 1000 && ['0001', '0002', '0003'].every((v) => folded.includes(v)), 'the three baseline numbers are folded ones');
+  const files = readdirSync(join(ROOT, 'supabase/migrations')).map((f) => f.slice(0, 4));
+  // migrate() itself, with a database that only answers with the given history
+  const migrate = (applied: string[]) => execFileSync('bash', ['-c', `set -euo pipefail
+source <(sed -n '/^migrate() {/,/^}/p' "$ROOT/scripts/deploy/supabase.sh")
+die() { echo "DIE $1"; exit 0; }; log() { echo "$1"; }; notice() { :; }; settings_defaults() { :; }; fresh_api_sessions() { :; }
+sbq() { case "$1" in "select version"*) cat "$HISTORY" ;; *) echo '[{"n":0}]' ;; esac; }
+sbq_file() { :; }
+migrate`], { encoding: 'utf8', env: { ...process.env, ROOT, HISTORY: history(applied) } });
+  const dir = mkdtempSync(join(tmpdir(), 'history-'));
+  const history = (v: string[]) => { writeFileSync(join(dir, 'h.json'), JSON.stringify(v.map((version) => ({ version })))); return join(dir, 'h.json'); };
+  assert.match(migrate([]), /^DIE The migration history lacks folded migrations \(0001 0002/);
+  assert.match(migrate(folded.filter((v) => v !== '5170')), /^DIE [^(]+\(5170 \)/);
+  const out = migrate([...folded, ...files.slice(0, -1)]);
+  assert.match(out, new RegExp(`^applying ${files.at(-1)}_`));
+  assert.equal(out.match(/^applying /gm)?.length, 1, 'only the one new migration runs');
 });

@@ -1401,7 +1401,8 @@
    "summary": "What went live on December 25, 2026.",
    "sections": {
     "admins": [
-     "In Settings > Channel partners a key has a new box: Send cars their visitors want to list with us. It is off until you tick it."
+     "In Settings > Channel partners a key has a new box: Send cars their visitors want to list with us. It is off until you tick it.",
+     "Nothing to do. A test database is ready in seconds instead of minutes, so releases are checked faster."
     ],
     "staff": [
      "Owner leads can now come from a partner site. The lead's message names the site and the car."

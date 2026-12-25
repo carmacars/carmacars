@@ -415,10 +415,13 @@ select test.eq('12 the public settings: email, phone shown as 289-312-5991, hour
   'contact@carmacars.ca/owners@carmacars.ca/289-312-5991/289-312-5991/289-312-5991/Open 24 hours/within 2 hours/1 business day/random');
 reset role;
 select test.eq('12 the street address is shown publicly once entered', (select show_street_address from site_settings), true);
-select test.eq('12 as the migration left them (later files edit some): +12893125991 for phone, WhatsApp and roadside; Instagram and TikTok profile addresses; airport delivery offered',
-  (select count(*) > 0 from audit_log where entity_table = 'site_settings' and after ->> 'phone' = '+12893125991' and after ->> 'whatsapp' = '+12893125991'
-     and after ->> 'roadside_phone' = '+12893125991' and after -> 'social_links' ->> 'instagram' = 'https://instagram.com/carmacars.ca'
-     and after -> 'social_links' ->> 'tiktok' = 'https://tiktok.com/@carmacars.ca' and (after ->> 'airport_delivery')::boolean), true);
+select test.eq('12 as the migrations left them (later files edit some): +12893125991 for phone, WhatsApp and roadside; Instagram and TikTok profile addresses; airport delivery offered',
+  (select s ->> 'phone' = '+12893125991' and s ->> 'whatsapp' = '+12893125991' and s ->> 'roadside_phone' = '+12893125991'
+     and s -> 'social_links' ->> 'instagram' = 'https://instagram.com/carmacars.ca' and s -> 'social_links' ->> 'tiktok' = 'https://tiktok.com/@carmacars.ca'
+     and (s ->> 'airport_delivery')::boolean
+   -- the row before the first edit a test file made
+   from (select coalesce((select before from audit_log where entity_table = 'site_settings' and before is not null order by id limit 1),
+                         (select to_jsonb(x) from site_settings x)) s) f), true);
 set role anon;
 select test.eq('12 the public settings never carry the legal company name or the numbered corporation',
   (select (s::text ilike '%18122211%') or (s::text ilike '%Canada Inc%') from public.site_settings_public() s), false);

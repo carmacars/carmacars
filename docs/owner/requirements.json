@@ -19917,5 +19917,18 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7654')"
     ]
+  },
+  {
+    "id": "REQ-1378",
+    "title": "The code base is about half its size, with nothing lost (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 03:04 UTC (Abbas)",
+    "owner_quote": "\"figure out how to reduce all of the code bases by about 50%.\"",
+    "rule": "lines are counted with one script over the tracked text files, lock files left out, before and after. No page, feature or mandatory test is lost. What is cut: old migrations fold into a baseline once they are live; one-off generators go once their output is live; a thing built twice becomes one.",
+    "done_when": "the count is about half of the first one, the full test suite passes, and the live site runs that build.",
+    "proof": "scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)",
+    "test": "web/src/lib/deploy-scripts.test.ts (REQ-1378); the whole database suite on a database built from the baseline",
+    "live_checks": []
   }
 ]

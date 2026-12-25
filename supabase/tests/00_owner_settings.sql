@@ -11,3 +11,7 @@ select test.eq('settings: the signing officer and the date of the standing autho
 select test.eq('settings: the email footer address is the mailing address', app.ntf_contact() ->> 'company_address', '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8');
 select test.eq('settings: Program settings hold the mailing address for CarmaCars'' documents (0079)', (app.settings()).company_address,
   '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8');
+
+-- REQ-1153 (7200): the repeated vehicle tiers are out of search as the migrations leave them; the base vehicle and place tiers stay
+select test.ok('the term, for-sale, detailing, body shop and colour tiers are out of search',
+  (select not (vpage_term_index or vpage_buy_index or vpage_detailing_index or vpage_bodyshop_index or vpage_colour_index) from app.settings()));

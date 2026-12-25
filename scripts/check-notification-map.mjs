@@ -100,8 +100,10 @@ const pageAt = (dir, segs) => {
 };
 const pages = new Map();
 for (const f of walk(join(ROOT, 'supabase', 'migrations'), (n) => n.endsWith('.sql'))) {
-  const t = readFileSync(f, 'utf8');
-  if (!/notification_link_paths|link_path|function app\.alert_default_path/.test(t)) continue;
+  // the baseline is the whole schema: only its alert-path functions and tables count, not every function that names a page
+  const all = readFileSync(f, 'utf8');
+  const t = /\/000\d_baseline_/.test(f) ? all.split(/\n(?=CREATE |INSERT INTO |COMMENT ON |ALTER )/).filter((x) => /^(CREATE FUNCTION app\.(alert_default_path|\w*link_path\w*)\(|INSERT INTO public\.(notification_link_paths|notification_catalogue|staff_alert_rules) )/.test(x)).join('\n') : all;
+  if (!/notification_link_paths|link_path|function app\.alert_default_path/i.test(t)) continue;
   for (const m of t.matchAll(/'(\/(?:account|owner|investor|admin|staff)(?:\/[^'\s]*)?)'/g)) if (!m[1].endsWith('/') && !pages.has(m[1])) pages.set(m[1], f.replace(ROOT + '/', ''));
 }
 for (const [p, f] of pages) {

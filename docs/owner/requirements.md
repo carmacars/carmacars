@@ -14666,3 +14666,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_offer_claims.sql (7654 block)
 - Done when: on the live site no person has two new, unassigned follow-ups or "Answer Email" To dos outside a booking, and no past "not acknowledged" job alarm sits beside its booking's pickup or return To do.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7654')
+
+### REQ-1378 The code base is about half its size, with nothing lost (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 03:04 UTC (Abbas)
+- Owner: "figure out how to reduce all of the code bases by about 50%."
+- Rule: lines are counted with one script over the tracked text files, lock files left out, before and after. No page, feature or mandatory test is lost. What is cut: old migrations fold into a baseline once they are live; one-off generators go once their output is live; a thing built twice becomes one.
+- Found: 1,743,465 lines on Dec 25, of which 1,045,118 were migrations (582,754 of them the guides and the academy written again and again) and about 371,000 hand-written code.
+- Proof: scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)
+- Test: web/src/lib/deploy-scripts.test.ts (REQ-1378); the whole database suite on a database built from the baseline
+- Done when: the count is about half of the first one, the full test suite passes, and the live site runs that build.

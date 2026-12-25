@@ -30,6 +30,13 @@ for (const f of files) {
   else seen.set(n, f);
 }
 
+// The migrations folded into the baseline (REQ-1378): their numbers stay used, and only they may be gone from the base ref.
+// The live database ran each of them; it never runs the baseline (migrate() in scripts/deploy/supabase.sh).
+const folded = new Set(readFileSync(join(ROOT, 'supabase/migrations-folded.txt'), 'utf8').split('\n').filter(Boolean));
+const foldedNumbers = new Set([...folded].map((f) => f.slice(0, 4)));
+const BASELINE = /^000[123]_baseline_(schema|data|rules)\.sql$/;
+for (const f of files) if (foldedNumbers.has(f.slice(0, 4)) && !BASELINE.test(f)) problems.push(`${f}: number ${f.slice(0, 4)} belongs to a folded migration (supabase/migrations-folded.txt); take a new one`);
+
 let base = null;
 try { git('rev-parse', '--verify', '--quiet', `${BASE}^{commit}`); base = BASE; } catch {
   try { git('fetch', '--quiet', '--depth=1', 'origin', 'main'); git('rev-parse', '--verify', '--quiet', 'FETCH_HEAD^{commit}'); base = 'FETCH_HEAD'; } catch { base = null; }
@@ -42,6 +49,7 @@ if (base) {
   const before = blobs(base);
   const now = new Map(files.map((f) => [`${DIR}/${f}`, git('hash-object', `${DIR}/${f}`)]));
   for (const [path, blob] of before) {
+    if (!now.has(path) && folded.has(path.slice(DIR.length + 1))) continue;
     if (!now.has(path)) { problems.push(`${path}: on ${BASE} but removed or renamed here (an applied migration stays)`); continue; }
     compared++;
     if (now.get(path) !== blob) problems.push(`${path}: changed since ${BASE}; write a new migration instead of editing an applied one`);

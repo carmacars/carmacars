@@ -40,11 +40,6 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 APP_URL="${APP_URL:-https://carmacars.ca}"
 REF="${SUPABASE_PROJECT_REF:-}"
 
-# Migrations 0001 to 0030 were applied to the live project through the Management API before this
-# runner existed. On a project that already has the schema but an empty history, they are recorded
-# as applied (never run again); everything after them runs once, in order.
-BASELINE_MAX="0030"
-
 secrets() {
   sb_keys || die "The project's anon or service_role key was not returned"
   export_env NEXT_PUBLIC_SUPABASE_URL "$SB_PUBLIC_URL"
@@ -202,21 +197,13 @@ secrets() {
 migrate() {
   sbq "create schema if not exists supabase_migrations;
        create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);" > /dev/null
-  local n has_schema
-  n=$(sbq "select count(*)::int as n from supabase_migrations.schema_migrations" | jq -r '.[0].n')
-  has_schema=$(sbq "select to_regclass('public.notification_catalogue') is not null as x" | jq -r '.[0].x')
-  if [ "$n" = "0" ] && [ "$has_schema" = "true" ]; then
-    local values="" f v
-    for f in "$ROOT"/supabase/migrations/*.sql; do
-      v=$(basename "$f"); v="${v%%_*}"
-      [[ "$v" > "$BASELINE_MAX" ]] && continue
-      values+="${values:+,}('$v', '$(basename "$f" .sql)')"
-    done
-    sbq "insert into supabase_migrations.schema_migrations (version, name) values $values on conflict do nothing" > /dev/null
-    notice "Migrations: recorded 0001 to $BASELINE_MAX as already applied (baseline); they were not run again"
-  fi
-  local applied f v name count=0
+  local applied missing f v name count=0
   applied=$(sbq "select version from supabase_migrations.schema_migrations" | jq -r '.[].version')
+  # REQ-1378: 0001 to 0003 are the baseline, the whole schema for a fresh test database. The live database ran the migrations it
+  # was folded from (supabase/migrations-folded.txt, in git history), so it never runs the baseline: a history without
+  # every one of them is not ours to migrate. A new server is restored from a backup, never built from the baseline.
+  missing=$(comm -23 <(cut -d_ -f1 "$ROOT/supabase/migrations-folded.txt" | sort -u) <(sort -u <<<"$applied") | tr '\n' ' ')
+  [ -z "$missing" ] || die "The migration history lacks folded migrations (${missing:0:200}); restore the database from a backup first"
   for f in "$ROOT"/supabase/migrations/*.sql; do
     name=$(basename "$f" .sql); v="${name%%_*}"
     grep -qx "$v" <<<"$applied" && continue
