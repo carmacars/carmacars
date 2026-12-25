@@ -56,7 +56,8 @@ begin
                       where t.dedupe_key like t.task_type || ':' || c.key || '%' and (t.task_type = 'extend_ask' or not c.followed));
 
   -- an agent run that ended without closing its To do would stall the asking: close it so the next round starts (a hand-back stays)
-  update tasks t set status = 'done', completed_at = p_now, completion_note = 'The agent run ended without an answer (7758).'
+  update tasks t set status = 'done', completion_note = 'The agent run ended without an answer (7758).',
+         completed_at = coalesce((select max(e.finished_at) from agent_escalations e where e.source = 'todo' and e.source_ref = t.id::text), p_now)
    where t.task_type = 'extend_ask' and t.status = 'open' and t.assigned_to is null
      and exists (select 1 from agent_escalations e where e.source = 'todo' and e.source_ref = t.id::text
                   and e.status in ('done', 'failed') and e.finished_at < p_now - interval '6 hours');
