@@ -93,7 +93,7 @@ function booking(cover: Cover): Run {
           ...(cover === 'card' ? [{ kind: 'check' as const, id: 'ack', label: CARD_ACK, hint: 'Tick the promise: the coverage counts only on the card that paid.' }]
             : cover === 'opcf' ? [{ kind: 'check' as const, id: 'ack', label: OPCF_ACK, hint: 'Tick the promise to upload the policy pages.' }] : [])],
         buttons: [{ label: 'Continue to add-ons', right: true, tone: 'primary' }] },
-      { id: 'send', side: 'renter', at: '/book', heading: 'Check it and send', say: 'Read the request once more and send it. A request needs no payment.',
+      { id: 'send', side: 'renter', at: '/book', heading: 'Check it and send', say: 'Read the request once more and send it. It is not a booking: the price is an estimate that may go up or down, and a salesperson sends an offer to accept.',
         widgets: [], buttons: [{ label: 'Send request', right: true, tone: 'primary' }], result: 'The request reaches the team. Nothing is paid yet.' },
       { id: 'offer', at: '/staff/offers/new', heading: 'How damage is covered', say: `Back to you. The request is in your queue. In the offer, check the coverage matches what ${NAME} chose, then send it.`,
         inbox: [text('staff', `New request ${BOOKING}: ${CAR}, Friday to Monday.`)],

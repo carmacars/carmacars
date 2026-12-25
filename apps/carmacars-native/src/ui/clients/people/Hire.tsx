@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Button, Field, Notice, Row, Small, Badge } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
-import { color, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 import { useAct } from '../act';
 import type { ClientComp } from '../types';
 import { Choice, failText, useBusy, usePeopleFn } from './bits';
@@ -60,7 +60,7 @@ export const Hire: ClientComp<{ id: string; name: string; status: HireStatus | n
       {pv.outside_area ? <View testID="hire-outside"><Small>They live outside the Toronto area: Sales is remote (in person needs the area).</Small></View> : null}
       <WhenField label="Start date" mode="date" value={start} onChange={setStart} testID="hire-start" />
       {commission
-        ? <Text testID="hire-pay-commission" style={[type.body, { marginBottom: space.sm }]}><Text style={{ fontFamily: 'inter-600' }}>Pay:</Text> {std?.text}</Text>
+        ? <Text testID="hire-pay-commission" style={[type.body, { marginBottom: space.sm }]}><Text style={{ fontFamily: font.semi }}>Pay:</Text> {std?.text}</Text>
         : <Field label={`Pay (${cur} ${std?.basis === 'hourly' ? 'an hour' : 'a month'}; the role's standard is ${std?.text})`} value={pay} onChangeText={setPay} keyboardType="decimal-pad" testID="hire-pay" />}
       <Text style={[type.label, { marginBottom: space.xs }]}>One confirm does all of this:</Text>
       {pv.will_do.map((w, i) => <Small key={w}>{i + 1}. {w}</Small>)}
@@ -103,11 +103,11 @@ function HireStatusCard({ id, status, approval, onChange, reload }: { id: string
   const nm = status.name ?? 'this person';
   return (
     <View testID="hire-status">
-      <Text style={[type.body, { marginBottom: space.sm }]}><Text style={{ fontFamily: 'inter-600' }}>{status.name}</Text>, {status.function_label}, from {status.start_on}. Pay: {status.pay}.</Text>
+      <Text style={[type.body, { marginBottom: space.sm }]}><Text style={{ fontFamily: font.semi }}>{status.name}</Text>, {status.function_label}, from {status.start_on}. Pay: {status.pay}.</Text>
       <View testID="hire-checklist" accessibilityLabel="Steps for this person">
         {list.items.map((i, n) => (
           <View key={i.key} testID={`hire-check-${i.key}`} style={{ marginBottom: space.sm }}>
-            <Row style={{ flexWrap: 'wrap' }}><Badge label={STEP_WORDS[i.state]} tone={i.state === 'done' ? 'ok' : i.state === 'todo' ? 'red' : 'muted'} /><Text style={[type.body, { fontFamily: 'inter-600', flex: 1 }]}>{n + 1}. {i.label}</Text></Row>
+            <Row style={{ flexWrap: 'wrap' }}><Badge label={STEP_WORDS[i.state]} tone={i.state === 'done' ? 'ok' : i.state === 'todo' ? 'red' : 'muted'} /><Text style={[type.body, { fontFamily: font.semi, flex: 1 }]}>{n + 1}. {i.label}</Text></Row>
             <Small>{i.detail}</Small>
           </View>))}
       </View>
@@ -117,7 +117,7 @@ function HireStatusCard({ id, status, approval, onChange, reload }: { id: string
       {list.next === 'pay' && payStep?.payout_id ? <Button label="Verify pay details (write how you checked them below first)" onPress={() => verify(payStep.payout_id!)} disabled={busy || !how.trim()} hint="Write how you checked them in the box below first" testID="hire-next" /> : null}
       {steps.map((s) => (
         <View key={s.key} testID={`hire-step-${s.key}`} style={{ marginTop: space.md }}>
-          <Row style={{ flexWrap: 'wrap' }}><Badge label={STEP_WORDS[s.state]} tone={s.state === 'done' ? 'ok' : s.state === 'todo' ? 'red' : 'muted'} /><Text style={[type.body, { fontFamily: 'inter-600', flex: 1 }]}>{s.label}</Text></Row>
+          <Row style={{ flexWrap: 'wrap' }}><Badge label={STEP_WORDS[s.state]} tone={s.state === 'done' ? 'ok' : s.state === 'todo' ? 'red' : 'muted'} /><Text style={[type.body, { fontFamily: font.semi, flex: 1 }]}>{s.label}</Text></Row>
           <Small>{s.detail}</Small>
           {s.key === 'agreement' && s.state === 'todo' ? <Button label="Send the agreement" variant="outline" onPress={again} disabled={busy} testID="hire-send-agreement" /> : null}
           {s.key === 'pay' && s.verify && s.payout_id ? (

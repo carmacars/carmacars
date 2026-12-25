@@ -109,8 +109,8 @@ export function DateRange({ from, to, min, maxDays, days = {}, onChange, error, 
       {error ? <Text accessibilityRole="alert" style={[type.small, { color: color.red, fontFamily: font.semi, marginTop: 6 }]}>{error}</Text> : null}
       <Sheet open={open} onClose={() => setOpen(false)} label={DATE_RANGE.dialog}
         footer={<View style={s.popFoot}>
-          <Pressable accessibilityRole="button" onPress={() => onChange({ from: '', to: '' })} style={s.quiet}><Text style={[type.button, { color: color.ink }]}>{DATE_RANGE.clear}</Text></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={s.done} testID={testID ? `${testID}-done` : undefined}><Text style={[type.button, { color: color.white }]}>{DATE_RANGE.done}</Text></Pressable>
+          <Pressable hitSlop={4} accessibilityRole="button" onPress={() => onChange({ from: '', to: '' })} style={s.quiet}><Text style={[type.button, { color: color.ink }]}>{DATE_RANGE.clear}</Text></Pressable>
+          <Pressable hitSlop={4} accessibilityRole="button" onPress={() => setOpen(false)} style={s.done} testID={testID ? `${testID}-done` : undefined}><Text style={[type.button, { color: color.white }]}>{DATE_RANGE.done}</Text></Pressable>
         </View>}>
         <Calendar min={min} days={days} maxDays={maxDays} from={from} to={to} onChange={onChange} />
       </Sheet>

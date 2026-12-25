@@ -566,7 +566,7 @@ a.pu-trip:hover { border-color: var(--pu-hair-strong); box-shadow: var(--pu-shad
 .wk-stages li.is-past .wk-stages__n { background: var(--black); border-color: var(--black); color: var(--white); }
 .wk-stages li.is-now { color: var(--black); font-weight: 600; }
 .wk-stages li.is-now .wk-stages__n { border-color: var(--red-600); color: var(--red-600); box-shadow: 0 0 0 3px var(--red-50); }
-@media (max-width: 30rem) { .wk-stages__t { white-space: normal; line-height: 1.2; } .wk-stages li { align-items: flex-start; } }
+@media (max-width: 30rem) { .wk-stages__t { white-space: normal; overflow: visible; line-height: 1.2; } .wk-stages li { flex-direction: column; align-items: flex-start; gap: var(--s-1); } }
 
 .wk-now { position: relative; overflow: hidden; background: var(--pu-ink); color: var(--pu-on-ink); border-radius: var(--pu-radius); padding: var(--pu-pad); display: grid; gap: var(--s-3); box-shadow: var(--pu-shadow-3); }
 .wk-now::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--red-600); }

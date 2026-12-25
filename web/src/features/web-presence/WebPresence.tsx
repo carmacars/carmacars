@@ -69,7 +69,7 @@ export function WebPresence({ d: data, refresh, base, tab: asked, phrase }: { d:
       <Sites rows={listings} title="Business listings" testId="presence-targets" refresh={refresh} aside={add} />
     </>}
     {tab === 'text' && <Card title="The same words on every site" testId="presence-text">
-      {data.details.map(([k, v]) => (v ? <CopyText key={k} label={k} value={v} rows={k === 'Description' ? 6 : 1} testId={`presence-copy-${k.toLowerCase()}`} />
+      {data.details.map(([k, v]) => (v ? <CopyText key={k} label={k} value={v} rows={k === 'Description' ? 6 : k === 'First post' ? 3 : 1} testId={`presence-copy-${k.toLowerCase()}`} />
         : <p key={k} className="small"><b>{k}:</b> not set in Site settings</p>))}
     </Card>}
     {tab === 'posts' && (post?.length ? <>

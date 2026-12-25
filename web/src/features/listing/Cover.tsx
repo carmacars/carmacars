@@ -37,7 +37,7 @@ export function ListingCover({ vehicle }: { vehicle: string }) {
       <h3 className="d4" id={`lc-${vehicle}`}>First photo</h3>
       <p className="small muted">What shows first on the site and in the Marketplace kit. Switch any time; the other photos stay as they are.</p>
       <fieldset className="row" disabled={pending}>
-        <legend className="sr-only">First photo</legend>
+        <legend className="vh">First photo</legend>
         {STYLES.map(([v, label, hint]) => (
           <label key={v} className="small" title={hint}>
             <input type="radio" name={`cover-${vehicle}`} value={v} checked={d.style === v} onChange={() => set(v)} data-testid={`listing-cover-${v}`} /> {label}
