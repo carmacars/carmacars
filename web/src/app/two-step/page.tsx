@@ -19,7 +19,7 @@ export default async function TwoStep({ searchParams }: { searchParams: Promise<
   const verified = (await a.mfaFactors()).filter((f) => f.verified);
   if (!verified.length) redirect(`/two-step/setup?next=${encodeURIComponent(safe(next) ?? '')}`);
   return (
-    <div className="container" style={{ maxWidth: '28rem', paddingBlock: 'var(--s-7)' }}>
+    <div className="wrap stack" style={{ maxWidth: '28rem', paddingBlock: 'var(--s-7)' }}>
       <h1 className="d2">{AUTH.twoStepTitle}</h1>
       <Suspense fallback={null}><TabletSignIn /></Suspense>
       <p className="muted">{AUTH.twoStepLead}</p>

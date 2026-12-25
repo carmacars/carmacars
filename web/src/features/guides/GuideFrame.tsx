@@ -17,12 +17,12 @@ export function GuideLink({ portal, className = 'btn btn--quiet btn--sm gd-link 
   );
 }
 
-export async function GuideBanner({ portal, userId }: { portal: GuidePortal; userId: string }) {
+export async function GuideBanner({ portal, userId, name = GUIDE_NAME[portal] }: { portal: GuidePortal; userId: string; name?: string }) {
   let seen = false;
   try { seen = ((await cookies()).get(SEEN_COOKIE)?.value ?? '').split('.').includes(portal); } catch { seen = false; }
   if (seen) return null;
   const show = await guideBanner(userId, portal);
   // not shown: seen elsewhere, or the guide is not published yet (then the banner comes once it is)
   if (!show) return null;
-  return <GuideBannerClient portal={portal} href={GUIDE_PATH[portal]} name={GUIDE_NAME[portal]} />;
+  return <GuideBannerClient portal={portal} href={GUIDE_PATH[portal]} name={name} />;
 }

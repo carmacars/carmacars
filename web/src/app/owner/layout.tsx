@@ -59,7 +59,7 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
         </div>
         <PortalSwitch current="owner" />
         <OwnerNav unread={unread || 0} messages={messages} partner={partner} />
-        <GuideBanner portal="owner" userId={user.id} /><HelpStuckHelp portal="owner" /><FilterFormUse />
+        <GuideBanner portal="owner" userId={user.id} name={partner ? 'Partner' : undefined} /><HelpStuckHelp portal="owner" /><FilterFormUse />
         <PushInvite portal="owner" home="/owner" userId={user.id} />
         <LocationSharer />
         <LivePortal tokens={live} />
