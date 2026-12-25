@@ -16,7 +16,7 @@ export function ExpiredOfferLeads({ rows, count, phones = {} }: { rows: ExpiredL
   return (
     <Card title={`Expired offers (${count})`} testId="expired-offer-leads">
       <p className="small muted">An offer that expired a week ago or more leaves Requests and offers and comes here, once, with the car and the dates the renter wanted. Sales has a To do to win them back.</p>
-      <Table rows={rows} rowKey={(r) => r.id} empty="No expired offers yet." cols={[
+      <Table list="expired-offer-leads" rows={rows} rowKey={(r) => r.id} empty="No expired offers yet." cols={[
         { key: 'created_at', label: 'Became a lead', render: (r) => t(r.created_at) },
         { key: 'name', label: 'Renter', render: (r) => r.name ?? 'No name' },
         { key: 'email', label: 'Email', render: (r) => (r.email ? <a className="link" href={`mailto:${r.email}`}>{r.email}</a> : '') },

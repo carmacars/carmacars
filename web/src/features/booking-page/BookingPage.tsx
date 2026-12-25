@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
 import { getSettings } from '@/lib/site';
 import { ourAddress } from '@/features/portal/trip';
@@ -331,7 +332,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   const step = nextStep({ status: b.status, base, now: new Date(), pickupAt: b.pickup_at, returnAt: b.return_at, offerExpiresAt: b.offer_expires_at,
     dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
     paidCents: (payments ?? []).filter((r) => r.kind === 'charge' && r.status === 'succeeded').reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
-    awaitingSignature: b.readiness?.awaiting_signature === true, licenceOk: (b.readiness?.all_drivers_verified as boolean | undefined) ?? null, depositCents: Number(b.deposit_cents ?? 0), depositStatus: (b.deposit?.status as string | undefined) ?? null,
+    awaitingSignature: b.readiness?.awaiting_signature === true, agreementDone: (b.readiness?.agreement_completed as boolean | undefined) ?? null, licenceOk: (b.readiness?.all_drivers_verified as boolean | undefined) ?? null, depositCents: Number(b.deposit_cents ?? 0), depositStatus: (b.deposit?.status as string | undefined) ?? null,
     insurerBilled: b.bill_to !== 'renter', renterLeft: renterWords?.left ?? null, renterStep: renterRule?.step ?? null,
     ...(can.admin ? {} : { can: { offer: can.offer, money: can.money, sign: can.sign, handover: can.handover, settle: can.settleDeposit } }) });
   const renterContact = b.renter && can.admin
@@ -344,12 +345,16 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         title={<>{b.booking_number} <Badge s={b.status} />{depChip && <> <Badge s={depChip.tone}><span data-testid="deposit-chip">{depChip.text}</span></Badge></>}{etOpen && <> <span className="adm-b adm-b--amber" data-testid="etransfer-chip">e-Transfer reported, waiting for Finance</span></>} <BookingKindChips ownerTrip={!notOwner} instant={instantBooking} askedInstant={hist?.book_choice === 'instant' ? (hist.book_choice_note ?? 'Asked to book instantly') : null} />{can.admin && b.readiness?.awaiting_signature === true && <> <Badge s="awaiting_signature" /></>} {can.admin && (b.placeholder?.on ? <span className="adm-flag adm-flag--ph" data-testid="placeholder-flag">placeholder</span> : !b.blocks_calendar && <span className="adm-flag">not blocking</span>)} {can.admin && b.test?.on && <span className="adm-flag" data-testid="test-flag">test</span>}</>}>
         {/* r32: one tap when the car is back (overdue or due today), the late return alert's page included */}
         {can.handover && showReturned(b) && <ReturnedButton booking={b.id} number={b.booking_number} refresh={refresh} testId="returned-top" />}
+        {/* REQ-1299: the call comes before the offer (REQ-583), so Call is the first button of a request or an open offer */}
+        {!can.admin && notOwner && b.renter?.mobile && ['requested', 'offered', 'pending_payment'].includes(b.status) && <ContactButtons phone={b.renter.mobile} name={b.renter.legal_name} booking={b.booking_number} only="call" inbox={inbox} testId="renter-call-top">Call the renter</ContactButtons>}
         {b.renter?.id && <Link prefetch={false} className="btn btn--ghost btn--sm" href={can.admin ? `/admin/renters/${b.renter.id}` : `/staff/renters?id=${b.renter.id}`} data-testid="renter-profile-link">Renter profile</Link>}
         {b.renter && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=messages`} data-testid="email-renter-link">Email the renter</Link>}
         {/* Mahad doc 2 edit 33: Edit, Extend and the deposit one tap from the top of a booking (the form shows the effect before saving) */}
         {(can.admin || can.extras) && notOwner && (['confirmed', 'on_rent', 'returned'].includes(b.status) || (can.admin && b.status === 'closed')) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=overview&edit=1#booking-edit`} data-testid="edit-top">Edit</Link>}
         {(can.admin || can.extras) && notOwner && ['confirmed', 'on_rent'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=overview&edit=extend#booking-edit`} data-testid="extend-top">Extend</Link>}
         {can.money && notOwner && ['pending_payment', 'confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=money#bm-deposit-h`} data-testid="deposit-top">Deposit</Link>}
+        {/* REQ-978 edit 25: an invoice to anyone one tap from a booking, with the renter filled in */}
+        {(can.admin || fn === 'finance') && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${portal}/finance?tab=invoices&new=1&booking=${encodeURIComponent(b.booking_number)}`} data-testid="invoice-top">New invoice</Link>}
         {can.licenceReview && b.status === 'requested' && <DocumentReview booking={b.booking_number} refresh={refresh} label="Verify licence" />}
         <MoreActions>
         {/* REQ-1117: a return recorded by mistake (the renter still has the car) */}
@@ -385,10 +390,11 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
             { name: 'reason', label: 'Why it started before payment', type: 'text', required: true },
             { name: 'odometer_km', label: 'Odometer (km)', type: 'number', min: 0 }, { name: 'fuel_pct', label: 'Fuel (%)', type: 'number', min: 0, max: 100 }]} />}
         {can.admin && !b.placeholder?.on && ['confirmed', 'on_rent', 'requested', 'offered', 'pending_payment'].includes(b.status) && <Act action="blocks_calendar" payload={{ ...P, blocks: !b.blocks_calendar }} label={b.blocks_calendar ? 'Stop blocking the calendar' : 'Block the calendar'} fields={[{ name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={refresh} />}
-        {can.cancelForRenter && ['confirmed', 'pending_payment'].includes(b.status) && <Act action="cancel_booking" payload={{ ...P, reason: 'renter_request' }} label="Cancel for the renter" variant="danger" fields={[
+        {/* not paid yet: Withdraw the offer above ends it; the database cancels only a confirmed booking */}
+        {can.cancelForRenter && b.status === 'confirmed' && <Act action="cancel_booking" payload={{ ...P, reason: 'renter_request' }} label="Cancel for the renter" variant="danger" fields={[
           { name: 'channel', label: 'Received by', type: 'select', required: true, options: [['email', 'Email'], ['portal', 'Portal'], ['phone', 'Phone']], value: 'email' },
           { name: 'at', label: 'Received at', type: 'datetime', required: true, value: new Date().toISOString() }, { name: 'note', label: 'Note', type: 'text' }]} refresh={refresh} />}
-        {can.admin && ['confirmed', 'pending_payment'].includes(b.status) && <Act action="cancel_booking" payload={{ ...P, reason: 'carmacars_cancelled', channel: 'email' }} label="Cancel by CarmaCars" variant="danger" fields={[{ name: 'note', label: 'Reason (no vehicle, driver not verifiable, pricing error, other)', type: 'text', required: true }]} refresh={refresh} />}
+        {can.admin && b.status === 'confirmed' && <Act action="cancel_booking" payload={{ ...P, reason: 'carmacars_cancelled', channel: 'email' }} label="Cancel by CarmaCars" variant="danger" fields={[{ name: 'note', label: 'Reason (no vehicle, driver not verifiable, pricing error, other)', type: 'text', required: true }]} refresh={refresh} />}
         {/* REQ-293: keep the same price (the default) or adjust it, with the new total previewed */}
         {carOpts && !carOpts.refusal && <CarChange booking={b.id} refresh={refresh} />}
         {can.admin && b.status === 'on_rent' && <Act action="swap_vehicle" payload={P} label="Swap car" fields={[{ name: 'vehicle', label: 'The car the renter moves to', type: 'select', required: true, options: [['', swapCars.length ? 'Choose the car' : 'No car is free right now'], ...swapCars.map((v) => [v.id, `${v.year} ${v.make} ${v.model}${v.plate ? `, ${v.plate}` : ''}`] as [string, string])] }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={refresh} />}
@@ -416,19 +422,17 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         const facts = { status: String(b.status), dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
           paidCents: (payments ?? []).filter((r) => r.kind === 'charge' && r.status === 'succeeded').reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
           readiness: b.readiness, insurerBilled: b.bill_to !== 'renter', addons: prepare ? { total: prepare.total, ticked: prepare.ticked } : null };
-        return (
+        const steps = (
           <div id="booking-readiness"><Card title="From sale to pickup" testId="sale-steps" aside={showReadiness(b.status) ? <span className="small" data-testid="booking-readiness-summary">{readinessSummary(readinessLines(facts))}</span> : undefined}>
             <Milestones steps={saleSteps(facts, base)}
-              storageKey={`sale-${b.booking_number}`} testId="sale-steps-ms" label={`Steps from the sale to the pickup of ${b.booking_number}`} finish="Customer on the road" />
+              storageKey={`sale-${b.booking_number}`} testId="sale-steps-ms" label={`Steps from the sale to the pickup of ${b.booking_number}`} finish="Customer on the road" fold />
           </Card></div>);
+        // REQ-1299: a request that still needs its offer: the steps fold, so the offer form is not a screen lower
+        // REQ-1307: once the car is out the steps are history: the Money and Documents tabs were two phone screens lower
+        return (!can.admin && b.status === 'requested') || ['on_rent', 'returned', 'closed'].includes(String(b.status)) ? <More summary="From sale to pickup" testId="sale-steps-fold">{steps}</More> : steps;
       })()}
       <ClaimBanner />
       <ReplacedNote chain={chain} portal={portal} />
-      {/* r35a (1300): the coverage the renter chose and its proof, at the top */}
-      {/* REQ-685: ONE protection card: the coverage strip (its proof and its last change) sits inside it; alone only where the card is not shown */}
-      {near && hist && !(protection && (on('overview') || on('money'))) && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} />}
-      {protection && (on('overview') || on('money')) && <Card title="Protection" testId="protection-card">
-        {near && hist && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} last={[...protection.history].sort((a, b) => b.at.localeCompare(a.at))[0] ?? null} />}<ProtectionChange x={protection} cards={protectionCards} proofUrl={protectionProof} admin={!!can.admin} /></Card>}
       {near && !notOwner && <p className="alert alert--info" role="note" data-testid="owner-trip-note"><span className="alert__title">Owner booking ($0)</span><span>The owner booked their own car for their own use: no charge, nothing to price or send. Get the car ready for the dates.</span></p>}
       {noShift.length > 0 && <p className="alert alert--warn" role="status" data-testid="no-shift-warning">{noShift.map((w) => `${w.leg === 'handover' ? 'The handover' : 'The return'} is on ${w.day}, a day with no field shifts${w.work_day ? `: its job is planned for ${w.work_day}` : ''}.`).join(' ')} Someone must cover it, or the booking time must move.</p>}
 
@@ -436,6 +440,11 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {can.photoReview && ['on_rent', 'returned', 'closed'].includes(b.status) && <p className="small"><Link prefetch={false} className="link" href={`/staff/review/${encodeURIComponent(n)}`} data-testid="photo-review-link">Photo review: pickup and return side by side</Link></p>}
       {/* the six sections right under the summary */}
       <Tabs current={`${base}?tab=${section}`} items={tabs} />
+      {/* r35a (1300): the coverage the renter chose and its proof, at the top */}
+      {/* REQ-685: ONE protection card: the coverage strip (its proof and its last change) sits inside it; alone only where the card is not shown */}
+      {near && hist && !(protection && (on('overview') || on('money'))) && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} />}
+      {protection && (on('overview') || on('money')) && <Card title="Protection" testId="protection-card">
+        {near && hist && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} last={[...protection.history].sort((a, b) => b.at.localeCompare(a.at))[0] ?? null} />}<ProtectionChange x={protection} cards={protectionCards} proofUrl={protectionProof} admin={!!can.admin} /></Card>}
       {(section === 'overview' || section === 'car') && ['confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && <PickupIdentityMark booking={b.id} userId={user.id} />}
       {/* 0770: what stops the pickup or the return, the Admin override (staff ask), a past trip, the requests waiting */}
       {(section === 'overview' || section === 'car') && (can.handover || can.admin) && ['offered', 'pending_payment', 'confirmed', 'on_rent'].includes(b.status) && <HandoverOverride booking={b.id} userId={user.id} aal={aal} refresh={[base]} />}
@@ -480,12 +489,13 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
           <div className={can.admin ? 'adm-cols adm-cols--2' : undefined}>
             <Card title="The request as sent">
               <Kv rows={[['Pickup', t(b.request_sent.pickup_at)], ['Return', t(b.request_sent.return_at)], ['Note', String(b.request_note ?? '')],
-                ...(reqNotes.length ? [['Notes added', <div key="rn" className="stack" data-testid="request-notes">{reqNotes.map((n) => <p key={n.id} className="small"><span className="muted">{t(n.at)}</span> {n.body}</p>)}</div>]] as Array<[string, React.ReactNode]> : []),
+                ...(b.request_sent.kiosk ? [['Sent from', 'The customer tablet, in the shop']] as Array<[string, React.ReactNode]> : []),
+                ...(reqNotes.length ? [['Notes added', <div key="rn" className="stack" data-testid="request-notes">{newestFirst(reqNotes, 'at').map((n) => <p key={n.id} className="small"><span className="muted">{t(n.at)}</span> {n.body}</p>)}</div>]] as Array<[string, React.ReactNode]> : []),
                 ['Renter', renterContact ? <>{renterContact('renter-phone')} · {b.renter?.bookings ? `${b.renter.bookings} past bookings` : 'first booking'}{b.renter?.is_blocked ? <b className="adm-late"> blocked</b> : null}</>
                   : `${b.renter?.legal_name ?? ''}${b.renter?.bookings ? `, ${b.renter.bookings} past bookings` : ', first booking'}`],
                 // 2026-10-28: the renter's phone and email, to call or write to them (customer service and Sales)
                 ...(can.admin ? [] : [['Phone', b.renter?.mobile ? <ContactButtons phone={b.renter.mobile} name={b.renter.legal_name} booking={b.booking_number} look="link" inbox={inbox} testId="request-renter-phone">{b.renter.mobile}</ContactButtons> : null],
-                  ['Email', b.renter?.email ? <RequestMail email={b.renter.email} testId="request-renter-email" /> : null]] as Array<[string, React.ReactNode]>),
+                  ['Email', b.renter?.email ? <RequestMail email={b.renter.email} href={`${base}?tab=messages`} testId="request-renter-email" /> : null]] as Array<[string, React.ReactNode]>),
                 ['Offer', b.current_offer_version ? `version ${b.current_offer_version}${b.offer_expires_at ? `, open until ${t(b.offer_expires_at)}` : ''}` : 'not sent yet'],
                 ...(can.admin ? [['Came from', came ? <MarketingSource key="mk" m={came} booking={b.booking_number} refresh={refresh} /> : ''],
                   ['Sales credit', credit ? <SalesCreditLine key="sc" c={credit} booking={b.booking_number} refresh={refresh} /> : '']] as Array<[string, React.ReactNode]>
@@ -503,7 +513,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
             : <span>Requests, offers and payment are fine; the car cannot be handed over until the insurer confirms it (the car&apos;s onboarding).</span>}</p>}
           {/* the renter's licence, uploaded with the request (0130) */}
           {can.renterDocs && <RenterDocs b={b} refresh={[base]} admin={can.admin} />}
-          <ClaimGate testId="claim-gate-review" explain><BookingReview warnings={hasWarnings(sendChecks)} key={revertOk ? `revert-${revertOk.version}` : 'review'} revert={revertOk} ourAddr={site} ownerTrip={!notOwner} b={b} insurers={ins.rows} insurerRates={insurerCard?.rates ?? []} kmChoices={km.rows.map((k) => k.km_per_day)} offerHours={settings?.program.offer_expiry_hours ?? 12}
+          <ClaimGate testId="claim-gate-review" explain><BookingReview warnings={hasWarnings(sendChecks)} key={revertOk ? `revert-${revertOk.version}` : 'review'} revert={revertOk} ourAddr={site} ownerTrip={!notOwner} noCredit={!can.admin && fn !== 'sales'} b={b} insurers={ins.rows} insurerRates={insurerCard?.rates ?? []} kmChoices={km.rows.map((k) => k.km_per_day)} offerHours={settings?.program.offer_expiry_hours ?? 12}
             editable={['requested', 'offered'].includes(b.status) || (b.status === 'pending_payment' && can.editOfferPending)} /></ClaimGate>
         </>
       )}
@@ -560,7 +570,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
           <Card title="Add-ons" testId="booking-addons-card"><BookingAddons items={b.addons ?? []} status={b.status} refresh={[base]} canRemove={can.addonRemove} /></Card>
           {/* REQ-686/queue note: the winter tire fee form lives on the Money tab with the other fees; the overview shows one line */}
           {winterLine && <p className="small" data-testid="booking-winter-line">{winterLine}</p>}
-          {b.tasks.length > 0 && <Card title="Open tasks"><Table rows={b.tasks} empty="No open tasks." cols={[{ key: 'title', label: 'Task', className: 'wrap' }, { key: 'queue', label: 'Queue' }, { key: 'due_at', label: 'Due', render: (r) => t(r.due_at) }]} /></Card>}
+          {b.tasks.length > 0 && <Card title="Open tasks"><Table order="To do: what is due first" rows={b.tasks} empty="No open tasks." cols={[{ key: 'title', label: 'Task', className: 'wrap' }, { key: 'queue', label: 'Queue' }, { key: 'due_at', label: 'Due', render: (r) => t(r.due_at) }]} /></Card>}
         </div>
       )}
       {/* r49 (3610): the e-Transfer the renter sent; the overview says it waits, the Money tab holds the card */}
@@ -580,7 +590,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
                   customer service and Sales while Program settings let them change fees */}
               {mayWinter && <details key="bm-winter" className="pt-card adm-card" data-testid="booking-winter-card-box"><summary className="small"><b>Winter tire fee</b>: {(b.addons ?? []).find((a) => a.code === 'winter_tire') ? `${money(Number((b.addons ?? []).find((a) => a.code === 'winter_tire')!.unit_price_cents), { cents: true })} a day` : 'none'} · Edit</summary>
                 <WinterTireCard booking={b.booking_number} addons={b.addons ?? []} insurer={insurerBilled} /></details>}
-              {payments?.some((r) => r.status === 'failed') && <Card key="bm-failed" title="Card payments that failed"><Table rows={payments.filter((r) => r.status === 'failed')} empty="No payments."
+              {payments?.some((r) => r.status === 'failed') && <Card key="bm-failed" title="Card payments that failed"><Table list="booking-failed-payments" rows={payments.filter((r) => r.status === 'failed')} empty="No payments."
                 cols={[{ key: 'created_at', label: 'When', render: (r) => t(r.created_at) }, { key: 'purpose', label: 'Purpose' }, ...(can.admin ? [{ key: 'method', label: 'Method' }] : []), { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'card_last4', label: 'Card' },
                   // r44: what became of the attempt, from real money only: settled by a payment recorded another way, nothing
                   // owing any more, or still open (then the button records a payment received another way)
@@ -596,7 +606,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
               {payments && <div key="bm-refunds-box" className="stack" data-testid="bm-refunds"><div className="row"><b className="small">Refunds</b>
                 {can.admin ? (payments.length > 0 && <Act action="request_refund" payload={P} label="Refund" testId="new-refund" fields={refundFields()} refresh={[base]} />)
                   : can.refund && <Act action="request_refund" payload={P} label="Refund" testId="request-refund" fields={refundFields()} refresh={[base]} done="Refund requested." />}</div>
-                {(b.refunds ?? []).length > 0 && <Table rows={b.refunds ?? []} testId="refunds" empty="No refunds." cols={[{ key: 'created_at', label: 'Requested', render: (r) => t(r.created_at) }, { key: 'reason', label: 'Reason', render: (r) => (can.admin ? String(r.reason ?? '') : label(r.reason)) }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) },
+                {(b.refunds ?? []).length > 0 && <Table list="booking-refunds" rows={b.refunds ?? []} testId="refunds" empty="No refunds." cols={[{ key: 'created_at', label: 'Requested', render: (r) => t(r.created_at) }, { key: 'reason', label: 'Reason', render: (r) => (can.admin ? String(r.reason ?? '') : label(r.reason)) }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) },
                   { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)}>{!can.admin && r.status === 'pending_approval' ? 'Waiting for an Admin' : undefined}</Badge> }, { key: 'due_by', label: 'Due by' },
                   ...(can.refundApprove ? [{ key: 'act', label: '', render: (r: R) => r.status === 'pending_approval' ? <Act action="refund_approve" payload={{ id: r.id }} label="Approve (within my limit)" refresh={[base]} /> : null }] : [])]} />}</div>}
             </>}
@@ -648,26 +658,26 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
             salespeople={(credit?.options ?? []).filter((o) => o.sales ?? o.function === 'sales').map((o) => [o.id, o.name] as [string, string])} />}
           {/* r48 FE (3190): the evidence of every fee, and the return charges */}
           {notOwner && <FeeEvidence userId={user.id} aal={aal} booking={b.booking_number} bookingId={b.id} status={String(b.status)} admin={can.admin} refresh={[base]} />}
-          {!moneyByPart && payments && <Card title="Payments"><Table rows={payments} empty="No payments." cols={[{ key: 'created_at', label: 'When', render: (r) => t(r.created_at) }, { key: 'purpose', label: 'Purpose' }, { key: 'kind', label: 'Kind' }, ...(can.admin ? [{ key: 'method', label: 'Method' }] : []), { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }]} />
+          {!moneyByPart && payments && <Card title="Payments"><Table list="booking-payments" rows={payments} empty="No payments." cols={[{ key: 'created_at', label: 'When', render: (r) => t(r.created_at) }, { key: 'purpose', label: 'Purpose' }, { key: 'kind', label: 'Kind' }, ...(can.admin ? [{ key: 'method', label: 'Method' }] : []), { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }]} />
             {can.manualPayments && <><ManualPaymentList rows={manual} canVoid={can.voidRecords} {...(can.voidRecords ? { refresh: [base] } : { docBase: '/staff/documents' })} /><ManualPaymentForm booking={b.id} number={b.booking_number} balance={0} today={today} refresh={[base]} label="Record a payment received another way" /></>}</Card>}
           <OwnerDeductionsPanel userId={user.id} aal={aal} va={fn} booking={b.booking_number} refresh={refresh} />
           {payments && !can.admin && can.statement && b.status === 'returned' && <Card title="Statement"><Act action="issue_booking_statement" payload={P} label="Issue the final statement" confirm="Issue the Check-out statement from the assessed lines. Damage lines wait for an Admin." refresh={[base]} /></Card>}
           {can.admin && <Card title="Documents"><GeneratedFiles bookingId={b.id} /></Card>}
-          {can.admin && <Card title="Statements"><Table rows={b.statements ?? []} empty="No statements." cols={[{ key: 'statement_number', label: 'Number' }, { key: 'kind', label: 'Kind' }, { key: 'issued_at', label: 'Issued', render: (r) => t(r.issued_at) }, { key: 'charges_cents', label: 'Charges', num: true, render: (r) => $(r.charges_cents) }, { key: 'charged_to_card_cents', label: 'To card', num: true, render: (r) => $(r.charged_to_card_cents) }]} /></Card>}
-          {can.admin && <Card title="Offers"><Table rows={b.offers ?? []} empty="No offers." cols={[{ key: 'version', label: 'Version' }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'sent_at', label: 'Sent', render: (r) => t(r.sent_at) }, { key: 'expires_at', label: 'Expires', render: (r) => t(r.expires_at) }, { key: 'total_cents', label: 'Total', num: true, render: (r) => $(r.total_cents) }, { key: 'message', label: 'Message', className: 'wrap' }]} /></Card>}
+          {can.admin && <Card title="Statements"><Table list="booking-statements" rows={b.statements ?? []} empty="No statements." cols={[{ key: 'statement_number', label: 'Number' }, { key: 'kind', label: 'Kind' }, { key: 'issued_at', label: 'Issued', render: (r) => t(r.issued_at) }, { key: 'charges_cents', label: 'Charges', num: true, render: (r) => $(r.charges_cents) }, { key: 'charged_to_card_cents', label: 'To card', num: true, render: (r) => $(r.charged_to_card_cents) }]} /></Card>}
+          {can.admin && <Card title="Offers"><Table list="booking-offers" rows={b.offers ?? []} empty="No offers." cols={[{ key: 'version', label: 'Version' }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'sent_at', label: 'Sent', render: (r) => t(r.sent_at) }, { key: 'expires_at', label: 'Expires', render: (r) => t(r.expires_at) }, { key: 'total_cents', label: 'Total', num: true, render: (r) => $(r.total_cents) }, { key: 'message', label: 'Message', className: 'wrap' }]} /></Card>}
         </div>
       )}
       {on('changes') && can.extras && (
         <div className="stack">
           {b.status === 'confirmed' && b.bill_to === 'renter' && <Card title="Propose a change" testId="propose-card"><ProposeChange booking={b.id} number={b.booking_number} pickupAt={b.pickup_at} returnAt={b.return_at} vehicleId={b.vehicle_id} rentalCents={Number(b.rental_charge_cents ?? 0)} refresh={[base]} /></Card>}
-          <Card title="Change requests"><Table rows={b.change_requests} testId="change-requests" empty="No change requests." cols={[{ key: 'created_at', label: 'When', render: (r) => t(r.created_at) }, { key: 'requested_by_role', label: 'From' }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
+          <Card title="Change requests"><Table list="booking-changes" rows={b.change_requests} testId="change-requests" empty="No change requests." cols={[{ key: 'created_at', label: 'When', render: (r) => t(r.created_at) }, { key: 'requested_by_role', label: 'From' }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
             { key: 'note', label: 'Reason', className: 'wrap' }, { key: 'accept_by', label: 'Answer by', render: (r) => t(r.accept_by) }, { key: 'total_difference_cents', label: 'Difference', num: true, render: (r) => $(r.total_difference_cents) },
             { key: 'act', label: 'Decide', render: (r) => r.status === 'requested' ? <span className="adm-actions"><Act action="approve_change" payload={{ request: r.id }} label="Approve" variant="primary" refresh={[base]} /><Act action="decline_change" payload={{ request: r.id }} label="Decline" fields={[{ name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={[base]} /></span>
               : r.status === 'proposed' ? <Act action="change_withdraw" payload={{ request: r.id }} label="Withdraw" confirm="The renter can no longer accept this change. The booking stays as it is." refresh={[base]} testId="change-withdraw" />
               : can.admin && r.status === 'approved' && !r.renter_agreed_at ? <Act action="decline_change" payload={{ request: r.id }} label="Withdraw the approval" fields={[{ name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={[base]} /> : null }]} /></Card>
-          <Card title="Extensions"><Table rows={b.extensions} empty="No extensions." cols={[{ key: 'seq', label: 'No.' }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'new_return_at', label: 'New return', render: (r) => t(r.new_return_at) }, { key: 'total_cents', label: 'Total', num: true, render: (r) => $(r.total_cents) },
+          <Card title="Extensions"><Table list="booking-extensions" rows={b.extensions} empty="No extensions." cols={[{ key: 'seq', label: 'No.' }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'new_return_at', label: 'New return', render: (r) => t(r.new_return_at) }, { key: 'total_cents', label: 'Total', num: true, render: (r) => $(r.total_cents) },
             { key: 'act', label: 'Decide', render: (r) => r.status === 'requested' ? <span className="adm-actions"><Act action="approve_extension" payload={{ extension: r.id }} label={can.admin ? 'Approve' : 'Approve and send the pay link'} variant="primary" refresh={[base]} /><Act action="decline_extension" payload={{ extension: r.id }} label="Decline" fields={[{ name: 'reason', label: 'Reason', type: 'text' }]} refresh={[base]} /></span> : null }]} /></Card>
-          <Card title="Questions to the renter"><Table rows={b.info_requests} empty="No questions." cols={[{ key: 'asked_at', label: 'Asked', render: (r) => t(r.asked_at) }, { key: 'question', label: 'Question', className: 'wrap' }, { key: 'status', label: 'Status' }, { key: 'reply', label: 'Reply', className: 'wrap' }]} /></Card>
+          <Card title="Questions to the renter"><Table list="booking-questions" rows={b.info_requests} empty="No questions." cols={[{ key: 'asked_at', label: 'Asked', render: (r) => t(r.asked_at) }, { key: 'question', label: 'Question', className: 'wrap' }, { key: 'status', label: 'Status' }, { key: 'reply', label: 'Reply', className: 'wrap' }]} /></Card>
         </div>
       )}
       {/* r35 (0850): one Activity log in place of the messages, timeline, calls, visits and emails cards; the email form under it */}
@@ -679,12 +689,12 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {section === 'documents' && (
         <div className="adm-cols adm-cols--2" id="bk-documents" data-testid="booking-documents-section">
           {can.renterDocs && ['pending_payment', 'confirmed', 'on_rent', 'requested', 'offered'].includes(b.status) && <RenterDocs b={b} refresh={[base]} admin={can.admin} />}
-          <Card title="Drivers"><Table rows={b.drivers} empty="No drivers." cols={[{ key: 'full_name', label: 'Name' }, { key: 'role', label: 'Role' }, ...(can.admin ? [{ key: 'age_band', label: 'Age band' }, { key: 'licence_last4', label: 'Licence' }, { key: 'accepted_at', label: 'Accepted', render: (r: R) => t(r.accepted_at) },
+          <Card title="Drivers"><Table order="the renter, then the other drivers" rows={b.drivers} empty="No drivers." cols={[{ key: 'full_name', label: 'Name' }, { key: 'role', label: 'Role' }, ...(can.admin ? [{ key: 'age_band', label: 'Age band' }, { key: 'licence_last4', label: 'Licence' }, { key: 'accepted_at', label: 'Accepted', render: (r: R) => t(r.accepted_at) },
             { key: 'identity_verified_on', label: 'Identity', render: (r: R) => r.identity_verified_on ? `Verified${r.identity_method === 'in_person' ? ' in person' : ''}`
               : can.verifyInPerson && ['confirmed', 'pending_payment'].includes(String(b.status)) ? <Act ops action="verify_driver_in_person" payload={{ booking_driver_id: r.id }} label="Verified in person" testId={`verify-in-person-${String(r.role)}`} refresh={[base]}
                   fields={[{ name: 'note', label: 'What you checked (the licence seen, its number, the face matched)', type: 'text', required: true }]} /> : 'Not verified' }] : [])]} /></Card>
           {notOwner && <Card title="Photos and files" testId="booking-files-card"><BookingFilesCard bookingId={String(b.id)} staff /></Card>}
-          {can.admin && <Card title="Documents"><Table rows={b.documents ?? []} empty="No documents." cols={[{ key: 'title', label: 'Title', render: (r) => <Link prefetch={false} className="link" href={`/admin/documents/${r.id}`}>{String(r.title ?? label(r.kind))}</Link> }, { key: 'kind', label: 'Kind', render: (r) => label(r.kind) }, { key: 'created_at', label: 'Added', render: (r) => t(r.created_at) }]} /></Card>}
+          {can.admin && <Card title="Documents"><Table list="booking-documents" rows={b.documents ?? []} empty="No documents." cols={[{ key: 'title', label: 'Title', render: (r) => <Link prefetch={false} className="link" href={`/admin/documents/${r.id}`}>{String(r.title ?? label(r.kind))}</Link> }, { key: 'kind', label: 'Kind', render: (r) => label(r.kind) }, { key: 'created_at', label: 'Added', render: (r) => t(r.created_at) }]} /></Card>}
           {can.driverLinks && <Card title="Additional drivers' signing links"><DriverLinks rows={driverLinks} refresh={[base]} /></Card>}
           {/* 0720: no new signature on paper (every agreement is signed in the portal); one recorded before stays readable */}
           {can.paperSignatures && paper.length > 0 && <Card title="Signed on paper (before November 2026)" testId="booking-paper"><div className="stack">

@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { color, font, space, TOUCH, type } from '@/theme';
@@ -131,7 +132,7 @@ export const CarCopyPanel: ClientComp<{ d: CarCopyData | null; slug?: string | n
 // ---------------------------------------------------------------- vehicles/Registration.tsx
 type RegistrationData = { vehicle_id: string; vin: string | null; year: number | null; body_type: string | null; trim: string | null; permit_number: string | null; sticker_expires_on: string | null;
   ssc?: { number: string | null; issued_on: string | null; expires_on: string | null }; documents: Array<{ id: string; kind: string; title: string; created_at: string; by: string | null }> };
-const KINDS: Array<[string, string]> = [['ownership_permit', 'Ownership permit'], ['safety_certificate', 'Safety Standards Certificate'], ['owner_insurance_proof', 'Owner’s insurance'], ['other', 'Other document']];
+const KINDS: Array<[string, string]> = [['ownership_permit', 'Registration (ownership permit)'], ['safety_certificate', 'Safety Standards Certificate'], ['owner_insurance_proof', 'Owner’s insurance'], ['other', 'Other document']];
 
 /** Upload one document of a car (vehicle-registration.ts uploadVehicleDocument), as the website's form sends it. */
 export async function uploadDoc(fn: ReturnType<typeof useCall>['fn'], vehicle: string, kind: string, file: Picked, ssc?: { number: string; issued_on: string; expires_on: string }) {
@@ -165,7 +166,7 @@ export const Registration: ClientComp<{ d: RegistrationData }> = ({ p: { d }, ct
       })} />
       <Msg r={msg} />
       <Text accessibilityRole="header" style={[type.h3, { marginVertical: space.sm }]}>Documents</Text>
-      {d.documents.length ? <View testID="reg-docs">{d.documents.map((x) => (
+      {d.documents.length ? <View testID="reg-docs">{newestFirst(d.documents, 'created_at').map((x) => (
         <Pressable key={x.id} accessibilityRole="link" onPress={() => ctx.open(`/admin/documents/${x.id}`)} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
           <Text style={type.small}><Text style={{ color: color.red, fontFamily: font.semi }}>{x.title}</Text> ({new Date(x.created_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })}{x.by ? `, ${x.by}` : ''})</Text>
         </Pressable>))}</View> : <Line muted>No document on the car yet.</Line>}
@@ -185,6 +186,7 @@ export const Registration: ClientComp<{ d: RegistrationData }> = ({ p: { d }, ct
         if (r.ok) { setFile(null); ctx.reload(); }
       })} />
       <Msg r={up} />
+      <Button label="Upload registrations for many cars" variant="ghost" onPress={() => ctx.open('/admin/ownership-documents')} testID="reg-many-link" />
     </Section>
   );
 };

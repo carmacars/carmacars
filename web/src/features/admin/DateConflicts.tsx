@@ -29,7 +29,7 @@ export function DateConflicts({ items, base = '/admin/bookings', self }: { items
     <>
       {self?.placeholder && <p className="small muted dc-lead">This booking is a placeholder: nothing below keeps it off the car, and it keeps nothing off.</p>}
       <ul className="adm-list dc-list" data-testid="date-conflicts">
-        {sorted.map((c) => (
+        {/* order: the clash that starts first */ sorted.map((c) => (
           <li key={`${c.type}${c.id}`} className={`dc dc--${c.kind}${c.holds ? ' is-holding' : ''}`} data-kind={c.kind}>
             <span className="dc__what">
               <span className={`dc__kind dc__kind--${c.kind}`}>{KIND[c.kind]}</span>

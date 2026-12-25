@@ -111,3 +111,14 @@ test('earlier builds\' static files are kept 8 days across deploys, then removed
   assert.equal(keepAssets(c, undefined), null);
   fs.rmSync(t, { recursive: true, force: true });
 });
+
+test('REQ-1302: an answer that stopped before the page woke up reloads it once; after that the page handles it', async () => {
+  const message = 'Minified React error #412; visit https://react.dev/errors/412';
+  for (const [awake, reloads] of [[false, 1], [true, 0]] as const) for (const kind of ['error', 'unhandledrejection']) {
+    const { w } = fakeWindow();
+    if (awake) (w as { __ccKeep?: () => void }).__ccKeep = () => undefined;
+    w.fire(kind, kind === 'error' ? { target: w, message: `Uncaught Error: ${message}` } : { reason: new Error(message) });
+    await tick();
+    assert.equal(w.location.reloads, reloads);
+  }
+});

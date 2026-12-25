@@ -11,26 +11,24 @@ export const GROUPS: Array<[GroupBy, string]> = [['none', 'No groups'], ['class'
 export type AvailFilter = '' | 'free_now' | 'free_today' | 'free_all' | 'out' | 'busy' | 'off';
 export const AVAIL_FILTERS: Array<[AvailFilter, string]> = [['', 'Any availability'], ['free_now', 'Available now'], ['free_today', 'Free today'], ['free_all', 'Free every day shown'],
   ['out', 'Out or booked now'], ['busy', 'Blocked, in shop or on hold'], ['off', 'Not bookable']];
-export interface FleetFilter { status: string; cls: string; owner: string; avail: AvailFilter }
-export const NO_FILTER: FleetFilter = { status: '', cls: '', owner: '', avail: '' };
+/** Whose car, make, model and class are the shared car filter's (REQ-1356). */
+export interface FleetFilter { status: string; avail: AvailFilter }
+export const NO_FILTER: FleetFilter = { status: '', avail: '' };
 
 const words = (s: string) => { const t = s.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 export const statusWords = (s: string) => (s === 'out_of_service' ? 'In shop' : words(s));
 const AVAIL_WORDS: Record<Avail['kind'], string> = { free: 'Available now', out: 'Out or booked now', busy: 'Blocked, in shop or on hold', off: 'Not bookable' };
 const AVAIL_ORDER: Array<Avail['kind']> = ['free', 'out', 'busy', 'off'];
 
-/** The values a filter offers, from the cars on the calendar: [value, words, how many cars], most cars first for owners. */
-export function options(cars: FleetCar[], of: 'status' | 'class' | 'owner'): Array<[string, string, number]> {
+/** The car statuses to filter by: [value, words, how many cars]. */
+export function statusOptions(cars: FleetCar[]): Array<[string, string, number]> {
   const n = new Map<string, number>();
-  for (const c of cars) { const k = of === 'status' ? c.status : of === 'class' ? c.class ?? '' : c.owner ?? ''; if (k) n.set(k, (n.get(k) ?? 0) + 1); }
-  const rows = [...n].map(([k, count]) => [k, of === 'owner' ? k : statusWords(k), count] as [string, string, number]);
-  return rows.sort((a, b) => (of === 'owner' ? b[2] - a[2] : 0) || a[1].localeCompare(b[1]));
+  for (const c of cars) if (c.status) n.set(c.status, (n.get(c.status) ?? 0) + 1);
+  return [...n].map(([k, count]) => [k, statusWords(k), count] as [string, string, number]).sort((a, b) => a[1].localeCompare(b[1]));
 }
 
 export function passes(c: FleetCar, a: Avail | undefined, f: FleetFilter): boolean {
   if (f.status && c.status !== f.status) return false;
-  if (f.cls && (c.class ?? '') !== f.cls) return false;
-  if (f.owner && (c.owner ?? '') !== f.owner) return false;
   if (!f.avail) return true;
   if (!a) return false;
   if (f.avail === 'free_now') return a.kind === 'free';
@@ -38,7 +36,7 @@ export function passes(c: FleetCar, a: Avail | undefined, f: FleetFilter): boole
   if (f.avail === 'free_all') return a.freeAll;
   return a.kind === f.avail;
 }
-export const filterCount = (f: FleetFilter) => [f.status, f.cls, f.owner, f.avail].filter(Boolean).length;
+export const filterCount = (f: FleetFilter) => [f.status, f.avail].filter(Boolean).length;
 
 export interface Group<T> { key: string; label: string; cars: T[]; free: number }
 /** The cars in groups (one group with an empty key when there is no grouping). The cars keep their order inside a group;

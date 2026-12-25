@@ -1,9 +1,11 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { space, type } from '@/theme';
 import { Button, Card, Chip, Field, H3, Notice, Row, Small, Wrap } from '@/ui/kit';
 import type { ClientComp, ClientCtx as ScreenCtx } from '../types';
 import { Select, useCall, useRun } from '../booking/parts';
+import { More } from './parts';
 
 // The monthly money sync and Unmatched payments of Finance (web features/finance/MoneySync.tsx, REQ-977, and Unmatched.tsx,
 // REQ-976, REQ-1064; REQ-1131: every website feature in the app): the same actions through the same door (ops_do).
@@ -76,8 +78,10 @@ function MatchOne({ r, ctx }: { r: Manual; ctx: ScreenCtx }) {
       <Button label="Match" size="sm" disabled={pending || !booking.trim()} onPress={() => match(false)} testID="um-match" />
       {warn ? <Notice tone="warn"><View style={{ gap: space.xs }}>{warn.map((w, i) => <Text key={i} style={type.body}>{`• ${w}`}</Text>)}
         <Button label="Match anyway" size="sm" disabled={pending} onPress={() => match(true)} /></View></Notice> : null}
-      <Field label="Not a renter's payment: what is it?" value={reason} onChangeText={setReason} />
-      <Button label="Set aside" variant="outline" size="sm" disabled={pending || reason.trim().length < 3} onPress={() => aside(false)} />
+      <More label="Not a renter's payment" testID={`um-aside-${r.id}`}>
+        <Field label="What it is" value={reason} onChangeText={setReason} />
+        <Button label="Set aside" variant="outline" size="sm" disabled={pending || reason.trim().length < 3} onPress={() => aside(false)} />
+      </More>
       <Said m={msg} />
     </View>
   );
@@ -141,7 +145,7 @@ export const Unmatched: ClientComp<{ v: UnmatchedView; page: string; admin: bool
           </View>))}
       </Card>
       {(v.etransfers_set_aside?.length ?? 0) > 0 ? <Card><H3>e-Transfer notices set aside</H3>
-        {v.etransfers_set_aside!.map((e) => (
+        {newestFirst(v.etransfers_set_aside!, 'sent_at').map((e) => (
           <View key={e.receipt_number} style={{ gap: space.xs, paddingVertical: space.sm }}>
             <Text style={type.body}><Text style={type.label}>{$(e.amount_cents)}</Text> · {e.receipt_number}{e.sender_name ? ` · from ${e.sender_name}` : ''}{e.sent_at ? ` · ${e.sent_at.slice(0, 10)}` : ''}{e.reason ? ` · ${e.reason}` : ''}</Text>
             <SetAsideNotice e={e} ctx={ctx} />
@@ -149,7 +153,7 @@ export const Unmatched: ClientComp<{ v: UnmatchedView; page: string; admin: bool
       </Card> : null}
       <Card><H3>Bank deposits not matched</H3>
         {v.bank.length === 0 ? <Small>None.</Small> : <>
-          {v.bank.map((b) => <Text key={b.id} style={type.body}>{b.posted_on} · {$(b.amount_cents)} · {b.description}</Text>)}
+          {/* order: the longest waiting first */ v.bank.map((b) => <Text key={b.id} style={type.body}>{b.posted_on} · {$(b.amount_cents)} · {b.description}</Text>)}
           <Button label="Match them on Bank lines" variant="text" onPress={() => ctx.open(`${p.page}?tab=bank&status=unmatched`)} />
         </>}
       </Card>

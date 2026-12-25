@@ -24,6 +24,7 @@ Roles: CS is Customer service. Decisions come from the staff pages that exist to
 | team | yes /staff/schedule | yes /staff/schedule | yes /staff/timesheet | yes /staff/schedule | yes /staff/field/shifts |
 | meetings | yes /staff/academy | yes /staff/academy | yes /staff/academy | yes /staff/academy | yes /staff/academy |
 | health | yes /staff/bug-reports | yes /staff/bug-reports | yes /staff/bug-reports | yes /staff/bug-reports | no: field staff report a problem from the app's button |
+| documents | yes /staff/send-to-sign | yes /staff/send-to-sign | yes /staff/send-to-sign | yes /staff/send-to-sign | yes /staff/send-to-sign |
 | ads | no: not CS work | no: not Fleet work | no: not Finance work | yes /staff/marketing | no: not field work |
 | channels | no: not CS work | no: not Fleet work | no: not Finance work | yes /staff/marketing | no: not field work |
 | /admin | yes /staff | yes /staff | yes /staff | yes /staff | yes /staff/field |
@@ -41,4 +42,3 @@ Roles: CS is Customer service. Decisions come from the staff pages that exist to
 | /admin/marketing/recruit | no: not CS work | no: not Fleet work | no: not Finance work | yes /staff/recruits | no: not field work |
 | /admin/tolls | no: tolls are matched by Finance | no: not Fleet work | yes /staff/tolls | no: not Sales work | no: not field work |
 | /admin/settings | no: Admin only | no: Admin only | no: Admin only | no: Admin only | no: Admin only |
-| /admin/company-documents | no: Admin only | no: Admin only | no: Admin only | no: Admin only | no: Admin only |

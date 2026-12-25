@@ -63,8 +63,8 @@ function EmailSignInForm({ idPrefix, next, onUsePhone }: { idPrefix: string; nex
       <Field float id={`${idPrefix}-email`} label={AUTH.email} error={e.email}><input ref={email} className="input" placeholder=" " id={`${idPrefix}-email`} name="email" type="email" autoComplete="username" aria-invalid={!!e.email || undefined} aria-describedby={describedBy(`${idPrefix}-email`, e.email)} onInput={() => clear('email')} /></Field>
       <Field float id={`${idPrefix}-pass`} label={AUTH.password} error={e.password}><PasswordInput className="input" placeholder=" " id={`${idPrefix}-pass`} name="password" autoComplete="current-password" aria-invalid={!!e.password || undefined} aria-describedby={describedBy(`${idPrefix}-pass`, e.password)} onInput={() => clear('password')} /></Field>
       <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={pending}>{pending ? AUTH.signingIn : AUTH.signIn}</button>
-      <p className="row small" style={{ flexWrap: 'wrap', gap: 'var(--s-4)' }}><Link className="link" href="/reset-password">{AUTH.forgot}</Link>
-        <button type="button" className="link" onClick={onUsePhone} data-testid="use-phone">{AUTH.usePhone}</button></p>
+      <p className="row small" style={{ flexWrap: 'wrap', gap: 'var(--s-4)' }}><Link className="link link--tap" href="/reset-password">{AUTH.forgot}</Link>
+        <button type="button" className="link link--tap" onClick={onUsePhone} data-testid="use-phone">{AUTH.usePhone}</button></p>
     </form>
   );
 }
@@ -113,7 +113,7 @@ function EmailSignUpForm({ minAge, onUsePhone }: { minAge: string; onUsePhone: (
       <Turnstile action="sign_up" />
       <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={pending} data-guide="su-submit">{pending ? AUTH.creating : AUTH.create}</button>
       <SavedAsYouType />
-      <p className="small"><button type="button" className="link" onClick={onUsePhone} data-testid="use-phone">{AUTH.signUpPhone}</button></p>
+      <p className="small"><button type="button" className="link link--tap" onClick={onUsePhone} data-testid="use-phone">{AUTH.signUpPhone}</button></p>
     </form>
   );
 }

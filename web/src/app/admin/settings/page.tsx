@@ -20,7 +20,7 @@ export default async function Settings() {
   return (
     <>
       <PageHead title="Settings" kicker="Changes reach the public site at once" purpose="Everything you can change without a developer. Type to find one." />
-      {s.problems.length > 0 && <Card title="Setup checklist" tone="warn"><ul className="small">{s.problems.map((p) => <li key={p.message}>{p.message}{p.href && <> <Link prefetch={false} className="link" href={p.href}>Open</Link></>}</li>)}</ul><Link prefetch={false} className="link small" href="/admin/settings/site">Open site settings</Link></Card>}
+      {s.problems.length > 0 && <Card title="Setup checklist" tone="warn"><ul className="adm-list">{s.problems.map((p) => <li key={p.message}><span>{p.message}</span>{p.href ? <Link prefetch={false} className="link" href={p.href}>Open</Link> : null}</li>)}</ul><Link prefetch={false} className="link small" href="/admin/settings/site">Open site settings</Link></Card>}
       {/* r27: the settings pages in six sections with anchors and a search (the menu now has one Settings link) */}
       <SettingsIndex sections={settingsSections(SECTIONS)} />
     </>

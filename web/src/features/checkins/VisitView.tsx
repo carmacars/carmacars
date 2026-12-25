@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { Card, Kv } from '@/features/admin/ui';
 import { Act } from '@/features/admin/Act';
@@ -58,7 +59,7 @@ export function CheckinVisitView({ d, base, bookingHref }: { d: VisitRead; base:
         </Card>)}
       {d.history.length > 0 && (
         <Card title="Earlier visits" testId="checkin-history">
-          <ul className="ci-list">{d.history.map((h) => (
+          <ul className="ci-list">{newestFirst(d.history, 'due_on').map((h) => (
             <li key={h.id} className="ci-row small"><span>{h.status === 'done' && h.done_at ? dayWords(torontoDay(h.done_at)) : `${h.status}, due ${dayWords(h.due_on)}`}</span>
               <span>{h.status === 'done' ? `${h.odometer_km?.toLocaleString('en-CA') ?? ''} km, ${h.damage_found ? 'damage found' : 'no new damage'}` : h.closed_reason ?? ''}</span></li>))}</ul>
         </Card>)}

@@ -33,13 +33,13 @@ export async function StaffSchedules({ userId, aal, base }: { userId: string; aa
   return (<>
     {v.mine.length > 0 && <Card title="My schedule" testId="my-schedule">
       <ul className="small">{v.mine.map((m) => <li key={m.function}><b>{fnLabel(m.function)}:</b> {scheduleWords(m.schedule)}{m.schedule.user_id ? ' (your own)' : ''}</li>)}</ul>
-      <Table<Record<string, unknown>> testId="my-week" rows={v.my_week as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.day)} cols={[
+      <Table<Record<string, unknown>> order="the week, day by day" testId="my-week" rows={v.my_week as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.day)} cols={[
         { key: 'day', label: 'Day', render: (r) => day(String(r.day)) },
         { key: 'shifts', label: 'Hours', render: (r) => { const s = r.shifts as View['my_week'][number]['shifts']; return s.length ? s.map((x) => `${hm(x.starts_at)} to ${hm(x.ends_at)}`).join(', ') : 'Off'; } }]} />
       <p className="small muted">Clock in when you start and out when you stop. A clock-in more than {v.late_grace_minutes} minutes after the start counts as late. Breaks are at your discretion.</p>
     </Card>}
     <Card title="Today" testId="duty-board">
-      <Table<BoardRow & Record<string, unknown>> rows={v.board as Array<BoardRow & Record<string, unknown>>} rowKey={(r) => r.user_id} empty="No office staff yet." cols={[
+      <Table<BoardRow & Record<string, unknown>> order="today's team, one row a person" rows={v.board as Array<BoardRow & Record<string, unknown>>} rowKey={(r) => r.user_id} empty="No office staff yet." cols={[
         { key: 'name', label: 'Staff member' }, { key: 'functions', label: 'Role', render: (r) => r.functions.map(fnLabel).join(', ') },
         { key: 'today', label: 'Scheduled', render: (r) => (r.today.scheduled && r.today.starts_at && r.today.ends_at ? `${hm(r.today.starts_at)} to ${hm(r.today.ends_at)}` : 'Off') },
         { key: 'first_in', label: 'First in', render: (r) => (r.today.first_in ? t(r.today.first_in) : '') },
@@ -47,7 +47,7 @@ export async function StaffSchedules({ userId, aal, base }: { userId: string; aa
     </Card>
     <FieldTodayCard rows={v.field_today ?? []} />
     <Card title="Role schedules" testId="role-schedules">
-      <Table<Schedule & Record<string, unknown>> rows={v.defaults as Array<Schedule & Record<string, unknown>>} rowKey={(r) => r.id} cols={[
+      <Table<Schedule & Record<string, unknown>> order="settings: the usual week by function" rows={v.defaults as Array<Schedule & Record<string, unknown>>} rowKey={(r) => r.id} cols={[
         { key: 'function', label: 'Role', render: (r) => fnLabel(r.function) }, { key: 'days', label: 'Schedule', className: 'wrap', render: (r) => scheduleWords(r) },
         { key: 'starts_on', label: 'From', render: (r) => (r.starts_on ? day(r.starts_on) : '') },
         ...(v.admin ? [{ key: 'act', label: '', render: (r: Schedule) => <Act ops action="staff_schedule_save" payload={{ function: r.function }} label="Change" testId={`role-schedule-${r.function}`} refresh={R} done="Schedule saved." fields={fields(r)} /> }] : [])]} />
@@ -57,7 +57,7 @@ export async function StaffSchedules({ userId, aal, base }: { userId: string; aa
         fields={[{ name: 'user_id', label: 'Staff member', type: 'select', required: true, options: v.staff.map((s) => [s.id, s.name] as [string, string]) },
           { name: 'function', label: 'Role', type: 'select', required: true, options: [['cs', 'Customer service'], ['fleet', 'Fleet'], ['finance', 'Finance'], ['sales', 'Sales']] }, ...fields()]} />}>
       <p className="small muted">A person&apos;s own schedule replaces the role&apos;s for them only. Remove it and the role&apos;s applies again.</p>
-      <Table<Schedule & Record<string, unknown>> rows={v.own as Array<Schedule & Record<string, unknown>>} rowKey={(r) => r.id} empty="Everyone follows their role's schedule." cols={[
+      <Table<Schedule & Record<string, unknown>> order="one row a person" rows={v.own as Array<Schedule & Record<string, unknown>>} rowKey={(r) => r.id} empty="Everyone follows their role's schedule." cols={[
         { key: 'name', label: 'Staff member' }, { key: 'function', label: 'Role', render: (r) => fnLabel(r.function) },
         { key: 'days', label: 'Schedule', className: 'wrap', render: (r) => scheduleWords(r) },
         { key: 'act', label: '', render: (r) => <span className="adm-actions">

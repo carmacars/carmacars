@@ -1,15 +1,20 @@
 // The Sales lead list (migration 0950): what the database gives (sales_leads, sales_lead, sales_dashboard) and what a
 // screen makes of it. Pure, so the unit tests cover it; the screens are LeadList.tsx, LeadPage.tsx and SalesDashboard.tsx.
 
+import type { SortKey } from '../../lib/sort.ts';
+
 export type LeadType = 'renter' | 'owner' | 'partner';
 export type Outcome = 'contacted' | 'call_booked' | 'applied' | 'won' | 'lost';
 export interface LeadClaim { by: string; name: string; since: string; until: string; cap: string; mine: boolean }
 /** 2320: a customer service or fleet person handling the lead on a call, for a while; `locked` is true for the person who may not work it meanwhile (Sales) */
 export interface LeadHold { by: string; name: string; first_name: string; role: 'cs' | 'fleet'; role_label: string; since: string; until: string; mine: boolean; locked: boolean }
+/** 7556: one reason a lead is hot; `since` is set when the words hold a time */
+export interface HeatReason { code: string; label: string; since?: string }
 export interface LeadRow {
   id: string; type: LeadType; source: string; source_key: string; kind: string; name: string | null; phone: string | null; email: string | null;
   excerpt: string; vehicle: string | null; created_at: string; status: string; outcome: Outcome | null; outcome_reason: string | null;
-  assigned_to: string | null; assigned_name: string | null; claim: LeadClaim | null; /** 2320 */ hold?: LeadHold | null; priority: number; hot: boolean; value_cents: number | null;
+  assigned_to: string | null; assigned_name: string | null; claim: LeadClaim | null; /** 2320 */ hold?: LeadHold | null; /** 7556 (REQ-1337): app.lead_heat, the order of Hottest first */ priority: number; hot: boolean;
+  /** 7556: on the site or in the chat right now */ live?: boolean; /** 7556: why it is hot, the strongest first */ reasons?: HeatReason[]; value_cents: number | null;
   first_contact_at: string | null; handled_at: string | null; new: boolean;
   /** 2411: the assignment is an Admin's (bulk Assign to): it does not run out and nobody else claims it */ admin_assigned?: boolean;
   /** 5770 (REQ-562): the viewer must claim the lead before Call, Text and Email */ claim_first?: boolean;
@@ -63,6 +68,7 @@ export interface LeadDetail extends LeadRow {
   /** 2330: who helped (customer service, Fleet, Finance...), no money */ helped_by?: Array<{ id: string; name: string; what: string[] }>;
   /** 2870: for an Admin, the Sales people the phone can be shown to */ phone_people?: Person[];
   /** 5772 (REQ-692) */ owner_steps?: OwnerSteps;
+  /** 7450 (REQ-1299): when somebody calls this lead back */ follow_up?: { due_at: string; note: string | null; by: string; mine: boolean } | null;
   /** 3230 */ duplicates?: LeadDuplicate[]; merged?: MergedLead[];
 }
 export interface Figures { claimed: number; won: number; close_rate: number; contacted_pct: number; first_contact_minutes: number | null; expired: number }
@@ -71,8 +77,11 @@ export interface LeadCap { cap: number; wins: number; base: number; per_wins: nu
 export interface TeamRow extends Figures { id: string; name: string; active: number; rank: number; /** 1152 */ cap?: LeadCap }
 /** my_call_minutes for an Admin: each person who called with the site's Call button in the last 40 days, with this month's connected minutes */
 export type CallTeam = Array<{ user_id: string; name: string | null; month: number }>;
-export interface Dashboard { today: Figures; week: Figures; month: Figures; period: 'today' | 'week' | 'month'; team: TeamRow[] | null; active: number; max_active: number; open_pool: number }
-export interface LeadSettings { claim_minutes: Record<LeadType, number>; extend_max_minutes: number; max_active: number; hot_hours: number; updated_at: string; updated_by: string | null; /** 1152 */ claim_cooldown_minutes?: number; /** 2320: empty is the Sales claim window */ lead_cs_hold_minutes?: number | null; lead_cap_base?: number; lead_cap_per_wins?: number; lead_cap_max?: number }
+/** 7450 (REQ-1299): a lead this person said they call back, soonest first */
+export interface FollowUp { lead: string; name: string; due_at: string; due: boolean; note: string | null }
+export interface Dashboard { today: Figures; week: Figures; month: Figures; period: 'today' | 'week' | 'month'; team: TeamRow[] | null; active: number; max_active: number; open_pool: number;
+  /** 7450 */ follow_ups?: FollowUp[]; /** 7450: false until onboarding and the academy are done: no lead shows */ leads_open?: boolean }
+export interface LeadSettings { claim_minutes: Record<LeadType, number>; extend_max_minutes: number; max_active: number; hot_hours: number; /** 7556 */ hot_recent_minutes?: number; hot_alert_minutes?: number; updated_at: string; updated_by: string | null; /** 1152 */ claim_cooldown_minutes?: number; /** 2320: empty is the Sales claim window */ lead_cs_hold_minutes?: number | null; lead_cap_base?: number; lead_cap_per_wins?: number; lead_cap_max?: number }
 
 export const TYPE_LABEL: Record<LeadType, string> = { renter: 'Renter', owner: 'Owner', partner: 'Partner' };
 export const OUTCOME_LABEL: Record<Outcome, string> = { contacted: 'Contacted', call_booked: 'Call booked', applied: 'Applied', won: 'Won', lost: 'Lost' };
@@ -93,6 +102,17 @@ export function age(iso: string, now: number = Date.now()): string {
   return `${Math.round(h / 24)} days ago`;
 }
 
+/** 7556 (REQ-1337): why a lead is hot, at most three reasons. The database wrote the words (app.lead_heat); with `now` their time moves on
+ *  between two reads, by the same steps (app.heat_span). A cold lead's own age is on the card already. */
+export function heatWords(r: { hot: boolean; reasons?: HeatReason[] }, now?: number): string {
+  const span = (since: string) => {
+    const m = Math.max(1, Math.floor((now! - new Date(since).getTime()) / 60000));
+    return m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} days`;
+  };
+  return (r.reasons ?? []).filter((x) => r.hot || x.code !== 'came_in').slice(0, 3)
+    .map((x) => (now && x.since ? x.label.replace(/\d+ (min|h|days)\b/, span(x.since)) : x.label)).join(' · ');
+}
+
 /** What the claim line says to this person, and whether they may act on the lead now. */
 export function claimWords(c: LeadClaim | null, now: number = Date.now()): { text: string | null; mine: boolean; locked: boolean } {
   if (!c || new Date(c.until).getTime() <= now) return { text: null, mine: false, locked: false };
@@ -107,6 +127,23 @@ export function holdWords(h: LeadHold | null | undefined, now: number = Date.now
   if (!h || new Date(h.until).getTime() <= now) return { text: null, mine: false, locked: false };
   if (h.mine) return { text: `You are handling this lead until ${time(h.until)}. Each call you handle adds time.`, mine: true, locked: false };
   return { text: `Being handled by ${h.first_name} (${h.role_label}) until ${time(h.until)}`, mine: false, locked: h.locked };
+}
+
+/** 7450 (REQ-1299): how a call went, and the follow-up each result starts with (the person can choose another). */
+export type CallResult = 'answered' | 'no_answer' | 'left_message' | 'wrong_number' | 'not_interested';
+export const CALL_RESULTS: Array<[CallResult, string]> = [['answered', 'Answered'], ['no_answer', 'No answer'], ['left_message', 'Left a message'], ['wrong_number', 'Wrong number'], ['not_interested', 'Not interested']];
+export type FollowUpKey = 'none' | '3h' | 'tomorrow' | '3d' | 'pick';
+export const FOLLOW_UPS: Array<[FollowUpKey, string]> = [['none', 'No follow-up'], ['3h', 'In 3 hours'], ['tomorrow', 'Tomorrow 10 a.m.'], ['3d', 'In 3 days'], ['pick', 'Pick a time']];
+export const followUpFor = (r: CallResult): FollowUpKey => (r === 'no_answer' ? '3h' : r === 'left_message' ? 'tomorrow' : 'none');
+/** The follow-up's time as an instant; days are Toronto days at 10 a.m. null: none (or no time picked yet). */
+export function followUpAt(k: FollowUpKey, picked: string | null, now: number = Date.now()): string | null {
+  if (k === 'none') return null;
+  if (k === 'pick') return picked;
+  if (k === '3h') return new Date(now + 3 * 3_600_000).toISOString();
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date(now)).map((x) => [x.type, Number(x.value)]));
+  const at = new Date(Date.UTC(p.year!, p.month! - 1, p.day! + (k === '3d' ? 3 : 1), 14));   // 10 a.m. in summer, 9 a.m. in winter
+  const hour = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', hourCycle: 'h23' }).format(at));
+  return new Date(at.getTime() + (10 - hour) * 3_600_000).toISOString();
 }
 
 /** The lead's state in a word for its badge. */
@@ -131,6 +168,9 @@ export function contactLinks(r: Pick<LeadRow, 'phone' | 'email'>): { call: strin
   const digits = (r.phone ?? '').replace(/[^\d+]/g, '');
   return { call: digits ? `tel:${digits}` : null, text: digits ? `sms:${digits}` : null, email: r.email ? `mailto:${r.email}` : null };
 }
+
+/** The sorts of the lead list (ordered in SQL), newest first by default (REQ-1336). */
+export const LEAD_SORTS: SortKey[] = ['newest', 'priority', 'oldest'];
 
 /** The list's query for the database from the page's search parameters (only known values pass). */
 export function listQuery(sp: Record<string, string | undefined>, fixedType?: LeadType): Record<string, unknown> {

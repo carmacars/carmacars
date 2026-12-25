@@ -7,6 +7,7 @@ import { LeadDashboard } from '@/features/leads-dashboard/LeadDashboard';
 import { listDays, rangeOf, type LeadDashboardData } from '@/features/leads-dashboard/model';
 import { NewRenterLeads } from '@/features/sales-leads/LeadList';
 import type { LeadList } from '@/features/sales-leads/model';
+import { listOrder } from '@/server/list-sorts';
 
 
 // People > Renters > Leads (migration 0069; r27: a tab of Renters, /admin/leads redirects). r35 (0950): the new leads first
@@ -17,7 +18,7 @@ export async function Leads({ ctx: { read, list }, sp }: { ctx: Pick<AdminPage, 
   const [fresh, d, cap, exp, dash] = await Promise.all([read<LeadList>('sales_leads', { type: 'renter', status: 'open', sort: 'newest', limit: 60 }).catch(() => null),
     read<GameLeadsData>('game_leads', { q: sp.q, status: sp.status, days: listDays(range) }).catch(() => null),
     read<CapturedData>('captured_contacts', { q: sp.q, days: 30 }).catch(() => ({ open: 0, rows: [] })),
-    list<ExpiredLead>('leads', { eq: { source: ['expired_offer'] }, order: 'created_at', limit: 50 }).catch(() => ({ rows: [] as ExpiredLead[], count: 0 })),
+    list<ExpiredLead>('leads', { eq: { source: ['expired_offer'] }, ...(await listOrder(sp.sort, 'expired-offer-leads')), limit: 50 }).catch(() => ({ rows: [] as ExpiredLead[], count: 0 })),
     read<LeadDashboardData>('lead_dashboard', { range }).catch(() => null)]);
   // 2870: Show the phone to the lead's salesperson, as on the lead cards
   const ids = exp.rows.filter((r) => r.phone).map((r) => r.id);

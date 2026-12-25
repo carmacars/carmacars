@@ -1,4 +1,5 @@
 'use client';
+import { Field } from '@/features/forms/Field';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { salesAskCommission, salesInviteOwner } from '@/server/actions/sales-owners';
@@ -16,16 +17,6 @@ function SalesOwnersClientDialog({ open, title, idp, close, children }: { open: 
       <h2 className="d4" id={`${idp}-t`}>{title}</h2>
       {children}
     </dialog>
-  );
-}
-
-function SalesOwnersClientField({ id, label, err, hint, children }: { id: string; label: string; err?: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div className={`field${err ? ' has-error' : ''}`}>
-      <label className="label" htmlFor={id}>{label}</label>{children}
-      {hint && <p className="hint" id={`${id}-h`}>{hint}</p>}
-      <p className="error" role="alert" id={`${id}-e`}>{err ?? ''}</p>
-    </div>
   );
 }
 
@@ -51,9 +42,9 @@ export function InviteOwner() {
         <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); send(); }} data-testid="so-invite-form">
           <p className="small muted">They get an email with your link to apply. The application is credited to you.</p>
           <div className="adm-fields">
-            <SalesOwnersClientField id={`${idp}-n`} label="Owner's name" err={err('name')}><input className="input" id={`${idp}-n`} autoComplete="off" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} data-testid="so-invite-name" aria-describedby={`${idp}-n-e`} /></SalesOwnersClientField>
-            <SalesOwnersClientField id={`${idp}-e`} label="Email" err={err('email')}><input className="input" id={`${idp}-e`} type="email" inputMode="email" autoComplete="off" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} data-testid="so-invite-email" aria-describedby={`${idp}-e-e`} /></SalesOwnersClientField>
-            <SalesOwnersClientField id={`${idp}-p`} label="Phone (optional)"><input className="input" id={`${idp}-p`} type="tel" inputMode="tel" autoComplete="off" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} data-testid="so-invite-phone" /></SalesOwnersClientField>
+            <Field id={`${idp}-n`} label="Owner's name" error={err('name')}><input className="input" id={`${idp}-n`} autoComplete="off" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} data-testid="so-invite-name" aria-describedby={`${idp}-n-err`} /></Field>
+            <Field id={`${idp}-e`} label="Email" error={err('email')}><input className="input" id={`${idp}-e`} type="email" inputMode="email" autoComplete="off" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} data-testid="so-invite-email" aria-describedby={`${idp}-e-err`} /></Field>
+            <Field id={`${idp}-p`} label="Phone (optional)"><input className="input" id={`${idp}-p`} type="tel" inputMode="tel" autoComplete="off" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} data-testid="so-invite-phone" /></Field>
           </div>
           <label className={`check${err('asked') ? ' has-error' : ''}`} htmlFor={`${idp}-a`}><input type="checkbox" role="switch" className="switch" id={`${idp}-a`} checked={v.asked} onChange={(e) => setV({ ...v, asked: e.target.checked })} data-testid="so-invite-asked" />
             <span>The owner asked me to send it</span></label>
@@ -102,17 +93,17 @@ export function AskCommission({ ownerId, ownerName, current }: { ownerId: string
           </fieldset>
           <div className="adm-fields">
             {kind === 'flat' ? (
-              <SalesOwnersClientField id={`${idp}-a`} label="Amount (CA$)" hint="Paid once, at the owner's first paid rental."><input className="input" id={`${idp}-a`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="so-ask-amount" aria-describedby={`${idp}-a-h`} /></SalesOwnersClientField>
+              <Field id={`${idp}-a`} label="Amount (CA$)" hint="Paid once, at the owner's first paid rental."><input className="input" id={`${idp}-a`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="so-ask-amount" aria-describedby={`${idp}-a-hint`} /></Field>
             ) : (<>
-              <SalesOwnersClientField id={`${idp}-r`} label="Percent (%)"><input className="input" id={`${idp}-r`} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} data-testid="so-ask-rate" /></SalesOwnersClientField>
-              <SalesOwnersClientField id={`${idp}-b`} label="Of"><select className="select" id={`${idp}-b`} value={base} onChange={(e) => setBase(e.target.value)} data-testid="so-ask-base">
-                <option value="company_share">The company&apos;s share of their cars&apos; rentals</option><option value="car_revenue">Their cars&apos; rental revenue</option></select></SalesOwnersClientField>
-              <SalesOwnersClientField id={`${idp}-d`} label="For how long"><select className="select" id={`${idp}-d`} value={duration} onChange={(e) => setDuration(e.target.value as 'months' | 'while')} data-testid="so-ask-duration">
-                <option value="months">A number of months</option><option value="while">As long as the car is with us</option></select></SalesOwnersClientField>
-              {duration === 'months' && <SalesOwnersClientField id={`${idp}-m`} label="Months"><input className="input" id={`${idp}-m`} inputMode="numeric" value={months} onChange={(e) => setMonths(e.target.value)} data-testid="so-ask-months" /></SalesOwnersClientField>}
+              <Field id={`${idp}-r`} label="Percent (%)"><input className="input" id={`${idp}-r`} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} data-testid="so-ask-rate" /></Field>
+              <Field id={`${idp}-b`} label="Of"><select className="select" id={`${idp}-b`} value={base} onChange={(e) => setBase(e.target.value)} data-testid="so-ask-base">
+                <option value="company_share">The company&apos;s share of their cars&apos; rentals</option><option value="car_revenue">Their cars&apos; rental revenue</option></select></Field>
+              <Field id={`${idp}-d`} label="For how long"><select className="select" id={`${idp}-d`} value={duration} onChange={(e) => setDuration(e.target.value as 'months' | 'while')} data-testid="so-ask-duration">
+                <option value="months">A number of months</option><option value="while">As long as the car is with us</option></select></Field>
+              {duration === 'months' && <Field id={`${idp}-m`} label="Months"><input className="input" id={`${idp}-m`} inputMode="numeric" value={months} onChange={(e) => setMonths(e.target.value)} data-testid="so-ask-months" /></Field>}
             </>)}
           </div>
-          <SalesOwnersClientField id={`${idp}-o`} label="Note for the Admin (optional)"><textarea className="input adm-textarea" rows={2} maxLength={1000} id={`${idp}-o`} value={note} onChange={(e) => setNote(e.target.value)} /></SalesOwnersClientField>
+          <Field id={`${idp}-o`} label="Note for the Admin (optional)"><textarea className="input adm-textarea" rows={2} maxLength={1000} id={`${idp}-o`} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           {res && !res.ok && <p className="alert alert--error" role="alert" data-testid="so-ask-error"><span>{res.message}</span></p>}
           <div className="row"><button className="btn btn--sm btn--primary" type="submit" disabled={pending} data-testid="so-ask-send">{pending ? 'Sending' : current ? 'Update my request' : 'Send to an Admin'}</button>
             <button className="btn btn--sm btn--ghost" type="button" onClick={() => setOpen(false)}>Cancel</button></div>

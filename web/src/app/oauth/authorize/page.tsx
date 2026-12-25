@@ -36,7 +36,7 @@ export default async function Authorize({ searchParams }: { searchParams: Promis
           {SCOPES.map((s) => (
             <label key={s} className="check"><input type="checkbox" name={`scope:${s}`} defaultChecked={asked.includes(s)} /> <span>{SCOPE_LABEL[s]}</span></label>))}
         </fieldset>
-        <p className="small muted">Prices, payments, status, offers and extensions stay in the portal: the connector changes only listed details.</p>
+        <p className="small muted">Each change is previewed first. It sends no payout until an Admin allows it on that page.</p>
         {(['client_id', 'state', 'code_challenge'] as const).map((k) => <input key={k} type="hidden" name={k} value={sp[k] ?? ''} />)}
         <input type="hidden" name="redirect_uri" value={redirect} />
         <div className="row">

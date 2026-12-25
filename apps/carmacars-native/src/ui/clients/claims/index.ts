@@ -14,6 +14,7 @@ import { InvoiceEditor } from './InvoiceEditor';
 import { NewInsuranceRental } from './NewInsuranceRental';
 import { ProfileList } from './Profiles';
 import { ReleaseButton } from './ReleaseButton';
+import { SupplierQuoteForm } from './SupplierQuoteForm';
 import { TollReader } from './TollReader';
 import { TollReview } from './TollReview';
 
@@ -36,6 +37,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/insurance/FaxVersion.tsx#FaxVersion': FaxVersion,
   'features/insurance/InvoiceEditor.tsx#InvoiceEditor': InvoiceEditor,
   'features/insurance/NewInsuranceRental.tsx#NewInsuranceRental': NewInsuranceRental,
+  'features/sourcing/SupplierQuoteForm.tsx#SupplierQuoteForm': SupplierQuoteForm,
   'features/tolls/Profiles.tsx#ProfileList': ProfileList,
   'features/tolls/TollReader.tsx#TollReader': TollReader,
   'features/tolls/TollReview.tsx#TollReview': TollReview,

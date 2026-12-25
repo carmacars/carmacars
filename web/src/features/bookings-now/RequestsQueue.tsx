@@ -8,6 +8,7 @@ import { opensToYou, type ClaimInfo } from '@/features/offers/claim';
 import { CarLine, Chip, Tile, TileBand, Who } from './parts';
 import { DueCountdown } from './DueCountdown';
 import { expiredForLong, money, when, type Car } from './model';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import { waitWords } from '@/lib/wait-words';
 import { torontoInputOf } from '@/lib/dates';
 import type { Cards } from './cards';
@@ -75,17 +76,18 @@ export function RequestsQueue({ all: everyone, cards, state, sp, target, at, bas
       <div className="bn-bar">
         <ListFilters id="bookings-now-requestsqueue-state" base={`${base}/requests`} sp={sp} chips={{ name: 'state', label: 'State', value: state === 'late' ? 'new' : state, options: [['', `Active (${all.length})`], ['new', `New (${n('new')})`],           ['pushed_back', `Changes asked (${n('pushed_back')})`], ['offer_out', `Offer out (${n('offer_out')})`], ['awaiting_payment', `Accepted, not paid (${n('awaiting_payment')})`], ['expired', `Expired (${n('expired')})`]] }} />
       </div>
+      <CarBar rows={rows} />
       {rows.length ? (
         <div className="rq-list" role="list" data-testid="requests">
-          {rows.map((r) => (r.sample ? <SampleRow key={r.id} r={r} target={target.minutes} at={at} base={base} />
-            : <RequestRow key={r.id} r={r} c={cards[r.id]} target={target.minutes} at={at} base={base} admin={admin} refresh={refresh} />))}
+          <CarItems rows={rows}>{(r) => (r.sample ? <SampleRow key={r.id} r={r} target={target.minutes} at={at} base={base} />
+            : <RequestRow key={r.id} r={r} c={cards[r.id]} target={target.minutes} at={at} base={base} admin={admin} refresh={refresh} />)}</CarItems>
         </div>
       ) : <p className="bn-none" data-testid="requests-empty">{every.length ? (later.length ? 'Nothing to answer right now.' : 'No request in this state. Choose Active to see the queue.') : 'No requests waiting. New booking requests from the website show up here to price and offer.'}</p>}
       {later.length > 0 && (
         <details className="rq-later" data-testid="rq-later">
           <summary>{later.length} more not open to you yet</summary>
-          <ul>{later.map((r) => (
-            <li key={r.id}><b>{r.booking_number}</b> {r.vehicle}, {r.renter} <span className="rq__claim" data-testid={`claim-${r.booking_number}`}>{r.sales_waits ? opensToYou(r.sales_opens_at) : r.claim?.text}</span></li>))}</ul>
+          <ul>{/* order: the request that opens to Sales first */ <CarItems rows={later}>{(r) => (
+            <li key={r.id}><b>{r.booking_number}</b> {r.vehicle}, {r.renter} <span className="rq__claim" data-testid={`claim-${r.booking_number}`}>{r.sales_waits ? opensToYou(r.sales_opens_at) : r.claim?.text}</span></li>)}</CarItems>}</ul>
         </details>)}
     </div>
   );
@@ -103,7 +105,7 @@ function RequestRow({ r, c, target, at, base, admin, refresh }: { r: Req; c: Car
   const tone = requested ? (r.waiting_minutes > target ? 'is-late' : 'is-new') : r.status === 'expired' ? 'is-expired' : 'is-offer';
   // one clear next step
   const primary = free || r.state === 'pushed_back'
-    ? { label: 'Turn into offer', href: admin ? `${href}?tab=review` : href, kind: 'primary' }
+    ? { label: 'Turn into offer', href: `${href}?tab=review#rv-send`, kind: 'primary' }
     : ['offered', 'pending_payment'].includes(r.status) || r.state === 'waiting_on_renter' ? { label: 'Follow up', href, kind: 'primary' }
     : { label: 'Open', href, kind: 'ghost' };
   return (

@@ -23,7 +23,7 @@ export default async function SampleCars() {
         <SampleCarsToggle publicCount={state.public} />
       </Card>
       <Card title={`${rows.length} sample car${rows.length === 1 ? '' : 's'}`} testId="sample-cars">
-        <Table<S> rows={rows} empty="No sample cars left." rowKey={(r) => r.id} cols={[
+        <Table<S> order="cars by name" rows={rows} empty="No sample cars left." rowKey={(r) => r.id} cols={[
           { key: 'name', label: 'Car', render: (r) => <Link prefetch={false} className="link" href={`/admin/vehicles/${r.id}`}>{r.name}</Link> }, { key: 'plate', label: 'Plate' },
           { key: 'blockers', label: 'Can be deleted', render: (r) => r.blockers.length ? `No: ${r.blockers.join(', ')}` : 'Yes' },
           { key: 'removes', label: 'Requests removed with it', className: 'wrap', render: (r) => r.removes?.length ? r.removes.map((x) => x.text).join('; ') : 'None' }]} />

@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import type { ReactNode } from 'react';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
@@ -68,7 +69,7 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
             </Card>
           ) : (
             <Card title="Lines" testId="invoice-lines-view">
-              <Table rows={i.lines as unknown as Array<Record<string, unknown>>} caption="Invoice lines" cols={[
+              <Table order="line items of an invoice" rows={i.lines as unknown as Array<Record<string, unknown>>} caption="Invoice lines" cols={[
                 { key: 'description', label: 'Description', className: 'wrap', render: (l) => <>{String(l.description)}{l.note ? <><br /><span className="small muted">{String(l.note)}</span></> : null}</> },
                 { key: 'quantity', label: 'Qty', num: true, render: (l) => String(Number(l.quantity)) },
                 { key: 'unit_amount_cents', label: 'Unit', num: true, render: (l) => money(Number(l.unit_amount_cents), { cents: true }) },
@@ -80,14 +81,14 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
               {i.notes && <p className="small"><b>Notes:</b> {i.notes}</p>}
             </Card>)}
           <Card title="Payments and receipts" testId="invoice-payments">
-            {i.payments.length ? <ul className="adm-list">{i.payments.map((p) => <li key={p.id}><span>{money(p.amount_cents, { cents: true })} by {p.method_label}{p.card_last4 ? ` ending ${p.card_last4}` : ''} · {p.status}</span>
+            {i.payments.length ? <ul className="adm-list">{newestFirst(i.payments, 'created_at').map((p) => <li key={p.id}><span>{money(p.amount_cents, { cents: true })} by {p.method_label}{p.card_last4 ? ` ending ${p.card_last4}` : ''} · {p.status}</span>
               <span className="small">{t(p.processed_at ?? p.created_at)}{p.receipt ? <> · <a className="link" href={`/files/receipt/${p.id}`} target="_blank" rel="noreferrer">Receipt</a></> : null}</span></li>)}</ul>
               : <p className="small muted">No payment yet.</p>}
             <ManualPaymentList rows={i.manual} canVoid refresh={[`/admin/invoices/${i.invoice_number}`, ...paths]} />
             {i.can.record_payment && <ManualPaymentForm invoice={i.id} number={i.invoice_number} balance={i.balance_cents} today={today} refresh={[`/admin/invoices/${i.invoice_number}`, ...paths]} />}
           </Card>
           <Card title="Automatic debits" testId="invoice-debits">
-            {i.debits.length ? <ul className="adm-list">{i.debits.map((x) => <li key={x.attempt_no}><span>Debit {x.attempt_no}: {money(x.amount_cents, { cents: true })} on {d(x.debit_on)}</span><span className="small">{x.status}{x.skip_reason ? `: ${x.skip_reason}` : ''}{x.failure_message ? `: ${x.failure_message}` : ''}</span></li>)}</ul>
+            {i.debits.length ? <ul className="adm-list">{newestFirst(i.debits, 'debit_on').map((x) => <li key={x.attempt_no}><span>Debit {x.attempt_no}: {money(x.amount_cents, { cents: true })} on {d(x.debit_on)}</span><span className="small">{x.status}{x.skip_reason ? `: ${x.skip_reason}` : ''}{x.failure_message ? `: ${x.failure_message}` : ''}</span></li>)}</ul>
               : <p className="small muted">{i.status === 'draft' ? 'A draft is never debited.' : 'No debit scheduled for this invoice.'}</p>}
           </Card>
         </div>
@@ -119,10 +120,10 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
           <Card title="Actions"><InvoiceActions id={i.id} number={i.invoice_number} status={i.status} can={i.can} paths={paths} /></Card>
           <More summary="Emails and history" testId="invoice-more">
           <Card title="Emails" testId="invoice-emails">
-            {i.emails.length ? <ul className="adm-list">{i.emails.map((e, k) => <li key={k}><span>{EMAIL[e.code] ?? e.code.replace(/_/g, ' ')}</span><span className="small">{t(e.at)}{e.processed ? '' : ' · waiting'}</span></li>)}</ul> : <p className="small muted">No email yet.</p>}
+            {i.emails.length ? <ul className="adm-list">{newestFirst(i.emails, 'at').map((e, k) => <li key={k}><span>{EMAIL[e.code] ?? e.code.replace(/_/g, ' ')}</span><span className="small">{t(e.at)}{e.processed ? '' : ' · waiting'}</span></li>)}</ul> : <p className="small muted">No email yet.</p>}
           </Card>
           <Card title="History">
-            {i.history.length ? <ul className="adm-list">{i.history.map((h, k) => <li key={k}><span>{ACTION[h.action] ?? h.action.replace(/_/g, ' ')}</span><span className="small">{t(h.at)}{h.by ? ` · ${h.by}` : ''}</span></li>)}</ul> : <p className="small muted">Nothing yet.</p>}
+            {i.history.length ? <ul className="adm-list">{newestFirst(i.history, 'at').map((h, k) => <li key={k}><span>{ACTION[h.action] ?? h.action.replace(/_/g, ' ')}</span><span className="small">{t(h.at)}{h.by ? ` · ${h.by}` : ''}</span></li>)}</ul> : <p className="small muted">Nothing yet.</p>}
           </Card>
           </More>
         </div>

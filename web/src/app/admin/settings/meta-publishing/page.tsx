@@ -15,11 +15,14 @@ type Data = { enabled: boolean; usable: boolean; page_id: string | null; ig_user
 // and switches it on. Until then drafts are copied and posted by hand.
 export default async function MetaPublishing() {
   const { read } = await page('/admin/settings/meta-publishing');
-  const m = await read<Data>('meta_publishing');
+  // one odd saved draft must not take the page down (REQ-1307): it says so, and the way back stays
+  const m = await read<Data>('meta_publishing').catch((e) => { if (typeof (e as { digest?: unknown }).digest === 'string') throw e; console.error('meta publishing read', e instanceof Error ? e.message : e); return null; });
   const refresh = ['/admin/settings/meta-publishing', '/admin/marketing/social'];
+  const head = <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} title="Meta publishing"
+      purpose="Post approved drafts to Facebook and Instagram. Off until set up." />;
+  if (!m) return (<>{head}<Card title="Connection" testId="meta-settings"><p className="alert alert--warn" role="alert"><span>The connection could not be read. Nothing is posted by itself until it is; drafts can still be copied and posted by hand. Report a bug from the Menu if it stays.</span></p></Card></>);
   return (<>
-    <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} title="Meta publishing"
-      purpose="Post approved drafts to Facebook and Instagram. Off until set up." />
+    {head}
     <Card title="Connection" testId="meta-settings" aside={m.usable ? <Badge s="published">On</Badge> : <Badge s="draft">{m.enabled ? 'Not ready' : 'Off'}</Badge>}>
       <Kv rows={[['Facebook Page id', m.page_id ?? 'Not set'], ['Instagram account id', m.ig_user_id ?? 'Not set (Instagram posts stay by hand)'], ['Page access token', m.has_token ? `Set, ending ${m.token_hint ?? ''} (${m.token_store === 'vault' ? 'in the vault' : 'stored'})` : 'Not set'],
         ['Graph API version', m.graph_version], ['Publishing', m.usable ? 'On: approved posts go out on their day' : 'Off: copy and post by hand'], ['Posts published through Meta', String(m.posted_by_api)],

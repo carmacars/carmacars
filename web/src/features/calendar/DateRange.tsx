@@ -19,7 +19,7 @@ export function DateRange({ id, from, to, min, today, maxDays, blocks, onChange 
   const opener = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 43.99rem)');
+    const mq = window.matchMedia('(max-width: 43.99rem), (max-height: 30rem)');
     const set = () => { setPhone(mq.matches); setTwo(!mq.matches); };
     set(); mq.addEventListener('change', set); return () => mq.removeEventListener('change', set);
   }, []);
@@ -56,7 +56,7 @@ export function DateRange({ id, from, to, min, today, maxDays, blocks, onChange 
   return (
     <div className="daterange" ref={wrap}>
       <div className="daterange__btns">
-        {(['from', 'to'] as const).map((k, i) => {
+        {/* order: from, then to */ (['from', 'to'] as const).map((k, i) => {
           const v = k === 'from' ? from : to;
           return (
             <div key={k}>

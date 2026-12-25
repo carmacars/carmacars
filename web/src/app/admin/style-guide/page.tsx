@@ -41,8 +41,8 @@ export default async function StyleGuide({ searchParams }: { searchParams: Promi
         </Card>
         <Card title="Details"><Kv rows={[['Pickup', 'Nov 12, 10:00 am'], ['Return', 'Nov 15, 10:00 am'], ['Renter', 'Sam Example']]} /></Card>
       </div>
-      <Card title="Table"><Table rows={rows} cols={[{ key: 'number', label: 'Booking' }, { key: 'car', label: 'Car' }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'total', label: 'Total', num: true }]} /></Card>
-      <Card title="Empty state"><Table rows={[] as Array<Record<string, unknown>>} cols={[{ key: 'x', label: 'x' }]} empty="Nothing waiting. New requests show here." /></Card>
+      <Card title="Table"><Table order="an example" rows={rows} cols={[{ key: 'number', label: 'Booking' }, { key: 'car', label: 'Car' }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'total', label: 'Total', num: true }]} /></Card>
+      <Card title="Empty state"><Table order="an example" rows={[] as Array<Record<string, unknown>>} cols={[{ key: 'x', label: 'x' }]} empty="Nothing waiting. New requests show here." /></Card>
       <Card title="Checklist" aside={<span className="small">{readinessSummary(ready)}</span>}>
         <ul className="ready-list">{ready.map((l) => <li key={l.key} className={l.done ? 'is-done' : ''}><span className="ready-list__mark" aria-hidden="true">{l.done ? '✓' : ''}</span><span><b>{l.label}</b>{!l.done && <small className="muted"> {l.hint}</small>}</span></li>)}</ul>
       </Card>

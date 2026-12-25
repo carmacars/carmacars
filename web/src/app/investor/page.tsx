@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { BlendedSchedule, type BlendedPlan } from '@/features/investor/BlendedSchedule';
 import Link from '@/components/Link';
 import { VisitorPulse } from '@/features/pulse/VisitorPulse';
@@ -72,7 +73,7 @@ export default async function InvestorHome() {
       <More summary="Visitors on the site" testId="investor-visitors-more"><VisitorPulse /></More>
       <div className="pu-grid-2 pu-grid-2--wide">
         <div className="stack-lg">
-          {h.investments.map((x) => {
+          {newestFirst(h.investments, 'investment_date').map((x) => {
             const locked = x.lockup_end_date > today;
             const total = Math.max(1, (Date.parse(x.lockup_end_date) - Date.parse(x.investment_date)) / 86_400_000);
             const gone = Math.max(0, Math.min(total, (Date.parse(today) - Date.parse(x.investment_date)) / 86_400_000));
@@ -115,7 +116,7 @@ export default async function InvestorHome() {
             <section className="pu-panel" aria-labelledby="iv-sched" data-testid="investor-schedule" data-guide="investor-schedule">
               <div className="pu-panel__head"><h2 className="pu-title" id="iv-sched">{reinvesting ? HOME.returnSchedule : HOME.paymentSchedule}</h2></div>
               <Timeline label={reinvesting ? HOME.returnSchedule : HOME.paymentSchedule}>
-                {plan.schedule.map((s) => (
+                {/* order: a payment schedule by date */ plan.schedule.map((s) => (
                   <TimelineItem key={s.key} date={s.date} dateLabel={day(s.date)} state={s.state} title={s.title} amount={c(s.cents)}
                     meta={<><span>{s.note}</span>{s.estimated && <span>{HOME.estimated}</span>}</>} />
                 ))}
@@ -143,7 +144,7 @@ export default async function InvestorHome() {
             <p><Link href="/investor/deck" prefetch={false} className="btn btn--primary btn--sm iv-deck__cta"><PuIcon name="play" />{HOME.deckOpen}</Link></p>
           </section>}
           <More summary="Traction and what is new" testId="investor-traction-more"><Traction t={traction} today={today} portal /><WhatsNewFeed limit={3} compact /></More>
-          {h.requests.length > 0 && <section className="pu-panel" aria-labelledby="rq-t"><h2 className="pu-title" id="rq-t">{HOME.notices}</h2><ul className="small">{h.requests.map((r, i) => <li key={i}>{HOME.notice(when(r.created_at), r.title, r.status === 'done')}</li>)}</ul></section>}
+          {h.requests.length > 0 && <section className="pu-panel" aria-labelledby="rq-t"><h2 className="pu-title" id="rq-t">{HOME.notices}</h2><ul className="small">{newestFirst(h.requests, 'created_at').map((r, i) => <li key={i}>{HOME.notice(when(r.created_at), r.title, r.status === 'done')}</li>)}</ul></section>}
         </div>
       </div>
       <p className="small muted">{HOME.footer}</p>

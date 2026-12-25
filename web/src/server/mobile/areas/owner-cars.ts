@@ -9,7 +9,7 @@ import { when } from '@/features/agreement/model';
 import { door, rolesOf } from '@/server/door';
 import { day } from '@/features/owner/Blocks';
 import { carsOutLine, earnedThisMonth } from '@/features/owner/now';
-import { carThisMonth, nextPayout, upcoming } from '@/features/owner/insights';
+import { carThisMonth, inCarsOrder, payoutLine, payoutWaitingOn, upcoming } from '@/features/owner/insights';
 import { MODE_LABEL, ONBOARDING_STATUS, TRACKER_LATER, type OwnerHome } from '@/features/owner/types';
 import { bookingMoney, bucketTotals, firstBucket, nights, sortBookings, statusOf, timeline, windowFor, BUCKETS, type Tl } from '@/features/owner/bookings';
 import { carText, earnedText, pageCount, stateLabel, torontoWhen, type HistoryQuery } from '@/features/owner/history';
@@ -27,7 +27,7 @@ import { locationLine, mapLink, type OwnerLoc } from '@/features/tracking/locati
 import { eventLabel, mapUrl, type OwnerEvent } from '@/features/tracking/events';
 import { torontoInstant } from '@/lib/dates';
 import { BOOKINGS, CARS, CARS_TAB_LABELS, HISTORY, HOME, ATTENTION, OWNER_LANDING, ownerNextStep, VEHICLE } from '@/features/app-words/owner-cars';
-import { LEDGER } from '@/features/app-words/owner-money';
+import { LEDGER, PAYOUT_WAITING } from '@/features/app-words/owner-money';
 import type { AppTaskView, BookingCard, CalendarMonth, OwnerBookingsPage, OwnerCarsPage, OwnerHomePage, OwnerVehiclePage, TimelineView } from '@/features/app-words/owner-cars-view';
 import { carCard, checklistView, comingView, fleetView, forecastView, invoiceView, kmLines, monthsView, pathView, photoView, pillOf, stagesView } from './owner-cars-view';
 
@@ -66,7 +66,8 @@ async function homePage(c: C) {
     home.kind === 'partner' ? Promise.resolve(null) : door<SignStatus>(user.id, 'ops_read', 'owner_sign_status', { owner_id: home.owner.id }).catch(() => null),
     home.kind === 'partner' || !home.vehicles.length ? Promise.resolve(null) : door<Stages>(user.id, 'ops_read', 'owner_stages', { owner_id: home.owner.id }).catch(() => null)]);
   const tracked = (stages?.cars.length ?? 0) > 0;
-  const path = pathView(sign);
+  const handsOff = !!home.owner.is_shareholder; // REQ-1262: a shareholder has nothing to do by hand
+  const path = handsOff ? null : pathView(sign);
   const guided = !!path;
   const trackedSign = (stages?.cars ?? []).some((x) => x.stage === 'agreements');
   const checklist = checklistRaw as unknown as { items: Array<{ status: string; how: string; label: string; preview?: boolean }>; done: number; total: number } | null;
@@ -77,7 +78,7 @@ async function homePage(c: C) {
   const due = home.invoices.filter((i) => i.payable);
   const pending = home.invoices.filter((i) => i.pending && i.status !== 'paid');
   const partner = home.kind === 'partner' ? home.partner ?? null : null;
-  const next = ownerNextStep({ changes, partner, previewOnly, signingNeeded: home.signing.needed, onScreen, checklist, formsCar, due }, day, cents);
+  const next = ownerNextStep({ changes: handsOff ? [] : changes, partner, previewOnly: !handsOff && previewOnly, signingNeeded: !handsOff && home.signing.needed, onScreen: handsOff ? [] : onScreen, checklist, formsCar, due }, day, cents);
   const a = appTaskRaw as unknown as { id: string; application_number: string; message: string | null; items: string[]; answered?: boolean } | null;
   const appTask: AppTaskView | null = a ? { id: a.id, number: a.application_number, items: a.items, message: a.message, answered: !!a.answered } : null;
   const { months, live, photo, bookings } = view;
@@ -88,7 +89,7 @@ async function homePage(c: C) {
     months: [], forecast: null, pending: [], onboarding: null, cars: [], count: home.vehicles.length, canAdd: !partner
   };
   if (!home.vehicles.length) return ok(base);
-  const payout = nextPayout(home);
+  const payout = payoutLine(home, mtd);
   const enrolled = home.vehicles.filter((v) => live[v.vehicle_id]?.key !== 'onboarding' && live[v.vehicle_id]?.key !== 'off');
   const onRent = enrolled.filter((v) => live[v.vehicle_id]?.key === 'on_rent').length;
   const nextOf = (id: string) => upcoming(bookings.filter((b) => b.vehicle_id === id), new Date(), 1)[0] ?? null;
@@ -97,24 +98,27 @@ async function homePage(c: C) {
   const dueCents = due.reduce((s, i) => s + i.balance_cents, 0);
   // the same condition as the page: the guided path's button opens /owner/sign itself
   const showNext = !!next && !((guided || tracked) && next.href === '/owner/sign' && (!tracked || trackedSign || guided)) && !(tracked && next.href.startsWith('/owner/sign/forms/'));
+  const purchase = partner?.payout_basis === 'purchase';
   const stats = [
-    { label: earned.final ? HOME.earnedFinal : HOME.earnedSoFar, value: earned.cents === null ? HOME.onStatement : cents(earned.cents), sub: earned.cents === null ? null : earned.final ? HOME.approved : HOME.provisional, testId: 'owner-month-earned' },
+    ...(purchase ? [] : [{ label: earned.final ? HOME.earnedFinal : HOME.earnedSoFar, value: earned.cents === null ? HOME.onStatement : cents(earned.cents), sub: earned.cents === null ? null : earned.final ? HOME.approved : HOME.provisional, testId: 'owner-month-earned' }]),
     { label: HOME.carsOut, value: `${onRent} of ${enrolled.length}`, sub: null, testId: 'owner-cars-out' },
-    { label: HOME.nextPayout, value: payout.cents !== null ? cents(payout.cents) : day(payout.date), sub: payout.overdue ? LEDGER.overdue(day(payout.date)) : payout.cents !== null ? HOME.payoutOn(day(payout.date)) : HOME.payoutOnStatement, testId: 'owner-next-payout' },
-    home.fleet_lease ? { label: HOME.leasePayment, value: home.fleet_lease.next_payment_on ? day(home.fleet_lease.next_payment_on) : HOME.afterCheck, sub: HOME.noFees, testId: 'owner-fleet-payment' }
+    ...(purchase ? [{ label: HOME.howPaid, value: HOME.perRental, sub: HOME.agreedRate, testId: 'partner-per-rental' }] : [{ label: HOME.nextPayout, value: payout.cents !== null ? cents(payout.cents) : day(payout.date), sub: LEDGER.payout(payout.state, day(payout.date)), testId: 'owner-next-payout' }]),
+    ...(purchase ? [] : [home.fleet_lease ? { label: HOME.leasePayment, value: home.fleet_lease.next_payment_on ? day(home.fleet_lease.next_payment_on) : HOME.afterCheck, sub: HOME.noFees, testId: 'owner-fleet-payment' }
       : partner ? { label: HOME.commission, value: `${(partner.commission_effective_bps / 100).toFixed(partner.commission_effective_bps % 100 ? 2 : 0)}%`, sub: null, testId: 'partner-commission' }
-      : { label: HOME.feesDue, value: cents(dueCents), sub: home.auto_debit.next_debit_on ? HOME.nextDebit(cents(home.auto_debit.next_debit_cents), day(home.auto_debit.next_debit_on)) : HOME.nextBilling(day(home.next_billing_date)), testId: 'owner-due' }
+      : { label: HOME.feesDue, value: cents(dueCents), sub: home.auto_debit.next_debit_on ? HOME.nextDebit(cents(home.auto_debit.next_debit_cents), day(home.auto_debit.next_debit_on)) : HOME.nextBilling(day(home.next_billing_date)), testId: 'owner-due' }])
   ];
   return ok({
     ...base,
-    showPathTop: tracked ? guided && !trackedSign : true, stages: tracked ? stagesView(stages, 'Your next step') : null,
+    showPathTop: tracked ? guided && !trackedSign : true, stages: tracked && !handsOff ? stagesView(stages, 'Your next step') : null,
     next: showNext && next ? { ...next, review: next.href === '/owner/sign' && !partner && !previewOnly } : null,
     lead: carsOutLine(onRent, enrolled.length), stats,
     hero: home.vehicles.slice(0, 3).map((v) => ({ vehicle_id: v.vehicle_id, name: v.name, plate: plateMissing(v.plate) ? HOME.plateToCome : v.plate ?? '', photo: photoView(photo[v.vehicle_id]), pill: pillOf(live[v.vehicle_id], '') })),
     more: Math.max(0, home.vehicles.length - 3),
     attention: [
       ...(!next && pending.length ? [{ key: 'processing', ...ATTENTION.processing, urgent: false }] : []),
-      ...(home.vehicles.length && !home.payout_accounts.length ? [{ key: 'payout', ...ATTENTION.payout, urgent: true }] : [])],
+      // as the page: each step a payout waits for, the bank account among them
+      ...(purchase ? [] : payoutWaitingOn(home)).filter((s) => !(next && s.code === 'agreement')).map((s, i) => ({ key: `wait-${s.code}-${i}`, title: s.label, note: PAYOUT_WAITING.title, href: s.href, cta: s.code === 'bank' ? ATTENTION.payout.cta : 'Open', urgent: true })),
+      ...(!home.payout_accounts.length && !payoutWaitingOn(home).some((s) => s.code === 'bank') ? [{ key: 'payout', ...ATTENTION.payout, urgent: true }] : [])],
     attentionTitle: next ? HOME.alsoNeeds : HOME.needsAttention,
     fleetLease: home.fleet_lease ? fleetView(home.fleet_lease) : null,
     coming: upcoming(bookings, new Date(), 6).map((b) => comingView(b, b.vehicle_name)),
@@ -149,7 +153,7 @@ async function carsPage(c: C) {
     tabs: [{ key: 'cars', label: CARS_TAB_LABELS.cars }, { key: 'bookings', label: CARS_TAB_LABELS.bookings }, ...(referred.length ? [{ key: 'referred', label: CARS_TAB_LABELS.referred }] : [])],
     toSign: toSign.map((r) => ({ label: CARS.referralLine(r.referred), href: `/owner/referral-agreement/${r.link_id}` })),
     cars: home.vehicles.map((v) => carCard(v, { trackers: home.trackers_available, photo: photo[v.vehicle_id], live: live[v.vehicle_id], month: carThisMonth(months, v.vehicle_id), next: nextOf(v.vehicle_id) })),
-    terms: t && t.cars.length ? { note: CARS.termsNote(t.notice_days), rows: t.cars.map((x) => {
+    terms: t && t.cars.length ? { note: CARS.termsNote(t.notice_days), rows: inCarsOrder(t.cars, home.vehicles).map((x) => {
       const flat = x.pay?.arrangement === 'flat_monthly';
       const f = x.scheduled[0];
       const coming = x.pay?.next ? (x.pay.next.arrangement === 'flat_monthly' ? payLine(x) : `From ${fmtDay(x.pay.next.from)}: revenue share again`)
@@ -179,8 +183,10 @@ async function bookingsPage(c: C) {
   if (!o) return NOT_OWNER();
   const { u, home } = o;
   const d = await data();
-  const q: HistoryQuery = { car: c.query.get('hcar') || null, newest: c.query.get('order') === 'newest', page: Math.max(1, Number(c.query.get('page')) || 1) };
-  const [list, h] = await Promise.all([d.ownerBookings(u), d.ownerRentalHistory(u, q).catch(() => null)]);
+  const q: HistoryQuery = { car: c.query.get('hcar') || null, sort: c.query.get('order'), page: Math.max(1, Number(c.query.get('page')) || 1) };
+  const { listSort } = await import('@/server/list-sorts');
+  const newest = (await listSort(q.sort ?? undefined, 'owner-rental-history', ['newest', 'oldest'])) === 'newest';
+  const [list, h] = await Promise.all([d.ownerBookings(u), d.ownerRentalHistory(u, q, newest).catch(() => null)]);
   const now = new Date();
   const [y, mo] = ymd(now).split('-').map(Number) as [number, number];
   const bookable = home.vehicles.filter((v) => !['exited', 'total_loss', 'declined'].includes(v.status)).map((v) => ({ id: v.vehicle_id, name: v.name }));
@@ -228,11 +234,11 @@ async function bookingsPage(c: C) {
     history: h ? {
       failed: false, totals: [[HISTORY.rentals, String(h.count)], [HISTORY.days, String(h.days)], [HISTORY.earned, cents(h.earned_cents)], [HISTORY.notOn, String(h.not_on_statement)]],
       cars: h.cars.map((x) => ({ vehicle_id: x.vehicle_id, label: carText({ car: x.name, plate: x.plate }) })),
-      showing: h.rows.length ? HISTORY.showing(h.count ? h.offset + 1 : 0, h.offset + h.rows.length, h.count, q.newest) : null,
+      showing: h.rows.length ? HISTORY.showing(h.count ? h.offset + 1 : 0, h.offset + h.rows.length, h.count, newest) : null,
       empty: h.rows.length ? null : q.car ? HISTORY.noneCar : HISTORY.none,
       rows: h.rows.map((r) => ({ id: `${r.booking_id}-${r.vehicle_id}`, booking: r.booking_number ?? '', car: carText(r), pickup: torontoWhen(r.pickup_at), ret: torontoWhen(r.return_at), days: r.days, status: stateLabel(r.state), earned: earnedText(r) })),
-      page, pages, newest: q.newest, car: q.car
-    } : { failed: true, totals: [], cars: [], showing: null, empty: null, rows: [], page: 1, pages: 1, newest: q.newest, car: q.car },
+      page, pages, newest, car: q.car
+    } : { failed: true, totals: [], cars: [], showing: null, empty: null, rows: [], page: 1, pages: 1, newest, car: q.car },
     calendar: [month(y, mo - 1), month(mo === 12 ? y + 1 : y, mo % 12)]
   } satisfies OwnerBookingsPage);
 }

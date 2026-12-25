@@ -11,4 +11,9 @@
 .dpr { position: relative; min-width: 0; }
 .dpr__btn { width: 100%; }
 .dpr__chips { display: flex; margin-bottom: var(--s-4); }
-@media (max-width: 43.99rem) { .dp__pop { width: auto; } .dp--range .dp__pop { width: auto; } }
+@media (max-width: 43.99rem), (max-height: 30rem) { .dp__pop { width: auto; } .dp--range .dp__pop { width: auto; } }
+/* a phone on its side: the days scroll, Clear and Done stay in view (REQ-1307) */
+@media (max-height: 30rem) {
+  .dp__pop.popover { max-height: 100dvh; padding-top: var(--s-3); padding-bottom: 0; }
+  .dp__pop .popover__foot { position: sticky; bottom: 0; z-index: 2; margin-top: var(--s-2); padding: var(--s-2) 0 calc(var(--s-2) + env(safe-area-inset-bottom)); background: var(--white); }
+}

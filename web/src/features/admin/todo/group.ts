@@ -12,7 +12,7 @@ const GROUP_TITLE: Partial<Record<string, string>> = {
 const groupKey = (p: Prompt) => (p.kind === 'task' ? `task:${p.task_type ?? ''}` : p.kind);
 // each of these is a decision about one person, booking or owner, and stays a line of its own; the insurer has its own
 // "several at once" line (insurer_bulk)
-const ALONE = new Set<string>(['chat', 'requests', 'changes', 'documents', 'applications', 'insurer', 'insurer_bulk', 'publish', 'invoice_payment', 'paper', 'first_last_paid', 'terms']);
+const ALONE = new Set<string>(['chat', 'requests', 'changes', 'documents', 'applications', 'insurer', 'insurer_bulk', 'invoice_payment', 'paper', 'first_last_paid', 'terms']);
 /** From this many lines of one kind of work, they are one line. */
 export const GROUP_MIN = 3;
 /** The short title of a group of tasks: the words their titles share before the colon ("Record the last service"). */

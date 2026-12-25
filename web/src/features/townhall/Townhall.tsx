@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Card } from '@/features/admin/ui';
@@ -38,7 +39,7 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
       {v.admin && visitorDays(v.visitors).length > 0 && <details data-testid="townhall-visitors"><summary className="link small">Website visitors by weekday (last 8 weeks)</summary>
         <table className="small"><tbody>{visitorDays(v.visitors).map((r) => <tr key={r.day}><th scope="row">{r.name}</th><td>{r.sessions.toLocaleString('en-CA')}{r.quietest ? ' (quietest)' : ''}</td></tr>)}</tbody></table></details>}
       {v.admin && v.attendance && v.attendance.meetings > 0 && <p className="small" data-testid="townhall-attendance">Last townhall: {v.attendance.last_absent ?? 0} missed it. Each person&apos;s misses are on the staff list.</p>}
-      {v.weeks.length > 1 && <p className="small">Other weeks: {v.weeks.map((w) => <Link key={w} prefetch={false} className="link" href={`${base}/townhall?week=${w}`}> {day(w)}</Link>)}</p>}
+      {v.weeks.length > 1 && <p className="small">Other weeks: {/* order: a rota by week */ v.weeks.map((w) => <Link key={w} prefetch={false} className="link" href={`${base}/townhall?week=${w}`}> {day(w)}</Link>)}</p>}
     </Card>
     {/* r35 part C (1505): the craziest story of the week, the recordings, and the Admin's social figures and attendance */}
     <Card title="Craziest story of the week" testId="townhall-stories" aside={<Act ops action="townhall_story_submit" label="Tell yours" refresh={refresh} done="Sent. An Admin picks one for the townhall." testId="townhall-story-submit"
@@ -51,18 +52,18 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
       {!v.admin && !v.my_stories?.length && <p className="small muted">Something wild happened with a renter, a car or a delivery? Tell it: one is picked for the townhall.</p>}
     </Card>
     {(v.recordings?.length || v.admin) ? <Card title="Recordings" testId="townhall-recordings">
-      {v.recordings?.length ? <ul className="small">{v.recordings.map((r) => <li key={r.week_of}><a className="link" href={r.url} target="_blank" rel="noopener noreferrer" data-testid={`townhall-recording-${r.week_of}`}>The week of {day(r.week_of)}</a></li>)}</ul>
+      {v.recordings?.length ? <ul className="small">{newestFirst(v.recordings, 'week_of').map((r) => <li key={r.week_of}><a className="link" href={r.url} target="_blank" rel="noopener noreferrer" data-testid={`townhall-recording-${r.week_of}`}>The week of {day(r.week_of)}</a></li>)}</ul>
         : <p className="small muted">No recording yet.</p>}
       {v.admin && v.deck && <Act ops action="townhall_recording" payload={{ deck: v.deck.id }} label={v.deck.recording_url ? 'Change this week\'s recording' : 'Add this week\'s recording'} refresh={refresh} done="Saved: every portal shows it." testId="townhall-recording-set"
         fields={[{ name: 'url', label: 'Recording link (https://)', type: 'text', value: v.deck.recording_url ?? '' }]} />}
     </Card> : null}
     {v.admin && v.meetings && <Card title="Meetings" testId="townhall-meetings">
       <p className="small muted">A townhall nobody attended is recorded as not held and counts nobody absent. One that did not happen, or one you cancel ahead, counts nobody absent either, and a cancelled one sends no reminders.</p>
-      {v.meetings.upcoming.length > 0 && <ul className="small" data-testid="townhall-upcoming">{v.meetings.upcoming.map((m) => <li key={m.meeting_at}>{when(m.meeting_at)}: {m.cancelled ? `cancelled${m.reason ? ` (${m.reason})` : ''}` : 'on'}{' '}
+      {v.meetings.upcoming.length > 0 && <ul className="small" data-testid="townhall-upcoming">{/* order: the next townhall first */ v.meetings.upcoming.map((m) => <li key={m.meeting_at}>{when(m.meeting_at)}: {m.cancelled ? `cancelled${m.reason ? ` (${m.reason})` : ''}` : 'on'}{' '}
         {m.cancelled ? <Act action="townhall_cancel" payload={{ meeting_at: m.meeting_at, on: false }} label="Put it back on" refresh={refresh} done="Back on: the reminders go as usual." />
           : <Act action="townhall_cancel" payload={{ meeting_at: m.meeting_at, on: true }} label="Cancel this townhall" refresh={refresh} done="Cancelled: no reminders, and nobody counts as absent." testId="townhall-cancel"
             fields={[{ name: 'reason', label: 'Why it is cancelled', type: 'text', required: true }]} />}</li>)}</ul>}
-      {v.meetings.past.length > 0 && <ul className="small" data-testid="townhall-past">{v.meetings.past.map((m) => <li key={m.meeting_at}>{when(m.meeting_at)}: {meetingWords(m)}{' '}
+      {v.meetings.past.length > 0 && <ul className="small" data-testid="townhall-past">{newestFirst(v.meetings.past, 'meeting_at').map((m) => <li key={m.meeting_at}>{when(m.meeting_at)}: {meetingWords(m)}{' '}
         {m.held && <Act action="townhall_not_held" payload={{ meeting_at: m.meeting_at }} label="This townhall did not happen" refresh={refresh} done="Recorded as not held: its absences are cleared." testId="townhall-not-held"
           fields={[{ name: 'reason', label: 'What happened (optional)', type: 'text' }]} />}</li>)}</ul>}
     </Card>}
@@ -70,7 +71,7 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
     {v.admin && v.mark && <Card title="Attendance" testId="townhall-mark">
       <p className="small muted" data-testid="townhall-mark-how">{v.mark.meeting_at ? `The townhall of ${when(v.mark.meeting_at)}. ` : 'No townhall yet. '}
         {v.mark.from_call ? `Filled from the call (${v.mark.call_minutes ?? 0} minutes): being in it for ${Math.round((v.mark.share_bps ?? 5000) / 100)}% of it counts as there.` : 'Filled from the call once it starts.'} Change the share in Program settings.</p>
-      <ul className="small th-attend">{v.mark.people.map((p) => <li key={p.user_id} data-testid={`townhall-mark-${p.user_id}`}><b>{p.name}</b>: {attendWords(p, !!v.mark!.from_call)}{' '}
+      <ul className="small th-attend">{/* order: the staff by name */ v.mark.people.map((p) => <li key={p.user_id} data-testid={`townhall-mark-${p.user_id}`}><b>{p.name}</b>: {attendWords(p, !!v.mark!.from_call)}{' '}
         <Act ops action="townhall_mark" payload={{ user_id: p.user_id, present: !p.present, meeting_at: v.mark!.meeting_at }} label="Correct" variant="quiet" title={`Correct ${p.name}'s attendance`}
           confirm={p.present ? `Count ${p.name} as not there? Only to fix a mistake: the call already decided.` : `Count ${p.name} as there? Only to fix a mistake: the call already decided.`} refresh={refresh} done="Corrected and logged." testId={`townhall-correct-${p.user_id}`} /></li>)}</ul>
     </Card>}
@@ -78,7 +79,7 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
       fields={[{ name: 'platform', label: 'Platform', type: 'select', required: true, options: [['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['facebook', 'Facebook'], ['youtube', 'YouTube'], ['google', 'Google'], ['x', 'X'], ['linkedin', 'LinkedIn']] },
         { name: 'followers', label: 'Followers', type: 'number', min: 0 }, { name: 'posts', label: 'Posts this week', type: 'number', min: 0 }, { name: 'views', label: 'Views this week', type: 'number', min: 0 },
         { name: 'week_of', label: 'Week (any day of it; empty: this week)', type: 'date' }]} />}>
-      {v.social?.length ? <ul className="small">{v.social.map((x) => <li key={`${x.week_of}-${x.platform}`}>{day(x.week_of)}, {x.platform}: {x.followers ?? '-'} followers, {x.posts ?? '-'} posts, {x.views ?? '-'} views</li>)}</ul>
+      {v.social?.length ? <ul className="small">{newestFirst(v.social, 'week_of').map((x) => <li key={`${x.week_of}-${x.platform}`}>{day(x.week_of)}, {x.platform}: {x.followers ?? '-'} followers, {x.posts ?? '-'} posts, {x.views ?? '-'} views</li>)}</ul>
         : <p className="small muted">No figures yet. There is no API for these: enter them each week.</p>}
     </Card>}
     {!v.deck ? <p className="small muted">The first deck is built on Sunday night from the week&apos;s live data.</p> : <>
