@@ -122,8 +122,12 @@ function airwallexJs(): CardJs {
         appearance: { mode: 'light', variables: { colorBrand: '#D0111B', colorText: '#000000' } }, layout: { type: 'accordion' }
       }).then((e) => {
         el = e;
-        for (const n of ['ready', 'switchMethod', 'clickConfirmButton']) e.on(n, sign);
+        // Dec 25: with ready heard only from before the mount, every payer who paid was reported as never ready, while the events added after
+        // it (success, error) came. Airwallex does not say which order counts, so both are used; sign() may run twice.
+        const listen = () => { for (const n of ['ready', 'switchMethod', 'clickConfirmButton']) e.on(n, sign); };
+        listen();
         e.mount(mount);
+        listen();
         e.on('success', () => { event = true; finish(setup ? { setupIntent: { id: t.intent, status: 'succeeded' } } : { paymentIntent: { id: t.intent, status: t.mode === 'auto' ? 'succeeded' : 'requires_capture' } }); });
         // a declined card is shown inside the Drop-in, which lets the person try another: the dialog stays open
         e.on('error', (ev) => {
