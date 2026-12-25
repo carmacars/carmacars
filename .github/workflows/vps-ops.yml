@@ -64,6 +64,8 @@ name: vps-ops
 #                        sessions show signs of guessing. Yes, no or unknown only: no count, address, name or email.
 #   etransfer-audit      read only: how each bank e-Transfer email reached the site, and e-Transfers counted twice. Booking and
 #                        receipt numbers, amounts and yes/no checks only: no names or addresses (public logs).
+#   app-push-check       read only (REQ-1364): do the phones of Admins and staff have alerts on, what did Firebase and Apple answer, and
+#                        are Dynamic Island cards registered. Yes or no, error codes, app versions and ages only (public logs).
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -71,7 +73,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, server-backup-copy, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
+        options: [backup-report, server-backup-copy, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -591,6 +593,42 @@ jobs:
           P "select count(*) from agent_wa_contacts where active"
           P "select case when sent_at is not null then 'sent' when failed_at is not null then 'failed' else 'waiting' end, count(*), max(tries) from agent_wa_outbox where created_at > now() - interval '24 hours' group by 1"
           REMOTE
+
+  app-push-check:
+    # REQ-1364: public logs, so yes or no, error codes, app versions and rough ages only: never a person, a token or a count.
+    if: inputs.action == 'app-push-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: App alerts and Dynamic Island cards (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 80; }
+          AGE="case when %s is null then 'never' when %s > now() - interval '1 hour' then 'within 1 h' when %s > now() - interval '1 day' then 'within 1 day' when %s > now() - interval '7 days' then 'within 7 days' else 'older' end"
+          age() { printf '%s' "${AGE//%s/$1}"; }
+          ERR="case when o.last_error is null then '-' else coalesce(substring(o.last_error from '^[0-9]{3} [A-Z_]+'), 'other') end"
+          ADM="(select user_id, chr(64 + row_number() over (order by min(created_at), user_id)::int) as who from user_roles where role = 'admin' group by user_id)"
+          echo "== is the Firebase account in the website's container"
+          docker exec carmacars-web sh -c '[ -n "${FCM_SERVICE_ACCOUNT:-}" ] && echo yes || echo no' 2>&1 | head -1
+          echo "== Admin devices (admin, kind, platform, turned on, last sent, refused, last answer)"
+          P "select a.who, o.kind, coalesce(o.platform, '-'), $(age o.created_at), $(age o.last_sent_at), o.refusals > 0, $ERR from push_subscriptions o join $ADM a using (user_id) order by 1, 2, o.created_at"
+          echo "== Admins with a phone app device"
+          P "select a.who, exists (select 1 from push_subscriptions s where s.user_id = a.user_id and s.kind = 'fcm') from $ADM a order by 1"
+          echo "== alerts to phone apps, last 7 days (platform, status, answer, newest)"
+          P "select s.platform, o.status, $ERR, $(age 'max(o.created_at)') from push_outbox o join push_subscriptions s on s.id = o.subscription_id where s.kind = 'fcm' and o.created_at > now() - interval '7 days' group by 1, 2, 3 order by 1, 2"
+          echo "== alerts to Admins' phone apps, last 7 days (admin, status, answer, newest)"
+          P "select a.who, o.status, $ERR, $(age 'max(o.created_at)') from push_outbox o join push_subscriptions s on s.id = o.subscription_id join $ADM a on a.user_id = o.user_id where s.kind = 'fcm' and o.created_at > now() - interval '7 days' group by 1, 2, 3 order by 1, 2"
+          echo "== phones that can be given a card (admin or other, app, read, checked, card started before)"
+          P "select distinct coalesce(a.who, 'other'), coalesce(t.app, 'none'), $(age t.updated_at), $(age t.checked_at), t.work_hash is not null and t.work_hash <> '' or t.trip_hash is not null and t.trip_hash <> '' from live_activity_starts t left join $ADM a using (user_id) order by 1, 2"
+          echo "== cards running now (admin or other, kind, app, sent)"
+          P "select distinct coalesce(a.who, 'other'), t.kind, coalesce(t.app, 'none'), $(age t.sent_at) from live_activity_tokens t left join $ADM a using (user_id) order by 1, 2"
+          echo "== is a card due, by the job's own rule"
+          P "select app.server_jobs_due() ->> 'wallet'"
+          REMOTE
+          echo "::notice title=app-push-check::done (read only)"
 
   offer-audit:
     # REQ-1217: who made an offer: an agent key, a person (Admin or staff, not named) or the system. Public logs: no names, emails or phones.
