@@ -232,3 +232,55 @@ PID    COMMAND          %CPU MEM
 2634   Spotlight        0.0  67M 
 1936   SimMetalHost     0.0  67M 
 2631   WidgetRenderer_D 0.0  64M 
+Fri Dec 25 12:29:57 UTC 2026
+12:29  up 40 mins, 1 user, load averages: 43.92 56.78 67.95
+Load Avg: 43.92, 56.78, 67.95 
+CPU usage: 25.89% user, 58.3% sys, 16.7% idle 
+SharedLibs: 176M resident, 37M data, 71M linkedit.
+MemRegions: 93229 total, 680M resident, 111M private, 565M shared.
+PhysMem: 7020M used (2034M wired, 2521M compressor), 133M unused.
+VM: 297T vsize, 6144M framework vsize, 15092(0) swapins, 67576(0) swapouts.
+Networks: packets: 7255952/9631M in, 428468/150M out.
+Disks: 2543672/71G read, 429828/32G written.
+
+PID    COMMAND          %CPU MEM 
+1929   SimRenderServer  0.0  210M
+1935   SimMetalHost     0.0  206M
+1944   SpringBoard      0.0  204M
+83614  MercuryPosterExt 0.0  180M
+2073   PosterBoard      0.0  116M
+5624   CarmaCars        0.0  86M 
+1023   Runner.Worker    0.0  86M 
+1015   Runner.Listener  0.0  83M 
+411    Spotlight        0.0  74M 
+1936   SimMetalHost     0.0  69M 
+1965   backboardd       0.0  69M 
+77049  WidgetConfigurat 0.0  67M 
+2634   Spotlight        0.0  67M 
+2632   Family           0.0  64M 
+Fri Dec 25 12:31:56 UTC 2026
+12:31  up 42 mins, 1 user, load averages: 103.47 67.45 70.28
+Load Avg: 103.47, 67.45, 70.28 
+CPU usage: 47.7% user, 52.92% sys, 0.0% idle 
+SharedLibs: 144M resident, 31M data, 69M linkedit.
+MemRegions: 92803 total, 591M resident, 81M private, 861M shared.
+PhysMem: 6966M used (1990M wired, 2612M compressor), 188M unused.
+VM: 297T vsize, 6144M framework vsize, 16725(0) swapins, 67576(0) swapouts.
+Networks: packets: 8011564/10G in, 450525/154M out.
+Disks: 2601386/72G read, 434016/33G written.
+
+PID    COMMAND          %CPU MEM 
+1929   SimRenderServer  0.0  207M
+1935   SimMetalHost     0.0  206M
+1944   SpringBoard      0.0  205M
+83614  MercuryPosterExt 0.0  180M
+2073   PosterBoard      0.0  116M
+1023   Runner.Worker    0.0  87M 
+1015   Runner.Listener  0.0  83M 
+411    Spotlight        0.0  74M 
+1965   backboardd       0.0  68M 
+77049  WidgetConfigurat 0.0  67M 
+2634   Spotlight        0.0  67M 
+2632   Family           0.0  64M 
+2631   WidgetRenderer_D 0.0  63M 
+5751   git              0.0  61M 
