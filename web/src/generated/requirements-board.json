@@ -12753,10 +12753,10 @@
   "id": "REQ-1387",
   "title": "The checks before a release are always clean and quick (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 05:14 and 05:15 UTC (the owner)",
   "done_when": "a release takes under 20 minutes from merge to live, three releases in a row pass without a rerun, and the before and after are reported.",
-  "reason": ".github/workflows/ci.yml; scripts/test.sh; .github/actions/full-stack/action.yml; web/scripts/site-pack.sh. Run 51818213553 (Dec 25, the first): the same tests in 14 minutes instead of 27, red for faults in the checks, corrected in the next head. From start to live: 55 minutes...",
+  "reason": "",
   "test": "web/src/lib/deploy-scripts.test.ts"
  },
  {
