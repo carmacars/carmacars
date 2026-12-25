@@ -6,7 +6,7 @@ description: >-
   (REQ-1387): ci.yml's job site uploads it as the artifact site-build, and the browser jobs start it from there.
 inputs:
   save-caches:
-    description: Save the Playwright browser and Next.js build caches (one job per run, so the parallel jobs do not race)
+    description: Save the Playwright browser (one job per run, so the parallel jobs do not race)
     default: 'false'
   build:
     description: node (build the site here and start it), only (build it and leave it for an artifact, no server) or prebuilt (start the artifact site-build)
@@ -65,14 +65,6 @@ runs:
       with:
         name: site-build
         path: ${{ runner.temp }}
-    - name: Next.js build cache
-      id: nx
-      if: inputs.build != 'prebuilt'
-      uses: actions/cache/restore@v4
-      with:
-        path: web/.next/cache
-        key: nextjs-${{ hashFiles('web/package-lock.json') }}-${{ github.sha }}
-        restore-keys: nextjs-${{ hashFiles('web/package-lock.json') }}-
     - name: Local stack (migrations, local auth, seed)
       shell: bash
       working-directory: web
@@ -81,6 +73,8 @@ runs:
         # the site shows the rows it was built on: a prebuilt site comes with its database
         if [ "${{ inputs.build }}" = prebuilt ]; then cmd=(load "$RUNNER_TEMP/site-db.tgz"); else cmd=(up); fi
         bash scripts/local-db.sh "${cmd[@]}" || { echo "::error title=full-stack::local stack (migrations, seed) failed"; exit 1; }
+    # always a clean build: it takes about two minutes, and the compiler's kept files from older releases once took it past
+    # the 16 GB of the machine (Dec 25: killed at 14.4 GB with them, 11.3 GB without)
     - name: Next.js standalone build
       if: inputs.build != 'prebuilt'
       shell: bash
@@ -93,9 +87,3 @@ runs:
       shell: bash
       working-directory: web
       run: ../.github/ci-run.sh "Site start" scripts/site-pack.sh start "$RUNNER_TEMP/site-build.tgz" "$RUNNER_TEMP/site"
-    - name: Save the Next.js build cache
-      if: inputs.save-caches == 'true' && steps.nx.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v4
-      with:
-        path: web/.next/cache
-        key: nextjs-${{ hashFiles('web/package-lock.json') }}-${{ github.sha }}
