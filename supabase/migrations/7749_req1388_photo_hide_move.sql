@@ -993,5 +993,5 @@ begin
                          or (ph.vehicle_id::text <> v_car
                              and exists (select 1 from audit_log a where a.action = 'photo_moved' and a.entity_id = ph.id::text and a.before ->> 'vehicle_id' = v_car))));
 end $$;
-revoke all on function public.photo_old_gone(text) from public;
-grant execute on function public.photo_old_gone(text) to anon, authenticated, service_role;
+revoke all on function public.photo_old_gone(text) from public, anon, authenticated;
+grant execute on function public.photo_old_gone(text) to service_role;

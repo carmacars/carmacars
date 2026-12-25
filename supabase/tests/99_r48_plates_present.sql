@@ -323,3 +323,5 @@ select test.ph17('photo_hide', jsonb_build_object('photo', test.id('pg17_p'), 'h
 select test.ph17('photo_move', jsonb_build_object('photo', test.id('pg17_p'), 'vehicle', test.id('vehicle:pg17_b')));
 select test.ok('7749: a moved photo''s old address does not lead back to the wrong car', public.photo_old_gone(test.pg17('pg17_a')));
 select test.ok('7749: under the car it moved to it still works', not public.photo_old_gone(test.pg17('pg17_b')));
+select test.ok('7749: the server only', not has_function_privilege('anon', 'public.photo_old_gone(text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.photo_old_gone(text)', 'execute'));
