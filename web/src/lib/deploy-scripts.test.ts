@@ -109,7 +109,9 @@ test('owner setup guide: every GitHub secret it asks for is read by a workflow, 
   assert.ok(asked.length > 20);
   assert.deepEqual(asked.filter((n) => !new RegExp(`(secrets|vars)\\.${n}\\b`).test(yml)), []);
   const sh = readFileSync(join(ROOT, 'scripts/deploy/supabase.sh'), 'utf8');
-  assert.match(sh, /google_reviews_client_id:GOOGLE_REVIEWS_CLIENT_ID google_reviews_client_secret:GOOGLE_REVIEWS_CLIENT_SECRET; do/);
+  assert.match(sh, /for gw in google_reviews_client_id:GOOGLE_REVIEWS_CLIENT_ID google_reviews_client_secret:GOOGLE_REVIEWS_CLIENT_SECRET; do/);
+  // a pair already in the vault is never replaced: it is the one the live Google connection was made with
+  assert.match(sh, /if \[ -n "\$gwi\$gws" \]; then\n\s+notice "Google OAuth client: kept/);
 });
 
 test('REQ-1179, REQ-1191: a certificate or key of several lines reaches the server on one line, never left out', async () => {
