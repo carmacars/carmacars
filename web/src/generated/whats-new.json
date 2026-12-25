@@ -1723,7 +1723,8 @@
      "Plates on new photos are blurred automatically again, on partner cars too.",
      "A car keeps all its real photos on its page when its studio pictures go live.",
      "Messages: a renter with a pickup or return within a day gets an agent on every new message, not only the first one.",
-     "Admin connector: list_comms now shows portal messages too."
+     "Admin connector: list_comms now shows portal messages too.",
+     "Bookings: extra days paid by link before you change the return date no longer show as owed."
     ],
     "renters": [
      "The What's new note no longer opens on top of your offer, signing or payment page. It waits for your next page.",

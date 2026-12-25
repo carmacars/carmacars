@@ -15685,6 +15685,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP (the owner asked for no new tests here)
 - Done when: every website portal and all 10 app portals are walked, pressed and filmed on the version that is live, the faults found are fixed, and the owner has the films.
 
+### REQ-1397 A pay link paid before an extension is saved pays the added days (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:20 UTC (Abbas; found Dec 25 when a renter paid for a week more and the booking then showed the same amount as owed)
+- Owner: "I just need everything built completely with no fuck-ups whatsoever."
+- Rule: when a staff edit of a confirmed or running rental leaves exactly the amount of a later link paid in the last 7 days open, that payment pays the booking, before the renter is told anything. Another amount, a payment that paid a charge, or one with a refund is never moved.
+- Proof: supabase/migrations/7753_req1397_paid_ahead_counts.sql
+- Test: supabase/tests/99_r35h_extension_all_in.sql (7753 block)
+- Done when: on the live site no running rental shows an open balance equal to a link its renter has paid.
+- Live check: sql select not exists (select 1 from payment_requests q join payments p on p.id = q.payment_id join bookings b on b.id = q.booking_id where q.kind = 'charge' and q.covers = 'later' and q.status = 'paid' and p.purpose = 'post_rental' and p.status = 'succeeded' and b.status::text in ('confirmed', 'on_rent') and p.amount_cents = app.booking_part_open(b.id, 'balance'))
+
 ### REQ-1396 A renter due today gets an answer to every message, and list_comms shows portal messages (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 24 2026 21:20 UTC (Abbas; found Dec 25 when two renters with a pickup that morning waited 15 and 45 minutes)
