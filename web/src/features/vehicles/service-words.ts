@@ -1,6 +1,6 @@
-import { withArticle } from '../kit/facts.ts';
 // The words of the vehicle pages' service and buying blocks (twin.tsx, year-place.tsx): a rental while the car is in, rent it
 // before you buy, the cars for sale, what to check, the request. One copy for the website and the app (REQ-844). No imports.
+import { withArticle } from '../../lib/article.ts';
 type Mode = 'rental' | 'sale' | 'detailing' | 'bodyshop';
 export const SERVICE_WORDS = {
   shop: { title: 'A rental while yours is in the shop', text: 'A trusted shop does the work and you keep driving while it has your car. We deliver a rental to you, by the day, at our usual rates.',
@@ -18,7 +18,7 @@ export const SERVICE_WORDS = {
   forSaleNone: (name: string) => `Rent ${withArticle(name)} for a week to try it on your own roads, and tell us what you want: we look for one for you.`,
   seeAndRent: 'See the car and rent it first',
   findH: (mode: Mode, finance: boolean, term: string | null, name: string) => (mode === 'sale' ? (finance ? `Ask us about the ${name}` : 'Find me this car') : `Request ${(term ?? '').toLowerCase()}`),
-  findP: (mode: Mode, auto: boolean, name: string) => (mode === 'sale' ? `Tell us your budget and when you want to buy; we look for a ${name} for you and reply within one business day.`
+  findP: (mode: Mode, auto: boolean, name: string) => (mode === 'sale' ? `Tell us your budget and when you want to buy; we look for ${withArticle(name)} for you and reply within one business day.`
     : auto ? 'Tell us when suits you. A person replies within one business day and arranges it with a trusted shop or recommends one; the shop sets its own price and time.'
       : 'Tell us when suits you; we reply within one business day with a time and a price.'),
   checkH: (name: string) => `What to check when buying the ${name}`,

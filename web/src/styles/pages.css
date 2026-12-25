@@ -176,8 +176,8 @@
 /* ---------- home: owner band, reviews ---------- */
 .owner-band__grid { display: grid; gap: var(--s-6); padding-block: var(--section) 0; }
 .owner-band__media { aspect-ratio: 1 / 1; margin-inline: calc(var(--gutter) * -1); }
-@media (min-width: 48rem) { .owner-band__grid { grid-template-columns: 5fr 6fr; align-items: center; padding-block: 0; gap: var(--s-7); } .owner-band__media { aspect-ratio: 4 / 3; margin-inline: 0 calc(var(--gutter) * -1); margin-block: 0; } .owner-band__grid > .stack { padding-block: var(--section); } }
-@media (min-width: 90rem) { .owner-band__media { margin-right: calc((100vw - var(--maxw)) / -2); } }
+@media (min-width: 48rem) { .owner-band__grid { grid-template-columns: 5fr 6fr; align-items: center; padding-block: 0; gap: var(--s-7); } .owner-band__media { aspect-ratio: auto; align-self: stretch; margin-inline: 0 calc(var(--gutter) * -1); margin-block: 0; } .owner-band__grid > .stack { padding-block: var(--section); } }
+@media (min-width: 90rem) { .owner-band__media { margin-right: calc(max(var(--gutter), (100vw - var(--maxw)) / 2) * -1); } }
 .reviews { display: grid; gap: var(--s-5); }
 .reviews__list { display: grid; gap: var(--s-5); }
 .review { border-top: var(--bw) solid var(--black); padding-top: var(--s-4); display: grid; gap: var(--s-3); align-content: start; justify-items: start; }
@@ -803,3 +803,20 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
 .free-instead__cars { display: grid; gap: var(--s-2); margin: var(--s-2) 0; }
 .free-instead__cars :is(a, button) { display: grid; gap: 0.15rem; width: 100%; min-height: 44px; padding: var(--s-3); text-align: left; border: var(--bw) solid var(--grey-300); border-radius: var(--ui-r-tile); background: var(--white); color: var(--black); text-decoration: none; }
 @media (hover: hover) { .free-instead__cars :is(a, button):hover { border-color: var(--black); } }
+
+/* REQ-1318 (Dec 25): a very small phone, or large letters set in the browser: the car would stand behind the words, and two
+   boxes side by side cut "10:00 a.m." */
+@media (max-width: 22.49rem) { .hero__media { display: none; } }
+@media (max-width: 19.99rem) {
+  :is(.daterange__btns, .search__times, .fleet-bar__in) { grid-template-columns: minmax(0, 1fr); }
+  .fleet-bar__in > * { grid-column: auto; }
+  .cal :is(.cal__day, th) { font-size: 4vw; }
+  :is(.btn, .chip) { white-space: normal; max-width: 100%; }
+}
+/* a 4K screen used at its full size: the page grows with it instead of standing as a narrow strip */
+@media (min-width: 200rem) { html:has(.site-footer) { font-size: 150%; } }
+/* a tablet: every column of the requirements tables is on the screen */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .p-req .table-scroll:not(#\#) table { width: 100%; min-width: 0; font-size: var(--fs-sm); }
+  .p-req .table-scroll:not(#\#) :is(td, th) { min-width: 0; padding-inline: 0.4rem; }
+}

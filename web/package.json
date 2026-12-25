@@ -6,6 +6,7 @@
   "engines": {
     "node": ">=24"
   },
+  "browserslist": ["chrome >= 87", "edge >= 88", "firefox >= 90", "safari >= 15", "ios_saf >= 15"],
   "scripts": {
     "dev": "node scripts/guide-assets.mjs && node scripts/whats-new.mjs && node scripts/requirements-board.mjs && next dev --port 3000",
     "build": "node scripts/guide-assets.mjs && node scripts/whats-new.mjs && node scripts/requirements-board.mjs && next build",

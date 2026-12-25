@@ -36145,6 +36145,7 @@ export type Database = {
           description: string | null;
           auto_close: string;
           auto_close_note: string | null;
+          admin_only: string | null;
         };
         Insert: {
           task_type: string;
@@ -36158,6 +36159,7 @@ export type Database = {
           description?: string | null;
           auto_close: string;
           auto_close_note?: string | null;
+          admin_only?: string | null;
         };
         Update: {
           task_type?: string;
@@ -36171,6 +36173,7 @@ export type Database = {
           description?: string | null;
           auto_close?: string;
           auto_close_note?: string | null;
+          admin_only?: string | null;
         };
         Relationships: [];
       };
@@ -42151,6 +42154,7 @@ export type Database = {
           reviewed_by: string | null;
           reviewed_at: string | null;
           page_kind: string | null;
+          auto_approved_at: string | null;
         };
         Insert: {
           id?: string;
@@ -42167,6 +42171,7 @@ export type Database = {
           reviewed_by?: string | null;
           reviewed_at?: string | null;
           page_kind?: string | null;
+          auto_approved_at?: string | null;
         };
         Update: {
           id?: string;
@@ -42183,6 +42188,7 @@ export type Database = {
           reviewed_by?: string | null;
           reviewed_at?: string | null;
           page_kind?: string | null;
+          auto_approved_at?: string | null;
         };
         Relationships: [];
       };

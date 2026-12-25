@@ -10,7 +10,7 @@ import { failed, NO_SIGNAL, useField } from './parts';
 // web/src/features/field/LicenceReview.tsx: the renter's licence reviewed by field staff. The licence front, back and the
 // selfie of a booking on a job of their own, then "Approve all" or a reason to reject one image (the renter sees the reason
 // and sends a new one). The images come through one-minute private links, loaded when the panel opens (each opening is logged).
-interface Upload { id: string; kind: string; driver_id: string | null; status: string; reject_reason: string | null; mime_type: string | null; url?: string | null; purged_at?: string | null }
+interface Upload { id: string; kind: string; driver_id: string | null; status: string; by_site?: boolean; reject_reason: string | null; mime_type: string | null; url?: string | null; purged_at?: string | null }
 interface Check { key: string; label: string; ok: boolean | null; detail: string | null }
 interface Read { full_name?: string; date_of_birth?: string; licence_number?: string; licence_class?: string; expires_on?: string; issuer?: string; source?: string }
 interface Swap { state: 'needed' | 'resolved' | 'undone' | 'overridden'; from_name: string | null; to_name: string | null; issuer: string | null; reason: string | null }
@@ -108,7 +108,7 @@ function Shot({ u, pending, reject }: { u: Upload; pending: boolean; reject: (re
         : <Image source={{ uri: u.url }} style={s.img} contentFit="contain" cachePolicy="none" accessibilityLabel={kindOf(u.kind)} />) : null}
       {u.status !== 'submitted' || u.purged_at ? <DocView upload={u.id} label={kindOf(u.kind)} purgedAt={u.purged_at} testId={`licence-${u.kind}-view`} /> : null}
       {u.status === 'rejected' && u.reject_reason ? <Small>Rejected: {u.reject_reason}</Small> : null}
-      {u.status === 'submitted' && !u.purged_at ? <Reject kind={u.kind} pending={pending} onReject={reject} /> : null}
+      {(u.status === 'submitted' || u.by_site) && !u.purged_at ? <Reject kind={u.kind} pending={pending} onReject={reject} /> : null}
     </View>
   );
 }

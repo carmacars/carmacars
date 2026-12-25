@@ -104,7 +104,7 @@ insert into test.cof select 'r1', test.cof_renter_report('b1', (test.cofv('s1') 
 select test.eq('the report is open; the deposit became an e-Transfer deposit',
   (select r.status from etransfer_reports r where r.id = (test.cofv('r1') ->> 'id')::uuid) || '/' || (test.cofb('b1')).deposit_pay_method, 'open/e_transfer');
 select test.eq('Finance gets the Check e-Transfer To do; the alert names the renter',
-  (select count(*) from tasks t where t.task_type = 'etransfer_check' and t.related_id = (test.cofv('r1') ->> 'id')::uuid and t.queue = 'finance')::text || '/'
+  (select count(*) from tasks t where t.task_type = 'etransfer_check' and t.related_id = (test.cofv('r1') ->> 'id')::uuid and t.queue = 'finance' and t.status = 'open')::text || '/'
   || (select max(payload ->> 'reporter_name') from app_events where code = 'staff_etransfer_reported' and payload ->> 'report_id' = test.cofv('r1') ->> 'id'), '1/Nora Card (the renter)');
 select test.ok('the history says the renter sent it', exists (select 1 from booking_events where booking_id = (test.cofb('b1')).id and note like 'The renter sent an e-Transfer of %waiting for Finance%'));
 select test.eq('the renter sees it waiting and cannot send a second one', (test.cof_state('b1') #>> '{open,report_number}') || '/' || (test.cof_state('b1') ->> 'may_report'),

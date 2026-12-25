@@ -163,7 +163,7 @@ select test.eq('a new return time arms "ends at" again', test.bm_events('renter_
 select app.notify_reminders(test.bm_at('14:25'));
 select test.eq('pickup not recorded after 3 hours: the Admins are told, with an Admin task',
   test.bm_events('staff_pickup_unrecorded_admin', 'BM-UNREC') || '/'
-  || (select count(*) from tasks where booking_id = test.id('booking:BM-UNREC') and task_type = 'pickup_unrecorded_admin' and status = 'open' and queue = 'admin'), '1/1');
+  || (select count(*) from tasks where booking_id = test.id('booking:BM-UNREC') and task_type = 'pickup_unrecorded_admin' and status = 'open' and queue = 'fleet'), '1/1');
 insert into booking_cancellations (booking_id, received_at, cancelled_by, reason) values (test.id('booking:BM-UNREC'), now(), 'renter', 'renter_request');
 update bookings set status = 'cancelled' where id = test.id('booking:BM-UNREC');
 select test.eq('the booking is cancelled: both tasks close themselves',

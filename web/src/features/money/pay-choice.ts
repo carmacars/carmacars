@@ -1,7 +1,7 @@
 // REQ-1107 (6715): the renter chooses how they pay on Sign and pay: credit card, debit card or e-Transfer. The state comes
 // from the database (app.renter_pay_choice_state); this file holds the words the website and the app share. Pure.
 //   credit       the 1x deposit held on the card, no fee
-//   debit        the 2x deposit on the card; the processing fee on that deposit (Program settings, 3%) goes on the rental
+//   debit        the 2x deposit on the card; the processing fee on that deposit (Program settings, 0 since Dec 25 2026) goes on the rental
 //   e_transfer   the rental and the 2x deposit by e-Transfer, no fee
 
 import type { PayChoiceState, PayOption } from '@/features/mobile-api/renter-views';

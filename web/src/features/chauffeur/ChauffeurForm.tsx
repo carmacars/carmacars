@@ -42,7 +42,7 @@ export function ChauffeurForm({ vehicles, initial, today, hstBps }: { vehicles: 
       <input type="hidden" name="request_key" value={key} />
       <div className={`field${e.vehicle_id ? ' has-error' : ''}`}><label className="label" htmlFor="ch-vehicle">Vehicle</label>
         <select className="select" id="ch-vehicle" name="vehicle_id" value={vid} onChange={(x) => { setVid(x.target.value); clear('vehicle_id'); }} aria-invalid={!!e.vehicle_id || undefined} aria-describedby={describedBy('ch-vehicle', e.vehicle_id)}>
-          {vehicles.map((x) => <option key={x.id} value={x.id}>{x.name}, up to {x.passengers}</option>)}
+          {vehicles.map((x) => <option key={x.id} value={x.id}>{x.name}, {x.passengers} people</option>)}
         </select>
         {e.vehicle_id && <p className="error" id="ch-vehicle-err" role="alert">{e.vehicle_id}</p>}</div>
       <div className="field-row">
