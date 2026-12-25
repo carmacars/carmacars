@@ -1,3 +1,4 @@
+import { longClockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Card } from '@/features/admin/ui';
@@ -11,7 +12,7 @@ import { WEEKDAYS, openDecisions, scheduleWords, type AdminCall as T, type Item 
 // place, done by the database with the same rules as the item's own screen (money never moves from here); the call is
 // in the site (Join), with the weekly invite in every Admin's calendar and the day and time editable here and in
 // Settings > Program settings.
-const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const when = (iso: string) => longClockTo(iso);
 const day = (d: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', month: 'long', day: 'numeric' }).format(new Date(`${d}T12:00:00Z`));
 
 function Decide({ deck, i }: { deck: string; i: Item }) {

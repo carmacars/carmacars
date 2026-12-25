@@ -1,4 +1,5 @@
 'use client';
+import { dayClockTo } from '@/lib/clock';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import Link from '@/components/Link';
@@ -611,5 +612,5 @@ function Sign({ who, label, done, sign }: { who: 'renter' | 'staff'; label: stri
 
 // 0213: when the deposit link was texted or opened, in Toronto time
 function linkWhen(iso: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+  return dayClockTo(iso);
 }

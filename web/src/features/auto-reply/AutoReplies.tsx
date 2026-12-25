@@ -1,4 +1,5 @@
 'use client';
+import { dayClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { useEffect, useState } from 'react';
 import { staffRead } from '@/server/actions/staff-tools';
@@ -9,7 +10,7 @@ type Row = { id: string; channel: string; question: string | null; answer: strin
 type Data = { today: Record<string, number>; rows: Row[] };
 const CH: Record<string, string> = { sms: 'Text', email: 'Email', chat: 'Chat', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram' };
 const ST: Record<Row['status'], string> = { sent: 'Answered', queued: 'Answer held for the quiet hours', handoff: 'For a person', skipped: 'Not answered', failed: 'Failed' };
-const when = (s: string) => new Date(s).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const when = (s: string) => dayClockTo(s);
 
 export function AutoReplies({ limit = 20 }: { limit?: number }) {
   const [d, setD] = useState<Data | null>(null);

@@ -1,4 +1,5 @@
 'use client';
+import { weekdayDateClockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { DateInput } from '@/components/DateInput';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -19,7 +20,7 @@ export interface AvailCar { id: string; label: string; fleet_number: string | nu
   daily_rate_cents: number | null; listed: boolean; available: boolean; reasons: AvailReason[]; next_free: string | null }
 export interface AvailData { from: string; to: string; cars: AvailCar[] }
 
-const fmt = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '');
+const fmt = (iso: string | null) => (iso ? weekdayDateClockTo(iso) : '');
 const AVAIL_FIRST = 6;
 const BLOCKING = new Set(['booked', 'on_rent', 'placeholder', 'maintenance', 'blocked', 'out_of_service', 'exit']);
 

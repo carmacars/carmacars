@@ -1,3 +1,4 @@
+import { dateClockTo } from '@/lib/clock';
 import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
 import { StaffLine, type LineRow } from '@/features/phone/StaffLine';
 
@@ -7,7 +8,7 @@ export interface VoicemailRow { id: string; at: string; seconds: number | null; 
 export interface LeaverLine { user_id: string; name: string | null; line: LineRow }
 export interface VoicemailData { voicemails: VoicemailRow[]; leavers: LeaverLine[] }
 
-const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+const when = (iso: string) => dateClockTo(iso);
 
 export function StaffVoicemails({ data }: { data: VoicemailData }) {
   return (

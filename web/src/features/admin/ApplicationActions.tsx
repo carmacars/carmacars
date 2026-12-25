@@ -1,4 +1,5 @@
 'use client';
+import { dayClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { useId, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
@@ -73,7 +74,7 @@ export function ApplicationNotes({ id, notes }: { id: string; notes: Array<{ id:
   const a = useAct<Record<string, unknown>>();
   const uid = `an-${useId().replace(/[^\w-]/g, '')}`;
   const [body, setBody] = useState('');
-  const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+  const when = (iso: string) => dayClockTo(iso);
   const KIND: Record<string, string> = { note: 'Note', request: 'Asked the owner', reply: 'Owner answered', decision: 'Decision' };
   return (
     <div className="stack">

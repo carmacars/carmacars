@@ -20144,7 +20144,7 @@
     "owner_quote": "\"Make sure everyone that submits a request gets notified that they can complete their profile to turn it into an instant booking. And make sure that requests can turn into instant booking once profile details all get completed. And make it very clear on the profile page what details are missing to complete the profile.\"",
     "rule": "the request email, text and sent page say it and link to the profile. When profile and ID are complete, each open standard request whose car can be booked instantly, is free and has the same price becomes an instant booking: the renter gets the offer to approve, sign and pay. We never approve for the renter (REQ-128). A request a person must finish (a main driver missing, a changed price, an offer that already went out and came back) stays a request. The Profile page (web and app) opens with every missing detail and one action each.",
     "done_when": "on the live site a renter with an open request completes the last detail and gets the offer, and the Profile page lists exactly what is missing.",
-    "proof": "Live since Dec 25 2026 (4z87) and its live checks passed at 00:51 UTC (run 51697022217); stays in progress until a real request has turned into an instant booking. supabase/migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs",
+    "proof": "Live since Dec 25 2026 (4z87) and its live checks passed at 00:51 UTC (run 51697022217); stays in progress until a real request has turned into an instant booking (Dec 25 17:02 UTC, run 51818531886: none yet, and no open request of a renter with a complete profile is stuck). 7593 dropped the instant booking line from the request text on Dec 25: supabase/migrations/7752_req1106_822_request_text_all_points.sql puts it back. supabase/migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs",
     "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1106); web/src/features/booking/book-choice.test.ts",
     "live_checks": [
       "sql select exists (select 1 from pg_trigger where tgname = 'renters_request_to_instant' and tgenabled <> 'D')",
@@ -21010,12 +21010,12 @@
     "id": "REQ-1377",
     "title": "Nothing the website or staff can do lands on Abbas (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 25 2026 03:13 UTC and 03:23 UTC (Abbas)",
     "owner_quote": "\"License and self-approving stuff should be done by you every single time, or aka through the website. Almost all the stuff that I've told you that you should be doing on your own, you keep asking me to do it, and you don't implement permanent processes for you to be doing it, or the website doing it automatically. I don't want to be doing this stuff manually anymore. Please make sure that you implement permanent processes that all this stuff can be done automatically from now on.\"",
     "rule": "the barcode is found, enlarged and sharpened before it is read. Background writing never uses the free AI allowance; background photo and speech reads stop at 40% of the day, so at least 60% stays for licences and people who wait. When licences wait because the day's amount ran out, one To do on the website list says so. An outage never uses up a photo's tries.",
     "done_when": "on the live site a clear Ontario licence is approved with no person, no open Admin To do is of a kind without a reason, an unpaid booking within a day of its pickup has a handover job, and the daily check of the website list has run once.",
-    "proof": "supabase/migrations/7669_req1377_site_approves_clear_licence.sql, supabase/migrations/7671_req1377_todos_reach_who_does_them.sql, supabase/migrations/7672_req1377_unpaid_close_to_pickup.sql, supabase/migrations/7674_req1377_money_closes_insurer_days.sql, supabase/migrations/7699_req1377_admin_kinds_say_why.sql, supabase/migrations/7733_req1377_settled_overrides_close.sql, supabase/migrations/7734_req1377_backs_read_again.sql, supabase/migrations/7735_req1377_waiting_photos_listed.sql, supabase/migrations/7736_req1377_day_share_and_waiting_licences.sql, web/src/features/licence/barcode.ts, web/src/integrations/ai/api.ts, office-agent/briefs/cs.md",
+    "proof": "supabase/migrations/7669_req1377_site_approves_clear_licence.sql, supabase/migrations/7671_req1377_todos_reach_who_does_them.sql, supabase/migrations/7672_req1377_unpaid_close_to_pickup.sql, supabase/migrations/7674_req1377_money_closes_insurer_days.sql, supabase/migrations/7699_req1377_admin_kinds_say_why.sql, supabase/migrations/7733_req1377_settled_overrides_close.sql, supabase/migrations/7734_req1377_backs_read_again.sql, supabase/migrations/7735_req1377_waiting_photos_listed.sql, supabase/migrations/7736_req1377_day_share_and_waiting_licences.sql, web/src/features/licence/barcode.ts, web/src/integrations/ai/api.ts, office-agent/briefs/cs.md (live Dec 25 2026: the site approved 2 fronts and 2 backs with no person, vps-ops id-check run 51819612770; every Admin kind of To do has a reason; an accepted, unpaid booking had its handover job before its pickup; the daily website check ran 11:23 UTC)",
     "test": "supabase/tests/99_licence_reader.sql (REQ-1377); web/src/features/licence/barcode.test.ts; web/src/integrations/ai/chain.test.ts",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7699') and (app.settings()).licence_auto_approve and not exists (select 1 from task_rules where queue = 'admin' and admin_only is null)"
@@ -21100,15 +21100,16 @@
     "id": "REQ-1384",
     "title": "Deposit releases check themselves for damage, money and time (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 25 2026 03:23 UTC (Abbas)",
     "owner_quote": "\"Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself.\"",
     "rule": "a deposit is held while an e-Transfer reported for it is not confirmed or declined. A card hold it replaces is released by an Admin with the reason, once the money is in the bank (found Dec 25 2026).",
     "done_when": "on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.",
-    "proof": "supabase/migrations/7744_req1384_admins_check_returns.sql (waiting for its deploy); supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; checked live Dec 25: releases are refused for an open claim, a missing return check and an unconfirmed e-Transfer, each with its reason, and the review To do has its due day",
+    "proof": "supabase/migrations/7744_req1384_admins_check_returns.sql (live Dec 25); supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; checked live Dec 25: releases are refused for an open claim, a missing return check and an unconfirmed e-Transfer, each with its reason, and the review To do has its due day; the first notice to Admins was sent Dec 25 (live audit run 51820744719)",
     "test": "supabase/tests/99_r35r_deposit_review.sql (section 9b)",
     "live_checks": [
-      "sql select to_regprocedure('app.deposit_message_blockers(uuid)') is not null and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_blockers' and p.prosrc like '%etransfer_reports%')"
+      "sql select to_regprocedure('app.deposit_message_blockers(uuid)') is not null and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_blockers' and p.prosrc like '%etransfer_reports%')",
+      "sql select exists (select 1 from notifications where code = 'staff_deposit_review_due' and url like '%/admin/deposit-reviews') or exists (select 1 from staff_profiles sp where sp.is_active and sp.functions && array['fleet'])"
     ]
   },
   {

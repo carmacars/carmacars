@@ -1,4 +1,5 @@
 'use client';
+import { dateClockTo } from '@/lib/clock';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { seoAct } from '@/server/actions/seo';
@@ -14,7 +15,7 @@ export interface CarCopyData {
 }
 type Faq = { question: string; answer: string };
 const LIST: CarField[] = ['highlights', 'good_for', 'included', 'requirements'];
-const when = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : '');
+const when = (iso: string | null) => (iso ? dateClockTo(iso) : '');
 
 function toText(f: CarField, v: unknown): string {
   if (LIST.includes(f)) return ((v as string[] | undefined) ?? []).join('\n');

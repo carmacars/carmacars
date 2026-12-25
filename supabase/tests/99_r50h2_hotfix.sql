@@ -153,6 +153,9 @@ select test.mk_booking('H2F-RQ5', 'H2FA', 'h2f_r3', test.h2ft(interval '50 days'
 update bookings set total_due_at_booking_cents = total_due_at_booking_cents + 100 where booking_number = 'H2F-RQ5';
 select test.eq('a request whose total would change when it is sent waits for a person', (app.request_to_instant(test.id('booking:H2F-RQ5')) ->> 'reason') || ':' || (select status from bookings where booking_number = 'H2F-RQ5'), 'The price changed since the request:requested');
 
+select test.ok('the text after a request keeps every point: a request, an estimate, an offer follows (REQ-822), a complete profile makes it instant (REQ-1106)',
+  (select body like '%not a booking%' and body like '%estimate%' and body like '%send you an offer%' and body like '%instant booking, complete your profile%' from sms_templates where code = 'renter_request_received'));
+
 -- ---------------------------------------------------------------- 7. the connector asks for a deposit release only when there is one to give (7533, REQ-1084)
 select test.ok('a deposit release asked for on a booking with no deposit held is refused in the preview',
   app.api_call(test.h2f_h('cc_live_h2f_full'), 'prepare_money_action', '{"kind": "deposit_release", "booking": "H2F-RQ3", "amount_cents": 10000, "reason": "Rental is over"}', 'test')::text like '%No deposit is held%');

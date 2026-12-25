@@ -1,3 +1,4 @@
+import { clockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { WaitTimer } from '@/components/portal-ui/WaitTimer';
@@ -26,7 +27,7 @@ export async function ClockCard({ userId, aal }: { userId: string; aal: 'aal1' |
   return (
     <><TrackingSignal tracking={!!s.tracking} nudgeMinutes={s.settings?.idle_nudge_minutes ?? 8} />
     <PhoneWork grouped testId="va-clock" rows={[{ id: 'clock', icon: 'clock', title: clockLine(s), act: <>{acts}<Link prefetch={false} className="btn btn--ghost btn--sm" href="/staff/hours">My hours</Link></>,
-      sub: [b ? `On a break since ${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(b.started_at))}${b.reason ? ` (${b.reason})` : ''}` : null, b?.over ? `It has run past ${remind} minutes` : null, s.open ? `Breaks today: ${breaksWords(s.breaks_today)}` : null].filter(Boolean).join(' · ') || null,
+      sub: [b ? `On a break since ${clockTo(b.started_at)}${b.reason ? ` (${b.reason})` : ''}` : null, b?.over ? `It has run past ${remind} minutes` : null, s.open ? `Breaks today: ${breaksWords(s.breaks_today)}` : null].filter(Boolean).join(' · ') || null,
       note: 'While you are clocked in and not on a break, the portal notes that you are active (never what you type, the pages or the screen).', urgent: !!b?.over }]}>
     <section className="pt-card adm-card stack" data-testid="va-clock" aria-label="Clock in">
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-2)' }}>

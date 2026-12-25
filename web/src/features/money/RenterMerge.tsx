@@ -1,4 +1,5 @@
 'use client';
+import { dateClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -42,7 +43,7 @@ export function RenterMerges({ rows, admin, base = '/admin/renters' }: { rows: M
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   if (!rows.length) return null;
-  const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+  const when = (iso: string) => dateClockTo(iso);
   return (
     <section className="pt-card adm-card stack" aria-labelledby="rms-h" data-testid="renter-merges">
       <h2 className="d4" id="rms-h">Merged records ({rows.length})</h2>
