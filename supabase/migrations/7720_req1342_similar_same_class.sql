@@ -8,7 +8,7 @@ language sql immutable as $$
 $$;
 
 create or replace function app.vpage_similar_models(p_make text, p_model text, p_year integer, p_vclass text, p_l100 numeric, p_kwh numeric) returns jsonb
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   select coalesce(jsonb_agg(x.j order by x.ord), '[]'::jsonb) from (
     select jsonb_build_object('make', mk.name, 'model', m.name, 'year', y.year, 'path', app.vpage_path(y.make_slug, y.model_slug, y.year), 'l100_min', y.l100_min,
                               'kwh100_min', y.kwh100_min, 'ev_range_max', y.ev_range_max, 'fuels', y.fuels) j,
