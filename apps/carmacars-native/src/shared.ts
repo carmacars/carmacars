@@ -44,7 +44,7 @@ export { DEMOS, previewLine, type Demo, type DemoKey } from '../../../web/src/fe
 // REQ-1047: the licence and selfie photo size and the upload with a progress bar (web/src/features/uploads)
 export { ID_TARGET_BYTES } from '../../../web/src/features/uploads/formats.ts';
 export { putWithProgress } from '../../../web/src/features/uploads/put-progress.ts';
-export { contactLeaks, hasContact } from '../../../web/src/features/contact-guard/contact-leaks.ts';
+export { contactLeaks, hasContact, setCompanyPhones } from '../../../web/src/features/contact-guard/contact-leaks.ts';
 
 
 // the staff car search and the car filter (REQ-1078, REQ-1356)   web/src/features/car-picker/model.ts
@@ -57,3 +57,4 @@ export type { GlanceBoard, GlanceCard, GlanceNext, GlanceStat, GlanceTrip, Glanc
 export { extractSpoken, spokenFinds, type Spoken } from '../../../web/src/features/dictation/extract.ts';
 // REQ-1361: Going out today, its groups and what a car still needs   web/src/features/bookings-now/today.ts
 export { todayGroups, todayNeeds, type Today, type TodayRow } from '../../../web/src/features/bookings-now/today.ts';
+export { expenseFinds, invoiceFinds, noticeFinds, putLines, spokenExpense, spokenInvoice, spokenNotice, type SpokenInvoice, type SpokenNotice } from '../../../web/src/features/dictation/extract-forms.ts';

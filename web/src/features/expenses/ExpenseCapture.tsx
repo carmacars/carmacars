@@ -9,6 +9,8 @@ import { mergeReads, normalizeReceipt, type ReceiptRead } from './receipt-read';
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { DateInput } from '@/components/DateInput';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { VoiceFillAs } from '@/features/dictation/VoiceFill';
+import { expenseFinds, spokenExpense } from '@/features/dictation/extract-forms';
 
 // Log an expense from its receipt (migration 5143), phone first: take the photo (or several, or upload them), the vision model
 // reads the amount, the tax, the date, the vendor, the category and the car; the person checks the fields and saves. The car's
@@ -132,6 +134,8 @@ export function ExpenseCapture({ inbox }: { inbox?: string } = {}) {
           <span className="small">{s.state === 'reading' ? 'Reading' : s.state === 'read' ? 'Read' : s.note ?? 'Not read: type the details'}</span>
           <button type="button" className="btn btn--quiet btn--sm" onClick={() => remove(s.key)} disabled={busy}>Remove<span className="vh"> photo {i + 1}</span></button>
         </li>))}</ul>}
+      <VoiceFillAs testId="expense-voice" as={{ read: (t) => spokenExpense(t, ctx?.categories), finds: expenseFinds(ctx?.categories ?? []), say: 'Say the shop, the amount, the tax, the date and what it was for.' }}
+        onApply={(v) => { for (const [k, x] of [['amount', v.amount?.toFixed(2)], ['tax', v.tax?.toFixed(2)], ['date', v.on], ['vendor', v.vendor], ['category', v.category], ['booking', v.booking]] as const) if (x) set(k, x); }} />
       {problems.length > 0 && <ul className="small adm-late" data-testid="expense-problems">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
       <div className="adm-fields">
         <div className="field adm-field"><label className="label" htmlFor="ex-amount">Amount before tax ($)</label>

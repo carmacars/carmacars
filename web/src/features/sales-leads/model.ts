@@ -12,7 +12,7 @@ export interface LeadHold { by: string; name: string; first_name: string; role: 
 export interface HeatReason { code: string; label: string; since?: string }
 export interface LeadRow {
   id: string; type: LeadType; source: string; source_key: string; kind: string; name: string | null; phone: string | null; email: string | null;
-  excerpt: string; vehicle: string | null; /** 7642 (REQ-1356): its car for the car filter (server/lead-cars.ts) */ car_ref?: string; /** 7642: whose cars fit what the lead asks for */ fits?: string | null; created_at: string; status: string; outcome: Outcome | null; outcome_reason: string | null;
+  excerpt: string; vehicle: string | null; /** 7663 (REQ-1356): its car for the car filter (server/lead-cars.ts) */ car_ref?: string; /** 7663: whose cars fit what the lead asks for */ fits?: string | null; created_at: string; status: string; outcome: Outcome | null; outcome_reason: string | null;
   assigned_to: string | null; assigned_name: string | null; claim: LeadClaim | null; /** 2320 */ hold?: LeadHold | null; /** 7556 (REQ-1337): app.lead_heat, the order of Hottest first */ priority: number; hot: boolean;
   /** 7556: on the site or in the chat right now */ live?: boolean; /** 7556: why it is hot, the strongest first */ reasons?: HeatReason[]; value_cents: number | null;
   first_contact_at: string | null; handled_at: string | null; new: boolean;
@@ -53,7 +53,7 @@ export const trafficBadge = (t: LeadTraffic) => t.label + (t.terms ? ` · ${t.te
 export interface PhoneUnlock { to: string; name: string; at: string; by: string; reason: string | null }
 export interface Person { id: string; name: string }
 export interface LeadList { rows: LeadRow[]; count: number; sources: Array<{ source: string; n: number }>; mine_active: number; max_active: number; admin: boolean; people: Person[];
-  /** 7642 (REQ-1356): the car of every lead of the list, also of the other pages */ car_refs?: string[]; /** 7642: the leads the chosen car leaves */ car_ids?: string[];
+  /** 7663 (REQ-1356): the car of every lead of the list, also of the other pages */ car_refs?: string[]; /** 7663: the leads the chosen car leaves */ car_ids?: string[];
   /** 2411: who an Admin can assign leads to (active, onboarded Sales) */ assignees?: Person[];
   /** 1152: the pacing and the person's cap */ next_claim_at?: string | null; claim_cooldown_minutes?: number; paced?: boolean; cap?: LeadCap }
 export interface OwnerStep { asked_at?: string; at?: string; place?: string; method?: string; entered_at?: string;

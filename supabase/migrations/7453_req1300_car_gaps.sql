@@ -58,10 +58,10 @@ grant execute on function app.car_gaps_fill(uuid, jsonb) to service_role;
 do $do$
 declare
   d text := pg_get_functiondef('app.door(uuid,text,text,text,jsonb)'::regprocedure);
-  k text := E'begin\n  if p_call = ';
+  k text := E'AS $function$\nbegin\n';   -- the start of the door, whatever branch comes first (7602 put its own there)
 begin
   if position(k in d) = 0 then raise exception '7453: the start of app.door was not found'; end if;
-  execute overlay(d placing E'begin\n  if p_call in (''ops_read'', ''admin_read'', ''va_read'') and p_name = ''car_gaps'' then\n    perform app.door_begin(p_user, p_aal);\n    return app.car_gaps(p_user);\n  end if;\n'
-    || E'  if p_call in (''ops_do'', ''admin_do'', ''va_do'') and p_name = ''car_gaps_fill'' then\n    if coalesce(p, ''{}''::jsonb) ? ''_va'' then perform set_config(''app.va_active'', coalesce(p ->> ''_va'', ''''), true); end if;\n    perform app.door_begin(p_user, p_aal);\n    return app.car_gaps_fill(p_user, coalesce(p, ''{}''::jsonb) - ''_va'');\n  end if;\n  if p_call = '
+  execute overlay(d placing E'AS $function$\nbegin\n  if p_call in (''ops_read'', ''admin_read'', ''va_read'') and p_name = ''car_gaps'' then\n    perform app.door_begin(p_user, p_aal);\n    return app.car_gaps(p_user);\n  end if;\n'
+    || E'  if p_call in (''ops_do'', ''admin_do'', ''va_do'') and p_name = ''car_gaps_fill'' then\n    if coalesce(p, ''{}''::jsonb) ? ''_va'' then perform set_config(''app.va_active'', coalesce(p ->> ''_va'', ''''), true); end if;\n    perform app.door_begin(p_user, p_aal);\n    return app.car_gaps_fill(p_user, coalesce(p, ''{}''::jsonb) - ''_va'');\n  end if;\n'
     from position(k in d) for length(k));
 end $do$;

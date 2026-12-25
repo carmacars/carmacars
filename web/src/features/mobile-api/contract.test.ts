@@ -163,14 +163,18 @@ test('REQ-1123: the glance cards name no person and the Live Activity covers onl
   assert.equal(v.cards[1]!.lines[0], '1 late');
   assert.ok(v.cards[1]!.lines.some((l) => l.includes('Check-in CC-2 Kia Soul')));
   assert.equal(v.cards[3]!.big, '$1,240');
-  // Abbas Dec 24, the black box on the Lock Screen: an Admin's phone gets no Live Activity, and no phone does whose app cannot draw one
-  assert.deepEqual([v.trip, v.work], [null, null]);
+  // Abbas Dec 24, the black box on the Lock Screen: an Admin's phone gets a card only for a late return or a handover within the hour
+  // (REQ-1364), and no phone does whose app cannot draw one
+  assert.deepEqual([v.trip, v.work?.title], [null, 'Late back CC-1']);
   const renter = glanceView({ now, roles: { admin: false, staff: true, owner: false, renter: true }, need: null, earned: null,
     handovers: [{ booking_number: 'CC-2', kind: 'pickup', at: '2026-12-12T18:00:00.000Z', vehicle: 'Kia Soul', late: false }],
     trip: { number: 'CC-3', car: 'Tesla Model 3', label: 'Return by 5:00 PM', until: '2026-12-12T22:00:00.000Z' } });
   assert.deepEqual([renter.trip?.number, renter.work?.title], ['CC-3', 'Check-in CC-2']);
   for (const app of ['1.0.35 ios', '1.0.31 ios', '1.0.9 ios', '0.9.40 ios']) assert.deepEqual([glanceForApp(renter, app).trip, glanceForApp(renter, app).work], [null, null], app);
   for (const app of ['1.0.36 ios', '1.1.0 ios', '2.0.0 ios', null]) assert.equal(glanceForApp(renter, app).trip?.number, 'CC-3', String(app));
+  const boss = glanceView({ now, roles: { admin: true, staff: false, owner: false, renter: false }, need: 1, trip: null, earned: null,
+    handovers: [{ booking_number: 'CC-1', kind: 'return', at: '2026-12-12T14:00:00.000Z', vehicle: 'Honda Civic', late: true }] });
+  assert.deepEqual([boss.work?.kind, glanceForApp(boss, '1.0.40 ios').work], ['late', null], 'an Admin card waits');
   const far = glanceView({ now, roles: { admin: false, staff: false, owner: false, renter: true }, need: null, handovers: null,
     trip: { number: 'CC-3', car: 'x', label: 'y', until: '2026-12-20T22:00:00.000Z' }, earned: null });
   assert.equal(far.trip, null);

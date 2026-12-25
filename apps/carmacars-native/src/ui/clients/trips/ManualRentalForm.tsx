@@ -17,6 +17,7 @@ import { DEPOSIT_PAY, PART_METHODS, RENTAL_LINE, RENTAL_PAID_BY, droppedByPrice,
   type DepositPay, type LineChoices, type PayPart, type RentalPaidBy } from './pure/offers-model';
 import { CONTACT_OPTIONAL_NOTE, DOB_OPTIONAL_HINT, contactOptional, dobOptional, emailOptional, EMAIL_OPTIONAL_NOTE, renterProblem } from './pure/renter-contact';
 import { CarPick } from '../common/car-pick';
+import { VoiceFill } from '@/ui/speak';
 
 // Add a rental by hand (web/src/features/supply/ManualRentalForm.tsx): every field, step and check of the website's form,
 // in the same order. The database decides what each person may do and refuses with the reason; the server actions are
@@ -444,6 +445,13 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
         {localDraft && !draftId ? <Button label="Restore what you were typing on this device" variant="outline" testID="mr-restore-local" onPress={() => { const d = localDraft.data; if (d.f) setF((x) => ({ ...x, ...d.f })); if (d.renter) setRenter(d.renter); if (d.fees) setFees(d.fees); if (d.parts) setParts(d.parts); if (d.paid_by) setPaidBy(d.paid_by); if (d.deposit_by) setDepositBy(d.deposit_by); if (d.customs) setCustoms(d.customs); setTaxMode(d.tax_mode ?? (d.f?.price_tax === 'included' ? 'after' : 'before')); if (d.total) setTotalTyped(d.total); setLocalDraft(null); }} /> : null}
       </View>
 
+      <VoiceFill testID="mr-voice" onApply={(v) => {
+        if (v.name && !renter && !flags.new_renter) setQ(v.phone ?? v.name);
+        setF((x) => ({ ...x, ...(renter ? {} : { full_name: v.name ?? x.full_name ?? '', email: v.email ?? x.email ?? '', mobile: v.phone ?? x.mobile ?? '' }),
+          pickup_at: v.pickup ?? x.pickup_at ?? '', return_at: v.ret ?? x.return_at ?? '', note: [x.note, v.text].filter(Boolean).join('\n').slice(0, 2000) }));
+        if (v.pickup || v.ret) setQuote(null);
+        if (v.amount !== null) setTotalTyped(v.amount.toFixed(2));
+      }} />
       <Card testID="mr-quick" style={quick ? { borderColor: color.red, borderWidth: 1.5 } : undefined}>
         <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>Quick start at pickup</Text>
         {!quick ? <>

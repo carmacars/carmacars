@@ -138,12 +138,14 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
   }, [openHand, quiet]);
   const toggleHelp = () => setHelpHidden((h) => { try { window.localStorage.setItem(HELP_KEY, h ? '0' : '1'); } catch { /* this page only */ } return !h; });
 
-  // a click outside the panel, or Esc, minimizes it (never closes it)
+  // a click outside the panel, or Esc, minimizes it (never closes it). Moving or pressing the guide card is not a click
+  // outside: the call stays open beside it (REQ-1178)
   useEffect(() => {
     if (!openIds) return;
     const ids = openIds.split(' ');
     const onDown = (e: PointerEvent) => {
       const t = e.target;
+      if (t instanceof Element && t.closest('[data-guide-me-ui]')) return;
       if (t instanceof Node && region.current && !region.current.contains(t)) minimize(ids, false);
     };
     const onKey = (e: KeyboardEvent) => {

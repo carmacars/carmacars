@@ -1,6 +1,7 @@
 // REQ-561, REQ-247: the staff-peak load test, run inside the website's container on the server (vps-ops, action load-test):
 //   node - < scripts/diag/staff-load.mjs        env: ADMIN_ID (an active Admin's id; never printed)
-// Phase 1: STAFF workers read the staff gate (door admin_read chat_counts, what every staff page reads) alone for 30 s.
+// Phase 1: STAFF workers read the staff gate (door admin_read chat_counts, what every staff page reads) and the Leads list
+// (admin_read sales_leads, All leads, REQ-716), in turn, alone for 30 s.
 // Phase 2: the same, with PUBLIC workers making the reads every crawler hit makes (fleet, seo_links, seo_hub_links,
 // site_facts) for 60 s. Staff go to the staff pool (DB_STAFF_REST_URL) when the server has one, else the shared API.
 // Pass: in phase 2 no staff call is refused (no 5xx, no pool timeout) and the staff p95 is under 3 s. Prints counts and
@@ -11,7 +12,8 @@ const kong = process.env.PUBLIC_REST_URL || 'http://supabase-kong:8000/rest/v1';
 const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, svc = process.env.SUPABASE_SERVICE_ROLE_KEY, admin = process.env.ADMIN_ID;
 if (!anon || !svc || !admin) { console.log('missing keys or ADMIN_ID'); process.exit(2); }
 const staffUrl = (direct ? direct.replace(/\/$/, '') : kong) + '/rpc/door';
-const staffBody = JSON.stringify({ p_user: admin, p_aal: '', p_call: 'admin_read', p_name: 'chat_counts', p: {} });
+const door = (p_name, p) => JSON.stringify({ p_user: admin, p_aal: '', p_call: 'admin_read', p_name, p });
+const staffBodies = [door('chat_counts', {}), door('sales_leads', { limit: 50 })];
 const pub = [['fleet', { p_filters: {} }], ['seo_links', {}], ['seo_hub_links', {}], ['site_facts', {}]];
 
 async function one(url, key, body) {
@@ -38,12 +40,12 @@ function sum(name, rows) {
 }
 async function phase(label, secs, withPublic) {
   const s = [], p = [], until = Date.now() + secs * 1000;
-  const jobs = [];
-  for (let i = 0; i < STAFF; i++) jobs.push(worker(until, () => [staffUrl, svc, staffBody], s, 150));
+  const jobs = [], turn = [];
+  for (let i = 0; i < STAFF; i++) jobs.push(worker(until, () => { const body = staffBodies[(turn[i] = (turn[i] || 0) + 1) % 2]; return [staffUrl, svc, body]; }, s, 150));
   if (withPublic) for (let i = 0; i < PUBLIC; i++) jobs.push(worker(until, () => { const [fn, a] = pub[Math.floor(Math.random() * pub.length)]; return [`${kong}/rpc/${fn}`, anon, JSON.stringify(a)]; }, p, 0));
   await Promise.all(jobs);
   console.log(`== ${label}`);
-  const a = sum('staff gate', s); if (withPublic) sum('public reads', p);
+  const a = sum('staff gate and Leads list', s); if (withPublic) sum('public reads', p);
   return a;
 }
 console.log(`staff target: ${direct ? 'the staff pool (DB_STAFF_REST_URL)' : 'the shared API (no staff pool)'}; ${STAFF} staff workers, ${PUBLIC} public workers`);

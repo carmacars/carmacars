@@ -328,21 +328,21 @@ select test.eq('6674: the request rule alert goes to the Admins only (staff_book
 insert into notifications (user_id, code, title, dedupe_key) select test.id('tl6674_s1'), 'staff_lead_new', 'tl6674 lead', 'tl6674:a' union all select test.id('tl6674_s2'), 'staff_lead_new', 'tl6674 lead', 'tl6674:b';
 select test.eq('6674: the Not opened alert names the group, not its people', app.escalation_group_label('staff_lead_new', null::bigint, 'tl6674 lead', now()), 'All Sales');
 select test.ok('6674: the escalation code lists no names', position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0 and position('did not open it in' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0);
--- 7642 (REQ-1356): the lead list says which car each lead is about, and reads and assigns only the leads the car filter keeps
-update vehicle_listings set slug = 'lc7642-car' where vehicle_id = (select vehicle_id from vehicle_listings order by vehicle_id limit 1);
+-- 7663 (REQ-1356): the lead list says which car each lead is about, and reads and assigns only the leads the car filter keeps
+update vehicle_listings set slug = 'lc7663-car' where vehicle_id = (select vehicle_id from vehicle_listings order by vehicle_id limit 1);
 insert into leads (kind, name, phone, message, source, source_url, status, payload)
-select 'contact', 'Lc7642 ' || k, '+1416555763' || k, case k when 2 then 'A Honda CR-V please' end, 'web', case k when 3 then 'https://carmacars.ca/cars/' || 'lc7642-car' end, 'new',
+select 'contact', 'Lc7663 ' || k, '+1416555763' || k, case k when 2 then 'A Honda CR-V please' end, 'web', case k when 3 then 'https://carmacars.ca/cars/' || 'lc7663-car' end, 'new',
        case k when 1 then (select jsonb_build_object('booking_id', b.id) from bookings b where b.vehicle_id is not null order by b.id limit 1) else '{}'::jsonb end
   from generate_series(1, 3) k;
-create temp table lc7642 as select c.* from jsonb_to_recordset(app.sales_leads(test.id('rq6150_admin'), '{"q":"lc7642","cars":true,"limit":1}'::jsonb) -> 'cars') c(id uuid, car uuid, text text);
+create temp table lc7663 as select c.* from jsonb_to_recordset(app.sales_leads(test.id('rq6150_admin'), '{"q":"lc7663","cars":true,"limit":1}'::jsonb) -> 'cars') c(id uuid, car uuid, text text);
 select test.ok('lead cars: every lead of the list, not only the page, with its booking''s car, its link''s car or its words',
   (select count(*) = 3 and count(*) filter (where car = (select b.vehicle_id from bookings b where b.vehicle_id is not null order by b.id limit 1)) >= 1
-      and count(*) filter (where car = (select vehicle_id from vehicle_listings where slug = 'lc7642-car')) >= 1 and count(*) filter (where car is null and text like '%Honda CR-V%') = 1 from lc7642));
-update leads set payload = jsonb_build_object('merged', jsonb_build_array(jsonb_build_object('id', (select id from leads where name = 'Lc7642 3')))) where name = 'Lc7642 2';
-select test.eq('lead cars: the merged duplicate''s link gives the car', (select app.lead_cars(array[id]) -> 0 ->> 'car' from lc7642 where car is null), (select vehicle_id::text from vehicle_listings where slug = 'lc7642-car'));
+      and count(*) filter (where car = (select vehicle_id from vehicle_listings where slug = 'lc7663-car')) >= 1 and count(*) filter (where car is null and text like '%Honda CR-V%') = 1 from lc7663));
+update leads set payload = jsonb_build_object('merged', jsonb_build_array(jsonb_build_object('id', (select id from leads where name = 'Lc7663 3')))) where name = 'Lc7663 2';
+select test.eq('lead cars: the merged duplicate''s link gives the car', (select app.lead_cars(array[id]) -> 0 ->> 'car' from lc7663 where car is null), (select vehicle_id::text from vehicle_listings where slug = 'lc7663-car'));
 select test.ok('lead ids: the list and the bulk assign keep to the chosen leads',
-  (select app.sales_leads(test.id('rq6150_admin'), jsonb_build_object('q', 'lc7642', 'ids', jsonb_build_array(id))) ->> 'count' = '1'
-      and (select array_agg(x) from app.lead_bulk_targets(jsonb_build_object('filter', jsonb_build_object('q', 'lc7642', 'ids', jsonb_build_array(id)))) x) = array[id] from lc7642 where car is null));
+  (select app.sales_leads(test.id('rq6150_admin'), jsonb_build_object('q', 'lc7663', 'ids', jsonb_build_array(id))) ->> 'count' = '1'
+      and (select array_agg(x) from app.lead_bulk_targets(jsonb_build_object('filter', jsonb_build_object('q', 'lc7663', 'ids', jsonb_build_array(id)))) x) = array[id] from lc7663 where car is null));
 select test.ok('lead cars: the browser roles cannot call it', not has_function_privilege('authenticated', 'app.lead_cars(uuid[])', 'execute') and not has_function_privilege('anon', 'app.lead_cars(uuid[])', 'execute'));
 select test.ok('6674: a group lead alert already says "Sent to All Sales", so the Not opened alert never adds a name to it', position($$'Not opened. %2$s'$$ in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) > 0);
 -- 6658 (REQ-1078): the car index for the staff car pickers: staff only, each car with its owner, partner and fleet number
@@ -481,6 +481,11 @@ select test.eq('Tell an agent: a chosen role wins', public.server_agent_tell(tes
 select test.throws('Tell an agent: empty words', $$ select public.server_agent_tell(test.id('rq6150_admin'), '  ') $$, 'Say what');
 -- REQ-1173 (7220): the reply channel matrix and the daily live check
 select test.eq('matrix: six channels, WhatsApp not connected without its number id', (select count(*)::text || '/' || bool_or((x ->> 'connected')::boolean and x ->> 'channel' = 'whatsapp')::text from jsonb_array_elements(public.server_reply_channel_matrix()) x), '6/false');
+-- 7599: while Quo refuses every text, Text shows as not connected and names the credits
+update phone_provider_state set quo_failed_at = now(), quo_ok_at = null;
+select test.eq('matrix: Quo paused means Text is not connected, with the reason', (select (x ->> 'connected') || '/' || ((x ->> 'missing') like 'Quo refuses every text%') from jsonb_array_elements(public.server_reply_channel_matrix()) x where x ->> 'channel' = 'sms'), 'false/true');
+update phone_provider_state set quo_failed_at = null;
+select test.eq('matrix: Quo working means Text is connected, nothing missing', (select (x ->> 'connected') || '/' || coalesce(x ->> 'missing', 'none') from jsonb_array_elements(public.server_reply_channel_matrix()) x where x ->> 'channel' = 'sms'), 'true/none');
 select public.server_reply_probe_record('{"results": [{"channel": "sms", "ok": false, "note": "no answer"}, {"channel": "chat", "ok": true, "by": "code", "ms": 4}]}');
 select test.eq('a failed test of a channel that is on raises the alert; a pass does not',
   (select count(*)::text from app_events e where e.payload ->> 'rule' = 'reply_channel_dead'), '1');
@@ -589,6 +594,47 @@ select test.eq('7332: the older copy folds into the newer one', (select status f
   || '/' || (select count(*)::text from tasks t join agent_escalations e on e.id = t.related_id
               where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and t.task_type = 'agent_handback' and t.status = 'open' and t.detail like '%ag1217 older note%'), 'cancelled/1');
 select test.eq('7332: hand-backs expire after 2 days', app.todo_expires_after('agent_handback'), interval '2 days');
+
+-- 7598 (REQ-1022): an agent's newer note keeps an old hand-back open, one with no note closes; one open daily round per role, with the earlier text
+insert into agent_escalations (id, role, source, source_ref, title, priority, status, outcome, finished_at) values
+  (test.id('ag7510_a'), 'cs', 'staff', 'ag7510a', 'ag7598 a', 3, 'handed_back', 'x', timestamptz '2026-03-04 12:00-05'),
+  (test.id('ag7510_b'), 'cs', 'staff', 'ag7510b', 'ag7598 b', 3, 'handed_back', 'x', timestamptz '2026-03-01 12:00-05'),
+  (test.id('ag7510_r1'), 'cs', 'routine', 'cs:2026-03-03', 'Daily round 1', 3, 'handed_back', 'x', timestamptz '2026-03-03 12:00-05'),
+  (test.id('ag7510_r2'), 'cs', 'routine', 'cs:2026-03-04', 'Daily round 2', 3, 'handed_back', 'x', timestamptz '2026-03-04 12:00-05');
+update agent_escalations set created_at = finished_at where id in (test.id('ag7510_r1'), test.id('ag7510_r2'));
+insert into tasks (id, queue, task_type, title, detail, related_table, related_id, created_at)
+select test.id('ag7510_t' || k), 'cs', 'agent_handback', 'ag7598 ' || k, 'ag7598 text ' || k, 'agent_escalations', test.id('ag7510_' || k), timestamptz '2026-03-01 12:00-05' from unnest(array['a', 'b', 'r1', 'r2']) k;
+update agent_escalations e set task_id = t.id from tasks t where t.related_id = e.id and t.title like 'ag7598 %';
+select app.agent_round_fold('cs');
+select test.eq('7598: the older daily round closes and the newer keeps its text', (select string_agg(status, '/' order by title) from tasks where title in ('ag7598 r1', 'ag7598 r2'))
+  || '/' || (select (detail like '%ag7598 text r2%ag7598 text r1%')::text from tasks where title = 'ag7598 r2'), 'cancelled/open/true');
+select app.job_todo_sweep_pre7310(timestamptz '2026-03-05 12:00-05');
+select test.eq('7598: a hand-back with a note from yesterday stays, one with no note for days closes', (select string_agg(title || '=' || (status in ('open'))::text, ',' order by title) from tasks where title in ('ag7598 a', 'ag7598 b')),
+  'ag7598 a=true,ag7598 b=false');
+update tasks set status = 'cancelled' where title like 'ag7598 %' and status = 'open';
+
+-- 7598 (REQ-1022): a visitor who starts requests for several cars is one follow-up; it closes when every signal is settled; copies made before are folded
+insert into visitor_sessions (id, visitor_id, known_email, known_name) values (test.id('ag7510_s'), test.id('ag7510_v'), 'Ag7598@visitor.example.org', 'Ag Visitor'), (test.id('ag7510_s2'), test.id('ag7510_v2'), 'other7598@visitor.example.org', 'Other');
+insert into visitor_signals (id, dedupe_key, session_id, visitor_id, kind, label, first_at, last_at)
+select test.id('ag7510_g' || n), 'ag7598:' || n, test.id(case when n = 4 then 'ag7510_s2' else 'ag7510_s' end), test.id(case when n = 4 then 'ag7510_v2' else 'ag7510_v' end), 'viewing_spree', 'Ag7598 car ' || n,
+       timestamptz '2026-03-04 12:00-05' + n * interval '1 minute', timestamptz '2026-03-04 12:00-05' + n * interval '1 minute' from generate_series(1, 4) n;
+select app.job_visitor_followups_pre0118(timestamptz '2026-03-05 12:00-05');
+create function pg_temp.vt(p_n integer) returns tasks language sql as $$ select t from tasks t join visitor_signals g on g.task_id = t.id where g.id = test.id('ag7510_g' || p_n) $$;
+select test.eq('7598: three signals of one person are one To do that names each, another person has their own',
+  (select count(distinct task_id) from visitor_signals where dedupe_key in ('ag7598:1', 'ag7598:2', 'ag7598:3')) || '/' || ((pg_temp.vt(4)).id <> (pg_temp.vt(1)).id)
+  || '/' || (length((pg_temp.vt(1)).detail) - length(replace((pg_temp.vt(1)).detail, 'Ag7598 car', 'Ag7598 ca'))), '1/true/3');
+update visitor_signals set resolved_at = timestamptz '2026-03-05 12:30-05' where dedupe_key = 'ag7598:1';
+select app.job_visitor_followups_pre0118(timestamptz '2026-03-05 13:00-05');
+select test.eq('7598: one settled signal does not close it', (pg_temp.vt(2)).status, 'open');
+insert into tasks (id, queue, task_type, title, detail, related_table, related_id, created_at)
+select test.id('ag7510_dup'), (pg_temp.vt(4)).queue, 'visitor_follow_up', 'ag7598 older copy', 'ag7598 older', 'visitor_signals', test.id('ag7510_g3'), timestamptz '2026-03-01 12:00-05';
+update visitor_signals set task_id = test.id('ag7510_dup') where dedupe_key = 'ag7598:3';
+select app.visitor_followup_fold();
+select test.eq('7598: an older copy is folded into the newer one, its signal with it', (select status from tasks where id = test.id('ag7510_dup')) || '/' || ((pg_temp.vt(3)).id = (pg_temp.vt(2)).id)
+  || '/' || ((pg_temp.vt(2)).detail like '%ag7598 older copy%'), 'cancelled/true/true');
+update visitor_signals set resolved_at = timestamptz '2026-03-05 13:30-05' where dedupe_key like 'ag7598:%' and resolved_at is null;
+select app.job_visitor_followups_pre0118(timestamptz '2026-03-05 14:00-05');
+select test.eq('7598: every signal settled closes it', (pg_temp.vt(2)).status, 'done');
 
 -- 7393 (REQ-1276): a conversation handed back in the last 12 hours is not run again; a To do type agents never finish is
 -- not given to an agent; near the daily cap the runner gets only urgent work

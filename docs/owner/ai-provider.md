@@ -2,7 +2,17 @@
 
 Decision: **Cloudflare Workers AI** on the Workers Paid plan the CarmaCars Cloudflare account already pays (US$5 a month).
 Abbas confirmed Dec 7 01:54 UTC ("if we already have that plan then ya just do that") and asked for the local model to go.
-Decided Dec 14 (REQ-164): Workers Paid lapses on Dec 21 as cancelled; Workers AI then runs on its free daily allowance (about 100 calls, the site expects 30 to 60). Subscribe again only if app.ai_served shows the allowance used up.
+Decided Dec 14 (REQ-164): Workers Paid lapses on Dec 21 as cancelled; Workers AI then runs on its free daily allowance (about 100 calls, the site expects 30 to 60; the text model is not on the free plan, see below). Subscribe again only if app.ai_served shows the allowance used up.
+
+## Confirmed with a live test (REQ-934, Dec 24 2026)
+- Before the plan lapsed (Dec 7 to about Dec 21) Workers AI answered the site: the record app.ai_served holds text (car copy, interview
+  scores, follow-ups, staff assistant) and speech answers with provider workers_ai.
+- Live test on the free plan (vps-ops `ai-check`, run 51233959814, Dec 23): the image model answers (HTTP 200) and speech works. The
+  text model is refused: HTTP 403, "not available on the Workers Free plan". So text features were off from about Dec 21.
+- Fix (REQ-836): when the text model is refused for that reason, the image model (Qwen 3.8 27B, on the free plan) answers the text
+  call. The text model is asked first each time, so a paid plan takes over by itself. Interview scores never use the stand-in: a
+  score can hire a person, and this model was not tested for it. They stay off and staff score by hand until Workers Paid is on.
+- After the deploy of this fix, `ai-check` also makes a text call to the stand-in and prints its answer.
 
 ## Models
 | Job | Model | Price |

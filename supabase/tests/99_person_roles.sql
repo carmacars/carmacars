@@ -86,12 +86,12 @@ select test.eq('Live map: the renter is still on rent (the roles change no pin t
   (select x ->> 'type' from jsonb_array_elements((select v from pg_temp.s99pr) -> 'pins') x where x ->> 'renter_id' = test.id('renter:pr_rita')::text), 'on_rent');
 -- 7449 (REQ-1305): the light read (who is on the site now) has the same person under the same pin id, for Admins and for customer
 -- service and Sales, nobody else; it carries no contact detail and no money; a form moves its mark
-select test.mk_user('pr_cs', 'va', 'cs');
+select test.mk_user('prole_cs', 'va', 'cs');
 select test.mk_user('pr_fleet', 'va', 'fleet');
 create or replace function test.prnow(p_who text, p_call text) returns jsonb language sql as $$ select public.door(test.id(p_who), 'aal2', p_call, 'live_map', '{"part": "now"}') $$;
 select test.eq('Live map now: the same pin ids as the whole map', (select string_agg(x ->> 'id', ' ' order by x ->> 'id') from jsonb_array_elements(test.prnow('prl_admin', 'admin_read') -> 'now') x where x ->> 'renter_id' in (test.id('renter:pr_olga')::text, test.id('renter:pr_rita')::text, test.id('renter:pr_ora')::text)),
   (select string_agg(x ->> 'id', ' ' order by x ->> 'id') from jsonb_array_elements((select v from pg_temp.s99pr) -> 'pins') x where (x ->> 'online')::boolean));
-select test.eq('Live map now: customer service reads it too, with no money and no cars', (select string_agg(k, ' ' order by k) from jsonb_object_keys(test.prnow('pr_cs', 'va_read')) k), 'at mark now');
+select test.eq('Live map now: customer service reads it too, with no money and no cars', (select string_agg(k, ' ' order by k) from jsonb_object_keys(test.prnow('prole_cs', 'va_read')) k), 'at mark now');
 select test.throws('Live map now: Fleet is refused', $s$select test.prnow('pr_fleet', 'va_read')$s$, '%');
 select test.throws('Live map now: a renter is refused', $s$select test.prnow('pr_ivy', 'admin_read')$s$, '%');
 select test.ok('Live map now: no phone, no email', test.prnow('prl_admin', 'admin_read')::text !~* '@|"(phone|email)"');

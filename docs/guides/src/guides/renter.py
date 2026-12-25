@@ -1,3 +1,4 @@
+from guides import train3
 from lib import Guide, S, B, P, U
 
 
@@ -325,7 +326,7 @@ def build():
         f'Do not want our texts? Turn off the Texts from CarmaCars switch at the top of {B("Messages")}, or reply STOP to any text.',
         'Tolls and tickets are yours to pay, including Highway 407 ETR. If one reaches us, we pay it and charge the amount '
         'plus our fee to your Card on File, and email you a copy of the notice.',
-        f'Running late? Ask to extend before your return time, or call us at 289-312-5991.',
+        'Running late? Ask to extend before your return time, or call us at {{support_phone}}.',
         f'Something wrong with the car? While you have it, press {B("Report a problem")} on your booking: it calls roadside help, or opens a message to us.',
         f'Someone else will drive too? Press {B("Add a driver")}: write their name in the message and we add them; they sign with their own link.',
     ])
@@ -388,6 +389,7 @@ def build():
     ])
     g.tip('You can also choose in the booking request (How should we reach you?) and when you sign up with your phone number, where Text is chosen for you.')
 
+    train3.phone_extras(g, 'renter')
     g.reference(
         nav_rows=[('Search cars', 'Every car, its price and its calendar'),
                   ('My bookings', 'Your next trip with its photo and next step (sign, pay, upload, check in), then upcoming and past trips'),

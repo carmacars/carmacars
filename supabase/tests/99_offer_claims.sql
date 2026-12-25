@@ -575,3 +575,27 @@ select test.ok('alert: a suspended salesperson gets none', coalesce(test.heat_to
 select test.ok('alert: nor one locked until the academy is done', not app.staff_leads_ok(test.id('heat_lock')) and coalesce(test.heat_told('a8'), '') not like '%heat_lock%');
 select test.ok('alert: never an email or a text to the customer', not exists (select 1 from notification_outbox o where o.to_address like 'heat\_a%') and not exists (select 1 from phone_outbox o where o.to_number = '+14165550911'));
 update users set status = 'active' where id = test.id('heat_s1');
+-- 7654 (REQ-1375): one follow-up per person, none after they book, no job alarm beside the pickup or return To do.
+insert into tasks (id, task_type, queue, title, detail, status, priority, created_at) values
+  (test.id('task:p1'), 'visitor_follow_up', 'sales', 'tp99 person car A', 'Contact: no phone, tp99@example.com. x', 'open', 'normal', now() - interval '2 hours'),
+  (test.id('task:p2'), 'capture_follow_up', 'sales', 'tp99 person car B', 'Contact: +14165550299, TP99@example.com. x', 'open', 'normal', now() - interval '1 hour'),
+  (test.id('task:p3'), 'visitor_follow_up', 'sales', 'tp99 someone else', 'Contact: no phone, tp99b@example.com. x', 'open', 'normal', now());
+select test.eq('one person: the newest follow-up stays, the other person is untouched',
+  (select string_agg(title, ',' order by title) from tasks where title like 'tp99 %' and status = 'open'), 'tp99 person car B,tp99 someone else');
+select test.eq('one person: the kept To do lists the merged one', (select position('Also: tp99 person car A' in detail) > 0 from tasks where id = test.id('task:p2')), true);
+insert into tasks (task_type, queue, title, detail, status, priority) values
+  ('auto_reply_handoff', 'cs', 'tp99 mail snoozed', 'From tp99c@example.com. x', 'waiting', 'normal'),
+  ('auto_reply_handoff', 'cs', 'tp99 mail new', 'From tp99c@example.com. y', 'open', 'normal');
+select test.eq('one person: a snoozed To do neither takes in nor is merged with a new message',
+  (select string_agg(status::text, ',' order by title) from tasks where title like 'tp99 mail%'), 'open,waiting');
+select test.mk_booking('TP2099', 'TP20V', 'tp20_ren', (now() - interval '3 days')::text, (now() - interval '2 days')::text, 'on_rent');
+insert into tasks (id, task_type, queue, title, status, priority, renter_id, created_at) values
+  (test.id('task:p4'), 'visitor_follow_up', 'sales', 'tp99 booked', 'open', 'normal', test.id('renter:tp20_ren'), now() - interval '1 hour');
+select test.eq('they booked: the follow-up resolves', (select why from app.dh_resolved_tasks() where task_id = test.id('task:p4')), 'They booked');
+insert into tasks (task_type, queue, title, status, priority, booking_id, due_at)
+select 'late_return', 'fleet', 'tp99 late', 'open', 'urgent', id, now() - interval '2 days' from bookings where booking_number = 'TP2099';
+insert into tasks (task_type, queue, title, status, priority, booking_id, due_at)
+select 'job_unacknowledged', 'fleet', 'tp99 alarm ' || x.k, 'open', 'high', b.id, now() + x.d
+  from bookings b, (values ('past', interval '-3 hours'), ('soon', interval '1 hour'), ('nobody is assigned', interval '-3 hours')) x(k, d) where b.booking_number = 'TP2099';
+select test.eq('a past job alarm is not raised beside the late To do; a coming one is',
+  (select string_agg(title, ',' order by title) from tasks where title like 'tp99 alarm%'), 'tp99 alarm nobody is assigned,tp99 alarm soon');

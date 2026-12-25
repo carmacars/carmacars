@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { AREAS, DENY, denyHits, filterUpdates, forPage, parseNote, type Update } from './updates.ts';
+import { pickPopup, showFor, type WnData } from '../../lib/whats-new.ts';
 
 const data = JSON.parse(readFileSync(new URL('./updates-data.json', import.meta.url), 'utf8')) as Update[];
 
@@ -105,4 +106,15 @@ test('staff who missed several releases get every line in one list; a first day 
   assert.equal(pickPopup(d, 'staff', [])!.items.length, MAX_POPUP_ITEMS);
   assert.equal(pickPopup(d, 'admin', ['u1'])!.items.length, MAX_POPUP_ITEMS);
   assert.equal(pickPopup(d, 'staff', ['u3']), null);
+});
+
+test("What's new opens again when the same day gains lines, and only then (REQ-1042)", () => {
+  const day = (date: string, staff: string[]) => ({ date, seq: 0, summary: 's', sections: { staff } });
+  const data: WnData = { releases: { u20261223: day('2026-12-23', ['old']), u20261224: day('2026-12-24', ['a', 'b']) } };
+  assert.deepEqual(pickPopup(data, 'staff', [])?.items, ['a', 'b', 'old']);
+  assert.equal(pickPopup(data, 'staff', [])?.release, 'u20261224-2');
+  assert.equal(pickPopup(data, 'staff', ['u20261224-2']), null);
+  assert.equal(pickPopup(data, 'staff', ['u20261224']), null, 'a day seen before the number was kept');
+  assert.deepEqual(pickPopup(data, 'staff', ['u20261224-1'])?.items, ['a', 'b'], 'not the day before it');
+  assert.equal(showFor(data, 'u20261224-1', 'staff')?.release, 'u20261224-2', 'an open pop-up of an older build is still marked');
 });
