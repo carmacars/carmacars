@@ -106,8 +106,8 @@
 .im-list__row .field { min-width: 0; }
 .im-list__row .input { min-width: 0; width: 100%; }
 .im-warnings { margin: 0; padding: var(--s-3) var(--s-4); border-left: 4px solid var(--red-600); background: var(--red-50); display: grid; gap: var(--s-1); list-style: none; }
-/* the investor's schedule on a phone: month, date, return and status fit without scrolling */
-@media (max-width: 40rem) {
+/* the investor's schedule on a phone, a folded or half screen and an upright tablet: month, date, return and status fit without scrolling */
+@media (max-width: 63.99rem) {
   /* two lines a month: the month and the return, then the date and the status (REQ-1307: the status was cut at the edge) */
   .im-table--mine, .im-table--mine tbody, .im-table--mine tfoot { display: block; }
   .im-table--mine thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -120,5 +120,5 @@
   .im-table--mine tr > :nth-child(5) { grid-area: 2 / 2; text-align: right; }
   .im-table--mine tr > :nth-child(3) { display: none; }
   .im-table--mine .im-pill { white-space: normal; letter-spacing: 0; max-width: 9rem; text-align: left; }
-  .im-dl { width: 100%; }
 }
+@media (max-width: 40rem) { .im-dl { width: 100%; } }
