@@ -16,6 +16,7 @@ import { coverName } from '@/features/car/studio';
 import { PrepareProgress } from '@/features/field-portal/PrepareProgress';
 import type { PrepareProgressData } from '@/features/field-portal/prepare';
 import { $, Badge, BookingLink, Card, Kv, PageHead, Table, Tabs, t, d, label } from '@/features/admin/ui';
+import { sentence } from '@/features/admin/words';
 
 import { DeleteCar } from '@/features/supply/DeleteCar';
 import { RateCardForm } from '@/features/rates/RateCardForm';
@@ -41,6 +42,9 @@ import { CarLocation } from '@/features/tracking/CarLocation';
 import type { CarLoc } from '@/features/tracking/location';
 import { GovernmentForms, type GovData } from '@/features/onboarding/GovernmentForms';
 import { plateMissing } from '@/features/vehicles/plate';
+import { PhoneCar, PhoneFold } from '@/features/phone/Phone';
+import { carPics } from '@/server/car-pics';
+import { money } from '@/lib/format';
 
 type R = Record<string, unknown>;
 type PriceLimitsRead = { owner_id: string | null; owner: Limits; car: Limits; effective: CarLimits };
@@ -88,6 +92,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
   const loc = tab === 'overview' ? await ops<CarLoc>('tracker_car', { vehicle: id }).catch(() => null) : null;
   const at = new Date().getTime();
   const classes = tab === 'overview' ? (await list<{ code: string; label: string }>('vehicle_classes', { eq: { is_active: true }, order: 'sort_order', asc: true })).rows : [];
+  const classWord = (c: string | null) => classes.find((x) => x.code === c)?.label ?? sentence(c);
   const cal = tab === 'calendar' ? await (async () => { const { from } = rangeFrom(sp.start, 'month'); return read<CalData>('calendar', { from: from.toISOString(), to: new Date(from.getTime() + 31 * 86_400_000).toISOString(), vehicle: id }); })() : null;
   const slug = v.listing?.slug ? String(v.listing.slug) : null;
   // the owner terms of a program owner's car (0135), on the Records tab
@@ -105,8 +110,15 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
   const supplier = v.supply_type === 'company' ? 'Company fleet'
     : v.supply_type === 'partner' && v.partner ? <Link prefetch={false} className="link" href={`/admin/partners/${v.partner.id}`}>{v.partner.business_name}</Link>
     : v.owner ? <Link prefetch={false} className="link" href={`/admin/owners/${v.owner.id}`}>{v.owner.legal_name}</Link> : 'no owner';
+  // the app's head of the page: the car on its stage with the four facts asked for most
+  const pics = await carPics([{ vehicle_id: id }]);
+  const next = v.bookings.filter((b) => typeof b.pickup_at === 'string' && Date.parse(b.pickup_at) > at && ['confirmed', 'pending_payment'].includes(String(b.status))).map((b) => String(b.pickup_at)).sort()[0];
   return (
     <>
+      <PhoneCar name={v.name} pic={pics[id] ?? null}
+        pills={[v.retired_at ? { label: 'Retired' } : { label: sentence(v.status), tone: v.status === 'on_rent' ? 'ink' : v.status === 'available' ? 'ok' : 'warn' }, ...(usingSamples ? [{ label: 'Using sample photos', tone: 'warn' as const }] : [])]}
+        facts={[...(typeof rc.daily_rate_cents === 'number' ? [{ icon: 'tag', value: money(rc.daily_rate_cents), label: 'A day' }] : []), { icon: 'calendar', value: next ? d(next) : 'None', label: 'Next booking' },
+          { icon: 'speed', value: v.odometer_km ? `${v.odometer_km.toLocaleString('en-CA')} km` : 'Not known', label: 'Odometer' }, { icon: 'eye', value: v.listing?.status === 'published' ? 'Yes' : 'Not yet', label: 'On the site' }]}>
       <PageHead kicker={<><Link prefetch={false} className="link" href="/admin/vehicles">Vehicles</Link> · {v.fleet_number ?? ''} {v.plate} · {supplier}</>}
         title={<>{v.name} {v.retired_at ? <Badge s="retired">Retired</Badge> : <Badge s={v.status} />}{usingSamples && <> <Badge s="needs_review">Using sample photos</Badge></>}</>}>
         {slug && v.listing?.status === 'published' && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/cars/${slug}`} target="_blank">Public page</Link>}
@@ -115,6 +127,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
         {/* r43 (2690): this car's outside photos made again with Gemini only */}
         <GeminiRedoCar vehicle={id} />
       </PageHead>
+      </PhoneCar>
       <Tabs current={`${base}?tab=${tab}`} items={tabs.map(([k, l]) => [`${base}?tab=${k}`, l] as [string, string])} />
       <HashTab tabs={tabs.map(([k]) => k)} current={tab} />
       {prepare && <PrepareProgress d={prepare} title={`Next rental ${prepare.booking_number}: preparation`} />}
@@ -141,15 +154,15 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
               fields={[{ name: 'notes', label: 'Notes', type: 'textarea', value: typeof v.notes === 'string' ? v.notes : '' }]} />
           </Card>
           {lettering && (
-            <Card title="Name behind the first photo" testId="vehicle-lettering">
+            <PhoneFold title="Name behind the first photo" icon="camera" hint="What the studio photo says"><Card title="Name behind the first photo" testId="vehicle-lettering">
               <p className="small">The first photo shows <strong data-testid="vehicle-lettering-word">{coverName(lettering) || 'no name'}</strong> behind the car{lettering.override ? ' (set by hand)' : ', made from the model and trim'}.</p>
               <Act ops action="vehicle_lettering_set" payload={{ vehicle_id: id }} label="Set the name" refresh={refresh} testId="vehicle-lettering-set"
                 fields={[{ name: 'name', label: 'Name (up to 18 letters; empty: from the model and trim)', value: lettering.override ?? '', hint: 'The photo is drawn again within minutes.' }]} />
-            </Card>
+            </Card></PhoneFold>
           )}
-          <Card title="Identity and status">
+          <PhoneFold title="Identity and status" icon="car" hint="VIN, plate, class, mode"><Card title="Identity and status">
             <Kv rows={[['Fleet number', <span key="fn">{v.fleet_number ?? ''}<Auto id="fleet_number" source={autoSource(v.auto_defaults, 'fleet_number', v.fleet_number)} /></span>],
-              ['VIN', v.vin], ['Plate', v.plate ?? ''], ['Class', v.class ?? ''], ['Classes on the site', v.classes.join(', ')], ['Colour', v.colour ?? ''], ['Odometer', v.odometer_km ? `${v.odometer_km.toLocaleString('en-CA')} km` : ''],
+              ['VIN', v.vin], ['Plate', v.plate ?? ''], ['Class', classWord(v.class)], ['Classes on the site', v.classes.map(classWord).join(', ')], ['Colour', v.colour ?? ''], ['Odometer', v.odometer_km ? `${v.odometer_km.toLocaleString('en-CA')} km` : ''],
               ['Mode', label(v.management_mode)], ['Enrolled', d(v.enrollment_date)], ['Exit date', d(v.exit_date)], ['Drivers 18 to 20', <span key="yd">{v.allows_18_to_20 ? 'Allowed' : 'Not allowed'}<Auto id="allows_18_to_20" source={autoSource(v.auto_defaults, 'allows_18_to_20', v.allows_18_to_20)} /></span>], ['Bookings', v.bookings_enabled ? 'Open' : 'Closed']]} />
             <div className="adm-actions">
               {ls?.can_insure && <InsurerConfirm vehicleId={id} name={v.name} refresh={refresh} label="Insurer confirmed" testId="vehicle-insurer-confirm" />}
@@ -161,17 +174,17 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
               <Act action="vehicle_classes" payload={P} label="Classes" fields={[{ name: 'classes', label: 'Classes (comma separated codes)', type: 'list', value: v.classes, hint: classes.map((c) => c.code).join(', ') }]} refresh={refresh} />
               </MoreActions>
             </div>
-          </Card>
-          <Card title="Tires" testId="vehicle-tires"><TiresForm vehicleId={id} size={tires?.tire_size ?? null} season={tires?.tire_season ?? null} /></Card>
-          <Card title="Edit details">
+          </Card></PhoneFold>
+          <PhoneFold title="Tires" icon="gear" hint="Size and season"><Card title="Tires" testId="vehicle-tires"><TiresForm vehicleId={id} size={tires?.tire_size ?? null} season={tires?.tire_season ?? null} /></Card></PhoneFold>
+          <PhoneFold title="Edit details" icon="file" hint="Plate, colour, odometer, class"><Card title="Edit details">
             <Act inline action="vehicle_save" payload={P} nest="values" label="Save details" refresh={refresh} testId="vehicle-save" fields={[
               { name: 'plate', label: 'Plate', value: v.plate }, { name: 'colour', label: 'Colour', value: v.colour }, { name: 'odometer_km', label: 'Odometer (km)', type: 'number', value: v.odometer_km },
               { name: 'fleet_number', label: 'Fleet number', value: v.fleet_number }, { name: 'class', label: 'Deposit class', type: 'select', value: v.class, options: classOptions(classes, v.class) },
               { name: 'home_location', label: 'Home area', value: v.home_location }, { name: 'allows_18_to_20', label: 'Drivers aged 18 to 20 allowed', type: 'bool', value: v.allows_18_to_20 },
               { name: 'bookings_enabled', label: 'Open for bookings', type: 'bool', value: v.bookings_enabled },
               { name: 'extension_offers', label: 'Renters extend themselves', type: 'bool', value: v.extension_offers ?? true, hint: 'At the extension discount, approved at once when the car is free. Off: renters of this car ask and staff approve, at the regular price.' }]} />
-          </Card>
-          <Card title="Value for the Protection Plan" testId="vehicle-cover-value">
+          </Card></PhoneFold>
+          <PhoneFold title="Value for the Protection Plan" icon="shield" hint="What the car is worth"><Card title="Value for the Protection Plan" testId="vehicle-cover-value">
             {(() => {
               const rc = (v.rentalcover ?? {}) as { allowed?: boolean; value_cents?: number | null; source?: string; cap_cents?: number; car_mode?: 'on' | 'off' | null; partner_enabled?: boolean | null; switch_on?: boolean };
               const src: Record<string, string> = { replacement_value: 'your value (override)', black_book: 'Canadian Black Book', estimate: 'AI estimate from listing prices', unknown: 'unknown' };
@@ -194,21 +207,21 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
                 </div>
               </>;
             })()}
-          </Card>
-          <ValueFuel v={valueFuel} canEdit refresh={refresh} />
-          <Card title="For sale" testId="vehicle-for-sale">
+          </Card></PhoneFold>
+          <PhoneFold title="Value and fuel" icon="key" hint="Coverage value, tank and grade"><ValueFuel v={valueFuel} canEdit refresh={refresh} /></PhoneFold>
+          <PhoneFold title="For sale" icon="tag" hint="Show it on the buy pages"><Card title="For sale" testId="vehicle-for-sale">
             <p className="small muted">With the flag and a price, the car shows at the top of its /buy pages.</p>
             <Kv rows={[['For sale', v.for_sale ? `Yes, ${v.asking_price_cents ? `$${(Number(v.asking_price_cents) / 100).toLocaleString('en-CA', { minimumFractionDigits: 2 })}` : 'no price'}` : 'No']]} />
             <Act inline action="vehicle_for_sale" payload={{ vehicle_id: id }} label="Save" refresh={refresh} testId="vehicle-for-sale-save" fields={[
               { name: 'for_sale', label: 'For sale', type: 'bool', value: !!v.for_sale }, { name: 'asking_price_cents', label: 'Asking price', type: 'money', value: (v.asking_price_cents as number | null) ?? null }]} />
-          </Card>
-          <Card title="What we paid" testId="vehicle-purchase">
+          </Card></PhoneFold>
+          <PhoneFold title="What we paid" icon="wallet" hint="Purchase price and date"><Card title="What we paid" testId="vehicle-purchase">
             <p className="small muted">Before HST. The car pages show only the average of the cars of a model against their Canadian Black Book value, never one car.</p>
             <Kv rows={[['Purchase price', v.purchase_price_cents ? `${$(v.purchase_price_cents as number)}${v.purchased_on ? `, ${d(String(v.purchased_on))}` : ''}` : 'Not entered']]} />
             <Act inline action="vehicle_purchase_set" payload={{ vehicle_id: id }} label="Save" refresh={refresh} testId="vehicle-purchase-save" fields={[
               { name: 'purchase_price_cents', label: 'Purchase price before HST', type: 'money', value: (v.purchase_price_cents as number | null) ?? null }, { name: 'purchased_on', label: 'Bought on', type: 'date', value: (v.purchased_on as string | null) ?? null }]} />
-          </Card>
-          <Card title="Who supplies the car" testId="vehicle-supply">
+          </Card></PhoneFold>
+          <PhoneFold title="Who supplies the car" icon="users" hint="Owner, partner or company" open={!!sp.added}><Card title="Who supplies the car" testId="vehicle-supply">
             {sp.added && <p className="alert alert--ok" role="status"><span>Car added, with its fleet number and standard settings. Values set automatically are marked on the Overview and the Rates tab: review them.</span></p>}
             <Kv rows={[['Supplied by', <span key="s" data-testid="vehicle-supply-label">{v.supply_label}</span>], ...(v.supply_type === 'partner' ? [['Partner', supplier] as [string, React.ReactNode],
               ['Commission', `${(v.commission_effective_bps ?? 0) / 100}%${v.commission_bps == null ? ' (the partner\'s)' : ' (this car\'s own)'}`] as [string, React.ReactNode]] : []),
@@ -230,8 +243,8 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
                   options: [['company', 'CarmaCars (owner not known yet)'] as [string, string], ...owners.filter((o) => o.owner_id !== v.owner?.id).map((o) => [o.owner_id, o.legal_name] as [string, string])] }]} />}
               </MoreActions>
             </div>
-          </Card>
-          <Card title="Retire or delete" testId="vehicle-retire-card">
+          </Card></PhoneFold>
+          <PhoneFold title="Retire or delete" icon="trash" hint="The car leaves the fleet"><Card title="Retire or delete" testId="vehicle-retire-card">
             {v.retired_at ? <>
               <p className="small" data-testid="vehicle-retired">Retired on {d(v.retired_at)}: {v.retired_reason}. It takes no bookings and is off the calendars; its bookings, statements and payments stay.</p>
               <div className="adm-actions"><Act ops action="vehicle_restore" payload={{ vehicle_id: id }} label="Restore" confirm="The car takes bookings again. Publish its listing again when it is ready." refresh={refresh} testId="vehicle-restore" /></div>
@@ -241,9 +254,9 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
                 fields={[{ name: 'reason', label: 'Reason (sold, returned to the owner, written off)', type: 'text', required: true }]} /></div>
             </>}
             <DeleteCar vehicleId={id} name={v.name} plate={v.plate} blockers={v.delete_blockers} removes={delPreview?.removes ?? []} />
-          </Card>
+          </Card></PhoneFold>
           <Card title="Bookings"><Table list="car-bookings" rows={v.bookings} empty="No bookings in the last 120 days." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'pickup_at', label: 'Pickup', render: (r) => t(r.pickup_at) }, { key: 'return_at', label: 'Return', render: (r) => t(r.return_at) }, { key: 'renter', label: 'Renter' }, { key: 'total_cents', label: 'Total', num: true, render: (r) => $(r.total_cents) }]} /></Card>
-          <Card title="Interest on the site" testId="vehicle-interest"><CarInterest i={interest} /></Card>
+          <PhoneFold title="Interest on the site" icon="eye" hint="Views and requests"><Card title="Interest on the site" testId="vehicle-interest"><CarInterest i={interest} /></Card></PhoneFold>
           <OwnerHandoffs vehicleId={id} userId={user.id} refresh={[`/admin/vehicles/${id}`]} />
         </div>
       )}
@@ -285,8 +298,8 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
             <p className="small"><Link prefetch={false} className="link" href="/admin/settings/coverage">Edit the Protection Plan price table</Link></p></Card>
         </div>
       )}
-      {tab === 'calendar' && <div className="small" data-testid="vehicle-turnaround">Turnaround between trips on this car: <b>{v.turnaround_block_minutes == null ? 'as in Program settings' : `${String(v.turnaround_block_minutes)} minutes`}</b>{' '}
-        <Act action="vehicle_turnaround" payload={{ vehicle: id }} label="Change" title="Turnaround between trips on this car" fields={[{ name: 'minutes', label: 'Minutes (empty: Program settings)', type: 'number', value: v.turnaround_block_minutes ?? '', hint: 'The time held between two trips on this car: the cleaning block after each trip, and the gap before the next pickup. It is not added twice.' }]} done="Saved." testId="turnaround-change" /></div>}
+      {tab === 'calendar' && <PhoneFold title="Turnaround between trips" icon="clock" hint="The time held between two trips"><div className="small" data-testid="vehicle-turnaround">Turnaround between trips on this car: <b>{v.turnaround_block_minutes == null ? 'as in Program settings' : `${String(v.turnaround_block_minutes)} minutes`}</b>{' '}
+        <Act action="vehicle_turnaround" payload={{ vehicle: id }} label="Change" title="Turnaround between trips on this car" fields={[{ name: 'minutes', label: 'Minutes (empty: Program settings)', type: 'number', value: v.turnaround_block_minutes ?? '', hint: 'The time held between two trips on this car: the cleaning block after each trip, and the gap before the next pickup. It is not added twice.' }]} done="Saved." testId="turnaround-change" /></div></PhoneFold>}
       {tab === 'calendar' && cal && <Suspense><MasterCalendar initial={cal} vehicleId={id} defaultView="month" /></Suspense>}
       {tab === 'listing' && (
         <div className="adm-cols adm-cols--2">
@@ -394,7 +407,7 @@ async function StaffVehicle({ ctx, id, sp }: { ctx: PageCtx; id: string; sp: Rec
   if (can.maintenanceOnly) {
     const m = await ops<CarMaintenance>('maint_vehicle', { vehicle_id: id }).catch(() => null);
     if (!m) notFound();
-    return (<><PageHead title={m.name} kicker={m.plate ?? ''} /><CarMaintenancePanel m={m} base="/staff" autoRecord={sp.record === '1'} />
+    return (<><PageHead record title={m.name} kicker={m.plate ?? ''} /><CarMaintenancePanel m={m} base="/staff" autoRecord={sp.record === '1'} />
       {/* r29 (0581): the car's kickbacks and repair costs */}
       <h2 className="d4 mt-h">Kickbacks and repairs</h2><ProfitExtras userId={user.id} aal={aal} level="vehicle" id={id} sp={sp} base={base} /></>);
   }
@@ -417,7 +430,7 @@ async function StaffVehicle({ ctx, id, sp }: { ctx: PageCtx; id: string; sp: Rec
   const at = new Date().getTime();
   return (
     <>
-      <PageHead title={`${String(c.year ?? '')} ${String(c.make ?? '')} ${String(c.model ?? '')}`} kicker={String(c.plate ?? '')}>
+      <PageHead record title={`${String(c.year ?? '')} ${String(c.make ?? '')} ${String(c.model ?? '')}`} kicker={String(c.plate ?? '')}>
         {viewer.role === 'staff' && viewer.fn === 'fleet' && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/staff/vehicles/incident-cards`} data-testid="incident-card-link">Incident card</Link>}
       </PageHead>
       <Tabs current={`${base}?tab=${tab}`} items={tabs.map(([k, l]) => [`${base}?tab=${k}`, l] as [string, string])} />
@@ -425,7 +438,7 @@ async function StaffVehicle({ ctx, id, sp }: { ctx: PageCtx; id: string; sp: Rec
       {prepare && <PrepareProgress d={prepare} title={`Next rental ${prepare.booking_number}: preparation`} />}
       {tab === 'overview' && <div className="adm-cols adm-cols--2">
         <Card title="Where the car is" testId="vehicle-location"><CarLocation d={loc} at={at} mapHref="/staff/fleet/map" /></Card>
-        <Card title="Vehicle"><Kv rows={[['Plate', String(c.plate ?? '')], ['Colour', String(c.colour ?? '')], ['Status', label(c.status)], ['Odometer', c.odometer_km ? `${String(c.odometer_km)} km` : ''], ['Class', String(c.class ?? '')]]} /></Card>
+        <Card title="Vehicle"><Kv rows={[['Plate', String(c.plate ?? '')], ['Colour', String(c.colour ?? '')], ['Status', sentence(c.status)], ['Odometer', c.odometer_km ? `${String(c.odometer_km)} km` : ''], ['Class', sentence(c.class)]]} /></Card>
         {can.ownerHandoffs && <OwnerHandoffs vehicleId={id} userId={user.id} aal={aal} refresh={[base]} />}
         <ValueFuel v={staffValueFuel} canEdit={viewer.role === 'staff' && viewer.fn === 'fleet'} refresh={[base]} />
       </div>}

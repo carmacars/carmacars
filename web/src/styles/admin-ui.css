@@ -352,3 +352,6 @@ td .adm-sub { display: block; font-size: var(--fs-2xs); color: var(--text-2); ma
 @media (min-width: 64rem) { .adm__find .gn-search .gn-search__kbd { display: inline-grid; } .adm__find .gn-search .input { padding-right: 5.6rem; } }
 
 
+
+/* REQ-1307: a 320 px phone: the three buttons take the width of their words, on two rows */
+@media (max-width: 22rem) { .adm .adm-today__actions { display: flex; flex-wrap: wrap; } .adm .adm-today__actions > .btn { flex: 1 1 auto; padding-inline: var(--s-3); } }

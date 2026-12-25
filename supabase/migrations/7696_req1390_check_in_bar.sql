@@ -1,4 +1,4 @@
--- 7696 (REQ-1387, Dec 24: field staff asked for "a check-in there like on the top" so they do not look for the booking).
+-- 7696 (REQ-1390, Dec 24: field staff asked for "a check-in there like on the top" so they do not look for the booking).
 -- One read: the person's own check-ins and check-outs that are still to do, late ones first, up to two weeks ahead.
 -- SCHEMA_MARKER 7696.
 create function app.field_check_list(p_user uuid) returns jsonb

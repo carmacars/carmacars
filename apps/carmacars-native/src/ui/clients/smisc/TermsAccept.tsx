@@ -23,9 +23,9 @@ export const TermsAccept: ClientComp<{ id: string; sha: string; portal: string; 
   });
   const decline = () => run(async () => {
     setErr(null);
-    const r = (await fn('smisc.termsDecline', { id: p.id })) as { ok: boolean; message?: string; contact?: Contact };
+    const r = (await fn('smisc.termsDecline', { id: p.id })) as { ok: true; data: { contact?: Contact } | null } | { ok: false; message?: string };
     if (!r.ok) { setErr(r.message ?? 'Not saved.'); return; }
-    setDeclined(r.contact ?? { email: null, phone: null });
+    setDeclined(r.data?.contact ?? { email: null, phone: null });
   });
   return (
     <View style={{ gap: space.sm }} testID="terms-accept-box">

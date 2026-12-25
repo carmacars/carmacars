@@ -1,11 +1,15 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
+import { moverUrl } from '@/lib/movers';
+import { photoUrl } from '@/lib/photo';
+import { publicEnv } from '@/lib/public-env';
 import type { Json } from '@/lib/db/types';
 import { currentUser } from '@/server/portal/data';
 import { door, rolesOf, sessionAal } from '@/server/door';
 import { staffDoor, staffReply } from '@/server/phone';
 import { viewAs } from '@/server/view-as';
 import type { Side } from '@/features/messenger/model';
+import { ownerReply } from '@/features/owner-help/help';
 
 // Messages (REQ-982, REQ-983; migration 6490): every read and action of the Messages screen, for the website's
 // /api/messages and the app's mobile actions (server/mobile). The database checks who may open a conversation
@@ -33,7 +37,18 @@ export async function msgWho(side: Side): Promise<Who | null> {
 
 const call = (w: Who, name: string, p: Record<string, unknown>) => rpc(FN[w.side] as never, { p_user: w.id, p_call: name, p: p as unknown as Json } as never, SR) as unknown as Promise<Record<string, unknown>>;
 
+/** REQ-1323: the side cutouts of the cars a person's conversations are about, by booking number: the app stands the car
+ *  beside the booking. The bookings come from what this person may read, never from the asker. */
+async function carPictures(w: Who, p: Record<string, unknown>): Promise<Record<string, string>> {
+  const seen = w.side === 'renter' ? ((await call(w, 'list', {})).rows as Array<{ booking: string }> | undefined)?.map((r) => r.booking)
+    : w.side === 'staff' ? ((await call(w, 'thread', { key: p.key })).context as { bookings?: Array<{ number: string }> } | null)?.bookings?.map((b) => b.number) : [];
+  if (!seen?.length) return {};
+  const got = (await rpc('server_widget_cars', { p_bookings: seen, p_vehicles: [] }, SR)) as unknown as { cars: Record<string, { path: string }> };
+  return Object.fromEntries(Object.entries(got.cars ?? {}).map(([k, c]) => [k, moverUrl(c.path, publicEnv.appUrl, photoUrl)]));
+}
+
 export async function msgRead(w: Who, what: string, p: Record<string, unknown>): Promise<unknown> {
+  if (what === 'cars') return carPictures(w, p);
   if (!(w.side === 'staff' ? STAFF_READS : CUSTOMER_READS).has(what)) throw new Error('Unknown read');
   return call(w, what, p);
 }
@@ -42,6 +57,13 @@ export async function msgRead(w: Who, what: string, p: Record<string, unknown>):
 export async function msgDo(w: Who, action: string, p: Record<string, unknown>): Promise<unknown> {
   if (!(w.side === 'staff' ? STAFF_ACTS : CUSTOMER_ACTS).has(action)) throw new Error('Unknown action');
   if (w.viewing && action !== 'typing') throw new Error('Viewing as someone else: nothing is sent or changed from this view.');
+  if (w.side === 'owner' && action === 'send') {
+    const r = await call(w, action, p);
+    // REQ-1374: a question the list answers, or "what is next", is answered at once; the rest waits for a person as before
+    const a = p.file_id ? null : ownerReply(String(p.body ?? ''));
+    if (a) await call(w, 'auto_answer', a.kind === 'next' ? { next: true } : { answer: a.text }).catch((e: unknown) => console.error('owner auto answer', e instanceof Error ? e.message.slice(0, 200) : 'failed'));
+    return r;
+  }
   if (w.side !== 'staff' || action !== 'reply') return call(w, action, p);
   // a reply: the way the screen chose (the person's last channel, replyBy in features/messenger/model)
   const key = String(p.key ?? '');

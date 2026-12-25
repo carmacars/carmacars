@@ -258,8 +258,8 @@ jobs:
   #   db-base   every migration and the base files once (they build on each other's data, so in order, in one job),
   #             then pg_dump of that database as an artifact. Its assertions are the base files' results.
   #   db        6 slices (with fast, at most 7 jobs at once on a push; a deploy run adds the 4 e2e jobs): each restores that database (pg_restore, under a minute) and runs its release files 99_*.
-  #             The split comes from the seconds each file took in the last run (supabase/tests/timings.json, refreshed
-  #             through the Actions cache by db-suite), longest first to the lightest slice (scripts/test-slices.mjs).
+  #             The split comes from the committed seconds of each file (supabase/tests/timings.json; db-suite prints
+  #             newer ones), longest first to the lightest slice (scripts/test-slices.mjs).
   #             A 99_ file must not need the data or the settings of another 99_ file.
   #   db-suite  one summary of all (scripts/test-merge.sh: every file answered exactly once), and the new timings.
   # To change the number of slices, change the lines marked "slices" below.
@@ -277,12 +277,6 @@ jobs:
         run: |
           if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then sudo apt-get update -q && sudo apt-get install -y -q postgresql-16 postgresql-client-16; fi
           echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
-      - name: The timings of the last run (else the committed ones)
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/timings.json
-          key: db-timings-${{ github.run_id }}
-          restore-keys: db-timings-
       # The base database depends only on the migrations, the base tests (not 99_*) and test.sh. When none of them
       # changed since a run on this branch (or on main), the 16 to 20 minutes are skipped (REQ-783).
       - name: The base database of an earlier run with the same migrations and base tests
@@ -301,8 +295,11 @@ jobs:
           CARMACARS_TEST_RESULTS: ${{ runner.temp }}/db-results
         run: |
           mkdir -p "$RUNNER_TEMP/db-base"
-          [ -f "$RUNNER_TEMP/timings.json" ] && cp "$RUNNER_TEMP/timings.json" "$RUNNER_TEMP/db-base/timings.json" || cp supabase/tests/timings.json "$RUNNER_TEMP/db-base/timings.json"
           .github/ci-run.sh "Database base" scripts/test.sh
+      # the committed timings, not the last run's: with those the files of a slice changed on every run, and an old order
+      # fault between two test files showed at random (Dec 25: three passed at 3:15 and failed at 3:52 on the same tests)
+      - name: The split of the release files (the committed timings, the same on every run)
+        run: cp supabase/tests/timings.json "$RUNNER_TEMP/db-base/timings.json"
       - name: Keep the base database for the next run
         if: steps.basecache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4

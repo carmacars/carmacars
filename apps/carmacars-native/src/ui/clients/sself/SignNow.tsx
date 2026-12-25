@@ -13,9 +13,9 @@ export const SignNow: ClientComp<{ label: string; primary?: boolean; testId?: st
   const testId = p.testId ?? 'welcome-sign-now';
   const go = async () => {
     setBusy(true); setMsg('');
-    const r = (await fn('signNow').catch(() => null)) as unknown as { ok: true; href: string } | { ok: false; message: string } | null;
+    const r = (await fn('signNow').catch(() => null)) as { ok: true; data: { href: string } } | { ok: false; message: string } | null;
     setBusy(false);
-    if (r?.ok) { ctx.open(r.href); return; }
+    if (r?.ok) { ctx.open(r.data.href); return; }
     setMsg(r?.message ?? 'Something went wrong. Try again.');
     ctx.reload();
   };

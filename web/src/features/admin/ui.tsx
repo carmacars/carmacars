@@ -120,9 +120,9 @@ export function Card({ title, children, aside, id, testId, tone, guide }: { titl
 }
 
 /** The page header: kicker, title, what the page is for in one line (purpose), then the page's actions. */
-export function PageHead({ title, kicker, purpose, children }: { title: ReactNode; kicker?: ReactNode; purpose?: ReactNode; children?: ReactNode }) {
+export function PageHead({ title, kicker, purpose, children, record }: { title: ReactNode; kicker?: ReactNode; purpose?: ReactNode; children?: ReactNode; /** the title names a person, a car or a claim: the app keeps it under its bar, which says only "Renter" */ record?: boolean }) {
   return (
-    <header className="adm-head" data-guide="page-head">
+    <header className={`adm-head${record ? ' adm-head--record' : ''}`} data-guide="page-head">
       <div className="adm-head__text">{kicker && <p className="pt-kicker">{kicker}</p>}<h1 className="d3">{title}</h1>{purpose && <p className="small muted adm-head__purpose">{purpose}</p>}</div>
       {children && <div className="adm-head__actions">{children}</div>}
     </header>

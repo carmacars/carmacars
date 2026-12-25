@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Notice } from '@/ui/kit';
 import { SLICE2_CLIENTS } from '../index';
 import type { ClientComp } from '../types';
+import { RowButton } from '../common/parts';
 import { kitVariant, Sheet, useCall } from './parts';
 
 // One-tap return (r32, REQ-713; web features/handover/ReturnedButton.tsx): "Returned" opens the one-screen check-out
@@ -25,7 +26,7 @@ export const ReturnedButton: ClientComp<{ booking: string; number: string; refre
   const OneScreen = SLICE2_CLIENTS[ONE_SCREEN];
   return (
     <>
-      <Button label="Returned" variant={kitVariant(variant)} hint="Opens the check-out" onPress={show} testID={id} />
+      <RowButton label="Returned" variant={kitVariant(variant)} hint="Opens the check-out" onPress={show} testID={id} />
       <Sheet open={open} onClose={() => setOpen(false)} title={`Check out ${number} (return)`} testID={`${id}-dialog`}>
         {bad ? <Notice tone="bad">{bad}</Notice> : null}
         {uid && OneScreen ? <OneScreen p={{ booking: uid, number, kind: 'return', who: 'staff', refresh }} ctx={ctx} /> : null}

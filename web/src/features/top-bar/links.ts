@@ -2,7 +2,7 @@
 // Account. REQ-145: Insurance is one of them for Admin and for the staff functions that may open it
 // (server/portal-access.ts STAFF_ONLY.insurance: finance, cs). Pure: TopLinks and the unit tests read it.
 
-export type TopIcon = 'todo' | 'bookings' | 'insurance' | 'visitors' | 'requests' | 'jobs' | 'map' | 'checks' | 'money' | 'owners' | 'sales' | 'shifts' | 'pay' | 'checkin';
+export type TopIcon = 'todo' | 'bookings' | 'insurance' | 'visitors' | 'requests' | 'jobs' | 'map' | 'checks' | 'money' | 'owners' | 'sales' | 'shifts' | 'pay' | 'camera' | 'checkin';
 /** A top bar button. `count`: the key of the number shown on it (the frame's counts). */
 export interface TopLink { href: string; label: string; icon: TopIcon; count?: string }
 
@@ -19,7 +19,7 @@ export const ADMIN_TOP: TopLink[] = [
 const TODO: TopLink = { href: '/staff', label: 'To do', icon: 'todo', count: '/staff' };
 const INSURANCE: TopLink = { href: '/staff/insurance-replacements', label: 'Insurance', icon: 'insurance' };
 const VISITORS: TopLink = { href: '/staff/visitors', label: 'Visitors', icon: 'visitors', count: '/staff/visitors' };
-/** REQ-1387: field work's check-ins and check-outs, one tap from the bar; its number is what is due today or late. */
+/** REQ-1390: field work's check-ins and check-outs, one tap from the bar; its number is what is due today or late. */
 export const CHECK_IN: TopLink = { href: '/staff/field/check-in', label: 'Check-in', icon: 'checkin', count: '/staff/field/check-in' };
 const REQUESTS: TopLink = { href: '/staff/requests', label: 'Requests', icon: 'requests' };
 
@@ -29,8 +29,12 @@ export const STAFF_TOP: Record<'cs' | 'sales' | 'fleet' | 'finance' | 'field', T
   sales: [TODO, REQUESTS, VISITORS, { href: '/staff/my-sales', label: 'My sales', icon: 'sales' }],
   fleet: [TODO, { href: '/staff/fleet', label: 'Jobs', icon: 'jobs' }, { href: '/staff/fleet/map', label: 'Map', icon: 'map' }, { href: '/staff/checks', label: 'Checks', icon: 'checks' }],
   finance: [TODO, { href: '/staff/money', label: 'Money', icon: 'money' }, INSURANCE, { href: '/staff/owner-money?tab=invoices', label: 'Owners', icon: 'owners' }],
-  field: [{ href: '/staff/field', label: 'Today', icon: 'todo' }, CHECK_IN, { href: '/staff/field/shifts', label: 'Shifts', icon: 'shifts' }, { href: '/staff/field/pay', label: 'My pay', icon: 'pay' }]
+  field: [{ href: '/staff/field', label: 'Today', icon: 'todo' }, CHECK_IN, { href: '/staff/field/camera', label: 'Camera', icon: 'camera' }, { href: '/staff/field/shifts', label: 'Shifts', icon: 'shifts' }, { href: '/staff/field/pay', label: 'My pay', icon: 'pay' }]
 };
+
+/** REQ-984: on a phone the bar keeps the first two links, Messages, Alerts and Menu. A person with field work keeps three:
+ *  Check-in (REQ-1390) is the third button beside an office function, and Camera (REQ-953, REQ-1307) is the third of the field bar. */
+export const phoneKeep = (links: readonly TopLink[]): number => links[0]?.href === '/staff/field' || links[2]?.icon === 'checkin' ? 3 : 2;
 
 /** At most six buttons for a person who holds two or more staff functions (a desktop bar has room; a phone keeps the first two). */
 export const TOP_MAX_COMBINED = 6;
@@ -48,7 +52,7 @@ export function staffTop(current: string | null | undefined, held: readonly stri
     if (ordered.some((f) => f !== 'field')) add(TODO);
     for (const f of ordered) STAFF_TOP[f].filter((l) => l !== TODO).slice(0, 2).forEach(add);
     for (const f of ordered) STAFF_TOP[f].forEach(add);
-    // REQ-1387: with field work, Check-in is the third button whatever the other functions are
+    // REQ-1390: with field work, Check-in is the third button whatever the other functions are
     if (!fns.includes('field')) return out;
     const rest = out.filter((l) => l !== CHECK_IN);
     return [...rest.slice(0, 2), CHECK_IN, ...rest.slice(2)].slice(0, TOP_MAX_COMBINED);

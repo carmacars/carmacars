@@ -342,7 +342,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
         <button type="button" className="btn btn--quiet btn--sm" onClick={onToggle} aria-expanded={open}>{open ? 'Hide pages' : 'Pages'}</button>
         <button type="button" className="btn btn--quiet btn--sm" onClick={() => setNaming(!naming)} aria-expanded={naming} data-testid="act-name">{v.label ? 'Edit name' : 'Name'}</button>
         {inVisitors && <button type="button" className="btn btn--quiet btn--sm" onClick={locate} data-testid="lv-locate">Show on the map</button>}
-        {v.consent === 'analytics' && <button type="button" className="btn btn--quiet btn--sm" onClick={() => setWatching(!watching)} aria-expanded={watching} data-testid="act-watch">{watching ? 'Stop watching' : 'Watch page'}</button>}
+        {v.consent === 'analytics' && !v.renter_id && <button type="button" className="btn btn--quiet btn--sm" onClick={() => setWatching(!watching)} aria-expanded={watching} data-testid="act-watch">{watching ? 'Stop watching' : 'Watch page'}</button>}
       </div>
       {watching && <WatchLive session={v.id} who={v.who} onClose={() => setWatching(false)} />}
       {naming && <NameForm v={v} contact={contact} onDone={(m) => { setNaming(false); setMsg(m); onChat(); }} />}

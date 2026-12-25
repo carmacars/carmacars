@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { PhotoPages, type PhotoPagesData } from '@/features/vehicles/PhotoPages';
 import type { Person } from '@/features/va/FieldJobs';
 import { Disclosure } from '@/components/portal-ui';
@@ -27,6 +28,7 @@ import { LogoUpload } from '@/features/admin/SettingsClient';
 import { InviteForm, PasswordLinkButton } from '@/features/admin/AccountTools';
 import { ViewAsButton } from '@/features/admin/ViewAs';
 import { $, Badge, Card, Kv, PageHead, Table, Tabs, d, t, label } from '@/features/admin/ui';
+import { AGE_BAND, audienceWord, sentence } from '@/features/admin/words';
 import { SampleCarsToggle } from '@/features/supply/SampleCarsToggle';
 import { SECTIONS } from '../sections';
 import { rpc } from '@/lib/db/repo';
@@ -54,7 +56,7 @@ import { TextAlertsSettings, type SmsSettings } from '@/features/admin/TextAlert
 import { SalesSettings } from '@/features/sales-leads/SalesSettings';
 import type { LeadSettings } from '@/features/sales-leads/model';
 import { PlaceRegions, PlaceSettings, PlaceTerms, type PlacesOverview } from '@/features/places/PlacesAdmin';
-import { COVERAGE_LABEL, NETWORK_LABEL, VEHICLE_TYPE_LABEL, YES_NO_LABEL, type CardList, type CoverageKind } from '@/features/coverage/cards';
+import { COVERAGE_LABEL, NETWORK_LABEL, VEHICLE_TYPE_LABEL, YES_NO_LABEL, cardName, type CardList, type CardRow, type CoverageKind } from '@/features/coverage/cards';
 import { ReviewSettings, type ReviewSettingsData } from '@/features/reviews/ReviewSettings';
 import { googleKeys } from '@/server/reviews/google';
 import { SalesModesCard, type SalesModes } from '@/features/sales/SalesModesAdmin';
@@ -188,6 +190,14 @@ function PromoExtra({ s }: { s: S }) {
   </>);
 }
 
+type AcademyRow = { id: string; passed: number; sections: number; done: boolean };
+type AcademyRead = Promise<{ staff: AcademyRow[] } | null> | null;
+/** One person's academy progress. It is the slowest read of the staff list, so the list shows first and this fills in (REQ-1307). */
+async function AcademyCell({ read, id, email }: { read: AcademyRead; id: string; email: string }) {
+  const a = (await read)?.staff.find((x) => x.id === id);
+  return a && a.sections ? <Link prefetch={false} className="link" href={`/admin/academy/staff/${id}`} data-testid={`academy-${email}`}>{a.done ? 'Passed' : `${a.passed} of ${a.sections}`}</Link> : null;
+}
+
 export default async function Section({ params, searchParams }: { params: Promise<{ section: string }>; searchParams?: Promise<Record<string, string | undefined>> }) {
   const { section } = await params;
   const meta = SECTIONS.find(([k]) => k === section);
@@ -195,7 +205,7 @@ export default async function Section({ params, searchParams }: { params: Promis
   const { read, user } = await page(`/admin/settings/${section}`);
   const query = (await searchParams) ?? {};
   // Admin > Staff: each person's academy progress (Release 21b, item 9), asked at the same time as the settings (REQ-806: two reads one after the other)
-  const academyRead = section === 'staff' ? door<{ staff: Array<{ id: string; passed: number; sections: number; done: boolean }> }>(user.id, 'admin_read', 'academy_progress').catch(() => null) : null;
+  const academyRead: AcademyRead = section === 'staff' ? door<{ staff: AcademyRow[] }>(user.id, 'admin_read', 'academy_progress').catch(() => null) : null;
   const s = await read<S>('settings');
   const back = <Link prefetch={false} className="link" href="/admin/settings">Settings</Link>;
   const head = <PageHead kicker={back} title={meta[1]} />;
@@ -205,8 +215,8 @@ export default async function Section({ params, searchParams }: { params: Promis
     const cur = items.find(([k]) => k === raw)?.[0] ?? items[0]![0];
     return { cur, bar: <Tabs label={meta[1]} current={`/admin/settings/${section}?tab=${cur}`} items={items.map(([k, l]) => [`/admin/settings/${section}?tab=${k}`, l] as [string, string])} /> };
   };
+  const classWord = (c: unknown) => String((s.classes as Array<{ code: string; label: string }>).find((x) => x.code === c)?.label ?? sentence(c));
   const classOpts = (s.classes as Array<{ code: string; label: string; is_active?: boolean }>).filter((c) => c.is_active !== false).map((c) => [c.code, c.label] as [string, string]);
-  const academy = academyRead ? new Map(((await academyRead)?.staff ?? []).map((x) => [x.id, x])) : null;
 
   switch (section) {
   // release 28: API access (Claude connector and keys)
@@ -223,7 +233,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     const group = (names: string[]) => SITE_GROUPS.filter(([title]) => names.includes(title)).map(([title, keys]) => <Card key={title} title={title}><SaveForm table="site_settings" rowKey="singleton" testId={`site-${title.split(' ')[0]!.toLowerCase()}`} fields={fieldsFrom(s.site, keys, { featured_mode: [['random', 'Random'], ['manual', 'Chosen by hand']] })} /></Card>);
     return (<>{head}{bar}
       {cur === 'brand' && <>
-      {s.problems.length > 0 && <Card title="Still missing" tone="warn"><ul className="small">{s.problems.map((p) => <li key={p.field}>{p.message}</li>)}</ul></Card>}
+      {s.problems.length > 0 && <Card title="Still missing" tone="warn"><ul className="adm-list small">{s.problems.map((p) => <li key={p.field} className="stack">{p.message}</li>)}</ul></Card>}
       {samples && <Card title="Sample cars" testId="site-sample-cars">
         <p className="small muted">The {samples.catalogue} example cars the site started with, marked &quot;Example car&quot;. Now {samples.public} on the site{samples.open_enquiries ? `, ${samples.open_enquiries} enquiries waiting` : ''}.</p>
         <SampleCarsToggle publicCount={samples.public} />
@@ -252,7 +262,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       <p className="small muted">Text may carry tokens such as {'{{phone}}'} that are filled from settings. An unpublished block is not shown.</p>
       {[...new Set(s.content.map((c) => String(c.page)))].map((p) => (
         <Card key={p} title={`Page: ${p}`}>{s.content.filter((c) => c.page === p).map((c) => (
-          <details key={String(c.id)}><summary className="link">{String(c.block_key)} <span className="muted small">({String(c.kind)}{c.is_published ? '' : ', not published'})</span></summary>
+          <details key={String(c.id)}><summary className="link">{sentence(String(c.block_key).replace(/\./g, ' '))} <span className="muted small">({c.kind === 'faq' ? 'FAQ' : label(c.kind)}{c.is_published ? '' : ', not published'})</span></summary>
             <SaveForm table="site_content_blocks" rowKey={String(c.id)} fields={[{ name: 'body', label: 'Text', type: 'textarea', value: c.body, wide: true }, { name: 'data', label: 'Items (headings, FAQs, lists)', type: 'json', value: c.data }, { name: 'sort_order', label: 'Order', type: 'number', value: c.sort_order }, { name: 'is_published', label: 'Published', type: 'bool', value: c.is_published }]} />
           </details>))}</Card>))}
       <Card title="Add a block"><SaveForm table="site_content_blocks" label="Add" fields={[{ name: 'block_key', label: 'Key', required: true }, { name: 'page', label: 'Page', required: true }, { name: 'kind', label: 'Kind', type: 'select', options: [['text', 'Text'], ['rich_text', 'Rich text'], ['faq', 'FAQ'], ['list', 'List']], required: true, value: 'text' }, { name: 'body', label: 'Text', type: 'textarea' }, { name: 'is_published', label: 'Published', type: 'bool', value: true }]} /></Card>
@@ -283,23 +293,26 @@ export default async function Section({ params, searchParams }: { params: Promis
       <Card title={`Library (${sp.photos.length})`} testId="sample-library">
         <Table order="settings: photo library" rows={sp.photos as unknown as R[]} empty="No library photos yet. Cars show the built-in picture of their body type." cols={[
           { key: 'path', label: 'Photo', render: (r) => <SampleThumb path={String(r.path)} alt={String(r.alt)} /> },
-          { key: 'for', label: 'Used for', render: (r) => [r.make, r.model].filter(Boolean).join(' ') || label(r.body_type) },
-          { key: 'body_type', label: 'Body type', render: (r) => label(r.body_type) || 'any' },
+          { key: 'for', label: 'Used for', render: (r) => [r.make, r.model].filter(Boolean).join(' ') || sentence(r.body_type) },
+          { key: 'body_type', label: 'Body type', render: (r) => sentence(r.body_type) || 'Any' },
           { key: 'active', label: 'On', render: (r) => (r.active ? 'Yes' : 'No') },
           { key: 'act', label: 'Actions', render: (r) => <SampleRowActions id={String(r.id)} active={!!r.active} /> }]} />
       </Card>
       <Card title="Built-in pictures">
-        <div className="adm-chip-row">{sp.builtin.map((b) => <figure key={b} style={{ margin: 0 }}><SampleThumb path={`/sample-photos/${b}.jpg`} alt={`Built-in sample picture: ${label(b)}`} /><figcaption className="small muted">{label(b)}</figcaption></figure>)}</div>
+        <div className="adm-chip-row">{sp.builtin.map((b) => <figure key={b} style={{ margin: 0 }}><SampleThumb path={`/sample-photos/${b}.jpg`} alt={`Built-in sample picture: ${label(b)}`} /><figcaption className="small muted">{sentence(b)}</figcaption></figure>)}</div>
       </Card>
     </>);
   }
-  case 'vehicle-pages':
-    return (<>{head}<VehiclePagesAdmin d={await door<VpData>(user.id, 'admin_read', 'vehicle_pages')} program={s.program} />
-      {/* 0149: the licensed stock photos (empty until the migration and the first run) */}
-      <StockPhotosAdmin d={await door<StockData>(user.id, 'admin_read', 'stock_photos').catch(() => ({ coverage: { models: 0, models_checked: 0, models_with_photo: 0, model_years: 0, model_years_with_photo: 0,
-        generations: 0, model_only: 0, hidden: 0, pending: 0, failed: 0, generic: {}, popular: 0, popular_with_photo: 0, popular_missing: [], last_run: null }, photos: [] }))} />
-      {/* REQ-108 (5814): every published page and car without a real or licensed photo */}
-      {await door<PhotoPagesData>(user.id, 'admin_read', 'photo_pages').then((d) => <PhotoPages d={d} />, () => null)}</>);
+  case 'vehicle-pages': {
+    // 0149: the licensed stock photos (empty until the migration and the first run); REQ-108 (5814): every published page
+    // and car without a real or licensed photo
+    const [vp, stock, photos] = await Promise.all([
+      door<VpData>(user.id, 'admin_read', 'vehicle_pages'),
+      door<StockData>(user.id, 'admin_read', 'stock_photos').catch(() => ({ coverage: { models: 0, models_checked: 0, models_with_photo: 0, model_years: 0, model_years_with_photo: 0,
+        generations: 0, model_only: 0, hidden: 0, pending: 0, failed: 0, generic: {}, popular: 0, popular_with_photo: 0, popular_missing: [], last_run: null }, photos: [] })),
+      door<PhotoPagesData>(user.id, 'admin_read', 'photo_pages').catch(() => null)]);
+    return (<>{head}<VehiclePagesAdmin d={vp} program={s.program} /><StockPhotosAdmin d={stock} />{photos && <PhotoPages d={photos} />}</>);
+  }
   case 'search': {
     type Ov = { cars: R[]; pages: Array<PageRow & R>; articles: Array<ArticleRow & R>; indexnow: { waiting: number; sent_7d: number; last: { at: string | null; status: number | null };
       answer?: IxAnswer; sweep?: IxAnswer & { next_round: string | null; streak_429: number } };
@@ -320,7 +333,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         // R23 (0220): the changed pages and the sweep each with their last answer and back-off
         ['IndexNow: changed pages', <span key="ixq" data-testid="seo-indexnow-answer">{ixLine(o.indexnow.answer, t)}</span>],
         ['IndexNow: sweep', <span key="ixs" data-testid="seo-indexnow-sweep">{ixLine(o.indexnow.sweep, t)}{o.indexnow.sweep?.next_round ? `; next round ${t(o.indexnow.sweep.next_round)}` : ''}</span>],
-        ['Landing pages', 'every page is indexed and filled with its own data (release 35)']]} /></Card>
+        ['Landing pages', 'every page is indexed and filled with its own data']]} /></Card>
       {/* release 28 (0564): the gsc workflow's sample of addresses inspected in Search Console, by day */}
       <Card title="Index coverage (Search Console sample)" testId="seo-coverage">
         {/* 1103: indexed of the addresses Google knows (Search Console's own count), the priority part, and the long tail's unknown ones apart */}
@@ -331,7 +344,7 @@ export default async function Section({ params, searchParams }: { params: Promis
           { key: 'crawled', label: 'Crawled, not indexed', render: (r) => `${String(r.crawled)} (${pc(Number(r.crawled), Number(r.known ?? r.inspected))})` },
           { key: 'discovered', label: 'Discovered, not indexed', render: (r) => `${String(r.discovered)} (${pc(Number(r.discovered), Number(r.known ?? r.inspected))})` },
           { key: 'unknown', label: 'Unknown to Google', num: true, render: (r) => String(r.unknown ?? '') }]} />
-          : <p className="small muted">No sample yet: the gsc workflow inspects about 150 addresses each run (every three hours) once migration 0564 is live.</p>}
+          : <p className="small muted">No sample yet: the Search Console check inspects about 150 addresses each run (every three hours).</p>}
       </Card>
       <Card title="Indexed share by page family (last 4 weeks)" testId="seo-families">
         <p className="small muted">The same sample by kind of page. The place ring grows once half the place family is indexed.</p>
@@ -477,7 +490,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     // staff_agreement_defaults has its own form below, by function (0057)
     // 0360: lead-time pricing has its own card (the tiers as a table); 0361: the partner markup is no longer used
     const keys = Object.keys(s.program).filter((k) => !['id', 'effective_from', 'created_by', 'created_at', 'turnaround_block_minutes', 'owner_debit_show_legal_name', 'staff_agreement_defaults',
-      'lead_time_enabled', 'lead_time_tiers', 'lead_time_insurer', 'partner_markup_bps', 'licence_auto_approver', 'email_production_ready', 'field_default_person', 'guided_photo_steps'].includes(k)
+      'lead_time_enabled', 'lead_time_tiers', 'lead_time_insurer', 'partner_markup_bps', 'licence_auto_approver', 'owner_step_reminders_from', 'email_production_ready', 'field_default_person', 'guided_photo_steps'].includes(k)
       // 0085's booking texts, replaced by Text alerts (0096: Settings > Text alerts)
       && !k.startsWith('phone_sms_'));
     const used = new Set<string>();
@@ -494,7 +507,7 @@ export default async function Section({ params, searchParams }: { params: Promis
           : `Paused: ${cardPausedWhy(cp)} Renters see e-Transfer instructions with the exact amounts and upload the screenshot; Finance confirms each one. Collect a card, card links and deposit holds are off.`}</span></p>
         {cp.processor?.checked_at && <p className="small muted" data-testid="card-processor-line">{processorName(cp.configured_provider)} last checked {d(cp.processor.checked_at)}: card payments {cp.processor.charges_enabled ? 'on' : 'off'}, payouts {cp.processor.payouts_enabled ? 'on' : 'off'}{cp.processor.disabled_reason ? ` (${cp.processor.disabled_reason})` : ''}.{cp.processor.paused_since ? ` Paused since ${d(cp.processor.paused_since)}; cards come back by themselves when the processor takes payments again.` : ''}</p>}
       </Card>}
-      <p className="small muted">Saving writes a new dated row from today; the rows before it stay as they were. In force since {d(s.program.effective_from)}; {s.program_rows.length} dated rows.</p>
+      <p className="small muted">Saving writes a new dated row from today; the rows before it stay as they were. In force since {d(s.program.effective_from)}; {s.program_rows.length} dated row{s.program_rows.length === 1 ? '' : 's'}.</p>
       {cur === 'money' && <>
       <Card title="Lead-time pricing" testId="lead-time-card"><LeadTimeSettings enabled={s.program.lead_time_enabled !== false} insurer={s.program.lead_time_insurer === true}
         tiers={(s.program.lead_time_tiers ?? []) as Tier[]} /></Card>
@@ -530,7 +543,7 @@ export default async function Section({ params, searchParams }: { params: Promis
   }
   case 'fees':
     return (<>{head}
-      <Card title="Defaults in force"><Table order="rate table of fees" rows={s.fee_defaults} cols={[{ key: 'fee_type_code', label: 'Fee', render: (r) => String((s.fee_types.find((f) => f.code === r.fee_type_code) ?? {}).label ?? r.fee_type_code) }, { key: 'vehicle_class', label: 'Class', render: (r) => r.vehicle_class ? String(r.vehicle_class) : 'all' },
+      <Card title="Defaults in force"><Table order="rate table of fees" rows={s.fee_defaults} cols={[{ key: 'fee_type_code', label: 'Fee', render: (r) => String((s.fee_types.find((f) => f.code === r.fee_type_code) ?? {}).label ?? r.fee_type_code) }, { key: 'vehicle_class', label: 'Class', render: (r) => r.vehicle_class ? classWord(r.vehicle_class) : 'All' },
         { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'percent_bps', label: '%', num: true, render: (r) => r.percent_bps !== null ? `${Number(r.percent_bps) / 100}%` : '' }, { key: 'cap_cents', label: 'Cap', num: true, render: (r) => $(r.cap_cents) },
         { key: 'min_cents', label: 'Min', num: true, render: (r) => $(r.min_cents) }, { key: 'max_cents', label: 'Max', num: true, render: (r) => $(r.max_cents) }, { key: 'effective_from', label: 'From', render: (r) => d(r.effective_from) }]} /></Card>
       <Card title="Set a new default"><SaveForm table="fee_defaults" label="Save the new default" fields={[{ name: 'fee_type_code', label: 'Fee', type: 'select', required: true, options: s.fee_types.map((f) => [String(f.code), String(f.label)]) }, { name: 'vehicle_class', label: 'Class (empty: all)', type: 'select', options: classOpts },
@@ -586,12 +599,12 @@ export default async function Section({ params, searchParams }: { params: Promis
     const rows = list.cards as unknown as R[];
     return (<>{head}
       <p className="small muted">The list on <Link prefetch={false} className="link" href="/credit-card-rental-coverage">/credit-card-rental-coverage</Link> and in the staff quick reference. Facts only: open the issuer&apos;s guide, correct the card and save it. A card not checked for 6 months shows on Today.</p>
-      <Card title={`${rows.length} cards`} testId="card-coverage-admin"><Table order="cards by issuer" rows={rows} cols={[{ key: 'card', label: 'Card', render: (r) => `${String(r.issuer)} ${String(r.card)}${r.country === 'US' ? ' (US)' : ''}${r.is_active === false ? ' (hidden)' : ''}` },
+      <Card title={`${rows.length} cards`} testId="card-coverage-admin"><Table order="cards by issuer" rows={rows} cols={[{ key: 'card', label: 'Card', render: (r) => `${cardName(r as unknown as CardRow)}${r.country === 'US' ? ' (US)' : ''}${r.is_active === false ? ' (hidden)' : ''}` },
         { key: 'coverage', label: 'Pays', render: (r) => COVERAGE_LABEL[r.coverage as CoverageKind] }, { key: 'cdw_included', label: 'CDW', render: (r) => YES_NO_LABEL[String(r.cdw_included ?? 'unknown')] ?? '' },
         { key: 'max_msrp_cents', label: 'MSRP limit', num: true, render: (r) => $(r.max_msrp_cents) },
         { key: 'excluded_types', label: 'Not covered', render: (r) => (Array.isArray(r.excluded_types) ? (r.excluded_types as string[]).map((x) => VEHICLE_TYPE_LABEL[x] ?? x).join(', ') : '') },
         { key: 'max_days', label: 'Days', num: true }, { key: 'issuer_checked', label: 'Issuer\'s document', render: (r) => yes(r.issuer_checked) }, { key: 'last_checked', label: 'Checked', render: (r) => d(r.last_checked) }]} /></Card>
-      <Card title="Change a card">{rows.map((r) => <details key={String(r.id)}><summary className="link" data-testid={`card-edit-${String(r.issuer)}-${String(r.card)}`.toLowerCase().replace(/[^a-z0-9]+/g, '-')}>{String(r.issuer)} {String(r.card)}{r.country === 'US' ? ' (US)' : ''}</summary>
+      <Card title="Change a card">{rows.map((r) => <details key={String(r.id)}><summary className="link" data-testid={`card-edit-${String(r.issuer)}-${String(r.card)}`.toLowerCase().replace(/[^a-z0-9]+/g, '-')}>{cardName(r as unknown as CardRow)}{r.country === 'US' ? ' (US)' : ''}</summary>
         <SaveForm table="card_rental_coverage" rowKey={String(r.id)} compact fields={fields(r)} /></details>)}</Card>
       <Card title="Add a card"><SaveForm table="card_rental_coverage" label="Add" testId="add-card-coverage" fields={fields({})} /></Card>
     </>);
@@ -599,40 +612,42 @@ export default async function Section({ params, searchParams }: { params: Promis
   case 'coverage':
     return (<>{head}
       <p className="small muted">A price by car wins over a price by class. Empty table: coverage is priced in each offer.</p>
-      <Card title="Prices in force"><Table order="price table by class and age" rows={s.coverage} empty="No prices yet." cols={[{ key: 'class_code', label: 'Class' }, { key: 'vehicle_name', label: 'Car' }, { key: 'age_band', label: 'Age band' }, { key: 'amount_cents', label: 'Price', num: true, render: (r) => $(r.amount_cents) }, { key: 'per_day', label: 'Per day', render: (r) => yes(r.per_day) }, { key: 'effective_from', label: 'From', render: (r) => d(r.effective_from) }]} /></Card>
-      <Card title="Add a price"><SaveForm table="coverage_prices" label="Add" fields={[{ name: 'class_code', label: 'Class', type: 'select', options: classOpts }, { name: 'vehicle_id', label: 'or vehicle id' }, { name: 'age_band', label: 'Age band', type: 'select', required: true, options: [['18_to_20', '18 to 20'], ['21_to_25', '21 to 25'], ['26_plus', '26 and over']] }, { name: 'amount_cents', label: 'Price', type: 'money', required: true }, { name: 'per_day', label: 'Per day', type: 'bool', value: true }, { name: 'effective_from', label: 'From', type: 'date' }, { name: 'note', label: 'Note' }]} /></Card>
+      <Card title="Prices in force"><Table order="price table by class and age" rows={s.coverage} empty="No prices yet." cols={[{ key: 'class_code', label: 'Class', render: (r) => classWord(r.class_code) }, { key: 'vehicle_name', label: 'Car' }, { key: 'age_band', label: 'Age band', render: (r) => AGE_BAND[String(r.age_band)] ?? label(r.age_band) }, { key: 'amount_cents', label: 'Price', num: true, render: (r) => $(r.amount_cents) }, { key: 'per_day', label: 'Per day', render: (r) => yes(r.per_day) }, { key: 'effective_from', label: 'From', render: (r) => d(r.effective_from) }]} /></Card>
+      <Card title="Add a price"><SaveForm table="coverage_prices" label="Add" fields={[{ name: 'class_code', label: 'Class', type: 'select', options: classOpts }, { name: 'vehicle_id', label: 'Or vehicle id' }, { name: 'age_band', label: 'Age band', type: 'select', required: true, options: Object.entries(AGE_BAND) }, { name: 'amount_cents', label: 'Price', type: 'money', required: true }, { name: 'per_day', label: 'Per day', type: 'bool', value: true }, { name: 'effective_from', label: 'From', type: 'date' }, { name: 'note', label: 'Note' }]} /></Card>
       {s.coverage.length > 0 && <Card title="Change a price"><CarBar rows={s.coverage} />
-      {<CarItems rows={s.coverage}>{(r) => <details key={String(r.id)}><summary className="link">{String(r.class_code ?? r.vehicle_name)} · {label(r.age_band)} · {$(r.amount_cents)}</summary><SaveForm table="coverage_prices" rowKey={String(r.id)} compact fields={[{ name: 'amount_cents', label: 'Price', type: 'money', value: r.amount_cents }, { name: 'effective_to', label: 'Ends on', type: 'date', value: r.effective_to }]} /></details>}</CarItems>}</Card>}
+      {<CarItems rows={s.coverage}>{(r) => <details key={String(r.id)}><summary className="link">{r.class_code ? classWord(r.class_code) : String(r.vehicle_name)} · {AGE_BAND[String(r.age_band)] ?? label(r.age_band)} · {$(r.amount_cents)}</summary><SaveForm table="coverage_prices" rowKey={String(r.id)} compact fields={[{ name: 'amount_cents', label: 'Price', type: 'money', value: r.amount_cents }, { name: 'effective_to', label: 'Ends on', type: 'date', value: r.effective_to }]} /></details>}</CarItems>}</Card>}
     </>);
   case 'email':
     return (<>{head}
       <Card title="Sending addresses">{s.email_aliases.map((r) => <details key={String(r.address)}><summary className="link">{String(r.address)} · {String(r.purpose)}{r.is_active === false ? ' (off)' : ''}</summary><SaveForm table="email_aliases" rowKey={String(r.address)} compact fields={[{ name: 'purpose', label: 'Purpose', value: r.purpose }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active }]} /></details>)}
         <SaveForm table="email_aliases" label="Add an address" fields={[{ name: 'address', label: 'Address', type: 'email', required: true }, { name: 'purpose', label: 'Purpose', required: true }]} /></Card>
-      <Card title="Where replies go"><Table order="settings: reply addresses" rows={s.reply_to} cols={[{ key: 'audience', label: 'Audience', render: (r) => r.audience ? String(r.audience) : 'any' }, { key: 'code', label: 'Email', render: (r) => r.code ? String(r.code) : 'any' }, { key: 'reply_to', label: 'Reply to' }, { key: 'note', label: 'Note' }]} />
-        {s.reply_to.map((r) => <details key={String(r.id)}><summary className="link">Change {String(r.audience ?? 'any')} / {String(r.code ?? 'any')}</summary><SaveForm table="email_reply_to" rowKey={String(r.id)} compact fields={[{ name: 'reply_to', label: 'Reply to', type: 'email', value: r.reply_to }, { name: 'note', label: 'Note', value: r.note }]} /></details>)}
+      <Card title="Where replies go"><Table order="settings: reply addresses" rows={s.reply_to} cols={[{ key: 'code', label: 'Email', render: (r) => r.code ? sentence(r.code) : 'Any email' }, { key: 'audience', label: 'Audience', render: (r) => audienceWord(r.audience) }, { key: 'reply_to', label: 'Reply to' }, { key: 'note', label: 'Note' }]} />
+        {s.reply_to.map((r) => <details key={String(r.id)}><summary className="link">Change: {audienceWord(r.audience)}, {r.code ? sentence(r.code) : 'any email'}</summary><SaveForm table="email_reply_to" rowKey={String(r.id)} compact fields={[{ name: 'reply_to', label: 'Reply to', type: 'email', value: r.reply_to }, { name: 'note', label: 'Note', value: r.note }]} /></details>)}
         <SaveForm table="email_reply_to" label="Add a rule" fields={[{ name: 'audience', label: 'Audience', type: 'select', options: [['renter', 'Renter'], ['owner', 'Owner'], ['staff', 'Staff'], ['insurer', 'Insurer']] }, { name: 'code', label: 'Email code (empty: any)' }, { name: 'reply_to', label: 'Reply to', type: 'email', required: true }]} /></Card>
       <p className="small"><Link prefetch={false} className="link" href="/admin/logs?tab=emails">Email log and blocked addresses</Link></p>
     </>);
   case 'staff': {
-    // 1060: the preferred name, the last use and the inactivity lock
-    const access = await door<Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; end_reason?: string | null; ended_on?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>>(user.id, 'admin_read', 'staff_access_facts', {}).catch(() => ({} as Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; end_reason?: string | null; ended_on?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>));
-    // r43: who waits for approval is the first thing on this page (the alert lands here), with Approve and Reject; the pipeline of hiring and onboarding is under People > Hiring
-    const approvals = await door<ApprovalRow[]>(user.id, 'ops_read', 'staff_onboarding_approvals', {}).catch(() => [] as ApprovalRow[]);
-    const waitingFor = new Map(approvals.map((a) => [a.user_id, a]));
-    // REQ-709 (5501): a staff member's name change request shows here too, beside Change name on their row
-    const staffIds = new Set(s.staff.map((r) => String(r.id)));
-    const nameChanges = (await nameChangesFor(user.id)).filter((n) => staffIds.has(n.user_id));
-    const payChecks = await door<PayCheck[]>(user.id, 'admin_read', 'staff_payout_waiting', {}).catch((): PayCheck[] => []);
-    // REQ-510 (5673): who is outside the Team WhatsApp chat, with the one deadline they were given
-    const outOfChat = await door<Record<string, { deadline: string }>>(user.id, 'admin_read', 'staff_team_chat', {}).catch(() => ({} as Record<string, { deadline: string }>));
-    // r50 (5020): who resigned: Resigning (the last day, the reason, the To do) or Resigned, with the dates
-    const resigned = await door<Record<string, StaffResignation>>(user.id, 'admin_read', 'staff_resignations', {}).catch(() => ({} as Record<string, StaffResignation>));
-    const torontoToday = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-    // R51 (5200, 5201): each person's own phone line (last 4 digits only) and their manager or team
-    const [lines, teams, voicemails] = await Promise.all([
+    // every read of this page at the same time (REQ-1307): one after the other they added up
+    const [access, approvals, allNameChanges, payChecks, outOfChat, resigned, lines, teams, voicemails] = await Promise.all([
+      // 1060: the preferred name, the last use and the inactivity lock
+      door<Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; end_reason?: string | null; ended_on?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>>(user.id, 'admin_read', 'staff_access_facts', {}).catch(() => ({} as Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; end_reason?: string | null; ended_on?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>)),
+      // r43: who waits for approval is the first thing on this page (the alert lands here), with Approve and Reject; the pipeline of hiring and onboarding is under People > Hiring
+      door<ApprovalRow[]>(user.id, 'ops_read', 'staff_onboarding_approvals', {}).catch(() => [] as ApprovalRow[]),
+      // REQ-709 (5501): a staff member's name change request shows here too, beside Change name on their row
+      nameChangesFor(user.id),
+      door<PayCheck[]>(user.id, 'admin_read', 'staff_payout_waiting', {}).catch((): PayCheck[] => []),
+      // REQ-510 (5673): who is outside the Team WhatsApp chat, with the one deadline they were given
+      door<Record<string, { deadline: string }>>(user.id, 'admin_read', 'staff_team_chat', {}).catch(() => ({} as Record<string, { deadline: string }>)),
+      // r50 (5020): who resigned: Resigning (the last day, the reason, the To do) or Resigned, with the dates
+      door<Record<string, StaffResignation>>(user.id, 'admin_read', 'staff_resignations', {}).catch(() => ({} as Record<string, StaffResignation>)),
+      // R51 (5200, 5201): each person's own phone line (last 4 digits only) and their manager or team
       door<Record<string, LineRow>>(user.id, 'admin_read', 'staff_lines', {}).catch(() => ({} as Record<string, LineRow>)),
       door<Teams>(user.id, 'admin_read', 'staff_teams', {}).catch((): Teams => ({ managers: [], people: {} })),
       door<VoicemailData>(user.id, 'admin_read', 'staff_voicemails', {}).catch((): VoicemailData => ({ voicemails: [], leavers: [] }))]);
+    const waitingFor = new Map(approvals.map((a) => [a.user_id, a]));
+    const staffIds = new Set(s.staff.map((r) => String(r.id)));
+    const nameChanges = allNameChanges.filter((n) => staffIds.has(n.user_id));
+    const torontoToday = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     // REQ-611, REQ-708: search, and current staff only unless "previous hires" is ticked
     const tsp = (await searchParams) ?? {};
     const tq = (tsp.q ?? '').trim(); const tall = tsp.all === '1';
@@ -695,7 +710,7 @@ export default async function Section({ params, searchParams }: { params: Promis
                 testId={`team-set-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Saved: both are told."
                 fields={[{ name: 'manager_id', label: 'Manager', type: 'select', value: t?.manager_id ?? '', options: [['', 'No manager'], ...teams.managers.filter((m) => m.id !== String(r.id)).map((m) => [m.id, m.name] as [string, string])] }]} />}
             </span></span>; } },
-        { key: 'academy', label: 'Academy', render: (r) => { const a = academy?.get(String(r.id)); return a && a.sections ? <Link prefetch={false} className="link" href={`/admin/academy/staff/${String(r.id)}`} data-testid={`academy-${String(r.email)}`}>{a.done ? 'Passed' : `${a.passed} of ${a.sections}`}</Link> : ''; } },
+        { key: 'academy', label: 'Academy', render: (r) => <Suspense fallback={null}><AcademyCell read={academyRead} id={String(r.id)} email={String(r.email)} /></Suspense> },
         { key: 'act', label: 'Actions', render: (r) => r.id === user.id ? <span className="muted small">you</span> : <details className="adm-more" open={tq !== '' && staffRows.length === 1} data-testid={`staff-actions-${String(r.email)}`}><summary className="link small">Actions</summary><span className="adm-actions">
           {access[String(r.id)]?.locked_at && <Act action="staff_unlock" payload={{ user_id: r.id }} label="Unlock" variant="primary" testId={`unlock-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Unlocked: they can sign in again." />}
           {waitingFor.has(String(r.id)) && !waitingFor.get(String(r.id))!.self && (waitingFor.get(String(r.id))!.step === 'whatsapp'

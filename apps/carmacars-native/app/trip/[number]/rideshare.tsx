@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, type, TITLE } from '@/theme';
 import { Appear, Busy, Button, Chip, Failed, Field, Notice, P, Pair, Screen, Small, Wrap } from '@/ui/kit';
 import { Section, useGo } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
@@ -33,7 +33,7 @@ export default function Rideshare() {
   const [other, setOther] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [made, setMade] = useState(false);
-  if (v.loading) return <Busy />;
+  if (v.loading) return <Screen grouped><Busy /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   const f = v.data;
   const toggle = (k: RidesharePlatform) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
@@ -42,12 +42,12 @@ export default function Rideshare() {
     void a.act('make', () => api.call('renter.rideshareMake', { params: { number }, body: { platforms: picked, other } })).then((r) => { if (r.ok) { setMade(true); forgetTrip(); v.reload(); } });
   };
   return (
-    <Screen testID="renter-rideshare" onRefresh={v.reload} refreshing={v.refreshing}>
+    <Screen grouped testID="renter-rideshare" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
-      <Text accessibilityRole="header" style={type.h1}>Rideshare and delivery documents</Text>
+      <Text accessibilityRole="header" style={TITLE}>Rideshare and delivery documents</Text>
       {!f.shown ? <P style={{ color: color.muted }}>These documents are made for a booked trip, from the offer you accepted until the return.</P> : <>
         <Section>
-          <Small>{f.waitNote}</Small>
+          <Small style={{ marginBottom: space.sm }}>{f.waitNote}</Small>
           <Small>Driving for a rideshare or delivery platform with this car? Pick the platforms and we make the documents they usually ask for: a copy of your rental agreement, a proof of insurance and coverage letter, and a vehicle registration letter. Check each platform’s own vehicle rules too.</Small>
           {f.open ? <View testID="rideshare-form" style={{ marginTop: space.md }}>
             <Text style={[type.label, { marginBottom: space.xs }]}>Which platforms?</Text>

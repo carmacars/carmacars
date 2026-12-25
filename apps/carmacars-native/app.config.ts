@@ -55,6 +55,9 @@ const config: ExpoConfig = {
       ? { entitlements: { 'com.apple.developer.in-app-payments': [process.env.APP_APPLE_PAY_MERCHANT] } }
       : {}),
     infoPlist: {
+      // the clock, signal and battery are white on the app's black header: built with Apple's iOS 27 kit a phone asks each
+      // screen, no longer the app as a whole (seen on the Simulator Dec 24: black on black)
+      UIViewControllerBasedStatusBarAppearance: true, UIStatusBarStyle: 'UIStatusBarStyleLightContent',
       CFBundleDevelopmentRegion: 'en_CA',
       // REQ-1031: the name under the icon is just CarmaCars; "car rental" is only in the App Store subtitle
       CFBundleDisplayName: 'CarmaCars',
@@ -135,10 +138,14 @@ const config: ExpoConfig = {
     ['@twilio/voice-react-native-sdk', { microphoneUsageDescription: MIC, apsEnvironment: 'production' }],
     // REQ-1123: the home and lock screen widget (src/widgets/glance.*.tsx) on iPhone and Android, and the trip's Live
     // Activity in the Dynamic Island (src/widgets/trip.ios.tsx, registered at runtime, so not listed here)
-    ['expo-widgets', { enableAndroid: true, widgets: [{ name: 'Glance', displayName: 'CarmaCars', description: 'Your day: what needs you, requests, cars on rent, money in and the next check-ins and check-outs, your trip or your earnings.',
+    ['expo-widgets', { enableAndroid: true, widgets: [{ name: 'Glance', displayName: 'CarmaCars', description: 'Your day at a glance, with your car: hold the widget and tap Edit Widget to choose what it shows.',
       // initialLayout: the widget's look and starting words are built into the app, so the widget gallery and a widget
       // added before the app has opened show the branded card, never a blank one (Abbas Dec 13: "shows blank")
-      ios: { supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge', 'accessoryCircular', 'accessoryRectangular', 'accessoryInline'], initialLayout: 'src/widgets/glance.ios.tsx' },
+      ios: { supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge', 'accessoryCircular', 'accessoryRectangular', 'accessoryInline'], initialLayout: 'src/widgets/glance.ios.tsx',
+        // REQ-1369: the look draws to the edge and keeps its own margins; Edit Widget > Show lists the signed-in person's own choices
+        // (src/widgets/sync.ts fills them after sign-in and clears them at sign-out, then only Automatic is left)
+        contentMarginsDisabled: true,
+        configuration: { title: 'CarmaCars', description: 'Choose what this widget shows.', parameters: { show: { title: 'Show', type: 'enum', dynamic: true, values: [{ name: 'Automatic', value: 'auto' }], default: 'auto' } } } },
       android: { minWidth: 180, minHeight: 110, targetCellWidth: 4, targetCellHeight: 2, resizeMode: 'both', initialLayout: 'src/widgets/glance.android.tsx' } }] }],
     // REQ-1122: Add to calendar straight into the phone's calendar (the system's own event sheet)
     ['expo-calendar', { writeOnlyAccess: true, calendarPermission: 'CarmaCars adds your pickup, return or meeting to your calendar when you ask it to.', writeOnlyCalendarPermission: 'CarmaCars adds your pickup, return or meeting to your calendar when you ask it to.', remindersPermission: false }],

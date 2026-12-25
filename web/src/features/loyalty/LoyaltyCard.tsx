@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import { rpc } from '@/lib/db/repo';
 import { ladderView, type RewardsState } from '@/features/rewards/types';
 import { CopyLink } from '@/features/portal/CopyLink';
-import { stampsOf } from './stamps';
+import { stampsOf, tierMember } from './stamps';
 import { walletReady } from '@/server/wallet';
 import { googleWalletReady } from '@/server/google-wallet';
 
@@ -21,7 +21,7 @@ export async function LoyaltyCard({ userId, trips = 0 }: { userId: string; trips
   return (
     <section className="pt-card loyalty" aria-labelledby="loyalty-h" data-testid="loyalty-card">
       <header className="loyalty__head">
-        <div><p className="pt-kicker">Booking direct</p><h2 className="d4" id="loyalty-h">{r.tier.name} member</h2></div>
+        <div><p className="pt-kicker">Booking direct</p><h2 className="d4" id="loyalty-h">{tierMember(r.tier.name)}</h2></div>
         <Link prefetch={false} className="btn btn--ghost btn--sm" href="/account/rewards">Rewards</Link>
       </header>
       <p className="loyalty__pts"><b>{r.balance.toLocaleString('en-CA')}</b> points</p>

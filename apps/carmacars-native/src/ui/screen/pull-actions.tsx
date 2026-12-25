@@ -1,7 +1,15 @@
 import type React from 'react';
-import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactElement, type ReactNode } from 'react';
+import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from '@/ui/safe';
+import { useRoute } from 'expo-router';
+import { useInTabs, useLayout } from '@/ui/layout';
+import { cssWidthFor } from '@/ui/screen/css';
+import { BigTitle } from '@/ui/bar';
+import { BigTitleCtx, HeadOff, headOf, InPage, scrollHead, setHead, UnderBig, useBarSearch } from '@/ui/head';
+import { useBarTop } from '@/ui/bar-top';
+import { PageScroll, SYSTEM_BAR } from '@/ui/system-bar';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
 import * as Haptics from 'expo-haptics';
@@ -9,7 +17,8 @@ import { PULL, pullDistance, stageOf, trayIndex, turnOf, type Stage } from '@/lo
 import { color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
 import { GROUPED_BG, GroupedProvider, useReducedMotion } from '@/ui/kit';
 import { AnchorCtx, type Anchors } from './anchors';
-import { BAND, carWidth, nextCar, type PullCar } from '@/shared';
+import { PullHold, type Hold } from '@/ui/modal';
+import { BAND, carWidth, gutterAt, nextCar, type PullCar } from '@/shared';
 
 // REQ-1002: the car of the last pull, so the next pull shows the next car of the fleet (on every list of the app)
 let lastCar = -1;
@@ -26,7 +35,7 @@ let lastCar = -1;
 // with Reduce Motion, or before any cutout is made, the website's red ring instead. REQ-1002 (Dec 12): the whole page slides
 // down and a red band with a road opens above it; the car drives on that road, never over the page, and every pull shows
 // the next car of the fleet (web/src/features/pull-refresh/cars.ts, the same rules as the website). VoiceOver and TalkBack get every action as a named action of the list (no gesture needed).
-export interface ListProps { onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void; scrollEventThrottle: number; bounces: false; overScrollMode: 'never' }
+export interface ListProps { onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void; scrollEventThrottle: number; bounces: false; overScrollMode: 'never'; /** `glide`: spread on a FlatList */ contentInsetAdjustmentBehavior?: 'automatic'; contentInset?: { bottom: number }; renderScrollComponent?: (p: ScrollViewProps) => ReactElement }
 export interface PullAction { key: string; label: string; glyph: string; onPress: () => void }
 export interface PullSearch { value: string; onChange: (v: string) => void; placeholder?: string; onSubmit?: () => void }
 
@@ -37,16 +46,25 @@ const haptic = (k: 'tick' | 'go' | 'tray') => {
   else void Haptics.impactAsync(k === 'go' ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
 };
 
-export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump, grouped = false, contentStyle, rawFooter = false, scrollApi, onScrollTick, list }: {
+/** The scroll view of a `glide` list. A FlatList puts its rows and its ref on the one element renderScrollComponent returns:
+ *  that must be the scroll view itself, or its rows land in what stands around it and the list does not scroll. */
+function GlideScroll({ shift, children, ...q }: ScrollViewProps & { shift: Animated.Value }) {
+  return <PageScroll><ScrollView {...q}><Animated.View style={{ transform: [{ translateY: shift }] }}>{children}</Animated.View></ScrollView></PageScroll>;
+}
+
+export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump, grouped = false, contentStyle, rawFooter = false, flush = false, still = false, scrollApi, onScrollTick, glide = false, dark = 0, photo = 0, tint, list }: {
   children: ReactNode; onRefresh?: () => void; refreshing?: boolean; search?: PullSearch; actions?: PullAction[]; footer?: ReactNode;
   /** the grouped screen look of Screen's grouped (the renter's trips), kept when the list takes the pull-down (REQ-845) */ grouped?: boolean;
   /** stays above the list and does not move with the pull (a page head with its tabs) */ header?: ReactNode; padded?: boolean; testID?: string;
   /** REQ-864: set to a function that scrolls to a part of the page (#id); it returns false when the page has no such part */
+  /** a conversation: it renews itself, and dragging down in it only reads back up */ still?: boolean;
   jump?: MutableRefObject<((id: string) => boolean) | null>;
   /** REQ-1251 (Screen of the kit rides on this): the content's own padding, a footer that brings its own box, the scroll
    *  position for useScrollTo, and a tick on every scroll (the scroll reveal) */
   /** a list or scroll view of the screen's own (a FlatList, a ScrollView with a ref): it gets the scroll props and sits where the page's scroll view would */ list?: (p: ListProps) => ReactNode;
-  contentStyle?: StyleProp<ViewStyle>; rawFooter?: boolean; scrollApi?: MutableRefObject<((y: number) => void) | null>; onScrollTick?: () => void;
+  /** how far down the page's dark top reaches (ui/bar.tsx lies over it) */ dark?: number; /** where its photo ends */ photo?: number; /** the page's own colour when it is not the screen's */ tint?: string;
+  /** a `list` that runs on under the iPhone's bar and takes its large title along (a FlatList with one head) */ glide?: boolean;
+  contentStyle?: StyleProp<ViewStyle>; rawFooter?: boolean; /** the bar under the list pads the home bar itself (a conversation), so the bar's white runs to the edge */ flush?: boolean; scrollApi?: MutableRefObject<((y: number) => void) | null>; onScrollTick?: () => void;
 }) {
   const reduce = useReducedMotion();
   // only a refresh the person pulled for shows the car or the mark (Dec 12: a page reloading after an action or a live
@@ -61,16 +79,53 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   const mover = fleet[carAt] ?? fleet[0] ?? null;
   const drive = !reduce && !!mover;
   const nextPull = () => { if (fleet.length > 1) { lastCar = nextCar(fleet.length, carAt); setCarAt(lastCar); } };
+  const inTabs = useInTabs();
+  // a pushed page runs on under the home bar, with room for it after its last line
+  const insets = useSafeAreaInsets(); const low = insets.bottom; const runs = !inTabs && !flush && !footer && !list;
+  // so do a list and the bar under a page: nothing stops in a straight line above an empty band (the iPhone Duo has no tab bar there)
+  const lists = !inTabs && !flush && !footer && !!list && Platform.OS === 'ios'; const foots = !inTabs && !flush && !!footer;
+  // the page's bar (ui/bar.tsx) follows this scroll view: its colour, its search, and the large title it starts with
+  const inner = useContext(HeadOff);
+  const big = useContext(BigTitleCtx);
+  // the site's own page keeps its gutter in steps of the width (css.ts): its large title stands at the same edge
+  const { width: winW, tablet } = useLayout();
+  const head = headOf(useRoute().key);
+  // REQ-1323: under the iPhone's own bar the page starts at the screen's edge and the system keeps it clear of the bar, so
+  // its first place is not 0 but the bar's height above it. A page under a fixed head or with a dark top starts at 0.
+  const under = SYSTEM_BAR && !inner && !header && !dark && (!list || glide);
+  const barTop = useBarTop();
+  const { width: turned } = useLayout();
+  const rest = useRef(0); const restFor = useRef(-1);
+  if (restFor.current !== turned) { restFor.current = turned; rest.current = under ? -(insets.top + 32) : 0; }
+  // a list that stands still under a finger drawn down is at its top, whatever its place says: the iPad's bar with a search
+  // field is not as high as the system tells it. Only near the top: further down the finger may be on a map or a list inside
+  const moved = useRef(false); const place = useRef<number | null>(null);
+  const stuck = (dy: number) => { if (!under || moved.current || dy < 40 || place.current === null || place.current - rest.current > 160) return false; rest.current = place.current; top.current = true; return true; };
+  const stuckRef = useRef(stuck); stuckRef.current = stuck;
+  const onY = (raw: number) => {
+    moved.current = true; place.current = raw;
+    // at the bar's lower edge the page is at its top, also when the bar was higher a moment ago (its title or search went away)
+    if (under && (raw < rest.current || (head.bar > 0 && raw <= 2 - head.bar))) rest.current = raw;
+    const y = under ? raw - rest.current : raw;
+    top.current = y <= 1; if (!inner) scrollHead(head, y); onScrollTick?.();
+  };
+  /** to a place on the page, clear of the small bar; 0 is the very top */
+  const goTo = (y: number, animated: boolean) => scroller.current?.scrollTo({ y: !under ? Math.max(0, y) : y <= 0 ? -barTop : y - insets.top - 54, animated });
+  const box = StyleSheet.flatten([contentStyle]) as ViewStyle | undefined;
+  const pad = Number(box?.paddingHorizontal ?? box?.padding ?? (contentStyle || !padded ? 0 : space.lg)); const padTop = Number(box?.paddingVertical ?? box?.padding ?? (contentStyle || !padded ? 0 : space.lg));
+  const bg = tint ?? (grouped ? GROUPED_BG : color.white);
+  useLayoutEffect(() => { if (!inner) setHead(head, { bg, dark, photo, under: under || (SYSTEM_BAR && dark > 0), search: search && !SYSTEM_BAR ? () => openSearch.current() : null }); }, [inner, head, bg, dark, photo, under, !!search]); // eslint-disable-line react-hooks/exhaustive-deps
+  useBarSearch(SYSTEM_BAR && !inner && search ? { placeholder: search.placeholder ?? 'Search', value: search.value, onChange: search.onChange, onSubmit: search.onSubmit } : null);
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const content = useRef<React.ComponentRef<typeof View>>(null);
-  if (scrollApi) scrollApi.current = (y: number) => scroller.current?.scrollTo({ y: Math.max(0, y), animated: true });
+  if (scrollApi) scrollApi.current = (y: number) => goTo(y, true);
   const parts = useRef(new Map<string, { v: React.ComponentRef<typeof View>; slide?: () => void }>());
   const anchors = useMemo<Anchors>(() => ({ set(id, v, slide) { if (v) parts.current.set(id, { v, slide }); else parts.current.delete(id); } }), []);
   if (jump) jump.current = (id: string) => {
     const part = parts.current.get(id);
     if (!part || !content.current) return false;
     part.slide?.();
-    part.v.measureLayout(content.current, (_x: number, y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - space.md), animated: !reduce }), () => {});
+    part.v.measureLayout(content.current, (_x: number, y: number) => goTo(Math.max(1, y - space.md), !reduce), () => {});
     return true;
   };
   // every cutout, loaded before the first pull
@@ -78,9 +133,15 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   const [dist, setDist] = useState(0);
   const [held, setHeld] = useState(false);
   const [hover, setHover] = useState(-1);
-  const [searchOpen, setSearchOpen] = useState(!!search?.value);
+  const [searchOpen, setSearchOpen] = useState(!!search?.value && !SYSTEM_BAR);
+  const openSearch = useRef<() => void>(() => undefined);
+  openSearch.current = () => { scroller.current?.scrollTo({ y: 0, animated: !reduce }); setSearchOpen(true); setTimeout(() => input.current?.focus(), 350); };
   const [width, setWidth] = useState(0);
   const top = useRef(true);
+  // where the list was when the finger came down: a drag that starts further down the page and reaches the top only scrolls
+  const from = useRef(true);
+  const hold = useRef<Hold>({ open: 0, touch: false });
+  const stillRef = useRef(still); stillRef.current = still;
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const st = useRef({ dist: 0, held: false, hover: -1, stage: 'none' as Stage });
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -144,15 +205,15 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
     reset();
     if (stage === 'tray') { const a = actions[h]; if (a) { haptic('go'); a.onPress(); } return; }
     if (stage === 'refresh' && onRefresh) { haptic('go'); pullRefresh(); return; }
-    if (stage === 'search' && search) setSearchOpen(true);
+    if (stage === 'search' && search && !SYSTEM_BAR) setSearchOpen(true);
   };
   const pan = useRef(PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, g) => top.current && !refreshingRef.current && g.dy > 8 && g.dy > Math.abs(g.dx) * 1.5,
+    onMoveShouldSetPanResponderCapture: (_, g) => ((from.current && top.current) || stuckRef.current(g.dy)) && !stillRef.current && !hold.current.open && !hold.current.touch && !refreshingRef.current && g.dy > 8 && g.dy > Math.abs(g.dx) * 1.5,
     onPanResponderMove: (e, g) => {
       const d = pullDistance(g.dy);
       const prev = st.current;
       if (prev.dist === 0 && d > 0) nextPullRef.current();
-      const opts = { hasSearch: !!searchRef.current, hasTray: hasTrayRef.current, held: prev.held };
+      const opts = { hasSearch: !!searchRef.current && !SYSTEM_BAR, hasTray: hasTrayRef.current, held: prev.held };
       if (d >= PULL.trigger && prev.dist < PULL.trigger) haptic('tick');
       if (hasTrayRef.current && d >= PULL.tray && !holdTimer.current && !prev.held) {
         holdTimer.current = setTimeout(() => { st.current.held = true; setHeld(true); haptic('tray'); }, PULL.holdMs);
@@ -179,23 +240,26 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
 
   const shown = refreshing ? PULL.rest : dist;
   const ready = dist >= PULL.trigger;
-  const a11y = [...(onRefresh ? [{ name: 'refresh', label: 'Refresh' }] : []), ...(search ? [{ name: 'search', label: 'Search' }] : []), ...actions.map((a) => ({ name: `a:${a.key}`, label: a.label }))];
-  const label = held ? (actions[hover]?.label ?? 'Slide to an action') : ready ? 'Release to refresh' : dist >= PULL.search && search ? 'Release to search' : '';
+  const a11y = [...(onRefresh ? [{ name: 'refresh', label: 'Refresh' }] : []), ...(search && !SYSTEM_BAR ? [{ name: 'search', label: 'Search' }] : []), ...actions.map((a) => ({ name: `a:${a.key}`, label: a.label }))];
+  const label = held ? (actions[hover]?.label ?? 'Slide to an action') : ready ? 'Release to refresh' : dist >= PULL.search && search && !SYSTEM_BAR ? 'Release to search' : '';
   useEffect(() => { if (refreshing) AccessibilityInfo.announceForAccessibility?.('Refreshing'); }, [refreshing]);
 
   return (
-    <GroupedProvider value={grouped}>
-    <SafeAreaView style={[s.screen, grouped && { backgroundColor: GROUPED_BG }]} edges={['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+    <GroupedProvider value={grouped}><InPage.Provider value={true}>
+    <SafeAreaView style={[s.screen, { backgroundColor: bg }]} edges={inTabs || flush || runs || lists || foots ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
       {header}
-      <View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers}
+      <PullHold.Provider value={hold}><View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers} onTouchStartCapture={() => { from.current = top.current; moved.current = false; hold.current.touch = false; }}
         accessibilityActions={a11y}
         onAccessibilityAction={(e) => {
           const n = e.nativeEvent.actionName;
           if (n === 'refresh') pullRefresh(); else if (n === 'search') setSearchOpen(true);
           else actions.find((a) => `a:${a.key}` === n)?.onPress();
         }}>
-        {list ? <Animated.View collapsable={false} style={{ flex: 1, transform: [{ translateY: shift }] }}>{list({ onScroll: (e) => { top.current = e.nativeEvent.contentOffset.y <= 0; onScrollTick?.(); }, scrollEventThrottle: 16, bounces: false, overScrollMode: 'never' })}</Animated.View> : <ScrollView ref={scroller} contentContainerStyle={[contentStyle ?? (padded && s.pad), { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never"
-          scrollEventThrottle={16} onScroll={(e) => { top.current = e.nativeEvent.contentOffset.y <= 0; onScrollTick?.(); }} testID={testID ? `${testID}-list` : undefined}>
+        {/* moved as a whole, a list under the iPhone's bar would lose its place there: its content moves inside it instead */}
+        {list ? <Animated.View collapsable={false} style={{ flex: 1, transform: under ? undefined : [{ translateY: shift }] }}>{list({ onScroll: (e) => { onY(e.nativeEvent.contentOffset.y); }, scrollEventThrottle: 16, bounces: false, overScrollMode: 'never',
+          ...(under ? { contentInsetAdjustmentBehavior: 'automatic' as const, renderScrollComponent: (q: ScrollViewProps) => <GlideScroll {...q} shift={shift} /> } : lists ? { contentInset: { bottom: low } } : {}) })}</Animated.View> : <PageScroll on={!inner}><ScrollView ref={scroller} contentContainerStyle={[contentStyle ?? (padded && s.pad), { flexGrow: 1 }, runs && low > 0 && !under && { paddingBottom: low + Number(box?.paddingBottom ?? box?.padding ?? (contentStyle || !padded ? 0 : space.xxl)) }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never" contentInsetAdjustmentBehavior={under ? 'automatic' : 'never'}
+          scrollEventThrottle={16} onScroll={(e) => { onY(e.nativeEvent.contentOffset.y); }} testID={testID ? `${testID}-list` : undefined}>
+          {big ? <Animated.View style={{ transform: [{ translateY: shift }] }}><BigTitle gutter={padded || !tablet ? undefined : gutterAt(cssWidthFor(winW))} style={{ marginHorizontal: -pad, width: 'auto', alignSelf: 'stretch', marginTop: 2 - padTop, marginBottom: padTop ? 12 : 0 }} /></Animated.View> : null}
           {search && searchOpen ? (
             <View style={s.searchRow}>
               <TextInput ref={input} value={search.value} onChangeText={search.onChange} placeholder={search.placeholder ?? 'Search'} placeholderTextColor={color.muted}
@@ -205,9 +269,11 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
               </Pressable>
             </View>
           ) : null}
-          <Animated.View ref={content} collapsable={false} style={{ flexGrow: 1, transform: [{ translateY: shift }] }}><AnchorCtx.Provider value={anchors}>{children}</AnchorCtx.Provider></Animated.View>
-        </ScrollView>}
+          <Animated.View ref={content} collapsable={false} style={{ flexGrow: 1, transform: [{ translateY: shift }] }}><AnchorCtx.Provider value={anchors}><HeadOff.Provider value={true}><UnderBig.Provider value={!!big}><BigTitleCtx.Provider value={null}>{children}</BigTitleCtx.Provider></UnderBig.Provider></HeadOff.Provider></AnchorCtx.Provider></Animated.View>
+        </ScrollView></PageScroll>}
 
+        {/* what the pull opens starts at the bar's lower edge, and is cut off there */}
+        <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { top: under || (SYSTEM_BAR && dark > 0) ? barTop : 0, overflow: 'hidden' }]}>
         {/* REQ-1002: the red band the page slides down from; the road and the car ride at its bottom edge */}
         {!reduce ? (
           <Animated.View pointerEvents="none" testID="ptr-band" style={[s.band, { transform: [{ translateY: shift.interpolate({ inputRange: [0, 1], outputRange: [-BAND_MAX, 1 - BAND_MAX] }) }] }]}>
@@ -254,10 +320,11 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
             ))}
           </Animated.View>
         ) : null}
-      </View>
-      {footer ? (rawFooter ? footer : <View style={s.footer}>{footer}</View>) : null}
+        </View>
+      </View></PullHold.Provider>
+      {footer ? <View style={foots && { backgroundColor: color.white, paddingBottom: low }}>{rawFooter ? footer : <View style={s.footer}>{footer}</View>}</View> : null}
     </SafeAreaView>
-    </GroupedProvider>
+    </InPage.Provider></GroupedProvider>
   );
 }
 

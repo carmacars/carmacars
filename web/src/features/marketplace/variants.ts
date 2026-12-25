@@ -4,6 +4,7 @@
 // (the title), the order of the description's blocks and its closing lines, the photo order and the cover, and tags the link.
 // The owner's wording rule holds in every variant: no "rent", "rental" or "for rent", and "Daily and weekly bookings only,
 // not for sale" stays the second line. Pure (no I/O): the unit tests run it in Node. Relative imports only.
+import { withArticle } from '../../lib/article.ts';
 import { carName, type AdPhoto, type CarFacts } from '../ads/listing.ts';
 import type { Kit } from './kit.ts';
 
@@ -20,7 +21,7 @@ export function variantTitle(c: Pick<CarFacts, 'year' | 'make' | 'model'>, price
     4: `${name} available daily and weekly${p ? `, ${p}/day` : ''}`,
     5: `Your ${name} for the day${p ? `, from ${p}` : ''}`,
     6: `Daily ${name}, weekly prices too${p ? `: from ${p}/day` : ''}`,
-    7: `Book a ${name} for a day or a week${p ? ` (${p}/day)` : ''}`,
+    7: `Book ${withArticle(name)} for a day or a week${p ? ` (${p}/day)` : ''}`,
     8: `${name}: a day, a weekend or a week${p ? `, from ${p}` : ''}`,
     9: `Need a car? This ${name}${p ? ` from ${p} a day` : ' by the day'}`,
     10: `${name} ready to book today${p ? `, ${p}/day` : ''}`

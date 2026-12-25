@@ -587,6 +587,8 @@ def build():
         f'Press {B("Update")} to set the status. When you close a lead, say why.',
         'Owner applications, last 90 days, shows who applied and how far onboarding has come.',
     ], shot=S('va-sales/04-leads-desktop', 210, 60, 1440, 460, pins=[(1, 290, 166), (3, 1376, 236), (4, 400, 312)]))
+    g.para('Once an owner has applied, the site reminds them by itself (after 2, 5 and 10 days) and answers their common questions in Messages and by email. '
+           'You get a To do only after the last reminder. It says what is already done: do not ask for it again.')
     g.task('A lead\'s phone number', f'Customer numbers show with dots in place of most digits. {B("Call")} and {B("Text")} still reach the person through the business number.')
     g.steps([
         f'Need the whole number of one lead? On the lead, press {B("Ask an Admin to show the number")}. An Admin gets a To do on that lead; asking again adds no second one.',
@@ -690,7 +692,8 @@ def build():
     g.task('Unknown callers', f'Press {B("Unknown callers")}. Type the name if they told you and press {B("Create lead")}, or find the renter and press {B("Link to")} their name.')
     g.task('Unmatched calls, texts and emails', f'Open {P("Renters", "Unmatched")}: calls and texts from numbers nobody knows, and emails to rent@ from addresses on no renter or owner, '
            f'from the last 30 days. Someone paying for a friend is the usual case. Press {B("Tie to a booking")} and type the booking number: its calls and texts, or the email, '
-           f'show on that booking and its renter. {B("Tie to a renter")} takes their email or phone. Spam, suppliers and wrong numbers: {B("Not a customer")} with the reason.')
+           f'show on that booking and its renter. {B("Tie to a renter")} takes their email or phone. A shop we buy from: {B("A supplier")} with its name, and its next receipts file themselves. Spam and wrong numbers: {B("Not a customer")} with the reason. '
+           'Emails with a certain match file themselves, so only the rest are here; the To do for them closes when the list is empty.')
     g.para('Quo\'s contacts follow the site: everyone on the site with a phone number is a contact in Quo under the same name, added or updated within about five minutes. '
            'Change a name or number on the site, not in Quo: the site\'s version is sent again.')
     g.para('Which calls you see: the call pop-up shows only your own calls, the ones you place from the site and the ones you answer, including a call to your extension. A call another person is on, or one nobody has answered, does not show on your screen. An Admin sees every call.')

@@ -1,4 +1,6 @@
 import type { IconName } from '@/components/portal-ui/icons';
+import type { WorkFigure } from '@/features/phone/Work';
+import { waitWords } from '../../../lib/wait-words.ts';
 
 // The counts on the board at the top of Admin > To do (TodayBoard.tsx), from the dashboard read (the same as Overview)
 // and admin_todo. Nothing is worked out beyond counting what the two reads return.
@@ -43,4 +45,14 @@ export function boardTiles(dash: Dash | null, today: { pickups: Array<{ ready: b
     { key: 'alerts', label: 'Alerts', count: alerts, href: siteProblems ? '#site-health' : '/admin/overview', icon: 'alert', urgent: alerts > 0,
       note: alerts ? `${plural(alerts, 'thing', 'things')} to fix` : 'All working' }
   ];
+}
+
+const APP_ICON: Record<string, string> = { requests: 'clock', pickups: 'key', returns: 'swap', payments: 'money', deposits: 'lock', tasks: 'check', alerts: 'alert' };
+/** The same counts for the app's top (features/phone/Work.tsx): the day's three first, then what needs someone; the rest a
+ *  tap away. A figure says a second thing only when it is urgent. */
+export function phoneFigures(tiles: BoardTile[]): WorkFigure[] {
+  const day = ['requests', 'pickups', 'returns'];
+  const rank = (t: BoardTile) => (day.includes(t.key) ? day.indexOf(t.key) : t.urgent ? 3 : t.count ? 4 : 5);
+  return [...tiles].sort((a, b) => rank(a) - rank(b)).map((t) => ({ key: t.key, icon: APP_ICON[t.key] ?? 'list', value: t.count, label: t.label, href: t.href, urgent: t.urgent, testId: `today-tile-${t.key}`,
+    hint: t.urgent ? (t.wait ? waitWords(t.wait.minutes) : t.note) : null }));
 }

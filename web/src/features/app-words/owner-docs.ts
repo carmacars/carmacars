@@ -35,7 +35,7 @@ export const DOCS = {
   partnerButton: 'Partner agreement',
   screenTitle: 'Forms to sign on screen',
   screenBadge: 'SIGN',
-  screenMeta: 'Signed on this screen',
+  screenMeta: 'Sign it on this screen',
   witnessTitle: 'Forms to sign with witnesses',
   filesTitle: 'Agreements and files',
   filesEmpty: 'Your agreements appear here once they are ready to sign.',

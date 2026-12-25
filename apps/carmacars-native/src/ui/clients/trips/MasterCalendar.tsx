@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { COLOR } from '@/shared';
-import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { TOUCH, color, font, radius, space, textSize, type } from '@/theme';
 import { Button, Field, Notice, Pair, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { usePortalAct } from '@/api/portal';
@@ -17,6 +17,9 @@ import { agreementWhen as when, instantOfTorontoInput as fromLocalInput, money, 
 import { DAYS, MONTHS, addDays, dow, longDate, torontoInstant, torontoToday } from '../../../../../../web/src/lib/dates.ts';
 import { when as nowWords, type Car } from './pure/now-model';
 import { CarPick } from '../common/car-pick';
+import { FoldCard, RAISED } from '@/ui/look';
+import { Icon, type IconName } from '@/ui/icons';
+import { useWindow } from '@/ui/layout';
 import { useCarList } from '../common/car-filter';
 
 const NO_CARS: Veh[] = [];
@@ -117,6 +120,8 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const { fontScale, width } = useWindow();
+  const nameH = Math.round(NAME_MIN_H * Math.min(1.5, Math.max(1, fontScale))); // the name cell grows with the words
   const moveRef = useRef(move); moveRef.current = move;
   const { days, dw } = VIEWS[view] ?? VIEWS.two!;
   const from = new Date(data.from).getTime();
@@ -172,8 +177,8 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
     const st = stack(v.entries.filter((e) => !isCleaningJob(e)), end);
     const jobs = jobsOf(v.entries).filter((j) => { const t = Date.parse(j.starts_at); return t >= from && t < end; });
     const jr = jobRows(jobs, (iso) => (Date.parse(iso) - from) * pxPerMs, days * dw);
-    return [v.id, { st, jobs, jr, height: Math.max(NAME_MIN_H, rowHeight(st) + (jr.rows ? jr.rows * JOB_H + 8 : 0)) }] as const;
-  })), [vehicles, from, days, dw, pxPerMs]);
+    return [v.id, { st, jobs, jr, height: Math.max(nameH, rowHeight(st) + (jr.rows ? jr.rows * JOB_H + 8 : 0)) }] as const;
+  })), [vehicles, from, days, dw, pxPerMs, nameH]);
   const groups = useMemo(() => groupCars(vehicles, vehicleId ? 'none' : groupBy, (id) => avail.get(id)), [vehicles, groupBy, avail, vehicleId]);
   const rows = useMemo(() => rowsOf(groups, folded), [groups, folded]);
   const named = groups.filter((g) => g.key);
@@ -218,18 +223,20 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
     <View testID="master-calendar">
       <View style={st.bar}>
         <View style={st.line}>
-          <Small2 label={'←'} a11y="Earlier" onPress={() => shift(-Math.max(1, Math.floor(days / 2)))} />
+          <Small2 icon="prev" label="Earlier" onPress={() => shift(-Math.max(1, Math.floor(days / 2)))} />
           <Small2 label="Today" onPress={() => void load(new Date())} />
-          <Small2 label={'→'} a11y="Later" onPress={() => shift(Math.max(1, Math.floor(days / 2)))} />
+          <Small2 icon="next" label="Later" onPress={() => shift(Math.max(1, Math.floor(days / 2)))} />
+          <View style={{ flex: 1 }} />
           <Small2 label={agenda ? 'Timeline' : 'Agenda'} pressed={agenda} onPress={() => setAgenda(!agenda)} />
+          <Small2 icon="plus" label="New block" main testID="cal-new-block" onPress={() => setSel({ vehicle: vehicles[0], at: Math.max(now, from) })} />
         </View>
-        <View style={{ flexDirection: 'row', gap: space.sm }}>
+        <View style={{ flexDirection: fontScale > 1.3 && width < 460 ? 'column' : 'row', gap: space.sm }}>
           <WhenField label="Start date" mode="date" value={torontoToday(new Date(from))} onChange={(v) => { if (v) void load(midnight(v)); }} />
-          <View style={{ flex: 1 }}><Pick label="View" value={view} onChange={(v) => { setView(v); void load(new Date(from), v); }} options={Object.entries(VIEWS).map(([k, v]) => [k, v.label])} /></View>
+          <View style={fontScale > 1.3 && width < 460 ? undefined : { flex: 1 }}><Pick label="View" value={view} onChange={(v) => { setView(v); void load(new Date(from), v); }} options={Object.entries(VIEWS).map(([k, v]) => [k, v.label])} /></View>
         </View>
-        <Field label="Find a plate, fleet number, booking or surname" placeholder="Car, plate, booking, surname" value={q} onChangeText={setQ} returnKeyType="search" autoCorrect={false} />
-        <Toggle label="Only cars free for these dates" on={onlyFree} onChange={setOnlyFree} testID="cal-only-free" />
-        <Button label="New block" onPress={() => setSel({ vehicle: vehicles[0], at: Math.max(now, from) })} testID="cal-new-block" />
+        {data.vehicles.length > 1 || !vehicleId ? <FoldCard icon="search" title="Find, filter, colours" sub={dirty ? `${vehicles.length} of ${data.vehicles.length} cars shown` : `${data.vehicles.length} cars, ${freeToday} free today`} start={dirty} style={{ marginBottom: 0 }}>
+        {data.vehicles.length > 1 ? <Field label="Find a plate, fleet number, booking or surname" placeholder="Car, plate, booking, surname" value={q} onChangeText={setQ} returnKeyType="search" autoCorrect={false} /> : null}
+        {data.vehicles.length > 1 ? <Toggle label="Only cars free for these dates" on={onlyFree} onChange={setOnlyFree} testID="cal-only-free" /> : null}
         {!vehicleId ? <FleetBar cars={data.vehicles} filter={filter} onFilter={setFilter} groupBy={groupBy} onGroupBy={setGroupBy} shown={vehicles.length} freeToday={freeToday} groups={named.length}
           allFolded={named.length > 0 && named.every((g) => folded.has(g.key))} onFoldAll={(f) => { const n = new Set(f ? named.map((g) => g.key) : []); setFolded(n); keep(groupBy, n); }} onClear={clear} dirty={dirty} /> : null}
         {!vehicleId ? carBar : null}
@@ -237,17 +244,18 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
           <Toggle label={`Not blocking (${nbCount})`} on={onlyNonBlocking} onChange={setOnlyNonBlocking} />
           <Toggle label={`Insurer (${insCount})`} on={onlyInsurer} onChange={setOnlyInsurer} />
         </View> : null}
+          <Legend />
+        </FoldCard> : <Legend />}
       </View>
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
       {pending && !confirm ? <Text accessibilityLiveRegion="polite" style={type.small}>Loading the calendar...</Text> : null}
-      <Legend />
       {agenda ? <Agenda vehicles={vehicles} from={from} days={days} now={now} cars={cars} dirty={dirty} onPick={setSel} />
         : (
-          <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: CAL.line }} accessibilityLabel="Vehicles by day">
+          <View style={[RAISED, { flexDirection: 'row', overflow: 'hidden', marginTop: 12 }]} accessibilityLabel="Vehicles by day">
             <View style={{ width: NAME_W }}>
               <View style={[st.corner, { height: HEAD_H }]}>
-                <Text style={[type.label, { color: color.ink }]}>{new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'long', year: 'numeric' }).format(new Date(from))}</Text>
-                <Text testID="cal-free-count" style={{ fontSize: 11, color: color.muted }}>{freeToday} of {matching.length} free today</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[type.label, { color: color.ink }]}>{new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', year: 'numeric' }).format(new Date(from))}</Text>
+                <Text testID="cal-free-count" numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontSize: 11, color: color.muted }}>{freeToday} of {matching.length} free today</Text>
               </View>
               {rows.map((r, i) => r.kind === 'group' ? (
                 <Pressable key={r.key} testID={`cal-group-${r.label}`} accessibilityRole="button" accessibilityState={{ expanded: r.open }} accessibilityLabel={`${r.label}, ${r.count} ${r.count === 1 ? 'car' : 'cars'}, ${r.free} free today`}
@@ -322,9 +330,10 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
   );
 };
 
-function Small2({ label, a11y, onPress, pressed }: { label: string; a11y?: string; onPress: () => void; pressed?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={a11y ?? label} accessibilityState={pressed === undefined ? undefined : { selected: pressed }} onPress={onPress} style={st.small}>
-    <Text style={[type.label, { color: color.ink }]}>{label}</Text></Pressable>;
+function Small2({ label, icon, main, onPress, pressed, testID }: { label: string; icon?: IconName; /** the screen's one red button */ main?: boolean; onPress: () => void; pressed?: boolean; testID?: string }) {
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={pressed === undefined ? undefined : { selected: pressed }} onPress={onPress}
+    style={({ pressed: down }) => [RAISED, st.small, icon && { paddingHorizontal: 0 }, main && { backgroundColor: color.red }, down && { opacity: 0.6 }]}>
+    {icon ? <Icon name={icon} size={18} tint={main ? color.white : color.ink} /> : <Text maxFontSizeMultiplier={1.25} style={[type.label, { color: color.ink }]}>{label}</Text>}</Pressable>;
 }
 
 function CarName({ v, car, a, h, links, base, ctx }: { v: Veh; car?: Car; a: ReturnType<typeof availability>; h: number; links: boolean; base: string; ctx: ClientCtx }) {
@@ -478,8 +487,9 @@ function Legend() {
     [sw(C['red-600'], C['red-600']), 'on rent'], [sw(C['grey-950'], C['grey-950']), 'confirmed'], [sw(C['grey-100'], C['grey-600'], true), 'request'], [sw(CAL.offerBg, CAL.offerBd), 'offer or hold'],
     [sw(CAL.maintBg, CAL.maintBd), 'maintenance'], [sw(C.white, C['grey-950']), 'not blocking'], [sw(C.white, C['grey-500'], true), 'placeholder'], [sw(C['grey-100'], C['grey-500'], true), 'block'],
     [sw(C['grey-100'], C['red-600']), 'dates taken'], [sw(CAL.turo, CAL.turo), 'Turo'], [sw(CAL.checkoutBg, CAL.checkoutFg), 'return check-out, with its time'], [sw(CAL.maintBg, CAL.maintFg), 'post-trip cleaning']];
-  return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginVertical: space.md }}>
-    {items.map(([s0, l]) => <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>{s0}<Text style={{ fontSize: 11, color: color.muted }}>{l}</Text></View>)}</View>;
+  // REQ-1323: the days come first; what the colours mean opens on a tap
+  return <View style={{ marginTop: space.md, gap: 10 }}><Text accessibilityRole="header" style={type.label}>What the colours mean</Text><Text style={type.small}>Tap a bar for its details.</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, rowGap: 10 }}>
+    {items.map(([s0, l]) => <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{s0}<Text style={{ fontSize: textSize.xs, color: color.ink, flexShrink: 1 }}>{l}</Text></View>)}</View></View>;
 }
 
 function FleetBar({ cars, filter, onFilter, groupBy, onGroupBy, shown, freeToday, groups, allFolded, onFoldAll, onClear, dirty }: {
@@ -576,8 +586,8 @@ function SidePanel({ sel, vehicles, base, ctx, onClose, onDone }: { sel: Sel; ve
 
 const st = StyleSheet.create({
   bar: { gap: space.xs },
-  line: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.sm },
-  small: { minHeight: TOUCH, minWidth: TOUCH, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.ink, alignItems: 'center', justifyContent: 'center' },
+  line: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginBottom: space.sm },
+  small: { minHeight: TOUCH, minWidth: TOUCH, paddingHorizontal: 11, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   corner: { justifyContent: 'center', paddingHorizontal: 6, borderRightWidth: 1, borderColor: CAL.line },
   group: { justifyContent: 'center', paddingHorizontal: 6, backgroundColor: color.field, borderBottomWidth: 1, borderColor: CAL.line, minHeight: TOUCH },
   groupLane: { backgroundColor: color.field, borderBottomWidth: 1, borderColor: CAL.line },

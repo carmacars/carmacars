@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import * as Haptics from 'expo-haptics';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { getFlag, setFlag } from '@/native';

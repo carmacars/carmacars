@@ -3187,6 +3187,11 @@ export type Database = {
           handled_set_by: string | null;
           handled_set_at: string | null;
           handled_reason: string | null;
+          rental_part_cents: number | null;
+          kept_return_at: string | null;
+          kept_days: number | null;
+          sold_lines: Json | null;
+          given_back: string[];
         };
         Insert: {
           id?: string;
@@ -3227,6 +3232,11 @@ export type Database = {
           handled_set_by?: string | null;
           handled_set_at?: string | null;
           handled_reason?: string | null;
+          rental_part_cents?: number | null;
+          kept_return_at?: string | null;
+          kept_days?: number | null;
+          sold_lines?: Json | null;
+          given_back?: string[];
         };
         Update: {
           id?: string;
@@ -3267,6 +3277,11 @@ export type Database = {
           handled_set_by?: string | null;
           handled_set_at?: string | null;
           handled_reason?: string | null;
+          rental_part_cents?: number | null;
+          kept_return_at?: string | null;
+          kept_days?: number | null;
+          sold_lines?: Json | null;
+          given_back?: string[];
         };
         Relationships: [];
       };
@@ -10449,6 +10464,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      email_senders: {
+        Row: {
+          id: string;
+          pattern: string;
+          name: string;
+          kind: string;
+          category: string | null;
+          is_active: boolean;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          pattern: string;
+          name: string;
+          kind: string;
+          category?: string | null;
+          is_active?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          pattern?: string;
+          name?: string;
+          kind?: string;
+          category?: string | null;
+          is_active?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       email_suppressions: {
         Row: {
           id: string;
@@ -14528,6 +14576,9 @@ export type Database = {
           created_at: string;
           insurer_id: string | null;
           adjuster_id: string | null;
+          filed_as: string | null;
+          lead_id: string | null;
+          vendor_invoice_id: string | null;
         };
         Insert: {
           id?: string;
@@ -14548,6 +14599,9 @@ export type Database = {
           created_at?: string;
           insurer_id?: string | null;
           adjuster_id?: string | null;
+          filed_as?: string | null;
+          lead_id?: string | null;
+          vendor_invoice_id?: string | null;
         };
         Update: {
           id?: string;
@@ -14568,6 +14622,9 @@ export type Database = {
           created_at?: string;
           insurer_id?: string | null;
           adjuster_id?: string | null;
+          filed_as?: string | null;
+          lead_id?: string | null;
+          vendor_invoice_id?: string | null;
         };
         Relationships: [];
       };
@@ -21169,6 +21226,11 @@ export type Database = {
           finished_at: string | null;
           created_at: string;
           updated_at: string;
+          turn_since: string | null;
+          remind_step: string | null;
+          remind_since: string | null;
+          reminders: number;
+          last_reminder_at: string | null;
         };
         Insert: {
           vehicle_id: string;
@@ -21197,6 +21259,11 @@ export type Database = {
           finished_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          turn_since?: string | null;
+          remind_step?: string | null;
+          remind_since?: string | null;
+          reminders?: number;
+          last_reminder_at?: string | null;
         };
         Update: {
           vehicle_id?: string;
@@ -21225,6 +21292,11 @@ export type Database = {
           finished_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          turn_since?: string | null;
+          remind_step?: string | null;
+          remind_since?: string | null;
+          reminders?: number;
+          last_reminder_at?: string | null;
         };
         Relationships: [];
       };
@@ -21649,6 +21721,9 @@ export type Database = {
           expected: string;
           call_script: string;
           updated_at: string;
+          owner_label: string | null;
+          owner_why: string | null;
+          promise_days: number;
         };
         Insert: {
           code: string;
@@ -21662,6 +21737,9 @@ export type Database = {
           expected: string;
           call_script: string;
           updated_at?: string;
+          owner_label?: string | null;
+          owner_why?: string | null;
+          promise_days?: number;
         };
         Update: {
           code?: string;
@@ -21675,6 +21753,9 @@ export type Database = {
           expected?: string;
           call_script?: string;
           updated_at?: string;
+          owner_label?: string | null;
+          owner_why?: string | null;
+          promise_days?: number;
         };
         Relationships: [];
       };
@@ -27083,6 +27164,8 @@ export type Database = {
           api_payout_daily_cap_cents: number;
           api_payout_window: string;
           guided_photo_steps: Json | null;
+          owner_step_reminder_days: number[];
+          owner_step_reminders_from: string;
         };
         Insert: {
           id?: string;
@@ -28171,6 +28254,8 @@ export type Database = {
           api_payout_daily_cap_cents?: number;
           api_payout_window?: string;
           guided_photo_steps?: Json | null;
+          owner_step_reminder_days?: number[];
+          owner_step_reminders_from?: string;
         };
         Update: {
           id?: string;
@@ -29259,6 +29344,8 @@ export type Database = {
           api_payout_daily_cap_cents?: number;
           api_payout_window?: string;
           guided_photo_steps?: Json | null;
+          owner_step_reminder_days?: number[];
+          owner_step_reminders_from?: string;
         };
         Relationships: [];
       };
@@ -41956,7 +42043,7 @@ export type Database = {
         Row: {
           id: string;
           source: string;
-          submitted_by: string;
+          submitted_by: string | null;
           vendor: string | null;
           invoice_number: string | null;
           invoice_on: string;
@@ -41987,7 +42074,7 @@ export type Database = {
         Insert: {
           id?: string;
           source: string;
-          submitted_by: string;
+          submitted_by?: string | null;
           vendor?: string | null;
           invoice_number?: string | null;
           invoice_on: string;
@@ -42018,7 +42105,7 @@ export type Database = {
         Update: {
           id?: string;
           source?: string;
-          submitted_by?: string;
+          submitted_by?: string | null;
           vendor?: string | null;
           invoice_number?: string | null;
           invoice_on?: string;
@@ -44608,6 +44695,7 @@ export type Database = {
       server_email_capped: { Args: never; Returns: Json };
       server_email_lead: { Args: { p: Json }; Returns: Json };
       server_email_lead_inbox: { Args: { p_inbox: string }; Returns: string };
+      server_email_vendor_invoice: { Args: { p: Json }; Returns: Json };
       server_error_log: { Args: { p: Json }; Returns: string };
       server_esign_certificate: { Args: { p_context: string; p_refs: string[] }; Returns: Json };
       server_esign_certificate_for_booking: { Args: { p_booking: string }; Returns: Json };
@@ -44800,6 +44888,7 @@ export type Database = {
       server_owner_debit_submitted: { Args: { p_attempt: string; p: Json }; Returns: Json };
       server_owner_debit_terms: { Args: never; Returns: Json };
       server_owner_debit_to_payout: { Args: { p_attempt: string; p_code: string; p_message: string }; Returns: boolean };
+      server_owner_email_answer: { Args: { p: Json }; Returns: Json };
       server_owner_fee_audit: { Args: { p_month?: string }; Returns: Json };
       server_owner_form_ab_facts: { Args: { p_by: string; p_code: string }; Returns: Json };
       server_owner_handoffs: { Args: { p_by: string; p_vehicle: string }; Returns: Json };
@@ -45169,6 +45258,7 @@ export type Database = {
       server_webhook_event_finish: { Args: { p_provider: string; p_event_id: string; p_result?: Json; p_error?: string }; Returns: undefined };
       server_whatsapp_call_claim: { Args: { p_call: string }; Returns: boolean };
       server_whatsapp_vendor_invoice: { Args: { p: Json }; Returns: Json };
+      server_widget_cars: { Args: { p_bookings: string[]; p_vehicles: string[] }; Returns: Json };
       server_withdraw_account_deletion: { Args: { p_user: string }; Returns: Json };
       server_witnessed_form_facts: { Args: { p_by: string; p_code: string; p_vehicle?: string }; Returns: Json };
       service_facts: { Args: never; Returns: Json };

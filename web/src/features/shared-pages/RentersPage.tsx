@@ -70,7 +70,7 @@ async function FindRenter({ ctx, sp }: { ctx: PageCtx; sp: Record<string, string
   const latest = view ? [...view.bookings].sort((a, b) => (a.pickup_at < b.pickup_at ? 1 : -1))[0] : undefined;
   return (<>
     <PageHead title="Find a renter" purpose="Search by name, email or booking number. Every search is logged, and a record outside its window opens for 24 hours with a reason."><Search action="/staff/renters" value={q} placeholder="Name, email or booking number" /></PageHead>
-    {!q && !view && <p className="adm-empty" data-testid="renter-hint">Type at least 3 characters of a name, email or booking number, then press Enter. Press / to jump to the search box.</p>}
+    {!q && !view && <p className="adm-empty" data-testid="renter-hint">Type at least 3 characters of a name, email or booking number.</p>}
     {q && q.length < 3 && <p className="small muted">Type at least 3 characters.</p>}
     {q.length >= 3 && <Card title="Matches" testId="renter-matches"><Table order="renters found by the search" rows={found as unknown as Array<Record<string, unknown>>} empty="Nobody matches." cols={[
       { key: 'legal_name', label: 'Name' }, { key: 'last_booking_number', label: 'Last booking' },

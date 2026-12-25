@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import Svg, { Path } from 'react-native-svg';
 import ViewShot from 'react-native-view-shot';
 import * as Haptics from 'expo-haptics';
-import { color, radius, space, TOUCH, type } from '@/theme';
-import { Button, Small } from '@/ui/kit';
+import { TOUCH, color, radius, space, textSize, type } from '@/theme';
+import { Button, FIELD_BOX, Small } from '@/ui/kit';
 
 // The phone's own date and time pickers, a slider (the site's range input) and a signature box drawn with a finger.
 
@@ -14,7 +15,7 @@ const toDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.
 const fromDay = (day: string, time = '12:00') => { const [y, m, d] = day.split('-').map(Number); const [hh, mm] = time.split(':').map(Number); return new Date(y!, m! - 1, d!, hh, mm); };
 
 /** A date ("2026-11-20") or a time ("10:00"), chosen with the system picker. The values are wall-clock: the server reads them as Toronto time. */
-export function WhenField({ label, mode, value, onChange, min, error, testID }: { label: string; mode: 'date' | 'time'; value: string; onChange: (v: string) => void; min?: string; error?: string | null; testID?: string }) {
+export function WhenField({ label, mode, value, onChange, min, error, testID, hideLabel, onClear }: { label: string; /** a small cross inside the box that empties it */ onClear?: () => void; /** the page has its own words over the field: the label is for a screen reader only */ hideLabel?: boolean; mode: 'date' | 'time'; value: string; onChange: (v: string) => void; min?: string; error?: string | null; testID?: string }) {
   const [open, setOpen] = useState(false);
   const current = mode === 'date' ? (value ? fromDay(value) : min ? fromDay(min) : new Date()) : fromDay('2026-01-01', value || '10:00');
   const shown = !value ? 'Choose' : mode === 'date' ? fromDay(value).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' }) : fromDay('2026-01-01', value).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
@@ -25,9 +26,10 @@ export function WhenField({ label, mode, value, onChange, min, error, testID }: 
   };
   return (
     <View style={{ flex: 1, marginBottom: space.md }}>
-      <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
+      {hideLabel ? null : <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>}
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} onPress={press} style={[s.when, !!error && { borderColor: color.red }]}>
-        <Text style={[type.body, { color: value ? color.ink : color.muted }]}>{shown}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[type.body, { color: value ? color.ink : color.muted }, onClear && { paddingRight: 28 }]}>{shown}</Text>
+        {onClear ? <Pressable accessibilityRole="button" accessibilityLabel={`Clear ${label}`} onPress={onClear} hitSlop={6} testID={testID ? `${testID}-clear` : undefined} style={s.clear}><Text style={{ fontSize: textSize.title, lineHeight: 24, color: color.muted }}>×</Text></Pressable> : null}
       </Pressable>
       {error ? <Small style={{ color: color.red, marginTop: space.xs }}>{error}</Small> : null}
       {Platform.OS === 'ios' ? (
@@ -77,7 +79,8 @@ export function SignaturePad({ label, onSigned, height = 170, as = 'data-url' }:
 }
 
 const s = StyleSheet.create({
-  when: { minHeight: TOUCH + 2, borderRadius: radius.md, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, justifyContent: 'center' },
+  clear: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 40, alignItems: 'center', justifyContent: 'center' },
+  when: { ...FIELD_BOX, justifyContent: 'center' },
   back: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: { backgroundColor: color.white, padding: space.lg, paddingBottom: space.xxl, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   pad: { borderWidth: 1.5, borderColor: color.ink, borderRadius: radius.md, borderStyle: 'dashed', overflow: 'hidden' },

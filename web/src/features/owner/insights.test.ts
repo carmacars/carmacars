@@ -101,6 +101,7 @@ test('REQ-1061 (6740): the owner sees each step their payout waits for, until no
   const steps = [{ code: 'agreement' as const, label: 'Sign the Vehicle Enrollment Agreement (EA-1)', href: '/owner/sign' }, { code: 'invoice_choice' as const, label: 'Pick what to do with your invoices', href: '/owner/money?tab=invoices' }];
   assert.deepEqual(payoutWaitingOn({ vehicles: [car('a')], payout_waiting_on: steps }), steps);
   assert.deepEqual(payoutWaitingOn({ vehicles: [car('a')], payout_waiting_on: [] }), []);
+  assert.deepEqual(payoutWaitingOn({ vehicles: [car('a', 'onboarding')], payout_waiting_on: steps }), []); // REQ-1374
   assert.deepEqual(payoutWaitingOn({ vehicles: [], payout_waiting_on: steps }), []);
   assert.deepEqual(payoutWaitingOn({ vehicles: [car('a')] }), []);
 });

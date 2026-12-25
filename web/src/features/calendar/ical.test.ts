@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { IcalError, parseDuration, parseIcal, resolveZone, unfold, zonedToUtc } from './ical.ts';
+import { OLD_BROWSER_SCRIPT } from '../../lib/old-browsers.ts';
 import { dayAsWritten, torontoToday } from '../../lib/dates.ts';
 import { httpReason, normalizeUrl, privateHost, syncDue, syncOne, type DueFeed, type Store } from './sync-run.ts';
 
@@ -160,4 +161,17 @@ test('a day is YYYY-MM-DD in every browser: no code writes one with en-CA, and t
   // how the calendar reads a day it is given (Calendar.tsx): the odd form as that day, no day as none
   assert.deepEqual(['12/25/2026', '1/5/2026', '2026-12-25', '13/45/2026', undefined].map(dayAsWritten), ['2026-12-25', '2026-01-05', '2026-12-25', '', '']);
   assert.ok(torontoToday(new Date('2026-12-26T03:00:00Z')) === '2026-12-25');
+});
+
+test('REQ-1343: a browser without URLSearchParams.size (Safari before 17) keeps the dates that were picked', () => {
+  const own = Object.getOwnPropertyDescriptor(URLSearchParams.prototype, 'size')!;
+  const g = globalThis as { window?: unknown };
+  try {
+    delete (URLSearchParams.prototype as { size?: number }).size;
+    g.window = globalThis;
+    new Function(OLD_BROWSER_SCRIPT)();
+    const q = new URLSearchParams({ from: '2026-12-26', to: '2026-12-29' });
+    assert.equal(q.size, 2);
+    assert.equal(new URLSearchParams().size, 0);
+  } finally { Object.defineProperty(URLSearchParams.prototype, 'size', own); delete g.window; }
 });

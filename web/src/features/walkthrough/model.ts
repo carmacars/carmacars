@@ -2,8 +2,8 @@
 // database says is done (app.rental_walkthrough) and the booking's own facts. No rule and no amount is made here: every
 // figure is one the booking already stores. Pure, so model.test.ts covers it.
 
-/** One full stop at the end ("10:00 a.m." already has its own). */
-const stop = (s: string) => (s.endsWith('.') ? s : `${s}.`);
+import { stop } from '../admin/words.ts';
+
 export type Stage = 'before' | 'pickup' | 'road' | 'return';
 export type StepKey = 'licence' | 'sign' | 'pay' | 'deposit' | 'bring' | 'meet' | 'inspect' | 'own_photos' | 'rules' | 'help' | 'return_prep' | 'checkin' | 'deposit_back';
 export interface DbStep { key: StepKey; stage: Stage; kind: 'task' | 'read'; done: boolean; at?: string | null; needed?: boolean }

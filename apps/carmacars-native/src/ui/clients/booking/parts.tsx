@@ -1,5 +1,6 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { photoProblem, takePhoto } from '@/native';
 import { usePortalAct, type ActKind, type ActResult } from '@/api/portal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
@@ -228,7 +229,7 @@ const st = StyleSheet.create({
   sheet: { maxHeight: '88%', backgroundColor: color.white, padding: space.lg, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   grip: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: color.line, marginBottom: space.md },
   select: { minHeight: TOUCH + 2, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radius.sm, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md },
-  option: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, borderRadius: radius.md, gap: space.sm },
+  option: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, borderRadius: radius.md, gap: space.sm },
   toggle: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md },
   radio: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, marginBottom: space.sm },
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center' },

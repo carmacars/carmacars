@@ -19,7 +19,7 @@ import type { OwnerForecast } from '@/features/owner/forecast';
 import type { OwnerHistory } from '@/features/maintenance/model';
 import { STATUS_LABEL } from '@/features/maintenance/model';
 import type { SignStatus } from '@/features/owner-path/path';
-import { UPLOAD_TEXT, uploadKinds, type Stages } from '@/features/owner-stages/model';
+import { ownerNow, UPLOAD_TEXT, uploadKinds, type Stages } from '@/features/owner-stages/model';
 import { plateMissing } from '@/features/vehicles/plate';
 import { fmtDay, m as termMoney, payLine, pc, sinceLine, type CarTermsData } from '@/features/owner-billing/terms-shared';
 import { limitsText, type PriceLimitsData } from '@/features/rates/price-limits';
@@ -69,7 +69,9 @@ async function homePage(c: C) {
   const handsOff = !!home.owner.is_shareholder; // REQ-1262: a shareholder has nothing to do by hand
   const path = handsOff ? null : pathView(sign);
   const guided = !!path;
-  const trackedSign = (stages?.cars ?? []).some((x) => x.stage === 'agreements');
+  const untracked = (onboarding?.cars ?? []).filter((c) => !(stages?.cars ?? []).some((t) => t.vehicle_id === c.vehicle_id));
+  const offered = (stages?.cars ?? []).map((c) => ownerNow(c)?.action?.href);
+  const signOnCard = tracked ? offered.includes('/owner/sign') : guided;
   const checklist = checklistRaw as unknown as { items: Array<{ status: string; how: string; label: string; preview?: boolean }>; done: number; total: number } | null;
   const onScreen = (checklist?.items ?? []).filter((i) => i.status === 'open' && (i.how === 'screen' || i.how === 'registry'));
   const previewOnly = !home.signing.needed && onScreen.length > 0 && onScreen.every((i) => i.preview);
@@ -97,7 +99,7 @@ async function homePage(c: C) {
   const earned = earnedThisMonth(mtd);
   const dueCents = due.reduce((s, i) => s + i.balance_cents, 0);
   // the same condition as the page: the guided path's button opens /owner/sign itself
-  const showNext = !!next && !((guided || tracked) && next.href === '/owner/sign' && (!tracked || trackedSign || guided)) && !(tracked && next.href.startsWith('/owner/sign/forms/'));
+  const showNext = !!next && !(signOnCard && next.href === '/owner/sign') && !(tracked && next.href.startsWith('/owner/sign/forms/'));
   const purchase = partner?.payout_basis === 'purchase';
   const stats = [
     ...(purchase ? [] : [{ label: earned.final ? HOME.earnedFinal : HOME.earnedSoFar, value: earned.cents === null ? HOME.onStatement : cents(earned.cents), sub: earned.cents === null ? null : earned.final ? HOME.approved : HOME.provisional, testId: 'owner-month-earned' }]),
@@ -109,7 +111,7 @@ async function homePage(c: C) {
   ];
   return ok({
     ...base,
-    showPathTop: tracked ? guided && !trackedSign : true, stages: tracked && !handsOff ? stagesView(stages, 'Your next step') : null,
+    showPathTop: !tracked, stages: tracked && !handsOff ? stagesView(stages, 'Your next step') : null,
     next: showNext && next ? { ...next, review: next.href === '/owner/sign' && !partner && !previewOnly } : null,
     lead: carsOutLine(onRent, enrolled.length), stats,
     hero: home.vehicles.slice(0, 3).map((v) => ({ vehicle_id: v.vehicle_id, name: v.name, plate: plateMissing(v.plate) ? HOME.plateToCome : v.plate ?? '', photo: photoView(photo[v.vehicle_id]), pill: pillOf(live[v.vehicle_id], '') })),
@@ -121,11 +123,11 @@ async function homePage(c: C) {
       ...(!home.payout_accounts.length && !payoutWaitingOn(home).some((s) => s.code === 'bank') ? [{ key: 'payout', ...ATTENTION.payout, urgent: true }] : [])],
     attentionTitle: next ? HOME.alsoNeeds : HOME.needsAttention,
     fleetLease: home.fleet_lease ? fleetView(home.fleet_lease) : null,
-    coming: upcoming(bookings, new Date(), 6).map((b) => comingView(b, b.vehicle_name)),
+    coming: upcoming(bookings, new Date(), 6).map((b) => ({ ...comingView(b, b.vehicle_name), photo: photoView(photo[b.vehicle_id]) })),
     trackerLater: !home.trackers_available && home.tracker_pending.length > 0 ? TRACKER_LATER : null,
     months: monthsView(months), forecast: forecast ? forecastView(forecast) : null,
     pending: pending.slice(0, 3).map(invoiceView),
-    onboarding: onboarding && onboarding.cars.length > 0 ? checklistView(onboarding, 'Onboarding checklist') : null,
+    onboarding: onboarding && untracked.length > 0 ? checklistView({ ...onboarding, cars: untracked }, 'Onboarding checklist') : null,
     cars: home.vehicles.slice(0, 4).map((v) => carCard(v, { trackers: home.trackers_available, photo: photo[v.vehicle_id], live: live[v.vehicle_id], month: carThisMonth(months, v.vehicle_id), next: nextOf(v.vehicle_id), service: service[v.vehicle_id] ?? null }))
   } satisfies OwnerHomePage);
 }
@@ -301,7 +303,7 @@ async function vehiclePage(c: C) {
     badge: v.onboarding_status && v.onboarding_status !== 'enrolled' ? ONBOARDING_STATUS[v.onboarding_status] ?? v.onboarding_status : v.status.replace(/_/g, ' '),
     plateStep: plateMissing(v.plate) && !['exited', 'total_loss', 'declined'].includes(v.status),
     stages: track ? stagesView(stages as Stages, VEHICLE.stepsTitle, id) : null,
-    onboarding: v.checklist && ob ? checklistView(ob.overview, VEHICLE.onboarding, id) : null,
+    onboarding: !track && v.checklist && ob ? checklistView(ob.overview, VEHICLE.onboarding, id) : null,
     uploads: track && kinds.length ? kinds.map((k) => ({ kind: k, title: UPLOAD_TEXT[k]!.title, hint: UPLOAD_TEXT[k]!.hint, done: docDone(k) })) : null,
     photos: v.checklist && v.status === 'onboarding' && !track ? [
       { kind: 'ownership_permit', title: UPLOAD_TEXT.ownership_permit!.title, hint: UPLOAD_TEXT.ownership_permit!.hint, done: v.checklist.some((x) => x.code === 'documents' && x.status === 'done') },

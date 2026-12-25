@@ -169,7 +169,7 @@ export function Earnings({ data }: { data: CalcData | null }) {
         : <Field key={c.key} label={c.label} help={c.hint} value={own[c.key] ?? ''} placeholder="0" keyboardType="decimal-pad" onChangeText={(v) => setOwn((o) => ({ ...o, [c.key]: v.replace(/[^\d.]/g, '') }))} />))}
       <Row style={{ justifyContent: 'space-between', marginBottom: space.md }}>
         <Text style={[type.body, { color: color.ink, flex: 1 }]}>{W.cheaper}</Text>
-        <Switch value={insurance} onValueChange={setInsurance} trackColor={{ true: color.red, false: color.line }} accessibilityLabel={W.cheaper} testID="ecalc-insurance" />
+        <Switch value={insurance} onValueChange={setInsurance} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} accessibilityLabel={W.cheaper} testID="ecalc-insurance" />
       </Row>
 
       <View style={s.out} accessibilityLiveRegion="polite" testID="ecalc-result">

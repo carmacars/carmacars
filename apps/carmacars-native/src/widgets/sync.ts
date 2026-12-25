@@ -1,20 +1,22 @@
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
+import { report } from '@/ui/problem';
 import { useApp } from '@/app-state';
 import { liveProps, type GlanceView } from '@/shared';
-import Glance from './glance';
+import Glance, { newWidget } from './glance';
 import { onBackgroundAlert } from '@/push';
-import { callProps, glanceProps, glanceTimeline, type CallLive, type GlanceProps } from './props';
+import { forgetChoices, onWidgetChoice, widgetChoices } from './choice';
+import { forgetPictures, widgetPictures } from './pictures';
+import { callProps, choicesOf, glanceProps, glanceTimeline, keepWidget, type CallLive, type GlanceProps } from './props';
 import { subscribeVoice, voiceState } from '@/ui/clients/sphone/voice';
 import Trip, { type TripProps } from './trip';
 import Work, { type WorkProps } from './work';
 import Call from './call';
 import * as ExpoWidgets from 'expo-widgets';
-import { report } from '@/ui/problem';
 
 // REQ-1123: keeps the home and lock screen widget and the trip's Live Activity up to date. The app reads the server's
 // glance (web server/mobile/glance.ts) when it opens, comes back to the front, the account changes, or an alert reaches the
-// phone while the app is closed, and hands its board to the widget. A trip due within a day gets its Live Activity; once it has no trip due, the activity ends. Signed out,
+// phone while the app is closed, and hands its faces and their pictures to the widget (REQ-1369). A trip due within a day gets its Live Activity; once it has no trip due, the activity ends. Signed out,
 // the widget says so and no activity stays. An Admin's preview of another account never reaches the widget.
 const MIN_GAP_MS = 60_000;
 
@@ -111,12 +113,17 @@ function useCallActivity() {
  *  an empty black box on the Lock Screen (Abbas Dec 23), so none is started and any standing one is ended. */
 let drawable = true;
 async function hand(p: GlanceProps) {
-  try {
-    if (Platform.OS !== 'ios') { Glance.updateSnapshot(p); return; }
-    Glance.updateTimeline(glanceTimeline(p, Date.now()));
+  drawable = await keepWidget(async (w) => {
+    if (Platform.OS !== 'ios') { w.updateSnapshot(p); return true; }
+    w.updateTimeline(glanceTimeline(p, Date.now()));
     // the phone says nothing when it did not keep the data: read back what was just written
-    drawable = (await Glance.getTimeline()).length > 0;
-  } catch (e) { drawable = false; report(e, 'widget'); }
+    return (await w.getTimeline()).length > 0;
+  }, () => Glance, newWidget, (e) => report(e, 'widget'));
+}
+
+/** REQ-1369: the list of Edit Widget > Show: the signed-in person's own choices; none leaves only Automatic. iPhone only. */
+function offer(options?: Array<{ name: string; value: string }>) {
+  if (Platform.OS === 'ios') try { Glance.setConfigurationParameterEnum('show', options); } catch { /* only Automatic in the list */ }
 }
 
 export function useWidgetSync() {
@@ -127,16 +134,29 @@ export function useWidgetSync() {
   useEffect(() => {
     if (!ready || preview) return;
     let gone = false;
+    // REQ-1369: the same figures again with another choice (Settings > Widget)
+    let draw: (() => Promise<void>) | null = null;
+    const chosen = onWidgetChoice(() => { void draw?.(); });
     const send: SendToken = (kind, activity, token) => { void api.call('live.token', { body: { kind, activity, token } }).catch(() => undefined); };
     const run = async (force: boolean) => {
       if (!force && Date.now() - last.current < MIN_GAP_MS) return;
       last.current = Date.now();
-      if (!who) { await hand(glanceProps(null, 'out')); await showTrip(null, null, send); await showWork(null, send); return; }
+      if (!who) { offer(); forgetPictures(); await forgetChoices(); await hand(glanceProps(null, 'out')); await showTrip(null, null, send); await showWork(null, send); return; }
       const r = await api.call('glance').catch(() => null);
       if (gone || !r || !r.ok) return;
       const v = r.data as GlanceView;
-      // a website older than the board: the widget keeps its starting words
-      await hand(v.board === undefined ? glanceProps(null, 'new') : glanceProps(v.board, 'in', v.at));
+      // a website older than the faces: the widget keeps its starting words
+      if (!v.faces) await hand(glanceProps(null, 'new'));
+      else {
+        const faces = v.faces;
+        const choices = choicesOf(faces);
+        const pics = await widgetPictures(faces);
+        if (gone) return;
+        offer(choices);
+        draw = async () => { const show = await widgetChoices(who, choices); if (!gone) await hand(glanceProps(faces, 'in', v.at, show, pics)); };
+        await draw();
+      }
+      if (gone) return;
       await showTrip(drawable ? tripProps(v) : null, v.trip ? `carmacars://${v.trip.path.replace(/^\//, '')}` : null, send);
       await showWork(drawable ? workProps(v) : null, send);
     };
@@ -148,6 +168,6 @@ export function useWidgetSync() {
     const add = (ExpoWidgets as unknown as { addPushToStartTokenListener?: (l: (e: { activityPushToStartToken: string }) => void) => { remove(): void } }).addPushToStartTokenListener;
     let start: { remove(): void } | null = null;
     try { start = add ? add((e) => { if (who && e.activityPushToStartToken) void api.call('live.start', { body: { token: e.activityPushToStartToken } }).catch(() => undefined); }) : null; } catch { /* iOS before 17.2, or Android */ }
-    return () => { gone = true; sub.remove(); alerts(); start?.remove(); };
+    return () => { gone = true; chosen(); sub.remove(); alerts(); start?.remove(); };
   }, [api, ready, who, preview]);
 }

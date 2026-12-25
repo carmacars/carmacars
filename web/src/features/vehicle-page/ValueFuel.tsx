@@ -21,7 +21,7 @@ export function ValueFuel({ v, canEdit, refresh }: { v: ValueFuelData | null; ca
         ['Counted as', v.coverage_types.length ? v.coverage_types.join(', ') : 'No excluded type'],
         ev ? ['Battery', v.battery_kwh ? `${v.battery_kwh} kWh` : `${v.battery_default_kwh} kWh (the default)`]
           : ['Tank', v.fuel_tank_litres ? `${v.fuel_tank_litres} L` : `${v.tank_default_litres} L (the default)`],
-        ...(ev ? [] : [['Fuel grade', `${v.grade_used}${v.fuel_grade ? '' : ' (from the class)'}`] as [string, string]])]} />
+        ...(ev ? [] : [['Fuel grade', `${v.grade_used.charAt(0).toUpperCase()}${v.grade_used.slice(1)}${v.fuel_grade ? '' : ' (from the class)'}`] as [string, string]])]} />
       {canEdit && (
         <Act ops inline action="vehicle_value_set" payload={{ vehicle_id: v.vehicle_id }} label="Save" refresh={refresh} testId="vehicle-value-fuel-save" fields={[
           { name: 'black_book_value_cents', label: 'Canadian Black Book value', type: 'money', value: v.black_book_value_cents },

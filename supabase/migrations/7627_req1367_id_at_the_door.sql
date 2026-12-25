@@ -17,13 +17,19 @@ create function app.id_at_door(p_booking uuid) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select exists (select 1 from field_jobs j join bookings b on b.id = j.booking_id
                   where j.booking_id = p_booking and j.kind in ('handover', 'delivery') and j.status not in ('cancelled', 'done')
-                    and j.assigned_to is not null and app.user_is_field(j.assigned_to) and b.handed_over_at is null and not b.unattended_handover)
+                    and j.assigned_to is not null and app.user_is_field(j.assigned_to) and b.handed_over_at is null and not b.unattended_handover
+                    and not exists (select 1 from renters r where r.id = b.renter_id and r.user_id = j.assigned_to))
 $$;
 
 select pg_temp.patch_fn('app.field_licence_can(uuid,uuid)'::regprocedure,
   $o$and app.local_date(j.scheduled_at) between app.today() and app.today() + 7)$o$,
   $n$and (app.local_date(j.scheduled_at) between app.today() and app.today() + 7   -- 7627: or the handover is running late
                          or (app.local_date(j.scheduled_at) < app.today() and j.kind in ('handover', 'delivery') and j.status <> 'done' and app.id_at_door(p_booking))))$n$);
+
+-- nobody decides on their own licence: a field staff member who rents the car themselves leaves it to the office
+select pg_temp.patch_fn('app.field_licence_can(uuid,uuid)'::regprocedure, 'and app.user_is_field(p_user)',
+  'and app.user_is_field(p_user)
+     and not exists (select 1 from bookings b join renters r on r.id = b.renter_id where b.id = p_booking and r.user_id = p_user)');
 
 -- ================================================================ 1. the office is not asked
 create function app.verify_task_at_door() returns trigger
@@ -98,10 +104,23 @@ select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedur
 -- no office To do is behind this any more, so a licence still being read waits (a few minutes at most: then a person decides)
 select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedure,
   $o$  for u in select x.id, x.kind from app.doc_review_pending($o$,
-  $n$  if p ->> 'face' = 'match' and exists (select 1 from verification_uploads w where w.booking_id = j.booking_id and w.status = 'submitted'
+  $n$  if p ->> 'face' = 'match' and j.kind in ('handover', 'delivery') and j.status <> 'in_progress' then   -- 7627: at the door, not days ahead
+    raise exception 'Press Start first, then check the ID of the person in front of you' using errcode = '23514';
+  end if;
+  if coalesce(p ->> 'face', '') <> 'unsure' and exists (select 1 from verification_uploads w where w.booking_id = j.booking_id and w.status = 'submitted'
         and w.uploaded_at > now() - interval '5 minutes' and app.licence_issue(w.booking_id, w.driver_id) ->> 'code' = 'waiting') then
     raise exception 'The licence is still being read. Try again in a minute' using errcode = '23514';
   end if;   -- 7627
+  -- what the reader could not settle is shown to the person at the door, who says they checked it on the original
+  if p ->> 'face' = 'match' and coalesce(p ->> 'checked', '') <> 'true' then
+    declare v_why text;
+    begin
+      select app.licence_issue(w.booking_id, w.driver_id) ->> 'why' into v_why from verification_uploads w
+       where w.booking_id = j.booking_id and w.status = 'submitted' and w.driver_id is not null
+         and coalesce(app.licence_issue(w.booking_id, w.driver_id) ->> 'code', 'expired') not in ('expired', 'class', 'not_ontario', 'age') limit 1;
+      if v_why is not null then return jsonb_build_object('approved', 0, 'refused', '[]'::jsonb, 'confirm', v_why); end if;
+    end;
+  end if;
   for u in select x.id, x.kind from app.doc_review_pending($n$);
 select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedure,
   $o$  return jsonb_build_object('approved', v_ok, 'refused', v_refused,$o$,
@@ -125,9 +144,11 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select jsonb_build_object('match', e.details ->> 'face' = 'match', 'at', e.created_at, 'by', coalesce(u.full_name, u.email))
     from (select * from booking_events x where x.booking_id = p_booking and x.kind = 'verification' and x.details ? 'face' order by x.id desc limit 1) e
     left join users u on u.id = e.actor_user_id
-   -- a match is for the handover it was made at: one recorded days before it does not count at the door
-   where e.details ->> 'face' <> 'match' or e.created_at > now() - interval '12 hours'
-      or e.created_at >= (select min(j.scheduled_at) - interval '12 hours' from field_jobs j where j.booking_id = p_booking and j.kind in ('handover', 'delivery') and j.status <> 'cancelled')
+   -- a match counts only from whoever has the handover now, made after Start and after the newest photo
+   where e.details ->> 'face' <> 'match'
+      or (exists (select 1 from field_jobs j where j.booking_id = p_booking and j.kind in ('handover', 'delivery') and j.status <> 'cancelled'
+                   and j.assigned_to = e.actor_user_id and e.created_at >= j.started_at)
+          and not exists (select 1 from verification_uploads w where w.booking_id = p_booking and w.status <> 'rejected' and w.uploaded_at > e.created_at))
 $$;
 create function app.id_stopped(p_booking uuid) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$

@@ -90,7 +90,7 @@ function VoidButton({ what, id, refresh, reload }: { what: 'payment' | 'signatur
 
 const DocLink = ({ label, href, ctx }: { label: string; href: string; ctx: ClientCtx }) => (
   <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={() => ctx.open(href)} style={{ minHeight: 48, justifyContent: 'center' }}>
-    <Text style={[type.small, { color: color.red, textDecorationLine: 'underline' }]}>{label}</Text>
+    <Text style={[type.small, { color: color.red }]}>{label}</Text>
   </Pressable>
 );
 const Item = ({ voided, children }: { voided: boolean; children: ReactNode }) => (

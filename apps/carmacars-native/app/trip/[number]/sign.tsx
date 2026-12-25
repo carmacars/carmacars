@@ -29,10 +29,10 @@ export default function Sign() {
   const [signed, setSigned] = useState(false);
   const co = useView('renter.checkout', number);
 
-  if (doc.loading) return <Busy label="Opening your agreement" />;
+  if (doc.loading) return <Screen grouped><Busy label="Opening your agreement" /></Screen>;
   if (!doc.data) return <Failed message={doc.error ?? 'The agreement could not be opened.'} onRetry={doc.reload} />;
   const a = doc.data;
-  if (a.status !== 'open') return <Screen><Notice tone="ok" title="Signed">This agreement is signed. The signed copy is in your documents.</Notice><Button label="Back to my trip" onPress={() => router.replace(`/trip/${number}` as never)} /></Screen>;
+  if (a.status !== 'open') return <Screen grouped><Notice tone="ok" title="Signed">This agreement is signed. The signed copy is in your documents.</Notice><Button label="Back to my trip" onPress={() => router.replace(`/trip/${number}` as never)} /></Screen>;
   const ready = s?.stage === 'ready';
 
   const finish = async () => {
@@ -52,12 +52,12 @@ export default function Sign() {
   const w = co.data?.sign ?? null;
   const all = a.consents.length === 4 ? 'four' : String(a.consents.length);
   return (
-    <Screen testID="sign" footer={ready ? <Button label={busy === 'sign' ? 'Signing' : w?.button ?? 'Sign the agreement'} onPress={() => void finish()} busy={busy === 'sign'} testID="rental-sign" /> : undefined}>
+    <Screen grouped testID="sign" footer={ready ? <Button label={busy === 'sign' ? 'Signing' : w?.button ?? 'Sign the agreement'} onPress={() => void finish()} busy={busy === 'sign'} testID="rental-sign" /> : undefined}>
       <Stack.Screen options={{ title: 'Sign your agreement' }} />
       <Moment kind="signed" play={signed} />
       {w ? (<View testID="sign-summary" accessibilityLabel="Summary" style={{ marginBottom: space.md }}>
         {w.rows.map(([k, v]) => <Pair key={k} k={k} v={v} />)}
-        <View testID="sign-fix-line"><Small style={{ color: color.muted, marginTop: space.sm }}>Car, dates or price not right? <Text style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => router.push(`/trip/${number}/chat` as never)}>Message us from your booking</Text> before you sign.</Small></View>
+        <View testID="sign-fix-line"><Small style={{ color: color.muted, marginTop: space.sm }}>Car, dates or price not right? <Text style={{ color: color.red }} onPress={() => router.push(`/trip/${number}/chat` as never)}>Message us from your booking</Text> before you sign.</Small></View>
       </View>) : null}
       <Small style={{ color: color.muted }}>Filled in with your booking and your details. The full text, word for word:</Small>
       {w?.companion ? (<View testID="sign-companion" style={{ marginVertical: space.sm }}>
@@ -74,7 +74,7 @@ export default function Sign() {
         <H2>Before you sign</H2>
         {a.consents.length > 1 ? <Check label={`All ${all}: I agree to each statement below`} on={a.consents.every((c) => ticked.includes(c.code))} onChange={(v) => setTicked(v ? a.consents.map((c) => c.code) : [])} testID="consents-all" /> : null}
         {a.consents.map((c, i) => <Check key={c.code} label={`${i + 1}. ${c.title}. ${c.text}`} on={ticked.includes(c.code)} onChange={(v) => setTicked((p) => (v ? [...new Set([...p, c.code])] : p.filter((x) => x !== c.code)))} testID={`statement-${c.code}`} />)}
-        {w ? <Small style={{ color: color.muted }}>{w.countersign} <Text style={{ color: color.red, textDecorationLine: 'underline', fontFamily: font.text }} onPress={() => open('/privacy')}>Privacy</Text></Small> : null}
+        {w ? <Small style={{ color: color.muted }}>{w.countersign} <Text style={{ color: color.red, fontFamily: font.text }} onPress={() => open('/privacy')}>Privacy</Text></Small> : null}
       </>) : null}
     </Screen>
   );

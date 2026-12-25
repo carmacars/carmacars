@@ -1,6 +1,7 @@
 // What the vehicle pages say (migration 0097), computed from the catalog's data and the program settings. Nothing is
 // written by a model: every sentence is a fact of the page's own data, so no two pages say the same thing.
 // Pure functions (no imports beyond ./units.ts and the money format), unit-tested in content.test.ts.
+import { withArticle } from '../../lib/article.ts';
 import { costPer100km, driveLabel, engineLabel, transLabel } from './units.ts';
 
 export type Variant = {
@@ -137,14 +138,14 @@ export function titleOptions(o: { make: string; model?: string; year?: number | 
   // REQ-1045 (Dec 25): people search "chevrolet rental"; a make we have cars of says how many and the price
   if (!o.model && o.cars && o.from) return [`${name} rental in {{city}}: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} from ${o.from} a day | {{brand}}`, `${name} rental in {{city}} from ${o.from} a day | {{brand}}`, `${name} rental in {{city}} | {{brand}}`];
   if (!o.model) return [`${o.make} rental in {{city}}: request one or rent a similar car | {{brand}}`, `${o.make} rental in {{city}}, or a similar car | {{brand}}`, `${o.make} rental in {{city}} | {{brand}}`];
-  return [`Rent a ${name} in {{city}} | {{brand}}`, `${name} rental in {{city}} | {{brand}}`, `${name} in {{city}} | {{brand}}`, `${name} | {{brand}}`];
+  return [`Rent ${withArticle(name)} in {{city}} | {{brand}}`, `${name} rental in {{city}} | {{brand}}`, `${name} in {{city}} | {{brand}}`, `${name} | {{brand}}`];
 }
 export const titleFor = (o: Parameters<typeof titleOptions>[0]) => titleOptions(o)[0]!;
 
 export function descriptionOptions(o: { make: string; model?: string; year?: number | string; trim?: string; use?: string; count?: number; firstYear?: number; lastYear?: number; cars: number; from?: string | null; trims?: string[] }): string[] {
   const name = [o.year, o.make, o.model, o.trim].filter(Boolean).join(' ');
-  if (!o.model && o.cars > 0 && o.from) return [`Rent a ${name} in {{city}} from ${o.from} a day: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} with photos, prices and open dates. Pickup or delivery. Sending a request costs nothing.`,
-    `Rent a ${name} in {{city}} from ${o.from} a day: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} with photos and prices. Sending a request costs nothing.`];
+  if (!o.model && o.cars > 0 && o.from) return [`Rent ${withArticle(name)} in {{city}} from ${o.from} a day: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} with photos, prices and open dates. Pickup or delivery. Sending a request costs nothing.`,
+    `Rent ${withArticle(name)} in {{city}} from ${o.from} a day: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} with photos and prices. Sending a request costs nothing.`];
   const have = o.cars > 0 ? `${o.cars} available to rent now` : 'request one, or rent a similar car now';
   const haveShort = o.cars > 0 ? `${o.cars} to rent now` : 'request one';
   if (!o.model) {
@@ -177,8 +178,8 @@ export function fit(options: string[], fill: (s: string) => string, max: number,
 export function rentalFaq(o: { name: string; cars: number; carsPath?: string; similar: number; cheapestUse?: string; cost100?: string | null; basis?: string; ev: boolean }) {
   const q: Array<{ question: string; answer: string }> = [];
   q.push(o.cars > 0
-    ? { question: `Can I rent a ${o.name} in {{city}}?`, answer: `Yes. We have ${o.cars === 1 ? 'one' : o.cars} on the site now, each with its own calendar and price. Choose your dates on the car's page and send a request; nothing is charged until we confirm and you approve.` }
-    : { question: `Can I rent a ${o.name} in {{city}}?`, answer: `Yes, on request: send a request for this exact car and we look for one for your dates. ${o.similar > 0 ? `Meanwhile ${o.similar === 1 ? 'a similar car is' : `${o.similar} similar cars are`} ready to book below.` : ''}`.trim() });
+    ? { question: `Can I rent ${withArticle(o.name)} in {{city}}?`, answer: `Yes. We have ${o.cars === 1 ? 'one' : o.cars} on the site now, each with its own calendar and price. Choose your dates on the car's page and send a request; nothing is charged until we confirm and you approve.` }
+    : { question: `Can I rent ${withArticle(o.name)} in {{city}}?`, answer: `Yes, on request: send a request for this exact car and we look for one for your dates. ${o.similar > 0 ? `Meanwhile ${o.similar === 1 ? 'a similar car is' : `${o.similar} similar cars are`} ready to book below.` : ''}`.trim() });
   if (o.cost100) q.push({ question: `How much does fuel cost to drive the ${o.name} 100 km?`, answer: `About ${o.cost100} for ${o.ev ? 'electricity' : 'fuel'}, from the EPA combined rating of ${o.cheapestUse} at ${o.basis}.` });
   // the rules are the same for every car: the "Licence, age and card" part says them once (REQ-1045)
   return q;
@@ -275,9 +276,9 @@ export const shortPlace = (s: string) => s.replace(/^Toronto Pearson Internation
 export function tierTitleOptions(o: Named & { home?: string }): string[] {
   const n = nameOf(o), m = nameNoMake(o);
   // the home city's page must not take the trim page's title ("Rent a ... in Toronto")
-  if (o.city && !o.colour && o.home && o.city === o.home) { const sp = shortPlace(o.city); return [`Rent a ${n} in ${o.city}: delivery and pickup`, `${n} in ${o.city}: delivery and pickup`, `${n}, ${sp} delivery`, `${m}, ${sp} delivery`]; }
+  if (o.city && !o.colour && o.home && o.city === o.home) { const sp = shortPlace(o.city); return [`Rent ${withArticle(n)} in ${o.city}: delivery and pickup`, `${n} in ${o.city}: delivery and pickup`, `${n}, ${sp} delivery`, `${m}, ${sp} delivery`]; }
   if (o.city && o.colour) { const c = low(o.colour), sp = shortPlace(o.city); return [`Rent ${an(c)} ${c} ${n} in ${o.city} | {{brand}}`, `Rent ${an(c)} ${c} ${n} in ${o.city}`, `${o.colour} ${n}, ${o.city}`, `${o.colour} ${n}, ${sp}`, `${o.colour} ${m}, ${sp}`]; }
-  if (o.city) { const sp = shortPlace(o.city); return [`Rent a ${n} in ${o.city} | {{brand}}`, `Rent a ${n} in ${o.city}`, `${n} rental, ${o.city}`, `${n}, ${sp}`, `${m} rental, ${sp}`, `${m}, ${sp}`]; }
+  if (o.city) { const sp = shortPlace(o.city); return [`Rent ${withArticle(n)} in ${o.city} | {{brand}}`, `Rent ${withArticle(n)} in ${o.city}`, `${n} rental, ${o.city}`, `${n}, ${sp}`, `${m} rental, ${sp}`, `${m}, ${sp}`]; }
   return [`${o.colour} ${n}: specs and rental | {{brand}}`, `${o.colour} ${n}: specs and rental`, `${o.colour} ${n} | {{brand}}`, `${o.colour} ${n}`, `${o.colour} ${m} rental`];
 }
 export function tierDescriptionOptions(o: Named & { use?: string; km?: number | null; fee?: string | null; cars: number }): string[] {

@@ -260,21 +260,20 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
   return (
     <Screen testID="apply">
       <Stack.Screen options={{ title: APPLY_PAGE.title }} />
-      <H1>{APPLY_PAGE.title}</H1>
       <Small style={{ marginBottom: space.sm }}>{APPLY_PAGE.lead}</Small>
       {start.resumed !== null ? <Notice testID="resumed">{APPLY_PAGE.resumed(start.resumed)}</Notice> : null}
       {expired ? <Notice tone="bad">{APPLY_PAGE.expired}</Notice> : null}
       {/* 0354: what the car could earn, before the questions (the site's EarningsCalculator compact) */}
       <EarningsCalculator />
 
-      <Row style={{ marginVertical: space.md, gap: 4 }} >
+      <Row style={{ marginVertical: space.md, gap: 4, alignItems: 'flex-start' }}>
         {stepNames.map((t, i) => (fleet && i === 3 ? null : (
           <View key={t} accessibilityLabel={`${i + 1}. ${t}`} accessibilityState={{ selected: i === at }} style={{ flex: 1 }}>
             <View style={{ height: 4, borderRadius: 2, backgroundColor: i < at ? color.black : i === at ? color.red : color.line }} />
             {i === at ? <Text style={[type.small, { color: color.ink, fontFamily: font.semi }]}>{i + 1}. {t}</Text> : null}
           </View>)))}
       </Row>
-      <Row style={{ justifyContent: 'space-between' }}>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <H2 style={{ marginTop: 0, flex: 1 }}>{s.started ? STEPS[s.step] : APPLY.startTitle}</H2>
         {savedText ? <Small testID="autosave">{savedText}</Small> : null}
       </Row>

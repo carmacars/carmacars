@@ -26,7 +26,7 @@ import XCTest
     let tree = home.debugDescription as NSString
     return try! NSRegularExpression(pattern: "label: '([^\n]*?)'(,|\n)").matches(in: tree as String, range: NSRange(location: 0, length: tree.length))
       .map { tree.substring(with: $0.range(at: 1)) }
-      .filter { l in ["Today", "need", "Requests", "On rent", "Money in", "Check-in", "Check-out", "Sign in"].contains { l.localizedCaseInsensitiveContains($0) } }.joined(separator: " | ")
+      .filter { l in ["Cars out", "Next job", "Open leads", "Return in", "Requests", "To do", "Check-in", "Check-out", "Sign in"].contains { l.localizedCaseInsensitiveContains($0) } }.joined(separator: " | ")
   }
 
   /// adds one size of the widget from the gallery: 0 small, 1 medium, 2 large
@@ -53,9 +53,23 @@ import XCTest
     add(2, "large")
     let w = words(); print("SEEN home: \(w)")
     XCTAssertFalse(w.localizedCaseInsensitiveContains("Sign in"), "the widget says Sign in to a signed-in person")
-    for x in ["need", "Requests", "Money in", "Check-in"] { XCTAssertTrue(w.localizedCaseInsensitiveContains(x), "the large widget does not show \(x)") }
+    for x in ["Cars out", "Requests", "To do", "Check-in"] { XCTAssertTrue(w.localizedCaseInsensitiveContains(x), "the large widget does not show \(x)") }
     add(1, "medium")
     add(0, "small")
+    choose("New requests", "Waiting for you")
+  }
+
+  /// REQ-1369: hold the small widget, Edit Widget, Show: it then draws that choice
+  private func choose(_ name: String, _ says: String) {
+    at(0.27, 0.17).press(forDuration: 1.6); wait(1)
+    if !tap(home.buttons["Edit Widget"], 5) { shot("4-choose-menu", tree: true) }
+    wait(2); shot("4-choose-sheet", tree: true)
+    let auto = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Automatic' OR value CONTAINS 'Automatic'"))
+    tap(auto.element(boundBy: max(0, auto.count - 1))); wait(2); shot("4-choose-list", tree: true)
+    tap(home.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch); wait(2)
+    XCUIDevice.shared.press(.home); wait(3); XCUIDevice.shared.press(.home); wait(4)
+    shot("4-chosen", tree: true)
+    XCTAssertTrue(home.debugDescription.contains(says), "the widget does not show the choice \(name)")
   }
 
   /// the page with the widgets, for the person named in WHO (started once for each of them after the main run)

@@ -16,14 +16,15 @@ interface Data { drivers: Driver[]; uploads: Upload[] }
 const SIDES = [['licence_front', 'Licence'], ['selfie', 'Their photo'], ['licence_back', 'Licence, back']] as const;
 const newest = (ups: Upload[], driver: string, kind: string) => ups.filter((u) => u.driver_id === driver && u.kind === kind && u.status !== 'rejected').at(-1);
 
-export const IdMatch: ClientComp<{ job: string; booking: string }> = ({ p, ctx }) => <Match job={p.job} booking={p.booking} ctx={ctx} />;
+export const IdMatch: ClientComp<{ job: string; booking: string; started: boolean }> = ({ p, ctx }) => <Match job={p.job} booking={p.booking} started={p.started} ctx={ctx} />;
 
-function Match({ job, booking, ctx }: { job: string; booking: string; ctx: ClientCtx }) {
+function Match({ job, booking, started, ctx }: { job: string; booking: string; started: boolean; ctx: ClientCtx }) {
   const { act, fn } = useField();
   const { fn: call } = useCall();
   const [d, setD] = useState<Data | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
+  const [doubt, setDoubt] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => { const r = await fn<Data>('licenceLoad', { job }); if (r.ok) setD(r.data); else setMsg(failed(r)); }, [job]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void load(); }, [load]);
@@ -37,10 +38,11 @@ function Match({ job, booking, ctx }: { job: string; booking: string; ctx: Clien
     await load(); setBusy(false);
     if (r.data?.check) void call<{ retake: string | null }>('booking.staffLicenceCheck', { check: r.data.check }).then((c) => { if (c.ok && c.data?.retake) setMsg(c.data.retake); }).catch(() => undefined);
   };
-  const answer = async (face: 'match' | 'unsure') => {
+  const answer = async (face: 'match' | 'unsure', checked?: boolean) => {
     setMsg(null); setBusy(true);
-    const r = await act<{ approved: number; refused: Array<{ item: string; message: string }> }>('licence_approve_all', { job, face });
+    const r = await act<{ approved: number; refused: Array<{ item: string; message: string }>; confirm?: string }>('licence_approve_all', { job, face, ...(checked ? { checked } : {}) });
     if (!r.ok) { setBusy(false); setMsg(failed(r)); return; }
+    setDoubt(r.data.confirm ?? null);
     if (face === 'match' && r.data.refused.length) setMsg(r.data.refused[0]!.message.replace(/^.*?ERROR:\s*/, ''));
     await load(); setBusy(false); ctx.reload();
   };
@@ -66,7 +68,13 @@ function Match({ job, booking, ctx }: { job: string; booking: string; ctx: Clien
             })}
           </View>
         </View>))}
-      <Button label={busy ? 'Working' : 'It’s a match'} size="lg" busy={busy} disabled={!complete} onPress={() => void answer('match')} testID="id-match-yes" />
+      {doubt ? <>
+        <Notice tone="bad">{`${doubt}. Check it on the original licence.`}</Notice>
+        <Button label="I checked it: it’s a match" size="lg" busy={busy} onPress={() => void answer('match', true)} testID="id-match-checked" />
+      </> : <>
+        <Small>{started ? 'Compare the person in front of you with the licence and their photo.' : 'With the renter? Press Start, then check their ID.'}</Small>
+        <Button label={busy ? 'Working' : 'It’s a match'} size="lg" busy={busy} disabled={!complete || !started} onPress={() => void answer('match')} testID="id-match-yes" />
+      </>}
       {!complete ? <Small>Take the missing photos first.</Small> : null}
       {!sure ? <Button label="Not a match" variant="outline" disabled={busy} onPress={() => setSure(true)} testID="id-match-no" />
         : <Button label="Yes, stop the handover" disabled={busy} onPress={() => void answer('unsure')} testID="id-match-no-sure" />}

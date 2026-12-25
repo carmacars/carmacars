@@ -3,6 +3,7 @@
 // lengths, the brand, no long dashes, no AI-sounding words, the Protection Plan wording, no claim the facts do not
 // support and no number that is not in the facts. A car's copy must also read differently from every other car's.
 // Pure functions: no server imports, so the unit tests run them directly (copy.test.ts).
+import { an, withArticle } from '../../lib/article.ts';
 import { negativeHits } from './copy-lint.ts';
 import { AI_FAIL, scoreText } from './ai-text.ts';
 
@@ -189,7 +190,7 @@ export function carUserPrompt(facts: Record<string, unknown>, o: { locked?: stri
   const L = LIMITS;
   return [
     `<facts>${JSON.stringify(facts)}</facts>`,
-    `Write the page for this car, a ${full}:`,
+    `Write the page for this car, ${withArticle(full)}:`,
     `- intro: 1 or 2 short sentences, ${L.intro_words[0] + 2} to 30 words, in exactly the voice of these examples from other cars of the site:\n${VOICE_EXAMPLES.map((x) => `  "${x}"`).join('\n')}\n  Say what this car is good for and what it is like to live with, from its body, seats, drivetrain, fuel and equipment. Do not start with "This car" or "This vehicle", do not name the year, the trim, the colour or where the car is kept, and do not list specifications.`,
     `- highlights: exactly ${L.highlights[1]} selling features, each copied word for word from these lists. Known to be on this car: ${JSON.stringify(known)}. Possibly on it: ${JSON.stringify(maybe)}. Take an item from the second list only if you are sure it is standard on every ${full} sold in Canada; if you are not sure, leave it out. The features renters care most about first.`,
     `- good_for: ${L.good_for[0]} to ${L.good_for[1]} short phrases naming the trips or people this car suits (for example "Airport runs with luggage"), based on its body, seats and fuel.`,
@@ -531,9 +532,9 @@ export function plainBlurb(f: { make?: string; model?: string; seats?: number | 
   const awd = /all|four|4wd|awd|4x4/i.test(f.drivetrain ?? '');
   if (/electric/i.test(f.fuel ?? '')) return `Electric, so no gas stations. Charge it up, return it with the charge you left with, and that is the whole fuel policy.`;
   if (/van|mpv/.test(b)) return `Room for ${seats || 'everyone'} and their bags. The airport run or the cottage weekend with everybody in one car.`;
-  if (/pick.?up|truck/.test(b)) return `A ${make} pickup with an open box. Moving day, a hardware run or a load of firewood.`;
+  if (/pick.?up|truck/.test(b)) return `A${an(make).slice(1)} ${make} pickup with an open box. Moving day, a hardware run or a load of firewood.`;
   if (/convertible|cabriolet|roadster/.test(b)) return `Roof down along the lakeshore. The ${make} for the days when the drive is the point.`;
-  if (/coupe/.test(b)) return `A ${make} for the days when the drive is the point, with a low seat and a bit of life in the steering.`;
+  if (/coupe/.test(b)) return `A${an(make).slice(1)} ${make} for the days when the drive is the point, with a low seat and a bit of life in the steering.`;
   if (/suv|sport utility|crossover/.test(b)) return `A high seat, a big boot and room for ${seats || 'the family'}${awd ? ', with all-wheel drive for whatever February brings' : ''}. Good for weekends out of the city.`;
   if (/hatch|wagon|liftback/.test(b)) return `Easy to park downtown, with a wide opening at the back for bags, groceries and a stroller.`;
   return `A comfortable ${make} sedan with room for ${seats || 'four adults'} and a proper trunk. Easy to park in the city and quiet on the highway.`;

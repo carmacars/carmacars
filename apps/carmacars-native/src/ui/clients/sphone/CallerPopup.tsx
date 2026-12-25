@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
-import { Alert, AppState, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRoute } from 'expo-router';
+import { Modal } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePortalAct } from '@/api/portal';
 import { useApp } from '@/app-state';
-import { color, font, radius, shadow, space, TOUCH, type } from '@/theme';
+import { TOUCH, color, font, radius, shadow, space, textSize, type } from '@/theme';
 import { Appear, Button, useReducedMotion } from '@/ui/kit';
 import type { ClientComp, ClientCtx } from '../types';
 import { RenterNotes } from '../leads/RenterNotes';
@@ -14,6 +15,7 @@ import {
   splitCalls, visibleCalls, type CallHelp, type CallerLive, type LiveCall, type Portal
 } from '../../../../../../web/src/features/caller/model.ts';
 import { cardFromParam, isHand } from '../../../../../../web/src/features/caller/desk.ts';
+import { Avatar, IconTile, Pill } from '@/ui/look';
 import { HelperGreeting, HelperTools } from './CallHelper';
 import { openInsurerCard, popupState, setPopup, subscribePopup } from './desk';
 import { InsuranceCaller, InsurerBody } from './InsurerCall';
@@ -160,7 +162,7 @@ export const CallerPopup: ClientComp<{ portal: Portal; quiet?: boolean; topic?: 
           <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Minimize" onPress={() => minimize(open.map((c) => c.id))} />
           <View style={[s.panel, { paddingBottom: insets.bottom + space.md, maxHeight: raised ? '50%' : '88%' }]} accessibilityLabel="Who is calling" testID="caller-popup"
             onFocus={onFocus} onBlur={() => setTyping(false)}>
-            <ScrollView ref={scroll} keyboardShouldPersistTaps="handled"><View ref={inner} collapsable={false} style={{ gap: space.md, padding: space.md }}>
+            <ScrollView ref={scroll} keyboardShouldPersistTaps="handled"><View ref={inner} collapsable={false} style={{ gap: space.md }}>
               {/* one card for a company while its call takes the place of the card opened by hand: a note being written goes on */}
               {open.map((c, i) => <CallCard key={c.insurer && open.findIndex((x) => x.insurer?.insurer.id === c.insurer?.insurer.id) === i ? c.insurer.insurer.id : c.id}
                 c={c} portal={portal} now={now} help={help} helpHidden={helpHidden} onToggleHelp={toggleHelp} ctx={cardCtx}
@@ -183,25 +185,26 @@ function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onM
   const helped = !hand && c.kind !== 'insurer';
   const tools = help && helped && !helpHidden ? <HelperTools help={help} portal={portal} ctx={ctx} /> : null;
   return (
-    <Appear><View style={[s.card, c.live && { borderColor: color.red }]} testID="caller-card">
+    <Appear><View style={s.card} testID="caller-card">
       <View style={s.head}>
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexWrap: 'wrap' }}>
-            <View style={[s.dot, c.live && { backgroundColor: color.red }]} />
-            <Text style={[type.small, { fontFamily: font.semi }]}>{stateWords(c)}</Text>
+        {/[A-Za-z]/.test(who) ? <Avatar name={who} size={52} /> : <IconTile icon="phone" size={52} />}
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <Pill label={stateWords(c)} tone={c.live ? 'red' : 'grey'} />
             {now > 0 && !hand ? <Text style={s.timer} testID="caller-timer">{callTimer(c, now)}</Text> : null}
           </View>
-          <Text accessibilityRole="header" style={type.h2} testID="caller-name">{who}</Text>
-          <Text style={type.small}>
-            <Text style={{ fontFamily: font.semi, color: color.ink }} testID="caller-kind">{c.kind === 'renter' ? (r?.booking ? 'Renter with a booking' : 'Renter') : KIND_WORDS[c.kind]}</Text>
-            {'  '}{hand ? c.display : `${c.display} · ${clockTo(c.at)}`}{r?.is_blocked ? ' · Blocked' : ''}{c.lane === 'fleet' ? ' · Fleet: pickup, return or car on rent' : ''}
-          </Text>
+          <Text accessibilityRole="header" style={[type.h3, { fontSize: textSize.d3, lineHeight: 27 }]} testID="caller-name">{who}</Text>
+          {r?.is_blocked ? <Pill label="Blocked" tone="red" /> : null}
         </View>
         <View style={{ flexDirection: 'row' }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`Minimize ${callWords(c)}`} onPress={onMinimize} style={s.tool} testID="caller-minimize"><Ic d={MINIMIZE} box={16} size={16} w={2} /></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={`Close ${callWords(c)}`} onPress={onClose} style={s.tool} testID="caller-close"><Ic d={CROSS} box={16} size={16} w={2} /></Pressable>
         </View>
       </View>
+      <Text style={[type.small, { marginTop: -4 }]}>
+        <Text style={{ fontFamily: font.semi, color: color.ink }} testID="caller-kind">{c.kind === 'renter' ? (r?.booking ? 'Renter with a booking' : 'Renter') : KIND_WORDS[c.kind]}</Text>
+        {hand ? ` · ${c.display}` : ` · ${c.display} · ${clockTo(c.at)}`}{c.lane === 'fleet' ? '\nFleet: pickup, return or car on rent' : ''}
+      </Text>
       {help && helped ? <HelperGreeting c={c} help={help} hidden={helpHidden} onToggle={onToggleHelp} portal={portal} ctx={ctx} /> : null}
       {r ? <RenterBody c={c} portal={portal} tools={tools} ctx={ctx} /> : c.kind === 'insurer' && c.insurer ? <InsurerBody c={c} portal={portal} ctx={ctx} />
         : c.kind === 'unknown' ? <Unknown c={c} portal={portal} tools={tools} onChanged={onChanged} ctx={ctx} /> : tools}
@@ -221,13 +224,11 @@ function RenterBody({ c, portal, tools, ctx }: { c: LiveCall; portal: Portal; to
   return (
     <View style={{ gap: space.md }}>
       <View>
-        <Kv k="Booking" testID="caller-booking">{r.booking
-          ? <Text accessibilityRole="link" onPress={() => ctx.open(bookingHref(portal, r.booking!.number))} style={[type.body, link]}>{bookingWords(r)}</Text>
-          : <Text style={s.v}>{bookingWords(r)}</Text>}</Kv>
-        <Kv k="Balance" testID="caller-balance"><Text style={[s.v, r.balance.overdue && { color: color.red }]}>{balanceWords(r.balance)}</Text></Kv>
-        <Kv k="Deposit" testID="caller-deposit"><Text style={s.v}>{depositWords(r.deposit)}</Text></Kv>
-        <Kv k="Waiting on" testID="caller-requests">{r.requests.length
-          ? r.requests.slice(0, 4).map((q, i) => <Text key={i} style={s.v}>{'•'} {q.label}{q.booking_number ? ` (${q.booking_number})` : ''}</Text>)
+        <Kv k="Booking" icon="car" testID="caller-booking" onPress={r.booking ? () => ctx.open(bookingHref(portal, r.booking!.number)) : undefined}><Text style={s.v}>{bookingWords(r)}</Text></Kv>
+        <Kv k="Balance" icon="money" urgent={r.balance.overdue} testID="caller-balance"><Text style={[s.v, r.balance.overdue && { color: color.red }]}>{balanceWords(r.balance)}</Text></Kv>
+        <Kv k="Deposit" icon="shield" testID="caller-deposit"><Text style={s.v}>{depositWords(r.deposit)}</Text></Kv>
+        <Kv k="Waiting on" icon="clock" testID="caller-requests">{r.requests.length
+          ? r.requests.slice(0, 4).map((q, i) => <Text key={i} style={s.v}>{q.label}{q.booking_number ? ` (${q.booking_number})` : ''}</Text>)
           : <Text style={s.v}>Nothing open</Text>}</Kv>
       </View>
       {tools}
@@ -267,9 +268,9 @@ const s = StyleSheet.create({
   chipName: { flexShrink: 1, fontFamily: font.semi, fontSize: type.small.fontSize, color: color.ink },
   timer: { fontFamily: font.text, fontSize: type.small.fontSize, color: color.muted, fontVariant: ['tabular-nums'] },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.quiet },
-  panel: { backgroundColor: color.field, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, ...shadow, elevation: 12 },
-  card: { backgroundColor: color.white, borderWidth: 1, borderColor: color.line, borderRadius: radius.lg, padding: space.lg, gap: space.md },
+  panel: { backgroundColor: color.white, overflow: 'hidden', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, width: '100%', maxWidth: 560, alignSelf: 'center', ...shadow, elevation: 12 },
+  card: { padding: 16, gap: 14 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   tool: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: TOUCH / 2 },
-  v: { ...type.body, color: color.ink }
+  v: { fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink }
 });

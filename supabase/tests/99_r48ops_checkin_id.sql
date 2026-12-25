@@ -191,6 +191,9 @@ select test.iad_up(k) from unnest(array['licence_front', 'licence_back', 'selfie
 create function test.iad_door(p_call text, p_name text, p jsonb default '{}') returns jsonb language sql volatile as $$
   select app.door(test.id('iad_field'), 'aal2', p_call, p_name, jsonb_build_object('job', (select id from test.iadj where n = 'IAD-1'), 'id', (select id from test.iadj where n = 'IAD-1')) || p) $$;
 
+select test.throws('no match before Start: the person is not in front of them yet',
+  format($$select test.iad_door('field_do', 'licence_approve_all', '{"face": "match"}')$$), 'Press Start first');
+update field_jobs set status = 'in_progress', started_at = now() where booking_id = test.id('booking:IAD-1') and kind in ('handover', 'delivery');
 select test.throws('a licence uploaded a moment ago is not matched before it is read',
   format($$select test.iad_door('field_do', 'licence_approve_all', '{"face": "match"}')$$), 'still being read');
 update verification_uploads set uploaded_at = now() - interval '10 minutes' where booking_id = test.id('booking:IAD-1');
@@ -200,7 +203,8 @@ select test.throws('not a match: the car cannot be handed over', format($$update
 select app.licence_ask_sweep(now());
 select test.eq('not a match: the sweep leaves it for an Admin', (select status::text from tasks where dedupe_key = 'licence_exception:' || test.id('booking:IAD-1') || ':face'), 'open');
 update tasks set status = 'done', completed_at = now() where dedupe_key = 'licence_exception:' || test.id('booking:IAD-1') || ':face';
-select test.eq('match: the photos are approved', (test.iad_door('field_do', 'licence_approve_all', '{"face": "match"}') ->> 'approved'), '3');
+select test.ok('what the reader could not settle is shown before a match counts', (test.iad_door('field_do', 'licence_approve_all', '{"face": "match"}') ->> 'confirm') is not null);
+select test.eq('match: the photos are approved', (test.iad_door('field_do', 'licence_approve_all', '{"face": "match", "checked": true}') ->> 'approved'), '3');
 select test.eq('match: who and when are kept',
   (select (x #>> '{id_check,match}') || ' ' || (x #>> '{id_check,by}' is not null) || ' ' || (x #>> '{id_check,at}' is not null) || ' ' || (x ->> 'id_stopped') from test.iad_door('field_read', 'job') x), 'true true true false');
 select test.eq('the job says where the money stands',
@@ -209,9 +213,9 @@ select test.ok('the new functions are the server''s only', not has_function_priv
 update field_jobs set assigned_to = null where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery');
 select test.eq('a job that loses its field person gives the ID To do back',
   (select status::text from tasks where dedupe_key = 'iad:IAD-2'), 'open');
-select test.eq('REQ-1387: the Check-in list holds the person''s own check-in still to do',
+select test.eq('REQ-1390: the Check-in list holds the person''s own check-in still to do',
   (select string_agg(x ->> 'booking_number', ',') || ' ' || bool_and((x ->> 'kind') = 'pickup') from jsonb_array_elements(test.iad_door('field_read', 'check_list')) x), 'IAD-1 true');
-select test.ok('REQ-1387: the list is the server''s only', not has_function_privilege('authenticated', 'app.field_check_list(uuid)', 'execute'));
+select test.ok('REQ-1390: the list is the server''s only', not has_function_privilege('authenticated', 'app.field_check_list(uuid)', 'execute'));
 
 -- a match recorded days before the handover does not count at the door
 insert into booking_events (booking_id, kind, from_status, to_status, actor_type, details, created_at)
@@ -223,7 +227,7 @@ update tasks set status = 'done', completed_at = now() where task_type = 'licenc
 insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, status)   -- date-safe: the handover is today
 select 'handover', b.id, b.vehicle_id, test.id('iad_field'), now(), 'scheduled' from bookings b where b.id = test.id('booking:IAD-2')
    and not exists (select 1 from field_jobs j where j.booking_id = b.id and j.kind in ('handover', 'delivery'));
-update field_jobs set assigned_to = test.id('iad_field'), scheduled_at = now(), status = 'scheduled' where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery');   -- date-safe: the handover is today
+update field_jobs set assigned_to = test.id('iad_field'), scheduled_at = now(), status = 'in_progress', started_at = now() where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery');   -- date-safe: the handover is today
 create temp table iad_g1 as select app.register_verification_upload(test.id('booking:IAD-2'), test.id('iad_cs'), 'licence_front', test.id('driver:iad_r'),
   'renters/iad/g1-' || gen_random_uuid() || '.jpg', repeat('f', 64), 'image/jpeg', null, 'identity') as id;
 insert into licence_reads (booking_id, driver_id, upload_id, side, source, quality, first_name, last_name, date_of_birth, licence_number, licence_class, expires_on, issuer)

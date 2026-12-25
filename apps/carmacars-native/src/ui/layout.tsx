@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { currentHinge, watchHinge, type Hinge } from '../../modules/carma-hinge';
 import { gutterAt, LAYOUT } from '@/shared';
+import type { Rail } from '@/logic/rail';
 
 // REQ-853 (Abbas, Dec 11: "Make sure it's good for iPads and duo too"): one place that says how wide the window is and
 // where a dual-screen or foldable phone's hinge lies. Screens use it instead of reading the window themselves:
@@ -9,6 +10,10 @@ import { gutterAt, LAYOUT } from '@/shared';
 //   tablet  768 and up (an iPad upright, a Fold open, a large split view): the website's two-column layouts
 //   wide    1024 and up (an iPad on its side, a dual screen spanned): the website's wide layouts
 // The page frame is the website's (.wrap: --maxw plus a --gutter each side), so a big screen never stretches a phone page.
+
+/** A day's width in a calendar of 7 columns. REQ-1323: 100 / 7 comes out a hair wider than the row on some iPhones, so Saturday fell
+ *  to the next line and every date stood under the wrong weekday. */
+export const WEEKDAY = '14.28%';
 
 export interface Layout {
   width: number; height: number; tablet: boolean; wide: boolean; landscape: boolean;
@@ -19,6 +24,16 @@ export interface Layout {
   split: { at: number; gap: number } | null;
 }
 
+/** The iPhone Duo's side strip (ui/rail.tsx), or null. */
+export const RailCtx = createContext<Rail | null>(null);
+export const useRail = () => useContext(RailCtx);
+/** The window the pages are laid out in: the phone's, less the side strip. Read at each drawing, so folding, opening and
+ *  turning the phone lays the page out again. Use it instead of React Native's own. */
+export function useWindow() {
+  const w = useWindowDimensions();
+  return { ...w, width: w.width - (useRail()?.width ?? 0) };
+}
+
 export function useHinge(): Hinge {
   const [h, setH] = useState<Hinge>(currentHinge);
   useEffect(() => watchHinge(setH), []);
@@ -26,7 +41,7 @@ export function useHinge(): Hinge {
 }
 
 export function useLayout(): Layout {
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useWindow();
   const hinge = useHinge();
   const tablet = width >= LAYOUT.tablet;
   const wide = width >= LAYOUT.wide;
@@ -71,9 +86,15 @@ export function Columns({ children, gap = 16, colGap = 16, style }: { children: 
  */
 export function Panes({ a, b, first = 0.5, gap = 24 }: { a: ReactNode; b: ReactNode; first?: number; gap?: number }) {
   const l = useLayout();
-  if (!l.tablet && !l.split) return <View style={{ gap }}>{a}{b}</View>;
-  if (l.split) return <View style={{ flexDirection: 'row' }}><View style={{ width: l.split.at }}>{a}</View><View style={{ width: l.split.gap }} /><View style={{ flex: 1 }}>{b}</View></View>;
-  return <View style={{ flexDirection: 'row', gap }}><View style={{ flex: first }}>{a}</View><View style={{ flex: 1 - first }}>{b}</View></View>;
+  // the same three boxes at every width, so what is typed or open in a pane stays when the phone is folded or turned
+  const side = l.tablet || !!l.split;
+  return (
+    <View style={side ? { flexDirection: 'row', gap: l.split ? 0 : gap } : { gap }}>
+      <View style={l.split ? { width: l.split.at } : side ? { flex: first } : null}>{a}</View>
+      {l.split ? <View key="hinge" style={{ width: l.split.gap }} /> : null}
+      <View key="b" style={l.split ? { flex: 1 } : side ? { flex: 1 - first } : null}>{b}</View>
+    </View>
+  );
 }
 
 /** True on a screen of the tab bar (its page ends above the bar); a pushed screen reaches the phone's bottom edge. */

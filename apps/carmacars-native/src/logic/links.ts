@@ -28,6 +28,12 @@ const NUMBER = '[A-Za-z]{1,4}-[0-9A-Za-z]{1,12}';
 export const PORTAL = /^\/(staff|staff-restore|admin|owner|investor|account|partners)(\/|$)/;
 /** The app's screen of a portal page: its path and query, without the #part. */
 export const screenHref = (full: string): string => `/s?path=${encodeURIComponent(full.split('#')[0] ?? full)}`;
+/** The person's own Messages page is the app's Messages screen (with the tab bar), not the website's page: for one with a
+ *  single portal only, because that screen shows the conversations of the portal they work in. */
+export function ownMessages(href: string, roles: { admin?: boolean; va?: boolean; field?: boolean; owner?: boolean } | null | undefined): string {
+  if (!roles || roles.admin || roles.va || roles.field) return href;
+  return href === screenHref(roles.owner ? '/owner/messages' : '/account/messages') ? '/inbox' : href;
+}
 const TRIP_PAGES: Record<string, string> = { checkout: 'sign', sign: 'sign', pay: 'pay', verify: 'verify', pickup: 'checkin', returned: 'checkout', extend: 'extend' };
 
 /** A path of the site from a link, or null for anything else (another site, a script URL, a path with odd characters). */

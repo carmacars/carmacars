@@ -24,14 +24,14 @@ export default function Returned() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const { api, open } = useApp();
   const r = useLoad<Data>(`link:returned:${token}`, () => api.call('link.returned', { params: { token } }));
-  if (r.loading) return <Screen><Busy label="Opening" /></Screen>;
-  if (!r.data) return <Screen><Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /></Screen>;
+  if (r.loading) return <Screen grouped><Busy label="Opening" /></Screen>;
+  if (!r.data) return <Screen grouped><Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /></Screen>;
   const c = r.data.claim;
   const ph = r.data.phone_display;
   const phone = ph ? <Text accessibilityRole="link" style={{ color: color.red }} onPress={() => void Linking.openURL(`tel:${ph.replace(/[^\d+]/g, '')}`)}>{ph}</Text> : null;
   const head = (t: string) => <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.sm }]}>{t}</Text>;
   return (
-    <Screen testID="returned-page">
+    <Screen testID="returned-page" grouped>
       <Stack.Screen options={{ title: "I've returned the car" }} />
       <Appear>
         {!c ? (<>{head('This link does not work')}<Text style={type.lead}>It may be incomplete. Use the link in the email or text again{phone ? <>, or call us at {phone}</> : null}.</Text></>)

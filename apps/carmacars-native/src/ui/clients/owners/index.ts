@@ -16,6 +16,7 @@ import { AppointmentForm, VisitedForm } from './OwnerStageForms';
 import { Builder } from './Builder';
 import { RecordPayment } from './RecordPayment';
 import { PartnerPayoutForm } from './PartnerPayoutForm';
+import { AdminPayoutForm } from './AdminPayoutForm';
 
 // REQ-842 slice 5 (owners): the native counterparts of the website's client components in this area, by the
 // website's id (module#Export, the id the screen route sends).
@@ -35,9 +36,10 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/owner-billing/ApproveStep.tsx#ApproveStep': ApproveStep,
   'features/owner-billing/CarTerms.tsx#CarTermsTable': CarTermsTable,
   'features/owner-billing/InvoiceActions.tsx#InvoiceActions': InvoiceActions,
-  'features/owner-billing/InvoiceEditor.tsx#InvoiceEditor': InvoiceEditor,
+  'features/owner-billing/InvoiceEditor.tsx#OwnerBillingInvoiceEditor': InvoiceEditor,
   'features/owner-billing/SetupEmail.tsx#SetupEmail': SetupEmail,
   'features/owner-billing/TermsPanel.tsx#TermsPanel': TermsPanel,
+  'features/owner/OwnerForms.tsx#PayoutForm': AdminPayoutForm,
   'features/owner-stages/OwnerStageForms.tsx#AppointmentForm': AppointmentForm,
   'features/owner-stages/OwnerStageForms.tsx#VisitedForm': VisitedForm,
   'features/partner-invoices/Builder.tsx#Builder': Builder,

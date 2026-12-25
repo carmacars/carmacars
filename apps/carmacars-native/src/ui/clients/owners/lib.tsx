@@ -79,7 +79,7 @@ export function Disclosure({ title, children, open: start = false, testID }: { t
   return (
     <View testID={testID} style={{ marginBottom: space.md }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: 'center' }}>
-        <Text style={[type.label, { color: color.red, textDecorationLine: 'underline' }]}>{title}</Text>
+        <Text style={[type.label, { color: color.red }]}>{title}</Text>
       </Pressable>
       {open ? <View style={{ gap: space.sm }}>{children}</View> : null}
     </View>

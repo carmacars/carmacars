@@ -1,4 +1,5 @@
 import type { ModelMonth } from './engine';
+import { monthWord } from '@/features/admin/words';
 
 // EBITDA by month (bars: actual months solid black, forecast grey, losses red) and closing cash (the red line, its own
 // scale on the right). Inline SVG, no library; the same figures are in the table below it and in a hidden summary.
@@ -34,9 +35,9 @@ export function ModelChart({ months, title }: { months: ModelMonth[]; title: str
         {months.map((m, i) => (i % every === 0 ? <text key={m.month} className="t" x={L + bw * (i + 0.5)} y={H - 10} textAnchor="middle">{new Date(`${m.month}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'short', year: '2-digit', timeZone: 'UTC' })}</text> : null))}
       </svg>
       <ul className="im-legend" aria-hidden="true">
-        <li><i style={{ background: 'var(--black)' }} />EBITDA, actual</li><li><i style={{ background: 'var(--grey-300)' }} />EBITDA, forecast</li><li><i style={{ background: 'var(--red-700)' }} />A loss</li><li><i style={{ background: 'var(--red-600)', height: 3 }} />Closing cash (right scale)</li>
+        <li><i className="is-actual" />EBITDA, actual</li><li><i className="is-forecast" />EBITDA, forecast</li><li><i className="is-loss" />A loss</li><li><i className="is-cash" />Closing cash (right scale)</li>
       </ul>
-      <p className="vh">{`${title}. EBITDA from ${compact(Math.min(...e))} to ${compact(Math.max(...e))} a month; closing cash lowest ${compact(low.closingCash)} in ${low.month.slice(0, 7)}, ${compact(cash[cash.length - 1] ?? 0)} at the end.`}</p>
+      <p className="vh">{`${title}. EBITDA from ${compact(Math.min(...e))} to ${compact(Math.max(...e))} a month; closing cash lowest ${compact(low.closingCash)} in ${monthWord(low.month)}, ${compact(cash[cash.length - 1] ?? 0)} at the end.`}</p>
     </figure>
   );
 }
