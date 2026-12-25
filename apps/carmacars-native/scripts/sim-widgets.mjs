@@ -57,7 +57,7 @@ if (lockOnly) {
     show(`card-${who}`);
     spawnSync('xcrun', ['simctl', 'launch', '--terminate-running-process', udid, APP], { stdio: 'ignore' });
     await sleep(20000);
-    check(['test5Card'], who, { expect, built: who !== 'late' });
+    check(['test5Card'], who, { expect, built: who !== Object.keys(CARDS)[0] });
   }
 } else {
   check(['test1HomeScreen']);

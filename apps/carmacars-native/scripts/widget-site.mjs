@@ -27,8 +27,8 @@ const live = { shift: null, job: null, claim: null, offer: null, pay: null };
 const mins = (m) => at(m / 60);
 const staff = { ...quiet, roles: { ...R, staff: true } }; const renter = { ...quiet, roles: { ...R, renter: true } };
 export const CARDS = {
-  late: ['Late back', { ...quiet, roles: { ...R, admin: true }, handovers: [hands[0]] }],
   lead: ['Your renter lead', { ...staff, live: { ...live, claim: { id: 'l1', until: mins(14), owner: false } } }],
+  late: ['Late back', { ...quiet, roles: { ...R, admin: true }, handovers: [hands[0]] }],
   job: ['Tracker install', { ...staff, live: { ...live, job: { id: 'j1', kind: 'tracker_install', at: mins(95), started: false, vehicle: '2021 Ram 1500 Sport', booking_number: null } } }],
   shift: ['On shift', { ...staff, live: { ...live, shift: { ends_at: at(5), jobs_left: 3 } } }],
   offer: ['Offer S-', { ...renter, live: { ...live, offer: { number: 'S-00031', vehicle: '2022 Honda Civic Touring', until: at(4) } } }],
