@@ -15803,6 +15803,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48_plates_present.sql (REQ-1388, hide, move and links). The draft sets: GAP
 - Done when: he has seen the side by side picture, and every car has a draft set with a count of done, needs a better photo, and missing angles.
 
+### REQ-1403 The staff assistant answers real staff questions and gets staff work done (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 21:49 UTC (the owner)
+- Owner: "The staff assistant tool is nowhere near good enough. Improve it."
+- Rule: a staff member asks in their own words, on the website or in the app, and gets the answer from live data: pickups and returns, one booking, one car, what is out, overdue or free, money owed, leads, who works, and how something is done (the guide). Common questions are understood in plain code; the model (Cloudflare Workers AI only) reads what was looked up and may say no number that is not in it. Nobody sees more than their own portal shows. A change is a card with Confirm; money out is only prepared. Every question is kept 90 days with whether it had an answer (Admins only).
+- Proof: supabase/migrations/7762_req1403_assistant_answers.sql (built, not live yet: the answers ship first, the actions with a card to confirm follow in the next release); web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts
+- Test: web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql
+- Done when: the 20 questions tried live on Dec 25 (2 answered then) are asked again live and at least 18 are answered right, each role gets its own answers and no more, and staff can extend a rental, answer a renter and close a task from the assistant with a card to confirm.
+
 ### REQ-1402 A car the owner asks to see higher leads the lists (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 21:04 UTC (the owner), about the 2019 AMG GT C

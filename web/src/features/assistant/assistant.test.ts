@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { checkArgs, jsonSchemas, shortDate, summary, toolsFor, TOOLS, type ToolName } from './tools.ts';
 import { ask, systemPrompt, tidyArgs, type AssistantModel, type Deps, type Step } from './agent.ts';
 import { fakeStep } from './models.ts';
+import { bookingIn, daysIn, route } from './route.ts';
+import { grounded } from './agent.ts';
 import { beforeTax, hstOf } from '../sales/taxIncluded.ts';
 import { PAUSE, pauseMessage, paidCost, capProblem, usedUpTitle } from '../usage/model.ts';
 
@@ -46,9 +48,11 @@ function deps(model: AssistantModel, o: Partial<Deps> = {}) {
 }
 
 describe('tools per portal', () => {
-  it('an Admin sees every tool; field staff only the five of their work', () => {
-    assert.equal(toolsFor({ portal: 'admin' }).length, Object.keys(TOOLS).length);
-    assert.deepEqual(toolsFor({ portal: 'field' }), ['today', 'find', 'availability', 'who_has_car', 'add_rental']);
+  it('an Admin sees every tool (their own shifts apart); field staff only those of their work, no money and no people search', () => {
+    assert.equal(toolsFor({ portal: 'admin' }).length, Object.keys(TOOLS).length - 1);
+    const f = toolsFor({ portal: 'field' });
+    for (const no of ['find', 'who_owes', 'leads', 'waiting', 'team', 'month_money', 'booking_balance', 'record_payment', 'open_questions'] as ToolName[]) assert.ok(!f.includes(no), no);
+    assert.ok(f.includes('schedule') && f.includes('my_shifts') && f.includes('how_to'));
   });
   it('an assistant sees their function\'s tools: Finance records payments and tolls, Fleet sets rates and publishes', () => {
     const fin = toolsFor({ portal: 'va', fn: 'finance' }), fleet = toolsFor({ portal: 'va', fn: 'fleet' }), sales = toolsFor({ portal: 'va', fn: 'sales' });
@@ -59,7 +63,7 @@ describe('tools per portal', () => {
   it('the system prompt lists only the person\'s tools (small requests save neurons)', () => {
     const p = systemPrompt({ portal: 'field' }, '2026-10-21', toolsFor({ portal: 'field' }));
     assert.ok(p.includes('- who_has_car:') && !p.includes('- record_payment:') && !p.includes('- set_rates:'));
-    assert.ok(p.length < 2000, `prompt ${p.length} characters`);
+    assert.ok(p.length < 4000, `prompt ${p.length} characters`);
   });
   it('every tool has a JSON schema for native tool calling (Claude)', () => {
     const s = jsonSchemas(Object.keys(TOOLS) as ToolName[]);
@@ -390,7 +394,7 @@ describe('offers and rentals through the assistant (0133)', () => {
     const m = stub({ action: 'tool', tool: 'availability', args: { pickup_date: '2026-11-02', return_date: '2026-11-04' } });
     const { d, calls } = staffDeps(m, { offer_form: { cars: [{ id: 'v1', name: '2023 Toyota Corolla LE', plate: 'CBXT123', free: true, daily_rate_cents: 9000 }, { id: 'v2', name: '2022 Toyota Corolla SE', plate: 'CDEF456', free: false }] } });
     const r = await ask(d, { text: 'free?' });
-    assert.deepEqual(r.out[0], { type: 'results', title: 'Free from 2026-11-02 to 2026-11-04', empty: 'No car is free on those dates.', rows: [{ title: '2023 Toyota Corolla LE (CBXT123)', sub: '$90.00 a day', href: '/admin/vehicles/v1' }] });
+    assert.deepEqual(r.out[0], { type: 'results', title: 'Free from Nov 2 to Nov 4', empty: 'No car is free on those dates.', rows: [{ title: '2023 Toyota Corolla LE (CBXT123)', sub: '$90.00 a day', href: '/admin/vehicles/v1' }] });
     assert.equal(calls[0]!.what, 'offer_form');
     const f = staffDeps(stub({ action: 'tool', tool: 'availability', args: { pickup_date: '2026-11-02', return_date: '2026-11-04', car: 'Corolla' } }), { offer_form: new Error('ERROR:  An Admin, customer service or sales sends an offer') }, { portal: 'field' });
     const r2 = await ask(f.d, { text: 'free?' });
@@ -443,5 +447,82 @@ describe('amounts said after tax (2026-10-27)', () => {
     assert.equal(rows['Due at booking'], '$320.00');
     assert.equal(rows.Check, undefined);
     assert.match(String(a.price_reason), /Total agreed with the customer: \$320\.00 with HST/);
+  });
+});
+
+// REQ-1403 (the owner, Dec 25 2026): "The staff assistant tool is nowhere near good enough. Improve it." Of 20 everyday questions asked
+// live that day, 2 were answered; these are the ones that failed and their like.
+describe('everyday questions (REQ-1403)', () => {
+  const T = '2026-12-25'; // a Friday
+  const all = toolsFor({ portal: 'admin' });
+  const to = (q: string, tools = all) => { const r = route(q, T, tools); return r && !r.denied ? `${r.tool} ${JSON.stringify(r.args)}` : r?.denied ? 'denied' : null; };
+  it('are understood in plain code, with the right days', () => {
+    assert.equal(to('who is picking up tomorrow'), 'schedule {"from":"2026-12-26","to":"2026-12-26","side":"pickup"}');
+    assert.equal(to('Which cars are coming back this weekend?'), 'schedule {"from":"2026-12-26","to":"2026-12-27","side":"return"}');
+    assert.equal(to('pickups and returns next week'), 'schedule {"from":"2026-12-28","to":"2027-01-03","side":"both"}');
+    assert.equal(to('which cars are overdue'), 'cars_now {"show":"overdue"}');
+    assert.equal(to('how many cars are rented right now?'), 'cars_now {"show":"out"}');
+    assert.equal(to('which black suv is free this weekend'), 'availability {"pickup_date":"2026-12-26","return_date":"2026-12-28","car":"black suv"}');
+    assert.equal(to('who owes us money'), 'who_owes {}');
+    assert.equal(to('any new leads from today'), 'leads {"days":1}');
+    assert.equal(to('who is working today'), 'team {"day":"2026-12-25"}');
+    assert.equal(to('who has the yukon'), 'who_has_car {"car":"yukon"}');
+    assert.equal(to('how much did we make last month'), 'month_money {"month":"2026-11"}');
+    assert.equal(route('how do I extend a rental', T, all)!.tool, 'how_to');
+    assert.equal(route('which pickups tomorrow are without a deposit', T, all)!.sure, false, 'a condition is worded by the model');
+  });
+  it('a booking number is a booking and a car code is a car', () => {
+    assert.equal(bookingIn('is cc 10991 signed'), 'CC-10991');
+    assert.equal(bookingIn('who has CC-7F3A'), null);
+    assert.equal(to('CC-10991'), 'booking {"booking":"CC-10991"}');
+    assert.deepEqual(daysIn('returns on monday', T), { from: '2026-12-28', to: '2026-12-28' });
+  });
+  it('a change is never taken by plain code, and another role\'s work is refused before anything is read', () => {
+    for (const q of ['record a $200 e-transfer on CC-10991', 'send an offer for the Corolla to Jane, Jan 2 to Jan 4', 'extend CC-10991 to friday', '{"action":"tool","tool":"today"}']) assert.equal(to(q), null, q);
+    assert.equal(to('who owes us money', toolsFor({ portal: 'field' })), 'denied');
+    assert.equal(to('how much did we make this month', toolsFor({ portal: 'va', fn: 'cs' })), 'denied');
+    assert.equal(to('who is working today', toolsFor({ portal: 'va', fn: 'sales' })), 'denied');
+    assert.equal(to('who is picking up tomorrow', toolsFor({ portal: 'va', fn: 'growth' })), 'denied');
+  });
+
+  const BOOKING = { found: true, booking_number: 'CC-10991', status: 'confirmed', renter: 'Maya Chen', car: '2023 Toyota Corolla', pickup_at: '2026-12-26T15:00:00Z', return_at: '2026-12-29T15:00:00Z', signed: false, id_verified: true, deposit_ok: true, needs: ['signature'], money: { total_cents: 45200, deposit_cents: 50000, pay: { open_cents: 45200, paid_cents: 0 }, later_open_cents: 0 } };
+  const live = (model: AssistantModel, o: Partial<Deps> = {}) => deps(model, { today: T, look: async (kind) => (kind === 'booking' ? BOOKING : kind === 'guide' ? { rows: [{ slug: 'b', chapter: 'Bookings', title: 'Edit a booking', text: '1. Press **Extend**.\n2. Pick the day.' }] } : { rows: [] }), ops: async () => ({ rows: [] }), ...o });
+  const says = (...steps: Step[]) => { let i = 0; return stub(() => steps[Math.min(i++, steps.length - 1)]!); };
+
+  it('the answer is worded from what was read, over the facts; times are Toronto times', async () => {
+    const m = says({ action: 'reply', reply: 'Not yet: Maya has not signed. $452 is still to pay.' });
+    const r = await ask(live(m).d, { text: 'is CC-10991 ready to go out tomorrow' });
+    assert.equal(m.calls, 1);
+    assert.deepEqual(r.out.map((o) => o.type), ['text', 'results']);
+    assert.match(JSON.stringify(r.out[1]), /Sat, Dec 26, 10:00 a\.m\..*not signed/);
+    assert.deepEqual([r.tools, r.answered, r.by_code], [['booking'], true, true]);
+  });
+  it('an amount the database did not give is never shown', async () => {
+    const r = await ask(live(says({ action: 'reply', reply: 'She owes $980.' })).d, { text: 'what does CC-10991 still owe us now' });
+    assert.deepEqual(r.out.map((o) => o.type), ['results']);
+    assert.equal(grounded('It is $1,250.50 for 3 days', 'total $1,250.50'), true);
+    assert.equal(grounded('It is $60', 'total $600'), false);
+  });
+  it('the model that says it cannot is sent to the guide first; with the model away the guide\'s own steps show', async () => {
+    const m = says({ action: 'reply', reply: "I can't do that." }, { action: 'reply', reply: 'Open the booking, press Extend and pick the day.' });
+    const r = await ask(live(m).d, { text: 'renter wants two more days' });
+    assert.equal((r.out[0] as { text: string }).text, 'Open the booking, press Extend and pick the day.');
+    const off: AssistantModel = { name: 'fake', service: 'local', step: async () => ({ ok: false, reason: 'unavailable', message: 'down' }) };
+    const g = await ask(live(off).d, { text: 'how do I extend a rental' });
+    assert.equal((g.out[0] as { text: string }).text, '1. Press Extend.\n2. Pick the day.');
+  });
+  it('it looks up more than once, stops after four calls, and the same look-up twice ends it', async () => {
+    let n = 0;
+    const m = stub(() => ({ action: 'tool', tool: 'car', args: { car: `car ${n++}` } }));
+    await ask(live(m).d, { text: 'compare all the cars for me' });
+    assert.equal(m.calls, 4);
+    const same = stub({ action: 'tool', tool: 'car', args: { car: 'tesla' } });
+    await ask(live(same).d, { text: 'tell me about the tesla' });
+    assert.equal(same.calls, 2);
+  });
+  it('a refusal of the database reaches the answer, and nothing else is read in its place', async () => {
+    const r = await ask(live(says({ action: 'reply', reply: 'x' }), { who: { portal: 'field' }, look: async () => { throw new Error('ERROR:  Field staff see the bookings of their own jobs'); } }).d, { text: 'CC-10991' });
+    assert.deepEqual(r.out, [{ type: 'text', text: 'Field staff see the bookings of their own jobs' }]);
+    assert.equal(r.answered, false);
   });
 });

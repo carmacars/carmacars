@@ -45,6 +45,20 @@ export const SCHEMAS = {
   availability: z.object({ pickup_date: date, return_date: date, car: text(2, 80).optional() }).strict(),
   who_has_car: z.object({ car: text(2, 80) }).strict(),
   owner_balance: z.object({ owner: text(2, 80) }).strict(),
+  // REQ-1403: reads of answers.ts
+  schedule: z.object({ from: date, to: date.optional(), side: z.enum(['pickup', 'return', 'both']).default('both') }).strict(),
+  cars_now: z.object({ show: z.enum(['out', 'overdue', 'free', 'shop']) }).strict(),
+  booking: z.object({ booking: text(4, 30) }).strict(),
+  car: z.object({ car: text(2, 80) }).strict(),
+  who_owes: z.object({}).strict(),
+  leads: z.object({ days: z.coerce.number().int().min(1).max(365).optional() }).strict(),
+  waiting: z.object({}).strict(),
+  team: z.object({ day: date.optional() }).strict(),
+  month_money: z.object({ month: z.string().regex(/^\d{4}-\d{2}$/, 'a month like 2026-10').optional() }).strict(),
+  my_shifts: z.object({}).strict(),
+  how_to: z.object({ question: text(3, 300) }).strict(),
+  policy: z.object({ question: text(3, 300) }).strict(),
+  open_questions: z.object({}).strict(),
   draft_message: z.object({ to: z.enum(['renter', 'owner']), name: text(2, 80), text: text(10, 1500), booking: text(3, 30).optional() }).strict(),
   // changes (a card first, then Confirm)
   record_payment: z.object({
@@ -85,7 +99,20 @@ export type Args<T extends ToolName> = z.infer<(typeof SCHEMAS)[T]>;
 export interface ToolDef { name: ToolName; change: boolean; about: string; args: string }
 export const TOOLS: Record<ToolName, ToolDef> = {
   today: { name: 'today', change: false, about: 'What needs doing today (To do, my tasks, pickups and returns)', args: '{}' },
-  find: { name: 'find', change: false, about: 'Find a booking, renter, owner, car, owner invoice or toll notice', args: '{"kind": "booking|renter|owner|car|invoice|toll", "q": "words, a number, a plate or a car code (CC-7F3A)"}' },
+  find: { name: 'find', change: false, about: 'Search by a name, email, phone, plate or number: a renter, their bookings, an owner, an owner invoice, a toll notice', args: '{"kind": "booking|renter|owner|car|invoice|toll", "q": "the name or number only, never a status or a date"}' },
+  schedule: { name: 'schedule', change: false, about: 'Pickups and returns on a day or between two days, with what each still needs and who does it', args: '{"from": "YYYY-MM-DD", "to"?: "YYYY-MM-DD", "side"?: "pickup|return|both"}' },
+  cars_now: { name: 'cars_now', change: false, about: 'Cars at this moment: out on rent, overdue, free or in the shop, with how many', args: '{"show": "out|overdue|free|shop"}' },
+  booking: { name: 'booking', change: false, about: 'All facts of one booking by its number (CC-10991: letters, then five digits): renter, car, dates, signed, ID, deposit, paid, extension, field jobs', args: '{"booking": "CC-10991"}' },
+  car: { name: 'car', change: false, about: 'All facts of a car: rates, who has it, next booking, kilometres, plate, listing, expiry dates', args: '{"car": "model, plate or car code (CC-7F3A: four letters or digits)"}' },
+  who_owes: { name: 'who_owes', change: false, about: 'Every renter with a payment overdue, and how much', args: '{}' },
+  leads: { name: 'leads', change: false, about: 'Open sales leads, newest first', args: '{"days"?: how many days back}' },
+  waiting: { name: 'waiting', change: false, about: 'Calls and messages nobody answered yet', args: '{}' },
+  team: { name: 'team', change: false, about: 'Who works now and the shifts of a day', args: '{"day"?: "YYYY-MM-DD"}' },
+  month_money: { name: 'month_money', change: false, about: 'Money received and paid out in a month', args: '{"month"?: "YYYY-MM"}' },
+  my_shifts: { name: 'my_shifts', change: false, about: 'My booked shifts and the open ones I can take', args: '{}' },
+  how_to: { name: 'how_to', change: false, about: 'How something is done in the portal, from the staff guide: any "how do I", "where do I" or "what do I do when"', args: '{"question": "the question"}' },
+  policy: { name: 'policy', change: false, about: 'Our rental rules: age, licence, deposit, cancellation, fuel, kilometres, late return, pets, borders', args: '{"question": "the question"}' },
+  open_questions: { name: 'open_questions', change: false, about: 'What staff asked this assistant that it could not answer', args: '{}' },
   availability: { name: 'availability', change: false, about: 'Which cars are free for dates, or whether one car is', args: '{"pickup_date": "YYYY-MM-DD", "return_date": "YYYY-MM-DD", "car"?: "name or plate"}' },
   who_has_car: { name: 'who_has_car', change: false, about: 'Who has a car right now and when it is due back', args: '{"car": "name or plate"}' },
   booking_balance: { name: 'booking_balance', change: false, about: 'What a renter owes on a booking: the rental, fees and later charges still open, and the deposit', args: '{"booking"?: "number", "customer"?: "renter name, email or phone"}' },
@@ -106,14 +133,16 @@ export const TOOLS: Record<ToolName, ToolDef> = {
 /** The tools a person sees in their portal: only these go into the request (a short prompt saves neurons). The
  *  database checks each again, so this list is for focus, not for safety. */
 export function toolsFor(w: Who): ToolName[] {
-  if (w.portal === 'admin') return Object.keys(TOOLS) as ToolName[];
-  if (w.portal === 'field') return ['today', 'find', 'availability', 'who_has_car', 'add_rental'];
-  const common: ToolName[] = ['today', 'find', 'create_task', 'draft_message'];
+  if (w.portal === 'admin') return (Object.keys(TOOLS) as ToolName[]).filter((t) => t !== 'my_shifts');
+  if (w.portal === 'field') return ['today', 'schedule', 'cars_now', 'booking', 'car', 'availability', 'who_has_car', 'my_shifts', 'how_to', 'policy', 'add_rental'];
+  const common: ToolName[] = ['today', 'how_to', 'policy', 'car', 'availability', 'find', 'create_task', 'draft_message'];
+  // what each function's own pages show (Bookings now, the booking page, Overdue payments, Leads, Unanswered, Finance)
+  const now: ToolName[] = ['schedule', 'cars_now', 'booking'];
   switch (w.fn) {
-    case 'finance': return [...common, 'owner_balance', 'booking_balance', 'record_payment', 'send_payment_link', 'confirm_toll'];
-    case 'fleet': return [...common, 'availability', 'who_has_car', 'publish_car', 'mark_insured', 'set_rates', 'add_rental'];
-    case 'cs': return [...common, 'availability', 'who_has_car', 'create_offer', 'book_offer_now', 'add_rental', 'booking_balance', 'record_payment', 'send_payment_link', 'publish_car'];
-    case 'sales': return [...common, 'availability', 'create_offer', 'book_offer_now', 'add_rental', 'booking_balance', 'send_payment_link'];
+    case 'finance': return [...common, ...now, 'who_owes', 'month_money', 'owner_balance', 'booking_balance', 'record_payment', 'send_payment_link', 'confirm_toll'];
+    case 'fleet': return [...common, ...now, 'who_owes', 'who_has_car', 'publish_car', 'mark_insured', 'set_rates', 'add_rental'];
+    case 'cs': return [...common, ...now, 'who_owes', 'leads', 'waiting', 'who_has_car', 'create_offer', 'book_offer_now', 'add_rental', 'booking_balance', 'record_payment', 'send_payment_link', 'publish_car'];
+    case 'sales': return [...common, ...now, 'leads', 'create_offer', 'book_offer_now', 'add_rental', 'booking_balance', 'send_payment_link'];
     default: return common;
   }
 }

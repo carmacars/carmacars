@@ -91,9 +91,16 @@ export async function runAssistant(i: AskInput): Promise<Out[]> {
     find: async (kind, q) => (await door<{ rows: Array<Record<string, unknown>> }>(i.userId, 'ops_read', 'assistant_find', { portal: i.portal, kind, q, ...extra }, i.aal)).rows,
     available: async (from, to) => (await rpc('search_available', { p_pickup: torontoInstant(from, '10:00'), p_return: torontoInstant(to, '10:00'), p_filters: {} as Json }, { role: 'anon' })) as unknown as Array<Record<string, unknown>>,
     staff: async (what, p) => door<Record<string, unknown>>(i.userId, 'ops_read', what, { ...p, ...extra }, i.aal),
+    look: (kind, p) => door<Record<string, unknown>>(i.userId, 'ops_read', 'assistant_look', { portal: i.portal, ...p, kind, ...extra }, i.aal),
+    ops: (name, p) => door<Record<string, unknown>>(i.userId, name === 'my_shifts' ? 'field_read' : name === 'finance_dashboard' ? (i.portal === 'admin' ? 'admin_read' : 'va_read') : 'ops_read', name, { ...p, ...extra }, i.aal),
+    policy: async (q) => { const c = await import('@/server/chat'); return (await import('@/features/chat/agent')).knownAnswer(await c.chatFacts(), { text: q, history: [] })?.reply ?? null; },
     propose: async (p) => door<{ id: string; summary: string; details?: Details }>(i.userId, 'ops_do', 'assistant_propose', { portal: i.portal, tool: p.tool, name: p.name, args: p.args, summary: p.summary, details: p.details ?? null, ...extra }, i.aal)
   };
-  return (await ask(deps, { text: i.text, history: i.history })).out;
+  const t0 = Date.now();
+  const r = await ask(deps, { text: i.text, history: i.history });
+  // 7762: each question and whether it had an answer, so the gaps show ("What could you not answer?", Admins)
+  await door(i.userId, 'ops_do', 'assistant_log', { portal: i.portal, question: i.text, tools: r.tools, answered: r.answered, by_code: r.by_code, ms: Date.now() - t0, ...extra }, i.aal).catch(() => undefined);
+  return r.out;
 }
 
 /** Confirm or cancel a card: the stored action runs through the door as the person (app.assistant_confirm). */

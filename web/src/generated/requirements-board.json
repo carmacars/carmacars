@@ -13000,6 +13000,16 @@
   "test": "supabase/tests/99_r48_plates_present.sql (REQ-1388, hide, move and links). The draft sets: GAP"
  },
  {
+  "id": "REQ-1403",
+  "title": "The staff assistant answers real staff questions and gets staff work done (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 21:49 UTC (the owner)",
+  "done_when": "the 20 questions tried live on Dec 25 (2 answered then) are asked again live and at least 18 are answered right, each role gets its own answers and no more, and staff can extend a rental, answer a renter and close a task from the assistant with a card to confirm.",
+  "reason": "migrations/7762_req1403_assistant_answers.sql (built, not live yet: the answers ship first, the actions with a card to confirm follow in the next release); web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts",
+  "test": "web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql"
+ },
+ {
   "id": "REQ-1402",
   "title": "A car the owner asks to see higher leads the lists (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

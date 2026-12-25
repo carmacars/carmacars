@@ -151,6 +151,34 @@ select test.eq('who has a car: field staff see it too', (app.assistant_find(test
 select test.lives('through the door, as the person', $$select app.door(test.id('ug_field'), '', 'ops_read', 'assistant_find', '{"portal": "field", "kind": "car", "q": "corolla"}')$$);
 select test.eq('the assistant''s gate tells the panel whether it is on', (app.door(test.id('ug_cs'), '', 'ops_read', 'usage_gate', '{"portal": "va", "service": "workers_ai"}') ? 'assistant_enabled'), true);
 
+-- REQ-1403 (7762): the facts the assistant reads, each within the person's portal and function; the record of questions
+select test.mk_user('ug_sales', 'va', 'sales');
+select test.mk_user('ug_growth', 'va', 'growth');
+select test.mk_booking('UG-90001', 'UGV1', 'ug_rita', '2027-03-06 10:00', '2027-03-09 10:00', 'confirmed');
+create function pg_temp.look(p_who text, p_portal text, p jsonb) returns jsonb language sql as $$
+  select app.door(test.id(p_who), '', 'ops_read', 'assistant_look', p || jsonb_build_object('portal', p_portal)) $$;
+select test.eq('pickups of a day: the booking, its Toronto time and what it still needs', (select (r ->> 'booking_number') || ' ' || (r ->> 'side') || ' ' || ((r ->> 'at')::timestamptz at time zone 'America/Toronto')::text || ' ' || (r -> 'needs' ? 'nobody')::text
+  from jsonb_array_elements(pg_temp.look('ug_admin', 'admin', '{"kind": "schedule", "from": "2027-03-06"}') -> 'rows') r where r ->> 'booking_number' = 'UG-90001'), 'UG-90001 pickup 2027-03-06 10:00:00 true');
+select test.eq('its return on the last day of a range', (select r ->> 'side' from jsonb_array_elements(pg_temp.look('ug_cs', 'va', '{"kind": "schedule", "from": "2027-03-08", "to": "2027-03-09"}') -> 'rows') r where r ->> 'booking_number' = 'UG-90001'), 'return');
+select test.eq('Fleet and field staff read a first name only', (select string_agg(distinct r ->> 'renter', ',') from (select 'ug_fleet' u, 'va' p union all select 'ug_field', 'field') w,
+  lateral jsonb_array_elements(pg_temp.look(w.u, w.p, '{"kind": "schedule", "from": "2027-03-06"}') -> 'rows') r where r ->> 'booking_number' = 'UG-90001'), 'Ug');
+select test.throws('a schedule is two months at most', $$select pg_temp.look('ug_admin', 'admin', '{"kind": "schedule", "from": "2027-01-01", "to": "2027-06-01"}')$$, 'two months');
+select test.eq('a booking typed without its dash: money and contact for an Admin and customer service', (select bool_and(v ? 'money' and v ? 'phone' and v ->> 'renter' = 'Ug Rita') from (select pg_temp.look('ug_admin', 'admin', '{"kind": "booking", "q": "ug90001"}') v
+  union all select pg_temp.look('ug_cs', 'va', '{"kind": "booking", "q": "UG-90001"}')) x), true);
+select test.eq('Fleet: no money, no contact, a first name', (select not (v ? 'money' or v ? 'phone' or v ? 'email') and v ->> 'renter' = 'Ug' from (select pg_temp.look('ug_fleet', 'va', '{"kind": "booking", "q": "UG-90001"}') v) x), true);
+select test.throws('Sales: only what the staff booking page opens for Sales', $$select pg_temp.look('ug_sales', 'va', '{"kind": "booking", "q": "UG-90001"}')$$, 'requests and offers only');
+select test.throws('field staff: only the bookings of their own jobs', $$select pg_temp.look('ug_field', 'field', '{"kind": "booking", "q": "UG-90001"}')$$, 'own jobs');
+select test.throws('Growth: no bookings', $$select pg_temp.look('ug_growth', 'va', '{"kind": "schedule", "from": "2027-03-06"}')$$, 'Bookings are for');
+select test.throws('who works: an Admin only', $$select pg_temp.look('ug_cs', 'va', '{"kind": "team"}')$$, 'Only an Admin');
+select test.eq('a car by its words: rates and next booking; expiry dates and the policy for Fleet, not for customer service',
+  (select (f -> 'rates' ->> 'daily') || ' ' || (f -> 'next' ->> 'booking_number') || ' ' || (f ? 'on_policy')::text || ' ' || (c ? 'on_policy' or c ? 'expiries')::text
+     from (select pg_temp.look('ug_fleet', 'va', '{"kind": "car", "q": "2023 corolla"}') -> 'rows' -> 0 f, pg_temp.look('ug_cs', 'va', '{"kind": "car", "q": "ugcar1"}') -> 'rows' -> 0 c) x), '10000 UG-90001 true false');
+select test.eq('a question is kept with whether it had an answer', (app.door(test.id('ug_cs'), '', 'ops_do', 'assistant_log', '{"portal": "va", "question": "when is the car wash open", "tools": ["how_to"], "answered": false}') ->> 'ok')::boolean, true);
+select test.eq('an Admin reads what had no answer', (select r ->> 'question' from jsonb_array_elements(pg_temp.look('ug_admin', 'admin', '{"kind": "questions"}') -> 'rows') r limit 1), 'when is the car wash open');
+select test.throws('nobody else does', $$select pg_temp.look('ug_cs', 'va', '{"kind": "questions"}')$$, 'Only an Admin');
+select test.eq('only the server calls these', has_function_privilege('authenticated', 'app.assistant_look(uuid, jsonb)', 'execute') or has_function_privilege('anon', 'app.assistant_log(uuid, jsonb)', 'execute')
+  or has_table_privilege('anon', 'public.assistant_questions', 'select') or has_table_privilege('authenticated', 'public.assistant_questions', 'insert'), false);
+
 -- ================================================================ 8. changes: a card first, Confirm runs it through the same door as the screen
 create temp table ug_a (k text primary key, id uuid);
 grant all on ug_a to public;
