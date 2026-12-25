@@ -783,7 +783,8 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .footer-contact li > span:only-child { font-size: var(--fs-sm); color: var(--grey-300); margin-top: 0; }
 /* inside a portal: one short footer line (portal cleanup, October 23, 2026) */
 .site-footer--portal { padding-block: var(--s-5); }
-html:has(.footer-portal) { background: var(--black); } /* a short page on an iPad: the footer runs to the bottom of the screen, no white band under it */
+html:has(.footer-portal) { background: var(--bg); } /* REQ-1307: light while the page still loads: a portal opened by its address flashed black */
+html:has(.footer-portal):has(#main h1) { background: var(--black); } /* a short page on an iPad: the footer runs to the bottom of the screen, no white band under it */
 .footer-portal { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-4); font-size: var(--fs-xs); color: var(--grey-400); }
 .footer-portal a, .footer-portal .footer-btn { color: var(--white); font-size: var(--fs-xs); text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
 .footer-portal a:hover, .footer-portal .footer-btn:hover { text-decoration: underline; text-decoration-color: var(--red-600); text-underline-offset: 4px; }

@@ -233,15 +233,16 @@ migrate() {
     [ "$count" = 0 ] && settings_defaults
     log "applying $name"
     # The file and its history row in one call: one implicit transaction, so a failure leaves nothing behind.
-    # REQ-1059 (Dec 12): a table lock is waited for at most 5 s (lock_timeout). A migration that waits on a busy table
+    # REQ-1059 (Dec 12): a table lock is waited for at most 2 s (lock_timeout). A migration that waits on a busy table
     # behind live reads otherwise queues every later read of that table behind it (train 4u, Dec 12 03:30 UTC: staff pages
-    # and the connector timed out). It gives up, rolls back whole and is tried again a few seconds later, up to 6 times.
+    # and the connector timed out). It gives up, rolls back whole and is tried again a few seconds later, up to 12 times.
+    # Dec 25: it was 5 s, as long as a visitor's page may take, so a page behind the wait failed (4z99, 7648). It stays well under that.
     local tmp err try=1; tmp=$(mktemp); err=$(mktemp)
-    { printf "set local lock_timeout = '5s';\n"; cat "$f"; printf '\n;\ninsert into supabase_migrations.schema_migrations (version, name) values (%s, %s);\n' "'$v'" "'$name'"; } > "$tmp"
+    { printf "set local lock_timeout = '2s';\n"; cat "$f"; printf '\n;\ninsert into supabase_migrations.schema_migrations (version, name) values (%s, %s);\n' "'$v'" "'$name'"; } > "$tmp"
     until sbq_file "$tmp" > /dev/null 2> "$err"; do
-      if grep -qi 'lock timeout' "$err" && [ "$try" -lt 6 ]; then
-        log "  $name waited over 5 s for a table lock: rolled back, trying again ($try of 5)"
-        try=$((try + 1)); sleep $((try * 3)); continue
+      if grep -qi 'lock timeout' "$err" && [ "$try" -lt 12 ]; then
+        log "  $name waited over 2 s for a table lock: rolled back, trying again ($try of 11)"
+        try=$((try + 1)); sleep $((try < 5 ? try * 2 : 10)); continue
       fi
       cat "$err" >&2; rm -f "$tmp" "$err"
       die "Migration $name failed and was rolled back; later migrations were not run"
