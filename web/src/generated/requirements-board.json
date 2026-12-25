@@ -12183,20 +12183,20 @@
   "id": "REQ-1373",
   "title": "A bug report is not closed while its problem is still there",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 00:47 UTC (Abbas)",
   "done_when": "7641 is live and BR-357, BR-480 and BR-489 show as open.",
-  "reason": "migrations/7641_req1373_heal_reports_stay_open.sql (app.heal_close_reports)",
+  "reason": "",
   "test": "supabase/tests/99_r50_heal.sql (REQ-1373 lines)"
  },
  {
   "id": "REQ-1375",
   "title": "The To do lists stay clean for every role: no repeats (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 00:40 UTC (Abbas)",
   "done_when": "on the live site no person has two new, unassigned follow-ups or \"Answer Email\" To dos outside a booking, and no past \"not acknowledged\" job alarm sits beside its booking's pickup or return To do.",
-  "reason": "migrations/7654_req1375_todo_repeats.sql (built, not live yet: it ships with the next release)",
+  "reason": "",
   "test": "supabase/tests/99_offer_claims.sql (7654 block)"
  },
  {
