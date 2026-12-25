@@ -1376,8 +1376,8 @@
   "status": "in progress",
   "asked": "Nov 25 21:58",
   "done_when": "tests and builds run on GitHub runners.",
-  "reason": "infra/vps/scripts/install-ci-runner.sh (runner on our server); .github/workflows/ci.yml:99 (CI jobs on vars.CI_RUNNER), nightly.yml:23 and every scheduled workflow on vars.OPS_RUNNER (scripts/check-scheduled-runner.mjs); docs/runbooks/ci-runner.md; docs/ci-failure-roots.md:33....",
-  "test": ""
+  "reason": "infra/vps/scripts/install-ci-runner.sh (runner on our server); .github/workflows/ci.yml:99 (CI jobs on vars.CI_RUNNER), nightly.yml:23 and every scheduled workflow on vars.OPS_RUNNER (scripts/check-scheduled-runner.mjs); docs/runbooks/ci-runner.md; infra/vps/scripts/ci-runner-...",
+  "test": "web/src/lib/deploy-scripts.test.ts (the job guard); a full run on our runner is still to come"
  },
  {
   "id": "REQ-089",

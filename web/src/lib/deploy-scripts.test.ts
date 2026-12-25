@@ -4,7 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '../../..');
@@ -153,4 +154,19 @@ test('the deploy builds the emails from emails/src before it loads them (the bui
   // the AI review jobs (REQ-789) only read the diff and never load an email
   const jobs = ci.replace(/^  ai-[a-z-]+:\n(?:(?:    .*|)\n)*/gm, '');
   assert.equal(jobs.split('uses: actions/checkout@v4').length - 1, jobs.split('run: node emails/build.mjs').length - 1, 'every CI job builds the emails after checkout');
+});
+
+test('our CI runner takes no job from a pull request or a fork (REQ-088)', () => {
+  const ours = { repository: { full_name: 'carmacars/carmacars' } };
+  const takes = (event: string, payload: object, repo = 'carmacars/carmacars') => {
+    const file = join(mkdtempSync(join(tmpdir(), 'guard-')), 'event.json');
+    writeFileSync(file, JSON.stringify(payload));
+    try { run('infra/vps/scripts/ci-runner-job-guard.sh', [], { GITHUB_REPOSITORY: repo, GITHUB_EVENT_NAME: event, GITHUB_EVENT_PATH: file }); return true; } catch { return false; }
+  };
+  for (const event of ['push', 'schedule', 'workflow_dispatch']) assert.equal(takes(event, ours), true, event);
+  assert.equal(takes('workflow_run', { ...ours, workflow_run: { head_repository: { full_name: 'carmacars/carmacars' } } }), true);
+  assert.equal(takes('workflow_run', { ...ours, workflow_run: { head_repository: { full_name: 'someone/carmacars' } } }), false);
+  for (const event of ['pull_request', 'pull_request_target', 'issue_comment', '']) assert.equal(takes(event, ours), false, event);
+  assert.equal(takes('push', { ...ours, pull_request: {} }), false);
+  assert.equal(takes('push', ours, 'someone/carmacars'), false);
 });
