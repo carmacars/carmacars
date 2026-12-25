@@ -1447,8 +1447,8 @@
     "owner_quote": "\"the AI photos are still not in the correct order and are still not generating in the right angles.\"",
     "rule": "every car gets every standard angle rendered by AI from its own photos, in the same order as the sample photos (side view first), each render really showing the angle it is labelled with. On the home pages, heroes and every card that showed a sample car, the real car's cutout is its render in the same angle as the sample photo it replaces, never another angle and never the full photo.",
     "done_when": "every live car's photos are in the sample order, each angle label matches what the render shows (checked by a vision check), a car missing an angle gets it rendered, and every home slot and sample card shows a cutout of the sample's angle.",
-    "proof": "5270 (one order, side first), 5360 (facing, size), 5370, 5400; web features/listing/r48.ts R48_ANGLES; the views are made and checked by eye on Admin > Gemini studio (REQ-743, REQ-841 rules), no image API (REQ-774). Dec 24 live: the home hero and the first cards of /cars show the side view, nose left, same size. 13 partner cars led with an inside or hood photo because the import called its first photo front left unseen: fixed by migration 7597 (app.photo_view_set, the photos of 22 cars filed by eye) and the car page part \"What each photo shows\" (web/src/features/listing/PhotoViews.tsx). Left: the owner opens the CarmaCars Chrome profile signed in to Gemini (rent@) with Claude in Chrome connected; Claude then makes every waiting view on Admin > Listings > Gemini studio.",
-    "test": "supabase/tests/99_r48_plates_present.sql (7597 block: an inside photo filed by a person never leads); retired by REQ-789 (99_photo_angles_order.sql); retired by REQ-789 (team.test.ts) (a variant never takes a taken cover); retired by REQ-789 (marketing-stuck.spec.ts) (covers of the two listings differ); retired by REQ-789 (photo-order.test.ts); web/src/features/listing/r48.test.ts (order, camera words, no side drawing for a three-quarter, the check's view words); retired by REQ-789 (slot-cars.test.ts) and retired by REQ-789 (studio-covers.test.ts) (slot to angle match); the vision check on live renders: GAP until deployed (no Gemini key here); retired by REQ-789 (99_req144_facing_size.sql) (facing recorded, mirror, cutouts turn, redo once and live, box on the cover); web/src/lib/car-fit.test.ts (the fit for several boxes, mirrored, the sample box from studio.ts); web/src/features/listing/r48.test.ts (facing words); 99_req144_facing_size.sql also runs a redo pass through the worker result (nose recorded, the cached card cover loses its mirror); retired by REQ-789 (studio-covers.test.ts) (studio covers keep mirror and box); retired by REQ-789 (99_render_queue_moves.sql) (5370: under the production settings a queued view is claimed and a stubbed Gemini answer makes it done and live; the queue state and the ops-watch To do); retired by REQ-789 (99_req144_studio_claim.sql) (5400: the not_claimed state reproduced with the worker's claim of 4 and due steps ranked ahead; the fixed claim hands out 2 studio steps of 4, oldest first; a passed side render opens the gallery, faces left and is a home cutout; stand-ins open on the side profile)",
+    "proof": "5270 (one order, side first), 5360 (facing, size), 5370, 5400; web features/listing/r48.ts R48_ANGLES; the views are made and checked by eye on Admin > Gemini studio (REQ-743, REQ-841 rules), no image API (REQ-774). Dec 24 live: the home hero and the first cards of /cars show the side view, nose left, same size. 13 partner cars led with an inside or hood photo because the import called its first photo front left unseen: fixed by migration 7602 (app.photo_view_set, the photos of 22 cars filed by eye) and the car page part \"What each photo shows\" (web/src/features/listing/PhotoViews.tsx). Left: the owner opens the CarmaCars Chrome profile signed in to Gemini (rent@) with Claude in Chrome connected; Claude then makes every waiting view on Admin > Listings > Gemini studio.",
+    "test": "supabase/tests/99_r48_plates_present.sql (7602 block: an inside photo filed by a person never leads); retired by REQ-789 (99_photo_angles_order.sql); retired by REQ-789 (team.test.ts) (a variant never takes a taken cover); retired by REQ-789 (marketing-stuck.spec.ts) (covers of the two listings differ); retired by REQ-789 (photo-order.test.ts); web/src/features/listing/r48.test.ts (order, camera words, no side drawing for a three-quarter, the check's view words); retired by REQ-789 (slot-cars.test.ts) and retired by REQ-789 (studio-covers.test.ts) (slot to angle match); the vision check on live renders: GAP until deployed (no Gemini key here); retired by REQ-789 (99_req144_facing_size.sql) (facing recorded, mirror, cutouts turn, redo once and live, box on the cover); web/src/lib/car-fit.test.ts (the fit for several boxes, mirrored, the sample box from studio.ts); web/src/features/listing/r48.test.ts (facing words); 99_req144_facing_size.sql also runs a redo pass through the worker result (nose recorded, the cached card cover loses its mirror); retired by REQ-789 (studio-covers.test.ts) (studio covers keep mirror and box); retired by REQ-789 (99_render_queue_moves.sql) (5370: under the production settings a queued view is claimed and a stubbed Gemini answer makes it done and live; the queue state and the ops-watch To do); retired by REQ-789 (99_req144_studio_claim.sql) (5400: the not_claimed state reproduced with the worker's claim of 4 and due steps ranked ahead; the fixed claim hands out 2 studio steps of 4, oldest first; a passed side render opens the gallery, faces left and is a home cutout; stand-ins open on the side profile)",
     "live_checks": [
       "sql select (app.photo_render_order())[1] = 'left'",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'photo_r48_angle_redo')",
@@ -2851,7 +2851,7 @@
     "owner_quote": "Real line is (289) 312-5991 (Quo), not 289-321-5991",
     "rule": "The number comes from site settings, never hard-coded. Quo set up with caller id, menu, text-backs, contacts, call hold and call transcripts. CarmaCars Quo, Cloudflare and GitHub accounts stay separate from Almash.",
     "done_when": "No hard-coded number in code, emails, agreements or guides.",
-    "proof": "Dec 24 2026: no copy of the number is left in the site code, the apps or the guides. The error page reads the page tag, else the number this browser saw last (web/src/lib/client-error/recover.ts), the staff contact check takes it from the same tag or the site details in the app (web/src/features/contact-guard/contact-leaks.ts), and a guide says {{support_phone}}, filled from Site settings (web/src/server/guides.ts, migration 7598). The emails use {{support_phone}}; the number in emails/src is the sample value of previews, and the App Store review form keeps one because the store asks for it. Live settings: company phone and site phone are the right number. Left: the owner in Quo: caller ID, phone menu, call transcripts and missed-call texts (Program setting phone_missed_call_text_enabled is off), and the accounts kept apart from Almash.",
+    "proof": "Dec 24 2026: no copy of the number is left in the site code, the apps or the guides. The error page reads the page tag, else the number this browser saw last (web/src/lib/client-error/recover.ts), the staff contact check takes it from the same tag or the site details in the app (web/src/features/contact-guard/contact-leaks.ts), and a guide says {{support_phone}}, filled from Site settings (web/src/server/guides.ts, migration 7603). The emails use {{support_phone}}; the number in emails/src is the sample value of previews, and the App Store review form keeps one because the store asks for it. Live settings: company phone and site phone are the right number. Left: the owner in Quo: caller ID, phone menu, call transcripts and missed-call texts (Program setting phone_missed_call_text_enabled is off), and the accounts kept apart from Almash.",
     "test": "scripts/check-text.sh (fails when the number is written in web, the apps or the guides); web/src/lib/client-error/recover.test.ts; web/src/features/academy/practice/practice.test.ts",
     "live_checks": [
       "sql select (select company_phone='+12893125991' from program_settings order by effective_from desc limit 1)",
@@ -8164,7 +8164,7 @@
     "owner_quote": "\"check all errors and bug reports, and make sure they're all addressed.\"",
     "rule": "every open bug report and every distinct site error group of the last 14 days has a cause (file and line) or \"unknown\", and is fixed with a test, closed with a reply to the reporter, or handed to the owner with the decision he must make.",
     "done_when": "each open bug report is fixed (status fixed, with a reply), already fixed, or marked as needing the owner; each error group of the last 14 days has a cause and a fix commit or a named next step; each fix has a test that fails before it.",
-    "proof": "branch be14 (not live yet). Nov 29 read: 5 open reports, 25 error clusters of the last 14 days. Already fixed before this pass: sitemap timeouts (5430), ads job timeout, marketplace retry loop and ops-watch race (ddfd7354), job locks. Fixed here: a read that the Visitors pages or the Live map catch is kept in the site's errors (web/src/lib/caught-read.ts, web/src/server/caught.ts), so BR-442 shows its cause next time. Open: BR-441 (call failure, cause unknown, needs the screenshot and a Test call), React #418 hydration on portal pages, the /cars replaceState loop, BR-7 agreement typing (REQ-201). Dec 23: BR-447 and BR-484 closed (their fixes are live). BR-479 and BR-500 had one cause, an ad blocker hiding our class names: REQ-1126. BR-503 is REQ-1280. Dec 24: one open report, BR-503, and its fix is live (REQ-1280). The error groups of 14 days each have a cause: payment start (REQ-1271, REQ-1290, live), database busy and \"Unknown error\" on sign-in (REQ-1059), React #418 (being diagnosed with the hints of REQ-1059). Fixed here: a closed card window, a card the bank declined and a foreign frame error opened false \"Website crash\" To dos (7595). Left: an Admin marks BR-503 fixed in Admin > Bug reports, and the cause of React #418.",
+    "proof": "branch be14 (not live yet). Nov 29 read: 5 open reports, 25 error clusters of the last 14 days. Already fixed before this pass: sitemap timeouts (5430), ads job timeout, marketplace retry loop and ops-watch race (ddfd7354), job locks. Fixed here: a read that the Visitors pages or the Live map catch is kept in the site's errors (web/src/lib/caught-read.ts, web/src/server/caught.ts), so BR-442 shows its cause next time. Open: BR-441 (call failure, cause unknown, needs the screenshot and a Test call), React #418 hydration on portal pages, the /cars replaceState loop, BR-7 agreement typing (REQ-201). Dec 23: BR-447 and BR-484 closed (their fixes are live). BR-479 and BR-500 had one cause, an ad blocker hiding our class names: REQ-1126. BR-503 is REQ-1280. Dec 24: one open report, BR-503, and its fix is live (REQ-1280). The error groups of 14 days each have a cause: payment start (REQ-1271, REQ-1290, live), database busy and \"Unknown error\" on sign-in (REQ-1059), React #418 (being diagnosed with the hints of REQ-1059). Fixed here: a closed card window, a card the bank declined and a foreign frame error opened false \"Website crash\" To dos (7600). Left: an Admin marks BR-503 fixed in Admin > Bug reports, and the cause of React #418.",
     "test": "supabase/tests/99_req785_crawler_errors.sql (9d, 9e); web/src/lib/caught-read.test.ts",
     "live_checks": [
       "sql select not exists (select 1 from bug_reports where status in ('new', 'triaged'))",
@@ -11374,7 +11374,7 @@
     "owner_quote": "\"we need to do Black Friday sales and email every single contact we have and tell them about our sale. And not only that, we have to give them extra rewards into their accounts, and we have to create SEO pages, AEO and GEO pages about our Black Friday sales. / Sure, yeah, you can call it a holiday sale or something. ... Every single contact is fine to email. / add in that you should be setting up promos for all future holidays and all future sales as well, and all future events, because there's a lot of events that happen in Toronto and the GTA. / holiday pricing ... as well as marketing campaigns for them with emails and rewards and social media content.\"",
     "rule": "A promo calendar sets up, ahead of time, a promo for every holiday, sale and major Toronto and GTA event: email to every contact, bonus rewards credited to accounts, SEO, AEO and GEO pages, and social posts. The first is a holiday sale. Holiday price uplift is REQ-612.",
     "done_when": "The calendar lists each event with its promo scheduled; the holiday sale email, rewards and pages are live.",
-    "proof": "supabase/migrations/5823_req669_promo_calendar.sql (calendar of every holiday, sale and GTA event; code, rewards, social draft, email to every contact not unsubscribed; /deals pages); web/src/app/deals; web/src/app/admin/marketing/promos. Checked Dec 24: the Holiday sale is live since Dec 15 (code, reward on every account, email, /deals/holiday-sale) and the later holiday promos went out by themselves. Of 19 events 8 have dates and a promo; 11 have no dates yet. 7594: the To do now names an undated event 120 days before its usual month, and the email keeps the capitals of a holiday or event name. Left: enter the dates on Admin > Marketing > Event pages when each organiser announces them; the promo then sets itself up.",
+    "proof": "supabase/migrations/5823_req669_promo_calendar.sql (calendar of every holiday, sale and GTA event; code, rewards, social draft, email to every contact not unsubscribed; /deals pages); web/src/app/deals; web/src/app/admin/marketing/promos. Checked Dec 24: the Holiday sale is live since Dec 15 (code, reward on every account, email, /deals/holiday-sale) and the later holiday promos went out by themselves. Of 19 events 8 have dates and a promo; 11 have no dates yet. 7599: the To do now names an undated event 120 days before its usual month, and the email keeps the capitals of a holiday or event name. Left: enter the dates on Admin > Marketing > Event pages when each organiser announces them; the promo then sets itself up.",
     "test": "supabase/tests/07_notifications.sql; supabase/tests/99_r50_heal.sql",
     "live_checks": [
       "sql select to_regclass('public.promo_calendar') is not null",
@@ -12347,15 +12347,15 @@
     "owner_quote": "Dec 4 10:38: \"where staff accepted an e-Transfer deposit below the 2x rule, waive the difference; never tell the renter they owe it.\" Dec 4 10:59: \"Then add that to the urgent queue then.\"",
     "rule": "For every booking where staff accepted an e-Transfer or cash deposit below the offline multiplier (program setting offline_deposit_multiplier, 2x), record a waiver of the difference with the reason \"accepted below 2x by staff\", so no screen, email, text or To do shows the renter owing it. Known on Dec 4: CC-10024 ($300 of $600), CC-10008 ($500 of $1,000), CC-10689 ($300 of $600), CC-10481 ($1,000 of $2,000; also covers CC-10580); CC-10478 to check (was its $600 already doubled?). Find the rest with a query, not by hand. The CarmaCars Admin connector needs a deposit waiver action (preview, then confirm) so this can be done without the portal. Builds on REQ-575 (waive a deposit at any point). Related: REQ-584, REQ-400.",
     "done_when": "the query finds no booking with an unwaived offline deposit shortfall; each listed booking shows the waiver and owes no deposit top-up; a test covers the waiver through the connector.",
-    "proof": "Tooling live: supabase/migrations/5575_req575_waive_deposit_any_time.sql (part waiver of an offline deposit shortfall, nothing sent to the renter); connector waive_deposit, preview then confirm (web/src/features/api-access/tools.ts:672). The waivers themselves are production data steps. Dec 24: supabase/migrations/7591_req726_short_deposits_waived.sql finds and waives every one with a query, at the deploy and every morning (app.deposit_short_waive); nobody runs it by hand. Never touched: nothing taken, a waiver asked or declined, an e-Transfer being checked. Left: the deploy of 7591; the last live check then says none is left.",
-    "test": "supabase/tests/99_req575_waive_deposit.sql (the connector waiver; section 6: 7591, what it waives and what it leaves)",
+    "proof": "Tooling live: supabase/migrations/5575_req575_waive_deposit_any_time.sql (part waiver of an offline deposit shortfall, nothing sent to the renter); connector waive_deposit, preview then confirm (web/src/features/api-access/tools.ts:672). The waivers themselves are production data steps. Dec 24: supabase/migrations/7596_req726_short_deposits_waived.sql finds and waives every one with a query, at the deploy and every morning (app.deposit_short_waive); nobody runs it by hand. Never touched: nothing taken, a waiver asked or declined, an e-Transfer being checked. Left: the deploy of 7596; the last live check then says none is left.",
+    "test": "supabase/tests/99_req575_waive_deposit.sql (the connector waiver; section 6: 7596, what it waives and what it leaves)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_waive')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5575')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5576')",
       "sql select (app.settings()).offline_deposit_multiplier >= 2",
       "sql select not exists (select 1 from bookings b where (b.status::text in ('returned','closed') or (b.status::text = 'on_rent' and b.handed_over_at < now() - interval '2 days')) and b.booking_type::text <> 'owner' and not exists (select 1 from deposit_waive_requests w where w.booking_id = b.id and w.status in ('open','declined')) and not exists (select 1 from tasks t where t.booking_id = b.id and t.task_type = 'etransfer_check' and t.status not in ('done','cancelled')) and app.deposit_state(b.id) ->> 'method' in ('e_transfer','cash') and (app.deposit_state(b.id) ->> 'taken_cents')::bigint > 0 and (app.deposit_state(b.id) ->> 'owed_cents')::bigint > 0)",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7591')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7596')"
     ]
   },
   {
@@ -12483,7 +12483,7 @@
     "owner_quote": "\"Build first, from section A: an Admin override for the owner Schedule A gate and a deposit-waive action (portal and connector), then record the waiting bookings at the listed times.\" Earlier the same day, for the Jetta DJLJ176: \"Owner said yes to all.\"",
     "rule": "a car whose owner has not signed the master agreement or its Schedule A entry (sign first, 3800) stays unpublished and undelivered, but an Admin can record a pickup, a return or a past trip on it with the booking page's Override and record (staff ask, an Admin approves), or the connector's override_handover and record_past_trip, with a logged reason.",
     "done_when": "an Admin can record handovers on these cars with a logged reason, and every waiting booking (CC-10689, CC-10608, CC-10468, CC-10741) is recorded at the times listed, deposits waived where staff accepted less or none.",
-    "proof": "supabase/migrations/5620_req733_owner_sign_override.sql (owner_sign blocker, Override and record, connector override_handover and record_past_trip); web/src/features/api-access/tools.ts. Dec 24: CC-10689, CC-10608, CC-10468 and CC-10741 are all recorded as returned live; CC-10689's deposit is settled by REQ-726 (7591). Left: an Admin opens Admin > Bookings > CC-10608 > Money > Waive the deposit (its card hold was never placed) and confirms the recorded times are the listed ones.",
+    "proof": "supabase/migrations/5620_req733_owner_sign_override.sql (owner_sign blocker, Override and record, connector override_handover and record_past_trip); web/src/features/api-access/tools.ts. Dec 24: CC-10689, CC-10608, CC-10468 and CC-10741 are all recorded as returned live; CC-10689's deposit is settled by REQ-726 (7596). Left: an Admin opens Admin > Bookings > CC-10608 > Money > Waive the deposit (its card hold was never placed) and confirms the recorded times are the listed ones.",
     "test": "web/src/features/api-access/tools.test.ts; supabase/tests/99_r50ow_sign_first.sql",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'override_label')",
@@ -14062,8 +14062,8 @@
     "owner_quote": "\"These shouldn't be manual taps for any owner, ever.\"",
     "rule": "statement approval and bank verification are never a manual tap for any owner. A car whose terms are not in force yet (Schedule A not signed, terms waiting on an Admin) never holds a statement; its fees start once the owner signs. Owner bank details are used as soon as they are saved (6627). Only the owner's own steps (sign, bank, invoice option) can hold a payout.",
     "done_when": "6750 and 6627 are live, Karan's ST-1024 approves itself within 10 minutes with no click, and no owner payout waits on an Admin verify.",
-    "proof": "supabase/migrations/6750_req1127_no_manual_owner_taps.sql (app.owner_statement_problems: no_fee_terms only for a car with a signed Vehicle Schedule; a car whose terms are not in force yet never holds the statement); 6627 (bank details in use on save for every owner, backfill). Dec 24: the statement that was held (ST-1024) was replaced by ST-1035, approved and paid Dec 24 with no click; the owners still held wait on their own step (an unsigned schedule, no bank account). To dos that still asked for a tap close by themselves: supabase/migrations/7592_req1127_owner_payout_todos_close.sql.",
-    "test": "supabase/tests/99_r48rw_owner_money.sql section M (6750 lines); supabase/tests/99_airwallex_payouts.sql (7592: which To dos close, no payout changes)",
+    "proof": "supabase/migrations/6750_req1127_no_manual_owner_taps.sql (app.owner_statement_problems: no_fee_terms only for a car with a signed Vehicle Schedule; a car whose terms are not in force yet never holds the statement); 6627 (bank details in use on save for every owner, backfill). Dec 24: the statement that was held (ST-1024) was replaced by ST-1035, approved and paid Dec 24 with no click; the owners still held wait on their own step (an unsigned schedule, no bank account). To dos that still asked for a tap close by themselves: supabase/migrations/7597_req1127_owner_payout_todos_close.sql.",
+    "test": "supabase/tests/99_r48rw_owner_money.sql section M (6750 lines); supabase/tests/99_airwallex_payouts.sql (7597: which To dos close, no payout changes)",
     "live_checks": [
       "code supabase/migrations/6750_req1127_no_manual_owner_taps.sql has \"REQ-1127\"",
       "sql select (select count(distinct owner_id) from owner_payout_accounts where is_current and method = 'bank_transfer') >= 3",
@@ -14084,7 +14084,7 @@
     "owner_quote": "\"Ok msg each owner that their invoices and statements are updated and they must make sure their profiles r complete and their agreements r signed so they can receive their payouts and that payouts are being sent automatically right away once that's done. Give Sala a management fee of 20% for last payout and this payout so he gets paid a bit and make sure to make them aware of that in the chat and tell them it was done out of goodwill to earn their trust. And do the same for Aditya. Do not message any owners what their amounts are, they must login to see that. Make sure that all future statements are seamless and none of this has to ever be done manually again.\" 09:40 UTC: \"Make sure automatic payouts are setup for staff and owners\"",
     "rule": "owner statements and owner payouts need no hand step (staff pay is sent from the pay run approval: REQ-1008). A clean draft is approved on its payout date; a draft with a problem is held with a To do. An owner payout is sent right away once the owner's profile is complete, the agreement is signed and the bank account is verified. Owner payouts no longer wait for the Sunday call; partner, investor and both-principals payouts keep the call.",
     "done_when": "6626 is live, the clean November drafts (payout date Dec 10) approve themselves within 10 minutes with no click, a ready owner's payout is sent by Airwallex the same day, a held draft has a Finance To do, and the January 8 self-check runs.",
-    "proof": "supabase/migrations/6626_req1061_automatic_owner_payouts.sql (app.owner_statement_problems: no fee terms, a returned rental on no statement, an unpaid statement not brought forward, a void invoice line, a payout above the earnings, an invoice the build left out; app.owner_payout_blockers: profile, agreement, bank; app.job_statements_finalize every 10 minutes approves a clean draft on its payout date or holds it with a Finance To do, and approves and call-approves the owner payout once the owner has no blockers, so the Airwallex payouts job sends it; a missing bank account gets the existing To do and email once; pay_first owners wait until their invoices are paid; overpay guard kept: never above the statement payout, never a both-principals payout; app.job_statements_selfcheck on the 8th raises one Admin To do listing every problem of the month). Dec 24: four owner payouts went out through Airwallex with no click; To dos of approved statements and sent payouts close by themselves (7592). Left: the self-check of January 8, and the bank account of the two shareholder owners (REQ-1262).",
+    "proof": "supabase/migrations/6626_req1061_automatic_owner_payouts.sql (app.owner_statement_problems: no fee terms, a returned rental on no statement, an unpaid statement not brought forward, a void invoice line, a payout above the earnings, an invoice the build left out; app.owner_payout_blockers: profile, agreement, bank; app.job_statements_finalize every 10 minutes approves a clean draft on its payout date or holds it with a Finance To do, and approves and call-approves the owner payout once the owner has no blockers, so the Airwallex payouts job sends it; a missing bank account gets the existing To do and email once; pay_first owners wait until their invoices are paid; overpay guard kept: never above the statement payout, never a both-principals payout; app.job_statements_selfcheck on the 8th raises one Admin To do listing every problem of the month). Dec 24: four owner payouts went out through Airwallex with no click; To dos of approved statements and sent payouts close by themselves (7597). Left: the self-check of January 8, and the bank account of the two shareholder owners (REQ-1262).",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section M)",
     "live_checks": [
       "code supabase/migrations/6626_req1061_automatic_owner_payouts.sql has \"REQ-1061\"",
@@ -14270,7 +14270,7 @@
     "owner_quote": "\"Are you also fixing all the bug reports and implementing the stuff in Mahad's artifact?\"",
     "rule": "Every open staff bug report is checked against the latest train and live. A report already fixed is marked fixed with the train; the rest are fixed in one branch. Fixed here: an onboarding car that still misses listing photos shows on every field person's Today with \"Take the listing photos\", on shift or not, and is in the car list of Add (Moosa's Taurus, Dec 10); Admin search also finds staff, leads and job applicants (BR-472); staff call the renter from the booking overview, and Sales find the renters of open requests in the call screen (BR-477); \"Send the offer\" scrolls to the send buttons on every click, web and app (BR-478); an old /cars/<make>/<model> link with no page goes to its make in one 301 (BR-465). An Admin can waive a $0 deposit, so a paid booking whose car already went out (CC-10821) can have its pickup recorded (6391).",
     "done_when": "the 6390 train is live, the Taurus shows on Moosa's Today, and each of the 29 reports is marked fixed or triaged with a note.",
-    "proof": "Live: supabase/migrations/6390_req864_staff_bug_reports.sql, 6391_req864_no_deposit_owed_handover.sql; web/src/lib/nav/same-page.ts; booking-page/BookingPage.tsx. Left: the reports marked in Admin Dec 24: read live: no report of Dec 11 or earlier is open (the one open report is newer); 6390 and 6391 are live. Found: Today showed only the 10 oldest onboarding cars that miss photos, and 17 cars are in onboarding, so the Taurus could still be left out; 7596 shows up to 50. Left: the release with 7596.",
+    "proof": "Live: supabase/migrations/6390_req864_staff_bug_reports.sql, 6391_req864_no_deposit_owed_handover.sql; web/src/lib/nav/same-page.ts; booking-page/BookingPage.tsx. Left: the reports marked in Admin Dec 24: read live: no report of Dec 11 or earlier is open (the one open report is newer); 6390 and 6391 are live. Found: Today showed only the 10 oldest onboarding cars that miss photos, and 17 cars are in onboarding, so the Taurus could still be left out; 7601 shows up to 50. Left: the release with 7601.",
     "test": "supabase/tests/99_r35t_field_assign_gate.sql (REQ-864); supabase/tests/99_req575_waive_deposit.sql; web/src/lib/nav/nav.test.ts",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.fx_may_car')",
@@ -14278,7 +14278,7 @@
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6390')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6391')",
       "sql select not exists (select 1 from bug_reports where status in ('new', 'triaged') and created_at < '2026-12-12')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7596')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7601')"
     ]
   },
   {
@@ -15913,14 +15913,13 @@
     "status": "done",
     "asked": "Dec 12 2026 19:02 UTC",
     "owner_quote": "\"Rushaan needs access so he can get paid out. Make resigned staff with money owed a restricted portal so they can get paid\" and \"His access needs to be restricted tho\"",
-    "rule": "a staff member whose access ended (resigned or ended by an Admin) and who is still owed money (an unpaid pay line, an earned commission, an unpaid reimbursement or own-money spend, or a last day after the last approved pay run) can sign in, and only My pay opens (/staff/my-pay): their pay details, their pay statements and where each payment is. They hold no staff role, so no booking, customer or staff page opens. It closes by itself once nothing is owed.",
-    "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.",
-    "proof": "Dec 24: the check named one person who was still owed on Dec 12; once paid, they are correctly out, so it now checks the rule itself. supabase/migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor, web/src/app/staff/no-access/page.tsx, web/src/server/actions/staff-pay.ts.",
-    "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)",
+    "rule": "a staff member whose access ended (resigned or ended by an Admin) and who is still owed money (an unpaid pay line, an earned commission, an unpaid reimbursement or own-money spend, or a last day after the last approved pay run) can sign in, and only My pay opens (/staff/my-pay): their pay details, their pay statements and where each payment is. They hold no staff role, so no booking, customer or staff page opens. Once nothing is owed it shows only their pay statements, for a year after the last payment (REQ-1283, 7572), then it closes by itself.",
+    "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and once the final pay is paid sees only the pay statements.",
+    "proof": "supabase/migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor, web/src/app/staff/no-access/page.tsx, web/src/server/actions/staff-pay.ts.",
+    "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, statements only for a year once paid, then closed); web/src/features/staff/pay-details.test.ts (payeeState)",
     "live_checks": [
       "code supabase/migrations/6684_req1098_payee_portal.sql has \"REQ-1114\"",
-      "sql select exists (select 1 from auth.users where id = '0e87ac9d-c040-43d6-bcb4-d9090a0305a9' and last_sign_in_at > timestamptz '2026-12-12 19:02+00')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_payee_only')"
+      "sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where not sp.is_active and u.status <> 'closed' and not app.staff_is_test(sp.user_id) and not app.user_is_admin(sp.user_id) and exists (select 1 from user_roles r where r.user_id = sp.user_id and r.role in ('va', 'field')) and (app.staff_payee_owed(sp.user_id) or app.staff_payee_statements_open(sp.user_id)) and not app.staff_payee_only(sp.user_id))"
     ]
   },
   {
@@ -16253,7 +16252,7 @@
     "owner_quote": "\"The staff task stuff has to just get fixed by you. It's not an app issue. It's just actually you having to sort through everything and resolve that.\" (Admin To do showed 913 open, 466 overdue)",
     "rule": "the hourly To do sweep closes the live-rental checks, ID and signature reviews, renter replies, extension reviews and deposit notices of a booking that is returned, closed, cancelled, expired, declined or no show; it expires photo and reading records, owner document checks, sample car enquiries, phone checks and week-old detail schedules after 14 or 7 days, and field alerts after 1 to 3 days. Every closed To do keeps its reason. Money To do's (deposit release and review, payouts, refunds, prepared money, owner debit, statements) are never closed by it.",
     "done_when": "after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.",
-    "proof": "supabase/migrations/7593_req1022_one_follow_up_per_person.sql; supabase/tests/99_req556_manager_invite_door.sql (7593 blocks). Left: people work the To dos of live bookings (more than half of the pile) and the money ones; the count must fall under 400.",
+    "proof": "supabase/migrations/7598_req1022_one_follow_up_per_person.sql; supabase/tests/99_req556_manager_invite_door.sql (7598 blocks). Left: people work the To dos of live bookings (more than half of the pile) and the money ones; the count must fall under 400.",
     "test": "supabase/tests/99_offer_claims.sql",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6535')",
@@ -17740,11 +17739,11 @@
     "owner_quote": "\"the automated responses on text, live chat, and email and social media are still not working. I don’t know if we set it up yet or not, but it has to be done. And it should be code-based first, and then AI, and then flags a human.\"",
     "rule": "Every channel answers a test message within 2 minutes by code, else AI, else flags a human; unanswered messages show on an Admin channel matrix; missing credentials are on the click list. Extends REQ-044 and REQ-1145. Build notes: /mnt/project-files/after-reset-dec15.md.",
     "done_when": "A test message on every channel gets a reply or a flag.",
-    "proof": "Built Dec 18 (7224, live in 4z15): /admin/reply-channels matrix, daily probe job reply-probe, alert rule reply_channel_dead; code first (FAQ), then assistant, then a person (REQ-1145 6780). WhatsApp, Messenger and Instagram show Not connected until the owner connects them (REQ-660): owner click Checked Dec 24: text, email and chat answer by code, then the assistant, then a person. Quo refuses every text since that day (no prepaid credits), and the matrix still said connected. 7594: Text shows Not connected with the reason, and a person whose answer only waits in the paused queue is flagged. Left: the owner adds credits in Quo (Settings, Billing) and connects WhatsApp, Messenger and Instagram (REQ-660).",
+    "proof": "Built Dec 18 (7224, live in 4z15): /admin/reply-channels matrix, daily probe job reply-probe, alert rule reply_channel_dead; code first (FAQ), then assistant, then a person (REQ-1145 6780). WhatsApp, Messenger and Instagram show Not connected until the owner connects them (REQ-660): owner click Checked Dec 24: text, email and chat answer by code, then the assistant, then a person. Quo refuses every text since that day (no prepaid credits), and the matrix still said connected. 7599: Text shows Not connected with the reason, and a person whose answer only waits in the paused queue is flagged. Left: the owner adds credits in Quo (Settings, Billing) and connects WhatsApp, Messenger and Instagram (REQ-660).",
     "test": "supabase/tests/99_req556_manager_invite_door.sql (the matrix and the probe); supabase/tests/99_phone_gate.sql (unanswered people are flagged, also while Quo is paused)",
     "live_checks": [
       "sql select (select count(distinct channel) from reply_probes where ok and channel in ('sms', 'email', 'chat') and created_at > now() - interval '3 days') = 3",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7594')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7599')"
     ]
   },
   {
@@ -18593,13 +18592,13 @@
     "id": "REQ-1237",
     "title": "Mahad's Airwallex setup is checked against ours; card payments, staff cards and expenses work",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
     "owner_quote": "\"Mahad got his Claude to do a bunch of Airwallex setup stuff, and I know you did it as well. So he gave me this list to explain everything he did. So please just review it and make sure it doesn't counteract anything that you've done, and make sure everything has been set up properly for the stuff that you've done on the website for Airwallex. I haven't seen any credit card payments go through, so just please make sure everything's working properly, and make sure that the card spend stuff for staff is working properly as well, and all expenses are being tracked easily. (list: https://claude.ai/artifact/NTDP1z7qkxL6YXC3gVqrRd)\"",
     "rule": "each item on Mahad's list is checked against our Airwallex code and settings; conflicts are fixed; a card payment and a staff card spend each show in Admin with the expense recorded.",
     "done_when": "a written check of the list exists, a test card payment succeeds live, and a staff card spend shows as an expense.",
-    "proof": "none yet",
-    "test": "GAP",
+    "proof": "docs/changes/2026-12-21-req1237-airwallex-check.md; web/src/features/api-access/airwallex-inspect.ts (not_paid, issuing in airwallex_account, live Dec 24). Live Dec 10 to 24: 19 card payments succeeded and 4 holds. Open: Mahad's list is unreadable to Claude (text needed), and the Airwallex key lacks the Issuing permission, so no staff card is issued.",
+    "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1237); staff card spend live: GAP",
     "live_checks": []
   },
   {
@@ -19187,9 +19186,9 @@
     "status": "in progress",
     "asked": "Dec 22 2026 20:58 UTC, Abbas",
     "owner_quote": "\"make sure that owners and employees have all of their statements.\"",
-    "rule": "every staff member sees each of their pay statements in their own portal once the run is approved, with a PDF that shows the pay, what was taken off and the net pay: field staff on My pay, customer service, Fleet and Finance on My hours, Sales and Growth on Profile, a person who left on My pay while money is owed. The email goes out when the pay is sent, and its button opens that person's own page. Owner statements are the payout page thread's (REQ-1273).",
+    "rule": "every staff member sees each of their pay statements in their own portal once the run is approved, with a PDF that shows the pay, what was taken off and the net pay: field staff on My pay, customer service, Fleet and Finance on My hours, Sales and Growth on Profile, a person who left on My pay while money is owed and for a year after the last payment (7572). The email goes out when the pay is sent, and its button opens that person's own page. Owner statements are the payout page thread's (REQ-1273).",
     "done_when": "on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.",
-    "proof": "supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx",
+    "proof": "supabase/migrations/7572_req1283_leavers_keep_their_pay_statements.sql; supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx",
     "test": "supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)",
     "live_checks": []
   },
@@ -19327,6 +19326,109 @@
     "test": "supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)",
     "live_checks": [
       "sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')"
+    ]
+  },
+  {
+    "id": "REQ-1324",
+    "title": "The phone lists every insurance company to call and opens its active claims (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "the site's and the app's phone has an Insurance tab: companies with open claims first, then the rest, each with its adjusters. Call places the call and opens the claims card at once. Claims opens the card with no call, for a call on any other phone. The keypad's contact search finds companies and adjusters. Admins, Finance and customer service.",
+    "done_when": "on the live site and in the app, Phone > Insurance lists the companies, and Claims on one opens its active claims with a note box on each.",
+    "proof": "supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_desk, app.voice_contacts); web/src/features/phone/InsuranceTab.tsx; web/src/features/caller/CallerPopup.tsx",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_desk')"
+    ]
+  },
+  {
+    "id": "REQ-1325",
+    "title": "The phone app shows the insurance claims card (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "the app's caller card shows the same as the website's for an insurer: the active claims with a note box on each, the rates authorized before and the profile.",
+    "done_when": "in the store build, an insurer card opens with its claims and a note saved from it is on the claim.",
+    "proof": "apps/carmacars-native/src/ui/clients/sphone/InsurerCall.tsx",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql (the read behind it)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1326",
+    "title": "Every auto insurer is saved with its claims line (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "every auto insurer that writes in Ontario is saved with the claims line it publishes, so its calls carry its name. A number staff typed is never replaced. Admin can download all companies and adjusters as a file that Quo imports, which makes them visible in the Quo app.",
+    "done_when": "the Insurance tab lists the companies, and after the one import the Quo app finds them by name.",
+    "proof": "supabase/migrations/7522_req1326_every_insurer.sql; web/src/features/insurers/rates.ts",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select (select count(*) from insurers where is_active and nullif(btrim(claims_phone), '') is not null) >= 25"
+    ]
+  },
+  {
+    "id": "REQ-1327",
+    "title": "An unknown caller can be saved as an insurance company or adjuster from the call (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "an unknown caller's card has Insurance company: pick the company and the adjuster, or type a new adjuster. The number is saved and the claims open in the same card.",
+    "done_when": "an unknown call saved as an adjuster shows that company and its claims at once, and the next call from the number does too.",
+    "proof": "supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_caller_save)",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_caller_save')"
+    ]
+  },
+  {
+    "id": "REQ-1328",
+    "title": "A call with an insurer on the Quo app sends the claims card to your phone (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "when a call with an insurance company starts, in or out, the person on it gets one notification, On the phone with (company), that opens the claims card. When Quo's person is not linked to a staff member, the Admins get it. One notification a call; nothing is sent to the insurer.",
+    "done_when": "during a live call with an insurer the notification arrives and opens its claims.",
+    "proof": "supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_call_alert)",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select exists (select 1 from staff_alert_rules where rule = 'insurer_on_call' and enabled)"
+    ]
+  },
+  {
+    "id": "REQ-1357",
+    "title": "Missed calls and voicemails get a reply that fits, by code first, then AI, then a person (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:47 UTC (Abbas)",
+    "owner_quote": "\"We should have a system that responds like human-like to missed calls, and it also looks through voicemail transcripts and it gives relevant messages back to them. It should be done with code first and then AI and then prompted to a human if needed.\"",
+    "rule": "nothing automatic goes to an insurance company, an owner, staff, a machine or a number that opted out. A caller who says they are an insurer or an adjuster goes to a person, and so does every voicemail of somebody who may get no text.",
+    "done_when": "a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.",
+    "proof": "supabase/migrations/7573_req1357_missed_call_replies.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from missed_call_replies where status in ('sent', 'person'))"
+    ]
+  },
+  {
+    "id": "REQ-1358",
+    "title": "A missed caller who needs somebody now reaches a person at once (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:47 UTC (Abbas), REQ-1357's \"then prompted to a human if needed\"",
+    "owner_quote": "\"It should be done with code first and then AI and then prompted to a human if needed.\"",
+    "rule": "the Admins and customer service on duty get an urgent alert when a missed caller has a pickup or a return that day, an accident or a breakdown, a payment they say is stuck, when they called three times in two hours, or when our reply could not reach them. The call-back task carries the voicemail's words and what we answered.",
+    "done_when": "a missed call from a renter with a pickup that day alerts a person at the next five-minute run.",
+    "proof": "supabase/migrations/7573_req1357_missed_call_replies.sql",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select exists (select 1 from staff_alert_rules where rule = 'missed_call_person' and tier = 'urgent')"
     ]
   },
   {
@@ -19701,6 +19803,19 @@
     "done_when": "What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.",
     "proof": "not built: the reel has not been watched yet (mockups thread)",
     "test": null,
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1359",
+    "title": "Bring every site and app to full, tested quality: server upkeep (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 21:07 UTC (Abbas)",
+    "owner_quote": "\"they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working\"",
+    "rule": "the server's settings follow the repository on every deploy, and a change that stops the site's own sign-in goes back by itself.",
+    "done_when": "a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.",
+    "proof": "scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy",
+    "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync)",
     "live_checks": []
   }
 ]

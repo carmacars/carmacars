@@ -66,7 +66,8 @@ export const SLIDES: PitchSlide[] = [
   { id: 'competitors', title: 'Big chains, peer-to-peer, and CarmaCars', kicker: 'Competitors', tone: 'grey' },
   { id: 'difference', title: 'What makes us different', kicker: 'The difference' },
   { id: 'platform', title: 'Found in search, answered by AI', kicker: 'Search and AI' },
-  { id: 'demand', title: 'The demand is already here', kicker: 'Demand', tone: 'dark' },
+  { id: 'platform-today', title: 'What runs today, and what is being built', kicker: 'The platform', tone: 'grey' },
+  { id: 'demand', title: 'The demand is already here', kicker: 'Demand, November 2026', tone: 'dark' },
   { id: 'per-car', title: 'What one car earns', kicker: 'Per car' },
   { id: 'ask', title: `The ask: ${dollars(RAISE.amount)}`, kicker: 'The ask', tone: 'red' },
   { id: 'about', title: 'About us', kicker: 'About' }
@@ -105,9 +106,28 @@ export const PLATFORM = {
   /** REQ-103: programmatic SEO as a feature, with no page count (the owner: no page-count promises). */
   programmatic: 'Programmatic SEO: search pages for cars, places and what people look for (rideshare and delivery work, occasions, detailing, body shop), built from our data and kept current by the platform.',
   ai: [
-    'Automatic answers to common questions by text, email, chat and social messages, around the clock',
+    'Automatic answers to common questions by text, email and chat, around the clock',
     'Every call from the site recorded, transcribed and summarised on the customer\u2019s history',
     'An intent score on every lead (hot, warm or cold) with what they want, so sales call the right person first'
+  ]
+} as const;
+
+/** REQ-1365: what is live and what is not yet. A line moves from `next` to `live` only when it is switched on for real people. */
+export const PLATFORM_TODAY = {
+  live: [
+    'Booking online from search to signature, with card payments, deposit holds and Rewards',
+    'Portals for renters, owners, partner companies, staff and investors',
+    'Owner statements and payouts that check themselves before they go',
+    'Insurance replacement rentals, from the claim to the paid invoice',
+    'Software agents that answer waiting messages and hand hard cases to a person',
+    'Hiring, training and staff pay on the same platform'
+  ],
+  next: [
+    'The phone app in the stores: the iPhone version is in testing and in Apple\u2019s review',
+    'A GPS tracker in every car, shown on our live map',
+    'Apple Wallet passes for bookings, Rewards and owners\u2019 earnings',
+    'Expense cards for field staff',
+    'Automatic answers on WhatsApp, Instagram and Messenger'
   ]
 } as const;
 
@@ -115,7 +135,7 @@ export const DIFFERENCE = ['Capital-light supply', 'One fleet insurance policy',
 
 export const DEMAND = [
   { big: '8 to 11', text: 'rental requests a day from organic traffic alone' },
-  { big: 'About 15%', text: 'of requests filled today' },
+  { big: 'About 15%', text: 'of requests filled' },
   { big: '$0', text: 'spent on marketing' },
   { big: '$45k+', text: 'collected since opening mid-October' },
   { big: '25', text: 'commission-only sales staff being onboarded' }
