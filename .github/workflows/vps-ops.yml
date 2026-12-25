@@ -492,16 +492,14 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- slow and cancelled 15:04:20 to 15:05:30 and 15:14:30 to 15:15:30"
-          for w in "15:04:20 15:05:30" "15:14:30 15:15:30"; do set -- $w; echo "== $w"
-          docker logs -t --since 2026-12-25T$1Z --until 2026-12-25T$2Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|canceling statement due to [a-z ]+|still waiting for [A-Za-z]+Lock|"public"\."[a-z_]+"|function [a-z_0-9.]+|(create|alter|drop|update|insert into|refresh|select|do) [a-z_$.]+|checkpoint (starting|complete)' -i | awk '/^2026/{t=substr($0,12);n=0;next}/^duration|^cancel|^still|^checkpoint/{printf "\n%s %s ",t,$0;n=0;on=1;next}on&&n++<14{printf "| %s ",$0}' | grep -vE "pgrst_call.pgrst_scalar \| SELECT \\$ \| \"public\".\"place_hub\" $" | cut -c1-420 | tail -22
-          echo; echo "place_hub over 2 s in the window:"; docker logs -t --since 2026-12-25T$1Z --until 2026-12-25T$2Z supabase-db 2>&1 | grep -c '"public"."place_hub"'; done
-          echo "-- my_booking over 2 s today, by hour"
-          docker logs -t --since 2026-12-25T06:00:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."(my_booking|place_hub|door|fleet)"' | awk '/^2026/{t=substr($0,12,2);next}/^dur/{d=1;next}d{c[$0" "t]++;d=0}END{for(k in c)print k,c[k]}' | sort | tail -44
+          echo "-- 15:29:50 to 15:33:10: slow (over 2 s) by function and 15 s, then the rest"
+          docker logs -t --since 2026-12-25T15:29:50Z --until 2026-12-25T15:33:10Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."[a-z_]+"|select app\.[a-z_]+' | awk '/^2026/{t=substr($0,12,7);next}/^dur/{d=1;next}d{c[t"x "$0]++;d=0}END{for(k in c)print k,c[k]}' | sort | tail -45
+          echo "-- cancels and lock waits"
+          docker logs -t --since 2026-12-25T15:29:50Z --until 2026-12-25T15:33:10Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|canceling statement due to [a-z ]+|still waiting for [A-Za-z]+Lock|terminating connection|remaining connection slots|too many' | awk '/^2026/{t=substr($0,12);next}{c[t" "$0]++}END{for(k in c)print k,c[k]}' | sort | tail -30
           echo "-- jobs over 2 s"
-          P "select j.jobname, d.start_time::time(0), round(extract(epoch from d.end_time-d.start_time)::numeric,1) from cron.job_run_details d join cron.job j using (jobid) where (d.start_time between '2026-12-25 15:03+00' and '2026-12-25 15:06+00' or d.start_time between '2026-12-25 15:13+00' and '2026-12-25 15:16+00') and d.end_time-d.start_time > interval '2 seconds' order by 2"
-          P "select tool, count(*), max(created_at)::time(0) from api_calls where created_at > '2026-12-25 15:00+00' group by 1 order by 2 desc limit 8"
-          uptime; docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' | sort -t' ' -k2 -rn | head -8
+          P "select j.jobname, d.start_time::time(0), round(extract(epoch from d.end_time-d.start_time)::numeric,1) from cron.job_run_details d join cron.job j using (jobid) where d.start_time between '2026-12-25 15:28+00' and '2026-12-25 15:34+00' and d.end_time-d.start_time > interval '2 seconds' order by 2"
+          P "select tool, count(*), min(created_at)::time(0), max(created_at)::time(0) from api_calls where created_at between '2026-12-25 15:28+00' and '2026-12-25 15:34+00' group by 1 order by 2 desc limit 8"
+          echo "-- website restarts"; docker inspect -f '{{.Name}} {{.State.StartedAt}} {{.RestartCount}}' carmacars-web carmacars-rest-web carmacars-rest-staff supabase-db
           echo "== done"
           REMOTE
   db-explain:
