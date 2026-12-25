@@ -32,7 +32,8 @@ export const appSkin = (w: number): CssRule[] => [
   // the title bar already names the page: the page's own title and its purpose line go
   [['.adm-today__title'], none, {}], [['.adm-today__lead'], none, {}],
   [['.bk-head__title'], none, {}], [['.bk-head__lead'], none, {}],
-  [['.adm-head', 'h1'], none, {}], [['.adm-head__purpose'], none, {}],
+  // (a record's name stays: the bar says "Renter", "Lead" or "Vehicle", and the page is about one of them)
+  [['.adm-head', 'h1'], none, {}], [['.adm-head--record', 'h1'], { display: 'flex', marginBottom: 4 }, { fontSize: 24 }], [['.adm-head__purpose'], none, {}],
   // the Visitors tabs keep each name on one line ("Live now" broke in two), and a board of figures stands off what follows it
   [['.vs-tab'], { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', paddingLeft: 8, paddingRight: 8 }, { $nowrap: true }],
   // a booking's facts two a row: in three the car's name stood one word per line

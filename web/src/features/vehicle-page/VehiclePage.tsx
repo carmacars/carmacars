@@ -406,7 +406,7 @@ async function StaffVehicle({ ctx, id, sp }: { ctx: PageCtx; id: string; sp: Rec
   if (can.maintenanceOnly) {
     const m = await ops<CarMaintenance>('maint_vehicle', { vehicle_id: id }).catch(() => null);
     if (!m) notFound();
-    return (<><PageHead title={m.name} kicker={m.plate ?? ''} /><CarMaintenancePanel m={m} base="/staff" autoRecord={sp.record === '1'} />
+    return (<><PageHead record title={m.name} kicker={m.plate ?? ''} /><CarMaintenancePanel m={m} base="/staff" autoRecord={sp.record === '1'} />
       {/* r29 (0581): the car's kickbacks and repair costs */}
       <h2 className="d4 mt-h">Kickbacks and repairs</h2><ProfitExtras userId={user.id} aal={aal} level="vehicle" id={id} sp={sp} base={base} /></>);
   }
@@ -429,7 +429,7 @@ async function StaffVehicle({ ctx, id, sp }: { ctx: PageCtx; id: string; sp: Rec
   const at = new Date().getTime();
   return (
     <>
-      <PageHead title={`${String(c.year ?? '')} ${String(c.make ?? '')} ${String(c.model ?? '')}`} kicker={String(c.plate ?? '')}>
+      <PageHead record title={`${String(c.year ?? '')} ${String(c.make ?? '')} ${String(c.model ?? '')}`} kicker={String(c.plate ?? '')}>
         {viewer.role === 'staff' && viewer.fn === 'fleet' && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/staff/vehicles/incident-cards`} data-testid="incident-card-link">Incident card</Link>}
       </PageHead>
       <Tabs current={`${base}?tab=${tab}`} items={tabs.map(([k, l]) => [`${base}?tab=${k}`, l] as [string, string])} />

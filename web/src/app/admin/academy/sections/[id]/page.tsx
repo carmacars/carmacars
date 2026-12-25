@@ -27,7 +27,7 @@ export default async function AcademySectionEdit({ params }: { params: Promise<{
   const here = `/admin/academy/sections/${id}`;
   return (
     <>
-      <PageHead title={s.title} kicker="Academy · edit" purpose={`On the paths: ${s.paths.join(', ')}. Changes apply at once for everyone.`}><Link prefetch={false} className="btn btn--sm btn--quiet" href="/admin/academy">Academy</Link></PageHead>
+      <PageHead record title={s.title} kicker="Academy · edit" purpose={`On the paths: ${s.paths.join(', ')}. Changes apply at once for everyone.`}><Link prefetch={false} className="btn btn--sm btn--quiet" href="/admin/academy">Academy</Link></PageHead>
       <Card title="The section">
         <Act action="academy_section_save" payload={{ id: s.id }} label="Edit the title" testId="sec-edit" refresh={[here]} done="Saved."
           fields={[{ name: 'title', label: 'Title', required: true, value: s.title }, { name: 'blurb', label: 'What it covers', type: 'textarea', value: s.blurb }]} />

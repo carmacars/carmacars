@@ -34,7 +34,7 @@ export default async function StaffPerson({ params }: { params: Promise<{ id: st
   const a = access[id]; const team = teams.people[id]; const ac = academy.staff.find((x) => x.id === id);
   const fns = p.profile ? profileFunctions(p.profile) : [];
   return (<>
-    <PageHead title={p.full_name ?? p.email} kicker={<Link prefetch={false} className="link" href="/admin/settings/staff">Staff and roles</Link>}>
+    <PageHead record title={p.full_name ?? p.email} kicker={<Link prefetch={false} className="link" href="/admin/settings/staff">Staff and roles</Link>}>
       <Link prefetch={false} className="btn btn--primary btn--sm" href={`/admin/settings/staff?q=${encodeURIComponent(p.email)}&all=1`} data-testid="staff-manage">Manage</Link>
     </PageHead>
     <Card title="Person" testId="staff-person" aside={<Badge s={p.status} />}>

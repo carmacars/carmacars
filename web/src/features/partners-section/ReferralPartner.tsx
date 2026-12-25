@@ -32,7 +32,7 @@ export async function ReferralPartnerView({ base, id, read }: { base: '/admin' |
     `Hello${p.contact_name ? ' ' + p.contact_name.split(' ')[0] : ''},\n\nThank you for joining the CarmaCars referral program. You earn ${p.rate_text} on each rental that comes through your link or code, once the rental is finished and paid in full.\n\nYour link: ${link}\nYour code: ${p.referral_code} (customers can also give it to us by phone or type it in the request form)\nYour private page, with your referrals and earnings: ${portal}\n\nA flyer with your QR code for your counter is attached.\n\nCarmaCars`)}`;
   const live = p.status === 'active';
   return (<>
-    <PageHead title={p.business_name} kicker={<><Link prefetch={false} className="link" href={`${base}/referral-partners`}>Referral partners</Link> &gt; {kindLabel(p.kind)}</>}>
+    <PageHead record title={p.business_name} kicker={<><Link prefetch={false} className="link" href={`${base}/referral-partners`}>Referral partners</Link> &gt; {kindLabel(p.kind)}</>}>
       <Act action="referral_partner_save" payload={{ id }} label="Edit" testId="rp-edit" refresh={refresh} done="Saved." fields={PARTNER_FIELDS(p, list.settings, true)} />
       {p.status === 'pending' && <><Act action="referral_partner_decide" payload={{ id, action: 'approve' }} label="Approve" variant="primary" testId="rp-approve" refresh={refresh} done="Approved." />
         <Act action="referral_partner_decide" payload={{ id, action: 'decline' }} label="Decline" refresh={refresh} done="Declined." confirm="Decline this sign-up? They are not told by email." /></>}

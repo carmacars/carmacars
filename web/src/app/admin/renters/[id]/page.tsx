@@ -56,7 +56,7 @@ export default async function Renter({ params, searchParams }: { params: Promise
   const conv = chosen ? await door<Conversation>(user.id, 'ops_read', 'booking_conversation', { booking: chosen.number }).catch(() => null) : null;
   return (
     <>
-      <PageHead title={r.name} kicker="Renter"><Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/renters">All renters</Link></PageHead>
+      <PageHead record title={r.name} kicker="Renter"><Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/renters">All renters</Link></PageHead>
       <div className="adm-cols adm-cols--2">
         <div className="stack">
           <IntentCard intent={intent} />
