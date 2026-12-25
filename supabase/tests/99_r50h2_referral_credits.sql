@@ -344,6 +344,26 @@ select app.owner_apps_settle();
 select app.issue_upfront_invoices((select (j ->> 'owner_id')::uuid from rfa where k = 'plain'));
 select test.eq('own approval: the signature makes the first and last month invoice once, for the signed amount', (select count(*) || '/' || max(i.fees_cents - 2 * s.insurance_fee_cents) || '/' || count(*) filter (where i.status = 'draft')
   from owner_invoices i join vehicle_schedules s on s.vehicle_id = i.vehicle_id and s.superseded_by is null where i.vehicle_id = pg_temp.rfa_car('plain') and i.kind = 'upfront'), '1/0/0');
+-- what the review found (Dec 25): a second application, terms of one car, a car staff entered with the form's own values
+insert into rfa select k, pg_temp.rfa(k) from unnest(array['two', 'carterms', 'novin']) k;
+update owners o set user_id = test.id('rfa_' || k) from rfa where o.id = (j ->> 'owner_id')::uuid and o.user_id is null;
+update vehicle_onboardings set application_id = null where vehicle_id = pg_temp.rfa_car('two');
+insert into owner_terms (owner_id, vehicle_id, first_last_cents, effective_from) select (j ->> 'owner_id')::uuid, pg_temp.rfa_car('carterms'), 1, app.today() from rfa where k = 'carterms';
+update vehicles set vin = null where id = pg_temp.rfa_car('novin');
+select test.eq('own approval: never with a car of another application, terms of one car, or no VIN', (select string_agg(left(app.owner_app_hold(pg_temp.rfa_app(k)), 12), ' | ' order by k) from unnest(array['two', 'carterms', 'novin']) k),
+  'terms were a | the VIN or t | another appl');
+select test.mk_user('rfa_cs', 'va', 'cs');
+create function pg_temp.rfa_staff(p_n text, p_plan jsonb) returns boolean language sql as $f$ select (app.staff_add_owner_car(test.id('rfa_cs'), jsonb_build_object('signing', 'email',
+  'owner', jsonb_build_object('owner_type', 'corporation', 'legal_name', 'Staff ' || p_n || ' Ltd.', 'corporation_name', 'Staff ' || p_n || ' Ltd.', 'corporation_number', '7654321', 'first_name', 'Bo', 'signing_officer_name', 'Bo Owner',
+    'signing_officer_title', 'President', 'email', 'rfa_staff' || p_n || '@example.test', 'phone', '+1416555' || p_n, 'address_line1', '2 Bay Street', 'city', 'Toronto', 'province', 'ON', 'postal_code', 'M5J 2R8'),
+  'vehicle', jsonb_build_object('vin', upper(substr(md5('rfas' || p_n), 1, 17)), 'plate', 'RF' || p_n, 'year', 2022, 'make', 'Honda', 'model', 'Civic', 'colour', 'Grey', 'odometer_km', 40000, 'title_status', 'owned_outright',
+    'management_mode', 'managed', 'onboarding_method', 'transfer', 'current_insurer', 'Aviva', 'title_brand_clear', true), 'plan', p_plan)) ->> 'approved')::boolean $f$;
+create temp table rfg as select insurance_fee_cents i, tracker_fee_cents t, revenue_share_bps s, install_fee_cents n from app.standard_terms((select (j ->> 'owner_id')::uuid from rfa where k = 'plain'), 'managed');
+select test.eq('own approval: a car staff entered on the form''s own values is approved, one with another fee is not',
+  (select concat_ws('/', pg_temp.rfa_staff('3101', p), pg_temp.rfa_staff('3102', jsonb_set(p, '{terms,insurance_fee_cents}', to_jsonb(i - 5000)))) from rfg,
+     lateral (select jsonb_build_object('terms', jsonb_build_object('insurance_fee_cents', i, 'tracker_fee_cents', t, 'revenue_share_bps', s, 'install_fee_cents', n, 'first_last_cents', 2 * i),
+       'invoices', jsonb_build_array(jsonb_build_object('type', 'first_last', 'action', 'draft', 'amount_cents', 2 * i))) p) x), 't/f');
+select test.ok('own approval: the other one has its To do with the reason', exists (select 1 from tasks where task_type = 'owner_application_staff' and queue = 'admin' and detail like '%staff proposed other terms%'));
 update program_settings set owner_auto_approve = false;
 select test.eq('own approval: the switch', app.owner_app_hold(pg_temp.rfa_app('old')), 'approving by itself is switched off');
 select test.ok('own approval: closed to the public', not has_function_privilege('authenticated', 'app.owner_app_settle(uuid)', 'execute') and not has_function_privilege('anon', 'app.owner_app_settle(uuid)', 'execute'));

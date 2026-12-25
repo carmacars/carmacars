@@ -40,6 +40,8 @@ declare
   r record;
   t jsonb;
   s jsonb;
+  p jsonb;
+  m jsonb;
   k text;
   n integer := 0;
 begin
@@ -50,7 +52,7 @@ begin
   if a.created_at < st.owner_auto_approve_from then return 'it was sent before the website approved applications'; end if;
   select * into o from owners where id = a.owner_id;
   if coalesce(o.kind, 'program') <> 'program' or o.status not in ('lead', 'active') then return 'the owner is not in the program'; end if;
-  if app.fleet_supplier(o.id) then return 'a fleet supplier: the lease rate is decided by a person'; end if;
+  if app.fleet_supplier(o.id) or (app.fleet_terms_current(o.id)).id is not null then return 'a fleet supplier: the lease rate is decided by a person'; end if;
   if a.sign_wait_at is not null then return 'approved already, waiting for the signature'; end if;
   if cardinality(app.owner_missing_fields(o.id)) > 0 then return 'details are missing: ' || array_to_string(app.owner_missing_fields(o.id), ', '); end if;
   -- an owner staff entered has no sign-in yet; anyone else must be reachable, not stopped, and not a closed lead
@@ -60,32 +62,44 @@ begin
   if exists (select 1 from tasks q where q.task_type = 'owner_application_reply' and q.related_id = a.id and q.status in ('open', 'in_progress', 'waiting')) then
     return 'the owner''s answer has not been read yet';
   end if;
-  if exists (select 1 from owner_terms x where x.owner_id = o.id and x.vehicle_id is null and x.effective_to is null) then return 'terms were agreed with this owner'; end if;
-  for r in select v.id, v.is_shareholder_owned, ob.pending_terms, ob.proposed_management_mode, v.management_mode
+  if exists (select 1 from tasks q where q.task_type = 'owner_application_staff' and q.related_id = a.id and q.status in ('open', 'in_progress', 'waiting')) then
+    return 'a person is deciding it';
+  end if;
+  -- terms written down for the owner or for one of their cars, now or later: their amounts, one-off fees and first and last month
+  if exists (select 1 from owner_terms x where x.owner_id = o.id and (x.effective_to is null or x.effective_to > app.today())) then return 'terms were agreed with this owner'; end if;
+  -- an approval sets the terms of every waiting car of the owner: one of another application waits for its own answer
+  if exists (select 1 from vehicles v join vehicle_onboardings ob on ob.vehicle_id = v.id
+              where v.owner_id = o.id and ob.status = 'intake' and ob.application_id is distinct from a.id) then return 'another application of this owner is waiting'; end if;
+  for r in select v.id, v.id_pending, v.vin, v.is_shareholder_owned, ob.pending_terms, ob.proposed_management_mode, v.management_mode
              from vehicles v join vehicle_onboardings ob on ob.vehicle_id = v.id
             where v.owner_id = o.id and ob.status = 'intake' and v.status not in ('declined', 'exited', 'total_loss') loop
     n := n + 1;
     if coalesce(r.is_shareholder_owned, false) then return 'a shareholder''s car'; end if;
+    if r.id_pending or nullif(btrim(coalesce(r.vin, '')), '') is null then return 'the VIN or the plate is missing for ' || app.vehicle_name(r.id); end if;
     if r.pending_terms is not null then return 'other terms were proposed for ' || app.vehicle_name(r.id); end if;
     t := app.owner_terms_resolve(r.id);
     s := t -> 'standard';
+    p := a.plan -> r.id::text;
+    select to_jsonb(x) into m from app.standard_terms(o.id, 'managed') x;
     foreach k in array array['insurance_fee_cents', 'revenue_share_bps', 'tracker_fee_cents', 'install_fee_cents'] loop
       if t ->> k is null or s ->> k is null then return 'the price list has no ' || replace(replace(k, '_cents', ''), '_', ' ') || ' for ' || app.vehicle_name(r.id); end if;
       if (t #>> array['sources', k]) in ('car', 'owner') or (t ->> k)::bigint <> (s ->> k)::bigint then
         return format('the terms of %s are not the standard ones', app.vehicle_name(r.id));
       end if;
-      -- what staff planned for the car when they entered it
-      if nullif(a.plan #>> array[r.id::text, 'terms', k], '') is not null
-         and (a.plan #>> array[r.id::text, 'terms', k])::bigint is distinct from (app.owner_terms_without_trackers(t) ->> k)::bigint then
+      -- what staff planned for the car when they entered it: the form is filled in with the price list of a managed car
+      if nullif(p #>> array['terms', k], '') is not null
+         and (p #>> array['terms', k])::bigint not in ((app.owner_terms_without_trackers(t) ->> k)::bigint, (s ->> k)::bigint, (m ->> k)::bigint) then
         return format('staff proposed other terms for %s', app.vehicle_name(r.id));
       end if;
     end loop;
-    if nullif(btrim(coalesce(a.plan #>> array[r.id::text, 'terms', 'special_terms'], '')), '') is not null
-       or jsonb_array_length(coalesce(nullif(a.plan #> array[r.id::text, 'terms', 'one_off_fees'], 'null'::jsonb), '[]'::jsonb)) > 0
-       or nullif(a.plan #>> array[r.id::text, 'terms', 'first_last_cents'], '') is distinct from null
-          and (a.plan #>> array[r.id::text, 'terms', 'first_last_cents'])::bigint <> (t ->> 'first_last_cents')::bigint
-       or jsonb_array_length(coalesce(nullif(a.plan #> array[r.id::text, 'invoices'], 'null'::jsonb), '[]'::jsonb)) > 0
-       or coalesce(a.plan #>> array[r.id::text, 'first_last', 'action'], 'send') not in ('send', 'draft') then
+    if nullif(btrim(coalesce(p #>> '{terms,special_terms}', '')), '') is not null
+       or jsonb_array_length(coalesce(nullif(p #> '{terms,one_off_fees}', 'null'::jsonb), '[]'::jsonb)) > 0
+       or (nullif(p #>> '{terms,first_last_cents}', '') is not null
+           and (p #>> '{terms,first_last_cents}')::bigint not in ((t ->> 'first_last_cents')::bigint, 2 * (m ->> 'insurance_fee_cents')::bigint))
+       -- the form's own first and last month, untouched, is the standard one; anything else (paid, no invoice, another amount or invoice) is a decision
+       or exists (select 1 from jsonb_array_elements(coalesce(nullif(p -> 'invoices', 'null'::jsonb), '[]'::jsonb) || case when jsonb_typeof(p -> 'first_last') = 'object' then jsonb_build_array((p -> 'first_last') || '{"type": "first_last"}'::jsonb) else '[]'::jsonb end) i
+                   where jsonb_typeof(i) = 'object' and (i ->> 'type' is distinct from 'first_last' or coalesce(nullif(i ->> 'action', ''), 'draft') not in ('send', 'draft')
+                      or (nullif(i ->> 'amount_cents', '') is not null and (i ->> 'amount_cents')::bigint not in ((t ->> 'first_last_cents')::bigint, 2 * (m ->> 'insurance_fee_cents')::bigint)))) then
       return format('staff proposed other terms or invoices for %s', app.vehicle_name(r.id));
     end if;
   end loop;
@@ -127,6 +141,16 @@ begin
 end $$;
 comment on function app.owner_app_settle(uuid) is 'REQ-1385: approves one application on the standard terms, or says why a person decides. The owner gets the emails an Admin''s approval sends.';
 
+create function app.owner_app_to_person(p_application uuid, p_why text) returns void
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare a owner_applications;
+begin
+  select * into a from owner_applications where id = p_application;
+  perform app.raise_task(p_type => 'owner_application_staff', p_queue => 'admin', p_title => format('Decide application %s', a.application_number),
+      p_detail => format('%s. A person decides because %s. Check the terms and first invoices, then approve, ask or decline.', (select legal_name from owners where id = a.owner_id), p_why),
+      p_owner => a.owner_id, p_related_table => 'owner_applications', p_related_id => a.id, p_dedupe => 'owner_application_staff:' || a.id);
+end $$;
+
 create function app.owner_apps_settle() returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -135,11 +159,12 @@ declare
 begin
   for r in select a.id from owner_applications a join owners o on o.id = a.owner_id
             where a.status = 'new' and a.entered_by is null and a.created_at >= (app.settings()).owner_auto_approve_from
-            order by a.created_at limit 20 loop
+              and app.owner_app_hold(a.id) is null
+            order by a.created_at loop
     begin
       if (app.owner_app_settle(r.id) ->> 'approved')::boolean then n := n + 1; end if;
-    exception when others then   -- one application never stops the next; the owner tracker's To do still tells an Admin
-      insert into audit_log (action, entity_table, entity_id, after) values ('owner_app_settle_failed', 'owner_applications', r.id::text, jsonb_build_object('error', left(sqlerrm, 300)));
+    exception when others then   -- one application never stops the next; a person decides this one, and the open To do holds it (asked once)
+      perform app.owner_app_to_person(r.id, 'the website could not approve it: ' || left(sqlerrm, 200));
     end;
   end loop;
   -- the first invoice of a car whose owner signed on a path that does not ask for it (section 5)
@@ -173,7 +198,11 @@ select pg_temp.patch_fn('app.owner_stage_refresh(uuid, boolean)'::regprocedure,
 -- ================================================================ 4. a car staff entered: approved in the same step when nothing differs
 select pg_temp.patch_fn('app.staff_add_owner_car_pre0070(uuid, jsonb)'::regprocedure, $o$  else
     perform app.raise_task(p_type => 'owner_application_staff',$o$, $n$  elsif app.owner_app_hold(a.id) is null then
-    v_approve := app.owner_app_settle(a.id) -> 'approve';
+    begin
+      v_approve := app.owner_app_settle(a.id) -> 'approve';
+    exception when others then   -- the car stays entered; a person approves it
+      perform app.owner_app_to_person(a.id, 'the website could not approve it: ' || left(sqlerrm, 200));
+    end;
   else
     perform app.raise_task(p_type => 'owner_application_staff',$n$);
 select pg_temp.patch_fn('app.staff_add_owner_car_pre0070(uuid, jsonb)'::regprocedure,
@@ -235,17 +264,21 @@ begin
 end $$;
 
 -- ================================================================ 8. who gets what is left
-select pg_temp.patch_fn('app.application_owner_reply(uuid, jsonb)'::regprocedure,
-  $o$p_queue => 'admin', p_title => format('Owner replied on application %s', a.application_number),
-      p_detail => left(a.owner_reply, 400),$o$,
-  $n$p_queue => 'sales', p_title => format('Owner replied on application %s', a.application_number),
-      p_detail => left(a.owner_reply, 400) || E'\nIs that what we asked for? Mark this done: on the standard terms the website then approves the application. If not, message the owner.',$n$);
+-- the answer: Sales reads it when the website can approve after it; otherwise a person decides, with the reason
+select pg_temp.patch_fn('app.application_owner_reply(uuid, jsonb)'::regprocedure, $o$  perform app.raise_task(p_type => 'owner_application_reply', p_queue => 'admin',$o$,
+  $n$  if app.owner_app_hold(a.id) is not null then
+    perform app.owner_app_to_person(a.id, app.owner_app_hold(a.id) || '. The owner answered: ' || left(a.owner_reply, 300));
+    return jsonb_build_object('id', a.id, 'status', a.status);
+  end if;
+  perform app.raise_task(p_type => 'owner_application_reply', p_queue => 'sales',$n$);
+select pg_temp.patch_fn('app.application_owner_reply(uuid, jsonb)'::regprocedure, $o$p_detail => left(a.owner_reply, 400),$o$,
+  $n$p_detail => left(a.owner_reply, 400) || E'\nIs that what we asked for? Mark this done and the website approves the application. If not, message the owner.',$n$);
 select pg_temp.patch_fn('app.submit_owner_application_pre0290(jsonb, uuid)'::regprocedure,
   $o$p_type => 'owner_signup_no_car', p_queue => 'admin',$o$, $n$p_type => 'owner_signup_no_car', p_queue => 'sales',$n$);
 update task_rules set queue = 'sales', admin_only = null where task_type in ('owner_application_reply', 'owner_signup_no_car');
 update task_rules set admin_only = 'terms that are not the standard ones' where task_type in ('owner_application_staff', 'owner_stage_turn');
 update tasks set queue = 'sales' where queue = 'admin' and status in ('open', 'in_progress', 'waiting') and assigned_to is null
-   and task_type in ('owner_application_reply', 'owner_signup_no_car');
+   and task_type = 'owner_signup_no_car';
 update tasks set status = 'done', completed_at = now(), completion_note = 'In the audit log; the agreement is made again with the corrected details (REQ-1385)'
  where task_type = 'owner_corrected_details' and status in ('open', 'in_progress', 'waiting');
 -- publishing is Fleet's (they may since 0040), and a complete listing publishes itself
@@ -255,7 +288,7 @@ do $$
 declare f text;
 begin
   foreach f in array array['app.owner_terms_without_trackers(jsonb)', 'app.owner_app_hold(uuid)', 'app.owner_app_settle(uuid)', 'app.owner_apps_settle()',
-                           'app.owner_app_auto(uuid)', 'app.owner_car_signed(uuid)', 'app.first_last_after_signing(uuid)'] loop
+                           'app.owner_app_to_person(uuid, text)', 'app.owner_app_auto(uuid)', 'app.owner_car_signed(uuid)', 'app.first_last_after_signing(uuid)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
