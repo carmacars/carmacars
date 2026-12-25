@@ -16,7 +16,7 @@ on:
       platform:
         description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; wallet-cert = Apple's Wallet certificate, made and kept in the server's vault, so the next website deploy shows Add to Apple Wallet; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, sim-tour, sim-devices, sim-video, sim-widgets, android-widgets, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, sim-tour, sim-devices, sim-video, web-video, sim-widgets, android-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -47,7 +47,7 @@ on:
         description: sim-widgets, sim-devices and sim-video, the run whose built apps (and kept answers) to use again (one day), so a change to the check itself needs no new build
         default: ''
       who:
-        description: sim-video only, the portals to film (a JSON list)
+        description: sim-video and web-video, the portals to film (a JSON list)
         default: '["public","renter","owner","investor","sales","cs","fleet","finance","field","admin"]'
 
 # The workflow's token only reads the repository.
@@ -764,6 +764,40 @@ jobs:
       - name: Its pictures and result
         if: always()
         run: bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}"
+
+  # The same walk through the website, as a phone and as a desktop browser show it (scripts/web-video.mjs). No Mac, no app.
+  web-video:
+    if: inputs.platform == 'web-video'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 6   # the release's own checks need the other machines
+      matrix:
+        who: ${{ fromJSON(inputs.who) }}
+        size: [phone, desktop]
+    steps:
+      - uses: actions/checkout@v4
+      - run: node emails/build.mjs > /dev/null
+      - uses: ./.github/actions/full-stack
+      - name: Film
+        working-directory: apps/carmacars-native
+        env: { DATABASE_URL: "postgresql://postgres@127.0.0.1:54322/carmacars", NODE_PATH: "${{ github.workspace }}/web/node_modules" }
+        run: |
+          command -v ffmpeg > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null; }
+          node scripts/real-photos.mjs || echo "::warning::sample pictures instead of car photos"
+          node scripts/walk-day.mjs
+          node scripts/web-video.mjs --who "${{ matrix.who }}" --size "${{ matrix.size }}" --out build/video --minutes 80
+      - name: Encrypt
+        if: always()
+        working-directory: apps/carmacars-native
+        run: |
+          openssl rand -hex 32 > "$RUNNER_TEMP/k"
+          tar -cf - -C build/video . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$RUNNER_TEMP/k" -out build/video.enc
+          openssl pkeyutl -encrypt -pubin -inkey scripts/walk-video/video.pub -in "$RUNNER_TEMP/k" -out build/video.key; rm "$RUNNER_TEMP/k"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "video-web-${{ matrix.who }}-${{ matrix.size }}", retention-days: 3, compression-level: 0, path: "apps/carmacars-native/build/video.enc\napps/carmacars-native/build/video.key" }
 
   # The walkthrough films (Abbas, Dec 24: "record a video for me of all of it"): walk-plan.mjs goes through every screen and button
   # on Linux and keeps the answers, then each Mac films one portal of the real app (made-up people only). This repository is
