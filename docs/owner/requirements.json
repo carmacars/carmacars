@@ -20858,14 +20858,17 @@
     "id": "REQ-1307",
     "title": "Every portal looked at on iPhone, iPhone Duo and iPad, both directions (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 24 2026 (Abbas)",
     "owner_quote": "\"These apps shouldn't be spotted by me. Sorry, these bugs in the app. I mean, you should be spotting them out yourself. So please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone, all of the modes\" (Dec 24 21:58 UTC). \"There's a lot of stuff that still looks like it's buggy and has text overlapping.\" (20:43 UTC)",
     "rule": null,
     "done_when": "every page of every portal has been opened at each of those sizes and looked at, nothing overlaps, is cut off or cannot be reached, and touch scrolling works.",
     "proof": "docs/changes/2026-12-24-req1307-every-screen-size.md",
     "test": "web/tests/lint/component-rules.mjs",
-    "live_checks": []
+    "live_checks": [
+      "code web/src/styles/portal-mobile.css has \".adm__main, .pt, .fd { min-height: 100dvh; }\"",
+      "code web/src/features/car-picker/CarFilter.tsx has \"they pushed the list down under a finger\""
+    ]
   },
   {
     "id": "REQ-1367",
