@@ -7,6 +7,9 @@
   5 cars from $60 a day"). A make we have none of says that one can be requested, or a similar car rented.
 - The page opens with our cars (nine, the rest under "See all"), then similar cars; the models, years and fuel figures follow.
 - The count and the price are read from the live listings, never written down.
+- City, airport and car type pages (/car-rental/toronto, /brampton, /suv ...) name their lowest live daily rate in the Google
+  title when it fits: /car-rental/toronto had 704 showings and 11 clicks at place 5.6. The no credit card, under 25, weekly, monthly and rule
+  pages keep their titles: a bare day rate would mislead there.
 - Looked at on a local copy at 375 and 1440 px (BMW, Mazda): no overflow.
 - Test: none (seo): page order and titles only.
 
