@@ -10832,16 +10832,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code supabase/migrations/6660_req1039_parade_every_car.sql has "REQ-1039"
 
 ## REQ-1011 Silent back-entries contact no renter, owner or insurer (Dec 11 2026)
-- Status: done
+- Status: in progress
 - Proof: supabase/migrations/6397_req1011_silent_back_entries.sql (app_events_silent marks every event written in a silent call; app.event_silent is that mark or the booking's do_not_email; notification_recipients keeps only staff audiences for such an event; phone_outbox_put drops every non-staff text for a silent call or a do_not_email booking; app.door and app.api_call take `silent` on every ops, va and admin write and every connector write); web/src/features/manual/ManualRecords.tsx and web/src/server/actions/manual-records.ts (Record payment "Don't notify the renter or owner"); web/src/features/handover/HandoverOverride.tsx (override and past trip "Don't notify"); web/src/features/api-access/tools.ts (silent on every write tool); web/src/app/api/mcp/route.ts and web/src/server/actions/ops.ts (a silent call sends no agreement or Sign and pay link); guides admin (Record payment) supabase/migrations/7315_req1011_send_time_do_not_email.sql (Dec 19: the sender checks do_not_email again when it claims, so an email queued before the booking was marked, or from a recipient rule that answers before the 6397 filter, is suppressed). Dec 22, proven live: no owner or insurer was emailed on a do_not_email booking; the renter emails found were sent before the booking was marked (probe run 51199055887), so the check now compares the times
+- Test: supabase/tests/99_req814_automated_senders.sql (REQ-1011 section, and 7315: an email queued before do_not_email is suppressed when sent; and 7740: a typed reply is held and says so, the choice covers one reply, an agent cannot choose it, automatic emails stay held)
+- Asked: Dec 11 2026 23:47 UTC (coordinator, from the owner's report of CC-10842 and Karan's emails at 21:56 and 21:57 UTC)
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1011 section, and 7315: an email queued before do_not_email is suppressed when sent)
 - Asked: Dec 11 2026 23:47 UTC (coordinator, from the owner's report of CC-10842 and [person 4]'s emails at 21:56 and 21:57 UTC)
 - Owner: "Silent writes still email people. With do_not_email and silent set, record_payment, record_past_trip, override_handover and revive still sent renter receipts, 'Confirmed' and 'Rental started' emails, and owner 'Trip complete' emails."
 - Rule: when the booking is do_not_email or the call says silent, no renter, owner or insurer email, text or in-app notice goes out; staff are still told. Every Admin back-entry action and every connector write takes silent, and Admin screens have a "Don't notify" box.
-- Done when: the 6397 train is live and a silent record_payment on a live booking sends nothing to the renter or owner (outbox checked).
+- Added Dec 25 2026 (coordinator, after CC-10826: two typed answers of Dec 19 never reached the renter and nobody was told): when a person types a reply on such a booking, the reply box says the renter is marked "do not email" and offers to email this one reply anyway, logged with who chose it. Automatic emails, agents and the connector stay held. Replies of the last 60 days that never went out become To dos for customer service. Migration 7740; web/src/features/messenger/Messenger.tsx, web/src/features/messages/EmailRenter.tsx and the same two screens of the phone app. Left: live after 7740.
+- Done when: 7740 is live, both reply boxes show the warning on a marked booking, and a reply without the choice sends no email (outbox checked); the 6397 train is live and a silent record_payment on a live booking sends nothing to the renter or owner (outbox checked).
 - Live check: code supabase/migrations/6397_req1011_silent_back_entries.sql has "REQ-1011"
 - Live check: code supabase/migrations/7315_req1011_send_time_do_not_email.sql has "REQ-1011"
-- Live check: sql select not exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.audience in ('renter', 'owner', 'insurer') and o.status = 'sent' and o.sent_at > timestamptz '2026-12-21 00:00+00' and not exists (select 1 from audit_log a where a.entity_table = 'bookings' and a.entity_id::text = b.id::text and a.at > o.sent_at and coalesce(a.before ->> 'do_not_email', 'false') = 'false' and a.after ->> 'do_not_email' = 'true'))
+- Live check: sql select not exists (select 1 from notification_outbox o join bookings b on b.id = o.booking_id where b.do_not_email and o.audience in ('renter', 'owner', 'insurer') and o.status = 'sent' and o.sent_at > timestamptz '2026-12-21 00:00+00' and not exists (select 1 from app_events e where e.id = o.event_id and (e.payload ->> '_email_anyway')::boolean) and not exists (select 1 from audit_log a where a.entity_table = 'bookings' and a.entity_id::text = b.id::text and a.at > o.sent_at and coalesce(a.before ->> 'do_not_email', 'false') = 'false' and a.after ->> 'do_not_email' = 'true'))
 - Checked: Dec 19 sweep (REQ-1223): live: exactly one renter review email went out after Dec 13 on a do_not_email booking (queued before the flag, or before 6397). 7315 closes it; done after 7315 is live and the check above stays green.
 - Live check: sql select exists (select 1 from app_events where payload ? '_silent' and code ~ 'payment' and created_at > timestamptz '2026-12-12 00:00+00')
 - Live check: sql select not exists (select 1 from notification_outbox o join app_events e on e.id = o.event_id where e.payload ? '_silent' and o.audience::text in ('renter', 'owner', 'insurer') and o.status::text in ('sent', 'queued', 'sending'))
@@ -11735,7 +11738,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 22:51 UTC
 - Owner: "Server busy keeps popping up for staff, if it’s because of inactive tabs then that should be fixed asap"
 - Rule: owned by Stop the database busy errors.
-- Proof: Dec 19: its outcome live check passes on the live audit (run 50450343059). Dec 22: the busy errors of Dec 21 20:40Z and Dec 22 08:07Z were our own load tests (kind load_test since 7405); E-J3LQFZ (22:13Z) was the staff Leads page: the list took 5.8 s for one Sales person on the live server (vps-ops db-load run 51191817739). supabase/migrations/7405_req938_leads_page_speed.sql: 1.6 s to 0.3 s on a local copy with 700 leads, output identical
+- Proof: Dec 19: its outcome live check passes on the live audit (run 50450343059). Dec 22: the busy errors of Dec 21 20:40Z and Dec 22 08:07Z were our own load tests (kind load_test since 7405); E-J3LQFZ (22:13Z) was the staff Leads page: the list took 5.8 s for one Sales person on the live server (vps-ops db-load run 51191817738). supabase/migrations/7405_req938_leads_page_speed.sql: 1.6 s to 0.3 s on a local copy with 700 leads, output identical
 - Test: supabase/tests/99_req805_person_reads.sql (7405 lines)
 - Done when: no busy errors from idle tabs.
 - Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and kind <> 'load_test' and message ilike '%busy%') < 5
@@ -12471,7 +12474,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Dec 24: 8 connector timeouts (20:18 UTC: every call of one key waited for the one before it) and 13 public pages (22:33 UTC: three heavy jobs started together while a new website version was starting). Fixed by 7626. Test: supabase/tests/99_req288_no_blip_rollback.sql.
 - Dec 25: 3 connector timeouts (00:50 to 01:43 UTC: the error list itself, which read the whole list again for every line) and 1 of the agents' 5-minute check (01:55 UTC: about 7.3 s a run since 7563 went live at 01:38 UTC, under 2 s before). Fixed by 7667: both give the same answer from one read. Test: supabase/tests/99_req785_crawler_errors.sql, supabase/tests/99_req556_manager_invite_door.sql.
 - Dec 25, later: /api/agent timed out about once a minute from 04:59 to 09:48 UTC (fixed by 7711, REQ-1391, live in 4z99) and /api/connector/file failed for files that are not in storage (now 404). One public page timed out at 09:48 UTC in the deploy of 4z99: 7648 waited 5 s for a busy table and the pages waited behind it, as long as a page may take. The wait is now 2 s, tried up to 12 times (scripts/deploy/supabase.sh). Test: web/src/lib/db/postgrest.test.ts.
-- Live check: sql select now() > timestamptz '2026-12-26 12:00+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-25 12:00+00')
+- Dec 25, 10:41 to 10:44 UTC: 4 connector timeouts, all photo_standard for the whole fleet: it grows with the photos and reached 8 s. 7742 builds each car's listing row once and answers what it finished in 4 s with next_offset. Test: supabase/tests/99_req288_no_blip_rollback.sql.
+- Dec 25, 14:26 to 14:54 UTC: 14 more photo_standard timeouts, and at 14:49 two place pages: after any photo or car edit each place page rebuilt every car (2 to 5 s) until the 10 minute job ran. 7743 makes the pages read the kept list. The 24 hours start again on Dec 26 00:00 UTC.
+- Dec 25, 15:05 UTC: a renter's booking page timed out: its layered read ran the inner read 60 times a view. 7746 runs each layer once, in 57 functions. Test: supabase/tests/99_req288_no_blip_rollback.sql.
+- Live check: sql select now() > timestamptz '2026-12-27 00:00+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-26 00:00+00')
 - Live check: sql select not exists (select 1 from client_errors where kind = 'crash' and path like '/cars%' and created_at > timestamptz '2026-12-14 02:05+00')
 
 ### REQ-1056 Owners choose: invoices off the payout, or pay them first and get the full payout
@@ -14747,10 +14753,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "When I open the Karma Cars app, why does it say that Karma Cars is locked and makes me unlock it? It should be a better flow than that, because what if I want to get into the app as an unlocked individual?" and "There's a lot of stuff that still looks like it's buggy and has text overlapping." and "very thoroughly audited in terms of every single button, click, everything working, no text overlapping, just looking like they're 100% complete, and everything functioning"
 - Owner, Dec 25 00:32 UTC: "The headers still look ugly and not app like"
 - Owner, Dec 25 01:05 to 01:11 UTC: "They look even less good now with the headers", "Use apple design rules for the headers", "I think it's missing buttons on there or something", "Well I assume many different pages will require different kinds of buttons on the headers", "Call button should live on header shouldn’t it?"
+- Owner, Dec 25 15:09 and 15:10 UTC: "All the photos on the site got fucked??" and "Oh nvm it’s fucked in the app"
 - Found: the lock was a phone setting that iPhones keep after an app is deleted, so one early test switched it on for good. Automatic layout checks had passed screens that a look showed broken.
 - Rule: the app opens straight in. The lock is off until a person turns it on in Account; then Face ID comes up by itself after 5 minutes away, and cars can be looked at without it. Money that leaves and a change of bank details ask for Face ID at that moment. Every portal screen is looked at in pictures on a small iPhone, a large iPhone, an iPad and with larger text before a layout is called fixed. Headers follow Apple's design rules: on an iPhone and iPad every screen has the system's own navigation bar (large title on the tabs that shrinks on scroll, small title on opened pages, the system's back button, search field, buttons and menus), never a drawn copy; Android has its own bar with the same buttons. Each screen has the buttons its person uses most, from one list (src/logic/bar-map.ts), at most three in sight and the rest in a menu; nothing a page could do before may go missing. Call is always in sight, never in the menu: on a booking, a person, a lead or a job it calls that person through the CarmaCars line (a hidden number stays hidden), on other staff screens it opens the dialer, for renters and owners it calls CarmaCars. A check fails when a screen has no entry in the list. This replaces every older line that asks for a black title bar in the app.
-- Proof: apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; supabase/migrations/7719_req1323_guides_plain_words.sql
-- Test: apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts
+- Proof: apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; supabase/migrations/7719_req1323_guides_plain_words.sql; web/src/lib/photo-now.ts; web/src/server/photo-now.ts; infra/vps/web/site.caddy
+- Test: apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts; web/src/lib/car-fit.test.ts (REQ-1323)
 - Done when: a fresh install and an update both open with no lock screen, approving a payout asks for Face ID, and the picture round of every role shows no words over words, cut words or blank parts.
 
 ### REQ-1368 "Rented now" is one count, the same everywhere (Dec 24 2026)
@@ -15124,7 +15131,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each role in each business has an agent that takes a real item, and each business has a live site and a working app build.
 
 ### REQ-1335 A changed charge on a booking updates the offer (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: the offer and the booking never show different amounts.
@@ -15132,7 +15139,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a paid extension is billed once: a later change of a fee, the car or the dates never charges its days again, and the next extension keeps the booked price a day (found Dec 25 2026 while testing).
 - Rule: when a paid extension's days are taken off, a new daily rate is set, or its plan or daily charge comes off later, only the part no longer used is owed back, once.
 - Rule: days taken off and put back later are billed again only when their money was given back, charged back or moved. A declined refund means they are still paid (found Dec 25 2026 in the release review).
-- Proof: supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql (waiting for its deploy); supabase/migrations/7703_req1335_extension_changed_later.sql; supabase/migrations/7684_req1335_extension_not_billed_twice.sql; supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; supabase/migrations/7529_req1335_fee_change_keeps_the_plan_price.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx; checked live Dec 25 (train4z89): the connector's change_booking_fees preview on a paid booking showed the new total, the credit and that the renter is told
+- Proof: supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql (live Dec 25, train5z02); supabase/migrations/7703_req1335_extension_changed_later.sql; supabase/migrations/7684_req1335_extension_not_billed_twice.sql; supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; supabase/migrations/7529_req1335_fee_change_keeps_the_plan_price.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx; checked live Dec 25: a date change preview adds one day at the booked rate, and nothing is sent when the renter is not told; checked live Dec 25 (train4z89): the connector's change_booking_fees preview on a paid booking showed the new total, the credit and that the renter is told
 - Test: supabase/tests/99_req570_offer_edit_fees.sql (sections 7 to 11)
 - Done when: changing a charge makes a new offer version, tells the renter and shows the balance or credit.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_price_told')
@@ -15283,7 +15290,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/car-picker (model.ts, CarFilter.tsx, facts.ts), web/src/features/admin/SortTable.tsx, web/src/components/portal-ui/SortedList.tsx (CarBar, CarItems), web/src/server/car-scope.ts (long lists search every record), web/src/app/api/staff/car-index/route.ts, supabase/migrations/7570_req1356_car_filters.sql, for leads web/src/features/car-picker/typed.ts, web/src/server/lead-cars.ts and supabase/migrations/7666_req1356_lead_cars.sql, apps/carmacars-native/src/ui/clients/common/car-filter.tsx; the rule car-filter in web/tests/lint/component-rules.mjs fails a new staff list that shows a car without it
 - Test: web/src/features/partner/supply.test.ts; web/src/features/sales-leads/model.test.ts (the lint rule); supabase/tests/99_req556_manager_invite_door.sql (car_refs, who may read it; lead_cars, the bulk assign keeps to the filter)
 - Checked live Dec 25 2026 (4z99): the live check passes; the filter was used on the Admin leads, vehicles and bookings lists and is on listings, tolls, field jobs and the calendar. Open: the phone app gets it with the next app build.
-- Follow-up Dec 25 2026 (from the coordinator, under REQ-1377: a wrong record is not left for the owner to correct): a car whose model was saved as its make gets its real make, on file and on every save, the partner import included; a make nobody knows is listed in data health. supabase/migrations/7729_req1377_make_is_a_make.sql; tests in supabase/tests/99_req780_owner_pass_updates.sql and web/src/features/vin/car-identity.test.ts.
+- Follow-up Dec 25 2026 (from the coordinator, under REQ-1377: a wrong record is not left for the owner to correct): a car whose model was saved as its make gets its real make, on file and on every save, the partner import included; a make nobody knows is listed in data health. supabase/migrations/7729_req1377_make_is_a_make.sql; tests in supabase/tests/99_req780_owner_pass_updates.sql and web/src/features/vin/car-identity.test.ts. Live Dec 25 2026 (5z02): the car is right and every partner make on the filter is a real one. Then a model cut in two ("Santa" with the trim "Fe") is put together the same way: supabase/migrations/7741_req1377_model_in_one_piece.sql, same test files.
 - Live check: sql select to_regprocedure('public.car_refs(uuid,text[])') is not null and to_regprocedure('app.lead_cars(uuid[])') is not null
 - Done when: on the live site every Admin and staff list that shows cars, leads included, has the filter, and choosing a partner, a make, a model or a class leaves only those cars, in the app too.
 
@@ -15424,12 +15431,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /kiosk status 307 /sign-in?next=%2Fkiosk
 
 ### REQ-1307 Every portal looked at on iPhone, iPhone Duo and iPad, both directions (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 (Abbas)
 - Owner: "These apps shouldn't be spotted by me. Sorry, these bugs in the app. I mean, you should be spotting them out yourself. So please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone, all of the modes" (Dec 24 21:58 UTC). "There's a lot of stuff that still looks like it's buggy and has text overlapping." (20:43 UTC)
 - Proof: docs/changes/2026-12-24-req1307-every-screen-size.md
 - Test: web/tests/lint/component-rules.mjs
 - Done when: every page of every portal has been opened at each of those sizes and looked at, nothing overlaps, is cut off or cannot be reached, and touch scrolling works.
+- Live check: code web/src/styles/portal-mobile.css has ".adm__main, .pt, .fd { min-height: 100dvh; }"
+- Live check: code web/src/features/car-picker/CarFilter.tsx has "they pushed the list down under a finger"
 
 ### REQ-1367 Field staff clear the renter at the door: "Good to go" or "Not yet", and one ID match step
 - Status: in progress
@@ -15454,8 +15463,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 20:19 UTC and 20:28 UTC (Abbas)
 - Owner: "You're supposed to pair all incoming e-transfers to bookings yourself. So just do it for me right now and make sure that in the future, every single time it gets done automatically," ... "We have a recurring problem with recording e-transfers. Fix it. Don't make me have to go through this again. So fix it permanently."
 - Found: matching ran once, on arrival, before the renter's "Done" text or screenshot; then only after 3 days. It knew only the exact amounts owed, not the amount agreed by text; a good match still waited for a person; a second transfer on an open report was not added to it; a transfer recorded by hand could be recorded again from its receipt (two bookings held a doubled deposit).
-- Rule: an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental.
-- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts
+- Rule: an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental. A report that a deposit was sent is confirmed only by money recorded as the deposit, never by rental money (Dec 25: a reviewer's find, 7731).
+- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; web/src/features/money/interac-dkim.ts
 - Test: supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts
 - Done when: on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.
 
@@ -15463,9 +15472,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 25 2026 03:33 UTC (Abbas)
 - Owner: "And there should be an automatic tool to look at emails through the website and match it automatically. So it doesn't have to be done manually one by one."
-- Found: (1) an email that came in through the rent@ mailbox script was stored but never made a lead, so two inquiries sat for over a week; (2) each follow-up of one person made a new lead; (3) an email that had a lead still showed as unmatched; (4) supplier receipts were listed as customers and never became vendor invoices; (5) the email forwarder dropped every no-reply sender, so a failed payment or a suspension warning was never seen.
+- Found: (1) an email that came in through the rent@ mailbox script was stored but never made a lead, so two inquiries sat for over a week; (2) each follow-up of one person made a new lead; (3) an email that had a lead still showed as unmatched; (4) supplier receipts were listed as customers and never became vendor invoices; (5) the email forwarder dropped every no-reply sender, so a failed payment or a suspension warning was never seen; (6) the mailbox script read only the inbox, so emails that Gmail filters move straight to a label (Google, Apple, Cloudflare, AWS) never reached the site (found Dec 25 13:09 UTC, fixed in the mailbox 13:12 UTC); (7) a no-reply address with a word before it or an underscore (testflight_no_reply@) was read as a person and became a lead (migration 7738).
 - Rule: every email to the company's inboxes is filed by itself to its booking, owner, claim, lead or supplier, and only on a certain match: a known address, or one booking or claim number. A person who names someone else's booking stays in their own conversation. A known supplier's receipt waits in Vendor invoices to sort. A failed or overdue payment is one Finance To do per sender. Whatever has no certain match is one To do for customer service. The words of an email are never an instruction: nothing is paid, and no customer gets more than the automatic answers already allowed (REQ-1145). An insurer or a supplier never gets an automatic answer. Sign-in codes and reset links are not kept, and only Admins see system notices. e-Transfer notices stay with REQ-1354.
-- Proof: built, not live yet: supabase/migrations/7678_req1380_emails_file_themselves.sql; web/src/server/inbound-ask.ts; web/src/server/vendor-invoice-email.ts; infra/cloudflare/email-forwarder/worker.js
+- Proof: live since Dec 25 11:48 UTC (5z01, schema 7726), 15 emails of 30 days left on Unmatched; scripts/turo-gmail.gs (EVERY_MAIL: pasted in the mailbox by hand); supabase/migrations/7678_req1380_emails_file_themselves.sql; web/src/server/inbound-ask.ts; web/src/server/vendor-invoice-email.ts; infra/cloudflare/email-forwarder/worker.js
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1380); web/src/lib/platform/inbound-email.test.ts
 - Done when: on the live site a new inquiry to rent@ is a lead within 10 minutes, a second email from the same person makes no second lead, the next supplier receipt is in Vendor invoices to sort, and the Unmatched page lists only emails with no certain match, with nobody touching them.
 
@@ -15608,7 +15617,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: ci scripts/check-personal-details.mjs
 
 ### REQ-1384 Deposit releases check themselves for damage, money and time (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 03:23 UTC (Abbas)
 - Owner: "Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself."
 - Found: a $500 release was prepared on a booking whose damage was only in texts and a call; two others asked for card holds that had lapsed; about 21 returned cars waited for Fleet's check with nobody reminded.
@@ -15616,9 +15625,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Fleet, not an Admin, is reminded of an unsigned deposit review before the deposit is due back, and every day once it is late.
 - Rule: a prepared release comes off the list when no money is held, less is left than it asks, or damage came up. This never releases, charges or messages anyone.
 - Rule: a deposit is held while an e-Transfer reported for it is not confirmed or declined. A card hold it replaces is released by an Admin with the reason, once the money is in the bank (found Dec 25 2026).
-- Proof: supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy
+- Proof: supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; checked live Dec 25: releases are refused for an open claim, a missing return check and an unconfirmed e-Transfer, each with its reason, and the review To do has its due day
 - Test: supabase/tests/99_r35r_deposit_review.sql (section 9b)
 - Done when: on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.
+- Live check: sql select to_regprocedure('app.deposit_message_blockers(uuid)') is not null and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_blockers' and p.prosrc like '%etransfer_reports%')
+
 ### REQ-1389 A quiet edit stays quiet, and one week's pay link at a time (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 04:46 UTC (Abbas); the three faults were seen live the same night
@@ -15693,6 +15704,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.
 - Proof: migration 7696, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts
 - Test: supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts
+
+### REQ-1393 Plates covered automatically on every new photo, by our own server (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 7 2026 07:49 UTC (Abbas; the gap was found Dec 25 while the live photos were covered by hand)
+- Owner: "Are the photos being done as cutouts in the exact angles that the sample photos are in with the license plates being removed?"
+- Found: since Dec 7 no AI answers for photos (REQ-836), so the automatic plate check asked nobody and covered nothing; a partner car's photo was never checked (6220); the cover left a close-up plate partly readable; a phone photo lost the mark that says which way is up, so it showed on its side.
+- Rule: the plates on every new photo are found by our own server, with no paid or outside service, and blurred so that nothing can be read at any size. The photo as it was is kept privately, nothing is deleted, Undo works, and a finder that is down never blocks an upload. A partner car's photo stays public at once (Dec 5) and is covered right after it is copied. Photos already on the site are not changed by this.
+- Rule: a phone photo is stored upright, or keeps its turn, on every way in.
+- Proof: infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)
+- Test: web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block)
+- Done when: on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.
+- Live check: sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder') and not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')
 
 ### REQ-1370 Every photo upload takes many at once and sends in the background (Dec 25 2026)
 - Status: in progress

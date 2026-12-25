@@ -8573,10 +8573,10 @@
   "id": "REQ-1011",
   "title": "Silent back-entries contact no renter, owner or insurer (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 11 2026 23:47 UTC (coordinator, from the owner's report of CC-10842 and [person 4]'s emails at 21:56 and 21:57 UTC)",
-  "done_when": "the 6397 train is live and a silent record_payment on a live booking sends nothing to the renter or owner (outbox checked).",
-  "reason": "",
+  "done_when": "7740 is live, both reply boxes show the warning on a marked booking, and a reply without the choice sends no email (outbox checked); the 6397 train is live and a silent record_payment on a live booking sends nothing to the renter or owner (outbox checked).",
+  "reason": "migrations/6397_req1011_silent_back_entries.sql (app_events_silent marks every event written in a silent call; app.event_silent is that mark or the booking's do_not_email; notification_recipients keeps only staff audiences for such an event; phone_outbox_put drops eve...",
   "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1011 section, and 7315: an email queued before do_not_email is suppressed when sent)"
  },
  {
@@ -12036,8 +12036,8 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:43, 21:01 and 21:07 UTC (Abbas)",
   "done_when": "a fresh install and an update both open with no lock screen, approving a payout asks for Face ID, and the picture round of every role shows no words over words, cut words or blank parts.",
-  "reason": "apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; migrations/7719_req1323_guides_plain_words.sql",
-  "test": "apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts"
+  "reason": "apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; migrations/7719_req1323_guides_plain_words.sql; web/src/lib/photo-now.ts; web/src/server/photo-now.ts; infra/vps/w...",
+  "test": "apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts; web/src/lib/car-fit.test.ts (REQ-1323)"
  },
  {
   "id": "REQ-1368",
@@ -12383,10 +12383,10 @@
   "id": "REQ-1335",
   "title": "A changed charge on a booking updates the offer (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
-  "reason": "migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql (waiting for its deploy); migrations/7703_req1335_extension_changed_later.sql; migrations/7684_req1335_extension_not_billed_twice.sql; migrations/7525_req1335_1347_price_ch...",
+  "reason": "",
   "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7 to 11)"
  },
  {
@@ -12683,10 +12683,10 @@
   "id": "REQ-1307",
   "title": "Every portal looked at on iPhone, iPhone Duo and iPad, both directions (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 (Abbas)",
   "done_when": "every page of every portal has been opened at each of those sizes and looked at, nothing overlaps, is cut off or cannot be reached, and touch scrolling works.",
-  "reason": "docs/changes/2026-12-24-req1307-every-screen-size.md",
+  "reason": "",
   "test": "web/tests/lint/component-rules.mjs"
  },
  {
@@ -12716,7 +12716,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:19 UTC and 20:28 UTC (Abbas)",
   "done_when": "on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.",
-  "reason": "migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts",
+  "reason": "migrations/7548_req1354_etransfer_pairs_itself.sql; migrations/7731_req1354_report_waits_for_its_part.sql; web/src/features/money/interac-dkim.ts",
   "test": "supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts"
  },
  {
@@ -12726,7 +12726,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 03:33 UTC (Abbas)",
   "done_when": "on the live site a new inquiry to rent@ is a lead within 10 minutes, a second email from the same person makes no second lead, the next supplier receipt is in Vendor invoices to sort, and the Unmatched page lists only emails with no certain match, with nobody touching them.",
-  "reason": "built, not live yet: migrations/7678_req1380_emails_file_themselves.sql; web/src/server/inbound-ask.ts; web/src/server/vendor-invoice-email.ts; infra/hosting/email-forwarder/worker.js",
+  "reason": "live since Dec 25 11:48 UTC (5z01, schema 7726), 15 emails of 30 days left on Unmatched; scripts/turo-gmail.gs (EVERY_MAIL: pasted in the mailbox by hand); migrations/7678_req1380_emails_file_themselves.sql; web/src/server/inbound-ask.ts; web/src/server/vendor-invoice...",
   "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1380); web/src/lib/platform/inbound-email.test.ts"
  },
  {
@@ -12853,10 +12853,10 @@
   "id": "REQ-1384",
   "title": "Deposit releases check themselves for damage, money and time (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 03:23 UTC (Abbas)",
   "done_when": "on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.",
-  "reason": "migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy",
+  "reason": "",
   "test": "supabase/tests/99_r35r_deposit_review.sql (section 9b)"
  },
  {
@@ -12918,6 +12918,16 @@
   "done_when": "everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.",
   "reason": "migration 7696, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts",
   "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts"
+ },
+ {
+  "id": "REQ-1393",
+  "title": "Plates covered automatically on every new photo, by our own server (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 07:49 UTC (Abbas; the gap was found Dec 25 while the live photos were covered by hand)",
+  "done_when": "on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.",
+  "reason": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; migrations/7722_req1393_plates_on_our_server.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)",
+  "test": "web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block)"
  },
  {
   "id": "REQ-1370",

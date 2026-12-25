@@ -25,7 +25,7 @@ def staff(g, admin=False, field=False):
     g.task('Answer')
     g.steps([
         'The reply goes back the way the person wrote: a text when they texted us, the portal and email when they wrote in the portal or by email, the chat for a live chat.'
-        + ('' if field else ' Pick another way under Reply by when the person has more than one.'),
+        + ('' if field else ' Pick another way under Reply by when the person has more than one. On a booking marked "do not email", a portal reply stays in the renter\'s account: tick Email this reply anyway to email that one reply.'),
         f'Type and press {B("Send")}. {B("File")} sends a photo or a PDF, {B("Voice")} records a voice note (press {B("Stop")} to send it).'
         + ('' if field else f' {B("Quick")} fills in a ready reply with the renter\'s name and booking.'),
         'Your message shows your name and position. Ticks show Sent, Delivered and Read.',

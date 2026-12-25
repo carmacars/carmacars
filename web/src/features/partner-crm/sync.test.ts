@@ -235,6 +235,7 @@ test('leads (when on): a request becomes a contact and an opportunity in their p
 test('mapping: names, money, booked dates, photo addresses, the feed CSV (no formulas), the hash', () => {
   assert.deepEqual(parseName('2025 Mercedes C43 AMG White'), { year: 2025, make: 'Mercedes-Benz', model: 'C43', trim: 'AMG White' });
   assert.deepEqual(parseName('Range Rover Sport V8'), { year: null, make: 'Land Rover', model: 'Range Rover Sport', trim: 'V8' });
+  assert.deepEqual(parseName('2022 Hyundai Santa Fe Ultimate'), { year: 2022, make: 'Hyundai', model: 'Santa Fe', trim: 'Ultimate' });   // REQ-1377
   assert.deepEqual(parseName('Something odd'), { year: null, make: null, model: null, trim: null });
   assert.deepEqual([toCents('$1,250.50'), toCents(99), toCents({ currency: 'CAD', value: 10 }), toCents(''), toCents('free')], [125050, 9900, 1000, null, null]);
   assert.deepEqual(bookedRuns('2026-11-01 to 2026-11-03; 2026-11-10'), [{ from: '2026-11-01', to: '2026-11-03' }, { from: '2026-11-10', to: '2026-11-10' }]);

@@ -41,6 +41,23 @@ __WEB_HOSTNAMES__ {
 			}
 		}
 	}
+	# REQ-1323: a public photo that was made again has a new address and its old file is gone. A phone that still asks for the old
+	# one is sent on to the photo that took its place (web/src/app/api/photo-now).
+	handle /storage/v1/object/public/vehicle-public/* {
+		reverse_proxy kong:8000 {
+			header_up -Cookie
+			@gone status 400 404
+			handle_response @gone {
+				rewrite * /api/photo-now{http.request.orig_uri.path}
+				reverse_proxy carmacars-web:3000 carmacars-web-next:3000 {
+					lb_policy first
+					fail_duration 2s
+					lb_try_duration 10s
+					lb_try_interval 500ms
+				}
+			}
+		}
+	}
 	# proxy-begin
 	@cloudflare remote_ip __CF_RANGES__
 	handle @cloudflare {
