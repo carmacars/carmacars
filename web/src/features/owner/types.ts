@@ -39,7 +39,7 @@ export interface AutoDebit {
   enabled: boolean; mandate: boolean; bank: string | null; bank_last4: string | null; pending_setup: boolean; paused: boolean; paused_reason: string | null;
   next_debit_on: string | null; next_debit_cents: number; next_debit_invoices: string[]; processing_cents: number; next_notice_on: string; next_cycle_on: string;
   notice_days: number; terms: DebitTerms;
-  /** REQ-1152 (7668): Airwallex refused bank debit on our account and this owner has none set up: no set-up form, the reason instead. */
+  /** REQ-1152 (7675): Airwallex refused bank debit on our account and this owner has none set up: no set-up form, the reason instead. */
   setup_refused?: boolean;
 }
 export interface OwnerInvoice extends OwnerInvoiceRow {

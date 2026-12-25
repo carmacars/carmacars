@@ -4,7 +4,7 @@ Account > Banking > Set up pre-authorized debit now sends everything Airwallex's
 
 If Airwallex answers that bank debit is not open on our account, the owner reads that reason, the set-up form disappears for every owner on the website and in the app, and one Admin To do holds Airwallex's words. While it is open no email asks an owner to set up a bank debit, and the sign-up link is refused with the reason. Their fees come off the next payout, as before. Finishing the To do brings the option back. A refusal of the owner's own bank details, a wrong key or an outage never hides it.
 
-The set-up email no longer names our old card company. Migration 7668.
+The set-up email no longer names our old card company. Migration 7675.
 
 ## Guides
 `owner/fees-payments-and-payouts`, Set up the automatic debit: what you see while bank debit is not offered.
