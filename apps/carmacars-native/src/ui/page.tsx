@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Parade, SlotScene, Turns } from '@/ui/slot-scene';
 import { EDGE, FoldCard, GAP, IconTile, RAISED, SectionHead } from '@/ui/look';
 import type { IconName } from '@/ui/icons';
-import { useBarTop } from '@/ui/system-bar';
+import { useBarTop } from '@/ui/bar-top';
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Linking, Platform, Pressable, Settings, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';

@@ -196,6 +196,17 @@ for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]
   ok(['src/ui/layout.tsx', 'src/ui/loader.tsx'].includes(rel) || !/\{[^}]*\bwidth\b[^}]*\} = useWindowDimensions\(|useWindowDimensions\(\)\.width|Dimensions\.get\('window'\)\.width/.test(src), `${rel} reads the window's width from react-native: use useWindow of @/ui/layout`);
 }
 
+// REQ-1323: on an iPhone './x' in x.ios.tsx is that file itself, so what it takes from there is undefined and every screen
+// fails, which neither the types nor the web preview show (Dec 25). What both need stands in a third file.
+for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]) {
+  const own = /^(.*)\.(ios|android|native|web)\.tsx?$/.exec(f);
+  if (!own) continue;
+  for (const m of readFileSync(f, 'utf8').matchAll(/from\s+'((?:\.|@\/)[^']*)'/g)) {
+    const at = m[1].startsWith('@/') ? path.join(APP, 'src', m[1].slice(2)) : path.resolve(path.dirname(f), m[1]);
+    ok(at !== own[1], `${path.relative(APP, f)} imports itself: '${m[1]}' is this file on that phone`);
+  }
+}
+
 // REQ-844: the app's portal pages wear the site's CSS (scripts/css-native.mjs); a changed style sheet needs the table made again
 try { execFileSync(process.execPath, [path.join(APP, 'scripts/css-native.mjs'), '--check'], { stdio: 'pipe' }); }
 catch (e) { problems.push(String(e.stderr || e.message).trim()); }

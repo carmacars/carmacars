@@ -19,6 +19,8 @@ const resolveDefault = config.resolver.resolveRequest;
 const OWN = new RegExp(`^${path.resolve(__dirname).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(app|src)/(?!rn\\.js)`);
 config.resolver.resolveRequest = (ctx, name, platform) => {
   if (name === 'react-native' && OWN.test(ctx.originModulePath)) return { type: 'sourceFile', filePath: path.resolve(__dirname, 'src/rn.js') };
+  // REQ-1323: IOS_BAR=1 draws the iPhone's own bar code in the web preview (no look, but a fault in it shows)
+  if (platform === 'web' && process.env.IOS_BAR && /(^|\/)ui\/system-bar$/.test(name)) return { type: 'sourceFile', filePath: path.resolve(__dirname, 'src/ui/system-bar.ios.tsx') };
   if (platform === 'web' && WEB_EMPTY.test(name)) return { type: 'empty' };
   if (platform === 'web' && name === 'expo-file-system') return { type: 'sourceFile', filePath: path.resolve(__dirname, 'scripts/web-preview/file-system.js') };
   if (platform === 'web' && name === 'expo-secure-store') return { type: 'sourceFile', filePath: path.resolve(__dirname, 'scripts/web-preview/secure-store.js') };
