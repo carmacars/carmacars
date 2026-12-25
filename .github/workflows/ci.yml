@@ -441,7 +441,7 @@ jobs:
   # local stack, Worker build and server (.github/actions/full-stack, about 5 minutes), runs half of the browser tests at
   # one width (375 or 1440, with axe), then renders the emails its tests queued with database values.
   # The page crawls (every role), link check, copy lint and SEO audit no longer gate a deploy: they ran 5 to 30 minutes
-  # per job and found wording and SEO details, not broken money or access. They run every night in audits.yml and
+  # per job and found wording and SEO details, not broken money or access. They run in audits.yml (a third a night, REQ-088) and
   # report there. The job named full waits for the four and fails when one did; deploy needs full.
   e2e:
     name: e2e ${{ matrix.project }} ${{ matrix.shard }}/2
