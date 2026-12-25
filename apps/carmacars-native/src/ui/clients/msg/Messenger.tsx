@@ -150,7 +150,7 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
           {chat ?? <View style={{ flex: 1, justifyContent: 'center' }}><Nothing icon="chat" title="Choose a conversation." /></View>}
         </View>) : (
         <Modal visible={!!chat} animationType={reduce ? 'none' : 'fade'} onRequestClose={() => setKey(null)} statusBarTranslucent>
-          <AtEdges>{(at) => <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.white, paddingTop: at.top, paddingBottom: at.bottom, paddingHorizontal: Math.max(0, gutter - 16) }}>{chat}</KeyboardAvoidingView>}</AtEdges>
+          <AtEdges>{(at) => <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} low={at.bottom} style={{ flex: 1, backgroundColor: color.white, paddingTop: at.top, paddingBottom: at.bottom, paddingHorizontal: Math.max(0, gutter - 16) }}>{chat}</KeyboardAvoidingView>}</AtEdges>
         </Modal>)}
       {newChat && side === 'staff' ? <NewChat admin={!!list?.admin} onClose={() => setNewChat(false)} onOpen={(k) => { setNewChat(false); void load(); setKey(k); }} /> : null}
     </View>
