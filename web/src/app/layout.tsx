@@ -22,6 +22,7 @@ import { Effects } from '@/components/Effects';
 import { MotionRuntime } from '@/portable/motion/react';
 import { MOTION_PAUSE_SCRIPT } from '@/portable/motion/runtime';
 import { CHUNK_GUARD_SCRIPT } from '@/lib/chunk-guard';
+import { OLD_BROWSER_SCRIPT } from '@/lib/old-browsers';
 import { NewVersion } from '@/components/NewVersion';
 import { DOM_GUARD_SCRIPT } from '@/lib/client-error/dom-guard';
 import { SOURCE_SCRIPT } from '@/lib/track/source';
@@ -98,7 +99,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en-CA" className={`${interDisplay.variable} ${inter.variable}`} suppressHydrationWarning>
       {/* the stale page guard: a script or stylesheet of an older build that fails to load reloads the page once (src/lib/chunk-guard.ts) */}
-      <head><script id="chunk-guard" dangerouslySetInnerHTML={{ __html: CHUNK_GUARD_SCRIPT }} />
+      <head><script id="old-browsers" dangerouslySetInnerHTML={{ __html: OLD_BROWSER_SCRIPT }} />
+        <script id="chunk-guard" dangerouslySetInnerHTML={{ __html: CHUNK_GUARD_SCRIPT }} />
         {/* r47: a page the browser translated never crashes on React's next change (src/lib/client-error/dom-guard.ts) */}
         <script id="dom-guard" dangerouslySetInnerHTML={{ __html: DOM_GUARD_SCRIPT }} />
         {/* r48 AN: the pause control's remembered choice (WCAG 2.2.2) before the first paint (src/portable/motion) */}
