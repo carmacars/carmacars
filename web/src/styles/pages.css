@@ -411,7 +411,7 @@ body:has(.p-car) .site-footer { padding-bottom: 5.5rem; }
 .btn-oauth:hover { background: #f7f8f8; box-shadow: 0 1px 2px rgb(60 64 67 / 0.3), 0 1px 3px 1px rgb(60 64 67 / 0.15); }
 .btn-oauth:active { background: #eceded; }
 .btn-oauth__logo { flex: none; }
-.oauth__terms { margin: 0; }
+.oauth__terms, .oauth > .oauth__terms, .oauth > .oauth__or { margin: var(--s-3) 0 0; }
 .oauth__or { display: flex; align-items: center; gap: var(--s-3); margin: 0; color: var(--grey-600); font-size: var(--fs-sm); }
 .oauth__or::before, .oauth__or::after { content: ''; flex: 1; border-top: 1px solid var(--grey-200); }
 @media (min-width: 56rem) { .auth { grid-template-columns: 5fr 6fr; } .auth { align-content: stretch; } .auth__side { padding: var(--s-8) var(--gutter); } .auth__side .d2 { font-size: var(--fs-d2); } .auth__side .muted { display: block; } .auth__side-in { max-width: 28rem; } .auth__box { align-self: center; } }

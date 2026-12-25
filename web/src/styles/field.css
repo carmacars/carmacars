@@ -283,6 +283,7 @@
 .fd-shotgrid li.is-failed .fd-shot { border-color: var(--fd-bad); background: var(--fd-bad-bg); }
 .fd-shotgrid li.is-failed .fd-shot__state { color: var(--fd-bad); }
 .fd-shots li { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--fd-hair); }
+.fd-shots li > span:last-child:not(:first-child) { flex: none; max-width: 60%; } /* REQ-1307: "7 h 20 min" stood one word a line */
 .fd-shots li.is-done b::after { content: " \2713"; color: var(--fd-ok); }
 .fd-cam { cursor: pointer; flex-shrink: 0; }
 

@@ -215,7 +215,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId, open
             <thead><tr><th scope="col">Car</th><th scope="col">Today</th><th scope="col">7 days</th><th scope="col">Looking now</th><th scope="col">Prices shown</th><th scope="col">Requests</th><th scope="col">Most compared with</th></tr></thead>
             <tbody>{<CarItems rows={data.most_viewed}>{(c) => (
               <tr key={c.vehicle_id}><td>{portal === 'admin' ? <Link prefetch={false} className="link" href={`/admin/vehicles/${c.vehicle_id}`}>{c.car}</Link> : c.car}</td>
-                <td>{c.views_today}</td><td>{c.views_7d}</td><td>{c.looking_now}</td><td>{c.quotes_7d ?? 0}</td><td>{c.requests_7d}</td><td>{c.compared?.car ?? ''}</td></tr>)}</CarItems>}</tbody></table></div></>)}
+                <td data-label="Today">{c.views_today}</td><td data-label="7 days">{c.views_7d}</td><td data-label="Looking now">{c.looking_now}</td><td data-label="Prices shown">{c.quotes_7d ?? 0}</td><td data-label="Requests">{c.requests_7d}</td><td data-label="Most compared with">{c.compared?.car ?? ''}</td></tr>)}</CarItems>}</tbody></table></div></>)}
       </section>
     </div>
   );

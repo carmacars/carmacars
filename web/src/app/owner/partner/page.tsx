@@ -71,7 +71,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
           ))}
           {d.requests.length > 0 && (
             <section className="pt-card stack-sm"><h2 className="d4">Price requests</h2>
-              <SortBar list="owner-partner-requests" rows={d.requests} /><ul className="adm-list"><SortedItems list="owner-partner-requests" rows={d.requests}>{(r) => <li key={r.id}>{r.vehicle}: {money(r.base_cents)} a day, {r.status}{r.decision_note ? ` (${r.decision_note})` : ''}, {whenTo(r.created_at, false)}</li>}</SortedItems></ul></section>
+              <SortBar list="owner-partner-requests" rows={d.requests} /><ul className="pt-list"><SortedItems list="owner-partner-requests" rows={d.requests}>{(r) => <li key={r.id}>{r.vehicle}: {money(r.base_cents)} a day, {PARTNER_PORTAL.priceStatus[r.status] ?? r.status}{r.decision_note ? ` (${r.decision_note})` : ''}, {whenTo(r.created_at, false)}</li>}</SortedItems></ul></section>
           )}
         </section>
       )}
@@ -80,7 +80,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
         <section className="stack" data-testid="partner-availability">
           {!viewing && <section className="pt-card stack"><h2 className="d4">Block days</h2><BlockForm cars={approved} /></section>}
           <section className="pt-card stack-sm"><h2 className="d4">Days not free</h2>
-            {d.blocks.length === 0 ? <p className="muted">None.</p> : <ul className="adm-list">{/* order: days not free, by date */ d.blocks.map((b) => (
+            {d.blocks.length === 0 ? <p className="muted">None.</p> : <ul className="pt-list">{/* order: days not free, by date */ d.blocks.map((b) => (
               <li key={b.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                 <span>{b.vehicle}: {whenTo(b.starts_at, false)} to {b.ends_at ? whenTo(lastBlockedDay(b.ends_at), false) : 'further notice'}{blockNoteOf(b)}{b.mine ? '' : ', set by CarmaCars'}</span>
                 {b.mine && !viewing && <UnblockButton id={b.id} />}</li>))}</ul>}
@@ -117,11 +117,11 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
               : <p>{availabilityWords(d.availability_method?.method)}</p>}</section>
           <section className="pt-card stack-sm"><h2 className="d4">Your VIN list</h2>
             {newestFirst(d.files.filter((f) => f.kind === 'vin_list'), 'created_at').map((f) => (
-              <p key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.vin_count} VIN{f.vin_count === 1 ? '' : 's'}, sent {whenTo(f.created_at, false)}. {f.matched ?? 0} {f.matched === 1 ? 'is a car' : 'are cars'} on your page.</span>{!viewing && <FileRemoveButton id={f.id} />}</p>))}
+              <div key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.vin_count} VIN{f.vin_count === 1 ? '' : 's'}, sent {whenTo(f.created_at, false)}. {f.matched ?? 0} {f.matched === 1 ? 'is a car' : 'are cars'} on your page.</span>{!viewing && <FileRemoveButton id={f.id} />}</div>))}
             {!viewing && <VinListForm />}</section>
           <section className="pt-card stack-sm"><h2 className="d4">Your rental agreements</h2>
             {newestFirst(d.files.filter((f) => f.kind === 'agreement'), 'created_at').map((f) => (
-              <p key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.title ?? 'Rental agreement'}, sent {whenTo(f.created_at)}{f.document_id && <> · <Link prefetch={false} className="link" href={`/owner/documents/${f.document_id}`}>Open</Link></>}</span>{!viewing && <FileRemoveButton id={f.id} />}</p>))}
+              <div key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.title ?? 'Rental agreement'}, sent {whenTo(f.created_at)}{f.document_id && <> · <Link prefetch={false} className="link" href={`/owner/documents/${f.document_id}`}>Open</Link></>}</span>{!viewing && <FileRemoveButton id={f.id} />}</div>))}
             {!viewing && <AgreementFileForm />}</section>
         </section>
       )}
@@ -135,8 +135,10 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
             <p className="small muted">They show on the renter&apos;s page only for your cars, and only the rules that apply.</p>
           </section>
           <section className="pt-card stack-sm" data-testid="partner-policies"><h2 className="d4">Insurance</h2>
-            {d.policies.length === 0 ? <p className="muted">No policy on file.</p> : <ul className="adm-list">{newestFirst(d.policies, 'ends_on').map((p) => (
-              <li key={p.id}>{p.insurer} {p.policy_number}, {p.vehicle ?? 'every car'}, held by {p.holder}, ends {whenTo(p.ends_on, false)}: {STATE[p.state] ?? p.state}{p.verified ? ', verified' : ', waiting for our check'}{p.covers_renters ? ', covers renters' : ''}</li>))}</ul>}
+            {d.policies.length === 0 ? <p className="muted">No policy on file.</p> : <ul className="pt-list">{newestFirst(d.policies, 'ends_on').map((p) => (
+              <li key={p.id} style={{ overflowWrap: 'anywhere' }}><b>{p.insurer} {p.policy_number}</b>
+                <span className="small" style={{ display: 'block' }}>{p.vehicle ?? 'Every car'}, held by {p.holder}</span>
+                <span className="small muted" style={{ display: 'block' }}>{STATE[p.state] ?? p.state}{p.state === 'expired' ? '' : ', ends'} {whenTo(p.ends_on, false)}{p.verified ? ', verified' : ', waiting for our check'}{p.covers_renters ? ', covers renters' : ''}</span></li>))}</ul>}
             <p className="small muted">We warn you {d.warn_days} days before a policy ends.</p>
           </section>
           {!viewing && <section className="pt-card stack"><h2 className="d4">Send a policy</h2><PolicyForm cars={d.cars.filter((c) => c.review !== 'retired').map((c) => ({ id: c.id, name: c.name }))} /></section>}

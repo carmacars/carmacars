@@ -7,6 +7,8 @@
 // - a chunk that fails to load later, on a client navigation or in a lazy component (ChunkLoadError, "Loading chunk",
 //   "Loading CSS chunk", "Failed to fetch dynamically imported module");
 // - at load, a /_next/static/ file the browser got an error status for (resource timing, where the browser has it).
+// - the page's own answer stopped half way ("Connection closed", React #412) before the page woke up (no __ccKeep yet):
+//   it showed its loading shape for good (REQ-1302, Dec 25).
 // A client navigation to a page of another build is a full page load already (Next compares the build id of the
 // answer). The reload first refetches the page with cache: 'reload', so a stale copy in the browser's cache is
 // replaced, and it happens at most once a minute per tab (sessionStorage), so a real outage never loops.
@@ -16,7 +18,7 @@ export const RELOAD_KEY = 'cc-stale-reload';
 export const CHUNK_ERROR_SOURCE = 'ChunkLoadError|Loading (CSS )?chunk|Failed to load chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Failed to find Server Action|Server Action .* was not found|UnrecognizedActionError|older or newer deployment';
 
 export const CHUNK_GUARD_SCRIPT = `(function(w){
-var done=false,K=${JSON.stringify(RELOAD_KEY)},RE=new RegExp(${JSON.stringify(CHUNK_ERROR_SOURCE)},'i');
+var CUT=/#412\\b|Connection closed/,done=false,K=${JSON.stringify(RELOAD_KEY)},RE=new RegExp(${JSON.stringify(CHUNK_ERROR_SOURCE)},'i');
 function ours(u){if(!u)return false;try{var x=new URL(u,w.location.href);return x.origin===w.location.origin&&x.pathname.indexOf('/_next/')===0}catch(e){return false}}
 function reload(){if(done)return;var last=0;try{last=Number(w.sessionStorage.getItem(K))||0}catch(e){}
 if(Date.now()-last<60000)return;done=true;try{w.sessionStorage.setItem(K,String(Date.now()))}catch(e){}
@@ -24,8 +26,8 @@ var gone=false;function go(){if(gone)return;gone=true;try{w.__ccKeep&&w.__ccKeep
 try{w.fetch(w.location.href,{cache:'reload',credentials:'same-origin'}).then(go,go)}catch(e){go()}w.setTimeout(go,2500)}
 w.addEventListener('error',function(e){var t=e.target;
 if(t&&t!==w&&(t.tagName==='SCRIPT'||(t.tagName==='LINK'&&/stylesheet|preload/.test(t.rel||'')))){if(ours(t.src||t.href))reload();return}
-var m=e.message||(e.error&&e.error.name)||'';if(RE.test(String(m)))reload()},true);
-w.addEventListener('unhandledrejection',function(e){var r=e.reason,m=typeof r==='string'?r:r?(r.name||'')+' '+(r.message||''):'';if(RE.test(m))reload()});
+var m=e.message||(e.error&&e.error.name)||'';if(RE.test(String(m))||(!w.__ccKeep&&CUT.test(String(m))))reload()},true);
+w.addEventListener('unhandledrejection',function(e){var r=e.reason,m=typeof r==='string'?r:r?(r.name||'')+' '+(r.message||''):'';if(RE.test(m)||(!w.__ccKeep&&CUT.test(m)))reload()});
 w.addEventListener('load',function(){try{var es=w.performance.getEntriesByType('resource');
 for(var i=0;i<es.length;i++){var x=es[i];if(x.name.indexOf('/_next/static/')!==-1&&typeof x.responseStatus==='number'&&x.responseStatus>=400){reload();return}}}catch(e){}});
 })(window);`;

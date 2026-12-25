@@ -159,13 +159,13 @@ export function AddonsAdmin({ data }: { data: AddonsData }) {
               <img src={photoUrl(a.photo_path)} alt="" width={40} height={40} style={{ objectFit: 'cover', verticalAlign: 'middle', marginRight: 8 }} />)}
               <b>{a.name}</b>{a.needs_confirmation ? <span className="small muted"> · staff confirm</span> : null}{a.needs_prep ? <span className="small muted"> · Fleet prepares</span> : null}
               {a.prepaid_fuel ? <span className="small muted"> · prepaid fuel</span> : null}</td>
-            <td className="num">{a.price_cents === null ? <span className="muted">No price</span> : addonPrice({ ...a, unit_price_cents: a.price_cents })}
+            <td className="num" data-label="Price">{a.price_cents === null ? <span className="muted">No price</span> : addonPrice({ ...a, unit_price_cents: a.price_cents })}
               {a.price_overrides.length ? <span className="small muted"><br />{a.price_overrides.map((o) => `${[...(o.classes ?? []), ...(o.body_types ?? [])].join(', ')}: ${money(o.price_cents)}`).join('; ')}</span> : null}
               <span className="small muted"><br />{UNIT[a.pricing_unit]}{a.hst_applies ? ', plus HST' : ', no HST'}</span></td>
-            <td>{a.active ? 'Yes' : 'No'}</td>
-            <td>{a.lead_time_hours ? `${a.lead_time_hours} h` : 'None'}</td>
-            <td>{data.may_stock ? <Stock a={a} /> : a.stock_count ?? 'Not counted'}{a.out_now ? <span className="small muted"><br />{a.out_now} out now</span> : null}</td>
-            <td className="num">{a.booked_next_30_days}</td>
+            <td data-label="On">{a.active ? 'Yes' : 'No'}</td>
+            <td data-label="Notice">{a.lead_time_hours ? `${a.lead_time_hours} h` : 'None'}</td>
+            <td data-label="Stock">{data.may_stock ? <Stock a={a} /> : a.stock_count ?? 'Not counted'}{a.out_now ? <span className="small muted"><br />{a.out_now} out now</span> : null}</td>
+            <td className="num" data-label="Booked, next 30 days">{a.booked_next_30_days}</td>
             {data.may_edit && <td><button className="btn btn--quiet btn--sm" type="button" onClick={() => setOpen(open === a.id ? null : a.id)} data-testid={`addon-open-${a.code}`}>{open === a.id ? 'Close' : 'Edit'}</button></td>}
           </tr>))}</tbody>
       </table></div>

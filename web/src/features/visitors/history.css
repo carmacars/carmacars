@@ -1,5 +1,6 @@
 /* Visitor history (migration 0118): the filters, the daily chart, the top lists and one visit's timeline. */
-.vh-filters { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); align-items: end; margin: 0 0 var(--s-4); }
+.vh-filters { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); align-items: end; margin: 0 0 var(--s-4); }
+.vh-filters > .qr { grid-column: 1 / -1; justify-self: start; } /* the quick dates on their own row: half a phone's width cut them at 7 days */
 .vh-filters .input, .vh-filters .select { min-height: 40px; padding-top: 0.4rem; padding-bottom: 0.4rem; }
 .vh-filters__checks { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); grid-column: 1 / -1; }
 .vh-filters__checks label { display: inline-flex; gap: var(--s-2); align-items: center; font-size: var(--fs-sm); }

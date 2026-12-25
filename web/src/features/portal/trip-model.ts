@@ -2,7 +2,7 @@
 // every amount is one the database stored). Pure, so src/features/portal/trip-model.test.ts covers it.
 import { span } from '../../components/portal-ui/time.ts';
 
-type Status = 'requested' | 'offered' | 'pending_payment' | 'confirmed' | 'on_rent' | 'returned' | 'closed' | 'cancelled' | 'expired' | 'declined';
+import type { BookingStatus as Status } from './types';
 const TZ = 'America/Toronto';
 
 /** "Sun 7 PM", "Sun 7:30 PM"; with the date when it is more than six days away or in the past ("Sun, Nov 2, 7 PM"). */

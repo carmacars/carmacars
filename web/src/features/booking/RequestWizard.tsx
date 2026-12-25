@@ -1,4 +1,5 @@
 'use client';
+import { KIOSK } from '@/features/kiosk/kiosk-copy';
 import { WorkSteps } from '@/portable/motion/react';
 import { ReferrerPicker } from './ReferrerPicker';
 import { AppleRelayNote } from '@/features/forms/AppleRelayNote';
@@ -64,7 +65,7 @@ export interface WizardProps {
 }
 /** What the customer tablet changes: one customer's own visitor id, the dates chosen with the car (as a query), and what
  *  happens instead of leaving the page. What they typed stays in this tab only (sessionStorage), never in localStorage. */
-export interface KioskForm { vid: string; query: string; onSent: (r: { number: string; first: string }) => void; onWaiting: (on: boolean) => void }
+export interface KioskForm { vid: string; query: string; onSent: (r: { number: string; first: string }) => void; onWaiting: (on: boolean) => void; onAgain: () => void }
 
 const KEY = 'cc.request.v2';
 import { STEPS, WIZ } from './wizard-copy';
@@ -375,7 +376,13 @@ export function RequestWizard(p: WizardProps) {
   useEffect(() => {
     if (!kiosk) return;
     if (!waiting) return;
-    const go = () => again.current();
+    const go = () => {
+      // a release while the request waited: the old page can no longer send it, so load the new one (the answers are kept)
+      void fetch('/api/build', { cache: 'no-store' }).then((r) => r.json()).then((j: { build?: string }) => {
+        if (j.build && process.env.NEXT_PUBLIC_BUILD && j.build !== process.env.NEXT_PUBLIC_BUILD) window.location.reload();
+        else again.current();
+      }).catch(() => again.current());
+    };
     const t = setInterval(go, 8000);
     window.addEventListener('online', go);
     return () => { clearInterval(t); window.removeEventListener('online', go); };
@@ -698,7 +705,8 @@ export function RequestWizard(p: WizardProps) {
       {!kiosk && <StuckHelp active={step === 4 || step === 5} stepKey={step} phone={p.phone ?? null} />}
       {waiting && <div className="kiosk-over" role="alertdialog" aria-modal="true" aria-labelledby="rq-wait-h" data-testid="kiosk-waiting"><div className="kiosk-over__box stack">
         <h2 className="d2" id="rq-wait-h">{WIZ.waitTitle}</h2><p className="lead">{WIZ.waitBody}</p>
-        <button type="button" className="btn btn--primary btn--lg" disabled={sending} onClick={() => again.current()}>{sending ? WIZ.sending : WIZ.tryNow}</button></div></div>}
+        <button type="button" className="btn btn--primary btn--lg" disabled={sending} onClick={() => again.current()}>{sending ? WIZ.sending : WIZ.tryNow}</button>
+        <button type="button" className="btn btn--ghost btn--lg" onClick={() => kiosk?.onAgain()} data-testid="kiosk-waiting-again">{KIOSK.again}</button></div></div>}
     </div>
   );
 }

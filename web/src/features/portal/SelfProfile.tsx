@@ -53,7 +53,7 @@ export function SelfProfile({ data, className = 'pt-card stack', password = true
         : data.pending
         ? <p className="small" role="status" data-testid="sp-pending">{W.pending(data.pending.requested_name)}</p>
         : !asking
-          ? <p className="small muted">{W.byAdmin} <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setAsking(true); setMsg(null); }} data-testid="sp-name-open">{W.ask}</button></p>
+          ? <div className="row"><p className="small muted">{W.byAdmin}</p><button type="button" className="btn btn--ghost btn--sm" onClick={() => { setAsking(true); setMsg(null); }} data-testid="sp-name-open">{W.ask}</button></div>
           : <form className="stack" noValidate aria-label="Request a name change" onSubmit={(e) => { e.preventDefault(); ask(); }}>
             <Field id="sp-name" label={W.name} hint={W.nameHint} error={err('name')}>
               <input className="input" id="sp-name" value={name} onChange={(e) => setName(e.target.value)} aria-describedby={describedBy('sp-name', err('name'), true)} data-testid="sp-name" />
