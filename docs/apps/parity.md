@@ -93,7 +93,7 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /guides | /info/guides | native, checked at 375 px |
 | /guides/[slug] | /p/guides/[slug] | native |
 | /how-it-works | /info/how-it-works | native |
-| /kiosk | /cars | native |
+| /kiosk | /kiosk (REQ-1306: customer tablet mode, started by staff) | native |
 | /link-expired | /auth/link-expired | native |
 | /partner-invite/[token] | partner-invite/[token] (REQ-989) | native |
 | /list-your-car | /info/list-your-car | native, checked at 375 px |
