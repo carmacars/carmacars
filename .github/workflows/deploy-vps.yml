@@ -71,6 +71,11 @@ concurrency:
   cancel-in-progress: false
   queue: max   # a waiting rollback keeps its place when ci.yml starts a deploy
 
+env:
+  # REQ-1387: a download from GitHub that stands still for 30 seconds is dropped, and checkout tries again (Dec 25: one hung for 5 minutes)
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '30'
+
 jobs:
   # The switch tested before DNS changes: HOSTING_TARGET=node built on the runner (7 GB of memory), the Node entry started
   # with the local stack (test data, no secret), then the smoke script (health, home, sign-in, the fleet, a car page,
