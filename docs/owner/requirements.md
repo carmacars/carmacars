@@ -15837,3 +15837,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7761_req1399_next_rental.sql, office-agent/briefs/cs.md "EXTEND OR RETURNING", sales.md "NEXT RENTAL"
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1399 part)
 - Done when: on the live site the agents themselves have asked a real renter, recorded the answer and, for a confirmed return, offered the car.
+
+### REQ-1404 Everyone who owes rent or car damage gets a breakdown and is followed up until paid (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 21:48 UTC (the owner)
+- Owner: "There are a bunch of customers that owe money for rent as well as for paying for damages for cars. Please make sure to get that sorted ASAP. For example, where is the Cadillac CTS?"
+- Rule: current and past renters. Each one gets what is owed, what it is made of and a way to pay, and is followed up until it is paid or an Admin decides.
+- Proof: GAP
+- Test: GAP
+- Done when: everyone who owes rent or damage (current and past) has had a breakdown and a way to pay, is followed up until paid or decided, and it is known where the Cadillac CTS is.

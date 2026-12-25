@@ -13038,5 +13038,15 @@
   "done_when": "on the live site the agents themselves have asked a real renter, recorded the answer and, for a confirmed return, offered the car.",
   "reason": "migrations/7761_req1399_next_rental.sql, office-agent/briefs/cs.md \"EXTEND OR RETURNING\", sales.md \"NEXT RENTAL\"",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1399 part)"
+ },
+ {
+  "id": "REQ-1404",
+  "title": "Everyone who owes rent or car damage gets a breakdown and is followed up until paid (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 21:48 UTC (the owner)",
+  "done_when": "everyone who owes rent or damage (current and past) has had a breakdown and a way to pay, is followed up until paid or decided, and it is known where the Cadillac CTS is.",
+  "reason": "GAP",
+  "test": ""
  }
 ]

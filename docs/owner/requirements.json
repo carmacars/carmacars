@@ -21382,5 +21382,18 @@
     "proof": "supabase/migrations/7761_req1399_next_rental.sql, office-agent/briefs/cs.md \"EXTEND OR RETURNING\", sales.md \"NEXT RENTAL\"",
     "test": "supabase/tests/99_overdue_returns.sql (REQ-1399 part)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1404",
+    "title": "Everyone who owes rent or car damage gets a breakdown and is followed up until paid (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 21:48 UTC (the owner)",
+    "owner_quote": "\"There are a bunch of customers that owe money for rent as well as for paying for damages for cars. Please make sure to get that sorted ASAP. For example, where is the Cadillac CTS?\"",
+    "rule": "current and past renters. Each one gets what is owed, what it is made of and a way to pay, and is followed up until it is paid or an Admin decides.",
+    "done_when": "everyone who owes rent or damage (current and past) has had a breakdown and a way to pay, is followed up until paid or decided, and it is known where the Cadillac CTS is.",
+    "proof": "GAP",
+    "test": "GAP",
+    "live_checks": []
   }
 ]
