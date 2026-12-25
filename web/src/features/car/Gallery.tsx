@@ -84,6 +84,9 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
   };
   const go = (i: number) => { const j = wrapIndex(i, photos.length); if (gated.current.locked(j)) gated.current.open(j); else scrollTo(j); };
   if (!photos.length) return <div className="gallery"><div className="skeleton sk-img" /></div>;
+  // REQ-1202: the studio's rear three-quarter is drawn from the passenger side, so a render is never called "Rear left"
+  const label = (g?: (typeof photos)[number]) => (g?.generated && g.label === 'Rear left' ? 'Rear three-quarter' : g?.label);
+  const altOf = (g: (typeof photos)[number]) => (g.generated ? g.alt?.replace('rear left (rendered)', 'rear three-quarter (rendered)') : g.alt);
   // r48 AN (3150): the studio renders come first, the car's own photos after them: said above the gallery, with a way
   // straight to the real photos (never hidden)
   const firstReal = photos.findIndex((g) => g.real);
@@ -103,7 +106,7 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
         {photos.map((g, i) => (
           <li key={g.path} aria-label={`${i + 1} of ${photos.length}`} className={held === i ? 'is-held' : undefined} data-wm={g.sample ? undefined : ""}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photoSrc(g)} srcSet={photoSrcSet(g)} width={g.width ?? 1800} height={g.height ?? 1200} alt={g.alt} sizes="(min-width: 64rem) 62vw, 100vw"
+            <img src={photoSrc(g)} srcSet={photoSrcSet(g)} width={g.width ?? 1800} height={g.height ?? 1200} alt={altOf(g)} sizes="(min-width: 64rem) 62vw, 100vw"
               loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : undefined} decoding="async" style={fitStyle(g)} />
             {held === i && <a className="btn btn--primary gallery__signin" href={`/sign-in?next=${encodeURIComponent(typeof location === 'undefined' ? '/' : location.pathname)}`} data-testid="gallery-signin">Sign in</a>}
             {g.placeholder && <span className="gallery__sample" data-testid="photos-coming-soon">Photos coming soon</span>}
@@ -111,7 +114,7 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
         ))}
       </ul>
       <div className="gallery__ui">
-        <span className="gallery__count"><b className="num">{cur + 1} / {photos.length}</b> <span>{photos[cur]?.label}{photos[cur]?.generated ? ' (rendered)' : photos[cur]?.real && rendered > 0 ? ' (real photo)' : ''}</span></span>
+        <span className="gallery__count"><b className="num">{cur + 1} / {photos.length}</b> <span>{label(photos[cur])}{photos[cur]?.generated ? ' (rendered)' : photos[cur]?.real && rendered > 0 ? ' (real photo)' : ''}</span></span>
         <span className="row">
           <button type="button" className="icon-btn" aria-label="Previous photo" onClick={() => go(cur - 1)} title={cur === 0 ? 'Goes to the last photo' : undefined}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" /></svg></button>
           <button type="button" className="icon-btn" aria-label="Next photo" onClick={() => go(cur + 1)} title={cur === photos.length - 1 ? 'Goes back to the first photo' : undefined}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" /></svg></button>
@@ -119,7 +122,7 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
       </div>
       <ul className="gallery__thumbs" aria-label="Choose a photo">
         {photos.map((g, i) => (
-          <li key={g.path}><button type="button" aria-label={`Photo ${i + 1}: ${g.label ?? ''}`} aria-current={i === cur} onClick={() => go(i)}>
+          <li key={g.path}><button type="button" aria-label={`Photo ${i + 1}: ${label(g) ?? ''}`} aria-current={i === cur} onClick={() => go(i)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={photoSrc(g)} srcSet={photoSrcSet(g)} width={g.width ?? 1800} height={g.height ?? 1200} alt="" sizes="120px" loading="lazy" decoding="async" style={fitStyle(g)} />
           </button></li>

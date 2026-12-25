@@ -8,7 +8,7 @@ export const AUTH = {
   locked: 'Your staff access is suspended: the portal was not used for 5 days in a row, or two weekly townhalls were missed in a row. Use the restore link in the email we sent you; an Admin approves it.',
   emailHeld: 'Our emails are delayed right now, so sign in with the code we text you.',
   codesDown: 'Texted codes are not going out right now.', codesDownLink: 'Sign in with your email and password', codesDownEnd: 'instead.',
-  passwordFirst: 'Sign-in codes by text are paused right now. Sign in with your email and password below.',
+  passwordFirst: 'Sign-in codes by text are paused right now. Sign in with your email and password.',
   linkError: 'That link has expired or was already used.', linkErrorLink: 'Ask for a new one',
   unconfirmedTitle: 'Confirm your email first',
   unconfirmed: 'We emailed you a link when the account was made (subject "Confirm your CarmaCars account"). Links work for 24 hours. Press the button for a new one, then open it: it signs you in.',

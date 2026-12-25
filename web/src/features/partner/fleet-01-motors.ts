@@ -5,8 +5,8 @@
 // against the fixture by the unit test, and CARS turns each sheet row into a car: make, model, trim and colour from the
 // row's name, in proper case, with the body, seats, doors, drive, gearbox and class of that model. The sheet has no
 // years, VINs or plates: the year is the latest plausible model year, flagged as approximate (the public pages leave it
-// out and say "Year confirmed when you book"), and no VIN or plate is invented. supabase/seed/0093_gen.mjs writes the
-// migration's data block from this file.
+// out and say "Year confirmed when you book"), and no VIN or plate is invented. (Migration 0093, now
+// folded into the baseline, was written from this file.)
 //
 // Money: whole cents. The sheet's rates are the partner's ("sheet rates"); the renter pays the sheet rate marked up
 // (10% by default) rounded to the nearest dollar, the site's whole-dollar prices; CarmaCars keeps the markup plus its

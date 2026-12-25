@@ -25,7 +25,7 @@ export default {
     small('Something in the way, or changed your mind? Reply to this email and tell us. A person will read it.'),
     small('Sent by {{agent}}.'),
   ],
-  sample: { first_name: 'Pat', agent: 'Darren', vehicle_name: '2021 Hyundai Sonata', stage_label: 'Upload your documents', why_text: 'ServiceOntario and the insurer ask for them.', has_bring: true, step_number: '5', step_total: '9',
+  sample: { first_name: 'Pat', agent: 'Sam', vehicle_name: '2021 Hyundai Sonata', stage_label: 'Upload your documents', why_text: 'ServiceOntario and the insurer ask for them.', has_bring: true, step_number: '5', step_total: '9',
     action_text: 'Upload: Driver\'s licence, Insurance slip', bring_text: 'Photos from your phone.', expected: 'About 5 minutes with your phone', has_blockers: false,
     blockers_text: '', stage_url: 'https://carmacars.ca/owner/vehicles/v-1#stages' },
 };

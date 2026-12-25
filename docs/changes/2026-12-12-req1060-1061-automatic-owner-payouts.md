@@ -9,7 +9,7 @@ The owner (Dec 12): "Make sure that all future statements are seamless and none 
   bank account is verified; owners who pay invoices first wait until they are paid. Owner payouts no longer wait for the
   Sunday call. An owner with open invoices gets no payout until they pick an option on Money > Invoices (take them off
   the payout, or pay them first); pay first means the invoices are paid before the payout goes. On the 8th a self-check raises one To do with every problem of the month, including a lease payment owed with no statement.
-- 6625: Salah's and Aditya's October and November management fee is 20% instead of 30% (goodwill), as a credit on the
+- 6625: [person 56]'s and [person 13]'s October and November management fee is 20% instead of 30% (goodwill), as a credit on the
   next statement.
 
 - 6690: no owner payout is sent until the owner picks the invoice option (every owner, every month, checked again at the

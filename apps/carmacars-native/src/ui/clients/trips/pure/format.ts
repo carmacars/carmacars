@@ -1,13 +1,11 @@
-// Copied from the website's pure helpers (REQ-842 slice 2, trips), each marked with its source. No imports. Change both together.
-
-/** web/src/lib/format.ts money: "$1,234" or "$1,234.50"; opts.cents always shows the cents. */
-export function money(cents: number | null | undefined, opts: { cents?: boolean } = {}): string {
-  if (cents === null || cents === undefined) return '';
-  const v = cents / 100;
-  const show = opts.cents || cents % 100 !== 0;
-  const s = Math.abs(v).toLocaleString('en-CA', { minimumFractionDigits: show ? 2 : 0, maximumFractionDigits: 2 });
-  return (v < 0 ? '−$' : '$') + s;
-}
+// The words and sums of the trips screens, read from the website's own files. What stays here differs from the website's.
+export { money } from '../../../../../../../web/src/lib/format.ts';
+import { type ProfileDriver } from '../../../../../../../web/src/features/booking/profile-words.ts';
+export { type ProfileDriver };
+export { type PriceTax, PRICE_TAX_LABEL, type PriceTaxSplit } from '../../../../../../../web/src/features/sales/priceTax.ts';
+import { type OwnerDefaults, type OwnerChoiceValue } from '../../../../../../../web/src/features/supply/owner-choice.ts';
+export { ownerChoiceInitial, VISIBILITY } from '../../../../../../../web/src/features/supply/owner-choice.ts';
+export { type OwnerDefaults, type OwnerChoiceValue };
 
 /** web/src/lib/clock.ts torontoAt and clockTo. */
 interface TorontoParts { year: number; month: number; day: number; hour: number; minute: number; weekday: number }
@@ -61,8 +59,6 @@ export function instantOfTorontoInput(v: unknown): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-/** web/src/features/booking/profile-fill.ts: the renter's profile as staff see it, and its words. */
-export interface ProfileDriver { full_name: string; first: string; last: string; date_of_birth: string | null; email: string | null; licence_class: string | null }
 export interface RenterProfile {
   renter_id: string; legal_name: string; first: string; last: string; date_of_birth: string | null; email: string | null; mobile: string | null;
   notify_channel: 'email' | 'text' | 'both' | null;
@@ -91,11 +87,6 @@ export function addressWords(a: RenterProfile['address']): string {
   return [a.line1, a.line2, a.city, a.province, a.postal_code].filter((x) => x && String(x).trim()).join(', ');
 }
 
-/** web/src/features/sales/priceTax.ts */
-export type PriceTax = 'plus' | 'included';
-export const PRICE_TAX_LABEL: Record<PriceTax, string> = { plus: 'Plus tax', included: 'Tax included' };
-export type PriceTaxSplit = { tax: PriceTax; before_tax_cents: number; hst_cents: number; with_tax_cents: number };
-
 /** web/src/features/sales/SourcedChoice.tsx priceFlags: what a price typed by hand would be flagged for. */
 export type Choice = '' | 'sourced' | 'for_carmacars';
 export function priceFlags(cents: number | undefined, rateSheet: number | null | undefined, days: number | null | undefined, floorDaily: number | null | undefined, maxDiscountBps: number | null | undefined): string[] {
@@ -106,14 +97,6 @@ export function priceFlags(cents: number | undefined, rateSheet: number | null |
   return out;
 }
 
-/** web/src/features/supply/OwnerChoice.tsx: what the car's owner sees, and the owner deductions. */
-export interface OwnerDefaults { default: string; visibility: string; may: boolean; may_deduct?: boolean; may_override?: boolean }
-export interface OwnerChoiceValue { visibility: string; reason: string; exp_category: string; exp_amount: string; exp_reason: string; exp_receipt: string; share: string; share_reason: string; above: boolean }
-export const ownerChoiceInitial = (d: OwnerDefaults | null | undefined, visibility?: string): OwnerChoiceValue => ({
-  visibility: visibility ?? d?.visibility ?? 'shown', reason: '', exp_category: 'cleaning', exp_amount: '', exp_reason: '', exp_receipt: '', share: '', share_reason: '', above: false });
-export const VISIBILITY: Array<[string, string]> = [
-  ['shown', 'Show to the owner right away'], ['until_return', 'Hide from the owner until the return'],
-  ['until_statement', 'Hide from the owner until the statement is approved'], ['never', 'Not shown to the owner (no owner revenue: shows as unavailable)']];
 export const OWNER_CATS: Array<[string, string]> = [['cleaning', 'Cleaning'], ['repair', 'Repair'], ['fuel', 'Fuel'], ['platform_fee', 'Platform fee'], ['other', 'Other']];
 const ownerCents = (v: string) => { const n = Number(v.replace(/[$,\s]/g, '')); return v.trim() && Number.isFinite(n) && n > 0 ? Math.round(n * 100) : undefined; };
 export function ownerChoicePayload(v: OwnerChoiceValue, d: OwnerDefaults | null | undefined, withDeductions = false): Record<string, unknown> {

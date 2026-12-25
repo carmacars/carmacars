@@ -446,6 +446,11 @@ body:has(.p-car) .site-footer { padding-bottom: 5.5rem; }
 .auth__side .muted { display: none; }
 .auth__main { padding: var(--s-7) var(--gutter) var(--s-8); display: grid; }
 .auth__box { width: 100%; max-width: 26rem; margin-inline: auto; align-self: start; }
+/* REQ-1343: the buttons and the form come in after the page; their room is held, so nothing below them moves */
+.auth__hold { min-height: 158px; }
+.auth__hold--in { min-height: 360px; }
+.auth__hold--new { min-height: 546px; }
+@media (min-width: 26rem) { .auth__hold { min-height: 137px; } .auth__hold--in { min-height: 300px; } .auth__hold--new { min-height: 546px; } }
 /* Sign-in with a provider: Google's neutral button (white, #747775 border, #1F1F1F text, the full-colour G at 18px) */
 .oauth { gap: var(--s-3); }
 .btn-oauth { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; padding: 0 var(--s-4); background: #fff; color: #1f1f1f; border: 1px solid rgb(0 0 0 / 0.545); /* Google's #747775 outline, as alpha */ border-radius: var(--ui-r-pill); font-weight: 500; font-size: var(--fs-body); line-height: 1.2; text-decoration: none; transition: background var(--t-1), box-shadow var(--t-1); }
@@ -455,7 +460,7 @@ body:has(.p-car) .site-footer { padding-bottom: 5.5rem; }
 .oauth__terms, .oauth > .oauth__terms, .oauth > .oauth__or { margin: var(--s-3) 0 0; }
 .oauth__or { display: flex; align-items: center; gap: var(--s-3); margin: 0; color: var(--grey-600); font-size: var(--fs-sm); }
 .oauth__or::before, .oauth__or::after { content: ''; flex: 1; border-top: 1px solid var(--grey-200); }
-@media (min-width: 56rem) { .auth { grid-template-columns: 5fr 6fr; } .auth { align-content: stretch; } .auth__side { padding: var(--s-8) var(--gutter); background-image: linear-gradient(135deg, transparent 0 22%, var(--red-600) 22% 24%, transparent 24%) /* the top corner: at 62% the line ran through the words */; } .auth__side .d2 { font-size: var(--fs-d2); max-width: none; } .auth__side .muted { display: block; } .auth__side-in { max-width: 28rem; } .auth__box { align-self: center; } }
+@media (min-width: 56rem) { .auth { grid-template-columns: 5fr 6fr; } .auth { align-content: stretch; } .auth__side { padding: var(--s-8) var(--gutter); background-image: linear-gradient(135deg, transparent 0 22%, var(--red-600) 22% 24%, transparent 24%) /* the top corner: at 62% the line ran through the words */; } .auth__side .d2 { font-size: var(--fs-d2); max-width: none; } .auth__side .muted { display: block; } .auth__side-in { max-width: 28rem; } .auth__box { margin-top: clamp(0rem, 12vw - 11rem, 4rem); } }
 
 /* ---------- legal prose ---------- */
 .prose { max-width: 46rem; }

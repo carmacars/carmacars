@@ -6,9 +6,9 @@ import { usePortalAct } from '@/api/portal';
 import { getFlag, setFlag } from '@/native';
 import { Details, Pick, Radio, Toggle } from './parts';
 import { OWNER_CATS, VISIBILITY, addressWords, licenceWords, money, profileFlags, type Choice, type OwnerChoiceValue, type OwnerDefaults, type ProfileDriver, type RenterProfile } from './pure/format';
-import { TAX_MODE_OPTIONS, type TaxMode } from './pure/tax-included';
-import { INSURER_FEES, feeForDays, rateCents, rateProblem } from './pure/insurer-fees';
-import { addonNotes, addonPrice, choiceOf, selectable, type AddonChoice, type AddonOption } from './pure/addons-model';
+import { TAX_MODE_OPTIONS, type TaxMode } from '../../../../../../web/src/features/sales/taxIncluded.ts';
+import { INSURER_FEES, feeForDays, rateCents, rateProblem } from '../../../../../../web/src/features/insurers/fees.ts';
+import { addonNotes, addonPrice, choiceOf, selectable, type AddonChoice, type AddonOption } from '../../../../../../web/src/features/addons/model.ts';
 
 // The parts of Add a rental the website keeps in their own files, drawn for a phone: SourcedChoice, OwnerChoice,
 // TaxModeToggle, ShortNoticeWaiver, AddonPicker, InsurerFeesFields and RenterOnFile (each named with its source below).

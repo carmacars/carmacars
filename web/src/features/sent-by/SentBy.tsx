@@ -1,4 +1,4 @@
-/** REQ-980: who sent a message or made a call, with their position ("Syed A., Sales"). One component for every inbox, conversation and timeline. */
+/** REQ-980: who sent a message or made a call, with their position ("Sam A., Sales"). One component for every inbox, conversation and timeline. */
 export function sentByWords(kind: 'call' | 'message', by: string | null | undefined): string | null {
   const who = (by ?? '').trim();
   return who ? `${kind === 'call' ? 'Called' : 'Sent'} by ${who}` : null;

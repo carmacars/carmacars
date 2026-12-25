@@ -8,6 +8,7 @@ import {
   claimGroups, claimHref, claimStanding, rateRowWords,
   type CallHelp, type CallerRenter, type InsurerCard, type InsurerClaim, type LiveCall
 } from './model.ts';
+import { BASELINE_SQL, baselineRows } from '../../lib/db/baseline-sql.ts';
 
 // r43 (migration 2720): the caller pop-up minimized to a chip, and the Call helper inside it: the greeting with the
 // names, the links of a step in each portal, the search over the quick answers, and the scripts the migration seeds.
@@ -105,10 +106,10 @@ test('the search finds a quick answer by any of its words, the question first, a
 });
 
 test('the scripts the migration seeds: the owner\'s greeting, ten situations of 3 to 6 steps, links that open in both portals, no typed policy number', () => {
-  const sql = readFileSync(new URL('../../../../supabase/migrations/2720_r43_call_helper.sql', import.meta.url), 'utf8');
+  const sql = BASELINE_SQL;
   assert.ok(sql.includes("'Thank you for calling CarmaCars, this is {staff}, how can I help?'"));
-  const seed = sql.slice(sql.indexOf('7. the first scripts'), sql.indexOf('8. privileges'));
-  const situations = [...seed.matchAll(/\('situation', '([a-z_]+)', '([^']+)',\n '((?:[^']|'')+)', \d+\)/g)];
+  const seed = baselineRows('app.call_helper_items');
+  const situations = [...seed.matchAll(/'situation', '([a-z_]+)', '([^']+)', '((?:[^']|'')+)', /g)];
   assert.equal(situations.length, 10);
   for (const [, code, , body] of situations) {
     const steps = body!.split('\n').filter((l) => l.trim());

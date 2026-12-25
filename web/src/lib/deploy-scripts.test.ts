@@ -4,7 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '../../..');
@@ -153,4 +154,59 @@ test('the deploy builds the emails from emails/src before it loads them (the bui
   // the AI review jobs (REQ-789) only read the diff and never load an email
   const jobs = ci.replace(/^  ai-[a-z-]+:\n(?:(?:    .*|)\n)*/gm, '');
   assert.equal(jobs.split('uses: actions/checkout@v4').length - 1, jobs.split('run: node emails/build.mjs').length - 1, 'every CI job builds the emails after checkout');
+});
+
+test('REQ-1378: the deploy never runs the baseline: a history without every folded migration stops it before any SQL', () => {
+  const names = (p: string) => readFileSync(join(ROOT, p), 'utf8').split('\n').filter(Boolean).map((f) => f.slice(0, 4));
+  const folded = names('supabase/migrations-folded.txt');
+  assert.ok(folded.length > 1000 && ['0001', '0002', '0003'].every((v) => folded.includes(v)), 'the three baseline numbers are folded ones');
+  const files = readdirSync(join(ROOT, 'supabase/migrations')).map((f) => f.slice(0, 4));
+  // migrate() itself, with a database that only answers with the given history
+  const migrate = (applied: string[]) => execFileSync('bash', ['-c', `set -euo pipefail
+source <(sed -n '/^migrate() {/,/^}/p' "$ROOT/scripts/deploy/supabase.sh")
+die() { echo "DIE $1"; exit 0; }; log() { echo "$1"; }; notice() { :; }; settings_defaults() { :; }; fresh_api_sessions() { :; }
+sbq() { case "$1" in "select version"*) cat "$HISTORY" ;; *) echo '[{"n":0}]' ;; esac; }
+sbq_file() { :; }
+migrate`], { encoding: 'utf8', env: { ...process.env, ROOT, HISTORY: history(applied) } });
+  const dir = mkdtempSync(join(tmpdir(), 'history-'));
+  const history = (v: string[]) => { writeFileSync(join(dir, 'h.json'), JSON.stringify(v.map((version) => ({ version })))); return join(dir, 'h.json'); };
+  assert.match(migrate([]), /^DIE The migration history lacks folded migrations \(0001 0002/);
+  assert.match(migrate(folded.filter((v) => v !== '5170')), /^DIE [^(]+\(5170 \)/);
+  const out = migrate([...folded, ...files.slice(0, -1)]);
+  assert.match(out, new RegExp(`^applying ${files.at(-1)}_`));
+  assert.equal(out.match(/^applying /gm)?.length, 1, 'only the one new migration runs');
+});
+
+test('our CI runner takes no job from a pull request or a fork (REQ-088)', () => {
+  const ours = { repository: { full_name: 'carmacars/carmacars' } };
+  const takes = (event: string, payload: object, repo = 'carmacars/carmacars') => {
+    const file = join(mkdtempSync(join(tmpdir(), 'guard-')), 'event.json');
+    writeFileSync(file, JSON.stringify(payload));
+    try { run('infra/vps/scripts/ci-runner-job-guard.sh', [], { GITHUB_REPOSITORY: repo, GITHUB_EVENT_NAME: event, GITHUB_EVENT_PATH: file }); return true; } catch { return false; }
+  };
+  for (const event of ['push', 'schedule', 'workflow_dispatch']) assert.equal(takes(event, ours), true, event);
+  assert.equal(takes('workflow_run', { ...ours, workflow_run: { head_repository: { full_name: 'carmacars/carmacars' } } }), true);
+  assert.equal(takes('workflow_run', { ...ours, workflow_run: { head_repository: { full_name: 'someone/carmacars' } } }), false);
+  for (const event of ['pull_request', 'pull_request_target', 'issue_comment', '']) assert.equal(takes(event, ours), false, event);
+  assert.equal(takes('push', { ...ours, pull_request: {} }), false);
+  assert.equal(takes('push', ours, 'someone/carmacars'), false);
+});
+
+test('REQ-1387: the website goes live only after its database, and skips its own tests only when this run did them', () => {
+  const wf = (f: string) => readFileSync(join(ROOT, '.github/workflows', f), 'utf8');
+  const ci = wf('ci.yml'), vps = wf('deploy-vps.yml');
+  const deploy = ci.slice(ci.indexOf('\n  deploy:\n'));
+  assert.match(deploy, /needs: \[fast, db-suite, full, ai-review, ai-review-push\]/);
+  const start = deploy.indexOf('gh workflow run deploy-vps.yml');
+  assert.ok(start > deploy.indexOf('scripts/deploy/supabase.sh migrate') && deploy.indexOf('scripts/deploy/supabase.sh migrate') > 0, 'the migrations come first');
+  assert.match(deploy.slice(start, start + 260), /-f tested=\$\{\{ inputs\.checks && !inputs\.e2e_grep && github\.sha \|\| '' \}\}/, 'a run without every check never says it tested the build');
+  assert.match(deploy.slice(start - 260, start), /steps\.migrate\.outcome == 'success'/, 'failed migrations start no website');
+  assert.match(vps, /if: inputs\.tested && inputs\.tested != github\.sha\n(?:[^\n]*\n){3}\s+exit 1/, 'a commit pushed after the checks is not shipped');
+  assert.match(vps, /inputs\.action == 'deploy' && !inputs\.tested/, 'an untested build is tested first');
+});
+
+test('REQ-1387: needs-base.txt names release files that exist, each once', () => {
+  const list = readFileSync(join(ROOT, 'supabase/tests/needs-base.txt'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
+  const files = new Set(readdirSync(join(ROOT, 'supabase/tests')));
+  assert.deepEqual(list.filter((f, i) => !f.startsWith('99_') || !files.has(f) || list.indexOf(f) !== i), []);
 });
