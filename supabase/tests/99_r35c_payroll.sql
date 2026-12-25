@@ -462,7 +462,7 @@ select test.eq('one email with everything missing, each item a link to its page;
 select test.eq('the email of a field person with nothing filled in',
   (select string_agg((x ->> 'title') || ' ' || regexp_replace(x ->> 'url', '^https?://[^/]+', ''), ', ' order by o) from (select payload from notification_outbox where code = 'staff_details_needed' and to_address = 'prx_det@example.test' order by created_at limit 1) n,
      jsonb_array_elements(n.payload -> 'items') with ordinality e(x, o)),
-  'Bank account /staff/field/pay#pay, Pay details for payroll /staff/field/pay#pay-details, Mobile number /staff/field/profile, Birthday /staff/field/profile#bd-t');
+  'Driver''s licence number /staff/field/profile#licence, Bank account /staff/field/pay#pay, Pay details for payroll /staff/field/pay#pay-details, Mobile number /staff/field/profile, Birthday /staff/field/profile#bd-t');
 select test.eq('queued to be sent as an email; nobody complete, ended, locked or hired yesterday is asked; Admin gets no To do',
   format('%s|%s|%s|%s|%s|%s', (select bool_and(status = 'queued' and status_reason is null) from notification_outbox where code = 'staff_details_needed' and to_address = 'prx_det@example.test'),
     test.prx_asks('prx_far'), test.prx_asks('prx_end'), test.prx_asks('prx_lock'), app.staff_details_missing(test.id('prx_lock')), (select count(*) from tasks) - (select n from prx_tasks)), 't|0|0|0|[]|0');
@@ -470,12 +470,20 @@ insert into staff_payout_accounts (user_id, method, account_holder, bank_name, i
 values (test.id('prx_det'), 'bank_transfer', 'Prx Det', 'RBC', '003', '12345', 'v1.a.b', '4321', true);
 insert into staff_pay_identity (user_id, legal_name, email, phone, sin_enc, sin_last3, cheque_path) values (test.id('prx_det'), 'Prx Det', 'prx_det@example.test', '4165550100', 'v1.a.b', '123', 'staff-pay/' || test.id('prx_det') || '/' || test.id('prx_det') || '.pdf');
 update users set phone = '4165550100' where id = test.id('prx_det');
+update staff_profiles set licence_number = 'A1234-12345-12345' where user_id = test.id('prx_det');
 select test.eq('only what is still missing is asked', (select string_agg(x ->> 'key', ',') from jsonb_array_elements(app.staff_details_missing(test.id('prx_det'))) x), 'birthday');
 update staff_profiles set birthday_month = 4, birthday_day = 5 where user_id = test.id('prx_det');
 select test.prx_ask_at(60);
 select test.eq('all in: the emails stop', format('%s|%s', test.prx_asks('prx_det'), (select count(*) from staff_details_asks where user_id = test.id('prx_det'))), '5|0');
-update staff_profiles set onboarding_exempt = false, onboarding_done = false, birthday_month = null, birthday_day = null where user_id = test.id('prx_det');
-select test.eq('still in onboarding: the Welcome page takes everything', (select string_agg(distinct x ->> 'path', ',') from jsonb_array_elements(app.staff_details_missing(test.id('prx_det'))) x), '/staff/welcome');
+update staff_payout_accounts set is_current = false where user_id = test.id('prx_det');
+update staff_profiles set onboarding_exempt = false, onboarding_done = false, licence_number = null where user_id = test.id('prx_det');
+select test.eq('in onboarding, the agreement not signed: the licence number it is made from, no bank account yet',
+  (select string_agg((x ->> 'key') || ' ' || (x ->> 'path'), ',') from jsonb_array_elements(app.staff_details_missing(test.id('prx_det'))) x), 'licence /staff/field/profile#licence');
+update staff_profiles set agreement_waived_at = now(), agreement_waived_by = test.id('prx_admin'), agreement_waived_reason = 'prx test' where user_id = test.id('prx_det');
+select test.eq('still waiting for approval, the agreement settled: the bank account is asked, on the page open to them',
+  (select string_agg((x ->> 'key') || ' ' || (x ->> 'path'), ',') from jsonb_array_elements(app.staff_details_missing(test.id('prx_det'))) x), 'bank /staff/field/pay#pay');
+update users set staff_notices_off = true where id = test.id('prx_det');
+select test.eq('staff notifications turned off: not asked', app.staff_details_missing(test.id('prx_det')), '[]'::jsonb);
 
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;

@@ -20111,7 +20111,7 @@
     "status": "in progress",
     "asked": "Dec 25 2026 03:09 UTC, 03:13 UTC and 03:23 UTC (Abbas)",
     "owner_quote": "\"Email staff that you need stuff from.\" ... \"I don't want to be doing this stuff manually anymore. Please make sure that you implement permanent processes that all this stuff can be done automatically from now on.\" ... \"Automate all of these things so I never have to do them again\"",
-    "rule": "one email a person with everything missing on their own record (bank account, legal name, SIN, void cheque, birthday, home address, phone, signed agreement), each item a link to the page that takes it. It repeats every 3 days four times, then every 7 days, until nothing is missing. It never asks for a number by email, never goes to someone whose access ended or is locked, and puts nothing on an Admin.",
+    "rule": "one email a person with everything missing on their own record (bank account, legal name, SIN, void cheque, birthday, home address, phone, licence number for the agreement, signed agreement), each item a link to the page that takes it. It repeats every 3 days four times, then every 7 days, until nothing is missing. It never asks for a number by email, never goes to someone whose access ended or is locked or whose staff notifications are off, and puts nothing on an Admin.",
     "done_when": "on the live site the daily job has run and every active staff member with something missing has a sent email for it.",
     "proof": "supabase/migrations/7685_req1383_staff_details_reminder.sql (app.staff_details_missing, app.job_staff_details, cron carmacars-staff-details), emails/src/emails/staff_details_needed.mjs",
     "test": "supabase/tests/99_r35c_payroll.sql (REQ-1383 block)",

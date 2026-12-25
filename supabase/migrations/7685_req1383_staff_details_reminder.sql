@@ -3,7 +3,8 @@
 -- agreement was missing: a To do in their portal asked once, and the bank account email went once a pay run. Now one daily job
 -- (carmacars-staff-details) emails each of them everything that is missing, each item a link to the page that takes it, until
 -- nothing is missing: every 3 days for the first four emails, then every 7. Nothing goes to an Admin.
--- Never asked: test accounts, Admins, anyone whose access ended or is locked (they cannot open the page).
+-- Never asked: test accounts, Admins, anyone whose access ended or is locked (they cannot open the page), or who had their staff
+-- notifications turned off.
 
 create table staff_details_asks (
   user_id    uuid primary key references users (id) on delete cascade,
@@ -24,63 +25,63 @@ declare
   sp staff_profiles;
   a staff_payout_accounts;
   v jsonb := '[]'::jsonb;
-  v_field boolean := app.is_field_person(p_user);
-  v_profile text := case when app.is_field_person(p_user) then '/staff/field/profile' else '/staff/profile' end;
-  v_pay text := case when app.is_field_person(p_user) then '/staff/field/pay' else '/staff/profile' end;
+  v_field boolean;
+  v_profile text;
+  v_pay text;
   v_employee boolean := app.pays_as_employee(p_user);
   v_waits boolean;
   v_canada boolean;
   v_id jsonb;
-  v_sign jsonb;
 begin
-  if not app.staff_is_member(p_user) or app.staff_is_test(p_user) or app.inactive_locked(p_user) then return v; end if;
+  if not app.staff_is_member(p_user) or app.staff_is_test(p_user) or app.staff_notice_block(p_user, 'staff_details_needed') is not null then return v; end if;
   select * into sp from staff_profiles where user_id = p_user;
+  -- not app.is_field_person: it is false until onboarding is done, and these pages are open during it (features/academy/gate.ts)
+  v_field := 'field' = any (sp.functions) and exists (select 1 from user_roles x where x.user_id = p_user and x.role = 'field');
+  v_profile := case when v_field then '/staff/field/profile' else '/staff/profile' end;
+  v_pay := case when v_field then '/staff/field/pay' else '/staff/profile' end;
 
   -- the staff agreement, a few days after it was sent (its own reminder goes at 3 days, 1060)
   if sp.agreement_waived_at is null and not app.staff_agreement_signed(p_user)
      and exists (select 1 from sign_requests r where r.staff_user_id = p_user and r.doc_type = 'staff_agreement' and r.status = 'sent' and r.sent_at < now() - interval '4 days') then
-    v_sign := jsonb_build_object('key', 'agreement', 'title', 'Sign your staff agreement', 'note', 'Read it and sign on the screen.',
+    v := v || jsonb_build_object('key', 'agreement', 'title', 'Sign your staff agreement', 'note', 'Read it and sign on the screen.',
       'path', case when sp.functions <@ array['field'] and 'field' = any (sp.functions) then '/staff/field/sign' else '/staff/sign' end);
-    v := v || v_sign;
   end if;
 
-  -- still in onboarding: only the Welcome page is open to them, and it takes the rest
-  if not app.staff_fully_onboarded(p_user) then
-    v := v || coalesce((select jsonb_agg(jsonb_build_object('key', m ->> 'key', 'title', m ->> 'label', 'note', 'Your staff agreement is made from it.', 'path', '/staff/welcome'))
-                          from jsonb_array_elements(coalesce(app.staff_agreement_needs(p_user) -> 'mine', '[]'::jsonb)) m), '[]'::jsonb);
-    if not app.staff_has_birthday(p_user) then
-      v := v || jsonb_build_object('key', 'birthday', 'title', 'Birthday', 'note', 'The month and day only.', 'path', '/staff/welcome');
+  -- the licence number their agreement is made from: without it no agreement is sent
+  if coalesce(app.staff_agreement_needs(p_user) -> 'mine', '[]'::jsonb) @> '[{"key": "licence"}]' then
+    v := v || jsonb_build_object('key', 'licence', 'title', 'Driver''s licence number', 'note', 'Your staff agreement is made from it.',
+      'path', case when v_field then v_profile || '#licence' else '/staff/welcome' end);
+  end if;
+
+  -- the pay details, once a person in onboarding has settled the agreement
+  if app.staff_fully_onboarded(p_user) or not app.agreement_locked(p_user) then
+    -- where the pay goes. In Canada it is a bank account (Airwallex sends nothing else); an employee's needs both numbers (7419)
+    select * into a from staff_payout_accounts x where x.user_id = p_user and x.is_current order by x.created_at desc limit 1;
+    v_waits := exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id
+                        where l.staff_id = p_user and l.status = 'pending' and l.gross_cents > 0 and l.currency = 'CAD' and r.status = 'approved');
+    v_canada := v_employee or v_waits or coalesce(app.ca_postal_code(sp.home_postal_code), '') ~ '^[A-Z][0-9][A-Z] [0-9][A-Z][0-9]$';
+    if a.user_id is null or (v_employee and not app.staff_bank_usable(a)) or (v_canada and a.method <> 'bank_transfer') then
+      v := v || jsonb_build_object('key', 'bank', 'title', case when v_canada then 'Bank account' else 'How we pay you' end,
+        'note', case when v_waits then 'Your pay is approved and waits for it. ' else '' end
+                || case when v_canada then 'Your institution, transit and account numbers. Your pay goes to it by itself.' else 'Your bank account, or another way we offer.' end,
+        'path', v_pay || '#pay');
     end if;
-    return v;
-  end if;
 
-  -- where the pay goes. In Canada it is a bank account (Airwallex sends nothing else); an employee's needs both numbers (7419)
-  select * into a from staff_payout_accounts x where x.user_id = p_user and x.is_current order by x.created_at desc limit 1;
-  v_waits := exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id
-                      where l.staff_id = p_user and l.status = 'pending' and l.gross_cents > 0 and l.currency = 'CAD' and r.status = 'approved');
-  v_canada := v_employee or v_waits or coalesce(app.ca_postal_code(sp.home_postal_code), '') ~ '^[A-Z][0-9][A-Z] [0-9][A-Z][0-9]$';
-  if a.user_id is null or (v_employee and not app.staff_bank_usable(a)) or (v_canada and a.method <> 'bank_transfer') then
-    v := v || jsonb_build_object('key', 'bank', 'title', case when v_canada then 'Bank account' else 'How we pay you' end,
-      'note', case when v_waits then 'Your pay is approved and waits for it. ' else '' end
-              || case when v_canada then 'Your institution, transit and account numbers. Your pay goes to it by itself.' else 'Your bank account, or another way we offer.' end,
-      'path', v_pay || '#pay');
-  end if;
-
-  -- payroll: an employee's legal name, SIN and void cheque (0931)
-  if v_employee then
-    v_id := app.pay_identity_view(p_user) -> 'missing';
-    if jsonb_array_length(coalesce(v_id, '[]'::jsonb)) > 0 then
-      v := v || jsonb_build_object('key', 'payroll', 'title', 'Pay details for payroll',
-        'note', 'Still missing: ' || (select string_agg(m, ', ') from jsonb_array_elements_text(v_id) m) || '.', 'path', v_pay || '#pay-details');
+    -- payroll: an employee's legal name, SIN and void cheque (0931)
+    if v_employee then
+      v_id := app.pay_identity_view(p_user) -> 'missing';
+      if jsonb_array_length(coalesce(v_id, '[]'::jsonb)) > 0 then
+        v := v || jsonb_build_object('key', 'payroll', 'title', 'Pay details for payroll',
+          'note', 'Still missing: ' || (select string_agg(m, ', ') from jsonb_array_elements_text(v_id) m) || '.', 'path', v_pay || '#pay-details');
+      end if;
     end if;
   end if;
 
   if app.staff_home_address_missing(p_user) then
     v := v || jsonb_build_object('key', 'address', 'title', 'Home address', 'note', 'With the postal code.', 'path', v_profile || '#home-t');
   end if;
-  -- the portal's own pop-up takes an office person's phone number (3197); field staff have it on their profile
   if app.dc_staff_phone(p_user) is not null then
-    v := v || jsonb_build_object('key', 'phone', 'title', 'Mobile number', 'note', 'With the area code.', 'path', case when v_field then v_profile else '/staff' end);
+    v := v || jsonb_build_object('key', 'phone', 'title', 'Mobile number', 'note', 'With the area code.', 'path', v_profile);
   end if;
   if not app.staff_has_birthday(p_user) then
     v := v || jsonb_build_object('key', 'birthday', 'title', 'Birthday', 'note', 'The month and day only.', 'path', v_profile || '#bd-t');
@@ -148,7 +149,7 @@ end $$;
 -- CATALOGUE 7685 START (generated by supabase/seed/gen-catalogue.mjs; do not edit by hand)
 insert into notification_catalogue (code, audience, also_sent_to, category, is_digest, digest_slot, from_address, reply_to,
     subject, preheader, timing, trigger_text, replaces_template, link_path, variables, template_html, template_text) values
-  ('staff_details_needed', 'staff_field', array['staff_va_cs', 'staff_va_finance', 'staff_va_fleet', 'staff_va_sales']::text[], 'transactional', false, null, 'CarmaCars <hello@carmacars.ca>', 'contact@carmacars.ca', 'We still need a few details from you', 'Each one takes a minute, in your staff portal.', 'About 10 to 11 am Toronto: every 3 days for the first four, then every 7 days', 'REQ-1383 (7685): something only the staff member can give is still missing on their own record (bank account, legal name, SIN, void cheque, birthday, home address, phone, signed agreement). One email with every missing item, each a link to the page where they enter it. It stops when nothing is missing or their access ends.', null, null, '[{"name":"company_address","type":"string","global":true},{"name":"first_name","type":"string"},{"name":"items","type":"list","fields":["title","note","url"]}]'::jsonb, 'templates/staff_details_needed.html', 'templates/staff_details_needed.txt')
+  ('staff_details_needed', 'staff_field', array['staff_va_cs', 'staff_va_finance', 'staff_va_fleet', 'staff_va_sales']::text[], 'transactional', false, null, 'CarmaCars <hello@carmacars.ca>', 'contact@carmacars.ca', 'We still need a few details from you', 'Each one takes a minute, in your staff portal.', 'About 10 to 11 am Toronto: every 3 days for the first four, then every 7 days', 'REQ-1383 (7685): something only the staff member can give is still missing on their own record (bank account, legal name, SIN, void cheque, birthday, home address, phone, licence number, signed agreement). One email with every missing item, each a link to the page where they enter it. It stops when nothing is missing or their access ends.', null, null, '[{"name":"company_address","type":"string","global":true},{"name":"first_name","type":"string"},{"name":"items","type":"list","fields":["title","note","url"]}]'::jsonb, 'templates/staff_details_needed.html', 'templates/staff_details_needed.txt')
 on conflict (code) do update set
   audience = excluded.audience, also_sent_to = excluded.also_sent_to, category = excluded.category,
   is_digest = excluded.is_digest, digest_slot = excluded.digest_slot, from_address = excluded.from_address,

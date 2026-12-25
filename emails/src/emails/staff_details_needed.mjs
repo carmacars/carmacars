@@ -8,7 +8,7 @@ export default {
   category: 'transactional',
   from: FROM.hello,
   digest: false,
-  trigger: 'REQ-1383 (7685): something only the staff member can give is still missing on their own record (bank account, legal name, SIN, void cheque, birthday, home address, phone, signed agreement). One email with every missing item, each a link to the page where they enter it. It stops when nothing is missing or their access ends.',
+  trigger: 'REQ-1383 (7685): something only the staff member can give is still missing on their own record (bank account, legal name, SIN, void cheque, birthday, home address, phone, licence number, signed agreement). One email with every missing item, each a link to the page where they enter it. It stops when nothing is missing or their access ends.',
   timing: 'About 10 to 11 am Toronto: every 3 days for the first four, then every 7 days',
   subject: 'We still need a few details from you',
   preheader: 'Each one takes a minute, in your staff portal.',
