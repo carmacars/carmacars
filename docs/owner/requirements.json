@@ -922,7 +922,7 @@
     "owner_quote": null,
     "rule": "guides and academy match the app automatically; the owner does not approve guide changes. When a layout or flow changes, guides, academy, quizzes and videos stay accurate.",
     "done_when": "the automatic check passes and no approval step remains.",
-    "proof": "5262 (guide republish needs no review); scripts/check-guides-accuracy.mjs and check-guides-published.mjs run in .github/workflows/ci.yml:154,201",
+    "proof": "5262 (guide republish needs no review); scripts/check-guides-accuracy.mjs runs in .github/workflows/ci.yml; the deploy publishes the chapters (web/scripts/seed-guides.mjs, REQ-1378)",
     "test": "scripts/check-guides-accuracy.mjs",
     "live_checks": [
       "ci scripts/check-guides-accuracy.mjs",
@@ -18095,7 +18095,7 @@
     "rule": "after each train the guides, academy sections, practice runs, investor deck and help pages say what the screens do. A guide edit reaches production by a migration (REQ-1069 guard).",
     "done_when": "7212 and 7213 are live and the guides, academy and deck read as the screens do through train 4z11.",
     "proof": "supabase/migrations/7212_req1164_guides_sweep.sql, supabase/migrations/7213_req1164_academy_expense_card.sql, web/src/features/deck/features.ts, docs/changes/2026-12-14-req1164-docs-refresh-4z11.md. Dec 23: both migrations are live, and the guide checks (names on screens, published copy equals the source) pass on every train",
-    "test": "GAP (guide-labels.mjs and check-guides-published.mjs are the checks)",
+    "test": "GAP (guide-labels.mjs is the check)",
     "live_checks": [
       "sql select count(*) = 2 from supabase_migrations.schema_migrations where version in ('7212', '7213')"
     ]
@@ -20988,7 +20988,7 @@
     "owner_quote": "\"figure out how to reduce all of the code bases by about 50%.\"",
     "rule": "lines are counted with one script over the tracked text files, lock files left out, before and after. No page, feature or mandatory test is lost. What is cut: old migrations fold into a baseline once they are live; one-off generators go once their output is live; a thing built twice becomes one.",
     "done_when": "the count is about half of the first one, the full test suite passes, and the live site runs that build.",
-    "proof": "supabase/migrations/7758_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)",
+    "proof": "supabase/migrations/7759_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)",
     "test": "supabase/tests/30_supply_manual_rentals.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline",
     "live_checks": []
   },
