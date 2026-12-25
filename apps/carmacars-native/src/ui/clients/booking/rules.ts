@@ -20,3 +20,5 @@ export { depositAutoText, type DepositAuto } from '../../../../../../web/src/fea
 // REQ-1300: the odometer checks come from the website's own rules (build once)
 export { odometerDoubt } from '../../../../../../web/src/features/field/one-screen.ts';
 export { isOdometerDoubt } from '../../../../../../web/src/features/handover/skip.ts';
+export { SORT_ANGLES, compareRows, missingLine } from '../../../../../../web/src/features/handover/compare.ts';
+export { angleLabel } from '../../../../../../web/src/features/handover/angles.ts';
