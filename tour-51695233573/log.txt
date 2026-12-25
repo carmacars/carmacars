@@ -2,3 +2,41 @@
 01:18:30 app installed
 ca.carmacars.app: 22202
 the app: signed in
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card late: nothing
+/Users/runner/work/carmacars/carmacars/apps/carmacars-native/scripts/widget-check/WidgetCheck.swift:84: error: -[WidgetCheck.WidgetCheck test5Card] : XCTAssertTrue failed - the late card does not say Late back
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' failed (20.540 seconds).
+** TEST FAILED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card lead: Contact your
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (21.786 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card job: Tracker install
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (17.391 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card shift: On shift
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (17.030 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card offer: Your offer
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (15.979 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card pay: Finish your payment
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (15.817 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card help: Accident
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (15.830 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card return: nothing
+/Users/runner/work/carmacars/carmacars/apps/carmacars-native/scripts/widget-check/WidgetCheck.swift:84: error: -[WidgetCheck.WidgetCheck test5Card] : XCTAssertTrue failed - the return card does not say Civic
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' failed (15.059 seconds).
+** TEST EXECUTE FAILED **
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' started.
+SEEN card owner: back soon
+Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (19.899 seconds).
+** TEST EXECUTE SUCCEEDED **

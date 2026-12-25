@@ -154,3 +154,55 @@ PID    COMMAND          %CPU MEM
 2214   Family           0.0  64M 
 16405  MobileCal        0.0  60M 
 30562  WidgetRenderer_A 0.0  59M 
+Fri Dec 25 01:28:27 UTC 2026
+ 1:28  up 18 mins, 1 user, load averages: 30.97 52.73 51.04
+Load Avg: 30.97, 52.73, 51.04 
+CPU usage: 27.58% user, 60.34% sys, 12.6% idle 
+SharedLibs: 157M resident, 30M data, 68M linkedit.
+MemRegions: 100632 total, 635M resident, 107M private, 665M shared.
+PhysMem: 6932M used (2181M wired, 2497M compressor), 218M unused.
+VM: 345T vsize, 6144M framework vsize, 7516(0) swapins, 60944(0) swapouts.
+Networks: packets: 2082983/2718M in, 225584/71M out.
+Disks: 1696772/46G read, 317374/15G written.
+
+PID    COMMAND          %CPU MEM 
+1387   SimRenderServer  0.0  284M
+1390   SimMetalHost     0.0  191M
+1397   SpringBoard      0.0  191M
+52824  CarmaCars        0.0  131M
+54541  xcodebuild       0.0  96M 
+1024   Runner.Worker    0.0  89M 
+1018   Runner.Listener  0.0  75M 
+454    Spotlight        0.0  74M 
+1546   PosterBoard      0.0  70M 
+2218   Spotlight        0.0  67M 
+2214   Family           0.0  64M 
+1392   SimMetalHost     0.0  62M 
+16405  MobileCal        0.0  60M 
+30562  WidgetRenderer_A 0.0  59M 
+Fri Dec 25 01:28:39 UTC 2026
+ 1:28  up 18 mins, 1 user, load averages: 28.11 51.39 50.58
+Load Avg: 28.11, 51.39, 50.58 
+CPU usage: 39.53% user, 60.46% sys, 0.0% idle 
+SharedLibs: 163M resident, 30M data, 68M linkedit.
+MemRegions: 99268 total, 680M resident, 102M private, 479M shared.
+PhysMem: 6908M used (2061M wired, 2401M compressor), 240M unused.
+VM: 345T vsize, 6144M framework vsize, 9208(0) swapins, 60944(0) swapouts.
+Networks: packets: 2083963/2719M in, 226483/71M out.
+Disks: 1703365/46G read, 317693/15G written.
+
+PID    COMMAND          %CPU MEM 
+1390   SimMetalHost     0.0  191M
+1397   SpringBoard      0.0  188M
+1387   SimRenderServer  0.0  170M
+52824  CarmaCars        0.0  131M
+1024   Runner.Worker    0.0  90M 
+1018   Runner.Listener  0.0  76M 
+454    Spotlight        0.0  74M 
+1546   PosterBoard      0.0  70M 
+1392   SimMetalHost     0.0  69M 
+2218   Spotlight        0.0  67M 
+2214   Family           0.0  64M 
+16405  MobileCal        0.0  60M 
+30562  WidgetRenderer_A 0.0  59M 
+1418   backboardd       0.0  58M 
