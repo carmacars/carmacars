@@ -13108,5 +13108,15 @@
   "done_when": "CLAUDE.md of this repo and of every Almash repo on main carries the rule.",
   "reason": "CLAUDE.md \"Check every build before it is done\"",
   "test": "none (docs): the live checks read CLAUDE.md"
+ },
+ {
+  "id": "REQ-1407",
+  "title": "The site's paid AI spends only on new work (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 22:55 UTC (the owner)",
+  "done_when": "it is live, a full day passes with no car text asked more than 3 runs on the same facts, and Settings > Usage shows the month's cost by job.",
+  "reason": "migrations/7775_req1407_ai_spends_on_new_work.sql, web/src/integrations/ai/links.ts (shareUsed), web/src/features/seo/worker.ts, web/src/app/api/jobs/guide-rewrite/route.ts, web/src/app/admin/settings/usage/page.tsx",
+  "test": "supabase/tests/60_usage_guard_assistant.sql (7775 lines), web/src/integrations/ai/chain.test.ts"
  }
 ]

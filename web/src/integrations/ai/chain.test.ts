@@ -42,13 +42,26 @@ test('REQ-1377: background photo reads stop at their part of the free day; a lic
   const { served, d } = deps();
   const asked: string[] = [];
   const v: VisionModel = { name: 'api', read: async (r) => { asked.push(r.purpose); return { ok: true, data: {}, model: 'm', usage: { inputTokens: 1, outputTokens: 1, neurons: 0 }, tried: [] }; } };
-  const used = { ...d, shareUsed: async () => true };
+  const used = { ...d, shareUsed: async (text: boolean) => !text };
   const ask = (purpose: 'handover_sort' | 'licence_read') => chainVision({ api: v }, used).read({ purpose, imageDataUrl: 'x', system: 's', prompt: 'p', schema: {}, maxOutputTokens: 10 }, []);
   const bg = await ask('handover_sort');
   assert.ok(!bg.ok && bg.reason === 'quota');
   assert.equal(served.at(-1)!.reason, 'day_share');
   assert.ok((await ask('licence_read')).ok);
   assert.deepEqual(asked, ['licence_read']);
+});
+
+test('REQ-1407: on the paid plan background text stops at the day too, a person\'s never does', async () => {
+  const { served, d } = deps();
+  const calls: string[] = [];
+  const api = text({ ok: true, data: {}, model: 'm', usage }, calls);
+  const day = { ...d, shareUsed: async () => true };
+  const bg = await chainText({ api }, day).generate({ ...chatReq, task: 'car_copy' });
+  assert.ok(!bg.ok && bg.reason === 'quota');
+  assert.equal(served.at(-1)!.reason, 'day_share');
+  assert.deepEqual(calls, []);
+  await chainText({ api }, day).generate(chatReq);
+  assert.deepEqual(calls, ['api']);
 });
 
 test('no API key: unavailable, recorded as none, never another provider', async () => {

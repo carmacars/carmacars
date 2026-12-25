@@ -16,10 +16,12 @@ export const metadata = pageMeta({ title: 'Usage', path: '/admin/settings/usage'
 type Row = ServiceState & { history: Array<{ day: string; used: number }>; decisions: Array<{ decision: string; until: string; starts_on: string; ends_on: string; cap_usd: number | null; at: string; by: string | null }> };
 interface Data { services: Row[]; alerts: Array<{ service: string; level: number; period_start: string; at: string; emailed_at: string | null; email_note: string | null }>; alert_email: string; cloudflare_at: string | null;
   /** REQ-235 (7150): Google address lookups, today against the daily cap and this month against the free 10,000 */
+  /** REQ-1407: what the paid AI cost this month, by job */
+  ai_month?: { usd: number; jobs: Array<{ purpose: string; label: string; calls: number; failed: number; usd: number }> };
   maps?: Array<{ sku: string; label: string; today: number; daily_cap: number; month: number; free_month: number }>;
   cached_only?: { on: boolean; since: string | null; line_pct: number; service: string | null; label: string | null; share_bps: number; used_text: string | null; included_text: string | null; resets_at: string } }
 
-// Services the site no longer meters here (migration 5940 turned their rows off). Workers AI is paid again (REQ-836); its spend shows in the Cloudflare dashboard.
+// Services the site no longer meters here (migration 5940 turned their rows off). Workers AI is paid again (REQ-836); its spend is the AI card (ai_month).
 const RETIRED_SERVICES = new Set(['workers_ai', 'claude', 'workers_cpu', 'cf_email', 'supabase_egress']);
 type Shrink = { max_px: number; old_days: number; old_px: number | null; waiting: number; shrunk: number; old_waiting: number; old_blocked: string | null };
 const STATE: Record<string, string> = { ok: 'Within the allowance', warn: 'Near the allowance', paused: 'Used up: paused', paid: 'Used up: paid usage allowed', held: 'Used up: held', over: 'Used up: never paused, small cost', free: 'Free', used_up: 'Used up' };
@@ -45,6 +47,11 @@ export default async function UsagePage() {
       {u.maps && <Card title="Google address lookups" testId="usage-maps">
         <dl className="pt-dl adm-kv">{u.maps.map((m) => (
           <div key={m.sku}><dt>{m.label}</dt><dd data-testid={`usage-maps-${m.sku}`}>Today <span className="tnum">{m.today.toLocaleString('en-CA')}</span> of {m.daily_cap.toLocaleString('en-CA')} (the cap). This month <span className="tnum">{m.month.toLocaleString('en-CA')}</span> of {m.free_month.toLocaleString('en-CA')} free.</dd></div>))}
+        </dl>
+      </Card>}
+      {u.ai_month && <Card title="AI this month" testId="usage-ai-month" aside={<span className="small tnum" data-testid="usage-ai-month-total">{usd(u.ai_month.usd)}</span>}>
+        <dl className="pt-dl adm-kv">{u.ai_month.jobs.slice(0, 8).map((j) => (
+          <div key={j.purpose}><dt>{j.label}</dt><dd><span className="tnum">{usd(j.usd)}</span>, {j.calls.toLocaleString('en-CA')} calls{j.failed ? `, ${j.failed.toLocaleString('en-CA')} failed` : ''}</dd></div>))}
         </dl>
       </Card>}
       {/* 1860 (owner, 2026-10-31): from the Program setting's share of the month's Worker requests or CPU time, vehicle and SEO pages come from the edge copy only */}

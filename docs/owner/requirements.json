@@ -21479,5 +21479,18 @@
     "live_checks": [
       "doc CLAUDE.md has \"Check every build before it is done\""
     ]
+  },
+  {
+    "id": "REQ-1407",
+    "title": "The site's paid AI spends only on new work (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 22:55 UTC (the owner)",
+    "owner_quote": "\"I signed into Cloudflare, but it takes me to the place where I have to pay, and also make sure that the worker's AI is on the plan so that the AI is being used efficiently and it's not being used with reckless spending.\"",
+    "rule": "a car text, page or article that fails 3 runs on the same facts keeps its text for 30 days; new facts or an Admin's \"Write again\" start it at once. An AI that does not answer is not asked again in the same run. Background work waits for the next day once a day cost US$0.10 (Cloudflare's plan includes US$0.11 a day). Chats, staff questions and ID checks are never stopped. Settings > Usage shows the month by job.",
+    "done_when": "it is live, a full day passes with no car text asked more than 3 runs on the same facts, and Settings > Usage shows the month's cost by job.",
+    "proof": "supabase/migrations/7775_req1407_ai_spends_on_new_work.sql, web/src/integrations/ai/links.ts (shareUsed), web/src/features/seo/worker.ts, web/src/app/api/jobs/guide-rewrite/route.ts, web/src/app/admin/settings/usage/page.tsx",
+    "test": "supabase/tests/60_usage_guard_assistant.sql (7775 lines), web/src/integrations/ai/chain.test.ts",
+    "live_checks": []
   }
 ]

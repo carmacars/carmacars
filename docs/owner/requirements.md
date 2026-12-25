@@ -15915,3 +15915,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: none (docs): the live checks read CLAUDE.md
 - Done when: CLAUDE.md of this repo and of every Almash repo on main carries the rule.
 - Live check: doc CLAUDE.md has "Check every build before it is done"
+
+### REQ-1407 The site's paid AI spends only on new work (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 22:55 UTC (the owner)
+- Owner: "I signed into Cloudflare, but it takes me to the place where I have to pay, and also make sure that the worker's AI is on the plan so that the AI is being used efficiently and it's not being used with reckless spending."
+- Found: December so far cost US$2.63 at list price. The same few car texts failed their checks and were asked again every 6 hours, up to 3 calls each, without end (48 calls a day). A guide chapter was asked 3 times although the AI did not answer. The daily stops count neurons, which the paid API does not report, so only the month's US$6 stop worked.
+- Rule: a car text, page or article that fails 3 runs on the same facts keeps its text for 30 days; new facts or an Admin's "Write again" start it at once. An AI that does not answer is not asked again in the same run. Background work waits for the next day once a day cost US$0.10 (Cloudflare's plan includes US$0.11 a day). Chats, staff questions and ID checks are never stopped. Settings > Usage shows the month by job.
+- Proof: supabase/migrations/7775_req1407_ai_spends_on_new_work.sql, web/src/integrations/ai/links.ts (shareUsed), web/src/features/seo/worker.ts, web/src/app/api/jobs/guide-rewrite/route.ts, web/src/app/admin/settings/usage/page.tsx
+- Test: supabase/tests/60_usage_guard_assistant.sql (7775 lines), web/src/integrations/ai/chain.test.ts
+- Done when: it is live, a full day passes with no car text asked more than 3 runs on the same facts, and Settings > Usage shows the month's cost by job.

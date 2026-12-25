@@ -414,6 +414,7 @@
     "admins": [
      "Write Only a person writes to this renter in a booking's notes, and no automatic message and no agent writes to that renter",
      "An agent can no longer promise a renter free days, a credit, a refund or a paused charge: the message is stopped and the question comes back to you",
+     "AI this month on Settings > Usage: what the site's AI cost this month, by job. Background AI now stops for the day inside what the plan includes, and a text that keeps failing is no longer asked again all day",
      "On a car's Listing tab, each photo has Hide from the site (kept, shown again with one press) and Move to another car for a photo filed on the wrong car. The Claude connector can do both, with a preview first",
      "Registrations, under Cars and Vehicles: drop many car registrations at once; each is matched to its car, and the rest wait for you to pick the car",
      "The Claude connector can cancel a field job or take it off a person; it shows who holds it and who is told, and waits for your yes",
@@ -1758,6 +1759,8 @@
      "Confirm works again for publishing a car, setting rates, sending a payment link and confirming a toll.",
      "Fewer false alarms: coverage proof To do's for renters with the Protection Plan close by themselves.",
      "Holiday greetings: Marketing, Promo calendar, Holiday greetings lists every holiday we email people on, with the gift, the words and a test to yourself.",
+     "Settings > Usage has a card \"AI this month\": what the site's AI cost, by job.",
+     "Car texts and guide chapters that keep failing are no longer asked again all day.",
      "An agent can no longer promise a renter free days, a credit, a refund or a paused charge. It hands the question back to you."
     ],
     "renters": [
