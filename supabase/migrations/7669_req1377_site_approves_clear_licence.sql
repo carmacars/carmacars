@@ -52,6 +52,12 @@ begin
      and (fr.licence_class is null or bk.licence_class is null or upper(btrim(fr.licence_class)) = upper(btrim(bk.licence_class)));
 end $$;
 
+-- a person turned down a licence photo of this driver, on any booking
+create function app.licence_refused(p_driver uuid) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select exists (select 1 from verification_uploads u where u.driver_id = p_driver and u.kind in ('licence_front', 'licence_back') and u.status = 'rejected')
+$$;
+
 create function app.licence_auto_approve(p_booking uuid, p_driver uuid) returns boolean
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -69,7 +75,7 @@ begin
   if s.front is null or s.back is null or exists (select 1 from verification_uploads u where u.id = s.selfie and u.status = 'approved') then return false; end if;
   if not exists (select 1 from verification_uploads u where u.id in (s.front, s.back) and u.status = 'submitted') then return false; end if;
   -- a person turned down a licence photo of this driver: from then on a person decides, also about a new photo
-  if exists (select 1 from verification_uploads u where u.driver_id = p_driver and u.kind in ('licence_front', 'licence_back') and u.status = 'rejected') then return false; end if;
+  if app.licence_refused(p_driver) then return false; end if;
   if not app.licence_auto_fits(b.id, p_driver) then return false; end if;
   update verification_uploads set status = 'approved', auto_approved_at = now(), reviewed_by = null, reviewed_at = now(), reject_reason = null
    where id in (s.front, s.back) and status = 'submitted';
@@ -83,7 +89,7 @@ end $$;
 
 -- the approval is taken back when the licence no longer fits the booking, also after a person matched the face early: the car is not
 -- handed over yet, so staff look again
-create function app.licence_auto_recheck(p_now timestamptz default now(), p_booking uuid default null) returns integer
+create function app.licence_auto_recheck(p_now timestamptz default now(), p_booking uuid default null, p_driver uuid default null) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   r record;
@@ -93,18 +99,22 @@ begin
   for r in select distinct u.booking_id, u.driver_id, b.status::text as status from verification_uploads u
              join bookings b on b.id = u.booking_id
              join booking_drivers d on d.booking_id = u.booking_id and d.driver_id = u.driver_id
-            where u.status = 'approved' and u.auto_approved_at is not null and b.handed_over_at is null and (p_booking is null or b.id = p_booking)
+            where u.status = 'approved' and u.auto_approved_at is not null and b.handed_over_at is null and (p_booking is null or b.id = p_booking) and (p_driver is null or u.driver_id = p_driver)
               and b.status::text in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed') and b.return_at > p_now loop
-    v := app.licence_issue(r.booking_id, r.driver_id);
-    -- a new photo still being read, or a side still to come, says nothing against the one approved; staff let the licence go: theirs
-    continue when v ->> 'code' in ('waiting', 'missing') or app.licence_let_go(r.booking_id, r.driver_id) or app.licence_auto_fits(r.booking_id, r.driver_id);
-    update verification_uploads set status = 'submitted', auto_approved_at = null, reviewed_at = null
-     where booking_id = r.booking_id and driver_id = r.driver_id and status = 'approved' and auto_approved_at is not null;
-    update booking_drivers set identity_verified_on = null where booking_id = r.booking_id and driver_id = r.driver_id and identity_verified_on is not null;
-    perform app.log_booking_event(r.booking_id, 'verification', r.status, r.status, null,
-      left('Licence approval taken back: ' || coalesce(v ->> 'why', 'the licence no longer passes every check'), 500), null, 'system',
-      jsonb_build_object('driver_id', r.driver_id, 'code', coalesce(v ->> 'code', 'checks')));
-    n := n + 1;
+    begin   -- one booking that cannot be changed never stops the others
+      v := app.licence_issue(r.booking_id, r.driver_id);
+      -- a person refused a photo of this driver: never kept. Else a new photo still being read, or a side still to come, says nothing
+      -- against the one approved; and it stays while it fits, or while staff let the licence go and nothing else is wrong
+      continue when not app.licence_refused(r.driver_id) and (v ->> 'code' in ('waiting', 'missing') or v is null and (app.licence_let_go(r.booking_id, r.driver_id) or app.licence_auto_fits(r.booking_id, r.driver_id)));
+      update verification_uploads set status = 'submitted', auto_approved_at = null, reviewed_at = null
+       where booking_id = r.booking_id and driver_id = r.driver_id and status = 'approved' and auto_approved_at is not null;
+      update booking_drivers set identity_verified_on = null where booking_id = r.booking_id and driver_id = r.driver_id and identity_verified_on is not null;
+      perform app.log_booking_event(r.booking_id, 'verification', r.status, r.status, null,
+        left('Licence approval taken back: ' || coalesce(v ->> 'why', 'the licence no longer passes every check'), 500), null, 'system',
+        jsonb_build_object('driver_id', r.driver_id, 'code', coalesce(v ->> 'code', 'checks')));
+      n := n + 1;
+    exception when others then raise warning 'licence approval of one booking not checked again: %', sqlstate;
+    end;
   end loop;
   return n;
 end $$;
@@ -123,6 +133,28 @@ create trigger z_licence_auto_recheck after update of pickup_at, return_at on bo
   for each row when (old.pickup_at is distinct from new.pickup_at or old.return_at is distinct from new.return_at) execute function app.licence_auto_recheck_now('id');
 create trigger z_licence_auto_recheck after update of full_name, date_of_birth on booking_drivers
   for each row when (old.full_name is distinct from new.full_name or old.date_of_birth is distinct from new.date_of_birth) execute function app.licence_auto_recheck_now('booking_id');
+
+-- and when a person refuses a licence photo: the driver's website approvals on every other booking go too
+create function app.licence_refused_now() returns trigger
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  perform app.licence_auto_recheck(now(), null, new.driver_id);
+  return null;
+end $$;
+create trigger verification_uploads_z_refused after update of status on verification_uploads
+  for each row when (new.status = 'rejected' and old.status <> 'rejected' and new.driver_id is not null and new.kind in ('licence_front', 'licence_back'))
+  execute function app.licence_refused_now();
+
+-- taking a verification back is no change of driver: the rule about drivers of 18 to 20 is for a driver who is added or changed
+select pg_temp.patch_fn('app.guard_booking_driver()'::regprocedure, $o$begin
+  select v.allows_18_to_20$o$, $n$begin
+  if tg_op = 'UPDATE' and new.age_band is not distinct from old.age_band and new.booking_id = old.booking_id and new.driver_id is not distinct from old.driver_id then return new; end if;   -- 7669
+  select v.allows_18_to_20$n$);
+
+-- a photo waiting on this booking is waiting: an approval on another booking stands in only for a photo that was never sent here (the
+-- same file approved elsewhere is approved here too, verification_upload_follow)
+select pg_temp.patch_fn('app.booking_driver_verify_sync(uuid)'::regprocedure,
+  $o$when u.status = 'rejected' then false else null end$o$, $n$else false end$n$);
 
 -- a website approval counts for another booking of the driver only once a person verified the driver on the booking it was made for
 select pg_temp.patch_fn('app.driver_licence_approved_for(uuid,uuid)'::regprocedure,
@@ -197,5 +229,5 @@ select pg_temp.patch_fn('app.comms_id_check(uuid,uuid,jsonb)'::regprocedure,
 
 alter table program_settings alter column licence_auto_approve set default true;
 
-revoke all on function app.licence_auto_fits(uuid, uuid), app.licence_auto_approve(uuid, uuid), app.licence_auto_recheck(timestamptz, uuid), app.licence_auto_recheck_now() from public, anon, authenticated;
-grant execute on function app.licence_auto_fits(uuid, uuid), app.licence_auto_approve(uuid, uuid), app.licence_auto_recheck(timestamptz, uuid), app.licence_auto_recheck_now() to service_role;
+revoke all on function app.licence_auto_fits(uuid, uuid), app.licence_auto_approve(uuid, uuid), app.licence_auto_recheck(timestamptz, uuid, uuid), app.licence_auto_recheck_now(), app.licence_refused(uuid), app.licence_refused_now() from public, anon, authenticated;
+grant execute on function app.licence_auto_fits(uuid, uuid), app.licence_auto_approve(uuid, uuid), app.licence_auto_recheck(timestamptz, uuid, uuid), app.licence_auto_recheck_now(), app.licence_refused(uuid), app.licence_refused_now() to service_role;

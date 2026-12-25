@@ -508,11 +508,40 @@ insert into verification_uploads (id, booking_id, driver_id, kind, document_id) 
 select app.review_verification_upload(test.id('up:LD8s'), test.id('lic_admin'), true, null);
 select app.booking_driver_verify_sync(test.id('booking:LD7')), app.booking_driver_verify_sync(test.id('booking:LD8'));
 select test.eq('REQ-1377: a selfie approved on one booking and a website approval on another verify nobody', (select string_agg((identity_verified_on is not null)::text, '/') from booking_drivers where driver_id = test.id('driver:LD7')), 'false/false');
+select test.eq('REQ-1377: a booking whose own photos wait is not verified by the sync', app.booking_driver_verify_sync(test.id('booking:LD6')), 0);
+-- the driver is verified by a person on LE1; on LE2 other photos wait, under another name, and nothing on LE1 verifies LE2
+select test.lic_id('LE1');
+select app.review_verification_upload(test.id('up:LE1s'), test.id('lic_admin'), true, null);
+select test.mk_vehicle('CARLE2', 'lic_olga');
+select test.mk_booking('LE2', 'CARLE2', 'LE1', '2031-09-02 10:00', '2031-09-05 10:00', 'confirmed');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band, licence_expiry)
+values (test.id('booking:LE2'), test.id('driver:LE1'), 'renter', 'Someone Else', date '1990-05-05', 41, '26_plus', date '2033-05-05');
+insert into documents (id, kind, title, storage_bucket, storage_path, mime_type, retention, booking_id)
+select test.id('doc:LE2' || k), 'id_front', k, 'identity', 'lic/LE2' || k, 'image/jpeg', 'id_face_90d', test.id('booking:LE2') from unnest(array['f', 'b', 's']) k;
+insert into verification_uploads (booking_id, driver_id, kind, document_id) values (test.id('booking:LE2'), test.id('driver:LE1'), 'licence_front', test.id('doc:LE2f')),
+  (test.id('booking:LE2'), test.id('driver:LE1'), 'licence_back', test.id('doc:LE2b')), (test.id('booking:LE2'), test.id('driver:LE1'), 'selfie', test.id('doc:LE2s'));
+select app.booking_driver_verify_sync(test.id('booking:LE2'));
+select test.eq('REQ-1377: verified on one booking, photos waiting on the other: only the first is verified',
+  (select string_agg((d.identity_verified_on is not null)::text, '/' order by b.booking_number) from booking_drivers d join bookings b on b.id = d.booking_id where d.driver_id = test.id('driver:LE1')), 'true/false');
+-- the same licence on two bookings: a person refuses it on one, the website's approval goes on both
+update verification_uploads set status = 'submitted', reviewed_by = null, reviewed_at = null where id = test.id('up:LD8s');
+insert into verification_uploads (booking_id, driver_id, kind, document_id, status, auto_approved_at)
+values (test.id('booking:LD8'), test.id('driver:LD7'), 'licence_front', test.id('doc:LD7f'), 'approved', now()), (test.id('booking:LD8'), test.id('driver:LD7'), 'licence_back', test.id('doc:LD7b'), 'approved', now());
+select app.review_verification_upload(test.id('up:LD7f'), test.id('lic_admin'), false, 'The card looks changed');
+select test.eq('REQ-1377: a licence refused by a person loses the website''s approval on every booking', (select count(*) from verification_uploads where driver_id = test.id('driver:LD7') and auto_approved_at is not null), 0::bigint);
+-- a driver of 19 on a car that no longer takes them: the dates can still change, and the approval is taken back
+select test.lic_id('LD9');
+set session_replication_role = replica;
+update booking_drivers set age_band = '18_to_20', age_at_pickup = 19, identity_verified_on = app.today() where booking_id = test.id('booking:LD9');
+set session_replication_role = default;
+update licence_reads set last_name = 'Other' where booking_id = test.id('booking:LD9') and side = 'licence_front';
+select app.licence_auto_recheck(now(), test.id('booking:LD9'));
+select test.eq('REQ-1377: a rule about the car does not stop the take-back', (select (identity_verified_on is not null)::text from booking_drivers where booking_id = test.id('booking:LD9')), 'false');
 select test.throws('REQ-1377: nobody can mark a selfie as approved by the website', $$update verification_uploads set status = 'approved', auto_approved_at = now() where id = test.id('up:LB1s')$$, 'verification_uploads_auto');
 select test.lic_job('LA1');
 select test.eq('REQ-1377: the handover asks only for the face', test.lic_door('licence_review', 'LA1') ->> 'face_only', 'true');
 select test.eq('REQ-1377: the same face at the car settles it', (test.lic_door('licence_approve_all', 'LA1') ->> 'approved') || ' ' || test.lic_state('LA1'), '1 verified/3/true');
-select test.ok('REQ-1377: the server''s only', not has_function_privilege('authenticated', 'app.licence_auto_approve(uuid, uuid)', 'execute') and not has_function_privilege('anon', 'app.licence_auto_recheck(timestamptz, uuid)', 'execute'));
+select test.ok('REQ-1377: the server''s only', not has_function_privilege('authenticated', 'app.licence_auto_approve(uuid, uuid)', 'execute') and not has_function_privilege('anon', 'app.licence_auto_recheck(timestamptz, uuid, uuid)', 'execute'));
 
 -- ================================================================ REQ-1377 (7671): a To do reaches an Admin only with a written reason
 select test.throws('REQ-1377: an Admin rule without a reason is refused', $$insert into task_rules (task_type, queue, title, auto_close, auto_close_note) values ('zz_new_kind', 'admin', 'x', 'person', 'x')$$, 'task_rules_admin_says_why');
