@@ -96,6 +96,7 @@
 .bn-out__dep { grid-area: dep; font-size: var(--fs-sm); min-width: 0; }
 .bn-out__at { grid-area: at; display: grid; align-content: start; justify-items: start; font-size: var(--fs-sm); min-width: 0; font-variant-numeric: tabular-nums; }
 .bn-out__at .btn { margin-top: var(--s-1); }
+.bn-out__due .bn-pill { max-width: 100%; white-space: normal; } /* REQ-1307: at 320 px it ran over the kilometres beside it */
 .bn-out__when { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .bn-out__payline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2); }
 .bn-out__payline b { font-family: var(--font-display); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
