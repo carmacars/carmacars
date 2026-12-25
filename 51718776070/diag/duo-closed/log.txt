@@ -1,0 +1,16 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-25 04:30:20.836 E  CarmaCars[65705:2cc3b] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 04:30:20.850 E  CarmaCars[65705:2cc3b] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 04:30:20.948 E  CarmaCars[65705:2cc3b] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 04:30:21.308 E  CarmaCars[65705:2ccb7] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 04:30:21.312 F  CarmaCars[65705:2ccb7] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 04:30:21.322 E  CarmaCars[65705:2cc3b] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 04:30:21.467 E  CarmaCars[65705:2cc3b] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
+2026-12-25 04:30:21.552 E  CarmaCars[65705:2ccba] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2026-12-25 04:30:21.965 E  CarmaCars[65705:2cc3b] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 04:30:22.342 E  CarmaCars[65705:2ccc3] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 04:30:22.342 E  CarmaCars[65705:2ccc3] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 04:30:26.222 E  CarmaCars[65705:2cc3b] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 04:30:43.128 E  CarmaCars[65705:2ccc1] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000003] The default Firebase app has not yet been configured. Add `FirebaseApp.configure()` to your application initialization. This can be done in in the App Delegate's application(_:didFinishLaunchingWithOptions:)` (or the `@main` struct's initializer in SwiftUI). Read more: https://firebase.google.com/docs/ios/setup#initialize_firebase_in_your_app
+2026-12-25 04:30:43.128 E  CarmaCars[65705:2ccc1] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000005] No app has been configured yet.

@@ -1,0 +1,17 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-25 04:21:16.622 E  CarmaCars[56397:25c7e] [com.apple.UIKit:TrackingElementWindowController] <compose failure [shared UUID]>
+2026-12-25 04:21:17.494 E  CarmaCars[56397:25c7e] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 04:21:17.520 E  CarmaCars[56397:25c7e] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 04:21:17.632 E  CarmaCars[56397:25c7e] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 04:21:18.170 E  CarmaCars[56397:25cce] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 04:21:18.171 F  CarmaCars[56397:25cce] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 04:21:18.191 E  CarmaCars[56397:25c7e] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 04:21:18.320 E  CarmaCars[56397:25c7e] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 04:21:18.449 E  CarmaCars[56397:25c7e] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 04:21:18.449 E  CarmaCars[56397:25c7e] [com.apple.coreanimation:API] <compose failure [shared UUID]>
+2026-12-25 04:21:18.471 E  CarmaCars[56397:25c7e] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
+2026-12-25 04:21:18.471 E  CarmaCars[56397:25cee] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2026-12-25 04:21:19.601 E  CarmaCars[56397:25c7e] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 04:21:29.975 E  CarmaCars[56397:25ce0] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000003] The default Firebase app has not yet been configured. Add `FirebaseApp.configure()` to your application initialization. This can be done in in the App Delegate's application(_:didFinishLaunchingWithOptions:)` (or the `@main` struct's initializer in SwiftUI). Read more: https://firebase.google.com/docs/ios/setup#initialize_firebase_in_your_app
+2026-12-25 04:21:29.976 E  CarmaCars[56397:25ce0] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000005] No app has been configured yet.
