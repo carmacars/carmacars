@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { openToShow } from '@/features/booking-page/readiness';
@@ -102,7 +103,7 @@ export function ProtectionChange({ x, cards, proofUrl, admin }: { x: ProtectionO
           <div className="row"><><button className="btn btn--primary btn--sm" type="button" disabled={pending || !to || reason.trim().length < 3} onClick={go} data-testid="protection-go" aria-describedby="why-protectionchange-89">{pending ? 'Changing' : pick ? `Switch to ${TITLE[pick.option]}` : 'Change protection'}</button><WhyDisabled id="why-protectionchange-89" why={((!to) || (reason.trim().length < 3)) ? (!to) ? 'Pick an option first' : 'Write the reason first (3 characters or more)' : null} /></>
             <button className="btn btn--quiet btn--sm" type="button" onClick={() => ref.current?.close()}>Cancel</button></div>
           {x.history.length > 0 && <details><summary className="link small">Earlier changes ({x.history.length})</summary>
-            <ul className="stack small">{x.history.map((h) => <li key={h.id}>{when(h.at)}: {h.from_label} to {h.to_label}, {fmt(h.total_before_cents)} to {fmt(h.total_after_cents)}{h.by ? `, by ${h.by}` : h.side === 'renter' ? ', by the renter' : ''}{h.note ? ` (${h.note})` : ''}</li>)}</ul></details>}
+            <ul className="stack small">{newestFirst(x.history, 'at').map((h) => <li key={h.id}>{when(h.at)}: {h.from_label} to {h.to_label}, {fmt(h.total_before_cents)} to {fmt(h.total_after_cents)}{h.by ? `, by ${h.by}` : h.side === 'renter' ? ', by the renter' : ''}{h.note ? ` (${h.note})` : ''}</li>)}</ul></details>}
         </div>
       </dialog>
     </div>

@@ -9,5 +9,5 @@ export const metadata = pageMeta({ title: 'Partners', path: '/admin/partners', n
 // Admin > Partners (migration 0046); the same page for Finance in the staff portal (1061).
 export default async function Partners({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user }, sp] = await Promise.all([page('/admin/partners'), searchParams]);
-  return (<><PartnerSignups userId={user.id} /><PartnersView userId={user.id} base="/admin" month={sp.month} /></>);
+  return (<><PartnersView userId={user.id} base="/admin" month={sp.month} /><PartnerSignups userId={user.id} /></>);
 }

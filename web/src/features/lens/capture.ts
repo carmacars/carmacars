@@ -12,7 +12,8 @@ import { createRage, lensSkip, signedInCookie, MAX_Z_CHARS, type LensBatch, type
 import { packHtml, snapshotHtml } from './snapshot';
 import { storedPath } from '@/lib/track/shared';
 
-const POLL_MS = 8000, LIVE_MS = 2000, FLUSH_MS = 6000, SETTLE_MS = 2000, DEAD_MS = 700;
+// WHOLE_MS: a second person who starts to watch gets a picture of a page that does not change (the first watch had it already)
+const POLL_MS = 8000, LIVE_MS = 2000, WHOLE_MS = 8000, FLUSH_MS = 6000, SETTLE_MS = 2000, DEAD_MS = 700;
 const INTERACTIVE = 'a[href],button,input,select,textarea,summary,label,[role=button],[role=link],[role=tab],[role=menuitem],[role=switch],[role=checkbox],[tabindex]';
 interface Reply { on?: boolean; rec?: boolean; want?: boolean; watch?: boolean }
 interface View { pv: string; path: string; t0: number; clicks: LensClick[]; track: number[][]; depth: number; act: number; seen: number; flagged: boolean; snapped: boolean; wantSnap: boolean; noCopy: boolean }
@@ -26,7 +27,7 @@ let rec = false;
 let watched = false;
 let flushT: ReturnType<typeof setTimeout> | undefined;
 let liveT: ReturnType<typeof setInterval> | undefined;
-let lastHash = '';
+let lastHash = '', lastWhole = 0;
 let lastMove = 0, lastScroll = 0;
 let pos = { cx: 0, cy: 0 };
 let responded = 0;
@@ -67,7 +68,7 @@ async function send(o: { final?: boolean; poll?: boolean; start?: boolean; snap?
     const html = snapshotHtml();
     if (html) {
       const h = `${html.length}:${html.slice(-200)}`;
-      if (!o.live || h !== lastHash) { lastHash = h; const z = await packHtml(html, MAX_Z_CHARS); if (z) b.z = z; }
+      if (!o.live || h !== lastHash || Date.now() - lastWhole >= WHOLE_MS) { lastHash = h; lastWhole = Date.now(); const z = await packHtml(html, MAX_Z_CHARS); if (z) b.z = z; }
     }
     if (o.snap) v!.snapped = true;
   }

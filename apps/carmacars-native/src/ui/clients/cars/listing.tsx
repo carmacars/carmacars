@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { Path } from 'react-native-svg';
@@ -14,6 +14,7 @@ import { ShortVideo } from '../marketing/ShortVideo';
 import { SocialPictures } from '../marketing/SocialPictures';
 import { isExtra } from '@/shared';
 import type { ClientComp, ClientCtx } from '../types';
+import { useCarList } from '../common/car-filter';
 import { Line, Msg, Section, Select, pickPhotos, useCall, usePhotoUrls, useRun, wire, type Picked, type Res } from './parts';
 import { Icon } from '@/ui/icons';
 
@@ -300,6 +301,7 @@ const backfillLine = (b: RenderBackfill | null) => (!b || !b.cars ? 'Not started
 export const PhotoStandard: ClientComp = () => {
   const { fn } = useCall();
   const [f, setF] = useState<R45Fleet | null>(null);
+  const list = useCarList(useMemo(() => (f?.cars ?? []).map((c) => ({ ...c, vehicle_id: c.id })), [f])); // REQ-1356: also filters the studio grid below
   const [bf, setBf] = useState<RenderBackfill | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -343,7 +345,8 @@ export const PhotoStandard: ClientComp = () => {
       <Line>Renders of every published car: {backfillLine(bf)}</Line>
       <Button label={pending ? 'Starting' : 'Render every published car'} busy={pending} onPress={backfill} testID="render-backfill" />
       {note ? <Notice tone="ok">{note}</Notice> : null}
-      {f.cars.map((c) => (
+      {list.bar}
+      {list.rows.map((c) => (
         <View key={c.id} style={s.carRow} testID={`r45-car-${c.id}`}>
           <Text style={[type.label, { fontSize: 15 }]}>{c.name}{c.fleet_number ? ` (${c.fleet_number})` : ''}</Text>
           {c.primary === 'not_exterior' ? <Badge tone="red" label="Inside photo first" /> : null}
@@ -354,7 +357,7 @@ export const PhotoStandard: ClientComp = () => {
           <Button label="Redo this car now" variant="outline" disabled={pending} testID={`r45-redo-${c.id}`}
             onPress={() => redo({ vehicle: c.id }, (d) => `${c.name}: ${d.r48 ?? 0} views generated again now, ${d.queued ?? 0} photos made again.`)} />
         </View>))}
-      <StudioGrid />
+      <StudioGrid only={list.chosen ? new Set(list.rows.map((c) => c.id)) : null} />
     </View>
   );
 };
@@ -370,19 +373,22 @@ function viewWords(v: GridView): string {
   if (v.state === 'queued' || v.state === 'redo') return 'Being made';
   return v.path ? 'Not live' : 'Not made yet';
 }
-function StudioGrid() {
+function StudioGrid({ only }: { /** the cars the filter keeps */ only: Set<string> | null }) {
   const { fn } = useCall();
   const [d, setD] = useState<GridData | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [page, setPage] = useState(0);
-  const per = 20;
+  const per = only ? 200 : 20; // a chosen filter looks through every car, not one page
+  const [at, setAt] = useState({ per, page: 0 });
+  const page = at.per === per ? at.page : 0;
+  const setPage = (n: number) => setAt({ per, page: n });
   useEffect(() => {
     let on = true;
     void fn<GridData>('staffRead', { what: 'photo_r48_grid', p: { limit: per, offset: page * per } }).then((r) => { if (!on) return; if (r.ok) { setD(r.data); setErr(null); } else setErr(r.message); });
     return () => { on = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
-  const urls = usePhotoUrls((d?.cars ?? []).flatMap((c) => c.views.map((v) => v.path)));
+  }, [page, per]);
+  const cars = (d?.cars ?? []).filter((c) => !only || only.has(c.vehicle));
+  const urls = usePhotoUrls(cars.flatMap((c) => c.views.map((v) => v.path)));
   if (err) return <Notice tone="bad">{err}</Notice>;
   if (!d) return <Line muted>Loading the studio grid</Line>;
   const pages = Math.max(1, Math.ceil(d.total / per));
@@ -390,7 +396,7 @@ function StudioGrid() {
     <View testID="studio-grid" style={{ marginTop: space.lg }}>
       <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>Studio grid</Text>
       <Line muted>Each car&apos;s nine views side by side (standard {d.spec}). Every row should look the same: the same room, floor, car size and angle in each column. Only views marked Live are on the site.</Line>
-      {d.cars.map((c) => (
+      {cars.map((c) => (
         <View key={c.vehicle} style={s.carRow} testID={`studio-grid-${c.vehicle}`}>
           <Text style={type.label}>{c.name}{c.fleet_number ? ` (${c.fleet_number})` : ''}</Text>
           <Line muted>{c.live} of {d.order.length} live</Line>
@@ -401,9 +407,9 @@ function StudioGrid() {
             </View>))}</Wrap>
         </View>))}
       {pages > 1 ? <Row style={{ flexWrap: 'wrap' }}>
-        <Button label="Previous" variant="outline" disabled={page === 0} onPress={() => setPage((x) => x - 1)} />
+        <Button label="Previous" variant="outline" disabled={page === 0} onPress={() => setPage(page - 1)} />
         <Text style={type.small}>Page {page + 1} of {pages}</Text>
-        <Button label="Next" variant="outline" disabled={page + 1 >= pages} onPress={() => setPage((x) => x + 1)} />
+        <Button label="Next" variant="outline" disabled={page + 1 >= pages} onPress={() => setPage(page + 1)} />
       </Row> : null}
     </View>
   );

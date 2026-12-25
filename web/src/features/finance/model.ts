@@ -6,19 +6,19 @@ export interface Dashboard {
     total_cad_cents: number;
     stripe_payouts_open: Array<{ ref: string; paid_on: string; amount_cents: number }>;
   };
-  money_in: { month_rentals_cents: number; month_owner_fees_cents: number; month_insurers_cents: number; month_tips_cents: number };
+  money_in: { month_rentals_cents: number; month_owner_fees_cents: number; month_insurers_cents: number; month_invoices_cents: number; month_tips_cents: number };
   deposits: { cash_cents: number; holds_cents: number; held_back_cents: number; count: number; release_late: number };
   insurers: { total_cents: number; count: number; buckets: { d0_30: number; d31_60: number; d61_90: number; d90: number };
     rows: Array<{ id: string; invoice_number: string; insurer: string; booking_number: string; claim_number: string | null; total_cents: number; balance_cents: number; sent_on: string; days: number }> };
   renters_overdue: { total_cents: number; count: number; rows: Array<{ booking_number: string; renter: string; open_cents: number; since: string; days: number }> };
   money_out: {
     owner_payouts: { due_cents: number; due_count: number; next_on: string | null; paid_month_cents: number; failed_count: number };
-    other_payouts_month_cents: number;
+    other_payouts_month_cents: number; other_payouts_due_cents: number;
     commissions: { due_cents: number; accruing_cents: number; paid_month_cents: number; partners_paid_month_cents: number };
     expenses_month_cents: number;
     refunds: { paid_month_cents: number; owed_cents: number; owed_count: number };
   };
-  hst: { from: string; to: string; collected_cents: number; collected: { renters: number; owners: number; insurers: number }; paid_cents: number;
+  hst: { from: string; to: string; collected_cents: number; collected: { renters: number; owners: number; insurers: number; invoices: number }; paid_cents: number;
     paid: { expenses: number; payouts: number }; owed_cents: number; insurance_with_hst: Array<{ invoice_number: string; hst_cents: number }> };
   pnl: Array<{ month: string; in_cents: number; refunds_cents: number; payouts_cents: number; commissions_cents: number; expenses_cents: number; net_cents: number; statement_net_cents: number | null }>;
   reconciliation: { total: number; matched: number; auto: number; ignored: number; unmatched: number; unmatched_in_cents: number; unmatched_out_cents: number; oldest_unmatched: string | null };
@@ -49,8 +49,8 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 /** "Nov 2026" */
 export const monthName = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 
-/** Free cash: what is in the bank, less the money held for others (deposits taken as cash, owner payouts due, refunds owed
+/** Free cash: what is in the bank, less the money held for others (deposits taken as cash, payouts due to owners, staff and partners, refunds owed
  *  and HST owed for the quarter). */
 export function freeCash(d: Dashboard): number {
-  return d.bank.total_cad_cents - d.deposits.cash_cents - d.money_out.owner_payouts.due_cents - d.money_out.refunds.owed_cents - Math.max(0, d.hst.owed_cents);
+  return d.bank.total_cad_cents - d.deposits.cash_cents - d.money_out.owner_payouts.due_cents - (d.money_out.other_payouts_due_cents ?? 0) - d.money_out.refunds.owed_cents - Math.max(0, d.hst.owed_cents);
 }

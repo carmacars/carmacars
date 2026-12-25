@@ -26,7 +26,7 @@ export default async function EditGuide({ params, searchParams }: { params: Prom
     <GuideEditor g={g} portal={portal} initial={sp.section ?? null} />
     <Card title="Who opened this guide" testId="guide-readers">
       <p className="small muted">The version each person last opened. Version {readers.version} is published now.</p>
-      <Table<Reader> rows={readers.readers} rowKey={(r) => r.user_id} empty="Nobody has opened this guide yet." cols={[
+      <Table<Reader> list="guide-readers" rows={readers.readers} rowKey={(r) => r.user_id} empty="Nobody has opened this guide yet." cols={[
         { key: 'name', label: 'Person', render: (r) => <>{r.name ?? r.email}<br /><span className="small muted">{r.email}</span></> },
         { key: 'last_version', label: 'Version read', render: (r) => (r.last_version === null ? <span className="muted">not opened</span> : r.last_version === readers.version ? `${r.last_version} (current)` : String(r.last_version)) },
         { key: 'last_opened_at', label: 'Last opened', render: (r) => t(r.last_opened_at) },

@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { when } from '@/features/agreement/model';
@@ -65,7 +66,7 @@ export function RenterEdit({ x, startOpen = false }: { x: RenterForm; startOpen?
       </div>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'} data-testid="re-msg"><span>{msg.text}</span></p>}
       {x.edits.length > 0 && <details data-testid="re-edits"><summary className="link small">Corrections ({x.edits.length})</summary>
-        <ul className="stack small">{x.edits.map((e, i) => <li key={i}>{when(e.at)}{e.by ? `, ${e.by}` : ''}: {e.fields.map((k) => `${LABEL[k as K] ?? k} ${String(e.before[k] ?? 'none')} to ${String(e.after[k] ?? 'none')}`).join('; ')}{e.reason ? ` (${e.reason})` : ''}</li>)}</ul></details>}
+        <ul className="stack small">{newestFirst(x.edits, 'at').map((e, i) => <li key={i}>{when(e.at)}{e.by ? `, ${e.by}` : ''}: {e.fields.map((k) => `${LABEL[k as K] ?? k} ${String(e.before[k] ?? 'none')} to ${String(e.after[k] ?? 'none')}`).join('; ')}{e.reason ? ` (${e.reason})` : ''}</li>)}</ul></details>}
     </section>
   );
 }

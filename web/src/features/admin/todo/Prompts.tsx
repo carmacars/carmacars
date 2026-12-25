@@ -18,7 +18,7 @@ import './todo.css';
 // Admin > Today as a list of prompts (migration 0078): each line says what to do and why, and its button opens a small
 // pop-up that does it in place, pre-filled. A line disappears when its work is done. Most urgent first.
 const R = ['/admin'];
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const inADay = () => new Date(Date.now() + 86_400_000).toISOString();
 const go = (href: string, label: string, testId: string, variant: 'primary' | 'ghost' = 'primary') =>
   <Link prefetch={false} className={`btn btn--sm ${variant === 'primary' ? 'btn--primary' : 'btn--ghost'}`} href={href} data-testid={testId}>{label}</Link>;
@@ -122,6 +122,9 @@ function Control({ p }: { p: Prompt }) {
 
 const WHEN: Record<number, string> = { 1: 'Now', 2: 'Today', 3: 'When you can' };
 
+// REQ-1356: the cars of a line, for the car filter above the list: each item's car, booking or task
+const promptCars = (l: PromptLine): string[] => ('one' in l ? [l.one] : l.items).flatMap((p) => p.vehicle_id ?? p.booking_number ?? p.task_id ?? (p.cars ?? []).map((c) => c.vehicle_id));
+
 /** REQ-817: every line in its area (area.ts), the most urgent area first and open, a filter by urgency on top.
  *  0320's "first eight, the rest one tap away" is replaced: an area folds instead, so nothing urgent hides under "more". */
 export function Prompts({ prompts }: { prompts: Prompt[] }) {
@@ -129,7 +132,7 @@ export function Prompts({ prompts }: { prompts: Prompt[] }) {
   const sections: AreaSection[] = byArea(groupPrompts(prompts)).map((g, i) => ({ area: g.area, label: g.label, counts: g.counts, summary: countWords(g.counts),
     // the first area, and the one with booking requests (a renter waits on each), start open
     open: i === 0 || g.lines.some((l) => 'one' in l && l.one.kind === 'requests'),
-    lines: g.lines.map((l) => ({ key: l.key, when: ('one' in l ? l.one.priority : l.priority) as When, node: <Line l={l} /> })) }));
+    lines: g.lines.map((l) => ({ key: l.key, when: ('one' in l ? l.one.priority : l.priority) as When, cars: promptCars(l), node: <Line l={l} /> })) }));
   return <TodoAreas sections={sections} />;
 }
 

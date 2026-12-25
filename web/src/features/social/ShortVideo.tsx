@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { staffDo, staffRead } from '@/server/actions/staff-tools';
 import { FPS, BITRATE, MAX_BYTES, VIDEO_H, VIDEO_W, drawFrame, pickMime, videoSeconds, type VideoKit } from './video';
@@ -107,7 +108,7 @@ export function ShortVideo({ vehicle }: { vehicle: string }) {
         </label>
       </p>
       {state.msg && <p className={`alert ${state.msg.ok ? 'alert--ok' : 'alert--error'}`} role={state.msg.ok ? 'status' : 'alert'}><span>{state.msg.text}</span></p>}
-      {kit.videos.length > 0 && <ul className="stack" data-testid="short-video-list">{kit.videos.map((v) => (
+      {kit.videos.length > 0 && <ul className="stack" data-testid="short-video-list">{newestFirst(kit.videos, 'at').map((v) => (
         <li key={v.id} className="row" style={{ gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <video src={`/api/social/video?vehicle=${vehicle}&video=${v.id}`} width={108} height={192} controls preload="none" muted playsInline style={{ background: 'var(--black)', borderRadius: 'var(--r-1)' }} />
           <span className="small">{new Date(v.at).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' })} · {v.seconds} s · {mb(v.bytes)} · {v.mime === 'video/mp4' ? 'MP4' : 'WebM'} · {v.kind === 'filmed' ? 'Filmed (can be a reel)' : 'Slideshow (not a reel)'}</span>

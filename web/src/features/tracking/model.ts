@@ -57,7 +57,7 @@ export function stateLine(c: TrackedCar, now: number): string {
   if (s === 'none') return 'No tracker yet';
   if (!c.pos) return 'Waiting for its first report';
   if (s === 'offline') return `Not reporting for ${ago(c.pos.at, now)}`;
-  if (s === 'moving') return `${Math.round(c.pos.speed ?? 0)} km/h${c.trip ? ` · ${c.trip.km} km this trip` : ''}`;
+  if (s === 'moving') return `${Math.round(c.pos.speed ?? 0)} km/h${/* REQ-1305: a minutes-old speed says so */ now - Date.parse(c.pos.at) >= 120_000 ? ` · ${ago(c.pos.at, now)} ago` : c.trip ? ` · ${c.trip.km} km this trip` : ''}`;
   const seen = ago(c.pos.at, now);
   return s === 'idle' ? `Engine on, still · ${seen}` : `Parked · last report ${seen === 'now' ? 'just now' : `${seen} ago`}`;
 }

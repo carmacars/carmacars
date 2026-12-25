@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { money } from '@/lib/format';
 import { Act } from '@/features/admin/Act';
@@ -33,7 +34,7 @@ export function MasterInvoice({ m, today }: { m: MasterDetail; today: string }) 
         <div className="stack">
           <Card title="Invoices on it" testId="master-lines">
             <p className="small muted">Each line is its own invoice. Its money stays on it: paid, deducted from a payout or voided there, the line follows.</p>
-            <Table<MasterLine> rows={m.lines} caption="Invoices on this combined invoice" empty="No invoices on it." cols={[
+            <Table<MasterLine> order="line items of an invoice" rows={m.lines} caption="Invoices on this combined invoice" empty="No invoices on it." cols={[
               { key: 'invoice_number', label: 'Invoice', render: (l) => <Link prefetch={false} className="link" href={`/admin/invoices/${l.invoice_number}`}>{l.invoice_number}</Link> },
               { key: 'what', label: 'For', className: 'wrap', render: (l) => <>{l.what}{l.vehicle_name ? <><br /><span className="small muted">{l.vehicle_name}</span></> : null}</> },
               { key: 'status', label: 'Status', render: (l) => <Badge s={INVOICE_BADGE[l.status] ?? l.status}>{statusText(l.status)}</Badge> },
@@ -73,7 +74,7 @@ export function MasterInvoice({ m, today }: { m: MasterDetail; today: string }) 
             </div>
           </Card>
           <Card title="History">
-            {m.history.length ? <ul className="adm-list">{m.history.map((h, k) => <li key={k}><span>{ACTION[h.action] ?? h.action.replace(/_/g, ' ')}</span><span className="small">{t(h.at)}{h.by ? ` · ${h.by}` : ''}</span></li>)}</ul> : <p className="small muted">Nothing yet.</p>}
+            {m.history.length ? <ul className="adm-list">{newestFirst(m.history, 'at').map((h, k) => <li key={k}><span>{ACTION[h.action] ?? h.action.replace(/_/g, ' ')}</span><span className="small">{t(h.at)}{h.by ? ` · ${h.by}` : ''}</span></li>)}</ul> : <p className="small muted">Nothing yet.</p>}
           </Card>
         </div>
       </div>

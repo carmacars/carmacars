@@ -1,8 +1,8 @@
 /* Lens (REQ-1096, REQ-1097): Visitors > Lens and the live page view. The design kit's tokens only; nothing scrolls sideways. */
 .lens { display: grid; gap: var(--s-4, 16px); min-width: 0; }
 .lens-top, .lens-filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; min-width: 0; }
-.lens-seg { display: inline-flex; flex-wrap: wrap; padding: 4px; gap: 4px; background: var(--grey-100); border-radius: var(--ui-r-pill); max-width: 100%; }
-.lens-seg__b { min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--ui-r-pill); background: none; font: inherit; font-weight: 600; color: var(--grey-600); cursor: pointer; }
+.lens-seg { display: inline-flex; flex-wrap: wrap; padding: 4px; gap: 4px; background: var(--grey-100); border-radius: var(--ui-r-card); max-width: 100%; }
+.lens-seg__b { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--ui-r-pill); background: none; font: inherit; font-weight: 600; color: var(--grey-600); cursor: pointer; }
 .lens-seg__b:hover { color: var(--black); }
 .lens-seg__b.is-on { background: var(--black); color: var(--white); box-shadow: inset 0 -3px 0 var(--red-600); }
 .lens-seg__b:focus-visible { outline: 3px solid var(--red-600); outline-offset: 2px; }
@@ -31,7 +31,7 @@
 .lens-split.is-open { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1100px) { .lens-split.is-open { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; } }
 .lens-split__view { display: grid; gap: 10px; min-width: 0; }
-.lens-view { position: relative; width: 100%; overflow: hidden; background: var(--white); border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); }
+.lens-view { position: relative; width: 100%; contain: inline-size; overflow: auto hidden; overscroll-behavior-x: contain; background: var(--white); border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); }
 .lens-view__stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .lens-view__frame { display: block; border: 0; background: var(--white); pointer-events: none; }
 .lens-cursor { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -2px 0 0 -2px; border-radius: 50% 50% 50% 0; background: var(--red-600); border: 2px solid var(--white); box-shadow: 0 2px 8px rgb(0 0 0 / .4); transition: transform .12s ease; pointer-events: none; z-index: 3; }
@@ -47,6 +47,7 @@
 .lens-targets li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; min-width: 0; }
 .lens-targets code { overflow-wrap: anywhere; min-width: 0; }
 .lens-watch { display: grid; gap: 10px; min-width: 0; background: var(--grey-100); border-radius: var(--ui-r-tile); padding: var(--s-4, 16px); }
+@media (max-width: 40rem) { .lens-watch { padding: 10px 0 0; background: none; } }
 .lens-watch__head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
 .lens-dot { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: var(--fs-sm); }
 .lens-dot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--grey-400); }

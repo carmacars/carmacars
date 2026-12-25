@@ -63,7 +63,7 @@ export interface TrackerOverride { reason: string; at: string; by: string | null
 export interface LicenceState { licence_front?: string | null; licence_back?: string | null; selfie?: string | null; expiry: string | null; expiry_ok: boolean; missing: string[]; complete: boolean; verified: boolean }
 export interface Resolve {
   drivers: Array<{ driver_id: string; name: string; role: string; verified: boolean; licence: LicenceState }>;
-  deposit_cents: number; deposit_methods: Array<'e_transfer' | 'cash'>; e_transfer_email: string | null; selfie_required: boolean;
+  deposit_cents: number; /** REQ-1300: by cash or e-Transfer it is another amount (3052) */ deposit_offline_cents?: number; deposit_methods: Array<'e_transfer' | 'cash'>; e_transfer_email: string | null; selfie_required: boolean;
   awaiting_signature: boolean; tracker_override_allowed: boolean; tracker_override: TrackerOverride | null;
   resolutions: Array<{ kind: string; at: string; reason: string | null; by: string | null }>;
 }

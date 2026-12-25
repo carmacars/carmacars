@@ -1,6 +1,8 @@
 import { GuideMe } from '@/features/guide-me/GuideMe';
 import { AccountMenu } from '@/components/AccountMenu';
 import '@/styles/portal.css';
+import { SortPrefs } from '@/features/admin/SortTable';
+import { mySorts } from '@/server/list-sorts';
 import '@/components/portal-ui/portal-ui.css';
 import '@/styles/portal-revamp.css';
 import '@/styles/investor.css';
@@ -29,7 +31,7 @@ export default async function InvestorLayout({ children }: { children: React.Rea
   // the investor deck (0083): for investors while the Admin shows it, for Admins always
   const deck = investor ? await door<{ visible: boolean }>(user!.id, 'investor_read', 'deck_visible').then((r) => r.visible).catch(() => false) : roles?.admin ?? false;
   return (
-    <div className="pt pt--lux pt--rv">
+    <div className="pt pt--lux pt--rv pt--dock">
       <div className="container iv-frame" style={{ paddingBlock: 'var(--s-4) var(--s-6)' }}>
         {user && (
           <div className="pt__top iv-top">
@@ -41,7 +43,7 @@ export default async function InvestorLayout({ children }: { children: React.Rea
             {investor && <PushInvite portal="investor" home="/investor" />}
           </div>
         )}
-        <div className="iv-body">{user && investor ? <TermsGate userId={user.id} portal="investor">{children}</TermsGate> : children}</div>
+        <div className="iv-body">{user && investor ? <TermsGate userId={user.id} portal="investor"><SortPrefs saved={await mySorts()}>{children}</SortPrefs></TermsGate> : children}</div>
       </div>
     </div>
   );

@@ -17,7 +17,7 @@ import { attachPartnersSigned } from '@/server/portal/partner-agreements';
 // in the same requests once the signed copies are done.
 const SR = { role: 'service_role' as const };
 
-export type PdfJobKind = 'owner_signed_copy' | 'sign_request_record' | 'renter_signed_copy' | 'amendment_signed_copy' | 'partner_signed_copy';
+export type PdfJobKind = 'owner_signed_copy' | 'sign_request_record' | 'renter_signed_copy' | 'amendment_signed_copy' | 'partner_signed_copy' | 'pdf_sign_copy';
 export interface PdfJobInput { kind: PdfJobKind; ref: string; owner_id?: string | null; user_id?: string | null; payload?: unknown }
 export interface PdfJob { id: string; kind: PdfJobKind; ref: string; owner_id: string | null; user_id: string | null; payload: Record<string, unknown>; attempts: number }
 
@@ -64,6 +64,8 @@ async function handler(kind: PdfJobKind): Promise<Handler> {
   }
   // REQ-157 (5280): a partner agreement's signed copy that failed beside the rental agreement's, retried on its own
   if (kind === 'partner_signed_copy') return (j) => attachPartnersSigned(j.ref, j.user_id!);
+  // REQ-1339 (7552): the signed copy of a PDF sent from Send to sign, with its certificate
+  if (kind === 'pdf_sign_copy') { const { attachPdfSignCopy } = await import('@/server/pdf-sign'); return (j) => attachPdfSignCopy(j.ref); }
   const { attachSignedAmendment } = await import('@/server/portal/change');
   return (j) => attachSignedAmendment(j.ref, j.payload.request_id as string, j.user_id!);
 }

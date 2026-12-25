@@ -36,7 +36,7 @@ export default async function OwnerRewardsAdmin() {
       { k: 'Cost this month', v: $(a.cost_month_cents) }, { k: 'Cost this year', v: $(a.cost_year_cents) }]} />
 
     <Card title="To do" testId="orw-todo" tone={open.length ? 'next' : undefined}>
-      <Table<R> rows={open as unknown as R[]} rowKey={(x) => String(x.id)} empty="Nothing to ship or answer." cols={[
+      <Table<R> list="owner-rewards-open" order="To do: new requests first" rows={open as unknown as R[]} rowKey={(x) => String(x.id)} empty="Nothing to ship or answer." cols={[
         { key: 'owner', label: 'Owner', className: 'wrap', render: (x) => <Link prefetch={false} className="link" href={`/admin/owners/${String(x.owner_id)}`}>{String(x.owner)}</Link> },
         { key: 'kind', label: 'What', render: (x) => KIND[String(x.kind)] ?? String(x.kind) },
         { key: 'detail', label: 'Details', className: 'wrap', render: (x) => (x.kind === 'upgrade' ? <>{String(x.car ?? '')}<br /><span className="small muted">{String(x.note ?? '')}</span></>
@@ -62,7 +62,7 @@ export default async function OwnerRewardsAdmin() {
     </Card>
 
     <Card title="Owners" testId="orw-owners">
-      <Table<R> rows={a.owners as unknown as R[]} rowKey={(x) => String(x.owner_id)} empty="No owners in the program yet." cols={[
+      <Table<R> list="owner-rewards" rows={a.owners as unknown as R[]} rowKey={(x) => String(x.owner_id)} empty="No owners in the program yet." cols={[
         { key: 'name', label: 'Owner', className: 'wrap', render: (x) => <><Link prefetch={false} className="link" href={`/admin/owners/${String(x.owner_id)}`}>{String(x.name)}</Link> <Badge s="published">Priority support</Badge></> },
         { key: 'months', label: 'Months in', num: true }, { key: 'since', label: 'Since', render: (x) => d(x.since) }, { key: 'code', label: 'Friends and family code' },
         { key: 'friend_rentals', label: 'Friends who rented', num: true }, { key: 'credits_cents', label: 'Credits', num: true, render: (x) => $(x.credits_cents) },
@@ -71,7 +71,7 @@ export default async function OwnerRewardsAdmin() {
     </Card>
 
     <Card title="Shipped and answered" testId="orw-done">
-      <Table<R> rows={done as unknown as R[]} rowKey={(x) => String(x.id)} empty="Nothing yet." cols={[
+      <Table<R> list="owner-rewards-done" rows={done as unknown as R[]} rowKey={(x) => String(x.id)} empty="Nothing yet." cols={[
         { key: 'owner', label: 'Owner', className: 'wrap' }, { key: 'kind', label: 'What', render: (x) => KIND[String(x.kind)] ?? String(x.kind) },
         { key: 'status', label: 'Status', render: (x) => <Badge s={STATUS[String(x.status)]?.[0] ?? 'draft'}>{STATUS[String(x.status)]?.[1] ?? String(x.status)}</Badge> },
         { key: 'when', label: 'When', render: (x) => t(x.shipped_at ?? x.created_at) }, { key: 'tracking', label: 'Tracking', render: (x) => String(x.tracking ?? x.decision_note ?? '') },
@@ -79,7 +79,7 @@ export default async function OwnerRewardsAdmin() {
     </Card>
 
     <Card title="Latest rewards" testId="orw-recent">
-      <Table<R> rows={a.recent as unknown as R[]} rowKey={(x) => `${String(x.at)}-${String(x.title)}`} empty="No reward yet." cols={[
+      <Table<R> list="owner-rewards-recent" rows={a.recent as unknown as R[]} rowKey={(x) => `${String(x.at)}-${String(x.title)}`} empty="No reward yet." cols={[
         { key: 'at', label: 'When', render: (x) => t(x.at) }, { key: 'owner', label: 'Owner' }, { key: 'title', label: 'Reward', className: 'wrap', render: (x) => <>{String(x.title)}<br /><span className="small muted">{String(x.detail ?? '')}</span></> },
         { key: 'amount_cents', label: 'Amount', num: true, render: (x) => $(x.amount_cents) }]} />
     </Card>

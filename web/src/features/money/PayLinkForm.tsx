@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { hasCardBox, loadCardJs, type CardJs } from '@/lib/card-js';
 import { money } from '@/lib/format';
-import { reloadIfStale } from '@/lib/client-error/recover';
+import { noticeIfStale } from '@/lib/client-error/recover';
 import { reportClientError } from '@/lib/client-error/report';
 import { payLinkFakeConfirm, payLinkFinish, payLinkHoldSaved, payLinkStandardHold, payLinkStart, type PayLinkStart } from '@/server/actions/paylink';
 
@@ -42,7 +42,7 @@ export function PayLinkForm({ token, kind, amountCents, legalName, backTo = null
         box.current = { js, elements };
       }
     }).catch((e) => {
-      if (reloadIfStale(e) || !live) return;
+      if (noticeIfStale(e) || !live) return;
       reportClientError(new Error(`pay link form did not load: ${e instanceof Error ? e.message : String(e)}`));
       setFatal('The card form did not load. Reload the page.');
     });

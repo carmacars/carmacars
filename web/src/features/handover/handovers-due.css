@@ -1,0 +1,18 @@
+/* REQ-1300: the check-ins and check-outs list: today and tomorrow in one line each, then one row a car with what it still needs. */
+.due-glance { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--s-2); }
+.due-glance li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-4); padding: var(--s-3) var(--s-4); border: 1px solid var(--grey-200); border-radius: var(--r-2); }
+.due-glance li > b { min-width: 5.5rem; }
+.due-glance strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.due-list { list-style: none; margin: 0; padding: 0; }
+.due-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: var(--s-1) var(--s-4); align-items: start; padding: var(--s-3) 0; border-bottom: 1px solid var(--grey-200); }
+.due-row:last-child { border-bottom: 0; }
+.due-row__when { display: grid; gap: 2px; justify-items: start; font-variant-numeric: tabular-nums; }
+.due-row__kind { font-size: var(--fs-2xs); font-weight: 700; }
+.due-row__kind.is-return { color: var(--text-2); }
+.due-row__who { display: block; font-size: var(--fs-sm); overflow-wrap: anywhere; } /* a long one-word surname made the page 7px wider than a phone (REQ-1307) */
+.due-row__needs { display: block; font-size: var(--fs-sm); font-weight: 600; color: var(--red-600); }
+.due-row__do { display: flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; }
+@media (max-width: 40rem) {
+  .due-row { grid-template-columns: 5.5rem minmax(0, 1fr); }
+  .due-row__do { grid-column: 2; }
+}

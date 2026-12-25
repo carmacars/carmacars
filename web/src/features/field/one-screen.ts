@@ -53,3 +53,18 @@ export function sourceHint(field: 'odometer' | 'fuel' | 'keys', d: HandoverDefau
 export interface Part { id: string; title: string; ok: boolean; optional?: boolean; need?: string }
 /** What still stops the last button, in the order of the screen. */
 export const stillNeeded = (parts: readonly Part[]) => parts.filter((p) => !p.ok && !p.optional).map((p) => ({ id: p.id, label: p.need ?? p.title }));
+
+export interface OdometerDoubt { kind: 'below' | 'far'; text: string }
+/** REQ-1300: an odometer reading to look at again before it is kept: below the last one, or further than a car is driven in the
+ *  time (over 1,500 km a day at a check-out, as app.odometer_doubt refuses; over 5,000 km past the last reading at a check-in).
+ *  Null when the reading is believable or there is nothing to compare it with. */
+export function odometerDoubt(o: { kind: 'pickup' | 'return'; km: number | undefined; last: number | null | undefined; days: number }): OdometerDoubt | null {
+  const n = (v: number) => v.toLocaleString('en-CA');
+  if (!o.km || !o.last) return null;
+  const more = o.km - o.last;
+  const where = o.kind === 'pickup' ? 'the last reading' : 'at check-in';
+  if (more < 0) return { kind: 'below', text: `${n(-more)} km less than ${where} (${n(o.last)} km).` };
+  const days = Math.max(1, Math.ceil(o.days));
+  if (o.kind === 'return' ? more > 1500 * days : more > 5000) return { kind: 'far', text: `${n(more)} km more than ${where} (${n(o.last)} km)${o.kind === 'return' ? `, in ${days} day${days === 1 ? '' : 's'}` : ''}.` };
+  return null;
+}

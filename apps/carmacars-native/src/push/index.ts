@@ -1,6 +1,7 @@
 // Phone alerts. The site already queues one alert per device for every notice (its push outbox, migration 0300) and
 // sends the app's through Firebase Cloud Messaging (APNs on iPhone); this registers the phone as one of those devices
 // and opens the alert's page when it is tapped. Nothing here sends anything.
+import { showAlert } from '@/push/quiet';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh, setBackgroundMessageHandler } from '@react-native-firebase/messaging';
@@ -85,7 +86,7 @@ export const pushIsOn = async () => (await getFlag(FLAG)) !== null;
  * shown as a banner; a tapped alert opens its page (data.url, a path of the site). Returns the function that stops it.
  */
 export function watchPush(api: Client, portal: () => Portal, open: (url: string) => void): () => void {
-  Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
+  Notifications.setNotificationHandler({ handleNotification: showAlert });
   const stops: Array<() => void> = [];
   let last = '';
   let lastUrl = '';

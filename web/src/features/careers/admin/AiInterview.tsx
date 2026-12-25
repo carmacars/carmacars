@@ -47,7 +47,7 @@ export function AiInterview({ x }: { x: AiInterviewData }) {
       {(x.state === 'sent' || x.state === 'started') && <p className="small muted">{asked} of {x.questions_total} questions answered. The link works until {t(x.expires_at)}.</p>}
       {x.live_call_at && <p className="small" data-testid="cand-ai-live-sent">Invited to a live call {t(x.live_call_at)}: the booking link went by email.</p>}
       {x.state === 'expired' && !x.live_call_at && <p className="small muted">The link expired {t(x.expires_at)} with {asked} of {x.questions_total} questions answered. Send a new link, or decline.</p>}
-      {r && r.topics.length > 0 && <Table<R> testId="cand-ai-topics" caption="The AI's scores" rows={r.topics as unknown as R[]} rowKey={(tp) => String(tp.key)} cols={[
+      {r && r.topics.length > 0 && <Table<R> order="the score, topic by topic" testId="cand-ai-topics" caption="The AI's scores" rows={r.topics as unknown as R[]} rowKey={(tp) => String(tp.key)} cols={[
         { key: 'label', label: 'Rubric', className: 'wrap', render: (tp) => <>{String(tp.label)}{tp.weight === 0 ? <span className="cr-sub">noted, not scored</span> : null}</> },
         { key: 'score', label: 'AI score', num: true, render: (tp) => (tp.score ? `${String(tp.score)} / 5` : '-') },
         { key: 'evidence', label: 'From the answers', className: 'wrap', render: (tp) => (tp.evidence ? <q>{String(tp.evidence)}</q> : <span className="muted">no quote</span>) }]} />}

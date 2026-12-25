@@ -77,5 +77,6 @@ export const WIZ = {
   // REQ-711: the call-us note on the pricing steps (StuckHelp.tsx)
   stuckTitle: 'Stuck on the price or a step?', stuckBody: 'Call us and we help you through the request. It takes a few minutes, and we can answer anything about the price.',
   stuckCall: (display: string) => `Call ${display}`, stuckClose: 'No thanks, I am fine',
+  waitTitle: 'No connection', waitBody: 'Your request is kept. It goes by itself as soon as the connection is back.', tryNow: 'Try now',
   offline: 'We could not reach our server. Check your connection and press Send request again. Your answers are saved on this device.'
 } as const;

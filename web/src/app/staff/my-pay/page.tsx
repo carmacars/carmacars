@@ -36,7 +36,7 @@ export default async function MyPay() {
             <span className="small">{x.amount}, {payeeState(x)}{x.id && <> · <a className="link" href={`/files/pay_statement/${x.id}`}>PDF</a></>}</span></li>))}</ul>
           : <p className="small muted">Your final pay is worked out on the 10th for the month before.</p>}
       </section>
-      <p><SignOutOrExit className="btn btn--ghost btn--sm" /></p>
+      <div><SignOutOrExit className="btn btn--ghost btn--sm" /></div>
     </div>
   );
 }

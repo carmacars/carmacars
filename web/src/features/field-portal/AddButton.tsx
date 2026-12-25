@@ -16,7 +16,7 @@ type Booking = { id: string; number: string; vehicle: string };
 const ITEMS: Array<[string, string]> = [['oil_filter', 'Oil and filter'], ['tire_rotation', 'Tire rotation'], ['brake_inspection', 'Brake inspection'], ['brake_pads_rotors', 'Brake pads and rotors'],
   ['tires', 'New tires'], ['battery', 'Battery'], ['wipers', 'Wiper blades'], ['alignment', 'Wheel alignment'], ['fluids', 'Fluids']];
 const noSubscribe = () => () => {};
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 export function AddButton({ cars, bookings, reportCars, preps = {}, startOpen = null }: { cars: Car[]; bookings: Booking[]; reportCars: Array<{ id: string; name: string; job: string }>;
   /** the onboarding prep of a car today: its money is linked to it */ preps?: Record<string, string>;

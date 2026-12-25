@@ -245,6 +245,31 @@ select test.eq('check-in: the renter reads it too, and the email says the latene
   (select jsonb_array_length(public.server_renter_handover_report(test.b('hoA'), (select user_id from renters where id = test.id('renter:ho_r'))) -> 'reports'))::text
   || '/' || (app.notification_payload('renter_return_complete', (select e from app_events e where e.code = 'renter_return_complete' and e.entity_id = test.b('hoA') limit 1), '{}'::jsonb) ->> 'return_findings'),
   '2/Returned 3 h late. 50 km over the included distance. Fuel 25% lower than at pickup');
+-- REQ-1304: the emails, texts and alerts name a report, photos and readings only when they were recorded
+create function test.ho_said(p_code text, p_no text) returns text language sql stable as $$
+  select concat_ws('|', x ->> 'pickup_saved', x ->> 'return_saved', coalesce(x ->> 'has_odometer_out', x ->> 'has_trip_km'), coalesce(x ->> 'has_fuel_out', x ->> 'has_trip_fuel'),
+                   coalesce(x ->> 'has_pickup_report', x ->> 'has_return_report'), x ->> 'has_return_facts', substring(x ->> '_url' from 'condition-report$'))
+    from (select app.notification_payload(p_code, jsonb_populate_record(null::app_events, jsonb_build_object('code', p_code, 'entity', 'booking', 'entity_id', test.b(p_no),
+            'payload', jsonb_build_object('booking_id', test.b(p_no)), 'created_at', now())), '{}'::jsonb) x) y
+$$;
+select test.eq('REQ-1304 a full check-in names the signed report, the photos and both readings', test.ho_said('renter_rental_started', 'hoA'),
+  'Your signed condition report and the pickup photos are saved to your booking.|true|true|true|condition-report');
+select test.eq('REQ-1304 a full check-out does too', test.ho_said('renter_return_complete', 'hoA'),
+  'Your signed return report and the return photos are saved to your booking.|true|true|true|true|condition-report');
+begin;
+delete from condition_report_photos where condition_report_id in (select id from condition_reports where booking_id = test.b('hoA') and kind = 'pickup');
+select test.ho_said('renter_rental_started', 'hoA') as ho_signed \gset
+update condition_reports set completed_at = null where booking_id = test.b('hoA');
+update bookings set odometer_out_km = null, fuel_out_pct = null, odometer_in_km = null, fuel_in_pct = null where id = test.b('hoA');
+select test.ho_said('renter_rental_started', 'hoA') as ho_bare, app.handover_recorded(test.b('hoA'), 'return')::text as ho_back \gset
+rollback;
+select test.eq('REQ-1304 a signed check-in without photos says the report alone', :'ho_signed',
+  'Your signed condition report is saved to your booking.|true|true|true|condition-report');
+select test.eq('REQ-1304 recorded by an Admin with nothing: it claims nothing and opens the booking', :'ho_bare' || ' ' || :'ho_back',
+  '|false|false|false {"words": "", "photos": false, "report": false, "signed": false, "checked": false}');
+select test.eq('REQ-1304 the text and the subject name no report either',
+  (select count(*) from sms_templates where code in ('renter_rental_started', 'renter_return_complete') and body ~* 'report')
+  + (select count(*) from notification_catalogue where code in ('renter_rental_started', 'renter_return_complete') and subject || preheader ~* 'report'), 0::bigint);
 select test.throws('check-in: another renter cannot read it',
   $$select public.server_renter_handover_report(test.b('hoA'), test.hou('a'))$$, null);
 

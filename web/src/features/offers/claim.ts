@@ -21,6 +21,8 @@ export interface ClaimView {
   why: string | null;
   /** when the buttons come on by themselves (the Sales wait ends, or the other person's claim runs out), or null */
   opensAt: string | null;
+  /** REQ-1307 (BR-478): the same in one short line for beside the send button itself, or null */
+  off: string | null;
   /** 6400: the call that comes before the first offer, or null */
   call: string | null;
 }
@@ -40,7 +42,7 @@ export function claimFree(s: ClaimState | null, now: number = Date.now()): boole
   return Boolean(s && s.status === 'requested' && !s.sales_waits && !(s.claim && new Date(s.claim.until).getTime() > now));
 }
 
-const OPEN = { locked: false, why: null, opensAt: null } as const;
+const OPEN = { locked: false, why: null, off: null, opensAt: null } as const;
 
 export function claimView(s: ClaimState | null, now: number = Date.now()): ClaimView {
   const v = claimViewBase(s, now);
@@ -52,11 +54,13 @@ function claimViewBase(s: ClaimState | null, now: number): Omit<ClaimView, 'call
   if (s.sales_waits) {
     const at = s.sales_opens_at;
     return { locked: true, note: `${s.sales_text ?? opensToYou(at) ?? 'Open to Sales later'}. Customer service answers it first.`, canTakeOver: false, mine: false, opensAt: at,
+      off: `Off until ${at ? time(at) : 'later'}: customer service answers this request first.`,
       why: `A request from the website goes to customer service first. ${at ? `It opens to you at ${time(at)}` : 'It opens to you later'} if nobody has answered it: the buttons come on by themselves then. Meanwhile, call or email the renter from the request above.` };
   }
   const c = s.claim && new Date(s.claim.until).getTime() > now ? s.claim : null;
   if (!c) return { ...OPEN, note: s.sales_text ? `${s.sales_text}.` : null, canTakeOver: false, mine: false };
   if (c.mine) return { ...OPEN, note: `You are answering this request: nobody else can send an answer while you work on it (until ${time(c.until)}, renewed while you work).`, canTakeOver: false, mine: true };
   return { locked: true, note: `${c.text}. The offer and decline buttons are off until they finish or their claim runs out at ${time(c.until)}.`, canTakeOver: s.admin, mine: false, opensAt: c.until,
+    off: `Off until ${time(c.until)}: ${c.name} is answering this request.`,
     why: `${c.name} is answering this request. Their claim runs out at ${time(c.until)} unless they keep working on it; the buttons come on by themselves then, and the request is yours when you start on it. ${s.admin ? 'Press Take over to answer it yourself now.' : 'If it cannot wait, ask an Admin to take it over.'}` };
 }
