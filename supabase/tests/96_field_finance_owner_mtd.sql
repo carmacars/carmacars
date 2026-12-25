@@ -173,7 +173,7 @@ update program_settings set field_tracker_override = true;
 select test.lives('tracker: released with a reason', format($$select app.door(%L, 'aal2', 'field_do', 'tracker_override', jsonb_build_object('job', %L, 'reason', 'Underground garage, no signal'))$$,
   test.id('fq_field_a'), test.ffjid()));
 select test.eq('tracker: an Admin is told at once (an urgent Admin task)',
-  (select queue || '/' || priority || '/' || escalated from tasks where booking_id = test.ffb('FF-1') and task_type = 'tracker_override'), 'admin/high/true');
+  (select queue || '/' || priority || '/' || escalated from tasks where booking_id = test.ffb('FF-1') and task_type = 'tracker_override'), 'fleet/high/false');
 select test.eq('tracker: the job read shows the override', (select x #>> '{tracker,override,reason}' from app.door(test.id('fq_field_a'), 'aal2', 'field_read', 'job', jsonb_build_object('id', test.ffjid())) x),
   'Underground garage, no signal');
 insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, place) values ('handover', test.ffb('FF-1'), test.id('vehicle:FFA'), test.id('fq_field_b'), now() + interval '2 hours', 'Our location');

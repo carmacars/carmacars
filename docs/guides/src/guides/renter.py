@@ -196,7 +196,7 @@ def build():
 
     g.task('Pay to confirm')
     g.steps([
-        'Under How you pay, pick Credit card, Debit card or e-Transfer. Credit holds the normal deposit with no fee. Debit and e-Transfer take twice the deposit; debit also adds a processing fee of 3% of that deposit to the rental.',
+        'Under How you pay, pick Credit card, Debit card or e-Transfer. Credit holds the normal deposit with no fee. Debit and e-Transfer take twice the deposit. Each choice shows its deposit, and any fee, before you pay.',
         'Picked e-Transfer? Send the rental and the deposit to the address shown, with your booking number in the message. We confirm the booking once it arrives.',
         'Check What you pay now. The refundable deposit is taken at pickup, not today.',
         'Enter the Name on the card and the card details, in your own name.',

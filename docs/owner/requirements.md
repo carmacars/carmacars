@@ -11669,10 +11669,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: owned by Remove staff not in the team group.
 - Done when: both lists match, with Abbas approving the removal list.
 - Decided Dec 14: remove portal access only for the 12 accounts locked for inactivity on the Dec 12 list; keep the 4 recently active ones (Admin shows 3 of them joined the Team group). The chat members with no portal account leave the chat unless they get an account this week.
-- Proof: Dec 24 2026: the inactive accounts of the Dec 12 list are ended; live, all 11 active staff are in the Team group with their member tag. Left: two people with ended access are still in the group; the owner removes them in WhatsApp (Group info).
+- Proof: Dec 25 2026: the five active staff locked for inactivity were unlocked once in Admin > Settings > Staff (page read again after: their locks are gone); the 5-day lock stays. Team group read the same day in WhatsApp: 19 members. Of the 11 active staff, 7 are in it with a member tag, 2 are in it without a tag, 2 were not found in it. This corrects the Dec 24 line that all 11 were in the group with a tag. The two people in question from Dec 24 are in the group without a tag, so their access stays off. Also in the group: two more people with ended access and three with no portal account found.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.team_chat_missing')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')
-- Live check: owner WhatsApp > Team group > Group info: remove the two members whose portal access has ended
+- Live check: owner WhatsApp > Team group > Group info: the active staff without a member tag add theirs, and the members whose portal access has ended leave the group
 
 ## REQ-933 Portal calls show only your own calls (Admin sees all) (Dec 7 2026)
 - Status: done
@@ -12940,6 +12940,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r33i_sign_pay.sql
 - Done when: 6715 is live and a renter at Sign and pay can pick credit, debit or e-Transfer; CC-10879 pays rental and the 2x deposit by e-Transfer.
 - Amended Dec 24 2026 (a thread found the guide "What you need to rent a car in Toronto" refusing debit while car pages take it): every public page and guide gives the checkout's answer, debit works with a higher deposit and a fee (7577).
+- Amended Dec 25 2026 (Program settings, saved Dec 24 about 11:55 pm Toronto): the debit deposit fee is 0%. A debit card takes the 2x deposit and no processing fee. The pages, the checkout, the chat, the guides and the lessons name no fee while the setting is 0; if an Admin sets one again, the pages, the checkout and the chat name it by themselves, and it goes on the rental, never on the deposit. This replaces the 3% in the rule above. Proof: web/src/lib/pay-words.ts (debitFeeWords); supabase/migrations/7700_req1107_debit_no_fee_guides.sql. Test: web/src/features/fleet/quiz.test.ts; web/src/features/chat/reply-path.test.ts
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'renter_pay_choice')
 - Live check: sql select exists (select 1 from pg_constraint where conrelid = 'public.bookings'::regclass and pg_get_constraintdef(oid) like '%renter_pay_choice%' and pg_get_constraintdef(oid) like '%e_transfer%')
 
@@ -15195,7 +15196,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 13 2026 23:54 UTC (Abbas)
 - Owner: "a lot of the homepage sections on Karma Cars have a height that's just way too high. I don't think you've done a thorough enough look through on everything."
 - Rule: no home page section is taller than its content needs.
-- Proof: built on Dec 24, waiting for its release and a live check: the home page is 28% shorter at 375 px (13,971 to 9,898) and 32% at 1440 px (10,238 to 6,912); web/src/app/page.tsx
+- Proof: built on Dec 24, waiting for its release and a live check: the home page is 28% shorter at 375 px (13,971 to 9,898) and 32% at 1440 px (10,238 to 6,912); web/src/app/page.tsx. Dec 25: /makes folds each make and a model page folds its older years; supabase/migrations/7720_req1107_req1342_guides_similar_cars.sql
 - Test: GAP: layout, measured in a browser at 375 and 1440
 - Done when: each home page section is checked at 375 and 1440 px and the tall ones are shorter.
 
@@ -15500,6 +15501,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site get_owner for an owner with a waiting application returns that application's id.
 - Live check: sql select pg_get_functiondef('app.api_owner_row(uuid)'::regprocedure) like '%waiting_on_owner%'
 
+### REQ-1377 Nothing the website or staff can do lands on Abbas (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 03:13 UTC and 03:23 UTC (Abbas)
+- Owner: "License and self-approving stuff should be done by you every single time, or aka through the website. Almost all the stuff that I've told you that you should be doing on your own, you keep asking me to do it, and you don't implement permanent processes for you to be doing it, or the website doing it automatically. I don't want to be doing this stuff manually anymore. Please make sure that you implement permanent processes that all this stuff can be done automatically from now on."
+- Owner (Dec 25 2026 03:23 UTC): "Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself. You have access to my email, you have access to everything, just figure it out. Make sure that you never have to ask me stuff again, just automate it."
+- Rule: the website approves the front and back of a clear Ontario licence; field staff compare the face at the handover (REQ-1367); an unclear, expired or mismatched document is never approved by itself. The back must be read from its barcode and the front with its issue date; a driver whose licence photo a person refused is a person's from then on; the approval is taken back at once when the dates or the driver change. This replaces "nothing is approved" in REQ-1291.
+- Rule: a To do reaches an Admin only when its kind has a written reason (money out, a deletion, access, a legal act, an owner's price). A new kind without a reason fails the database test. Website faults go to the queue "tech", worked by Claude every day.
+- Rule: an accepted, unpaid booking gets its handover job close to the pickup and the renter is chased; the car is released by the rules that were there. Nothing here changes what a customer pays.
+- Rule: a renter who will be late or wants the car longer is answered first, with the page where they extend.
+- Stays with Abbas: money out, purchases, passwords and codes, permanent deletions.
+- Proof: supabase/migrations/7669_req1377_site_approves_clear_licence.sql, supabase/migrations/7671_req1377_todos_reach_who_does_them.sql, supabase/migrations/7672_req1377_unpaid_close_to_pickup.sql, supabase/migrations/7674_req1377_money_closes_insurer_days.sql, supabase/migrations/7699_req1377_admin_kinds_say_why.sql, office-agent/briefs/cs.md
+- Test: supabase/tests/99_licence_reader.sql (REQ-1377)
+- Done when: on the live site a clear Ontario licence is approved with no person, no open Admin To do is of a kind without a reason, an unpaid booking within a day of its pickup has a handover job, and the daily check of the website list has run once.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7699') and (app.settings()).licence_auto_approve and not exists (select 1 from task_rules where queue = 'admin' and admin_only is null)
+
 ### REQ-1374 Car owners get through onboarding without a salesperson (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 01:02 UTC and 01:24 UTC (Abbas)
@@ -15592,6 +15608,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 block); office-agent/agent.test.mjs
 - Done when: on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on; a lead with a prize code gets a full answer from an agent.
 - Live check: sql select exists (select 1 from agent_roles where role = 'field' and enabled) and exists (select 1 from agent_escalations where created_at > now() - interval '24 hours')
+
 
 ### REQ-1392 Alerts on a shared phone (Dec 25 2026)
 - Status: in progress

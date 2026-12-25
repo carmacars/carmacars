@@ -18,7 +18,8 @@ export function companyPhones(): readonly string[] {
 export const COMPANY_EMAIL_DOMAIN = 'carmacars.ca';
 
 const EMAIL = /([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g;
-const PHONE = /((?<![0-9A-Za-z\-$#.])(?:\+?1[ .-]?)?\(?[2-9][0-9]{2}\)?[ .-]?[2-9][0-9]{2}[ .-]?[0-9]{4}(?![0-9])|(?<![0-9A-Za-z$#.])\+[0-9]{1,3}[ .-]?[0-9]{2,4}[ .-]?[0-9]{3,4}[ .-]?[0-9]{3,4}(?![0-9]))/g;
+// no lookbehind: Safari before 16.4 refuses the whole script file that holds one, so the character in front is part of the match
+const PHONE = /(?:^|[^0-9A-Za-z\-$#.])((?:\+?1[ .-]?)?\(?[2-9][0-9]{2}\)?[ .-]?[2-9][0-9]{2}[ .-]?[0-9]{4}(?![0-9]))|(?:^|[^0-9A-Za-z$#.])(\+[0-9]{1,3}[ .-]?[0-9]{2,4}[ .-]?[0-9]{3,4}[ .-]?[0-9]{3,4}(?![0-9]))/g;
 
 /** The ten digits of a North American number (a leading 1 dropped), or all its digits. */
 const digitsOf = (s: string): string => { const d = s.replace(/\D/g, ''); return d.length === 11 && d.startsWith('1') ? d.slice(1) : d; };
@@ -33,8 +34,9 @@ export function contactLeaks(text: string, ownPhones: readonly string[] = compan
     out.push(m[1]!);
   }
   for (const m of text.matchAll(PHONE)) {
-    if (ownPhones.includes(digitsOf(m[1]!))) continue;
-    out.push(m[1]!);
+    const n = (m[1] ?? m[2])!;
+    if (ownPhones.includes(digitsOf(n))) continue;
+    out.push(n);
   }
   return out;
 }
