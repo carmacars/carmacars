@@ -206,3 +206,55 @@ PID    COMMAND         %CPU MEM
 415    Siri AI         0.0  53M 
 2007   backboardd      0.0  48M 
 7591   MobileCal       0.0  45M 
+Fri Dec 25 08:50:57 UTC 2026
+ 8:50  up 48 mins, 1 user, load averages: 64.32 73.13 86.66
+Load Avg: 63.33, 72.77, 86.46 
+CPU usage: 30.84% user, 60.74% sys, 8.41% idle 
+SharedLibs: 125M resident, 28M data, 43M linkedit.
+MemRegions: 97615 total, 846M resident, 197M private, 523M shared.
+PhysMem: 6489M used (2035M wired, 1888M compressor), 668M unused.
+VM: 423T vsize, 57G framework vsize, 75(0) swapins, 216(0) swapouts.
+Networks: packets: 5134578/6765M in, 385523/105M out.
+Disks: 1414947/100G read, 353637/22G written.
+
+PID    COMMAND         %CPU MEM 
+32213  CarmaCars       0.0  175M
+1974   SimRenderServer 0.0  129M
+1977   SimMetalHost    0.0  125M
+1985   SpringBoard     0.0  99M 
+1103   Runner.Worker   0.0  93M 
+1097   Runner.Listener 0.0  84M 
+166    WindowServer    0.0  58M 
+1978   SimMetalHost    0.0  56M 
+219    syspolicyd      0.0  53M 
+415    Siri AI         0.0  53M 
+7591   MobileCal       0.0  47M 
+2007   backboardd      0.0  37M 
+2100   PosterBoard     0.0  35M 
+2340   Spotlight       0.0  35M 
+Fri Dec 25 08:51:26 UTC 2026
+ 8:51  up 48 mins, 1 user, load averages: 45.32 67.82 84.28
+Load Avg: 45.32, 67.82, 84.28 
+CPU usage: 12.34% user, 33.33% sys, 54.32% idle 
+SharedLibs: 175M resident, 36M data, 50M linkedit.
+MemRegions: 97674 total, 935M resident, 218M private, 536M shared.
+PhysMem: 6667M used (1991M wired, 1859M compressor), 490M unused.
+VM: 425T vsize, 57G framework vsize, 75(0) swapins, 216(0) swapouts.
+Networks: packets: 5137290/6767M in, 388185/106M out.
+Disks: 1418872/100G read, 353908/22G written.
+
+PID    COMMAND         %CPU MEM 
+32213  CarmaCars       0.0  175M
+1974   SimRenderServer 0.0  129M
+1977   SimMetalHost    0.0  125M
+1985   SpringBoard     0.0  99M 
+1103   Runner.Worker   0.0  93M 
+1097   Runner.Listener 0.0  84M 
+166    WindowServer    0.0  58M 
+219    syspolicyd      0.0  53M 
+415    Siri AI         0.0  53M 
+7591   MobileCal       0.0  47M 
+1978   SimMetalHost    0.0  45M 
+2007   backboardd      0.0  36M 
+2100   PosterBoard     0.0  35M 
+2340   Spotlight       0.0  35M 
