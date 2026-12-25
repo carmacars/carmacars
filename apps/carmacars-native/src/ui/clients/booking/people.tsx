@@ -6,6 +6,7 @@ import { Appear, Button, Card, Field } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { when } from '@/logic/format';
 import type { ClientComp } from '../types';
+import { AddressLookup } from '../owners/AddressInput';
 import { B, Fold, Head, Hint, PhotoField, Said, Select, Sheet, Small, Toggle, openOut, useCall, useRun, wire, type Msg, type Picked } from './parts';
 import { SENDERS, emailProblem, pickSender, recipientChoices, senderChoices, type Conversation, type Recipient, type Sender } from './rules';
 
@@ -54,6 +55,7 @@ export const RenterEdit: ClientComp<{ x: RenterForm; startOpen?: boolean }> = ({
         <Appear>
           {input('full_name')}{input('email', 'email')}{input('mobile', 'tel')}{input('date_of_birth', 'date')}
           {input('licence_number')}{input('licence_expiry', 'date')}{input('licence_class')}{input('licence_issuer')}
+          <AddressLookup idp="re-home" label="Find the home address" onParts={(pp) => setF((s) => ({ ...s, ...(pp.street ? { address_line1: pp.street } : {}), ...(pp.unit ? { address_line2: `Unit ${pp.unit}` } : {}), ...(pp.city ? { city: pp.city } : {}), ...(pp.postal_code ? { postal_code: pp.postal_code } : {}) }))} />
           {input('address_line1')}{input('address_line2')}{input('city')}{input('province')}{input('postal_code')}
           <Field label="Staff note (staff only)" multiline value={f.staff_note} onChangeText={(v) => setF((s) => ({ ...s, staff_note: v }))} testID="re-staff_note" />
           <Field label="Why (optional)" value={reason} onChangeText={setReason} testID="re-reason" />

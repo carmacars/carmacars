@@ -64,7 +64,8 @@ function Tiles({ items, open }: { items: Item[]; open: (p: string) => void }) {
           {r.map((t) => (
             <Pressable key={t.path} accessibilityRole="link" accessibilityLabel={t.label} onPress={() => open(t.path)} testID={linkId(t.path)} style={({ pressed }) => [RAISED, s.tile, pressed && { backgroundColor: color.field }]}>
               <IconTile icon={t.icon} size={40} />
-              <Text style={s.tileT} numberOfLines={2}>{t.short ?? t.label}</Text>
+              {/* one word gets smaller on a folded iPhone Duo, never broken in two */}
+              <Text style={s.tileT} numberOfLines={/ /.test(t.short ?? t.label) ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.8}>{t.short ?? t.label}</Text>
             </Pressable>
           ))}
           {Array.from({ length: n - r.length }, (_, i) => <View key={i} style={{ flex: 1, paddingHorizontal: 10 }} />)}

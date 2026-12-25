@@ -27,3 +27,23 @@ test('barcode: no barcode, no text; a small JPEG for the vision model', () => {
   assert.match(smallJpegDataUrl(img, 300), /^data:image\/jpeg;base64,\/9j\//);
   assert.equal(decodeImage(new Uint8Array([1, 2, 3])), null);
 });
+
+// REQ-1377: how renters send it: a screenshot of the card on a rough table, small, a little turned. Only 2 of the waiting
+// licences were read by their barcode before, so the site approved almost nobody by itself.
+test('REQ-1377: the barcode of a small card on a rough background, upright, upside down and on its side', () => {
+  const card = shrink(decodeImage(photo)!, 500);
+  const W = 1000, H = 1500, data = new Uint8Array(W * H * 4);
+  let seed = 7; const noise = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) >> 16;
+  for (let i = 0; i < W * H; i++) { const v = 70 + (noise() % 90); data.set([v, v, v, 255], i * 4); }
+  for (let y = 0; y < card.height; y++) data.set(card.data.subarray(y * card.width * 4, (y + 1) * card.width * 4), ((y + 500) * W + 150) * 4);
+  const turn = (p: { width: number; height: number; data: Uint8Array }) => {
+    const out = new Uint8Array(p.data.length);
+    for (let y = 0; y < p.height; y++) for (let x = 0; x < p.width; x++) out.set(p.data.subarray((y * p.width + x) * 4, (y * p.width + x) * 4 + 4), (x * p.height + p.height - 1 - y) * 4);
+    return { width: p.height, height: p.width, data: out };
+  };
+  let img = { width: W, height: H, data };
+  for (const way of ['upright', 'on its side', 'upside down', 'on its other side']) {
+    assert.equal(parseAamva(readPdf417(img) ?? '')?.last_name, 'Driver', way);
+    img = turn(img);
+  }
+});

@@ -53,7 +53,7 @@ export function CarFilterFields({ facts, value, onChange, testID = 'car-filter' 
   const shown = FIELDS.filter(([k]) => facets[k].length > 1 || value[k]);
   return shown.length ? (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.sm }}>
-      {shown.map(([k, label, all]) => <View key={k} style={{ flexGrow: 1, flexBasis: '46%' }}>
+      {shown.map(([k, label, all]) => <View key={k} style={{ flexGrow: 1, width: '46%' }}>
         <Picker label={label} value={value[k]} options={[['', all], ...facets[k].map((o): [string, string] => [o.key, o.label])]} onChange={(v) => onChange(withCarChoice(value, k, v))} testID={`${testID}-${k}`} compact /></View>)}
     </View>) : null;
 }
@@ -107,7 +107,7 @@ function CarFold({ refs, facts, value, onChange }: { refs: NonNullable<Refs>; fa
   if (!carShows(refs, facts, value)) return null;
   const said = FIELDS.filter(([k]) => value[k]).map(([k, label]) => facets[k].find((o) => o.key === value[k])?.label ?? label).join(', ') || 'All cars';
   return (
-    <View style={{ marginBottom: space.md }}>
+    <View style={{ width: '100%', marginBottom: space.md }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Cars: ${said}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} testID="car-filter-open"
         style={({ pressed }) => [RAISED, { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, minHeight: 44 }, pressed && { backgroundColor: color.field }]}>
         <Icon name="car" size={18} tint={color.groupedText} />

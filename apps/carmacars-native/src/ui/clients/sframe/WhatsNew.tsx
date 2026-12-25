@@ -63,7 +63,7 @@ export const WhatsNew: ClientComp<Props> = ({ p, ctx }) => {
   return (
     <>
       <HeadButton g="new" label={WORDS.title} onPress={() => show('own')} testID="whats-new-link" />
-      <Modal visible={!!open} transparent animationType="slide" supportedOrientations={['portrait', 'landscape']} onRequestClose={() => { if (can) close(); }}>
+      <Modal visible={!!open} transparent animationType="slide" onRequestClose={() => { if (can) close(); }}>
         <View style={s.back} accessibilityViewIsModal>
           <View style={s.card} testID="whats-new">
             <ScrollView ref={list} style={s.list} contentContainerStyle={{ padding: space.lg }} testID="whats-new-list" accessibilityLabel={WORDS.list} scrollEventThrottle={32}

@@ -25,7 +25,7 @@ registerClient('features/top-bar/TopLinks.tsx#TopLinks', ({ p }) => {
 });
 const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.lg },
-  cell: { flexBasis: '30%', flexGrow: 1, minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center', padding: space.sm },
+  cell: { width: '30%', flexGrow: 1, minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center', padding: space.sm },
   n: { position: 'absolute', top: 4, right: 6, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   nt: { color: color.white, fontFamily: font.semi, fontSize: 11 }
 });

@@ -1,3 +1,5 @@
+import { Extra } from '@/components/Extra';
+import { UploadTray } from '@/features/uploads/UploadTray';
 import { AccountMenu } from '@/components/AccountMenu';
 import { GuideMe } from '@/features/guide-me/GuideMe';
 import '@/styles/portal.css';
@@ -58,6 +60,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
         <LivePortal tokens={live} />
       </div>
       <div className="wrap pt__body">{/* r48 FE (3197) */}{!(await viewAs().catch(() => null)) && <DataCheckModal issues={await dataChecks(user.id, 'renter')} />}<TermsGate userId={user.id} portal="renter"><SortPrefs saved={sorts}>{children}</SortPrefs></TermsGate><VoiceEnhancer /></div>
+      {/* REQ-1370: photos still on their way. In the portals only: in the root layout every public page carried it */}<Extra><UploadTray /></Extra>
     </div>
   );
 }

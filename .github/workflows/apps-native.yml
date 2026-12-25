@@ -737,7 +737,7 @@ jobs:
     needs: [devices-site, devices-app]
     if: inputs.platform == 'sim-devices' && !cancelled() && needs.devices-site.result == 'success' && needs.devices-app.result != 'failure' && needs.devices-app.result != 'cancelled' && (needs.devices-app.result == 'success' || inputs.apps_run != '')
     runs-on: ${{ matrix.kind == 'duo' && 'xcode-27' || inputs.mac }}   # the Duo exists from Xcode 27.1 on
-    timeout-minutes: 80
+    timeout-minutes: 110
     strategy:
       fail-fast: false
       matrix:
@@ -764,7 +764,7 @@ jobs:
         timeout-minutes: 55
         run: |
           (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}" || true; done) > /dev/null 2>&1 &
-          node scripts/sim-devices.mjs --kind ${{ matrix.kind }} --udid "$SIM" --max 12 --minutes 40
+          node scripts/sim-devices.mjs --kind ${{ matrix.kind }} --udid "$SIM" --max 12 --minutes ${{ matrix.kind == 'duo' && 70 || 40 }}
       - name: Its pictures and result
         if: always()
         run: bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}"

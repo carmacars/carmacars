@@ -1,6 +1,5 @@
 import { PullToRefresh } from '@/features/pull-refresh/PullToRefresh';
 import type { Metadata, Viewport } from 'next';
-import { UploadTray } from '@/features/uploads/UploadTray';
 import '@/styles/tokens.css';
 import '@/styles/core.css';
 import '@/styles/pages.css';
@@ -132,8 +131,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Extra><LaunchScreen /></Extra>
         {/* r50, REQ-1002: drag down from the top to refresh on every touch screen: the page slides down over a red band and a car drives across */}
         <Extra><PullToRefresh /></Extra>
-        {/* photos and the saves that wait for them, sent while the person carries on (features/uploads) */}
-        <Extra><UploadTray /></Extra>
         <Extra><ClientErrorListener /></Extra>
         <Extra><FormGuard /></Extra>
       </body>

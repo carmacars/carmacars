@@ -236,7 +236,7 @@ export default function TripScreen() {
         {b.documents.length ? <Docs list={b.documents} /> : <Small style={{ color: color.muted }}>Your agreement, receipts and statements appear here.</Small>}
       </Section>
 
-      <MoneyCard paid={b.money.paid_cents} owing={b.money.owing_cents} parts={b.money.parts} pay={b.money.pay}>
+      <MoneyCard paid={b.money.paid_cents} owing={b.money.owing_cents} none={b.money.none} parts={b.money.parts} pay={b.money.pay}>
         {/* REQ-1171: an insurance replacement request has no price to show */}
         {b.money.price_note ? <Small testID="price-insurer">{b.money.price_note}</Small> : (<>
           <Button label={b.money.price_title} variant="outline" onPress={() => setPriceOpen(!showPrice)} testID="price-details" />

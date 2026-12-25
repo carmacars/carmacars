@@ -68,7 +68,7 @@ export function ExtendOffers({ data, children }: { data: ExtOffers; children?: R
                 {x.available ? (
                   <span className="ext__price">
                     <b>{$(x.total_cents)}</b>
-                    {data.per_day_cents && x.days > 0 && x.pricing !== 'short' ? <span className="ext__note" data-testid={`extend-opt-${x.code}-perday`}>{x.days} x {$(data.per_day_cents)}</span> : null}
+                    {data.per_day_cents && x.days > 1 && x.days * data.per_day_cents === x.total_cents ? <span className="ext__note" data-testid={`extend-opt-${x.code}-perday`}>{x.days} x {$(data.per_day_cents)}</span> : null}
                     {save && <s aria-label={`Regular price ${$(x.regular_total_cents)}`}>{$(x.regular_total_cents)}</s>}
                   </span>
                 ) : <span className="ext__reason">{x.reason}</span>}
@@ -80,7 +80,7 @@ export function ExtendOffers({ data, children }: { data: ExtOffers; children?: R
         </div>
       </fieldset>
       {o?.available && o.late_cost_cents ? (
-        <p className="small ext__compare" data-testid="extend-compare">Being {o.label} late would cost {$(o.late_cost_cents)} (the late fee and an extra day of rental).</p>
+        <p className="small ext__compare" data-testid="extend-compare">Being {o.label} late would cost {$(o.late_cost_cents)}{data.per_day_cents && o.late_cost_cents >= data.per_day_cents ? ' (the late fee and an extra day of rental)' : ' in late fees'}.</p>
       ) : null}
       {go.res && !go.res.ok && <p className="alert alert--error" role="alert"><span>{go.res.message}</span></p>}
       {done?.state === 'link' && <p className="small" role="status">Approved. Opening the secure payment page.</p>}

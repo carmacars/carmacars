@@ -8,7 +8,7 @@ import type { ClientComp } from '../types';
 interface Line { extension: string | null; status: 'no_number' | 'active' | 'released'; words: string; quo_added: boolean; monthly_cents: number | null; currency: string | null }
 type Quote = { ok: true; extension: string; name: string; monthly: string; currency: string; number: string };
 
-export const StaffLine: ClientComp<{ user: string; name: string; line: Line | null; testId: string }> = ({ p, ctx }) => {
+export const StaffLine: ClientComp<{ user: string; name: string; line: Line | null; testId: string; /** a number that belongs to nobody waits */ free?: boolean }> = ({ p, ctx }) => {
   const { user, name, line, testId } = p;
   const { busy, fn, call } = useCall();
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -32,7 +32,9 @@ export const StaffLine: ClientComp<{ user: string; name: string; line: Line | nu
       <Small>{`${line ? line.words : 'No extension yet'}${line?.status === 'active' && line.monthly_cents !== null ? ` (${line.currency} ${(line.monthly_cents / 100).toFixed(2)} a month)` : ''}${line?.status === 'active' && !line.quo_added ? ' Add it in Quo' : ''}`}</Small>
       <Row style={{ flexWrap: 'wrap' }}>
         <Button label={line ? 'Change extension' : 'Set extension'} variant="outline" onPress={() => setSetting(!setting)} testID={`${testId}-ext`} />
-        {line && line.status !== 'active' && !quote ? <Button label={busy ? 'Asking Twilio' : 'Get a number'} variant="outline" busy={busy} testID={`${testId}-quote`}
+        {line?.extension && line.status !== 'active' && p.free ? <Button label="Use the free number" variant="outline" busy={busy} testID={`${testId}-reuse`}
+          onPress={async () => { const r = await call('admin', 'staff_line_reuse', { user_id: user }); setMsg(r.ok ? 'Given.' : r.message); if (r.ok) ctx.reload(); }} /> : null}
+        {line && line.status !== 'active' && !p.free && !quote ? <Button label={busy ? 'Asking Twilio' : 'Get a number'} variant="outline" busy={busy} testID={`${testId}-quote`}
           onPress={() => void run({ action: 'line_quote' }, (j) => (j.ok ? setQuote(j as unknown as Quote) : setMsg(String(j.message ?? j.error ?? 'No price.'))))} /> : null}
         {line?.status === 'active' ? <Button label="Release" variant="outline" busy={busy} testID={`${testId}-release`}
           onPress={() => Alert.alert(`Release ${name}'s number?`, `${line.extension ? `Calls to extension ${line.extension} stop ringing them` : 'Calls to their own number stop'}, and the monthly charge stops.`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Release', style: 'destructive', onPress: () => void run({ action: 'line_release' }) }])} /> : null}
