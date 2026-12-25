@@ -54,7 +54,7 @@ export async function landingData(p: SeoPage) {
   // what is really there: the stops, parking and hotels near the town, its landmarks and its nearest airport (REQ-1045)
   const hub = p.kind === 'location' && known.has(p.slug) ? await getHub('rental', 'car-rental', p.slug).catch(() => null) : null;
   const pois = hub?.place ? await getPois(hub.place.lat, hub.place.lng) : [];
-  const depth = buildDepth({ path: p.path, facts: df, cars: p.cars.map(depthCar), fallbackCars: fleet.map(depthCar).sort((a, b) => a.dailyCents - b.dailyCents),
+  const depth = buildDepth({ path: p.path, facts: df, cars: p.cars.map(depthCar), lows: p, fallbackCars: fleet.map(depthCar).sort((a, b) => a.dailyCents - b.dailyCents),
     place: p.kind === 'location' ? { name: town, label: town, kind: 'city', region: 'CA-ON', km: p.distance_km, originLabel: 'our location', inReach: true, reachKm: 0,
       deliveryFromCents: p.min_delivery_cents, airport: hub?.airport ?? null, nearby: p.nearby.map((n) => ({ name: n.name, path: n.path })) } : null,
     brief: true, pois,

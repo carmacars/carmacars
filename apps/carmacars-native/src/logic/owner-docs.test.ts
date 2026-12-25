@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { targetFor } from './links.ts';
+import { permitMissing } from './owner-docs.ts';
 import { witnessErrors } from '../../../../web/src/features/app-words/owner-docs.ts';
 
 const V = '3f2c1a9e-77aa-4b0e-9c1d-000000000001';
@@ -18,4 +19,9 @@ test('owner documents: the witnesses of Forms C and D are checked as on the site
   assert.equal(witnessErrors('C', 'Rita Owner', ['rita  owner'], [true]).witness, 'The witness is another adult, not the owner.');
   assert.equal(witnessErrors('D', 'Rita Owner', ['Sam W', 'sam w'], [true, true]).w2, 'The two witnesses are two different people.');
   assert.equal(witnessErrors('D', 'Rita Owner', ['Sam W', 'Al B'], [true, false]).saw2, 'The second witness ticks the statement.');
+});
+test('REQ-1131: a car with a VIN or plate is not added without its ownership permit', () => {
+  assert.ok(permitMissing('vin', false) && permitMissing('plate', false));
+  assert.equal(permitMissing('vin', true), null);
+  assert.equal(permitMissing('none', false), null);
 });

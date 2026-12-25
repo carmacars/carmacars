@@ -313,7 +313,9 @@ export function useLoad<T>(key: string | null, load: () => Promise<{ ok: true; d
         if (r.ok) { lastGood.set(key, { at: Date.now(), data: r.data }); return { key, data: r.data, loading: false, error: null, code: null, refreshing: false, staleAt: null }; }
         // the server answered and refused: a copy kept on this phone is not shown any longer
         if (!lastGood.has(key) && !unreached(r.code) && r.code !== 'error' && r.code !== 'cancelled') return { key, data: null, loading: false, error: r.message, code: r.code, refreshing: false, staleAt: null };
-        return { ...s, loading: false, refreshing: false, error: r.message, code: r.code, staleAt: s.data !== null ? lastGood.get(key)?.at ?? s.staleAt : null };
+        // only a server that does not answer, or breaks, makes what is on screen a copy: one that refuses has answered
+        const down = unreached(r.code) || r.code === 'error';
+        return { ...s, loading: false, refreshing: false, error: r.message, code: r.code, staleAt: s.data !== null ? (down ? lastGood.get(key)?.at ?? s.staleAt : s.staleAt) : null };
       });
     });
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps

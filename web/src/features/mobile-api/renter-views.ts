@@ -84,7 +84,7 @@ export interface BookingView {
   changes: Array<{ id: string; text: string; status: string }>; extensions: Array<{ id: string; text: string; approved: boolean }>;
   more: { secondary: string | null; rideshare: boolean } | null;
   messages: number; thread: Array<{ id: string; direction: 'inbound' | 'outbound'; body: string; at: string; from: string }>; documents: DocRow[];
-  money: { paid_cents: number; owing_cents: number; parts: MoneyPart[]; pay: { href: string; label: string } | null; price_title: string; price_open: boolean; price: Price; price_note: string | null; receipts: DocRow[] };
+  money: { /** said when nothing is owing */ none?: string; paid_cents: number; owing_cents: number; parts: MoneyPart[]; pay: { href: string; label: string } | null; price_title: string; price_open: boolean; price: Price; price_note: string | null; receipts: DocRow[] };
   /** the booking's id (the accident report's upload names it) */
   id: string;
   /** the panels and moments the site shows once: paid (?paid=1), confirmed, trip done, deposit back, the push invite */
@@ -174,6 +174,7 @@ export interface GiftState {
 /** The licence, selfie and coverage page's parts the trip read does not carry: the licence read to confirm, the
  *  Before pickup list and the coverage (src/app/account/bookings/[number]/verify/page.tsx). */
 export interface VerifyView {
+  /** the line on the identity check, by whether the agreement is signed */ consent?: string;
   number: string; early: boolean; swap: boolean;
   /** the site's StepHeader: the car's photo and "car (car code) · pickup to return" */ head: { meta: string; photo: { url: string; alt: string } | null };
   /** REQ-1291: what the licence check asked for */ asks: Array<{ title: string; text: string }>;

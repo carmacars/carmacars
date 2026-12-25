@@ -41,7 +41,7 @@ export async function hubPage(vertical: Exclude<Vertical, 'rental'>, term: strin
   const local = !wide && h.place.kind !== 'country';
   const [df, pois, fleet, articles] = await Promise.all([DD.getDepthFacts(), local ? DD.getPois(h.place.lat, h.place.lng) : Promise.resolve([]), h.cars.length ? Promise.resolve([]) : getFleet().catch(() => []), getArticles().catch(() => [])]);
   const parent = [...h.ancestors].reverse().find((a) => a.kind === 'city') ?? null;
-  const d = buildDepth({ path: h.path, facts: df, cars: h.cars.map(DD.depthCar), fallbackCars: fleet.map(DD.depthCar).sort((a, b) => a.dailyCents - b.dailyCents),
+  const d = buildDepth({ path: h.path, facts: df, cars: h.cars.map(DD.depthCar), lows: h.counts, fallbackCars: fleet.map(DD.depthCar).sort((a, b) => a.dailyCents - b.dailyCents),
     place: { name: h.place.name, label: where, kind: h.place.kind, region: h.place.region, parentCity: parent?.name ?? null, parentPath: parent ? P.hubPath(v, h.term.slug, parent.slug) : null, km: h.delivery.km, originLabel: h.origin.label, inReach: !!h.delivery.in_reach,
       reachKm: h.delivery.reach_km, deliveryFromCents: h.delivery.fee_from_cents ?? null, airport: wide ? null : h.airport, nearby: h.nearby.map((n) => ({ name: n.name, path: P.hubPath(v, h.term.slug, n.slug), km: n.km })) },
     pois, compare: null, brief: true,

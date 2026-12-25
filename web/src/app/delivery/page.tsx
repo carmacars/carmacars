@@ -65,6 +65,7 @@ export default async function Delivery() {
         <div className="wrap grid">
           <div className="c-4 stack"><h2 className="d2" id="dl-fee">{DELIVERY.feeH}</h2><p className="muted">{DELIVERY.feeLead}</p></div>
           <div className="c-8 stack-lg">
+            <p className="small muted">Each way, plus distance.</p>
             <CarsByAmount label="Delivery fee by car, each way, plus distance" rows={groups.map((g) => ({ cents: g, cars: fleet.filter((c) => fee(c) === g) }))} />
             <table className="spec"><tbody>
               {DELIVERY_RULES.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{F(v)}</td></tr>)}

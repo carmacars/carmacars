@@ -2,6 +2,7 @@ import 'server-only';
 import { onPlan, type AfterTrip } from '@/features/portal/after-trip';
 import { notFound, redirect } from 'next/navigation';
 import { auth, type SessionUser } from '@/lib/auth';
+import { newestCopies } from '@/features/portal/document-copies';
 import { rpc } from '@/lib/db/repo';
 import type { BookingSummary, Doc, MyBooking, Notice, Profile } from '@/features/portal/types';
 import type { RenterCoverage } from '@/features/coverage/types';
@@ -63,7 +64,7 @@ export async function myProfile(u: SessionUser): Promise<Profile> {
   return (await rpc('my_profile', {}, as(u))) as unknown as Profile;
 }
 export async function myDocuments(u: SessionUser): Promise<Doc[]> {
-  return ((await rpc('my_documents', {}, as(u))) ?? []) as unknown as Doc[];
+  return newestCopies(((await rpc('my_documents', {}, as(u))) ?? []) as unknown as Doc[]);
 }
 export async function myNotifications(u: SessionUser, limit = 50): Promise<Notice[]> {
   return ((await rpc('my_notifications', { p_limit: limit, p_unread_only: false }, as(u))) ?? []) as unknown as Notice[];

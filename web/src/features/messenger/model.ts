@@ -123,7 +123,7 @@ export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 export function customerRows(rows: CustomerRow[]): Row[] {
   return rows.map((r) => ({ convo: r.booking, kind: 'r', title: `Booking ${r.booking}`, sub: r.car, last_body: r.last, last_at: r.last_at,
     last_dir: r.last_dir === 'inbound' ? 'out' : r.last_dir ? 'in' : null, last_by: null, unread: Number(r.unread) || 0, waiting_since: null, pinned: false, muted: false,
-    assigned_name: null, typing: false, ref: r.status.replace(/_/g, ' ') }));
+    assigned_name: null, typing: false, ref: r.status === 'pending_payment' ? 'payment due' : r.status.replace(/_/g, ' ') }));
 }
 /** A renter's or owner's conversation as a thread (no staff parts). */
 export function customerThread(side: 'renter' | 'owner', convo: string, c: CustomerThread): Thread {

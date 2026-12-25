@@ -91,7 +91,7 @@ export default async function Requirements() {
         <div className="wrap grid">
           <div className="c-4"><h2 className="d2" id="rq-dp">{R.depositH}</h2></div>
           <div className="c-8 stack-lg">
-            <CarsByAmount label={R.depositHead[1]!} none={R.noneNow} rows={f.deposit_tiers_cents.map((tier) => ({ cents: tier, cars: fleet.filter((c) => c.deposit_cents === tier) }))} />
+            <CarsByAmount label={R.depositHead[1]!} rows={f.deposit_tiers_cents.map((tier) => ({ cents: tier, cars: fleet.filter((c) => c.deposit_cents === tier) }))} />
             <table className="spec"><tbody>
               {REQ_DEPOSIT.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{F(v)}</td></tr>)}
             </tbody></table>

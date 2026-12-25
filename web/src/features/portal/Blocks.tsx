@@ -25,11 +25,14 @@ export const priceLabel = (l: AnyLine) => {
   return words ? `${baseLabel(l)} (${words})` : baseLabel(l);
 };
 
+/** The charges, then what comes off them: a discount never stands above the price it lowers. */
+export const chargesFirst = <T extends { amount_cents: number }>(lines: T[]): T[] => [...lines.filter((l) => l.amount_cents >= 0), ...lines.filter((l) => l.amount_cents < 0)];
+
 export function PriceBreakdown({ lines, hst, total, totalLabel = 'Total due now', insurer, deposit, depositNote }: { lines: AnyLine[]; hst: number; total: number; totalLabel?: string; insurer?: number; deposit?: number; depositNote?: string }) {
   return (
     <div className="stack">
       <dl className="pt-dl pt-dl--money" data-testid="price-breakdown">
-        {lines.map((l, i) => <div key={i}><dt>{priceLabel(l)}</dt><dd>{money(l.amount_cents, { cents: true })}</dd></div>)}
+        {chargesFirst(lines).map((l, i) => <div key={i}><dt>{priceLabel(l)}</dt><dd>{money(l.amount_cents, { cents: true })}</dd></div>)}
         <div><dt>HST</dt><dd>{money(hst, { cents: true })}</dd></div>
         {insurer ? <div><dt>Billed to your insurer</dt><dd>{money(-insurer, { cents: true })}</dd></div> : null}
         <div><dt><b>{totalLabel}</b></dt><dd className="pt-total" data-testid="total-due">{money(total, { cents: true })}</dd></div>

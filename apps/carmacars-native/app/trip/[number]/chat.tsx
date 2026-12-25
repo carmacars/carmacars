@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { SYSTEM_BAR } from '@/ui/system-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { when } from '@/logic/format';
 import { color, font, radius, space, textSize } from '@/theme';
@@ -27,7 +27,9 @@ export default function Chat() {
   const [car, setCar] = useState<string | null>(null);
   useEffect(() => { void api.call('msg.read', { body: { side: 'renter', what: 'cars', p: {} } } as never).then((r) => { if (r.ok) setCar((r.data as Record<string, string>)[number] ?? null); }); }, [api, number]);
   const list = useRef<FlatList>(null);
-  useEffect(() => { const t = setInterval(() => trip.reload(), 20_000); return () => clearInterval(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // not while another page is over it (the Simulator showed the booking read every 20 seconds behind Cars)
+  const front = useIsFocused();
+  useEffect(() => { if (!front) return; const t = setInterval(() => trip.reload(), 20_000); return () => clearInterval(t); }, [front]); // eslint-disable-line react-hooks/exhaustive-deps
   const newest = useNewest(() => list.current?.scrollToEnd({ animated: false }));
   const send = async () => {
     const body = text.trim();

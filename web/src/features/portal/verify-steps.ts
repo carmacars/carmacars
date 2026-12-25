@@ -14,9 +14,14 @@ const DONE: Record<string, string> = { identity: 'Driver\'s licence reviewed and
 // date (the licence reader, or nobody typed it) is filled in at signing and checked before handover.
 export const acceptMissing = (missing: string[]) => missing.filter((m) => m !== 'licence expiry date');
 
+/** The renter agrees to the identity check by signing: said as done only once they have signed. */
+export const idConsentWords = (agreement: string | null | undefined) => (['signed', 'completed'].includes(agreement ?? '')
+  ? 'You agreed to identity verification when you signed.' : 'Signing the rental agreement includes your consent to identity verification.');
+
 export function verifySteps(missing: string[], drivers: Array<{ role: string }>): VerifyStep[] {
   const extra = drivers.some((d) => d.role !== 'renter');
   return Object.keys(TODO)
     .filter((k) => (k !== 'primary_driver_ontario_licence' || missing.includes(k)) && (k !== 'additional_driver_acceptance' || extra))
-    .map((k) => { const done = !missing.includes(k); return { key: k, done, text: done ? DONE[k] ?? TODO[k]! : TODO[k]! }; });
+    .map((k, _i, keys) => { // the team's final check is the last step: never done while another step is open
+      const done = !missing.includes(k) && (k !== 'calendar_switch' || !keys.some((x) => missing.includes(x))); return { key: k, done, text: done ? DONE[k] ?? TODO[k]! : TODO[k]! }; });
 }
