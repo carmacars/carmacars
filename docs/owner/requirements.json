@@ -20868,7 +20868,7 @@
     "id": "REQ-1379",
     "title": "The Admin connector emails a staff member from their staff record (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 25 2026 03:09 UTC (Abbas)",
     "owner_quote": "\"Email staff that you need stuff from.\"",
     "rule": "one tool, email_staff: Admins only (no agent), preview then confirm, CarmaCars branding, only to the address on the staff record, one email per preview, by itself and never in the digest, kept with the other emails. It also reaches someone whose access is locked or ended.",
