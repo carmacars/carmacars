@@ -12870,6 +12870,16 @@
   "test": "supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 block); office-agent/agent.test.mjs"
  },
  {
+  "id": "REQ-1394",
+  "title": "Real photos stay when a studio view goes live (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026, found while publishing the side pictures",
+  "done_when": "every car with a live studio view shows all its real photos on the live site.",
+  "reason": "migrations/7731_req1394_real_photos_stay.sql",
+  "test": "supabase/tests/99_r48_plates_present.sql (7731 block)"
+ },
+ {
   "id": "REQ-1392",
   "title": "Alerts on a shared phone (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
