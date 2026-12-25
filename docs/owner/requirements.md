@@ -12465,6 +12465,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')
 - Done when: 6647 is live, the two chapters read as in the repo, and the next train's CI runs the new check green.
+- Live check: sql select app.chat_open_now('2026-12-29 12:00-05'::timestamptz) and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'server_chat_handoff' and p.prosrc like '%chat_open_now%')
+
 ### REQ-1093 Real "Updated" dates and no exaggerated claims (Google rater guidelines, Dec 10 2026)
 - Status: done
 - Asked: Dec 12 2026 14:36 UTC (Abbas sent instagram.com/p/DgzRMrCE0bY, a carousel on Google's rater guidelines update of Dec 10: 189 pages, up from 182)
@@ -14226,6 +14228,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7530_req974_car_earnings.sql; web/src/features/car-earnings/CarEarnings.tsx; web/src/app/owner/earnings/page.tsx
 - Test: supabase/tests/99_r48rw_owner_money.sql (section K)
 - Done when: on the live site Money > Car earnings lists every car for a month with CSV and PDF, and an owner opens Earnings by car and sees only their own cars.
+- Live check: sql select jsonb_array_length(app.car_earnings_read((select ur.user_id from user_roles ur join users u on u.id = ur.user_id where ur.role::text = 'admin' and u.status::text = 'active' and app.user_runs_finance(ur.user_id) limit 1), '{}'::jsonb) -> 'cars') >= (select count(*) from vehicles where not coalesce(is_sample, false) and retired_at is null and status::text not in ('exited', 'total_loss', 'declined') and coalesce(enrollment_date, app.local_date(created_at)) <= app.today())
+- Live check: sql select bool_and(not exists (select 1 from jsonb_array_elements(app.owner_car_earnings(x.user_id) -> 'cars') c where not exists (select 1 from vehicles v where v.id = (c ->> 'vehicle_id')::uuid and v.owner_id = x.oid) and not exists (select 1 from booking_splits s where s.vehicle_id = (c ->> 'vehicle_id')::uuid and s.owner_id = x.oid))) from (select u.id as user_id, app.portal_owner_id(u.id) as oid from users u join user_roles r on r.user_id = u.id and r.role::text = 'owner') x where x.oid is not null
+- Live check: code web/src/features/car-earnings/CarEarnings.tsx has "csv"
 
 ### REQ-1084 Tolls and tickets come off a deposit before it goes back (Dec 12 2026)
 - Status: in progress
@@ -14235,6 +14240,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7533_req1084_deposit_release_ask_checked.sql; REQ-1219 for the charging and the release check on the booking
 - Test: supabase/tests/97_deposit_guard.sql (7533); supabase/tests/99_r50h2_hotfix.sql (REQ-1084)
 - Done when: on the live site a deposit release asked for on a booking with an open toll or ticket is refused with the reason.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosrc like '%deposit_release_ask_check(%' and p.proname like 'api_call%')
+- Live check: sql select coalesce(bool_and((app.deposit_guard_facts(x.booking_id) ->> 'blocked')::boolean), true) from (select distinct t.booking_id from toll_tickets t join deposits d on d.booking_id = t.booking_id where t.matched_to = 'renter' and (t.status = 'disputed' or (t.status = 'matched' and t.amount_line_item_id is null))) x
 
 ### REQ-1088 An alert opens the page it is about, and a matched payment closes its To do (Dec 12 2026)
 - Status: in progress
@@ -14244,6 +14251,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7534_req1088_alert_pages_untied_close.sql; web/src/features/admin/todo/registry.tsx; web/scripts/alert-routes.mjs
 - Test: web/src/features/alerts/types.test.ts; supabase/tests/99_req741_airwallex.sql
 - Done when: on the live site the monthly sync To do opens the Finance page, and no open To do is about a payment already tied to a booking.
+- Live check: sql select not exists (select 1 from tasks t where t.task_type = 'airwallex_untied' and t.status in ('open', 'in_progress', 'waiting') and (app.stripe_payment_of(substring(t.dedupe_key from 'airwallex_untied:(.*)$'), null)).id is not null)
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'payment_processor_details_untied_close' and tgenabled <> 'D')
+- Live check: code web/src/features/admin/todo/registry.tsx has "/admin/finance?tab=unmatched"
 
 ### REQ-1101 Alerts stay on after the browser drops them (Dec 12 2026)
 - Status: in progress
@@ -14253,6 +14263,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. web/src/features/push/usePushDevice.ts; web/src/features/push/topics.ts
 - Test: web/src/features/push/topics.test.ts
 - Done when: live, a browser whose subscription was dropped shows alerts on again without a click.
+- Live check: code web/src/features/push/usePushDevice.ts has "visibilitychange"
 
 ### REQ-1105 The marketing audience takes everyone who asked us in the last 6 months, with every opt-out kept (Dec 12 2026)
 - Status: in progress
@@ -14262,6 +14273,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7532_req1105_audience_inquiries.sql
 - Test: supabase/tests/99_r37_no_credit_for_support.sql
 - Done when: on the live site Email campaigns shows "Asked us in the last 6 months" among the sources and the audience has grown, with no unsubscribed address in it.
+- Live check: sql select exists (select 1 from marketing_contacts where 'inquiry' = any (sources) and consent_basis = 'implied_inquiry')
+- Live check: sql select not exists (select 1 from marketing_contacts m where app.email_suppressed(m.email, true) and app.marketing_can_email(m.email))
 
 ### REQ-1106 A request turns into an instant booking when the profile is complete (Dec 12 2026)
 - Status: in progress
@@ -14271,6 +14284,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1106); web/src/features/booking/book-choice.test.ts
 - Done when: on the live site a renter with an open request completes the last detail and gets the offer, and the Profile page lists exactly what is missing.
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'renters_request_to_instant' and tgenabled <> 'D')
+- Live check: sql select bool_and((x.j ->> 'complete')::boolean = not exists (select 1 from jsonb_array_elements(x.j -> 'items') i where not (i ->> 'done')::boolean)) from (select app.profile_missing(r.id) as j from renters r order by r.created_at desc limit 100) x
+- Live check: sql select not exists (select 1 from sms_templates where code = 'renter_request_received' and body not like '%instant booking%')
 
 ### REQ-1309 A chauffeur client can always pay the card link (Dec 24 2026)
 - Status: in progress
