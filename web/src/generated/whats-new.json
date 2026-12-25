@@ -1349,6 +1349,23 @@
      "The two investment options now say when returns start, the smallest amount, and that the profit share is not open yet."
     ]
    }
+  },
+  "u20261225": {
+   "date": "2026-12-25",
+   "seq": 0,
+   "summary": "What went live on December 25, 2026.",
+   "sections": {
+    "staff": [
+     "Pick all the check-in or check-out photos at once; you can go on while they send.",
+     "A booking's photo report now shows check-in beside check-out for each angle. Move a photo filed wrong, or tap \"Look for new damage\"."
+    ],
+    "renters": [
+     "Pick all your photos at once; you can go on while they send."
+    ],
+    "owners": [
+     "Pick several pages at once; they send while you carry on."
+    ]
+   }
   }
  }
 }
