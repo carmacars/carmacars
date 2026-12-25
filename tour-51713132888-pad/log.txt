@@ -37,3 +37,14 @@ admin: signed in
 03:58:44 admin 9/12 /fleet
 03:58:57 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
 03:59:09 admin 11/12 /s?path=%2Fadmin%2Fhandovers
+03:59:19 admin 12/12 /s?path=%2Fadmin%2Frequests
+cs: signed in
+03:59:51 cs 1/12 /more
+  FAIL cs: the tab "More" opens /more (/w4)
+04:00:29 cs 2/12 /s?path=%2Fstaff
+04:00:42 cs 3/12 /s?path=%2Fstaff%2Fmessages
+04:01:10 cs 4/12 /s?path=%2Fstaff%2Fbookings
+  FAIL cs /s?path=%2Fstaff%2Fbookings: a pull at the top refreshes
+04:01:29 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
+04:01:42 cs 6/12 /s?path=%2Fstaff%2Frequests
+04:01:54 cs 7/12 /s?path=%2Fstaff%2Fcalendar
