@@ -14638,6 +14638,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts
 - Done when: a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.
 
+### REQ-1372 A number goes away once the alert or message is opened (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 (Abbas)
+- Owner: "Do this and also fix the alerts shit. If it’s opened then it shouldn’t be numbered there anymore. And if anyone opens a message, it shouldn’t show as a number to ANYONE anymore."
+- Rule: opening an alert, the Alerts feed or the page an alert points at takes it off the person's number. A customer conversation any staff member opens counts for no one until the customer writes again; "Waiting" stays until a reply. Staff chats count per person. The backlog counts as read from the release; nothing is deleted.
+- Proof: not built until live: supabase/migrations/7643_req1372_numbers_clear_once_opened.sql, web/src/features/alerts/BellLive.tsx
+- Test: supabase/tests/99_req805_person_reads.sql (7643)
+- Done when: on the live site a staff member opens a conversation and a second staff member's Messages number drops, and opening an alert's page lowers the bell.
+
 ### REQ-1354 Every incoming e-Transfer is paired to its booking by itself, and never counted twice (Dec 24 2026)
 - Status: in progress
 - Asked: Dec 24 2026 20:19 UTC and 20:28 UTC (Abbas)

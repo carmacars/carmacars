@@ -12050,6 +12050,16 @@
   "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts"
  },
  {
+  "id": "REQ-1372",
+  "title": "A number goes away once the alert or message is opened (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "on the live site a staff member opens a conversation and a second staff member's Messages number drops, and opening an alert's page lowers the bell.",
+  "reason": "not built until live: migrations/7643_req1372_numbers_clear_once_opened.sql, web/src/features/alerts/BellLive.tsx",
+  "test": "supabase/tests/99_req805_person_reads.sql (7643)"
+ },
+ {
   "id": "REQ-1354",
   "title": "Every incoming e-Transfer is paired to its booking by itself, and never counted twice (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
