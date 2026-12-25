@@ -6,7 +6,7 @@ import { useAct, useApp, useLoad } from '@/app-state';
 import type { HomeView, TripRow } from '@/logic/renter/shared';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Empty, Failed, H1, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
-import { CheckinLine, HeroCard, NextPanel, StatusBadge, Tracker, useGo } from '@/ui/renter/parts';
+import { CheckinLine, HeroCard, NextPanel, OwedList, StatusBadge, Tracker, useGo } from '@/ui/renter/parts';
 import { LoyaltyCard } from '@/ui/renter/loyalty';
 import { RenterTop } from '@/ui/account/top';
 import { PullActions } from '@/ui/screen/pull-actions';
@@ -62,6 +62,7 @@ export default function Trips() {
           {h.phone ? <Button label="Call us" variant="outline" onPress={() => go(`tel:${h.phone!.tel}`)} testID="now-call" /> : null}
           {h.incident ? <Button label="Incident card" variant="outline" onPress={() => go(h.incident!)} testID="now-incident-card" /> : null}
         </>} /> : null}
+        <OwedList rows={h.owed ?? []} go={go} />
         {h.track ? <Tracker t={h.track} /> : null}
         {h.checkin && h.hero ? <CheckinLine line={h.checkin} number={h.hero.number} /> : null}
         {h.sign_pay.map((s) => (

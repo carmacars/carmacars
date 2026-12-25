@@ -47,6 +47,7 @@ export const RENTER_ROUTES = {
   'renter.extendOption': send('POST', '/renter/trips/:number/extension/option', obj({ option: oneOf('1h', '3h', '6h', '1d', '3d', '1w', '1m') })),
   'renter.extendLink': bare('POST', '/renter/trips/:number/extension/:id/link'),
   'renter.balancePay': bare('POST', '/renter/trips/:number/balance'),
+  'renter.laterPay': bare('POST', '/renter/trips/:number/later'),
   'renter.tipAdd': send('POST', '/renter/trips/:number/tip', obj({ cents: num({ int: true, min: 100, max: 1_000_000 }), percent: opt(num({ int: true, min: 0, max: 10_000 })), source: oneOf('checkout', 'receipt', 'link') })),
   'renter.reviewHelper': send('POST', '/renter/trips/:number/review/helper', obj({ act: oneOf('opened', 'copied', 'google', 'reviewed', 'unhappy') })),
   'renter.reviewSend': send('POST', '/renter/trips/:number/review', obj({ rating: num({ int: true, min: 0, max: 5 }), title: opt(str({ max: 120 })), body: opt(str({ max: 2000 })), consent: bool })),

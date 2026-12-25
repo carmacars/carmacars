@@ -7,6 +7,7 @@ import type { ClientComp, ClientCtx } from '../types';
 import { cents, isInsurerFee, lineHelp, money, when } from './pure';
 import { B, Btn, Info, Lines, More, Msg, Panel, Pick, refusal, Small, Toggle, useMoneyAct, useRun, type MsgState } from './parts';
 import { BalanceActions } from './balance';
+import { priceChangeWords, type PriceChange } from '../../../../../../web/src/features/money/price-change.ts';
 
 // REQ-842: web/src/features/money/BookingFees.tsx#BookingFees: the fees of a booking, each changeable on its own, a charge
 // of its own, back to the computed amount, and the history of the changes.
@@ -35,12 +36,13 @@ function FeesCard({ x, withBalance, ctx }: { x: Fees; withBalance: boolean; ctx:
   const [msg, setMsg] = useState<MsgState>(null);
   const [pending, run] = useRun();
   const [own, setOwn] = useState({ label: '', amount: '', hst: true });
+  const [tell, setTell] = useState(true);
   const [why, setWhy] = useState<string | undefined>(undefined);
   const addOwn = () => run(async () => {
     setMsg(null);
-    const r = await offers<{ total_cents: number; open_cents: number }>('booking_custom_fee', { booking: x.booking_number, label: own.label, amount_cents: cents(own.amount), hst: own.hst, reason: reason.trim() || undefined });
+    const r = await offers<PriceChange>('booking_custom_fee', { tell_renter: tell, booking: x.booking_number, label: own.label, amount_cents: cents(own.amount), hst: own.hst, reason: reason.trim() || undefined });
     if (!r.ok) { setMsg({ ok: false, text: refusal(r) }); return; }
-    setWhy(`${own.label} added`); setMsg({ ok: true, text: `Added. Total ${fmt(r.data.total_cents)}.` }); setOwn({ label: '', amount: '', hst: true }); ctx.reload();
+    setWhy(`${own.label} added`); setMsg({ ok: true, text: `Added. ${priceChangeWords(r.data)}` }); setOwn({ label: '', amount: '', hst: true }); ctx.reload();
   });
   const rows = [...x.lines, ...(add ? [{ key: add, label: x.addable.find((a) => a.key === add)?.label ?? add, amount_cents: 0, hst_cents: 0, set_by_hand: false, reason: null, paid: false }] : [])];
   const changed = Object.entries(typed).filter(([, v]) => v.trim() !== '' && cents(v) !== null);
@@ -49,15 +51,14 @@ function FeesCard({ x, withBalance, ctx }: { x: Fees; withBalance: boolean; ctx:
     if (!changed.length) { setMsg({ ok: false, text: 'Type the new amount of at least one fee.' }); return; }
     if (changed.some(([, v]) => cents(v) === 0) && reason.trim().length < 3) { setMsg({ ok: false, text: 'Type why the fee is removed (kept with the booking).' }); return; }
     const lines = Object.fromEntries(changed.map(([k, v]) => [k, cents(v)]));
-    const r = await offers<{ total_cents: number; total_before_cents: number; open_cents: number; offer_version?: number }>('booking_fees_change', { booking: x.booking_number, lines, reason: reason.trim() || undefined });
+    const r = await offers<PriceChange>('booking_fees_change', { tell_renter: tell, booking: x.booking_number, lines, reason: reason.trim() || undefined });
     if (!r.ok) { setMsg({ ok: false, text: refusal(r) }); return; }
-    setMsg({ ok: true, text: r.data.offer_version ? `Saved. Total ${fmt(r.data.total_before_cents)} to ${fmt(r.data.total_cents)}; the renter has the updated offer (version ${r.data.offer_version}).`
-      : `Saved. Total ${fmt(r.data.total_before_cents)} to ${fmt(r.data.total_cents)}; ${r.data.open_cents > 0 ? `${fmt(r.data.open_cents)} to collect.` : 'nothing more to collect.'}` });
+    setMsg({ ok: true, text: `Saved. ${priceChangeWords(r.data)}` });
     setWhy(changed.map(([k, v]) => `${rows.find((l) => l.key === k)?.label ?? k} ${fmt(cents(v))}`).join(', '));
     setTyped({}); setReason(''); setEdit(false); setAdd(''); ctx.reload();
   });
   const reset = (k: string) => run(async () => {
-    const r = await offers('booking_fees_change', { booking: x.booking_number, lines: { [k]: null }, reason: 'Back to the computed amount' });
+    const r = await offers('booking_fees_change', { booking: x.booking_number, lines: { [k]: null }, tell_renter: tell, reason: 'Back to the computed amount' });
     setMsg(r.ok ? { ok: true, text: 'Back to the computed amount.' } : { ok: false, text: refusal(r) });
     if (r.ok) ctx.reload();
   });
@@ -91,7 +92,8 @@ function FeesCard({ x, withBalance, ctx }: { x: Fees; withBalance: boolean; ctx:
           <Btn kind="ghost" label="Add the charge" disabled={pending || !!ownWhy} why={ownWhy} onPress={addOwn} testID="bf-own-add" />
         </View>
         <Field label="Reason (optional)" value={reason} onChangeText={setReason} testID="bf-reason" />
-        <Small muted>Amounts before HST; 0 removes a fee (with the reason). {['confirmed', 'on_rent', 'returned'].includes(x.status) ? 'The booking is confirmed: a higher fee is more to collect on the Money tab; a lower one leaves a credit to refund.' : ['offered', 'pending_payment'].includes(x.status) ? 'The offer is changed in place and the renter gets the updated offer: no need to withdraw it.' : 'The offer and the price follow.'}</Small>
+        <Small muted>Amounts before HST; 0 removes a fee (with the reason). {['confirmed', 'on_rent', 'returned'].includes(x.status) ? 'The booking is confirmed: a higher fee is more to collect on the Money tab; a lower one leaves a credit that waits in Finance for approval.' : ['offered', 'pending_payment'].includes(x.status) ? 'The offer is changed in place and the renter gets the updated offer: no need to withdraw it.' : 'The offer and the price follow.'}</Small>
+        {['confirmed', 'on_rent', 'returned'].includes(x.status) ? <Toggle label="Tell the renter by email" on={tell} onChange={setTell} /> : null}
         <Btn label={pending ? 'Saving' : 'Save the fees'} disabled={pending} busy={pending} onPress={save} testID="bf-save" />
         <Btn kind="quiet" label="Cancel" onPress={() => { setEdit(false); setTyped({}); setAdd(''); }} />
       </View> : null}

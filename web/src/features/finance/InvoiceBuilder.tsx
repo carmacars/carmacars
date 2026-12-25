@@ -7,7 +7,7 @@ import { moneyDo } from '@/server/actions/money-edits';
 import { money } from '@/lib/format';
 import { DateInput } from '@/components/DateInput';
 import { CarPicker } from '@/features/car-picker/CarPicker';
-import { linePayload, moveLine, totals, type DraftLine } from '@/features/partner-invoices/model';
+import { billTo, linePayload, moveLine, totals, type DraftLine } from '@/features/partner-invoices/model';
 import { InvoicePaper } from '@/features/partner-invoices/InvoicePaper';
 
 // REQ-978 (Mahad doc 2 edit 25): an invoice to anyone, no booking needed. Who it is for, the lines (description, quantity,
@@ -29,7 +29,7 @@ export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: Ge
   const [id, setId] = useState(inv?.id);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
-  const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
+  const set = (k: keyof typeof f) => (v: string) => setF((s) => (k === 'to_name' ? billTo(s, preset, v) : { ...s, [k]: v }));
   const setLine = (i: number, p: Partial<DraftLine>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...p } : l)));
   const t = totals(lines);
   const save = (send: '' | 'email' | 'link') => start(async () => {

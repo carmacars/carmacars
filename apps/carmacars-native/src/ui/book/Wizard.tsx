@@ -511,7 +511,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                   <Sheet open={sheet === 'card'} onClose={() => setSheet('')} title={WIZ.whichCard}>
                     {(cards.data ?? []).map((c) => <Choice key={c.id} label={c.label} on={d.coverageCard === c.id} onPress={() => { set('coverageCard', c.id); setSheet(''); }} />)}
                   </Sheet>
-                  {cardCheck.data ? <Notice tone={cardCheck.data.result === 'covered' ? 'ok' : 'bad'}>{cardCheck.data.result === 'covered' ? cardCheck.data.message : WIZ.cardNo(cardCheck.data.message)}</Notice> : null}
+                  {cardCheck.data ? <Notice tone={cardCheck.data.result === 'covered' ? 'ok' : 'bad'}>{cardCheck.data.result === 'covered' ? cardCheck.data.message : WIZ.cardNo(cardCheck.data.message)}{(cardCheck.data.lines ?? []).map((l) => `\n${l}`).join('')}</Notice> : null}
                   <Check label={w.acks.card} on={d.coverageCardAck} onChange={(v) => set('coverageCardAck', v)} error={err('coverageCardAck')} testID="coverage-card-ack" />
                 </>) : null}
                 {insurerFields}

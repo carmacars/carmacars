@@ -16,6 +16,7 @@ import { LaunchScreen } from '@/ui/loader';
 import { SiteHeader } from '@/ui/site';
 import { useWidgetSync } from '@/widgets/sync';
 import { useShortcuts } from '@/ui/shortcuts';
+import { alertsMayOpen } from '@/push';
 // defines the live map's background location task before anything else runs (expo-task-manager needs it at the start)
 import '@/location';
 import { routeTitle } from '@/logic/route-title';
@@ -64,7 +65,7 @@ function Shell() {
       if (url && !/^carmacars:\/\/\/?$/.test(url) && !url.startsWith('exp')) return;
       const tab = homeTab(me?.roles ?? null);
       if (tab !== 'home') router.replace(`/${tab === 'explore' ? 'cars' : tab}` as never);
-    });
+    }).finally(alertsMayOpen);
   }, [ready, me, router]); // eslint-disable-line react-hooks/exhaustive-deps
   // REQ-1253 (Abbas, Dec 16: "it seems to always be logged into admin"): an account with several portals opens in the one it
   // picked, never in Admin by default; with none picked on this phone the app asks, as the website's Choose a portal does
