@@ -9685,9 +9685,9 @@
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 19:02 UTC",
-  "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.",
+  "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and once the final pay is paid sees only the pay statements.",
   "reason": "",
-  "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)"
+  "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, statements only for a year once paid, then closed); web/src/features/staff/pay-details.test.ts (payeeState)"
  },
  {
   "id": "REQ-1130",
@@ -11493,11 +11493,11 @@
   "id": "REQ-1237",
   "title": "Mahad's payment account provider setup is checked against ours; card payments, staff cards and expenses work",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a written check of the list exists, a test card payment succeeds live, and a staff card spend shows as an expense.",
-  "reason": "",
-  "test": ""
+  "reason": "docs/changes/2026-12-21-req1237-payment account provider-check.md; web/src/features/api-access/payment-account-provider-inspect.ts (not_paid, issuing in airwallex_account, live Dec 24). Live Dec 10 to 24: 19 card payments succeeded and 4 holds. Open: Mahad's list is unreadable to Claude (text needed), and ...",
+  "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1237); staff card spend live: GAP"
  },
  {
   "id": "REQ-1238",
@@ -11896,7 +11896,7 @@
   "status": "in progress",
   "asked": "Dec 22 2026 20:58 UTC, Abbas",
   "done_when": "on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.",
-  "reason": "migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx",
+  "reason": "migrations/7572_req1283_leavers_keep_their_pay_statements.sql; migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx",
   "test": "supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)"
  },
  {
@@ -11998,6 +11998,76 @@
   "done_when": "on the live site the person is set, and a job made or moved after that is theirs without anybody assigning it.",
   "reason": "migrations/7578_req1360_default_field_person.sql; migrations/7617_req1360_guide.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card)",
   "test": "supabase/tests/99_r35t_field_assign_gate.sql (section 9, REQ-1360)"
+ },
+ {
+  "id": "REQ-1324",
+  "title": "The phone lists every insurance company to call and opens its active claims (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+  "done_when": "on the live site and in the app, Phone > Insurance lists the companies, and Claims on one opens its active claims with a note box on each.",
+  "reason": "migrations/7521_req1324_insurance_calls.sql (app.insurer_desk, app.voice_contacts); web/src/features/phone/InsuranceTab.tsx; web/src/features/caller/CallerPopup.tsx",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
+ },
+ {
+  "id": "REQ-1325",
+  "title": "The phone app shows the insurance claims card (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+  "done_when": "in the store build, an insurer card opens with its claims and a note saved from it is on the claim.",
+  "reason": "apps/carmacars-native/src/ui/clients/sphone/InsurerCall.tsx",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (the read behind it)"
+ },
+ {
+  "id": "REQ-1326",
+  "title": "Every auto insurer is saved with its claims line (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+  "done_when": "the Insurance tab lists the companies, and after the one import the phone service app finds them by name.",
+  "reason": "migrations/7522_req1326_every_insurer.sql; web/src/features/insurers/rates.ts",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
+ },
+ {
+  "id": "REQ-1327",
+  "title": "An unknown caller can be saved as an insurance company or adjuster from the call (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+  "done_when": "an unknown call saved as an adjuster shows that company and its claims at once, and the next call from the number does too.",
+  "reason": "migrations/7521_req1324_insurance_calls.sql (app.insurer_caller_save)",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
+ },
+ {
+  "id": "REQ-1328",
+  "title": "A call with an insurer on the phone service app sends the claims card to your phone (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+  "done_when": "during a live call with an insurer the notification arrives and opens its claims.",
+  "reason": "migrations/7521_req1324_insurance_calls.sql (app.insurer_call_alert)",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
+ },
+ {
+  "id": "REQ-1357",
+  "title": "Missed calls and voicemails get a reply that fits, by code first, then AI, then a person (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:47 UTC (Abbas)",
+  "done_when": "a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.",
+  "reason": "migrations/7573_req1357_missed_call_replies.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts"
+ },
+ {
+  "id": "REQ-1358",
+  "title": "A missed caller who needs somebody now reaches a person at once (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:47 UTC (Abbas), REQ-1357's \"then prompted to a human if needed\"",
+  "done_when": "a missed call from a renter with a pickup that day alerts a person at the next five-minute run.",
+  "reason": "migrations/7573_req1357_missed_call_replies.sql",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
  },
  {
   "id": "REQ-974",

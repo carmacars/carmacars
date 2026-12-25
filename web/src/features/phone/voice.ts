@@ -34,6 +34,7 @@ interface TwilioDevice {
 }
 type DeviceCtor = new (token: string, o: Record<string, unknown>) => TwilioDevice;
 
+export type DialTab = 'keypad' | 'contacts' | 'insurance';
 export type VoicePhase = 'idle' | 'dialing' | 'starting' | 'calling' | 'ringing_in' | 'in_call' | 'problem';
 /** r50 hotfix 2: number (what the call screen shows under the name), held (on hold: their voice and ours paused) */
 export interface VoiceState { phase: VoicePhase; who?: string; number?: string; since?: number; muted?: boolean; held?: boolean; message?: string; ring?: boolean; out?: boolean;
@@ -41,6 +42,8 @@ export interface VoiceState { phase: VoicePhase; who?: string; number?: string; 
   remote?: boolean;
   /** REQ-638: the call screen is shrunk to a bar */
   min?: boolean;
+  /** REQ-1324: the dialer's tab */
+  tab?: DialTab;
   /** REQ-715: an outgoing call dropped on the phone service's socket: one tap calls the same person again */
   redial?: boolean }
 
@@ -401,8 +404,10 @@ export async function voiceContacts(q: string): Promise<VoiceContact[] | null> {
   } catch { return null; }
 }
 
-/** The keypad to call any number (the call screen's dialer). */
-export function openDialer(): void { if (state.phase === 'idle' || state.phase === 'problem') set({ phase: 'dialing', ring: ringing }); }
+/** The call screen's dialer, on the keypad or another tab (open already: it changes tab). */
+export function openDialer(tab: DialTab = 'keypad'): void {
+  if (state.phase === 'idle' || state.phase === 'problem' || state.phase === 'dialing') set({ phase: 'dialing', tab, ring: ringing });
+}
 
 /** Hold: our microphone and their voice are paused in this browser (they hear silence), the call stays connected.
  *  Pressed again: both come back, and the microphone as it was before. */

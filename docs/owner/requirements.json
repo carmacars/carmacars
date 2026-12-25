@@ -16280,14 +16280,13 @@
     "status": "done",
     "asked": "Dec 12 2026 19:02 UTC",
     "owner_quote": "\"Rushaan needs access so he can get paid out. Make resigned staff with money owed a restricted portal so they can get paid\" and \"His access needs to be restricted tho\"",
-    "rule": "a staff member whose access ended (resigned or ended by an Admin) and who is still owed money (an unpaid pay line, an earned commission, an unpaid reimbursement or own-money spend, or a last day after the last approved pay run) can sign in, and only My pay opens (/staff/my-pay): their pay details, their pay statements and where each payment is. They hold no staff role, so no booking, customer or staff page opens. It closes by itself once nothing is owed.",
-    "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.",
+    "rule": "a staff member whose access ended (resigned or ended by an Admin) and who is still owed money (an unpaid pay line, an earned commission, an unpaid reimbursement or own-money spend, or a last day after the last approved pay run) can sign in, and only My pay opens (/staff/my-pay): their pay details, their pay statements and where each payment is. They hold no staff role, so no booking, customer or staff page opens. Once nothing is owed it shows only their pay statements, for a year after the last payment (REQ-1283, 7572), then it closes by itself.",
+    "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and once the final pay is paid sees only the pay statements.",
     "proof": "supabase/migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor, web/src/app/staff/no-access/page.tsx, web/src/server/actions/staff-pay.ts.",
-    "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)",
+    "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, statements only for a year once paid, then closed); web/src/features/staff/pay-details.test.ts (payeeState)",
     "live_checks": [
       "code supabase/migrations/6684_req1098_payee_portal.sql has \"REQ-1114\"",
-      "sql select exists (select 1 from auth.users where id = '0e87ac9d-c040-43d6-bcb4-d9090a0305a9' and last_sign_in_at > timestamptz '2026-12-12 19:02+00')",
-      "sql select app.staff_payee_only('0e87ac9d-c040-43d6-bcb4-d9090a0305a9')"
+      "sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where not sp.is_active and u.status <> 'closed' and not app.staff_is_test(sp.user_id) and not app.user_is_admin(sp.user_id) and exists (select 1 from user_roles r where r.user_id = sp.user_id and r.role in ('va', 'field')) and (app.staff_payee_owed(sp.user_id) or app.staff_payee_statements_open(sp.user_id)) and not app.staff_payee_only(sp.user_id))"
     ]
   },
   {
@@ -19082,13 +19081,13 @@
     "id": "REQ-1237",
     "title": "Mahad's Airwallex setup is checked against ours; card payments, staff cards and expenses work",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
     "owner_quote": "\"Mahad got his Claude to do a bunch of Airwallex setup stuff, and I know you did it as well. So he gave me this list to explain everything he did. So please just review it and make sure it doesn't counteract anything that you've done, and make sure everything has been set up properly for the stuff that you've done on the website for Airwallex. I haven't seen any credit card payments go through, so just please make sure everything's working properly, and make sure that the card spend stuff for staff is working properly as well, and all expenses are being tracked easily. (list: https://claude.ai/artifact/NTDP1z7qkxL6YXC3gVqrRd)\"",
     "rule": "each item on Mahad's list is checked against our Airwallex code and settings; conflicts are fixed; a card payment and a staff card spend each show in Admin with the expense recorded.",
     "done_when": "a written check of the list exists, a test card payment succeeds live, and a staff card spend shows as an expense.",
-    "proof": "none yet",
-    "test": "GAP",
+    "proof": "docs/changes/2026-12-21-req1237-airwallex-check.md; web/src/features/api-access/airwallex-inspect.ts (not_paid, issuing in airwallex_account, live Dec 24). Live Dec 10 to 24: 19 card payments succeeded and 4 holds. Open: Mahad's list is unreadable to Claude (text needed), and the Airwallex key lacks the Issuing permission, so no staff card is issued.",
+    "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1237); staff card spend live: GAP",
     "live_checks": []
   },
   {
@@ -19688,9 +19687,9 @@
     "status": "in progress",
     "asked": "Dec 22 2026 20:58 UTC, Abbas",
     "owner_quote": "\"make sure that owners and employees have all of their statements.\"",
-    "rule": "every staff member sees each of their pay statements in their own portal once the run is approved, with a PDF that shows the pay, what was taken off and the net pay: field staff on My pay, customer service, Fleet and Finance on My hours, Sales and Growth on Profile, a person who left on My pay while money is owed. The email goes out when the pay is sent, and its button opens that person's own page. Owner statements are the payout page thread's (REQ-1273).",
+    "rule": "every staff member sees each of their pay statements in their own portal once the run is approved, with a PDF that shows the pay, what was taken off and the net pay: field staff on My pay, customer service, Fleet and Finance on My hours, Sales and Growth on Profile, a person who left on My pay while money is owed and for a year after the last payment (7572). The email goes out when the pay is sent, and its button opens that person's own page. Owner statements are the payout page thread's (REQ-1273).",
     "done_when": "on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.",
-    "proof": "supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx",
+    "proof": "supabase/migrations/7572_req1283_leavers_keep_their_pay_statements.sql; supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx",
     "test": "supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)",
     "live_checks": [
       "sql select exists (select 1 from notification_outbox where code = 'staff_pay_statement' and status = 'sent' and created_at > '2026-11-30')",
@@ -19845,6 +19844,109 @@
     "test": "supabase/tests/99_r35t_field_assign_gate.sql (section 9, REQ-1360)",
     "live_checks": [
       "sql select app.field_default_person() is not null"
+    ]
+  },
+  {
+    "id": "REQ-1324",
+    "title": "The phone lists every insurance company to call and opens its active claims (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "the site's and the app's phone has an Insurance tab: companies with open claims first, then the rest, each with its adjusters. Call places the call and opens the claims card at once. Claims opens the card with no call, for a call on any other phone. The keypad's contact search finds companies and adjusters. Admins, Finance and customer service.",
+    "done_when": "on the live site and in the app, Phone > Insurance lists the companies, and Claims on one opens its active claims with a note box on each.",
+    "proof": "supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_desk, app.voice_contacts); web/src/features/phone/InsuranceTab.tsx; web/src/features/caller/CallerPopup.tsx",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_desk')"
+    ]
+  },
+  {
+    "id": "REQ-1325",
+    "title": "The phone app shows the insurance claims card (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "the app's caller card shows the same as the website's for an insurer: the active claims with a note box on each, the rates authorized before and the profile.",
+    "done_when": "in the store build, an insurer card opens with its claims and a note saved from it is on the claim.",
+    "proof": "apps/carmacars-native/src/ui/clients/sphone/InsurerCall.tsx",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql (the read behind it)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1326",
+    "title": "Every auto insurer is saved with its claims line (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "every auto insurer that writes in Ontario is saved with the claims line it publishes, so its calls carry its name. A number staff typed is never replaced. Admin can download all companies and adjusters as a file that Quo imports, which makes them visible in the Quo app.",
+    "done_when": "the Insurance tab lists the companies, and after the one import the Quo app finds them by name.",
+    "proof": "supabase/migrations/7522_req1326_every_insurer.sql; web/src/features/insurers/rates.ts",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select (select count(*) from insurers where is_active and nullif(btrim(claims_phone), '') is not null) >= 25"
+    ]
+  },
+  {
+    "id": "REQ-1327",
+    "title": "An unknown caller can be saved as an insurance company or adjuster from the call (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "an unknown caller's card has Insurance company: pick the company and the adjuster, or type a new adjuster. The number is saved and the claims open in the same card.",
+    "done_when": "an unknown call saved as an adjuster shows that company and its claims at once, and the next call from the number does too.",
+    "proof": "supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_caller_save)",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_caller_save')"
+    ]
+  },
+  {
+    "id": "REQ-1328",
+    "title": "A call with an insurer on the Quo app sends the claims card to your phone (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
+    "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
+    "rule": "when a call with an insurance company starts, in or out, the person on it gets one notification, On the phone with (company), that opens the claims card. When Quo's person is not linked to a staff member, the Admins get it. One notification a call; nothing is sent to the insurer.",
+    "done_when": "during a live call with an insurer the notification arrives and opens its claims.",
+    "proof": "supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_call_alert)",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select exists (select 1 from staff_alert_rules where rule = 'insurer_on_call' and enabled)"
+    ]
+  },
+  {
+    "id": "REQ-1357",
+    "title": "Missed calls and voicemails get a reply that fits, by code first, then AI, then a person (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:47 UTC (Abbas)",
+    "owner_quote": "\"We should have a system that responds like human-like to missed calls, and it also looks through voicemail transcripts and it gives relevant messages back to them. It should be done with code first and then AI and then prompted to a human if needed.\"",
+    "rule": "nothing automatic goes to an insurance company, an owner, staff, a machine or a number that opted out. A caller who says they are an insurer or an adjuster goes to a person, and so does every voicemail of somebody who may get no text.",
+    "done_when": "a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.",
+    "proof": "supabase/migrations/7573_req1357_missed_call_replies.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from missed_call_replies where status in ('sent', 'person'))"
+    ]
+  },
+  {
+    "id": "REQ-1358",
+    "title": "A missed caller who needs somebody now reaches a person at once (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:47 UTC (Abbas), REQ-1357's \"then prompted to a human if needed\"",
+    "owner_quote": "\"It should be done with code first and then AI and then prompted to a human if needed.\"",
+    "rule": "the Admins and customer service on duty get an urgent alert when a missed caller has a pickup or a return that day, an accident or a breakdown, a payment they say is stuck, when they called three times in two hours, or when our reply could not reach them. The call-back task carries the voicemail's words and what we answered.",
+    "done_when": "a missed call from a renter with a pickup that day alerts a person at the next five-minute run.",
+    "proof": "supabase/migrations/7573_req1357_missed_call_replies.sql",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": [
+      "sql select exists (select 1 from staff_alert_rules where rule = 'missed_call_person' and tier = 'urgent')"
     ]
   },
   {

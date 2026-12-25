@@ -69,6 +69,9 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 .grid > * { min-width: 0; }
 @media (min-width: 48rem) { .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-6); } .c-3 { grid-column-end: span 3; } .c-4 { grid-column-end: span 4; } .c-5 { grid-column-end: span 5; } .c-6 { grid-column-end: span 6; } .c-7 { grid-column-end: span 7; } .c-8 { grid-column-end: span 8; } .c-12 { grid-column: 1 / -1; } .s-2 { grid-column-start: 2; } .s-6 { grid-column-start: 6; } .s-7 { grid-column-start: 7; } .s-8 { grid-column-start: 8; } }
 .stack > * + * { margin-top: var(--s-4); }
+/* in a table cell the parts are spans: one under the other, close together */
+td span.stack { display: grid; gap: 2px; }
+td span.stack > * + * { margin-top: 0; }
 .stack-lg > * + * { margin-top: var(--s-6); }
 .row { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-4); align-items: center; }
 .rule { border: 0; border-top: var(--bw) solid var(--line-strong); margin: 0; }

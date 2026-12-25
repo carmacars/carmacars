@@ -2552,6 +2552,16 @@ Check-in and check-out are one screen on the booking page: the time, km, fuel, m
 
 On a car''s page, **Kickbacks and repairs** lists its repair costs and the kickbacks partners paid on it. **Add a repair cost**: the date, the shop or another vendor, what was done, the amount and tax, who paid (CarmaCars, the owner or the insurer), the claim and a photo or PDF of the receipt.
 
+## Parts for a car in a claim
+
+Every claim has a parts list. **Our claims** > **Parts to find** lists every open claim, the ones with parts still to find first.
+
+1. Open **Our claims** and the claim, then **Add parts**: write one part on each line.
+2. Each part shows searches for that car: Google, eBay, RockAuto, Amazon, used parts yards near Toronto and Alibaba. **Edit** a part to add its part number (searches get exact) or how many you need.
+3. **Message to a supplier** holds one message with the car, its VIN and every part still to find. Copy it and send it yourself.
+4. Press **Add a quote** for each price you find: the price for one in Canadian dollars, shipping for all of them, the days to arrive and the link. The cheapest total comes first. Press **Choose** on the one to buy.
+5. An Admin buys the part and marks it ordered. When it arrives, press **Mark received**.
+
 ## When a check stops the pickup or the return (release 33)
 On the booking page, **What stops the pickup now** (or the return) lists each check that stops it, in plain words. When the trip must go ahead anyway, press **Ask an Admin to override the pickup** (or the return), give the actual time, the km and fuel if you know them, and why. An Admin gets an alert and approves in one tap; the pickup (or the return) is then recorded with the time you entered, and the booking''s history says who asked and who approved. You can cancel your request while it waits. A trip that happened and was never recorded: **Ask to record a past trip** with both times; once an Admin approves, the booking lands in Returned so the deposit can be settled.
 
