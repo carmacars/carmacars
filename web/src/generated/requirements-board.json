@@ -12966,7 +12966,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 00:39 UTC (Abbas)",
   "done_when": "every photo upload on the website, the app and the Almash brands takes several files where more than one makes sense, and the next step never waits for an upload.",
-  "reason": "web/src/features/uploads (outbox), migrations/7634_req1370_photos_in_one_go.sql",
+  "reason": "web/src/features/uploads (outbox), migrations/7634_req1370_photos_in_one_go.sql, migrations/7754_req1370_photo_and_answers_at_once.sql (a photo and the answers that arrive together never refuse each other)",
   "test": "web/src/features/uploads/formats.test.ts"
  },
  {
