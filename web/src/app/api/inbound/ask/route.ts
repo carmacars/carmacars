@@ -4,6 +4,7 @@ import { rpc } from '@/lib/db/repo';
 import { jobAuthorized } from '@/server/job-auth';
 import { parseMime, plainAddress } from '@/features/turo/email';
 import { notACustomer, robotEmail } from '@/features/auto-reply/faq';
+import { ownerEmailAnswer } from '@/server/owner-answer';
 import { autoReply, inboundAck } from '@/server/auto-reply';
 
 // AI auto-replies by email (release 36, migration 2110). The Worker's email handler (custom-worker.ts) posts each email sent
@@ -44,8 +45,11 @@ export async function POST(req: Request) {
   // REQ-1145: every inbox that makes a lead is answered too (it was help@ only): 1. the instant "we got it" email (the REQ-1104
   // confirmation, once a day), 2. the answer below, 3. the lead above and the 6780 watch. A message seen before gets nothing.
   if (duplicate) return NextResponse.json({ handled: true, status: 'duplicate' });
+  // REQ-1374: an owner of ours gets the owner list's answer, or their own next step; never the renters' answer
+  const owner = await ownerEmailAnswer(from, m.subject, m.text, ref, /\b(?:file)?name\*?\s*=/i.test(raw));
+  if (owner.answered) return NextResponse.json({ handled: true, status: 'owner answered' });
   const ack = await inboundAck('email', from, displayName(m.from) || null, `${m.subject}\n${m.text.slice(0, 800)}`);
-  if (!answered && !ack.answer) return NextResponse.json({ handled: true, status: 'lead' });
+  if ((!answered || (owner.owner && leadKind)) && !ack.answer) return NextResponse.json({ handled: true, status: 'lead' });
   // the question: the subject and the new part of the message (quoted replies and signatures cut)
   const body = m.text.split(/\n(?:>|On .{0,120}wrote:|-- ?\n|_{5,})/)[0]!.slice(0, 1500);
   // REQ-732: the email is accepted at once. The server's own model takes as long as it needs, then its answer goes out as a

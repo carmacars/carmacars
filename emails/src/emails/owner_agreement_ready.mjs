@@ -18,7 +18,7 @@ export default {
     facts(
       ['Management mode', '{{management_mode}}'],
       ['Insurance fee', '{{insurance_fee}} a month, no HST'],
-      ['Tracker fee', '{{tracker_fee}} a month plus HST'],
+      ['Tracker fee', '{{tracker_fee}} a month plus HST', 'has_tracker_fee'],
       ['Revenue share kept by CarmaCars', '{{revenue_share}}'],
       ['Registration method', '{{onboarding_method}}'],
     ),
@@ -32,7 +32,7 @@ export default {
   ],
   sample: {
     vehicle_name: '2023 Toyota RAV4 XLE', sign_by: 'Fri, Oct 30, 2026', management_mode: 'Managed by CarmaCars',
-    insurance_fee: '$450.00', tracker_fee: '$25.00', revenue_share: '35% of Owner Revenue', onboarding_method: 'Co-Registrant',
+    insurance_fee: '$450.00', tracker_fee: '$25.00', has_tracker_fee: true, revenue_share: '35% of Owner Revenue', onboarding_method: 'Co-Registrant',
     documents_to_sign: [
       { name: 'Vehicle Enrollment Agreement', note: 'With the Vehicle Schedule for this vehicle. Three places to initial.' },
       { name: 'Title-Holding and Lease Agreement', note: 'With Schedule 1 for this vehicle.' },
