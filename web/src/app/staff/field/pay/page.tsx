@@ -1,3 +1,4 @@
+import { clockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { pageMeta } from '@/features/seo/meta';
 import { redirect } from 'next/navigation';
@@ -22,7 +23,7 @@ type Hours = { period: { start: string; end: string; label: string; pay_day_note
   recent: Shift[]; statements: Array<{ id: string; period_label: string; statement_number: string | null; hours: string; gross_cents: number; net_cents: number; status: string; paid_on: string | null; method: string | null }> };
 
 const day = (s: string) => new Date(`${s}T12:00:00Z`).toLocaleDateString('en-CA', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
-const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' });
+const clock = (iso: string) => clockTo(iso);
 
 // My pay (r35 part X; 0165, 0730, 0931): the pay details step first while it is not done, then this period's hours and pay, the recent
 // shifts and the statements, and how you are paid. Clock in and out is on Today, with the shift.

@@ -1,3 +1,4 @@
+import { clockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { PuIcon } from '@/components/portal-ui/icons';
 import { PhoneWork } from '@/features/phone/Work';
@@ -9,7 +10,7 @@ import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 // Fleet's day (October 25, 2026): today's handovers, returns and moves as one timeline by the clock, and every car's
 // state now as a board. Styles in styles/va.css.
 type R = Record<string, unknown>;
-const clock = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)).replace('a.m.', 'AM').replace('p.m.', 'PM');
+const clock = (iso: string) => clockTo(iso).replace('a.m.', 'AM').replace('p.m.', 'PM');
 const OUT = ['handover', 'delivery'];
 const BACK = ['return_check_in', 'pickup_from_renter'];
 export const jobWord = (kind: string) => (OUT.includes(kind) ? 'Handover' : BACK.includes(kind) ? 'Return' : kind.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()));

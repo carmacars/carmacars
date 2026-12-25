@@ -1,3 +1,4 @@
+import { clockTo, dateClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
@@ -11,7 +12,7 @@ export const metadata = pageMeta({ title: 'My trackers', path: '/account/tracker
 
 interface View { devices: Array<{ id: string; name: string; status: string; reported_at: string | null; battery_pct: number | null; power_on: boolean | null }>; points: number | null;
   trips: Array<{ device: string; started_at: string; ended_at: string; km: number; max_speed_kmh: number | null }>; alerts: Array<{ device: string; at: string; title: string; detail: string | null }> }
-const at = (d: string) => new Date(d).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
+const at = (d: string) => dateClockTo(d);
 
 // REQ-1180: a person who uses CarmaCars trackers without renting: each tracker with its live status, the Rewards points it
 // earns (a month of service is 100 points), and the same Rewards, referral link and Wallet pass as every account.
@@ -35,7 +36,7 @@ export default async function Trackers() {
           <ul className="stack">{newestFirst(v.alerts, 'at').map((a) => <li key={a.device + a.at}><b>{a.title}</b><br /><span className="small muted">{[at(a.at), a.detail].filter(Boolean).join(' · ')}</span></li>)}</ul></section>) : null}
       {v && v.trips.length ? (
         <section className="pt-card stack" aria-label="Recent trips" data-testid="tracker-trips"><h2 className="h3">Recent trips</h2>
-          <ul className="stack">{newestFirst(v.trips, 'started_at').map((t) => <li key={t.device + t.started_at}><b>{t.device}</b>: {t.km} km<br /><span className="small muted">{at(t.started_at)} to {new Date(t.ended_at).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', timeStyle: 'short' })}{t.max_speed_kmh ? ` · top speed ${t.max_speed_kmh} km/h` : ''}</span></li>)}</ul></section>) : null}
+          <ul className="stack">{newestFirst(v.trips, 'started_at').map((t) => <li key={t.device + t.started_at}><b>{t.device}</b>: {t.km} km<br /><span className="small muted">{at(t.started_at)} to {clockTo(t.ended_at)}{t.max_speed_kmh ? ` · top speed ${t.max_speed_kmh} km/h` : ''}</span></li>)}</ul></section>) : null}
       <AddTracker />
     </>
   );

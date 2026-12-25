@@ -1,4 +1,5 @@
 'use client';
+import { dateClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -11,7 +12,7 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 // value of one box of the official form (or one row of the data sheet), always with a reason: the form is made again as a
 // new version, the earlier versions stay below with their downloads, and every change is in the audit log. Only the
 // boxes' values change; the form's own text and layout never do. The owner sees the current version only.
-const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const when = (iso: string) => dateClockTo(iso);
 const STATUS: Record<string, string> = { draft: 'Something is missing', ready: 'Ready to print', printed: 'Printed', signed: 'Signed in ink', filed: 'Filed at the registry' };
 
 export function GovFormEditor({ fill, canEdit, fields, edits, refresh, base }: { fill: string; canEdit: boolean; fields: GovField[]; edits: GovEdit[]; refresh: string[]; base: '/admin' | '/staff' }) {

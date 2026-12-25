@@ -191,3 +191,22 @@ test('our CI runner takes no job from a pull request or a fork (REQ-088)', () =>
   assert.equal(takes('push', { ...ours, pull_request: {} }), false);
   assert.equal(takes('push', ours, 'someone/carmacars'), false);
 });
+
+test('REQ-1387: the website goes live only after its database, and skips its own tests only when this run did them', () => {
+  const wf = (f: string) => readFileSync(join(ROOT, '.github/workflows', f), 'utf8');
+  const ci = wf('ci.yml'), vps = wf('deploy-vps.yml');
+  const deploy = ci.slice(ci.indexOf('\n  deploy:\n'));
+  assert.match(deploy, /needs: \[fast, db-suite, full, ai-review, ai-review-push\]/);
+  const start = deploy.indexOf('gh workflow run deploy-vps.yml');
+  assert.ok(start > deploy.indexOf('scripts/deploy/supabase.sh migrate') && deploy.indexOf('scripts/deploy/supabase.sh migrate') > 0, 'the migrations come first');
+  assert.match(deploy.slice(start, start + 260), /-f tested=\$\{\{ inputs\.checks && !inputs\.e2e_grep && github\.sha \|\| '' \}\}/, 'a run without every check never says it tested the build');
+  assert.match(deploy.slice(start - 260, start), /steps\.migrate\.outcome == 'success'/, 'failed migrations start no website');
+  assert.match(vps, /if: inputs\.tested && inputs\.tested != github\.sha\n(?:[^\n]*\n){3}\s+exit 1/, 'a commit pushed after the checks is not shipped');
+  assert.match(vps, /inputs\.action == 'deploy' && !inputs\.tested/, 'an untested build is tested first');
+});
+
+test('REQ-1387: needs-base.txt names release files that exist, each once', () => {
+  const list = readFileSync(join(ROOT, 'supabase/tests/needs-base.txt'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
+  const files = new Set(readdirSync(join(ROOT, 'supabase/tests')));
+  assert.deepEqual(list.filter((f, i) => !f.startsWith('99_') || !files.has(f) || list.indexOf(f) !== i), []);
+});

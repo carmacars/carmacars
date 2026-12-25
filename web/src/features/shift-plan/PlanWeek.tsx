@@ -1,3 +1,4 @@
+import { clockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Badge, Card, PageHead, Table, d, t } from '@/features/admin/ui';
@@ -7,7 +8,7 @@ import { jobKindWords, nextMonday, pickable, publishWords, skippedPeople, weekWo
 // assigns a field shift by itself: an Admin (or Fleet, who has the schedule rights) adds the shifts and puts people on them
 // here, and staff see them (and are told) only after Publish. The database does the checks; this only shows and asks.
 // Shared by /admin/field-jobs/plan (admin_do) and /staff/fleet/plan (ops_do).
-const hours = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const hours = (iso: string) => clockTo(iso);
 
 export function PlanWeek({ p, base }: { p: Plan; base: '/admin' | '/staff' }) {
   const self = base === '/admin' ? '/admin/field-jobs/plan' : '/staff/fleet/plan';

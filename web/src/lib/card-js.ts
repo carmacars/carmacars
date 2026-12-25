@@ -93,7 +93,7 @@ function airwallexJs(): CardJs {
       cardFail('Drop-in not ready after 15 seconds');
       o.onTrouble?.('empty');
       wait.className = 'alert alert--error';
-      wait.textContent = 'The card form did not open. Close this window, reload the page and try again. Nothing was charged.';
+      wait.textContent = 'The card form is slow to open. Give it a few more seconds, or close this window, reload the page and try again. Nothing was charged.';
     }, READY_WAIT_MS);
     const result = await new Promise<Confirmed>((resolve) => {
       let done = false;

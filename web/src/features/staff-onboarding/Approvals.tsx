@@ -1,7 +1,8 @@
+import { dayClockTo } from '@/lib/clock';
 import { Act } from '@/features/admin/Act';
 import { waitingWords, type ApprovalRow } from './model';
 
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+const when = (iso: string | null) => (iso ? dayClockTo(iso) : '');
 
 // Onboarding step 4 (1154): the staff members who confirmed the WhatsApp groups and wait for an Admin or a Fleet team member to approve.
 // Approve opens their portal; Reject (with the reason, shown on their Welcome) keeps them held until they ask again. Shared by

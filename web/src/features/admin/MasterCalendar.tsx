@@ -1,4 +1,5 @@
 'use client';
+import { clockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { OWNER_TRIP } from '@/features/request-history/model';
 import './master-calendar.css';
@@ -79,7 +80,7 @@ const text = (e: Entry) => e.type === 'block' ? `${(e.reason ?? '').replace(/_/g
 // 0332); the bars keep the Now colours (out red, booked black, requests and offers hatched, placeholders dashed, a red
 // ring and "!" where the dates are taken); the phone agenda is grouped by day; a bar opens a side panel.
 const dayHead = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(iso));
-const hm = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)).replace(/\s?a\.m\./, ' am').replace(/\s?p\.m\./, ' pm');
+const hm = (iso: string) => clockTo(iso).replace(/\s?a\.m\./, ' am').replace(/\s?p\.m\./, ' pm');
 const WORDS: Record<string, string> = { requested: 'Request', offered: 'Offer', pending_payment: 'Booked, payment due', confirmed: 'Booked', on_rent: 'Out', returned: 'Returned', closed: 'Closed' };
 const kindOf = (e: Entry) => isCleaningJob(e) ? 'Post-trip cleaning' : e.type === 'booking' ? (e.placeholder ? 'Placeholder' : WORDS[e.status ?? ''] ?? (e.status ?? '').replace(/_/g, ' ')) : e.type === 'block' ? 'Block' : e.type === 'turo_trip' ? 'Turo' : e.type.replace(/_/g, ' ');
 

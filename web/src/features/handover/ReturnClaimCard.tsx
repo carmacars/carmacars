@@ -1,3 +1,4 @@
+import { dayClockTo } from '@/lib/clock';
 import { Act } from '@/features/admin/Act';
 import { Card } from '@/features/admin/ui';
 import { door } from '@/server/door';
@@ -15,7 +16,7 @@ interface Claim {
   note: string | null; photos: Array<{ bucket: string; path: string }>; decided_at: string | null; decided_by_name: string | null; decision_note: string | null;
   confirmed_returned_at: string | null; odometer_out_km: number | null;
 }
-const at = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not given');
+const at = (iso: string | null) => (iso ? dayClockTo(iso) : 'not given');
 
 export async function ReturnClaimCard({ booking, base, userId, aal }: { booking: string; base: string; userId: string; aal?: 'aal1' | 'aal2' | null }) {
   const c = await door<Claim | null>(userId, 'ops_read', 'return_claim', { booking }, aal).catch(() => null);

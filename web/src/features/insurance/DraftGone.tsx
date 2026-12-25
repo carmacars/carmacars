@@ -1,4 +1,5 @@
 'use client';
+import { dayClockTo } from '@/lib/clock';
 import { scrollOption } from '@/lib/nav/same-page';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,7 +13,7 @@ export function DraftGone({ draft, base }: { draft: { id: string; status: string
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
   if (!draft) return <p className="alert alert--error" role="status" data-testid="draft-gone"><span>That unfinished rental is not there: it may have been typed on another account.</span></p>;
-  const when = draft.finished_at ? new Date(draft.finished_at).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const when = draft.finished_at ? dayClockTo(draft.finished_at) : '';
   const form = draft.data?.form === 'insurer' ? `${base === '/staff/field' ? '/staff' : base}/insurance-replacements/new` : base === '/staff/field' ? '/staff/field/rentals/new' : `${base}/bookings/new`;
   if (draft.status === 'done') return <p className="alert alert--ok" role="status" data-testid="draft-gone"><span>That unfinished rental was added{draft.booking_number ? <> as <Link prefetch={false} className="link" href={`${base === '/staff/field' ? '/staff' : base}/bookings/${draft.booking_number}`}>{draft.booking_number}</Link></> : null}{when ? ` on ${when}` : ''}.</span></p>;
   return (

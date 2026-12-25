@@ -382,7 +382,7 @@ test('links: an expired link and a password page without one offer a new link in
   await signIn(page, admin.email);
   await page.goto(`/admin/portals?q=${encodeURIComponent(r.email)}`, { waitUntil: 'networkidle' });   // a press before the page is ready does nothing
   page.once('dialog', (d) => d.accept());
-  await page.getByTestId(`pw-${r.email}`).click();
+  await page.getByTestId(`pw-${r.email}`).press('Enter');   // another test's caller pop-up can lie over the button
   await expect(page.getByText(`Sent to ${r.email}.`)).toBeVisible();
   expect((await sql`select count(*)::int n from audit_log where action = 'send_password_link' and entity_id = ${r.id}`)[0]!.n).toBe(1);
   expect((await sql`select count(*)::int n from local_auth.mailbox where to_email = ${r.email}`)[0]!.n).toBe(2);
@@ -415,8 +415,9 @@ test('view as matches the person\'s own sign-in: a Sales assistant and a custome
       for (const t of Array.from(document.querySelectorAll('[role="timer"], .pu-timer, .adm-wait, time, [data-testid^="guide-banner"], [data-testid="townhall-link"], [data-testid^="bug-report"], [data-testid="voice-launch"], .gm-anchor, [data-testid="sound-toggle"]'))) t.remove();
       // REQ-724: the sound switch is not shown while viewing (a sound plays for the person's own browser, never an Admin's): left out
       const kinds = new Set(Array.from(document.querySelectorAll('.adm__main [data-testid]')).map((e) => e.getAttribute('data-testid')!)
-        // the overdue count shows only while some task is overdue: other tests add and close tasks
-        .filter((t) => !t.startsWith('guide-banner') && t !== 'sort-select' && t !== 'va-stat-overdue')
+        // the overdue count shows only while some task is overdue: other tests add and close tasks; the globe button
+        // shows once the map library has started
+        .filter((t) => !t.startsWith('guide-banner') && !['sort-select', 'va-stat-overdue', 'vp-globe'].includes(t))
         .map((t) => t.replace(/^(va-reply|va-licence|task|booking|row|car)-.*$/, '$1-*')));
       // the sort box of a list shows only once the list has two rows (r43), which other tests change while this one runs: left out
       // a count badge on the menu shows only while the count is above 0 (other tests add and close tasks): left out

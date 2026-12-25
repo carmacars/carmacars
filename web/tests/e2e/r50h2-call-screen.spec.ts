@@ -181,6 +181,8 @@ async function popupsDuringCall(page: Page, sql: ReturnType<typeof db>, me: { id
       await drag(page, '.cpop-head', x, y);
       await callButtonsFree(page, `the notes dragged to ${x}, ${y}`);
     }
+    // another test's call can take this card's place and leave: open it again as a person would
+    if (!(await card.isVisible())) await page.getByTestId('caller-chip').filter({ hasText: `Callum Popup ${tag}` }).click();
     const box = (await page.getByTestId('caller-popup').boundingBox())!;
     expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width && box.y + box.height <= view.height, `the notes stay on the screen: ${JSON.stringify(box)}`).toBe(true);
 

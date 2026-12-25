@@ -14,7 +14,9 @@ export function watch(page: Page) {
   // a failed resource names its address, so a failure shows which file was missing
   // the Ontario street tiles (/live-map/tiles/ontario.pmtiles) are built on the VPS, not in CI or on a laptop: the map falls back
   // to the hosted tiles, so their 404 is not a defect of the page
-  page.on('console', (m) => { if (m.type() === 'error' && !(/^Failed to load resource/.test(m.text()) && m.location().url.includes('/live-map/tiles/'))) errors.push(/^Failed to load resource/.test(m.text()) ? `${m.text()} @ ${m.location().url}` : at(m.text())); });
+  // an address on another host (those hosted tiles) can be slow or down: that is not a defect of the page either (REQ-1387)
+  const outside = (u: string) => URL.canParse(u) && URL.canParse(page.url()) && new URL(u).host !== new URL(page.url()).host;
+  page.on('console', (m) => { if (m.type() === 'error' && !(/^Failed to load resource/.test(m.text()) && (m.location().url.includes('/live-map/tiles/') || outside(m.location().url)))) errors.push(/^Failed to load resource/.test(m.text()) ? `${m.text()} @ ${m.location().url}` : at(m.text())); });
   page.on('pageerror', (e) => errors.push(at(String(e))));
   return errors;
 }
