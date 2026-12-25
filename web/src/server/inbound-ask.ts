@@ -2,7 +2,7 @@ import { after } from 'next/server';
 import type { Json } from '@/lib/db/types';
 import { rpc } from '@/lib/db/repo';
 import type { Mime } from '@/features/turo/email';
-import { notACustomer, robotEmail } from '@/features/auto-reply/faq';
+import { notACustomer, robotEmail, toInsuranceDesk } from '@/features/auto-reply/faq';
 import { autoReply, inboundAck } from '@/server/auto-reply';
 import { ownerEmailAnswer } from '@/server/owner-answer';
 
@@ -41,7 +41,7 @@ export async function askInbound(m: Mime, to: string, from: string,
   // REQ-1145: every inbox that makes a lead is answered too (it was help@ only): 1. the instant "we got it" email (the REQ-1104
   // confirmation, once a day), 2. the answer below, 3. the lead above and the 6780 watch. A message seen before gets nothing.
   if (duplicate) return { status: 'duplicate' };
-  if (!answer) return { status: 'lead' };
+  if (!answer || toInsuranceDesk(m.headers)) return { status: 'lead' };
   // REQ-1374: an owner of ours gets the owner list's answer, or their own next step; never the renters' answer
   const owner = known ?? await ownerEmailAnswer(from, m.subject, m.text, ref, files);
   if (owner.answered) return { status: 'owner answered' };

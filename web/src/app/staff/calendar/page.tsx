@@ -1,3 +1,4 @@
+import { onPhone } from '@/server/on-phone';
 import { Suspense } from 'react';
 import { pageMeta } from '@/features/seo/meta';
 import { vaPage } from '@/server/va';
@@ -31,7 +32,7 @@ export default async function VaCalendar({ searchParams }: { searchParams: Promi
       {/* Growth and Finance may read the calendar but not the free cars: no form that only answers with an error */}
       <PhoneSlot at={1}>{!/availability is for/.test(avail.e ?? '') && <Suspense><AvailabilityView pics={pics} data={avail.d} error={avail.e} from={av.af} to={av.at} base="/staff" canOffer={fn === 'cs' || fn === 'sales'} /></Suspense>}</PhoneSlot>
       {/* the vehicle page is open to Fleet and customer service only (vaPage of /va/vehicles/[id]) */}
-      <PhoneSlot at={2}><Suspense><MasterCalendar initial={data} cars={cars} vehicleLinks={fn === 'fleet' || fn === 'cs'} /></Suspense></PhoneSlot>
+      <PhoneSlot at={2}><Suspense><MasterCalendar initialAgenda={await onPhone()} initial={data} cars={cars} vehicleLinks={fn === 'fleet' || fn === 'cs'} /></Suspense></PhoneSlot>
     </PhoneOrder>
   );
 }

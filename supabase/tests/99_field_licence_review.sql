@@ -147,6 +147,14 @@ select test.eq('alerts: the licence sides and the new front of a booking make on
   (select count(*) || '/' || count(distinct entity_id) from app_events
     where payload ->> 'rule' = 'licence_review' and entity_id in (select test.flb(n) from unnest(array['FL-1', 'FL-2', 'FL-3', 'FL-4', 'FL-5']) n)), '2/2');
 
+-- ================================================================ REQ-1367 (7627): nobody decides on their own licence
+begin;
+update renters set user_id = test.id('fl_field_a') where id = (select renter_id from bookings where id = test.flb('FL-5'));
+select app.field_licence_can(test.id('fl_field_a'), test.flb('FL-5')) as fl_own, app.id_at_door(test.flb('FL-5')) as fl_own_door \gset
+rollback;
+select test.ok('a field staff member who rents the car themselves cannot decide on the licence, and the office is asked',
+  not :'fl_own'::boolean and not :'fl_own_door'::boolean and app.field_licence_can(test.id('fl_field_a'), test.flb('FL-5')));
+
 -- ================================================================ privileges
 set role anon;
 select test.throws('anon: no door', $$select app.door(null, 'aal1', 'field_read', 'licences', '{}')$$, null);

@@ -70,10 +70,13 @@
   html .pt--dock .pm a, html .adm .adm__who .gd-frame-links:has(.hd-act) > .hd-act { justify-self: center; width: 100%; max-width: 7rem; }
   html .pt--dock .pm__icon { width: 20px; height: 20px; }
   html .pt--dock .pm__count { position: absolute; top: 2px; right: calc(50% - 24px); }
+  /* REQ-1307: the bar keeps its height when the phone's text is large, so its words stop growing where a cell ends (the same words are full size in Menu) */
+  html .adm .adm__who .gd-frame-links:has(.hd-act) > .hd-act, html .adm .adm__who .gd-frame-links:has(.hd-act) > .hd-more > .hd-more__btn, html .pt--dock .pm a { font-size: min(0.6875rem, 12px); }
+  html .adm .adm__who .gd-frame-links > .hd-act .al-bell__n { font-size: min(0.625rem, 11px); min-width: min(1rem, 18px); height: min(1rem, 18px); line-height: min(1rem, 18px); padding: 0 min(0.25rem, 4px); }
   /* the last cell: Call (an office portal), Chat (a portal with no Messages of its own) */
   html:has(.vc-launch, .vc, .vc-bar) .adm .adm__who .gd-frame-links:has(.hd-act) { padding-right: calc(100% / 6); }
   html .vc-launch, html:has(.pt--dock) .ccw-launch { position: fixed; left: auto; right: 0; bottom: 0; z-index: 46; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; box-sizing: border-box; min-height: 0;
-    width: calc(100% / 6); height: var(--dock-room); padding: 0 0 env(safe-area-inset-bottom, 0px); border: 0; border-radius: 0; background: none; color: var(--vc-go, var(--text-2)); box-shadow: none; font-size: 0.6875rem; font-weight: 600; line-height: 1.1; }
+    width: calc(100% / 6); height: var(--dock-room); padding: 0 0 env(safe-area-inset-bottom, 0px); border: 0; border-radius: 0; background: none; color: var(--vc-go, var(--text-2)); box-shadow: none; font-size: min(0.6875rem, 12px); font-weight: 600; line-height: 1.1; }
   html .vc-launch:hover { background: none; color: var(--vc-go-hover); }
   html .vc-launch .vc-ic { width: 20px; height: 20px; }
   html .vc-launch__t { display: block; }

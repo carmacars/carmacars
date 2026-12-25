@@ -75,6 +75,11 @@ export function notACustomer(from: string, subject: string): boolean {
   return /your carmacars interview/i.test(subject);
 }
 
+/** REQ-1380: addressed (To, Cc, or forwarded from) the insurance desk, which writes under its own company name: a lead for a
+ *  person to answer, never an automatic CarmaCars email. */
+export const toInsuranceDesk = (h: Record<string, string>): boolean =>
+  ['to', 'cc', 'delivered-to', 'x-original-to', 'x-forwarded-to', 'x-forwarded-for'].some((k) => /blind[\s._-]*spot/i.test(h[k] ?? ''));
+
 /** The reply email as MIME (text only), answering the message it replies to (In-Reply-To, References). */
 export function replyMime(o: { from: string; to: string; subject: string; text: string; inReplyTo: string | null; id: string; date: Date }): string {
   const enc = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(s)))}?=`);
