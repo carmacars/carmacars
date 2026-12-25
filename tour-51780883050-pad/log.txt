@@ -54,3 +54,18 @@ owner: signed in
 13:05:36 owner 3/12 /owner/bookings
 13:05:51 owner 4/12 /owner/money
 13:06:05 owner 5/12 /chat
+13:06:25 owner 6/12 /owner/vehicles
+13:06:59 owner 7/12 /owner/statements
+13:07:14 owner 8/12 /owner/invoices
+13:07:25 owner 9/12 /owner/documents
+13:07:36 owner 10/12 /owner/payouts
+13:07:48 owner 11/12 /owner/vehicles/add
+13:07:59 owner 12/12 /owner/guide
+field: signed in
+13:08:29 field 1/12 /more
+13:09:01 field 2/12 /s?path=%2Fstaff%2Ffield
+13:09:14 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
+13:09:28 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
+13:09:41 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
+13:09:55 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
+13:10:08 field 7/12 /s?path=%2Fstaff%2Ffield%2Fnow
