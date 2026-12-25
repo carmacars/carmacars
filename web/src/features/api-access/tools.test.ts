@@ -276,6 +276,7 @@ const SQL3810 = readFileSync(new URL('../../../../supabase/migrations/3810_r50ow
 test('r50: owner_agreements reads (admin:read); send_owner_agreement_reminder and set_onboarding_method are two-step (admin:write); the database runs them', async () => {
   const { OWNER_SIGN_TOOLS } = await import('./tools.ts');
   const byName = Object.fromEntries(OWNER_SIGN_TOOLS.map((t) => [t.name, t]));
+  assert.ok(byName.owner_next_step?.readOnly && byName.owner_next_step.scope === 'admin:read'); // REQ-1374
   assert.ok(byName.owner_agreements?.readOnly && byName.owner_agreements.scope === 'admin:read');
   assert.ok(byName.owner_documents_check?.readOnly && byName.owner_documents_check.scope === 'admin:read');
   for (const n of ['send_owner_agreement_reminder', 'set_onboarding_method']) {

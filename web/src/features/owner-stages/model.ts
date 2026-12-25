@@ -15,13 +15,14 @@ export interface Stage {
   override: { status: string; note: string; at: string } | null;
   action: Partial<Record<'owner' | 'staff' | 'admin' | 'fleet', StageAction>> | null;
   blockers: string[]; bring: string | null; where: string | null; where_url: string | null; expected: string; call_script: string;
-  owner_text: string; staff_text: string;
+  owner_text: string; staff_text: string; owner_label?: string; owner_why?: string | null;
 }
 export interface Track {
   vehicle_id: string; name: string; plate: string | null; owner_id: string; owner_name: string; route: Route; route_label: string; method: string;
   stages: Stage[]; current: Stage | null; stage: StageCode | null; actor: Actor | null; done: number; total: number;
   stage_since: string | null; days_in_stage: number | null; last_nudge_at: string | null; nudges: number; fees_payer: string;
   uvip_needed: boolean; ssc_needed: boolean; appointment_at: string | null; appointment_place: string | null;
+  meanwhile?: { code: string; label: string; why: string; expected: string; href: string } | null; after?: string | null; late?: boolean;
 }
 export interface Stages {
   viewer: Viewer; owner_id: string; agent?: string; can_override: boolean; can_nudge: boolean; can_record: boolean; stall_days: number; finder_url: string;
@@ -58,6 +59,22 @@ export function actionFor(s: Stage, viewer: Viewer): StageAction | null {
   return a.staff && (a.staff.op === 'nudge' || a.staff.op === 'appointment') ? a.staff : null;
 }
 
+/** What the owner's one card says (REQ-1374), the same on the website and in the app: their step as a thing to do and why;
+ *  while the wait is on CarmaCars, what they can already do, else what we are doing and whether it is late. */
+export interface OwnerNow { step: string; mine: boolean; kicker: string; label: string; text: string; why: string | null; expected: string; bring: string | null; where: string | null; whereUrl: string | null;
+  action: StageAction | null; late: string | null; after: string | null; items: StageItem[]; blockers: string[] }
+export function ownerNow(t: Track): OwnerNow | null {
+  const c = t.current;
+  if (!c) return null;
+  const m = c.actor !== 'owner' ? t.meanwhile ?? null : null;
+  const late = c.actor !== 'owner' && t.late ? 'This is taking longer than we said. Our team has been alerted; you do not need to do anything.' : null;
+  if (m) return { step: m.code, mine: true, kicker: 'You can do this now', label: m.label, text: `${c.owner_text}`, why: m.why, expected: m.expected, bring: null, where: null, whereUrl: null,
+    action: { label: m.label, href: m.href }, late, after: null, items: [], blockers: [] };
+  const mine = c.actor === 'owner';
+  return { step: c.code, mine, kicker: waitsOn(c.actor, 'owner'), label: c.owner_label ?? c.label, text: c.owner_text, why: c.owner_why ?? null, expected: c.expected, bring: mine ? c.bring || null : null,
+    where: c.where || null, whereUrl: c.where_url, action: actionFor(c, 'owner'), late, after: t.after ?? null, items: mine ? c.items : [], blockers: c.blockers };
+}
+
 /** A link of an action for a portal: {base} is /admin or /staff. */
 export function hrefFor(href: string | null | undefined, base: '/admin' | '/staff'): string | null {
   return href ? href.replace('{base}', base) : null;
@@ -85,6 +102,7 @@ export function columns(b: Board): Array<{ code: StageCode; label: string; cars:
 export function progressLine(t: Track, viewer: Viewer): string {
   const c = t.current;
   if (!c) return `All ${t.total} steps done.`;
+  if (viewer === 'owner') return `${t.done} of ${t.total} steps done.`;
   return `${t.done} of ${t.total} done. Now: ${c.label}, ${waitsOn(c.actor, viewer).toLowerCase()}.`;
 }
 

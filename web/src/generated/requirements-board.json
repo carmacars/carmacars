@@ -12078,5 +12078,15 @@
   "done_when": "on the live site no person has two new, unassigned follow-ups or \"Answer Email\" To dos outside a booking, and no past \"not acknowledged\" job alarm sits beside its booking's pickup or return To do.",
   "reason": "migrations/7654_req1375_todo_repeats.sql (built, not live yet: it ships with the next release)",
   "test": "supabase/tests/99_offer_claims.sql (7654 block)"
+ },
+ {
+  "id": "REQ-1374",
+  "title": "Car owners get through onboarding without a salesperson (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 01:02 UTC and 01:24 UTC (Abbas)",
+  "done_when": "on the live site an owner in onboarding sees one card with their next step, a step that waits on them is reminded without a person, and \"what is next\" in Messages is answered at once.",
+  "reason": "migrations/7648_req1374_owner_steps.sql; migrations/7649_req1374_owner_emails.sql; web/src/features/owner-help/help.ts; web/src/features/owner-stages/StageTracker.tsx (built Dec 25, not live yet: it ships with the next release; the two approvals wait for the ...",
+  "test": "supabase/tests/99_r50h2_referral_credits.sql (REQ-1374 block); web/src/features/owner-stages/model.test.ts; web/src/features/auto-reply/faq.test.ts"
  }
 ]

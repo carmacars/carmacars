@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AI_LABEL, closest, isQuestion, labelled, pickAnswer, replyMime, robotEmail, worthAnswering, words, type FaqEntry } from './faq.ts';
+import { OWNER_ANSWERS, ownerReply } from '../owner-help/help.ts';
 
 const FAQ: FaqEntry[] = [
   { key: 'f1', q: 'How old do I have to be to rent?', a: 'You must be 21 or older. Drivers aged 18 to 20 can rent selected cars.' },
@@ -76,4 +77,13 @@ test('REQ-1295: government, marketing and hiring emails make no lead; a renter d
   assert.equal(notACustomer('affiliates@example.test', 'Join the waitlist'), true);
   assert.equal(notACustomer('a@example.test', 'Re: Reminder: your CarmaCars interview'), true);
   assert.equal(notACustomer('a@example.test', 'Quote request: Toronto to Ottawa'), false);
+});
+
+test('REQ-1374: owners get the list or their next step; money owed, problems and unclear messages go to a person', () => {
+  const k = (t: string) => { const r = ownerReply(t); return r ? (r.kind === 'next' ? 'next' : r.key) : null; };
+  assert.deepEqual(['hi', 'what do I do now?', 'Is my application approved yet?'].map(k), ['next', 'next', 'next']);
+  assert.deepEqual(['When do I get paid?', 'Do I lose ownership of my car?', 'can I stop my insurance now', 'What are the monthly fees?'].map(k), ['payday', 'do-i-lose-my-car', 'my-insurance', 'fees']);
+  for (const t of ['I did not get paid', 'where is my payout', 'The renter damaged my car', 'stop emailing me', 'Can you call me tomorrow at 5?', 'thanks', 'When do I get paid? And what are the fees?']) assert.equal(k(t), null, t);
+  // no amount, phone number or email address in an answer (REQ-613 and the owner's rule on amounts)
+  for (const x of OWNER_ANSWERS) assert.doesNotMatch(x.a, /\$|@|\d{3}[- ]\d{3,4}|\u2014/, x.key);
 });
