@@ -300,3 +300,9 @@ test('REQ-1323: a screen gets the same action function on every render, so an ef
   // Dec 25: a new function each time made the car filter ask, answer and draw without end, and the app stood still
   assert.match(readFileSync(new URL('../api/portal.ts', import.meta.url), 'utf8'), /return useCallback\(async [\s\S]+\}, \[api\]\);/);
 });
+
+test('REQ-1356: a list whose page set no limit keeps its rows (the limit arrives as null)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const s = readFileSync(new URL('../ui/screen/c/features/admin/SortTable.tsx', import.meta.url), 'utf8');
+  assert.ok(s.includes('.slice(0, p.max ?? undefined)') && s.includes('fold == null'), 'null read as 0 left every car list empty');
+});

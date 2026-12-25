@@ -376,7 +376,7 @@ function BlockInner({ n, m, inRow, mid, even, cell }: { mid?: boolean; n: SNode;
   if (tick) return <Tick input={tick} label={textOf(n.kids).trim()} />;
   if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} mid={mid} even={even} />;
   if (c.includes('adm-b')) return <Badge label={textOf(n.kids)} tone={c.includes('adm-b--red') ? 'red' : c.includes('adm-b--light') || c.includes('adm-b--grey') || c.includes('adm-b--wait') ? 'muted' : 'dark'} mid={mid} />;
-  if (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('lf__chips') || c.includes('pt-tabs') || c.includes('ui-tabs') || c.includes('vs-tabs--top')) return <Chips n={n} />;
+  if (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('bk-tabs') || c.includes('lf__chips') || c.includes('pt-tabs') || c.includes('ui-tabs') || c.includes('vs-tabs--top')) return <Chips n={n} />;
   if (tag === 'table') return <TableCards n={n} />;
   if (c.includes('pu-ring')) return <Ring n={n} />;
   // a list or term list the site lays out itself (a grid, a row, no bullets) is drawn as those boxes, as on the site
