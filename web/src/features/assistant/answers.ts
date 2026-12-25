@@ -106,6 +106,12 @@ export async function look(d: Deps, tool: ToolName, a: R): Promise<Read | null> 
       if (!rows.length) return { out: [{ type: 'text', text: `No car matches "${String(a.car)}". Try the plate, the car code or the model.` }] };
       return { out: rows.slice(0, 4).map((c) => ({ type: 'results' as const, title: String(c.car), rows: one(c).map((x, i) => (i ? x : { ...x, title: 'The car' })) })), facts: rows.length > 4 ? `${rows.length - 4} more match.` : undefined };
     }
+    case 'tasks': {
+      const v = await d.look('tasks', { q: a.q ?? '' });
+      const n = Number(v.count ?? 0);
+      return { out: [{ type: 'results', title: `${many(n, 'open task')}${a.q ? ` with "${String(a.q)}"` : ''}`, empty: 'No open task.',
+        rows: arr(v.rows).map((r) => ({ title: String(r.title), sub: join(r.booking_number, r.due_at && `due ${at(r.due_at)}`, r.priority !== 'normal' && plain(r.priority), p === 'admin' && plain(r.queue), r.mine && 'yours') })) }] };
+    }
     case 'who_owes': {
       const rows = arr((await d.ops('overdue_payments', {})).rows).map((r): R => ({ ...r, c: Number(r.due_cents ?? 0) })).filter((r) => Number(r.c) > 0);
       const total = rows.reduce((n, r) => n + Number(r.c), 0);

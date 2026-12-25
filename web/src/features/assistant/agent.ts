@@ -6,7 +6,7 @@
 // ones), so the unit tests run it with a stub model.
 import { checkArgs, cents, PAY_WORDS, shortDate, summary, TOOLS, toolsFor, type Portal, type ToolName, type Who } from './tools.ts';
 import { pauseMessage } from '../usage/model.ts';
-import { torontoInstant } from '../../lib/dates.ts';
+import { torontoInstant, torontoParts } from '../../lib/dates.ts';
 import { at, carFits, look, stepsOf, type Read } from './answers.ts';
 import { bookingIn, route } from './route.ts';
 import { beforeTax, discountOrder, solveRental, totalDifference, withTax } from '../sales/taxIncluded.ts';
@@ -58,7 +58,7 @@ export interface Deps {
   available(from: string, to: string): Promise<FindRow[]>;
   /** The staff screens' reads (0129), as the person: the offer preview (priced, rolled back), the offer form (every car
    *  with whether it is free), the customer search and a booking's money. Absent: the assistant works without them. */
-  staff?(what: 'offer_preview' | 'offer_form' | 'find_customers' | 'booking_money', p: Record<string, unknown>): Promise<Record<string, unknown>>;
+  staff?(what: 'offer_preview' | 'offer_form' | 'find_customers' | 'booking_money' | 'booking_edit_preview', p: Record<string, unknown>): Promise<Record<string, unknown>>;
   /** REQ-1403: app.assistant_look (7762) and the portal's own reads, as the person; what we tell renters about a rule. */
   look?(kind: string, p: Record<string, unknown>): Promise<Record<string, unknown>>;
   ops?(name: 'bookings_now' | 'overdue_payments' | 'sales_leads' | 'unanswered' | 'finance_dashboard' | 'my_shifts', p: Record<string, unknown>): Promise<Record<string, unknown>>;
@@ -459,8 +459,61 @@ async function prepare(d: Deps, tool: ToolName, a: Record<string, unknown>): Pro
       return { name: 'task_create', summary: summary(tool, { ...a, queue }, k), args: { title: a.title, detail: a.detail ?? null, queue, priority: a.priority ?? 'normal',
         due_at: a.due ? instant(String(a.due)) : null, booking: a.booking ?? null } };
     }
+    case 'change_return': {
+      if (!d.look || !d.staff) break;
+      const b = await d.look('booking', { q: a.booking }) as { found?: boolean; booking_number?: string; renter?: string; return_at?: string; status?: string };
+      if (!b.found || !b.return_at) return { out: { type: 'text', text: `No booking has the number ${String(a.booking)}.` } };
+      const said = String(a.return_at), clock = torontoParts(b.return_at).minutes;
+      const to = instant(said.length > 10 ? said : `${said} ${String(Math.floor(clock / 60)).padStart(2, '0')}:${String(clock % 60).padStart(2, '0')}`);
+      if (new Date(to).getTime() === new Date(b.return_at).getTime()) return { out: { type: 'text', text: `${b.booking_number} already returns ${when(b.return_at)}.` } };
+      const longer = new Date(to) > new Date(b.return_at);
+      const change = { booking: b.booking_number, changes: { return_at: to }, ...(a.reason ? { reason: a.reason } : {}) };
+      // the edit itself, run and undone (Edit the booking, "Check"): its refusals and its price are the card's
+      const p = await d.staff('booking_edit_preview', change) as { before: Record<string, number>; after: Record<string, number>; result: { open_cents?: number; credit_cents?: number } };
+      if (longer && Number(p.after.total_cents) < Number(p.before.total_cents)) return { out: { type: 'text', text: `The price of ${b.booking_number} would go down with more days, so it needs a look: open the booking and press Extend.` } };
+      a.booking = b.booking_number;
+      return { name: 'booking_staff_edit', summary: summary(tool, a, { ...k, renter: b.renter, to: when(to), longer: longer ? 'yes' : 'no' }), args: { ...change, tell_renter: a.tell_renter === true },
+        details: [{ title: 'Return', rows: [{ label: 'Now', value: `${when(b.return_at)} (${p.before.billable_days} days)` }, { label: 'New', value: `${when(to)} (${p.after.billable_days} days)` }] },
+          { title: 'Price', rows: [{ label: 'Total now', value: money(p.before.total_cents) }, { label: 'New total', value: money(p.after.total_cents) },
+            ...(Number(p.result.open_cents) > 0 ? [{ label: 'Then to collect', value: money(p.result.open_cents) }] : []), ...(Number(p.result.credit_cents) > 0 ? [{ label: 'Paid too much', value: `${money(p.result.credit_cents)}: a refund is a separate step` }] : []),
+            { label: 'Renter', value: a.tell_renter ? 'Gets an email with the change' : 'Not told' }] }] };
+    }
+    case 'add_note': case 'reply_renter': {
+      if (!d.look) break;
+      let id = '', name = '', booking: string | undefined;
+      if (a.booking) {
+        const b = await d.look('booking', { q: a.booking }) as { found?: boolean; booking_number?: string; renter?: string; renter_id?: string };
+        if (!b.found) return { out: { type: 'text', text: `No booking has the number ${String(a.booking)}.` } };
+        if (!b.renter_id) return { out: { type: 'text', text: 'That is done from the booking\'s page.' } };
+        id = b.renter_id; name = String(b.renter ?? 'the renter'); booking = b.booking_number;
+      } else {
+        const p = await one(d, 'renter', String(a.renter), 'renter', (r) => `${String(r.name)}${r.email ? ` (${String(r.email)})` : ''}`, (r) => String(r.name ?? '').toLowerCase() === String(a.renter).toLowerCase());
+        if ('out' in p) return p;
+        id = String(p.row.id); name = String(p.row.name);
+      }
+      if (tool === 'add_note') return { name: 'renter_note_add', summary: summary(tool, a, { renter: name }), args: { renter_id: id, body: a.note, ...(booking ? { booking_number: booking } : {}) },
+        details: [{ title: 'Note', rows: [{ label: name, value: String(a.note) }] }] };
+      const body = String(a.text);
+      if (/[^\s@]+@[^\s@]+\.[a-z]/i.test(body) || /(\d[\s().-]*){10,}/.test(body)) return { out: { type: 'text', text: 'A message to a renter never holds an email address or a phone number. Say it without them.' } };
+      const r = await d.look('reply_to', { q: id, booking }) as { texts?: boolean; last?: { channel?: string } | null; email_held?: boolean };
+      if (a.by === 'text' && !r.texts) return { out: { type: 'text', text: `${name} has no texts with us, or stopped them. Ask me to send it in the portal.` } };
+      const by = a.by === 'text' || (!a.by && r.texts && ['sms', 'call'].includes(String(r.last?.channel))) ? 'sms' : 'portal';
+      return { name: 'assistant_reply', summary: summary(tool, a, { renter: name, by }), args: { renter_id: id, body, by, ...(booking ? { booking } : {}) },
+        details: [{ title: 'Message', rows: [{ label: 'To', value: name }, { label: 'How', value: by === 'sms' ? 'A text from the CarmaCars number' : r.email_held ? 'Their account only: this booking is marked "do not email"' : 'Their account, and by email' }, { label: 'Text', value: body }] }] };
+    }
+    case 'close_task': {
+      if (!d.look) break;
+      const v = await d.look('tasks', { q: a.task }) as { rows?: FindRow[] };
+      const rows = v.rows ?? [], label = (r: FindRow) => `${String(r.title)}${r.booking_number ? ` (${String(r.booking_number)})` : ''}`;
+      const hit = rows.length === 1 ? rows[0]! : rows.find((r) => String(r.title).toLowerCase() === String(a.task).toLowerCase().replace(/ \((cc|s|r)-\w+\)$/, ''));
+      if (!hit) return { out: { type: 'question', text: rows.length ? `More than one open task has "${String(a.task)}". Which one?` : `I found no open task with "${String(a.task)}". Which words are in its title?`, options: rows.slice(0, 6).map(label) } };
+      const { problem } = await d.look('task_problem', { q: hit.id }) as { problem?: string | null };
+      if (problem) return { out: { type: 'text', text: `That task is not finished yet: ${problem}` } };
+      return { name: d.who.portal === 'admin' ? 'task_complete' : 'task_done', summary: summary(tool, a, { task: label(hit) }), args: { id: hit.id, ...(a.note ? { note: a.note } : {}) } };
+    }
     default: return { out: { type: 'text', text: 'That is done from the screens.' } };
   }
+  return { out: { type: 'text', text: 'That is done from the screens.' } };
 }
 
 const flat = (out: Out[]): string => out.map((o) => {

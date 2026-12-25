@@ -59,6 +59,7 @@ export const SCHEMAS = {
   how_to: z.object({ question: text(3, 300) }).strict(),
   policy: z.object({ question: text(3, 300) }).strict(),
   open_questions: z.object({}).strict(),
+  tasks: z.object({ q: text(2, 80).optional() }).strict(),
   draft_message: z.object({ to: z.enum(['renter', 'owner']), name: text(2, 80), text: text(10, 1500), booking: text(3, 30).optional() }).strict(),
   // changes (a card first, then Confirm)
   record_payment: z.object({
@@ -91,7 +92,14 @@ export const SCHEMAS = {
     .refine((a) => !!a.invoice !== !!a.booking, { message: 'name the booking or the owner invoice (one of them)' }),
   confirm_toll: z.object({ toll: text(3, 60) }).strict(),
   create_task: z.object({ title: text(3, 200), detail: text(2, 2000).optional(), queue: z.enum(['finance', 'fleet', 'cs', 'sales', 'growth', 'admin']).optional(),
-    due: dateTime.optional(), priority: z.enum(['low', 'normal', 'high', 'urgent']).optional(), booking: text(3, 30).optional() }).strict()
+    due: dateTime.optional(), priority: z.enum(['low', 'normal', 'high', 'urgent']).optional(), booking: text(3, 30).optional() }).strict(),
+  // REQ-1403 (7763): everyday work, each a card first
+  change_return: z.object({ booking: text(3, 30), return_at: z.string().regex(/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2})?$/, 'a date like 2026-10-22, with a time if it changes'), tell_renter: z.boolean().default(false), reason: text(2, 200).optional() }).strict(),
+  add_note: z.object({ booking: text(3, 30).optional(), renter: text(2, 120).optional(), note: text(2, 2000) }).strict()
+    .refine((a) => !!a.booking !== !!a.renter, { message: 'name the booking or the renter (one of them)' }),
+  close_task: z.object({ task: text(2, 80), note: text(2, 300).optional() }).strict(),
+  reply_renter: z.object({ booking: text(3, 30).optional(), renter: text(2, 120).optional(), text: text(2, 1500), by: z.enum(['text', 'portal']).optional() }).strict()
+    .refine((a) => !!a.booking !== !!a.renter, { message: 'name the booking or the renter (one of them)' })
 } as const;
 export type ToolName = keyof typeof SCHEMAS;
 export type Args<T extends ToolName> = z.infer<(typeof SCHEMAS)[T]>;
@@ -113,6 +121,7 @@ export const TOOLS: Record<ToolName, ToolDef> = {
   how_to: { name: 'how_to', change: false, about: 'How something is done in the portal, from the staff guide: any "how do I", "where do I" or "what do I do when"', args: '{"question": "the question"}' },
   policy: { name: 'policy', change: false, about: 'Our rental rules: age, licence, deposit, cancellation, fuel, kilometres, late return, pets, borders', args: '{"question": "the question"}' },
   open_questions: { name: 'open_questions', change: false, about: 'What staff asked this assistant that it could not answer', args: '{}' },
+  tasks: { name: 'tasks', change: false, about: 'Open tasks of my queue, by words in them', args: '{"q"?: "words of the task or a booking number"}' },
   availability: { name: 'availability', change: false, about: 'Which cars are free for dates, or whether one car is', args: '{"pickup_date": "YYYY-MM-DD", "return_date": "YYYY-MM-DD", "car"?: "name or plate"}' },
   who_has_car: { name: 'who_has_car', change: false, about: 'Who has a car right now and when it is due back', args: '{"car": "name or plate"}' },
   booking_balance: { name: 'booking_balance', change: false, about: 'What a renter owes on a booking: the rental, fees and later charges still open, and the deposit', args: '{"booking"?: "number", "customer"?: "renter name, email or phone"}' },
@@ -127,7 +136,11 @@ export const TOOLS: Record<ToolName, ToolDef> = {
   set_rates: { name: 'set_rates', change: true, about: 'Set a car\'s rates in dollars (weekend, weekly, monthly optional)', args: '{"car": "name or plate", "daily": dollars, "weekend"?, "weekly"?, "monthly"?}' },
   send_payment_link: { name: 'send_payment_link', change: true, about: 'Send the payment link again: a booking\'s offer (sign and pay) or an owner invoice', args: '{"booking"?: "number", "invoice"?: "INV-..."}' },
   confirm_toll: { name: 'confirm_toll', change: true, about: 'Confirm the suggested match of a toll or ticket notice', args: '{"toll": "notice number"}' },
-  create_task: { name: 'create_task', change: true, about: 'Add a task to a queue', args: '{"title": "text", "detail"?, "queue"?: "finance|fleet|cs|sales|admin", "due"?: "YYYY-MM-DD HH:MM", "priority"?: "low|normal|high|urgent", "booking"?: "number"}' }
+  create_task: { name: 'create_task', change: true, about: 'Add a task to a queue', args: '{"title": "text", "detail"?, "queue"?: "finance|fleet|cs|sales|admin", "due"?: "YYYY-MM-DD HH:MM", "priority"?: "low|normal|high|urgent", "booking"?: "number"}' },
+  change_return: { name: 'change_return', change: true, about: 'Extend or shorten a booking: a new return date (the time stays unless said)', args: '{"booking": "CC-10991", "return_at": "YYYY-MM-DD" or "YYYY-MM-DD HH:MM", "tell_renter"?: true to email the renter the change, "reason"?}' },
+  add_note: { name: 'add_note', change: true, about: 'Write a note on a renter that staff see (the renter never does)', args: '{"booking"?: "number" | "renter"?: "name, email or phone", "note": "text"}' },
+  close_task: { name: 'close_task', change: true, about: 'Mark a task done', args: '{"task": "words of the task or its booking number", "note"?: "what was done"}' },
+  reply_renter: { name: 'reply_renter', change: true, about: 'Send a message to a renter, by text or in their portal with an email. Write it as staff would send it, with no phone number or email address', args: '{"booking"?: "number" | "renter"?: "name", "text": "the message", "by"?: "text|portal" (empty: the way they last wrote)}' }
 };
 
 /** The tools a person sees in their portal: only these go into the request (a short prompt saves neurons). The
@@ -135,14 +148,14 @@ export const TOOLS: Record<ToolName, ToolDef> = {
 export function toolsFor(w: Who): ToolName[] {
   if (w.portal === 'admin') return (Object.keys(TOOLS) as ToolName[]).filter((t) => t !== 'my_shifts');
   if (w.portal === 'field') return ['today', 'schedule', 'cars_now', 'booking', 'car', 'availability', 'who_has_car', 'my_shifts', 'how_to', 'policy', 'add_rental'];
-  const common: ToolName[] = ['today', 'how_to', 'policy', 'car', 'availability', 'find', 'create_task', 'draft_message'];
+  const common: ToolName[] = ['today', 'how_to', 'policy', 'car', 'availability', 'find', 'tasks', 'create_task', 'close_task', 'draft_message'];
   // what each function's own pages show (Bookings now, the booking page, Overdue payments, Leads, Unanswered, Finance)
-  const now: ToolName[] = ['schedule', 'cars_now', 'booking'];
+  const now: ToolName[] = ['schedule', 'cars_now', 'booking', 'add_note'];
   switch (w.fn) {
     case 'finance': return [...common, ...now, 'who_owes', 'month_money', 'owner_balance', 'booking_balance', 'record_payment', 'send_payment_link', 'confirm_toll'];
     case 'fleet': return [...common, ...now, 'who_owes', 'who_has_car', 'publish_car', 'mark_insured', 'set_rates', 'add_rental'];
-    case 'cs': return [...common, ...now, 'who_owes', 'leads', 'waiting', 'who_has_car', 'create_offer', 'book_offer_now', 'add_rental', 'booking_balance', 'record_payment', 'send_payment_link', 'publish_car'];
-    case 'sales': return [...common, ...now, 'leads', 'create_offer', 'book_offer_now', 'add_rental', 'booking_balance', 'send_payment_link'];
+    case 'cs': return [...common, ...now, 'who_owes', 'leads', 'waiting', 'who_has_car', 'create_offer', 'book_offer_now', 'add_rental', 'booking_balance', 'record_payment', 'send_payment_link', 'publish_car', 'change_return', 'reply_renter'];
+    case 'sales': return [...common, ...now, 'leads', 'create_offer', 'book_offer_now', 'add_rental', 'booking_balance', 'send_payment_link', 'change_return', 'reply_renter'];
     default: return common;
   }
 }
@@ -211,6 +224,10 @@ export function summary(name: ToolName, a: Record<string, unknown>, k: Record<st
     case 'confirm_toll': return `Confirm the match of notice ${String(a.toll)}${k.match ? ` to ${k.match}` : ''}?`;
     case 'create_task':
       return `Add the task "${String(a.title)}" to the ${String(a.queue ?? 'admin')} queue${a.due ? `, due ${shortDate(String(a.due))}` : ''}${a.priority && a.priority !== 'normal' ? `, ${String(a.priority)} priority` : ''}?`;
+    case 'change_return': return `${k.longer === 'yes' ? 'Extend' : k.longer === 'no' ? 'Shorten' : 'Change'} booking ${String(a.booking)}${k.renter ? ` for ${k.renter}` : ''} to ${k.to ?? String(a.return_at)}?`;
+    case 'add_note': return `Add this note on ${k.renter ?? 'the renter'}?`;
+    case 'close_task': return `Mark the task "${k.task ?? String(a.task)}" done?`;
+    case 'reply_renter': return `Send this ${k.by === 'sms' ? 'text' : 'portal message'} to ${k.renter ?? 'the renter'}?`;
     default: return `Run ${name}?`;
   }
 }

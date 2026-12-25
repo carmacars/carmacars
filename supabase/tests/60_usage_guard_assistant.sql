@@ -268,3 +268,25 @@ select test.eq('a new month starts at US$0', (app.ai_spend((date '2026-04-01' + 
 select test.eq('the site can read it, nobody else', has_function_privilege('authenticated', 'public.server_ai_spend()', 'execute'), false);
 -- the column default (6554), not the current row: 11_owners_forms_listings sets its own budget for its claims
 select test.ok('REQ-476: the photo budget stays under US$50 a month', (select column_default::bigint * 30 <= 50000000 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'photo_daily_budget_microusd'));
+
+-- REQ-1403 (7763): everyday work through a card, each with its screen's own checks
+create function pg_temp.card(p_who text, p_portal text, p_tool text, p_name text, p_args jsonb) returns jsonb language sql as $$
+  select app.door(test.id(p_who), '', 'ops_do', 'assistant_confirm', jsonb_build_object('id', app.door(test.id(p_who), '', 'ops_do', 'assistant_propose',
+    jsonb_build_object('portal', p_portal, 'tool', p_tool, 'name', p_name, 'args', p_args, 'summary', 'a card')) ->> 'id')) $$;
+create temp table ug_r as select b.renter_id as id from bookings b where b.booking_number = 'UG-90001';
+grant select on ug_r to public;
+select test.eq('a reply: checked, marked done, then handed to the server to send', pg_temp.card('ug_admin', 'admin', 'reply_renter', 'assistant_reply', jsonb_build_object('renter_id', (select id from ug_r), 'body', 'Your car is ready', 'by', 'portal')) #>> '{result,send,body}', 'Your car is ready');
+select test.eq('a reply with a phone number or an email address is refused, whatever sent it', (select bool_or((pg_temp.card('ug_admin', 'admin', 'reply_renter', 'assistant_reply', jsonb_build_object('renter_id', (select id from ug_r), 'body', x, 'by', 'portal')) ->> 'ok')::boolean)
+  from unnest(array['Call 416-555-0142', 'Write to a@b.ca']) x), false);
+select test.eq('Fleet cannot write to a renter it may not open in Messages', (pg_temp.card('ug_fleet', 'va', 'reply_renter', 'assistant_reply', jsonb_build_object('renter_id', (select id from ug_r), 'body', 'Hello', 'by', 'portal')) ->> 'ok')::boolean, app.msg_can(test.id('ug_fleet'), 'r:' || (select id from ug_r)));
+select test.throws('field staff have none of these cards', $$select pg_temp.card('ug_field', 'field', 'change_return', 'booking_staff_edit', '{"booking": "UG-90001"}')$$, 'use the screen');
+select test.throws('a card cannot carry another action under a tool''s name', $$select pg_temp.card('ug_cs', 'va', 'close_task', 'cancel_booking', '{}')$$, 'use the screen');
+select test.eq('Fleet cannot change a booking''s return by a card either', (pg_temp.card('ug_fleet', 'va', 'change_return', 'booking_staff_edit', '{"booking": "UG-90001", "changes": {"return_at": "2027-03-10T15:00:00Z"}}') ->> 'ok')::boolean, false);
+select test.eq('an Admin''s new return', pg_temp.card('ug_admin', 'admin', 'change_return', 'booking_staff_edit', '{"booking": "UG-90001", "changes": {"return_at": "2027-03-10T15:00:00Z"}}') ->> 'error', null::text);
+select test.eq('is saved', (select return_at at time zone 'UTC' from bookings where booking_number = 'UG-90001'), '2027-03-10 15:00:00'::timestamp);
+insert into tasks (id, queue, task_type, title) values ('7763a000-0000-4000-8000-000000000001', 'finance', 'manual', 'Zebra ledger');
+select test.eq('a VA lists only the tasks of the queue they work', (pg_temp.look('ug_cs', 'va', '{"kind": "tasks", "q": "zebra"}') ->> 'count') || (pg_temp.look('ug_admin', 'admin', '{"kind": "tasks", "q": "zebra"}') ->> 'count'), '01');
+select test.eq('and closes no other', (pg_temp.card('ug_cs', 'va', 'close_task', 'task_done', '{"id": "7763a000-0000-4000-8000-000000000001"}') ->> 'ok')::boolean, false);
+select test.eq('an Admin closes it', pg_temp.card('ug_admin', 'admin', 'close_task', 'task_complete', '{"id": "7763a000-0000-4000-8000-000000000001"}') ->> 'error', null::text);
+select test.eq('a card''s deepest step stays inside the server''s stack (publish, rates, links and tolls failed on it until 7763)', (pg_temp.card('ug_cs', 'va', 'confirm_toll', 'toll_confirm', '{"id": "00000000-0000-0000-0000-000000000000"}') ->> 'error') ~ 'stack', false);
+select test.eq('and it is done', (select status::text from tasks where id = '7763a000-0000-4000-8000-000000000001'), 'done');

@@ -97,6 +97,7 @@ export function route(text: string, today: string, tools: ToolName[]): Routed | 
   const sure = words <= 11 && !more;
   const days = daysIn(text, today), odd = TIME.test(t) && !days, rest = leftOver(t);
   if (/\b(questions?|you|assistant)\b/.test(t) && /\b(could|can|did|do|are|were)( you| they)? ?(not|n't) (be |been )?answer|\b(couldn't|can't|cannot|didn't) (you |be )?answer/.test(t)) return go('open_questions', {}, true);
+  if (/^(what|which|show|list|any|are there|how many)\b.*\b(open |my |overdue )*tasks?\b/.test(t) && !/\btoday\b/.test(t) && rest !== 'plain' && words <= 7 && !/\b(late|overdue|done|closed)\b/.test(t)) return go('tasks', {}, sure);
   if (/\b(needs? doing|to[\s-]?do('?s)?( list)?|my (tasks|jobs|queue)|what('s| is| do i have) (on|to do|next)( today| for me)?)\b/.test(t) && !PICKUP.test(t) && !/tomorrow/.test(t)) return go('today', {}, sure);
   if (/\b(policy|policies|our rules?|are (renters|customers|they|pets|dogs) allowed|under \d\d|minimum age|how old|cancellation|grace period)\b/.test(t)) return go('policy', { question: text.trim() }, false);
   if (/\bmy (next )?shifts?\b|\bwhen (do|am) i work/.test(t)) return go('my_shifts', {}, sure);

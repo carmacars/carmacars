@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkArgs, jsonSchemas, shortDate, summary, toolsFor, TOOLS, type ToolName } from './tools.ts';
+import { checkArgs, jsonSchemas, shortDate, summary, toolsFor, TOOLS, type ToolName, type Who } from './tools.ts';
 import { ask, systemPrompt, tidyArgs, type AssistantModel, type Deps, type Step } from './agent.ts';
 import { fakeStep } from './models.ts';
 import { bookingIn, daysIn, route } from './route.ts';
@@ -227,7 +227,7 @@ const PREVIEW = { ok: true, available: true, booking: { billable_days: 2, deposi
   lines: [{ charge_type: 'rental_charge', description: 'Rental, 2 days', amount_cents: 18000, stage: 'booking', charged_to_renter: true },
           { charge_type: 'cleaning', description: null, amount_cents: 2000, stage: 'booking', charged_to_renter: true },
           { charge_type: 'damage', description: 'Later charge', amount_cents: 9900, stage: 'post_rental', charged_to_renter: true }] } };
-function staffDeps(m: AssistantModel, over: Partial<Record<'offer_preview' | 'offer_form' | 'find_customers' | 'booking_money', unknown>> = {}, who: Deps['who'] = { portal: 'admin' }) {
+function staffDeps(m: AssistantModel, over: Partial<Record<'offer_preview' | 'offer_form' | 'find_customers' | 'booking_money' | 'booking_edit_preview', unknown>> = {}, who: Deps['who'] = { portal: 'admin' }) {
   const calls: Array<{ what: string; p: Record<string, unknown> }> = [];
   const base = deps(m, { who, find: async (k, q) => (k === 'car' ? ROWS.car!.filter((r) => String(r.plate).toLowerCase() === q.toLowerCase().replace(/\s/g, '') || q.toLowerCase() === 'corolla le' && r.id === 'v1') : k === 'booking' ? ROWS.booking! : []) });
   base.d.staff = async (what, p) => {
@@ -545,5 +545,45 @@ describe('everyday questions (REQ-1403)', () => {
     const r = await ask(live(says({ action: 'reply', reply: 'x' }), { who: { portal: 'field' }, look: async () => { throw new Error('ERROR:  Field staff see the bookings of their own jobs'); } }).d, { text: 'CC-10991' });
     assert.deepEqual(r.out, [{ type: 'text', text: 'Field staff see the bookings of their own jobs' }]);
     assert.equal(r.answered, false);
+  });
+});
+
+describe('everyday work, each a card first (REQ-1403, 7763)', () => {
+  const RID = '11111111-1111-4111-8111-111111111111';
+  const B = { found: true, booking_number: 'CC-10991', renter: 'Maya Chen', renter_id: RID, return_at: '2026-12-29T15:00:00Z', status: 'on_rent' };
+  const edit = (after: number) => async () => ({ before: { billable_days: 3, total_cents: 45200 }, after: { billable_days: 5, total_cents: after }, result: { open_cents: 30000 } });
+  const say = (tool: ToolName, args: Record<string, unknown>, o: Partial<Deps> = {}) => {
+    const made: Array<{ name: string; args: Record<string, unknown>; summary: string }> = [];
+    const d = deps(stub({ action: 'tool', tool, args }), { today: '2026-12-25', ops: async () => ({}), look: async (kind) => (kind === 'booking' ? B : kind === 'reply_to' ? { texts: true, last: { channel: 'sms' } } : kind === 'tasks' ? { rows: [{ id: 't1', title: 'Call Maya back', booking_number: 'CC-10991' }] } : {}),
+      staff: edit(75200) as Deps['staff'], propose: async (p) => { made.push(p); return { id: 'a1', summary: p.summary }; }, ...o }).d;
+    return ask(d, { text: 'please do it' }).then((r) => ({ out: r.out, made }));
+  };
+  it('a longer booking keeps its hour and shows the price before anything changes', async () => {
+    const { out, made } = await say('change_return', { booking: 'CC-10991', return_at: '2026-12-31' });
+    assert.deepEqual(made[0]!.args, { booking: 'CC-10991', changes: { return_at: '2026-12-31T10:00:00-05:00' }, tell_renter: false });
+    assert.match(made[0]!.summary, /^Extend booking CC-10991 for Maya Chen to .*Dec 31/);
+    assert.match(JSON.stringify(out[0]), /\$752\.00.*\$300\.00/);
+  });
+  it('more days for less money is never proposed', async () => {
+    const { made } = await say('change_return', { booking: 'CC-10991', return_at: '2026-12-31' }, { staff: edit(0) as Deps['staff'] });
+    assert.equal(made.length, 0);
+  });
+  it('a reply goes the way the renter last wrote, with its whole text on the card, and never with a phone number or an email', async () => {
+    const { out, made } = await say('reply_renter', { booking: 'CC-10991', text: 'Your car is ready at 10.' });
+    assert.deepEqual([made[0]!.name, made[0]!.args.by, made[0]!.args.renter_id], ['assistant_reply', 'sms', RID]);
+    assert.match(JSON.stringify(out[0]), /Your car is ready at 10\./);
+    for (const text of ['Call 416-555-0142', 'Write to a@b.ca']) assert.equal((await say('reply_renter', { booking: 'CC-10991', text })).made.length, 0, text);
+  });
+  it('a note and a finished task are cards; a task that is not finished, or two that fit, are not', async () => {
+    assert.equal((await say('add_note', { booking: 'CC-10991', note: 'Wants a child seat' })).made[0]!.name, 'renter_note_add');
+    assert.equal((await say('close_task', { task: 'call maya' })).made[0]!.name, 'task_complete');
+    const look = (x: Record<string, unknown>): Partial<Deps> => ({ look: async (k) => (k === 'tasks' ? { rows: [{ id: 't1', title: 'Call Maya' }, ...((x.two ? [{ id: 't2', title: 'Call Mayank' }] : []))] } : x) });
+    assert.equal((await say('close_task', { task: 'call' }, look({ problem: 'Record the payment first' }))).made.length, 0);
+    assert.equal((await say('close_task', { task: 'call' }, look({ two: true }))).out[0]!.type, 'question');
+  });
+  it('who may ask for them: field staff none, a reply and a new return only customer service, Sales and Admins', () => {
+    const has = (w: Who, t: ToolName) => toolsFor(w).includes(t);
+    for (const t of ['change_return', 'reply_renter', 'close_task', 'add_note'] as ToolName[]) { assert.ok(!has({ portal: 'field' }, t)); assert.ok(has({ portal: 'admin' }, t)); }
+    for (const fn of ['fleet', 'finance', 'growth'] as const) assert.ok(!has({ portal: 'va', fn }, 'change_return') && !has({ portal: 'va', fn }, 'reply_renter'), fn);
   });
 });
