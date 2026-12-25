@@ -1,6 +1,6 @@
 import 'server-only';
 import { required } from '@/lib/env';
-import { ANON_DEADLINE_MS, directRest, Lane, neverReached, postgrestRpc, RpcError, withBuildRetry } from './postgrest';
+import { ANON_DEADLINE_MS, DEADLINE_CODE, directRest, Lane, neverReached, postgrestRpc, RpcError, withBuildRetry } from './postgrest';
 import { DbError, type Backend } from './repo';
 
 // Supabase backend: one POST to PostgREST per call (postgrest.ts), the request supabase-js's rpc() makes,
@@ -22,6 +22,7 @@ const publicLane = new Lane(Math.max(1, Number(process.env.DB_PUBLIC_LANE) || 6)
 export function supabaseBackend(): Backend {
   return {
     async call(fn, args, o) {
+      const start = Date.now(); let turnAt = 0;
       try {
         const building = process.env.NEXT_PHASE === 'phase-production-build';
         // 0106: a visitor's anonymous read (the public pages) has one deadline for the call and its quick retries, so
@@ -40,6 +41,7 @@ export function supabaseBackend(): Backend {
         // each try: the server's own PostgREST, and the public API at once when it is not reached; withBuildRetry tries the
         // whole again for the errors from before a call ran (a schema reload after a migration, REQ-1059 Dec 13)
         const send = () => withBuildRetry(async () => {
+          turnAt ||= Date.now();
           if (direct) {
             try { return await postgrestRpc(fetch, { ...t, url: direct.url, direct: true }, fn, args, o, signal); }
             catch (e) { if (!neverReached(e) || signal?.aborted) throw e; directDown(direct.name, e as TypeError); }
@@ -48,6 +50,10 @@ export function supabaseBackend(): Backend {
         }, { building });
         return await (o.pool === 'public' && !building ? publicLane.run(fn, send, signal) : send());
       } catch (e) {
+        // REQ-1059 (Dec 25: a page gave up while the database had no slow call): was the time spent waiting for a turn or for the answer?
+        if (e instanceof RpcError && e.code === DEADLINE_CODE && o.role === 'anon') {
+          console.error(`[db] gave up: ${fn} turn ${(turnAt || Date.now()) - start} ms, answer ${turnAt ? Date.now() - turnAt : 0} ms, ${publicLane.inUse} in use, ${publicLane.waiting} in line`);
+        }
         if (e instanceof RpcError) throw new DbError(e.message, e.code, e.hint);
         throw e;
       }
