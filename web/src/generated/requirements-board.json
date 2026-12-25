@@ -11756,7 +11756,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 01:20 UTC (Abbas, with the renter at the car)",
   "done_when": "live, a confirmed booking with a saved card gets its hold on the pickup day with nobody pressing a button, and a deposit link of a renter with a saved card shows that card.",
-  "reason": "migrations/7435_req1293_deposit_hold_retry.sql, migrations/7739_req1293_deposit_amount_for_the_card.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx. Dec 24: Left: one renter with a saved card opens a deposit l...",
+  "reason": "migrations/7435_req1293_deposit_hold_retry.sql, migrations/7739_req1293_deposit_amount_for_the_card.sql, migrations/7747_req1293_deposit_amount_on_the_renter_pages.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayL...",
   "test": "supabase/tests/99_deposit_pickup_day.sql, web/tests/e2e/offers-and-rentals.spec.ts"
  },
  {
