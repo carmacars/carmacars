@@ -23,7 +23,7 @@ const problems = []; const bad = (path, what, label) => { problems.push({ who, s
 const { chromium } = createRequire(import.meta.url)('playwright'); const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: view, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, locale: 'en-CA', timezoneId: 'America/Toronto' });
 await ctx.addInitScript(() => { window.open = () => null; window.print = () => {}; navigator.share = () => Promise.resolve(); });
-const page = await ctx.newPage(); page.setDefaultTimeout(6000); page.setDefaultNavigationTimeout(30000);
+const page = await ctx.newPage(); page.setDefaultTimeout(6000); page.setDefaultNavigationTimeout(90000);
 let errors = [];
 page.on('pageerror', (e) => errors.push(e.message.slice(0, 200))); page.on('dialog', (d) => void d.dismiss());
 page.on('response', (r) => { if (r.status() >= 500 && r.url().startsWith(SITE)) errors.push(`answered ${r.status()} ${new URL(r.url()).pathname}`); });
@@ -52,7 +52,9 @@ if (who !== 'public') {
   await page.locator('form:has(input[type=password]) input[type=email]').first().fill(await account(who)); await page.locator('input[type=password]').first().fill(PW);
   await page.locator('form:has(input[type=password]) button[type=submit]').first().click(); await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 60000 }); await still(1000);
 } else await page.goto(`${SITE}/`);
-await page.waitForTimeout(1500); await page.getByRole('button', { name: 'Accept all' }).click({ timeout: 4000 }).catch(() => {}); // the cookie bar, once
+// what stands over every page until it is answered: the cookie bar and the offer of the guide, each answered once
+const answer = async (ms) => { for (const name of ['Accept all', 'Not now']) { const l = page.getByRole('button', { name, exact: true }).first(); if (await l.waitFor({ timeout: ms }).then(() => true, () => false)) { await l.click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(400); } } };
+await answer(8000);
 
 const home = PEOPLE[who].start; const hubs = who === 'admin' ? ADMIN_HUBS : ['cs', 'sales', 'finance', 'fleet'].includes(who) ? hubsFor(STAFF_HUBS, [who]) : [];
 const queue = [home, ...(who === 'admin' ? ADMIN_SECTIONS.flatMap((x) => sectionItems(x, hubs)).map((x) => x.href) : []), ...hubs.flatMap((h) => [...h.tabs, ...(h.actions ?? [])].map((t) => t.href))];
@@ -60,8 +62,8 @@ const portal = (p) => /^\/(admin|staff|owner|investor|account|trip|settings)(\/|
 // the portal's own pages; for a visitor the public site, two pages of each kind (a car, a deal, a city)
 const mine = (p) => (who === 'public' ? !portal(p) : p === home || p.startsWith(`${home}/`) || p.startsWith(`${home}?`)) && !/^\/(api|auth|_next|internal|og)\b|sign-?out|logout|\.(pdf|xml|txt|csv|ics|zip|png|jpg|webp|svg|vcf|pkpass)(\?|$)|\/(pdf|file|download|export|print)\b/i.test(p);
 const kind = (p) => { const [a, q = ''] = pattern(p.split('#')[0]).replace(/\/S-\d+/, '/:n').split('?'); const tab = /(?:^|&)(tab|view)=[^&]*/.exec(p.split('?')[1] ?? '')?.[0] ?? ''; return who === 'public' ? a.split('/').slice(0, 2).join('/') + (a.split('/').length > 2 ? `/x${a.split('/').length}` : '') : a + (tab || (q.includes('q=') ? '?q' : '')); };
-const seen = new Map(); const room = who === 'public' ? 2 : 1; const pressed = new Map();
-const add = (h) => { let u; try { u = new URL(h, page.url()); } catch { return; } const p = u.pathname + u.search; if (u.origin === SITE && mine(p) && (seen.get(kind(p)) ?? 0) < room) queue.push(p); };
+const seen = new Map(); const roomOf = (k) => (who === 'public' && /\/x\d+$/.test(k) ? 2 : 1); const pressed = new Map();
+const add = (h) => { let u; try { u = new URL(h, page.url()); } catch { return; } const p = u.pathname + u.search; if (u.origin === SITE && mine(p) && (seen.get(kind(p)) ?? 0) < roomOf(kind(p))) queue.push(p); };
 
 /** text or a button that runs off the right edge, or is cut in its own box without dots */
 const layout = () => page.evaluate(() => {
@@ -89,13 +91,14 @@ async function press(label, k, inDialog) {
 
 let done = 0; filmOn();
 while (queue.length && done < MAX && Date.now() < until) {
-  const path = queue.shift(); const k = kind(path); if ((seen.get(k) ?? 0) >= room) continue; seen.set(k, (seen.get(k) ?? 0) + 1);
+  const path = queue.shift(); const k = kind(path); if ((seen.get(k) ?? 0) >= roomOf(k)) continue; seen.set(k, (seen.get(k) ?? 0) + 1);
   if (done && done % 25 === 0) { await filmOff(); filmOn(); }
   errors = [];
   try {
-    const r = await page.goto(SITE + path); await still(700); const url = new URL(page.url()); const to = url.pathname + url.search;
+    const t0 = Date.now(); const r = await page.goto(SITE + path); if (Date.now() - t0 > 8000) bad(path, `took ${Math.round((Date.now() - t0) / 1000)} s to open`); await still(700); const url = new URL(page.url()); const to = url.pathname + url.search;
     if (r && r.status() >= 400) { bad(path, `answers ${r.status()}`); continue; }
-    if (kind(to) !== k) { if ((seen.get(kind(to)) ?? 0) >= room) continue; seen.set(kind(to), (seen.get(kind(to)) ?? 0) + 1); }
+    if (kind(to) !== k) { if ((seen.get(kind(to)) ?? 0) >= roomOf(kind(to))) continue; seen.set(kind(to), (seen.get(kind(to)) ?? 0) + 1); }
+    await answer(150);
     done++; event({ shown: to }); await page.waitForTimeout(1600);
     const was = await state(page); const w = wrong.exec(was.text); if (w) bad(path, `says "${was.text.slice(Math.max(0, w.index - 40), w.index + 60).replace(/\s+/g, ' ')}"`);
     for (const e of errors) bad(path, `error: ${e}`); for (const e of await layout()) bad(path, e);
@@ -118,5 +121,5 @@ while (queue.length && done < MAX && Date.now() < until) {
   } catch (e) { bad(path, `the walk stopped here: ${String(e.message).split('\n')[0].slice(0, 160)}`); }
 }
 await filmOff(); await Promise.all(smaller); writeFileSync(`${out}/problems.json`, JSON.stringify(problems, null, 1)); await browser.close(); await sql.end();
-console.log(`${who} ${phone ? 'phone' : 'desktop'}: ${done} pages, ${problems.length} problem(s), ${queue.filter((p) => (seen.get(kind(p)) ?? 0) < room).length} left`);
+console.log(`${who} ${phone ? 'phone' : 'desktop'}: ${done} pages, ${problems.length} problem(s), ${queue.filter((p) => (seen.get(kind(p)) ?? 0) < roomOf(kind(p))).length} left`);
 process.exit(done ? 0 : 1);
