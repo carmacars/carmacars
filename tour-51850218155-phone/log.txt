@@ -9,3 +9,18 @@ typing-renter-3-upright: the box was at {"x":201,"y":580.3333161671957,"ok":true
   the app heard: keyboard away; keyboard away; keyboard away; keyboard away; will show at 546, a field false; will show at 546, a field false; did show at 546, a field true; did show at 546, a field true
 renter: signed in
 22:16:43 renter 1/12 /more
+22:17:29 renter 2/12 /trips
+22:17:44 renter 3/12 /trip/S-00001/chat
+22:18:05 renter 4/12 /chat
+22:18:26 renter 5/12 /trip/S-00001
+22:18:42 renter 6/12 /cars
+22:19:29 renter 7/12 /account/profile
+22:19:44 renter 8/12 /account/rewards
+22:20:03 renter 9/12 /trip/S-00001/pay
+22:20:19 renter 10/12 /trip/S-00001/sign
+22:20:33 renter 11/12 /trip/S-00001/check-in
+22:20:46 renter 12/12 /account/documents
+admin: signed in
+typing-admin-1-upright: the box was at {"y":0,"ok":false,"x":0}, is at {"y":0,"x":0,"ok":false} of 874
+  FAIL typing-admin-1-upright: the box stands above the keyboard
+  the app heard: will show at 546, a field false; did show at 546, a field true
