@@ -3,7 +3,7 @@ import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Linking from 'expo-linking';
-import { Platform, Settings } from 'react-native';
+import { Platform, Pressable, Settings } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from '@/app-state';
 import { homeTab, mustChoosePortal } from '@/logic/roles';
@@ -14,6 +14,7 @@ import { useFonts } from 'expo-font';
 import { LockScreen, OfflineBanner, PreviewBar } from '@/ui/shell';
 import { LaunchScreen } from '@/ui/loader';
 import { SiteHeader } from '@/ui/site';
+import { Icon } from '@/ui/icons';
 import { RailFrame } from '@/ui/rail';
 import { useWidgetSync } from '@/widgets/sync';
 import { useShortcuts } from '@/ui/shortcuts';
@@ -81,7 +82,10 @@ function Shell() {
     <>
       <StatusBar style="light" />
       <RailFrame tabs={ready && !(locked && !(preview?.kind === 'public' && preview.locked))}>
-      <Stack screenOptions={({ route }) => ({ title: routeTitle(route.name), headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.displayHeavy }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal',
+      <Stack screenOptions={({ route, navigation }) => ({ title: routeTitle(route.name),
+        // opened from a link with nothing behind it: the bar has the way Home where Back would be
+        ...(navigation.canGoBack() || route.name === 'two-step' ? {} : { headerLeft: () => <Pressable accessibilityRole="button" accessibilityLabel="Home" hitSlop={8} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} onPress={() => router.replace('/')} testID="bar-home"><Icon name="home" size={22} tint={color.white} /></Pressable> }),
+        headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.displayHeavy }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: color.white }, animation: 'default', statusBarStyle: 'light' })}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />

@@ -21,7 +21,7 @@ import { FrameTools } from '@/ui/screen/frame-strip';
 interface Item { label: string; path: string; icon: IconName; /** the word on its tile, where the name is too long */ short?: string; /** where it is, in the search */ in?: string }
 
 const RENTING: Item[] = [{ label: 'How it works', path: '/how-it-works', icon: 'info' }, { label: 'Requirements and coverage', short: 'Requirements', path: '/requirements', icon: 'shield' }, { label: 'Delivery', path: '/delivery', icon: 'truck' },
-  { label: 'Airports', path: '/airport-car-rental', icon: 'plane' }, { label: 'Deals', path: '/deals', icon: 'tag' }, { label: 'FAQ', path: '/faq', icon: 'help' }];
+  { label: 'Areas', path: '/car-rental', icon: 'map' }, { label: 'Airports', path: '/airport-car-rental', icon: 'plane' }, { label: 'Deals', path: '/deals', icon: 'tag' }, { label: 'FAQ', path: '/faq', icon: 'help' }];
 const COMPANY: Item[] = [{ label: 'Contact us', path: '/contact', icon: 'phone' }, { label: 'About', path: '/about', icon: 'home' }, { label: 'List your car', path: '/list-your-car', icon: 'car' }, { label: 'Careers', path: '/careers', icon: 'briefcase' }, { label: 'Guides', path: '/guides', icon: 'book' }];
 const POLICIES: Item[] = [{ label: 'Terms of use', path: '/terms', icon: 'file' }, { label: 'Privacy policy', path: '/privacy', icon: 'lock' }, { label: 'Cancellation policy', path: '/cancellation-policy', icon: 'calendar' }];
 

@@ -206,6 +206,8 @@ function tidy(doc: PageDoc): { list: PageBlock[]; last: Array<{ title: string; b
       last.push({ title: b.text, blocks: inside }); continue;
     }
     if (home && b.t === 'h' && next?.t === 'reviews' && !next.items.length) { i++; continue; }
+    // the places served are a list for search engines (two rows of 20 pills); the app has them under More, Areas
+    if (home && b.t === 'h' && next?.t === 'links' && next.items.some((x) => x.to === '/car-rental')) { while (B[i + 1]?.t === 'links') i++; continue; }
     // "How it works", its sentence, then the link "The full walkthrough": the link goes up beside the title when it is short
     const at = next?.t === 'links' ? i + 1 : home && (next?.t === 'p' || next?.t === 'facts') && B[i + 2]?.t === 'links' ? i + 2 : -1;
     const l = at > 0 ? B[at] as Extract<PageBlock, { t: 'links' }> : null;
