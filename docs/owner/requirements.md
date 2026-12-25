@@ -15596,3 +15596,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.
 - Proof: migration 7696, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts
 - Test: supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts
+
+### REQ-1393 Plates covered automatically on every new photo, by our own server (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 7 2026 07:49 UTC (Abbas; the gap was found Dec 25 while the live photos were covered by hand)
+- Owner: "Are the photos being done as cutouts in the exact angles that the sample photos are in with the license plates being removed?"
+- Found: since Dec 7 no AI answers for photos (REQ-836), so the automatic plate check asked nobody and covered nothing; a partner car's photo was never checked (6220); the cover left a close-up plate partly readable; a phone photo lost the mark that says which way is up, so it showed on its side.
+- Rule: the plates on every new photo are found by our own server, with no paid or outside service, and blurred so that nothing can be read at any size. The photo as it was is kept privately, nothing is deleted, Undo works, and a finder that is down never blocks an upload. A partner car's photo stays public at once (Dec 5) and is covered right after it is copied. Photos already on the site are not changed by this.
+- Rule: a phone photo is stored upright, or keeps its turn, on every way in.
+- Proof: infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)
+- Test: web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block)
+- Done when: on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.
+- Live check: sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder') and not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')

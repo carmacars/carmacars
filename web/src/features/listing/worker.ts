@@ -871,7 +871,8 @@ export async function plateAuto(d: Pick<WorkerDeps, 'findPlates' | 'plateAutoApp
   const W = img.width, H = img.height;
   // the finder's boxes are the plates themselves: covered whole, however large (cap false)
   blurPlates(img, dec.boxes, { cap: false });
-  const tag = j.id.replace(/-/g, '').slice(0, 6);
+  // a new name on every try: a second try after a lost answer must never remove the files the first one saved
+  const tag = crypto.randomUUID().slice(0, 6);
   const name = (m.source.split('/').pop() ?? 'photo').replace(/\.\w+$/, '').replace(/-[acp][0-9a-f]{6}(-\d+)?$/, '').replace(/[^\w-]+/g, '-').slice(0, 80) || 'photo';
   const path = `vehicles/${m.vehicle_id}/${name}-a${tag}.jpg`;
   const main = encodeJpeg(img, 90);

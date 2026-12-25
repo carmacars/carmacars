@@ -281,16 +281,21 @@ export function blurPlates(img: Rgba, boxes: readonly NBox[], o: { pad?: number;
       for (let y = by; y < Math.min(h, by + blk); y++) for (let x = bx; x < Math.min(w, bx + blk); x++) { const t = (y * w + x) * 3; buf[t] = s0 / n; buf[t + 1] = s1 / n; buf[t + 2] = s2 / n; }
     }
     // then smoothed so it reads as a blur, not as squares
-    const rad = Math.max(2, Math.round(blk * 0.8)), tmp = new Float32Array(Math.max(w, h) * 3);
-    for (let pass = 0; pass < 3; pass++) {
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) { let s0 = 0, s1 = 0, s2 = 0, n = 0; for (let k = Math.max(0, x - rad); k <= Math.min(w - 1, x + rad); k++) { const t = (y * w + k) * 3; s0 += buf[t]!; s1 += buf[t + 1]!; s2 += buf[t + 2]!; n++; } tmp[x * 3] = s0 / n; tmp[x * 3 + 1] = s1 / n; tmp[x * 3 + 2] = s2 / n; }
-        for (let x = 0; x < w; x++) { const t = (y * w + x) * 3; buf[t] = tmp[x * 3]!; buf[t + 1] = tmp[x * 3 + 1]!; buf[t + 2] = tmp[x * 3 + 2]!; }
+    // (a running sum along each row and column, so a plate that fills the photo costs no more a pixel than a small one)
+    const rad = Math.max(2, Math.round(blk * 0.8)), line = new Float32Array(Math.max(w, h));
+    const smooth = (start: number, step: number, len: number) => {
+      let sum = 0, n = 0;
+      for (let k = 0; k < Math.min(rad, len); k++) { sum += buf[start + k * step]!; n++; }
+      for (let x = 0; x < len; x++) {
+        if (x + rad < len) { sum += buf[start + (x + rad) * step]!; n++; }
+        if (x - rad > 0) { sum -= buf[start + (x - rad - 1) * step]!; n--; }
+        line[x] = sum / n;
       }
-      for (let x = 0; x < w; x++) {
-        for (let y = 0; y < h; y++) { let s0 = 0, s1 = 0, s2 = 0, n = 0; for (let k = Math.max(0, y - rad); k <= Math.min(h - 1, y + rad); k++) { const t = (k * w + x) * 3; s0 += buf[t]!; s1 += buf[t + 1]!; s2 += buf[t + 2]!; n++; } tmp[y * 3] = s0 / n; tmp[y * 3 + 1] = s1 / n; tmp[y * 3 + 2] = s2 / n; }
-        for (let y = 0; y < h; y++) { const t = (y * w + x) * 3; buf[t] = tmp[y * 3]!; buf[t + 1] = tmp[y * 3 + 1]!; buf[t + 2] = tmp[y * 3 + 2]!; }
-      }
+      for (let x = 0; x < len; x++) buf[start + x * step] = line[x]!;
+    };
+    for (let pass = 0; pass < 3; pass++) for (let c = 0; c < 3; c++) {
+      for (let y = 0; y < h; y++) smooth(y * w * 3 + c, 3, w);
+      for (let x = 0; x < w; x++) smooth(x * 3 + c, w * 3, h);
     }
     // laid over the photo through the rounded, soft-edged mask
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {

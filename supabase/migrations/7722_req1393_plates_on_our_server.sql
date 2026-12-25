@@ -15,6 +15,8 @@ end $$;
 
 -- 1
 update program_settings set plate_auto_cover_min = 25 where plate_auto_cover_min = 55;
+-- the checks waiting since Dec 7 (own photos, still private) carry the old value
+update listing_jobs set input = jsonb_set(input, '{plate,cover_min}', '25') where kind = 'plate_auto' and status in ('queued', 'running') and input #>> '{plate,cover_min}' = '55';
 comment on column program_settings.plate_auto_cover_min is 'Automatic plate check: the score (0 to 100) from which a plate found by our own server is covered; a lower one is left for a person (7722)';
 comment on column program_settings.plate_auto_clear_min is 'Not used since 7722: our own plate finder answers where the plates are, not how sure it is that there is none';
 
@@ -38,7 +40,7 @@ create function public.server_partner_plates_claim(p_limit integer default 4) re
 language sql volatile security definer set search_path = public, app, pg_temp as $$
   with due as (
     select ph.id from vehicle_photos ph
-     where ph.plate_auto ->> 'decision' = 'waiting' and ph.replaced_at is null and ph.processed_path is not null and ph.status in ('processed', 'approved')
+     where ph.plate_auto ->> 'decision' = 'waiting' and ph.plate_checked_by is null and ph.replaced_at is null and ph.processed_path is not null and ph.status in ('processed', 'approved')
        and coalesce((app.settings()).plate_auto_enabled, false)
        and coalesce((ph.plate_auto ->> 'asked_at')::timestamptz, '-infinity') < now() - interval '10 minutes'
      order by (ph.plate_auto ->> 'asked_at')::timestamptz nulls first, ph.created_at
@@ -58,10 +60,26 @@ select pg_temp.patch_fn('app.plate_auto_apply(jsonb)'::regprocedure, 'if ph.plat
 select pg_temp.patch_fn('app.plate_auto_apply(jsonb)'::regprocedure, 'mime_type = ''image/jpeg'', uncovered_path =',
   'mime_type = ''image/jpeg'', original_path = case when original_path like ''partners/%'' then coalesce(nullif(p ->> ''uncovered_path'', ''''), original_path) else original_path end, uncovered_path =');
 
+-- a plate covered by hand on a partner's photo: the same (its public file is gone, and the weekly file check dropped the photo)
+select pg_temp.patch_fn('app.photo_plate_record(uuid,jsonb)'::regprocedure, '  if v_carma then',
+  '  update vehicle_photos set original_path = uncovered_path where id = (p ->> ''photo'')::uuid and plate_status = ''covered'' and original_path like ''partners/%'' and uncovered_path is not null;
+  if v_carma then');
+-- "Use the original" on such a photo keeps the covered one: the private copy is never shown
+select pg_temp.patch_fn('app.review_listing_pre0070(uuid,uuid,boolean,jsonb,text)'::regprocedure, '''use_original'' then ph.original_path else',
+  '''use_original'' and ph.original_path not like ''%/uncovered/%'' then ph.original_path else');
+-- the jobs that read a public file and write it back leave a waiting photo alone: they could put back a file the cover just removed
+select pg_temp.patch_fn('public.server_partner_photos_oversized(integer)'::regprocedure, 'and replaced_at is null and', 'and replaced_at is null and coalesce(plate_auto ->> ''decision'', '''') <> ''waiting'' and');
+select pg_temp.patch_fn('app.photo_meta_due(integer)'::regprocedure, 'where ph.processed_path is not null', 'where ph.processed_path is not null and coalesce(ph.plate_auto ->> ''decision'', '''') <> ''waiting''');
+-- a waiting photo makes the five-minute listing job due, also when nothing else is
+select pg_temp.patch_fn('app.server_jobs_due_pre0910()'::regprocedure, '  return j;',
+  '  if exists (select 1 from vehicle_photos ph where ph.plate_auto ->> ''decision'' = ''waiting'' and ph.plate_checked_by is null and ph.replaced_at is null and ph.processed_path is not null) then j := j || jsonb_build_object(''listing'', true); end if;
+  return j;');
+
 -- 3
 select pg_temp.patch_fn('app.photo_plate_auto_undo(uuid,jsonb)'::regprocedure, '  if ph.plate_status = ''covered'' then',
   '  if exists (select 1 from vehicles v where v.id = ph.vehicle_id and v.supply_type = ''partner'') then v_to := ''not_visible''; end if;
   if ph.plate_status = ''covered'' then');
 
--- the default last: it locks the table
+-- the table changes last: they lock the table
+create index if not exists vehicle_photos_plate_waiting on vehicle_photos (created_at) where plate_auto ->> 'decision' = 'waiting';
 alter table program_settings alter column plate_auto_cover_min set default 25;

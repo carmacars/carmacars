@@ -128,6 +128,8 @@ create temp table rpa_pp as select id, original_path as path from vehicle_photos
 -- a partner photo stored before 7722 has no mark
 update vehicle_photos set plate_auto = null where id = (select id from rpa_pp where path like '%/b.jpg');
 select test.ok('a new partner photo is public while it waits for the plate check', (select is_public and plate_status = 'not_visible' and plate_auto ->> 'decision' = 'waiting' from vehicle_photos where id = (select id from rpa_pp where path like '%/a.jpg')));
+select test.ok('a waiting photo makes the listing job due', (public.server_jobs_due() ->> 'listing')::boolean);
+select test.ok('the jobs that write a public file back leave a waiting photo alone', not public.photo_meta_due(500) ? 'partners/rpa/a.jpg');
 create temp table rpa_claim as select c from jsonb_array_elements(public.server_partner_plates_claim(20)) c;
 select test.eq('the check is given the new photo only, never one stored before', (select string_agg(c ->> 'source', ',') from rpa_claim where c ->> 'source' like 'partners/rpa/%'), 'partners/rpa/a.jpg');
 select test.eq('and not twice at the same time', (select count(*) from jsonb_array_elements(public.server_partner_plates_claim(20)) c where c ->> 'source' like 'partners/rpa/%'), 0::bigint);
@@ -138,6 +140,9 @@ select test.eq('still public, and its original is the private copy (never looked
   (select concat_ws('/', plate_status, is_public, original_path like '%/uncovered/a.jpg', original_path = uncovered_path) from vehicle_photos where id = (select id from rpa_pp where path like '%/a.jpg')), 'covered/t/t/t');
 select app.photo_plate_auto_undo(test.id('rpa_fleet'), jsonb_build_object('photo', (select id from rpa_pp where path like '%/a.jpg'), 'to', 'unchecked', 'processed_path', 'vehicles/' || test.id('vehicle:rpa_pcar') || '/a-u000001.jpg'));
 select test.eq('undo keeps it public, and it is not covered by itself again', (select concat_ws('/', plate_status, is_public, plate_auto ->> 'undone') from vehicle_photos where id = (select id from rpa_pp where path like '%/a.jpg')), 'not_visible/t/true');
+select app.photo_plate_record(test.id('rpa_fleet'), jsonb_build_object('photo', (select id from rpa_pp where path like '%/b.jpg'), 'status', 'covered', 'style', 'blur', 'boxes', '[{"x": 0.4, "y": 0.6, "w": 0.2, "h": 0.08}]'::jsonb,
+  'processed_path', 'vehicles/' || test.id('vehicle:rpa_pcar') || '/b-c000001.jpg', 'uncovered_path', 'vehicles/' || test.id('vehicle:rpa_pcar') || '/uncovered/b.jpg', 'variants', '[]'::jsonb));
+select test.ok('covered by hand: the same, so the weekly file check does not drop it', (select original_path like '%/uncovered/b.jpg' from vehicle_photos where id = (select id from rpa_pp where path like '%/b.jpg')));
 select test.throws('only the server takes the photos to check', 'set local role authenticated; select public.server_partner_plates_claim(1)', 'permission denied');
 
 -- ---------------------------------------------------------------- 5. off
