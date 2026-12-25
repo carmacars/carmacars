@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     try {
       // today and yesterday only: the workflow fills the rest of the month
       const now = new Date();
-      const days = [new Date(now.getTime() - 24 * 3600_000), now].map((d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d));
+      const days = [new Date(now.getTime() - 24 * 3600_000), now].map((d) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d));
       const u = await cloudflareUsage({ token, account, now, days: [...new Set(days)] });
       if (u.days.length) await rpc('server_usage_record', { p: { source: 'cloudflare', days: u.days } as unknown as Json }, SR);
       cloudflare = { days: u.days.length, unavailable: u.unavailable };

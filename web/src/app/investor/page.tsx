@@ -23,7 +23,7 @@ export const metadata = pageMeta({ title: HOME.title, path: '/investor', noindex
 const c = (n: number) => money(n, { cents: true });
 const day = (s: string) => when(`${s}T12:00:00Z`, false);
 const month = (s: string) => new Intl.DateTimeFormat('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${s.slice(0, 10)}T12:00:00Z`));
-const torontoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const torontoToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 // Home (07-investor.md section 2; r27 portals: what needs the investor first, above the numbers): what needs the investor, then their own money: invested, paid, next payment, the
 // schedule and the growth of their account, from their own records only (investor_read home and statements). Nothing about

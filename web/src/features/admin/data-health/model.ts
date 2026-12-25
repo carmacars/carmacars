@@ -27,7 +27,7 @@ export function fixedWords(fixed: Record<string, number> | null | undefined): st
 /** "Checked 3:23 am" today, "Checked yesterday, 3:23 am", else the day; Toronto time. */
 export function checkedWords(iso: string, now = new Date()): string {
   const at = new Date(iso);
-  const day = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  const day = (d: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
   const time = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(at).replace(/\./g, '').replace(/\s+/g, ' ');
   if (day(at) === day(now)) return `Checked ${time}`;
   if (day(at) === day(new Date(now.getTime() - 86400_000))) return `Checked yesterday, ${time}`;

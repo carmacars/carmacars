@@ -42,7 +42,7 @@ async function handle(req: Request): Promise<Response> {
   }
   // REQ-1340: a supplier's quote is a seller's paper like a receipt: the same people, daily allowance and record, another question
   const quote = body?.purpose === 'quote_read';
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date());
   if (quote) {
     const o = await ocrRead(image, { psm: 6 });
     if (o && quoteAccepted(readQuote(o.text, { today }))) {

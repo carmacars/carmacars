@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { DAYS, MONTHS, addDays, diffDays, dow, longDate, shortDate } from '@/lib/dates';
+import { DAYS, MONTHS, addDays, diffDays, dow, longDate, shortDate, realDay, torontoToday } from '@/lib/dates';
 import { dayState, partText, type Block } from './availability';
 import { CAL } from './date-copy';
 
@@ -27,7 +27,12 @@ export interface CalendarProps {
 
 const ym = (s: string, n: number) => { let y = +s.slice(0, 4); let m = +s.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return `${y}-${String(m + 1).padStart(2, '0')}`; };
 
-export function Calendar({ months = 1, min, today, blocks = [], from = '', to = '', maxDays, legend = true, max = '', single = false, bare = false, start = '', onChange }: CalendarProps) {
+export function Calendar({ months = 1, blocks = [], maxDays, legend = true, single = false, bare = false, onChange, ...given }: CalendarProps) {
+  // REQ-1343 (Dec 25): a day that is not YYYY-MM-DD (12/25/2026, as Chrome 110 to 112 write it) made a month of NaN days and
+  // took the whole page down. Such a day counts as not given.
+  const day = (s?: string) => (realDay(s) ? s : '');
+  const today = day(given.today) || torontoToday(), min = day(given.min) || today;
+  const from = day(given.from), to = day(given.to), max = day(given.max), start = day(given.start);
   const sel = { from, to };
   const [focusState, setFocus] = useState(from || start || min);
   const [view, setView] = useState((from || start || min).slice(0, 7));
