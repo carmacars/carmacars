@@ -12996,7 +12996,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 05:03 UTC (the owner)",
   "done_when": "he has seen the side by side picture, and every car has a draft set with a count of done, needs a better photo, and missing angles.",
-  "reason": "migrations/7760_req1388_photo_hide_move.sql; web/src/features/listing/PhotoViews.tsx (hide, move and links). The draft sets: GAP",
+  "reason": "migrations/7760_req1388_photo_hide_move.sql; web/src/features/listing/PhotoViews.tsx (hide, move and links). Hide checked live Dec 25 2026 21:40 UTC (5z18): photos of a wrong car hidden on the Listing tab are gone from the public car pages; the move is not checked liv...",
   "test": "supabase/tests/99_r48_plates_present.sql (REQ-1388, hide, move and links). The draft sets: GAP"
  },
  {

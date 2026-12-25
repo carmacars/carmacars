@@ -15799,7 +15799,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: edit real photos with code (free background removal, plate removal, the site's own showroom). Never invent an angle, part or colour, never hide damage, keep every original, never replace a better live photo. Results are drafts until approved.
 - Rule (hide and move, Dec 25): an Admin hides a car's photo from every public place without deleting it and shows it again, and moves a photo filed on the wrong car to the right one: on the car's Listing tab (site and app) and with the Admin connector (photo_hide, photo_move). The connector's photo links work for partner cars.
 - Not built: a check at upload that the photo's colour and model match the car. No photo goes to an AI model (REQ-836 follow-up, Dec 7: PHOTO_PURPOSES in web/src/integrations/ai/chain.ts), only to the Gemini studio by hand, so nothing can look at a photo by itself.
-- Proof: supabase/migrations/7760_req1388_photo_hide_move.sql; web/src/features/listing/PhotoViews.tsx (hide, move and links). The draft sets: GAP
+- Proof: supabase/migrations/7760_req1388_photo_hide_move.sql; web/src/features/listing/PhotoViews.tsx (hide, move and links). Hide checked live Dec 25 2026 21:40 UTC (5z18): photos of a wrong car hidden on the Listing tab are gone from the public car pages; the move is not checked live yet. The draft sets: GAP
 - Test: supabase/tests/99_r48_plates_present.sql (REQ-1388, hide, move and links). The draft sets: GAP
 - Done when: he has seen the side by side picture, and every car has a draft set with a count of done, needs a better photo, and missing angles.
 
