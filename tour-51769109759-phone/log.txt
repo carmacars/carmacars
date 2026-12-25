@@ -55,3 +55,16 @@ cs: signed in
 11:24:30 cs 12/12 /s?path=%2Fstaff%2Fscorecard
 owner: signed in
 11:24:50 owner 1/12 /more
+11:25:28 owner 2/12 /owner
+11:25:45 owner 3/12 /owner/bookings
+11:25:59 owner 4/12 /owner/money
+11:26:13 owner 5/12 /chat
+11:26:31 owner 6/12 /owner/vehicles
+11:27:02 owner 7/12 /owner/statements
+11:27:15 owner 8/12 /owner/invoices
+11:27:26 owner 9/12 /owner/documents
+11:27:37 owner 10/12 /owner/payouts
+11:27:48 owner 11/12 /owner/vehicles/add
+11:27:58 owner 12/12 /owner/guide
+field: signed in
+11:28:33 field 1/12 /more
