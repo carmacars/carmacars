@@ -19410,7 +19410,11 @@
     "live_checks": [
       "sql select exists (select 1 from pg_trigger where tgname = 'renters_request_to_instant' and tgenabled <> 'D')",
       "sql select bool_and((x.j ->> 'complete')::boolean = not exists (select 1 from jsonb_array_elements(x.j -> 'items') i where not (i ->> 'done')::boolean)) from (select app.profile_missing(r.id) as j from renters r order by r.created_at desc limit 100) x",
-      "sql select not exists (select 1 from sms_templates where code = 'renter_request_received' and body not like '%instant booking%')"
+      "sql select not exists (select 1 from sms_templates where code = 'renter_request_received' and body not like '%instant booking%')",
+      "sql select exists (select 1 from booking_events e where e::text like '%request_to_instant%')",
+      "sql select not exists (select 1 from bookings b where b.status = 'requested' and b.booking_type = 'standard' and b.bill_to = 'renter' and not coalesce(b.is_placeholder, false) and b.pickup_at > now() and not app.booking_is_test(b.id) and app.renter_profile_complete(b.renter_id) and not exists (select 1 from booking_offers o where o.booking_id = b.id))",
+      "sql select not exists (select 1 from bookings b where b.status = 'requested' and b.booking_type = 'standard' and b.bill_to = 'renter' and not coalesce(b.is_placeholder, false) and b.pickup_at > now() and not app.booking_is_test(b.id) and app.vehicle_instant_ok(b.vehicle_id) and app.vehicle_is_available(b.vehicle_id, b.pickup_at, b.return_at, b.id) and cardinality(app.licence_gate(b.id)) = 0 and (app.instant_book_check(b.renter_id) ->> 'eligible')::boolean and not exists (select 1 from booking_offers o where o.booking_id = b.id))",
+      "sql select exists (select 1 from bookings b where b.status = 'requested' and b.booking_type = 'standard' and b.bill_to = 'renter' and not coalesce(b.is_placeholder, false) and b.pickup_at > now() and not app.booking_is_test(b.id))"
     ]
   },
   {
