@@ -112,7 +112,7 @@ insert into test.sl select 'claim3', public.server_pdf_jobs_claim('sl-worker', 1
 select public.server_pdf_job_fail((test.slv('claim3') #>> '{0,id}')::uuid, 'still broken');
 select test.eq('jobs: after the last attempt the job is failed and an Admin gets a task',
   (select status from pdf_jobs where id = (test.slv('claim3') #>> '{0,id}')::uuid) || '/'
-  || (select count(*) from tasks where task_type = 'signed_copy_failed' and related_id = (test.slv('claim3') #>> '{0,id}')::uuid and queue = 'admin'), 'failed/1');
+  || (select count(*) from tasks where task_type = 'signed_copy_failed' and related_id = (test.slv('claim3') #>> '{0,id}')::uuid and queue = 'tech'), 'failed/1');
 select test.eq('jobs: the job calls are the server''s only',
   has_function_privilege('authenticated', 'public.server_pdf_jobs_claim(text, integer)', 'execute') || '/' || has_function_privilege('anon', 'public.server_open_by_content(uuid, text[])', 'execute')
   || '/' || has_function_privilege('service_role', 'public.server_pdf_jobs_claim(text, integer)', 'execute'), 'false/false/true');

@@ -72,7 +72,7 @@ select test.eq('2 one escalation only: one To do, one bug report with the eviden
                  (select count(*) from app_events e where e.entity_id = i.id and e.payload ->> 'rule' = 'self_heal_escalated'))
      from heal_incidents i where i.fingerprint = 'site_error:/heal-b'), '1|1|1');
 select test.eq('2 the To do and the bug report point at the incident',
-  (select (t.queue = 'admin' and t.priority = 'high' and t.id = i.todo_id) and b.id = i.bug_report_id and b.happened like 'Self-healing incident #%'
+  (select (t.queue = 'tech' and t.priority = 'high' and t.id = i.todo_id) and b.id = i.bug_report_id and b.happened like 'Self-healing incident #%'
      from heal_incidents i join tasks t on t.id = i.todo_id join bug_reports b on b.id = i.bug_report_id where i.fingerprint = 'site_error:/heal-b'), true);
 select test.eq('2 the failing fix counts its failure', (select format('%s/%s', failures, consecutive_failures) from heal_playbooks where key = 'test.heal-b1'), '1/1');
 
