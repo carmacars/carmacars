@@ -84,7 +84,7 @@ select app.door(test.id('lic_admin'), 'aal2', 'admin_do', 'licence_settings', '{
 select test.lic_read('LIC-4', 'lic_walt', '{"side": "licence_back", "source": "barcode", "quality": "ok", "first_name": "Lic", "last_name": "Walt", "date_of_birth": "1990-05-05",
   "licence_number": "W1234-56789-00505", "licence_class": "G", "expires_on": "2033-05-05", "issuer": "ON"}'::jsonb);
 select test.eq('one side read: nothing approved yet', (select count(*) from verification_uploads where booking_id = test.id('booking:LIC-4') and status = 'approved'), 0::bigint);
-select test.lic_read('LIC-4', 'lic_walt', '{"side": "licence_front", "source": "vision", "quality": "ok", "first_name": "Lic", "last_name": "Walt", "date_of_birth": "1990-05-05", "licence_number": "W1234-56789-00505", "licence_class": "G", "expires_on": "2033-05-05", "issuer": "ON", "model": "fake"}'::jsonb);
+select test.lic_read('LIC-4', 'lic_walt', '{"side": "licence_front", "source": "vision", "quality": "ok", "first_name": "Lic", "last_name": "Walt", "date_of_birth": "1990-05-05", "licence_number": "W1234-56789-00505", "licence_class": "G", "issued_on": "2028-05-05", "expires_on": "2033-05-05", "issuer": "ON", "model": "fake"}'::jsonb);
 select test.eq('REQ-1377: both sides read and every check passing: approved by the website, in nobody''s name',
   (select count(*) || '/' || bool_and(reviewed_by is null and auto_approved_at is not null)::text from verification_uploads where booking_id = test.id('booking:LIC-4') and status = 'approved'), '2/true');
 select app.door(test.id('lic_admin'), 'aal2', 'admin_do', 'licence_settings', '{"auto_approve": false}');
@@ -201,7 +201,7 @@ begin
 end $$;
 -- a renter with the three photos in and both sides read; p changes what the front says
 create or replace function test.lic_id(p_n text, p_front jsonb default '{}') returns void language plpgsql as $$
-declare v jsonb := '{"quality": "ok", "source": "vision", "first_name": "Lic", "last_name": "Idee", "full_name": "Lic Idee", "date_of_birth": "1990-05-05", "licence_number": "I1234-56789-00505", "licence_class": "G", "expires_on": "2033-05-05", "issuer": "ON"}';
+declare v jsonb := '{"quality": "ok", "source": "vision", "first_name": "Lic", "last_name": "Idee", "full_name": "Lic Idee", "date_of_birth": "1990-05-05", "licence_number": "I1234-56789-00505", "licence_class": "G", "issued_on": "2028-05-05", "expires_on": "2033-05-05", "issuer": "ON"}';
 begin
   perform test.mk_renter(p_n);
   perform test.mk_vehicle('CAR' || p_n, 'lic_olga');
@@ -474,11 +474,45 @@ select test.eq('REQ-1377: a back that shows another licence is for a person', ap
 select test.lic_id('LC4');
 select app.review_verification_upload(test.id('up:LC4f'), test.id('lic_admin'), false, 'The card looks changed');
 select test.eq('REQ-1377: a person may reject a photo the website approved', (select status || '/' || (auto_approved_at is null) || '/' || (reviewed_by = test.id('lic_admin')) from verification_uploads where id = test.id('up:LC4f')), 'rejected/true/true');
+-- what a separate review broke (Dec 25): each of these was approved, or stayed approved, by the first version
+select test.lic_up('LC4', 'licence_front', 'LC4f2');
+select test.lic_read('LC4', 'LC4', '{"side": "licence_front", "quality": "ok", "source": "vision", "first_name": "Lic", "last_name": "Idee", "full_name": "Lic Idee", "date_of_birth": "1990-05-05", "licence_number": "I1234-56789-00505", "licence_class": "G", "issued_on": "2028-05-05", "expires_on": "2033-05-05", "issuer": "ON"}');
+select test.eq('REQ-1377: a person refused a photo of this driver: the same card sent again waits for a person',
+  (select status from verification_uploads where id = test.id('up:LC4f2')) || '/' || app.licence_auto_fits(test.id('booking:LC4'), test.id('driver:LC4'))::text, 'submitted/true');
+select test.lic_id('LD1', '{"issued_on": null}'), test.lic_id('LD2', '{"issued_on": "2033-03-05"}');
+select test.eq('REQ-1377: a front without its issue date, or a temporary paper, is for a person', test.lic_auto('LD1') || ' ' || test.lic_auto('LD2'), 'pending/0/false/0 pending/0/false/0');
+update program_settings set licence_auto_approve = false;
+select test.lic_id('LD3');
+update program_settings set licence_auto_approve = true;
+update licence_reads set source = 'vision' where booking_id = test.id('booking:LD3') and side = 'licence_back';
+select test.eq('REQ-1377: a back whose barcode was not read is for a person', app.licence_auto_approve(test.id('booking:LD3'), test.id('driver:LD3')), false);
+select test.lic_id('LD4'), test.lic_id('LD5'), test.lic_id('LD6'), test.lic_id('LD7');
+update licence_reads set issuer = 'QC' where booking_id = test.id('booking:LD4');
+update licence_reads set last_name = 'Other' where booking_id = test.id('booking:LD5') and side = 'licence_front';
+select app.licence_auto_recheck(now());
+select test.eq('REQ-1377: read again as another province or another name on the front: taken back', test.lic_auto('LD4') || ' ' || test.lic_auto('LD5') || ' ' || test.lic_auto('LD6'), 'pending/0/false/0 pending/0/false/0 pending/2/false/2');
+-- the face matched early, then the driver's name changes: at once, without a sweep
+select app.review_verification_upload(test.id('up:LD6s'), test.id('lic_admin'), true, null);
+select test.ok('REQ-1377: the face matched by a person: the driver is verified', test.lic_state('LD6') like '%/3/true');
+update booking_drivers set full_name = 'Someone Else' where booking_id = test.id('booking:LD6');
+select test.eq('REQ-1377: another name on the booking after that: verified no more, the licence waits for a person', (select (identity_verified_on is not null)::text from booking_drivers where booking_id = test.id('booking:LD6'))
+  || '/' || (select count(*) from verification_uploads where booking_id = test.id('booking:LD6') and status = 'approved' and kind <> 'selfie'), 'false/0');
+-- another booking of the same driver: a website approval there verifies nobody here
+select test.mk_vehicle('CARLD8', 'lic_olga');
+select test.mk_booking('LD8', 'CARLD8', 'LD7', '2031-09-02 10:00', '2031-09-05 10:00', 'confirmed');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band, licence_expiry)
+values (test.id('booking:LD8'), test.id('driver:LD7'), 'renter', 'Lic Test Idee', date '1990-05-05', 41, '26_plus', date '2033-05-05');
+insert into documents (id, kind, title, storage_bucket, storage_path, mime_type, retention, booking_id)
+values (test.id('doc:LD8s'), 'face_photo', 'selfie', 'identity', 'lic/LD8s', 'image/jpeg', 'id_face_90d', test.id('booking:LD8'));
+insert into verification_uploads (id, booking_id, driver_id, kind, document_id) values (test.id('up:LD8s'), test.id('booking:LD8'), test.id('driver:LD7'), 'selfie', test.id('doc:LD8s'));
+select app.review_verification_upload(test.id('up:LD8s'), test.id('lic_admin'), true, null);
+select app.booking_driver_verify_sync(test.id('booking:LD7')), app.booking_driver_verify_sync(test.id('booking:LD8'));
+select test.eq('REQ-1377: a selfie approved on one booking and a website approval on another verify nobody', (select string_agg((identity_verified_on is not null)::text, '/') from booking_drivers where driver_id = test.id('driver:LD7')), 'false/false');
 select test.throws('REQ-1377: nobody can mark a selfie as approved by the website', $$update verification_uploads set status = 'approved', auto_approved_at = now() where id = test.id('up:LB1s')$$, 'verification_uploads_auto');
 select test.lic_job('LA1');
 select test.eq('REQ-1377: the handover asks only for the face', test.lic_door('licence_review', 'LA1') ->> 'face_only', 'true');
 select test.eq('REQ-1377: the same face at the car settles it', (test.lic_door('licence_approve_all', 'LA1') ->> 'approved') || ' ' || test.lic_state('LA1'), '1 verified/3/true');
-select test.ok('REQ-1377: the server''s only', not has_function_privilege('authenticated', 'app.licence_auto_approve(uuid, uuid)', 'execute') and not has_function_privilege('anon', 'app.licence_auto_recheck(timestamptz)', 'execute'));
+select test.ok('REQ-1377: the server''s only', not has_function_privilege('authenticated', 'app.licence_auto_approve(uuid, uuid)', 'execute') and not has_function_privilege('anon', 'app.licence_auto_recheck(timestamptz, uuid)', 'execute'));
 
 -- ================================================================ REQ-1377 (7671): a To do reaches an Admin only with a written reason
 select test.throws('REQ-1377: an Admin rule without a reason is refused', $$insert into task_rules (task_type, queue, title, auto_close, auto_close_note) values ('zz_new_kind', 'admin', 'x', 'person', 'x')$$, 'task_rules_admin_says_why');
