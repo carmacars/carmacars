@@ -12719,3 +12719,14 @@ insert into academy_lessons (section_id, sort, title, scenes)
 select s.id, coalesce((select max(l.sort) from academy_lessons l where l.section_id = s.id), 0) + 1, 'Good to go or Not yet',
   '[{"caption":"One answer","say":"A check-in job opens with one answer: Good to go, or Not yet with only what is missing and the button that fixes it.","visual":{"kind":"title","heading":"Check-in","text":"Good to go or Not yet"}},{"caption":"Their ID","say":"Compare the person with the licence and their photo, then press It''s a match. Somebody else, or not sure: press Not a match and keep the keys. The office calls you.","visual":{"kind":"rule","heading":"ID","text":"Not sure means keep the keys.","tone":"warn"}},{"caption":"Money","say":"The rental money and deposit show under the answer. Take what is owed with the button beside it.","visual":{"kind":"list","heading":"Under the answer","items":["Rental","Deposit"]}}]'::jsonb
 from academy_sections s where s.slug = 'field-handover' and not exists (select 1 from academy_lessons l where l.section_id = s.id and l.title = 'Good to go or Not yet');
+
+-- Short reminders in sections people already passed: a new lesson never asks them to pass again.
+insert into academy_lessons (section_id, sort, title, scenes)
+select s.id, coalesce((select max(l.sort) from academy_lessons l where l.section_id = s.id), 0) + 1, v.title, v.scenes::jsonb
+from (values
+  ('sales-requests-and-quotes', 'Call back now', '[{"caption":"Call back now","say":"A Call back now To do is urgent. A chat reply is not a call, so phone the person.","visual":{"kind":"rule","heading":"Call back now","text":"Phone them.","tone":"warn"}}]'),
+  ('sales-requests-and-quotes', 'One To do for each visitor', '[{"caption":"One To do","say":"One To do for each visitor names every car they looked at. Settle each car before you close it.","visual":{"kind":"rule","heading":"Visitors","text":"Settle every car it names."}}]'),
+  ('cs-requests', 'Signed with nothing due', '[{"caption":"Nothing due","say":"Signed and nothing left to pay? Open the booking and press Confirm the booking.","visual":{"kind":"rule","heading":"Booking","text":"Press Confirm the booking."}}]')
+) v(slug, title, scenes)
+join academy_sections s on s.slug = v.slug
+where not exists (select 1 from academy_lessons l where l.section_id = s.id and l.title = v.title);
