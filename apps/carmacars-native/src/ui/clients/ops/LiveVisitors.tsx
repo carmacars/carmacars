@@ -295,7 +295,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
           <View style={{ gap: space.xs }}>
             <Small>{detail.visits} visit{detail.visits === 1 ? '' : 's'} in all, {detail.visits_7d} this week{detail.email ? ` · ${detail.email}` : ''}</Small>
             {v.signals.map((s, i) => <Text key={i} style={type.small}><Bold>{s.label}</Bold> {GROUP_WORDS[s.grp ?? ''] ?? ''}{typeof s.weight === 'number' ? `, ${s.weight} points` : ''}{s.why && s.why !== s.label ? `: ${s.why}` : ''}</Text>)}
-            {detail.events.filter((e) => e.kind !== 'page_leave').map((e, i) => (
+            {newestFirst(detail.events.filter((e) => e.kind !== 'page_leave'), 'at').map((e, i) => (
               <Text key={i} style={type.small}>{`${clock(e.at)} ${EVENT_WORDS[e.kind] ?? e.kind}${e.kind === 'page_view' ? ` ${e.page ?? e.path}` : ''}${e.car ? `: ${e.car}` : ''}${e.booking_number ? ` (${e.booking_number})` : ''}${e.pickup ? ` ${e.pickup} to ${e.return}` : ''}${e.detail ? `: ${e.detail}` : ''}`}</Text>))}
           </View>)) : null}
     </View></Appear>

@@ -7,7 +7,8 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Appear, Badge, Button, Card, Check, Chip, H3, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { color, font, space, type } from '@/theme';
-import type { ClientComp } from '../types';
+import type { ClientComp, ClientCtx } from '../types';
+import { ContactButtons } from '../common/contact';
 import { BRAND, NOW_MS, behind, mergeNow, type LiveNow, CAR_HOW, FLEET_STATUS, MAX_BOUNDS, colourOfPerson, countPeople, filtersFor, initials, photoPins, spread, visiblePeople, type PeopleFilter, type PeopleView, PRECISION_WORDS, REFRESH_MS, STAGES, STAGE, TYPE, adminHref, carLabel, celebrationText, clockTo, compactMoney, failedNote, inBounds, intentLine, isLead, isNew, NEW_MS, personLabel, onTheRoad, reasonOf, roleLabel,
   shortAgo, spotlight, staffHref, stageOf, tally, timeLine, verbOf, weekdayClockTo, withoutContact, type Celebration, type Kpi, type MapView, type Pin, type Stage } from './_web';
 import { useApp } from '@/app-state';
@@ -138,7 +139,7 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
       {!tv && portal === 'admin' ? <Lnk label="Open TV mode" onPress={() => ctx.open('/admin/live-map?tv=1')} /> : null}
       {party ? <Appear><View testID="lm-celebration"><Notice tone="ok">{celebrationText(party)}</Notice></View></Appear> : null}
       <NativeMap site={site} hq={view?.hq ?? null} dots={dots} cars={layers.fleet ? cars : []} people={layers.people ? peopleOnMap : []} focus={tv && spots.length ? spotFocus : focus} tv={tv} onSelect={choose} />
-      {!tv && view && !view.failed?.includes('pins') && !pins.length ? <Text testID="lm-empty" style={type.small}>Nobody on the site right now. New visitors appear here by themselves.</Text> : null}
+      {!tv && view && !view.failed?.includes('pins') && !placed.length ? <Text testID="lm-empty" style={type.small}>{!pins.some((x) => x.online) ? 'Nobody on the site right now. New visitors appear here by themselves.' : hidden.size ? 'Nobody to show with these filters.' : `${pins.length} ${pins.length === 1 ? 'person has' : 'people have'} no place on this map.`}</Text> : null}
       {!tv ? (
         <View accessibilityLabel="Layers" style={{ gap: space.xs }}>
           <Check label="Leads" on={layers.leads} onChange={(v) => setLayers((l) => ({ ...l, leads: v }))} />
@@ -152,7 +153,7 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
         {counts && (counts.none > 0 || counts.outside > 0) ? <Text testID="lm-no-location" style={type.small}>{counts.none} with no location{counts.outside ? `, ${counts.outside} outside the area` : ''}</Text> : null}
       </View>
       {err ? <Notice tone="bad">{`Not refreshed: ${err}. Trying again in 30 seconds.${old ? ` Shown as it was ${old} ago.` : ''}`}</Notice> : old ? <Notice tone="warn">{`The site is busy. Shown as it was ${old} ago.`}</Notice> : partNote ? <View testID="lm-failed"><Notice tone="warn">{partNote}</Notice></View> : null}
-      {open ? <PinCard p={open} now={now} contact={!!view?.contact} onClose={() => choose(null)} tv={tv} portal={portal} open={ctx.open} /> : null}
+      {open ? <PinCard p={open} now={now} contact={!!view?.contact} onClose={() => choose(null)} tv={tv} portal={portal} ctx={ctx} /> : null}
       {layers.fleet && fleetCount > 0 && !tv ? (
         <Card><H3>Fleet</H3>{view!.fleet.map((c) => <Text key={c.vehicle_id} style={type.small}>{`${c.name}${c.code ? ` (${c.code})` : ''}: ${({ on_rent: 'On rent', available: 'Available', in_service: 'In service' })[c.status]}${c.speed ? `, ${Math.round(c.speed)} km/h` : ''}`}</Text>)}</Card>) : null}
       {tv ? (
@@ -167,7 +168,8 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
               </Pressable>))}</View></Card>
         </>) : null}
       {tv ? <Filmstrip pins={onTheRoad(pins, now)} onOpen={choose} /> : null}
-      {!embedded && layers.leads ? <LeadTable pins={shownPins} now={now} cap={view && view.pins.length >= view.cap ? view.cap : null} open={ctx.open} /> : null}
+      {!embedded && layers.leads ? <LeadTable pins={shownPins} now={now} cap={view && view.pins.length >= view.cap ? view.cap : null} open={ctx.open}
+        onLocate={(x) => { choose(x.id); setFocus({ id: x.id, lng: x.lng!, lat: x.lat! }); }} /> : null}
       <Small>Score: the points of the signals added up, at most 100 (60 or more is hot).</Small>
     </View>
   );
@@ -190,7 +192,7 @@ function Kpis({ k }: { k: Kpi | undefined }) {
   const d = k && typeof k.requests_yesterday === 'number' ? k.requests_today - k.requests_yesterday : null;
   const delta = d === null ? null : `${d > 0 ? `+${d}` : d < 0 ? `${d}` : 'same as'} vs yesterday`;
   const items: Array<[string, string, string | null]> = [
-    ['On site now', String(k?.active_now ?? 0), null], ['Requests today', String(k?.requests_today ?? 0), delta], ['On rent now', String(k?.on_rent_now ?? 0), null],
+    ['On site now', String(k?.active_now ?? 0), null], ['Requests today', String(k?.requests_today ?? 0), delta], ['On rent now', String(k?.on_rent_now ?? 0), k?.not_recorded ? `${k.not_recorded} more, no check-in recorded` : null],
     ['Collected this month', k?.collected_month_cents === null || k?.collected_month_cents === undefined ? '' : compactMoney(k.collected_month_cents), null]
   ];
   return (
@@ -237,7 +239,8 @@ function Filmstrip({ pins, onOpen }: { pins: Pin[]; onOpen: (id: string) => void
 
 /** The detail card (Release 26): who, what they did, the score and every signal, the car, the city and the time, the
  * phone and email when "Show contact" is on, and a link into Admin. */
-function PinCard({ p, now, contact, onClose, tv, portal, open }: { p: Pin; now: number; contact: boolean; onClose: () => void; tv: boolean; portal: 'admin' | 'staff'; open: (h: string) => void }) {
+function PinCard({ p, now, contact, onClose, tv, portal, ctx }: { p: Pin; now: number; contact: boolean; onClose: () => void; tv: boolean; portal: 'admin' | 'staff'; ctx: ClientCtx }) {
+  const open = ctx.open;
   const photo = usePhoto();
   const src = p.car?.photo && !p.car.photo.sample ? photo(p.car.photo.path) : null, go = portal === 'staff' ? staffHref(p) : adminHref(p);
   return (
@@ -252,7 +255,7 @@ function PinCard({ p, now, contact, onClose, tv, portal, open }: { p: Pin; now: 
           <Text style={[type.small, { flex: 1 }]}>{CAR_HOW[p.car.how] ?? 'Last viewed'} {p.car.name}{p.car.daily_cents ? ` · ${money(p.car.daily_cents).replace(/\.00$/, '')}/day` : ''}</Text></Row>) : null}
       {contact ? ((p.phone || p.email) ? (
         <Group testID="lm-detail-contact">
-          {p.phone ? (tv ? <Text style={type.body}>{p.phone}</Text> : <Lnk label={p.phone} testID="lm-contact-call" onPress={() => void Linking.openURL(`tel:${p.phone}`)} />) : null}
+          {p.phone ? (tv ? <Text style={type.body}>{p.phone}</Text> : <ContactButtons p={{ phone: p.phone, name: p.name ?? p.who, booking: p.booking_number, look: 'link', testId: 'lm-contact' }} kids={p.phone} ctx={ctx} />) : null}
           {p.email ? <Lnk label={p.email} onPress={() => void Linking.openURL(`mailto:${p.email}`)} /> : null}
         </Group>) : null)
         : !p.anonymous ? <Small>Phone and email hidden. Turn on Show contact to see them.</Small> : null}
@@ -266,7 +269,7 @@ function PinCard({ p, now, contact, onClose, tv, portal, open }: { p: Pin; now: 
 type SortKey = 'stage' | 'who' | 'city' | 'score' | 'reason' | 'car' | 'at';
 const STAGE_ORDER: Record<Stage, number> = { booked: 0, progress: 1, site: 2, played: 3, past: 4 };
 const SORTS: Array<[SortKey, string]> = [['stage', 'Stage'], ['who', 'Name'], ['city', 'City'], ['score', 'Score'], ['reason', 'Top reason'], ['car', 'Car'], ['at', 'Last seen']];
-function LeadTable({ pins, now, cap, open }: { pins: Pin[]; now: number; cap: number | null; open: (h: string) => void }) {
+function LeadTable({ pins, now, cap, open, onLocate }: { pins: Pin[]; now: number; cap: number | null; open: (h: string) => void; onLocate: (p: Pin) => void }) {
   const [sort, setSort] = useState<{ k: SortKey; desc: boolean }>({ k: 'at', desc: true });
   const [sel, setSel] = useState<string | null>(null);
   const rows = useMemo(() => {
@@ -304,6 +307,7 @@ function LeadTable({ pins, now, cap, open }: { pins: Pin[]; now: number; cap: nu
                 {p.intent && p.intent.label !== 'unknown' ? <Text testID="lm-intent" style={type.small}><Bold>Intent:</Bold> {intentLine(p.intent)}</Text> : null}
                 <Group label="Signals">{p.signals.map((s, i) => <Text key={i} style={type.small}><Bold>+{s.points}</Bold> {s.label}</Text>)}</Group>
                 <Small>{p.car ? `${CAR_HOW[p.car.how] ?? 'Last viewed'}: ${p.car.name}${p.car.daily_cents ? `, ${money(p.car.daily_cents).replace(/\.00$/, '')}/day` : ''}. ` : ''}{p.precision ? PRECISION_WORDS[p.precision] : 'No location'}.</Small>
+                {p.lat !== null && p.lng !== null && inArea(p.lng, p.lat) ? <Lnk label="Show on the map" onPress={() => onLocate(p)} /> : null}
                 {href ? <Lnk label={p.booking_number ? `Open ${p.booking_number}` : href.startsWith('/admin/owners') ? 'Open the owner' : 'Open the renter'} onPress={() => open(href)} /> : null}
               </View>) : null}
           </Card>);

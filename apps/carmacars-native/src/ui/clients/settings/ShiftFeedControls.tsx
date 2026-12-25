@@ -4,19 +4,14 @@ import { Linking, View } from 'react-native';
 import { Button, Field, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { useCall, useCopy } from './_ui';
 import type { ClientComp } from '../types';
+import { appleAddUrl, CALS, calUrl, feedUrl, googleAddUrl, outlookAddUrl } from '../../../../../../web/src/features/shift-feed/links.ts';
 
 type Scope = 'all' | 'mine';
 interface FeedState { scopes: Scope[]; feeds: Array<{ scope: Scope; token: string | null; created_at: string | null }> }
-// the website's shift-feed links (features/shift-feed/links.ts)
-const feedUrl = (site: string, token: string) => `${site.replace(/\/$/, '')}/api/shift-feed/${token}.ics`;
-const webcalUrl = (url: string) => url.replace(/^https?:\/\//, 'webcal://');
-const googleAddUrl = (url: string) => `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalUrl(url))}`;
-const outlookAddUrl = (url: string, name = 'CarmaCars') => `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(url)}&name=${encodeURIComponent(name)}`;
-
 export const ShiftFeedControls: ClientComp<{ scope: Scope; url: string | null; site: string }> = ({ p, ctx }) => {
   const { scope, url, site } = p;
   const { busy, fn } = useCall();
-  const [copied, copy] = useCopy();
+  const [, copy, copied] = useCopy();
   const [ask, setAsk] = useState<'regenerate' | 'revoke' | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -50,15 +45,19 @@ export const ShiftFeedControls: ClientComp<{ scope: Scope; url: string | null; s
   return (
     <View>
       <Field label="Your private calendar link (keep it to yourself: anyone with it sees the shifts)" value={url} editable={false} selectTextOnFocus testID={`shift-feed-url-${scope}`} />
-      <Row style={{ flexWrap: 'wrap' }}>
-        <Button label="Connect Google Calendar" onPress={() => void Linking.openURL(googleAddUrl(url))} testID={`shift-feed-connect-${scope}`} />
-        <Button label={copied ? 'Copied' : 'Copy link'} variant="outline" onPress={() => copy(url)} testID={`shift-feed-copy-${scope}`} />
-      </Row>
-      <Wrap style={{ marginBottom: 8 }}>
-        <Button label="Google Calendar" variant="outline" onPress={() => void Linking.openURL(googleAddUrl(url))} testID={`shift-feed-google-${scope}`} />
-        <Button label="Apple Calendar" variant="outline" onPress={() => void Linking.openURL(webcalUrl(url))} testID={`shift-feed-apple-${scope}`} />
-        <Button label="Outlook" variant="outline" onPress={() => void Linking.openURL(outlookAddUrl(url))} testID={`shift-feed-outlook-${scope}`} />
-      </Wrap>
+      {CALS.map((c) => {
+        const u = calUrl(url, c.cal), t = c.cal === 'shifts' ? '' : `-${c.cal}`, name = c.name.toLowerCase();
+        return (
+          <View key={c.cal} testID={`shift-feed-cal-${scope}-${c.cal}`} style={{ marginBottom: 12 }}>
+            <Small>{`${c.name}: ${c.what}`}</Small>
+            <Wrap style={{ marginTop: 8 }}>
+              <Button label={`Add ${name} to Google Calendar`} onPress={() => void Linking.openURL(googleAddUrl(u))} testID={`shift-feed-connect${t}-${scope}`} />
+              <Button label="Apple Calendar" hint={`Add ${name}`} variant="outline" onPress={() => void Linking.openURL(appleAddUrl(u))} testID={`shift-feed-apple${t}-${scope}`} />
+              <Button label="Outlook" hint={`Add ${name}`} variant="outline" onPress={() => void Linking.openURL(outlookAddUrl(u, `CarmaCars ${name}`))} testID={`shift-feed-outlook${t}-${scope}`} />
+              <Button label={copied === c.cal ? 'Copied' : 'Copy link'} hint={c.name} variant="outline" onPress={() => copy(u, c.cal)} testID={`shift-feed-copy${t}-${scope}`} />
+            </Wrap>
+          </View>);
+      })}
       <Row style={{ flexWrap: 'wrap' }}>
         <Button label={ask === 'regenerate' ? 'Yes, make a new link' : 'Regenerate link'} variant="outline" busy={busy && ask === 'regenerate'} disabled={busy} onPress={() => (ask === 'regenerate' ? void run('regenerate') : setAsk('regenerate'))} testID={`shift-feed-regenerate-${scope}`} />
         <Button label={ask === 'revoke' ? 'Yes, turn it off' : 'Turn off'} variant="outline" busy={busy && ask === 'revoke'} disabled={busy} onPress={() => (ask === 'revoke' ? void run('revoke') : setAsk('revoke'))} testID={`shift-feed-revoke-${scope}`} />
