@@ -50,3 +50,55 @@ PID    COMMAND          %CPU MEM
 2913   Family           0.0  60M 
 2904   WidgetRenderer_D 0.0  55M 
 159    WindowServer     0.0  54M 
+Fri Dec 25 11:10:35 UTC 2026
+11:10  up 24 mins, 1 user, load averages: 120.47 171.27 147.41
+Load Avg: 120.47, 171.27, 147.41 
+CPU usage: 67.85% user, 32.14% sys, 0.0% idle 
+SharedLibs: 135M resident, 33M data, 41M linkedit.
+MemRegions: 88039 total, 901M resident, 109M private, 1080M shared.
+PhysMem: 6998M used (2049M wired, 2512M compressor), 155M unused.
+VM: 307T vsize, 6144M framework vsize, 480(0) swapins, 21428(0) swapouts.
+Networks: packets: 1962618/2576M in, 181423/43M out.
+Disks: 1116467/30G read, 232013/10G written.
+
+PID    COMMAND          %CPU MEM 
+39448  CarmaCars        0.0  401M
+1813   SimRenderServer  0.0  292M
+1818   SimMetalHost     0.0  267M
+1827   SpringBoard      0.0  183M
+26282  Gestures-Runner  0.0  102M
+25160  xcodebuild       0.0  98M 
+1819   SimMetalHost     0.0  95M 
+1038   Runner.Worker    0.0  90M 
+1849   backboardd       0.0  88M 
+1022   Runner.Listener  0.0  75M 
+427    Spotlight        0.0  75M 
+2913   Family           0.0  60M 
+2904   WidgetRenderer_D 0.0  55M 
+159    WindowServer     0.0  54M 
+Fri Dec 25 11:16:14 UTC 2026
+11:16  up 30 mins, 1 user, load averages: 119.22 139.87 139.92
+Load Avg: 119.22, 139.87, 139.92 
+CPU usage: 64.14% user, 35.85% sys, 0.0% idle 
+SharedLibs: 136M resident, 30M data, 16M linkedit.
+MemRegions: 95605 total, 1221M resident, 98M private, 908M shared.
+PhysMem: 7034M used (2208M wired, 2114M compressor), 115M unused.
+VM: 307T vsize, 6144M framework vsize, 764(0) swapins, 56716(0) swapouts.
+Networks: packets: 2655399/3482M in, 214470/49M out.
+Disks: 1228862/33G read, 257078/13G written.
+
+PID    COMMAND         %CPU MEM 
+39448  CarmaCars       0.0  777M
+1813   SimRenderServer 0.0  308M
+1818   SimMetalHost    0.0  267M
+1827   SpringBoard     0.0  183M
+26282  Gestures-Runner 0.0  132M
+1849   backboardd      0.0  129M
+1819   SimMetalHost    0.0  121M
+25160  xcodebuild      0.0  102M
+1038   Runner.Worker   0.0  93M 
+8559   MobileCal       0.0  81M 
+1022   Runner.Listener 0.0  76M 
+427    Spotlight       0.0  75M 
+1919   PosterBoard     0.0  68M 
+2916   Spotlight       0.0  64M 
