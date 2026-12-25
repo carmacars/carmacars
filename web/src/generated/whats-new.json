@@ -1652,6 +1652,7 @@
      "Field work: press Check-in at the top to see every check-in and check-out you still have to do.",
      "Messages: an unfinished form or a prize claimed no longer shows as waiting. Those leads stay on your Leads page.",
      "An alert you snoozed for a few days now comes back when you asked for it.",
+     "New photos no longer wait behind the studio pictures for their plate check.",
      "Plates on new photos are blurred automatically again. Check only the photos that still show \"Plate not checked\".",
      "New phone photos no longer show on their side.",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
@@ -1718,6 +1719,7 @@
      "Agents answer questions about a discount or prize code by themselves. No To do for a person is needed.",
      "Messages: an unfinished form or a prize claimed no longer shows as a customer waiting for an answer.",
      "Agent desk: field jobs with nobody on shift go to your field staff instead of back to you.",
+     "New photos no longer wait behind the studio pictures for their plate check.",
      "Plates on new photos are blurred automatically again, on partner cars too.",
      "A car keeps all its real photos on its page when its studio pictures go live.",
      "Messages: a renter with a pickup or return within a day gets an agent on every new message, not only the first one.",
