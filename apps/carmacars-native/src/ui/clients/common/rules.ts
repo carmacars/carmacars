@@ -8,6 +8,7 @@ export { QUICK_RANGES, rangeFor, activeRange, rangeHref } from '../../../../../.
 export { waitWords } from '../../../../../../web/src/components/portal-ui/time.ts';
 export { RESET, afterReset } from '../../../../../../web/src/features/list-filters/model.ts';
 import { e164 } from '../../../../../../web/src/features/phone/quo-links.ts';
+export { type MyNumberCheck, checkMyNumber } from '../../../../../../web/src/features/phone/my-number.ts';
 export { QUO_WEB, prettyNumber, quoDial, quoMessage } from '../../../../../../web/src/features/phone/quo-links.ts';
 export { e164 };
 export { type CallAnswer, type CallView, callView } from '../../../../../../web/src/features/phone/my-number.ts';
@@ -34,19 +35,6 @@ export function span(ms: number): string {
 }
 
 // ---------------------------------------------------------------- phone (web/src/features/phone/quo-links.ts, my-number.ts)
-const MY_NUMBER_HELP = 'Enter your Canadian or US mobile number, 10 digits, for example (647) 555-0123';
-export type MyNumberCheck = { ok: true; e164: string; display: string } | { ok: false; message: string };
-export function checkMyNumber(raw: string | null | undefined): MyNumberCheck {
-  const s = (raw ?? '').trim();
-  if (!s) return { ok: false, message: 'Enter your mobile number.' };
-  if (/[^\d\s()+.\-]/.test(s)) return { ok: false, message: `${MY_NUMBER_HELP}.` };
-  let d = s.replace(/\D/g, '');
-  if (d.length === 11 && d.startsWith('1')) d = d.slice(1);
-  else if (s.startsWith('+') && !s.startsWith('+1')) return { ok: false, message: `Only Canadian and US mobiles can be called first. ${MY_NUMBER_HELP}.` };
-  if (d.length !== 10) return { ok: false, message: `${MY_NUMBER_HELP}.` };
-  if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(d) || /^\d11/.test(d)) return { ok: false, message: `That is not a valid number. ${MY_NUMBER_HELP}.` };
-  return { ok: true, e164: `+1${d}`, display: `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` };
-}
 /** web/src/features/phone/QuoButtons.tsx sendProblem: a busy server's raw answer is never shown */
 const SLOW_SEND = 'The server was too slow to confirm the text. It was not sent twice: press Send again and we check first.';
 export function sendProblem(status: number, error: string | undefined): string {

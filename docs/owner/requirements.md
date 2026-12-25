@@ -14812,7 +14812,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: lines are counted with one script over the tracked text files, lock files left out, before and after. No page, feature or mandatory test is lost. What is cut: old migrations fold into a baseline once they are live; one-off generators go once their output is live; a thing built twice becomes one.
 - Found: 1,743,465 lines on Dec 25, of which 1,045,118 were migrations (582,754 of them the guides and the academy written again and again) and about 371,000 hand-written code.
 - Proof: scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)
-- Test: web/src/lib/deploy-scripts.test.ts (REQ-1378); the whole database suite on a database built from the baseline
+- Test: web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline
 - Done when: the count is about half of the first one, the full test suite passes, and the live site runs that build.
 
 ### REQ-1376 The connector finds an owner's open application, so an approval needs no portal page (Dec 25 2026)

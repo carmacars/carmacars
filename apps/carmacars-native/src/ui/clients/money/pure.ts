@@ -27,19 +27,20 @@ export { type InsurerFeeCode, rateCents, rateProblem };
 export { type PriceChoice, type CarOption, type CarOptions, type CarPreview, carLabel, typedRental, carChangePayload, previewLine } from '../../../../../../web/src/features/booking-page/car-change.ts';
 export { type BillingNow, type BillingWant, type BillingMay, billingChanges } from '../../../../../../web/src/features/bookings-now/billing-change.ts';
 import { type Opt, type ProtectionResult } from '../../../../../../web/src/features/protection/model.ts';
+import { money } from '../../../../../../web/src/lib/format.ts';
+export { money };
+export { type ChargeReasons } from '../../../../../../web/src/features/money/charge-reasons.ts';
+export { etransferMessage } from '../../../../../../web/src/features/money/card-pay.ts';
+export { INSURER_FEES, isInsurerFee, insurerFeesPayload, typedFrom } from '../../../../../../web/src/features/insurers/fees.ts';
+import { type ProtectionOption } from '../../../../../../web/src/features/protection/model.ts';
+export { changeText, resultText } from '../../../../../../web/src/features/protection/model.ts';
+export { type ProtectionOption };
 export { type Opt, type ProtectionResult };
 export { CARD_ACK, OPCF_ACK } from '../../../../../../web/src/features/protection/rules.ts';
 export { type BookingAddon } from '../../../../../../web/src/features/addons/model.ts';
 export { type WaiveInput, type WaiveOut, mayWaiveHere, feeEditPayload } from '../../../../../../web/src/features/money/fee-remove.ts';
 
 // ---------------------------------------------------------------- lib/format.ts (money)
-export function money(cents: number | null | undefined, opts: { cents?: boolean } = {}): string {
-  if (cents === null || cents === undefined) return '';
-  const v = cents / 100;
-  const show = opts.cents || cents % 100 !== 0;
-  const s = Math.abs(v).toLocaleString('en-CA', { minimumFractionDigits: show ? 2 : 0, maximumFractionDigits: 2 });
-  return (v < 0 ? '−$' : '$') + s;
-}
 /** The "fmt" of the money screens: always with cents. */
 export const fmt = (c: number | null | undefined) => money(Number(c ?? 0), { cents: true });
 
@@ -98,10 +99,6 @@ export function reasonText(code: string, note: string): string | null {
   if (code === 'other' && !n) return null;
   return n ? `${label}: ${n}` : label;
 }
-export interface ChargeReasons {
-  reasons: Array<{ payment_id: string; code: string; label: string; note: string | null }>;
-  fees: Array<{ payment_id: string; fee_cents: number; status: string }>;
-}
 
 // ---------------------------------------------------------------- features/money/deposit-state.ts
 export function depositStateLine(s: DepositState | null, f: (c: number) => string): string | null {
@@ -130,18 +127,6 @@ export const cardOn = (s: Pick<CardPayments, 'on'> | null | undefined): boolean 
 export function cardPausedWhy(s: Pick<CardPayments, 'reason'> | null | undefined): string {
   return s?.reason === 'setting' ? 'An Admin turned card payments off in Program settings.'
     : 'The card processor is not taking payments right now.';
-}
-export function etransferMessage(x: { firstName?: string | null; bookingNumber: string; email: string | null; rentalCents: number; depositCents: number; fmt: (c: number) => string }): string {
-  const lines = [
-    `Hi${x.firstName ? ` ${x.firstName}` : ''}, card payments are paused for a short while, so please pay by Interac e-Transfer:`,
-    `Send to: ${x.email ?? 'our e-Transfer email'}`,
-    `Message: ${x.bookingNumber}`
-  ];
-  if (x.rentalCents > 0) lines.push(`Rental: ${x.fmt(x.rentalCents)}`);
-  if (x.depositCents > 0) lines.push(`Refundable deposit: ${x.fmt(x.depositCents)} (given back by e-Transfer after the trip)`);
-  if (x.rentalCents > 0 && x.depositCents > 0) lines.push(`Total: ${x.fmt(x.rentalCents + x.depositCents)}`);
-  lines.push('Then upload the e-Transfer screenshot on your booking (Sign and pay), or reply with it. Thank you!');
-  return lines.join('\n');
 }
 
 // ---------------------------------------------------------------- features/money/tips.ts (tipShareWords)
@@ -201,31 +186,9 @@ export const waitingLine = (r: Pick<EtransferReport, 'amount_cents' | 'covers' |
   `e-Transfer reported, waiting for Finance: ${f(r.amount_cents)} for ${coversWords(r.covers)}${r.reported_by_name ? `, by ${r.reported_by_name}` : ''}.`;
 
 // ---------------------------------------------------------------- features/insurers/fees.ts
-export const INSURER_FEES: ReadonlyArray<{ code: InsurerFeeCode; short: string; label: string; box: string }> = [
-  { code: 'vlf', short: 'VLF', label: 'VLF (vehicle licence fee)', box: '43' },
-  { code: 'ldw', short: 'LDW', label: 'LDW (loss damage waiver)', box: '45' },
-  { code: 'tldw', short: 'T&LDW', label: 'T&LDW (theft and loss damage waiver)', box: '46' },
-  { code: 'pap_pec', short: 'PAP/PEC', label: 'PAP/PEC (personal accident and effects coverage)', box: '47' },
-  { code: 'waiver_saver', short: 'Waiver Saver', label: 'Waiver Saver', box: 'Waiver Saver' }
-];
-const INSURER_FEE_CODES: ReadonlySet<string> = new Set(INSURER_FEES.map((f) => f.code));
-export const isInsurerFee = (code: string | null | undefined): boolean => !!code && INSURER_FEE_CODES.has(code);
-export function insurerFeesPayload(typed: Record<string, string>, before: Record<string, number> = {}): Record<string, number | null> {
-  const out: Record<string, number | null> = {};
-  for (const f of INSURER_FEES) {
-    if (rateProblem(typed[f.code])) continue;
-    const now = rateCents(typed[f.code]) || null;
-    const was = before[f.code] ?? null;
-    if (now !== was) out[f.code] = now;
-  }
-  return out;
-}
 export function feeForDays(rate: number | null, days: number, m: (c: number) => string): string {
   if (!rate || !(days > 0)) return '';
   return `= ${m(rate * days)} for ${days} day${days === 1 ? '' : 's'}`;
-}
-export function typedFrom(rates: Record<string, number> | null | undefined): Record<string, string> {
-  return Object.fromEntries(Object.entries(rates ?? {}).filter(([k, v]) => INSURER_FEE_CODES.has(k) && v > 0).map(([k, v]) => [k, (v / 100).toFixed(2)]));
 }
 
 // ---------------------------------------------------------------- features/bookings-now/billing-change.ts and model.ts (PLAN)
@@ -235,10 +198,6 @@ export const PLAN: Record<string, string> = { whole: 'Paid in full', weekly: 'We
 export const openToShow = (c: number) => (c >= 100 ? c : 0);
 
 // ---------------------------------------------------------------- features/protection/model.ts
-export interface ProtectionOption {
-  option: Opt; label: string; current: boolean; available: boolean; problem: string | null; rule?: string | null;
-  applies: 'now' | 'review' | 'ask'; change_cents: number | null; new_total_cents: number; deposit_change_cents: number; needs: string;
-}
 export interface ProtectionRequest {
   id: string; status: 'pending' | 'approved' | 'declined' | 'withdrawn' | 'superseded'; to_option: 1 | 2; to_label: string; reason: string | null;
   decision_note: string | null; created_at: string; decided_at: string | null; insurer_name: string | null; policy_number: string | null; policy_expiry: string | null;
@@ -252,12 +211,6 @@ export interface ProtectionOptions {
 }
 export const TITLE: Record<Opt, string> = { 1: 'Own insurance (OPCF 27)', 2: 'Credit card coverage', 3: 'Protection Plan' };
 export const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-export function changeText(o: Pick<ProtectionOption, 'change_cents' | 'current'>): string {
-  if (o.current) return 'Current';
-  if (o.change_cents === null) return 'Price not set';
-  if (o.change_cents === 0) return 'No price change';
-  return `${o.change_cents > 0 ? '+' : '-'}${fmt(Math.abs(o.change_cents))}`;
-}
 export function planText(x: Pick<ProtectionOptions, 'plan_daily_cents' | 'plan_cents' | 'plan_hst_cents' | 'days'>): string {
   if (x.plan_cents === null || x.plan_daily_cents === null) return '';
   const tax = Number(x.plan_hst_cents ?? 0);
@@ -276,13 +229,5 @@ export function whatHappens(o: ProtectionOption, x: Pick<ProtectionOptions, 'sta
     : 'The price stays the same.';
   const doc = offer ? (x.side === 'staff' ? ' The offer is sent again for the renter to approve.' : '') : ' The agreement shows the change; sign the new version if asked.';
   return `${money_}${doc}`;
-}
-export function resultText(r: ProtectionResult): string {
-  if (r.asked) return 'We have your choice: we send the offer again with the Protection Plan.';
-  if (r.applied === false) return 'Sent for review. We let you know as soon as it is checked.';
-  const total = r.total_before_cents !== undefined ? ` Total ${fmt(r.total_before_cents)} to ${fmt(r.total_after_cents)}.` : '';
-  const open = (r.open_cents ?? 0) > 0 ? ` ${fmt(r.open_cents)} open to pay.` : '';
-  const refund = r.refund_id ? ' A refund waits for approval.' : '';
-  return `Changed to ${r.to_label ?? 'the new option'}.${total}${open}${refund}${r.override ? ' (Admin override recorded.)' : ''}`;
 }
 
