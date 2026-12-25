@@ -9296,7 +9296,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 15:15 UTC",
   "done_when": "both lists match, with Abbas approving the removal list.",
-  "reason": "Dec 24 2026: the inactive accounts of the Dec 12 list are ended; live, all 11 active staff are in the Team group with their member tag. Left: two people with ended access are still in the group; the owner removes them in WhatsApp (Group info).",
+  "reason": "Dec 25 2026: the five active staff locked for inactivity were unlocked once in Admin > Settings > Staff (page read again after: their locks are gone); the 5-day lock stays. Team group read the same day in WhatsApp: 19 members. Of the 11 active staff, 7 are in it with a member ...",
   "test": ""
  },
  {
@@ -12456,7 +12456,7 @@
   "status": "in progress",
   "asked": "Dec 13 2026 23:54 UTC (Abbas)",
   "done_when": "each home page section is checked at 375 and 1440 px and the tall ones are shorter.",
-  "reason": "built on Dec 24, waiting for its release and a live check: the home page is 28% shorter at 375 px (13,971 to 9,898) and 32% at 1440 px (10,238 to 6,912); web/src/app/page.tsx",
+  "reason": "built on Dec 24, waiting for its release and a live check: the home page is 28% shorter at 375 px (13,971 to 9,898) and 32% at 1440 px (10,238 to 6,912); web/src/app/page.tsx. Dec 25: /makes folds each make and a model page folds its older years; migrations/7720_req11...",
   "test": ""
  },
  {

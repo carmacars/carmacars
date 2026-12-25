@@ -22,14 +22,18 @@ export default async function Makes() {
     <div className="p-legal" data-page="make-index">
       <JsonLd graph={[breadcrumbLd(trail, '/makes')]} />
       <SitePageHead trail={trail} h1={MAKES.h1} lead={MAKES.lead} />
-      <section className="section"><div className="wrap stack-lg">
+      <section className="section"><div className="wrap">
         {makes.length === 0 && <p className="muted">{MAKES.empty}</p>}
-        {makes.map((m) => (
-          <section key={m.slug} className="stack" aria-labelledby={`mk-${m.slug}`}>
-            <h2 className="d4" id={`mk-${m.slug}`}><Link prefetch={false} className="link" href={`/cars/${m.slug}`}>{m.name}</Link></h2>
-            {m.models.length > 0 && <ul className="chips">{m.models.map((x) => <li key={x.slug}><Link prefetch={false} className="chip" href={`/cars/${m.slug}/${x.slug}`}>{m.name} {x.name}</Link></li>)}</ul>}
-          </section>
-        ))}
+        {/* one line per make, its models on a tap: every model stood open and the page was 53,000 px tall on a phone */}
+        <div className="faq faq--compact" role="group" aria-label={MAKES.h1.replace(/\n/g, ' ')}>{makes.map((m) => (
+          <details key={m.slug}>
+            <summary><h2 className="d4" id={`mk-${m.slug}`}>{m.name}</h2></summary>
+            <div className="faq__a"><ul className="chips">
+              <li><Link prefetch={false} className="chip" href={`/cars/${m.slug}`}><b>All {m.name}</b></Link></li>
+              {m.models.map((x) => <li key={x.slug}><Link prefetch={false} className="chip" href={`/cars/${m.slug}/${x.slug}`}>{x.name.startsWith(`${m.name} `) ? x.name : `${m.name} ${x.name}`}</Link></li>)}
+            </ul></div>
+          </details>
+        ))}</div>
       </div></section>
       {/* REQ-076: every offer on every search page */}
       <ServicePromo pageKey="/makes" />

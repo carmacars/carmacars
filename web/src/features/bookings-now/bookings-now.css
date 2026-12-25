@@ -177,7 +177,7 @@
 .bk-head__title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem); letter-spacing: -0.025em; line-height: 1.05; }
 .bk-head__lead { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--text-2); }
 .bk-head__acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.bk-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: var(--ui-r-tile); background: var(--grey-100); max-width: 100%; }
+.bk-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 2px; padding: 3px; border-radius: var(--ui-r-tile); background: var(--grey-100); max-width: 100%; }
 .bk-tabs::-webkit-scrollbar { display: none; }
 .bk-tabs a { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 var(--s-3); border-radius: var(--ui-r-tile); color: var(--text-2); font-size: var(--fs-sm); font-weight: 650; text-decoration: none; white-space: nowrap; transition: background var(--t-1), color var(--t-1); }
 .bk-tabs a:hover { color: var(--text); background: rgb(255 255 255 / 0.6); }

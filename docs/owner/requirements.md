@@ -11669,10 +11669,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: owned by Remove staff not in the team group.
 - Done when: both lists match, with Abbas approving the removal list.
 - Decided Dec 14: remove portal access only for the 12 accounts locked for inactivity on the Dec 12 list; keep the 4 recently active ones (Admin shows 3 of them joined the Team group). The chat members with no portal account leave the chat unless they get an account this week.
-- Proof: Dec 24 2026: the inactive accounts of the Dec 12 list are ended; live, all 11 active staff are in the Team group with their member tag. Left: two people with ended access are still in the group; the owner removes them in WhatsApp (Group info).
+- Proof: Dec 25 2026: the five active staff locked for inactivity were unlocked once in Admin > Settings > Staff (page read again after: their locks are gone); the 5-day lock stays. Team group read the same day in WhatsApp: 19 members. Of the 11 active staff, 7 are in it with a member tag, 2 are in it without a tag, 2 were not found in it. This corrects the Dec 24 line that all 11 were in the group with a tag. The two people in question from Dec 24 are in the group without a tag, so their access stays off. Also in the group: two more people with ended access and three with no portal account found.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.team_chat_missing')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')
-- Live check: owner WhatsApp > Team group > Group info: remove the two members whose portal access has ended
+- Live check: owner WhatsApp > Team group > Group info: the active staff without a member tag add theirs, and the members whose portal access has ended leave the group
 
 ## REQ-933 Portal calls show only your own calls (Admin sees all) (Dec 7 2026)
 - Status: done
@@ -12940,6 +12940,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r33i_sign_pay.sql
 - Done when: 6715 is live and a renter at Sign and pay can pick credit, debit or e-Transfer; CC-10879 pays rental and the 2x deposit by e-Transfer.
 - Amended Dec 24 2026 (a thread found the guide "What you need to rent a car in Toronto" refusing debit while car pages take it): every public page and guide gives the checkout's answer, debit works with a higher deposit and a fee (7577).
+- Amended Dec 25 2026 (Program settings, saved Dec 24 about 11:55 pm Toronto): the debit deposit fee is 0%. A debit card takes the 2x deposit and no processing fee. The pages, the checkout, the chat, the guides and the lessons name no fee while the setting is 0; if an Admin sets one again, the pages, the checkout and the chat name it by themselves, and it goes on the rental, never on the deposit. This replaces the 3% in the rule above. Proof: web/src/lib/pay-words.ts (debitFeeWords); supabase/migrations/7700_req1107_debit_no_fee_guides.sql. Test: web/src/features/fleet/quiz.test.ts; web/src/features/chat/reply-path.test.ts
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'renter_pay_choice')
 - Live check: sql select exists (select 1 from pg_constraint where conrelid = 'public.bookings'::regclass and pg_get_constraintdef(oid) like '%renter_pay_choice%' and pg_get_constraintdef(oid) like '%e_transfer%')
 
@@ -13906,6 +13907,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Decided: Dec 24 2026 01:20 UTC (Abbas, decision card "Require odometer and fuel before staff can save a pickup or return?"): "Keep it optional". A pickup or return is saved without them; its To do stays open and km and gas are not billed until they are in. Never make them required.
 - Checked: Dec 25 2026: two separate reviews of 7630 found six ways a late reading could overcharge (a stale charge on a reviewed return, a car changed before the pickup, a closed booking, km added by hand, twice after another caller). The rules now sit in app.set_assessed_line and app.booking_km_driven, for every caller, each with a test in 99_r50h2_tolls_407.sql.
 - Checked: Dec 24 2026 (photos of the 9 past returns with a missing reading, opened one by one): one is proven at both ends (351 km on a 200 km day, the trip meter agrees), one has only a guess at who drove, seven have no reading at one end. Nothing was billed from a guess. The site had no way to put a reading on the booking after the return: the one screen was refused and the connector had no tool. 7630 adds it.
+- Proof: supabase/migrations/7717_req1219_old_return_waits_for_finance.sql (a toll on an old return is billed without the km and fuel there)
 - Proof: supabase/migrations/7630_req1219_readings_after_the_return.sql (app.booking_readings_write, booking_readings_set, the one screen after a return); web/src/features/handover/HandoverReport.tsx (Correct the readings); web/src/features/api-access/tools.ts (correct_readings)
 - Done when: on the live site the 38 renter 407 tolls stuck at "dispute it first" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7296')
@@ -15194,7 +15196,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 13 2026 23:54 UTC (Abbas)
 - Owner: "a lot of the homepage sections on Karma Cars have a height that's just way too high. I don't think you've done a thorough enough look through on everything."
 - Rule: no home page section is taller than its content needs.
-- Proof: built on Dec 24, waiting for its release and a live check: the home page is 28% shorter at 375 px (13,971 to 9,898) and 32% at 1440 px (10,238 to 6,912); web/src/app/page.tsx
+- Proof: built on Dec 24, waiting for its release and a live check: the home page is 28% shorter at 375 px (13,971 to 9,898) and 32% at 1440 px (10,238 to 6,912); web/src/app/page.tsx. Dec 25: /makes folds each make and a model page folds its older years; supabase/migrations/7720_req1107_req1342_guides_similar_cars.sql
 - Test: GAP: layout, measured in a browser at 375 and 1440
 - Done when: each home page section is checked at 375 and 1440 px and the tall ones are shorter.
 
@@ -15532,6 +15534,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Scope: this item is the pickups and returns that miss their record, photos, odometer or fuel. REQ-1377 moves the approvals and the Admin To dos.
 - Found: 28 open Fleet To dos asked for a record or a reading and none was given to a person. The person who did the handover was told once at most, and nothing ended the wait when nobody knew the reading.
 - Rule: the person who did the handover is told once a day for two days (alert and text, all of theirs in one), then Fleet once a day, never an Admin. After 7 days with a reading still missing the To do closes and nothing is charged for that reading; it can still be added. It stays open while only photos are missing, while the deposit is still held, or when the pickup or return was never recorded at all (the car still counts as out). Odometer and fuel stay optional when staff save (Dec 24 2026).
+- Proof: supabase/migrations/7717_req1219_old_return_waits_for_finance.sql (the alert opens the booking)
 - Proof: supabase/migrations/7683_req1381_handover_records_chased.sql (built, not live yet: it ships with the next release; app.handover_person, app.job_handover_chase, pg_cron carmacars-handover-chase)
 - Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1381 block)
 - Done when: on the live site a missing record has alerted the person who did the handover and then Fleet, no Admin got one of these alerts, and a To do with no reading after 7 days closed with no charge.

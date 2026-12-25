@@ -3,8 +3,7 @@ import { Affiliate } from '@/features/coverage/Affiliate';
 import { CtaBand, SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
-import { money } from '@/lib/format';
-import { onePerModel } from '@/features/vin/car-identity';
+import { CarsByAmount } from '@/components/CarsByAmount';
 import { fill, getFacts, getFleet, getSettings, getTokens, listItems } from '@/lib/site';
 import { REQ_PAGE as R, REQ_COVERAGE, REQ_DEPOSIT, REQ_DRIVERS, REQ_FEES as fees, REQ_RULES, CRUMB } from '@/features/site-pages/copy';
 
@@ -92,14 +91,7 @@ export default async function Requirements() {
         <div className="wrap grid">
           <div className="c-4"><h2 className="d2" id="rq-dp">{R.depositH}</h2></div>
           <div className="c-8 stack-lg">
-            <div className="table-scroll" tabIndex={0} role="region" aria-label="Deposit by car">
-              <table className="data"><thead><tr><th scope="col" className="r">{R.depositHead[0]}</th><th scope="col">{R.depositHead[1]}</th></tr></thead><tbody>
-                {f.deposit_tiers_cents.map((tier) => {
-                  const cars = onePerModel(fleet.filter((c) => c.deposit_cents === tier));
-                  return <tr key={tier}><td className="r num">{money(tier)}</td><td>{cars.length ? cars.map((c, i) => <span key={c.slug}>{i > 0 && ', '}<Link className="link" href={`/cars/${c.slug}`}>{c.make} {c.model}</Link></span>) : R.noneNow}</td></tr>;
-                })}
-              </tbody></table>
-            </div>
+            <CarsByAmount label={R.depositHead[1]!} none={R.noneNow} rows={f.deposit_tiers_cents.map((tier) => ({ cents: tier, cars: fleet.filter((c) => c.deposit_cents === tier) }))} />
             <table className="spec"><tbody>
               {REQ_DEPOSIT.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{F(v)}</td></tr>)}
             </tbody></table>

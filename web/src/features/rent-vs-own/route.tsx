@@ -1,3 +1,4 @@
+import { withArticle } from '@/lib/article';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
 import { SeoShell } from '@/features/seo/Shell';
@@ -36,7 +37,7 @@ export async function rvoMeta(make: string, model: string, year: string, city: s
   // the model year's own page names no city (its Toronto page has the same figures and says Toronto): titles stay unique
   const where = p.city ? ` in ${p.city.name}` : '';
   return seoMeta({ title: `${p.year} ${p.make} ${p.model}: Renting vs Owning${where}`.slice(0, 70), path: pathOf(p),
-    description: `What a ${p.year} ${p.make} ${p.model} costs to own each month${where}, line by line with sources, against renting by the month from CarmaCars.`.slice(0, 165) });
+    description: `What ${withArticle(`${p.year} ${p.make} ${p.model}`)} costs to own each month${where}, line by line with sources, against renting by the month from CarmaCars.`.slice(0, 165) });
 }
 export async function RentVsOwn({ make, model, year, city }: { make: string; model: string; year: string; city: string | null }) {
   const p = await load(make, model, year, city);
@@ -48,17 +49,17 @@ export async function RentVsOwn({ make, model, year, city }: { make: string; mod
   const name = `${p.year} ${p.make} ${p.model}`;
   const where = p.city?.name ?? 'Toronto';
   const path = pathOf(p);
-  const lead = [`What a ${name} costs to own each month in ${where}, line by line, and what renting one from ${s.brand_name} by the month costs instead. Every figure shows where it comes from; a figure no source gives is left out.`];
-  if (rent && lines.length) lead.push(`Owning, before insurance: about ${money(total)} a month. Renting from ${s.brand_name}: from ${money(rent)} a month${p.rental ? ` for a ${p.make} ${p.model}` : ' for our lowest-priced car'}: maintenance and registration are ours, and third-party liability coverage is included.`);
+  const lead = [`What ${withArticle(name)} costs to own each month in ${where}, line by line, and what renting one from ${s.brand_name} by the month costs instead. Every figure shows where it comes from; a figure no source gives is left out.`];
+  if (rent && lines.length) lead.push(`Owning, before insurance: about ${money(total)} a month. Renting from ${s.brand_name}: from ${money(rent)} a month${p.rental ? ` for ${withArticle(`${p.make} ${p.model}`)}` : ' for our lowest-priced car'}: maintenance and registration are ours, and third-party liability coverage is included.`);
   const faq = [
-    ...(lines.length ? [{ question: `How much does a ${name} cost to own each month?`, answer: `About ${money(total)} before insurance: ${lines.map((l) => `${l.label.toLowerCase()} ${money(l.monthly_cents)}`).join(', ')}.` }] : []),
+    ...(lines.length ? [{ question: `How much does ${withArticle(name)} cost to own each month?`, answer: `About ${money(total)} before insurance: ${lines.map((l) => `${l.label.toLowerCase()} ${money(l.monthly_cents)}`).join(', ')}.` }] : []),
     ...(rent ? [{ question: `How much is it to rent instead?`, answer: `From ${money(rent)} a month with ${s.brand_name}, before HST.` }] : [])
   ];
   return (
     <SeoShell path={path} testId="rent-vs-own" trail={[['Home', '/'], ['Renting vs owning', '/rent-vs-own'], [name, p.city ? `/rent-vs-own/${p.make_slug}/${p.model_slug}/${p.year}` : undefined], ...(p.city ? [[p.city.name] as [string]] : [])]}
       h1={`${name}: renting vs owning${p.city ? ` in ${p.city.name}` : ''}`} lead={lead}
       facts={[...(msrp ? [['MSRP', money(msrp)] as [string, string]] : []), ...(lines.length ? [['Owning, a month', `${money(total)} + insurance`] as [string, string]] : []), ...(rent ? [['Renting, a month', `from ${money(rent)}`] as [string, string]] : [])]}
-      cars={fleet} labels={Object.fromEntries(classes.map((x) => [x.code, x.label]))} want={`a ${p.make} ${p.model}`} carsTitle="Rent one by the month" faq={faq}
+      cars={fleet} labels={Object.fromEntries(classes.map((x) => [x.code, x.label]))} want={`${withArticle(`${p.make} ${p.model}`)}`} carsTitle="Rent one by the month" faq={faq}
       links={[...p.years.filter((y) => y !== p.year).slice(0, 8).map((y) => ({ href: `/rent-vs-own/${p.make_slug}/${p.model_slug}/${y}`, label: `${y} ${p.make} ${p.model}: renting vs owning` })),
         ...p.cities.filter((c) => c.slug !== p.city?.slug).slice(0, 12).map((c) => ({ href: `/rent-vs-own/${p.make_slug}/${p.model_slug}/${p.year}/${c.slug}`, label: `${name} in ${c.name}` }))]}>
       {lines.length > 0 && (
