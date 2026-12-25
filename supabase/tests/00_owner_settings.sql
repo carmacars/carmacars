@@ -15,3 +15,8 @@ select test.eq('settings: Program settings hold the mailing address for CarmaCar
 -- REQ-1153 (7200): the repeated vehicle tiers are out of search as the migrations leave them; the base vehicle and place tiers stay
 select test.ok('the term, for-sale, detailing, body shop and colour tiers are out of search',
   (select not (vpage_term_index or vpage_buy_index or vpage_detailing_index or vpage_bodyshop_index or vpage_colour_index) from app.settings()));
+
+-- moved from 13_owner_answers.sql (12): earlier files edit these settings, so they are read here, as the migrations leave them
+select test.eq('settings: one number for phone, WhatsApp and roadside; the Instagram and TikTok profiles; airport delivery offered',
+  (select concat_ws(' ', phone, whatsapp, roadside_phone, social_links ->> 'instagram', social_links ->> 'tiktok', airport_delivery) from site_settings where singleton),
+  '+12893125991 +12893125991 +12893125991 https://instagram.com/carmacars.ca https://tiktok.com/@carmacars.ca t');
