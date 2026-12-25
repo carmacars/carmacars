@@ -15,6 +15,7 @@ await sql.begin(async (tx) => {
   await tx`set local session_replication_role = replica`; // the states are written as they are: no email, no task, no charge
   await tx`update owners o set legal_name = 'Partner owner ' || x.n, email = 'partner' || x.n || '@example.test', phone = '+1416555' || lpad((200 + x.n)::text, 4, '0')
     from (select id, row_number() over (order by created_at, id) as n from owners where email is distinct from 'sample.owner@example.test') x where x.id = o.id`;
+  await tx`update partners p set business_name = 'Partner fleet ' || x.n from (select id, row_number() over (order by created_at, id) as n from partners) x where x.id = p.id`;
   const renters = [];
   for (const [i, name] of PEOPLE.entries()) {
     const [r] = await tx`insert into renters (legal_name, date_of_birth, mobile, email, identity_status, city, province)

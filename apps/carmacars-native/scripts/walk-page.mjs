@@ -1,6 +1,6 @@
 // What the walkthrough plan of the app (walk-plan.mjs) and the film of the website (web-video.mjs) both need to know about a
 // page: its buttons, its state, the presses that are never made and the words that mean something went wrong.
-export const NEVER = /\b(sign out|log out|delete|remove|cancel booking|back to admin|call|text|email|directions|share|print|download|open pdf|lock|view as|preview as|start shift|clock in|clock out)\b/i;
+export const NEVER = /\b(sign out|log out|delete|remove|cancel booking|back to admin|call|text|email|directions|share|print|download|open pdf|lock|view as|preview as|start shift|clock in|clock out|cookies)\b/i;
 export const CLOSE = /^(close( .*)?|(end|exit) (the )?(guide|tour)|cancel|done|dismiss|not now|hide|got it|back)$/i;
 
 /** the buttons of the screen in front, in page order; links are opened by their address instead */
