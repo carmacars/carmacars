@@ -24,3 +24,29 @@ PID    COMMAND          %CPU MEM
 415    Siri AI          0.0  53M 
 2007   backboardd       0.0  42M 
 25215  ExpoWidgetsTarge 0.0  34M 
+Fri Dec 25 08:25:21 UTC 2026
+ 8:25  up 22 mins, 1 user, load averages: 86.93 175.50 180.87
+Load Avg: 86.93, 175.50, 180.87 
+CPU usage: 31.20% user, 48.0% sys, 20.80% idle 
+SharedLibs: 227M resident, 48M data, 51M linkedit.
+MemRegions: 98240 total, 1039M resident, 219M private, 663M shared.
+PhysMem: 7076M used (1999M wired, 1980M compressor), 81M unused.
+VM: 417T vsize, 57G framework vsize, 63(0) swapins, 216(0) swapouts.
+Networks: packets: 1288340/1696M in, 137518/30M out.
+Disks: 995915/74G read, 306816/9514M written.
+
+PID    COMMAND         %CPU MEM 
+35141  CarmaCars       0.0  193M
+1974   SimRenderServer 0.0  150M
+1977   SimMetalHost    0.0  124M
+1985   SpringBoard     0.0  96M 
+1103   Runner.Worker   0.0  93M 
+23548  Gestures-Runner 0.0  85M 
+1097   Runner.Listener 0.0  80M 
+1978   SimMetalHost    0.0  71M 
+23051  xcodebuild      0.0  67M 
+166    WindowServer    0.0  58M 
+2007   backboardd      0.0  55M 
+219    syspolicyd      0.0  53M 
+415    Siri AI         0.0  53M 
+7591   MobileCal       0.0  45M 
