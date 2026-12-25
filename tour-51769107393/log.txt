@@ -40,3 +40,28 @@ Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (17.737 seconds).
 ** TEST EXECUTE SUCCEEDED **
 ca.carmacars.app: 57560
 the app: signed in
+Test Case '-[WidgetCheck.WidgetCheck test1HomeScreen]' started.
+SEEN home: Cars out | 1, No check-in | No check-in | 3, Requests | Requests | 9, To do | To do | Honda Civic Touring, Check-out S-00021, Late | Check-out S-00021 | Chrysler Pacifica, Check-in S-00024, 7:45 a.m. | Check-in S-00024 | Ram 1500 Sport, Check-out S-00025, 9:45 a.m. | Check-out S-00025
+/Users/runner/work/carmacars/carmacars/apps/carmacars-native/scripts/widget-check/WidgetCheck.swift:72: error: -[WidgetCheck.WidgetCheck test1HomeScreen] : XCTAssertTrue failed - the widget does not show the choice New requests
+Test Case '-[WidgetCheck.WidgetCheck test1HomeScreen]' failed (335.992 seconds).
+** TEST FAILED **
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' started.
+SEEN lock: Check-in S-00024
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' passed (16.709 seconds).
+Test Case '-[WidgetCheck.WidgetCheck test3LockScreenWidget]' started.
+Test Case '-[WidgetCheck.WidgetCheck test3LockScreenWidget]' passed (25.534 seconds).
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' started.
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' passed (7.140 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' started.
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' passed (7.065 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' started.
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' passed (7.377 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' started.
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' passed (6.865 seconds).
+** TEST EXECUTE SUCCEEDED **
+10:57:37 app without the activity's drawing code installed
+ca.carmacars.app: 91150
+the app: signed in
