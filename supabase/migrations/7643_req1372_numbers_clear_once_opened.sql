@@ -47,7 +47,7 @@ begin
      where q.dir = 'in' and q.at > greatest(coalesce(app.msg_seen_at(p_convo), '-infinity'::timestamptz), app.msg_staff_epoch()));
   -- a chat left open asks every few seconds: nothing new and opened a moment ago, nothing to do
   if not v_new and exists (select 1 from msg_state s where s.user_id = p_user and s.convo = p_convo and s.read_at > now() - interval '1 minute') then return; end if;
-  if v_new then delete from msg_badge; end if;
+  if v_new then delete from msg_badge where true; end if;
   update notifications n set read_at = now()
     from notification_catalogue c
    where c.code = n.code and c.audience like 'staff%' and n.read_at is null
