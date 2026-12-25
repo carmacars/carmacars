@@ -145,7 +145,7 @@
 /* a phone on its side: the bar is one line of 44 px, the word beside its icon */
 @media (max-width: 63.99rem) and (max-height: 30rem) {
   html:has(.adm__rail, .pt--dock) { --dock-h: 46px; }
-  html .adm .adm__who .gd-frame-links:has(.hd-act) > .hd-act, html .adm .adm__who .gd-frame-links:has(.hd-act) > .hd-more > .hd-more__btn, html .pt--dock .pm a, html .vc-launch, html:has(.pt--dock) .ccw-launch { flex-direction: row; gap: 6px; }
+  html .adm .adm__who .gd-frame-links:has(.hd-act) > .hd-act, html .adm .adm__who .gd-frame-links:has(.hd-act) > .hd-more > .hd-more__btn, html .pt--dock .pm a, html body .vc-launch.vc-launch, html:has(.pt--dock) .ccw-launch { flex-direction: row; gap: 6px; }
   html .adm .adm__who .gd-frame-links:has(.hd-act) .al-bell__n { left: 6px; }
 }
 /* a desktop: the round phone button has the foot of the rail to itself, never over the menu; the site footer ends above it */
