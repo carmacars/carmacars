@@ -99,5 +99,6 @@ on conflict (code) do update set
   in_catalogue = true, updated_at = now();
 select app.notification_catalogue_refresh();
 -- CATALOGUE 7676 END
-update notification_catalogue set emitted_by = 'app.staff_admin_message (7676): an Admin writes to a staff member from the connector', no_text = true, pref_type = null
+update notification_catalogue set emitted_by = 'app.staff_admin_message (7676): an Admin writes to a staff member from the connector', no_text = true, pref_type = null,
+       push_topic = 'messages'  -- the app alert comes with the email, never instead of it: no preference type means always sent (3260)
  where code = 'staff_admin_message';
