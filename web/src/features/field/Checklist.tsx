@@ -506,7 +506,7 @@ function ChecklistUpload({ q, total, shotsDone }: { q: ReturnType<typeof useUplo
   return (
     <div className="fd-upload" aria-live="polite">
       <div className="fd-meter" aria-hidden="true"><span style={{ width: `${total ? Math.round((shotsDone / total) * 100) : 0}%` }} /></div>
-      <p className={`fd-upload__line${all ? ' is-ok' : ''}`} data-testid="upload-count">{shotsDone} of {total} photos taken · {q.pending.length ? `${q.pending.length} still uploading` : 'all uploaded'}</p>
+      <p className={`fd-upload__line${all ? ' is-ok' : ''}`} data-testid="upload-count">{shotsDone} of {total} photos taken{q.pending.length ? ` · ${q.pending.length} still uploading` : shotsDone ? ' · all uploaded' : ''}</p>
       {q.failed.length > 0 && <div className="alert alert--error small"><span>{q.failed[0]!.error} <button type="button" className="link" onClick={() => void uploads.run()}>Send again now</button></span></div>}
     </div>
   );

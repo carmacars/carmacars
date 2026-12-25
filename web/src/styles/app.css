@@ -49,7 +49,8 @@
 }
 
 /* 0148: tables that scroll inside their card on a phone (Monthly periods), and the draft bar and Quick start that wrap */
-.adm-table-wrap { overflow-x: auto; max-inline-size: 100%; }
+/* relative: a visually hidden label in a far column was placed against the page and made the whole page wider */
+.adm-table-wrap { position: relative; overflow-x: auto; max-inline-size: 100%; }
 [data-testid="mr-quick"] .pt-card__head, [data-testid="unfinished-rentals"] li { flex-wrap: wrap; gap: var(--s-2); }
 [data-testid="mr-draft-bar"] > span { min-inline-size: 0; overflow-wrap: break-word; }
 

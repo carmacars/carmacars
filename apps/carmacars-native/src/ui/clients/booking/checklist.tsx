@@ -308,7 +308,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
       const todo = required.find((s) => !has(s.seq));
       return (
         <View>
-          <Small testID="upload-count" style={{ marginBottom: space.sm }}>{shotsDone} of {required.length} photos taken · {sending ? `${sending} still uploading` : 'all uploaded'}</Small>
+          <Small testID="upload-count" style={{ marginBottom: space.sm }}>{shotsDone} of {required.length} photos taken{sending ? ` · ${sending} still uploading` : shotsDone ? ' · all uploaded' : ''}</Small>
           {todo ? (
             <Pressable testID="next-shot" accessibilityRole="button" accessibilityLabel={`Photo ${shotsDone + 1} of ${required.length}: ${shotName(todo.shot)}. Take this photo`} onPress={() => void photo(todo.seq, todo.shot)}
               style={{ padding: space.lg, borderRadius: radius.lg, backgroundColor: color.black, marginBottom: space.sm }}>
