@@ -118,6 +118,10 @@ async function signIn(page: Page, email: string, expectPath: string) {
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((u) => u.pathname.startsWith(expectPath), { timeout: 20_000 });
 }
+// a long list shows its first rows only, and the earlier suites leave many
+async function showAll(page: Page, list: string) {
+  const all = page.getByTestId(list).getByTestId('table-show-all'); if (await all.isVisible()) await all.click();
+}
 async function ctx(browser: Browser, phone: boolean) {
   const c = await browser.newContext({ viewport: vp(phone), hasTouch: phone, baseURL: test.info().project.use.baseURL });
   return c.newPage();
@@ -163,8 +167,7 @@ test('va: customer service reviews a request from the queue and sends the offer'
   await expect(page.getByTestId('sp-display-msg')).toBeVisible();
   await page.reload({ waitUntil: 'networkidle' }); await expect(page.getByTestId('sp-display')).toHaveValue('Casey S.');
   await page.goto('/staff/requests'); await expect(page.getByTestId('requests')).toContainText(req.booking_number); await check(page, 'va requests');
-  // the list shows 20 tasks first; the earlier suites leave more than that
-  await page.goto('/staff', { waitUntil: 'networkidle' }); const all = page.getByTestId('queue').getByTestId('table-show-all'); if (await all.isVisible()) await all.click();
+  await page.goto('/staff', { waitUntil: 'networkidle' }); await showAll(page, 'queue');
   await page.locator(`a[href^="/staff/bookings/${req.booking_number}"]`).first().click();
   await page.waitForURL(new RegExp(`/staff/bookings/${req.booking_number}`));
   await expect(page.getByTestId('booking-review')).toBeVisible();
@@ -243,7 +246,7 @@ test('va: fleet checks and assigns the field job made from a booking', async ({ 
   expect([Boolean(j?.place), j?.auto_created]).toEqual([true, true]);
   const page = await ctx(browser, phone);
   await signIn(page, fleet.email, '/staff');
-  await page.goto('/staff/fleet');
+  await page.goto('/staff/fleet', { waitUntil: 'networkidle' }); await showAll(page, 'jobs');
   await expect(page.getByTestId('unscheduled')).not.toContainText(req.booking_number);
   await expect(page.getByTestId('jobs')).toContainText(req.booking_number);
   await check(page, 'va fleet');
@@ -254,7 +257,7 @@ test('va: fleet checks and assigns the field job made from a booking', async ({ 
   // and hand it to someone else, then back: an assignment the database checks each time
   const other = await mkUser(sql, 'fj2', 'field');
   await sql`select app.assign_field_job(${j!.id}::uuid, ${other.id}::uuid, ${admin.id}::uuid)`;
-  await page.reload();
+  await page.reload({ waitUntil: 'networkidle' }); await showAll(page, 'jobs');
   // once assigned, the job shows in its day and in the assigned person's list: either Reassign button opens the same form
   await page.getByTestId(`assign-${j!.id}`).first().click();
   await page.locator('dialog[open]').getByLabel('Field staff').selectOption(field.id);
