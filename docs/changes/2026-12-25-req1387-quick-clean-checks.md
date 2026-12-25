@@ -13,6 +13,8 @@ REQ-1387. No email or price changes. One screen changes: a public page that fail
 - Base test files 12 to 98 also run side by side, each on its own copy of the database that files 01 to 11 leave. A file that uses what another one makes says so in a line `-- needs: <file>`. No test can fail because of rows another test left.
 - Release tests that lean on files 01 to 11 are listed in `supabase/tests/needs-base.txt`.
 - ci.yml starts deploy-vps.yml after the database deploy. guides.yml and gsc.yml start after the website is live.
+- The job that only builds the website no longer installs browser libraries, and the build no longer writes a cache nobody reads.
+- The website image goes to the server as a zstd file, about a tenth of the gzip one. Docker reads it itself.
 - App builds and films wait in one line, whatever their branch.
 - `web/scripts/vps-server.mjs` answers that page with status 503, so a search engine comes back later. The test makes a page fail through a path that exists only when the test starts the server (`E2E_FAULTS=1`, from the same machine).
 - A browser test no longer fails when another company's address is down.

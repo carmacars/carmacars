@@ -52,6 +52,8 @@ runs:
           for i in 1 2 3; do npx playwright install chromium && break; echo "::warning title=full-stack::browser download try $i failed"; sleep 20; done
           ls ~/.cache/ms-playwright/chromium* >/dev/null 2>&1 || { echo "::error title=full-stack::Chromium download failed"; exit 1; }
         fi
+        # the job that only builds the site starts no browser: its libraries and fonts took four minutes there on Dec 25
+        [ "${{ inputs.build }}" != only ] || exit 0
         timeout 300 npx playwright install-deps chromium || echo "::warning title=full-stack::system libraries for Chromium not installed (apt); using the runner image's"
     - name: Save the browser cache
       if: inputs.save-caches == 'true' && steps.pw.outputs.cache-hit != 'true'

@@ -390,7 +390,7 @@ case "${1:-}" in
   deploy)
     install -d -m 750 "$W"
     install -d -m 755 /opt/carmacars/tiles
-    gunzip -c "$T/image.tgz" | docker load
+    docker load < "$T/image.tar.zst"  # docker reads zstd itself
     install -m 644 "$T/docker-compose.yml" "$W/docker-compose.yml"
     install -m 600 "$T/web.env" "$W/web.env"
     rembg_env
