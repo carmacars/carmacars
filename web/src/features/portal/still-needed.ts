@@ -17,10 +17,13 @@ export const NEED_STATUS: Record<NeedStatus, { word: string; tone: 'todo' | 'wai
 const ORDER: Record<NeedStatus, number> = { rejected: 0, missing: 1, review: 2, done: 3 };
 
 /** The list as the database sent it, or null when there is none (an old read, or a booking with nothing to do). */
-export function stillNeededOf(b: { still_needed?: Partial<StillNeeded> | null } | null | undefined): StillNeeded | null {
+export function stillNeededOf(b: { still_needed?: Partial<StillNeeded> | null; status?: string; sign_pay?: { pay_after?: boolean } | null } | null | undefined): StillNeeded | null {
   const s = b?.still_needed;
+  // REQ-1314: a rental already on the road whose price is still paid after the signature: the list called that payment done
+  const payAfter = b?.status === 'on_rent' && b.sign_pay?.pay_after === true;
   if (!s || !Array.isArray(s.items) || s.items.length === 0) return null;
   const items = s.items.filter((i): i is NeedItem => !!i && typeof i.key === 'string' && typeof i.label === 'string' && i.status in NEED_STATUS)
+    .map((i) => (payAfter && i.key === 'payment' && i.status === 'done' ? { ...i, status: 'missing' as const, action: { label: 'Pay', path: 'checkout' } } : i))
     .map((i) => ({ ...i, reason: i.reason ?? null, action: i.action && typeof i.action.path === 'string' ? i.action : null }));
   const done = items.filter((i) => i.status === 'done').length;
   return { items, done, total: items.length, complete: done === items.length };

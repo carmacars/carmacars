@@ -103,11 +103,10 @@ export function EarningsCalculator({ data: given = null, compact = false }: { da
         <div className="ecalc__inputs stack">
           <h2 className={compact ? 'd4' : 'd2'} id={`${uid}-h`}>{compact ? W.hCompact : W.h}</h2>
           {!compact && <p className="muted">{W.lead(occ, dollars(data?.target?.typical_cents ?? 120000))}</p>}
-          <div className="seg ecalc__by" role="radiogroup" aria-label="Your car by">
+          <div className="ecalc__byrow"><div className="seg ecalc__by" role="radiogroup" aria-label="Your car by">
             <label><input type="radio" name={`${uid}-by`} checked={by === 'list'} onChange={() => setBy('list')} /><span>{W.byList}</span></label>
             <label><input type="radio" name={`${uid}-by`} checked={by === 'vin'} onChange={() => setBy('vin')} data-testid="ecalc-by-vin" /><span>{W.byVin}</span></label>
-            <InfoTip k="vin" topic="VIN" />
-          </div>
+          </div><InfoTip k="vin" topic="VIN" /></div>
           {by === 'list'
             ? <YearMakeModel value={car} onChange={(c) => { setCar(c); setBody(null); }} prefix="ecalc" />
             : <div className="field">

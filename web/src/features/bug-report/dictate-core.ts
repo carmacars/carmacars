@@ -14,3 +14,11 @@ export function pickRecorderType(can: (t: string) => boolean): string {
 
 /** The longest recording: 5 minutes (about 2.4 MB at 64 kbit/s, far under the 10 MB limit; logs.ts MAX_VOICE_SECONDS). */
 export const MAX_RECORD_SECONDS = 300;
+
+/** REQ-1314: where the floating Speak button goes: above the box at its right edge. Under the box it lay on the form's Send
+ *  button, so a tap on Send started a recording. null (no button) when there is no room above. */
+export const SPEAK_HEIGHT = 44;
+export function speakSpot(r: { top: number; right: number }, viewWidth: number): { top: number; right: number } | null {
+  const top = r.top - SPEAK_HEIGHT - 4;
+  return top < 8 ? null : { top, right: Math.max(8, viewWidth - r.right) };
+}

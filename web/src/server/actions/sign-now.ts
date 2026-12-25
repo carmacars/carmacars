@@ -11,6 +11,7 @@ import { requestMeta } from '@/server/request';
 import { enqueuePdfJobs, kickPdfJobs } from '@/server/pdf-jobs';
 import { chargeAddedRental } from '@/server/portal/added-charge';
 import { readToken, sha256Hex, signToken } from '@/server/links';
+import { NOT_ARRIVED } from '@/features/uploads/send-file';
 import type { SigningState } from '@/features/handover/types';
 import { imageSniff } from '@/lib/file-sniff';
 import { realDay } from '@/lib/dates';
@@ -154,7 +155,7 @@ export async function staffDocumentUploadFinish(ticket: string, details: Record<
     if (user.id !== t.u) return fail('Not permitted');
     const s = await storage();
     const bytes = await s.get('documents', t.key);
-    if (!bytes) return fail('The file did not arrive. Try again.');
+    if (!bytes) return fail('The file did not arrive. Try again.', NOT_ARRIVED);
     const { jpg, png } = imageSniff(bytes);
     const pdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
     const real = pdf ? 'application/pdf' : jpg ? 'image/jpeg' : png ? 'image/png' : '';

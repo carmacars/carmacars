@@ -5,9 +5,12 @@
 
 export const CHECK_EVERY_MS = 3 * 60_000;
 
+/** Where the build this tab already reloaded for is kept (REQ-1343): a kept copy of the page can still be the old build after
+ *  the reload, and it then reloaded again on every tap. One reload for a live build, then the notice. */
+export const TRIED_KEY = 'cc-build-tried';
 /** What to do once the live build is known: nothing, reload now (nobody is typing, no dialog open), or show a notice and
  *  open the next tapped link as a full page load (the page stays as it is until then, so nothing typed is lost). */
-export function decide(o: { mine: string; live: string | null; typing: boolean; dialog: boolean; hidden: boolean }): 'none' | 'reload' | 'notice' {
+export function decide(o: { mine: string; live: string | null; typing: boolean; dialog: boolean; hidden: boolean; tried?: string | null }): 'none' | 'reload' | 'notice' {
   if (!o.live || !o.mine || o.live === o.mine) return 'none';
-  return o.typing || o.dialog || o.hidden ? 'notice' : 'reload';
+  return o.typing || o.dialog || o.hidden || o.tried === o.live ? 'notice' : 'reload';
 }

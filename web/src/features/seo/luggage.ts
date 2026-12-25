@@ -25,7 +25,7 @@ export const LUGGAGE_WORDS = {
   more: (label: string) => `One more: ${label}`,
   own: 'Your own bag, in cm',
   dims: { l: 'Length', w: 'Width', h: 'Height' },
-  add: 'Add the bag',
+  ask: 'Type the length, width and height in cm, up to 200 each.', add: 'Add the bag',
   ownLabel: (l: number, w: number, h: number) => `Your bag, ${l} x ${w} x ${h} cm`,
   fits: (ok: boolean) => (ok ? 'Fits by volume.' : 'Too much by volume.'),
   takes: (litres: number, name: string, car: number, share: number) => ` Your bags take about ${litres} L of the ${name}'s ${car} L (${share}%).`,

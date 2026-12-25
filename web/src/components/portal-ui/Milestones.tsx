@@ -30,8 +30,8 @@ export function freshlyDone(steps: Milestone[], seen: string[] | null): string[]
   return steps.filter((s) => s.state === 'done' && !seen.includes(s.key)).map((s) => s.key);
 }
 
-export function Milestones({ steps, storageKey, testId = 'milestones', stepTestId, label, finish = 'All done', finishNote, celebrate = true, children }: {
-  steps: Milestone[]; storageKey: string; testId?: string; /** one test id for every step (with data-step), instead of testId-key */ stepTestId?: string; label: string; finish?: string; finishNote?: ReactNode; celebrate?: boolean; children?: ReactNode;
+export function Milestones({ steps, storageKey, testId = 'milestones', stepTestId, label, finish = 'All done', finishNote, celebrate = true, titled = false, children }: {
+  steps: Milestone[]; storageKey: string; testId?: string; /** one test id for every step (with data-step), instead of testId-key */ stepTestId?: string; label: string; finish?: string; finishNote?: ReactNode; celebrate?: boolean; /** the card around it already says the step (its title): the line is not shown twice */ titled?: boolean; children?: ReactNode;
 }) {
   const sum = milestoneSummary(steps, finish);
   const complete = sum.total > 0 && sum.done === sum.total;
@@ -58,7 +58,7 @@ export function Milestones({ steps, storageKey, testId = 'milestones', stepTestI
 
   return (
     <div className="ms" data-testid={testId} data-step={sum.done} data-complete={complete || undefined}>
-      <div className="ms__head">
+      <div className={titled ? 'vh' : 'ms__head'}>
         <p className="ms__count" aria-hidden="true"><b>{sum.done}</b>/{sum.total}</p>
         <p className="ms__sum">{sum.text}</p>
       </div>

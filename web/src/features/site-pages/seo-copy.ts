@@ -18,7 +18,7 @@ export const SEO_WORDS = {
   ctaBtn: 'Find a car',
   /** the phone's sticky action (kit/Kit.tsx KitSticky) when a page names none */
   sticky: { title: 'Pick a car, send a request', sub: 'No payment until we confirm', cta: 'See the cars' },
-  answerH: 'The short answer',
+  answerH: 'The short answer', answerMore: 'Prices, hours, payment and how to book',
   questions: 'Questions',
   related: 'Related pages',
   reviewsH: 'What renters say',
