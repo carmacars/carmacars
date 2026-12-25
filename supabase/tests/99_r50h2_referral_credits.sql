@@ -277,16 +277,25 @@ select test.eq('reminders: not before day 2', app.owner_step_remind(test.id('veh
 select test.eq('reminders: not at night', app.owner_step_remind(test.id('vehicle:rfr_step_car'), pg_temp.rfr_at(2, 3)), 'hours');
 select test.eq('reminders: day 2', app.owner_step_remind(test.id('vehicle:rfr_step_car'), pg_temp.rfr_at(2)), 'sent');
 select test.eq('reminders: once', app.owner_step_remind(test.id('vehicle:rfr_step_car'), pg_temp.rfr_at(2, 12)), 'not due');
-insert into leads (kind, name, email, status, source) values ('owner_program', 'Stella Step', 'rfr_step2@example.test', 'closed', 'web');
+insert into leads (kind, name, email, status, source, closed_reason) values ('owner_program', 'Stella Step', 'rfr_step2@example.test', 'closed', 'web', 'The form was sent: it made its own record');
+select test.ok('reminders: a lead that closed by itself when they applied stops nothing', not app.owner_steps_quiet(o)) from owners o where id = test.id('owner:rfr_step2');
+update leads set closed_reason = 'Asked to be taken off the list' where email = 'rfr_step2@example.test';
 select test.eq('reminders: an owner who asked us to stop gets none', app.owner_step_remind(test.id('vehicle:rfr_step_car'), pg_temp.rfr_at(5)), 'quiet');
 delete from leads where email = 'rfr_step2@example.test';
 select test.eq('reminders: day 5 and day 10, then no more', concat_ws('/', app.owner_step_remind(test.id('vehicle:rfr_step_car'), pg_temp.rfr_at(5)), app.owner_step_remind(test.id('vehicle:rfr_step_car'), pg_temp.rfr_at(10)),
   app.owner_step_remind(test.id('vehicle:rfr_step_car'), pg_temp.rfr_at(20))), 'sent/sent/done');
+-- whose turn it is has its own clock: a step that waited long on the owner is not late the moment it comes to us
+update owner_pipeline set stage = 'terms', actor = 'owner', stage_since = now() - interval '20 days', turn_since = now() - interval '20 days', stalled_stage = 'terms' where vehicle_id = test.id('vehicle:rfr_step_car');
+select app.owner_stage_refresh(test.id('vehicle:rfr_step_car'));
+select test.eq('late: counted from our turn, and the alert can go again', (select (t ->> 'late') || '/' || (p.stage_since < now() - interval '19 days') || '/' || (p.stalled_stage is null)
+  from owner_pipeline p, app.owner_stage_track(p.vehicle_id) t where p.vehicle_id = test.id('vehicle:rfr_step_car')), 'false/true/true');
 -- answers by themselves: to the owner only, and never over a person who is already talking to them
 select test.ok('answers: what is next is answered in Messages', (public.server_msg_owner(test.id('rfr_step2'), 'auto_answer', '{"next":true}') ->> 'answered')::boolean);
 select test.eq('answers: by email only to the address on file', public.server_owner_email_answer('{"email":"stranger@example.test","next":true}'), '{"owner": false, "answered": false}'::jsonb);
 select test.eq('answers: no answer in the list goes to a person', public.server_owner_email_answer('{"email":"rfr_step2@example.test","subject":"Hm"}'), '{"owner": true, "answered": false}'::jsonb);
 select test.eq('answers: by email the owner''s own', public.server_owner_email_answer('{"email":"RFR_step2@example.test","subject":"Hi","ref":"rfr-1","next":true}'), '{"owner": true, "answered": true}'::jsonb);
+select public.server_owner_email_answer('{"email":"rfr_step2@example.test","subject":"Hi","ref":"rfr-1","next":true}');
+select test.eq('answers: the same email by two inboxes is answered once', (select count(*) from messages where owner_id = test.id('owner:rfr_step2') and subject = 'An automatic answer from CarmaCars'), 2::bigint);
 insert into messages (direction, channel, body, owner_id, user_id, sent_by, status) values ('outbound', 'portal', 'A person here', test.id('owner:rfr_step2'), test.id('rfr_step2'), test.id('rfr_admin'), 'delivered');
 select test.eq('answers: none within 2 hours of a person''s reply', public.server_msg_owner(test.id('rfr_step2'), 'auto_answer', '{"next":true}'), '{"answered": false}'::jsonb);
 select test.ok('marketing: someone who only lists a car gets no rental emails', app.owner_only_email('rfr_step2@example.test') and not app.marketing_can_email('rfr_step2@example.test'));

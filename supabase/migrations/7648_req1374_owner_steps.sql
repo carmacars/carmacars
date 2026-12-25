@@ -53,10 +53,13 @@ update owner_stage_defs set where_text = 'At the CarmaCars office, {{company_add
        owner_action = 'We contact you to book a time. Bring the car, clean inside, with both keys.' where code = 'inspection';
 
 alter table owner_pipeline
+  add column turn_since timestamptz,
   add column remind_step      text,
   add column remind_since     timestamptz,
   add column reminders        integer not null default 0 check (reminders >= 0),
   add column last_reminder_at timestamptz;
+comment on column owner_pipeline.turn_since is 'REQ-1374 (7648): since when the step waits on the one it waits on now. stage_since is the whole step; a step can pass from the owner to us (documents uploaded, then checked).';
+update owner_pipeline set turn_since = stage_since;
 comment on column owner_pipeline.remind_step is 'REQ-1374 (7648): the step that waits on the owner now, with the reminders counted from remind_since; empty while it waits on CarmaCars.';
 alter table program_settings
   add column owner_step_reminder_days integer[] not null default array[2, 5, 10] check (cardinality(owner_step_reminder_days) between 1 and 6);
@@ -89,9 +92,21 @@ select pg_temp.patch_fn('app.owner_stage_track(uuid)'::regprocedure,
   $o$    'stage_since', pl.stage_since,$o$,
   $n$    'meanwhile', app.owner_stage_meanwhile(v_sign, v_current ->> 'code'),
     'after', (select x ->> 'owner_label' from jsonb_array_elements(v_stages) with ordinality y(x, n) where x ->> 'state' = 'todo' order by n limit 1),
-    'late', v_current ->> 'actor' <> 'owner' and pl.stage = v_current ->> 'code' and app.owner_stage_late(pl.stage_since, pl.stage),
+    'late', v_current ->> 'actor' <> 'owner' and pl.stage = v_current ->> 'code' and app.owner_stage_late(coalesce(pl.turn_since, pl.stage_since), pl.stage),
     'reminders', coalesce(pl.reminders, 0), 'last_reminder_at', pl.last_reminder_at,
+    'turn_since', coalesce(pl.turn_since, pl.stage_since),
     'stage_since', pl.stage_since,$n$);
+-- the witnessed forms are signed on the Documents page, not with the agreements
+select pg_temp.patch_fn('app.owner_stage_track(uuid)'::regprocedure,
+  $o$then '/owner/sign/forms/' || v.id else '/owner/sign' end),$o$,
+  $n$then '/owner/sign/forms/' || v.id
+                         when jsonb_array_length(v_sign) = 0 and coalesce(v_ck ->> 'signatures', '') <> 'open' and coalesce(v_ck ->> 'witnessed_forms', '') = 'open' then '/owner/documents#ow-wit'
+                         else '/owner/sign' end),$n$);
+-- the clock of whose turn it is starts again when the step passes from one to the other, and so does its alert
+select pg_temp.patch_fn('app.owner_stage_refresh(uuid, boolean)'::regprocedure,
+  $o$             stalled_stage = case when pl.stage is distinct from v_stage then null else stalled_stage end,$o$,
+  $n$             turn_since = case when v_moved then now() else coalesce(turn_since, stage_since) end,
+             stalled_stage = case when v_moved then null else stalled_stage end,$n$);
 
 -- The one thing to do now for a car: the owner's current step, else what they can do meanwhile, else what we are doing.
 create function app.owner_stage_next(t jsonb) returns jsonb
@@ -139,7 +154,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select o.user_id is null or nullif(btrim(coalesce(o.email, '')), '') is null or app.email_suppressed(o.email, false)
       or exists (select 1 from leads l where (l.owner_id = o.id or lower(btrim(l.email)) = lower(btrim(o.email))
                                               or (app.phone_key(o.phone) is not null and app.phone_key(l.phone) = app.phone_key(o.phone)))
-                   and (l.do_not_contact_at is not null or (l.kind in ('owner_program', 'owner_recruit') and l.status in ('closed', 'spam') and coalesce(l.updated_at, l.created_at) >= o.created_at - interval '1 day')))
+                   and (l.do_not_contact_at is not null or (l.merged_into is null and coalesce(l.closed_reason, '') not like 'The form was sent%' and l.kind in ('owner_program', 'owner_recruit') and l.status in ('closed', 'spam') and coalesce(l.updated_at, l.created_at) >= o.created_at - interval '1 day')))
 $$;
 
 create function app.owner_step_remind(p_vehicle uuid, p_now timestamptz default now()) returns text
@@ -165,6 +180,11 @@ begin
   end if;
   if not st.owner_stage_enabled or pl.reminders >= cardinality(st.owner_step_reminder_days) then return 'done'; end if;
   if app.local_date(p_now) - app.local_date(pl.remind_since) < st.owner_step_reminder_days[pl.reminders + 1] then return 'not due'; end if;
+  -- a visit is booked: nothing to remind them of before its day is over
+  if (t ->> 'appointment_at')::timestamptz >= p_now - interval '1 day' then return 'booked'; end if;
+  -- the same signature or profile for several cars is one reminder, on one of them
+  if (pl.remind_step like 'meanwhile:%' or pl.remind_step = 'agreements')
+     and exists (select 1 from owner_pipeline x where x.owner_id = pl.owner_id and x.finished_at is null and x.remind_step = pl.remind_step and x.vehicle_id < pl.vehicle_id) then return 'shared'; end if;
   if extract(hour from p_now at time zone 'America/Toronto') not between 9 and 17 then return 'hours'; end if;
   -- one email a day to an owner, however many cars; and never on top of a person's own nudge
   if exists (select 1 from owner_pipeline x where x.owner_id = pl.owner_id and greatest(x.last_reminder_at, x.last_nudge_at) > p_now - interval '23 hours') then return 'today'; end if;
@@ -224,20 +244,21 @@ begin
     else
       -- theirs: a person steps in only once every reminder went and the stall days passed after the last one
       -- (or, for an owner nothing automatic goes to, after the stall days)
-      continue when not (app.owner_steps_quiet(o) and app.today() - app.local_date(r.stage_since) >= st.owner_stage_stall_days)
+      continue when (t ->> 'appointment_at')::timestamptz >= now() - interval '1 day';
+      continue when not (app.owner_steps_quiet(o) and app.today() - app.local_date(coalesce(r.turn_since, r.stage_since)) >= st.owner_stage_stall_days)
         and not (r.reminders >= cardinality(st.owner_step_reminder_days) and app.today() - app.local_date(r.last_reminder_at) >= st.owner_stage_stall_days);
     end if;
     perform app.ntf_emit('staff_owner_stage_stalled', 'owner', o.id, 'stall:' || r.vehicle_id || ':' || r.stage, jsonb_build_object('owner_id', o.id, 'vehicle_id', r.vehicle_id,
-      'owner_name', t ->> 'owner_name', 'vehicle_name', t ->> 'name', 'stage_label', t #>> '{current,label}', 'days', (app.today() - app.local_date(r.stage_since))::text,
+      'owner_name', t ->> 'owner_name', 'vehicle_name', t ->> 'name', 'stage_label', t #>> '{current,label}', 'days', (app.today() - app.local_date(coalesce(r.turn_since, r.stage_since)))::text,
       'waits_on', case t ->> 'actor' when 'owner' then 'the owner' when 'sales' then 'Sales' when 'fleet' then 'Fleet' else 'an Admin' end,
       'next_step', coalesce(t #>> '{current,staff_text}', ''),
       'salesperson', coalesce((select u.full_name from users u where u.id = o.recruited_by), 'nobody (CarmaCars)')));
     v_sales := case when not v_mine and app.user_va_has(o.recruited_by, 'sales') then o.recruited_by end;
     v_task := app.raise_task(p_type => 'owner_stage_stalled',
-      p_title => format(case when v_mine then 'We are late, %s days: %s, %s' else 'Stalled %s days: %s, %s' end, app.today() - app.local_date(r.stage_since), t #>> '{current,label}', t ->> 'name'),
+      p_title => format(case when v_mine then 'We are late, %s days: %s, %s' else 'Stalled %s days: %s, %s' end, app.today() - app.local_date(coalesce(r.turn_since, r.stage_since)), t #>> '{current,label}', t ->> 'name'),
       p_detail => case when v_mine
-        then format('%s has waited on CarmaCars in "%s" since %s. Next: %s. %s', t ->> 'owner_name', t #>> '{current,label}', app.fmt_date(r.stage_since), t #>> '{current,staff_text}', app.owner_stage_record(t))
-        else format('%s has not done "%s" since %s. %s Do not ask them for anything already done.%s', t ->> 'owner_name', x ->> 'action', app.fmt_date(r.stage_since), app.owner_stage_record(t),
+        then format('%s has waited on CarmaCars in "%s" since %s. Next: %s. %s', t ->> 'owner_name', t #>> '{current,label}', app.fmt_date(coalesce(r.turn_since, r.stage_since)), t #>> '{current,staff_text}', app.owner_stage_record(t))
+        else format('%s has not done "%s" since %s. %s Do not ask them for anything already done.%s', t ->> 'owner_name', x ->> 'action', app.fmt_date(coalesce(r.turn_since, r.stage_since)), app.owner_stage_record(t),
                     case when app.owner_steps_quiet(o) then ' Nothing automatic is sent to them (they asked us to stop, their lead was closed, or they have no sign-in): read their history before any contact.'
                          else ' Read their messages first, then call with the step''s call script on the Owner pipeline.' end) end,
       p_vehicle => r.vehicle_id, p_owner => o.id, p_related_table => 'owner_pipeline',
@@ -279,7 +300,7 @@ begin
     'automatic_reminders', not app.owner_steps_quiet(o),
     'cars', coalesce((select jsonb_agg(jsonb_build_object('vehicle_id', v.id, 'car', app.vehicle_name(v.id),
         'step', (t ->> 'done')::integer + 1, 'steps', (t ->> 'total')::integer,
-        'waits_on', case when t ->> 'actor' = 'owner' then 'owner' else 'carmacars' end, 'since', t ->> 'stage_since', 'late', coalesce((t ->> 'late')::boolean, false),
+        'waits_on', case when t ->> 'actor' = 'owner' then 'owner' else 'carmacars' end, 'since', t ->> 'turn_since', 'late', coalesce((t ->> 'late')::boolean, false),
         'next', app.owner_stage_next(t), 'after', t ->> 'after',
         'done', (select coalesce(jsonb_agg(x ->> 'label'), '[]'::jsonb) from jsonb_array_elements(t -> 'stages') x where x ->> 'state' = 'done'),
         'blockers', coalesce(t #> '{current,blockers}', '[]'::jsonb), 'reminders', t -> 'reminders', 'last_reminder_at', t -> 'last_reminder_at')
@@ -351,6 +372,10 @@ begin
   if o.id is null then return jsonb_build_object('owner', false, 'answered', false); end if;
   if not (coalesce((p ->> 'next')::boolean, false) or nullif(btrim(coalesce(p ->> 'answer', '')), '') is not null) or app.email_suppressed(o.email, false) then
     return jsonb_build_object('owner', true, 'answered', false);
+  end if;
+  -- one answer an email: it can reach us by both inboxes
+  if exists (select 1 from app_events e where e.dedupe_key = 'renter_auto_reply_email:' || md5('auto-reply-email:' || lower(btrim(o.email)) || ':' || left(coalesce(nullif(btrim(p ->> 'ref'), ''), ''), 300))::uuid) then
+    return jsonb_build_object('owner', true, 'answered', true);
   end if;
   v := app.owner_auto_answer(o.id, p);
   if v is null then return jsonb_build_object('owner', true, 'answered', false); end if;

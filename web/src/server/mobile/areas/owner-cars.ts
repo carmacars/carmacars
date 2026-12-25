@@ -19,7 +19,7 @@ import type { OwnerForecast } from '@/features/owner/forecast';
 import type { OwnerHistory } from '@/features/maintenance/model';
 import { STATUS_LABEL } from '@/features/maintenance/model';
 import type { SignStatus } from '@/features/owner-path/path';
-import { UPLOAD_TEXT, uploadKinds, type Stages } from '@/features/owner-stages/model';
+import { ownerNow, UPLOAD_TEXT, uploadKinds, type Stages } from '@/features/owner-stages/model';
 import { plateMissing } from '@/features/vehicles/plate';
 import { fmtDay, m as termMoney, payLine, pc, sinceLine, type CarTermsData } from '@/features/owner-billing/terms-shared';
 import { limitsText, type PriceLimitsData } from '@/features/rates/price-limits';
@@ -67,6 +67,9 @@ async function homePage(c: C) {
   const tracked = (stages?.cars.length ?? 0) > 0;
   const path = pathView(sign);
   const guided = !!path;
+  const untracked = (onboarding?.cars ?? []).filter((c) => !(stages?.cars ?? []).some((t) => t.vehicle_id === c.vehicle_id));
+  const offered = (stages?.cars ?? []).map((c) => ownerNow(c)?.action?.href);
+  const signOnCard = tracked ? offered.includes('/owner/sign') : guided;
   const checklist = checklistRaw as unknown as { items: Array<{ status: string; how: string; label: string; preview?: boolean }>; done: number; total: number } | null;
   const onScreen = (checklist?.items ?? []).filter((i) => i.status === 'open' && (i.how === 'screen' || i.how === 'registry'));
   const previewOnly = !home.signing.needed && onScreen.length > 0 && onScreen.every((i) => i.preview);
@@ -94,7 +97,7 @@ async function homePage(c: C) {
   const earned = earnedThisMonth(mtd);
   const dueCents = due.reduce((s, i) => s + i.balance_cents, 0);
   // the same condition as the page: the guided path's button opens /owner/sign itself
-  const showNext = !!next && !((guided || tracked) && next.href === '/owner/sign') && !(tracked && next.href.startsWith('/owner/sign/forms/'));
+  const showNext = !!next && !(signOnCard && next.href === '/owner/sign') && !(tracked && next.href.startsWith('/owner/sign/forms/'));
   const stats = [
     { label: earned.final ? HOME.earnedFinal : HOME.earnedSoFar, value: earned.cents === null ? HOME.onStatement : cents(earned.cents), sub: earned.cents === null ? null : earned.final ? HOME.approved : HOME.provisional, testId: 'owner-month-earned' },
     { label: HOME.carsOut, value: `${onRent} of ${enrolled.length}`, sub: null, testId: 'owner-cars-out' },
@@ -119,7 +122,7 @@ async function homePage(c: C) {
     trackerLater: !home.trackers_available && home.tracker_pending.length > 0 ? TRACKER_LATER : null,
     months: monthsView(months), forecast: forecast ? forecastView(forecast) : null,
     pending: pending.slice(0, 3).map(invoiceView),
-    onboarding: !tracked && onboarding && onboarding.cars.length > 0 ? checklistView(onboarding, 'Onboarding checklist') : null,
+    onboarding: onboarding && untracked.length > 0 ? checklistView({ ...onboarding, cars: untracked }, 'Onboarding checklist') : null,
     cars: home.vehicles.slice(0, 4).map((v) => carCard(v, { trackers: home.trackers_available, photo: photo[v.vehicle_id], live: live[v.vehicle_id], month: carThisMonth(months, v.vehicle_id), next: nextOf(v.vehicle_id), service: service[v.vehicle_id] ?? null }))
   } satisfies OwnerHomePage);
 }

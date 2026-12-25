@@ -83,7 +83,7 @@ test('REQ-1374: owners get the list or their next step; money owed, problems and
   const k = (t: string) => { const r = ownerReply(t); return r ? (r.kind === 'next' ? 'next' : r.key) : null; };
   assert.deepEqual(['hi', 'what do I do now?', 'Is my application approved yet?'].map(k), ['next', 'next', 'next']);
   assert.deepEqual(['When do I get paid?', 'Do I lose ownership of my car?', 'can I stop my insurance now', 'What are the monthly fees?'].map(k), ['payday', 'do-i-lose-my-car', 'my-insurance', 'fees']);
-  for (const t of ['I did not get paid', 'where is my payout', 'The renter damaged my car', 'stop emailing me', 'Can you call me tomorrow at 5?', 'thanks', 'When do I get paid? And what are the fees?']) assert.equal(k(t), null, t);
+  for (const t of ['I did not get paid', 'where is my payout', 'The renter damaged my car', 'stop emailing me', 'Hello, please call me', 'My lender refused. What now?', 'I never got paid, when will I get paid?', 'Can you call me tomorrow at 5?', 'thanks', 'When do I get paid? And what are the fees?']) assert.equal(k(t), null, t);
   // no amount, phone number or email address in an answer (REQ-613 and the owner's rule on amounts)
   for (const x of OWNER_ANSWERS) assert.doesNotMatch(x.a, /\$|@|\d{3}[- ]\d{3,4}|\u2014/, x.key);
 });

@@ -22,7 +22,7 @@ export default {
     ),
     when('has_blockers', notice('warn', 'Before you start', '{{blockers_text}}')),
     button('{{stage_label}}', '{{stage_url}}'),
-    small('Something in the way, or changed your mind? Reply to this email and tell us. We will help, or stop the reminders.'),
+    small('Something in the way, or changed your mind? Reply to this email and tell us. A person will read it.'),
     small('Sent by {{agent}}.'),
   ],
   sample: { first_name: 'Pat', agent: 'Darren', vehicle_name: '2021 Hyundai Sonata', stage_label: 'Upload your documents', why_text: 'ServiceOntario and the insurer ask for them.', has_bring: true, step_number: '5', step_total: '9',
