@@ -189,7 +189,7 @@ test('REQ-836: on the Workers Free plan the image model answers text, never an i
   // REQ-1377: background writing never uses up the free allowance that the licence photos need
   for (const task of ['guide_rewrite', 'car_copy'] as const) {
     const no = await apiText(conf, 0, api(free)).generate({ ...chatReq, task });
-    assert.ok(!no.ok && /Workers Paid/.test(no.message), task);
+    assert.ok(!no.ok && no.reason === 'quota' && /Workers Paid/.test(no.message), task);
   }
   let asked = 0;
   const spent = await apiVision(conf, { fetch: api(() => { asked++; return { status: 429, json: { errors: [{ message: 'AiError: you have used up your daily free allocation of 10,000 neurons' }] } }; }) })

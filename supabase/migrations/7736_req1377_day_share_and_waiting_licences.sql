@@ -28,7 +28,7 @@ begin
   end if;
   select count(*) into n from verification_uploads u where u.status = 'submitted' and u.kind in ('licence_front', 'licence_back') and app.licence_read_open(u.id);
   perform app.raise_task(p_type => 'site_alert', p_title => 'Licences wait: today''s AI amount is used up',
-    p_detail => format('%s licence photo(s) wait to be read. The amount starts again at %s and they are read then by themselves. A pickup before that: field staff check the licence at the car. It ends for good with the paid Cloudflare Workers plan.',
+    p_detail => format('%s licence photo(s) wait to be read. The amount starts again at %s and they are read then. A pickup before that, or soon after: field staff check the licence at the car. It ends for good with the paid Cloudflare Workers plan.',
                        greatest(n, 1), app.fmt_at((date_trunc('day', now() at time zone 'UTC') + interval '1 day') at time zone 'UTC')),
     p_priority => 'high', p_queue => 'tech', p_dedupe => 'licences_wait_for_ai');
 end $$;
@@ -36,9 +36,11 @@ revoke all on function app.licences_wait_for_ai(boolean) from public, anon, auth
 grant execute on function app.licences_wait_for_ai(boolean) to service_role;
 
 select pg_temp.patch_fn('app.licence_read_record(jsonb)'::regprocedure,
+  $o$in ('unavailable', 'quota', 'allowance')$o$, $n$in ('unavailable', 'quota', 'allowance', 'off')$n$);
+select pg_temp.patch_fn('app.licence_read_record(jsonb)'::regprocedure,
   $o$    if p ->> 'error' in ('allowance', 'no_barcode') then$o$,
   $n$    if p ->> 'error' = 'allowance' then perform app.licences_wait_for_ai(true); end if;   -- 7736
-    if p ->> 'error' in ('allowance', 'no_barcode') then$n$);
+    if p ->> 'error' in ('allowance', 'no_barcode', 'off') then$n$);
 select pg_temp.patch_fn('app.licence_read_record(jsonb)'::regprocedure,
   $o$  if p ->> 'source' = 'vision' then
 $o$,
