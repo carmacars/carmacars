@@ -45,7 +45,7 @@ export function Player({ view, onOpen }: { view: number; onOpen: (view: number) 
   const clicks = rec.track.filter((e) => e[1] === 2 && e[0]! <= t && t - e[0]! < 700);
   return (
     <div className="lens-player" data-testid="lens-player">
-      <Viewer html={copy.html} vw={rec.vw} height={rec.vh} onReady={ready} label={`Replay of ${rec.path}`}>
+      <Viewer html={copy.html} vw={rec.vw} height={rec.vh} follow={s.cx} onReady={ready} label={`Replay of ${rec.path}`}>
         {() => <>
           <span className="lens-cursor" style={{ transform: `translate(${s.cx}px, ${s.cy}px)` }} aria-hidden />
           {clicks.map((c) => <span key={c[0]} className="lens-ripple" style={{ left: c[2], top: c[3] }} aria-hidden />)}

@@ -47,10 +47,10 @@
 .sp-daynav i.is-open { background: var(--fd-red); }
 .sp-week { display: grid; grid-auto-flow: column; grid-auto-columns: 86%; gap: var(--s-3); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--s-2);
   padding-bottom: var(--s-2); margin: 0 calc(var(--s-2) * -1) var(--s-5); padding-inline: var(--s-2); overscroll-behavior-x: contain; }
-@media (min-width: 48rem) { .sp-week { grid-auto-columns: calc((100% - 2 * var(--s-3)) / 3); } }
+@media (min-width: 48rem) { .sp-week { grid-auto-columns: max(13rem, calc((100% - 2 * var(--s-3)) / 3)); } }
 .sp-day { scroll-snap-align: start; border: 2px solid var(--fd-hair); border-radius: var(--r-3); padding: var(--s-3); display: grid; align-content: start; gap: var(--s-2); min-height: 14rem; }
 .sp-day.is-today { border-color: var(--fd-ink); }
-.sp-day h3 { margin: 0; font-family: var(--font-display); font-size: 1.125rem; font-weight: 800; display: flex; justify-content: space-between; align-items: baseline; }
+.sp-day h3 { margin: 0; font-family: var(--font-display); font-size: 1.125rem; font-weight: 800; display: flex; flex-wrap: wrap; gap: 0 var(--s-2); justify-content: space-between; align-items: baseline; }
 .sp-day h3 small { font-family: var(--font-text); font-size: var(--fs-xs); font-weight: 700; color: var(--fd-ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
 .sp-item { border-radius: var(--r-2); padding: var(--s-2) var(--s-3); display: grid; gap: var(--s-1); border: 2px solid var(--fd-rule); }
 .sp-item p { margin: 0; }

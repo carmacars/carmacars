@@ -45,6 +45,9 @@ test('customer tablet mode holds every page but its own and the staff sign-in', 
   for (const p of ['/kiosk', '/sign-in?next=/kiosk', '/two-step', '/api/capture', '/_next/static/a.js', '/icons/icon-192.png', '/kiosk/manifest.webmanifest']) assert.equal(kioskHold('GET', `https://carmacars.ca${p}`, on), null, p);
   // a provider sign-in still remembered on the tablet must not let a customer in as that staff member
   assert.equal(kioskHold('GET', 'https://carmacars.ca/auth/oauth?provider=google', on), '/kiosk');
+  // an API address typed in the address bar, while a staff member's sign-in is still on the tablet
+  assert.equal(kioskHold('GET', 'https://carmacars.ca/api/staff/car-index', h({ cookie: 'cc-kiosk=abc.def; sb-abc123-auth-token=x', 'sec-fetch-dest': 'document' })), '/kiosk');
+  assert.equal(kioskHold('GET', 'https://carmacars.ca/api/build', h({ cookie: 'cc-kiosk=abc.def', 'sec-fetch-dest': 'empty' })), null);
   assert.equal(kioskHold('POST', 'https://carmacars.ca/kiosk', on), null);
   assert.equal(kioskHold('GET', 'https://carmacars.ca/admin', h({ cookie: 'cc-kiosk=; other-cc-kiosk=1' })), null);
   assert.equal(kioskHold('GET', 'https://carmacars.ca/admin', h()), null);

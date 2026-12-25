@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { amountText, liveStatus, monthStats, payoutLine, payoutWaitingOn, nextPayout, upcoming, viewOf } from './insights.ts';
+import { amountText, inCarsOrder, liveStatus, monthStats, payoutLine, payoutWaitingOn, nextPayout, upcoming, viewOf } from './insights.ts';
 import type { OwnerBooking, OwnerVehicle } from './types.ts';
 import { adminLinks, foldLines, leftOf, moneyLines, moneyNumbers, OWNER_LINKS, showOf, type LedgerHome } from '../owner-money/ledger.ts';
 import { earnedThisMonth } from './now.ts';
@@ -170,4 +170,10 @@ test('REQ-1301: the list opens with what is due, folds the old lines and says wh
   assert.equal(leftOf(first[1]!), null);
   assert.equal(invoiceStatus({ ...first[0]!.invoice!, pending: false } as never).label, 'Partly paid');
   assert.equal(foldLines(lines.slice(0, 14)).older.length, 0, 'two lines are not worth a fold');
+});
+
+test('REQ-1307: terms and statements list the cars in the order of the Cars page; a car that left comes last', () => {
+  const rows = [{ vehicle_id: 'gone' }, { vehicle_id: 'a' }, { vehicle_id: 'b' }, { vehicle_id: 'c' }];
+  assert.deepEqual(inCarsOrder(rows, [car('c'), car('a'), car('b')]).map((r) => r.vehicle_id), ['c', 'a', 'b', 'gone']);
+  assert.equal(rows[0]!.vehicle_id, 'gone', 'the rows given are not changed');
 });

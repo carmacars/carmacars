@@ -19,7 +19,7 @@ import { MyDiscounts } from '@/features/rewards/MyDiscounts';
 import type { SavedDiscount } from '@/features/rewards/discounts';
 import { PastTripCard, TripCard, TripHero, carTitle, ourAddress, tripPhoto } from '@/features/portal/trip';
 import { placeText } from '@/features/portal/Blocks';
-import { nextAction, stageSummary, stages, todos } from '@/features/portal/next-action';
+import { nextAction, stages, todos } from '@/features/portal/next-action';
 import { NextActionPanel } from '@/features/portal/NextActionPanel';
 import { StepTracker } from '@/features/portal/StepTracker';
 import { EmptyState, PortalCard, PortalIcon } from '@/components/portal-ui';
@@ -115,7 +115,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           <OwedList rows={homeOweRows(owed)} />
           {/* r40: one place for the to-dos: the stages, then what is still needed (1203) and the quick links (r32), one small button each */}
           {full && track && ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent'].includes(full.status) && (
-            <PortalCard id="pt-track" title={stageSummary(track).text} testId="trip-steps"><StepTracker number={full.booking_number} stages={track} todos={todos(full.booking_number, stillNeededOf(full), quick)} /></PortalCard>
+            <PortalCard id="pt-track" title="Your rental, step by step" testId="trip-steps"><StepTracker number={full.booking_number} stages={track} todos={todos(full.booking_number, stillNeededOf(full), quick)} /></PortalCard>
           )}
           {depOpen?.v && <DepositCard v={depOpen.v} number={depOpen.b.booking_number} href={bookingPath(depOpen.b.booking_number)} />}
           {full && checkin?.on && <CheckinCard s={checkin} number={full.booking_number} />}

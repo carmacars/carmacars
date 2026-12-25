@@ -117,8 +117,8 @@ function MeetingRow({ m, me, portal, onDone }: { m: Meeting; me: string; portal:
         <b>{m.title}</b>
         <span className="small muted">{m.status === 'cancelled' ? 'Cancelled' : m.mode === 'video' ? 'Video call' : 'Phone call'}</span>
       </div>
-      <span className="small">{span(m.starts_at, m.ends_at)}</span>
-      <span className="small muted">With {others.join(', ') || (m.lead ? '' : 'you only')}{m.lead ? `${others.length ? ' and ' : ''}${m.lead.name} (owner lead)` : ''}{m.booked_by === 'lead' ? ', booked by the owner' : ''}</span>
+      <div className="small">{span(m.starts_at, m.ends_at)}</div>
+      <div className="small muted">With {others.join(', ') || (m.lead ? '' : 'you only')}{m.lead ? `${others.length ? ' and ' : ''}${m.lead.name} (owner lead)` : ''}{m.booked_by === 'lead' ? ', booked by the owner' : ''}</div>
       {m.status === 'cancelled' && m.cancel_reason && <span className="small muted">Why: {m.cancel_reason}</span>}
       {m.status === 'booked' && (
         <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>

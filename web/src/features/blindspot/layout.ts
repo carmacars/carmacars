@@ -507,7 +507,8 @@ export function layout(f0: BlindSpotFacts): Layout {
   const unitOf = (pred: (c: string) => boolean) => {
     const ls = all.filter((l) => pred(l.charge_type)) as Array<{ amount_cents: number; quantity?: number; unit_amount_cents?: number }>;
     const units = [...new Set(ls.map((l) => l.unit_amount_cents).filter((u): u is number => typeof u === 'number' && u > 0))];
-    return units.length === 1 && ls.every((l) => (l.quantity ?? 0) > 1 || l.unit_amount_cents === l.amount_cents) ? units[0]! : null;
+    // REQ-1307 (BR-7): one line for all the days ("Winter tires, 3 days", quantity 1) holds the total as its unit price, not a rate a day
+    return units.length === 1 && ls.every((l) => (l.quantity ?? 0) > 1) ? units[0]! : null;
   };
   const fee = (box: string, y: number, pred: (c: string) => boolean) => {
     const cents = sumOf(pred);

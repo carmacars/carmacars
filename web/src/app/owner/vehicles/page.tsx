@@ -4,7 +4,7 @@ import { ChromePageHeader } from '@/features/portal/Chrome';
 import { CARS, HOME } from '@/features/app-words/owner-cars';
 import { VehicleCard } from '@/features/owner/Blocks';
 import { ownerView, requireOwner } from '@/server/owner/data';
-import { carThisMonth, upcoming } from '@/features/owner/insights';
+import { carThisMonth, inCarsOrder, upcoming } from '@/features/owner/insights';
 import { rpc } from '@/lib/db/repo';
 import { OwnerTermsSummary } from '@/features/owner-billing/OwnerTerms';
 import type { CarTermsData } from '@/features/owner-billing/terms-shared';
@@ -68,7 +68,7 @@ export default async function OwnerCars({ searchParams }: { searchParams: Promis
       {signNotice}
       {home.vehicles.length ? <ul className="ow-cars">{home.vehicles.map((v) => <VehicleCard key={v.vehicle_id} v={v} compact trackers={home.trackers_available} photo={photo[v.vehicle_id]} live={live[v.vehicle_id]} month={carThisMonth(months, v.vehicle_id)} next={nextOf(v.vehicle_id)} />)}</ul>
         : <div className="pt-empty"><p className="d4">No vehicles yet</p>{home.kind === 'partner' ? <><p className="muted">{CARS.partnerNoCars}</p><Link prefetch={false} className="btn btn--primary" href="/owner/partner/add">{HOME.partnerAdd}</Link></> : <Link prefetch={false} className="btn btn--primary" href="/list-your-car/apply">Add your first vehicle</Link>}</div>}
-      {terms && <OwnerTermsSummary data={terms} />}
+      {terms && <OwnerTermsSummary data={{ ...terms, cars: inCarsOrder(terms.cars, home.vehicles) }} />}
       {limits && <section className="pt-card stack" aria-labelledby="ow-limits" data-testid="owner-price-limits"><h2 className="d4" id="ow-limits">Price limits for every car</h2>
         <p className="small">The lowest and highest daily rate your cars are rented at. Short-notice and booked-ahead pricing, promo codes and our offers stay between them. A car can have its own on its page.</p>
         <PriceLimitsForm who="owner" scope="owner" min={limits.owner.min_daily_cents} max={limits.owner.max_daily_cents} /></section>}

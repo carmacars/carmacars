@@ -428,7 +428,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
               storageKey={`sale-${b.booking_number}`} testId="sale-steps-ms" label={`Steps from the sale to the pickup of ${b.booking_number}`} finish="Customer on the road" fold />
           </Card></div>);
         // REQ-1299: a request that still needs its offer: the steps fold, so the offer form is not a screen lower
-        return !can.admin && b.status === 'requested' ? <More summary="From sale to pickup" testId="sale-steps-fold">{steps}</More> : steps;
+        // REQ-1307: once the car is out the steps are history: the Money and Documents tabs were two phone screens lower
+        return (!can.admin && b.status === 'requested') || ['on_rent', 'returned', 'closed'].includes(String(b.status)) ? <More summary="From sale to pickup" testId="sale-steps-fold">{steps}</More> : steps;
       })()}
       <ClaimBanner />
       <ReplacedNote chain={chain} portal={portal} />

@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { KIOSK as K } from './kiosk-copy';
 import { SENT_FOR_MS } from './rules';
 
-/** The sign-in page as the customer tablet's way out (REQ-1306, ?next=/kiosk): no site menu around it, a way back, and
+/** The sign-in page (and its second step) as the customer tablet's way out (REQ-1306, ?next=/kiosk): no site menu around it, a way back, and
  *  back to the tablet by itself when nobody touches it for a minute. Nothing on any other sign-in. */
 export function TabletSignIn() {
   const on = useSearchParams().get('next') === '/kiosk';

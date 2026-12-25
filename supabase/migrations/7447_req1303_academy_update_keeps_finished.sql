@@ -32,7 +32,8 @@ begin
    where not exists (select 1 from old o where o.path_code = a.path_code and not app.academy_passed(w.user_id, o.section_id))
          -- the first sections of a new path: only for someone who had finished everything else
          and (exists (select 1 from old o where o.path_code = a.path_code)
-              or not exists (select 1 from old o where o.path_code = any (w.paths) and not app.academy_passed(w.user_id, o.section_id)))
+              or (exists (select 1 from old o where o.path_code = any (w.paths))   -- nothing to have finished is not finished
+                  and not exists (select 1 from old o where o.path_code = any (w.paths) and not app.academy_passed(w.user_id, o.section_id))))
       or (not w.hours and app.academy_is_core(a.path_code, a.section_id)
           and exists (select 1 from old o where o.path_code = a.path_code)
           and not exists (select 1 from old o where o.path_code = a.path_code and o.core and not app.academy_passed(w.user_id, o.section_id)))

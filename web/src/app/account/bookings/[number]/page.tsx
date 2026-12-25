@@ -48,7 +48,7 @@ import { TripHero, ourAddress, tripPhoto } from '@/features/portal/trip';
 import { CheckinCard } from '@/features/checkins/CheckinCard';
 import { renterCheckin } from '@/server/checkins';
 import { placeText } from '@/features/portal/Blocks';
-import { nextAction, stageSummary, stages, todos } from '@/features/portal/next-action';
+import { nextAction, stages, todos } from '@/features/portal/next-action';
 import { quickLinks } from '@/features/portal/quick-links';
 import { NextActionPanel } from '@/features/portal/NextActionPanel';
 import { StepTracker } from '@/features/portal/StepTracker';

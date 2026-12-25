@@ -1,4 +1,5 @@
-import { Card, d } from '@/features/admin/ui';
+import { Card } from '@/features/admin/ui';
+import { WeekGrid } from './WeekGrid';
 import { kpiState, kpiTarget, kpiValue, type Kpi } from './model';
 
 // Role KPIs (migration 1504): one table of a person's KPIs, by week (the scorecard) or for one week (Admin > Team > KPIs,
@@ -8,16 +9,9 @@ export function KpiWeeks({ weeks, title = 'KPIs' }: { weeks: Array<{ week_start:
   if (!first || !first.items.length) return null;
   return (
     <Card title={title} testId="kpis">
-      <div className="adm-scroll" tabIndex={0} role="region" aria-label="KPIs by week">
-        <table className="adm-table adm-table--dense">
-          <thead><tr><th scope="col">KPI</th><th scope="col" className="wrap">Target</th>{/* order: weeks across, a chart */ weeks.map((w) => <th key={w.week_start} scope="col" className="num">Week of {d(w.week_start)}</th>)}</tr></thead>
-          <tbody>{first.items.map((k) => (
-            <tr key={k.key}><th scope="row" className="wrap">{k.label}</th><td className="wrap">{kpiTarget(k)}</td>
-              {weeks.map((w) => { const x = w.items.find((y) => y.key === k.key); return (
-                <td key={w.week_start} className={`num adm-score${x && kpiState(x) === 'missed' ? ' adm-score--low' : ''}`} data-testid={`kpi-${k.key}-${w.week_start}`} title={x?.detail ?? undefined}>
-                  {x ? kpiValue(x) : ''}</td>); })}</tr>))}</tbody>
-        </table>
-      </div>
+      <WeekGrid label="KPIs by week" first="KPI" testId="kpi" weeks={weeks.map((w) => w.week_start)}
+        rows={first.items.map((k) => ({ key: k.key, name: k.label, target: kpiTarget(k), cells: weeks.map((w) => { const x = w.items.find((y) => y.key === k.key);
+          return { text: x ? kpiValue(x) : '', low: !!x && kpiState(x) === 'missed', title: x?.detail ?? undefined }; }) }))} />
       <p className="small muted">This week counts up to now. A rate with no cases yet is neither met nor missed. Hover a figure for its detail.</p>
     </Card>
   );

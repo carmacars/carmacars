@@ -75,7 +75,7 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
       <h2 className="fp-group-h">{tomorrow ? 'Planned so far' : 'Your work'}<span className="small">{musts.length ? `${musts.length} ${musts.length === 1 ? 'card' : 'cards'}` : ''}</span></h2>
       {musts.length ? <><CarBar rows={musts} /><ol className="fp-list" data-testid="work-list"><CarItems rows={musts}>{(c) => <WorkCard key={c.key} c={c} now={now} />}</CarItems></ol></>
         : <div className="fd-empty" data-testid="no-jobs"><FdIcon name="car" className="fd-empty__ico" /><p className="fd-empty__h">No pickups or returns {tomorrow ? 'tomorrow yet' : 'today'}.</p>
-          <p className="small">{t.on_shift || tomorrow ? 'New work shows up here as bookings come in.' : 'Jobs go to people on a shift: claim one on My shifts.'}</p></div>}
+          <p className="small">{t.on_shift || tomorrow ? 'New work shows up here as bookings come in.' : 'Jobs go to people on a shift. Your next shifts are on My shifts.'}</p></div>}
       {/* REQ-1300: the work comes first; what is not work today is under it */}
       {licences.length > 0 && <details className="fd-more" data-testid="field-licences">
         <summary>Licences to check ({licences.length})</summary>

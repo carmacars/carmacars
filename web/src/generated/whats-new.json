@@ -1347,7 +1347,9 @@
      "The car map has Directions to each car",
      "Customer tablet: press Start customer tablet on In person or Send an offer, hand the tablet over, and the customer sends the request by themselves. It works in the app too.",
      "In person shows each request from the tablet at once, with the next step beside it: Make the offer, Sign on this device, Take the payment.",
+     "The Blind Spot agreement shows the winter tire rate a day, not the whole fee, in the rate box",
      "Tables, menus, calendars and buttons fit phones, the iPhone Duo and iPads",
+     "Send the offer now says beside the button why it is off and when it comes on",
      "Pages with tables show cards on a phone, with nothing cut off",
      "With several roles, slide the row of roles to change role",
      "New field staff can enter their pay details during onboarding",
@@ -1448,7 +1450,9 @@
      "Press a person on the map, then Chat, to write to them at once",
      "Fleet tracking: Directions to any car, and cars parked together show as one number you can open",
      "Requests and offers has a new tab, In person: what customers sent from the shop's tablet in the last 24 hours, and what they started and did not send.",
+     "Agreements already signed keep what they printed; make an unsigned one again to correct its rate box",
      "Tables, menus, calendars and buttons fit phones, the iPhone Duo and iPads",
+     "The car search box keeps its height, and the numbers on the menu icons show in full",
      "You get an urgent alert when a client cannot pay an invoice link by card.",
      "Public pages take the deposit hour and the ways to pay from Program settings.",
      "The phone button has an Insurance tab: every company and adjuster, open claims first, with Call and Claims",
@@ -1566,6 +1570,7 @@
     "renters": [
      "The What's new note no longer opens on top of your offer, signing or payment page. It waits for your next page.",
      "Pick a make, such as Chevrolet, and you see our cars and the lowest daily price first.",
+     "Extending a rental and the incident card are clearer on a phone.",
      "Coming back to the pay page after a first visit always gives a card form that opens.",
      "When a card payment is still being checked, the add-ons, gift card and pay link pages say so instead of showing a card form that does not open.",
      "A gift card you started to buy earlier can be paid for when you come back to it.",
@@ -1582,6 +1587,11 @@
      "Pages fit every phone, folding phone and iPad: names, tables, menus and calendars stay inside the screen",
      "The toll queue shows the number of notices in each group",
      "An old link to a statement, an applicant or a check-in says the page is not there",
+     "On a phone and a tablet, To do, Bookings, Messages, Alerts, Menu and Call are in one bar at the bottom, and pages start at the top of the screen",
+     "A booking whose car is out opens on its tabs: the finished steps are folded",
+     "The calendar is near the top of its page",
+     "Visitors: recordings, heat maps and Watch show the page as the visitor saw it, also on a phone.",
+     "KPIs by week read one week at a time on a small screen.",
      "Agent desk: a car owner's message always goes to the Customer service agent, whatever words it uses.",
      "The Field dispatch agent works for field staff: it gives field jobs to a person on shift and closes the ones that are done. It never records a pickup or a return.",
      "Bookings > Going out today: every car leaving today on one list, booked or still on an offer",
@@ -1595,6 +1605,14 @@
      "Missed call tasks stay open until you call or text back; unanswered ones of the last two days are back on your list",
      "A page that loses its connection while it opens loads itself again",
      "The calendar and the phone keypad fit a phone held sideways, and buttons are easier to tap",
+     "On a phone and a tablet, To do, Messages, Alerts, Menu and Call are in one bar at the bottom, and pages start at the top of the screen",
+     "Nothing covers an amount or a button any more: Call is in the bar",
+     "An open chat uses the whole phone screen",
+     "Your scorecard shows one week at a time on a phone: no more swiping sideways.",
+     "A practice run that is not recorded now tells you why.",
+     "Watch a visitor from your phone: the picture is readable and two people can watch at once.",
+     "My shifts shows only what you can do now, and says so when the office plans the week.",
+     "Check-in and check-out dates are written in words, and the page uses the full width of a tablet.",
      "Changing one fee on a booking no longer changes the Protection Plan's price.",
      "Bookings > Going out today: every car leaving today, late and unfinished ones first",
      "Bookings > Overdue payments (Finance, customer service): every payment past its date, the oldest first",
@@ -1604,7 +1622,17 @@
     ],
     "owners": [
      "Account > Banking says so when bank debit is not available. Your fees then come off your next payout, or you pay by card.",
+     "On a phone and a tablet, Cars, Money and Messages are in one bar at the bottom, and nothing covers your amounts",
+     "Your terms and your statements list your cars in the same order as the Cars page",
+     "Messages uses the full width of your screen.",
      "Paying an invoice or saving a card says when the last card payment is still being checked, instead of showing a card form that does not open."
+    ],
+    "investors": [
+     "On a phone and a tablet, your pages are in one bar at the bottom, and nothing covers your amounts",
+     "On a phone, your 36-month schedule shows the status of every month"
+    ],
+    "partners": [
+     "The guide now opens as the Partner guide"
     ]
    }
   }

@@ -193,7 +193,13 @@ export function Effects() {
 
   // REQ-1044: a side column taller than the screen does not stick (sticky, its lower cards such as View as could not be reached)
   useEffect(() => {
-    const tall = () => document.querySelectorAll<HTMLElement>('.pt-split__aside').forEach((a) => { a.classList.toggle('is-tall', a.offsetHeight > window.innerHeight - 96); });
+    // a column React has not hydrated yet is looked at again a moment later (REQ-1307: a class put on it before that is a hydration mismatch)
+    let later = 0, tries = 0;
+    const tall = () => {
+      let waiting = false;
+      document.querySelectorAll<HTMLElement>('.pt-split__aside').forEach((a) => { if (!owned(a)) waiting = true; else a.classList.toggle('is-tall', a.offsetHeight > window.innerHeight - 96); });
+      if (waiting && ++tries <= 25) { window.clearTimeout(later); later = window.setTimeout(tall, 400); }
+    };
     const ro = 'ResizeObserver' in window ? new ResizeObserver(tall) : null;
     const seen = new WeakSet<Element>();
     // a side column streamed in after this ran (a loading.tsx boundary) is watched too (Dec 12: the owner page's was not)
@@ -204,7 +210,7 @@ export function Effects() {
     if (main) mo.observe(main, { childList: true, subtree: true });
     watch();
     window.addEventListener('resize', tall, { passive: true });
-    return () => { ro?.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('resize', tall); };
+    return () => { ro?.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); window.clearTimeout(later); window.removeEventListener('resize', tall); };
   }, [path]);
 
   // reveals, image fade-in, counters (and again for what client components add later)

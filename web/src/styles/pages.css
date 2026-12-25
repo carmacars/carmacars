@@ -468,11 +468,9 @@ body:has(.p-car) .site-footer { padding-bottom: 5.5rem; }
 /* ---------- 404 ---------- */
 .nf { min-height: calc(100svh - var(--header-h)); display: grid; align-items: center; overflow: hidden; position: relative; }
 .nf__in { position: relative; padding-block: var(--s-8); }
-.nf__code { position: absolute; right: -0.06em; bottom: -0.2em; font: 800 clamp(12rem, 44vw, 36rem)/0.8 var(--font-display); letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 2px var(--grey-800); z-index: 0; pointer-events: none; }
-.nf__in .stack { position: relative; z-index: 1; }
-/* REQ-1318: on a phone the number stands above the words, never behind the links */
-@media (max-width: 47.99rem) { .nf__in { display: grid; gap: var(--s-5); } .nf__code { position: static; font-size: 40vw; margin-left: -0.05em; } }
-@media (min-width: 48rem) { .nf__in .stack p:not(.nf__links) { max-width: 26rem; } }
+/* REQ-1307: the big 404 has its own place (above the words, beside them on a wide screen); behind them its outline ran through the links */
+.nf__code { margin: 0 0 var(--s-5); font: 800 clamp(6rem, 30vw, 14rem)/0.8 var(--font-display); letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 2px var(--grey-800); pointer-events: none; }
+@media (min-width: 64rem) { .nf__in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-7); align-items: center; } .nf__code { order: 2; margin: 0; font-size: clamp(14rem, 25vw, 24rem); } }
 .nf__links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); padding-top: var(--s-4); }
 
 /* ---------- style guide + portal sample ---------- */
