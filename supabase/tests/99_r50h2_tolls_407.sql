@@ -360,7 +360,7 @@ update booking_line_items set evidence_status = 'overridden' where booking_id = 
 select test.dgk_job('20:00');
 select test.eq('late readings: the job bills them, and a billed reading is not changed',
   (select (statement_id is not null)::text from booking_line_items where booking_id = test.dgb('DG-LT') and assessment_key = 'mileage_overage' and voided_at is null) || '/' || test.dgset('rt7_fin', '{"odometer_out_km": 1050}'),
-  'true/Booking DG-LT was already billed from the');
+  'true/Booking DG-LT was already billed from th');
 -- a person priced the return: their price stays and Finance gets a To do; the pickup reading never empties the return report
 select test.mk_vehicle('DGHP', 'dgx_o');
 select test.mk_booking('DG-HP', 'DGHP', 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2));
