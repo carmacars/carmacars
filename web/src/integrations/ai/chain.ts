@@ -10,7 +10,7 @@ import { PERSON_PURPOSES, TASK_PURPOSE } from './purposes.ts';
 
 export type Provider = 'api';
 
-/** Abbas, Dec 7: car and listing photo work (sorting, marks, plates, colour, checks) goes through the Gemini subscription in
+/** the owner, Dec 7: car and listing photo work (sorting, marks, plates, colour, checks) goes through the Gemini subscription in
  *  the CarmaCars Chrome (Admin > Listings > Gemini studio), never the paid API. */
 export const PHOTO_PURPOSES: ReadonlySet<string> = new Set(['photo_sort', 'photo_check', 'plate_detect', 'colour_read']);
 
@@ -27,6 +27,9 @@ export interface ChainDeps {
   /** REQ-836 spend guard: true when this month's API spend reached the stop line; background work then skips the API
    *  (a person's call never does). Missing or failing: not stopped. */
   apiStopped?: () => Promise<boolean>;
+  /** REQ-1377: true when background work has had its part of today's free allowance (freeShareUsed, links.ts): background
+   *  photo and speech reads then wait for tomorrow, so the rest of the day's allowance stays for licences and people. */
+  shareUsed?: () => Promise<boolean>;
   now?: () => number;
 }
 
@@ -35,7 +38,7 @@ const PASS_ON = new Set(['quota', 'unavailable', 'timeout', 'invalid_output']);
 
 /** Runs a call down the chain: the first link that answers wins. With no answer: the quota refusal if any link gave one
  *  (callers then wait for the allowance, nothing is counted), else the last failure. */
-async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Record<Provider, unknown>>, deps: ChainDeps, call: (p: Provider) => Promise<R>, none: () => R, modelOf: (r: R) => string | null): Promise<R> {
+async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Record<Provider, unknown>>, deps: ChainDeps, call: (p: Provider) => Promise<R>, none: () => R, modelOf: (r: R) => string | null, shared = true): Promise<R> {
   const now = deps.now ?? Date.now;
   const order = providerOrder(purpose).filter((p) => links[p]);
   let last: R | null = null, quota: R | null = null;
@@ -43,6 +46,12 @@ async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Re
     if (p === 'api' && !PERSON_PURPOSES.has(purpose) && deps.apiStopped && (await deps.apiStopped().catch(() => false))) {
       const stop = { ok: false, reason: 'quota', message: 'This month\'s AI spend reached its stop line (Admin To do): background AI work waits for next month' } as unknown as R;
       try { deps.served({ purpose, provider: p, ok: false, reason: 'quota', ms: 0 }); } catch { /* ignore */ }
+      last = stop; quota = quota ?? stop;
+      continue;
+    }
+    if (shared && !PERSON_PURPOSES.has(purpose) && deps.shareUsed && (await deps.shareUsed().catch(() => false))) {
+      const stop = { ok: false, reason: 'quota', message: 'The rest of today\'s free AI allowance is kept for licences and people who wait: tried again tomorrow' } as unknown as R;
+      try { deps.served({ purpose, provider: p, ok: false, reason: 'day_share', ms: 0 }); } catch { /* ignore */ }
       last = stop; quota = quota ?? stop;
       continue;
     }
@@ -70,7 +79,9 @@ export function chainText(links: Partial<Record<Provider, TextGenerator>>, deps:
     model: first?.model ?? 'none',
     generate<T>(req: GenerateRequest): Promise<GenerateResult<T>> {
       const purpose = TASK_PURPOSE[req.task] ?? req.task;
-      return run<GenerateResult<T>>(purpose, links, deps, (p) => links[p]!.generate<T>(req), () => ({ ok: false, reason: 'unavailable', message: NONE_MSG }), (r) => (r.ok ? r.model : null));
+      return run<GenerateResult<T>>(purpose, links, deps, (p) => links[p]!.generate<T>(req), () => ({ ok: false, reason: 'unavailable', message: NONE_MSG }), (r) => (r.ok ? r.model : null),
+        // background text costs nothing on the free plan (api.ts refuses it there), and its first answer tells that the paid plan is back
+        false);
     }
   };
 }

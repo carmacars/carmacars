@@ -18,6 +18,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = 'supabase/migrations';
 const BASE = process.env.MIGRATIONS_BASE || 'origin/main';
+// REQ-1382: files whose wording changed once, each pinned to its exact new content
+const WORDING = JSON.parse(readFileSync(join(ROOT, 'scripts/migrations-wording.json'), 'utf8')).files;
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 const problems = [];
@@ -30,6 +32,13 @@ for (const f of files) {
   else seen.set(n, f);
 }
 
+// The migrations folded into the baseline (REQ-1378): their numbers stay used, and only they may be gone from the base ref.
+// The live database ran each of them; it never runs the baseline (migrate() in scripts/deploy/supabase.sh).
+const folded = new Set(readFileSync(join(ROOT, 'supabase/migrations-folded.txt'), 'utf8').split('\n').filter(Boolean));
+const foldedNumbers = new Set([...folded].map((f) => f.slice(0, 4)));
+const BASELINE = /^000[123]_baseline_(schema|data|rules)\.sql$/;
+for (const f of files) if (foldedNumbers.has(f.slice(0, 4)) && !BASELINE.test(f)) problems.push(`${f}: number ${f.slice(0, 4)} belongs to a folded migration (supabase/migrations-folded.txt); take a new one`);
+
 let base = null;
 try { git('rev-parse', '--verify', '--quiet', `${BASE}^{commit}`); base = BASE; } catch {
   try { git('fetch', '--quiet', '--depth=1', 'origin', 'main'); git('rev-parse', '--verify', '--quiet', 'FETCH_HEAD^{commit}'); base = 'FETCH_HEAD'; } catch { base = null; }
@@ -41,13 +50,28 @@ if (base) {
   }));
   const before = blobs(base);
   const now = new Map(files.map((f) => [`${DIR}/${f}`, git('hash-object', `${DIR}/${f}`)]));
+  let was = ''; try { was = git('show', `${base}:supabase/migrations-folded.txt`); } catch { /* before the first fold */ }
+  const refolded = folded.size > was.split('\n').filter((f) => folded.has(f)).length;
   for (const [path, blob] of before) {
+    if (!now.has(path) && folded.has(path.slice(DIR.length + 1))) continue;
     if (!now.has(path)) { problems.push(`${path}: on ${BASE} but removed or renamed here (an applied migration stays)`); continue; }
+    // the next fold writes the baseline again: only together with more folded files
+    if (refolded && BASELINE.test(path.slice(DIR.length + 1))) continue;
     compared++;
-    if (now.get(path) !== blob) problems.push(`${path}: changed since ${BASE}; write a new migration instead of editing an applied one`);
+    if (now.get(path) !== blob && now.get(path) !== WORDING[path.slice(DIR.length + 1)]) problems.push(`${path}: changed since ${BASE}; write a new migration instead of editing an applied one`);
   }
 } else {
   console.log(`notice: ${BASE} is not available here, so the history check was skipped`);
+}
+
+// REQ-1378 (Dec 25): the deploy publishes the guides from docs/guides/content (web/scripts/seed-guides.mjs). Each chapter in a
+// migration was three copies of its text, 107,000 lines in a day. From 7800 on none carries one. And the live database's API
+// refuses a file over about 3 MB ("Request body is too large"; the baseline is never sent to it).
+for (const f of files) {
+  if (BASELINE.test(f)) continue;
+  const sql = readFileSync(join(ROOT, DIR, f), 'utf8');
+  if (f.slice(0, 4) >= '7800' && /^select app\.guide_release_section\(/m.test(sql)) problems.push(`${f}: publishes guide chapters; delete that part, the deploy publishes what changed in docs/guides/content`);
+  if (Buffer.byteLength(sql) > 2_600_000) problems.push(`${f}: over 2.6 MB, too big to send to the live database in one piece; split it`);
 }
 
 // The door (app.door) is 359 functions deep: every migration that renamed it and wrapped it added a level, and a confirmed

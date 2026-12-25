@@ -2,6 +2,8 @@
 // lists them (public.renter_agreement_missing: date of birth, home address, mobile, their licence number, issuer and
 // expiry, the coverage's insurer, policy and expiry or the card's issuer and last four digits). Pure: the form, the
 // checks before sending and the values sent (public.renter_agreement_fill).
+import { addressIssues } from '../forms/address-parts.ts';
+
 export interface RenterMissing { key: string; label: string; field: string; required?: boolean }
 export type DetailInput = 'date' | 'text' | 'tel' | 'address' | 'insurer' | 'issuer' | 'last4';
 export interface DetailField { name: string; label: string; input: DetailInput; hint?: string }
@@ -37,6 +39,7 @@ export function checkDetails(fields: DetailField[], v: Record<string, string>, t
   for (const f of fields) {
     if (f.input === 'address') {
       for (const k of ['address_line1', 'city', 'province', 'postal_code']) if (!t(k)) e[k] = 'Required.';
+      for (const [k, m] of Object.entries(addressIssues(v))) e[k] ??= m;
       continue;
     }
     if (!t(f.name)) { e[f.name] = 'Required.'; continue; }

@@ -1,0 +1,4 @@
+{
+ "about": "REQ-1382: migrations on main whose wording was edited once, with the same result on a new database. Each is pinned to its exact content; any other edit still fails scripts/check-migrations.mjs. Not a way to change a migration.",
+ "files": {}
+}

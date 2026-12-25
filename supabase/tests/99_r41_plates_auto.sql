@@ -1,5 +1,5 @@
 -- 99: migration 2530: the licence plate on every listing photo is checked by itself. A processed public photo whose plate
--- is not checked is queued (plate_auto, the lowest priority); the worker's answer covers it, marks it "No plate visible" or
+-- is not checked is queued (plate_auto); the worker's answer covers it, marks it "No plate visible" or
 -- leaves it for a person, only while the photo is still the file it saw; a person undoes it in one click; "Cover the
 -- plate" saves the CARMA plate. REQ-1029 (6550): a photo sorted again gives up after 5 deferrals. Fixtures start with "rpa";
 -- addresses example.test.
@@ -37,13 +37,21 @@ select test.ok('a processed outside photo whose plate is not checked is queued f
 select test.eq('the job knows the file, the smaller size to show the model, the end of the car and the thresholds',
   (select concat_ws('/', input #>> '{plate,source}' like '%front-left.jpg', input #>> '{plate,detect_path}' like '%front-left-1024.jpg', input #>> '{plate,end}',
                     input #>> '{plate,inside}', input #>> '{plate,cover_min}', input #>> '{plate,clear_min}') from (select (test.rpa_job((select fl from rpap))).input) x),
-  't/t/front/false/55/85');
+  't/t/front/false/25/85');
 select test.eq('an inside shot is queued as one', (test.rpa_job((select dash from rpap))).input #>> '{plate,inside}', 'true');
 select test.ok('a shot never published (the odometer) is not', (test.rpa_job((select odo from rpap))).id is null);
 select test.eq('queuing again adds nothing (one open job a photo)', app.plate_auto_queue(null, test.id('vehicle:rpa_car')), 0);
--- 5370 moved the claim body to worker_claim_listing_jobs_pre5370 (the wrapper only stamps the claim)
-select test.ok('the check comes after every other step',
-  (select position('when ''plate_auto'' then 4' in prosrc) > 0 from pg_proc where oid = 'app.worker_claim_listing_jobs_pre5370(text, integer, timestamptz)'::regprocedure));
+-- 7756 (REQ-1393): the claim of production (4) with more studio steps due than a run takes, all of them due for longer: live, no
+-- plate check was ever handed out
+begin;
+insert into listing_jobs (intake_id, vehicle_id, vehicle_photo_id, kind, status, max_attempts, next_attempt_at)
+select (select i from rpai), test.id('vehicle:rpa_car'), test.rpa_up('other'), 'photo_r45', 'queued', 3, now() - interval '2 days' from generate_series(1, 20);
+update listing_jobs set next_attempt_at = now() + interval '1 hour' where status = 'queued' and kind <> 'photo_r45' and vehicle_photo_id is distinct from (select fl from rpap);
+update listing_jobs set next_attempt_at = now() where id = (test.rpa_job((select fl from rpap))).id;
+select concat_ws('/', count(*), bool_or(e ->> 'id' = (test.rpa_job((select fl from rpap))).id::text), count(*) filter (where e ->> 'kind' = 'photo_r45') >= 2) as rpa_turn
+  from jsonb_array_elements(public.server_listing_claim('rpa', 4) -> 'jobs') e \gset
+rollback;
+select test.eq('a full queue of studio steps: the plate check gets its turn, the studio keeps its half', :'rpa_turn', '4/t/t');
 select test.ok('the review says the check runs and how many photos wait for it',
   (select (r ->> 'auto')::boolean and (r ->> 'auto_waiting')::integer >= 3 from (select app.listing_plates(test.id('rpa_admin'), test.id('vehicle:rpa_car')) r) x));
 
@@ -119,6 +127,32 @@ select test.eq('a person covers the plate with the CARMA plate (refused before: 
 select test.throws('another style is still refused',
   format($q$select app.photo_plate_record(%L, jsonb_build_object('photo', %L::uuid, 'status', 'covered', 'style', 'paint', 'boxes', '[{"x": 0.4, "y": 0.6, "w": 0.2, "h": 0.08}]'::jsonb,
     'processed_path', 'vehicles/' || %L || '/x.jpg'))$q$, test.id('rpa_fleet'), (select fl from rpap), test.id('vehicle:rpa_car')), 'Choose cover');
+
+-- ---------------------------------------------------------------- REQ-1393 (7722): a partner's new photo: public at once, covered right after
+select test.mk_vehicle('rpa_pcar', 'rpa_olive');
+insert into partners (owner_id, business_name, status) values (test.id('owner:rpa_olive'), 'Zzrpa Partner', 'active');
+update vehicles set supply_type = 'partner', partner_id = (select id from partners where business_name = 'Zzrpa Partner') where id = test.id('vehicle:rpa_pcar');
+select public.server_partner_crm_photo(jsonb_build_object('vehicle_id', test.id('vehicle:rpa_pcar'), 'url', 'https://example.test/rpa/' || n || '.jpg', 'path', 'partners/rpa/' || n || '.jpg', 'mime', 'image/jpeg', 'bytes', 1000)) from unnest(array['a', 'b']) n;
+create temp table rpa_pp as select id, original_path as path from vehicle_photos where vehicle_id = test.id('vehicle:rpa_pcar');
+-- a partner photo stored before 7722 has no mark
+update vehicle_photos set plate_auto = null where id = (select id from rpa_pp where path like '%/b.jpg');
+select test.ok('a new partner photo is public while it waits for the plate check', (select is_public and plate_status = 'not_visible' and plate_auto ->> 'decision' = 'waiting' from vehicle_photos where id = (select id from rpa_pp where path like '%/a.jpg')));
+select test.ok('a waiting photo makes the listing job due', (public.server_jobs_due() ->> 'listing')::boolean);
+select test.ok('the jobs that write a public file back leave a waiting photo alone', not public.photo_meta_due(500) ? 'partners/rpa/a.jpg');
+create temp table rpa_claim as select c from jsonb_array_elements(public.server_partner_plates_claim(20)) c;
+select test.eq('the check is given the new photo only, never one stored before', (select string_agg(c ->> 'source', ',') from rpa_claim where c ->> 'source' like 'partners/rpa/%'), 'partners/rpa/a.jpg');
+select test.eq('and not twice at the same time', (select count(*) from jsonb_array_elements(public.server_partner_plates_claim(20)) c where c ->> 'source' like 'partners/rpa/%'), 0::bigint);
+select test.eq('a photo stored before is not changed', app.plate_auto_apply(jsonb_build_object('photo_id', (select id from rpa_pp where path like '%/b.jpg'), 'path', 'partners/rpa/b.jpg', 'decision', 'not_visible')) ->> 'reason', 'changed');
+select test.eq('covered: the copied file leaves the public files', app.plate_auto_apply(jsonb_build_object('photo_id', (select id from rpa_pp where path like '%/a.jpg'), 'path', 'partners/rpa/a.jpg', 'decision', 'covered', 'confidence', 90,
+  'boxes', '[{"x": 0.4, "y": 0.6, "w": 0.2, "h": 0.08}]'::jsonb, 'processed_path', 'vehicles/' || test.id('vehicle:rpa_pcar') || '/a-a000001.jpg', 'uncovered_path', 'vehicles/' || test.id('vehicle:rpa_pcar') || '/uncovered/a.jpg')) ->> 'previous', '["partners/rpa/a.jpg"]');
+select test.eq('still public, and its original is the private copy (never looked for among the public files)',
+  (select concat_ws('/', plate_status, is_public, original_path like '%/uncovered/a.jpg', original_path = uncovered_path) from vehicle_photos where id = (select id from rpa_pp where path like '%/a.jpg')), 'covered/t/t/t');
+select app.photo_plate_auto_undo(test.id('rpa_fleet'), jsonb_build_object('photo', (select id from rpa_pp where path like '%/a.jpg'), 'to', 'unchecked', 'processed_path', 'vehicles/' || test.id('vehicle:rpa_pcar') || '/a-u000001.jpg'));
+select test.eq('undo keeps it public, and it is not covered by itself again', (select concat_ws('/', plate_status, is_public, plate_auto ->> 'undone') from vehicle_photos where id = (select id from rpa_pp where path like '%/a.jpg')), 'not_visible/t/true');
+select app.photo_plate_record(test.id('rpa_fleet'), jsonb_build_object('photo', (select id from rpa_pp where path like '%/b.jpg'), 'status', 'covered', 'style', 'blur', 'boxes', '[{"x": 0.4, "y": 0.6, "w": 0.2, "h": 0.08}]'::jsonb,
+  'processed_path', 'vehicles/' || test.id('vehicle:rpa_pcar') || '/b-c000001.jpg', 'uncovered_path', 'vehicles/' || test.id('vehicle:rpa_pcar') || '/uncovered/b.jpg', 'variants', '[]'::jsonb));
+select test.ok('covered by hand: the same, so the weekly file check does not drop it', (select original_path like '%/uncovered/b.jpg' from vehicle_photos where id = (select id from rpa_pp where path like '%/b.jpg')));
+select test.throws('only the server takes the photos to check', 'set local role authenticated; select public.server_partner_plates_claim(1)', 'permission denied');
 
 -- ---------------------------------------------------------------- 5. off
 update program_settings set plate_auto_enabled = false where id = (select id from app.settings());

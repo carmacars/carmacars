@@ -1,4 +1,4 @@
-// REQ-NOTBOOKING: the one wording for "a request is not a booking" (Abbas, Dec 6: renters' number one objection is
+// REQ-NOTBOOKING: the one wording for "a request is not a booking" (owner, Dec 6: renters' number one objection is
 // thinking a request is a booking at a final price). Used by the car page, the request form, the confirmation page and
 // the renter portal; the email, the text and the chat say the same in their own files. Keep the three points in step.
 export const REQUEST_TITLE = 'This is a request, not a booking';

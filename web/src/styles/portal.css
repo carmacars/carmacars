@@ -90,7 +90,7 @@ fieldset.field-row + fieldset.field-row { margin-top: var(--s-4) !important; }
 .pt-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3) var(--s-4); padding: var(--s-4); background: var(--black); color: var(--white); font-size: var(--fs-sm); }
 .pt-strip span { display: block; color: var(--grey-400); font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.05em; }
 @media (min-width: 48rem) { .pt-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.agreement { max-height: 70vh; overflow-y: auto; border: 1px solid var(--grey-200); padding: var(--s-4); background: var(--white); font-size: var(--fs-sm); }
+.agreement { position: relative; /* REQ-1307: its hidden table heads stay in this box: they made the page 1,600 px longer */ max-height: 70vh; overflow-y: auto; border: 1px solid var(--grey-200); padding: var(--s-4); background: var(--white); font-size: var(--fs-sm); }
 .agreement:focus-visible { outline: 3px solid var(--red-600); outline-offset: 2px; }
 .agreement .agreement__part { margin-top: var(--s-6); padding-top: var(--s-3); border-top: var(--bw) solid var(--black); }
 .agreement .agreement__sec { font-weight: 700; margin: var(--s-4) 0 var(--s-2); }
@@ -143,7 +143,7 @@ fieldset.field-row + fieldset.field-row { margin-top: var(--s-4) !important; }
 .pt-up { border: 1px solid var(--grey-200); background: var(--white); padding: var(--s-4); display: grid; gap: var(--s-3); align-content: start; }
 .pt-up__state { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); }
 .pt-up input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
-/* Mahad doc 2 edit 3: the picked photo at once, and how much of it is sent */
+/* the co-owner doc 2 edit 3: the picked photo at once, and how much of it is sent */
 .pt-up__preview { width: 160px; max-width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border: 1px solid var(--grey-200); }
 .pt-up__progress { width: 100%; height: 8px; accent-color: var(--red-600); }
 .pt-up label.btn { cursor: pointer; }

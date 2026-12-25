@@ -1,4 +1,4 @@
-// REQ-165 (Nov 29, owner Frank: Google sign-in ends on the error page, the reset email does not come): the deploy's check
+// REQ-165 (Nov 29, owner [person 66]: Google sign-in ends on the error page, the reset email does not come): the deploy's check
 // of sign-in on the company server, and the Amazon SES SMTP password for GoTrue's sign-in emails (REQ-147).
 //
 //   node scripts/deploy/auth-check.mjs check [--recover-only] < auth-config.json

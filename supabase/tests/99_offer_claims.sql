@@ -248,7 +248,7 @@ select test.eq('in person: the offer at the rate sheet price goes out (the $0 si
   (test.ocl_va('ocl_sales_ip', 'send_offer', 'OCL-9', jsonb_build_object('changes', '{}'::jsonb, 'message', '', 'expires_at', now() + interval '24 hours', '_va', 'sales')) ->> 'version'), '1');
 select test.eq('in person: one offer, sent by them', (select count(*)::text || '/' || min(sent_by::text) from booking_offers where booking_id = test.oclb('OCL-9')), '1/' || test.id('ocl_sales_ip')::text);
 
--- 6407-era (REQ-879, Mahad edit 13): no licence gate on the offer; the sales rep can open the licence review for the same request
+-- 6407-era (REQ-879, the co-owner edit 13): no licence gate on the offer; the sales rep can open the licence review for the same request
 select test.ok('a sales rep can open the licence review of an offered request',
   app.sales_licence_can(test.id('ocl_sales_ip'), test.oclb('OCL-9')));
 -- ================================================================ 6407 (REQ-872): the Marketing tab carries the person's own extension
@@ -260,7 +260,7 @@ select test.throws('privileges: a browser session cannot claim', format($$set lo
 select test.throws('privileges: nor read the claims table', $$set local role authenticated; select count(*) from public.request_claims$$, 'permission denied%');
 select test.throws('privileges: a renter cannot use the claim door', format($$select app.door(%L, 'aal1', 'ops_do', 'request_claim', %L::jsonb)$$, test.id('ocl_r'), jsonb_build_object('booking', test.oclb('OCL-2'))), 'Not permitted');
 
--- 6413 (REQ-865, Abbas Dec 11): a group is named by one label, never by the names of its people
+-- 6413 (REQ-865, the owner Dec 11): a group is named by one label, never by the names of its people
 select test.eq('audience label: Sales', app.audience_label('staff_va_sales'), 'All Sales');
 select test.eq('audience label: owners', app.audience_label('owner'), 'All owners');
 select test.eq('audience label: any other staff group', app.audience_label('staff_something'), 'All staff');
@@ -291,7 +291,7 @@ select test.ok('the Alerts feed carries the marks and only the server can read t
   pg_get_functiondef('app.server_alert_feed(uuid, integer, text)'::regprocedure) like '%''who'', app.alert_who(n.entity, n.entity_id)%'
   and not has_function_privilege('authenticated', 'app.alert_who(text, uuid)', 'execute') and not has_function_privilege('anon', 'app.alert_who(text, uuid)', 'execute'));
 
--- 6417 (REQ-877, Abbas Dec 11): the month's top seller gets 1 free day, not 2
+-- 6417 (REQ-877, the owner Dec 11): the month's top seller gets 1 free day, not 2
 select test.eq('top seller of the month: 1 free day', (app.settings()).staff_perk_top_seller_days, 1);
 
 -- and leaves money To do's and young ones. Fixtures start with "tp20". Fixed dates (no today).
@@ -334,7 +334,7 @@ select test.ok('live cars missing readings: at most one open To do, and it names
   (select count(*) from tasks where task_type = 'car_readings_missing' and status::text = 'open') <= 1
   and not exists (select 1 from tasks where task_type = 'car_readings_missing' and status::text = 'open' and title not like 'Live cars missing the odometer or next oil change: %'));
 
--- 6644 (REQ-1067, Abbas Dec 12 "Bill the renter"): a toll inside a real rental matches that renter although the owner start date came later;
+-- 6644 (REQ-1067, the owner Dec 12 "Bill the renter"): a toll inside a real rental matches that renter although the owner start date came later;
 -- tie_toll ties a toll the matcher only calls "review" (near the pickup) to a chosen booking, and only to a booking that had the car then.
 select test.mk_user('tp20_adm', 'admin');
 update vehicles set enrollment_date = '2026-10-31' where id = test.id('vehicle:TP20V');
@@ -391,7 +391,7 @@ select test.eq('auto check-out: the next rental of the car started, so the stuck
   (select status::text from bookings where booking_number = 'TP2007'), 'returned');
 select test.eq('auto check-out: the hourly To do sweep runs it', position('job_auto_checkout' in pg_get_functiondef('app.job_todo_sweep(timestamptz)'::regprocedure)) > 0, true);
 
--- 6662 (REQ-1082, REQ-1083, Abbas Dec 12): a callback To do closes once staff called or texted back; booking To do's of a booking that is over close.
+-- 6662 (REQ-1082, REQ-1083, the owner Dec 12): a callback To do closes once staff called or texted back; booking To do's of a booking that is over close.
 select test.mk_booking('TP2003', 'TP20V', 'tp20_ren', '2026-09-01 10:00', '2026-09-03 10:00', 'cancelled');
 select test.mk_booking('TP2004', 'TP20V', 'tp20_ren', '2026-10-12 10:00', '2026-10-14 10:00', 'requested');
 insert into phone_threads (id, number, renter_id) values (test.id('thread:tp20a'), '+14165550201', test.id('renter:tp20_ren')), (test.id('thread:tp20b'), '+14165550202', null),

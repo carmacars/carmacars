@@ -248,7 +248,8 @@ select test.eq('H an Owner Booking''s Money tab carries its owner invoice, how i
 select test.eq('H after 7 days the Money tab says the invoice is deducted from the next statement',
   app.booking_money(test.id('zrm_admin'), '{"booking": "ZRM-N"}') #>> '{owner_use,invoices,0,state}', 'deducting');
 select test.ok('H it says when an unpaid invoice is deducted', (app.booking_money(test.id('zrm_admin'), '{"booking": "ZRM-P"}') #>> '{owner_use,invoices,0,deduct_after}') is not null);
-select test.ok('H a renter booking has no owner-use block', not (app.booking_money(test.id('zrm_admin'), jsonb_build_object('booking', (select booking_number from bookings where booking_type::text <> 'owner' order by created_at limit 1))) ? 'owner_use'));
+select test.mk_booking('ZRM-R', 'ZRMC', 'zrm_r', '2027-02-01 10:00', '2027-02-03 10:00', 'closed');
+select test.ok('H a renter booking has no owner-use block', not (app.booking_money(test.id('zrm_admin'), '{"booking": "ZRM-R"}') ? 'owner_use'));
 
 -- ================================================================ I. the first month is charged once per car (REQ-981, 6480)
 -- The upfront invoice is deducted from payouts (never paid): issued is enough to fund the prepaid months, so the
@@ -527,7 +528,7 @@ select test.eq('K a shareholder owner sees the protection plan and what the rent
           jsonb_array_elements(c -> 'bookings') b where b ->> 'booking_number' = 'ZCE-SH'), '2500/17500');
 select test.throws('K an owner cannot read another owner''s car',
   format('select app.owner_car_earnings(%L, %L, %L)', (select user_id from owners where id = test.id('owner:zce_o')), date '2026-11-01', test.id('vehicle:ZCEB')), 'Car not found');
--- Abbas Dec 11: an insurer rental marked to show on the owner's statement shows in the owner's earnings too (same flag)
+-- the owner Dec 11: an insurer rental marked to show on the owner's statement shows in the owner's earnings too (same flag)
 update bookings set owner_visibility = 'shown', blocks_calendar = true, blocks_calendar_changed_by = test.id('zrm_admin'),
        blocks_calendar_reason = 'Shown to the owner' where id = test.id('booking:ZCE-INS');
 select app.compute_booking_split(test.id('booking:ZCE-INS'));
@@ -802,7 +803,7 @@ select test.eq('O the first month is paid in full by the prepaid even when its c
 select test.ok('O an invoice can go from deducted back to partially deducted',
   exists (select 1 from status_transitions where entity = 'owner_invoice' and from_status = 'deducted' and to_status = 'partially_deducted'));
 -- O 7369: reissuing a statement that brought an unpaid payout forward brings it forward once, never also as the balance
--- carried (live Dec 22: Karan, Max and Kartik each had October twice)
+-- carried (live Dec 22: three owners each had October twice)
 insert into owner_statements (id, statement_number, owner_id, statement_month, payout_date, status, owner_revenue_cents, payout_cents, approved_by)
 values (test.id('st:zrm_bf1'), 'ST-ZRMBF1', test.id('owner:zrm_ins'), date '2027-02-01', date '2027-03-10', 'approved', 10000, 10000, test.id('zrm_admin'));
 select app.build_owner_statement(test.id('owner:zrm_ins'), date '2027-03-01', test.id('zrm_admin'));

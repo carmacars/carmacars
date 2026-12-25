@@ -27,7 +27,7 @@ const str = (v: unknown, max = 160): string | null => (typeof v === 'string' && 
 
 /** The category from the vendor and what was bought (the company's expense categories); null when nothing fits. */
 const CATEGORY_WORDS: Array<[string, RegExp]> = [
-  // REQ-977 (Mahad doc 2 edit 20): towing, tolls and fines, delivery and supplies
+  // REQ-977 (co-owner doc 2 edit 20): towing, tolls and fines, delivery and supplies
   ['field_towing', /\b(tow(ing)?|tow truck|roadside|flatbed|winch)\b/i],
   ['toll_ticket_absorbed', /\b(407 etr|toll|ticket|fine|infraction|penalty|parking violation)\b/i],
   ['field_delivery', /\b(courier|delivery|purolator|fedex|ups|canada post|dhl|shipping)\b/i],

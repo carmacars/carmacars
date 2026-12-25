@@ -1,3 +1,4 @@
+import { dayClockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Badge } from '@/features/admin/ui';
@@ -27,7 +28,7 @@ const STATUS: Record<CalPost['status'], [string, string]> = { draft: ['submitted
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const clock = (hhmm: string | undefined) => { if (!hhmm) return ''; const [h, m] = hhmm.split(':').map(Number) as [number, number]; return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 const dayWords = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
-const at = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const at = (iso: string) => dayClockTo(iso);
 const QSTATUS: Record<string, string> = { queued: 'Scheduled', due: 'Due now', posting: 'Posting', posted: 'Posted', failed: 'Failed', cancelled: 'Cancelled' };
 
 function learnedLine(l: Learned, pillars: Pillar[]): string | null {

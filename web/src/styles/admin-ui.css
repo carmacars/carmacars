@@ -257,6 +257,7 @@
 .adm-cmd__opt .adm-kbd { grid-column: 2; grid-row: 1 / span 2; }
 .adm-cmd__opt.is-on .adm-kbd { background: var(--grey-900); border-color: var(--grey-700); color: var(--grey-400); }
 .adm-cmd__foot { display: flex; flex-wrap: wrap; gap: var(--s-4); margin: 0; padding: var(--s-2) var(--s-4); border-top: 1px solid var(--grey-200); font-size: var(--fs-2xs); color: var(--text-2); }
+@media (max-width: 47.99rem) { .adm-cmd__foot { display: none; } } /* REQ-1307: keyboard hints: no use on a phone, and wider than the box */
 .adm-cmd__foot span { display: inline-flex; align-items: center; gap: 0.3em; }
 
 /* ---------------------------------------------------------------- Add a rental, the intro */
@@ -276,7 +277,7 @@
   .adm-steps-line li { transform-origin: left; animation: adm-grow 300ms var(--ease) both; }
   .adm-wait.is-over .adm-wait__dot { animation: adm-blink 300ms var(--ease-in-out) 3; }
 }
-@keyframes adm-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes adm-rise { from { transform: translateY(8px); } }
 @keyframes adm-pop { from { opacity: 0; transform: translateY(6px) scale(0.985); } }
 @keyframes adm-grow { from { transform: scaleX(0.2); opacity: 0; } }
 @keyframes adm-blink { 50% { opacity: 0.15; } }

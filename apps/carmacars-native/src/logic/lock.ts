@@ -1,5 +1,5 @@
 // App lock: Face ID, fingerprint or the phone's passcode when the app comes back after a while. No imports.
-// REQ-1323 (Abbas, Dec 24: "why does it say that Karma Cars is locked and makes me unlock it?"): the app opens straight in.
+// REQ-1323 (the owner, Dec 24: "why does it say that Karma Cars is locked and makes me unlock it?"): the app opens straight in.
 // The lock is off until a person turns it on. The keychain keeps a setting even after the app is deleted, so the first
 // name of it ('lock', switched on in the early test builds) is not read any more.
 export const LOCK_FLAG = 'lock.v2';

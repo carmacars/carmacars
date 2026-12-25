@@ -9,12 +9,13 @@ import { AWAITING_SIGNATURE, STATUS, awaitingSignature, bookingPath, group, next
 import { ourPlace } from '@/features/portal/our-place';
 import { nextAction, splitActions, stageSummary, stages, todos } from '@/features/portal/next-action';
 import { stageMilestones } from '@/features/portal/stage-hints';
+import { newestCopies } from '@/features/portal/document-copies';
 import { quickLinks } from '@/features/portal/quick-links';
 import { showNeeds, stillNeededOf } from '@/features/portal/still-needed';
 import { depositOnly, signPayOf, signPayOpen, signPayWords } from '@/features/portal/sign-pay';
 import { mapLink, moneyParts, shortWhen, tripClock } from '@/features/portal/trip-model';
 import { carTitle, ourAddress, tripPhoto } from '@/features/portal/trip';
-import { placeText, priceLabel } from '@/features/portal/Blocks';
+import { chargesFirst, placeText, priceLabel } from '@/features/portal/Blocks';
 import { licenceState, renterMissing } from '@/features/portal/LicenceNotice';
 import { returnReportable, selfPickupOffered } from '@/features/returns/claim';
 import { STAGES, type Walk } from '@/features/walkthrough/model';
@@ -38,7 +39,7 @@ import { stampsOf, tierMember } from '@/features/loyalty/stamps';
 import type { SavedDiscount } from '@/features/rewards/discounts';
 import { cardName, type CardList } from '@/features/coverage/cards';
 import { bookingDriverLinks } from '@/server/portal/driver-links';
-import { askNow, onPlan } from '@/features/portal/after-trip';
+import { askNow, depositView, onPlan, type DepositView } from '@/features/portal/after-trip';
 import { afterTrip, askedNow, myBookings, myTripPhotos, reviewState } from '@/server/portal/data';
 import { renterCheckin } from '@/server/checkins';
 import { renterDetails } from '@/server/portal/renter-details';
@@ -63,7 +64,7 @@ export function statusOf(b: Pick<BookingSummary, 'status'> & { readiness?: unkno
 }
 const photoOf = (p: Photo | null, alt: string) => (p ? { url: photoUrl(p.path), alt } : null);
 
-export function heroOf(b: BookingSummary | MyBooking, photo: Photo | null, settings: SiteSettings | null, o: { kmDriven?: number | null; prepaidFuel?: boolean } = {}): Hero {
+export function heroOf(b: BookingSummary | MyBooking, photo: Photo | null, settings: SiteSettings | null, o: { kmDriven?: number | null; prepaidFuel?: boolean; /** as TripHero (trip.tsx): undefined when it was not read */ deposit?: DepositView | null } = {}): Hero {
   const clock = tripClock(b);
   const addr = ourAddress(settings);
   const live = ['confirmed', 'on_rent'].includes(b.status);
@@ -74,7 +75,7 @@ export function heroOf(b: BookingSummary | MyBooking, photo: Photo | null, setti
     { key: 'km', label: 'Kilometres', value: b.km_allowance_total ? `${b.km_allowance_total.toLocaleString('en-CA')} km` : 'Unlimited',
       sub: o.kmDriven !== null && o.kmDriven !== undefined ? `${o.kmDriven.toLocaleString('en-CA')} km driven` : b.km_allowance_total && b.overage_cents_per_km ? `included, then ${c$(b.overage_cents_per_km)} per km` : 'included', href: null },
     { key: 'fuel', label: 'Fuel', value: o.prepaidFuel ? 'Prepaid' : 'Same as pickup', sub: o.prepaidFuel ? 'return it at any level' : 'return it with the same fuel or charge', href: null },
-    ...(live && b.deposit_cents > 0 ? [{ key: 'deposit', label: 'Deposit', value: money(b.deposit_cents), sub: 'refundable', href: null }] : []),
+    ...(live && (o.deposit === undefined ? b.deposit_cents > 0 : !!o.deposit) ? [{ key: 'deposit', label: 'Deposit', value: money(o.deposit?.amount_cents ?? b.deposit_cents), sub: o.deposit?.tile ?? 'refundable', href: null }] : []),
     { key: 'length', label: 'Length', value: `${b.billable_days} ${b.billable_days === 1 ? 'day' : 'days'}`, sub: `${when(b.pickup_at, false)} to ${when(b.return_at, false)}`, href: null }
   ];
   return { number: b.booking_number, car: carTitle(b), subtitle: [b.vehicle_colour, b.car_code ? `car code ${b.car_code}` : null].filter(Boolean).join(' · ') || `${b.billable_days} days`,
@@ -94,7 +95,7 @@ function trackOf(b: MyBooking, licMissing: boolean, details: DetailsView | null 
     todos: todos(b.booking_number, stillNeededOf(b), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, licMissing)), details };
 }
 export function priceOf(lines: Parameters<typeof priceLabel>[0][], hst: number, total: number, totalLabel: string, insurer: number | null | undefined, deposit: number | null): Price {
-  return { lines: lines.map((l) => ({ label: priceLabel(l), amount_cents: l.amount_cents })), hst_cents: hst, total_cents: total, total_label: totalLabel, insurer_cents: insurer || 0, deposit_cents: deposit };
+  return { lines: chargesFirst(lines).map((l) => ({ label: priceLabel(l), amount_cents: l.amount_cents })), hst_cents: hst, total_cents: total, total_label: totalLabel, insurer_cents: insurer || 0, deposit_cents: deposit };
 }
 
 // ---------------------------------------------------------------- Trips (src/app/account/page.tsx)
@@ -108,7 +109,8 @@ export async function homeView(user: SessionUser): Promise<HomeView> {
   const { current, upcoming, past, nearest } = group(list);
   const raw = nearest ? await findBooking(user, nearest.booking_number) : null;
   // REQ-1314: a payment plan asks only for what is due by now (the site's own rule)
-  const plan = raw && raw.booking_type !== 'owner' && ['confirmed', 'on_rent', 'returned'].includes(raw.status) ? (await afterTrip(user, raw.id))?.plan ?? null : null;
+  const trip = raw && raw.booking_type !== 'owner' && ['confirmed', 'on_rent', 'returned'].includes(raw.status) ? await afterTrip(user, raw.id) : null;
+  const plan = trip?.plan ?? null;
   const full = raw ? onPlan(raw, plan) : null;
   const step = full ? await renterStep(full, user.id) : null;
   const balance = askNow(full && ['confirmed', 'on_rent', 'returned'].includes(full.status) && !full.link_due
@@ -145,7 +147,7 @@ export async function homeView(user: SessionUser): Promise<HomeView> {
     incident: full?.status === 'on_rent' ? incidentHref(full.booking_number) : null,
     track: full && ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent'].includes(full.status) ? trackOf(full, (renterMissing(lic)?.length ?? 0) > 0) : null,
     checkin: checkin?.on ? nextLine(checkin) : null, sign_pay: signPay, owed: homeOweRows(owed),
-    hero: full ? heroOf(full, photo(full), settings) : null,
+    hero: full ? heroOf(full, photo(full), settings, { deposit: trip ? depositView(trip.deposit, full.status) : undefined }) : null,
     others_title: current.length + upcoming.length > 1 && current.some((b) => b.id !== nearest?.id) ? 'Current and upcoming' : 'Upcoming',
     others: others.map((b) => row(b, false)), past: past.map((b) => row(b, true)), past_folded: current.length + upcoming.length > 0,
     driver_trips: (links?.driver_trips ?? []).map((d) => ({ number: d.booking_number, car: d.vehicle_name, dates: `${when(d.pickup_at)} to ${when(d.return_at)} · booking ${d.booking_number}`,
@@ -186,7 +188,9 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const readingCharges = (report?.charges ?? []).filter((c) => READING_CHARGE_KEYS.has(c.key) && c.amount_cents !== 0);
   const laterLines = new Set((addons?.items ?? []).filter((a) => a.after_booking).map((a) => a.line_item_id).filter(Boolean));
   // REQ-1314: on a payment plan only what is due by now is asked for, never the whole rental (asked: the booking without that ask)
-  const plan = b.booking_type !== 'owner' && open(['confirmed', 'on_rent', 'returned']) ? (await afterTrip(user, b.id))?.plan ?? null : null;
+  const trip = b.booking_type !== 'owner' && open(['confirmed', 'on_rent', 'returned']) ? await afterTrip(user, b.id) : null;
+  const dep = trip ? depositView(trip.deposit, b.status) : undefined;
+  const plan = trip?.plan ?? null;
   const asked = onPlan(b, plan);
   const step = await renterStep(asked, user.id);
   const balance = open(OWED_STATUSES) ? ((await rpc('renter_balance', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as RenterBalance | null) : null;
@@ -252,7 +256,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const sum = (c: { amount_cents: number; hst_cents: number }) => c.amount_cents + c.hst_cents;
   return {
     number: n, status: b.status,
-    hero: (() => { const h = heroOf(b, photo, s, { kmDriven: report?.km_driven ?? null, prepaidFuel: (addons?.items ?? []).some((a) => a.prepaid_fuel) });
+    hero: (() => { const h = heroOf(b, photo, s, { kmDriven: report?.km_driven ?? null, prepaidFuel: (addons?.items ?? []).some((a) => a.prepaid_fuel), deposit: dep });
       return { ...h, status: { ...h.status, blurb: h.status.blurb + (b.status === 'confirmed' ? ` Bring your original licence${card ? ` and the card ending ${card.card_last4}` : ' and the card you paid with'}.` : '') } }; })(),
     next: nextOf(act, true), wallet: { apple: live && walletReady(), google: live && googleWalletReady() }, phone: phone ? { display: phone, tel: tel ?? phone } : null,
     pickup_countdown: countdownOn ? { on: b.status === 'confirmed', until: b.pickup_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true),
@@ -281,13 +285,15 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     extensions: b.extensions.map((e) => ({ id: e.id, approved: e.status === 'approved', text: `Extension to ${when(e.new_return_at)}: ${e.status}${e.total_cents ? `, ${c$(e.total_cents)}` : ''}` })),
     more: second || rideshareOpen ? { secondary: second ? (second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}). Change it for this trip below.` : 'Someone we may call if we cannot reach you during the trip. Optional.') : null, rideshare: rideshareOpen } : null,
     messages: thread.length, thread: thread as BookingView['thread'],
-    documents: [...b.documents.filter((d) => !d.purged).map((d) => ({ key: d.id, title: (d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title) ?? 'Document', meta: when(d.created_at, false), href: `/account/documents/${d.id}`, badge: BADGE[d.kind] ?? 'PDF' })),
+    documents: [...newestCopies(b.documents.filter((d) => !d.purged)).map((d) => ({ key: d.id, title: (d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title) ?? 'Document', meta: when(d.created_at, false), href: `/account/documents/${d.id}`, badge: BADGE[d.kind] ?? 'PDF' })),
       ...files.map((f) => ({ key: `${f.kind}:${f.key}`, title: f.title, meta: when(f.at, false), href: `/files/${f.kind}/${f.key}`, badge: 'PDF' }))],
-    money: { paid_cents: m.paidCents, owing_cents: m.owingCents + (asked.link_due ? 0 : balanceDue) + owed.reduce((k, r) => k + r.cents, 0), parts,
+    money: { none: open(['requested', 'offered']) ? 'Not yet' : 'Nothing', paid_cents: m.paidCents, owing_cents: m.owingCents + (asked.link_due ? 0 : balanceDue) + owed.reduce((k, r) => k + r.cents, 0), parts,
       pay: firstOwing?.sub ? { href: bookingPath(n, firstOwing.sub), label: `${firstOwing.key === 'owe-booking' && !signed ? 'Sign and pay' : 'Pay'} ${c$(firstOwing.cents)}` } : null,
       price_title: b.status === 'requested' ? 'Estimated price (not final)' : 'Price details', price_open: open(['offered', 'pending_payment', 'requested']),
       price: priceOf(b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id)), b.hst_at_booking_cents, b.renter_due_at_booking_cents,
-        plan ? 'Rental total' : b.link_due ? 'Due now' : open(['confirmed', 'on_rent', 'returned', 'closed']) ? 'Paid at booking' : 'Due at booking', b.insurer_pays_cents, b.deposit_cents),
+        plan ? 'Rental total' : b.link_due ? 'Due now' : open(['confirmed', 'on_rent', 'returned', 'closed']) ? 'Paid at booking' : 'Due at booking', b.insurer_pays_cents,
+        // the app's sentence is about a card hold to come: a deposit taken, or by cash or e-Transfer, is on the tile above
+        dep === undefined ? b.deposit_cents : b.status === 'confirmed' && dep?.state === 'to_come' && !['cash', 'e_transfer'].includes(trip?.deposit.pay_method ?? '') ? dep.amount_cents : null),
       // REQ-1171: an insurance replacement request shows no price (the insurer sets the rate), as the website's booking page
       price_note: b.status === 'requested' && b.insurance_replacement ? WIZ.insPrice : null,
       receipts },

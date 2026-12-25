@@ -205,6 +205,7 @@ select test.eq('a notice prints our address for a leg at our location, never "To
 select test.mk_vehicle('ORY', 'or_o');
 select test.mk_renter('or_w');
 select test.mk_booking('OR-10', 'ORY', 'or_w', test.or_t(- interval '30 minutes'), test.or_t(interval '6 hours'), 'confirmed');
+delete from field_jobs where booking_id = test.id('booking:OR-10');   -- a job the booking made by itself (an earlier file may have turned that on) has nobody on it
 insert into field_jobs (id, kind, booking_id, vehicle_id, assigned_to, scheduled_at, place, status)
 values (test.id('or10:job'), 'handover', test.id('booking:OR-10'), test.id('vehicle:ORY'), test.id('or_fleet'), now() - interval '30 minutes', 'Our lot', 'scheduled');
 insert into phone_threads (id, number, renter_id) values (test.id('or10:thread'), '+14165551010', test.id('renter:or_w'));
@@ -517,3 +518,48 @@ update payments set method = 'card' where id = test.id('orp:rent28');
 select test.eq('overdue: and the Money tab does not ask for it either', app.booking_part_open(test.id('booking:OR-28'), 'balance'), 0::bigint);
 select test.or_refund('rent28', 'duplicate', 7000);
 select test.eq('overdue: rent given back for another reason is owed', test.or_owed('OR-28'), 7000::bigint);
+
+-- folded here (test budget): REQ-1399: ask the renter first; only a confirmed return looks for the next rental. Fixtures "nr".
+select test.mk_owner('nr_o');
+select test.mk_vehicle('NRA', 'nr_o');
+select test.mk_vehicle('NRB', 'nr_o');
+select test.mk_renter('nr_r');
+create function test.nr_now() returns timestamptz language sql immutable as $$ select timestamptz '2027-03-10 10:00 America/Toronto' $$;
+create function test.nr_t(p interval) returns text language sql stable as $$
+  select to_char((test.nr_now() + p) at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI') $$;
+select test.mk_booking('NR-1', 'NRA', 'nr_r', test.nr_t(- interval '3 days'), test.nr_t(interval '2 days'), 'on_rent');
+select test.mk_booking('NR-2', 'NRB', 'nr_r', test.nr_t(- interval '2 days'), test.nr_t(interval '1 day'), 'on_rent');
+create function test.nr_types(p text) returns text language sql stable as $$
+  select coalesce(string_agg(t.task_type || '/' || t.status, ',' order by t.task_type, t.dedupe_key), '') from tasks t
+   where t.booking_id = test.id('booking:' || p) and t.task_type in ('extend_ask', 'next_rental') $$;
+create function test.nr_close(p text, p_note text, p_at timestamptz) returns void language sql as $$
+  update tasks set status = 'done', completed_at = p_at, completion_note = p_note
+   where booking_id = test.id('booking:' || p) and task_type = 'extend_ask' and status = 'open' $$;
+
+select app.job_next_rental(test.nr_now());
+select app.job_next_rental(test.nr_now());
+select test.eq('the renter is asked first, once, and nothing is looked for yet', test.nr_types('NR-1'), 'extend_ask/open'::text);
+select test.nr_close('NR-1', 'ASKED by portal', test.nr_now());
+select test.nr_close('NR-2', 'RETURNING: said so by text', test.nr_now());
+select app.job_next_rental(test.nr_now() + interval '1 hour');
+select test.eq('no answer and no time passed: no second round', test.nr_types('NR-1'), 'extend_ask/done'::text);
+select test.eq('a confirmed return looks for the next rental', test.nr_types('NR-2'), 'extend_ask/done,next_rental/open'::text);
+select app.job_next_rental(test.nr_now() + interval '7 hours');
+select test.eq('no answer for 6 hours: the chase', test.nr_types('NR-1'), 'extend_ask/done,extend_ask/open'::text);
+select test.mk_booking('NR-3', 'NRB', 'nr_r', test.nr_t(interval '2 days'), test.nr_t(interval '3 days'), 'offered');
+select app.job_next_rental(test.nr_now() + interval '8 hours');
+select test.eq('the Sales To do closes itself once a rental follows', test.nr_types('NR-2'), 'extend_ask/done,next_rental/done'::text);
+select test.nr_close('NR-1', 'EXTENDING: will pay tonight', test.nr_now() + interval '9 hours');
+select app.job_next_rental(test.nr_now() + interval '20 hours');
+select test.eq('an extending renter is not asked again and the car is not offered', test.nr_types('NR-1'), 'extend_ask/done,extend_ask/done'::text);
+select app.job_next_rental(test.nr_now() + interval '22 hours');
+select test.eq('an extension still unpaid after 12 hours is asked about again', test.nr_types('NR-1'), 'extend_ask/done,extend_ask/done,extend_ask/open'::text);
+insert into agent_escalations (role, source, source_ref, title, detail, status, finished_at)
+select 'cs', 'todo', id::text, 'x', 'x', 'failed', test.nr_now() + interval '22 hours' from tasks
+ where booking_id = test.id('booking:NR-1') and task_type = 'extend_ask' and status = 'open';
+select app.job_next_rental(test.nr_now() + interval '29 hours');
+select test.eq('a run that ended without closing its To do does not stall the asking', test.nr_types('NR-1'), 'extend_ask/done,extend_ask/done,extend_ask/done,extend_ask/open'::text);
+update bookings set status = 'expired' where id = test.id('booking:NR-3');
+select app.job_next_rental(test.nr_now() + interval '9 hours');
+select test.eq('an offer that expired brings the next rental To do back', test.nr_types('NR-2'), 'extend_ask/done,next_rental/done,next_rental/open'::text);
+select test.eq('the Sales agent gets the next rental To do', app.agent_todo_role('next_rental', 'sales'), 'sales'::text);

@@ -60,7 +60,7 @@ swap_out() {
 rembg_up() {
   local tag
   if [ -f "$W/rembg/Dockerfile" ]; then
-    tag=$(cat "$W/rembg/Dockerfile" "$W/rembg/server.py" | sha256sum | cut -c1-12)
+    tag=$(cat "$W/rembg/Dockerfile" "$W/rembg/server.py" "$W/rembg/plates.py" | sha256sum | cut -c1-12)
     # r50 hotfix2: never built here; the deploy builds it on the runner and sends it when this server lacks it
     if ! docker image inspect "carmacars-rembg:$tag" > /dev/null 2>&1; then
       [ -s "$T/rembg-image.tgz" ] && gunzip -c "$T/rembg-image.tgz" | docker load > /dev/null
@@ -390,7 +390,7 @@ case "${1:-}" in
   deploy)
     install -d -m 750 "$W"
     install -d -m 755 /opt/carmacars/tiles
-    gunzip -c "$T/image.tgz" | docker load
+    docker load < "$T/image.tar.zst"  # docker reads zstd itself
     install -m 644 "$T/docker-compose.yml" "$W/docker-compose.yml"
     install -m 600 "$T/web.env" "$W/web.env"
     rembg_env

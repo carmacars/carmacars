@@ -1,4 +1,4 @@
-// REQ-1202 (Abbas, Dec 14: "i want the exact same angles"): the sample drawing of a three-quarter view. The other views have
+// REQ-1202 (owner, Dec 14: "i want the exact same angles"): the sample drawing of a three-quarter view. The other views have
 // a flat drawing in studio.ts; a three-quarter needs depth, so one plain car is built in metres and seen through a level
 // 50 mm camera, 45 degrees off the car's centre line, about 7 m away. Front three-quarter: the camera at the front left
 // corner, the nose to the LEFT (as the sample cover). Rear three-quarter: the camera at the rear right corner, so the nose

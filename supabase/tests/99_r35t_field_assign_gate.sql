@@ -213,13 +213,14 @@ update program_settings set field_default_person = null;
 -- REQ-864 (6390): a car in onboarding with no listing photos is on every field person's Today, and off it once it is not onboarding
 select test.mk_vehicle('R35TT', 'r35t_o', 'managed', 45000, 2500, 3500, date '2026-08-01');
 set session_replication_role = replica;
-update vehicles set status = 'onboarding' where id = test.id('vehicle:R35TT');
+-- the oldest: the list stops at 50 cars, and other files leave onboarding cars in the same database (Dec 25)
+update vehicles set status = 'onboarding', created_at = '2020-01-01' where id = test.id('vehicle:R35TT');
 set session_replication_role = default;
 create function pg_temp.r35t_cards(p_who text) returns text language sql as $$
   select count(*) || '/' || coalesce(max(c ->> 'type'), 'none') from jsonb_array_elements(app.fx_today(test.id(p_who)) -> 'cards') c where c #>> '{vehicle,id}' = test.id('vehicle:R35TT')::text $$;
 select test.eq('REQ-864 the onboarding car asks for its photos once, on a shift or not', pg_temp.r35t_cards('r35t_ok') || ' ' || pg_temp.r35t_cards('r35t_none'), '1/photos 1/photos');
 set session_replication_role = replica;
-update vehicles set status = 'available' where id = test.id('vehicle:R35TT');
+update vehicles set status = 'available', created_at = now() where id = test.id('vehicle:R35TT');
 set session_replication_role = default;
 -- REQ-1075: leave the settings as found: with auto assignment on, a field job another file makes is assigned at once (99_fleet_on_behalf_handover failed in reverse order)
 update program_settings s set field_shifts_manual = x.m, field_jobs_auto_assign = x.a, academy_gate = x.g, field_jobs_auto = x.j from r35t_ps x where s.id = x.id;

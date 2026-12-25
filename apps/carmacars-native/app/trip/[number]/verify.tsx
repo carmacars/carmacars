@@ -49,7 +49,7 @@ export default function Verify() {
   const drivers = b.drivers.filter((d) => !early || d.role === 'renter');
   const stateOf = (k: Kind, id: string) => b.uploads.filter((u) => u.kind === k && u.status !== 'replaced' && u.driver_id === id).at(-1) ?? null;
 
-  // REQ-1047 (Mahad doc 2 edit 3, "Make the driver's licence upload faster"): the photo is made about 900 KB on the phone,
+  // REQ-1047 (the co-owner doc 2 edit 3, "Make the driver's licence upload faster"): the photo is made about 900 KB on the phone,
   // shown at once, sent with a progress bar, saved, and only then read in the background; a photo the read cannot use
   // comes back as "take it again" while the renter carries on (the website's UploadCard does the same)
   const capture = async (k: Kind, driverId: string, o: { front?: boolean; library?: boolean }) => {
@@ -92,7 +92,7 @@ export default function Verify() {
       <StepHead title={early ? 'Your driver\'s licence' : 'Licence, selfie and coverage'} meta={v.data?.head.meta} photo={v.data?.head.photo} />
       <P>{early ? 'Needed before you accept the offer: the front and back of your licence and a selfie holding it. A licence already on file from an earlier rental is used again while it is valid.'
         : `Needed by ${whenTo(new Date(new Date(b.pickup_at).getTime() - 24 * 3600e3).toISOString())}, 24 hours before pickup.`}</P>
-      <Notice>You agreed to identity verification when you signed. Our staff who verify drivers, and our insurer where required, see these images. We delete licence and face photos 90 days after your rental ends.</Notice>
+      <Notice>{v.data?.consent ?? 'Signing the rental agreement includes your consent to identity verification.'} Our staff who verify drivers, and our insurer where required, see these images. We delete licence and face photos 90 days after your rental ends.</Notice>
       {error ? <Notice tone="bad">{error}</Notice> : null}
       {v.data?.asks?.map((x) => <View key={x.text} testID="licence-ask"><Notice tone="warn" title={x.title}>{x.text}</Notice></View>)}
       {v.data?.confirm.map((d) => <LicenceConfirm key={d.driver_id} number={number} d={d} onChange={d.mine ? () => setChange(true) : undefined} onDone={() => { v.reload(); trip.reload(); }} />)}

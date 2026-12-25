@@ -4,14 +4,12 @@ import type { ClientComp } from '../types';
 import { color, space, type } from '@/theme';
 import { Button, Card, Chip, Field, Small, Wrap } from '@/ui/kit';
 import { small, useFn } from './parts';
+import { PAY_METHOD_LABEL } from '../../../../../../web/src/features/staff/pay-details.ts';
 
 // features/staff/PayDetails: Profile > Pay details (release 33, migration 0730). The account number is never shown again
 // after it is saved: only its last 4 digits. The methods and their words are features/staff/pay-details.ts, copied.
 const PAY_METHODS = ['bank_transfer', 'e_transfer', 'paypal', 'wise', 'gcash', 'onlinejobs'] as const;
 type PayMethod = (typeof PAY_METHODS)[number];
-const PAY_METHOD_LABEL: Record<PayMethod, string> = {
-  bank_transfer: 'Bank account', e_transfer: 'Interac e-Transfer (Canada)', paypal: 'PayPal', wise: 'Wise', gcash: 'GCash', onlinejobs: 'Through OnlineJobs.ph'
-};
 const CANADA_PAY_METHODS: PayMethod[] = ['bank_transfer', 'e_transfer'];
 const payMethodsFor = (canada: boolean, current?: PayMethod | null): PayMethod[] =>
   canada ? PAY_METHODS.filter((m) => CANADA_PAY_METHODS.includes(m) || m === current) : [...PAY_METHODS];

@@ -3,6 +3,7 @@
 -- the Finance sweep, the Finance countdowns with their alerts and digest lines, Finance staff opting in to Sales, and the plan
 -- policy number on the accident card. Uses the helpers of 97 (test.dg_hold, test.dg_settle, test.dgl). Fixtures start with
 -- "rr" and "RR-".
+-- needs: 97_deposit_guard.sql
 select test.suite('99 r35r deposit review');
 alter table program_settings alter column deposit_review_required set default true;   -- off for the older suites (helpers.sql)
 update program_settings set deposit_review_required = true;
@@ -289,6 +290,28 @@ select test.eq('messages: Fleet clears it with the reason', (select r ->> 'check
   (select count(*) from booking_events where booking_id = test.dgb('RR-7') and note like 'Messages that mention damage checked%Their own car, not ours'), '1:-:1');
 select test.rr_msg('RR-7', 'Paint is scratched at the back', now() - interval '1 hour', 'outbound', test.id('rr_cs'));
 select test.ok('messages: a later one, from our own staff, holds it again', test.rr_held('RR-7') like '%Paint is scratched%our side%');
+-- 7728: an e-Transfer reported for the deposit holds it until an Admin confirms or declines it; one for the rental does not
+create function test.rr_et(p text) returns text language sql stable as $$
+  select coalesce(string_agg(x ->> 'label', ' | '), '-') from jsonb_array_elements(app.deposit_blockers(test.dgb(p))) x where x ->> 'kind' = 'etransfer' $$;
+insert into etransfer_reports (report_number, booking_id, amount_cents, covers, reported_by, proof_document_id)
+values ('ET-RR7', test.dgb('RR-7'), 100000, 'rental', test.id('rr_dr'), (select min(id::text)::uuid from documents));
+select test.eq('e-Transfer: one for the rental does not hold the deposit', test.rr_et('RR-7'), '-');
+update etransfer_reports set covers = 'deposit' where report_number = 'ET-RR7';
+select test.eq('e-Transfer: one for the deposit, not confirmed, holds it', test.rr_et('RR-7'), 'The e-Transfer ET-RR7 of $1,000.00 that replaces the card hold is not confirmed yet: once the money is in the bank, an Admin releases the hold with that reason and then confirms it');
+select test.throws('e-Transfer: a release is not prepared before it', $$select app.deposit_release_ask_check(test.dgb('RR-7'), 100)$$, 'ET-RR7');
+-- the Admin releases the hold with the reason, then confirms: the e-Transfer is the deposit now
+begin;
+select test.rr_do('rr_admin', 'hold_action_begin', '{"booking": "RR-7", "action": "release", "override_reason": "The e-Transfer that replaces it is in the bank"}') is not null as begun;
+select app.hold_action_finish(test.id('rr_admin'), jsonb_build_object('deposit', d.id, 'ok', true, 'action', 'release')) from deposits d where d.booking_id = test.dgb('RR-7');
+select (app.etransfer_plan(id) ->> 'over_cents') = (amount_cents - app.deposit_for_method((select b from bookings b where b.id = booking_id), 'e_transfer'))::text
+    or (app.etransfer_plan(id) ->> 'over_cents') = '0' as rr_et_plan from etransfer_reports where report_number = 'ET-RR7' \gset
+select test.rr_do('rr_admin', 'etransfer_decide', '{"report": "ET-RR7", "decision": "confirm", "reference": "CARR7728TEST"}') ->> 'status' as rr_et_status \gset
+select d.method || '/' || d.paid_method || '/' || d.status || '/' || (app.deposit_guard_facts(d.booking_id) ->> 'available_cents') as rr_et_dep, test.rr_et('RR-7') as rr_et_left from deposits d where d.booking_id = test.dgb('RR-7') \gset
+rollback;
+select test.ok('e-Transfer: with the hold released its deposit is owed again', :'rr_et_plan'::boolean);
+select test.eq('e-Transfer: hold released with the reason, then confirmed: it is the deposit, and nothing waits', :'rr_et_status' || ':' || :'rr_et_dep' || ':' || :'rr_et_left', 'confirmed:offline/e_transfer/captured/100000:-');
+update etransfer_reports set status = 'declined', decided_at = now(), decided_by = test.id('rr_fin'), decline_reason = 'Test: not received' where report_number = 'ET-RR7';
+select test.eq('e-Transfer: decided, it no longer holds the deposit', test.rr_et('RR-7'), '-');
 -- a repeat renter: a text the site tied to their next booking, before that one starts, is still about this return
 select test.mk_booking('RR-9', 'RRE', 'rr_dr', test.dgl(20), test.dgl(22), 'confirmed');
 select test.rr_msg('RR-7', 'sorry, I dented the door', now() - interval '30 minutes');
@@ -328,6 +351,15 @@ select test.eq('chase: one notice each for Fleet and (3 business days late) Fina
   'rr_admin:0 rr_cs:0 rr_fin:1 rr_fleet:1');
 select app.deposit_review_chase();
 select test.eq('chase: again the same day: no second notice or To do', (select count(*) from notifications where code = 'staff_deposit_review_due' and user_id = test.id('rr_fleet')) || '/' || test.rr_tasks('RR-7', 'deposit_review_fleet'), '1/1:fleet:high');
+-- 7744: nobody has the Fleet function: the Admins sign, so each Admin gets the one notice
+begin;
+update staff_profiles set is_active = false where functions && array['fleet'];
+delete from notifications where code = 'staff_deposit_review_due';
+select app.deposit_review_chase();
+select app.deposit_review_chase();
+select count(*) || ':' || min(url) as rr_no_fleet from notifications where code = 'staff_deposit_review_due' and user_id = test.id('rr_admin') \gset
+rollback;
+select test.ok('chase: with nobody in Fleet an Admin gets one notice a day, to the Admin page', :'rr_no_fleet' like '1:%/admin/deposit-reviews', :'rr_no_fleet');
 update deposit_reviews set fleet_done_at = now() where booking_id = test.dgb('RR-8');
 select app.deposit_review_chase();
 select test.eq('chase: signed, but a message mentions damage: its own To do for Fleet', test.rr_tasks('RR-8', 'deposit_message_check'), '1:fleet:high');

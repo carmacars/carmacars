@@ -261,14 +261,14 @@ select app.uptime_record('home', true, 200, 100, 'Answered 200');
 -- the checks without requests
 select app.uptime_internal(now());
 select test.eq('internal checks: emails, jobs and backup all pass on a quiet database',
-  (select string_agg(key || '=' || status, ' ' order by sort) from uptime_checks where kind = 'internal'), 'email=ok jobs=ok backup=ok sms_signin=ok email_cap=ok quo_webhook=unknown quo_credits=ok');
+  (select string_agg(key || '=' || status, ' ' order by sort) from uptime_checks where kind = 'internal'), 'email=ok jobs=ok backup=ok sms_signin=ok email_cap=ok quo_webhook=unknown quo_credits=ok app_alerts=ok');
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, status, attempts, last_error)
 select 'renter_offer_ready', 'transactional', 1, 'renter', 'x' || g || '@example.test', 'c62-failed-' || g, 'failed', 3, 'provider error' from generate_series(1, 3) g;
 insert into job_runs (job_name, run_key, status, started_at, finished_at, error) values ('backup-nightly', 'c62', 'failed', now() - interval '10 minutes', now() - interval '5 minutes', 'pg_dump: connection refused');
 select app.uptime_internal(now());
 select test.eq('3 failed emails and a failed backup (also a failed job): three alerts',
   (select string_agg(key || '=' || status, ' ' order by sort) from uptime_checks where kind = 'internal') || ' ' || (select count(*) from site_alerts where resolved_at is null),
-  'email=failing jobs=failing backup=failing sms_signin=ok email_cap=ok quo_webhook=unknown quo_credits=ok 3');
+  'email=failing jobs=failing backup=failing sms_signin=ok email_cap=ok quo_webhook=unknown quo_credits=ok app_alerts=ok 3');
 select test.eq('the backup alert says why', (select detail from site_alerts where check_key = 'backup' and resolved_at is null), 'The last nightly backup failed: pg_dump: connection refused');
 update job_runs set status = 'succeeded', error = null where job_name = 'backup-nightly' and run_key = 'c62';
 update notification_outbox set status = 'sent', sent_at = now() where dedupe_key like 'c62-failed-%';

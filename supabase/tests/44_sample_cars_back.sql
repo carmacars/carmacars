@@ -4,6 +4,7 @@
 -- a sample car becoming an enquiry with a customer service task (never a booking, from anywhere), the chat's facts, why
 -- a real car is not on the site (app.vehicle_public_gates), and the sample photos of a real car without photos on its
 -- public page. Fixtures start with "sx".
+-- needs: 37_staff_commissions.sql
 select test.suite('44 sample cars back');
 
 select test.mk_user('sx_admin', 'admin');

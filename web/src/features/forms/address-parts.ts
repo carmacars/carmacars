@@ -13,6 +13,19 @@ const PROVINCES: Record<string, string> = {
 const POSTAL = /\b([ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z])\s?(\d[ABCEGHJ-NPRSTV-Z]\d)\b/i;
 const ZIP = /\b\d{5}(?:-\d{4})?\b/;
 
+/** What is wrong with a typed address, by field: a postal code and a province of Canada, a ZIP code of the United States.
+ *  Any other country is free, and an empty field is the form's own "Required". */
+export function addressIssues(v: { province?: string; postal_code?: string; country?: string }): Record<string, string> {
+  const t = (x: string | undefined) => (x ?? '').trim();
+  const e: Record<string, string> = {};
+  const country = t(v.country), code = t(v.postal_code), province = t(v.province).normalize('NFD').replace(/[\u0300-\u036f.]/g, '').toLowerCase();
+  if (/^(ca|can|canada)$/i.test(country)) {
+    if (code && !/^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d$/i.test(code)) e.postal_code = 'A postal code looks like M5V 1A1.';
+    if (province && !PROVINCES[province] && !Object.values(PROVINCES).includes(province.toUpperCase())) e.province = 'Enter a province, for example Ontario or ON.';
+  } else if (/^(us|usa|united states( of america)?)$/i.test(country) && code && !/^\d{5}(-\d{4})?$/.test(code)) e.postal_code = 'A ZIP code looks like 10001.';
+  return e;
+}
+
 export function fromComponents(cs: Component[] | undefined | null): AddressParts | null {
   if (!cs?.length) return null;
   const get = (t: string, short = false) => { const c = cs.find((x) => x.types?.includes(t)); return (short ? c?.shortText : c?.longText) ?? c?.longText ?? ''; };

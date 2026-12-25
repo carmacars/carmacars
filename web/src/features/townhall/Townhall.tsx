@@ -1,3 +1,4 @@
+import { longClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
@@ -10,7 +11,7 @@ import { WEEKDAY, attendWords, meetingWords, runClock, visitorDays, withReleases
 
 // The weekly townhall deck (1062): one slide a section, the platform updates from the release notes of that week, the
 // notes an Admin types per slide; the next call with its link and the calendar invite. Admin builds it again any time.
-const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const when = (iso: string) => longClockTo(iso);
 const day = (d: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', month: 'long', day: 'numeric' }).format(new Date(`${d}T12:00:00Z`));
 
 export async function TownhallDeck({ userId, aal, base, week }: { userId: string; aal?: 'aal1' | 'aal2' | null; base: '/admin' | '/staff'; week?: string }) {

@@ -1,6 +1,6 @@
 # REQ-1233, 1238, 1239, 1240, 1242, 1243, 1244: call pop-up, menus, request note, booking rate and cars (Dec 21)
 
-Abbas's Dec 16 02:06 UTC asks, built Dec 21.
+The owner's Dec 16 02:06 UTC asks, built Dec 21.
 
 - REQ-1233: the call pop-up has no Edit link, the caller's name opens their renter, lead or owner page, and a renter's bookings are listed with links (7351).
 - REQ-1238: the Academy reset is BR-493 (Dec 15), fixed by 7290 and 7321 (a section passed in the 14 days before an assignment is never required again); no new change.

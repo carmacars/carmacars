@@ -1,4 +1,5 @@
 'use client';
+import { dayClockTo } from '@/lib/clock';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import Link from '@/components/Link';
@@ -8,6 +9,7 @@ import { fieldAct } from '@/server/actions/field';
 import { CarDiagram, type Mark } from './CarDiagram';
 import { ResolveDeposit, ResolveIdentity, ResolveSignature, TrackerOverride } from './ReadyResolve';
 import { preparePhoto, uploads, useUploads } from './queue';
+import { outbox, sendPhotos, useOutbox } from '@/features/uploads/outbox';
 import { FdIcon } from './icons';
 import { SpeakButton } from '@/features/dictation/SpeakButton';
 import { CLEAN_CHOICES, CLEAN_FEE, CLEAN_SEQ0, CLEAN_SHOTS, cleanMissing } from '@/features/fee-evidence/model';
@@ -149,7 +151,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
     if (!x.ok || !x.items) { setReuseMsg({ ok: false, text: x.message ?? 'Nothing to reuse.' }); return; }
     setPrev({ items: x.items.map((m) => ({ i: m.i, ok: m.ok, label: shotName(m.shot) })),
       from: j.report_kind === 'return' ? 'this booking\'s check-in' : `the last check-out${x.booking_number ? ` (${x.booking_number})` : ''}`,
-      readings: `Odometer ${typeof x.odometer_km === 'number' ? `${x.odometer_km.toLocaleString('en-CA')} km` : 'not recorded'}, fuel ${typeof x.fuel_pct === 'number' ? `${x.fuel_pct}%` : 'not recorded'}.${x.left ? ` ${x.left} shots would still be yours to take.` : ''}` });
+      readings: `Odometer ${typeof x.odometer_km === 'number' ? `${x.odometer_km.toLocaleString('en-CA')} km` : 'not recorded'}, fuel ${typeof x.fuel_pct === 'number' ? `${x.fuel_pct}%` : 'not recorded'}` });
   });
   const [reuseMsg, setReuseMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const reuse = () => startReuse(async () => {
@@ -160,7 +162,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
     set({ ...(r.odometer_km ? {} : typeof x.odometer_km === 'number' ? { odometer_km: x.odometer_km } : {}), ...(r.fuel_pct !== undefined ? {} : typeof x.fuel_pct === 'number' ? { fuel_pct: x.fuel_pct } : {}),
       notes: [r.notes, x.note].filter(Boolean).join(' ').slice(0, 1000) });
     setPrev(null);
-    setReuseMsg({ ok: true, text: `${x.added} photo${x.added === 1 ? '' : 's'} added.${x.left ? ` ${x.left} still to take.` : ''} Check the odometer and fuel.` });
+    setReuseMsg({ ok: true, text: `${x.added} photo${x.added === 1 ? '' : 's'} added. Check the odometer and fuel.` });
     router.refresh();
   });
   const photo = async (seq: number, shot: string, file: File | undefined, damage_label?: string) => {
@@ -176,8 +178,20 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
   };
 
   // ---------------------------------------------------------------- the parts of the screen
-  const required = j.shots;
-  const shotsDone = required.filter((s) => has(s.seq)).length;
+  // the car's photos: those on the report, plus those picked here that have arrived or are on their way
+  const box = useOutbox();
+  const group = `field:${jobId}`;
+  const added = box.group(group);
+  const filed = new Set((j.report?.photos ?? []).filter((p) => p.shot !== 'damage_closeup' && !p.shot.startsWith('clean_')).map((p) => p.storage_path));
+  const sending = added.filter((x) => x.state !== 'done' && (x.state !== 'failed' || x.retry)).length;
+  const count = new Set([...filed, ...added.flatMap((x) => (x.result ? [String(x.result.path)] : []))]).size + sending;
+  const refused = added.find((x) => x.state === 'failed' && !x.retry)?.error;
+  const addPhotos = (files: File[]) => {
+    for (const f of files) {
+      sendPhotos(group, [f], '/api/field/upload', { job: jobId, mode: 'add', cid: crypto.randomUUID(), shot: 'other', seq: '0', taken_at: new Date(f.lastModified || Date.now()).toISOString(),
+        ...(where.current ? { latitude: String(where.current.latitude), longitude: String(where.current.longitude) } : {}) });
+    }
+  };
   const closeupsMissing = damages.filter((d) => d.is_new && !damageSeqs(damages).some(([l, s]) => l === d.label && has(s)));
   // r48 FE (3190): a return that is not clean needs the guided photos and a description before it completes
   const cleanPhotos = CLEAN_SHOTS.filter((_, i) => has(CLEAN_SEQ0 + i)).length;
@@ -218,6 +232,16 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
     setMsg(null);
     if (lateProblem) { setMsg(lateProblem); go('late'); return; }
     try {
+      // photos still on their way: the completion waits for them in the queue and the person goes on
+      if (outbox.unsent(group)) {
+        const choice = !pickup && late ? choicePayload(lateChoice, late) : null;
+        const report = pickup ? { ...strip(r), fuel_or_charge_ok: r.fuel_or_charge_ok ?? (r.fuel_pct ?? 0) >= 80, unattended, renter_present: unattended ? false : r.renter_present }
+          : { ...strip(r), ...(choice ? { late_choice: choice } : {}) };
+        await outbox.finishWhenSent({ group, kind: 'field', label: `${pickup ? 'Check-in' : 'Check-out'} ${j.booking?.booking_number ?? ''}`, href: window.location.pathname,
+          args: { action: pickup ? 'complete_handover' : 'complete_return', payload: { job: jobId, report }, key } });
+        setDone('This completes by itself when the photos arrive. Keep the site open; the line at the bottom shows progress.');
+        return;
+      }
       if (pickup) {
         const x = await fieldAct<{ booking_status: string }>('complete_handover', { job: jobId, report: { ...strip(r), fuel_or_charge_ok: r.fuel_or_charge_ok ?? (r.fuel_pct ?? 0) >= 80, unattended, renter_present: unattended ? false : r.renter_present } });
         if (!x.ok) { setMsg(x.message); return; }
@@ -252,11 +276,11 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
           {ready && !ready.drivers_accepted && <Link prefetch={false} className="btn btn--ghost fd-wide" href={at.signNow} data-testid="fix-driver-sign">Sign now on this device (additional driver)</Link>}</Row>
         <Row ok={ready?.calendar} text="The booking holds the calendar">
           {ready && !ready.calendar && <p className="fd-office small">The office turns the calendar on for this booking. Call CarmaCars.</p>}</Row>
-        <Row ok={depositOk} text={`Deposit: ${ready?.deposit === 'taken' ? 'taken' : ready?.deposit === 'waived' ? 'waived by an Admin' : ready?.deposit === 'declined' ? 'declined' : ready?.deposit === 'none' ? 'none on this booking' : ready?.deposit === 'pending' ? `still owed${res ? ` (${money(res.deposit_cents)})` : ''}: the car may go, the renter is asked for it each morning` : 'not taken yet'}`}>
+        <Row ok={depositOk} text={`Deposit: ${ready?.deposit === 'taken' ? 'taken' : ready?.deposit === 'waived' ? 'waived by an Admin' : ready?.deposit === 'declined' ? 'declined' : ready?.deposit === 'none' ? 'none on this booking' : ready?.deposit === 'pending' ? `still owed${j.money ? ` (${money(j.money.deposit_cents)})` : ''}: the car may go, the renter is asked for it each morning` : 'not taken yet'}`}>
           {ready && !depositOk && <strong className="small" data-testid="ready-deposit-missing">{' '}No deposit yet: take it now.</strong>}
-          {ready && ready.deposit_auto && depositAutoText(ready.deposit_auto, linkWhen, (c) => money(c)) && <span className="small muted" data-testid="ready-deposit-auto">{' '}{depositAutoText(ready.deposit_auto, linkWhen, (c) => money(c))}</span>}
+          {ready && ready.deposit_auto && depositAutoText(ready.deposit_auto, dayClockTo, (c) => money(c)) && <span className="small muted" data-testid="ready-deposit-auto">{' '}{depositAutoText(ready.deposit_auto, dayClockTo, (c) => money(c))}</span>}
           {ready && !depositOk && ready.deposit_link && <span className="small muted" data-testid="ready-deposit-link">{' '}{(ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)
-            ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${linkWhen((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${linkWhen(ready.deposit_link.opened_at)}` : ', not opened yet'}.`
+            ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${dayClockTo((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${dayClockTo(ready.deposit_link.opened_at)}` : ', not opened yet'}.`
             : ready.deposit_link.error ? `The deposit link was not sent: ${ready.deposit_link.error}.` : ''}</span>}
           {ready && !depositOk && res && j.job.status === 'in_progress' && <ResolveDeposit j={j} r={res} back={at.self} />}</Row>
         <li><button className="btn btn--ghost fd-wide" type="button" onClick={() => router.refresh()} data-testid="ready-refresh"><FdIcon name="retry" />Check again</button></li>
@@ -299,10 +323,10 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
         {pickup && (j.booking?.addons?.length ? <p className="small" data-testid="checklist-addons">Add-ons to put in the car: {j.booking.addons.map((a) => `${a.quantity > 1 ? `${a.quantity} x ` : ''}${a.name}`).join(', ')}{j.booking.prepaid_fuel ? '. Prepaid fuel: no fuel charge at the return.' : ''}</p>
           : j.booking?.extras?.length ? <p className="small">Extras ordered: {j.booking.extras.join(', ')}</p> : null)}
       </div>) },
-    { id: 'photos', title: 'Photos', ok: shotsDone === required.length, need: `Photos (${required.length - shotsDone} left)`, body: <>
-      <Shots j={j} has={has} q={q} photo={photo} tip={tip} />
-      {/* REQ-684: a car not driven since the other side's report: use its photos for the shots not taken yet */}
-      {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && shotsDone < required.length && (
+    { id: 'photos', title: 'Photos', ok: count > 0, need: 'Photos', body: <>
+      <AddPhotos j={j} count={count} sending={sending} refused={refused} add={addPhotos} />
+      {/* REQ-684: a car not driven since the other side's report: use its photos */}
+      {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && count === 0 && (
         <div className="stack">
           <button className="btn btn--ghost fd-wide" type="button" disabled={reusing || !!prev} onClick={showPreview} data-testid="ck-reuse"
             title={reusing ? 'Working' : undefined}>{reusing ? 'Working' : j.report_kind === 'return' ? 'Car came back as it left: use the check-in photos' : 'Car was not driven since: use the last check-out photos'}</button>
@@ -360,7 +384,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
       </div></details>) },
     { id: 'sign', title: 'Review and sign', ok: signOk, need: renterToSign ? 'The renter\'s signature' : 'Your signature', body: (
       <div className="stack">
-        <Summary r={r} damages={damages} old={oldMarks.length} shots={shotsDone} />
+        <Summary r={r} damages={damages} old={oldMarks.length} shots={count} />
         {pickup ? (!unattended ? <Sign who="renter" label={`${j.booking?.renter?.name ?? 'Renter'} signs`} done={Boolean(r.renter_signature_ref)} sign={sign} />
             : <p className="pt-note small">{later ? 'Recorded with the details later: the renter does not sign here.' : 'Unattended handover: the renter\'s own photo set stands in for their signature.'}</p>)
           : later ? <p className="pt-note small">Recorded with the details later: the renter does not sign here.</p> : <>
@@ -391,7 +415,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
         <div className="fd-progress" role="progressbar" aria-label="Checklist progress" aria-valuemin={0} aria-valuemax={mustCount} aria-valuenow={doneCount} aria-valuetext={`${doneCount} of ${mustCount} done`}>
           {shown.filter((x) => !x.optional).map((x) => <span key={x.id} className={x.ok ? 'is-done' : needed[0]?.id === x.id ? 'is-now' : undefined} />)}
         </div>
-        <SaveState state={saved} pending={q.pending.length} resend={resend} />
+        <SaveState state={saved} pending={q.pending.length + sending} resend={resend} />
       </div>
       {shown.map((x) => (
         <section key={x.id} id={`hs-${x.id}`} className={`fd-sec${x.optional ? ' is-optional' : x.ok ? ' is-ok' : ' is-todo'}`} aria-labelledby={`hs-${x.id}-t`} data-testid={`part-${x.id}`} data-guide={`ho-${x.id}`} data-ok={x.ok ? 'yes' : 'no'}>
@@ -504,51 +528,21 @@ function Stepper({ label, value, set }: { label: string; value: number; set: (v:
     </div>
   );
 }
-function ChecklistUpload({ q, total, shotsDone }: { q: ReturnType<typeof useUploads>; total: number; shotsDone: number }) {
-  const all = shotsDone === total && !q.pending.length;
-  return (
-    <div className="fd-upload" aria-live="polite">
-      <div className="fd-meter" aria-hidden="true"><span style={{ width: `${total ? Math.round((shotsDone / total) * 100) : 0}%` }} /></div>
-      <p className={`fd-upload__line${all ? ' is-ok' : ''}`} data-testid="upload-count">{shotsDone} of {total} photos taken{q.pending.length ? ` · ${q.pending.length} still uploading` : shotsDone ? ' · all uploaded' : ''}</p>
-      {q.failed.length > 0 && <div className="alert alert--error small"><span>{q.failed[0]!.error} <button type="button" className="link" onClick={() => void uploads.run()}>Send again now</button></span></div>}
-    </div>
-  );
-}
-// the photo set, camera first (2026-10-25): the next photo to take is the big button at the top, with what to frame;
-// every shot of the list stays one tap away below, done ones ticked
-function Shots({ j, has, q, photo, tip }: { tip: string | null; j: FieldJob; has: (seq: number) => boolean; q: ReturnType<typeof useUploads>; photo: (seq: number, shot: string, f: File | undefined) => Promise<void> }) {
-  const todo = j.shots.find((s) => !has(s.seq));
-  const done = j.shots.filter((s) => has(s.seq)).length;
+// REQ-1371: all the photos in one go, no shot list. The camera stays open, one tap a photo (REQ-1300), or many are picked
+// from the phone's photos. They send behind the person and the site sorts them into angles, so nobody files or counts shots.
+function AddPhotos({ j, count, sending, refused, add }: { j: FieldJob; count: number; sending: number; refused: string | undefined; add: (files: File[]) => void }) {
   return (
     <div className="stack">
-      <ChecklistUpload q={q} total={j.shots.length} shotsDone={done} />
-      {todo && <ShotCamera todo={j.shots.filter((s) => !has(s.seq))} taken={done} total={j.shots.length} take={(s, f) => photo(s.seq, s.shot, f)} tip={tip} />}
-      {todo ? (
-        <label className="fd-shoot">
-          <span className="fd-shoot__n">Or one at a time: {done + 1} of {j.shots.length}</span>
-          <span className="fd-shoot__name">{shotName(todo.shot)}</span>
-          {todo.guide && <span className="fd-shoot__guide">{todo.guide}</span>}
-          <span className="fd-shoot__btn"><FdIcon name="camera" />Use the phone&apos;s camera</span>
-          <input className="vh" type="file" accept={PHOTO_ACCEPT} data-testid="next-shot" onChange={(e) => { void photo(todo.seq, todo.shot, e.target.files?.[0]); e.target.value = ''; }} />
-        </label>
-      ) : <p className="fd-line is-ok"><span className="fd-line__mark" aria-hidden="true"><FdIcon name="check" /></span><span>Every photo taken</span></p>}
-      <p className="small">Landscape, whole car in frame. Confirm the plate is <b>{j.vehicle.plate}</b> in the first photo; a different car stops the job.</p>
-      <details className="fd-more" open={!todo || undefined}><summary data-testid="shots-all">All {j.shots.length} photos: see or retake one</summary>
-      <ol className="fd-shotgrid">{j.shots.map((s) => {
-        const f = q.pending.find((x) => x.seq === s.seq && x.mode === 'photo');
-        const ok = has(s.seq);
-        return (
-          <li key={s.seq} className={`${ok ? 'is-done' : ''}${f?.state === 'failed' ? ' is-failed' : ''}`}>
-            <label className="fd-shot">
-              <span className="fd-shot__top"><span className="fd-shot__n">{s.seq}</span>{ok && <span className="fd-shot__ok" aria-hidden="true"><FdIcon name="check" /></span>}</span>
-              <span className="fd-shot__name">{shotName(s.shot)}</span>
-              {s.guide ? <span className="fd-shot__guide">{s.guide}</span> : null}
-              <span className="fd-shot__state">{f ? (f.state === 'failed' ? f.error : 'waiting to upload') : ok ? 'uploaded' : ''}</span>
-              <span className="fd-shot__do"><FdIcon name="camera" />{ok ? 'Retake' : 'Take photo'}</span>
-              <input className="vh" type="file" accept={PHOTO_ACCEPT} data-testid={`shot-${s.seq}`} onChange={(e) => { void photo(s.seq, s.shot, e.target.files?.[0]); e.target.value = ''; }} />
-            </label>
-          </li>);
-      })}</ol></details>
+      <ShotCamera count={count} take={(f) => add([f])} />
+      <label className="fd-shoot">
+        <span className="fd-shoot__name">Add photos</span>
+        <span className="fd-shoot__guide">All sides, inside, the dashboard and any damage. Pick many at once.</span>
+        <span className="fd-shoot__btn"><FdIcon name="camera" />{count ? 'Add more' : 'Choose photos'}</span>
+        <input className="vh" type="file" accept={PHOTO_ACCEPT} multiple data-testid="add-photos" onChange={(e) => { add(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+      </label>
+      <p className={`fd-upload__line${count && !sending ? ' is-ok' : ''}`} aria-live="polite" data-testid="upload-count">{count} photo{count === 1 ? '' : 's'} added{count ? sending ? ` · ${sending} still uploading: carry on` : ' · all uploaded' : ''}</p>
+      {refused && <p className="alert alert--error small" role="alert"><span>{refused}</span></p>}
+      <p className="small">Confirm the plate is <b>{j.vehicle.plate}</b>; a different car stops the job.</p>
     </div>
   );
 }
@@ -614,9 +608,4 @@ function Sign({ who, label, done, sign }: { who: 'renter' | 'staff'; label: stri
       {err && <p className="error" role="alert">{err}</p>}
     </div>
   );
-}
-
-// 0213: when the deposit link was texted or opened, in Toronto time
-function linkWhen(iso: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 }

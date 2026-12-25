@@ -1,6 +1,6 @@
 # CarmaCars Payment and E-Signature Setup
 
-2026-10-06 · Abbas
+2026-10-06 · the owner
 
 ## 1. Recommendation
 
@@ -78,7 +78,7 @@ Build each template from the blank PDF: place signature, initial, tick-box and d
 | Investment Agreement with Schedules A to D | Investor (initials), CarmaCars |
 | VA Contractor Agreement | Contractor, CarmaCars |
 | Field Staff Agreement | Employee, CarmaCars |
-| Shareholder Agreement | Abbas, his witness, Mahad, his witness, both holding companies, the corporation |
+| Shareholder Agreement | the owner, his witness, the co-owner, his witness, both holding companies, the corporation |
 
 1. **Witness.** Add each witness as a signer directly after the person witnessed, with name, signature and date fields. Get the witness's name and email first. The witness must be physically present.
 2. **Limit.** 12 of the 15 templates allowed.
@@ -121,7 +121,7 @@ Build each template from the blank PDF: place signature, initial, tick-box and d
 5. **1st.** Add 1.5% interest to overdue Charges. Compute investor Returns.
 6. **By the 9th.** Draft one statement per Owner. Admin approves the run.
 7. **10th.** Deduct only unpaid Fees and Late Fees, Owner costs, refund or chargeback shares and agreed amounts. Pay by bank transfer. Send T26 with the statement. Pay approved Staff Commissions by hand and record each payment (Admin > Money > Staff commissions).
-8. **15th.** Issue one invoice per vehicle: Insurance Fee, Tracker Fee, HST, pro-rated in enrollment and exit months. Skip Turo-Only cars and cars owned personally by Abbas or Mahad. Send T24.
+8. **15th.** Issue one invoice per vehicle: Insurance Fee, Tracker Fee, HST, pro-rated in enrollment and exit months. Skip Turo-Only cars and cars owned personally by a company owner. Send T24.
 9. **15th.** Pay investor Returns by bank transfer.
 10. **15th to 18th.** On a debit returned for insufficient funds add the $50 Late Fee as its own line and send T25. On any other return reason: no retry, pause the invoice's automatic debit, alert an Admin and email the owner.
 11. **The later of the 18th and 3 business days after the return.** Retry the original amount once, never more than 30 days after the original debit; the Late Fee goes with the next scheduled debit. On failure: vehicle in arrears, tell Admin, block new bookings on a Self-managed car.

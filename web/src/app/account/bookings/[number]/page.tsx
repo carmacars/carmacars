@@ -68,6 +68,7 @@ import { MyProtection } from '@/features/protection/MyProtection';
 import type { ProtectionOptions } from '@/features/protection/model';
 import { cardName, type CardList } from '@/features/coverage/cards';
 import { RequestNotice } from '@/features/booking/RequestNotice';
+import { newestCopies } from '@/features/portal/document-copies';
 import { TipPicker } from '@/features/portal/TipPicker';
 import type { TipOptions } from '@/features/money/tips';
 import { ASK } from '@/features/portal/ask-prefill';
@@ -83,7 +84,7 @@ export async function generateMetadata({ params }: { params: Promise<{ number: s
 const CHANGE: Record<string, string> = { requested: 'asked for, waiting for our answer', proposed: 'suggested by us, waiting for your answer', approved: 'approved, waiting for your signature',
   applied: 'done', declined: 'declined', cancelled: 'withdrawn', expired: 'not accepted in time' };
 
-const BADGE: Record<string, string> = { id_front: 'ID', id_back: 'ID', face: 'IMG', condition_report: 'PDF' };
+const BADGE: Record<string, string> = { id_front: 'ID', id_back: 'ID', face: 'IMG', face_photo: 'IMG', condition_report: 'PDF' };
 const KIND: Record<string, string> = { rental_amendment: 'Booking amendment', rental_agreement: 'Rental agreement', receipt: 'Receipt', renter_statement: 'Statement', condition_report: 'Condition Report', coverage_proof: 'Proof of coverage', id_front: 'Licence, front', id_back: 'Licence, back', face: 'Selfie' };
 // what the renter asks for in a message, from an action tile (?ask=): the message box starts with it
 
@@ -358,7 +359,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             </PortalCard>
           )}
           {/* r35a: the less-used things, folded: a secondary contact (1302) and rideshare documents (1303) */}
-          {/* REQ-987 (Mahad edit 17): the emergency contact (the secondary contact of 1302, one form on the booking and the profile) and the files of this trip */}
+          {/* REQ-987 (the co-owner edit 17): the emergency contact (the secondary contact of 1302, one form on the booking and the profile) and the files of this trip */}
           {second && <PortalCard id="pt-emergency" title="Emergency contact" testId="trip-secondary-contact">
             <p className="small muted">{second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}). Change it for this trip below.` : 'Someone we may call if we cannot reach you during the trip.'}</p>
             <SecondaryContactForm initial={second.booking ?? second.profile} booking={b.booking_number} testId="trip-secondary-form" />
@@ -378,7 +379,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </PortalCard>}
           <Messages key={sp.ask ?? 'none'} number={b.booking_number} thread={thread} prefill={sp.ask ? ASK[sp.ask] : undefined} />
           <PortalCard id="documents" title="Documents" testId="booking-documents">
-            {b.documents.length ? <DocumentList plain>{newestFirst(b.documents.filter((d) => !d.purged), 'created_at').map((d) => (
+            {b.documents.length ? <DocumentList plain>{newestFirst(newestCopies(b.documents.filter((d) => !d.purged)), 'created_at').map((d) => (
               <DocumentRow key={d.id} badge={BADGE[d.kind] ?? 'PDF'} external title={d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title} meta={when(d.created_at, false)} href={`/account/documents/${d.id}`} linkTestId={`doc-${d.kind}`} />
             ))}</DocumentList> : files.length ? null : <p className="muted small">Your agreement, receipts and statements appear here.</p>}
             {files.length > 0 && <DocumentList plain testId="generated-files">{newestFirst(files, 'at').map((f) => (
@@ -389,6 +390,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <aside className="pt-split__aside pu-stack pu-money-first">
           <MoneyCard testId="money-summary"
             paid={<AnimatedNumber value={m.paidCents} format="cents" />}
+            none={['requested', 'offered'].includes(b.status) ? 'Not yet' : undefined}
             owing={owingCents > 0 ? <AnimatedNumber value={owingCents} format="cents" /> : null}
             parts={parts}
             pay={firstOwing?.sub ? { href: bookingPath(b.booking_number, firstOwing.sub), label: `${firstOwing.key === 'owe-booking' && !signed ? 'Sign and pay' : 'Pay'} ${money(firstOwing.cents, { cents: true })}` } : null}>

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1281 (Abbas, Dec 22: "A bunch of the stuff on the Karma Cars app results in the app crashing. Fix it ASAP."): opens
+// REQ-1281 (owner, Dec 22: "A bunch of the stuff on the Karma Cars app results in the app crashing. Fix it ASAP."): opens
 // every screen of the app each portal can reach (from its tabs, following every link) and fails on what closes the app on a
 // phone: a script error, and words drawn outside a Text (React Native stops with "Text strings must be rendered within a
 // <Text>"; a browser just shows them, so only this check sees it). Local only: it makes test people in the local database.

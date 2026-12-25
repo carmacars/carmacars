@@ -165,7 +165,7 @@ test('REQ-1123: the glance cards name no person and the Live Activity covers onl
   assert.equal(v.cards[1]!.lines[0], '1 late');
   assert.ok(v.cards[1]!.lines.some((l) => l.includes('Check-in CC-2 Kia Soul')));
   assert.equal(v.cards[3]!.big, '$1,240');
-  // Abbas Dec 24, the black box on the Lock Screen: an Admin's phone gets a card only for a late return or a handover within the hour
+  // the owner Dec 24, the black box on the Lock Screen: an Admin's phone gets a card only for a late return or a handover within the hour
   // (REQ-1364), and no phone does whose app cannot draw one
   assert.deepEqual([v.trip, v.work?.title], [null, 'Late back CC-1']);
   const renter = glanceView({ now, roles: { admin: false, staff: true, owner: false, renter: true }, need: null, earned: null,

@@ -1,3 +1,4 @@
+import { longClockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { Card } from '@/features/admin/ui';
 import { door } from '@/server/door';
@@ -7,7 +8,7 @@ import { callSlides, type AdminCall } from './model';
 
 // r50 hotfix 2 (5150): the Admin call in the site: the call beside this week's deck (either Admin presents), in its own
 // room that only Admins may join. When the call in the site is off, the page says so.
-const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const when = (iso: string) => longClockTo(iso);
 
 export async function AdminCallLive({ userId }: { userId: string }) {
   const v = await door<AdminCall>(userId, 'admin_read', 'admin_call', {});

@@ -20,7 +20,7 @@ export const EMAIL_PATHS: Array<[string, string]> = [
   ['/va/:fn(cs|finance|sales)', '/staff'],
   // one staff portal since 0197 (the owner, October 30, 2026): the assistants' and the field portals' addresses open the same
   // page under /staff, so older links, bookmarks and home-screen icons keep working
-  ['/field/no-access', '/staff/no-access'], ['/va', '/staff'], ['/va/:path*', '/staff/:path*'], ['/field', '/staff/field'], ['/field/:path*', '/staff/field/:path*']
+  ['/staff/field/jobs', '/staff/field'], ['/field/no-access', '/staff/no-access'], ['/va', '/staff'], ['/va/:path*', '/staff/:path*'], ['/field', '/staff/field'], ['/field/:path*', '/staff/field/:path*']
 ];
 
 /** Where a moved address goes now ("/owner/billing" to "/owner/invoices"), or null when it is not one of the list. */

@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import { settleCardIntent } from '@/server/card-settle';
 import { payments, type Intent } from '@/integrations/payments';
 
-// REQ-978 (6461, Mahad doc 2 edit 25): an invoice to anyone, paid by card on /pay/invoice/<token>. One card payment per
+// REQ-978 (6461, co-owner doc 2 edit 25): an invoice to anyone, paid by card on /pay/invoice/<token>. One card payment per
 // invoice and balance (the idempotency key carries both), captured at once, the card not saved. The page's server action
 // (after the browser confirms) and the Airwallex webhook both settle here; the database checks the amount, the currency and
 // that the invoice is open, and makes a second call a replay. A payment the database refuses is refunded at once.

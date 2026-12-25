@@ -230,6 +230,9 @@ test('REQ-1059: calls go to the server\'s own PostgREST past Caddy; staff calls 
   assert.match(db, /\[ "\$count" = 0 \] && settings_defaults\n\s+log "applying \$name"/);
   assert.match(db, /\[ "\$count" -gt 0 \] && fresh_api_sessions\n/);
   assert.match(db, /usename = 'authenticator' and state = 'idle'[^\n]*query !~\* '\^\\s\*listen'/);
+  // REQ-1059 (Dec 25): a migration gives up on a busy table long before the 5 s a visitor's page may take: the pages queue behind its wait
+  const wait = /set local lock_timeout = '(\d+)s'/.exec(db);
+  assert.ok(wait && Number(wait[1]) <= 2, 'the deploy waits at most 2 s for a table lock');
   // only a JWT bearer goes direct (PostgREST checks it itself, no Kong); a server not reached goes to the public API in the same try
   const sb = readFileSync(new URL('./supabase.ts', import.meta.url), 'utf8');
   assert.match(sb, /bearer\?\.startsWith\('eyJ'\) \? directRest/);

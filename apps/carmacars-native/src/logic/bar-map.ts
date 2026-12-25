@@ -1,4 +1,4 @@
-// REQ-1323 (Abbas, Dec 25: "many different pages will require different kinds of buttons on the headers", "Call button should
+// REQ-1323 (the owner, Dec 25: "many different pages will require different kinds of buttons on the headers", "Call button should
 // live on header shouldn't it?"): which buttons the bar at the top of each screen has. Every screen of the app and every
 // portal page is named here once; bar-map.test.ts fails when one is missing. The buttons themselves (their words, symbols and
 // what they do) are in ui/bar-items.tsx; a button a page or a person does not have (no phone number, not signed in) is left
@@ -11,7 +11,7 @@ export interface BarPlan { /** at the left of a tab, where an opened page has Ba
 
 /** How many buttons stand in sight at the right, beside the menu. */
 export const IN_SIGHT = { tab: 3, page: 2 } as const;
-/** Never in the menu (Abbas, Dec 25): with too little room another button goes there. */
+/** Never in the menu (the owner, Dec 25): with too little room another button goes there. */
 export const ALWAYS_SEEN: BarKey[] = ['call', 'callthem'];
 
 const STAFF: BarKey[] = ['page', 'alerts', 'search', 'assistant', 'guide', 'bug'];

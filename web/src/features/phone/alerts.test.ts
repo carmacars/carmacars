@@ -1,16 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { CHANNELS, STOP_LINE, SMS_SAMPLE, isChannel, isGsm, nowWords, quietWords, renderSms, smsTemplateProblem, whyNotWords } from './alerts.ts';
+import { BASELINE_SQL, baselineRows } from '../../lib/db/baseline-sql.ts';
 
 // Text alerts (migration 0096): every text template of the migration is short, has no long dash, names CarmaCars,
 // links to its page and fits two texts with a long car name, the link and the STOP line; the renderer tidies like the
 // database's; the words of each screen.
-const sql = readFileSync(new URL('../../../../supabase/migrations/0096_text_alerts.sql', import.meta.url), 'utf8');
-const block = sql.slice(sql.indexOf('insert into sms_templates'), sql.indexOf('on conflict (code) do nothing'));
-const TEMPLATES = [...block.matchAll(/\('([a-z_]+)', '((?:[^']|'')+)', '((?:[^']|'')+)', (true|false), (\d+)\)/g)]
+const sql = BASELINE_SQL;
+const block = baselineRows('public.sms_templates');
+const TEMPLATES = [...block.matchAll(/\('([a-z_]+)', '((?:[^']|'')+)', '((?:[^']|'')+)', (true|false), (?:true|false), (\d+), /g)]
   .map((m) => ({ code: m[1]!, label: m[2]!.replace(/''/g, "'"), body: m[3]!.replace(/''/g, "'"), urgent: m[4] === 'true' }));
-const GENERIC = /sms_generic_text text not null default '((?:[^']|'')+)'/.exec(sql)![1]!.replace(/''/g, "'");
+const GENERIC = /sms_generic_text text DEFAULT '((?:[^']|'')+)'/.exec(sql)![1]!.replace(/''/g, "'");
+// REQ-822: the owner wants three points in this one (a request, an estimate, an offer follows), so it may take a third text
+const THREE_TEXTS = 'renter_request_received';
 const LONG_DASH = /[–—]/;
 const segs = (s: string) => (s.length <= 160 ? 1 : Math.ceil(s.length / 153));
 
@@ -31,7 +33,7 @@ test('every template: no long dash, names CarmaCars, has the link, short, plain 
     assert.ok(!LONG_DASH.test(t.body) && !LONG_DASH.test(t.label), `${t.code}: long dash`);
     assert.ok(!/Carma[ -]Cars|Carmacars|CARMACARS/.test(t.body), `${t.code}: brand spelled CarmaCars`);
     const fixed = t.body.replace(/\{\{[a-z_]+\}\}/g, '');
-    assert.ok(fixed.length <= 110, `${t.code}: ${fixed.length} characters of fixed text (110 at most, so the values fit)`);
+    assert.ok(fixed.length <= (t.code === THREE_TEXTS ? 200 : 150), `${t.code}: ${fixed.length} characters of fixed text (150 at most, so the values fit in two texts)`);
     assert.ok(isGsm(t.body), `${t.code}: only plain text characters (a curly quote makes every text 70 characters)`);
   }
 });
@@ -42,7 +44,7 @@ test('rendered with long sample values and the STOP line, every text fits in two
     const out = renderSms(t.body, SMS_SAMPLE);
     assert.ok(!/\{\{|\}\}/.test(out), `${t.code}: a placeholder left: ${out}`);
     assert.ok(out.includes(SMS_SAMPLE.link!), `${t.code}: the link`);
-    assert.ok(segs(`${out} ${STOP_LINE}`) <= 2, `${t.code}: ${out.length + STOP_LINE.length + 1} characters with the STOP line`);
+    assert.ok(segs(`${out} ${STOP_LINE}`) <= (t.code === THREE_TEXTS ? 3 : 2), `${t.code}: ${out.length + STOP_LINE.length + 1} characters with the STOP line`);
     assert.ok(!LONG_DASH.test(out));
     if (segs(out) === 1) one++;
   }

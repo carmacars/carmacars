@@ -66,7 +66,7 @@ a percent for each owner they bring on". No amount is set anywhere by default: e
 
 ## Sales see only their own owner leads (0342)
 
-The owner, viewing a salesperson's portal: "Darren sees an owner pipeline with shit I've never seen before". The owner
+The owner, viewing a salesperson's portal: "[person 68] sees an owner pipeline with shit I've never seen before". The owner
 pipeline (0217) and Owner leads (0031) showed every prospective owner, classified-ad leads included, with contact details,
 to anyone working as Sales.
 

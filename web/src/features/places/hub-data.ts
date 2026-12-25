@@ -54,7 +54,7 @@ export async function hubData(h: Hub) {
     h.cars.length ? Promise.resolve([]) : getFleet().catch(() => []), getArticles().catch(() => [])]);
   const parent = [...h.ancestors].reverse().find((a) => a.kind === 'city') ?? null;
   const cmp = /^(.+)-alternative$/.exec(h.term.slug) ? { company: h.term.title.replace(/ Alternative.*$/, ''), versus: false } : /-vs-/.test(h.term.slug) ? { company: h.term.title.replace(/^.* vs /, ''), versus: true } : null;
-  const depth = buildDepth({ path: h.path, facts: df, cars: h.cars.map(depthCar), fallbackCars: fleet.map(depthCar).sort((a, b) => a.dailyCents - b.dailyCents),
+  const depth = buildDepth({ path: h.path, facts: df, cars: h.cars.map(depthCar), lows: h.counts, fallbackCars: fleet.map(depthCar).sort((a, b) => a.dailyCents - b.dailyCents),
     place: { name: h.place.name, label: where, kind: h.place.kind, region: h.place.region, parentCity: parent?.name ?? null, parentPath: parent ? hubPath(v, h.term.slug, parent.slug) : null, km: h.delivery.km, originLabel: h.origin.label, inReach: !!h.delivery.in_reach,
       reachKm: h.delivery.reach_km, deliveryFromCents: h.delivery.fee_from_cents ?? null, airport: wide ? null : h.airport, nearby: h.nearby.map((n) => ({ name: n.name, path: hubPath(v, h.term.slug, n.slug), km: n.km })) },
     brief: true, pois, compare: v === 'rental' && !auto ? cmp : null,

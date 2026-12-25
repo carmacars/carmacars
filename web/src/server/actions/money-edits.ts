@@ -12,7 +12,7 @@ import { PAY_TROUBLE, type PayTrouble } from '@/features/money/pay-trouble';
 import type { CardPaySettle, CardPayStarted } from '@/features/money/CardPayForm';
 import { fail, me } from './common';
 
-// Mahad doc 2 group E (REQ-976 record a payment anywhere, REQ-977 receipts and the monthly sync, REQ-978 invoices to
+// co-owner doc 2 group E (REQ-976 record a payment anywhere, REQ-977 receipts and the monthly sync, REQ-978 invoices to
 // anyone, company claims and pay links): the same calls for the Admin and the staff portal through the door's ops calls;
 // the database decides who may (Admin, Finance, and for claims and receipts Fleet; customer service records payments).
 type R<T = unknown> = ActionResult<T>;

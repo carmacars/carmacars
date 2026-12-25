@@ -4,7 +4,8 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
 import { seoMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
-import { siteUrl } from '@/lib/site';
+import { getFleet, siteUrl } from '@/lib/site';
+import { pinnedFirst } from '@/features/fleet/pinned';
 import { steer } from '@/features/seo/steer';
 import type { Dim, Settings, TrimRef, Variant, YearRow } from './content';
 import type { Inventory, SimilarModel } from './parts';
@@ -72,17 +73,19 @@ export async function oldTrimPath(make: string, model: string, year: string, tai
 export const popularIds = cache(async (): Promise<string[]> => {
   try { return (((await rpc('fleet_popular_ids', {})) ?? []) as unknown as string[]); } catch { return []; }
 });
-/** A vehicle page's inventory with the popular cars after the others in the same-model and similar lists. */
+/** A vehicle page's inventory with a pinned car first, and the popular cars after the others in the same-model and similar lists. */
 async function steered<T extends { inventory: Inventory }>(p: T): Promise<T> {
-  const ids = await popularIds();
-  if (!ids.length || !p.inventory) return p;
-  return { ...p, inventory: { ...p.inventory, same_model: steer(p.inventory.same_model, ids), similar: steer(p.inventory.similar, ids) } };
+  if (!p.inventory) return p;
+  const [ids, fleet] = await Promise.all([popularIds(), getFleet().catch(() => [])]);
+  const { exact, same_model, similar } = p.inventory;
+  return { ...p, inventory: { ...p.inventory, exact: pinnedFirst(exact, fleet), same_model: steer(same_model, ids), similar: steer(similar, ids) } };
 }
 const ok = (...s: string[]) => s.every((x) => SLUG.test(x) && x.length <= 60);
 
 export const makePage = cache(async (make: string): Promise<MakePage | null> => {
   if (!ok(make)) return null;
-  return (await rpc('vehicle_make_page', { p_make: make })) as unknown as MakePage | null;
+  const p = (await rpc('vehicle_make_page', { p_make: make })) as unknown as MakePage | null;
+  return p?.inventory ? { ...p, inventory: { ...p.inventory, exact: pinnedFirst(p.inventory.exact, await getFleet().catch(() => [])) } } : p;
 });
 export const modelPage = cache(async (make: string, model: string): Promise<ModelPage> => {
   if (!ok(make, model)) notFound();

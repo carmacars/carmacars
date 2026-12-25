@@ -5,13 +5,13 @@
    (`node scripts/check-train-size.mjs --base <base>`); single commits are cherry-picked (no slot).
 2. Merge each pinned head ONCE. Resolve generated files by regenerating: `bash scripts/train-types.sh` after migrations,
    `node scripts/check-requirements.mjs --export`, `node web/scripts/requirements-board.mjs`, `node web/scripts/whats-new.mjs`,
-   `node apps/carmacars-native/scripts/css-native.mjs`, `node supabase/seed/6681_gen_docs.mjs` (guides migration).
+   `node apps/carmacars-native/scripts/css-native.mjs`.
    Guide JSON conflicts: 3-way merge by slug. Commit generated files with a `Test: none (tooling)` line.
 3. `bash scripts/train-precheck.sh` must print TRAIN PRECHECK PASSED (REQ-937 test lines, release notes list, guides, budgets).
 4. Push, cancel the push-event run, dispatch `ci.yml` (full=true, deploy=true) on the branch. The CI deploy job applies
    migrations. When green, dispatch `deploy-vps.yml` (action=deploy) on the same branch; never push to it while it runs.
 5. Smoke test: Admin `site_health` and `heal_status` (web_tag), then tell every thread and the coordinator.
-Abbas wants failure emails: dispatch ci.yml directly, never ci-start.yml. Never weaken a gate, never checks=false.
+the owner wants failure emails: dispatch ci.yml directly, never ci-start.yml. Never weaken a gate, never checks=false.
 
 ## State
 - LIVE: train 4yi, web f7799ad52 (deployed 16:10Z): owner payout gate 6690, iPhone Menu, STAND-IN plates, live chat
@@ -28,12 +28,11 @@ Abbas wants failure emails: dispatch ci.yml directly, never ci-start.yml. Never 
 
 ## After-live checks to run
 - Tell thread owners (session ids are in the project memory file carmacars-release-trains.md) and the coordinator.
-- GUIDES: after 4z, run GUIDES_ONLY for start-here chapters if the guard lists them.
-- svgzz1 owner WhatsApps go out after the payout gate is live; staff pay (xrqig2) matters most to Abbas.
+- svgzz1 owner WhatsApps go out after the payout gate is live; staff pay (xrqig2) matters most to the owner.
 - 1dwcnq builds the store app after the web part is live and submits to the App Store.
 - 1tidxm wants to check the CC-10139 settle holds back $77.97 after 6665 is live.
 
-## Rules from Abbas (via coordinator)
+## Rules from the owner (via coordinator)
 Ship fewer bigger trains up to the 12-merge cap, poll CI minimally; deploy everything ASAP; every deploy fully tested;
 owner payouts wait for the owner's invoice choice; never type secrets; close Chrome tabs; no new provider in
 scripts/services-allow.json. Memory file: /channel_private/carmacars-release-trains.md (registry history).

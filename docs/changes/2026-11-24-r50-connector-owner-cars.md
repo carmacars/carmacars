@@ -1,6 +1,6 @@
 # The connector approves owner cars and puts cars on the fleet lease (Release 50: 3730)
 
-Migrations `3730_r50_connector_owner_cars.sql` and `3740_r50_connector_add_car.sql`. The coordinator (Nov 24): the Admin connector could not approve an owner's car or put a fleet supplier's car on the lease, so Abbas had to open the portal.
+Migrations `3730_r50_connector_owner_cars.sql` and `3740_r50_connector_add_car.sql`. The coordinator (Nov 24): the Admin connector could not approve an owner's car or put a fleet supplier's car on the lease, so the owner had to open the portal.
 
 ## What it does
 

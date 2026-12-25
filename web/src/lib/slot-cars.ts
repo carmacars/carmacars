@@ -58,7 +58,7 @@ export function slotScene(slot: string, p: SlotPhoto | null, cutouts: readonly S
   const place = SLOT_CARS[slot];
   if (!place || !p || !isStandIn(slot, p)) return null;
   const usable = cutouts.filter((c) => c.path && c.width > 0 && c.height > 0);
-  // Dec 12 (Abbas: "it should be a slow carousel of every car that has a cutout"): the parade takes every car, one each
+  // Dec 12 (owner: "it should be a slow carousel of every car that has a cutout"): the parade takes every car, one each
   if (parade) {
     const seen = new Set<string>(); const all = usable.filter((c) => (seen.has(c.vehicle_id) ? false : (seen.add(c.vehicle_id), true)));
     if (!all.length) return null;

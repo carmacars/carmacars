@@ -17,14 +17,15 @@ How to work:
 4. Reproduce and re-run only what failed:
    - fast job: `cd web && npm run lint`, `npm run typecheck`, `npm run test:unit`, or the named node check script.
    - database: `CARMACARS_TEST_PHASE=release CARMACARS_TEST_DUMP=$RUNNER_TEMP/db-base/base.dump CARMACARS_TEST_ONLY="99_a.sql 99_b.sql" scripts/test.sh`
-     (when a base file 00_ to 98_ or a migration failed: `CARMACARS_TEST_PHASE=base scripts/test.sh`, about 20 minutes).
+     (a base file 00_ to 98_, or a file in supabase/tests/needs-base.txt: the same with `CARMACARS_TEST_PHASE=base`, about 8 minutes;
+     a migration: `CARMACARS_TEST_PHASE=fresh`, which also writes the dump).
    - browser: when the local server is up (http://localhost:3000), `cd web && BASE_URL=http://localhost:3000 npx playwright test <spec> --project <phone-375|desktop-1440>`.
 5. Commit each fix with a message that starts `AI fix:`, names the failing test and the cause, and ends with the trailer
    line `AI-Fix: run RUN`. Plain English, no em dash characters.
 
 Never (the push job refuses all of your commits if one breaks a rule, scripts/ai-guard.sh): edit anything under
 .github/, scripts/ (scripts/notification-map.json is data and allowed), infra/, web/scripts/, the package and config files
-(web/package*.json, playwright, tsconfig, eslint, next, wrangler), supabase/tests/helpers.sql, summary.sql, timings.json,
+(web/package*.json, playwright, tsconfig, eslint, next, wrangler), supabase/tests/helpers.sql, summary.sql,
 CLAUDE.md, docs/engineering-rules.md, docs/testing.md or docs/owner/; change or delete an existing migration (add a new
 one only if the fix needs SQL, with a number no file in supabase/migrations uses); delete, skip, `.only` or weaken a
 test; push (you cannot: the job's token is read-only, and the workflow pushes after its own checks). Every commit you

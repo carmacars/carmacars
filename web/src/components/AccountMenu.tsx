@@ -34,7 +34,7 @@ export function AccountMenu({ children, label = 'Menu', icon = 'user', testId = 
 
   useEffect(() => { box.current?.querySelectorAll('[data-going]').forEach((e) => e.removeAttribute('data-going')); }, [path]);
 
-  // Dec 12 (Abbas: "None of these buttons work", a page left open from before a deploy): a client navigation that has not
+  // Dec 12 (owner: "None of these buttons work", a page left open from before a deploy): a client navigation that has not
   // arrived after 6 s opens the page as a full load instead, so a tapped item always gets there
   useEffect(() => {
     if (!going) return;
@@ -56,7 +56,7 @@ export function AccountMenu({ children, label = 'Menu', icon = 'user', testId = 
   return (
     <div ref={box} className={`hd-more${open ? ' is-open' : ''}${going ? ' is-going' : ''}${className ? ` ${className}` : ''}`} data-testid={testId} aria-busy={going ? true : undefined}
       onBlur={(e) => {
-        // Dec 12 (Abbas, iPhone: "It just closes the menu when I click on one of the buttons"): Safari does not focus a tapped
+        // Dec 12 (owner, iPhone: "It just closes the menu when I click on one of the buttons"): Safari does not focus a tapped
         // link, it focuses the nearest focusable box around it, here <main tabindex=-1> (app/layout.tsx), which holds this
         // menu. That blur closed the menu before the tap's click arrived, so the click fell on a hidden panel. Focus moving to a
         // box around the menu is not leaving it; only focus moving to something else closes it (and a tap outside, below).

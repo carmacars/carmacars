@@ -1,4 +1,4 @@
-// REQ-1003 (Abbas, Dec 12: "enable a quick switcher and a dummy checker for looking at the dummy portals for the other
+// REQ-1003 (owner, Dec 12: "enable a quick switcher and a dummy checker for looking at the dummy portals for the other
 // types of portals like owners and renters, and also make sure that we can switch into a not signed in account so we can
 // see what it looks like publicly very easily"): the Admin's quick switcher, on the website (Admin top bar, "Preview as")
 // and in the app (More > Preview as). One tap opens a demo account's portal read only ("view as", src/server/view-as.ts),

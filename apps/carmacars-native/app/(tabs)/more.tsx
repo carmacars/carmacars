@@ -16,7 +16,7 @@ import { GAP, IconTile, Nothing, RAISED } from '@/ui/look';
 import { FrameTools } from '@/ui/screen/frame-strip';
 
 // More: the app's menu. Renters and visitors get the public pages; Admin and staff get their portal's menu and the
-// policies only (Abbas, Dec 11: no website pages inside a work app). REQ-1323: the places used most are tiles, the rest
+// policies only (the owner, Dec 11: no website pages inside a work app). REQ-1323: the places used most are tiles, the rest
 // is one row for each part of the business that opens in place, and the search finds every page by its name.
 interface Item { label: string; path: string; icon: IconName; /** the word on its tile, where the name is too long */ short?: string; /** where it is, in the search */ in?: string }
 
@@ -25,7 +25,7 @@ const RENTING: Item[] = [{ label: 'How it works', path: '/how-it-works', icon: '
 const COMPANY: Item[] = [{ label: 'Contact us', path: '/contact', icon: 'phone' }, { label: 'FAQ', path: '/faq', icon: 'help' }, { label: 'About', path: '/about', icon: 'home' }, { label: 'List your car', path: '/list-your-car', icon: 'car' }, { label: 'Careers', path: '/careers', icon: 'briefcase' }, { label: 'Guides', path: '/guides', icon: 'book' }];
 const POLICIES: Item[] = [{ label: 'Terms of use', path: '/terms', icon: 'file' }, { label: 'Privacy policy', path: '/privacy', icon: 'lock' }, { label: 'Cancellation policy', path: '/cancellation-policy', icon: 'calendar' }];
 
-/** An Admin's tiles: the maps are one tap from More (REQ-1253, Abbas, Dec 16: "I don't see the map anywhere"). */
+/** An Admin's tiles: the maps are one tap from More (REQ-1253, the owner, Dec 16: "I don't see the map anywhere"). */
 const TILES: Item[] = [{ label: 'Live map', path: '/admin/live-map', icon: 'map' }, { label: 'Car tracking', path: '/admin/vehicles/tracking', icon: 'pin' }, { label: 'Visitors', path: '/admin/visitors', icon: 'eye' },
   { label: 'Overview', path: '/admin/overview', icon: 'chart' }, { label: 'Requests', path: '/admin/requests', icon: 'mail' }, { label: 'Calendar', path: '/admin/calendar', icon: 'calendar' }];
 const GROUP_ICON: Record<string, IconName> = { today: 'check', bookings: 'calendar', cars: 'car', people: 'users', marketing: 'megaphone', money: 'wallet', settings: 'gear' };

@@ -4,6 +4,7 @@ import { runCarDetailsNow } from '@/server/car-details';
 import { kickDriveImportIfDue } from '@/server/drive-import';
 import { runSiteCutoutsNow } from '@/server/site-cutouts';
 import { runCoverNamesNow } from '@/server/cover-names';
+import { coverPartnerPlates } from '@/server/plates';
 import { runPhotoShrinkNow } from '@/server/photo-shrink';
 import { runPhotoMetaNow } from '@/server/photo-meta';
 import { onRequestError } from '@/instrumentation';
@@ -30,13 +31,16 @@ export async function POST(req: Request) {
     const k = await runSiteCutoutsNow({ max: 2, deadlineMs: 15_000 }).catch((e) => ({ made: 0, failed: 0, skipped: undefined, errors: [String(e).slice(0, 200)] }));
     // REQ-446 (6120): the existing covers drawn again with their model's name behind the car (a couple a run)
     const cn = await runCoverNamesNow({ max: 2, deadlineMs: 15_000 }).catch((e) => ({ checked: 0, redrawn: 0, failed: 0, errors: [String(e).slice(0, 200)] }));
+    // REQ-1393: the plates on new partner photos still waiting
+    const pl = await coverPartnerPlates(45_000).catch((e) => ({ checked: 0, covered: 0, waiting: 0, errors: [String(e).slice(0, 200)] }));
     // REQ-367 (5813): a few listing originals kept as 2000 px WebP (sharp on our server)
     const sh = await runPhotoShrinkNow({ max: 4, deadlineMs: 10_000 }).catch((e) => ({ shrunk: 0, failed: 0, saved_bytes: 0, skipped: undefined, errors: [String(e).slice(0, 200)] }));
     // REQ (photo metadata): the stored photos and cutouts not stamped yet get their own title, description and keywords
     const pm = await runPhotoMetaNow({ max: 25, deadlineMs: 10_000 }).catch((e) => ({ stamped: 0, skipped: 0, failed: 0, errors: [String(e).slice(0, 200)] }));
-    return NextResponse.json({ ok: true, claimed: s.claimed, succeeded: s.succeeded, failed: s.failed, held: s.held, due: s.due, errors: [...s.errors, ...c.errors, ...k.errors, ...cn.errors, ...sh.errors, ...pm.errors].slice(0, 5),
+    return NextResponse.json({ ok: true, claimed: s.claimed, succeeded: s.succeeded, failed: s.failed, held: s.held, due: s.due, errors: [...s.errors, ...c.errors, ...k.errors, ...cn.errors, ...sh.errors, ...('errors' in pl ? pl.errors : []), ...pm.errors].slice(0, 5),
       details: { decoded: c.decoded, filled: c.filled, colours: c.colours }, cutouts: { made: k.made, failed: k.failed, skipped: k.skipped ?? null },
       covers: { checked: cn.checked, redrawn: cn.redrawn, failed: cn.failed },
+      partner_plates: { checked: pl.checked, covered: pl.covered, waiting: pl.waiting },
       metadata: { stamped: pm.stamped, skipped: pm.skipped, failed: pm.failed },
       shrink: { shrunk: sh.shrunk, failed: sh.failed, saved_bytes: sh.saved_bytes, skipped: sh.skipped ?? null } });
   } catch (e) {

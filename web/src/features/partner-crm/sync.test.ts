@@ -206,6 +206,9 @@ test('their cars from products skip the products we made; from a feed, JSON or C
   assert.deepEqual(feed.inbound!.map((x) => [x.remote_kind, x.remote_id, x.make, x.model, x.base_cents, x.photos[0]]), [['feed', 'X1', 'BMW', 'M4', 47500, 'https://images.example.test/m4.jpg']]);
   const j = fromFeed(JSON.stringify({ vehicles: [{ id: 7, make: 'Audi', model: 'R8', rate_per_day: 1000, unavailable: [{ start: '2026-12-01', end: '2026-12-02' }] }] }));
   assert.deepEqual([j[0]!.remote_id, j[0]!.make, j[0]!.base_cents, j[0]!.booked.length], ['7', 'Audi', 100000, 1]);
+  // REQ-1377: their model typed as the make
+  const e = fromFeed(JSON.stringify({ vehicles: [{ id: 8, make: 'Elantra', model: 'N', rate_per_day: 100 }] }));
+  assert.deepEqual([e[0]!.make, e[0]!.model, e[0]!.name], ['Hyundai', 'Elantra N', 'Hyundai Elantra N']);
 });
 
 test('leads (when on): a request becomes a contact and an opportunity in their pipeline; their stage becomes leads here', async () => {
@@ -232,6 +235,7 @@ test('leads (when on): a request becomes a contact and an opportunity in their p
 test('mapping: names, money, booked dates, photo addresses, the feed CSV (no formulas), the hash', () => {
   assert.deepEqual(parseName('2025 Mercedes C43 AMG White'), { year: 2025, make: 'Mercedes-Benz', model: 'C43', trim: 'AMG White' });
   assert.deepEqual(parseName('Range Rover Sport V8'), { year: null, make: 'Land Rover', model: 'Range Rover Sport', trim: 'V8' });
+  assert.deepEqual(parseName('2022 Hyundai Santa Fe Ultimate'), { year: 2022, make: 'Hyundai', model: 'Santa Fe', trim: 'Ultimate' });   // REQ-1377
   assert.deepEqual(parseName('Something odd'), { year: null, make: null, model: null, trim: null });
   assert.deepEqual([toCents('$1,250.50'), toCents(99), toCents({ currency: 'CAD', value: 10 }), toCents(''), toCents('free')], [125050, 9900, 1000, null, null]);
   assert.deepEqual(bookedRuns('2026-11-01 to 2026-11-03; 2026-11-10'), [{ from: '2026-11-01', to: '2026-11-03' }, { from: '2026-11-10', to: '2026-11-10' }]);

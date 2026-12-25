@@ -34,7 +34,7 @@ export interface Live { key: LiveKey; label: string; tone: 'live' | 'ready' | 's
 
 /** A car's status right now, in the owner's words: on rent, available or in service (and the states around them). */
 function liveBase(v: OwnerVehicle, bookings: OwnerBooking[], now: Date): Live {
-  // a car that is listed or out is live whatever its onboarding step says (Mahad's Jetta was hidden from earnings while its terms awaited approval)
+  // a car that is listed or out is live whatever its onboarding step says (the co-owner's Jetta was hidden from earnings while its terms awaited approval)
   const rentable = ['available', 'ready_to_list', 'on_rent', 'cleaning', 'out_of_service'].includes(v.status);
   if (v.status === 'onboarding' || (v.onboarding_status && v.onboarding_status !== 'enrolled' && !rentable)) return { key: 'onboarding', label: 'Onboarding', tone: 'accent' };
   const t = now.getTime();
@@ -118,7 +118,7 @@ export function monthStats(home: Pick<OwnerHome, 'vehicles' | 'invoices' | 'stat
 
 /** The next payout: the approved statement not paid yet (its amount and date), else the next payout date alone. */
 export function nextPayout(home: Pick<OwnerHome, 'statements' | 'next_payout_date'>, today = torontoDay(new Date())): { date: string; cents: number | null; statement_id: string | null; overdue?: boolean } {
-  // an approved statement is one not paid yet: its date can have passed (the Dec 10 payout showed as Jan 10 on Salah's screen)
+  // an approved statement is one not paid yet: its date can have passed (the Dec 10 payout showed as Jan 10 on [person 56]'s screen)
   const open = home.statements.filter((s) => s.status === 'approved' && !s.merged_into).sort((a, b) => a.payout_date.localeCompare(b.payout_date));
   const late = open.find((s) => s.payout_date < today);
   const due = late ?? open[0];

@@ -102,6 +102,23 @@ select test.eq('the sample cars are left as they are', (select count(*) from lis
 do $$ begin perform app.car_copy_apply(test.id('vehicle:RFM1'), (select copy from car_copy where vehicle_id = test.id('vehicle:RFM1')) || jsonb_build_object('h1', 'Malibu rental, Toronto'), 'ai'); end $$;
 select test.eq('an AI headline in another shape is replaced', (select headline from vehicle_listings where vehicle_id = test.id('vehicle:RFM1')), '2022 Chevrolet Malibu LS for rent in Toronto');
 
+-- REQ-934, REQ-1317 (7727): a car with no body on file gets its model's body (never one a person entered), and an old text that fits any car is written again
+insert into vehicles (id, owner_id, year, make, model, trim, colour, vin, plate, class, status, management_mode, onboarding_method)
+values (test.id('vehicle:RFM4'), test.id('owner:rfmt_own'), 2021, 'Rolls-Royce', 'Cullinan', null, 'Black', null, 'RFM4AA', 'suv', 'available', 'managed', 'transfer');
+select app.listing_body_fill();
+select test.ok('7727: the scan fills the missing body, and only that', (select body_style from vehicle_listings where vehicle_id = test.id('vehicle:RFM4')) = 'SUV'
+  and (select body_style from vehicle_listings where vehicle_id = test.id('vehicle:RFM2')) is null);
+-- 7748: a model sold with an open top as well is not called a coupe, and a corrected body moves the car to its class
+insert into vehicles (id, owner_id, year, make, model, trim, colour, vin, plate, class, status, management_mode, onboarding_method)
+values (test.id('vehicle:RFM5'), test.id('owner:rfmt_own'), 2021, 'Audi', 'R8', 'V10', 'Black', null, 'RFM5AA', 'exotic', 'available', 'managed', 'transfer');
+select app.listing_body_fill();
+select test.ok('7748: an R8 without a body stays without one', (select body_style from vehicle_listings where vehicle_id = test.id('vehicle:RFM5')) is null);
+update vehicle_listings set body_style = 'Coupe' where vehicle_id = test.id('vehicle:RFM5');
+update vehicle_listings set body_style = 'Convertible' where vehicle_id = test.id('vehicle:RFM5');
+select test.eq('7748: a corrected body moves the car out of its old class', (select string_agg(class_code, ',' order by class_code) from vehicle_class_links where vehicle_id = test.id('vehicle:RFM5')), 'convertible,exotic');
+select test.ok('7727: a two-seater without a body is never a sedan', app.car_copy_blurb('{"car": {"make": "McLaren", "seats": 2}}') !~* 'sedan|family'
+  and app.car_copy_blurb('{"car": {"make": "Volkswagen", "seats": 7}}') !~* 'sedan');
+
 -- ================================================================ 7. the photo worker learns the model
 insert into listing_intakes (id, vehicle_id, started_by, started_role, review_required, state) values (test.id('intake:RFM1'), test.id('vehicle:RFM1'), test.id('rfmt_admin'), 'admin', false, 'processing_photos');
 insert into vehicle_photos (id, vehicle_id, shot_type, angle, status, original_path, sort_order)

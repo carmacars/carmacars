@@ -29,8 +29,8 @@ export function coverageBlock(c: AccidentCoverage): { title: string; lead: strin
     lead: 'This rental is covered by your own auto insurance. Call your insurer to report the accident.',
     rows: rows([['Insurer', c.insurer_name], ['Policy number', c.policy_number], ['Policy expires', c.policy_expiry]]) };
   if (c.kind === 'card') return { title: 'Your credit card coverage',
-    lead: 'This rental is covered by the rental coverage of the card you paid with. Call the number on the back of the card to open a claim.',
-    rows: rows([['Card', [c.card_brand ?? c.card_issuer, c.card_last4 ? `ending ${c.card_last4}` : null].filter(Boolean).join(' ') || null],
+    lead: 'This rental is covered by the rental coverage of your credit card. Call the number on the back of the card to open a claim.',
+    rows: rows([['Card', [(c.card_brand ?? c.card_issuer)?.replace(/^[a-z]/, (x) => x.toUpperCase()), c.card_last4 ? `ending ${c.card_last4}` : null].filter(Boolean).join(' ') || null],
       ['Issuer', c.card_issuer && c.card_issuer !== c.card_brand ? c.card_issuer : null], ['Coverage provider', c.card_coverage_provider], ['Cardholder', c.cardholder_name]]) };
   // 1010: the renter's own policy of the plan bought with the rental and the provider's claim page, never a CarmaCars policy
   if (c.kind === 'plan') return { title: 'Protection Plan',

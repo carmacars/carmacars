@@ -30,7 +30,7 @@ import { depositOwnLine } from '@/features/money/deposit-own-line';
 import { PUSH_BACK } from '@/server/portal/payment';
 import { accountGate, GATE_MESSAGE } from '@/server/sign-in-settings';
 import { renterDetails, renterSignStop } from '@/server/portal/renter-details';
-import { depositChoiceText, type DepositState } from '@/features/money/deposit-state';
+import { depositPayLine, type DepositState } from '@/features/money/deposit-state';
 import { TipPicker } from '@/features/portal/TipPicker';
 import { EtransferPay } from '@/features/money/EtransferPay';
 import { PayChoice } from '@/features/money/PayChoice';
@@ -135,11 +135,10 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   const payOffline = !!offline && offline.rental_pay_method !== 'card' && b.status === 'pending_payment' && !live;
   const due = money(s.due_cents || b.renter_due_at_booking_cents, { cents: true });
   // REQ-1043: a deposit taken, waived, or set to e-Transfer or cash says so, never "held on your card"
-  const ownDeposit = await depositOwnLine(b.id);
+  const [ownDeposit, depositSaid] = await Promise.all([depositOwnLine(b.id), rpc('server_deposit_amount', { p_booking: b.id }, SR).catch(() => null)]);
   const depositLine = ownDeposit ?? (cardOff || et
     ? `The refundable deposit of ${money(et?.deposit_cents || depState?.offline_cents || b.deposit_cents)} is paid by e-Transfer (or in cash at pickup) and given back the same way after the trip.`
-    : `The refundable deposit of ${money(b.deposit_cents)} is held on your card on the day of pickup${debitDeposit ? ` (${money(debitDeposit)} on a debit or prepaid card)` : ''}.`
-    + (depositChoiceText(depState, (c) => money(c, { cents: true })) ? ` ${depositChoiceText(depState, (c) => money(c, { cents: true }))}` : ''));
+    : depositPayLine(depState, b.deposit_cents, debitDeposit, (c) => money(c, { cents: true })));
   const details = (country: string) => ({ address_line1: r?.address_line1 ?? '', address_line2: r?.address_line2 ?? '', city: r?.city ?? '', province: r?.province ?? country, postal_code: r?.postal_code ?? '', country: r?.country ?? (country ? 'Canada' : ''), licence_number: me?.licence_number ?? '', licence_class: me?.licence_class ?? 'G', licence_issuer: me?.licence_issuer ?? 'ON', licence_expiry: me?.licence_expiry ?? '' });
 
   return (
@@ -175,7 +174,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
               <div><span>Dates</span>{when(b.pickup_at)} to {when(b.return_at)}</div>
               {!noPay && <div data-testid={live ? 'sign-pay-after' : 'sign-due-now'}><span>{live ? 'Paid online after you sign' : 'Due now'}</span>{due}</div>}
               {charge && <div data-testid="sign-charge"><span>Charged when you sign</span>{money(charge.amount_cents, { cents: true })}</div>}
-              <div><span>Deposit (on the day of pickup)</span>{money(b.deposit_cents)}</div>
+              <div><span>Deposit (on the day of pickup)</span>{money(depositSaid ?? b.deposit_cents)}</div>
               <div><span>Deductible</span>{money(b.deductible_cents)}</div>
               <div><span>Cancellation</span>{b.booking_type === 'non_refundable' ? 'Non-refundable' : 'Standard tiers'}</div>
             </div>

@@ -221,6 +221,17 @@ select test.eq('on: the app alert carries a rewards notice, no email', test.zrh2
 select test.eq('on: a sign-in link (locked) is still emailed', test.zrh2_mail('account_sign_in_link'), 'queued');
 select test.eq('on: an Admin''s own message is still emailed, the app alert comes with it (7676, REQ-1379)', test.zrh2_mail('staff_admin_message'), 'queued');
 select test.ok('on: a notice with no push topic is never covered (summaries, codes)', not app.notify_app_covers((select uid from zrh2_appy), 'notify_summary'));
+-- REQ-1364 (7768): Apple refusing the app's alerts fails the site check, and the first alert that goes closes it
+delete from push_outbox;
+insert into push_outbox (subscription_id, user_id, code, title, status, attempts, send_after, last_error, created_at)
+select id, user_id, 'test', 'Test', 'failed', 5, now() - interval '20 minutes', '401 THIRD_PARTY_AUTH_ERROR: Request is missing', now() - interval '1 hour' from push_subscriptions where endpoint = 'fcm:zrh2-appy-token-0123456789';
+select app.uptime_internal();
+select test.ok('refused app alerts: the check fails with the answer', (select status = 'failing' and last_detail like '%401 THIRD_PARTY_AUTH_ERROR' from uptime_checks where key = 'app_alerts'));
+select test.ok('refused app alerts: an open alarm, and no restart by the self-heal engine', exists (select 1 from site_alerts where check_key = 'app_alerts' and resolved_at is null)
+  and not exists (select 1 from app.heal_signals() x where x.key = 'app_alerts'));
+insert into push_outbox (subscription_id, user_id, code, title, status, attempts, sent_at) select id, user_id, 'test', 'Test', 'sent', 1, now() from push_subscriptions where endpoint = 'fcm:zrh2-appy-token-0123456789';
+select app.uptime_internal();
+select test.eq('an alert that went closes it', (select status from uptime_checks where key = 'app_alerts'), 'ok');
 delete from push_subscriptions where endpoint = 'fcm:zrh2-appy-token-0123456789';
 select test.eq('no app on a phone: the email goes even with the switch on', test.zrh2_mail('renter_rewards_points'), 'queued');
 select test.eq('turning one email back on ends "instead"',

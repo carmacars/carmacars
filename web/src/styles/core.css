@@ -445,11 +445,11 @@ dialog:not([open]) { display: none !important; }
 /* r46: the phone net of every pop-up (dialogs, sheets and panels: What's new, Report a bug, the assistant, the guide, the
    caller's, the shared modals). Each stays inside the screen and its safe area (a notch in landscape: the browser's own
    limit, less the notch; a sheet that sets its own width keeps it), and a long word or link wraps instead of running past
-   the sides. A dialog in a
-   portal's top row (What's new, Report a bug) is that row's child in the page, so it took the row's small one-line type:
-   it starts again from the body's. */
+   the sides. A dialog
+   is the child of the row that opens it (a portal's top row, a table's cell), so it took that row's small one-line type and
+   its labels printed over each other: every dialog starts again from the body's (REQ-1307). */
 dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
-.gd-frame-links dialog, .adm__who dialog, .fd__top dialog, .pt__hello dialog { font-size: var(--fs-body); white-space: normal; text-align: start; letter-spacing: normal; text-transform: none; }
+dialog { font-size: var(--fs-body); font-weight: 400; white-space: normal; text-align: start; letter-spacing: normal; text-transform: none; }
 /* R50 hotfix: the account menu of every portal's top bar (components/AccountMenu.tsx). The bar keeps the portal name, the
    bell, this button and the main menu; the rest is a list in the panel. Hidden by visibility only, so a dialog an item
    opened (the assistant, What's new, Report a bug) still shows once the menu is closed. */
@@ -518,7 +518,7 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
 /* a link in a menu that is opening its page: marked until the page is there (components/AccountMenu) */
 .hd-more__panel [data-going]::after { content: "Opening..."; margin-left: auto; font-size: var(--fs-2xs); font-weight: 600; color: var(--text-2); }
 .hd-more.is-going .hd-more__panel { cursor: progress; }
-/* Dec 12 (Abbas: "this menu is a mess"): the Menu in titled groups (components/MenuGroup); on a phone each group is a white
+/* Dec 12 (the owner: "this menu is a mess"): the Menu in titled groups (components/MenuGroup); on a phone each group is a white
    card of 48 px rows on the grouped grey, like a phone's settings list, with room at the end for the phone button */
 .hd-more__group { display: grid; gap: 2px; min-width: 0; }
 .hd-more__group + .hd-more__group, .hd-narrow + .hd-more__group { margin-top: var(--s-2); }
@@ -675,7 +675,7 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 
 /* ---------- numbered sequence ---------- */
 .seq { counter-reset: seq; position: relative; }
-.seq > li { counter-increment: seq; position: relative; display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); overflow-wrap: anywhere; gap: 0 var(--s-4); padding: var(--s-5) 0; border-top: 1px solid var(--line); }
+.seq > li { counter-increment: seq; position: relative; display: grid; grid-template-columns: min(3.25rem, 17vw) minmax(0, 1fr); overflow-wrap: anywhere; gap: 0 min(var(--s-4), 6vw); padding: var(--s-5) 0; border-top: 1px solid var(--line); }
 .seq + p { margin-top: var(--s-5); }
 .seq > li:last-child { border-bottom: 1px solid var(--line); }
 .seq > li::before { content: counter(seq); font: 600 2.25rem/1 var(--font-display); letter-spacing: -0.04em; color: var(--accent-text); font-variant-numeric: tabular-nums; }
@@ -700,13 +700,13 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .footer-cta { grid-column: 1 / -1; }
 /* REQ-1342: the long Rent list runs in two columns beside the short ones, not in one very tall one */
 .footer-rent { grid-column: 1 / -1; }
-.footer-rent ul { columns: 2; column-gap: var(--s-5); }
+.footer-rent ul { columns: 2 7.5rem; column-gap: var(--s-5); }
 .footer-rent li { break-inside: avoid; }
 /* REQ-1318: on a phone each group is as wide as the screen with its links in two columns: a 30-link column beside an empty one made
    the footer 2,900px tall on every page */
 @media (max-width: 55.99rem) {
   .footer-grid > :is(nav, .footer-contact) { grid-column: 1 / -1; }
-  .footer-grid > :is(nav, .footer-contact) > ul { columns: 2; column-gap: var(--s-5); }
+  .footer-grid > :is(nav, .footer-contact) > ul { columns: 2 7.5rem; column-gap: var(--s-5); }
   .footer-grid li { break-inside: avoid; }
   .footer-grid li + li { margin-top: 0; }
   .footer-grid li > :is(a, .footer-btn, .motion-pause) { display: block; padding-block: 0.6rem; }
@@ -722,7 +722,16 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .footer-browse + .footer-browse { margin-top: var(--s-2); }
 .footer-browse + .footer-legal { margin-top: var(--s-3); }
 .footer-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-2) var(--s-5); margin-top: var(--s-7); padding-block: var(--s-4); border-top: 1px solid var(--grey-800); font-size: var(--fs-xs); color: var(--grey-400); }
+/* the footer never starts inside the first screen: while a page's body is still on its way (the request form, a portal
+   page) the black footer stood right under the header and the whole screen was black for a moment, then jumped down */
+@media screen {
+  html:not([data-shell="app"]) #main { min-height: 40rem; }
+  @supports (height: 100dvh) { html:not([data-shell="app"]) #main { min-height: calc(100dvh - var(--header-h)); } }
+  html:not([data-shell="app"]) #main > :is(.pt, .adm) { min-height: inherit; }
+}
 .footer-mark { display: block; margin-top: var(--s-7); margin-bottom: -0.14em; margin-left: -0.04em; color: var(--white); user-select: none; }
+/* the chat and cookies buttons stand under the mark, not on it */
+.footer-mark { padding-bottom: 88px; }
 @media (min-width: 56rem) { .footer-grid { grid-template-columns: 1.4fr 2.6fr repeat(3, 1fr); } .footer-cta, .footer-rent { grid-column: auto; } }
 @media (min-width: 80rem) { .footer-rent ul { columns: 3; } }
 
@@ -781,7 +790,8 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .footer-contact li > span:only-child { font-size: var(--fs-sm); color: var(--grey-300); margin-top: 0; }
 /* inside a portal: one short footer line (portal cleanup, October 23, 2026) */
 .site-footer--portal { padding-block: var(--s-5); }
-html:has(.footer-portal) { background: var(--black); } /* a short page on an iPad: the footer runs to the bottom of the screen, no white band under it */
+html:has(.footer-portal) { background: var(--bg); } /* REQ-1307: light while the page still loads: a portal opened by its address flashed black */
+html:has(.footer-portal):has(#main h1) { background: var(--black); } /* a short page on an iPad: the footer runs to the bottom of the screen, no white band under it */
 .footer-portal { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-4); font-size: var(--fs-xs); color: var(--grey-400); }
 .footer-portal a, .footer-portal .footer-btn { color: var(--white); font-size: var(--fs-xs); text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
 .footer-portal a:hover, .footer-portal .footer-btn:hover { text-decoration: underline; text-decoration-color: var(--red-600); text-underline-offset: 4px; }
@@ -789,7 +799,7 @@ html:has(.footer-portal) { background: var(--black); } /* a short page on an iPa
 .footer-btn:hover { text-decoration: underline; text-decoration-color: var(--red-600); text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .footer-investor { color: var(--grey-400); font-size: var(--fs-xs); }
 .footer-investor:hover { color: var(--white); }
-a[href^="tel:"] { white-space: nowrap; }
+a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 
 /* add-ons (0066): the picker on the car page, the request, the portal and staff screens */
 .addons { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
@@ -809,7 +819,7 @@ a[href^="tel:"] { white-space: nowrap; }
 .cookie--compact .cookie__line { margin: 0; color: var(--grey-300); }
 .cookie--compact .cookie__accept { width: 100%; min-height: 48px; font-size: 1rem; }
 .cookie--compact .cookie__more { margin: 0; text-align: center; color: var(--grey-300); }
-.cookie__link { background: none; border: 0; padding: 0.35rem 0.5rem; min-height: 44px; color: var(--grey-300); font: inherit; font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.cookie__link { display: inline-flex; align-items: center; /* a link among buttons: its word stood higher than theirs */ background: none; border: 0; padding: 0.35rem 0.5rem; min-height: 44px; color: var(--grey-300); font: inherit; font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .cookie__link:hover { color: var(--white); }
 .cookie__link:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 @media (min-width: 48rem) { .cookie--compact { left: auto; right: var(--s-5); margin: 0; grid-template-columns: 1fr auto; align-items: center; } .cookie--compact .cookie__accept { width: auto; padding-inline: var(--s-6); } .cookie--compact .cookie__more { grid-column: 1 / -1; text-align: left; } }
@@ -900,6 +910,16 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 @media (max-width: 22.49rem) { .header-actions .btn--primary { display: none; } }
 /* r48: the header's buttons never wrap ("Find a car" on two lines at 375 with a wider fallback font): there is room for them in one line */
 .header-actions > .btn { white-space: nowrap; flex: none; }
+/* very large text (a phone set to double size): the header's button gives way, never the Menu button, and no button is wider than its box */
+@media (max-width: 63.99rem) {
+  .header-actions { min-width: 0; gap: min(var(--s-2), 8px); }
+  .header-actions > * { flex: none; }
+  .header-actions > .btn--primary { flex: 0 1 auto; min-width: 0; overflow: hidden; font-size: min(var(--fs-sm), 15px); padding-inline: clamp(8px, 3vw - 1px, 14px); }
+  .site-header .site-search-btn { padding-inline: min(0.4rem, 8px); }
+  .site-header .wordmark img { height: min(clamp(1.4rem, 0.9rem + 1.6vw, 2.1rem), 30px); max-width: 34vw; }
+  .site-header .wrap { padding-inline: min(var(--gutter, 1.25rem), 24px); }
+}
+.btn { max-width: 100%; }
 
 /* header action buttons (r32): an icon with its label; the Admin and staff frames line them up in one row (admin-ui.css) */
 .hd-act svg { width: 18px; height: 18px; flex: none; }
@@ -1029,5 +1049,5 @@ body:has(.cookie-chip) .site-footer { padding-bottom: 4rem; } /* the last footer
 /* above the page's own bottom bar, never on its price or title (REQ-1318: it covered "From $119" on car pages) */
 @media (max-width: 63.99rem) { body:has(.sk-sticky) :is(.cookie, .cookie-chip) { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); } }
 /* on a narrow phone the words of that bar take two lines each: the notice, its button and the chat button stand clear of it */
-@media (max-width: 29.99rem) { html:not([data-shell='app']):has(.sk-sticky) :is(.cookie, .cookie-chip, .ccw) { bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 29.99rem) { html:not([data-shell='app']):has(.sk-sticky) :is(.cookie, .cookie-chip) { bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px)); } }
 body:has(.bookbar.is-on) .cookie-chip { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }

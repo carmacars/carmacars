@@ -165,7 +165,7 @@ for (const m of tokensTs.matchAll(/'((?:ui-)?r-[a-z0-9-]+)': (\d+)/g)) ok(parseI
   has(La, `turnMs: ${turn?.[1]}, delayMs: ${turn?.[2]}, fromDeg: ${tk?.[1]}, fromScale: 0${tk?.[2]}`, 'launch turn');
   const ls = W('src/features/app-shell/LaunchScreen.tsx'), t = /setPhase\('out'\), (\d+)\), b = window\.setTimeout\(\(\) => setPhase\('off'\), (\d+)\)/.exec(ls);
   has(La, `outAtMs: ${t?.[1]}, endMs: ${t?.[2]}`, 'launch timing');
-  const pe = /main\.page-enter \{ animation: page-enter (\d+)ms/.exec(mo), pk2 = /@keyframes page-enter \{ from \{ opacity: 0; transform: translateY\((\d+)px\)/.exec(mo);
+  const pe = /main\.page-enter \{ animation: page-enter (\d+)ms/.exec(mo), pk2 = /@keyframes page-enter \{ from \{ (?:opacity: 0; )?transform: translateY\((\d+)px\)/.exec(mo);
   has(P, `ms: ${pe?.[1]}, rise: ${pk2?.[1]}`, 'page arrival');
   ok(W('public/favicon.svg').trim() === /MARK_SVG = `([^`]*)`/.exec(W('src/features/design/mark.ts'))?.[1], 'design/mark.ts MARK_SVG differs from public/favicon.svg');
 }
@@ -179,7 +179,13 @@ const seen = new Set();
 const shared = (file, from) => {
   if (seen.has(file)) return; seen.add(file);
   if (!existsSync(file)) { ok(false, `${from} imports ${path.relative(WEB, file)}, which does not exist`); return; }
-  for (const m of readFileSync(file, 'utf8').matchAll(/^(?:import|export)(?!\s+type\b)[^;'"]*?from\s+'([^']+)'/gm)) {
+  const text = readFileSync(file, 'utf8');
+  // a file loaded later (await import) is in the app's bundle too, so the same rule holds for it
+  for (const [, spec] of text.matchAll(/\bawait import\('([^']+)'\)/g)) {
+    if (spec.startsWith('.')) shared(path.resolve(path.dirname(file), spec), path.relative(WEB, file));
+    else ok(APP_PACKAGES.has(spec), `web/src/${path.relative(WEB, file)} is shared with the app but loads '${spec}'`);
+  }
+  for (const m of text.matchAll(/^(?:import|export)(?!\s+type\b)[^;'"]*?from\s+'([^']+)'/gm)) {
     const spec = m[1];
     if (spec.startsWith('.')) shared(path.resolve(path.dirname(file), spec), path.relative(WEB, file));
     else ok(spec === 'react' || APP_PACKAGES.has(spec), `web/src/${path.relative(WEB, file)} is shared with the app but imports '${spec}'`);

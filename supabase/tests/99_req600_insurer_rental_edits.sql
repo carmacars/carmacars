@@ -181,10 +181,8 @@ select test.ok('REQ-1206: the new functions are for the server only', not has_fu
   and not has_function_privilege('authenticated', 'app.insurer_authorized_vehicle_set(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'app.insurer_vehicle_name(bookings)', 'execute'));
 
 -- REQ-1279 (7397): the renter changed cars part way; each owner is credited for their own days, the insurer's side stays
-insert into test.rq6 select k, jsonb_build_object('vehicle_id', v.id) from (select v.id, row_number() over (order by v.id) as n from vehicles v
-  where v.supply_type = 'program_owner' and v.status = 'available' and v.retired_at is null and v.owner_id is not null and v.management_mode <> 'turo_only' and not v.is_shareholder_owned and not coalesce(v.is_sample, false)
-    and not exists (select 1 from bookings b where b.vehicle_id = v.id) and not exists (select 1 from vehicle_calendar_blocks c where c.vehicle_id = v.id)) v
-  join (values (1, 'car1'), (2, 'car2'), (3, 'car3')) x(n, k) on x.n = v.n;
+select test.mk_owner('rq6_own1'); select test.mk_owner('rq6_own2'); select test.mk_owner('rq6_own3');
+insert into test.rq6 select 'car' || n, jsonb_build_object('vehicle_id', test.mk_vehicle('RQ6V' || n, 'rq6_own' || n)) from generate_series(1, 3) n;
 insert into test.rq6 select 'two', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-TWO',
   'vehicle_id', test.rq6v('car1') ->> 'vehicle_id', 'authorized_vehicle', '2023 Audi Q7', 'daily_rate_cents', 8799,
   'pickup_at', date_trunc('hour', now()) - interval '12 days', 'return_at', date_trunc('hour', now()) + interval '8 days')));
@@ -279,7 +277,7 @@ select test.ok('REQ-1207: the new functions are for the server only', not has_fu
 
 -- ================================================================ REQ-1171 (7264): the renter asks for an insurance replacement
 create function test.rq6req(p_ins jsonb) returns jsonb language sql security definer as $$
-  select app.submit_booking_request(jsonb_build_object('vehicle_id', (select v.id from vehicles v where v.status = 'available' and not v.outside_fleet and not coalesce(v.is_sample, false)
+  select app.submit_booking_request(jsonb_build_object('vehicle_id', (select v.id from vehicles v join public_vehicle_listings l on l.vehicle_id = v.id where v.status = 'available' and not v.outside_fleet and not coalesce(v.is_sample, false)
       and app.vehicle_is_available(v.id, date_trunc('hour', now()) + interval '140 days', date_trunc('hour', now()) + interval '143 days', null) order by v.created_at limit 1),
     'pickup_at', date_trunc('hour', now()) + interval '140 days', 'return_at', date_trunc('hour', now()) + interval '143 days',
     'booking_type', 'standard', 'request_key', gen_random_uuid(),

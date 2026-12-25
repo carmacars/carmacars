@@ -15,6 +15,7 @@ step "test budget" node scripts/check-test-budget.mjs
 step "vendor names" node scripts/check-vendor-names.mjs
 step "partner docs name no other business (Almash REQ-042)" node scripts/check-partner-docs.mjs
 step "services" node scripts/check-services.mjs
+step "personal details (REQ-1382)" bash -c 'node scripts/check-personal-details.mjs --self-test && node scripts/check-personal-details.mjs'
 step "date-safe tests" node scripts/check-date-safe.mjs --base "$base"
 step "a test with every change (REQ-937)" node scripts/check-change-has-test.mjs --base "$base"
 step "text and release notes" bash scripts/check-text.sh

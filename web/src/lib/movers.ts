@@ -1,4 +1,4 @@
-// REQ-1160 (Abbas Dec 14: every car with a cutout joins the pull-to-refresh pool as well as the home cutouts): the pull's
+// REQ-1160 (owner Dec 14: every car with a cutout joins the pull-to-refresh pool as well as the home cutouts): the pull's
 // movers are every side cutout of the pool, with no cap. Pure, so a test can pin it (movers.test.ts).
 import { isCutoutKey } from './cutout-sizes.ts';
 import type { SiteCutout } from './slot-cars.ts';

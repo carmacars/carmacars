@@ -505,7 +505,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
         {out && editable && <p className="pt-note small" data-testid="review-edit-in-place">{b.status === 'pending_payment' ? 'The renter approved this offer and has not paid yet.' : 'This offer is out with the renter.'} Change anything below, then press Send the update. No need to withdraw it.</p>}
         {!editable && <p className="pt-note small">You cannot change this offer. Ask customer service or an Admin.</p>}
 
-        {/* REQ-819 (Abbas, Dec 6: sending back an offer "still seems rather difficult"): a request is already priced
+        {/* REQ-819 (the owner, Dec 6: sending back an offer "still seems rather difficult"): a request is already priced
             from the rate sheet, so the form starts folded. Check the price on the right, add a message, send. Change only
             what differs from the request; an offer that is out, a loaded old version or a change in progress opens it. */}
         <details className="oc-disclose rv-change" data-testid="review-change" open={changeOpen || undefined} onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) setUserOpened(true); }}>

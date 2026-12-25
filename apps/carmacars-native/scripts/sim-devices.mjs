@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1323 (Abbas, Dec 24: "actually emulate and simulate all the app builds ... in iPhone Duo, iPad, regular iPhone, all of the
+// REQ-1323 (the owner, Dec 24: "actually emulate and simulate all the app builds ... in iPhone Duo, iPad, regular iPhone, all of the
 // modes, so that they're all thoroughly tested"): the real app on a Simulator with real touches, for each portal. Per screen: a picture in every
 // way the device is held; reading further down and back up never refreshes; a pull from the very top does; a conversation stays
 // open; folding and opening the iPhone Duo keeps the screen. Then every tab is tapped. A second, short round has larger text, a

@@ -27,4 +27,6 @@ test('REQ-469: the Ontario main-driver step shows only while it is missing; the 
   assert.equal(line(verifySteps([], one), 'primary_driver_ontario_licence'), undefined);
   assert.equal(line(verifySteps(['primary_driver_ontario_licence'], one), 'primary_driver_ontario_licence')?.done, false);
   assert.equal(line(verifySteps([], one), 'agreement'), undefined);
+  // the team's final check is never done while another step is open
+  assert.deepEqual([line(verifySteps(['deposit'], one), 'calendar_switch')?.done, line(verifySteps([], one), 'calendar_switch')?.done], [false, true]);
 });

@@ -12,7 +12,7 @@ import { forgetHead, headOf, setTone, useHead, type BarItem, type BarSearch, typ
 import { useRail, useWindow } from '@/ui/layout';
 import { BarTop } from '@/ui/bar-top';
 
-// REQ-1323 (Abbas, Dec 25: "Use apple design rules for the headers"): on an iPhone and an iPad every bar is the system's
+// REQ-1323 (the owner, Dec 25: "Use apple design rules for the headers"): on an iPhone and an iPad every bar is the system's
 // own navigation bar (UINavigationBar through react-native-screens), as in Settings and Mail. The app draws nothing of it:
 // - a tab has the system's large title, which goes into the bar by itself as the page scrolls; an opened page a small one;
 // - the buttons are bar button items with SF Symbols, the rest in the system's "..." menu, and search is the system's field;

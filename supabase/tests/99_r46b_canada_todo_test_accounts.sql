@@ -13,8 +13,10 @@ create function pg_temp.send(p_user text, p_country text, p_currency text, p_pla
   select app.sign_request_create(test.id('cta_admin'), jsonb_build_object('doc_type', 'staff_agreement', 'staff_user_id', test.id(p_user), 'title', 'Staff agreement',
     'document', jsonb_build_object('path', 'staff/' || test.id(p_user) || '/to-sign/' || md5(p_user || p_country || clock_timestamp()::text) || '.pdf', 'sha256', md5(p_user || clock_timestamp()::text) || md5(p_country)),
     'extra', jsonb_build_object('generated', true, 'reissue', p_reissue, 'values', jsonb_build_object('country', p_country, 'currency', p_currency, 'platform', p_platform)))) $$;
-update sign_requests set status = 'signed', signed_at = now(), method = 'typed' where id = (pg_temp.send('cta_real', 'Philippines', 'USD', 'OnlineJobs.ph') ->> 'id')::uuid;
-update sign_requests set status = 'signed', signed_at = now(), method = 'typed' where id = (pg_temp.send('cta_test', 'Philippines', 'USD', 'OnlineJobs.ph') ->> 'id')::uuid;
+create function pg_temp.sign(p_id uuid) returns void language sql as $$
+  update sign_requests set status = 'signed', signed_at = now(), method = 'typed' where id = p_id $$;
+select pg_temp.sign((pg_temp.send('cta_real', 'Philippines', 'USD', 'OnlineJobs.ph') ->> 'id')::uuid);
+select pg_temp.sign((pg_temp.send('cta_test', 'Philippines', 'USD', 'OnlineJobs.ph') ->> 'id')::uuid);
 
 select test.ok('the test account is a test account', app.staff_is_test(test.id('cta_test')));
 select test.ok('the real one needs the Canadian terms', app.staff_agreement_needs_canada(test.id('cta_real')));

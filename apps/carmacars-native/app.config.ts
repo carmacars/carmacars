@@ -142,7 +142,7 @@ const config: ExpoConfig = {
     // (every build until Dec 25) the site could neither start nor change a card.
     ['expo-widgets', { enableAndroid: true, enablePushNotifications: true, widgets: [{ name: 'Glance', displayName: 'CarmaCars', description: 'Your day at a glance, with your car.',
       // initialLayout: the widget's look and starting words are built into the app, so the widget gallery and a widget
-      // added before the app has opened show the branded card, never a blank one (Abbas Dec 13: "shows blank")
+      // added before the app has opened show the branded card, never a blank one (the owner Dec 13: "shows blank")
       ios: { supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge', 'accessoryCircular', 'accessoryRectangular', 'accessoryInline'], initialLayout: 'src/widgets/glance.ios.tsx',
         // REQ-1369: the look draws to the edge and keeps its own margins; Edit Widget > Show lists the signed-in person's own choices
         // (src/widgets/sync.ts fills them after sign-in and clears them at sign-out, then only Automatic is left)

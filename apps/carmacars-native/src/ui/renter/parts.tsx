@@ -148,7 +148,7 @@ export function NextPanel({ a, extra, car, onCar, testID = 'next-step' }: { a: N
   const rest = a.actions.slice(a.in_view);
   const d = a.deadline;
   return (
-    // REQ-998 (Dec 12 02:00Z, Abbas: "gradients and black are ok in some places"): the trip's one black panel with the
+    // REQ-998 (Dec 12 02:00Z, the owner: "gradients and black are ok in some places"): the trip's one black panel with the
     // red corner glow; white words, white outline buttons (they were black on black before), the red button stays red
     <Appear><View style={s.now} testID={testID}>
       {car ? (
@@ -319,13 +319,13 @@ export function QuickTiles({ list }: { list: QuickTile[] }) {
 }
 
 const STATE_WORD: Record<MoneyPart['state'], string> = { paid: 'Paid', owing: 'To pay', held: 'Held', refunded: 'Refunded', info: '' };
-export function MoneyCard({ paid, owing, parts, pay, children }: { paid: number; owing: number; parts: MoneyPart[]; pay: { href: string; label: string } | null; children?: ReactNode }) {
+export function MoneyCard({ paid, owing, none, parts, pay, children }: { paid: number; owing: number; none?: string; parts: MoneyPart[]; pay: { href: string; label: string } | null; children?: ReactNode }) {
   const go = useGo();
   return (
     <Section title="Money" testID="money-summary">
       <Row style={{ gap: space.md, marginBottom: space.md }}>
         <View style={s.total}><Small>Paid</Small><Text style={[type.h2, { fontVariant: ['tabular-nums'] }]} testID="money-paid">{money(paid)}</Text></View>
-        <View style={[s.total, owing > 0 && { backgroundColor: color.redSoft }]}><Small>Owing</Small><Text style={[type.h2, { fontVariant: ['tabular-nums'], color: owing > 0 ? color.red : color.ink }]} testID="money-owing">{owing > 0 ? money(owing) : 'Nothing'}</Text></View>
+        <View style={[s.total, owing > 0 && { backgroundColor: color.redSoft }]}><Small>Owing</Small><Text style={[type.h2, { fontVariant: ['tabular-nums'], color: owing > 0 ? color.red : color.ink }]} testID="money-owing">{owing > 0 ? money(owing) : none ?? 'Nothing'}</Text></View>
       </Row>
       {pay ? <Button label={pay.label} variant="outline" onPress={() => go(pay.href)} testID="money-pay" /> : null}
       {parts.map((p) => (

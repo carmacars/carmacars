@@ -151,6 +151,7 @@ p + .sk-trust, .sk-sec + .sk-trust { margin-top: var(--s-5); }
 html[data-shell='app'] .sk-sticky { display: none; }
 /* the live chat button sits above the bar instead of on its button */
 @media (max-width: 63.99rem) { html:not([data-shell='app']):has(.sk-sticky) .ccw { bottom: calc(4.75rem + env(safe-area-inset-bottom)); } }
+@media (max-width: 29.99rem) { html:not([data-shell='app']):has(.sk-sticky) .ccw { bottom: calc(6.25rem + env(safe-area-inset-bottom)); } }
 
 /* entrances, one after another, only when motion is welcome */
 @media (prefers-reduced-motion: no-preference) {

@@ -1,6 +1,6 @@
 import type { CssRule } from './css.gen';
 
-// REQ-998 (Abbas, Dec 12: "still a very ugly design and layout"): the app's own look over the website's CSS, one rule
+// REQ-998 (the owner, Dec 12: "still a very ugly design and layout"): the app's own look over the website's CSS, one rule
 // per page pattern, so every portal page reads as a native iOS app and not a ported web page. These rules come after
 // the site's (css.ts) and win. Targets from the design critique: grouped grey background (#F2F2F7) with white 12 pt
 // cards, no title in the page that repeats the title bar, calm stat tiles (24 pt numbers, red only when urgent), small
@@ -39,7 +39,7 @@ export const appSkin = (w: number): CssRule[] => [
   // a booking's facts two a row: in three the car's name stood one word per line
   [['.adm-bsum__facts'], { $cols: 2, $tracks: null }, {}],
   [['.va-figs'], { marginBottom: 16 }, {}], [['.adm-tiles'], { marginBottom: 16 }, {}],
-  // REQ-1322 (Abbas, Dec 24: "a lot of stuff that still looks like it's buggy and has text overlapping"): the picture
+  // REQ-1322 (the owner, Dec 24: "a lot of stuff that still looks like it's buggy and has text overlapping"): the picture
   // round of every portal page. A page's head stacks on a phone: its actions under its words, no line under it
   [['.adm-head'], { ...(w < 768 ? { flexDirection: 'column', alignItems: 'stretch', flexWrap: 'nowrap' } : {}), rowGap: 8, marginBottom: 12, borderBottomWidth: 0, paddingBottom: 0 }, {}],
   [['.lf'], { marginBottom: 12, rowGap: 12 }, {}], [['.lf__search'], { marginTop: 0, marginBottom: 0 }, {}], [['.lf__chips'], { marginTop: 0, marginBottom: 0 }, {}],
@@ -129,7 +129,7 @@ export const appSkin = (w: number): CssRule[] => [
   [['.dk-slide__in'], { minHeight: 0, aspectRatio: undefined, overflow: 'visible' }, {}],
   [['.dk-body'], { flexGrow: 0, flexBasis: 'auto' }, {}],
   [['.dk-title--hero'], {}, { fontSize: 34, $lh: 1.1 }],
-  // REQ-1116 (Abbas Dec 12 20:51Z: the app must look like the website for each portal): the To do hero is the site's black
+  // REQ-1116 (the owner Dec 12 20:51Z: the app must look like the website for each portal): the To do hero is the site's black
   // panel with the red corner glow (as every portal hero, .pu-hero below); its title stays off (the title bar names it), the
   // site's white-on-black Overview button reads again on it
   [['.adm-today'], { ...dark }, { color: WHITE }],
@@ -170,10 +170,10 @@ export const appSkin = (w: number): CssRule[] => [
   [['.gd-when'], { backgroundColor: 'transparent', borderWidth: 0, paddingTop: 0, paddingRight: 0, paddingBottom: 0, paddingLeft: 0, marginBottom: 2 }, { color: GREY, fontSize: 12, fontFamily: 'inter-600', textTransform: 'uppercase', letterSpacing: 0.5 }],
   [['.gd-item--p1', '.gd-when'], {}, { color: RED }],
   [['.pt-kicker'], {}, { color: GREY, fontSize: 13, textTransform: 'none', letterSpacing: 0 }], [['.pt-kicker', 'a'], {}, { color: GREY }],
-  // REQ-998, Dec 12 (Abbas: "make sure every single type of portal is fixed up ... Most important ones are renter and
+  // REQ-998, Dec 12 (the owner: "make sure every single type of portal is fixed up ... Most important ones are renter and
   // sales staff"): the portal hero every staff, owner and investor home shares (components/portal-ui): no black slab and
   // no title that repeats the title bar; the date line, the stats as calm white tiles, the actions as a row
-  // Dec 12 02:00Z (Abbas: "Don't make everything a grey and white background, that makes it look unfinished, gradients
+  // Dec 12 02:00Z (the owner: "Don't make everything a grey and white background, that makes it look unfinished, gradients
   // and black are ok in some places"): the hero is a black panel with the red corner glow, white words, its stats as
   // glass tiles; the rows below it stay white on grey
   [['.pu-hero'], { ...dark, $grid: true, rowGap: 12, columnGap: 12 }, { color: WHITE }],

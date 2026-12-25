@@ -1,3 +1,6 @@
+import { weekdayDateClockTo } from '@/lib/clock';
+import { Extra } from '@/components/Extra';
+import { UploadTray } from '@/features/uploads/UploadTray';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { getSettings } from '@/lib/site';
@@ -8,7 +11,7 @@ import { ReturnedForm } from '@/features/returns/ReturnedForm';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: "I've returned the car", path: '/returned', noindex: true, description: 'Tell us the car is back: the late notices stop while we check.' });
 
-const when = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const when = (iso: string) => weekdayDateClockTo(iso);
 
 // The one-tap link of every overdue notice (migration 0532): the renter's "I've returned the car" form, without sign-in
 // (the booking's return_link_token is the key). Opening it changes nothing (mail scanners open links); the button sends it.
@@ -41,6 +44,7 @@ export default async function Returned({ params }: { params: Promise<{ token: st
         </>)}
         <p><Link className="link" href="/account">Your bookings</Link></p>
       </div>
+      <Extra><UploadTray /></Extra>
     </section>
   );
 }
