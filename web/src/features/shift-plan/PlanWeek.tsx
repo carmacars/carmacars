@@ -39,15 +39,15 @@ export function PlanWeek({ p, base }: { p: Plan; base: '/admin' | '/staff' }) {
         fields={[{ name: 'starts_at', label: 'Starts', type: 'datetime', required: true }, { name: 'ends_at', label: 'Ends', type: 'datetime', required: true },
           { name: 'capacity', label: 'How many people', type: 'number', min: 1, max: 50, value: 1, required: true }, { name: 'note', label: 'Note (optional)', type: 'text' }]} />}>
       <p className="small" data-testid="plan-state">{publishWords(p.state)}</p>
-      {!p.slots.length ? <p className="ad-empty" data-testid="plan-slots-empty">No shift yet. Add the first one.</p> : (
+      {!p.slots.length ? <p className="adm-empty" data-testid="plan-slots-empty">No shift yet. Add the first one.</p> : (
         <ul className="stack" aria-label="Shifts of the week">{p.slots.map((s: PlanSlot) => (
-          <li key={s.id} className="ad-card pt-card stack" data-testid={`plan-slot-${s.id}`} data-published={s.published ? 'yes' : 'no'}>
+          <li key={s.id} className="adm-card pt-card stack" data-testid={`plan-slot-${s.id}`} data-published={s.published ? 'yes' : 'no'}>
             <div className="row"><b>{d(s.starts_at)}, {hours(s.starts_at)} to {hours(s.ends_at)}</b>
               <Badge s={s.published ? 'published' : 'draft'}>{s.published ? 'Published' : 'Not published'}</Badge>
               <span className="small muted">{s.people.length} of {s.capacity} people, {s.jobs} job{s.jobs === 1 ? '' : 's'}</span></div>
             {s.note && <p className="small muted">{s.note}</p>}
             <ul className="row" aria-label="People on this shift">{s.people.map((x) => (
-              <li key={x.staff_id} data-testid={`plan-person-${s.id}-${x.staff_id}`}>{x.name}{x.draft ? ' (not published)' : ''}{x.skipped_why ? <span className="ad-sub">Not booked: {x.skipped_why}</span> : null}{' '}
+              <li key={x.staff_id} data-testid={`plan-person-${s.id}-${x.staff_id}`}>{x.name}{x.draft ? ' (not published)' : ''}{x.skipped_why ? <span className="adm-sub">Not booked: {x.skipped_why}</span> : null}{' '}
                 <Act ops={ops} action="shift_plan_unassign" payload={{ slot_id: s.id, staff_id: x.staff_id }} label="Take off" variant="quiet" refresh={refresh} done="Taken off."
                   confirm={x.draft ? undefined : `${x.name} has seen this shift. Take them off it?`} testId={`plan-unassign-${s.id}-${x.staff_id}`} /></li>))}</ul>
             {s.people.length < s.capacity && <Act ops={ops} action="shift_plan_assign" payload={{ slot_id: s.id }} label="Put someone on it" title="Put someone on this shift" submitLabel="Add" refresh={refresh} done="Added (not published yet)." testId={`plan-assign-${s.id}`}

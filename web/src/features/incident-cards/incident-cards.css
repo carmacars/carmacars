@@ -34,6 +34,12 @@
 .ic-show li { border-left: 2px solid var(--grey-950); padding-left: 0.06in; }
 .ic-card--generic .ic-dl div { grid-template-columns: 0.75in 1fr; }
 @media (max-width: 9in) { .ic-sheets { align-items: flex-start; overflow-x: auto; } }
+/* REQ-1314: the accident card read on a phone: the whole text on the screen (it was cut at the right edge); printing keeps the paper size */
+@media screen and (max-width: 9in) {
+  .ic-sheet:has(.ic-card--booking) { width: 100%; padding: var(--s-3); }
+  .ic-card--booking { width: 100%; height: auto; font-size: 0.9375rem; line-height: 1.5; }
+  .ic-card--booking .ic-body { grid-template-columns: minmax(0, 1fr); }
+}
 @media print {
   @page { size: letter portrait; margin: 0; }
   html, body { background: var(--white) !important; }

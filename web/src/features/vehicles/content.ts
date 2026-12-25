@@ -132,15 +132,19 @@ export function priceBasis(x: Pick<Spec, 'fuel'>, s: Pick<Settings, 'gas_cents' 
 
 /** Unique titles and descriptions: every page's own name and numbers, longest first; the page takes the first that fits
  *  (titles 70 characters, descriptions 70 to 170, after the tokens are filled). The brand and city come from tokens. */
-export function titleOptions(o: { make: string; model?: string; year?: number | string; trim?: string }): string[] {
+export function titleOptions(o: { make: string; model?: string; year?: number | string; trim?: string; cars?: number; from?: string | null }): string[] {
   const name = [o.year, o.make, o.model, o.trim].filter(Boolean).join(' ');
-  if (!o.model) return [`${o.make} rentals in {{city}}: models, years and fuel use | {{brand}}`, `${o.make} rentals in {{city}}: models and fuel use | {{brand}}`, `${o.make} rentals in {{city}} | {{brand}}`];
+  // REQ-1045 (Dec 25): people search "chevrolet rental"; a make we have cars of says how many and the price
+  if (!o.model && o.cars && o.from) return [`${name} rental in {{city}}: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} from ${o.from} a day | {{brand}}`, `${name} rental in {{city}} from ${o.from} a day | {{brand}}`, `${name} rental in {{city}} | {{brand}}`];
+  if (!o.model) return [`${o.make} rental in {{city}}: request one or rent a similar car | {{brand}}`, `${o.make} rental in {{city}}, or a similar car | {{brand}}`, `${o.make} rental in {{city}} | {{brand}}`];
   return [`Rent a ${name} in {{city}} | {{brand}}`, `${name} rental in {{city}} | {{brand}}`, `${name} in {{city}} | {{brand}}`, `${name} | {{brand}}`];
 }
 export const titleFor = (o: Parameters<typeof titleOptions>[0]) => titleOptions(o)[0]!;
 
-export function descriptionOptions(o: { make: string; model?: string; year?: number | string; trim?: string; use?: string; count?: number; firstYear?: number; lastYear?: number; cars: number; trims?: string[] }): string[] {
+export function descriptionOptions(o: { make: string; model?: string; year?: number | string; trim?: string; use?: string; count?: number; firstYear?: number; lastYear?: number; cars: number; from?: string | null; trims?: string[] }): string[] {
   const name = [o.year, o.make, o.model, o.trim].filter(Boolean).join(' ');
+  if (!o.model && o.cars > 0 && o.from) return [`Rent a ${name} in {{city}} from ${o.from} a day: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} with photos, prices and open dates. Pickup or delivery. Sending a request costs nothing.`,
+    `Rent a ${name} in {{city}} from ${o.from} a day: ${o.cars} ${o.cars === 1 ? 'car' : 'cars'} with photos and prices. Sending a request costs nothing.`];
   const have = o.cars > 0 ? `${o.cars} available to rent now` : 'request one, or rent a similar car now';
   const haveShort = o.cars > 0 ? `${o.cars} to rent now` : 'request one';
   if (!o.model) {
@@ -176,8 +180,7 @@ export function rentalFaq(o: { name: string; cars: number; carsPath?: string; si
     ? { question: `Can I rent a ${o.name} in {{city}}?`, answer: `Yes. We have ${o.cars === 1 ? 'one' : o.cars} on the site now, each with its own calendar and price. Choose your dates on the car's page and send a request; nothing is charged until we confirm and you approve.` }
     : { question: `Can I rent a ${o.name} in {{city}}?`, answer: `Yes, on request: send a request for this exact car and we look for one for your dates. ${o.similar > 0 ? `Meanwhile ${o.similar === 1 ? 'a similar car is' : `${o.similar} similar cars are`} ready to book below.` : ''}`.trim() });
   if (o.cost100) q.push({ question: `How much does fuel cost to drive the ${o.name} 100 km?`, answer: `About ${o.cost100} for ${o.ev ? 'electricity' : 'fuel'}, from the EPA combined rating of ${o.cheapestUse} at ${o.basis}.` });
-  // the rules are the same for every car: one answer here, the full text on /requirements (REQ-1045)
-  q.push({ question: `What do I need to rent a ${o.name}?`, answer: '{{minAge}} or older, an Ontario {{licence}} licence, a card in your name and one coverage option. The deposit is {{depMin}} to {{depMax}}, depending on the car. Every rule and fee is on our requirements page.' });
+  // the rules are the same for every car: the "Licence, age and card" part says them once (REQ-1045)
   return q;
 }
 

@@ -27,6 +27,7 @@ import { CONTACT_OPTIONAL_NOTE, DOB_OPTIONAL_HINT, contactOptional, dobOptional,
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { VoiceFill } from '@/features/dictation/VoiceFill';
 // Add a rental by hand (migration 0046): Admin > Bookings > Add a rental, the same screen for every assistant function
 // and for field staff (0058). The database decides what each may do (staff: the rate sheet or a price typed with its
 // reason, the promo codes and ways of payment the settings allow, never over a clash, never a past rental; field staff:
@@ -210,12 +211,12 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
   const insurerName = f.insurer_id === 'new' ? (f.insurer_name ?? '') : quote?.insurers?.find((x) => x.id === f.insurer_id)?.name;
   const rateState = rateCheck(cents(f.authorized_rate ?? ''), insurerSheet, insurerName || undefined);
   const text = (k: string, label: string, o: { type?: string; hint?: string; inputMode?: 'decimal' | 'numeric' | 'tel' | 'email'; wide?: boolean } = {}) => (
-    <div className={`field ad-field${o.wide ? ' ad-field--wide' : ''}`}><label className="label" htmlFor={id(k)}>{label}</label>
+    <div className={`field adm-field${o.wide ? ' adm-field--wide' : ''}`}><label className="label" htmlFor={id(k)}>{label}</label>
       <TypedInput className="input" id={id(k)} type={o.type ?? 'text'} inputMode={o.inputMode} value={f[k] ?? ''} onChange={set(k)} data-testid={`mr-${k}`} aria-describedby={o.hint ? `${id(k)}-h` : undefined} />
       {o.hint && <p className="hint" id={`${id(k)}-h`}>{o.hint}</p>}</div>);
   // a place or an address, with the address lookup (0130): the suggestion fills it, typing works too
   const addr = (k: string, label: string) => (
-    <div className="field ad-field"><label className="label" htmlFor={id(k)}>{label}</label>
+    <div className="field adm-field"><label className="label" htmlFor={id(k)}>{label}</label>
       <AddressInput id={id(k)} name={k} value={{ label: f[k] ?? '', placeId: '' }} onChange={(x) => {
         // 0148: an address picked from the suggestions is measured from our location and prices the delivery (as the offer screen)
         const km = k === 'pickup_place' ? 'pickup_km' : k === 'return_place' ? 'return_km' : null;
@@ -224,12 +225,12 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
       }} testId={`mr-${k}`} />
       {(k === 'pickup_place' || k === 'return_place') && f[k === 'pickup_place' ? 'pickup_km' : 'return_km'] ? <p className="hint" data-testid={`mr-${k}-km`}>{f[k === 'pickup_place' ? 'pickup_km' : 'return_km']} km from our location: the fee follows the distance.</p> : null}</div>);
   const select = (k: string, label: string, options: Array<[string, string]>) => (
-    <div className="field ad-field"><label className="label" htmlFor={id(k)}>{label}</label>
+    <div className="field adm-field"><label className="label" htmlFor={id(k)}>{label}</label>
       <select className="select" id={id(k)} value={f[k] ?? ''} onChange={set(k)} data-testid={`mr-${k}`}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>);
 
   // Quick start at pickup: its own fields (the same values as the full form below)
   const qtext = (k: string, label: string, mode?: 'numeric' | 'tel') => (
-    <div className="field ad-field"><label className="label" htmlFor={id(`q-${k}`)}>{label}</label>
+    <div className="field adm-field"><label className="label" htmlFor={id(`q-${k}`)}>{label}</label>
       <input className="input" id={id(`q-${k}`)} type="text" inputMode={mode} value={f[k] ?? ''} onChange={set(k)} data-testid={`mr-q-${k}`} /></div>);
   const spec = () => ({ vehicle_id: f.vehicle_id, pickup_at: iso(f.pickup_at), return_at: iso(f.return_at), booking_type: f.booking_type, coverage_option: Number(f.coverage_option),
     pickup_method: f.pickup_method, return_method: f.return_method, promo_code: f.promo_code || undefined,
@@ -496,24 +497,32 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
   const car = cars.find((x) => x.id === f.vehicle_id);
   const card = renter?.card ?? quote?.card ?? null;
   return (
-    <form className="ad-form stack" noValidate data-testid="manual-rental" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+    <form className="adm-form stack" noValidate data-testid="manual-rental" onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <div className="row" style={{ flexWrap: 'wrap' }} data-testid="mr-draft-bar" role="status" aria-live="polite">
         <span className="small muted">{saveErr ? `Not saved: ${saveErr}. Kept on this device.` : savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}. Finish it any time from Unfinished rentals.` : 'Saved as a draft as you type: nothing is required to save.'}</span>
         <button className="btn btn--ghost btn--sm" type="button" disabled={pending} onClick={() => start(async () => { await saveDraft(); })} data-testid="mr-save-draft">Save draft</button>
         {draftId && <button className="btn btn--quiet btn--sm" type="button" onClick={() => start(async () => { if (!window.confirm('Discard this unfinished rental? You can restore it from its link afterwards.')) return; await draftClose(draftId, 'discarded'); try { localStorage.removeItem(localKey); } catch { /* none */ } window.location.href = base === '/staff/field' ? '/staff/field/rentals/new' : `${base}/bookings/new`; })} data-testid="mr-discard-draft">Discard</button>}
         {localDraft && !draftId && <button className="btn btn--quiet btn--sm" type="button" onClick={() => { const d = localDraft.data; if (d.f) setF((x) => ({ ...x, ...d.f })); if (d.renter) setRenter(d.renter); if (d.fees) setFees(d.fees); if (d.parts) setParts(d.parts); if (d.paid_by) setPaidBy(d.paid_by); if (d.deposit_by) setDepositBy(d.deposit_by); if (d.customs) setCustoms(d.customs); setTaxMode(d.tax_mode ?? (d.f?.price_tax === 'included' ? 'after' : 'before')); if (d.total) setTotalTyped(d.total); setLocalDraft(null); /* 5120: never adopts the device copy's draft id: that draft may be finished, discarded or open elsewhere; this saves as a new draft */ }} data-testid="mr-restore-local">Restore what you were typing on this device</button>}
       </div>
-      <section className={`pt-card ad-card stack${quick ? ' pt-card--next' : ''}`} aria-labelledby="mr-quick-h" data-testid="mr-quick">
+      {/* REQ-1190: say the rental; each find is reviewed before it goes into the form (as the offer) */}
+      <VoiceFill testId="mr-voice" onApply={(v) => {
+        if (v.name && !renter && !flags.new_renter) setQ(v.phone ?? v.name);
+        setF((x) => ({ ...x, ...(renter ? {} : { full_name: v.name ?? x.full_name ?? '', email: v.email ?? x.email ?? '', mobile: v.phone ?? x.mobile ?? '' }),
+          pickup_at: v.pickup ?? x.pickup_at ?? '', return_at: v.ret ?? x.return_at ?? '', note: [x.note, v.text].filter(Boolean).join('\n').slice(0, 2000) }));
+        if (v.pickup || v.ret) setQuote(null);
+        if (v.amount !== null) setTotalTyped(v.amount.toFixed(2));
+      }} />
+      <section className={`pt-card adm-card stack${quick ? ' pt-card--next' : ''}`} aria-labelledby="mr-quick-h" data-testid="mr-quick">
         <div className="pt-card__head"><h2 className="d4" id="mr-quick-h">Quick start at pickup</h2>
           {!quick && <button className="btn btn--ghost btn--sm" type="button" onClick={() => { setQuick(true); setFlags((x) => ({ ...x, new_renter: true })); const n = new Date(); n.setSeconds(0, 0); setF((x) => ({ ...x, pickup_at: local(n), return_at: local(new Date(n.getTime() + 86_400_000)), source: 'walk_in' })); setQuote(null); }} data-testid="mr-quick-open">Start at pickup</button>}</div>
         {!quick ? <p className="small muted">Standing with the renter? Take the name, phone, car, kilometres and fuel now; the car is held and you finish the rest later (you get a task).</p> : quickDone ? (
           <p className="alert alert--ok" role="status" data-testid="mr-quick-done"><span>Started and saved{f.odometer_out ? `: ${f.odometer_out} km` : ''}{f.fuel_out ? `, fuel ${FUEL.find(([v]) => v === f.fuel_out)?.[1] ?? f.fuel_out}` : ''}. The car is held for 2 hours (renewed while you work on it) and you have a task to finish it. Finish now below, or later from Unfinished rentals on any device.</span></p>
         ) : (<>
-          <div className="ad-fields">
+          <div className="adm-fields">
             {qtext('full_name', 'Renter\'s name')}{qtext('mobile', 'Renter\'s phone', 'tel')}
-            <div className="field ad-field"><CarPicker id={id('quick-car')} testId="mr-quick-car" value={f.vehicle_id} onChange={(v) => set('vehicle_id')({ target: { value: v } })} cars={cars.filter((c) => !c.retired).map((c) => ({ id: c.id, label: `${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}` }))} /></div>
+            <div className="field adm-field"><CarPicker id={id('quick-car')} testId="mr-quick-car" value={f.vehicle_id} onChange={(v) => set('vehicle_id')({ target: { value: v } })} cars={cars.filter((c) => !c.retired).map((c) => ({ id: c.id, label: `${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}` }))} /></div>
             {qtext('odometer_out', 'Kilometres on the odometer', 'numeric')}
-            <div className="field ad-field"><label className="label" htmlFor={id('q-fuel_out')}>Fuel</label>
+            <div className="field adm-field"><label className="label" htmlFor={id('q-fuel_out')}>Fuel</label>
               <select className="select" id={id('q-fuel_out')} value={f.fuel_out ?? ''} onChange={set('fuel_out')} data-testid="mr-q-fuel_out">{[['', 'Choose'], ...FUEL].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
           </div>
           <p className="small muted">The pickup is now; the return is set to tomorrow (change it when you finish).</p>
@@ -527,12 +536,12 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
       </div>
       {placeholder && <p className="pt-note small" data-testid="mr-placeholder-note"><b>Placeholder booking.</b> It never blocks the calendar, is never handed over, sends the renter nothing and is never matched to a toll or ticket: those go to the real rental.</p>}
       <fieldset className="stack"><legend className="d4">1. The car and the dates</legend>
-        <div className="ad-fields">
-          <div className="field ad-field ad-field--wide"><CarPicker id={id('vehicle_id')} testId="mr-vehicle_id" value={f.vehicle_id} onChange={(v) => set('vehicle_id')({ target: { value: v } })}
+        <div className="adm-fields">
+          <div className="field adm-field adm-field--wide"><CarPicker id={id('vehicle_id')} testId="mr-vehicle_id" value={f.vehicle_id} onChange={(v) => set('vehicle_id')({ target: { value: v } })}
               cars={cars.filter((c) => past || !c.retired || c.id === f.vehicle_id).map((c) => ({ id: c.id, label: `${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''} · ${c.supply_type === 'company' ? 'CarmaCars-owned' : c.supply_type === 'partner' ? 'partner' : 'owner'}${c.daily_rate_cents ? ` · ${fmt(c.daily_rate_cents)} a day` : ' · no rates yet'}${c.retired ? ' · retired' : !c.bookable ? ' · closed to new bookings' : c.listing_finished === false ? ' · Listing not finished' : ''}` }))} />
             {f.vehicle_id && <label className="check" htmlFor={id('hold')}><input id={id('hold')} type="checkbox" role="switch" className="switch" checked={hold} onChange={(e) => setHold(e.target.checked)} data-testid="mr-hold" /> <span>Hold the car while I finish (2 hours, renewed as I save)</span></label>}
             {car && !car.bookable && !car.retired && phase === 'upcoming' && <p className="hint" data-testid="mr-closed-car">This car is closed to new bookings: it takes a rental already underway (pickup in the past), not an upcoming one.</p>}
-            {(() => { const c = cars.find((x) => x.id === f.vehicle_id); return c && c.listing_finished === false ? <p className="hint" data-testid="mr-unlisted-tag"><span className="ad-flag">Listing not finished</span> The car stays off the public site. {c.has_rates === false ? 'It has no rates yet: you type the rental charge with the reason. ' : ''}{c.needs_policy_confirm ? (isAdmin ? 'It is not on the fleet insurance policy yet: you confirm it is insured before adding the rental.' : 'It is not on the fleet insurance policy yet: only an Admin can add its rentals.') : ''}</p> : null; })()}</div>
+            {(() => { const c = cars.find((x) => x.id === f.vehicle_id); return c && c.listing_finished === false ? <p className="hint" data-testid="mr-unlisted-tag"><span className="adm-flag">Listing not finished</span> The car stays off the public site. {c.has_rates === false ? 'It has no rates yet: you type the rental charge with the reason. ' : ''}{c.needs_policy_confirm ? (isAdmin ? 'It is not on the fleet insurance policy yet: you confirm it is insured before adding the rental.' : 'It is not on the fleet insurance policy yet: only an Admin can add its rentals.') : ''}</p> : null; })()}</div>
           {text('pickup_at', 'Pickup date and time', { type: 'datetime-local', hint: 'In the past for a rental already underway' })}
           {text('return_at', 'Return date and time', { type: 'datetime-local', hint: 'Any length: longer than 30 days is priced at the monthly rate' })}
           {select('pickup_method', 'How the renter gets the car', [['collected', 'Collected from us'], ['delivered', 'We deliver it']])}
@@ -564,13 +573,13 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
                 <li key={r.id}><><button className="btn btn--quiet btn--sm" type="button" disabled={r.is_blocked} onClick={() => { setRenter(r); setQuote(null); }} aria-describedby="why-manualrentalform-569">{r.legal_name}</button><WhyDisabled id="why-manualrentalform-569" why={((r.is_blocked)) ? 'This renter is blocked: see the note on them' : null} /></> <span className="small">{r.email} {r.mobile} · {r.bookings} booking(s){r.is_blocked ? ' · blocked' : ''}</span></li>))}</ul>}
             </div>
           ) : (
-            <div className="ad-fields">
+            <div className="adm-fields">
               {text('full_name', 'Full legal name')}{text('email', contactFree || emailFree ? 'Email (optional)' : 'Email', { type: 'email', inputMode: 'email' })}{text('mobile', contactFree ? 'Phone (optional)' : 'Phone', { inputMode: 'tel' })}{text('date_of_birth', dobOptional({ paidBy, blocks, placeholder }) ? 'Date of birth (optional)' : 'Date of birth', { type: 'date', hint: dobOptional({ paidBy, blocks, placeholder }) ? DOB_OPTIONAL_HINT : 'Decides the young driver fee' })}
               {text('licence_number', 'Licence number')}{text('licence_expiry', 'Licence expiry', { type: 'date' })}
-              {contactFree && <p className="hint ad-field--wide" data-testid="mr-contact-optional">{CONTACT_OPTIONAL_NOTE}</p>}
-              {!contactFree && emailFree && <p className="hint ad-field--wide" data-testid="mr-email-optional">{EMAIL_OPTIONAL_NOTE}</p>}
-              <details className="ad-field ad-field--wide" data-testid="mr-renter-more"><summary className="link small">Licence class and home address (optional now: the agreement asks the renter)</summary>
-                <div className="ad-fields">
+              {contactFree && <p className="hint adm-field--wide" data-testid="mr-contact-optional">{CONTACT_OPTIONAL_NOTE}</p>}
+              {!contactFree && emailFree && <p className="hint adm-field--wide" data-testid="mr-email-optional">{EMAIL_OPTIONAL_NOTE}</p>}
+              <details className="adm-field adm-field--wide" data-testid="mr-renter-more"><summary className="link small">Licence class and home address (optional now: the agreement asks the renter)</summary>
+                <div className="adm-fields">
                   {text('licence_class', 'Licence class', { hint: 'G unless another class' })}{text('licence_issuer', 'Licence issued by', { hint: 'ON unless another province or country' })}
                   <AddressLookup idp="mr-home" label="Find the renter's home address" onParts={(p) => setF((s) => ({ ...s, ...(p.street ? { address_line1: p.street + (p.unit ? `, Unit ${p.unit}` : '') } : {}), ...(p.city ? { city: p.city } : {}), ...(p.postal_code ? { postal_code: p.postal_code } : {}) }))} />
                   {text('address_line1', 'Home address')}{text('city', 'City')}{text('postal_code', 'Postal code')}
@@ -579,9 +588,9 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
         </>)}
         <div className="stack"><p className="small"><b>Additional drivers</b></p>
           {drivers.map((d, i) => (
-            <div className="ad-fields" key={i}>
+            <div className="adm-fields" key={i}>
               {(['full_name', 'date_of_birth', 'email'] as const).map((k) => (
-                <div className="field ad-field" key={k}><label className="label" htmlFor={`mr-d${i}-${k}`}>{k === 'full_name' ? 'Name' : k === 'date_of_birth' ? 'Date of birth' : 'Email'}</label>
+                <div className="field adm-field" key={k}><label className="label" htmlFor={`mr-d${i}-${k}`}>{k === 'full_name' ? 'Name' : k === 'date_of_birth' ? 'Date of birth' : 'Email'}</label>
                   <TypedInput className="input" id={`mr-d${i}-${k}`} type={k === 'date_of_birth' ? 'date' : k === 'email' ? 'email' : 'text'} value={d[k]} onChange={(e) => setDrivers((s) => s.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} /></div>))}
               <button className="btn btn--quiet btn--sm" type="button" onClick={() => setDrivers((s) => s.filter((_, j) => j !== i))}>Remove</button>
             </div>))}
@@ -590,7 +599,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
       </fieldset>
 
       <fieldset className="stack"><legend className="d4">3. The rental</legend>
-        <div className="ad-fields">
+        <div className="adm-fields">
           {select('coverage_option', 'How damage to the car is covered', [['1', 'Option 1: the renter\'s own insurance'], ['2', 'Option 2: credit card coverage'], ['3', 'Option 3: the Protection Plan']])}
           {select('source', 'Where it came from', SOURCES)}
           {f.source === 'other' && text('source_note', 'Say where')}
@@ -598,7 +607,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
           {text('note', 'Note (on the booking)', { wide: true })}
         </div>
         <details data-testid="mr-more"><summary className="link small">Non-refundable booking or a promo code</summary>
-          <div className="ad-fields">{select('booking_type', 'Booking', [['standard', 'Standard'], ['non_refundable', 'Non-refundable (fixed discount)']])}{text('promo_code', 'Promo code')}</div></details>
+          <div className="adm-fields">{select('booking_type', 'Booking', [['standard', 'Standard'], ['non_refundable', 'Non-refundable (fixed discount)']])}{text('promo_code', 'Promo code')}</div></details>
         {f.vehicle_id && addonOptions.length > 0 && (
           <details className="stack" data-testid="mr-addons-block" open={addons.length > 0}><summary className="link small">Add-ons ({addons.length ? `${addons.length} chosen` : 'optional'})</summary>
             <AddonPicker idPrefix="mr" staff compact options={addonOptions} value={addons} onChange={(v) => { setAddons(v); setFees((x) => liveFees(x, { addons: v.map((a) => a.code) })); setQuote(null); }} /></details>)}
@@ -617,7 +626,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
               const shown = quote.quote.lines.filter((l) => l.amount_cents !== 0);
               const words = `Before tax: ${shown.map((l) => `${l.charge_type === 'rental_charge' ? 'Rental charge' : l.description} ${fmt(l.amount_cents)}`).join(' + ')}; HST ${fmt(shown.reduce((x, l) => x + l.hst_cents, 0))}; total ${fmt(t)}.`;
               return <TaxModeToggle value={taxMode} onChange={changeTaxMode} idPrefix="mr" bps={bps}>
-                <div className="ad-taxtotal">
+                <div className="adm-taxtotal">
                   <div className="field"><label className="label" htmlFor="mr-total-typed">{taxMode === 'after' ? 'Total the renter pays (after tax, $)' : 'Total before tax ($): HST is added'}</label>
                     <input className="input input--sm" id="mr-total-typed" inputMode="decimal" placeholder={((taxMode === 'after' ? t : t - shown.reduce((x, l) => x + l.hst_cents, 0)) / 100).toFixed(2)} value={totalTyped} onChange={(e) => setTotalTyped(e.target.value)} data-testid="mr-total-typed" aria-describedby="mr-total-typed-h" /></div>
                   {totalTyped.trim() && <button className="btn btn--quiet btn--sm" type="button" onClick={() => setTotalTyped('')} data-testid="mr-total-clear">Clear the total</button>}
@@ -639,7 +648,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
               const box = (k: string, label: string, ph: number) => <input className="input input--sm" inputMode="decimal" aria-label={`${label}: amount for the trip, ${taxMode === 'after' && hstFor(k) ? 'HST included' : 'before tax'} ($)`} placeholder={(ph / 100).toFixed(2)}
                 value={fees[k] ?? ''} onChange={(e) => setFees((x) => ({ ...x, [k]: e.target.value }))} data-testid={`mr-fee-${k}`} />;
               const remove = (k: string) => <button className="btn btn--quiet btn--sm" type="button" onClick={() => setFees((x) => ({ ...x, [k]: '0' }))} data-testid={`mr-remove-${k}`} aria-label="Remove this line">Remove</button>;
-              return <table className="ad-table" data-testid="mr-price"><caption className="sr-only">Price</caption>
+              return <table className="adm-table" data-testid="mr-price"><caption className="sr-only">Price</caption>
               <thead><tr><th scope="col">Line</th><th scope="col" className="num">{taxMode === 'after' ? 'Amount (HST included)' : 'Amount (before tax)'}</th>{edit && <th scope="col">Change it ($, {taxMode === 'after' ? 'after tax' : 'before tax'})</th>}</tr></thead><tbody>
               {quote.quote.lines.map((l, i) => { const k = lineKey(l); const rent = l.charge_type === 'rental_charge'; const editable = edit && !RENTAL_LINE.has(l.charge_type) && !isInsurerFee(l.charge_type);
                 return <tr key={i} data-testid={`mr-line-${k}`}><td>{rent ? `Rental charge (${days} day${days === 1 ? '' : 's'})` : l.description}<Info text={lineHelp(l.charge_type)} />
@@ -669,10 +678,10 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
               <tr><td>Kilometres included<Info text={lineHelp('km')} /></td><td className="num">{quote.quote.km_allowance_total} km</td>{edit && <td><span className="row"><input className="input input--sm" inputMode="numeric" aria-label="Kilometres a day" placeholder={String(Math.round(quote.quote.km_allowance_total / days))} value={f.km ?? ''} onChange={set('km')} data-testid="mr-km-inline" /><span className="small muted">a day</span></span></td>}</tr>
             </tbody></table>; })()}
             {difference && <p className="alert alert--warn" role="alert" data-testid="mr-total-diff"><span>{difference} Check the amounts before you save.</span></p>}
-            {(Object.keys(feeOverrides(fees)).length > 0 || customs.length > 0 || priceChanged) && <div className="ad-fields">{text('price_reason', 'Reason for the changes (optional)', { wide: true, hint: 'Kept on the booking. A price far under the rate sheet is flagged for an Admin, never refused.' })}</div>}
+            {(Object.keys(feeOverrides(fees)).length > 0 || customs.length > 0 || priceChanged) && <div className="adm-fields">{text('price_reason', 'Reason for the changes (optional)', { wide: true, hint: 'Kept on the booking. A price far under the rate sheet is flagged for an Admin, never refused.' })}</div>}
             {(quote.periods?.length ?? 0) > 1 && (() => { const ps = quote.periods!; const shares = periodShares(quote.quote.total_due_at_booking_cents, ps.map((x) => x.days));
               return <div className="stack" data-testid="mr-periods"><p className="small"><b>{ps.length} monthly periods</b> of 30 days (the last one shorter), each priced at the monthly rate. The amounts are each period&apos;s share of the total.</p>
-                <table className="ad-table"><caption className="sr-only">Monthly periods</caption><thead><tr><th scope="col">Period</th><th scope="col">From</th><th scope="col">To</th><th scope="col" className="num">Days</th><th scope="col" className="num">About</th></tr></thead>
+                <table className="adm-table"><caption className="sr-only">Monthly periods</caption><thead><tr><th scope="col">Period</th><th scope="col">From</th><th scope="col">To</th><th scope="col" className="num">Days</th><th scope="col" className="num">About</th></tr></thead>
                   <tbody>{ps.map((x, i) => <tr key={x.seq}><td>{x.seq}</td><td>{new Date(x.starts_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' })}</td><td>{new Date(x.ends_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' })}</td><td className="num">{x.days}</td><td className="num">{fmt(shares[i])}</td></tr>)}</tbody></table></div>; })()}
             <p className="small muted">Rental charge: {quote.quote.rate_rule}; {quote.quote.km_allowance_total} km included. Type a new amount in any line to change it ({taxMode === 'after' ? 'amounts with HST, as the renter pays them' : 'amounts before HST'}).{quote.quote.problems.length ? ` ${quote.quote.problems.map((p) => p.message).join(' ')}` : ''}{quote.quote.promo?.problem ? ` Promo code: ${quote.quote.promo.problem}` : ''}</p>
             {(waive || quote.quote.lines.some((l) => l.charge_type === 'lead_time' && l.amount_cents > 0)) && <ShortNoticeWaiver idPrefix="mr" on={waive} reason={waiveReason}
@@ -681,7 +690,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
               <div className="stack" data-testid="mr-custom-price">
                 {quote.has_rates === false ? <p className="small">This car has no rates yet. Type the rental charge for the whole rental.</p>
                   : <p className="small">Rental charge from the rate sheet: <b>{fmt(quote.rate_sheet_cents)}</b>. To charge another price, type it {quote.may_edit_fees ? 'in the Rental charge line of the price above' : 'below'}. The rate-sheet price stays on the booking for an Admin to see.</p>}
-                {(quote.has_rates === false || !quote.may_edit_fees) && totalCents === undefined && <div className="ad-fields">{text('rental_charge', `${quote.has_rates === false ? 'Rental charge for the whole rental' : 'Rental charge typed by hand'} (${taxMode === 'after' ? 'HST included' : 'before tax'}, $${quote.has_rates === false ? '' : ', empty: the rate sheet'})`, { inputMode: 'decimal' })}
+                {(quote.has_rates === false || !quote.may_edit_fees) && totalCents === undefined && <div className="adm-fields">{text('rental_charge', `${quote.has_rates === false ? 'Rental charge for the whole rental' : 'Rental charge typed by hand'} (${taxMode === 'after' ? 'HST included' : 'before tax'}, $${quote.has_rates === false ? '' : ', empty: the rate sheet'})`, { inputMode: 'decimal' })}
                   {isAdmin && !quote.may_edit_fees && text('deposit', 'Deposit ($, empty: the rate sheet)', { inputMode: 'decimal' })}</div>}
                 {split && <p className="small" data-testid="mr-price-tax">{PRICE_TAX_LABEL[split.tax]}: {fmt(split.before_tax_cents)} before tax and {fmt(split.hst_cents)} HST, {fmt(split.with_tax_cents)} in all.</p>}
                 {(() => { const fl = priceFlags(typedBeforeTax, quote.rate_sheet_cents, quote.billable_days, quote.price_floor_daily_cents, quote.price_max_discount_bps);
@@ -691,19 +700,19 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
       </fieldset>
 
       <fieldset className="stack"><legend className="d4">4. How it was paid (rent, then deposit), the agreement</legend>
-        <div className="ad-fields">
-          <div className="field ad-field"><label className="label" htmlFor={id('paid_by')}>The rent is paid by</label>
+        <div className="adm-fields">
+          <div className="field adm-field"><label className="label" htmlFor={id('paid_by')}>The rent is paid by</label>
             <select className="select" id={id('paid_by')} value={paidBy} onChange={(e) => setPaidBy(e.target.value as RentalPaidBy)} data-testid="mr-paid-by">
               {paidByOptions.map(([v, l]) => <option key={v} value={v} disabled={v === 'card_on_file' && !card}>{l}{v === 'card_on_file' ? (card ? ` (${card.brand} ${card.last4})` : ' (no saved card)') : ''}</option>)}</select>
             <p className="hint">{RENTAL_PAID_BY.find(([v]) => v === paidBy)?.[2]}{phase === 'in_progress' && (paidBy === 'link' || paidBy === 'card_on_file') ? ` ${LIVE_MODE[paidBy === 'link' ? 'link' : 'card']}` : ''}</p></div>
-          {paidBy === 'insurer' && <fieldset className="ad-field ad-field--wide stack" data-testid="mr-insurance"><legend className="label">Insurance replacement</legend><Info text={lineHelpInfo('bill_to')} label="About insurer-billed rentals" />
-            <div className="ad-fields">
-              <div className="field ad-field"><label className="label" htmlFor={id('insurer_id')}>Insurer</label>
+          {paidBy === 'insurer' && <fieldset className="adm-field adm-field--wide stack" data-testid="mr-insurance"><legend className="label">Insurance replacement</legend><Info text={lineHelpInfo('bill_to')} label="About insurer-billed rentals" />
+            <div className="adm-fields">
+              <div className="field adm-field"><label className="label" htmlFor={id('insurer_id')}>Insurer</label>
                 <select className="select" id={id('insurer_id')} value={f.insurer_id ?? ''} onChange={set('insurer_id')} data-testid="mr-insurer">
                   <option value="">Choose the insurer</option>{(quote?.insurers ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}<option value="new">Not listed: type its name</option></select></div>
               {f.insurer_id === 'new' && text('insurer_name', 'Insurer\'s name')}
               {text('claim_number', 'Claim number')}
-              {adjusters.some((a) => a.insurer_id === f.insurer_id) && <div className="field ad-field"><label className="label" htmlFor={id('adjuster_pick')}>Saved adjuster</label>
+              {adjusters.some((a) => a.insurer_id === f.insurer_id) && <div className="field adm-field"><label className="label" htmlFor={id('adjuster_pick')}>Saved adjuster</label>
                 <select className="select" id={id('adjuster_pick')} value="" data-testid="mr-adjuster-pick" onChange={(e) => {
                   const a = adjusters.find((x) => x.id === e.target.value);
                   if (a) setF((x) => ({ ...x, adjuster_name: a.name ?? '', adjuster_email: a.email ?? '', adjuster_phone: a.phone ?? '' }));
@@ -712,18 +721,18 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
               {text('adjuster_name', 'Adjuster')}{text('adjuster_email', 'Adjuster\'s email', { type: 'email', inputMode: 'email' })}{text('adjuster_phone', 'Adjuster\'s phone', { inputMode: 'tel' })}
               {text('authorized_days', 'Days authorized', { inputMode: 'numeric' })}
               {text('authorized_rate', 'Daily rate authorized ($)', { inputMode: 'decimal', hint: insurerSheet ? `${insurerName}'s rate sheet for ${insurerSheet.class_label ?? insurerSheet.class_code}: ${rateLine(insurerSheet)}. Empty takes the sheet's.` : 'The insurer pays up to this a day; the rest is the renter\'s.' })}
-              {rateState.state === 'differs' && <><p className="small ad-field--wide" role="note" data-testid="mr-rate-differs"><span className="ad-flag">Differs from the rate sheet</span> {rateState.message}</p>
+              {rateState.state === 'differs' && <><p className="small adm-field--wide" role="note" data-testid="mr-rate-differs"><span className="adm-flag">Differs from the rate sheet</span> {rateState.message}</p>
                 {text('rate_reason', 'Reason for a different rate', { wide: true })}</>}
-              {insurerSheet?.taxes_note ? <p className="hint ad-field--wide" data-testid="mr-rate-taxes">Taxes: {insurerSheet.taxes_note}</p> : null}
+              {insurerSheet?.taxes_note ? <p className="hint adm-field--wide" data-testid="mr-rate-taxes">Taxes: {insurerSheet.taxes_note}</p> : null}
               {text('authorized_until', 'Authorized until (provisional end)', { type: 'date' })}
               {select('insurer_pays', 'The insurer pays', [['all', 'The rental and the fees'], ['rental', 'The rental only (the renter pays the other fees)']])}
               <InsurerFeesFields idPrefix="mr" value={insFees} onChange={(k, x) => setInsFees((y) => ({ ...y, [k]: x }))} days={quote?.quote.billable_days ?? 0} />
-              {hasOwner && <div className="stack ad-field--wide" data-testid="mr-owner-revenue">
+              {hasOwner && <div className="stack adm-field--wide" data-testid="mr-owner-revenue">
                 <label className="check" htmlFor={id('counts_owner')}><input id={id('counts_owner')} type="checkbox" role="switch" className="switch" checked={countsOwner} onChange={(e) => setCountsOwner(e.target.checked)} data-testid="mr-counts-owner" />
                   {' '}<span>Counts toward the owner&apos;s revenue</span></label>
                 <p className="hint">Off: left out of the car owner&apos;s statements, payouts and earnings (they see the car as unavailable). It stays company revenue and on the insurer invoice.</p>
                 {!countsOwner && text('counts_owner_reason', 'Why it does not count toward the owner\'s revenue (required)', { wide: true })}</div>}
-              <label className="check ad-field--wide" htmlFor={id('dates_provisional')}><input id={id('dates_provisional')} type="checkbox" role="switch" className="switch" checked={f.dates_provisional === 'yes'} onChange={(e) => setF((x) => ({ ...x, dates_provisional: e.target.checked ? 'yes' : '' }))} /> <span>The return date is provisional (the repair is not finished)</span></label>
+              <label className="check adm-field--wide" htmlFor={id('dates_provisional')}><input id={id('dates_provisional')} type="checkbox" role="switch" className="switch" checked={f.dates_provisional === 'yes'} onChange={(e) => setF((x) => ({ ...x, dates_provisional: e.target.checked ? 'yes' : '' }))} /> <span>The return date is provisional (the repair is not finished)</span></label>
             </div></fieldset>}
           {['e_transfer', 'cash', 'cheque', 'bank_transfer', 'platform_payout'].includes(paidBy) && <>
             {needsReference(paidBy) || paidBy === 'platform_payout' ? text('reference', paidBy === 'platform_payout' ? 'Trip or payout reference (optional)' : 'Reference (e-Transfer, cheque or transfer number)') : null}
@@ -731,24 +740,24 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
             {text('amount', parts.length ? 'Amount of this payment ($)' : 'Amount ($, empty: the total)', { inputMode: 'decimal', hint: quote?.role === 'va' && quote.single_limit_cents != null ? `Your single limit is ${fmt(quote.single_limit_cents)}.` : undefined })}
           </>}
           {offline && parts.map((x, i) => (
-            <div className="field ad-field ad-field--wide" key={i} data-testid={`mr-part-${i}`}><span className="label">Payment {i + 2}</span>
+            <div className="field adm-field adm-field--wide" key={i} data-testid={`mr-part-${i}`}><span className="label">Payment {i + 2}</span>
               <div className="row">
                 <select className="select" aria-label={`Payment ${i + 2}: how`} value={x.method} onChange={(e) => setParts((a) => a.map((y, j) => (j === i ? { ...y, method: e.target.value as PayPart['method'] } : y)))} data-testid={`mr-part-${i}-method`}>
                   {PART_METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                 <input className="input" inputMode="decimal" aria-label={`Payment ${i + 2}: amount ($)`} placeholder="Amount ($)" value={x.amount} onChange={(e) => setParts((a) => a.map((y, j) => (j === i ? { ...y, amount: e.target.value } : y)))} data-testid={`mr-part-${i}-amount`} />
                 {needsReference(x.method) && <input className="input" aria-label={`Payment ${i + 2}: reference`} placeholder="Reference" value={x.reference} onChange={(e) => setParts((a) => a.map((y, j) => (j === i ? { ...y, reference: e.target.value } : y)))} data-testid={`mr-part-${i}-reference`} />}
                 <button className="btn btn--quiet btn--sm" type="button" onClick={() => setParts((a) => a.filter((_, j) => j !== i))}>Remove</button></div></div>))}
-          {offline && <p className="ad-field--wide"><button className="btn btn--ghost btn--sm" type="button" data-testid="mr-add-payment"
+          {offline && <p className="adm-field--wide"><button className="btn btn--ghost btn--sm" type="button" data-testid="mr-add-payment"
             onClick={() => setParts((a) => [...a, { method: paidBy === 'cash' ? 'e_transfer' : 'cash', amount: '', reference: '' }])}>Add another payment (paid in parts)</button></p>}
-          <div className="field ad-field"><label className="label" htmlFor={id('deposit_by')}>The deposit is paid by</label>
+          <div className="field adm-field"><label className="label" htmlFor={id('deposit_by')}>The deposit is paid by</label>
             <select className="select" id={id('deposit_by')} value={depositBy} onChange={(e) => setDepositBy(e.target.value as DepositPay)} data-testid="mr-deposit-by">
               {DEPOSIT_PAY.filter(([v]) => isAdmin || v !== 'none').map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             <p className="hint">{DEPOSIT_PAY.find(([v]) => v === depositBy)?.[2]}</p></div>
           {depositBy === 'e_transfer' && text('deposit_reference', 'Deposit e-Transfer reference')}
           {(depositBy === 'e_transfer' || depositBy === 'cash') && text('deposit_received_on', 'Deposit received on', { type: 'date', hint: 'Empty: the same day as the rental payment' })}
-          <div className="field ad-field"><span className="label">The rental agreement</span>
+          <div className="field adm-field"><span className="label">The rental agreement</span>
             <p className="small" data-testid="mr-agreement-send">Sent to the renter to sign online (the e-signature). A rental agreement signed on paper is not accepted.{(contactFree || emailFree) && !renter && !(f.email ?? '').trim() ? ' With no email, nothing is sent now: add the renter\'s email when the dates are known.' : ''}</p></div>
-          <div className="field ad-field"><span className="label">The calendar</span>
+          <div className="field adm-field"><span className="label">The calendar</span>
             <label className="check" htmlFor={id('blocks')}><input type="checkbox" role="switch" className="switch" id={id('blocks')} checked={blocks && !placeholder} disabled={placeholder} onChange={(e) => setBlocks(e.target.checked)} data-testid="mr-blocks" /> <span>Blocks the car&apos;s calendar</span></label>
             {placeholder ? <p className="hint">A placeholder never blocks the calendar.</p> : !blocks && <p className="hint">For dates not known yet (an insurance replacement) or a trip another calendar holds.</p>}</div>
           {!blocks && !placeholder && text('blocks_reason', 'Why it does not block the calendar', { wide: true })}
@@ -768,7 +777,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
       {quote && (() => { const total = quote.quote.total_due_at_booking_cents; const first = offline ? (cents(f.amount ?? '') ?? (parts.length ? 0 : total)) : 0;
         const { paid, left } = paidSoFar(first, offline ? parts : [], total); const ps = quote.periods ?? [];
         const payWords = offline ? [`${RENTAL_PAID_BY.find(([v]) => v === paidBy)?.[1]} ${fmt(first)}`, ...parts.map((x) => `${PART_METHODS.find(([v]) => v === x.method)?.[1]} ${fmt(cents(x.amount) ?? 0)}`)].join(' + ') : RENTAL_PAID_BY.find(([v]) => v === paidBy)?.[1];
-        return <section className="pt-card ad-card stack" aria-labelledby="mr-sum-h" data-testid="mr-summary"><h3 className="d4" id="mr-sum-h">Before you save</h3>
+        return <section className="pt-card adm-card stack" aria-labelledby="mr-sum-h" data-testid="mr-summary"><h3 className="d4" id="mr-sum-h">Before you save</h3>
           <dl className="pt-dl small">
             <div><dt>Renter</dt><dd>{renter?.legal_name ?? (f.full_name || 'not entered yet')}</dd></div>
             <div><dt>Car</dt><dd>{quote.vehicle.name}</dd></div>

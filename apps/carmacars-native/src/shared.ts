@@ -44,11 +44,14 @@ export { DEMOS, previewLine, type Demo, type DemoKey } from '../../../web/src/fe
 // REQ-1047: the licence and selfie photo size and the upload with a progress bar (web/src/features/uploads)
 export { ID_TARGET_BYTES } from '../../../web/src/features/uploads/formats.ts';
 export { putWithProgress } from '../../../web/src/features/uploads/put-progress.ts';
-export { contactLeaks, hasContact } from '../../../web/src/features/contact-guard/contact-leaks.ts';
+export { contactLeaks, hasContact, setCompanyPhones } from '../../../web/src/features/contact-guard/contact-leaks.ts';
 
 
 // the staff car search and the whose filter (REQ-1078)   web/src/features/car-picker/model.ts
 export { filterCars, whoseChoices, type CarFacts } from '../../../web/src/features/car-picker/model.ts';
 // REQ-1123: the widgets' card and the trip's Live Activity
 export { liveProps } from '../../../web/src/features/glance/model.ts';
-export type { GlanceCard, GlanceTrip, GlanceView, GlanceWork, LiveKind } from '../../../web/src/features/glance/model.ts';
+export type { GlanceBoard, GlanceCard, GlanceNext, GlanceStat, GlanceTrip, GlanceView, GlanceWork, LiveKind } from '../../../web/src/features/glance/model.ts';
+// REQ-1190: what a spoken quote holds   web/src/features/dictation/extract.ts
+export { extractSpoken, spokenFinds, type Spoken } from '../../../web/src/features/dictation/extract.ts';
+export { expenseFinds, invoiceFinds, noticeFinds, putLines, spokenExpense, spokenInvoice, spokenNotice, type SpokenInvoice, type SpokenNotice } from '../../../web/src/features/dictation/extract-forms.ts';

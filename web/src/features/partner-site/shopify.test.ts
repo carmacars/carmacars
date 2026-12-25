@@ -35,6 +35,9 @@ test('an unmarked tie is still left for a person, and a rerun adds nothing', () 
   const after = [...fleet, { id: 'c', sheet: 'Mercedes C43 (White)', name: 'x' }];
   const again = planSite([car('Mercedes C43 (White)')], after);
   assert.equal(again.create.length, 0);
+  // REQ-737: the one car on file under the site's exact title takes its photos; a title two cars share stays a person's choice
+  assert.deepEqual(again.matches.map((m) => m.vehicle_id), ['c']);
+  assert.deepEqual(planSite([car('Mercedes C43 AMG'), car('Mercedes C43 AMG (Black)')], [{ id: 'a', sheet: 'Mercedes C43 AMG', name: 'x' }, { id: 'b', sheet: 'Mercedes C43 AMG (Black)', name: 'x' }]).matches.map((m) => m.vehicle_id), ['a', 'b']);
 });
 
 test('a new car takes its colour from its title', () => {

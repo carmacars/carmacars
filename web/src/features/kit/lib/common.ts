@@ -128,14 +128,14 @@ export const COMMON: Record<string, Bank> = {
     'Young drivers, under {{fullAge}}, can rent too, with a fee for each day.'
   ],
   'c.need.card': [
-    'Bring the card you paid with and your original licence to the handover.',
-    'At the handover we check your licence and the card in your name.',
-    'A card in your name pays for the rental, and we see it with your licence at pickup.',
-    'The card must be in the driver\'s name, and we check it with the licence in person.',
-    'A credit card in your name, or a debit card you choose when you pay (the deposit is higher with debit).',
-    'You show your original licence and your card when we hand you the keys.',
-    'Your licence and the card you paid with come with you to the pickup.',
-    'Cars marked "no credit card needed" accept a debit card in your name; the others need a credit card.'
+    'Bring your original licence to the handover, and the card if you paid by card.',
+    'You can pay by {{payWays}}, in your own name.',
+    'Pay by {{payWays}}. We see your licence at pickup, and the card if you used one.',
+    'A card must be in the driver\'s name, and we check it with the licence in person.',
+    'A credit card in your name, a debit card or e-Transfer: you choose when you pay. The deposit is lowest with a credit card, and debit adds a fee.',
+    'You show your original licence, and your card if you paid by card, when we hand you the keys.',
+    'Your licence comes with you to the pickup, and the card if you paid by card.',
+    'No credit card? Choose debit card or e-Transfer when you pay. The deposit is higher, and debit adds a fee, both shown before you pay.'
   ],
   'c.need.protect': [
     'Third-party liability is included in the rate. For damage to the car, you choose one of three options before pickup.',
@@ -147,12 +147,12 @@ export const COMMON: Record<string, Bank> = {
     'Liability to others is in the rate. Damage to the car is handled by your policy (OPCF 27), your card\'s rental benefit, or the CarmaCars Protection Plan, priced in your offer.'
   ],
   'c.need.deposit': [
-    'The deposit is taken about {{depLead}} before pickup, never when you book.',
-    'Each car shows its deposit, and we take it about {{depLead}} before pickup.',
-    'A deposit applies to every rental. It is shown on the car\'s page and taken about {{depLead}} before pickup.',
-    'There is a deposit for each rental, taken shortly before pickup rather than at booking.',
+    'The deposit is taken {{depWhen}}, never when you book.',
+    'Each car shows its deposit, and we take it {{depWhen}}.',
+    'A deposit applies to every rental. It is shown on the car\'s page and taken {{depWhen}}.',
+    'There is a deposit for each rental, taken on pickup day rather than at booking.',
     'Deposits differ by car. Each car\'s page shows its amount.',
-    'Your deposit is held about {{depLead}} ahead of pickup and released after the return.'
+    'Your deposit is held {{depWhen}} and released after the return.'
   ],
   'c.need.check': [
     'We check your licence and identity before we confirm, the same way for every renter.',

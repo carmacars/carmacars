@@ -5,6 +5,7 @@ import { currentUser } from '@/server/portal/data';
 import { rolesOf } from '@/server/door';
 import { uploadAdminDocument } from '@/server/actions/admin-portal';
 import { financeFeedSync } from '@/server/actions/finance';
+import { releaseCustomerTracker } from '@/server/actions/tracker-customer-admin';
 import { payIdentityReveal, spendDo } from '@/server/actions/field-work';
 import { insuranceDo, insuranceFaxInfo, insuranceFaxMarked, insuranceParse } from '@/server/actions/insurance';
 import { offersDo } from '@/server/actions/offers';
@@ -91,6 +92,7 @@ export const FNS: Record<string, PortalFn> = {
   'claims.expenseContext': () => staffRead('expense_context'),
   'claims.tollReadContext': () => staffRead('toll_read_context'),
   'claims.financeFeedSync': () => financeFeedSync(),
+  'claims.releaseCustomerTracker': (p) => releaseCustomerTracker(p.id as string),
   'claims.recordBookingPayment': (p) => offersDo('record_booking_payment', p.p as Record<string, unknown>),
   'claims.fieldSpendDecide': (p) => spendDo('field_spend_decide', p.p as never),
   'claims.fieldSpendPaidBack': (p) => spendDo('field_spend_paid_back', p.p as never),

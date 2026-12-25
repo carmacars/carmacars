@@ -2,6 +2,7 @@
 import Link from '@/components/Link';
 import { useEffect, useState } from 'react';
 import { poller } from '@/lib/poll/poll';
+import { COUNTS_CHANGED } from '@/features/alerts/counts';
 import { msgRead } from './client';
 
 // REQ-982 (edit 30: "unread badges on menu"): the Messages button of the Admin and staff top bar, with the number of
@@ -14,7 +15,8 @@ export function MessagesButton({ href }: { href: string }) {
     const read = () => msgRead<{ n: number }>('staff', 'unread').then((r) => { if (live) setN(Number(r?.n) || 0); }).catch(() => undefined);
     void read();
     const t = setInterval(() => { if (due()) void read(); }, 5_000);
-    return () => { live = false; clearInterval(t); };
+    window.addEventListener(COUNTS_CHANGED, read);
+    return () => { live = false; clearInterval(t); window.removeEventListener(COUNTS_CHANGED, read); };
   }, []);
   const label = n > 0 ? `Messages, ${n} unread` : 'Messages';
   return (

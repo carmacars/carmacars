@@ -272,3 +272,22 @@ test('the log text names the failed step in full, nothing when all pass', () => 
   assert.match(failedText(steps)!, /Balance: Balance is \$0\.00/);
   assert.equal(failedText([steps[0]!]), null);
 });
+
+test('REQ-1172: a tab opened on a page whose policy blocks calls reloads once, a portal or sign-in tab never', () => {
+  const kept = new Map<string, string>();
+  const w = globalThis as unknown as Record<string, unknown>;
+  let reloads = 0;
+  const entries = performance.getEntriesByType;
+  w.sessionStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } };
+  w.location = { reload: () => { reloads++; } };
+  const from = (path: string | null) => { performance.getEntriesByType = (() => (path ? [{ name: 'https://carmacars.ca' + path }] : [])) as unknown as typeof entries; return voice.reloadForCalls(); };
+  try {
+    assert.equal(from('/sign-in?next=/staff'), false);
+    assert.equal(from('/staff/leads'), false);
+    assert.equal(from(null), false);
+    assert.equal(reloads, 0);
+    assert.equal(from('/account'), true);
+    assert.equal(from('/account'), false, 'never a loop');
+    assert.equal(reloads, 1);
+  } finally { performance.getEntriesByType = entries; delete w.sessionStorage; delete w.location; }
+});

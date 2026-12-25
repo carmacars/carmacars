@@ -190,3 +190,35 @@ select test.ok('the real booking''s check-in photo is offered',
   (app.photo_r48_refs(test.id('vehicle:gs19_car'), 'front_left')::text like '%real-front-left.jpg%'));
 select test.ok('the test booking''s check-in photo is never offered',
   (app.photo_r48_refs(test.id('vehicle:gs19_car'), 'front_left')::text not like '%dummy-front-left.jpg%'));
+
+-- migration 7602 (REQ-144): a person says what a photo shows, and the site's order follows (fixtures start with pv20_)
+select test.mk_user('pv20_admin', 'admin');
+select test.mk_user('pv20_renter', 'renter');
+select test.mk_owner('pv20_olive');
+select test.mk_vehicle('pv20_car', 'pv20_olive');
+insert into vehicle_photos (id, vehicle_id, angle, shot_type, original_path, processed_path, status, sort_order, is_cover, plate_status, is_public, background_status, ai_generated, r48)
+values (test.id('pv20_wheel'), test.id('vehicle:pv20_car'), 'front_left', 'front_left', 'pv20/0.jpg', 'pv20/0.jpg', 'approved', 0, true, 'not_visible', true, 'done', false, false),
+       (test.id('pv20_front'), test.id('vehicle:pv20_car'), 'other', 'other', 'pv20/1.jpg', 'pv20/1.jpg', 'approved', 1, false, 'not_visible', true, 'done', false, false),
+       (test.id('pv20_side'), test.id('vehicle:pv20_car'), 'other', 'other', 'pv20/2.jpg', 'pv20/2.jpg', 'approved', 2, false, 'not_visible', true, 'done', false, false),
+       (test.id('pv20_render'), test.id('vehicle:pv20_car'), 'front', 'front', 'pv20/3.jpg', 'pv20/3.jpg', 'approved', 3, false, 'not_visible', false, 'done', true, true);
+select test.eq('before: the photo the import called front left leads', (app.cover_photo(test.id('vehicle:pv20_car'))).id, test.id('pv20_wheel'));
+select test.ok('a photo is filed through the staff door',
+  (app.door(test.id('pv20_admin'), 'aal2', 'ops_do', 'photo_view_set', jsonb_build_object('photo', test.id('pv20_front'), 'shot', 'front_left')) ->> 'changed')::boolean);
+select test.eq('the photo that had the view gives it up', (select shot_type from vehicle_photos where id = test.id('pv20_wheel')), 'exterior_more');
+select app.photo_view_set(test.id('pv20_admin'), jsonb_build_object('photo', test.id('pv20_wheel'), 'shot', 'dashboard'));
+select app.photo_view_set(test.id('pv20_admin'), jsonb_build_object('photo', test.id('pv20_side'), 'shot', 'left'));
+select test.eq('after: side, front, then the inside photo; the first is the cover',
+  (select string_agg(right(e ->> 'path', 5), ' ' order by n) from jsonb_array_elements(app.public_listing_photos(test.id('vehicle:pv20_car'))) with ordinality t(e, n)), '2.jpg 1.jpg 0.jpg');
+select test.eq('the staff list has the same order and no render',
+  (select string_agg(e ->> 'shot', ' ' order by n) from jsonb_array_elements(app.door(test.id('pv20_admin'), 'aal2', 'ops_read', 'photo_views',
+     jsonb_build_object('vehicle', test.id('vehicle:pv20_car'))) -> 'photos') with ordinality t(e, n)), 'left front_left dashboard');
+select test.throws('a renter cannot file a photo', format('select app.photo_view_set(%L, %L::jsonb)', test.id('pv20_renter'),
+  jsonb_build_object('photo', test.id('pv20_side'), 'shot', 'left')), '%edits listing photos%');
+select test.throws('a studio render is never filed by hand', format('select app.photo_view_set(%L, %L::jsonb)', test.id('pv20_admin'),
+  jsonb_build_object('photo', test.id('pv20_render'), 'shot', 'left')), '%own photos%');
+select test.throws('a view that is not on the list is refused', format('select app.photo_view_set(%L, %L::jsonb)', test.id('pv20_admin'),
+  jsonb_build_object('photo', test.id('pv20_side'), 'shot', 'odometer')), '%what the photo shows%');
+-- REQ-1202 (7580): every view names its own camera drawing, the three-quarters too
+select test.eq('the guide of each view', (select string_agg(coalesce(substring(app.photo_r48_guide(test.id('vehicle:gs19_car'), s) from '-(q-[a-z]+|[a-z]+)\.jpg$'), 'none'), ',' order by n)
+  from unnest(array['left', 'front_left', 'rear_left', 'front', 'rear', 'dashboard', 'front_seats', 'wheel']) with ordinality u(s, n)),
+  'side,q-front,q-rear,front,rear,dash,seats,wheel');

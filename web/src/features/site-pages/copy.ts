@@ -34,10 +34,10 @@ export const HOME = {
 /** What sits beside each of the five steps (home.how_steps), in order. */
 export const HOW_DETAIL: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['What you tell us', ['The car, pickup and return dates and times, any time of day with at least {{notice}}’ notice', 'Where you get it and return it: our location, the car owner’s location where offered, an address or an airport', 'The driver’s name, age and contact details', 'Licence class and which coverage option you plan to use']],
-  ['What we check and send back', ['That the car is free and the trip is {{maxDays}} days or less', 'The rental charge, delivery and pickup fees, any young driver or additional driver fee, extras and {{hst}} HST', 'The deposit amount, shown separately because it is taken about {{depLead}} before pickup', 'The price of the Protection Plan, if you chose it', 'Anything we need to adjust, and why', 'The price is an offer, open for {{offerHours}} hours. It does not hold the car']],
-  ['What you do to confirm', ['Sign the rental agreement online and tick the four consents', 'Pay the total through our checkout with a credit card in your own name', 'Choose non-refundable if you want {{nonRef}} off the rental charge', 'The car is booked at this moment. If someone else pays for the same car and dates first, we tell you and offer another car or other dates']],
+  ['What we check and send back', ['That the car is free and the trip is {{maxDays}} days or less', 'The rental charge, delivery and pickup fees, any young driver or additional driver fee, extras and {{hst}} HST', 'The deposit amount, shown separately because it is taken {{depWhen}}', 'The price of the Protection Plan, if you chose it', 'Anything we need to adjust, and why', 'The price is an offer, open for {{offerHours}} hours. It does not hold the car']],
+  ['What you do to confirm', ['Sign the rental agreement online and tick the four consents', 'Pay the total by {{payWays}}, in your own name', 'Choose non-refundable if you want {{nonRef}} off the rental charge', 'The car is booked at this moment. If someone else pays for the same car and dates first, we tell you and offer another car or other dates']],
   ['What we need before pickup', ['A photo of each driver’s licence, front and back', 'A selfie of each driver holding their licence', 'Proof of your coverage, or payment for the Protection Plan', 'All of it at least {{verifyHours}} hours before pickup, or right after you pay when pickup is sooner']],
-  ['What happens at handover', ['We hand the car only to the renter, in person', 'We check your original licence and the physical card you paid with', 'We place the deposit about {{depLead}} before pickup as a hold on your card, not a charge', 'We complete the condition report and photo set together, and you both sign it']]
+  ['What happens at handover', ['We hand the car only to the renter, in person', 'We check your original licence and, if you paid by card, the physical card', 'We take the deposit {{depWhen}}: a hold on your card, not a charge, or your e-Transfer', 'We complete the condition report and photo set together, and you both sign it']]
 ];
 export const HOW = {
   h1: 'Choose, request, drive.',
@@ -45,7 +45,7 @@ export const HOW = {
   returnH: 'Bringing it back',
   returnLead: 'Return the car on time, with the same fuel or charge, and all the keys. We inspect it with you and compare it with the pickup photos.',
   returnFacts: [['Deposit released', 'Within {{releaseDays}}'], ['Grace period', '{{grace}}']] as Rows,
-  extendNote: 'Need it longer? Extend in your booking: 1 hour to 1 month, at a discount, approved at once when the car is free.',
+  extendNote: 'Need it longer? Extend in your booking: 1 hour to 1 month, at the same daily price you are paying now, approved at once when the car is free.',
   afterH: 'After the rental',
   consentsH: 'What you agree to when you sign',
   consentsLead: 'Four consents sit beside the signature. Every box starts unticked.'
@@ -61,7 +61,7 @@ export const HOW_CONSENTS: Rows = [
   ['Tracking and disabling', 'Every car has a GPS tracker. It records location, speed and distance, not sound or video. A moving car is never disabled.'],
   ['Identity verification', 'We check your licence against a live photo of your face. You can ask for a staff review instead of the automated match.'],
   ['Electronic signature', 'You sign and receive the agreement and notices electronically.'],
-  ['Card authorization', 'We may hold or charge your card for the total, the deposit and later charges such as tolls.']
+  ['Card authorization', 'If you pay by card, we may hold or charge your card for the total, the deposit and later charges such as tolls.']
 ];
 
 // ---------------------------------------------------------------- requirements and coverage
@@ -71,7 +71,7 @@ export const REQ_DRIVERS: Rows = [
   ['Identity check', 'Before pickup, each driver sends a photo of their licence, front and back, and a selfie holding it. If we cannot verify a driver, we refund what you paid.'],
   ['Licence from outside Ontario', FOREIGN_LICENCE],
   ['Additional drivers', '{{addDrvPct}} of the car’s daily rate, a day, for each one, with no maximum. Each one meets the same rules, is verified, and signs the agreement.'],
-  ['At pickup', 'Your original licence and the physical card you paid with. We hand the car only to the renter, in person.']
+  ['At pickup', 'Your original licence and, if you paid by card, the physical card. We hand the car only to the renter, in person.']
 ];
 export const REQ_FEES: ReadonlyArray<readonly [string, string, string]> = [
   ['Delivery, pickup', 'Each way, if you choose it', 'The car’s fee, from {{delMin}}, plus distance'], ['Airport delivery or pickup', '{{airports}}', 'As delivery; a surcharge may apply'],
@@ -85,8 +85,8 @@ export const REQ_FEES: ReadonlyArray<readonly [string, string, string]> = [
   ['Damage administration', 'A claim on our fleet policy', '{{adminClaim}}'], ['Damage administration', 'Damage billed at cost, under the deductible', '{{adminOther}}']
 ];
 export const REQ_DEPOSIT: Rows = [
-  ['When', 'About {{depLead}} before pickup. Never at request or booking.'],
-  ['How', 'A hold on your card, never a charge. On a longer rental the hold is renewed on your card before it lapses.'],
+  ['When', '{{DepWhen}}, or earlier that day when pickup is earlier. Never at request.'],
+  ['How', 'A hold on your card, never a charge. On a longer rental the hold is renewed on your card before it lapses. {{depOther}}'],
   ['Back to you', 'The balance within {{releaseDays}} after you return the car'],
   ['Held back', 'Only the amount expected for an open toll, ticket or claim, for up to {{holdbackDays}}'],
   ['Worth knowing', 'The deposit secures what you owe. It is not a cap on it.']
@@ -118,8 +118,8 @@ export const DELIVERY = {
 } as const;
 export const DELIVERY_STEPS: Rows = [
   ['Add your address to the request', 'Choose delivery, pickup at the end, or both, and start typing the address. We price the distance in your offer.'],
-  ['We message you the day before', 'A reminder with the time, the place and what to bring: your original licence and the card you paid with.'],
-  ['Handover at your door', 'The deposit is taken about {{depLead}} before. At the door we check your licence and card, then walk around the car with you and photograph it. You both sign the condition report.'],
+  ['We message you the day before', 'A reminder with the time, the place and what to bring: your original licence and, if you paid by card, that card.'],
+  ['Handover at your door', 'The deposit is taken {{depWhen}}. At the door we check your licence and card, then walk around the car with you and photograph it. You both sign the condition report.'],
   ['At the end, we come back', 'If you chose pickup, meet our driver with the car and all the keys. The return inspection happens there, with you.']
 ];
 export const DELIVERY_RULES: Rows = [

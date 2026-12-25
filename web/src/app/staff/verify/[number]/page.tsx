@@ -57,7 +57,7 @@ export default async function Verify({ params }: { params: Promise<{ number: str
         <Card key={dr.driver_id} title={<>{dr.full_name} <span className="muted small">{label(dr.role)}</span> {dr.verified_on ? <Badge s="approved">Verified</Badge> : null}</>}>
           <Kv rows={[['Date of birth', dr.date_of_birth ?? ''], ['Licence number', dr.licence_number ?? ''], ['Class', dr.licence_class ?? ''], ['Expiry', dr.licence_expiry ?? '']]} />
           <LicenceChecks read={dr.licence_read} checks={dr.licence_checks} />
-          <div className="ad-cols ad-cols--3">{forDriver(dr.driver_id).map((u) => (
+          <div className="adm-cols adm-cols--3">{forDriver(dr.driver_id).map((u) => (
             <div key={u.id}><p className="pt-kicker">{label(u.kind)} <Badge s={u.status === 'submitted' ? 'needs_review' : u.status} /></p>
               {u.status === 'submitted' && links.get(u.id) ? <VerifyUpload id={u.id} kind={u.kind} src={links.get(u.id)!} pdf={u.mime_type === 'application/pdf'} />
                 : <DocView upload={u.id} call="va_read" label={label(u.kind)} purgedAt={u.purged_at} testId={`va-${u.kind}-view`} />}</div>))}
@@ -68,7 +68,7 @@ export default async function Verify({ params }: { params: Promise<{ number: str
       {otherUploads(v.uploads, v.drivers).length > 0 && (
         <Card title="Other documents" testId="va-other-docs">
           <p className="small muted">Not tied to a driver on this booking. Approve all counts them.</p>
-          <div className="ad-cols ad-cols--3">{otherUploads(v.uploads, v.drivers).map((u) => (
+          <div className="adm-cols adm-cols--3">{otherUploads(v.uploads, v.drivers).map((u) => (
             <div key={u.id}><p className="pt-kicker">{label(u.kind)} <Badge s={u.status === 'submitted' ? 'needs_review' : u.status} /></p>
               {u.status === 'submitted' && links.get(u.id) ? <VerifyUpload id={u.id} kind={u.kind} src={links.get(u.id)!} pdf={u.mime_type === 'application/pdf'} />
                 : <DocView upload={u.id} call="va_read" label={label(u.kind)} purgedAt={u.purged_at} testId={`va-${u.kind}-view`} />}</div>))}
@@ -91,12 +91,12 @@ export default async function Verify({ params }: { params: Promise<{ number: str
           ...(cov.option === 3 ? [['Protection Plan on the booking', cov.protection_plan_line ? 'Yes' : 'No line yet']] as Array<[string, string]> : [])]} />}
         {/* r48 (2912): the card's name differs: never blocked, a person accepts it with a reason */}
         {cov?.card.cardholder_name && !cov.card.name_matches && <AcceptCard booking={v.booking_id} cardholder={cov.card.cardholder_name} renter={cov.card.renter_name ?? ''} />}
-        {cp && cp.pages.length > 0 && <div className="ad-cols ad-cols--3">{cp.pages.map((pg, i) => (
+        {cp && cp.pages.length > 0 && <div className="adm-cols adm-cols--3">{cp.pages.map((pg, i) => (
           <div key={pg.id}><p className="pt-kicker">Page {i + 1}{cov?.page_kinds?.[pg.id] ? `: ${PAGE_KIND[cov.page_kinds[pg.id]!]}` : ''} <Badge s={pg.status === 'submitted' ? 'needs_review' : pg.status} /></p>
             <DocView upload={pg.id} call="va_read" label={`Page ${i + 1}`} testId={`va-page-${i + 1}-view`} /></div>))}</div>}
         {cov && (cov.needs?.length ?? 0) > 0 && <p className="alert alert--warn" role="note" data-testid="va-coverage-needs"><span>Waiting for the renter: {cov.needs!.map((x) => x.label.replace(/^your /, 'their ')).join('; ')}. Nothing to approve until it comes; the renter&apos;s checklist asks for exactly this.</span></p>}
         {cov && cp && cp.status === 'submitted' && (cov.option === 1 || cov.option === 2) && cov.proof_waiting !== false && (
-          <div className="ad-actions">
+          <div className="adm-actions">
             <Act action="coverage_review" payload={{ proof: cp.id, approve: true }} label="Approve the coverage" variant="primary" refresh={[`/staff/verify/${n}`]} testId="coverage-approve" />
             <Act action="coverage_review" payload={{ proof: cp.id, approve: false }} label="Reject" variant="danger" refresh={[`/staff/verify/${n}`]} testId="coverage-reject"
               fields={[{ name: 'reason', label: 'Reason the renter sees', type: 'text', required: true }]} />

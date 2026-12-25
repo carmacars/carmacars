@@ -15,15 +15,15 @@ import { KitTrust } from '@/features/seo/kit/Kit';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { Gallery } from '@/features/car/Gallery';
 import { carFaq, perDayFees } from '@/features/car/faq';
-import { absUrl, breadcrumbLd, faqLd, type Trail, seoMeta } from '@/features/seo/meta';
-import { getHubLinks, getSeoLinks } from '@/features/seo/data';
+import { absPhoto, absUrl, breadcrumbLd, faqLd, type Trail, seoMeta } from '@/features/seo/meta';
+import { getSeoLinks } from '@/features/seo/data';
 import { rpc } from '@/lib/db/repo';
 import { money, FUEL_LABEL } from '@/lib/format';
 import { pickSimilar } from '@/features/seo/steer';
 import { getReviews, SiteReviewsReviewList } from '@/features/seo/SiteReviews';
 import { reviewLd } from '@/features/seo/reviews-ld';
 import { photoAlt, photoObjects } from '@/features/seo/photo-meta';
-import { fill, getClasses, getFacts, getFleet, getSettings, getTokens, listItems, photoUrl, siteUrl } from '@/lib/site';
+import { fill, getClasses, getFacts, getFleet, getSettings, getTokens, listItems, siteUrl } from '@/lib/site';
 import type { CarPage as Car } from '@/lib/types';
 import { makePage, type MakePage } from '@/features/vehicles/data';
 import { MakeView, makeMeta } from '@/features/vehicles/views';
@@ -31,6 +31,7 @@ import { carDepth } from '@/features/seo/car-depth';
 import { DepthSections } from '@/features/seo/Depth';
 import { primaryPhoto } from '@/lib/photo-order';
 import * as CC from '@/features/car/car-copy';
+import { carShown } from '@/features/vin/car-identity';
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -50,7 +51,7 @@ async function loadAny(slug: string): Promise<Car | MakePage> {
     if (page.status_code === 301) permanentRedirect(page.redirect);
     notFound();
   }
-  return page;
+  return carShown(page);
 }
 const isMake = (x: Car | MakePage): x is MakePage => (x as MakePage).level === 'make';
 const name = CC.name;
@@ -117,8 +118,6 @@ export default async function CarPage({ params }: Params) {
   ]);
   // REQ-989 (6433): a partner's car shows its owner's rules for renters (only the rules that apply; null for every other car)
   const partner = (await rpc('server_car_partner_facts', { p_vehicle: c.vehicle_id }, { role: 'service_role' }).catch(() => null)) as unknown as { rules: PartnerRules | null } | null;
-  // release 28 (B7): the priority place pages, linked from every car (the cached hub list of 0533: no read of its own)
-  const hubs = await getHubLinks();
   const F = (x: string) => fill(x, t);
   const labels = Object.fromEntries(classes.map((k) => [k.code, k.label]));
   const classText = CC.classText(c.classes, labels);
@@ -148,13 +147,12 @@ export default async function CarPage({ params }: Params) {
   const landing = links.filter((l) => want.has(l.slug));
   // release 35 (M): the car's figures from vehicle_specs (with their sources), the cost to drive 100 km, the maintenance
   // estimate when the cost table has the make and segment, and more links (src/features/seo/depth.ts)
-  const depth = await carDepth(c, similar, hubs.places, landing);
+  const depth = await carDepth(c, similar, landing);
   const faq = [...faq0, ...depth.faq.filter((q) => !faq0.some((x) => key(x.question) === key(q.question)))];
   const url = siteUrl() + c.canonical_path;
-  const abs = (p: string) => (/^https?:/.test(photoUrl(p)) ? photoUrl(p) : siteUrl() + photoUrl(p));
   const ld = {
     '@type': ['Product', 'Car'], '@id': `${url}#car`, name: `${yr(c)}${name(c)}${c.trim ? ' ' + c.trim : ''}`, description: c.description ?? undefined, url,
-    image: c.photos.slice(0, 5).map((g) => abs(g.path)), brand: { '@type': 'Brand', name: c.make }, manufacturer: { '@type': 'Organization', name: c.make },
+    image: c.photos.slice(0, 5).map((g) => absPhoto(g)), brand: { '@type': 'Brand', name: c.make }, manufacturer: { '@type': 'Organization', name: c.make },
     model: c.model, vehicleConfiguration: c.trim ?? undefined, ...(c.year ? { vehicleModelDate: String(c.year) } : {}), bodyType: c.body_style ?? undefined, color: c.colour ?? undefined,
     fuelType: FUEL_LABEL[c.fuel] ?? c.fuel, vehicleTransmission: c.transmission ?? undefined,
     ...(drive && DRIVE[drive] ? { driveWheelConfiguration: `https://schema.org/${DRIVE[drive]}` } : {}),
@@ -175,7 +173,7 @@ export default async function CarPage({ params }: Params) {
   return (
     <div className="p-car" data-page="car">
       <RememberCar slug={c.slug} />
-      <JsonLd graph={[breadcrumbLd(trail, c.canonical_path), ld, ...photoObjects(c.photos, { abs, pageUrl: url, title: [c.year, name(c), c.trim].filter(Boolean).join(' '), city: s.city, brand: s.brand_name, businessId: `${siteUrl()}/#business`, year: new Date().getUTCFullYear() }), faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })))]} />
+      <JsonLd graph={[breadcrumbLd(trail, c.canonical_path), ld, ...photoObjects(c.photos, { abs: absPhoto, pageUrl: url, title: [c.year, name(c), c.trim].filter(Boolean).join(' '), city: s.city, brand: s.brand_name, businessId: `${siteUrl()}/#business`, year: new Date().getUTCFullYear() }), faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })))]} />
       <section className="car-top on-dark">
         <div className="wrap car-top__crumbs"><Crumbs trail={trail} /></div>
         <div className="car-top__grid">
@@ -239,7 +237,7 @@ export default async function CarPage({ params }: Params) {
             <Suspense fallback={<section className="car-sec"><h2 className="d2">Dates and price</h2><div className="skeleton sk-img" /></section>}>
               <CarBooking vehicleId={c.vehicle_id} slug={c.slug} name={name(c)} deliveryFee={c.delivery_fee_cents} pickupFee={c.pickup_fee_cents}
                 rates={{ daily: c.daily_rate_cents, weekend: c.weekend_rate_cents, weekly: c.weekly_rate_cents, monthly: c.monthly_rate_cents, multi: c.multi_day_rate_cents ?? null }}
-                maxDays={f.max_rental_days} noticeMinutes={f.booking_min_notice_minutes} tokens={tokens} allowsYoung={c.allows_18_to_20} isSample={!!c.is_sample} instantBook={c.instant_book === true} gate={f.phone_gate ?? null} />
+                maxDays={f.max_rental_days} noticeMinutes={f.booking_min_notice_minutes} tokens={tokens} allowsYoung={c.allows_18_to_20} cls={c.class} examples={fleet.filter((x) => x.is_sample).map((x) => x.slug)} isSample={!!c.is_sample} instantBook={c.instant_book === true} gate={f.phone_gate ?? null} />
             </Suspense>
             </div>
           )}

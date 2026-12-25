@@ -16,9 +16,11 @@ type One = GeneralInvoiceIn & { id: string; invoice_number: string | null; statu
 
 export async function GeneralInvoices({ userId, aal, base, sp }: { userId: string; aal?: 'aal1' | 'aal2' | null; base: string; sp: Record<string, string | undefined> }) {
   const filter = { booking: sp.booking ?? '', claim: sp.claim ?? '', vehicle_id: sp.car ?? '', owner_id: sp.owner ?? '' };
-  const [l, cars, one] = await Promise.all([door<L>(userId, 'ops_read', 'invoices', filter, aal),
+  const [l, cars, one, renter] = await Promise.all([door<L>(userId, 'ops_read', 'invoices', filter, aal),
     door<Array<{ id: string; name: string }>>(userId, 'ops_read', 'profit_cars', {}, aal).catch(() => []),
-    sp.invoice ? door<One>(userId, 'ops_read', 'invoices', { id: sp.invoice }, aal).catch(() => null) : null]);
+    sp.invoice ? door<One>(userId, 'ops_read', 'invoices', { id: sp.invoice }, aal).catch(() => null) : null,
+    // 7526 (REQ-1346): an invoice for a booking opens with its renter's name and email, whatever the booking's status
+    sp.booking && !sp.invoice ? door<{ to_name?: string; to_email?: string; to_phone?: string } | null>(userId, 'ops_read', 'invoice_for', { booking: sp.booking }, aal).catch(() => null) : null]);
   const refresh = [base.split('?')[0]!];
   const link = (q: string) => `${base}${base.includes('?') ? '&' : '?'}${q}`;
   const payUrl = one?.invoice_number && one.status === 'sent' ? `${siteUrl()}/pay/invoice/${one.view_token}` : null;
@@ -40,7 +42,7 @@ export async function GeneralInvoices({ userId, aal, base, sp }: { userId: strin
           { key: 'reference', label: 'Reference' }, { key: 'voided_at', label: '', render: (r) => (r.voided_at ? 'Voided' : r.method === 'card' ? '' : <Act ops action="partner_invoice_pay" payload={{ id: one.id, void_payment: r.id }} label="Void" confirm="Void this payment?" refresh={refresh} />) }]} />}
         {one.status === 'draft' && <InvoiceBuilder inv={one} base={base} cars={cars} />}
         <p><Link prefetch={false} className="link" href={base}>All invoices</Link></p>
-      </Card> : <Card title="New invoice" testId="gi-new"><InvoiceBuilder base={base} cars={cars} preset={{ booking: sp.booking, claim: sp.claim, vehicle_id: sp.car }} /></Card>}
+      </Card> : <Card title="New invoice" testId="gi-new"><InvoiceBuilder base={base} cars={cars} preset={{ ...renter, booking: sp.booking, claim: sp.claim, vehicle_id: sp.car }} /></Card>}
       <Card title="Invoices to anyone"><Table rows={l.rows} empty="No invoices yet." cols={[
         { key: 'invoice_number', label: 'Invoice', render: (r) => <Link prefetch={false} className="link" href={link(`invoice=${String(r.id)}`)}>{String(r.invoice_number ?? 'Draft')}</Link> },
         { key: 'to_name', label: 'For' }, { key: 'booking_number', label: 'Booking' }, { key: 'claim_number', label: 'Claim' },

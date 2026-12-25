@@ -22,12 +22,12 @@ export default async function BugReport({ params, searchParams }: { params: Prom
     {sp.error ? <p className="err" role="alert">{sp.error}</p> : sp.saved ? <p className="ok" role="status">Saved.</p> : null}
     <Card title="Triage" testId="bug-triage">
       <form action={updateBugReport.bind(null, r.id)} className="stack">
-        <label className="field ad-field"><span>Status</span>
+        <label className="field adm-field"><span>Status</span>
           <select className="input" name="status" defaultValue={r.status} data-testid="bug-status">
             {Object.entries(STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select></label>
-        <label className="field ad-field"><span>Fixed in (release)</span><input className="input" name="fixed_in" maxLength={40} defaultValue={r.fixed_in ?? ''} placeholder="r37" /></label>
-        <label className="field ad-field ad-field--wide"><span>Add a note</span><textarea className="input ad-textarea" name="note" rows={2} maxLength={2000} /></label>
+        <label className="field adm-field"><span>Fixed in (release)</span><input className="input" name="fixed_in" maxLength={40} defaultValue={r.fixed_in ?? ''} placeholder="r37" /></label>
+        <label className="field adm-field adm-field--wide"><span>Add a note</span><textarea className="input adm-textarea" name="note" rows={2} maxLength={2000} /></label>
         <p><button type="submit" className="btn btn--sm btn--primary" data-testid="bug-save">Save</button></p>
       </form>
     </Card>

@@ -12,5 +12,5 @@ export function WideRow({ children, label }: { children: ReactNode; label: strin
     el.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     el.querySelector<HTMLElement>('canvas[tabindex], button')?.focus({ preventScroll: true });
   }, []);
-  return <li ref={ref} className="ad-photos__wide" aria-label={label} data-testid="photo-editor-row">{children}</li>;
+  return <li ref={ref} className="adm-photos__wide" aria-label={label} data-testid="photo-editor-row">{children}</li>;
 }

@@ -52,26 +52,26 @@ export function RepairCostForm({ vehicleId, claimId, partners, claims, cars, edi
     <button className={`btn ${edit ? 'btn--ghost' : 'btn--primary'} btn--sm`} type="button" onClick={() => setOpen(true)} data-testid={`rc-open-${id}`}>{edit ? 'Change' : 'Add a repair cost'}</button>
     {msg?.ok && <span className="small" role="status">{msg.text}</span>}</span>);
   return (
-    <form className="stack ad-form" data-testid={`rc-form-${id}`} onSubmit={(e) => { e.preventDefault(); save(); }}>
-      <div className="ad-fields">
-        {cars && cars.length > 0 && !vehicleId && <div className="field ad-field"><CarPicker id={`rc-${id}-car`} value={f.vehicle_id} onChange={set('vehicle_id')} required={!f.claim_id} placeholder="Choose" cars={cars.map((c) => ({ id: c.id, label: c.name }))} /></div>}
-        <div className="field ad-field"><label className="label" htmlFor={`rc-${id}-d`}>Date (empty: today)</label><DateInput className="input" id={`rc-${id}-d`} type="date" value={f.spent_on} onChange={(e) => set('spent_on')(e.target.value)} /></div>
-        <div className="field ad-field"><label className="label" htmlFor={`rc-${id}-p`}>Shop (a partner)</label>
+    <form className="stack adm-form" data-testid={`rc-form-${id}`} onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <div className="adm-fields">
+        {cars && cars.length > 0 && !vehicleId && <div className="field adm-field"><CarPicker id={`rc-${id}-car`} value={f.vehicle_id} onChange={set('vehicle_id')} required={!f.claim_id} placeholder="Choose" cars={cars.map((c) => ({ id: c.id, label: c.name }))} /></div>}
+        <div className="field adm-field"><label className="label" htmlFor={`rc-${id}-d`}>Date (empty: today)</label><DateInput className="input" id={`rc-${id}-d`} type="date" value={f.spent_on} onChange={(e) => set('spent_on')(e.target.value)} /></div>
+        <div className="field adm-field"><label className="label" htmlFor={`rc-${id}-p`}>Shop (a partner)</label>
           <select className="select" id={`rc-${id}-p`} value={f.vendor_partner_id} onChange={(e) => set('vendor_partner_id')(e.target.value)}>
             <option value="">Another vendor (type it)</option>{partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-        {!f.vendor_partner_id && <div className="field ad-field"><label className="label" htmlFor={`rc-${id}-v`}>Vendor</label><input className="input" id={`rc-${id}-v`} value={f.vendor_name} onChange={(e) => set('vendor_name')(e.target.value)} data-testid="rc-vendor" /></div>}
-        <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`rc-${id}-w`}>What was done</label><input className="input" id={`rc-${id}-w`} required value={f.description} onChange={(e) => set('description')(e.target.value)} data-testid="rc-description" /></div>
-        <div className="field ad-field"><label className="label" htmlFor={`rc-${id}-a`}>Amount before tax ($)</label><input className="input" id={`rc-${id}-a`} inputMode="decimal" required value={f.amount} onChange={(e) => set('amount')(e.target.value)} data-testid="rc-amount" /></div>
-        <div className="field ad-field"><label className="label" htmlFor={`rc-${id}-t`}>Tax ($)</label><input className="input" id={`rc-${id}-t`} inputMode="decimal" value={f.tax} onChange={(e) => set('tax')(e.target.value)} /></div>
-        <div className="field ad-field"><label className="label" htmlFor={`rc-${id}-b`}>Paid by</label>
+        {!f.vendor_partner_id && <div className="field adm-field"><label className="label" htmlFor={`rc-${id}-v`}>Vendor</label><input className="input" id={`rc-${id}-v`} value={f.vendor_name} onChange={(e) => set('vendor_name')(e.target.value)} data-testid="rc-vendor" /></div>}
+        <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`rc-${id}-w`}>What was done</label><input className="input" id={`rc-${id}-w`} required value={f.description} onChange={(e) => set('description')(e.target.value)} data-testid="rc-description" /></div>
+        <div className="field adm-field"><label className="label" htmlFor={`rc-${id}-a`}>Amount before tax ($)</label><input className="input" id={`rc-${id}-a`} inputMode="decimal" required value={f.amount} onChange={(e) => set('amount')(e.target.value)} data-testid="rc-amount" /></div>
+        <div className="field adm-field"><label className="label" htmlFor={`rc-${id}-t`}>Tax ($)</label><input className="input" id={`rc-${id}-t`} inputMode="decimal" value={f.tax} onChange={(e) => set('tax')(e.target.value)} /></div>
+        <div className="field adm-field"><label className="label" htmlFor={`rc-${id}-b`}>Paid by</label>
           <select className="select" id={`rc-${id}-b`} value={f.paid_by} onChange={(e) => set('paid_by')(e.target.value)} data-testid="rc-paid-by">{PAID_BY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
         {/* 0640: on a fleet lease car, the cost type bills the party its Upkeep Table names (the supplier's: off its lease payments) */}
-        <div className="field ad-field"><label className="label" htmlFor={`rc-${id}-k`}>Upkeep type (fleet lease cars)</label>
+        <div className="field adm-field"><label className="label" htmlFor={`rc-${id}-k`}>Upkeep type (fleet lease cars)</label>
           <select className="select" id={`rc-${id}-k`} value={f.cost_type} onChange={(e) => set('cost_type')(e.target.value)} data-testid="rc-cost-type">
             <option value="">Not an upkeep cost</option>{UPKEEP.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-        {claims && claims.length > 0 && !claimId && <div className="field ad-field"><label className="label" htmlFor={`rc-${id}-c`}>Claim</label>
+        {claims && claims.length > 0 && !claimId && <div className="field adm-field"><label className="label" htmlFor={`rc-${id}-c`}>Claim</label>
           <select className="select" id={`rc-${id}-c`} value={f.claim_id} onChange={(e) => set('claim_id')(e.target.value)}><option value="">None</option>{claims.map((c) => <option key={c.id} value={c.id}>{c.claim_number}</option>)}</select></div>}
-        <div className="field ad-field"><label className="label" htmlFor={`rc-${id}-r`}>Receipt (photo or PDF){edit?.receipt ? ': a new one replaces it' : ''}</label>
+        <div className="field adm-field"><label className="label" htmlFor={`rc-${id}-r`}>Receipt (photo or PDF){edit?.receipt ? ': a new one replaces it' : ''}</label>
           <input className="input" id={`rc-${id}-r`} type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
       </div>
       {msg && !msg.ok && <p className="alert alert--error" role="alert"><span>{msg.text}</span></p>}

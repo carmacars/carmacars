@@ -59,6 +59,15 @@ test('the General Admin agent cannot confirm, use the browser, or leave the conn
   assert.equal(roles.admin.browser, false);
   for (const t of ['add_expense', 'resend_agreement', 'update_owner']) assert.ok(!roles.admin.write.includes(t), `admin must not write with ${t}`);
 });
+test('REQ-1174: only the Sales agent has add_rental, and it reads the renter and the calendar first', async () => {
+  const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
+  assert.deepEqual(Object.keys(roles).filter((r) => roles[r].write.includes('add_rental')), ['sales']);
+  assert.deepEqual(Object.keys(roles).filter((r) => roles[r].write.includes('record_past_trip')), []);
+  const g = (await import('./guardrails.mjs')).runGuard('sales');
+  assert.match(g('mcp__carmacars__add_rental', {}) ?? '', /list_bookings.*car_calendar/);
+  g('mcp__carmacars__list_bookings', {}); g('mcp__carmacars__car_calendar', {});
+  assert.equal(g('mcp__carmacars__add_rental', {}), null);
+});
 test('the runner passes the guard to the SDK as a PreToolUse hook', () => {
   assert.match(readFileSync(new URL('./sdk-runner.mjs', import.meta.url), 'utf8'), /PreToolUse[\s\S]*permissionDecision: 'deny'/);
   assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /guard: runGuard\(role\)/);
@@ -184,4 +193,25 @@ test('REQ-1276: the log names no customer (it is read in a public CI run), and o
   for (const line of src.split('\n').filter((l) => /\blog\(/.test(l))) assert.doesNotMatch(line.split('//')[0], /item\.(title|detail)|\.summary|\bwhy\b/, line.trim());
   const sh = readFileSync(new URL('../scripts/deploy/agents.sh', import.meta.url), 'utf8').split('\n').filter((l) => l.includes('sk-ant-(hidden)'));
   assert.ok(sh.length > 0 && sh.every((l) => l.includes('takes')));
+});
+
+test('REQ-1330: a key made for one role leaves the keys of the other roles as they are, and prints none', async () => {
+  const { mkdtempSync, writeFileSync, chmodSync, rmSync } = await import('node:fs');
+  const { execFileSync } = await import('node:child_process');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'keys-'));
+  try {
+    // stands in for psql: answers the Admin's id, and keeps what it was asked
+    writeFileSync(join(dir, 'psql'), `#!/bin/sh\necho "$@" >> ${dir}/asked\ncat > /dev/null\necho 00000000-0000-4000-8000-000000000001\n`);
+    chmodSync(join(dir, 'psql'), 0o755);
+    writeFileSync(join(dir, 'agents.env'), 'CARMA_SITE=https://x.test\nCARMA_KEY_CS=old-cs\nCARMA_KEY_FLEET=old-fleet\nCARMA_KEY_FIELD=old-field\n');
+    const out = execFileSync('bash', [new URL('../infra/vps/agents/make-keys.sh', import.meta.url).pathname], { env: { ...process.env, APP: dir, ROLES: 'field', PSQL: join(dir, 'psql') }, encoding: 'utf8' });
+    const env = readFileSync(join(dir, 'agents.env'), 'utf8');
+    assert.match(env, /^CARMA_KEY_CS=old-cs$/m); assert.match(env, /^CARMA_KEY_FLEET=old-fleet$/m);
+    assert.match(env, /^CARMA_KEY_FIELD=cc_live_\S{40,}$/m); assert.doesNotMatch(env, /old-field/);
+    const asked = readFileSync(join(dir, 'asked'), 'utf8');
+    assert.match(asked, /h=\{"field":\{"hash"/); assert.doesNotMatch(asked, /"cs"|"fleet"/, 'the database is asked for this role only');
+    assert.doesNotMatch(out + asked, /cc_live_\S{20,}/, 'no key is printed or sent');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

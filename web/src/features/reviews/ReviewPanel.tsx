@@ -33,7 +33,7 @@ export async function ReviewPanel({ booking, userId, aal, refresh }: { booking: 
   const P = { booking: r.booking_number };
   return (
     <Card title="Review requests" testId="review-panel" tone={r.held ? 'warn' : undefined}
-      aside={<span className="ad-actions">
+      aside={<span className="adm-actions">
         {r.may_ask && r.enabled && r.booking_status !== 'confirmed' && r.consent && (
           <Act ops action="review_ask_now" payload={P} label={r.held ? 'Ask anyway' : 'Ask for a review'} testId="review-ask-now" refresh={refresh}
             confirm={r.held ? 'Charges are still open on this booking. Ask the renter for a review anyway?' : `The review request goes now by email and text (from ${s.from_hour}:00 to ${s.until_hour}:00 Toronto time; later, at ${s.from_hour}:00).`}
@@ -46,10 +46,10 @@ export async function ReviewPanel({ booking, userId, aal, refresh }: { booking: 
       <div className="stack">
         {!r.enabled && <p className="small muted">Review requests are off (Admin, Settings, Reviews).</p>}
         {stopped && <p data-testid="review-stopped"><b>Stopped:</b> {STOP_LABEL[r.stop_reason ?? ''] ?? r.stop_reason}{r.stopped_at ? `, ${t(r.stopped_at)}` : ''}.</p>}
-        {r.held && <p className="ad-late" data-testid="review-held"><b>On hold</b> while charges are open: {holdLine(r.hold_items) || 'charges open'}. It goes by itself once they are settled or waived.</p>}
+        {r.held && <p className="adm-late" data-testid="review-held"><b>On hold</b> while charges are open: {holdLine(r.hold_items) || 'charges open'}. It goes by itself once they are settled or waived.</p>}
         {!r.consent && <p className="small" data-testid="review-no-consent">The renter unsubscribed from these messages: no review requests.</p>}
         {r.manual_pending && <p className="small">Asked by staff: goes at {r.next_at ? t(r.next_at) : `${s.from_hour}:00`}.</p>}
-        <ol className="ad-timeline" data-testid="review-steps">
+        <ol className="adm-timeline" data-testid="review-steps">
           {plan.map((p) => (
             <li key={p.step}><time>{p.sentAt ? t(p.sentAt.toISOString()) : ''}</time>
               <span><b>{STEP_LABEL[p.step]}</b>{' '}

@@ -69,22 +69,22 @@ export function TollImport() {
   return (
     <div className="stack" data-testid="toll-import" data-guide="toll-import">
       <p className="small muted">To check each row beside the file before it is imported, use <Link prefetch={false} className="link" href={`${base}/tolls/read`}>Read a notice</Link>: it takes a CSV, a PDF or a scan.</p>
-      <section className="pt-card ad-card ad-form" aria-labelledby="ti-1"><h2 className="d4" id="ti-1">1. The statement</h2>
-        <div className="ad-fields">
-          <div className="field ad-field"><label className="label" htmlFor="ti-op">Operator</label><input className="input" id="ti-op" value={operator} onChange={(e) => setOperator(e.target.value)} /></div>
-          <div className="field ad-field"><label className="label" htmlFor="ti-k">Kind</label><select className="select" id="ti-k" value={kind} onChange={(e) => setKind(e.target.value)}><option value="toll_invoice">Toll statement</option><option value="ticket">Tickets</option><option value="camera_offence">Camera offences</option><option value="parking">Parking</option></select></div>
-          <div className="field ad-field"><label className="label" htmlFor="ti-sn">Statement number</label><input className="input" id="ti-sn" value={statement} onChange={(e) => setStatement(e.target.value)} /></div>
-          <div className="field ad-field"><label className="label" htmlFor="ti-t">Statement total ($, to check)</label><input className="input" id="ti-t" inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} /></div>
-          <div className="field ad-field ad-field--wide"><label className="label" htmlFor="ti-doc">The statement itself (PDF), attached to every notice so the renter can be charged</label>
+      <section className="pt-card adm-card adm-form" aria-labelledby="ti-1"><h2 className="d4" id="ti-1">1. The statement</h2>
+        <div className="adm-fields">
+          <div className="field adm-field"><label className="label" htmlFor="ti-op">Operator</label><input className="input" id="ti-op" value={operator} onChange={(e) => setOperator(e.target.value)} /></div>
+          <div className="field adm-field"><label className="label" htmlFor="ti-k">Kind</label><select className="select" id="ti-k" value={kind} onChange={(e) => setKind(e.target.value)}><option value="toll_invoice">Toll statement</option><option value="ticket">Tickets</option><option value="camera_offence">Camera offences</option><option value="parking">Parking</option></select></div>
+          <div className="field adm-field"><label className="label" htmlFor="ti-sn">Statement number</label><input className="input" id="ti-sn" value={statement} onChange={(e) => setStatement(e.target.value)} /></div>
+          <div className="field adm-field"><label className="label" htmlFor="ti-t">Statement total ($, to check)</label><input className="input" id="ti-t" inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} /></div>
+          <div className="field adm-field adm-field--wide"><label className="label" htmlFor="ti-doc">The statement itself (PDF), attached to every notice so the renter can be charged</label>
             <input className="input" id="ti-doc" type="file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const fd = new FormData(); fd.set('file', f); fd.set('kind', 'toll_ticket_notice'); fd.set('title', `${operator} statement ${statement}`.trim());
               start(async () => { const r = await uploadAdminDocument(fd); if (r.ok) setDoc({ id: r.data.id, name: f.name }); else setErr(r.message); }); }} />
             {doc && <span className="small" role="status">Attached: {doc.name}</span>}</div>
-          <div className="field ad-field ad-field--wide"><label className="label" htmlFor="ti-f">CSV file</label><input className="input" id="ti-f" type="file" accept=".csv,text/csv" onChange={async (e) => { const f = e.target.files?.[0]; if (f) await load(await f.text()); }} /></div>
+          <div className="field adm-field adm-field--wide"><label className="label" htmlFor="ti-f">CSV file</label><input className="input" id="ti-f" type="file" accept=".csv,text/csv" onChange={async (e) => { const f = e.target.files?.[0]; if (f) await load(await f.text()); }} /></div>
         </div>
       </section>
       {header.length > 0 && (
-        <section className="pt-card ad-card ad-form" aria-labelledby="ti-2"><h2 className="d4" id="ti-2">2. Columns {profile ? <span className="ad-b ad-b--dark">saved profile applied</span> : null}</h2>
-          <div className="ad-mapping">{header.map((h, i) => (
+        <section className="pt-card adm-card adm-form" aria-labelledby="ti-2"><h2 className="d4" id="ti-2">2. Columns {profile ? <span className="adm-b adm-b--dark">saved profile applied</span> : null}</h2>
+          <div className="adm-mapping">{header.map((h, i) => (
             <div key={i} className="field"><label className="label" htmlFor={`ti-c${i}`}>{h || `Column ${i + 1}`}</label>
               <select className="select" id={`ti-c${i}`} value={map[String(i)] ?? ''} onChange={(e) => setMap({ ...map, [String(i)]: e.target.value })}><option value="">Not used</option>{TARGETS.map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select>
               <span className="small muted">{rows[1]?.[i]}</span></div>))}</div>
@@ -94,7 +94,7 @@ export function TollImport() {
       )}
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
       {res && (
-        <section className="pt-card ad-card" aria-labelledby="ti-3" data-testid="toll-import-result"><h2 className="d4" id="ti-3">3. Result</h2>
+        <section className="pt-card adm-card" aria-labelledby="ti-3" data-testid="toll-import-result"><h2 className="d4" id="ti-3">3. Result</h2>
           <p>{res.imported} imported, {res.duplicates} duplicates, {res.invalid} not imported. Rows total {money(res.rows_total_cents, { cents: true })}{res.difference_cents ? `, ${money(res.difference_cents, { cents: true })} different from the statement total` : ''}.</p>
           {res.matched && <p className="small">Matched: {Object.entries(res.matched).map(([k, v]) => `${k.replace(/_/g, ' ')} ${v}`).join(', ')}.</p>}
           <ul className="small">{res.results.filter((r) => r.result !== 'imported').map((r) => <li key={r.row_no}>Row {r.row_no}: {r.result}{r.reason ? `, ${r.reason}` : ''}</li>)}</ul>

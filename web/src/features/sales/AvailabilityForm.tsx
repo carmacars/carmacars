@@ -33,7 +33,7 @@ export function AvailabilityForm({ week, next, today }: { week: WeekBlocks; next
   return (
     <div className="stack" data-testid="availability">
       <h3 className="va-duty-h" id={`${id}-h`}>My availability</h3>
-      <div className="ad-filters" role="group" aria-labelledby={`${id}-h`}>
+      <div className="adm-filters" role="group" aria-labelledby={`${id}-h`}>
         <button type="button" className={`btn btn--sm ${which === 'this' ? 'btn--primary' : 'btn--ghost'}`} aria-pressed={which === 'this'} onClick={() => pick('this')}>{week.label}</button>
         <button type="button" className={`btn btn--sm ${which === 'next' ? 'btn--primary' : 'btn--ghost'}`} aria-pressed={which === 'next'} onClick={() => pick('next')} data-testid="availability-next">{next.label}</button>
       </div>
@@ -49,7 +49,7 @@ export function AvailabilityForm({ week, next, today }: { week: WeekBlocks; next
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => setRows((x) => x.filter((_, j) => j !== i))} aria-label={`Remove the block on ${DAY(r.day)}`}>Remove</button>
           </li>))}
       </ul>
-      <div className="ad-actions">
+      <div className="adm-actions">
         <><button type="button" className="btn btn--ghost btn--sm" disabled={days.length === 0} data-testid="availability-add"
           onClick={() => setRows((x) => [...x, { day: days.find((d) => [4, 5, 6, 0].includes(new Date(`${d}T12:00:00Z`).getUTCDay())) ?? days[0]!, from: '12:00', to: '18:00' }])} aria-describedby="why-availabilityform-52">Add a block</button><WhyDisabled id="why-availabilityform-52" why={((days.length === 0)) ? 'No day is left in this week: use the next week' : null} /></>
         <button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={save} data-testid="availability-save">{pending ? 'Saving' : 'Save the week'}</button>

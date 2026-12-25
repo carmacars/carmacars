@@ -33,7 +33,7 @@ export function PayoutBoard({ data, base, sp, admin }: { data: PayoutBoardData; 
       { k: 'Approved, Airwallex sending', v: String(going.length), sub: sum(going), href: `${base}&status=sent` },
       { k: 'Failed', v: String(rows.filter((r) => r.status === 'failed').length), href: `${base}&status=failed`, warn: rows.some((r) => r.status === 'failed') },
       { k: 'Paid', v: String(rows.filter((r) => r.status === 'paid').length), href: `${base}&status=paid` }]} />
-    {admin && <div className="ad-actions">
+    {admin && <div className="adm-actions">
       <Act action="payouts_build" label="Build the payout run now" refresh={R} done="Built." testId="payouts-build" />
       <Act action="payouts_switch" payload={{ on: !data.on }} label={data.on ? 'Turn Airwallex payouts off' : 'Turn Airwallex payouts on'} variant="quiet" refresh={R}
         confirm={data.on ? 'Approved payouts stop going out until you turn this on again.' : 'Approved payouts go out through Airwallex within 5 minutes.'} testId="payouts-switch" />
@@ -50,7 +50,7 @@ export function PayoutBoard({ data, base, sp, admin }: { data: PayoutBoardData; 
         { key: 'call_approved_at', label: 'Approved in the call', render: (r) => r.call_approved_at ? `${t(r.call_approved_at)}${r.call_approved_by ? `, ${r.call_approved_by}` : ''}` : '' },
         { key: 'reference', label: 'Reference', render: (r) => r.reference ?? r.awx_error ?? r.failure_reason ?? '' },
         { key: 'paid_at', label: 'Paid', render: (r) => t(r.paid_at) },
-        ...(admin ? [{ key: 'act', label: 'Actions', render: (r: PayoutRow) => <span className="ad-actions">
+        ...(admin ? [{ key: 'act', label: 'Actions', render: (r: PayoutRow) => <span className="adm-actions">
           {waiting(r) && data.call_open && <Act action="payout_approve" payload={{ id: r.id }} label={r.approved_by && !r.call_approved_at && r.status === 'pending_approval' ? 'Second approval' : 'Approve'} variant="primary" refresh={R}
             confirm={r.bank_last4 ? `Airwallex sends ${$(r.amount_cents)} to the account ending ${r.bank_last4} within 5 minutes.` : 'No bank account is verified: the payee is asked for one, or pay it by hand and record it.'} />}
           {['approved', 'sent'].includes(r.status) && !r.awx_sending && !(data.on && r.bank_last4 && r.call_approved_at) && <Act action="payout_paid" payload={{ id: r.id }} label="Record paid by hand" refresh={R} fields={[{ name: 'reference', label: 'Transfer reference', required: true }, { name: 'paid_at', label: 'Sent', type: 'datetime', value: new Date().toISOString() }]} />}

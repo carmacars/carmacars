@@ -27,7 +27,7 @@ type Billing = { insurer: { id: string; name: string; is_active: boolean; billin
   fee_codes?: Array<{ code: string; label: string }>; by_car?: Array<Sum & { vehicle_id: string; vehicle: string; class_code: string }>;
   by_adjuster?: Array<Sum & { adjuster_id: string | null; adjuster: string }>; class_charges?: Record<string, Sum>;
   booking_charges?: Record<string, { adjuster: string | null; vehicle: string; fees: Record<string, number>; rental_cents: number; hst_cents: number; share_cents: number }>;
-  adjusters?: Array<{ id: string; name: string | null; email: string | null; phone: string | null; notes: string | null; is_active: boolean; bookings: number }>;
+  adjusters?: Array<{ id: string; name: string | null; email: string | null; phone: string | null; phone2?: string | null; notes: string | null; is_active: boolean; bookings: number }>;
   // 7262 (REQ-1207): every authorization of the period, by class and vehicle authorized
   authorizations?: Auth[];
   // 7362 (REQ-1264 to 1267): the profile timeline (calls, texts, emails, authorizations, approvals, payments, notes) and the rates each adjuster authorized, by class
@@ -39,9 +39,9 @@ type Billing = { insurer: { id: string; name: string; is_active: boolean; billin
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 type Sum = R & { bookings: number; days: number; average_rate_cents: number | null; rental_cents: number; fees_cents: number; fees: Record<string, number>; hst_cents: number;
   share_cents: number; billed_cents: number; paid_cents: number; outstanding_cents: number };
-const adjusterFields = (a?: { name: string | null; email: string | null; phone: string | null; notes: string | null; is_active?: boolean }) => [
+const adjusterFields = (a?: { name: string | null; email: string | null; phone: string | null; phone2?: string | null; notes: string | null; is_active?: boolean }) => [
   { name: 'name', label: 'Name', type: 'text' as const, value: a?.name ?? '' }, { name: 'email', label: 'Email (invoices go here)', type: 'email' as const, value: a?.email ?? '' },
-  { name: 'phone', label: 'Phone', type: 'tel' as const, value: a?.phone ?? '' }, { name: 'notes', label: 'Notes', type: 'textarea' as const, value: a?.notes ?? '' },
+  { name: 'phone', label: 'Phone', type: 'tel' as const, value: a?.phone ?? '' }, ...(a ? [{ name: 'phone2', label: 'Second phone', type: 'tel' as const, value: a.phone2 ?? '' }] : []), { name: 'notes', label: 'Notes', type: 'textarea' as const, value: a?.notes ?? '' },
   ...(a ? [{ name: 'is_active', label: 'Active', type: 'bool' as const, value: a.is_active ?? true }] : [])];
 
 // One insurer (migration 0163): its rate for each class with the history of every change, and what it was billed, paid and
@@ -65,7 +65,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
       <a className="btn btn--ghost btn--sm" href={`${base}/export${qs ? `?${qs}` : ''}`} data-testid="ir-csv" download>Download CSV</a>
       <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/settings/insurers">Contacts</Link>
     </PageHead>
-    <GetForm className="row ad-filters" action={base} aria-label="Period" data-testid="ir-period">
+    <GetForm className="row adm-filters" action={base} aria-label="Period" data-testid="ir-period">
       <QuickRange base={base} from={from || null} to={to || null} today={torontoToday()} customId="ir-from" label="Picked up" />
       <DateRangePicker id="ir-from" label="Picked up" from={from} to={to} quick={false} />
       <button className="btn btn--ghost btn--sm" type="submit">Show</button>{(from || to) && <Link prefetch={false} className="link small" href={base}>All time</Link>}
@@ -84,7 +84,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
         cols={[{ key: 'label', label: 'Class' },
           { key: 'rate', label: 'Rate today', render: (c) => { const r = current(c.code); return r && r.daily_rate_cents != null ? <span data-testid={`ir-rate-${c.code}`}>{rateLine(r)}</span> : <span className="muted">none</span>; } },
           { key: 'taxes', label: 'Taxes note', className: 'wrap', render: (c) => current(c.code)?.taxes_note ?? '' },
-          { key: 'act', label: '', render: (c) => { const r = current(c.code); return <span className="ad-actions">
+          { key: 'act', label: '', render: (c) => { const r = current(c.code); return <span className="adm-actions">
             <Act action="insurer_rate_set" payload={{ insurer_id: x.insurer.id, class_code: c.code }} label={r?.daily_rate_cents != null ? 'Change' : 'Set'} variant="quiet" title={`${x.insurer.name}: ${c.label}`}
               fields={rateFields(r?.daily_rate_cents != null ? r : null, x.today)} refresh={R} testId={`ir-page-set-${c.code}`} done="Rate saved. The earlier rate stays in the history." submitLabel="Save the rate" />
             {r?.daily_rate_cents != null && <Act action="insurer_rate_set" payload={{ insurer_id: x.insurer.id, class_code: c.code, remove: true }} label="End" variant="quiet" title={`${x.insurer.name}: no ${c.label} rate`}
@@ -132,7 +132,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
     <Card title={`Adjusters (${(x.adjusters ?? []).length})`} testId="ir-adjusters" aside={<Act action="insurer_adjuster_save" payload={{ insurer_id: x.insurer.id }} label="Add an adjuster" variant="quiet" testId="ir-adjuster-add" refresh={R} done="Adjuster saved." fields={adjusterFields()} />}>
       <p className="small">Each adjuster is saved from the bookings too (typed on Add a rental or the booking&apos;s insurance claim card), matched by email, else by name.</p>
       <Table<NonNullable<Billing['adjusters']>[number] & R> rows={(x.adjusters ?? []) as Array<NonNullable<Billing['adjusters']>[number] & R>} rowKey={(a) => a.id} empty="No adjuster yet."
-        cols={[{ key: 'name', label: 'Name', render: (a) => `${a.name ?? ''}${a.is_active ? '' : ' (inactive)'}` }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone' },
+        cols={[{ key: 'name', label: 'Name', render: (a) => `${a.name ?? ''}${a.is_active ? '' : ' (inactive)'}` }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone', render: (a) => [a.phone, a.phone2].filter(Boolean).join(', ') },
           { key: 'bookings', label: 'Bookings', num: true }, { key: 'notes', label: 'Notes', className: 'wrap' },
           { key: 'act', label: '', render: (a) => <Act action="insurer_adjuster_save" payload={{ id: a.id }} label="Change" variant="quiet" refresh={R} done="Saved." testId={`ir-adjuster-edit-${a.id}`} fields={adjusterFields(a)} /> }]} />
     </Card>
@@ -158,7 +158,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
           { key: 'pickup_at', label: 'Dates', render: (r) => `${d(r.pickup_at)} to ${d(r.return_at)}` },
           { key: 'days', label: 'Days authorized / used', render: (r) => `${r.days_authorized ?? ''} / ${r.days_used ?? ''}` },
           { key: 'daily_rate_cents', label: 'Daily rate', render: (r) => <span>{r.daily_rate_cents == null ? 'none' : $(r.daily_rate_cents)} <span className="small muted">{rateSource(r.rate_source)}</span>
-            {r.sheet_rate_cents != null && r.daily_rate_cents !== r.sheet_rate_cents ? <span className="small"> <span className="ad-flag">Sheet {$(r.sheet_rate_cents)}</span>{r.rate_reason ?? ''}</span> : null}</span> },
+            {r.sheet_rate_cents != null && r.daily_rate_cents !== r.sheet_rate_cents ? <span className="small"> <span className="adm-flag">Sheet {$(r.sheet_rate_cents)}</span>{r.rate_reason ?? ''}</span> : null}</span> },
           { key: 'billed_cents', label: 'Billed', num: true, render: (r) => $(r.billed_cents) }, { key: 'paid_cents', label: 'Paid', num: true, render: (r) => $(r.paid_cents) },
           { key: 'outstanding_cents', label: 'Outstanding', num: true, render: (r) => $(r.outstanding_cents) },
           { key: 'days_to_pay', label: 'Days to pay', num: true, render: (r) => r.days_to_pay ?? '' },

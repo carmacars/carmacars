@@ -172,9 +172,9 @@ select test.eq('Quo or a person texted them a moment ago: ours is not sent, the 
   (select (r ->> 'sent') || '/' || (r ->> 'answer') from (select app.inbound_ack('{"channel": "sms", "sender": "+16475550195", "body": "What cars do you have?"}') r) x), 'false/true');
 select test.eq('a code text gets nothing (REQ-814)', app.inbound_ack('{"channel": "sms", "sender": "+16475550196", "body": "482913"}')::text, '{"why": "staff, owner, opted out or a machine", "sent": false, "answer": false}');
 select test.eq('an Interac notice to rent@ gets nothing', app.inbound_ack('{"channel": "email", "sender": "notify@payments.interac.ca", "body": "INTERAC e-Transfer"}') ->> 'why', 'a machine sender');
-select test.pg_do('a2', 'server_inbound_ack', '{"channel": "email", "sender": "PG_Mail@Example.test", "name": "Mary Hawk", "body": "A partnership"}');
+select test.pg_do('a2', 'server_inbound_ack', '{"channel": "email", "sender": "PG_Mail@Pg-Partner.test", "name": "Mary Hawk", "body": "A partnership"}');
 select test.eq('an email to contact@: the confirmation email, "your email"',
-  (test.pgv('a2') ->> 'sent') || '/' || (select max(payload ->> 'what') || '/' || max(payload ->> 'first_name') from notification_outbox where code = 'contact_confirm' and to_address = 'pg_mail@example.test'),
+  (test.pgv('a2') ->> 'sent') || '/' || (select max(payload ->> 'what') || '/' || max(payload ->> 'first_name') from notification_outbox where code = 'contact_confirm' and to_address = 'pg_mail@pg-partner.test'),
   'true/your email/Mary');
 select test.eq('Messenger: the fixed line comes back once a day, with no phone number or address',
   (select (r ->> 'sent') || '/' || ((r ->> 'text') !~ '@' and (r ->> 'text') !~ '[0-9]{3}[ -.]?[0-9]{4}')::text from (select app.inbound_ack('{"channel": "messenger", "sender": "psid-pg-1", "body": "hi do you rent vans"}') r) x)
@@ -195,3 +195,32 @@ insert into chat_messages (conversation_id, sender, body, at) values (test.id('p
 insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'out', 'Hi, it''s CarmaCars', now() + interval '1 minute' from phone_threads where number = '+16475550197';
 select test.eq('any reply (automatic or a person) takes them off the list', (select count(*)::text from app.lead_unanswered(now() + interval '20 minutes') where contact in ('+16475550197', 'pg_chatw@example.test')), '0');
 select test.eq('a short back-and-forth: five automatic answers a day per sender', (select auto_reply_per_sender_day::text from program_settings limit 1), '5');
+-- 7425 (LC-1841): while a chat waits for a person, the site's own answer is kept and the chat goes on waiting; a chat a member of staff took is theirs
+update chat_conversations set token = repeat('7', 64), status = 'waiting', escalated = true, assigned_to = null where id = test.id('pg-chat-w');
+select test.eq('a waiting chat may get a known answer', app.server_chat_visitor_message(repeat('7', 64), 'Can I use a debit card?') ->> 'facts_only', 'true');
+select app.server_chat_ai_reply(repeat('7', 64), '{"body": "a model reply"}');
+select app.server_chat_ai_reply(repeat('7', 64), '{"body": "By card or e-Transfer.", "facts_only": true}');
+select test.eq('only the known answer is kept, and the chat still waits', (select string_agg(m.body, '|') || ' ' || min(c.status::text) from chat_messages m join chat_conversations c on c.id = m.conversation_id
+   where c.id = test.id('pg-chat-w') and m.sender = 'ai' and m.body <> 'We have luxury cars.'), 'By card or e-Transfer. waiting');
+-- 7605 (REQ-1316): "call me" in a chat that already waits: an urgent To do for Sales with the number, once
+select app.server_chat_callback(repeat('7', 64), false);
+select test.eq('a number alone is no callback', (select count(*)::text from tasks where dedupe_key = 'chat-callback:' || test.id('pg-chat-w')), '0');
+select test.eq('asked with no number yet: noted, nothing to dial', app.server_chat_callback(repeat('7', 64)) ->> 'phone', 'false');
+update chat_conversations set phone = '+16475550188' where id = test.id('pg-chat-w');
+select app.server_chat_callback(repeat('7', 64), false), app.server_chat_callback(repeat('7', 64));
+select test.eq('the number arrives: one urgent Sales To do with it, due in 10 minutes, and one alert',
+  (select string_agg(concat_ws('/', t.queue, t.priority, t.detail like '%+16475550188%', t.due_at <= now() + interval '10 minutes',
+     (select count(*) from app_events e where e.code = 'staff_chat_waiting' and e.entity_id = t.related_id and e.dedupe_key like '%:callback:%')), ',')
+     from tasks t where t.dedupe_key = 'chat-callback:' || test.id('pg-chat-w')), 'sales/urgent/t/t/1');
+select app.server_chat_callback(repeat('7', 64)), app.server_chat_callback(repeat('7', 64));
+select test.eq('one number raises 3 a day at most', app.server_chat_callback(repeat('7', 64)) ->> 'raised', 'false');
+select test.eq('only the server may raise it', has_function_privilege('anon', 'public.server_chat_callback(text, boolean, text)', 'execute')::text, 'false');
+update chat_conversations set status = 'human', assigned_to = (select user_id from user_roles where role = 'admin' limit 1) where id = test.id('pg-chat-w');
+select app.server_chat_ai_reply(repeat('7', 64), '{"body": "Not kept.", "facts_only": true}');
+select test.ok('a chat a person took gets no automatic answer', not exists (select 1 from chat_messages where conversation_id = test.id('pg-chat-w') and body = 'Not kept.'));
+insert into chat_messages (conversation_id, sender, body, at, meta) values (test.id('pg-chat-w'), 'visitor', 'Can I get the van tomorrow?', now() + interval '2 minutes', '{}'),
+  (test.id('pg-chat-w'), 'ai', 'By card or e-Transfer.', now() + interval '3 minutes', '{"waiting": true}'), (test.id('pg-chat-w'), 'visitor', 'ok thanks', now() + interval '4 minutes', '{}'),
+  (test.id('pg-chat-w'), 'ai', 'By card or e-Transfer.', now() + interval '5 minutes', '{"waiting": true}');
+select test.ok('the automatic words do not take the chat off the person''s list', (select app.chat_needs_reply(c) from chat_conversations c where c.id = test.id('pg-chat-w')));
+select test.eq('and "ok thanks" does not hide the question before it', (select body from app.lead_unanswered(now() + interval '20 minutes') where entity_id = test.id('pg-chat-w')), 'Can I get the van tomorrow?');
+select test.eq('a closing word is not a lead waiting', (select string_agg(app.message_is_closing(b)::text, ',' order by n) from (values (1, 'Ok'), (2, 'Okay thanks!'), (3, 'ok is it free?'), (4, 'Luxury?')) v(n, b)), 'true,true,false,false');

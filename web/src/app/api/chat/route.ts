@@ -2,9 +2,13 @@ import { after, NextResponse } from 'next/server';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { currentUser } from '@/server/portal/data';
-import { answer, answerFailed, personFirst, staffNote, type VisitorMessageState } from '@/server/chat';
+import { answer, answerFailed, answerWaiting, personFirst, raiseCallback, staffNote, type VisitorMessageState } from '@/server/chat';
+import { escalationFor } from '@/features/chat/guardrails';
+import { contactIn } from '@/features/chat/rules';
 import { pausedNote } from '@/features/chat/reply-path';
 import { chatAutoReplyOn } from '@/server/auto-reply';
+import { env } from '@/lib/env';
+import { clientIp } from '@/lib/security/client-ip';
 import { foreignOrigin } from '@/lib/security/same-origin';
 import { storedPage } from '@/lib/track/shared';
 
@@ -42,6 +46,9 @@ export async function POST(req: Request) {
         if (!text) return NextResponse.json({ ok: false, error: 'empty' }, { status: 400, headers: H });
         const st = (await rpc('server_chat_visitor_message', { p_token: token, p_body: text }, SR)) as unknown as VisitorMessageState;
         if (!st.ok) return NextResponse.json(st, { headers: H });
+        // REQ-1316: "call me" is a To do for Sales at once, whoever has the chat; a number typed after it goes with it
+        const call = escalationFor(text) === 'callback';
+        if (call || contactIn(text).phone) st.on_file = (await raiseCallback(token, call, clientIp((n) => req.headers.get(n), env().APP_ENV !== 'local'))).phone;
         // REQ-668 (5585): the database decides who answers (a person who wrote in the last 15 minutes, an escalation, or
         // the assistant). Program settings > AI auto-replies > chat off: a person answers every chat.
         if (st.ai && !(await chatAutoReplyOn())) {
@@ -53,6 +60,8 @@ export async function POST(req: Request) {
             try { await answer(token, st, text); }
             catch (e) { await answerFailed(token, st, e).catch(() => undefined); }
           });
+        } else if (st.facts_only && (await chatAutoReplyOn())) {
+          after(async () => { await answerWaiting(token, st, text).catch((e: unknown) => console.error('chat waiting answer', e instanceof Error ? e.message : e)); });
         } else if (st.status === 'ai' && st.ai_reason === 'off') {
           await staffNote(token, pausedNote(st.reason ?? 'the AI assistant is turned off'));
           await rpc('server_chat_handoff', { p_token: token, p_reason: st.reason ?? 'the AI assistant is turned off' }, SR);
@@ -74,6 +83,7 @@ export async function POST(req: Request) {
       case 'contact': {
         if (!token) return NextResponse.json({ ok: false, error: 'not_found' }, { status: 400, headers: H });
         const r = await rpc('server_chat_contact', { p_token: token, p: { name: str(b.name, 120), email: str(b.email, 200), phone: str(b.phone, 40), transcript: Boolean(b.transcript) } as unknown as Json }, SR);
+        if (b.phone) await raiseCallback(token, false, clientIp((n) => req.headers.get(n), env().APP_ENV !== 'local'));
         return NextResponse.json(r, { headers: H });
       }
       case 'end': {

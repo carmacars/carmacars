@@ -42,7 +42,7 @@ export interface VisitRead {
 }
 
 export const BUCKETS: ReadonlyArray<readonly [Bucket, string]> = [['booked', 'Booked'], ['due', 'Due'], ['overdue', 'Overdue'], ['done', 'Done']];
-export const BUCKET_TONE: Record<Bucket, string> = { booked: 'ad-b--light', due: 'ad-b--amber', overdue: 'ad-b--wait', done: 'ad-b--light' };
+export const BUCKET_TONE: Record<Bucket, string> = { booked: 'adm-b--light', due: 'adm-b--amber', overdue: 'adm-b--wait', done: 'adm-b--light' };
 export const WHY_WORDS: Record<Why, string> = {
   switched_on: 'switched on by staff', rolling: 'a long-term rental paid weekly', rideshare: 'a rideshare or delivery driver', long: 'a long rental'
 };

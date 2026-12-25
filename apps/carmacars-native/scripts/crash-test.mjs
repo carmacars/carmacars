@@ -9,6 +9,8 @@
 //   --taps 4   how many of a page's tabs and filters are tapped
 //   --inside 1   only the portal's own pages, not the public site's
 //   --paths /admin/visitors,/admin   only these site paths
+//   --pull 1   pulls every screen down as a finger does (REQ-1251, REQ-1039): the red band must open with a car on it, letting
+//              go must read the page again, and the band must close
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { targetFor } from '../src/logic/links.ts';
@@ -21,6 +23,25 @@ mkdirSync(out, { recursive: true });
 const MAX = Number(arg('max', '150'));
 const { chromium } = createRequire(import.meta.url)('playwright');
 const TAPS = Number(arg('taps', '4'));
+const PULLS = !!arg('pull');
+// the open band of the screen in front: how much of it shows, and the picture of the car on it
+const band = () => [...document.querySelectorAll('[data-testid="ptr-band"]')].filter((b) => b.checkVisibility()).map((b) => {
+  const r = b.getBoundingClientRect(); const top = b.parentElement.getBoundingClientRect().top;
+  return { open: Math.round(r.bottom - top), car: b.querySelector('[data-testid="ptr-car"] img')?.src ?? null };
+}).sort((a, b) => b.open - a.open)[0] ?? { open: -1, car: null };
+/** pulls the screen down with a finger and lets go; what went wrong, or null, and the car it showed */
+async function pull(page, calls) {
+  const cdp = await page.context().newCDPSession(page);
+  const at = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 14, y }] });
+  await at('touchStart', 230);
+  for (let y = 240; y <= 420; y += 15) { await at('touchMove', y); await page.waitForTimeout(16); }
+  const open = await page.evaluate(band); const before = calls();
+  await at('touchEnd'); await cdp.detach();
+  if (open.open < 40) return { bad: `the band did not open (${open.open})`, car: null };
+  let after = open;
+  for (let i = 0; i < 40; i++) { await page.waitForTimeout(250); after = await page.evaluate(band); if (after.open <= 1 && calls() > before) break; }
+  return { bad: calls() === before ? 'letting go read nothing again' : after.open > 1 ? `the band stayed open (${after.open})` : open.car ? null : 'no car on the band', car: open.car };
+}
 // the app's own tab bar: opened as screens, not as a page's tabs
 const TABBAR = new Set();
 // words a phone cannot draw: a text node directly in a View (css-g5y9jx is react-native-web's View)
@@ -33,13 +54,20 @@ const found = [];
 async function run(who) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
-  let errors = []; let links = []; let bad = [];
+  let errors = []; let links = []; let bad = []; let calls = 0; const cars = [];
+  page.on('request', (r) => { if (/\/api\/m\/v1\//.test(r.url())) calls++; });
   page.on('pageerror', (e) => errors.push(`${e.message.slice(0, 300)} ${(e.stack ?? '').split('\n').slice(1, 4).map((l) => l.trim().replace(/https?:\S+\/entry-\w+\.js/, '')).join(' ')}`));
   page.on('response', async (r) => {
     if (!/\/api\/m\/v1\//.test(r.url())) return;
     if (r.status() >= 500) bad.push(`${r.status()} ${new URL(r.url()).pathname}`);
     const t = await r.text().catch(() => '');
     for (const m of t.matchAll(/"(?:href|to|url)":"(\/[^"]*)"/g)) links.push(m[1]);
+  });
+  // the local fleet has no cutouts yet: three stand-in cars, so the car on the band and its change can be checked
+  if (PULLS) await page.route(/\/api\/m\/v1\/config/, async (route) => {
+    const res = await route.fetch(); const j = await res.json(); const c = j.data ?? j;
+    if (!c.movers?.length) c.movers = [1, 2, 3].map((k) => ({ url: `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='100'><rect width='300' height='100' rx='${k * 15}'/></svg>`, width: 300, height: 100, facing: 'right' }));
+    await route.fulfill({ response: res, json: j });
   });
   await page.goto(`${APP}/${who === 'public' ? '' : 'sign-in'}`);
   if (who !== 'public') {
@@ -56,7 +84,7 @@ async function run(who) {
   const queue = (arg('paths', '')).split(',').filter(Boolean);
   const only = queue.length > 0;
   if (!only) queue.push('app:/more', PEOPLE[who].start, 'app:/', 'app:/cars', 'app:/chat', 'app:/saved', ...await ownScreens(who));
-  let n = 0;
+  let n = 0; const opened = [];
   while (queue.length && n < MAX) {
     const p = queue.shift();
     const key = pattern(p);
@@ -64,11 +92,18 @@ async function run(who) {
     seen.add(key);
     const t = p.startsWith('app:') ? { kind: 'screen', href: p.slice(4) } : targetFor(p);
     if (!t || t.kind !== 'screen') continue;
-    n++; errors = []; links = []; bad = [];
+    n++; errors = []; links = []; bad = []; opened.push(t.href);
     await page.evaluate((h) => { history.pushState({}, '', h); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, t.href);
     await page.waitForTimeout(700);
     await page.waitForLoadState('networkidle', { timeout: 45000 }).catch(() => {});
     await page.waitForTimeout(500);
+    if (PULLS) {
+      let r = await pull(page, () => calls);
+      // a booking's first look plays its confetti over the page: once more after it
+      if (r.bad) { await page.waitForTimeout(3500); r = await pull(page, () => calls); }
+      if (r.bad) { found.push({ who, p, kind: 'pull', what: r.bad }); await page.screenshot({ path: `${out}/pull-${who}-${n}.png` }).catch(() => {}); }
+      if (r.car) { if (r.car === cars.at(-1)) found.push({ who, p, kind: 'pull', what: 'the same car twice in a row' }); cars.push(r.car); }
+    }
     let words = await page.evaluate(loose).catch(() => []);
     // the page's own tabs and filters open in place, over the parts already drawn: another way to break a page
     const tabs = page.locator('[role="tab"]:not([aria-selected="true"]):visible, [aria-pressed="false"]:visible');
@@ -94,7 +129,9 @@ async function run(who) {
       if (l.startsWith(PEOPLE[who].start) && who !== 'public') queue.unshift(l); else if (!arg('inside')) queue.push(l);
     }
   }
-  console.log(`${who}: ${n} screens opened, ${queue.length} links left`);
+  // the app's own addresses of these screens, for layout-check.mjs and tap-test.mjs (--paths-file)
+  writeFileSync(`${out}/opened-${who}.json`, JSON.stringify(opened));
+  console.log(`${who}: ${n} screens opened, ${queue.length} links left${PULLS ? `, ${cars.length} pulled, ${new Set(cars).size} different cars` : ''}`);
   await ctx.close();
 }
 await Promise.all(arg('who', Object.keys(PEOPLE).join(',')).split(',').map((w) => run(w).catch((e) => { found.push({ who: w, p: '', kind: 'script', what: e.message }); })));

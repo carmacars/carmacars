@@ -24,15 +24,15 @@ export function BookingSummary({ status, pickupAt, returnAt, days, totalCents, b
   car?: { name: string; href: string | null } | null; renter?: string | null; pickupPlace?: string | null; returnPlace?: string | null }) {
   const at = stepOf(status);
   return (
-    <section className="ad-bsum" aria-label="This booking at a glance" data-testid="booking-summary">
+    <section className="adm-bsum" aria-label="This booking at a glance" data-testid="booking-summary">
       {at >= 0 && (
-        <ol className="ad-steps-line" aria-hidden="true" style={{ '--at': at } as CSSProperties}>
+        <ol className="adm-steps-line" aria-hidden="true" style={{ '--at': at } as CSSProperties}>
           {STEPS.map(([s, l], i) => <li key={s} data-label={l} className={i < at ? 'is-done' : i === at ? 'is-now' : undefined} />)}
         </ol>
       )}
-      <dl className="ad-bsum__facts">
-        <div className="ad-bsum__when"><dt>Pickup to return</dt><dd>{when(pickupAt)} <span className="ad-bsum__arrow" aria-hidden="true">&rarr;</span><span className="vh"> to </span> {when(returnAt)}
-          {(pickupPlace || returnPlace) && <span className="ad-bsum__place small" data-testid="booking-summary-places">{pickupPlace === returnPlace ? pickupPlace : `${pickupPlace ?? ''} to ${returnPlace ?? ''}`}</span>}</dd></div>
+      <dl className="adm-bsum__facts">
+        <div className="adm-bsum__when"><dt>Pickup to return</dt><dd>{when(pickupAt)} <span className="adm-bsum__arrow" aria-hidden="true">&rarr;</span><span className="vh"> to </span> {when(returnAt)}
+          {(pickupPlace || returnPlace) && <span className="adm-bsum__place small" data-testid="booking-summary-places">{pickupPlace === returnPlace ? pickupPlace : `${pickupPlace ?? ''} to ${returnPlace ?? ''}`}</span>}</dd></div>
         {car && <div><dt>Car</dt><dd>{car.href ? <Link prefetch={false} className="link" href={car.href}>{car.name}</Link> : car.name}</dd></div>}
         {renter && <div><dt>Renter</dt><dd>{renter}</dd></div>}
         <div><dt>Days</dt><dd>{days}</dd></div>

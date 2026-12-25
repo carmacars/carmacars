@@ -23,7 +23,7 @@ export function OnboardingPipeline({ apps = [], staff, approvals, agreements, ad
   const appRow = (a: PipeApp, stage: Stage) => (
     <li key={a.id} data-testid={`pipeline-app-${a.id}`}>
       <span><b>{a.full_name}</b> ({a.role}){a.score !== null ? `, screening ${a.score}` : ''}, applied {day(a.created_at)}</span>
-      <span className="ad-actions">
+      <span className="adm-actions">
         {stage === 'applied' && a.status === 'below_bar' && admin && <Act action="hiring_invite" payload={{ id: a.id }} label="Invite anyway" refresh={refresh} done="Invited: the booking link is on its way." />}
         {stage === 'applied' && admin && <Act action="hiring_decline" payload={{ id: a.id }} label="Decline" refresh={refresh} done="Declined."
           fields={[{ name: 'email', label: 'Send the polite decline email', type: 'bool', value: true }, { name: 'reason', label: 'The requirement it names (optional)', type: 'text' }]} />}
@@ -45,7 +45,7 @@ export function OnboardingPipeline({ apps = [], staff, approvals, agreements, ad
           {stage !== 'agreement' && stage !== 'approval' && stage !== 'onboarded' && words && <span className="small muted"><br />{words}</span>}
           {stage === 'academy' && academyWords(r) && <span className="small" data-testid={`pipeline-academy-${r.user_id}`}><br />{academyWords(r)}</span>}
         </span>
-        <span className="ad-actions">
+        <span className="adm-actions">
           {stage === 'agreement' && (admin && ag ? <SendGenerated docType="staff_agreement" who={r.user_id} refresh={refresh} /> : <span className="small muted">An Admin sends it.</span>)}
           {stage === 'academy' && (admin ? <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/academy/staff/${r.user_id}`}>See their academy</Link> : <span className="small muted">They take the academy.</span>)}
           {stage === 'whatsapp' && (admin
@@ -79,7 +79,7 @@ export function OnboardingPipeline({ apps = [], staff, approvals, agreements, ad
 
   return (
     <div className="stack" data-testid="onboarding-pipeline">
-      <nav aria-label="Pipeline stages" className="ad-filters" data-testid="pipeline-counts">
+      <nav aria-label="Pipeline stages" className="adm-filters" data-testid="pipeline-counts">
         {shown.map((s) => <a key={s.key} href={`#stage-${s.key}`} data-testid={`pipeline-count-${s.key}`} aria-current={undefined}>{s.label} <b>{g.counts[s.key]}</b></a>)}
       </nav>
       {shown.map((s, i) => {

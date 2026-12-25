@@ -91,7 +91,8 @@ export function fcmMessage(d: FcmDue): Record<string, unknown> {
       android: { priority: 'HIGH', ttl: d.urgent ? '3600s' : '86400s',
         notification: { channel_id: 'alerts', color: '#d0111b', ...(tag ? { tag } : {}), default_sound: true } },
       apns: { headers: { 'apns-priority': '10', 'apns-push-type': 'alert', ...(tag ? { 'apns-collapse-id': tag } : {}) },
-        payload: { aps: { sound: 'default', category: alertConvo(data.url) ? REPLY_CATEGORY : 'cc', ...(d.urgent ? { 'interruption-level': 'time-sensitive' } : {}) } } }
+        // content-available: the app also reads its widget's figures again (REQ-1123)
+        payload: { aps: { sound: 'default', 'content-available': 1, category: alertConvo(data.url) ? REPLY_CATEGORY : 'cc', ...(d.urgent ? { 'interruption-level': 'time-sensitive' } : {}) } } }
     }
   };
 }
@@ -110,15 +111,23 @@ export function fcmOutcomeOf(status: number, body?: unknown): FcmOutcome {
   return { outcome: 'retry', error };
 }
 
-export async function sendFcm(d: FcmDue, acc: FcmAccount, f: typeof fetch = fetch): Promise<FcmOutcome> {
+async function post(acc: FcmAccount, message: Record<string, unknown>, f: typeof fetch): Promise<FcmOutcome> {
   try {
     const token = await fcmAccessToken(acc, f);
     const r = await f(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(acc.project_id)}/messages:send`, {
       method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify(fcmMessage(d)), signal: AbortSignal.timeout(10_000)
+      body: JSON.stringify(message), signal: AbortSignal.timeout(10_000)
     });
     return fcmOutcomeOf(r.status, await r.json().catch(() => null));
   } catch (e) {
     return { outcome: 'retry', error: (e instanceof Error ? e.message : 'network').slice(0, 300) };
   }
 }
+export const sendFcm = (d: FcmDue, acc: FcmAccount, f: typeof fetch = fetch): Promise<FcmOutcome> => post(acc, fcmMessage(d), f);
+
+/** REQ-1364: starts, updates or ends a Live Activity (Lock Screen, Dynamic Island) through Firebase, which holds Apple's push
+ *  key: https://firebase.google.com/docs/cloud-messaging/customize-messages/live-activity. `token` is the phone's Firebase
+ *  token; `live` is Apple's token of the activity, or the phone's push-to-start token; `body` is features/glance/live-push.ts. */
+export const fcmLiveMessage = (d: { token: string; live: string; body: string }): Record<string, unknown> =>
+  ({ message: { token: d.token, apns: { live_activity_token: d.live, headers: { 'apns-priority': '10' }, payload: JSON.parse(d.body) as unknown } } });
+export const sendFcmLive = (d: { token: string; live: string; body: string }, acc: FcmAccount, f: typeof fetch = fetch): Promise<FcmOutcome> => post(acc, fcmLiveMessage(d), f);

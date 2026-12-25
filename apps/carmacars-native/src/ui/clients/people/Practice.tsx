@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Appear, Button, Card, Check, Field, H3, Notice, Row, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { color, radius, space, type } from '@/theme';
+import { useSite } from '@/ui/site';
 import type { ClientComp } from '../types';
 import { useAct } from '../act';
 import { Choice } from './bits';
@@ -17,6 +18,7 @@ const secondsSince = (t: number) => Math.round((Date.now() - t) / 1000);
 
 export const Practice: ClientComp<{ run: Run; base: string; done: boolean }> = ({ p: { run, base, done }, ctx }) => {
   const act = useAct();
+  useSite();   // our own number, which staff may send, comes with the site's details (REQ-104)
   const [mode, setMode] = useState<Mode | null>(null);
   const [i, setI] = useState(0);
   const [v, setV] = useState<Values>({});

@@ -2,11 +2,10 @@ name: audits
 
 # The page audits that no longer gate a deploy (REQ-789, docs/testing.md): the crawl as every role (every page answers,
 # no 500, no overflow, axe), the link check, the copy lint and the SEO audit. They took 5 to 30 minutes a job and found
-# wording and SEO details; they now run every night on the newest release branch (main when there is none) and report.
+# wording and SEO details; they now run every night on the branch the live website runs and report.
 # A red run here is a to-do for the next train, never a deploy hold. 07:30 UTC is 02:30 in Toronto.
+# on-live.yml (on main) starts it at 07:30 UTC on the branch the live website runs.
 on:
-  schedule:
-    - cron: '30 7 * * *'
   workflow_dispatch:
 
 permissions:
@@ -51,6 +50,12 @@ jobs:
         env:
           BASE_URL: https://carmacars.ca
         run: node --experimental-strip-types --no-warnings tests/lint/response-budget.mjs
+      # REQ-1333: every public picture has alt text, a real name and is WebP under 200 KB
+      - name: Pictures on the live site
+        if: ${{ !cancelled() }}
+        env:
+          BASE_URL: https://carmacars.ca
+        run: node --experimental-strip-types --no-warnings tests/lint/image-seo.mjs
 
   audit:
     name: ${{ matrix.label }}

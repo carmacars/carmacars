@@ -381,6 +381,9 @@ select test.eq('REQ-1291: each thing that is wrong has its own code; a back read
 select test.eq('REQ-1291: a class above G is fine, the return day itself is too short, a G1 is found behind a bad back, the front sent twice is seen',
   coalesce(test.lic_ask('LR1', '{"licence_class": "DZ"}'), 'clear') || '/' || coalesce(test.lic_ask('LR2', '{"expires_on": "2031-08-05"}'), 'clear') || '/' || coalesce(test.lic_ask('LR3', '{"licence_class": "G1"}', '{"quality": "blurry"}'), 'clear')
   || '/' || coalesce(test.lic_ask('LR4', '{}', '{"last_name": "Idee", "date_of_birth": "1990-05-05", "licence_number": "I1234-56789-00505"}'), 'clear'), 'clear/expired/class/back_photo');
+select test.eq('REQ-1291: a temporary licence paper is for a person to look at, also when its title was read as the class; nobody is asked, and staff at the car may approve it',
+  coalesce(test.lic_ask('LR5', '{"licence_class": "M1"}'), 'clear') || '/' || coalesce(test.lic_ask('LR6', '{"issued_on": "2031-07-20", "expires_on": "2031-10-18"}'), 'clear')
+  || '/' || (app.licence_issue(test.id('booking:LR6'), test.id('driver:LR6')) ? 'ask'), 'unread/paper/false');
 insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
 values (test.id('booking:LR1'), test.id('driver:LQ1'), 'additional', 'Second Driver', date '1990-05-05', 41, '26_plus');
 select test.ok('REQ-1291: a second driver who sent nothing: not clear', not app.licence_clear(test.id('booking:LR1')) and app.licence_clear(test.id('booking:LQ1')));
@@ -422,6 +425,9 @@ create or replace function test.lic_door(p_name text, p_n text, p jsonb default 
 select test.lic_job('LQ1'), test.lic_job('LQ6');
 update licence_reads set licence_class = 'G1', issuer = 'ON', licence_number = 'I1234-56789-00505' where booking_id = test.id('booking:LQ6') and side = 'licence_front';
 select test.eq('REQ-1291: the handover screen asks only for the face when the licence agrees', (test.lic_door('licence_review', 'LQ1') ->> 'face_only') || '/' || (test.lic_door('licence_review', 'LQ6') ->> 'face_only'), 'true/false');
+select test.eq('REQ-1291: a message to a renter never asks for a photo by a time that has passed',
+  (select (app.ntf_booking(b.id) ->> 'verify_by' = app.fmt_at(b.pickup_at))::text from bookings b where b.id = test.id('booking:LQ1'))
+  || '/' || (select (app.ntf_booking(b.id) ->> 'verify_by' = app.fmt_at(b.pickup_at - interval '24 hours'))::text from bookings b where b.id = test.id('booking:LQ3')), 'true/true');
 select app.id_pickup_sweep(now());
 select test.eq('REQ-1291: no alert before the pickup while a person is on the handover and only the face is left', (select count(*)::integer from tasks where task_type = 'renter_id_pickup' and booking_id = test.id('booking:LQ1')), 0);
 select test.eq('REQ-1291: not sure about the face: nothing is approved and an Admin is told', (test.lic_door('licence_approve_all', 'LQ1', '{"face": "unsure"}') ->> 'told') || ' ' || test.lic_state('LQ1'), 'true pending/0/false');

@@ -19,9 +19,9 @@ export function OnboardingApprovals({ rows, refresh, admin }: { rows: ApprovalRo
           <span><b>{r.name}</b> ({r.functions.join(', ') || 'staff'}){r.asked_at ? `, asked ${when(r.asked_at)}` : ''}{r.reject_reason ? `. Rejected: ${r.reject_reason}` : ''}
             {waitingWords(r.waiting_on) && <span className="small muted" data-testid={`onboarding-waiting-${r.user_id}`}><br />{waitingWords(r.waiting_on)}</span>}</span>
           {r.self ? <span className="small muted">Someone else approves your own onboarding.</span> : r.step === 'whatsapp' ? (admin
-            ? <span className="ad-actions"><Act ops action="staff_whatsapp_approve" payload={{ user: r.user_id }} label="Confirm WhatsApp and approve" variant="primary" refresh={refresh} done="Approved."
+            ? <span className="adm-actions"><Act ops action="staff_whatsapp_approve" payload={{ user: r.user_id }} label="Confirm WhatsApp and approve" variant="primary" refresh={refresh} done="Approved."
                 confirm={`Mark ${r.name}'s WhatsApp groups confirmed and approve their onboarding? Their portal opens now.`} testId={`onboarding-wa-approve-${r.user_id}`} /></span>
-            : <span className="small muted">An Admin confirms the WhatsApp groups (or they do, on Welcome).</span>) : <span className="ad-actions">
+            : <span className="small muted">An Admin confirms the WhatsApp groups (or they do, on Welcome).</span>) : <span className="adm-actions">
             <Act ops action="staff_onboarding_approve" payload={{ user: r.user_id }} label={`Approve ${r.name}'s onboarding`} variant="primary" refresh={refresh} done="Approved."
               confirm={`Approve ${r.name}'s onboarding? Their portal opens now.`} testId={`onboarding-approve-${r.user_id}`} />
             <Act ops action="staff_onboarding_reject" payload={{ user: r.user_id }} label="Reject" title={`Reject ${r.name}'s onboarding`} submitLabel="Reject" refresh={refresh} done="Rejected."

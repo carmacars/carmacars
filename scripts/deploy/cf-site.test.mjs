@@ -244,6 +244,44 @@ test('the deploy forces Caddy onto the certificate on disk and checks the API ce
   assert.match(web, /has_cert "\$api" \|\| \{ tls_diag "\$api"; die/);
 });
 
+// REQ-1359: a changed Caddyfile reaches the server, and goes back by itself when the site's own sign-in call stops answering.
+test('caddyfile_sync: puts the new file in, goes back when sign-in stops answering, does nothing when it is the same', () => {
+  const remote = fs.readFileSync(path.join(HERE, 'web-vps-remote.sh'), 'utf8');
+  const fn = remote.slice(remote.indexOf('sign_in_answers() {'), remote.indexOf('\n}\n', remote.indexOf('caddyfile_sync() {')) + 3).replaceAll('/opt/carmacars/state', '$S/state');
+  assert.match(remote, /start "\$TAG"[\s\S]*caddyfile_sync \|\| true\n/);
+  // REQ-1359: Caddy listens on IPv4 only, where it sees the caller's own address
+  const ports = /container_name: supabase-caddy[\s\S]*?ports:\n((?: {6}- .*\n)+)/.exec(fs.readFileSync(path.join(HERE, '../../infra/vps/supabase/docker-compose.yml'), 'utf8'))?.[1].trim().split('\n') ?? [];
+  assert.ok(ports.length === 3 && ports.every((x) => x.trim().startsWith('- 0.0.0.0:')), 'Caddy is published on IPv4 only');
+  const run = ({ now = 'OLD', valid = true, answers = () => 'true', reload = true, keeps = true }) => {
+    const S = fs.mkdtempSync(path.join(os.tmpdir(), 'cfs-'));
+    for (const d of ['caddy', 'state', 't']) fs.mkdirSync(path.join(S, d));
+    fs.writeFileSync(path.join(S, 'caddy/Caddyfile'), now); fs.writeFileSync(path.join(S, 't/Caddyfile'), 'NEW');
+    const sh = `set -u
+S='${S}'; T="$S/t"
+say() { echo "say: $*"; }
+sleep() { :; }
+${keeps ? '' : 'cp() { return 1; }'}
+docker() { case "$*" in
+  *' cat '*) cat "$S/caddy/Caddyfile" ;;
+  *' node '*) f=$(cat "$S/caddy/Caddyfile"); if [ "$f" = NEW ]; then ${answers('NEW')}; else ${answers('OLD')}; fi ;;
+  *validate*) ${valid} ;;
+  *reload*) echo reload >> "$S/log"; [ "$(cat "$S/caddy/Caddyfile")" != NEW ] || ${reload} ;;
+  esac; }
+${fn}
+caddyfile_sync; echo "rc=$?"`;
+    const out = execFileSync('bash', ['-c', sh], { encoding: 'utf8' });
+    return { out, file: fs.readFileSync(path.join(S, 'caddy/Caddyfile'), 'utf8'), kept: fs.readdirSync(path.join(S, 'state')).length, reloads: fs.existsSync(path.join(S, 'log')) ? fs.readFileSync(path.join(S, 'log'), 'utf8').split('\n').length - 1 : 0 };
+  };
+  const good = run({});
+  assert.match(good.out, /rc=0/); assert.equal(good.file, 'NEW'); assert.equal(good.kept, 1); assert.equal(good.reloads, 1);
+  assert.deepEqual({ ...run({ now: 'NEW' }), out: '' }, { out: '', file: 'NEW', kept: 0, reloads: 0 }, 'the same file: nothing happens');
+  const locked = run({ answers: (f) => (f === 'NEW' ? 'false' : 'true') });
+  assert.match(locked.out, /the one before is back and answers\nrc=1/); assert.equal(locked.file, 'OLD'); assert.equal(locked.reloads, 2);
+  const refused = run({ reload: false });
+  assert.match(refused.out, /rc=1/); assert.equal(refused.file, 'OLD', 'Caddy refused it');
+  for (const r of [run({ keeps: false }), run({ valid: false }), run({ answers: () => 'false' })]) { assert.match(r.out, /rc=1/); assert.equal(r.file, 'OLD'); assert.equal(r.reloads, 0); }
+});
+
 // r50 hotfix2 review: caddy_cert_sync restarts Caddy only when a served certificate differs from the expected one, never
 // for a host that answers nothing, skips the API wait without API_HOSTNAME, and a failed restart only warns.
 test('caddy_cert_sync: restart only on a real difference; no API, no wait; a failed restart warns', () => {

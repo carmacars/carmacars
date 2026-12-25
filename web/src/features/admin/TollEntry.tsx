@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { FieldInput, convert, type Field } from './Act';
 import { adminAct, uploadAdminDocument } from '@/server/actions/admin-portal';
 import { opsAct } from '@/server/actions/ops';
+import { VoiceFillAs } from '@/features/dictation/VoiceFill';
+import { noticeFinds, spokenNotice } from '@/features/dictation/extract-forms';
 
 // Single entry of a toll, ticket or fine (docs/blueprint/10-tolls-tickets-damages.md section 3) with the
 // notice itself: the scan or PDF is stored first (private documents bucket, kind toll_ticket_notice), then
@@ -15,6 +17,8 @@ const FIELDS: Field[] = [
   { name: 'occurred_at', label: 'When it happened', type: 'datetime', required: true }, { name: 'time_unknown', label: 'Time not stated (date only)', type: 'bool' },
   { name: 'amount_cents', label: 'Amount', type: 'money', required: true }, { name: 'place', label: 'Place', type: 'address' }, { name: 'due_on', label: 'Due date', type: 'date' }, { name: 'received_on', label: 'Received', type: 'date' }, { name: 'note', label: 'Note', type: 'textarea' }
 ];
+
+const NOTICE = { read: (t: string) => spokenNotice(t), finds: noticeFinds, say: 'Say who issued it, the plate, when, where, the amount and the due date.' };
 
 export function TollEntry() {
   const idp = useId().replace(/:/g, '');
@@ -44,10 +48,14 @@ export function TollEntry() {
     });
   };
   return (
-    <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} data-testid="toll-log-form">
-      <div className="ad-fields">
+    <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} data-testid="toll-log-form">
+      {/* REQ-1190: say the notice; each find is reviewed before it goes into the form */}
+      <VoiceFillAs testId="toll-voice" as={NOTICE} onApply={(v) => setVals((s) => { const p = (x: string | null, was: unknown) => x ?? String(was ?? ''); return { ...s, kind: p(v.kind, s.kind), authority: p(v.authority, s.authority),
+        notice_number: p(v.notice_number, s.notice_number), plate: p(v.plate, s.plate), occurred_at: v.day ? `${v.day}T${v.time ?? '00:00'}` : s.occurred_at ?? '', time_unknown: v.day ? !v.time : s.time_unknown ?? false,
+        amount_cents: v.amount === null ? s.amount_cents ?? '' : v.amount.toFixed(2), place: p(v.place, s.place), due_on: p(v.due_on, s.due_on), received_on: p(v.received_on, s.received_on), note: [s.note, v.text].filter(Boolean).join('\n') }; })} />
+      <div className="adm-fields">
         {FIELDS.map((f) => <FieldInput key={f.name} f={f} idp={idp} value={vals[f.name] ?? ''} set={(v) => setVals((s) => ({ ...s, [f.name]: v }))} fill={(patch) => setVals((s) => ({ ...s, ...patch }))} err={errs[f.name]} />)}
-        <div className="field ad-field ad-field--wide">
+        <div className="field adm-field adm-field--wide">
           <label className="label" htmlFor={`${idp}-file`}>The notice (PDF, JPEG or PNG, under 15 MB)</label>
           <input className="input" id={`${idp}-file`} type="file" accept="application/pdf,image/jpeg,image/png" data-testid="toll-log-file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-describedby={`${idp}-file-hint`} />
           <p className="hint" id={`${idp}-file-hint`}>Kept with the notice; it is the proof the renter or owner is sent.</p>

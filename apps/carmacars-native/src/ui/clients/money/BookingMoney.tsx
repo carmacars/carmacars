@@ -245,7 +245,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
         <View style={s.stripCell}><Text style={s.stripK}>Total paid</Text><Text style={s.stripV} testID="bm-strip-paid">{fmt(paid.total_cents)}</Text></View>
       </View>
       {m.can_confirm && may.confirm ? <Notice tone="warn">
-        <Text style={[type.body, { color: color.warn, marginBottom: space.sm }]}>Approved by the renter, paid by {(METHOD[m.rental_pay_method] ?? '').toLowerCase()}. Record the payment, then confirm.</Text>
+        <Text style={[type.body, { color: color.warn, marginBottom: space.sm }]}>{m.rental_pay_method === 'card' && m.due_cents <= 0 ? 'Signed by the renter, nothing to pay at booking.' : `Approved by the renter, paid by ${(METHOD[m.rental_pay_method] ?? '').toLowerCase()}. Record the payment, then confirm.`}</Text>
         <Btn label="Confirm the booking" disabled={pending} testID="bm-confirm" onPress={() => run(async () => { const r = await offers('confirm_offline_booking', { booking: m.booking_number }); done('rental', r.ok, r.ok ? 'Confirmed and on the calendar.' : refusal(r)); })} />
       </Notice> : null}
       {cardsOff && ['offered', 'pending_payment', 'confirmed', 'on_rent', 'returned'].includes(m.status) ? <CardPausedNote card={m.card_payments} bookingNumber={m.booking_number} rentalCents={due}
@@ -276,8 +276,6 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
           {due > 0 && (may.record || may.collect || may.charge) ? <Btn label={`Collect ${fmt(due)} rental`} onPress={() => toggle('rcollect')} testID="bm-rental-collect" /> : null}
           {afterReturn && (may.charge || may.record || may.collect || may.hold) ? <Btn label="Charge the renter" onPress={() => toggle('charge')} testID="bm-charge-open" /> : null}
           {!afterReturn && (may.charge || may.record) ? <Btn kind="ghost" label="A later charge" onPress={() => toggle('later')} testID="bm-later-open" /> : null}
-          {may.collect ? <Btn kind="quiet" label="Save a card" disabled={pending} testID="bm-save-card" onPress={() => run(async () => {
-            const r = await fn<{ url: string }>('money.startCardRequest', { booking: m.booking_number, kind: 'setup', reason: 'Card on file', channel: 'device' }); if (r.ok) ctx.open(r.data.url); else done('rental', false, refusal(r)); })} /> : null}
         </View>
         <Small muted>Card on file: {m.card ? `${m.card.brand} ending ${m.card.last4}` : 'none'}.</Small>
 

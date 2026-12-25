@@ -96,6 +96,9 @@ select test.eq('...the payout is paid', (select status from payouts where awx_tr
 select test.eq('...the pay line is paid by bank transfer with the Airwallex reference', (select status || '/' || method || '/' || reference from field_pay_lines where id = test.id('apo_line')), 'paid/bank_transfer/Airwallex tr_apo_1');
 select test.eq('...the pay statement email is on its way', (select count(*) from app_events where code = 'staff_pay_statement' and entity_id = test.id('apo_line')), 1::bigint);
 select test.eq('paid twice: nothing more', (public.server_payout_result((select id from payouts where awx_transfer_id = 'tr_apo_1'), '{"status": "PAID"}') ->> 'status'), 'paid');
+-- REQ-1296 (7443): a payout To do closes by itself once its problem is over, and never touches a payout
+select app.payout_todos_settle();
+select test.eq('7443: the staff payout was paid, so its To do is closed', (select count(*) from tasks where task_type = 'payout_problem' and related_id = (select id from payouts where awx_transfer_id = 'tr_apo_1') and status not in ('done', 'cancelled')), 0::bigint);
 
 -- 4. the owner: refused by Airwallex, back into the run, approved again, paid
 select test.eq('owner claimed', (public.server_payout_claim((test.apo_p('owner')).id) ->> 'reason'), 'professional_business_services');
@@ -104,6 +107,14 @@ select test.lives('Airwallex refused it for good', format($s$select public.serve
 select test.eq('...failed', (select status from payouts where id = (select id from apo_o)), 'failed');
 select test.eq('...its statement is free for the next run', (select count(*) from payout_sources where source_id = test.id('apo_st') and released_at is null), 0::bigint);
 select test.eq('...the Admins have a To do', (select count(*) from tasks where task_type = 'payout_problem' and related_id = (select id from apo_o)), 1::bigint);
+select app.payout_todos_settle();
+select test.eq('7443: refused and nothing sent in its place: the To do stays open', (select count(*) from tasks where task_type = 'payout_problem' and related_id = (select id from apo_o) and status not in ('done', 'cancelled')), 1::bigint);
+begin;
+update owner_statements set status = 'paid' where id = test.id('apo_st');
+select app.payout_todos_settle();
+select count(*) as apo_open from tasks where task_type = 'payout_problem' and related_id = (select id from apo_o) and status not in ('done', 'cancelled') \gset
+rollback;
+select test.eq('7443: ...paid by hand instead, it closes', :apo_open::bigint, 0::bigint);
 select test.lives('the next run', $$select test.apo_do('payouts_build', '{}')$$);
 select test.ok('...a new payout for the statement, waiting for the call again', (test.apo_p('owner')).id <> (select id from apo_o) and (test.apo_p('owner')).status = 'pending_approval');
 select test.eq('...not due to send', ((public.server_payouts_due() -> 'send') ? (test.apo_p('owner')).id::text), false);
@@ -111,7 +122,11 @@ select test.lives('approved in the call', format($s$select test.apo_do('payout_a
 select test.eq('claimed with a new request id', (public.server_payout_claim((test.apo_p('owner')).id) ->> 'request_id') <> (select awx_request_id from payouts where id = (select id from apo_o)), true);
 select test.lives('sent and paid', format($s$select public.server_payout_result(%L, '{"transfer_id": "tr_apo_2", "status": "PAID"}')$s$, (test.apo_p('owner')).id));
 select test.eq('...the statement is paid', (select status from owner_statements where id = test.id('apo_st')), 'paid');
+select app.payout_todos_settle();
+select test.eq('7443: the newer payout was sent, so the refused one''s To do is closed', (select count(*) from tasks where task_type = 'payout_problem' and related_id = (select id from apo_o) and status not in ('done', 'cancelled')), 0::bigint);
 select test.lives('the bank sent it back after it was paid', format($s$select public.server_payout_result(%L, '{"status": "FAILED", "error": "account closed"}')$s$, (select id from payouts where awx_transfer_id = 'tr_apo_2')));
+select app.payout_todos_settle();
+select test.eq('7443: money the bank sent back always waits for an Admin', (select count(*) from tasks where task_type = 'payout_problem' and related_id = (select id from payouts where awx_transfer_id = 'tr_apo_2') and status not in ('done', 'cancelled')), 1::bigint);
 select test.eq('...recorded failed, the statement stays paid until an Admin looks (never sent again by itself)', (select p.status || '/' || st.status || '/' || (select count(*) from payout_sources s where s.payout_id = p.id and s.released_at is null)
   from payouts p, owner_statements st where p.awx_transfer_id = 'tr_apo_2' and st.id = test.id('apo_st')), 'failed/paid/1');
 select test.lives('another run', $$select test.apo_do('payouts_build', '{}')$$);
@@ -193,6 +208,34 @@ select test.eq('wallet short: the staff payout that fits goes, the owner payout 
   public.server_payout_wallet_check(array[test.id('apo_p2'), (select id from apo_l2)], (select amount_cents from payouts where id = (select id from apo_l2))) -> 'send',
   jsonb_build_array((select id from apo_l2)));
 select test.eq('the wallet check is the server''s only', has_function_privilege('authenticated', 'public.server_payout_wallet_check(uuid[], bigint)', 'execute'), false);
+select app.payout_todos_settle();
+select test.ok('7443: the wallet To do is open exactly while an approved payout with a bank account waits',
+  ((select count(*) from tasks where dedupe_key like 'wallet_short:%' and status not in ('done', 'cancelled')) > 0)
+  = exists (select 1 from payouts p where p.status = 'approved' and p.call_approved_at is not null and p.scheduled_for <= app.today() and app.payout_bank(p) is not null));
+select test.eq('7443: the To do rule is the server''s only', has_function_privilege('authenticated', 'app.payout_todos_settle()', 'execute'), false);
+-- 7597 (REQ-1127): the To dos that asked a person to approve a statement or check an owner's bank close once the step is over
+begin;
+insert into job_runs (id, job_name, run_key, status) values (test.id('apo_job'), 'statements-draft', '2031-01', 'succeeded');
+insert into owner_payout_accounts (id, owner_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current, created_at)
+values (test.id('apo_old_bank'), test.id('owner:apo_owner'), 'bank_transfer', 'Apo Owner', '004', '12345', 'v1.old.old', '1111', false, now() - interval '9 days'),
+       (test.id('apo_new_bank'), test.id('owner:apo_owner'), 'bank_transfer', 'Apo Owner', '004', '12345', 'v1.new.new', '2222', false, now() + interval '1 day');
+insert into owner_statements (id, owner_id, statement_month, payout_date, status, payout_cents) values (test.id('apo_dr'), test.id('owner:apo_owner'), date '2031-03-01', date '2031-04-10', 'draft', 100);
+insert into tasks (queue, task_type, title, related_table, related_id, dedupe_key) values
+  ('admin', 'approve_owner_statements', 'apo1', 'job_runs', test.id('apo_job'), null),
+  ('admin', 'statements_still_draft', 'apo2', null, null, 'statements_still_draft:2031-01'),
+  ('admin', 'statements_still_draft', 'apo3', null, null, 'statements_still_draft:2031-03'),
+  ('finance', 'owner_statement_problem', 'apo4', 'owner_statements', test.id('apo_st'), null),
+  ('finance', 'owner_statement_problem', 'apo5', 'owner_statements', test.id('apo_dr'), null),
+  ('admin', 'verify_payout_account', 'apo6', 'owner_payout_accounts', test.id('apo_old_bank'), null),
+  ('admin', 'verify_payout_account', 'apo7', 'owner_payout_accounts', test.id('apo_new_bank'), null);
+create temp table apo_before as select md5(string_agg(p::text, ',' order by p.id)) h from payouts p;
+select app.payout_todos_settle();
+select string_agg(title, ',' order by title) as apo_left from tasks where title ~ '^apo[1-7]$' and status not in ('done', 'cancelled') \gset
+select (select h from apo_before) = (select md5(string_agg(p::text, ',' order by p.id)) from payouts p) as apo_same \gset
+rollback;
+select test.eq('7597: over: the approved month, the held statement that was approved, the replaced bank details; still open: a month and a statement in draft, details newer than those in use',
+  :'apo_left', 'apo3,apo5,apo7');
+select test.eq('7597: ...and no payout changed', :'apo_same', 't');
 
 -- 7021 (REQ-473): the partner changes their contact name and mobile at once; a new email waits for its link
 select public.server_partner_contact_save(test.id('apo_partner'), '{"contact_name": "Sam Apo-Lee", "phone": "+639171234567", "email": "apo.new@example.test"}'::jsonb);

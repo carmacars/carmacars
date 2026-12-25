@@ -132,10 +132,10 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
   return (
     <>
       <button className="btn btn--ghost btn--sm" type="button" onClick={open} disabled={pending} data-testid="deposit-settle">Settle the deposit</button>
-      <dialog ref={dlg} className="ad-dialog" aria-labelledby={`${id}-t`}>
+      <dialog ref={dlg} className="adm-dialog" aria-labelledby={`${id}-t`}>
         <h2 className="d4" id={`${id}-t`}>Settle the deposit</h2>
-        {pv && g && <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} data-testid="deposit-form">
-          <dl className="pt-dl ad-kv">
+        {pv && g && <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} data-testid="deposit-form">
+          <dl className="pt-dl adm-kv">
             <div><dt>Deposit</dt><dd>{pv.deposit ? `${$(pv.deposit.amount_cents)}, ${depositMethod(pv.deposit.method).toLowerCase()}, ${depositStatus(pv.deposit.status).toLowerCase()}` : 'None taken'}</dd></div>
             <div><dt>Still available</dt><dd>{$(pv.available_cents)}</dd></div>
             <div><dt>Charges owed from the statement</dt><dd>{$(pv.due_cents)}</dd></div>
@@ -148,23 +148,23 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
           {g.blocked && <div className="alert alert--warn" data-testid="deposit-blockers"><span><b>Keep the whole deposit: something can still be owed.</b></span>
             <ul className="small">{g.blockers.map((b, i) => <li key={i}>{b.label}</li>)}</ul></div>}
           {!g.blocked && g.within_window && <p className="alert alert--info" data-testid="deposit-window"><span>The car came back less than {g.toll_window_days} days ago. Tolls and tickets can take up to {g.toll_window_days} days to come in, so the deposit is held back until {day(g.toll_window_ends_on)}.</span></p>}
-          <div className="ad-fields">
-            <div className={`field ad-field${tooMuch ? ' has-error' : ''}`}><label className="label" htmlFor={`${id}-h`}>Hold back ($)</label>
+          <div className="adm-fields">
+            <div className={`field adm-field${tooMuch ? ' has-error' : ''}`}><label className="label" htmlFor={`${id}-h`}>Hold back ($)</label>
               <input className="input" id={`${id}-h`} inputMode="decimal" value={hold} onChange={(e) => setHold(e.target.value)} aria-describedby={`${id}-hh`} data-testid="deposit-hold" />
               <p className="hint" id={`${id}-hh`}>Up to {$(pv.hold_back_max_cents)}, for at most {pv.holdback_days} days after the return.</p></div>
             {holdCents > 0 && <>
-              <div className="field ad-field"><label className="label" htmlFor={`${id}-r`}>Why</label>
+              <div className="field adm-field"><label className="label" htmlFor={`${id}-r`}>Why</label>
                 <select className="select" id={`${id}-r`} value={why} onChange={(e) => setWhy(e.target.value)}>{REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-              <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-d`}>What it is (claim, toll or ticket)</label>
+              <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`${id}-d`}>What it is (claim, toll or ticket)</label>
                 <input className="input" id={`${id}-d`} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Rear bumper scuff, estimate requested" /></div>
-              <div className="field ad-field"><label className="label" htmlFor={`${id}-u`}>Hold until</label>
+              <div className="field adm-field"><label className="label" htmlFor={`${id}-u`}>Hold until</label>
                 <DateInput className="input" id={`${id}-u`} type="date" value={until} max={pv.hold_back_until_max ?? undefined} onChange={(e) => setUntil(e.target.value)} /></div>
             </>}
           </div>
           {needsNow && <label className="check" data-testid="deposit-release-now"><input type="checkbox" role="switch" className="switch" checked={releaseNow} onChange={(e) => setReleaseNow(e.target.checked)} /> <span>Release now anyway (a toll or ticket that comes in later is charged to the card on file)</span></label>}
-          {needsOverride && g.is_admin && <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-o`}>Release part of it anyway: the reason (Admin, recorded)</label>
+          {needsOverride && g.is_admin && <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`${id}-o`}>Release part of it anyway: the reason (Admin, recorded)</label>
             <input className="input" id={`${id}-o`} value={override} onChange={(e) => setOverride(e.target.value)} data-testid="deposit-override" /></div>}
-          <p className="ad-tie" data-testid="deposit-release"><b>Back to the renter: {$(release)}</b>{!pv.may_release_without_approval && release > 0 ? ' (an amount above your limit goes to an Admin to approve)' : ''}</p>
+          <p className="adm-tie" data-testid="deposit-release"><b>Back to the renter: {$(release)}</b>{!pv.may_release_without_approval && release > 0 ? ' (an amount above your limit goes to an Admin to approve)' : ''}</p>
           {err && <p className="alert alert--error" role="alert" data-testid="deposit-error"><span>{err}</span></p>}
           {done && <p className="alert alert--ok" role="status" data-testid="deposit-done"><span>{done}</span></p>}
           <div className="row">
@@ -173,14 +173,14 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
             {g.is_admin && <button className="btn btn--ghost btn--sm" type="button" aria-expanded={panel === 'damage'} onClick={() => setPanel(panel === 'damage' ? '' : 'damage')} data-testid="deposit-damage">Bill damage</button>}
             <button className="btn btn--ghost btn--sm" type="button" onClick={() => dlg.current?.close()}>Close</button>
           </div>
-          {panel && <fieldset className="ad-form" data-testid="deposit-damage-form">
+          {panel && <fieldset className="adm-form" data-testid="deposit-damage-form">
             <legend className="small"><b>{panel === 'keep' ? `Keep the whole deposit: ${$(g.remaining_cents)} becomes a damage charge` : `A damage charge (up to ${$(pv.deductible_cents)}; more goes through a claim)`}</b></legend>
-            <div className="ad-fields">
-              {panel === 'keep' && <div className="field ad-field"><label className="label" htmlFor={`${id}-kr`}>Why is the deposit kept</label>
+            <div className="adm-fields">
+              {panel === 'keep' && <div className="field adm-field"><label className="label" htmlFor={`${id}-kr`}>Why is the deposit kept</label>
                 <select className="select" id={`${id}-kr`} value={keepCode} onChange={(e) => setKeepCode(e.target.value)} data-testid="keep-reason"><option value="">Choose a reason</option>{KEEP_REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>}
-              {panel === 'damage' && <div className="field ad-field"><label className="label" htmlFor={`${id}-da`}>Amount ($)</label><input className="input" id={`${id}-da`} inputMode="decimal" value={dmg.amount} onChange={(e) => setDmg({ ...dmg, amount: e.target.value })} data-testid="damage-amount" /></div>}
-              <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-dr`}>{panel === 'keep' && keepCode && keepCode !== 'damage' ? (keepCode === 'other' ? 'What is the other reason (the renter sees it)' : 'Details (the renter sees them, optional)') : 'What was damaged (the renter sees it)'}</label><input className="input" id={`${id}-dr`} value={dmg.reason} onChange={(e) => setDmg({ ...dmg, reason: e.target.value })} data-testid="damage-reason" /></div>
-              <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-dp`}>Photos (the condition report photo numbers or file names, one per line)</label><textarea className="input" id={`${id}-dp`} rows={2} value={dmg.photos} onChange={(e) => setDmg({ ...dmg, photos: e.target.value })} data-testid="damage-photos" /></div>
+              {panel === 'damage' && <div className="field adm-field"><label className="label" htmlFor={`${id}-da`}>Amount ($)</label><input className="input" id={`${id}-da`} inputMode="decimal" value={dmg.amount} onChange={(e) => setDmg({ ...dmg, amount: e.target.value })} data-testid="damage-amount" /></div>}
+              <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`${id}-dr`}>{panel === 'keep' && keepCode && keepCode !== 'damage' ? (keepCode === 'other' ? 'What is the other reason (the renter sees it)' : 'Details (the renter sees them, optional)') : 'What was damaged (the renter sees it)'}</label><input className="input" id={`${id}-dr`} value={dmg.reason} onChange={(e) => setDmg({ ...dmg, reason: e.target.value })} data-testid="damage-reason" /></div>
+              <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`${id}-dp`}>Photos (the condition report photo numbers or file names, one per line)</label><textarea className="input" id={`${id}-dp`} rows={2} value={dmg.photos} onChange={(e) => setDmg({ ...dmg, photos: e.target.value })} data-testid="damage-photos" /></div>
             </div>
             <button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={keepWhole} data-testid="damage-go">{panel === 'keep' ? 'Keep the whole deposit' : 'Bill the damage'}</button>
           </fieldset>}

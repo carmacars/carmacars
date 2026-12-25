@@ -118,7 +118,7 @@ export function description(c: CarFacts, r: Rules, link: string | null): string 
     c.delivery ? `Delivery across Ontario from ${money(c.delivery)} each way, or pick it up.` : 'Pick it up from us.',
     c.on_fleet_policy ? 'Liability coverage included.' : null,
     '',
-    `To book: ${[age, 'a G2 or G licence', 'OPCF 27 on your own policy, a credit card with collision damage cover, or our Protection Plan', c.no_credit_card ? null : 'a credit card in your name'].filter(Boolean).join('; ')}.`,
+    `To book: ${[age, 'a G2 or G licence', 'OPCF 27 on your own policy, a credit card with collision damage cover, or our Protection Plan', c.no_credit_card ? null : 'a credit or debit card in your name, or e-Transfer'].filter(Boolean).join('; ')}.`,
     c.deposit ? `${money(c.deposit)} refundable deposit hold on pickup day.` : null,
     '',
     link ? `See the calendar and book in 2 minutes: ${link}` : 'Book on carmacars.ca: search the car code below.',

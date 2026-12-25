@@ -32,10 +32,10 @@ export default async function Listings({ searchParams }: { searchParams: Promise
   return (<>
     <PageHead kicker="Sales and marketing" title="Listings" purpose="Ad text for each car and channel, ready to paste." />
     <Card title="Car and channel" testId="ads-pick">
-      <GetForm className="ad-row" action="/admin/marketing/listings" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-end' }}>
-        <div className="field"><CarPicker id="ads-car" name="car" testId="ads-car" defaultValue={car?.vehicle_id} cars={data.cars.map((c) => ({ id: c.vehicle_id, label: `${c.name}${c.car_code ? ` (${c.car_code})` : ''}${c.taking ? '' : ': not taking requests'}` }))} /></div>
-        <div className="field"><label className="label" htmlFor="ads-channel">Channel</label>
-          <select className="select" id="ads-channel" name="channel" defaultValue={channel} data-testid="ads-channel">
+      <GetForm className="adm-row" action="/admin/marketing/listings" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-end' }}>
+        <div className="field"><CarPicker id="lst-car" name="car" testId="lst-car" defaultValue={car?.vehicle_id} cars={data.cars.map((c) => ({ id: c.vehicle_id, label: `${c.name}${c.car_code ? ` (${c.car_code})` : ''}${c.taking ? '' : ': not taking requests'}` }))} /></div>
+        <div className="field"><label className="label" htmlFor="lst-channel">Channel</label>
+          <select className="select" id="lst-channel" name="channel" defaultValue={channel} data-testid="lst-channel">
             {CHANNELS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select></div>
         <button className="btn btn--primary btn--sm" type="submit" data-testid="ads-show">Write it</button>
@@ -58,7 +58,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
       </Card>
       <Card title={`Photos, in this order (${l.photos.length} of the ${spec.photoMax} ${spec.label} takes)`} testId="ads-photos">
         {l.photos.length === 0 ? <p className="small muted">No listing photos yet.</p> : (
-          <ol className="ads-photos" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.75rem', gridTemplateColumns: 'repeat(auto-fill, minmax(9rem, 1fr))' }}>
+          <ol className="listing-photos" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.75rem', gridTemplateColumns: 'repeat(auto-fill, minmax(9rem, 1fr))' }}>
             {l.photos.map((p, i) => (
               <li key={p.path} style={{ position: 'relative' }}>
                 <a href={photoUrl(p.path)} target="_blank" rel="noopener" download>

@@ -128,6 +128,13 @@ def build():
         'Change the list only if the business\'s Admin address changes.',
     ])
 
+    g.task('One page per person', 'See who a staff member is and open every record of theirs.')
+    g.steps([
+        f'{P("People", "Staff")}: press the person\'s name. The same page opens from their name on a booking (Sales credit), a task and a receipt.',
+        f'Records opens their open tasks, {B("Sales and commissions")}, {B("Scorecard")}, {B("Academy")} and {B("Agreements")}.',
+        f'Press {B("Manage")} to change their name, functions, manager or access on their row in Staff and roles.',
+    ])
+
     g.task('Staff scorecards', 'See how each assistant is doing against the targets.')
     g.steps([
         f'On a staff member\'s row in Staff and roles, press {B("Scorecard")}.',
@@ -242,9 +249,9 @@ def build():
     g.steps([
         'Type a new amount (for the whole trip, before HST) beside any fee, or choose one not on the booking (the young driver fee shows its price for these dates), or add a charge of its own with or without HST.',
         f'Press {B("Save the fees")}. The balance shows by part (rental, fees) with the pay link, the saved card and Record a payment beside it.',
-        'The renter sees the balance on their booking with a Pay button, and pays by card on Stripe\'s form.',
+        'The renter is emailed what changed, unless you turn off Tell the renter by email. A dearer fee is a balance with a Pay button on their booking; a lower one is a credit that waits in Finance for approval. While an offer is out, its next version goes to them instead.',
     ])
-    g.tip('Every change is recorded (Changes to the fees): the amount before and after, who and why. Customer service and sales may change fees while Program settings, Staff may change fees, is on. To remove a fee, type 0 and the reason: an Admin removes a charge of its own or the short-notice upcharge even on a confirmed or on-trip booking, and the renter is not told.', label='Good to know')
+    g.tip('Every change is recorded (Changes to the fees): the amount before and after, who and why. Customer service and sales may change fees while Program settings, Staff may change fees, is on. To remove a fee, type 0 and the reason: an Admin removes a charge of its own or the short-notice upcharge even on a confirmed or on-trip booking.', label='Good to know')
 
     g.task('Correct a renter\'s details', f'On the renter\'s page (People, Renters) or on any of their bookings, {B("Edit renter")}.')
     g.steps([
@@ -257,6 +264,7 @@ def build():
     g.task('Payments by part: the rental, the deposit and later charges', 'On the booking\'s Money tab, Money by part shows what is still open for the rental, the fees and later charges, the deposit and the card on file. Each part is paid its own way, in any mix: for example the deposit in cash and the rental by card.')
     g.steps([
         f'{B("Record a payment")}: choose what it is for (the rental, fees, the deposit or a later charge) and how it was paid (e-Transfer, cash, cheque, bank transfer, platform payout, the insurer). An e-Transfer, cheque or transfer needs its reference. Press {B("Record it")}. The renter gets a receipt; {B("Print")} prints one to hand over.',
+        'An e-Transfer sent to CarmaCars records itself: the bank\'s email is matched to its booking within minutes and split between the rental and the deposit. Do not record it by hand; the site refuses the same e-Transfer twice. When the booking is not certain, you get one To do with the best guess.',
         f'{B("Collect a card")}: a payment (Everything open by default: the rental, the fees and any later charge in one), the deposit hold or saving the card. The renter types the card in Stripe\'s secure form: on this device ({B("Open the card form")}, then hand it over) or by a link texted or emailed to them ({B("Send the link")}). Staff never type a card number.',
         f'A deposit hold lasts up to 30 days on Visa and Mastercard (about 7 on other cards) and shows the days left. A rental longer than the hold shows {B("Longer than the hold")}: about a day before it expires, a fresh hold goes on the saved card and the old one is released (Finance is alerted if the card refuses). After the return, settle the deposit (below). {B("Capture the hold")} for all of it keeps the money; a part capture or {B("Release the hold")} waits for the settlement while the car is out or something is open (an Admin may do it with the reason).',
         f'{B("Charge the saved card")} (Finance or an Admin): extra kilometres, fuel, damage or a late return, with the reason the renter\'s receipt shows. For a rental over 7 days, save the card and charge the deposit this way.',
@@ -555,6 +563,10 @@ def build():
         'The copy is written by itself from the car\'s facts and published when it passes the checks: nothing to type. To change a line, press Change; that field is then locked and kept by every new version.',
         'Under Photos, each public photo shows its plate state: Plate not checked, Plate covered or No plate visible.',
     ], shot=S('admin/10-listing-review-desktop', 0, 0, 1440, 1100, pins=[(1, 297, 183), (2, 1240, 522), (3, 286, 1175), (4, 1078, 1175)]))
+
+    g.task('Say what each photo shows', f'{P("Cars", "Vehicles")}, a car, then the {B("Listing")} tab.')
+    g.para(f'{B("What each photo shows")} lists the car\'s own photos in the site\'s order. Choose the view each one shows. The side and front views come first, '
+           'so an inside photo never leads the page. A view has one photo: the photo that had it moves down.')
 
     g.task('Cover the licence plate', f'On each public photo press {B("Cover the plate")}. The editor opens.')
     g.steps([
@@ -1091,7 +1103,7 @@ def build():
     g.para('Money for a cancelled or expired booking stays unmatched and you get a To do to revive the booking, then match it. Card and Airwallex money records itself; one taken outside the site is linked from Unmatched payments.')
     g.task('Invoices to anyone', f'{B("Create")} in the top bar, then {B("New invoice")}, or Finance, the Invoices tab. No booking is needed.')
     g.steps([
-        'Type who it is for, the lines (description, quantity, price, HST), the due date and notes. Link a booking, car, owner or claim if it belongs to one.',
+        f'Type who it is for, the lines (description, quantity, price, HST), the due date and notes. Link a booking, car, owner or claim if it belongs to one. On a returned, cancelled or expired booking, {B("Charge with an invoice")} on the Money tab opens it with the renter filled in; the renter also finds it on Your trips.',
         f'{B("Save and send by email")} emails the pay page; {B("Save and get the link")} gives the link to share. The PDF names 18122211 Canada Inc. with the CarmaCars brand.',
         f'The customer pays on the pay page by card when cards are on, or by e-Transfer. A card payment records itself. Record another payment on the invoice, or {B("Void")} it.',
     ])
@@ -1100,6 +1112,7 @@ def build():
         'Each claim has the car, the date, the type, what happened, the status and the handler. A booking, renter or owner is optional.',
         f'Add estimates, photos, invoices, receipts, costs and notes with {B("Add to the claim")}. Money recovered is recorded with who paid it back: the renter, the insurer or the owner.',
         f'The claim totals what we paid, what we expect back and what was recovered. {B("New invoice for this claim")} bills the person who owes it.',
+        f'Parts: every claim has a parts list, and {B("Parts to find")} lists every open claim. Press {B("Add parts")}, use the searches on each part, {B("Add a quote")} for each price and {B("Choose")} one. Only an Admin presses {B("Mark ordered")}; nothing is ordered or paid by the site.',
     ])
     g.task('Receipts, the month and the monthly sync')
     g.steps([
@@ -1590,10 +1603,19 @@ def build():
     g.steps([
         'Search engines: paste the Google Search Console value (HTML tag) or the file name (HTML file), and the Bing value. The steps are on the card.',
         'Business name, address and phone: the exact text for every listing, and the description and categories.',
-        f'Business listings: press {B("Copy")} beside each line and paste it into Google Business Profile, Bing Places, Apple Business Connect, Yelp, Yellow Pages and Facebook. Tick each one when it is done.',
+        f'Business listings: the sites themselves, and this text ready to copy, are in {P("Marketing", "Web presence")}.',
     ])
     g.tip('Changed pages are sent to IndexNow (Bing and the other engines that use it) by themselves. Google reads the sitemap: submit '
           'carmacars.ca/sitemap.xml once in Search Console.', label='Good to know')
+    g.task('Business listings, posts and links to us', f'{P("Marketing", "Web presence")}.')
+    g.steps([
+        f'{B("Listings")} shows every site that should carry our details: which are live, which need your account, and what the weekly check found. Open the site, do its steps, then press {B("Record")} with the address of the live page.',
+        f'{B("Text to paste")} has the exact name, address, phone, hours and description. Use it word for word everywhere: search engines compare them.',
+        f'{B("Posts")} has 20 searches renters type. Open one for its LinkedIn article, Gamma deck and Reddit answer, with the place to post each. It also shows our position in Google and whether ChatGPT and Google name us.',
+        f'{B("Links")} has the partners to ask for a link, and what was made each week.',
+        f'{B("Report")} has one line a month: links made and lost, the websites that sent visitors, and Google Images. A To do tells you when a new one is there.',
+    ])
+    g.tip('A listing that is wrong or gone becomes a To do by itself, and closes when a later check finds it right.', label='Good to know')
     g.task('Place pages',
            'Every place we have, from a country down to a neighbourhood, gets a page for every term people search with: renting (car hire, '
            'SUV rental, monthly car rental ...), buying help (used cars, car financing ...), detailing (ceramic coating, window tint ...) and '

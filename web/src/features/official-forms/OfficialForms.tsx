@@ -43,7 +43,7 @@ function OfficialFormsUpload({ code }: { code: string }) {
           router.refresh();
         } catch (x) { setMsg({ ok: false, text: x instanceof Error ? x.message : 'The PDF could not be read.' }); } finally { setBusy(false); e.target.value = ''; }
       }} />
-      {msg && <p className={`small ${msg.ok ? '' : 'ad-err'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
+      {msg && <p className={`small ${msg.ok ? '' : 'adm-err'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
     </div>
   );
 }
@@ -86,8 +86,8 @@ function Mapping({ code, t, d, history, path }: { code: string; t: Tpl; d: Forms
   });
   return (
     <div className="stack" data-testid={`form-map-${code}`}>
-      <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label={`Fields of ${code}`}>
-        <table className="ad-table ad-table--dense"><thead><tr><th scope="col">Field in the PDF</th><th scope="col">What goes in it</th><th scope="col">Format</th><th scope="col">Only when</th><th scope="col">Needed</th></tr></thead>
+      <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label={`Fields of ${code}`}>
+        <table className="adm-table adm-table--dense"><thead><tr><th scope="col">Field in the PDF</th><th scope="col">What goes in it</th><th scope="col">Format</th><th scope="col">Only when</th><th scope="col">Needed</th></tr></thead>
           <tbody>{t.field_names.map((f, i) => { const s = map[f.name] ?? {}; const set = (x: Partial<Spec>) => setMap({ ...map, [f.name]: { ...s, ...x } }); const idb = `fm-${code}-${i}`; return (
             <tr key={f.name}>
               <th scope="row"><label htmlFor={`${idb}-s`} className="pt-mono">{f.name}</label><br /><span className="small muted">{f.type}{f.page ? `, page ${f.page}` : ''}</span></th>
@@ -116,7 +116,7 @@ function Mapping({ code, t, d, history, path }: { code: string; t: Tpl; d: Forms
       </div>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       {history.length > 0 && <details data-testid={`form-history-${code}`}><summary className="link">Earlier mappings</summary><span className="small muted"> {history.length} saved</span>
-        <ul className="ad-list small">{history.map((h) => (
+        <ul className="adm-list small">{history.map((h) => (
           <li key={h.id}>{when(h.saved_at)}, {h.by ?? 'CarmaCars'}: {h.fields} field{h.fields === 1 ? '' : 's'}{h.verified ? ', in use for owners' : ''}{h.note ? `. ${h.note}` : ''}
             {' '}<button type="button" className="btn btn--ghost btn--sm" onClick={() => { load(h); setMsg({ ok: true, text: 'Loaded on screen: preview it, then save it to use it again.' }); }}>Load</button></li>))}</ul></details>}
     </div>
@@ -137,9 +137,9 @@ export function OfficialForms({ d, path = '/admin/settings/forms' }: { d: FormsD
       {d.forms.map((f) => {
         const t = f.current; const official = !!t?.file_key;
         return (
-          <section key={f.form_code} id={`form-card-${f.form_code}`} className="pt-card ad-card" aria-labelledby={`of-${f.form_code}`} data-testid={`form-${f.form_code}`}>
+          <section key={f.form_code} id={`form-card-${f.form_code}`} className="pt-card adm-card" aria-labelledby={`of-${f.form_code}`} data-testid={`form-${f.form_code}`}>
             <div className="pt-card__head"><h2 className="d4" id={`of-${f.form_code}`}>{f.form_code}{t?.title && !t.title.startsWith(f.form_code) ? `: ${t.title}` : t?.title ? `: ${t.title.slice(f.form_code.length).trim()}` : ''}</h2>
-              <span className={`ad-b ${t?.verified && official && f.official !== false ? 'ad-b--dark' : official ? 'ad-b--amber' : 'ad-b--light'}`}>{t?.verified && official && f.official !== false ? 'Official PDF in use' : t?.verified && official ? 'Not the publisher\'s PDF: data sheet in use' : official ? 'Mapping to check' : 'Data sheet in use'}</span></div>
+              <span className={`adm-b ${t?.verified && official && f.official !== false ? 'adm-b--dark' : official ? 'adm-b--amber' : 'adm-b--light'}`}>{t?.verified && official && f.official !== false ? 'Official PDF in use' : t?.verified && official ? 'Not the publisher\'s PDF: data sheet in use' : official ? 'Mapping to check' : 'Data sheet in use'}</span></div>
             <p className="small">{official ? `${t!.file_name ?? 'PDF'}, ${t!.field_names.length} fields${t!.page_count ? ` on ${t!.page_count} page(s)` : ''}, version ${t!.version}` : 'No official PDF yet.'}
               {t?.verified_at ? ` Checked by ${t.verified_by_name ?? 'an Admin'}.` : ''} Owners now: {f.fills.pdf} with the official PDF, {f.fills.data_sheet} with the data sheet.</p>
             {official && t!.kind === 'overlay' && <p className="small" data-testid={`form-overlay-${f.form_code}`}>A laid-out copy of an Adobe form, no longer used: owners get the data sheet until the publisher&apos;s PDF is stored (the forms-fetch workflow).</p>}

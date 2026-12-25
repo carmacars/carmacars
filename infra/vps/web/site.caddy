@@ -30,8 +30,11 @@ __WEB_HOSTNAMES__ {
 	}
 	# REQ-683: files are served from the website's own address, never api.carmacars.ca (signed links, uploads and the public
 	# photo bucket are all under /storage/v1). Storage checks the signature itself, as it does on the API host.
+	# REQ-1312: without the site's cookies. Storage needs none (the link is the permission), and Kong answers 400 "Request header
+	# or cookie too large" past 8 KB of them, so a renter with many cookies could never upload a licence photo.
 	handle /storage/v1/* {
 		reverse_proxy kong:8000 {
+			header_up -Cookie
 			transport http {
 				read_timeout 170s
 				write_timeout 170s

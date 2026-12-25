@@ -5,6 +5,8 @@ import { money } from '@/lib/format';
 import { changeProtection, protectionProofUpload } from '@/server/actions/portal';
 import { toStandardImage } from '@/features/uploads/standard-image';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
+import { sendFile } from '@/features/uploads/send';
+import { sendFailure } from '@/features/uploads/send-file';
 import { TypedInput } from '@/components/DateInput';
 import { expiryRange } from '@/lib/date-input';
 import { torontoToday } from '@/lib/dates';
@@ -44,12 +46,9 @@ export function MyProtection({ number, x, cards }: { number: string; x: Protecti
     try {
       const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
       const body: Blob = isPdf ? file : await toStandardImage(file);
-      const t = await protectionProofUpload(number, isPdf ? 'application/pdf' : 'image/jpeg', body.size);
-      if (!t.ok) throw new Error(t.message);
-      const put = await fetch(t.data.url, { method: 'PUT', body, headers: t.data.headers });
-      if (!put.ok) throw new Error('The upload did not finish. Try again.');
-      setTicket(t.data.ticket);
-    } catch (err) { setMsg({ ok: false, text: err instanceof Error ? err.message : 'The upload did not finish. Try again.' }); }
+      const { link } = await sendFile({ body, link: () => protectionProofUpload(number, isPdf ? 'application/pdf' : 'image/jpeg', body.size) });
+      setTicket(link.ticket);
+    } catch (err) { setMsg({ ok: false, text: err instanceof Error ? err.message : sendFailure('refused') }); }
     finally { setBusy(false); }
   };
   const send = () => run(async () => {

@@ -116,9 +116,9 @@ export function SendGenerated({ docType, who, refresh, reissue = false }: { docT
   return (
     <form className="stack pt-sheet" noValidate onSubmit={send} aria-label="Send the agreement to sign" data-testid="send-generated-form">
       <p className="small"><b>{title}</b>, filled in from the record. Check these values; everything else is the standard text.{reissue ? ' Sending it replaces the agreement waiting for their signature; a signed one stays on file, marked superseded.' : ''}</p>
-      <div className="ad-fields">
+      <div className="adm-fields">
         {fields.filter((f) => fieldShown(f, vals)).map((f) => (
-          <div key={f.key} className="field ad-field"><label className="label" htmlFor={`${uid}-${f.key}`}>{f.label}{f.required ? '' : ' (optional)'}</label>
+          <div key={f.key} className="field adm-field"><label className="label" htmlFor={`${uid}-${f.key}`}>{f.label}{f.required ? '' : ' (optional)'}</label>
             {f.options ? (
               <select className="select" id={`${uid}-${f.key}`} value={vals[f.key] ?? ''} onChange={(e) => setVals((v) => ({ ...v, [f.key]: e.target.value }))} data-testid={`gen-${f.key}`}>
                 <option value="">Choose</option>{f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -129,7 +129,7 @@ export function SendGenerated({ docType, who, refresh, reissue = false }: { docT
             {f.hint && <p className="hint">{f.hint}</p>}</div>
         ))}
         {docType === 'investment_agreement' && (
-          <div className="field ad-field"><label className="label" htmlFor={`${uid}-ex`}>Exemption</label>
+          <div className="field adm-field"><label className="label" htmlFor={`${uid}-ex`}>Exemption</label>
             <select className="select" id={`${uid}-ex`} value={category} onChange={(e) => setCategory(e.target.value)}><option value="accredited_investor">Accredited investor</option><option value="offering_memorandum_eligible">Offering memorandum, eligible investor</option></select></div>
         )}
       </div>

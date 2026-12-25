@@ -23,7 +23,7 @@ export default {
       ['Your rental', '{{pickup_date}} to {{return_date}}'],
     ),
     price({ each: 'charge_lines', total: ['Total charged', '{{charge_total}}'] }),
-    notice('info', 'How it was paid', '{{charge_total}} was taken from {{charged_to}} on {{payment_date}}.'),
+    notice('info', 'How it is paid', '{{charge_payment_note}}'),
     button('View the supporting record', '{{supporting_document_url}}'),
     small('The record link works for 7 days. The charge and its record also stay in [your statement](@booking_statement). If you think this is not yours, reply to this email and tell us why. We check it against the trip record for the car.'),
   ],
@@ -38,7 +38,6 @@ export default {
       { label: 'HST on the fee (13%)', amount: '$1.95' },
     ],
     charge_total: '$35.37',
-    charged_to: 'your deposit',
-    payment_date: 'Wed, Nov 11, 2026',
+    charge_payment_note: '$35.37 was taken from your deposit on Wed, Nov 11, 2026.',
   },
 };

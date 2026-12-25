@@ -6,6 +6,7 @@ import type { ScreenDoc, SNode } from '@/features/mobile-api/screen';
 import { createElement } from 'react';
 import { SCREEN_LAYOUTS, SCREEN_PAGES } from './screen-pages';
 import { withScreenPath } from './context';
+import { movedPath } from '@/lib/moved-paths';
 
 // REQ-842: a portal page of the website as a native screen, with no second copy of the page. The page's own server
 // component runs here, as the app's signed-in person (the mobile call's token, src/server/mobile/context.ts), so it makes
@@ -258,7 +259,11 @@ export async function screenOf(full: string): Promise<ScreenDoc> {
   const u = new URL(full, 'https://app.invalid');
   const path = u.pathname.replace(/\/+$/, '') || '/';
   const m = matchPage(path);
-  if (!m) return { path, title: '', status: 404, nodes: [] };
+  if (!m) {
+    // REQ-1364: an older alert's address opens the page it moved to, as on the website
+    const to = movedPath(path);
+    return to ? { path, title: '', status: 307, redirect: to, nodes: [] } : { path, title: '', status: 404, nodes: [] };
+  }
   const sp: Record<string, string | string[]> = {};
   for (const [k, v] of u.searchParams) { const was = sp[k]; sp[k] = was === undefined ? v : Array.isArray(was) ? [...was, v] : [was, v]; }
   const mod = await SCREEN_PAGES[m.key]!();
@@ -267,7 +272,7 @@ export async function screenOf(full: string): Promise<ScreenDoc> {
   const Page = mod.default as (p: { params: Promise<Record<string, string | string[]>>; searchParams: Promise<typeof sp> }) => ReactNode | Promise<ReactNode>;
   const params = Promise.resolve(m.params);
   // the page inside its portal's frames (layout.tsx), as the site sends it: the frame's gates, cards and menu come too.
-  // The page sits in a <cc-page> element; the frame's menu rail (.ad__rail) is taken out as the screen's menu.
+  // The page sits in a <cc-page> element; the frame's menu rail (.adm__rail) is taken out as the screen's menu.
   const frames = Object.keys(SCREEN_LAYOUTS).filter((k) => m.key === k || m.key.startsWith(k + '/')).sort((a, b) => b.length - a.length);
   try {
     // inside the try: a plain (not async) page that calls redirect() throws as it is called (/admin/marketing, /admin/staff)
@@ -277,7 +282,7 @@ export async function screenOf(full: string): Promise<ScreenDoc> {
     // REQ-1039 (Dec 12): a portal's refusal page (NoAccess: "This area is for ...", the signed-in email) is a dead end in
     // the app: it answers 403 and the app sends the person to their own home instead
     if (takeOut([...all], (n) => n.t === 'el' && n.a?.['data-testid'] === 'no-access')) return { path, title, status: 403, nodes: [] };
-    const menu = takeOut(all, (n) => n.t === 'el' && typeof n.a?.className === 'string' && /(^|\s)ad__rail(\s|$)/.test(n.a.className));
+    const menu = takeOut(all, (n) => n.t === 'el' && typeof n.a?.className === 'string' && /(^|\s)adm__rail(\s|$)/.test(n.a.className));
     return { path: path + u.search, title, status: 200, nodes: all, ...(menu ? { menu: menu.kids } : {}) };
   } catch (e) {
     const sig = nextSignal(e);

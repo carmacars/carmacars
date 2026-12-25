@@ -46,7 +46,7 @@ export function BookingTips({ booking, tips, mayRecord, isAdmin, status, pledged
     if (r.ok) router.refresh();
   });
   return (
-    <section className="pt-card ad-card stack" aria-labelledby="bm-tips-h" data-testid="bm-tips">
+    <section className="pt-card adm-card stack" aria-labelledby="bm-tips-h" data-testid="bm-tips">
       <div className="pt-card__head"><h2 className="d4" id="bm-tips-h">Tips</h2><span className="small muted">{paid.length ? `${fmt(total)} in all` : 'None yet'}</span></div>
       <p className="small muted">A tip goes half to the salesperson and half to the staff member at the handover (CarmaCars keeps the half with no staff member; one person who did both gets it all).</p>
       {pledged && <p className="alert alert--warn" role="status" data-testid="bm-tip-pledged"><span><b>The renter chose a tip of {fmt(pledged.amount_cents)}, {pledged.method === 'cash' ? 'in cash at handover' : 'by e-Transfer'}.</b> {pledged.method === 'cash' ? 'When you receive it, press Record a tip.' : 'Sent with the rental, Confirm received records it. Sent on its own, press Record a tip.'}</span></p>}
@@ -54,21 +54,21 @@ export function BookingTips({ booking, tips, mayRecord, isAdmin, status, pledged
         <li key={t.id} className="small">
           <b>{fmt(t.amount_cents)}</b> by {METHOD[t.method] ?? t.method}{t.paid_at ? `, ${when(t.paid_at)}` : ''}{t.reference ? ` (${t.reference})` : ''}{t.status === 'voided' ? ': voided' : ''}
           {t.status === 'paid' && <>: {tipShareWords(t.shares ?? [], fmt)}{t.split_by_admin ? ' (split by an Admin)' : ''}</>}
-          {isAdmin && t.status === 'paid' && <span className="ad-actions">
+          {isAdmin && t.status === 'paid' && <span className="adm-actions">
             {(t.shares ?? []).filter((s) => s.staff_id).map((s) => <button key={s.staff_id} className="btn btn--quiet btn--sm" type="button" disabled={pending} onClick={() => split(t, s.staff_id, s.name)}>All to {s.name}</button>)}
             <button className="btn btn--quiet btn--sm" type="button" disabled={pending} onClick={() => split(t, null, 'CarmaCars')}>All to CarmaCars</button>
             {t.split_by_admin && <button className="btn btn--quiet btn--sm" type="button" disabled={pending} onClick={() => reset(t)}>Back to the usual split</button>}
           </span>}
         </li>))}</ul>}
-      {mayRecord && canTip && <div className="ad-actions"><button className="btn btn--ghost btn--sm" type="button" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="bm-tip-open">Record a tip</button></div>}
+      {mayRecord && canTip && <div className="adm-actions"><button className="btn btn--ghost btn--sm" type="button" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="bm-tip-open">Record a tip</button></div>}
       {open && (
-        <form className="ad-form ad-form--narrow" aria-label="Record a tip" data-testid="bm-tip-form" onSubmit={(e) => { e.preventDefault(); if (!why) record(); }}>
-          <div className="ad-fields">
-            <div className="field ad-field"><label className="label" htmlFor="bm-tmethod">Paid by</label>
+        <form className="adm-form adm-form--narrow" aria-label="Record a tip" data-testid="bm-tip-form" onSubmit={(e) => { e.preventDefault(); if (!why) record(); }}>
+          <div className="adm-fields">
+            <div className="field adm-field"><label className="label" htmlFor="bm-tmethod">Paid by</label>
               <select className="select" id="bm-tmethod" value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })} data-testid="bm-tmethod"><option value="cash">Cash</option><option value="e_transfer">e-Transfer</option></select></div>
-            <div className="field ad-field"><label className="label" htmlFor="bm-tamount">Amount ($)</label><input className="input" id="bm-tamount" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} data-testid="bm-tamount" /></div>
-            <div className="field ad-field"><label className="label" htmlFor="bm-tref">Reference{f.method === 'e_transfer' ? '' : ' (optional)'}</label><input className="input" id="bm-tref" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} data-testid="bm-tref" /></div>
-            <div className="field ad-field"><label className="label" htmlFor="bm-ton">Received on</label><DateInput className="input" id="bm-ton" type="date" value={f.received_on} max={today()} onChange={(e) => setF({ ...f, received_on: e.target.value })} /></div>
+            <div className="field adm-field"><label className="label" htmlFor="bm-tamount">Amount ($)</label><input className="input" id="bm-tamount" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} data-testid="bm-tamount" /></div>
+            <div className="field adm-field"><label className="label" htmlFor="bm-tref">Reference{f.method === 'e_transfer' ? '' : ' (optional)'}</label><input className="input" id="bm-tref" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} data-testid="bm-tref" /></div>
+            <div className="field adm-field"><label className="label" htmlFor="bm-ton">Received on</label><DateInput className="input" id="bm-ton" type="date" value={f.received_on} max={today()} onChange={(e) => setF({ ...f, received_on: e.target.value })} /></div>
           </div>
           <label className="check" htmlFor="bm-tsecond"><input type="checkbox" role="switch" className="switch" id="bm-tsecond" checked={f.second} onChange={(e) => setF({ ...f, second: e.target.checked })} data-testid="bm-tsecond" /> <span>A second tip (the renter tipped again)</span></label>
           <button className="btn btn--primary btn--sm" type="submit" disabled={pending || !!why} aria-describedby={why ? 'bm-tip-why' : undefined} data-testid="bm-tip-go">{pending ? 'Working' : 'Record the tip'}</button>

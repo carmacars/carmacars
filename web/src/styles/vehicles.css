@@ -13,6 +13,7 @@
 .vp-body { padding-block: var(--s-7); display: grid; gap: var(--s-7); min-width: 0; }
 .vp-sec { display: grid; gap: var(--s-4); min-width: 0; }
 .vp-sec > h2 { margin: 0; }
+.faq + .vp-sec { margin-top: var(--s-6); }
 .vp-specs th[scope="row"] { color: var(--text-2); font-weight: 400; white-space: nowrap; }
 .vp-inv .fleet-grid { margin-top: var(--s-5); }
 .vp-inv__h { margin-top: var(--s-7); }
@@ -40,3 +41,5 @@
 .vp-photo__credit .link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .on-dark .vp-photo__credit { color: rgba(255, 255, 255, 0.78); }
 .landing__photo { margin-top: var(--s-5); max-width: 40rem; }
+.vp-inv__all { margin-top: var(--s-5); }
+.vp-inv__all > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }

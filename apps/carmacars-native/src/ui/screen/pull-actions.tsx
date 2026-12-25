@@ -64,12 +64,13 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const content = useRef<React.ComponentRef<typeof View>>(null);
   if (scrollApi) scrollApi.current = (y: number) => scroller.current?.scrollTo({ y: Math.max(0, y), animated: true });
-  const parts = useRef(new Map<string, React.ComponentRef<typeof View>>());
-  const anchors = useMemo<Anchors>(() => ({ set(id, v) { if (v) parts.current.set(id, v); else parts.current.delete(id); } }), []);
+  const parts = useRef(new Map<string, { v: React.ComponentRef<typeof View>; slide?: () => void }>());
+  const anchors = useMemo<Anchors>(() => ({ set(id, v, slide) { if (v) parts.current.set(id, { v, slide }); else parts.current.delete(id); } }), []);
   if (jump) jump.current = (id: string) => {
-    const v = parts.current.get(id);
-    if (!v || !content.current) return false;
-    v.measureLayout(content.current, (_x: number, y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - space.md), animated: !reduce }), () => {});
+    const part = parts.current.get(id);
+    if (!part || !content.current) return false;
+    part.slide?.();
+    part.v.measureLayout(content.current, (_x: number, y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - space.md), animated: !reduce }), () => {});
     return true;
   };
   // every cutout, loaded before the first pull
@@ -233,7 +234,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
         ) : null}
 
         {/* the mark (Reduce Motion, or no car made yet): a white round ring that turns red as the pull is ready, then spins */}
-        <View pointerEvents="none" style={[s.markWrap, { opacity: shown > 0 && !drive ? 1 : 0, transform: [{ translateY: reduce ? (shown > 0 ? PULL.rest - PULL.size : -PULL.size) : Math.round(((refreshing ? PULL.rest : Math.min(dist, PULL.max)) - PULL.size) / 2) }] }]} testID="ptr">
+        <View pointerEvents="none" style={[s.markWrap, { opacity: shown > 0 && !drive && !held ? 1 : 0, transform: [{ translateY: reduce ? (shown > 0 ? PULL.rest - PULL.size : -PULL.size) : Math.round((refreshing ? PULL.rest : Math.min(dist, PULL.max)) - PULL.size - BAND.road / 2) }] }]} testID="ptr">
           <View style={[s.mark, shadow]}>
             <Animated.View style={[s.dot, (ready || refreshing) && !refreshing ? { borderColor: color.red, borderRightColor: 'transparent' } : null,
               { transform: [{ rotate: refreshing ? spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) : `${turnOf(dist)}deg` }] }]} />

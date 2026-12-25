@@ -159,23 +159,29 @@ select test.mk_user('rq856_admin', 'admin');
 do $$
 declare r jsonb; h jsonb := '{}'::jsonb; x text; n integer;
 begin
-  foreach x in array array['cs', 'sales', 'fleet', 'finance', 'growth', 'admin'] loop
+  foreach x in array array['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field'] loop
     h := h || jsonb_build_object(x, jsonb_build_object('hash', encode(sha256(('rq856-' || x)::bytea), 'hex'), 'prefix', 'cc_live_rq856'));
   end loop;
   perform test.throws('a staff member cannot set the agents up', format($q$ select public.server_agent_setup_make(%L, %L::jsonb) $q$, test.id('rq6150_staff'), h), '');
   r := public.server_agent_setup_make(test.id('rq856_admin'), h);
-  perform test.eq('all six roles are set up', jsonb_array_length(r -> 'roles'), 6);
-  perform test.eq('every role has an Admin account', (select count(*)::integer from agent_roles a where a.user_id is not null and app.user_is_admin(a.user_id)), 6);
+  perform test.eq('all seven roles are set up (REQ-1330: field too)', jsonb_array_length(r -> 'roles'), 7);
+  perform test.eq('every role has an Admin account', (select count(*)::integer from agent_roles a where a.user_id is not null and app.user_is_admin(a.user_id)), 7);
   perform test.eq('a new agent account has no sign-in address', (select count(*)::integer from users where email = 'agent-sales@agents.invalid'), 1);
-  perform test.eq('every agent has one working key', (select count(*)::integer from api_keys k join agent_roles a on a.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and k.scopes = array['admin:read', 'admin:write']), 6);
+  perform test.eq('every agent has one working key', (select count(*)::integer from api_keys k join agent_roles a on a.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and k.scopes = array['admin:read', 'admin:write']), 7);
   perform test.eq('the key works as the agent', public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
   select count(*) into n from users;
   perform public.server_agent_setup_make(test.id('rq856_admin'), jsonb_build_object('sales', jsonb_build_object('hash', encode(sha256('rq856-sales-2'::bytea), 'hex'), 'prefix', 'cc_live_rq856')));
   perform test.eq('the old key stops working', (public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'status')::integer, 401);
+  -- REQ-1330: a key made for one role leaves every other role's key working, and a new role stays off until it passes the academy
+  perform test.eq('the key of a role that was not named still works', public.server_agent_op(encode(sha256('rq856-cs'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'cs');
+  perform test.eq('the field agent starts switched off', (select enabled from agent_roles where role = 'field'), false);
+  perform test.throws('the field agent is not switched on before its academy', format($q$ select public.server_agent_set_role(%L, 'field', (select user_id from agent_roles where role = 'field'), true) $q$, test.id('rq856_admin')), '%academy%');
+  perform test.eq('REQ-1330: the field agent confirms its three writes and nothing else', (select string_agg(t, ',' order by t) from unnest(array['assign_field_job', 'schedule_detail', 'complete_todo', 'record_handover', 'update_booking', 'reply_message', 'send_text', 'undo_return', 'send_offer']) t
+    where public.server_agent_guard(encode(sha256('rq856-field'::bytea), 'hex'), t, true) is null), 'assign_field_job,complete_todo,schedule_detail');
   perform test.eq('the new key works', public.server_agent_op(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
   perform test.eq('a second press makes no new accounts', (select count(*)::integer from users), n);
   -- 6343 (REQ-1071): the database holds an agent key to the agent limits
-  foreach x in array array['record_payment', 'cancel_booking', 'set_setting', 'set_staff_functions', 'end_staff_access', 'hire_applicant', 'send_owner_agreement_reminder', 'insurer_invoice_send', 'waive_deposit', 'void_payment', 'move_deposit', 'airwallex_payment_link', 'publish_car', 'change_owner_terms', 'set_car_rates'] loop
+  foreach x in array array['record_payment', 'cancel_booking', 'set_setting', 'set_staff_functions', 'end_staff_access', 'hire_applicant', 'send_owner_agreement_reminder', 'insurer_invoice_send', 'waive_deposit', 'void_payment', 'move_deposit', 'airwallex_payment_link', 'create_invoice', 'publish_car', 'change_owner_terms', 'set_car_rates'] loop
     perform test.ok('the sales agent is refused ' || x, public.server_agent_guard(encode(sha256('rq856-sales-2'::bytea), 'hex'), x, false) is not null);
     perform test.ok('the admin agent is refused ' || x, public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), x, false) is not null);
   end loop;
@@ -445,6 +451,11 @@ select test.eq('Tell an agent: a chosen role wins', public.server_agent_tell(tes
 select test.throws('Tell an agent: empty words', $$ select public.server_agent_tell(test.id('rq6150_admin'), '  ') $$, 'Say what');
 -- REQ-1173 (7220): the reply channel matrix and the daily live check
 select test.eq('matrix: six channels, WhatsApp not connected without its number id', (select count(*)::text || '/' || bool_or((x ->> 'connected')::boolean and x ->> 'channel' = 'whatsapp')::text from jsonb_array_elements(public.server_reply_channel_matrix()) x), '6/false');
+-- 7599: while Quo refuses every text, Text shows as not connected and names the credits
+update phone_provider_state set quo_failed_at = now(), quo_ok_at = null;
+select test.eq('matrix: Quo paused means Text is not connected, with the reason', (select (x ->> 'connected') || '/' || ((x ->> 'missing') like 'Quo refuses every text%') from jsonb_array_elements(public.server_reply_channel_matrix()) x where x ->> 'channel' = 'sms'), 'false/true');
+update phone_provider_state set quo_failed_at = null;
+select test.eq('matrix: Quo working means Text is connected, nothing missing', (select (x ->> 'connected') || '/' || coalesce(x ->> 'missing', 'none') from jsonb_array_elements(public.server_reply_channel_matrix()) x where x ->> 'channel' = 'sms'), 'true/none');
 select public.server_reply_probe_record('{"results": [{"channel": "sms", "ok": false, "note": "no answer"}, {"channel": "chat", "ok": true, "by": "code", "ms": 4}]}');
 select test.eq('a failed test of a channel that is on raises the alert; a pass does not',
   (select count(*)::text from app_events e where e.payload ->> 'rule' = 'reply_channel_dead'), '1');
@@ -554,6 +565,47 @@ select test.eq('7332: the older copy folds into the newer one', (select status f
               where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and t.task_type = 'agent_handback' and t.status = 'open' and t.detail like '%ag1217 older note%'), 'cancelled/1');
 select test.eq('7332: hand-backs expire after 2 days', app.todo_expires_after('agent_handback'), interval '2 days');
 
+-- 7598 (REQ-1022): an agent's newer note keeps an old hand-back open, one with no note closes; one open daily round per role, with the earlier text
+insert into agent_escalations (id, role, source, source_ref, title, priority, status, outcome, finished_at) values
+  (test.id('ag7510_a'), 'cs', 'staff', 'ag7510a', 'ag7598 a', 3, 'handed_back', 'x', timestamptz '2026-03-04 12:00-05'),
+  (test.id('ag7510_b'), 'cs', 'staff', 'ag7510b', 'ag7598 b', 3, 'handed_back', 'x', timestamptz '2026-03-01 12:00-05'),
+  (test.id('ag7510_r1'), 'cs', 'routine', 'cs:2026-03-03', 'Daily round 1', 3, 'handed_back', 'x', timestamptz '2026-03-03 12:00-05'),
+  (test.id('ag7510_r2'), 'cs', 'routine', 'cs:2026-03-04', 'Daily round 2', 3, 'handed_back', 'x', timestamptz '2026-03-04 12:00-05');
+update agent_escalations set created_at = finished_at where id in (test.id('ag7510_r1'), test.id('ag7510_r2'));
+insert into tasks (id, queue, task_type, title, detail, related_table, related_id, created_at)
+select test.id('ag7510_t' || k), 'cs', 'agent_handback', 'ag7598 ' || k, 'ag7598 text ' || k, 'agent_escalations', test.id('ag7510_' || k), timestamptz '2026-03-01 12:00-05' from unnest(array['a', 'b', 'r1', 'r2']) k;
+update agent_escalations e set task_id = t.id from tasks t where t.related_id = e.id and t.title like 'ag7598 %';
+select app.agent_round_fold('cs');
+select test.eq('7598: the older daily round closes and the newer keeps its text', (select string_agg(status, '/' order by title) from tasks where title in ('ag7598 r1', 'ag7598 r2'))
+  || '/' || (select (detail like '%ag7598 text r2%ag7598 text r1%')::text from tasks where title = 'ag7598 r2'), 'cancelled/open/true');
+select app.job_todo_sweep_pre7310(timestamptz '2026-03-05 12:00-05');
+select test.eq('7598: a hand-back with a note from yesterday stays, one with no note for days closes', (select string_agg(title || '=' || (status in ('open'))::text, ',' order by title) from tasks where title in ('ag7598 a', 'ag7598 b')),
+  'ag7598 a=true,ag7598 b=false');
+update tasks set status = 'cancelled' where title like 'ag7598 %' and status = 'open';
+
+-- 7598 (REQ-1022): a visitor who starts requests for several cars is one follow-up; it closes when every signal is settled; copies made before are folded
+insert into visitor_sessions (id, visitor_id, known_email, known_name) values (test.id('ag7510_s'), test.id('ag7510_v'), 'Ag7598@visitor.example.org', 'Ag Visitor'), (test.id('ag7510_s2'), test.id('ag7510_v2'), 'other7598@visitor.example.org', 'Other');
+insert into visitor_signals (id, dedupe_key, session_id, visitor_id, kind, label, first_at, last_at)
+select test.id('ag7510_g' || n), 'ag7598:' || n, test.id(case when n = 4 then 'ag7510_s2' else 'ag7510_s' end), test.id(case when n = 4 then 'ag7510_v2' else 'ag7510_v' end), 'viewing_spree', 'Ag7598 car ' || n,
+       timestamptz '2026-03-04 12:00-05' + n * interval '1 minute', timestamptz '2026-03-04 12:00-05' + n * interval '1 minute' from generate_series(1, 4) n;
+select app.job_visitor_followups_pre0118(timestamptz '2026-03-05 12:00-05');
+create function pg_temp.vt(p_n integer) returns tasks language sql as $$ select t from tasks t join visitor_signals g on g.task_id = t.id where g.id = test.id('ag7510_g' || p_n) $$;
+select test.eq('7598: three signals of one person are one To do that names each, another person has their own',
+  (select count(distinct task_id) from visitor_signals where dedupe_key in ('ag7598:1', 'ag7598:2', 'ag7598:3')) || '/' || ((pg_temp.vt(4)).id <> (pg_temp.vt(1)).id)
+  || '/' || (length((pg_temp.vt(1)).detail) - length(replace((pg_temp.vt(1)).detail, 'Ag7598 car', 'Ag7598 ca'))), '1/true/3');
+update visitor_signals set resolved_at = timestamptz '2026-03-05 12:30-05' where dedupe_key = 'ag7598:1';
+select app.job_visitor_followups_pre0118(timestamptz '2026-03-05 13:00-05');
+select test.eq('7598: one settled signal does not close it', (pg_temp.vt(2)).status, 'open');
+insert into tasks (id, queue, task_type, title, detail, related_table, related_id, created_at)
+select test.id('ag7510_dup'), (pg_temp.vt(4)).queue, 'visitor_follow_up', 'ag7598 older copy', 'ag7598 older', 'visitor_signals', test.id('ag7510_g3'), timestamptz '2026-03-01 12:00-05';
+update visitor_signals set task_id = test.id('ag7510_dup') where dedupe_key = 'ag7598:3';
+select app.visitor_followup_fold();
+select test.eq('7598: an older copy is folded into the newer one, its signal with it', (select status from tasks where id = test.id('ag7510_dup')) || '/' || ((pg_temp.vt(3)).id = (pg_temp.vt(2)).id)
+  || '/' || ((pg_temp.vt(2)).detail like '%ag7598 older copy%'), 'cancelled/true/true');
+update visitor_signals set resolved_at = timestamptz '2026-03-05 13:30-05' where dedupe_key like 'ag7598:%' and resolved_at is null;
+select app.job_visitor_followups_pre0118(timestamptz '2026-03-05 14:00-05');
+select test.eq('7598: every signal settled closes it', (pg_temp.vt(2)).status, 'done');
+
 -- 7393 (REQ-1276): a conversation handed back in the last 12 hours is not run again; a To do type agents never finish is
 -- not given to an agent; near the daily cap the runner gets only urgent work
 insert into chat_messages (conversation_id, sender, body, at) values
@@ -645,6 +697,14 @@ select test.eq('7423: the answer is in the chat, not by text, its copy by email'
   (select count(*)::text from chat_messages where conversation_id = test.id('ag1217_chat') and sender = 'staff' and body like 'ag7423 yes%')
   || '/' || (select count(*)::text from phone_outbox where to_number = '+14165551217' and body like 'ag7423%')
   || '/' || coalesce((select j #>> '{result,result,also_sent_by}' from test.ag7423_r), (select j::text from test.ag7423_r)), '1/0/email');
+-- 7566: an answer after a holding line goes by email as well, but not twice within ten minutes
+create function test.ag7566(p_body text) returns text language sql as $$
+  select coalesce(app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 'LC-917201', 'body', p_body, 'confirm', true, 'preview_id',
+    app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 'LC-917201', 'body', p_body), 'test') #>> '{result,preview_id}'), 'test')
+    #>> '{result,result,also_sent_by}', 'chat only') $$;
+update chat_conversations set transcript_sent_at = now() - interval '20 minutes' where id = test.id('ag1217_chat');
+create table test.ag7566_r as select test.ag7566('ag7423 the deposit is double with a debit card.') a;
+select test.eq('7566: the later answer goes by email, the next one within ten minutes does not', (select a from test.ag7566_r) || '/' || test.ag7566('ag7423 and no fee.'), 'email/chat only');
 -- 7338: an agent texts a person once a day while they have not answered, and never while texts are paused
 select test.throws('7338: a second agent text in 24 hours with no answer is refused',
   $$select app.api_text_send(test.id('ag1217_cs'), '{"to": "416-555-1217", "body": "Just checking in again."}')$$, '%already texted this number%');
@@ -662,6 +722,155 @@ create table test.ag1217_lc as select app.api_call(test.ag1217_h('ag1217-sales')
   'confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag1217_lp)), 'test') j;
 select test.eq('7333: the reply by email is sent', (select j #>> '{result,result,by}' from test.ag1217_lc), 'email');
 select test.eq('7333: the lead gets one email reply', (select count(*)::int || '/' || min(payload ->> 'to') from app_events where code = 'sales_lead_reply' and payload ->> 'to' = 'lia.mail@example.test'), '1/lia.mail@example.test');
+
+-- 7562, 7563 (REQ-1330, REQ-523): one conversation per person, answers to emails with no lead, the field agent. Fixtures start with "ag1330".
+insert into leads (id, kind, name, email, phone, source, status, message, payload, created_at) values
+  (test.id('ag1330_l1'), 'contact', 'Ana Join', 'ana.join@ag1330mail.test', null, 'email', 'new', 'ag1330 first question', '{"message_id": "ag1330-1"}', now() - interval '5 hours'),   -- date-safe: inside the 14-day window
+  (test.id('ag1330_l2'), 'contact', 'A. J.', 'Ana.Join@ag1330mail.test', null, 'email', 'new', 'ag1330 second question', '{"message_id": "ag1330-2"}', now() - interval '2 hours'),  -- date-safe: same
+  (test.id('ag1330_l3'), 'contact', 'Ana Other', 'ana.joinn@ag1330mail.test', null, 'email', 'new', 'ag1330 not her words', '{"message_id": "ag1330-3"}', now() - interval '3 hours'),   -- date-safe: same
+  (test.id('ag1330_l4'), 'contact', 'Pat Phone', 'pat.one@ag1330mail.test', '416-555-1330', 'web', 'new', 'ag1330 pat one', '{}', now() - interval '3 hours'),   -- date-safe: same
+  (test.id('ag1330_l5'), 'contact', 'Sam Phone', 'sam.two@ag1330mail.test', '+1 416 555 1330', 'web', 'new', 'ag1330 sam two', '{}', now() - interval '2 hours');   -- date-safe: same
+-- the site merges such leads by itself unless both were worked on: here they stay two leads
+update leads set merged_into = null, merged_at = null, status = 'new', handled_at = null where id in (test.id('ag1330_l2'), test.id('ag1330_l5'));
+insert into inbound_emails (id, message_id, from_address, from_name, subject, body, received_at, automated) values
+  (test.id('ag1330_m1'), 'ag1330-1', 'ana.join@ag1330mail.test', 'Ana Join', 'Question', 'ag1330 first question', now() - interval '5 hours', false),   -- date-safe: same
+  (test.id('ag1330_m4'), 'ag1330-4', 'Ana.Join@ag1330mail.test', 'Ana Join', 'Re: Question', 'ag1330 third email, no lead of its own', now() - interval '1 hour', false),   -- date-safe: same
+  (test.id('ag1330_e1'), 'ag1330-5', 'una.known@ag1330mail.test', 'Una Known', 'Re: Your cars', 'ag1330 do you rent for a month?', now() - interval '1 hour', false),   -- date-safe: same
+  (test.id('ag1330_e2'), 'ag1330-6', 'dis.missed@ag1330mail.test', 'Dis Missed', 'Offer', 'ag1330 buy our leads', now() - interval '1 hour', false),   -- date-safe: same
+  (test.id('ag1330_e3'), 'ag1330-7', 'noreply@ag1330mail.test', 'Robot', 'Hello', 'ag1330 robot', now() - interval '1 hour', false),   -- date-safe: same
+  (test.id('ag1330_e4'), 'ag1330-8', 'code.sender@ag1330mail.test', 'Codes', 'Your verification code', 'Your verification code is 123456', now() - interval '1 hour', false),   -- date-safe: same
+  (test.id('ag1330_e5'), 'ag1330-9', 'letter@ag1330mail.test', 'Letter', 'June deals', 'ag1330 deals. Unsubscribe here', now() - interval '1 hour', false);   -- date-safe: same
+insert into comms_reviewed (kind, item_id, reason, marked_by) values ('email', test.id('ag1330_e2'), 'not a customer', test.id('ag1217_admin'));
+select test.eq('REQ-1330: a lead''s conversation holds every email and lead of that address, each once, and no other address',
+  (select string_agg(i.body, '|' order by i.at) from app.msg_items('l:' || test.id('ag1330_l2'), 80) i), 'ag1330 first question|ag1330 second question|ag1330 third email, no lead of its own');
+select test.eq('REQ-1330: a phone two leads share with different emails joins nothing',
+  (select string_agg(i.body, '|') from app.msg_items('l:' || test.id('ag1330_l4'), 80) i), 'ag1330 pat one');
+select test.eq('REQ-1330: one item per person: the newest lead, and the email with no lead',
+  (select string_agg(w.convo, ',' order by w.convo) from app.agent_waits(test.id('ag1217_admin'), now()) w
+    where w.convo in ('l:' || test.id('ag1330_l1'), 'l:' || test.id('ag1330_l2'), 'l:' || test.id('ag1330_l3')) or w.convo like 'e:%' and w.said like 'ag1330%'),
+  (select string_agg(k, ',' order by k) from unnest(array['l:' || test.id('ag1330_l2'), 'l:' || test.id('ag1330_l3'), 'e:' || test.id('ag1330_e1')]) k));
+select test.mk_owner('ag7567_owner');
+update owners set phone = '416-555-7567' where id = test.id('owner:ag7567_owner');   -- fixtures share one phone, and one phone is one person
+insert into messages (direction, channel, body, owner_id, occurred_at, status) values
+  ('inbound', 'portal', 'ag7567 what rate and price do you offer for my car?', test.id('owner:ag7567_owner'), now() - interval '1 hour', 'received');   -- date-safe: inside the 14-day window
+select app.agent_sweep();
+select test.eq('REQ-1330: the sweep gives the person once to Sales and the email to customer service',
+  (select string_agg(role || '/' || split_part(source_ref, ':', 1), ',' order by role) from agent_escalations
+    where source_ref like any (array['l:' || test.id('ag1330_l1') || '@%', 'l:' || test.id('ag1330_l2') || '@%', 'e:' || test.id('ag1330_e1') || '@%'])), 'cs/e,sales/l');
+select test.eq('7567: an owner who asks about a rate goes to customer service, not Sales',
+  (select string_agg(role, ',') from agent_escalations where source_ref like 'o:' || test.id('owner:ag7567_owner') || '@%'), 'cs');
+-- the answer to an email with no lead goes by email, once; nothing goes to a dismissed, automatic or bulk sender
+create function test.ag1330_reply(p_key text, p_body text) returns text language plpgsql as $$
+declare a jsonb := jsonb_build_object('convo', p_key, 'body', p_body); r jsonb;
+begin
+  r := app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', a, 'test');
+  if r #>> '{result,preview_id}' is null then return coalesce(r #>> '{error,message}', r ->> 'error', r::text); end if;
+  r := app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', a || jsonb_build_object('confirm', true, 'preview_id', r #>> '{result,preview_id}'), 'test');
+  return coalesce(r #>> '{result,result,by}', r #>> '{error,message}', r ->> 'error', r::text);
+end $$;
+select test.ok('REQ-1330: an email address or a phone number in the answer is refused', test.ag1330_reply('e:' || test.id('ag1330_e1'), 'Write to us at help@carmacars.ca') like '%Take the phone number%'
+  and test.ag1330_reply('e:' || test.id('ag1330_e1'), 'Call 416-555-0000') like '%Take the phone number%');
+select test.eq('REQ-1330: an email with no lead is answered by email', test.ag1330_reply('e:' || test.id('ag1330_e1'), 'Yes, we rent by the month: which dates?'), 'email');
+select test.eq('REQ-1330: it goes to that sender alone, through the lead reply email',
+  (select string_agg(payload ->> 'to', ',') from app_events where code = 'sales_lead_reply' and payload ->> 'answer' like 'Yes, we rent by the month%'), 'una.known@ag1330mail.test');
+select test.ok('REQ-1330: a second reply before they write again is refused', test.ag1330_reply('e:' || test.id('ag1330_e1'), 'Just checking in.') like '%already answered them%');
+select test.eq('REQ-1330: message_thread shows the email and our answer',
+  (select string_agg(i ->> 'dir', ',') from jsonb_array_elements(app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', jsonb_build_object('convo', 'e:' || test.id('ag1330_e1')), 'test') #> '{result,items}') i), 'in,out');
+select test.eq('REQ-1330: a dismissed sender, a no-reply address, a code and a newsletter are never answered',
+  (select count(*)::integer from unnest(array['e2', 'e3', 'e4', 'e5']) k where test.ag1330_reply('e:' || test.id('ag1330_' || k), 'Thank you for your message.') like '%no answer%'), 4);
+insert into email_suppressions (email, scope, reason) values ('una.known@ag1330mail.test', 'all', 'complaint');
+insert into inbound_emails (id, message_id, from_address, subject, body) values (test.id('ag1330_e6'), 'ag1330-10', 'una.known@ag1330mail.test', 'Re: Your cars', 'ag1330 again');
+select test.ok('REQ-1330: an address on the stop list is never answered', test.ag1330_reply('e:' || test.id('ag1330_e6'), 'Thank you.') like '%stop list%');
+select test.throws('REQ-1330: a salesperson cannot open such an email', format($$select app.api_msg_thread(%L, jsonb_build_object('convo', 'e:' || %L))$$, test.id('mi6405_staff'), test.id('ag1330_e1')), '%not yours%');
+-- what a lead's conversation may hold, who may open it, how it is answered and when it is queued
+select test.mk_renter('ag1330_renter', false);
+update renters set email = 'tie.renter@ag1330mail.test' where id = test.id('renter:ag1330_renter');
+select test.mk_user('ag1330_rep', 'va', 'sales');
+insert into insurers (id, name) values (test.id('ag1330_ins'), 'Ag1330 Mutual');
+alter table leads disable trigger leads_zzz_auto_merge;   -- each lead stays its own; one is merged below by hand
+insert into leads (id, kind, name, email, phone, source, status, message, created_at) values
+  (test.id('ag1330_tie'), 'contact', 'Tie One', 'tie.renter@ag1330mail.test', '416-555-1331', 'web', 'new', 'ag1330 tie form', now() - interval '3 hours'),   -- date-safe: inside the 14-day window
+  (test.id('ag1330_rep1'), 'contact', 'Rep One', 'rep.one@ag1330mail.test', '416-555-1332', 'email', 'new', 'ag1330 rep one', now() - interval '5 hours'),   -- date-safe: same
+  (test.id('ag1330_rep2'), 'contact', 'Rep One', 'Rep.One@ag1330mail.test', null, 'email', 'new', 'ag1330 rep two', now() - interval '3 hours'),   -- date-safe: same
+  (test.id('ag1330_rep3'), 'contact', 'Rep Three', 'rep.three@ag1330mail.test', '+1 416 555 1332', 'web', 'new', 'ag1330 rep three', now() - interval '3 hours'),   -- date-safe: same
+  (test.id('ag1330_free'), 'contact', 'Free One', 'free.one@ag1330mail.test', '416-555-1333', 'web', 'new', 'ag1330 free', now() - interval '3 hours'),   -- date-safe: same
+  (test.id('ag1330_txt1'), 'contact', 'Tex Ting', 'tex.ting@ag1330mail.test', '416-555-1334', 'web', 'new', 'ag1330 text one', now() - interval '5 hours'),   -- date-safe: same
+  (test.id('ag1330_txt2'), 'contact', 'Tex Ting', 'tex.ting@ag1330mail.test', null, 'web', 'new', 'ag1330 text two', now() - interval '3 hours'),   -- date-safe: same
+  (test.id('ag1330_keep'), 'contact', 'Kim Keep', 'kim.keep@ag1330mail.test', '416-555-1335', 'web', 'new', 'ag1330 kept words', now() - interval '5 hours'),   -- date-safe: same
+  (test.id('ag1330_fold'), 'contact', 'Kim Keep', 'other.keep@ag1330mail.test', '416-555-1335', 'email', 'new', 'ag1330 merged words', now() - interval '3 hours'),   -- date-safe: same
+  (test.id('ag1330_form'), 'contact', 'Fo Rm', 'held.mail@ag1330mail.test', '416-555-1336', 'web', 'new', 'ag1330 typed form', now() - interval '3 hours');   -- date-safe: same
+alter table leads enable trigger leads_zzz_auto_merge;
+select app.lead_merge(null, test.id('ag1330_keep'), test.id('ag1330_fold'));
+insert into inbound_emails (id, message_id, from_address, subject, body, received_at, automated, renter_id, insurer_id) values
+  (test.id('ag1330_e7'), 'ag1330-11', 'tie.renter@ag1330mail.test', 'My booking', 'ag1330 the renter''s own words', now() - interval '2 hours', false, test.id('renter:ag1330_renter'), null),   -- date-safe: same
+  (test.id('ag1330_e8'), 'ag1330-12', 'tie.renter@ag1330mail.test', 'Claim', 'ag1330 the insurer''s email', now() - interval '2 hours', false, null, test.id('ag1330_ins')),   -- date-safe: same
+  (test.id('ag1330_e9'), 'ag1330-13', 'held.mail@ag1330mail.test', 'Hello', 'ag1330 from the address itself', now() - interval '4 hours', false, null, null),   -- date-safe: same
+  (test.id('ag1330_e10'), 'ag1330-14', 'old.mail@ag1330mail.test', 'Hello', 'ag1330 before this shipped', timestamptz '2026-12-23 10:00 America/Toronto', false, null, null),
+  (test.id('ag1330_e11'), 'ag1330-15', 'new.mail@ag1330mail.test', 'Hello', 'ag1330 after this shipped', timestamptz '2026-12-24 10:00 America/Toronto', false, null, null);
+insert into phone_threads (id, number, insurer_id) values (test.id('ag1330_pt1'), '+14165551331', test.id('ag1330_ins'));
+insert into phone_threads (id, number, lead_id) values (test.id('ag1330_pt2'), '+14165551334', test.id('ag1330_txt1'));
+insert into phone_activity (thread_id, kind, direction, body, started_at, lead_id) values
+  (test.id('ag1330_pt1'), 'text', 'in', 'ag1330 the insurer''s text', now() - interval '2 hours', null),   -- date-safe: same
+  (test.id('ag1330_pt2'), 'text', 'in', 'ag1330 their text', now() - interval '2 hours', test.id('ag1330_txt1'));   -- date-safe: same
+select test.eq('REQ-1330: an email tied to a renter or an insurer never shows in a lead',
+  (select string_agg(i.body, '|' order by i.at) from app.msg_items('l:' || test.id('ag1330_tie'), 80) i where i.channel <> 'sms'), 'ag1330 tie form');
+select test.eq('REQ-1330: an insurer''s phone conversation never shows in a lead',
+  (select count(*)::integer from app.msg_items('l:' || test.id('ag1330_tie'), 80) i where i.channel = 'sms'), 0);
+select test.eq('REQ-1330: an email from before this shipped is not queued, a newer one is',
+  (select string_agg(m.id::text, ',') from app.email_waits(timestamptz '2026-12-25 12:00 America/Toronto') m where m.id in (test.id('ag1330_e10'), test.id('ag1330_e11'))), test.id('ag1330_e11')::text);
+update leads set assigned_to = test.id('ag1330_rep') where id = test.id('ag1330_rep1');
+select test.eq('REQ-1330: Sales does not open an unassigned lead whose email or phone is on another salesperson''s lead',
+  (select string_agg(app.msg_can(test.id('mi6405_staff'), 'l:' || test.id('ag1330_' || k))::text, ',' order by k) from unnest(array['free', 'rep1', 'rep2', 'rep3']) k), 'true,false,false,false');
+select test.eq('REQ-1330: the salesperson who has the person opens them all',
+  (select string_agg(app.msg_can(test.id('ag1330_rep'), 'l:' || test.id('ag1330_' || k))::text, ',' order by k) from unnest(array['free', 'rep1', 'rep2', 'rep3']) k), 'true,true,true,true');
+select test.eq('REQ-1330: staff text the number a person wrote from, also when that text is on their other lead',
+  public.server_msg(test.id('ag1217_admin'), 'reply_target', jsonb_build_object('key', 'l:' || test.id('ag1330_txt2'))) ->> 'thread', test.id('ag1330_pt2')::text);
+select test.eq('REQ-1330: the words of a merged lead stay in the conversation of the lead it went to',
+  (select string_agg(i.body, '|' order by i.at) from app.msg_items('l:' || test.id('ag1330_keep'), 80) i), 'ag1330 kept words|ag1330 merged words');
+select test.eq('REQ-1330: last words from another address are not answered to this lead''s email', app.agent_reply_by('l:' || test.id('ag1330_keep')), 'sms');
+select test.eq('REQ-1330: a web form that names an address with its own emails is answered to that address, not to the typed phone', app.agent_reply_by('l:' || test.id('ag1330_form')), 'email');
+-- the queue: work handed back stays with its person when leads are joined; work that never ran does not hold the person back
+create function test.ag1330_waits(variadic p_ids text[]) returns text language sql as $$
+  select string_agg(k, ',' order by k) from unnest(p_ids) k join app.agent_waits(test.id('ag1217_admin'), now()) w
+      on split_part(w.convo, ':', 2)::uuid in (test.id('ag1330_' || k), test.id('renter:ag1330_' || k)) $$;
+insert into agent_escalations (id, role, source, source_ref, title, priority, status, outcome, created_at, finished_at)
+select test.id('ag1330_run'), 'sales', 'inbox', 'l:' || l.id || '@' || floor(extract(epoch from l.created_at))::bigint, 'ag1330 run', 2, 'handed_back', 'ag1330 a person must act', now() - interval '4 hours', now() - interval '1 hour'   -- date-safe: inside the 12-hour hold
+  from leads l where l.id = test.id('ag1330_rep1');
+select test.eq('REQ-1330: a conversation handed back is not run again because its leads are now one', test.ag1330_waits('rep1', 'rep2', 'free'), 'free');
+update agent_escalations set status = 'failed', created_at = now() - interval '2 hours' where id = test.id('ag1330_run');   -- date-safe: after their last words
+select test.eq('REQ-1330: a run that failed on their other lead does not hold the person back', test.ag1330_waits('rep1', 'rep2'), 'rep2');
+select test.eq('REQ-1330: a lead waits for the same person''s renter conversation', test.ag1330_waits('tie', 'renter'), 'renter');
+update agent_roles set enabled = false where role = 'cs';
+select test.eq('REQ-1330: but not while the agent for renters is off', test.ag1330_waits('tie', 'renter'), 'renter,tie');
+update agent_roles set enabled = true where role = 'cs';
+delete from agent_escalations where id = test.id('ag1330_run');
+
+-- To dos: a booking request goes to Sales, field work to the field agent once it is on; before that the queue's own agent has it
+select test.eq('REQ-1330: To do roles while the field agent is off', app.agent_todo_role('booking_request', 'cs') || '/' || app.agent_todo_role('schedule_detail', 'fleet') || '/' || app.agent_role_from('who is on shift', false), 'sales/fleet/fleet');
+select test.mk_user('ag1330_field', 'admin');
+insert into api_keys (user_id, name, prefix, key_hash, scopes) values (test.id('ag1330_field'), 'ag1330 field', 'ccak_ag1330', test.ag1217_h('ag1330-field'), array['admin:read', 'admin:write']);
+update agent_roles set user_id = test.id('ag1330_field'), enabled = true where role = 'field';   -- directly: the academy gate is tested above
+update agent_escalations set status = 'cancelled' where status = 'queued' and source = 'todo';
+insert into tasks (id, queue, task_type, title, priority, due_at, created_at) values
+  (test.id('ag1330_t1'), 'cs', 'booking_request', 'ag1330 request', 'urgent', now() - interval '9 days', now() - interval '1 hour'),   -- date-safe: relative wait
+  (test.id('ag1330_t2'), 'fleet', 'job_unacknowledged', 'ag1330 job', 'urgent', now() - interval '9 days', now() - interval '1 hour');    -- date-safe: same
+select app.agent_sweep();
+select test.eq('REQ-1330: the booking request is with Sales, the field job with the field agent',
+  (select string_agg(t.title || ':' || e.role, ',' order by t.title) from agent_escalations e join tasks t on t.id::text = e.source_ref where e.source = 'todo' and t.title like 'ag1330 %'),
+  'ag1330 job:field,ag1330 request:sales');
+select test.eq('REQ-1330: a customer''s words never go to the field agent', app.agent_role_from('I want to talk to field staff', true) || '/' || app.agent_role_from('who is on shift', false), 'fleet/field');
+-- schedule_detail: once for a car, never in the past, through the connector with a preview
+create table test.ag1330_car as select v.id from vehicles v where v.retired_at is null
+  and not exists (select 1 from bookings b where b.vehicle_id = v.id and b.status::text in ('on_rent', 'confirmed')) and not exists (select 1 from field_jobs j where j.vehicle_id = v.id) order by v.id limit 1;
+select test.throws('REQ-1330: a detail is never scheduled in the past', format($$select app.schedule_detail(%L, jsonb_build_object('vehicle_id', %L, 'scheduled_at', now() - interval '1 hour'))$$, test.id('ag1330_field'), (select id from test.ag1330_car)), '%has not passed%');
+create table test.ag1330_a as select jsonb_build_object('vehicle_id', (select id from test.ag1330_car), 'scheduled_at', now() + interval '1 day') as a;   -- date-safe: tomorrow, no rental on this car
+create table test.ag1330_p as select app.api_call(test.ag1217_h('ag1330-field'), 'schedule_detail', (select a from test.ag1330_a), 'test') as j;
+select app.api_call(test.ag1217_h('ag1330-field'), 'schedule_detail', (select a from test.ag1330_a) || jsonb_build_object('confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag1330_p)), 'test');
+select test.eq('REQ-1330: the field agent schedules a detail, with nobody on it yet',
+  (select count(*)::text || '/' || count(assigned_to)::text from field_jobs where vehicle_id = (select id from test.ag1330_car) and kind = 'detail' and status = 'scheduled'), '1/0');
+select test.throws('REQ-1330: a car has one open detail job', format($$select app.schedule_detail(%L, (select a from test.ag1330_a))$$, test.id('ag1330_field')), '%already has an open detail%');
+update agent_roles set enabled = false where role = 'field';
+update agent_escalations set status = 'cancelled' where status = 'queued' and (role = 'field' or detail like '%ag1330%' or title like '%ag1330%');
 -- 7339: an agent answers a WhatsApp message the auto reply handed to staff: queued for Meta, the To do closes
 insert into tasks (id, queue, task_type, title) values (test.id('ag1229_task'), 'cs', 'auto_reply_handoff', 'Answer Whatsapp: ag1229');
 insert into auto_replies (channel, sender, question, status, task_id) values ('whatsapp', '14165551229', 'Is the Civic free on Saturday?', 'handoff', test.id('ag1229_task'));
@@ -746,5 +955,110 @@ select public.server_agent_wa_contact_save(test.id('ag1217_admin'), jsonb_build_
 select test.eq('wa: a switched-off owner is no contact', public.server_agent_wa_inbound('14165551218', 'hello', false) ->> 'contact', 'false');
 select test.ok('wa: the server only may call it', not has_function_privilege('authenticated', 'public.server_agent_wa_pending()', 'execute')
   and has_function_privilege('service_role', 'public.server_agent_wa_pending()', 'execute'));
+
+-- 7564 (REQ-1174): an Admin types one line and the Sales agent enters the booking; nobody else's request can. Fixtures start with "ag1174".
+select test.eq('REQ-1174: an Admin''s booking words go to Sales, also when they name a deposit or a pickup',
+  public.server_agent_tell(test.id('ag1217_admin'), 'Book the ag1174 Corolla for Zed, pickup Friday 10 am, 3 days, $150, deposit paid') ->> 'role', 'sales');
+select test.eq('REQ-1174: which words are a booking to enter', (select string_agg(app.agent_books(w)::text, ',' order by n) from unnest(array['Please enter this booking: Zed, Corolla', 'add a rental for Zed',
+  'There is a booking that has to be input', 'book a detail for the Corolla', 'add a payment to the booking', 'Refund the deposit for CC-1']) with ordinality x(w, n)), 'true,true,true,false,false,false');
+select test.eq('REQ-1174: a customer''s words are routed as before', app.agent_role_from('Book me a car, is the deposit refunded?', true), 'finance');
+select test.mk_owner('ag1174_owner');
+select test.mk_vehicle('AG1174', 'ag1174_owner');
+select test.mk_renter('ag1174_renter');
+update agent_escalations set status = 'cancelled' where role in ('sales', 'cs') and status in ('queued', 'running');
+insert into agent_wa_contacts (name, phone) values ('Ag1174 Owner', '+14165551174');
+-- one item runs at a time, written by p_by
+create function test.ag1174_run(p_source text, p_by uuid, p_phone text default null, p_ref text default null) returns uuid language plpgsql as $$
+declare v uuid;
+begin
+  update agent_escalations set status = 'cancelled' where claimed_by in (test.id('ag1217_sales'), test.id('ag1217_cs')) and status = 'running';
+  insert into agent_escalations (role, source, source_ref, title, status, asked_by, claimed_by, claimed_at, reply_phone)
+  values ('sales', p_source, p_ref, 'ag1174 enter this booking', 'running', p_by, test.id('ag1217_sales'), now(), p_phone) returning id into v;
+  return v;
+end $$;
+create function test.ag1174_may(p_key text default 'ag1217-sales', p_confirm boolean default true) returns boolean language sql as $$
+  select public.server_agent_guard(test.ag1217_h(p_key), 'add_rental', p_confirm) is null $$;
+create function test.ag1174_add(p jsonb) returns jsonb language sql as $$
+  select app.api_call(test.ag1217_h('ag1217-sales'), 'add_rental', jsonb_build_object('vehicle_id', test.id('vehicle:AG1174'), 'renter_id', test.id('renter:ag1174_renter'),
+    'pickup_at', '2031-08-04T10:00:00-04:00', 'return_at', '2031-08-07T10:00:00-04:00', 'rental_charge_cents', 15000, 'price_reason', 'The price the Admin gave') || p, 'test') $$;
+do $$
+begin
+  perform test.eq('REQ-1174: with nothing running the Sales agent may not', test.ag1174_may(), false);
+  perform test.ag1174_run('inbox', null, null, 'c:' || test.id('ag1217_chat') || '@9');
+  perform test.eq('REQ-1174: a customer''s item may not, not even preview', test.ag1174_may() or test.ag1174_may('ag1217-sales', false), false);
+  perform test.eq('REQ-1174: and the call itself is refused', test.ag1174_add('{}') ->> 'error', public.server_agent_guard(test.ag1217_h('ag1217-sales'), 'add_rental', false));
+  perform test.ag1174_run('staff', test.id('rq6150_staff'));
+  perform test.eq('REQ-1174: a staff member who is no Admin may not', test.ag1174_may(), false);
+  perform test.ag1174_run('staff', test.id('ag1217_cs'));
+  perform test.eq('REQ-1174: another agent''s account may not', test.ag1174_may(), false);
+  perform test.ag1174_run('whatsapp', test.id('ag1217_admin'), '+14165551174');
+  perform test.eq('REQ-1174: WhatsApp from a number that is no Admin''s phone may not', test.ag1174_may(), false);
+  update users set phone = '416-555-1174' where id = test.id('ag1217_admin');
+  perform test.eq('REQ-1174: WhatsApp from the Admin''s own phone may', test.ag1174_may(), true);
+  update users set status = 'suspended' where id = test.id('ag1217_admin');
+  perform test.eq('REQ-1174: a closed Admin account may not', test.ag1174_may(), false);
+  update users set status = 'active' where id = test.id('ag1217_admin');
+  perform test.ag1174_run('staff', test.id('ag1217_admin'));
+  perform test.eq('REQ-1174: an Admin''s item may, for the Sales agent only, and never a past trip', test.ag1174_may()::text || '/' || test.ag1174_may('ag1217-cs') || '/'
+    || (public.server_agent_guard(test.ag1217_h('ag1217-sales'), 'record_past_trip', true) is null), 'true/false/false');
+  insert into agent_escalations (role, source, title, status, claimed_by, claimed_at) values ('sales', 'inbox', 'ag1174 second run', 'running', test.id('ag1217_sales'), now());
+  perform test.eq('REQ-1174: a customer''s item running at the same time stops it', test.ag1174_may(), false);
+  perform test.ag1174_run('staff', test.id('ag1217_admin'));
+end $$;
+select test.eq('REQ-1174: no payment, deposit, waiver, link that accepts for the renter, passed-over rule or free rental',
+  (select string_agg(k, ',') from (values ('paid', '{"payment": {"mode": "other_way", "method": "cash"}}'::jsonb), ('link', '{"payment": {"mode": "link"}}'), ('deposit', '{"deposit": {"method": "cash"}}'),
+     ('deposit_cents', '{"deposit_cents": 0}'), ('overlap', '{"clash_reason": "he said so"}'), ('policy', '{"fleet_policy_confirmed": true}'), ('free', '{"rental_charge_cents": 0}')) x(k, a)
+    where coalesce(test.ag1174_add(a) ->> 'ok', '') <> 'false'), null);
+select test.ok('REQ-1174: a renter on file is reused, not made again', test.ag1174_add(jsonb_build_object('renter_id', null, 'renter',
+  (select jsonb_build_object('full_name', 'Zed Again', 'date_of_birth', '1990-01-01', 'mobile', r.mobile, 'email', coalesce(r.email, u.email)) from renters r left join users u on u.id = r.user_id where r.id = test.id('renter:ag1174_renter'))))
+  ->> 'error' like '%renter_id ' || test.id('renter:ag1174_renter') || '%');
+create table test.ag1174_p as select test.ag1174_add('{}') as j;
+select test.ok('REQ-1174: the preview enters nothing', (select coalesce((j #>> '{result,preview}')::boolean, false) from test.ag1174_p)
+  and not exists (select 1 from bookings where vehicle_id = test.id('vehicle:AG1174')));
+create table test.ag1174_c as select test.ag1174_add(jsonb_build_object('confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag1174_p))) as j;
+select test.eq('REQ-1174: confirmed, the booking is entered with his price, unpaid and with no deposit taken',
+  (select b.status::text || '/' || b.rental_charge_cents || '/' || (select count(*) from payments p where p.booking_id = b.id) || '/' || (select count(*) from deposits d where d.booking_id = b.id and d.status::text in ('held', 'captured'))
+     from bookings b where b.booking_number = (select j #>> '{result,result,booking_number}' from test.ag1174_c)), 'confirmed/15000/0/0');
+select test.ok('REQ-1174: the same dates again are refused', test.ag1174_add('{}') ->> 'error' like '%not free%');
+select public.server_agent_op(test.ag1217_h('ag1217-sales'), 'finish', jsonb_build_object('id', (select id from agent_escalations where claimed_by = test.id('ag1217_sales') and status = 'running'), 'result', 'done',
+  'summary', 'Entered as ' || (select j #>> '{result,result,booking_number}' from test.ag1174_c) || '.'), 'test');
+select test.ok('REQ-1174: the Agent desk shows the request done with the booking number', exists (select 1 from jsonb_array_elements(app.agent_overview(test.id('ag1217_admin')) -> 'items') i
+  where i ->> 'status' = 'done' and i ->> 'outcome' = 'Entered as ' || (select j #>> '{result,result,booking_number}' from test.ag1174_c) || '.'));
+select test.eq('REQ-1174: once the item is finished the agent may not', test.ag1174_may(), false);
+
+-- 7565 (REQ-1022): a hand-back about a conversation closes when a person answered or a later run ended done; not when only the agent answered.
+-- Fixtures start with "ag1022"; every hand-back is an hour old.
+insert into chat_conversations (id, visitor_id, number, status, name)
+select test.id('ag1022_' || k), test.id('ag1022_v_' || k), 'LC-9102' || n, 'human', 'Ag1022 ' || k from unnest(array['person', 'agent', 'again', 'money', 'done', 'taken']) with ordinality x(k, n);
+insert into chat_messages (conversation_id, sender, staff_id, body, at)
+select test.id('ag1022_' || k), s, case w when 'person' then test.id('rq6150_staff') when 'agent' then test.id('ag1217_cs') end, 'ag1022 ' || w, now() - m * interval '1 minute'   -- date-safe: relative to the hand-back
+  from (values ('person', 'visitor', 'asks', 90), ('person', 'staff', 'person', 30), ('agent', 'visitor', 'asks', 90), ('agent', 'staff', 'agent', 30),
+               ('again', 'visitor', 'asks', 90), ('again', 'staff', 'person', 30), ('again', 'visitor', 'asks', 10), ('money', 'visitor', 'asks', 90), ('money', 'staff', 'person', 30),
+               ('done', 'visitor', 'asks', 90), ('taken', 'visitor', 'asks', 90), ('taken', 'staff', 'person', 30)) x(k, s, w, m);
+alter table leads disable trigger leads_zzz_auto_merge;
+insert into leads (id, kind, name, email, source, status, message, created_at) values
+  (test.id('ag1022_l1'), 'contact', 'Ag1022 Lead', 'lead.one@ag1022mail.test', 'web', 'new', 'ag1022 first', now() - interval '3 hours'),   -- date-safe: before the hand-back
+  (test.id('ag1022_l2'), 'contact', 'Ag1022 Lead', 'Lead.One@ag1022mail.test', 'web', 'new', 'ag1022 second', now() - interval '2 hours');   -- date-safe: same
+alter table leads enable trigger leads_zzz_auto_merge;
+insert into tasks (id, queue, task_type, title, status, completed_at, completed_by) values
+  (test.id('ag1022_o1'), 'cs', 'ag1022_check', 'ag1022 closed by a person', 'done', now(), test.id('rq6150_staff')),
+  (test.id('ag1022_o2'), 'cs', 'ag1022_check', 'ag1022 closed by the agent', 'done', now(), test.id('ag1217_cs'));
+insert into agent_escalations (id, role, source, source_ref, title, status, outcome, claimed_at, finished_at)
+select test.id('ag1022_e_' || k), 'cs', case when k like 'o_' then 'todo' else 'inbox' end, case when k like 'o_' then test.id('ag1022_' || k)::text else case when k = 'l1' then 'l:' else 'c:' end || test.id('ag1022_' || k) || '@1' end,
+       'ag1022 ' || k, 'handed_back', case when k = 'money' then 'ag1022: a person must refund them' else 'ag1022: a person must answer' end, now() - interval '65 minutes', now() - interval '1 hour'   -- date-safe: an hour old
+  from unnest(array['person', 'agent', 'again', 'money', 'done', 'taken', 'l1', 'o1', 'o2']) k;
+insert into tasks (id, queue, task_type, title, detail, status, related_table, related_id, created_at)
+select test.id('ag1022_t_' || replace(e.title, 'ag1022 ', '')), 'cs', 'agent_handback', 'An agent needs a person: ' || e.title, e.outcome, case when e.title = 'ag1022 taken' then 'in_progress' else 'open' end, 'agent_escalations', e.id, e.finished_at
+  from agent_escalations e where e.title like 'ag1022 %';
+-- the later runs that ended done: the same chat, and the newer lead of the same person
+insert into agent_escalations (role, source, source_ref, title, status, outcome, claimed_at, finished_at) values
+  ('cs', 'inbox', 'c:' || test.id('ag1022_done') || '@2', 'ag1022 later run', 'done', 'Answered.', now() - interval '25 minutes', now() - interval '20 minutes'),   -- date-safe: after the hand-back
+  ('sales', 'inbox', 'l:' || test.id('ag1022_l2') || '@2', 'ag1022 later run', 'done', 'Answered.', now() - interval '25 minutes', now() - interval '20 minutes');   -- date-safe: same
+select app.job_todo_sweep(now());
+select test.eq('REQ-1022: the answered hand-backs close; only the agent answered, they wrote again, money, taken by a person, or closed by the agent itself: they stay',
+  (select string_agg(replace(t.title, 'An agent needs a person: ag1022 ', '') || '=' || t.status, ' ' order by t.title) from tasks t where t.title like 'An agent needs a person: ag1022 %'),
+  'again=open agent=open done=cancelled l1=cancelled money=open o1=cancelled o2=open person=cancelled taken=in_progress');
+select test.eq('REQ-1022: each closes with its reason', (select string_agg(completion_note, ' | ' order by title) from tasks where title like 'An agent needs a person: ag1022 %' and status = 'cancelled'),
+  'An agent finished this conversation after the hand-back: closed by itself | An agent finished this conversation after the hand-back: closed by itself | The To do it was about is closed: closed by itself | A person answered them after the hand-back: closed by itself');
 
 update program_settings p set api_access_enabled = x.a, api_calls_per_minute = x.n, phone_enabled = x.e from test.ag1217_ps x where x.id = p.id;

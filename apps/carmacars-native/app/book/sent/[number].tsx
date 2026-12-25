@@ -66,7 +66,7 @@ export default function Sent() {
     [SENT.rows.car, r.car], [SENT.rows.pickup, `${longDate(r.from)}, ${clock(r.tf)}${r.deliver ? SENT.rows.delivered : ''}`], [SENT.rows.ret, `${longDate(r.to)}, ${clock(r.tt)}`],
     ...(r.days ? [[SENT.rows.length, `${r.days} ${r.days === 1 ? 'day' : 'days'}`] as [string, string]] : []),
     ...(r.total !== null ? [[SENT.rows.total, `${r.total}${SENT.rows.totalNote}`] as [string, string]] : []),
-    ...(r.deposit !== null ? [[SENT.rows.deposit(T.depLead), r.deposit] as [string, string]] : [])
+    ...(r.deposit !== null ? [[SENT.rows.deposit(T.depWhen), r.deposit] as [string, string]] : [])
   ] : [];
   return (
     <View style={{ flex: 1 }}>
@@ -79,6 +79,7 @@ export default function Sent() {
             <View style={s.licence} testID="sent-licence">
               <Text accessibilityRole="header" style={type.h2}>{SENT.licence}</Text>
               <Text style={type.body} testID="sent-turn-offer"><Text style={s.b}>{SENT.turnOffer}.</Text>{SENT.turnOfferBody}</Text>
+              <Button label={SENT.turnOfferLink} variant="ghost" onPress={() => router.push('/account/profile' as never)} testID="sent-profile-link" />
               <Text style={type.body}>{SENT.licenceBody}</Text>
               <Button label={SENT.licenceButton} onPress={() => router.push(`/trip/${encodeURIComponent(number)}/verify` as never)} testID="sent-licence-link" />
               <Text style={type.small}>{SENT.licenceNote}</Text>

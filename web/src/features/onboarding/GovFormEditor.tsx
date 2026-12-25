@@ -44,8 +44,8 @@ export function GovFormEditor({ fill, canEdit, fields, edits, refresh, base }: {
         <div className="stack pt-sheet">
           <div className="field"><label className="label" htmlFor="gf-q">Find a box</label>
             <input className="input" id="gf-q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, VIN, address" /></div>
-          <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Boxes of the form">
-            <table className="ad-table ad-table--dense"><thead><tr><th scope="col">Box</th><th scope="col">Value</th><th scope="col"><span className="vh">Choose</span></th></tr></thead>
+          <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Boxes of the form">
+            <table className="adm-table adm-table--dense"><thead><tr><th scope="col">Box</th><th scope="col">Value</th><th scope="col"><span className="vh">Choose</span></th></tr></thead>
               <tbody>{shown.map((f) => (
                 <tr key={`${f.target}:${f.name}`} data-testid="gov-form-field" data-name={f.name} aria-selected={f.name === name}>
                   <th scope="row" className="small">{f.label}{f.page ? <span className="muted">, page {f.page}</span> : null}</th>
@@ -66,10 +66,10 @@ export function GovFormEditor({ fill, canEdit, fields, edits, refresh, base }: {
               </div>
             </form>)}
         </div>)}
-      {msg && <p className={`small ${msg.ok ? '' : 'ad-err'}`} role={msg.ok ? 'status' : 'alert'} data-testid="gov-form-msg">{msg.text}</p>}
+      {msg && <p className={`small ${msg.ok ? '' : 'adm-err'}`} role={msg.ok ? 'status' : 'alert'} data-testid="gov-form-msg">{msg.text}</p>}
       {edits.length > 0 && (
         <details><summary className="link">Changes made by hand ({edits.length})</summary>
-          <ul className="ad-list small" data-testid="gov-form-edits">{edits.map((e) => (
+          <ul className="adm-list small" data-testid="gov-form-edits">{edits.map((e) => (
             <li key={e.id}><b>{e.label}</b>: {e.value ?? 'empty'}. {e.reason} ({e.by ?? 'staff'}, {when(e.at)}){e.ended_at ? <span className="muted"> Ended {when(e.ended_at)}: {e.end_reason}</span> : null}</li>))}</ul>
         </details>)}
     </section>
@@ -82,9 +82,9 @@ export function GovFormVersions({ versions, base }: { versions: GovVersion[]; ba
     <section className="pt-card stack" aria-labelledby="gf-ver-h" data-testid="gov-form-versions">
       <h2 className="d4" id="gf-ver-h">Versions</h2>
       <p className="small muted">Every version of this form stays downloadable. The owner sees the current one only.</p>
-      <ul className="ad-list small">{versions.map((v) => (
+      <ul className="adm-list small">{versions.map((v) => (
         <li key={v.id} data-testid="gov-form-version" data-current={v.current}>
-          {/* one item: .ad-list's grid would give each text and link a column of its own (the links got 0px at 375) */}
+          {/* one item: .adm-list's grid would give each text and link a column of its own (the links got 0px at 375) */}
           <span>
           <Link prefetch={false} className="link" href={`${base}/government-forms/${v.id}`}>Version {v.version}</Link>{v.current ? ' (current)' : ''}: {STATUS[v.status] ?? v.status}, {when(v.generated_at)}, {v.by === 'automatic' ? 'by itself' : `by ${v.by}`}{v.edits ? `, ${v.edits} value${v.edits === 1 ? '' : 's'} changed by hand` : ''}
           {' '}<Link prefetch={false} className="link" href={`${base}/government-forms/${v.id}/sheet`}>data sheet</Link></span>

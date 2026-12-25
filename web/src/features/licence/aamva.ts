@@ -125,7 +125,7 @@ export function ontarioCheck(n: string | null | undefined, lastName: string | nu
 export const isOntario = (issuer: string | null | undefined) => /^(ON|ONT|ONTARIO)$/i.test((issuer ?? '').trim());
 
 // ---------------------------------------------------------------- the vision model, for a front or a back with no barcode
-export const LICENCE_SYSTEM = 'You read a photo of one side of a driver\'s licence and answer in JSON. Copy what is printed, exactly; never guess. Dates as YYYY-MM-DD. issuer is the two-letter province or state code (ON for Ontario) or the country for an international licence. quality: "ok" when every corner and every word is visible and sharp; "blurry" when text is hard to read; "cut_off" when part of the card is outside the photo; "not_licence" when it is not a driver\'s licence. side: "front" (photo, name) or "back" (barcode).';
+export const LICENCE_SYSTEM = 'You read a photo of one side of a driver\'s licence and answer in JSON. Copy what is printed, exactly; never guess. Dates as YYYY-MM-DD. issuer is the two-letter province or state code (ON for Ontario) or the country for an international licence. quality: "ok" when every corner and every word is visible and sharp; "blurry" when text is hard to read; "cut_off" when part of the card is outside the photo; "not_licence" when it is not a driver\'s licence. side: "front" (photo, name) or "back" (barcode). An Ontario temporary licence is a paper form titled "Temporary Driver\'s Licence OR Class M 1 Licence": it is a front; the title is not the class; licence_class is what the box "Class" says ("G***" is G).';
 export const LICENCE_PROMPT = 'Read this driver\'s licence. Return {"side","quality","first_name","last_name","date_of_birth","licence_number","licence_class","issued_on","expires_on","issuer","country","address"}; use null for anything not printed or not readable.';
 export const LICENCE_SCHEMA = {
   type: 'object',
@@ -149,7 +149,7 @@ export function fieldsFromModel(d: unknown): { fields: LicenceFields; quality: Q
   const fields: LicenceFields = {
     first_name: first, last_name: last, full_name: [first, last].filter(Boolean).join(' ') || null,
     date_of_birth: day(o.date_of_birth), licence_number: str(o.licence_number, 40)?.toUpperCase() ?? null,
-    licence_class: str(o.licence_class, 10)?.toUpperCase() ?? null, issued_on: day(o.issued_on), expires_on: day(o.expires_on),
+    licence_class: str(o.licence_class, 10)?.toUpperCase().replace(/\*/g, '').trim() || null, issued_on: day(o.issued_on), expires_on: day(o.expires_on),
     issuer, country: str(o.country, 40)?.toUpperCase() ?? (issuer && PROVINCES.includes(issuer) ? 'CAN' : null), address: str(o.address, 200)
   };
   const side = o.side === 'front' || o.side === 'back' ? o.side : null;

@@ -107,7 +107,7 @@ export function RemoteDuties({ d, own, touchAction }: { d: SalesDuties; own: boo
       <details data-testid="remote-touch-list"><summary className="link">Touches this month ({d.touches!.length > 39 ? 'latest 40' : d.touches!.length})</summary>
         <ul className="sd-rows">{d.touches!.map((t) => (
           <li key={t.id}><span>{when(t.at)} · {t.kind_label} <span className="muted">({SOURCE[t.source] ?? t.source}){t.booking_number ? ` ${t.booking_number}` : ''}</span>
-            {t.link ? <> <a className="link" href={t.link} rel="noopener noreferrer nofollow" target="_blank">link</a></> : null}{t.voided ? <span className="ad-sub">Voided: {t.void_reason}</span> : null}</span>
+            {t.link ? <> <a className="link" href={t.link} rel="noopener noreferrer nofollow" target="_blank">link</a></> : null}{t.voided ? <span className="adm-sub">Voided: {t.void_reason}</span> : null}</span>
             <span>{touchAction && !t.voided ? touchAction(t) : null}</span></li>))}</ul>
       </details>
     </section>

@@ -208,7 +208,14 @@ jobs:
         run: node scripts/check-app.mjs
       - name: Native app logic and API client tests (no install, about a second; the store builds are apps-native.yml, on demand)
         working-directory: apps/carmacars-native
-        run: node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts'
+        # one test compares our copy of a Swift file with the installed expo-widgets one (REQ-1123): fetch just that
+        # package, at the version the lock file holds
+        run: |
+          v=$(node -p "require('./package-lock.json').packages['node_modules/expo-widgets'].version")
+          mkdir -p node_modules/expo-widgets
+          npm pack -s "expo-widgets@$v" --pack-destination "$RUNNER_TEMP" > /dev/null
+          tar -xzf "$RUNNER_TEMP/expo-widgets-$v.tgz" -C node_modules/expo-widgets --strip-components=1
+          node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts'
       - name: The native app's style table matches web/src/styles (REQ-326; apps-native android-test failed twice on a stale css.gen.ts)
         working-directory: apps/carmacars-native
         run: |
@@ -233,7 +240,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund && node --test --experimental-strip-types --no-warnings src/logic/pdf-shim.deps-test.ts
       - name: Every word in the app is inside a Text, else the app closes on a phone (REQ-1281; reads the types, needs the app packages)
         working-directory: apps/carmacars-native
-        run: node scripts/check-words.mjs
+        run: node scripts/check-words.mjs && npx tsc --noEmit -p tsconfig.check.json
       - run: npx tsc --noEmit -p tests/tsconfig.json
       - name: Types are generated from the schema
         run: |
@@ -859,6 +866,9 @@ jobs:
       GOOGLE_WALLET_ISSUER_ID: ${{ secrets.GOOGLE_WALLET_ISSUER_ID }}
       GOOGLE_WALLET_SA_EMAIL: ${{ secrets.GOOGLE_WALLET_SA_EMAIL }}
       GOOGLE_WALLET_SA_KEY: ${{ secrets.GOOGLE_WALLET_SA_KEY }}
+      # REQ-112: the site's Google OAuth client (reviews, Search Console, calendar), kept in the vault by supabase.sh secrets the same way
+      GOOGLE_REVIEWS_CLIENT_ID: ${{ secrets.GOOGLE_REVIEWS_CLIENT_ID }}
+      GOOGLE_REVIEWS_CLIENT_SECRET: ${{ secrets.GOOGLE_REVIEWS_CLIENT_SECRET }}
       # r35 (0970): the site's Call button; r44 (2790): calls made and taken in the browser. TWILIO_AUTH_TOKEN is required
       # (every Twilio webhook is signed); TWILIO_TWIML_APP_SID is optional (the site finds or makes its TwiML App); unset: Quo
       TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}

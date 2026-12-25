@@ -89,7 +89,7 @@ export function FieldInput({ f, value, set, err, idp, fill }: { f: Field; value:
   const desc = [err ? `${id}-err` : '', f.hint ? `${id}-hint` : ''].filter(Boolean).join(' ') || undefined;
   if (f.type === 'car') {
     return (
-      <div className={`field ad-field${err ? ' has-error' : ''}${f.wide ? ' ad-field--wide' : ''}`}>
+      <div className={`field adm-field${err ? ' has-error' : ''}${f.wide ? ' adm-field--wide' : ''}`}>
         <CarPicker cars={(f.options ?? []).map(([cid, label]) => ({ id: cid, label }))} value={String(value)} onChange={set} id={id} label={f.label} required={f.required}
           placeholder={f.required ? 'Choose the car' : 'None'} invalid={!!err} describedBy={desc} testId={`${idp}-${f.name}`} />
         {f.hint && <p className="hint" id={`${id}-hint`}>{f.hint}</p>}
@@ -99,7 +99,7 @@ export function FieldInput({ f, value, set, err, idp, fill }: { f: Field; value:
   }
   if (f.type === 'bool') {
     return (
-      <div className={`field ad-field${f.wide ? ' ad-field--wide' : ''}`}>
+      <div className={`field adm-field${f.wide ? ' adm-field--wide' : ''}`}>
         <span className="label-line"><label className="check" htmlFor={id}><input id={id} type="checkbox" role="switch" className="switch" checked={Boolean(value)} onChange={(e) => set(e.target.checked)} aria-describedby={desc} /> <span>{f.label}</span></label>{tip(f)}</span>
         {f.hint && <p className="hint" id={`${id}-hint`}>{f.hint}</p>}
       </div>
@@ -107,7 +107,7 @@ export function FieldInput({ f, value, set, err, idp, fill }: { f: Field; value:
   }
   const common = { id, value: String(value), 'aria-invalid': err ? true : undefined, 'aria-describedby': desc, required: f.required, placeholder: f.placeholder };
   return (
-    <div className={`field ad-field${err ? ' has-error' : ''}${f.wide || f.type === 'textarea' || f.type === 'json' ? ' ad-field--wide' : ''}`}>
+    <div className={`field adm-field${err ? ' has-error' : ''}${f.wide || f.type === 'textarea' || f.type === 'json' ? ' adm-field--wide' : ''}`}>
       <span className="label-line"><label className="label" htmlFor={id}>{f.label}{f.type === 'money' ? ' ($)' : f.type === 'percent' ? ' (%)' : ''}</label>{tip(f)}</span>
       {f.type === 'address' ? (
         <AddressInput id={id} name={f.name} value={{ label: String(value), placeId: '' }} onChange={(x) => set(x.label)} invalid={!!err} describedBy={desc} required={f.required} placeholder={f.placeholder} testId={`${f.name}-lookup`} anywhere={f.anywhere}
@@ -115,7 +115,7 @@ export function FieldInput({ f, value, set, err, idp, fill }: { f: Field; value:
       ) : f.type === 'select' ? (
         <FilterSelect id={id} value={String(value)} onChange={set} options={f.options ?? []} none={f.required ? undefined : 'None'} required={f.required} describedBy={desc} invalid={!!err} />
       ) : f.type === 'textarea' || f.type === 'json' ? (
-        <textarea className={`input ad-textarea${f.type === 'json' ? ' pt-mono' : ''}`} rows={f.type === 'json' ? 6 : 3} {...common} onChange={(e) => set(e.target.value)} />
+        <textarea className={`input adm-textarea${f.type === 'json' ? ' pt-mono' : ''}`} rows={f.type === 'json' ? 6 : 3} {...common} onChange={(e) => set(e.target.value)} />
       ) : f.type === 'vin' ? (
         <>
           <TypedInput className="input vin-input" {...common} onChange={(e) => set(e.target.value.toUpperCase())} type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={24} />
@@ -189,27 +189,27 @@ export function Act({ action, payload = {}, fields = [], label, confirm, variant
       moResult(inline || (needsDialog && !r.ok) ? sub.current : trig.current, r.ok, doneWord(submitLabel ?? label) ?? 'Done');
     });
   };
-  const cls = `btn btn--sm ${variant === 'primary' ? 'btn--primary' : variant === 'danger' ? 'btn--primary ad-btn--danger' : variant === 'quiet' ? 'btn--quiet' : 'btn--ghost'}`;
+  const cls = `btn btn--sm ${variant === 'primary' ? 'btn--primary' : variant === 'danger' ? 'btn--primary adm-btn--danger' : variant === 'quiet' ? 'btn--quiet' : 'btn--ghost'}`;
   const form = (
-    <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); run(); }} data-testid={testId ? `${testId}-form` : undefined}>
+    <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); run(); }} data-testid={testId ? `${testId}-form` : undefined}>
       {confirm && <p className="small">{confirm}</p>}
-      {fields.length > 0 && <div className="ad-fields">{fields.map((x) => <FieldInput key={x.name} f={{ ...x, siblings: names }} idp={idp} value={f.vals[x.name] ?? ''} set={(v) => f.setVals((s) => ({ ...s, [x.name]: v }))} err={f.errs[x.name]}
+      {fields.length > 0 && <div className="adm-fields">{fields.map((x) => <FieldInput key={x.name} f={{ ...x, siblings: names }} idp={idp} value={f.vals[x.name] ?? ''} set={(v) => f.setVals((s) => ({ ...s, [x.name]: v }))} err={f.errs[x.name]}
         fill={(patch) => f.setVals((s) => ({ ...s, ...patch }))} />)}</div>}
       {res && !res.ok && <p className="alert alert--error" role="alert"><span>{res.message}</span></p>}
       <div className="row">
-        <><button ref={sub} className={`btn btn--sm ${variant === 'danger' ? 'btn--primary ad-btn--danger' : 'btn--primary'}`} type="submit" disabled={pending || disabled} aria-busy={pending || undefined} data-mo-explicit="" data-testid={testId ? `${testId}-submit` : undefined} aria-describedby="why-act-182">{pending ? 'Working' : submitLabel ?? label}</button><WhyDisabled id="why-act-182" why={((disabled)) ? (disabledWhy ?? 'Fill in what is marked as needed on this screen first') : null} /></>
+        <><button ref={sub} className={`btn btn--sm ${variant === 'danger' ? 'btn--primary adm-btn--danger' : 'btn--primary'}`} type="submit" disabled={pending || disabled} aria-busy={pending || undefined} data-mo-explicit="" data-testid={testId ? `${testId}-submit` : undefined} aria-describedby="why-act-182">{pending ? 'Working' : submitLabel ?? label}</button><WhyDisabled id="why-act-182" why={((disabled)) ? (disabledWhy ?? 'Fill in what is marked as needed on this screen first') : null} /></>
         {needsDialog && <button className="btn btn--ghost btn--sm" type="button" onClick={() => dlg.current?.close()}>Cancel</button>}
       </div>
     </form>
   );
-  if (inline) return <div className="ad-inline">{form}{res?.ok && done ? <p className="small" role="status">{done}</p> : null}</div>;
+  if (inline) return <div className="adm-inline">{form}{res?.ok && done ? <p className="small" role="status">{done}</p> : null}</div>;
   return (
     <>
       <><button ref={trig} className={cls} type="button" disabled={pending || disabled} aria-busy={pending && !needsDialog ? true : undefined} data-mo-explicit="" data-testid={testId} aria-haspopup={needsDialog ? 'dialog' : undefined}
         onClick={() => { setRes(null); if (needsDialog) dlg.current?.showModal(); else run(); }} aria-describedby="why-act-190">{pending ? 'Working' : label}</button><WhyDisabled id="why-act-190" why={((disabled)) ? (disabledWhy ?? 'Fill in what is marked as needed on this screen first') : null} /></>
-      {!needsDialog && res && !res.ok && <span className="ad-err" role="alert">{res.message}</span>}
+      {!needsDialog && res && !res.ok && <span className="adm-err" role="alert">{res.message}</span>}
       {needsDialog && (
-        <dialog ref={dlg} className="ad-dialog" aria-labelledby={`${idp}-t`} onClose={() => setRes(null)}>
+        <dialog ref={dlg} className="adm-dialog" aria-labelledby={`${idp}-t`} onClose={() => setRes(null)}>
           <h2 className="d4" id={`${idp}-t`}>{title ?? label}</h2>
           {form}
         </dialog>
@@ -231,7 +231,7 @@ export function SaveForm({ table, rowKey, fields, label = 'Save', extra, testId,
   const save = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (res?.ok) { const t = setTimeout(() => setRes(null), 4000); return () => clearTimeout(t); } }, [res]);
   return (
-    <form className={`ad-form${compact ? ' ad-form--compact' : ''}`} noValidate data-testid={testId} onSubmit={(e) => {
+    <form className={`adm-form${compact ? ' adm-form--compact' : ''}`} noValidate data-testid={testId} onSubmit={(e) => {
       e.preventDefault();
       const vals = f.collect(); if (!vals) { signal(false); return; }
       // only what changed on an existing row; everything on a new one
@@ -239,7 +239,7 @@ export function SaveForm({ table, rowKey, fields, label = 'Save', extra, testId,
       if (rowKey && !Object.keys(send).length) { setRes({ ok: false, message: 'Nothing changed.' }); moResult(save.current, false); return; }
       start(async () => { const r = (await adminSaveRow(table, send, rowKey ?? null, extra)) as Result; setRes(r); signal(r.ok); moResult(save.current, r.ok, doneWord(label) ?? 'Saved'); if (r.ok) { setDirty(false); router.refresh(); } });
     }}>
-      <div className="ad-fields">{fields.map((x) => <FieldInput key={x.name} f={{ ...x, siblings: fields.map((y) => y.name) }} idp={idp} value={f.vals[x.name] ?? ''} set={(v) => { setDirty(true); f.setVals((s) => ({ ...s, [x.name]: v })); }} err={f.errs[x.name]}
+      <div className="adm-fields">{fields.map((x) => <FieldInput key={x.name} f={{ ...x, siblings: fields.map((y) => y.name) }} idp={idp} value={f.vals[x.name] ?? ''} set={(v) => { setDirty(true); f.setVals((s) => ({ ...s, [x.name]: v })); }} err={f.errs[x.name]}
         fill={(patch) => { setDirty(true); f.setVals((s) => ({ ...s, ...patch })); }} />)}</div>
       {res && !res.ok && <p className="alert alert--error" role="alert"><span>{res.message}</span></p>}
       <div className="row">

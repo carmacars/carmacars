@@ -13,13 +13,13 @@ export async function HandoversToday({ userId, aal, base }: { userId: string; aa
   const rows = await door<Row[]>(userId, 'ops_read', 'handovers_today', {}, aal).catch(() => [] as Row[]);
   return (
     <Card title={`Check-ins and check-outs today (${rows.length})`} testId="handovers-today">
-      {rows.length ? <ul className="ad-list">{rows.map((r) => {
+      {rows.length ? <ul className="adm-list">{rows.map((r) => {
         const b = `${base}/bookings/${encodeURIComponent(r.booking_number)}`;
         return (
           <li key={`${r.kind}-${r.booking_number}`}>
             <span>{when(r.at)} <Link prefetch={false} className="link" href={b}>{r.booking_number}</Link> {r.renter ?? ''}</span>
-            <span className={r.late ? 'small ad-late' : 'small'}>{r.kind === 'pickup' ? 'check-in' : r.late ? `overdue by ${fmtDuration(r.minutes_late ?? 0)}` : 'check-out'}</span>
-            <span className="ad-sub">{r.vehicle}</span>
+            <span className={r.late ? 'small adm-late' : 'small'}>{r.kind === 'pickup' ? 'check-in' : r.late ? `overdue by ${fmtDuration(r.minutes_late ?? 0)}` : 'check-out'}</span>
+            <span className="adm-sub">{r.vehicle}</span>
             <Act ops action="handover_open" payload={{ booking: r.booking_number, kind: r.kind }} label={r.kind === 'pickup' ? 'Check in' : 'Check out'} variant="primary"
               go={`${b}/handover/{job}`} testId={`today-${r.kind}-${r.booking_number}`} />
             {/* r32: the car is back: one tap, the time and readings if known, the photos later */}

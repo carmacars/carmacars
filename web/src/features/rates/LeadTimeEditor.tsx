@@ -71,7 +71,7 @@ export function LeadTimeSettings({ enabled, insurer, tiers }: { enabled: boolean
         <span><b>Also adjust bookings billed to an insurer</b><span className="small muted lt-sub">Off: an insurer pays its own rate, never a short-notice premium</span></span></label>
       <p className="small muted">Staff can change it on a booking (More options on the review screen) and a price typed by hand replaces it. A car can turn it off or have its own tiers: Vehicles, the car, Rates.</p>
       <div className="row"><button type="submit" className="btn btn--primary btn--sm" disabled={pending} data-testid="lt-save">{pending ? 'Saving' : 'Save lead-time pricing'}</button>
-        {msg && <span className={msg.ok ? 'small' : 'small ad-err'} role="status">{msg.text}</span>}</div>
+        {msg && <span className={msg.ok ? 'small' : 'small adm-err'} role="status">{msg.text}</span>}</div>
     </form>
   );
 }
@@ -105,7 +105,7 @@ export function CarLeadTime({ vehicleId, mode, tiers, programTiers, programOn }:
         : <>{m === 'program' && <p className="small muted">{programOn ? 'The tiers in Program settings, shown here as they are now.' : 'Lead-time pricing is off in Program settings: no car is adjusted.'}</p>}
           <TierTable rows={shown} setRows={setRows} idp={idp} disabled={m !== 'own'} /></>}
       <div className="row"><button type="submit" className="btn btn--primary btn--sm" disabled={pending} data-testid="car-lt-save">{pending ? 'Saving' : 'Save'}</button>
-        {msg && <span className={msg.ok ? 'small' : 'small ad-err'} role="status">{msg.text}</span>}</div>
+        {msg && <span className={msg.ok ? 'small' : 'small adm-err'} role="status">{msg.text}</span>}</div>
     </form>
   );
 }

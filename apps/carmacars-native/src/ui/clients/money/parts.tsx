@@ -1,5 +1,5 @@
 import { isValidElement, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
@@ -45,7 +45,7 @@ export const Msg = ({ msg }: { msg: MsgState }) => (msg ? <Appear><Notice tone={
 /** A server-rendered piece passed as a prop (rentalExtras and the like): drawn when the screen renderer sent it drawn. */
 export const slot = (x: unknown): ReactNode => (isValidElement(x) || typeof x === 'string' ? (x as ReactNode) : null);
 
-/** pt-card ad-card with its head: the title and what sits beside it. */
+/** pt-card adm-card with its head: the title and what sits beside it. */
 export function Panel({ title, aside, children, testID }: { title: string; aside?: ReactNode; children?: ReactNode; testID?: string }) {
   return (
     <View style={st.card} testID={testID}>
@@ -108,6 +108,9 @@ export function Radios({ label, options, value, onChange, disabled = [], testID 
 /** A select: the chosen option, and the list in a sheet. */
 export function Pick({ label, options, value, onChange, placeholder = 'Choose', disabled, testID, error }: { label: string; options: Array<[string, string]>; value: string; onChange: (v: string) => void; placeholder?: string; disabled?: boolean; testID?: string; error?: string | null }) {
   const [open, setOpen] = useState(false);
+  const [find, setFind] = useState('');
+  const long = options.length > 15;
+  const close = () => { setOpen(false); setFind(''); };
   const shown = options.find(([v]) => v === value)?.[1] ?? placeholder;
   return (
     <View style={{ marginBottom: space.md }}>
@@ -118,9 +121,10 @@ export function Pick({ label, options, value, onChange, placeholder = 'Choose', 
         <Icon name="down" size={18} tint={color.muted} />
       </Pressable>
       {error ? <Text style={[type.small, { color: color.red, marginTop: space.xs }]}>{error}</Text> : null}
-      <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        {options.map(([v, l]) => (
-          <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: v === value }} accessibilityLabel={l} onPress={() => { onChange(v); setOpen(false); }}
+      <Sheet open={open} onClose={close} title={label}>
+        {long ? <TextInput accessibilityLabel="Find" placeholder="Find" placeholderTextColor={color.muted} value={find} onChangeText={setFind} autoCorrect={false} clearButtonMode="while-editing" style={[type.body, st.select, { marginBottom: space.sm }]} /> : null}
+        {(find.trim() ? options.filter(([, l]) => l.toLowerCase().includes(find.trim().toLowerCase())) : options).map(([v, l]) => (
+          <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: v === value }} accessibilityLabel={l} onPress={() => { onChange(v); close(); }}
             style={[st.option, v === value && { backgroundColor: color.field }]}>
             <Text style={[type.body, { color: color.ink, flex: 1 }, v === value && { fontFamily: font.semi }]}>{l}</Text>
             {v === value ? <Icon name="tick" size={16} tint={color.red} /> : null}
@@ -129,6 +133,13 @@ export function Pick({ label, options, value, onChange, placeholder = 'Choose', 
       </Sheet>
     </View>
   );
+}
+
+/** Dec 24: more choices than this fill the page as pills (91 cars, 25 categories), so every chip Pick hands them to this list. */
+export const MANY = 8;
+export function LongPick<V extends string | number>({ options, value, onChange, ...p }: { label?: string; options: ReadonlyArray<readonly [V, string]>; value: V; onChange: (v: V) => void; disabled?: boolean; testID?: string; error?: string | null }) {
+  return <Pick {...p} label={p.label ?? 'Choose'} value={String(value)} options={options.map(([v, l]) => [String(v), l] as [string, string])}
+    onChange={(v) => { const o = options.find(([x]) => String(x) === v); if (o) onChange(o[0]); }} />;
 }
 
 /** A switch with its words (input role="switch"); `box` draws the site's plain checkbox the same way. */
@@ -204,7 +215,7 @@ export const st = StyleSheet.create({
   badge: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill }
 });
 
-/** The admin badge tones (ad-b--amber, --light, --dark). */
+/** The admin badge tones (adm-b--amber, --light, --dark). */
 export function Tone({ label, tone = 'light', testID }: { label: string; tone?: 'amber' | 'light' | 'dark'; testID?: string }) {
   const bg = tone === 'amber' ? color.warnSoft : tone === 'dark' ? color.black : color.track;
   const fg = tone === 'amber' ? color.warn : tone === 'dark' ? color.white : color.ink;

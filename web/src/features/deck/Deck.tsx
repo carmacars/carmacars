@@ -69,6 +69,7 @@ function FeatureSlide({ f, group }: { f: Feature; group: string }) {
         <h2 className="dk-title">{f.title}</h2>
         <div><p className="dk-feature__label">What it is</p>{f.points?.length && f.shots?.length ? <ul className="dk-points">{f.points.map((x) => <li key={x}>{x}</li>)}</ul> : <p>{f.what}</p>}</div>
         <div><p className="dk-feature__label">Why it matters</p><p>{f.why}</p></div>
+        {f.soon && <div data-testid="deck-soon"><p className="dk-feature__label">Still being built</p><p>{f.soon}</p></div>}
       </div>
       {f.shots?.length ? (
         <div className="dk-shots">
@@ -195,7 +196,7 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
       <li><b>Owners&apos; cars, fully managed</b><span>Coverage under our fleet policy, and we run every rental: a management fee{shareRange ? ` (${shareRange} of rental revenue)` : ''} and a revenue share.</span></li>
       <li><b>Coverage for owners who manage their own cars</b><span>Their cars get coverage under our fleet policy for a monthly fee.</span></li>
       <li><b>Turo management for owners</b><span>We run the owner&apos;s Turo listing and trips for a management fee.</span></li>
-      <li><b>Brokering partner rental fleets</b><span>A commission on partner cars we rent out: a kickback on the partner&apos;s listed rates plus our own fees, and a chauffeur service.</span></li>
+      <li><b>Brokering partner rental fleets</b><span>A commission on partner cars we rent out, plus our own fees, and a chauffeur service.</span></li>
       <li data-testid="deck-services"><b>Detailing</b><span>Interior and exterior, paint correction and ceramic coating, mobile detailing, window tint, PPF and wraps, priced per job. CarmaCars&apos; own revenue.</span></li>
       <li><b>Body shop</b><span>Collision repair, dents and scratches, painting and windshield repair, priced per job. CarmaCars&apos; own revenue, and each job is a customer who may need a rental car while theirs is with us.</span></li>
     </ol>
@@ -319,8 +320,9 @@ export function Deck({ f, today }: { f: DeckFigures; today: string }) {
   add({ title: 'Roadmap', node: <>
     <DeckHead kicker="Roadmap" title="What comes next" />
     <div className="dk-body"><ol className="dk-flow">
-      <li><b>Native apps</b><span>iOS and Android apps for renters, owners and staff; the site already installs on a phone and sends alerts</span></li>
+      <li><b>The app in the stores</b><span>Built and in testing. The iPhone version is in Apple&apos;s review; Google Play and Apple Wallet passes come next</span></li>
       <li><b>GPS trackers</b><span>Location and remote immobilizer on every car, and a tracker dashboard; the live map is ready to show each car on the road</span></li>
+      <li><b>Fewer jobs by hand</b><span>Expense cards for field staff, answers on WhatsApp, Instagram and Messenger, and Turo trips read from their emails</span></li>
       <li><b>Every rental site</b><span>Our cars on more rental sites and catalogs through the channel feeds, and more marketplaces under our policy</span></li>
       <li><b>More partner fleets</b><span>More rental companies listing their cars with us on commission</span></li>
     </ol><p className="dk-note">Plans, not promises: timing and scope may change.</p></div>

@@ -131,7 +131,7 @@ export function Calendar({ months = 1, min, today, blocks = [], from = '', to = 
           const firstFree = cells.find((c) => c && c >= min);
           return (
             <div key={m}>
-              <div className="cal__month-name">{MONTHS[mo]} {y}</div>
+              {months > 1 && <div className="cal__month-name">{MONTHS[mo]} {y}</div>}
               <table role="grid" aria-labelledby={uid}>
                 <thead><tr>{CAL.dow.map((d, i) => <th key={d} scope="col" abbr={DAYS[i]}>{d}</th>)}</tr></thead>
                 <tbody>{rows.map((row, ri) => (

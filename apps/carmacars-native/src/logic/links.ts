@@ -45,6 +45,16 @@ export function sitePath(raw: string | null | undefined, hosts: readonly string[
   return /^\/[^\\\s]*$/.test(p) && !/[\u0000-\u001f]/.test(p) ? p : null;
 }
 
+/** A link pressed on the portal page `path`: the full site path it means, and the part (#id) of this same page it jumps to.
+ *  "#deposits" and "?tab=x" belong to the page shown (REQ-1039, Dec 23: the "#" figure tiles of Finance did nothing). */
+export function onPage(href: string, path: string): { full: string; to: string; hash: string | null } | null {
+  const base = path.split(/[?#]/)[0]!;
+  const full = sitePath(href.startsWith('?') ? `${base}${href}` : href.startsWith('#') ? `${path.split('#')[0]}${href}` : href);
+  if (!full || !PORTAL.test(full) || full.split(/[?#]/)[0] !== base) return null;
+  const [to = full, hash] = full.split('#');
+  return { full, to, hash: hash ? decodeURIComponent(hash) : null };
+}
+
 /** The screen for a path of the site, or the in-app browser. */
 export function targetFor(raw: string | null | undefined, hosts?: readonly string[]): Target {
   const full = sitePath(raw, hosts);
@@ -74,6 +84,8 @@ export function targetFor(raw: string | null | undefined, hosts?: readonly strin
     if (sub === 'checkout' && hash === 'pay') return { kind: 'screen', href: `/trip/${n}/pay` };
     return TRIP_PAGES[sub] ? { kind: 'screen', href: `/trip/${n}/${TRIP_PAGES[sub]}` } : { kind: 'screen', href: screenHref(full) };
   }
+  // REQ-1180: the tracker alerts and the site's sign-up link open the app's own My trackers
+  if (path === '/account/trackers') return { kind: 'screen', href: '/trackers' };
   // the alerts settings are in the app's Profile; the profile's own details (address, licence) are edited on the site
   if (path === '/account/notifications') return { kind: 'screen', href: '/profile' };
   // REQ-844 slice 3: staff pages are the website's own pages (the PORTAL line below), not the earlier app-only screens.

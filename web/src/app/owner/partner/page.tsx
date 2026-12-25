@@ -11,8 +11,8 @@ import { requireOwner } from '@/server/owner/data';
 import { viewAs } from '@/server/view-as';
 import { PackageSignForm } from '@/features/signing/PackageSignForm';
 import { partnerSignBooking } from '@/server/actions/partner-portal';
-import { PARTNER_PORTAL, ruleLines, type PartnerRules } from '@/features/partner-portal/rules';
-import { AgreementFileForm, AvailabilityWayForm, availabilityWords, BlockForm, FileRemoveButton, PolicyForm, PriceForm, UnblockButton, VinListForm } from '@/features/partner-portal/PartnerForms';
+import { availabilityWords, PARTNER_PORTAL, ruleLines, type PartnerRules } from '@/features/partner-portal/rules';
+import { AgreementFileForm, AvailabilityWayForm, BlockForm, FileRemoveButton, PolicyForm, PriceForm, UnblockButton, VinListForm } from '@/features/partner-portal/PartnerForms';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Partner desk', path: '/owner/partner', noindex: true, description: 'Your cars and prices, availability, rules, insurance and agreements.' });
@@ -69,7 +69,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
           ))}
           {d.requests.length > 0 && (
             <section className="pt-card stack-sm"><h2 className="d4">Price requests</h2>
-              <ul className="ad-list">{d.requests.map((r) => <li key={r.id}>{r.vehicle}: {money(r.base_cents)} a day, {r.status}{r.decision_note ? ` (${r.decision_note})` : ''}, {whenTo(r.created_at, false)}</li>)}</ul></section>
+              <ul className="adm-list">{d.requests.map((r) => <li key={r.id}>{r.vehicle}: {money(r.base_cents)} a day, {r.status}{r.decision_note ? ` (${r.decision_note})` : ''}, {whenTo(r.created_at, false)}</li>)}</ul></section>
           )}
         </section>
       )}
@@ -78,7 +78,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
         <section className="stack" data-testid="partner-availability">
           {!viewing && <section className="pt-card stack"><h2 className="d4">Block days</h2><BlockForm cars={approved} /></section>}
           <section className="pt-card stack-sm"><h2 className="d4">Days not free</h2>
-            {d.blocks.length === 0 ? <p className="muted">None.</p> : <ul className="ad-list">{d.blocks.map((b) => (
+            {d.blocks.length === 0 ? <p className="muted">None.</p> : <ul className="adm-list">{d.blocks.map((b) => (
               <li key={b.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                 <span>{b.vehicle}: {whenTo(b.starts_at, false)} to {b.ends_at ? whenTo(b.ends_at, false) : 'further notice'}{b.note ? ` (${b.note})` : ''}{b.mine ? '' : ', set by CarmaCars'}</span>
                 {b.mine && !viewing && <UnblockButton id={b.id} />}</li>))}</ul>}
@@ -132,7 +132,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
             <p className="small muted">They show on the renter&apos;s page only for your cars, and only the rules that apply.</p>
           </section>
           <section className="pt-card stack-sm" data-testid="partner-policies"><h2 className="d4">Insurance</h2>
-            {d.policies.length === 0 ? <p className="muted">No policy on file.</p> : <ul className="ad-list">{d.policies.map((p) => (
+            {d.policies.length === 0 ? <p className="muted">No policy on file.</p> : <ul className="adm-list">{d.policies.map((p) => (
               <li key={p.id}>{p.insurer} {p.policy_number}, {p.vehicle ?? 'every car'}, held by {p.holder}, ends {whenTo(p.ends_on, false)}: {STATE[p.state] ?? p.state}{p.verified ? ', verified' : ', waiting for our check'}{p.covers_renters ? ', covers renters' : ''}</li>))}</ul>}
             <p className="small muted">We warn you {d.warn_days} days before a policy ends.</p>
           </section>

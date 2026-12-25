@@ -76,6 +76,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (r.code === 'auth') setMe(null);
     return meRef.current;
   }, [api]);
+  // REQ-1251: a pull reads the account again too, so a screen with nothing of its own to read still refreshes
+  useEffect(() => { const f = () => { void reloadMe(); }; mounted.add(f); return () => { mounted.delete(f); }; }, [reloadMe]);
 
   // start: the session from the keychain, the lock setting, the site's settings for the app, then the account
   useEffect(() => {

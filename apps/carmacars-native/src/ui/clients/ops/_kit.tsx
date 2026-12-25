@@ -6,6 +6,7 @@ import { useApp } from '@/app-state';
 import { useAct } from '../act';
 import { color, font, space, type } from '@/theme';
 import { Appear, Chip, Wrap } from '@/ui/kit';
+import { LongPick, MANY } from '../money/parts';
 
 /** The website's helpers throw the server's sentence; so do these. */
 export function useOps() {
@@ -75,6 +76,7 @@ export function Disc({ title, children, open: o = false, testID }: { title: stri
 
 /** The website's select, as chips (one chosen). */
 export function Pick<T extends string | number>({ label, value, options, onChange, testID }: { label: string; value: T; options: Array<[T, string]>; onChange: (v: T) => void; testID?: string }) {
+  if (options.length > MANY) return <LongPick label={label} value={value} options={options} onChange={onChange} testID={testID} />;
   return (
     <View style={{ marginBottom: space.md }} testID={testID}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
@@ -86,7 +88,7 @@ export function Pick<T extends string | number>({ label, value, options, onChang
 /** A text line with a bold lead: the website's "<b>Label:</b> text". */
 export const Bold = ({ children }: { children: ReactNode }) => <Text style={{ fontFamily: font.semi, color: color.ink }}>{children}</Text>;
 
-/** A small coloured tag (the website's ad-b). */
+/** A small coloured tag (the website's adm-b). */
 export function Tag({ label, tone = 'light', testID }: { label: string; tone?: 'dark' | 'red' | 'amber' | 'light' | 'ok'; testID?: string }) {
   const bg = tone === 'dark' ? color.black : tone === 'red' ? color.red : tone === 'amber' ? color.warnSoft : tone === 'ok' ? color.okSoft : color.track;
   const fg = tone === 'dark' || tone === 'red' ? color.white : tone === 'amber' ? color.warn : tone === 'ok' ? color.ok : color.ink;

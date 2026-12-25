@@ -39,7 +39,7 @@ test('exactly one action per step, the viewer\'s own, and none on a done step (e
   }
   assert.deepEqual(step(ov('owner'), 'signatures').action, { label: 'Check and sign', href: '/owner/sign' });
   assert.equal(step(ov('staff'), 'signatures').action?.href, '/staff/owners/o1#send-link');
-  assert.equal(step(ov('admin'), 'upfront_payment').action?.href, '/admin/owners/o1#ad-up');
+  assert.equal(step(ov('admin'), 'upfront_payment').action?.href, '/admin/owners/o1#adm-up');
   assert.equal(step(ov('staff'), 'upfront_payment').action, null);
 });
 

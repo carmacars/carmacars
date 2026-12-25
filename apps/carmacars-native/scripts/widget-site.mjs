@@ -1,0 +1,47 @@
+// REQ-1123: the site the widget checks run against (sim-widgets.mjs on the iPhone Simulator, android-widgets.mjs on the Android
+// emulator): saved answers of a local test Admin, and a glance the website's own code makes from invented bookings.
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { glanceForApp, glanceView } from '../../../web/src/features/glance/model.ts';
+
+// what the app reads: the saved answers of a local test Admin, with the check-in moved to two hours from now
+const API = JSON.parse(readFileSync(path.join(import.meta.dirname, 'widget-check/api.json'), 'utf8'));
+// the glance itself is made by the site's own code from invented bookings, one per kind of person
+const at = (h) => new Date(Date.now() + h * 3600_000).toISOString();
+const R = { admin: false, staff: false, owner: false, renter: false };
+const hand = (booking_number, kind, h, vehicle, late = false) => ({ booking_number, kind, at: at(h), vehicle, late });
+const hands = [hand('S-00021', 'return', -3, '2022 Honda Civic Touring', true), hand('S-00024', 'pickup', 2, '2022 Chrysler Pacifica Touring L'), hand('S-00025', 'return', 4, '2021 Ram 1500 Sport'), hand('S-00027', 'pickup', 6, '2023 Mercedes-Benz GLE 450')];
+const base = { need: 9, handovers: hands, trip: null, earned: null };
+const people = {
+  admin: { ...base, roles: { ...R, admin: true }, dash: { requests: [{}, {}, {}], late: [1], fleet: { by_status: { on_rent: 23 } }, cash: { in_cents: 4_826_000 } }, paid: [64, 215, 410, 0, 90, 340, 120].map((d, i) => ({ at: at(-24 * i), cents: d * 1000 })) },
+  staff: { ...base, roles: { ...R, staff: true } },
+  sales: { ...base, handovers: [], roles: { ...R, staff: true }, sales: { active: 4, open_pool: 12, month: { won: 7 } } },
+  owner: { ...base, handovers: null, roles: { ...R, owner: true }, earned: { cents: 124_000, final: false }, carsOut: ['2021 Ram 1500 Sport', '2022 Honda Civic'], ownerCars: 5,
+    ownerTrips: [{ booking_number: 'S-1', vehicle_name: '2021 Ram 1500 Sport', status: 'on_rent', pickup_at: at(-48), return_at: at(70) }, { booking_number: 'S-2', vehicle_name: '2023 Kia Carnival EX', status: 'confirmed', pickup_at: at(90), return_at: at(140) }] },
+  renter: { ...base, handovers: null, roles: { ...R, renter: true }, trip: { number: 'S-00024', car: '2022 Honda Civic Touring', label: 'Return in', until: at(27) } },
+};
+// REQ-1364: every card of the Dynamic Island, with a word it must say
+const quiet = { need: 0, handovers: [], trip: null, earned: null };
+const live = { shift: null, job: null, claim: null, offer: null, pay: null };
+const mins = (m) => at(m / 60);
+const staff = { ...quiet, roles: { ...R, staff: true } }; const renter = { ...quiet, roles: { ...R, renter: true } };
+export const CARDS = {
+  late: ['Late back', { ...quiet, roles: { ...R, admin: true }, handovers: [hands[0]] }],
+  lead: ['Your renter lead', { ...staff, live: { ...live, claim: { id: 'l1', until: mins(14), owner: false } } }],
+  job: ['Tracker install', { ...staff, live: { ...live, job: { id: 'j1', kind: 'tracker_install', at: mins(95), started: false, vehicle: '2021 Ram 1500 Sport', booking_number: null } } }],
+  shift: ['On shift', { ...staff, live: { ...live, shift: { ends_at: at(5), jobs_left: 3 } } }],
+  offer: ['Offer S-', { ...renter, live: { ...live, offer: { number: 'S-00031', vehicle: '2022 Honda Civic Touring', until: at(4) } } }],
+  pay: ['Payment S-', { ...renter, live: { ...live, pay: { number: 'S-00031', vehicle: '2022 Honda Civic Touring', until: at(9) } } }],
+  help: ['Accident', { ...renter, incident: { number: 'IN-1007', kind: 'accident', due_at: at(30) } }],
+  return: ['Civic', { ...renter, trip: { number: 'S-00024', car: '2022 Honda Civic Touring', label: 'Return by 5:00 p.m.', until: at(-1) } }],
+  owner: ['back soon', { ...quiet, handovers: null, roles: { ...R, owner: true }, carsOut: ['2021 Ram 1500 Sport'], ownerTrips: [{ booking_number: 'S-1', vehicle_name: '2021 Ram 1500 Sport', status: 'on_rent', pickup_at: at(-48), return_at: at(7) }] }],
+};
+for (const [k, [, g]] of Object.entries(CARDS)) people[`card-${k}`] = g;
+// what this build gets from the website; a named card is drawn also while the website holds it back (an Admin's)
+export const show = (who) => { const v = glanceView({ now: new Date().toISOString(), ...people[who] }); API['GET /glance'] = { ok: true, data: who.startsWith('card-') ? v : glanceForApp(v, '1.0.99 ios') }; };
+show('admin');
+export const site = createServer((req, res) => {
+  const a = API[`${req.method} ${new URL(req.url, 'http://x').pathname.replace('/api/m/v1', '')}`];
+  res.writeHead(a ? 200 : 404, { 'content-type': 'application/json' }); res.end(JSON.stringify(a ?? { ok: false, code: 'not_found', message: 'Not in this check.' }));
+}).listen(3000);

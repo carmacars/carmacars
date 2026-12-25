@@ -44,17 +44,17 @@ export function SelfHealView({ s, readOnly = false }: { s: HealStatus; readOnly?
 
       <Card title={`Fix library (${s.playbooks.length})`} id="playbooks" testId="self-heal-playbooks"
         aside={<span className="small muted">The best success rate runs first</span>}>
-        <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Fix library">
-          <table className="ad-table ad-table--dense sh2__table">
+        <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Fix library">
+          <table className="adm-table adm-table--dense sh2__table">
             <thead><tr><th scope="col">Fix</th><th scope="col">When</th><th scope="col">Does</th><th scope="col" className="num">Fixed</th><th scope="col" className="num">Failed</th><th scope="col">On</th></tr></thead>
             <tbody>{s.playbooks.map((p) => {
               const rate = successRate(p);
               return (
                 <tr key={p.id} data-testid={`playbook-${p.key}`} data-enabled={p.enabled}>
-                  <td><b>{p.title}</b>{p.learned_from && <span className="ad-sub">{p.learned_from}</span>}{p.disabled_reason && <span className="ad-sub ad-late">{p.disabled_reason}</span>}</td>
-                  <td><span className="ad-pill">{SOURCE_WORDS[p.source]}</span>{(p.match_key || p.match_pattern || p.match_state) && <span className="ad-sub sh2__sig">{[p.match_key, p.match_pattern, p.match_state].filter(Boolean).join(' · ')}</span>}</td>
-                  <td>{p.action_label}{p.action_kind === 'server' && <span className="ad-sub">on the server</span>}</td>
-                  <td className="num">{p.successes}{rate !== null && <span className="ad-sub">{rate}%</span>}</td>
+                  <td><b>{p.title}</b>{p.learned_from && <span className="adm-sub">{p.learned_from}</span>}{p.disabled_reason && <span className="adm-sub adm-late">{p.disabled_reason}</span>}</td>
+                  <td><span className="adm-pill">{SOURCE_WORDS[p.source]}</span>{(p.match_key || p.match_pattern || p.match_state) && <span className="adm-sub sh2__sig">{[p.match_key, p.match_pattern, p.match_state].filter(Boolean).join(' · ')}</span>}</td>
+                  <td>{p.action_label}{p.action_kind === 'server' && <span className="adm-sub">on the server</span>}</td>
+                  <td className="num">{p.successes}{rate !== null && <span className="adm-sub">{rate}%</span>}</td>
                   <td className="num">{p.failures}</td>
                   <td className="sh2__toggle">{readOnly ? (p.enabled ? 'On' : 'Off') : (
                     <Act ops action="heal_playbook_toggle" payload={{ id: p.id, enabled: !p.enabled }} label={p.enabled ? 'Switch off' : 'Switch on'}
@@ -82,9 +82,9 @@ function Incident({ i, s, readOnly }: { i: HealIncident; s: HealStatus; readOnly
   return (
     <li className={`sh2__inc is-${i.status}`} id={`incident-${i.number}`} data-testid={`self-heal-incident-${i.number}`} data-status={i.status}>
       <div className="sh2__head">
-        <span className={`ad-pill${i.status === 'escalated' ? ' ad-pill--red' : ''}`}>{STATUS_WORDS[i.status]}</span>
+        <span className={`adm-pill${i.status === 'escalated' ? ' adm-pill--red' : ''}`}>{STATUS_WORDS[i.status]}</span>
         <b className="sh2__title">#{i.number} {i.title}</b>
-        <span className="ad-sub">{SOURCE_WORDS[i.source]} · first seen {t(i.first_seen)} · seen {i.seen_count} times{i.money ? ' · money: never fixed automatically' : ''}</span>
+        <span className="adm-sub">{SOURCE_WORDS[i.source]} · first seen {t(i.first_seen)} · seen {i.seen_count} times{i.money ? ' · money: never fixed automatically' : ''}</span>
       </div>
       {i.detail && <p className="small sh2__detail">{i.detail}</p>}
       {i.escalation_reason && <p className="small"><b>Why it needs you:</b> {i.escalation_reason}</p>}
@@ -125,16 +125,16 @@ function Crawlers({ c }: { c: NonNullable<HealStatus['crawlers']> }) {
       {c.day.length ? <ul className="sh2__log small">{c.day.map((d) => <li key={d.engine} data-testid={`crawler-${d.engine}`}><span>{crawlerWords(d)}</span></li>)}</ul>
         : <p className="small">No verified Google or Bing visit counted in 24 hours.</p>}
       {c.failing.length > 0 && (
-        <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Pages that failed a crawler">
-          <table className="ad-table ad-table--dense sh2__table" data-testid="crawler-failing">
+        <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Pages that failed a crawler">
+          <table className="adm-table adm-table--dense sh2__table" data-testid="crawler-failing">
             <thead><tr><th scope="col">Page</th><th scope="col" className="num">Answer</th><th scope="col" className="num">Times</th><th scope="col">Last</th></tr></thead>
             <tbody>{c.failing.map((f) => (
               <tr key={`${f.status} ${f.path}`}><td><Link href={f.path}>{f.path}</Link></td><td className="num">{f.status === 0 ? 'gave up' : f.status}</td><td className="num">{f.count}</td><td>{t(f.last)}</td></tr>))}</tbody>
           </table>
         </div>)}
       {c.days.length > 0 && (
-        <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Googlebot by day">
-          <table className="ad-table ad-table--dense sh2__table" data-testid="crawler-days">
+        <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Googlebot by day">
+          <table className="adm-table adm-table--dense sh2__table" data-testid="crawler-days">
             <thead><tr><th scope="col">Day (Googlebot)</th><th scope="col" className="num">Pages</th><th scope="col" className="num">Server errors</th><th scope="col" className="num">Slow or gave up</th><th scope="col" className="num">Average ms</th></tr></thead>
             <tbody>{c.days.map((d) => <tr key={d.day}><td>{d.day}</td><td className="num">{d.hits}</td><td className="num">{d.e5xx}</td><td className="num">{d.slow}</td><td className="num">{d.avg_ms}</td></tr>)}</tbody>
           </table>

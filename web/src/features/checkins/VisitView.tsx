@@ -13,7 +13,7 @@ export function CheckinVisitView({ d, base, bookingHref }: { d: VisitRead; base:
   const slots: Array<[string, string]> = d.slots.slice(0, 60).map((s) => [s.at, `${dayWords(s.day)}, ${timeWords(s.at)}`]);
   return (
     <div className="stack" data-testid="checkin-visit">
-      <Card title={d.car?.name ?? 'The car'} testId="checkin-visit-head" aside={v ? <span className={`ad-b ${BUCKET_TONE[v.bucket]}`}>{BUCKETS.find(([k]) => k === v.bucket)?.[1]}</span> : undefined}>
+      <Card title={d.car?.name ?? 'The car'} testId="checkin-visit-head" aside={v ? <span className={`adm-b ${BUCKET_TONE[v.bucket]}`}>{BUCKETS.find(([k]) => k === v.bucket)?.[1]}</span> : undefined}>
         <Kv rows={[
           ['Renter', d.renter?.name ? <>{d.renter.name}{d.renter.phone ? <> (<a className="link" href={`tel:${d.renter.phone}`}>{d.renter.phone}</a>)</> : null}</> : null],
           ['Booking', bookingHref ? <Link prefetch={false} className="link" href={bookingHref}>{d.booking.booking_number}</Link> : d.booking.booking_number],
@@ -26,7 +26,7 @@ export function CheckinVisitView({ d, base, bookingHref }: { d: VisitRead; base:
           ['Next service', serviceWords(d.car?.next ?? null)],
           ['Next visit after this', d.next_on && !open ? `Around ${dayWords(d.next_on)}` : null]]} />
         {open && v && (
-          <span className="ad-actions">
+          <span className="adm-actions">
             {slots.length > 0 && <Act ops action="checkin_do" payload={{ op: 'book', id: v.id, place: 'office' }} label={v.status === 'booked' ? 'Change the time' : 'Book a time for the renter'} testId="checkin-staff-book" refresh={refresh} done="Booked: Fleet and the Admins are told."
               fields={[{ name: 'slot_at', label: 'Time', type: 'select', options: slots, required: true }]} />}
             <Act ops action="checkin_do" payload={{ op: 'skip', id: v.id }} label="Skip this month" testId="checkin-skip" refresh={refresh} done="Skipped: the next visit is a month on."

@@ -2,6 +2,7 @@
 // app.insurer_rate_amount), whether a rate typed on a booking matches the insurer's sheet, how a sheet row reads, and the
 // billing history as CSV. Pure functions: the Admin pages, Add a rental and the review screen share them.
 
+
 export interface SheetRate {
   insurer_id?: string; insurer_name?: string; rate_id?: string; id?: string; class_code: string; class_label?: string; effective_from?: string;
   daily_rate_cents: number | null; weekly_cap_cents?: number | null; monthly_cap_cents?: number | null; delivery_allowance_cents?: number | null;

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { airwallexApi, requestId, signAirwallexWebhook, verifyAirwallexWebhook, type AwxIntent } from './airwallex-api.ts';
 import { payRefusal } from '../../server/portal/intent-key.ts';
 import { renterCustomer } from './renter-customer.ts';
+import { dropInLapsed } from './airwallex-token.ts';
 import { airwallexAdapter, cardOf, consentOf, readDropInToken, refundOf, riskParts, statusOf, toIntent } from './airwallex.ts';
 import { cardProvider, holdWindowDays } from './provider.ts';
 import { bankProblem, debitErrorCode, debitSetupRefusal, permanentRefusal } from '../../features/owner/debit-rules.ts';
@@ -17,6 +18,9 @@ import { airwallexIssuingApi, fakeIssuingApi, txnForDb } from './airwallex-issui
 import { sweepPlan } from '../../features/money/airwallex-sweep-plan.ts';
 
 const T0 = Date.parse('2026-12-04T15:00:00Z');
+
+/** As live: the client secret comes when a payment is made or read by its id, never in the list. */
+const listed = (i: AwxIntent): AwxIntent => ({ ...i, client_secret: undefined });
 
 /** A faked Airwallex: sign-in, intents (request_id answers the first result), capture, cancel, confirm, refunds, customers. */
 function fakeAirwallex(now: () => number) {
@@ -44,6 +48,7 @@ function fakeAirwallex(now: () => number) {
     const m = u.pathname.match(/^\/api\/v1\/pa\/payment_intents\/([^/]+)(?:\/(\w+))?$/);
     if (u.pathname === '/api/v1/pa/customers' && method === 'GET') out = { items: [], has_more: false };
     else if (u.pathname === '/api/v1/pa/payment_attempts' && method === 'GET') out = { items: attempts.get(u.searchParams.get('payment_intent_id') ?? '') ?? [], has_more: false };
+    else if (u.pathname === '/api/v1/pa/payment_intents' && method === 'GET') out = { items: [...intents.values()].map(listed), has_more: false };
     else if (u.pathname === '/api/v1/pa/customers/create') out = { id: `cus_${++n}` };
     else if (u.pathname === '/api/v1/pa/payment_intents/create') {
       const i: AwxIntent = { id: `int_test${++n}abcdef`, status: 'REQUIRES_PAYMENT_METHOD', amount: Number(body!.amount), currency: String(body!.currency), client_secret: `sec${n}.a.b`,
@@ -165,7 +170,7 @@ function strict(fake: ReturnType<typeof fakeAirwallex>, known: (id: string) => b
   return (async (url: string | URL, init?: RequestInit) => {
     const u = new URL(String(url));
     if (u.pathname.endsWith('/payment_intents') && (init?.method ?? 'GET') === 'GET') {
-      const items = [...used].filter(([, id]) => id).map(([rid, id]) => ({ ...fake.intents.get(id!)!, request_id: rid }));
+      const items = [...used].filter(([, id]) => id).map(([rid, id]) => ({ ...listed(fake.intents.get(id!)!), request_id: rid }));
       return new Response(JSON.stringify({ items, has_more: false }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     if (!u.pathname.endsWith('/payment_intents/create')) return fake.f(url, init);
@@ -208,6 +213,47 @@ test('REQ-1290: a payment Airwallex refuses to open is reported with its booking
   assert.equal(payRefusal({ status: 400, code: 'x', message: 'ID cus_VdAbc123 cannot be found' }), 'pay refused: 400 x: ID cus_*** cannot be found');
 });
 
+test('REQ-1309: the pay page opened again always gets a form that opens, the same payment when it can still be paid (CC-10998)', async () => {
+  let now = T0, unread = false;
+  const fake = fakeAirwallex(() => now), net = strict(fake, () => true);
+  const f = (async (u: string | URL, init?: RequestInit) => (unread && /\/payment_intents\/int_\w+$/.test(new URL(String(u)).pathname) ? new Response('{}', { status: 500 }) : net(u, init))) as typeof fetch;
+  const a = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, f, () => now), { env: 'demo', now: () => now });
+  const pay = () => a.createBookingIntent({ bookingId: 'b1', bookingNumber: 'CC-1', offerVersion: 1, amountCents: 16131, customerId: 'cus_1', description: 'x', idempotencyKey: 'booking:b1:total:1' });
+  const usable = () => [...fake.intents.values()].filter((i) => i.status === 'REQUIRES_PAYMENT_METHOD').length;
+  const one = await pay();
+  // e-Transfer chosen, then card again a minute later
+  now += 60_000;
+  const two = await pay();
+  assert.equal(two.id, one.id, 'the same payment');
+  assert.ok(readDropInToken(two.clientSecret ?? ''), 'the form has what it needs to open');
+  // renewed after its hour, and opened once more
+  now += 60 * 60_000;
+  const three = await pay(), four = await pay();
+  assert.ok(readDropInToken(three.clientSecret ?? '') && readDropInToken(four.clientSecret ?? ''));
+  assert.equal(four.id, three.id);
+  // Airwallex does not answer the read: another payment, the old one cancelled first, never an empty form
+  unread = true;
+  const five = await pay();
+  assert.ok(readDropInToken(five.clientSecret ?? ''));
+  assert.equal(usable(), 1, 'one payment open at a time');
+  // the read, the cancel and more fail in a row: the good payment is handed back, never a second one beside it
+  unread = false;
+  for (const fails of [1, 2, 3, 4]) {
+    let left = 0;
+    const fk = fakeAirwallex(() => now), s = strict(fk, () => true);
+    const flaky = (async (u: string | URL, init?: RequestInit) => (left > 0 && /\/payment_intents\/int_/.test(new URL(String(u)).pathname) && left-- ? new Response('{}', { status: 429 }) : s(u, init))) as typeof fetch;
+    const b = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, flaky, () => now), { env: 'demo', now: () => now });
+    const go = () => b.createAddonIntent({ bookingId: 'b1', bookingNumber: 'CC-1', amountCents: 5000, customerId: 'cus_1', description: 'x', idempotencyKey: 'addon:1' });
+    await go(); left = fails;
+    await go().catch(() => undefined);
+    assert.equal([...fk.intents.values()].filter((i) => i.status === 'REQUIRES_PAYMENT_METHOD').length, 1, `${fails} failed calls`);
+  }
+  // no secret at all: refused and on record, never an empty form
+  const none = airwallexAdapter({ createIntent: async () => ({ id: 'int_x', status: 'REQUIRES_PAYMENT_METHOD', amount: 1, currency: 'CAD', created_at: new Date(now).toISOString() }), intent: async (id: string) => fake.intents.get(id) ?? { id, status: 'REQUIRES_PAYMENT_METHOD', amount: 1, currency: 'CAD' },
+    intents: async () => ({ items: [], has_more: false }), cancel: async (id: string) => ({ id, status: 'CANCELLED', amount: 1, currency: 'CAD' }) } as unknown as ReturnType<typeof airwallexApi>, { env: 'demo', now: () => now });
+  await assert.rejects(none.createAddonIntent({ bookingId: 'b1', bookingNumber: 'CC-1', amountCents: 100, customerId: 'c', description: 'x', idempotencyKey: 'k' }), /no payment form/);
+});
+
 test('REQ-1271: a saved-card charge whose request id was used never goes on under another id', async () => {
   const fake = fakeAirwallex(() => T0);
   let known = false;
@@ -234,6 +280,52 @@ test('a payment page opened after the client secret expired gets a new intent', 
   const again = await a.createAddonIntent({ bookingId: 'b1', bookingNumber: 'CC-1', amountCents: 5000, customerId: 'cus_1', description: 'Add-ons', idempotencyKey: 'addon:b1:1' });
   assert.notEqual(again.id, i.id);
   assert.ok(readDropInToken(again.clientSecret!));
+});
+
+test('REQ-1309: an invoice link opened again and again always has a payment that can be paid, one at a time, and never a second one once paid', async () => {
+  let now = T0;
+  const fake = fakeAirwallex(() => now);
+  const a = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, strict(fake, () => true), () => now), { env: 'demo', now: () => now });
+  const open = () => a.createStaffIntent({ amountCents: 113000, customerId: '', capture: 'automatic', description: 'Invoice', metadata: { purpose: 'general_invoice', invoice_id: 'i1' }, idempotencyKey: 'general-invoice:i1:113000:0', payer: { email: 'x@example.test' } });
+  const usable = () => [...fake.intents.values()].filter((i) => i.status === 'REQUIRES_PAYMENT_METHOD' || i.status === 'REQUIRES_CUSTOMER_ACTION').length;
+  const seen: string[] = [];
+  // the first visit, then after 55 minutes, a minute later, past the 40-minute slot, hours later, and the next day
+  for (const min of [0, 55, 56, 81, 300, 301, 1800]) {
+    now = T0 + min * 60_000;
+    const i = await open();
+    assert.equal(i.status, 'requires_payment_method', `opened after ${min} minutes`);
+    const t = readDropInToken(i.clientSecret!)!;
+    assert.ok(t.left! > 0 && !dropInLapsed(t, now, now) && dropInLapsed(t, now, now + 60 * 60_000), 'the form knows when it times out');
+    assert.equal(usable(), 1, 'one payment open at a time');
+    seen.push(i.id);
+  }
+  assert.equal(seen[1], seen[2], 'the renewed payment is used again');
+  assert.equal(seen[4], seen[5]);
+  // the bank check left half way: after an hour the link opens a new payment
+  fake.intents.get(seen.at(-1)!)!.status = 'REQUIRES_CUSTOMER_ACTION';
+  now += 60 * 60_000;
+  const last = await open();
+  assert.ok(last.clientSecret && last.id !== seen.at(-1));
+  // paid and not recorded yet: the same payment is handed back, whenever the link is opened
+  Object.assign(fake.intents.get(last.id)!, { status: 'SUCCEEDED', captured_amount: 1130 });
+  now += 5 * 3600_000;
+  const again = await open();
+  assert.equal(again.id + again.status, `${last.id}succeeded`);
+  assert.equal(usable(), 0);
+  assert.equal((fake.calls.find((c) => c.path.endsWith('/payment_intents/create'))!.body!.customer as { email: string }).email, 'x@example.test');
+});
+
+test('REQ-1309: a booking payment renewed before under another key is found again: never two holds', async () => {
+  const fake = fakeAirwallex(() => T0);
+  const a = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, strict(fake, () => true), () => T0), { env: 'demo', now: () => T0 });
+  const pay = (idempotencyKey: string) => a.createBookingIntent({ bookingId: 'b1', bookingNumber: 'CC-1', offerVersion: 1, amountCents: 44071, customerId: 'cus_1', description: 'x', idempotencyKey });
+  const first = await pay('k');
+  await a.cancelIntent(first.id, 'void:1');
+  const second = await pay(`k:after:${first.id}`);
+  assert.equal((await pay('k')).id, second.id);
+  fake.intents.get(second.id)!.status = 'REQUIRES_CAPTURE';
+  assert.equal((await pay('k')).status, 'requires_capture', 'a hold already placed is handed back');
+  assert.equal(fake.intents.size, 2);
 });
 
 test('deposit hold on the saved card: a pre_auth up to 30 days; a declined card is an answer, not an error', async () => {

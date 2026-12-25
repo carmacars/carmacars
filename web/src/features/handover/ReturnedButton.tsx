@@ -29,9 +29,9 @@ export function ReturnedButton({ booking, number, refresh = [], variant = 'prima
   return (<>
     <button className={`btn btn--sm ${variant === 'primary' ? 'btn--primary' : 'btn--ghost'}`} type="button" aria-haspopup="dialog" data-testid={id}
       onClick={show}>Returned</button>
-    <dialog ref={dlg} className="ad-dialog" aria-labelledby={`${t}-h`} onClose={() => setOpen(false)} data-testid={`${id}-dialog`}>
+    <dialog ref={dlg} className="adm-dialog" aria-labelledby={`${t}-h`} onClose={() => setOpen(false)} data-testid={`${id}-dialog`}>
       <h2 className="d4" id={`${t}-h`}>Check out {number} (return)</h2>
-      {open && bad && <p className="small ad-late" role="alert">{bad}</p>}
+      {open && bad && <p className="small adm-late" role="alert">{bad}</p>}
       {open && uid && <HandoverOneScreen booking={uid} number={number} kind="return" who="staff" refresh={refresh} />}
       <div className="row"><button className="btn btn--ghost btn--sm" type="button" onClick={() => dlg.current?.close()}>Close</button></div>
     </dialog>

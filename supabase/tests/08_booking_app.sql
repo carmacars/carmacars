@@ -523,6 +523,22 @@ select test.throws('R at most 4 additional drivers',
   $$select app.submit_booking_request(test.ba_req('x16', 'x.sixteen@example.test', 'BA1', test.soon('10 days'), test.soon('12 days'),
       jsonb_build_object('additional_drivers', (select jsonb_agg(jsonb_build_object('full_name', 'Driver ' || i, 'date_of_birth', '1980-01-0' || i, 'email', 'd' || i || '@example.test')) from generate_series(1, 5) i))))$$,
   'up to 4 additional drivers');
+-- REQ-1310: the main driver is never charged again as an additional driver
+select test.throws('R the main driver cannot be an additional driver: any letter case, without the middle name',
+  $$select app.submit_booking_request(jsonb_set(test.ba_req('x17a', 'x.main@example.test', 'BA1', test.soon('10 days'), test.soon('12 days'),
+      '{"additional_drivers": [{"full_name": "maya TESTER", "date_of_birth": "2004-04-09", "email": "maya2@example.test"}]}'),
+      '{renter}', (test.ba_req('x17a', 'x.main@example.test', 'BA1', test.soon('10 days'), test.soon('12 days'), '{}') -> 'renter') || '{"full_name": "Maya Middle Tester", "date_of_birth": "2004-04-09"}'))$$,
+  'main driver is also named');
+select test.throws('R nor with the main driver''s email',
+  $$select app.submit_booking_request(test.ba_req('x17b', 'x.main@example.test', 'BA1', test.soon('10 days'), test.soon('12 days'),
+      '{"additional_drivers": [{"full_name": "Someone Else", "date_of_birth": "1980-01-01", "email": "X.Main@example.test"}]}'))$$,
+  'main driver is also named');
+select test.eq('R a relative with the same surname and birthday is another driver; the same phone or licence is not',
+  app.is_main_driver('{"full_name": "Dina Tester", "date_of_birth": "2004-04-09", "email": "dina@example.test"}', '{"full_name": "Maya Tester", "date_of_birth": "2004-04-09", "email": "m@example.test"}', 'Maya Tester', '2004-04-09', null)
+  || '/' || app.is_main_driver('{"full_name": "M T", "mobile": "+1 416 555 0101"}', '{"mobile": "(416) 555-0101"}', 'Maya Tester', '2004-04-09', null)
+  || '/' || app.is_main_driver('{"full_name": "M T", "licence_number": "t1234-56789"}', '{"licence_number": "T123456789"}', 'Maya Tester', '2004-04-09', null), 'false/true/true');
+select test.eq('R the renter is told what to change', app.request_refusal('22023', 'The main driver is also named as an additional driver', null) ->> 'field', 'drivers');
+select test.eq('R an email''s price line says the rental''s days, not the name of the fee type (7607)', app.ntf_lines(test.ba('r1'), 'booking') -> 0 ->> 'label', 'Rental charge, 10 days');
 select test.throws('R the same driver cannot be named twice',
   $$select app.submit_booking_request(test.ba_req('x17', 'x.seventeen@example.test', 'BA1', test.soon('10 days'), test.soon('12 days'),
       '{"additional_drivers": [{"full_name": "Dee Dee", "date_of_birth": "1980-01-01", "email": "dee@example.test"}, {"full_name": "dee  dee", "date_of_birth": "1980-01-01", "email": "dee2@example.test"}]}'))$$,
@@ -901,7 +917,10 @@ select test.eq('N a card payment is not taken on it',
   (select (v ->> 'reason') from app.record_booking_payment(test.ba('ob'), '{"payment_id": "pi_ob"}', 100, null) v), 'nothing_to_pay');
 select test.eq('N and it is not confirmed before the Owner signs',
   (select (v ->> 'ok') || '/' || (v ->> 'reason') || '/' || (v ->> 'action') from app.confirm_unpaid_booking(test.ba('ob'), test.id('ba_owen')) v), 'false/agreement_not_signed/none');
+select test.eq('N REQ-019: signing is its only step: no payment after it',
+  (select (v ->> 'step') || '/' || (v ->> 'pay_after') from app.sign_pay_state(test.ba('ob')) v), 'sign/false');
 select test.ba_sign('ob');
+select test.eq('N REQ-019: nothing to pay: the signature confirms it by itself', test.ba_st('ob'), 'confirmed');
 select test.throws('N only the renter of the booking or staff confirm it', $$select app.confirm_unpaid_booking(test.ba('ob'), test.ba_user('gus.green@example.test'))$$, 'Only the renter of this booking, or staff');
 select test.keep('ob:c', app.confirm_unpaid_booking(test.ba('ob'), test.id('ba_owen')));
 select test.eq('N signed: confirmed with no payment and no card, countersigned for CarmaCars, and it blocks the car',
@@ -911,6 +930,21 @@ select test.eq('N signed: confirmed with no payment and no card, countersigned f
   || '/' || app.vehicle_is_available(test.id('vehicle:BA9'), test.soon('15 days'), test.soon('17 days')), 'true/none/confirmed/0/no card/renter,carmacars/false');
 select test.eq('N confirming it a second time changes nothing',
   (select (v ->> 'ok') || '/' || (v ->> 'already_confirmed') from app.confirm_unpaid_booking(test.ba('ob'), test.id('ba_owen')) v), 'true/true');
+-- 7444: the owner's car is not free at the signature (late coming back, a block): the booking waits, and confirms by itself after
+insert into test.ba_ids values ('ow', app.request_booking(test.id('renter:ba_owen'), test.id('vehicle:BA9'), test.soon('315 days'), test.soon('317 days'),
+  'owner', null, 'owner', test.id('ba_owen')));
+update bookings set status = 'pending_payment' where id = test.ba('ow');
+insert into test.ba_ids values ('ow:ag', app.open_rental_agreement(test.ba('ow'), test.id('ba_cs'), 'rental-v2-2026-10', test.sha('owner agreement 2'), 'bookings/ow/agreement.pdf'));
+insert into vehicle_calendar_blocks (vehicle_id, starts_at, ends_at, reason, note) values (test.id('vehicle:BA9'), test.soon('314 days'), test.soon('316 days'), 'admin', 'ba waits');
+select test.ba_sign('ow');
+select app.job_offers_expire(now());
+select test.eq('N REQ-019: the car is not free: the booking keeps its place, nothing is withdrawn, and staff get one To do',
+  test.ba_st('ow') || '/' || (select count(*) from tasks where booking_id = test.ba('ow') and task_type = 'confirm_offline_booking' and status = 'open')
+  || '/' || (select count(*) from booking_events where booking_id = test.ba('ow') and kind = 'pushed_back'), 'pending_payment/1/0');
+update vehicle_calendar_blocks set removed_at = now() where note = 'ba waits';
+select app.job_offers_expire(now());
+select test.eq('N REQ-019: once the car is free it confirms by itself, and the To do closes',
+  test.ba_st('ow') || '/' || (select string_agg(status, ',') from tasks where booking_id = test.ba('ow') and task_type = 'confirm_offline_booking'), 'confirmed/done');
 -- an insurer pays the whole bill at booking
 insert into insurers (id, name, billing_email) values (test.id('ins:ba'), 'Ba Test Insurer', 'payables@ba-insurer.example.test');
 select test.ba_new('n1', 'max.moss@example.test', 'BA9', test.soon('60 days'), test.soon('67 days'));
@@ -1627,8 +1661,8 @@ select test.eq('owner: may ask for a quote like any visitor',
   (select v ->> 'rental_charge_cents' from public.quote_booking(test.id('vehicle:BAP'), test.at('2029-05-03 10:00'), test.at('2029-05-06 10:00')) v), '34000');
 select test.logout();
 select test.login(test.id('ba_owen'));
-select test.eq('owner 2: of his own Owner Booking he sees only his own signer row; the agreement itself is read through the server',
-  test.visible('select * from rental_agreements') || '/' || (select count(*) || ':' || min(signer_role) from rental_agreement_signers), '0/1:renter');
+select test.eq('owner 2: of his two Owner Bookings he sees only his own signer row on each; the agreement itself is read through the server',
+  test.visible('select * from rental_agreements') || '/' || (select count(*) || ':' || min(signer_role) from rental_agreement_signers), '0/2:renter');
 select test.logout();
 
 -- ------------------------------------------------------------------ VA: customer service

@@ -43,19 +43,19 @@ export function InsurerBulk({ cars, refresh = [] }: { cars: Array<{ vehicle_id: 
   return (
     <>
       <button className="btn btn--primary btn--sm" type="button" aria-haspopup="dialog" data-testid="insurer-bulk" onClick={() => { setMsg(null); dlg.current?.showModal(); }}>Mark several insured</button>
-      <dialog ref={dlg} className="ad-dialog" aria-labelledby={`${idp}-t`} data-testid="insurer-bulk-dialog">
+      <dialog ref={dlg} className="adm-dialog" aria-labelledby={`${idp}-t`} data-testid="insurer-bulk-dialog">
         <h2 className="d4" id={`${idp}-t`}>Insurer confirmed: several cars</h2>
-        <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <p className="small">{WHAT} Untick a car the insurer did not name.</p>
           <fieldset className="gd-cars"><legend className="pt-kicker">Cars the insurer confirmed ({ticked.length} of {cars.length})</legend>
             {cars.map((c) => (
               <label key={c.vehicle_id} className="check"><input type="checkbox" checked={ticked.includes(c.vehicle_id)} data-testid={`insurer-bulk-car-${c.vehicle_id}`}
                 onChange={(e) => setTicked((s) => (e.target.checked ? [...s, c.vehicle_id] : s.filter((x) => x !== c.vehicle_id)))} /> <span>{c.name}{c.plate ? ` (${c.plate})` : ''}</span></label>))}
           </fieldset>
-          <div className="ad-fields">
-            <div className="field ad-field"><label className="label" htmlFor={`${idp}-on`}>Date the insurer confirmed them</label>
+          <div className="adm-fields">
+            <div className="field adm-field"><label className="label" htmlFor={`${idp}-on`}>Date the insurer confirmed them</label>
               <DateInput className="input" id={`${idp}-on`} type="date" value={on} max={today()} onChange={(e) => setOn(e.target.value)} required /></div>
-            <div className="field ad-field"><label className="label" htmlFor={`${idp}-note`}>Reference (optional)</label>
+            <div className="field adm-field"><label className="label" htmlFor={`${idp}-note`}>Reference (optional)</label>
               <input className="input" id={`${idp}-note`} value={note} onChange={(e) => setNote(e.target.value)} /></div>
           </div>
           {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role="alert"><span>{msg.text}</span></p>}

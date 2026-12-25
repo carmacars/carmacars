@@ -45,7 +45,7 @@ export function DecisionEmails({ d }: { d: DecisionsData }) {
           { key: 'outcome', label: 'Decision', render: (r) => <span data-testid={`decision-outcome-${r.application_id}`}>{DECISION_WORDS[r.outcome] ?? r.outcome}</span> },
           { key: 'email_code', label: 'Email that will go', className: 'wrap', render: (r) => <span data-testid={`decision-email-${r.application_id}`}>{r.send_email || r.outcome === 'sales_shortlist' ? emailLine(r) : 'No email (turned off)'}{r.subject && r.send_email ? <span className="small muted"> &quot;{r.subject}&quot;</span> : null}</span> },
           { key: 'state', label: 'State', render: (r) => (r.sent_at ? <Badge s="published">Sent {t(r.sent_at)}</Badge> : r.send_after ? <Badge s="draft">At {t(r.send_after)}</Badge> : <Badge s="draft">Waiting</Badge>) },
-          { key: 'act', label: '', render: (r) => (r.sent_at ? null : <span className="ad-actions">
+          { key: 'act', label: '', render: (r) => (r.sent_at ? null : <span className="adm-actions">
             <Act action="hiring_decide" payload={{ id: r.application_id }} label="Change" variant="quiet" refresh={[...R, `/admin/hiring/${r.application_id}`]} testId={`decision-change-${r.application_id}`} done="Saved."
               fields={[{ name: 'outcome', label: 'Decision', type: 'select', value: r.outcome === 'sales_shortlist' ? 'sales' : r.outcome, options: [['hire', 'Hire'], ['decline', 'No'], ['sales', 'Good fit for Sales instead'], ['no_show', 'No show']] },
                 { name: 'send_email', label: 'Send the email', type: 'bool', value: r.send_email },

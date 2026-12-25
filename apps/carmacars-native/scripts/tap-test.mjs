@@ -10,13 +10,14 @@
 // screen change. Otherwise it is listed as "no effect"; a page error is listed as "crash". Exit 1 on any crash or no effect
 // (a tap that only opens the phone's own app, tel: or mailto:, counts as a pass).
 import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const APP = arg('app', 'http://localhost:4600');
 const who = arg('who'); const password = arg('password', process.env.TAP_PASSWORD);
 // `tabs` stands for every tab of the signed-in person's tab bar
 let paths = (arg('paths', 'tabs') || '').split(',').filter(Boolean);
+if (arg('paths-file')) paths = paths.concat(JSON.parse(readFileSync(arg('paths-file'), 'utf8')));
 const out = arg('out', '/tmp/tap'); mkdirSync(out, { recursive: true });
 const skip = new RegExp(arg('skip', '^(Sign out|Delete my account|Delete|Remove|Cancel booking|Log out|Back to Admin)$'), 'i');
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -53,6 +54,7 @@ async function go(p) {
 }
 // every control a person can tap, by its accessible name, in page order
 const controls = () => page.evaluate(() => {
+  for (const e of document.querySelectorAll('[data-tap]')) e.removeAttribute('data-tap'); // the tags of the screen before
   const els = [...document.querySelectorAll('[role=button],[role=link],a[href],button,[role=switch],[role=tab]')]
     .filter((e) => {
       // only the screen in front: other tabs stay mounted beside it (off to one side) or under an aria-hidden layer
@@ -85,10 +87,15 @@ if (paths.includes('tabs')) {
 }
 for (const p of paths) {
   await go(p);
-  const list = await controls();
+  // --from 80: a long screen in parts
+  // a slow first answer: up to 20 s for the page's own controls
+  for (let k = 0; k < 10 && !(await controls()).length; k++) await page.waitForTimeout(2000);
+  const list = (await controls()).slice(Number(arg('from', 0)));
   console.log(`${p}: ${list.length} controls`);
   for (const c of list) {
     if (c.phone) { report.push({ page: p, name: c.name, nth: c.nth, result: 'ok' }); continue; } // opens the phone's own app
+    // --repeat 2: the same button on every row of a long list is pressed on the first two rows only
+    if (c.nth >= Number(arg('repeat', Infinity))) { report.push({ page: p, name: c.name, nth: c.nth, result: 'skipped' }); continue; }
     if (c.here) { report.push({ page: p, name: c.name, nth: c.nth, result: 'skipped' }); continue; }
     if (skip.test(c.name)) { report.push({ page: p, ...c, result: 'skipped' }); continue; }
     errors = []; calls = 0;
@@ -96,14 +103,18 @@ for (const p of paths) {
     let result;
     try {
       // tagged on this load; after a reload the same control is found again by its name and place
-      if (!(await page.locator(`[data-tap="${c.id}"]`).count())) { const again = await controls(); const m = again.find((x) => x.name === c.name && x.nth === c.nth); if (m) c.id = m.id; }
+      if (!(await page.locator(`[data-tap="${c.id}"]`).count())) { const again = await controls(); const m = again.find((x) => x.name === c.name && x.nth === c.nth); if (m) c.id = m.id;
+        // a filter or an opened part before it took it away: the page from the start
+        else { await page.goto(`${APP}/`, { waitUntil: 'networkidle' }).catch(() => {}); await go(p); const f = (await controls()).find((x) => x.name === c.name && x.nth === c.nth); if (f) c.id = f.id; else { report.push({ page: p, name: c.name, nth: c.nth, result: 'gone' }); console.log(`  gone         ${c.name}`); continue; } } }
       const target = page.locator(`[data-tap="${c.id}"]`);
       await target.scrollIntoViewIfNeeded({ timeout: 2000 });
       before = await snapshot();
       await target.click({ timeout: 2000 });
-      await page.waitForTimeout(1500);
-      const after = await snapshot();
-      result = errors.length ? 'crash' : after.url !== before.url || after.dialogs !== before.dialogs || after.opened !== before.opened || Math.abs(after.scroll - before.scroll) > 40 || calls > 0 || after.text !== before.text ? 'ok' : 'no effect';
+      let after; const moved = () => after.url !== before.url || after.dialogs !== before.dialogs || after.opened !== before.opened || Math.abs(after.scroll - before.scroll) > 40 || calls > 0 || after.text !== before.text;
+      // as soon as something moved, 1.5 s at most (then a moment for an error it may still throw)
+      for (let k = 0; k < 6; k++) { await page.waitForTimeout(250); after = await snapshot(); if (errors.length || moved()) break; }
+      await page.waitForTimeout(250); after = await snapshot();
+      result = errors.length ? 'crash' : moved() ? 'ok' : 'no effect';
       if (result === 'ok' && after.url !== before.url) await go(p);
       else if (after.dialogs !== before.dialogs) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
     } catch (e) { result = errors.length ? 'crash' : `not tappable: ${String(e.message).split('\n')[0].slice(0, 120)}`; await go(p); }

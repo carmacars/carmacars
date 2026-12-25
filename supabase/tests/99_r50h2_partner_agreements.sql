@@ -560,3 +560,15 @@ select public.server_partner_portal(test.id('pf36_user'), 'availability', jsonb_
 select test.ok('REQ-1236 the desk and Admin see the files and the availability',
   (app.partner_desk(test.id('pf36_user')) -> 'availability_method' ->> 'method') = 'calendar'
   and jsonb_array_length(app.partner_desk(test.id('pf36_user')) -> 'files') = 2);
+
+-- REQ-1294 (7439): a car with no daily price is not listed with a default one; a rate a person sets ends price on request.
+select test.mk_vehicle('PA5N', 'pa5_prog');
+update vehicles set price_on_request = true where id = test.id('vehicle:PA5N');
+select test.throws('REQ-1294 a car with no price cannot be listed', $q$ insert into vehicle_listings (vehicle_id, slug, headline, status, home_area)
+  values (test.id('vehicle:PA5N'), 'pa5-no-price', 'No price car', 'published', 'Leslieville') $q$);
+insert into vehicle_listings (vehicle_id, slug, headline, status, home_area) values (test.id('vehicle:PA5N'), 'pa5-no-price', 'No price car', 'draft', 'Leslieville');
+select test.throws('REQ-1294 nor published later', $q$ update vehicle_listings set status = 'published' where vehicle_id = test.id('vehicle:PA5N') $q$);
+select app.set_rate_card(test.id('vehicle:PA5N'), 50000, null, null, null, now() + interval '1 second', test.id('pa5_admin'), '{}'::jsonb);
+select test.ok('REQ-1294 a rate set by a person ends price on request', not (select price_on_request from vehicles where id = test.id('vehicle:PA5N')));
+update vehicle_listings set status = 'published' where vehicle_id = test.id('vehicle:PA5N');
+select test.eq('REQ-1294 and the car can be listed', (select status from vehicle_listings where vehicle_id = test.id('vehicle:PA5N')), 'published'::text);

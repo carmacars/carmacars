@@ -89,7 +89,7 @@ export function AgreementActions({ booking, refresh, waiting, finance, disputes,
   const regenInMenu = waiting || edit;
   return (
     <div className="stack">
-      <div className="ad-actions">
+      <div className="adm-actions">
         {primary}
         {((waiting && edit) || wording || blindspot || regenInMenu || finance) && <MoreMenu testId="agreement-more">
           {waiting && edit && <ToolItem id="edit">Edit the agreement</ToolItem>}

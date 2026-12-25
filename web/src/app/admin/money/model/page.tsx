@@ -1,4 +1,3 @@
-import '@/components/portal-ui/portal-ui.css';
 import '@/styles/investor-model.css';
 import { pageMeta } from '@/features/seo/meta';
 import { requireAdmin } from '@/server/admin/data';

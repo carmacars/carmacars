@@ -6,8 +6,8 @@ import { $ } from '@/features/admin/ui';
 import { LeadActions, NextLead } from './LeadActions';
 import { PhoneValue } from './LeadPhone';
 import { ClaimPace } from './ClaimPace';
-import { age, bulkFilter, holdWords, leadHref, stateOf, TYPE_LABEL, STATUS_CHIPS, type LeadList as Data, type LeadRow, type LeadType } from './model';
-import { BulkAssign, BULK_FORM } from './BulkAssign';
+import { age, BULK_FORM, bulkFilter, holdWords, leadHref, stateOf, TYPE_LABEL, STATUS_CHIPS, type LeadList as Data, type LeadRow, type LeadType } from './model';
+import { BulkAssign } from './BulkAssign';
 import { RenterToggle } from './RenterToggle';
 import { SourceBadge } from './LeadSource';
 
@@ -58,7 +58,7 @@ export function LeadList({ d, base, listBase, sp, type, renterLink = true }: { d
         <NextLead base={base} type={type} />
       </div>
       {/* REQ-152 (Nov 28): the owner-only and renter-only lists are these chips (Owners > Leads was a second page of this list) */}
-      {!type && <nav className="ad-filters" aria-label="Lead type" data-testid="lead-type-chips">{([['', 'All'], ['renter', 'Renters'], ['owner', 'Owners'], ['partner', 'Partners']] as const).map(([v, l]) =>
+      {!type && <nav className="adm-filters" aria-label="Lead type" data-testid="lead-type-chips">{([['', 'All'], ['renter', 'Renters'], ['owner', 'Owners'], ['partner', 'Partners']] as const).map(([v, l]) =>
         <Link prefetch={false} scroll={false} key={v || 'all'} href={chipHref(listBase, sp, 'type', v)} aria-current={(sp.type ?? '') === v ? 'page' : undefined}>{l}</Link>)}</nav>}
       <ListFilters id={`sales-leads${type ? `-${type}` : ''}`} base={listBase} sp={sp} search={{ placeholder: 'Name, phone, email or words' }}
         chips={{ name: 'status', label: 'Status', options: STATUS_CHIPS }}

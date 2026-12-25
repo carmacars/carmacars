@@ -22,7 +22,7 @@ const Problem = <T,>({ res }: { res: Res<T> }) => (res && !res.ok ? <Notice tone
 
 /** Record a payment received another way on an owner invoice (invoice) or a renter booking (booking). */
 export const ManualPaymentForm: ClientComp<{ prefix?: string; invoice?: string; booking?: string; number: string; balance: number; today: string; refresh?: string[]; purpose?: string; settlesPayment?: string; label?: string; startOpen?: boolean }> = ({ p, ctx }) => {
-  const { invoice, booking, number, balance, today, refresh = [], purpose, settlesPayment, label = 'Record payment', startOpen = false, prefix = 'ad-off' } = p;
+  const { invoice, booking, number, balance, today, refresh = [], purpose, settlesPayment, label = 'Record payment', startOpen = false, prefix = 'adm-off' } = p;
   const { pending, run } = useCall();
   const [res, setRes] = useState<Res<{ invoice_status: string | null; balance_cents: number | null; repeat: boolean }>>(null);
   const [open, setOpen] = useState(startOpen);
@@ -33,7 +33,7 @@ export const ManualPaymentForm: ClientComp<{ prefix?: string; invoice?: string; 
   const [ref, setRef] = useState('');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
-  if (!open) return <Button label={label} variant="outline" onPress={() => setOpen(true)} testID={prefix === 'ad-off' ? `offline-${number}` : `${prefix}-${number}`} />;
+  if (!open) return <Button label={label} variant="outline" onPress={() => setOpen(true)} testID={prefix === 'adm-off' ? `offline-${number}` : `${prefix}-${number}`} />;
   const askPurpose = !!booking && !purpose && !settlesPayment;
   const submit = async () => {
     const r = await run((act) => act<{ invoice_status: string | null; balance_cents: number | null; repeat: boolean }>('fn', 'todo.manualPayment', {

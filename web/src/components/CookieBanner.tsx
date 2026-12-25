@@ -11,7 +11,7 @@ import { toast } from '@/lib/toast';
 // A new wording version asks again. "Cookie choices" in the footer reopens the preferences.
 const CHOICE = 'cc_cookie_choice';
 const VISITOR = 'cc_vid';
-type Choice = { version: string; choice: 'accept_all' | 'necessary_only' | 'custom' | 'implied'; analytics: boolean };
+type Choice = { version: string; choice: 'accept_all' | 'necessary_only' | 'custom' | 'implied'; analytics: boolean; /** 7426: an implied choice not recorded yet */ wait?: true };
 /** Where the visitor is browsing from (the Worker's cc_geo cookie, e.g. CA-ON); null when unknown. */
 const geo = () => { const g = readCookie('cc_geo'); return g && /^[A-Z]{2}(-[A-Z0-9]{1,3})?$/.test(g) ? g : null; };
 /** Notice and opt out (0075) for the regions the wording lists; everyone else, and an unknown location, is asked first. */
@@ -52,21 +52,38 @@ export function CookieBanner({ w }: { w: CookieWording | null }) {
     const have = current(w.version);
     // the stored choice lives in a cookie this static page can only read after it loads
     if (!have && noticeOnly(w, geo())) {
-      // notice and opt out: analytics on now, recorded with the region; the notice fades after a few seconds
-      const v: Choice = { version: w.version, choice: 'implied', analytics: true };
+      // notice and opt out: analytics on now; the notice fades after a few seconds
+      const v: Choice = { version: w.version, choice: 'implied', analytics: true, wait: true };
       writeCookie(CHOICE, encodeURIComponent(JSON.stringify(v)));
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setAnalytics(true); setNotice(true); setShow(true);
       window.dispatchEvent(new CustomEvent('cc:consent', { detail: { analytics: true } }));
-      browserRpc('record_cookie_notice', { p_visitor_id: visitorId(), p_wording_version: w.version, p_region: geo(), p_user_agent: navigator.userAgent.slice(0, 300) }).catch(() => { /* kept in the browser */ });
     } else if (!have) setShow(true); else setAnalytics(have.analytics);
     const open = (e: Event) => { opener.current = (e as CustomEvent<HTMLElement>).detail ?? null; setAnalytics(current(w.version)?.analytics ?? false); dialog.current?.showModal(); };
     window.addEventListener('cc:cookie-prefs', open);
     return () => window.removeEventListener('cc:cookie-prefs', open);
   }, [w]);
 
+  // REQ-367: the implied choice is recorded once a person scrolls, taps or types, on this page or a later one. A crawler does
+  // none of these; one record a crawler visit was most of the database's daily growth.
+  useEffect(() => {
+    if (!w) return;
+    const signs = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
+    const off = () => signs.forEach((e) => window.removeEventListener(e, record));
+    // a second later, so a tap or key on "Opt out" is recorded as that choice alone; a page left sooner records on the next one
+    function record() { off(); setTimeout(store, 1000); }
+    function store() {
+      const have = current(w!.version);
+      if (have?.choice !== 'implied' || !have.wait) return;
+      writeCookie(CHOICE, encodeURIComponent(JSON.stringify({ version: have.version, choice: have.choice, analytics: have.analytics })));
+      browserRpc('record_cookie_notice', { p_visitor_id: visitorId(), p_wording_version: w!.version, p_region: geo(), p_user_agent: navigator.userAgent.slice(0, 300) }).catch(() => { /* kept in the browser */ });
+    }
+    signs.forEach((e) => window.addEventListener(e, record, { passive: true }));
+    return off;
+  }, [w]);
+
   // REQ-843: the bar never lingers. Notice regions: scrolling, moving to another page or a few seconds
-  // count as implied consent (already recorded above) and close it. Ask-first regions: no choice is
+  // count as implied consent and close it. Ask-first regions: no choice is
   // assumed; after a few seconds it shrinks to a small chip that reopens it.
   useEffect(() => {
     if (!show) return;
@@ -100,10 +117,11 @@ export function CookieBanner({ w }: { w: CookieWording | null }) {
       {show && notice && (
         <section className="cookie cookie--compact cookie--notice on-dark" aria-labelledby="ck-n" data-testid="cookie-notice">
           <h2 className="vh" id="ck-n">{w.title}</h2>
-          <p className="cookie__line small">{w.notice} <Link prefetch={false} className="link" href="/privacy#cookies-and-analytics">How we use cookies</Link></p>
+          <p className="cookie__line small">{w.notice}</p>
           <p className="cookie__notice-btns">
             <button type="button" className="btn btn--primary btn--sm" onClick={() => setShow(false)} data-testid="cookie-ok">{w.ok ?? 'OK'}</button>
             <button type="button" className="cookie__link" onClick={() => save('necessary_only', false)} data-testid="cookie-optout">{w.optout ?? w.necessary}</button>
+            <Link prefetch={false} className="cookie__link" href="/privacy#cookies-and-analytics" aria-label="Details: how we use cookies">Details</Link>
           </p>
         </section>
       )}
@@ -113,12 +131,14 @@ export function CookieBanner({ w }: { w: CookieWording | null }) {
       {show && !notice && (
         <section className="cookie cookie--compact on-dark" aria-labelledby="ck-t" data-testid="cookie-banner">
           <h2 className="vh" id="ck-t">{w.title}</h2>
-          <p className="cookie__line small">{w.text} <Link prefetch={false} className="link" href="/privacy#cookies-and-analytics">How we use cookies</Link></p>
+          <p className="cookie__line small">{w.text}</p>
           <button type="button" className="btn btn--primary cookie__accept" onClick={() => save('accept_all', true)} data-testid="cookie-accept">{w.accept}</button>
           <p className="cookie__more small">
             <button type="button" className="cookie__link" onClick={() => save('necessary_only', false)} data-testid="cookie-necessary">{w.necessary}</button>
             <span aria-hidden="true"> · </span>
             <button type="button" className="cookie__link" onClick={(e) => { opener.current = e.currentTarget; dialog.current?.showModal(); }}>{w.prefs}</button>
+            <span aria-hidden="true"> · </span>
+            <Link prefetch={false} className="cookie__link" href="/privacy#cookies-and-analytics" aria-label="Details: how we use cookies">Details</Link>
           </p>
         </section>
       )}

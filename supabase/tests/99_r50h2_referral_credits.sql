@@ -226,3 +226,29 @@ select test.throws('rewards game: a second play the same day is refused',
   format('select public.server_rewards_game(%L, ''play'', ''{"portal":"renter"}'')', test.id('rfr_newrenter')), '%come back tomorrow%');
 select test.throws('rewards game: a person without the renter role is refused the renter game',
   format('select public.server_rewards_game(%L, ''play'', ''{"portal":"renter"}'')', test.id('rfr_norole')), '%Not permitted%');
+
+-- ================================================================ REQ-304 (4511, 5014): the incorporation referral
+create temp table rfr_inc as select * from incorporation_affiliate;
+create function pg_temp.inc_click(p_who text, p_car text) returns jsonb language sql as $$
+  select public.server_incorporation_click(test.id(p_who), jsonb_build_object('vehicle_id', test.id('vehicle:' || p_car))) $$;
+create function pg_temp.inc_admin(p_call text, p_name text, p jsonb) returns jsonb language sql as $$
+  select app.door(test.id('rfr_admin'), 'aal2', p_call, p_name, p) $$;
+select test.throws('incorporation: only an Admin pastes the link', format($$select app.incorporation_referral_save(%L, '{"link_template":"https://inc.test/?r={ref}"}')$$, test.id('rfr_olga')));
+select test.throws('incorporation: on needs a link', $$select pg_temp.inc_admin('admin_do', 'incorporation_referral_save', '{"link_template":"","enabled":true}')$$, '%Paste the affiliate link%');
+select pg_temp.inc_admin('admin_do', 'incorporation_referral_save', '{"link_template":"","enabled":false}');
+select test.eq('incorporation: with no link the owner is sent nowhere and nothing is recorded', pg_temp.inc_click('rfr_olga', 'rfr_olga_car') || jsonb_build_object('n', (select count(*) from incorporation_referrals)),
+  '{"ok": false, "n": 0}'::jsonb);
+select test.eq('incorporation: the pasted link turns the referral on', pg_temp.inc_admin('admin_do', 'incorporation_referral_save', '{"provider_name":"Inc Test","link_template":"https://inc.test/?r={ref}"}'),
+  '{"usable": true, "enabled": true}'::jsonb);
+select test.eq('incorporation: another owner''s car is refused', pg_temp.inc_click('rfr_olga', 'rfr_newa_car'), '{"ok": false}'::jsonb);
+select pg_temp.inc_click('rfr_olga', 'rfr_olga_car');
+select test.ok('incorporation: the owner goes to our link with their own code', (select (c ->> 'ok')::boolean and c ->> 'url' = 'https://inc.test/?r=' || (c ->> 'ref') and c ->> 'ref' ~ '^CC[0-9A-Z]{8}$'
+  from pg_temp.inc_click('rfr_olga', 'rfr_olga_car') c));
+select test.eq('incorporation: two clicks are one referral, on file for the commission', (select count(*) || '/' || max(clicks) || '/' || max(status) from incorporation_referrals where owner_id = test.id('owner:rfr_olga')), '1/2/clicked');
+select test.throws('incorporation: a commission received needs its amount', format($$select pg_temp.inc_admin('admin_do', 'incorporation_referral_mark', '{"id":"%s","status":"commission_received"}')$$,
+  (select id from incorporation_referrals where owner_id = test.id('owner:rfr_olga'))), '%Enter the commission%');
+select pg_temp.inc_admin('admin_do', 'incorporation_referral_mark', jsonb_build_object('id', (select id from incorporation_referrals where owner_id = test.id('owner:rfr_olga')), 'status', 'commission_received', 'commission_cents', 5000));
+select test.eq('incorporation: the report shows the referral and the money received', (select (r #>> '{totals,referred}') || '/' || (r #>> '{totals,received_cents}') from pg_temp.inc_admin('admin_read', 'incorporation_referral', '{}') r), '1/5000');
+-- put back
+delete from incorporation_referrals where owner_id = test.id('owner:rfr_olga');
+update incorporation_affiliate a set provider_name = o.provider_name, link_template = o.link_template, commission_note = o.commission_note, enabled = o.enabled from rfr_inc o where a.singleton;

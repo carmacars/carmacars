@@ -1,7 +1,10 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { hasCardBox, loadCardJs } from '@/lib/card-js';
 import { scrollOption } from '@/lib/nav/same-page';
+import { reloadIfStale } from '@/lib/client-error/recover';
+import { reportClientError } from '@/lib/client-error/report';
+import type { PayTrouble } from '@/features/money/pay-trouble';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
 import type { ActionResult } from '@/features/forms/schemas';
@@ -15,7 +18,7 @@ import { INVOICE, PAY_FORM } from '@/features/app-words/owner-money';
 interface Elements { create(type: 'payment', o?: unknown): { mount(el: HTMLElement): void; destroy(): void } }
 interface CardBoxJs {
   elements(o: { clientSecret: string; appearance?: unknown }): Elements;
-  confirmPayment(o: { elements: unknown; redirect: 'if_required'; confirmParams: Record<string, unknown> }): Promise<{ error?: { message?: string }; paymentIntent?: { id: string; status: string } }>;
+  confirmPayment(o: { elements: unknown; redirect: 'if_required'; confirmParams: Record<string, unknown>; onTrouble?: (what: 'empty' | 'refused') => void }): Promise<{ error?: { message?: string; code?: 'lapsed' }; paymentIntent?: { id: string; status: string } }>;
 }
 
 export interface CardPayStarted { provider: 'airwallex' | 'fake' | 'off'; intentId: string; clientSecret: string; amountCents: number }
@@ -24,6 +27,7 @@ export interface CardPayActions {
   start(id: string): Promise<ActionResult<CardPayStarted>>;
   fakeConfirm(id: string, intentId: string, card: { number: string; name: string; exp: string }): Promise<ActionResult<{ status: string; error: string | null }>>;
   finalize(id: string, intentId: string): Promise<ActionResult<CardPaySettle>>;
+  /** REQ-1309: tells staff the payer is stuck */ trouble?(id: string, what: PayTrouble): Promise<void>;
 }
 
 /** number: the invoice (shown); id: what the actions take (the number, or a pay link's token); page: where it lives.
@@ -39,21 +43,42 @@ export function CardPayForm({ number, id, amountCents, page, actions, lead, subm
   const box = useRef<{ js: CardBoxJs; elements: unknown } | null>(null);
   const mount = useRef<HTMLDivElement>(null);
 
+  // staff are told once a page for each kind of trouble; a failed report never stops the payer
+  const told = useRef(new Set<PayTrouble>());
+  const trouble = useCallback((what: PayTrouble) => {
+    if (told.current.has(what)) return;
+    told.current.add(what);
+    void actions.trouble?.(id, what).catch(() => undefined);
+  }, [actions, id]);
+  // the payment and its card box; asked again when the box has timed out (REQ-1309: an hour-old page showed an empty window)
+  const open = useCallback(async (live: () => boolean): Promise<CardPayStarted | null> => {
+    const r = await actions.start(id);
+    if (!live()) return null;
+    if (!r.ok) {
+      setMsg({ kind: r.code === 'pending' ? 'wait' : 'error', text: r.message });
+      if (r.code === 'paid' || r.code === 'pending') router.refresh(); else reportClientError(new Error(`invoice pay refused: ${r.message.slice(0, 160)}`));
+      return null;
+    }
+    if (hasCardBox(r.data.provider) && mount.current) {
+      const js = (await loadCardJs(r.data.provider)) as unknown as CardBoxJs;
+      const elements = js.elements({ clientSecret: r.data.clientSecret });
+      elements.create('payment').mount(mount.current);
+      box.current = { js, elements };
+    }
+    setP(r.data);
+    return r.data;
+  }, [actions, id, router]);
+
   useEffect(() => {
     let live = true;
-    actions.start(id).then(async (r) => {
-      if (!live) return;
-      if (!r.ok) { setMsg({ kind: 'error', text: r.message }); if (r.code === 'paid' || r.code === 'pending') router.refresh(); return; }
-      setP(r.data);
-      if (hasCardBox(r.data.provider) && mount.current) {
-        const js = (await loadCardJs(r.data.provider)) as unknown as CardBoxJs;
-        const elements = js.elements({ clientSecret: r.data.clientSecret });
-        elements.create('payment').mount(mount.current);
-        box.current = { js, elements };
-      }
-    }).catch(() => { if (live) setMsg({ kind: 'error', text: PAY_FORM.noLoad }); });
+    open(() => live).catch((e) => {
+      if (reloadIfStale(e) || !live) return;
+      reportClientError(new Error(`invoice pay form did not load: ${e instanceof Error ? e.message : String(e)}`));
+      trouble('not_loaded');
+      setMsg({ kind: 'error', text: PAY_FORM.noLoad });
+    });
     return () => { live = false; };
-  }, [id, actions, router]);
+  }, [open, trouble]);
 
   const finish = async (intentId: string) => {
     setMsg({ kind: 'wait', text: PAY_FORM.approved });
@@ -61,6 +86,7 @@ export function CardPayForm({ number, id, amountCents, page, actions, lead, subm
     const done = doneHref ?? `${page}?paid=1`;
     if (r.ok && r.data.ok && r.data.status === 'succeeded') { router.push(done, scrollOption(done)); router.refresh(); return; }
     if (r.ok && r.data.ok && r.data.status === 'pending') { router.refresh(); return; }
+    trouble('not_recorded');
     setMsg({ kind: 'error', text: r.ok ? (r.data.ok ? r.data.message ?? PAY_FORM.notThrough : r.data.message) : r.message });
     setBusy(false);
   };
@@ -85,11 +111,27 @@ export function CardPayForm({ number, id, amountCents, page, actions, lead, subm
         if (c.data.status !== 'succeeded') { setMsg({ kind: 'error', text: c.data.error ?? PAY_FORM.declined }); setBusy(false); return; }
         await finish(p.intentId);
       } else if (box.current) {
-        const r = await box.current.js.confirmPayment({ elements: box.current.elements, redirect: 'if_required', confirmParams: { return_url: `${location.origin}${page}` } });
+        const ask = () => box.current!.js.confirmPayment({ elements: box.current!.elements, redirect: 'if_required', confirmParams: { return_url: `${location.origin}${page}` }, onTrouble: trouble });
+        let r = await ask();
+        let at = p;
+        if (r.error?.code === 'lapsed') {
+          const again = await open(() => true).catch((err) => {
+            reportClientError(new Error(`invoice pay form did not load again: ${err instanceof Error ? err.message : String(err)}`));
+            trouble('not_loaded');
+            setMsg({ kind: 'error', text: PAY_FORM.noLoad });
+            return null;
+          });
+          if (!again) { setBusy(false); return; }
+          if (again.amountCents !== p.amountCents) { setMsg({ kind: 'error', text: `The amount is now ${money(again.amountCents)}. Nothing was charged. Press Pay to go on.` }); setBusy(false); return; }
+          at = again;
+          r = await ask();
+        }
         if (r.error) { setMsg({ kind: 'error', text: r.error.message ?? PAY_FORM.notThrough }); setBusy(false); return; }
-        await finish(r.paymentIntent?.id ?? p.intentId);
+        await finish(r.paymentIntent?.id ?? at.intentId);
       }
-    } catch {
+    } catch (err) {
+      reportClientError(new Error(`invoice pay did not finish: ${err instanceof Error ? err.message : String(err)}`));
+      trouble('not_recorded');
       setMsg({ kind: 'wait', text: PAY_FORM.sent });
       setTimeout(() => router.refresh(), 4000);
     }

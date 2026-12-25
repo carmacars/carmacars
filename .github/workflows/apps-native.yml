@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; wallet-cert = Apple's Wallet certificate, made and kept in the server's vault, so the next website deploy shows Add to Apple Wallet; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, crash-reports, sim-tour, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, sim-tour, sim-widgets, android-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -30,13 +30,21 @@ on:
         description: Also send the store listing texts (after the app exists in each store)
         type: boolean
         default: false
-      app_group:
-        description: iOS, sign the app and widget with the app group group.ca.carmacars.app (needs the group registered in Apple Developer and App Groups on both App IDs; off = the widget cannot read the app's data)
-        type: boolean
-        default: true
       cert:
         description: voip-push only, the VoIP Services certificate Apple made (the .cer file in base64; public, not a secret)
         type: string
+        default: ''
+      mac:
+        description: sim-widgets only, the Mac to use (GitHub is often out of xcode-27 Macs; the store build stays on Xcode 27)
+        type: choice
+        options: [xcode-27, macos-26]
+        default: xcode-27
+      only_cards:
+        description: sim-widgets only, just the Dynamic Island cards (about 25 minutes instead of 60)
+        type: boolean
+        default: false
+      apps_run:
+        description: sim-widgets only, the run whose built apps to use again (kept one day), so a change to the check itself needs no new build
         default: ''
 
 # The workflow's token only reads the repository.
@@ -44,7 +52,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: apps-native-${{ github.ref }}-${{ inputs.platform }}
+  group: apps-native-${{ github.ref }}-${{ inputs.platform }}-${{ inputs.mac }}
   cancel-in-progress: false
 
 env:
@@ -260,13 +268,6 @@ jobs:
           umask 077
           if [ -n "$FB" ]; then printf '%s' "$FB" | base64 -d > GoogleService-Info.plist; fi
           npx expo prebuild --platform ios --clean
-          if [ "${{ inputs.app_group }}" != "true" ]; then
-            # REQ-1123: without the group in Apple Developer the export finds no profile; keep push, drop only the group
-            for f in $(find ios -name '*.entitlements'); do
-              /usr/libexec/PlistBuddy -c 'Delete :com.apple.security.application-groups' "$f" 2>/dev/null || true
-            done
-            echo "::warning title=ios::built without the app group: widgets cannot read the app's data"
-          fi
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
       - name: Archive
@@ -281,9 +282,9 @@ jobs:
           printf '%s' "$ASC_KEY_P8" > "$ASC_KEY_PATH"
           bundle exec fastlane ios build
           rm -f "$ASC_KEY_PATH" GoogleService-Info.plist
-      - name: Entitlements of the signed app (app group, push) before any upload
+      - name: Entitlements of the signed app (the widget's shared storage, push) before any upload
         if: steps.has.outputs.ok == '1'
-        run: scripts/check-ipa-entitlements.sh build/CarmaCars.ipa group.ca.carmacars.app ${{ inputs.app_group && 'group' || 'nogroup' }}
+        run: scripts/check-ipa-entitlements.sh build/CarmaCars.ipa
       - name: Upload to TestFlight
         if: steps.has.outputs.ok == '1' && inputs.upload
         env:
@@ -481,6 +482,50 @@ jobs:
           vault_set deploy_fcm_service_account "$v" "Firebase service account for app alerts (apps-native push-key, from the repository secret)"
           echo "::notice title=push-key::deploy_fcm_service_account is in the vault: the next website deploy turns app alerts on"
 
+  wallet-cert:
+    # REQ-1179: Add to Apple Wallet. A new private key, Apple's Pass Type ID certificate for it through the App Store Connect API
+    # (scripts/deploy/wallet-cert.mjs) and the three other values, all into the server's vault, where every website deploy reads
+    # them (scripts/deploy/supabase.sh secrets). Nobody sees or copies the key. Does nothing while the stored certificate has
+    # more than 45 days left (Apple's last a year): run it again to renew.
+    if: inputs.platform == 'wallet-cert'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DB_BACKEND: ${{ vars.DB_BACKEND }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      PASS_TYPE: pass.ca.carmacars.booking
+    steps:
+      - uses: actions/checkout@v4
+      - name: Certificate from Apple into the vault
+        run: |
+          set -euo pipefail
+          umask 077
+          [ -n "$APP_APPLE_TEAM_ID" ] || { echo "::error::the repository variable APP_APPLE_TEAM_ID is not set"; exit 1; }
+          . scripts/deploy/lib.sh
+          have=$(vault_get deploy_wallet_pass_cert)
+          key=$(vault_get deploy_wallet_pass_key)
+          if [ -n "$have" ] && [ -n "$key" ] && [ "$(openssl x509 -noout -pubkey <<<"$have")" = "$(openssl pkey -pubout <<<"$key")" ] && [ -n "$(vault_get deploy_wallet_wwdr_cert)" ] \
+            && [ "$(vault_get deploy_wallet_pass_type_id)" = "$PASS_TYPE" ] && [ -n "$(vault_get deploy_wallet_team_id)" ] \
+            && openssl x509 -noout -checkend $((45 * 86400)) <<<"$have" > /dev/null; then
+            echo "::notice title=wallet-cert::the vault already holds a good certificate: nothing was changed"; exit 0
+          fi
+          d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$d/pass.key" 2>/dev/null
+          openssl req -new -key "$d/pass.key" -out "$d/pass.csr" -subj "/CN=CarmaCars Wallet/C=CA"
+          node scripts/deploy/wallet-cert.mjs "$d"
+          say="Apple Wallet, made by apps-native wallet-cert (REQ-1179)"
+          vault_set deploy_wallet_pass_key "$(cat "$d/pass.key")" "$say"
+          vault_set deploy_wallet_pass_cert "$(openssl x509 -inform der -in "$d/pass.cer")" "$say"
+          vault_set deploy_wallet_wwdr_cert "$(openssl x509 -inform der -in "$d/wwdr.cer")" "$say"
+          vault_set deploy_wallet_pass_type_id "$PASS_TYPE" "$say"
+          vault_set deploy_wallet_team_id "$APP_APPLE_TEAM_ID" "$say"
+          echo "::notice title=wallet-cert::the five deploy_wallet_* values are in the vault: the next website deploy turns Add to Apple Wallet on"
+
   review-account:
     # The App Review demo renter (verify-appreview@carmacars.ca, a verification account: hidden from staff lists, no email
     # sent). A new random password each run: set in Auth, kept in the server's vault (app_review_password) and sent to
@@ -632,4 +677,109 @@ jobs:
       - name: Pictures and result to the app-shots branch
         if: always()
         env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}"
+
+  # REQ-1123: seen with data, not judged from the code (Abbas Dec 23: the widgets still said "Sign in", and a black box). The
+  # app talks to a few saved answers (scripts/widget-check/api.json), not to a site and a database: with those beside it the
+  # Simulator did not get through its first start in 30 minutes.
+  # The app is built on one Mac and tried on another (Dec 23): these Macs have 7 GB, and a build beside the Simulator's first
+  # start stood still for half an hour. "before" is the same app with the storage every build up to 1.0.31 had.
+  sim-widgets-build:
+    if: inputs.platform == 'sim-widgets' && inputs.apps_run == ''
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      APP_API_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean
+          bash scripts/sim-widgets.sh build
+      - uses: actions/upload-artifact@v4
+        with: { name: sim-widgets, path: apps/carmacars-native/build/apps.tgz, retention-days: 1 }
+
+  sim-widgets:
+    needs: sim-widgets-build
+    if: inputs.platform == 'sim-widgets' && !cancelled() && (needs.sim-widgets-build.result == 'success' || inputs.apps_run != '')
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 90
+    permissions:
+      contents: write   # the pictures go to the app-shots branch
+      actions: read     # the built apps of an earlier run
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: sim-widgets, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: Newest Xcode and the Simulator
+        run: |
+          tar -xzf build/apps.tgz -C build
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo mdutil -a -i off >/dev/null 2>&1 || true
+          id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)/.exec(rt);if(m)for(const d of ds)if(/^iPhone \d+ Pro$/.test(d.name))all.push([+m[1],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1]));process.stdout.write(all[0][2])})')
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+          (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}" || true; done) > /dev/null 2>&1 &
+      - name: The widget and the Live Activity, with data
+        timeout-minutes: 75
+        env: { ONLY_CARDS: "${{ inputs.only_cards }}" }
+        run: bash scripts/sim-widgets.sh "$SIM" build/tour
+      - name: Its pictures
+        if: always()
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}"
+
+  # REQ-1123: the Android widget with data, on the emulator (a Linux machine: no Mac to wait for)
+  android-widgets:
+    if: inputs.platform == 'android-widgets'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write   # the pictures go to the app-shots branch
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      APP_API_URL: http://localhost:3000
+      REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      # the check's site is plain http on this machine: only this build may read it
+      - name: The app for the local site
+        run: |
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform android --clean --no-install
+          sed -i 's/android:usesCleartextTraffic="false"/android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
+          cd android && ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=x86_64
+      - name: Emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: The widget, with data
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          working-directory: apps/carmacars-native
+          script: node --experimental-strip-types --no-warnings scripts/android-widgets.mjs android/app/build/outputs/apk/release/app-release.apk build/tour
+      - name: Its pictures
+        if: always()
         run: bash scripts/tour-shots.sh "${{ github.run_id }}"

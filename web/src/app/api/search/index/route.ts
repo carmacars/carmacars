@@ -1,4 +1,5 @@
 import { getFleet, siteUrl } from '@/lib/site';
+import { carWords } from '@/features/fleet/car-search';
 import { getPlaceAltIndex } from '@/features/places/data';
 import { getArticles, getHubLinks } from '@/features/seo/data';
 import { PAGES, PORTALS, type Item } from '@/features/search/index-items';
@@ -13,7 +14,7 @@ export async function GET() {
   const [fleet, articles, hubs, alt] = await Promise.all([getFleet().catch(() => []), getArticles().catch(() => []), getHubLinks(), getPlaceAltIndex()]);
   const cars: Item[] = fleet.filter((c) => !c.is_sample).map((c) => ({
     t: [c.year, c.make, c.model].filter(Boolean).join(' '), s: [c.trim, c.colour, c.home_area].filter(Boolean).join(' · ') || undefined,
-    h: c.path, g: 'cars' as const, w: [c.class, c.body_style, c.car_code, c.fuel].filter(Boolean).join(' ')
+    h: c.path, g: 'cars' as const, w: [c.class, c.body_style, c.car_code, c.fuel, carWords(c)].filter(Boolean).join(' ')
   }));
   const guides: Item[] = articles.map((a) => ({ t: a.title, s: a.description?.slice(0, 90), h: a.path, g: 'guides' as const, w: a.topic ?? undefined }));
   const places: Item[] = [...hubs.places, ...hubs.services, ...hubs.makes, ...hubs.models].map((x) => ({ t: x.name, h: x.path, g: 'places' as const, w: alt.get(x.path.split('/').pop() ?? '')?.join(' ') }));  // REQ-572: a place is found by its other names too

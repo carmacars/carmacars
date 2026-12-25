@@ -35,7 +35,7 @@ export function OwnerReview({ data, trackers }: { data: ReviewData; trackers: bo
     <form className="stack-lg" noValidate aria-label={W.title} data-testid="owner-review" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <section className="pt-card stack" aria-labelledby={`${uid}-me`}><h2 className="d4" id={`${uid}-me`}>{W.you}</h2>
         <p className="small">{data.owner.legal_name}{data.owner.email ? ` · ${data.owner.email}` : ''}. {W.youNote}</p>
-        <div className="ad-fields ob-terms">
+        <div className="adm-fields ob-terms">
           {input(`${uid}-phone`, W.phone, o.phone!, (v) => setO({ ...o, phone: v }), !data.editable, 'tel')}
           {data.editable && <AddressLookup idp={`${uid}-addr`} onParts={(p) => setO((x) => ({ ...x, address_line1: p.street || x.address_line1!, address_line2: p.unit || x.address_line2!, city: p.city || x.city!, province: p.province || x.province!, postal_code: p.postal_code || x.postal_code! }))} />}
           {input(`${uid}-address_line1`, W.street, o.address_line1!, (v) => setO({ ...o, address_line1: v }), !data.editable)}
@@ -50,7 +50,7 @@ export function OwnerReview({ data, trackers }: { data: ReviewData; trackers: bo
           <section key={c.vehicle_id} className="pt-card stack" aria-label={c.name} data-testid="review-car">
             <div className="pt-card__head"><h2 className="d4">{c.name}</h2>{c.entered_by_staff && <span className="badge badge--outline">{W.setUp}</span>}</div>
             <p className="small muted">{W.vin(c.vin)}</p>
-            <div className="ad-fields ob-terms">
+            <div className="adm-fields ob-terms">
               {input(`${uid}-${c.vehicle_id.slice(0, 6)}-plate`, W.plate, v.plate!, set('plate'), !c.editable)}
               {input(`${uid}-${c.vehicle_id.slice(0, 6)}-colour`, W.colour, v.colour!, set('colour'), !c.editable)}
               {input(`${uid}-${c.vehicle_id.slice(0, 6)}-odometer_km`, W.odometer, v.odometer_km!, set('odometer_km'), !c.editable, 'numeric')}

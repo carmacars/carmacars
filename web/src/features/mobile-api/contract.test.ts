@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ROUTES, ROUTE_IDS, bearerOf, compareVersions, matchRoute, routePath, type RouteDef } from './contract.ts';
+import { oldSkin } from './screen.ts';
 import { parse } from './shape.ts';
 import { answerOf, answerOfError } from './respond.ts';
 
@@ -150,7 +151,7 @@ test('app versions compare by number, not by text', () => {
 
 // REQ-1123 privacy: a widget sits on a lock screen; its cards carry a booking number, a car and a time, never a person
 test('REQ-1123: the glance cards name no person and the Live Activity covers only the next day', async () => {
-  const { glanceView } = await import('../glance/model.ts');
+  const { glanceForApp, glanceView } = await import('../glance/model.ts');
   const now = '2026-12-12T15:00:00.000Z';
   const v = glanceView({ now, roles: { admin: true, staff: false, owner: true, renter: true }, need: 7,
     handovers: [{ booking_number: 'CC-1', kind: 'return', at: '2026-12-12T14:00:00.000Z', vehicle: 'Honda Civic', late: true },
@@ -161,11 +162,45 @@ test('REQ-1123: the glance cards name no person and the Live Activity covers onl
   assert.equal(v.cards[1]!.lines[0], '1 late');
   assert.ok(v.cards[1]!.lines.some((l) => l.includes('Check-in CC-2 Kia Soul')));
   assert.equal(v.cards[3]!.big, '$1,240');
-  assert.equal(v.trip?.number, 'CC-3');
+  // Abbas Dec 24, the black box on the Lock Screen: an Admin's phone gets a card only for a late return or a handover within the hour
+  // (REQ-1364), and no phone does whose app cannot draw one
+  assert.deepEqual([v.trip, v.work?.title], [null, 'Late back CC-1']);
+  const renter = glanceView({ now, roles: { admin: false, staff: true, owner: false, renter: true }, need: null, earned: null,
+    handovers: [{ booking_number: 'CC-2', kind: 'pickup', at: '2026-12-12T18:00:00.000Z', vehicle: 'Kia Soul', late: false }],
+    trip: { number: 'CC-3', car: 'Tesla Model 3', label: 'Return by 5:00 PM', until: '2026-12-12T22:00:00.000Z' } });
+  assert.deepEqual([renter.trip?.number, renter.work?.title], ['CC-3', 'Check-in CC-2']);
+  for (const app of ['1.0.35 ios', '1.0.31 ios', '1.0.9 ios', '0.9.40 ios']) assert.deepEqual([glanceForApp(renter, app).trip, glanceForApp(renter, app).work], [null, null], app);
+  for (const app of ['1.0.36 ios', '1.1.0 ios', '2.0.0 ios', null]) assert.equal(glanceForApp(renter, app).trip?.number, 'CC-3', String(app));
+  const boss = glanceView({ now, roles: { admin: true, staff: false, owner: false, renter: false }, need: 1, trip: null, earned: null,
+    handovers: [{ booking_number: 'CC-1', kind: 'return', at: '2026-12-12T14:00:00.000Z', vehicle: 'Honda Civic', late: true }] });
+  assert.deepEqual([boss.work?.kind, glanceForApp(boss, '1.0.40 ios').work], ['late', null], 'an Admin card waits');
   const far = glanceView({ now, roles: { admin: false, staff: false, owner: false, renter: true }, need: null, handovers: null,
     trip: { number: 'CC-3', car: 'x', label: 'y', until: '2026-12-20T22:00:00.000Z' }, earned: null });
   assert.equal(far.trip, null);
   assert.equal(far.cards.length, 1);
+});
+
+// REQ-1123 (Dec 24): the widget's board: each kind of person gets their own figures, a week of money by Toronto day, and no renter's name
+test('REQ-1123: the widget board has the Admin figures and money by Toronto day, and names no person', async () => {
+  const { glanceView, moneyWeek } = await import('../glance/model.ts');
+  const now = '2026-12-24T15:00:00.000Z';
+  const no = { admin: false, staff: false, owner: false, renter: false };
+  const handovers = [{ booking_number: 'CC-2', kind: 'pickup' as const, at: '2026-12-24T18:00:00.000Z', vehicle: '2022 Kia Soul', late: false, renter: 'Jane Person' },
+    { booking_number: 'CC-4', kind: 'pickup' as const, at: '2026-12-24T14:00:00.000Z', vehicle: '2021 Ram 1500', late: false, renter: 'Jane Person' }];
+  // 11:30 p.m. Dec 23 in Toronto is Dec 24 in UTC: it counts for the 23rd
+  const paid = [{ at: '2026-12-24T04:30:00.000Z', cents: 50_000 }, { at: '2026-12-24T14:00:00.000Z', cents: 100_000 }];
+  const b = glanceView({ now, roles: { ...no, admin: true }, need: 9, handovers, trip: null, earned: null, paid,
+    dash: { requests: [{ awaiting_renter: false }, { awaiting_renter: true }], late: [{}], fleet: { by_status: { on_rent: 23 } }, cash: { in_cents: 4_826_000 } } }).board!;
+  assert.deepEqual(b.stats.map((s) => `${s.value} ${s.label}`), ['1 Requests', '23 On rent', '1 Late', '$48.3k This month']);
+  assert.equal(b.lead.value, '9');
+  assert.equal(b.chart!.value, '$1,500');
+  assert.deepEqual(moneyWeek(now, paid).days.map((d) => d.share), [0, 0, 0, 0, 0, 0.5, 1]);
+  assert.deepEqual(b.next.map((n) => `${n.time} ${n.car}`), ['Late Ram 1500', '1:00 p.m. Kia Soul']);
+  assert.ok(!JSON.stringify(b).includes('Jane'));
+  // the money never reaches staff, and a read that failed is left out, not shown as zero
+  const staff = glanceView({ now, roles: { ...no, staff: true }, need: null, handovers, trip: null, earned: null, paid }).board!;
+  assert.ok(!JSON.stringify(staff).includes('$'));
+  assert.deepEqual(glanceView({ now, roles: { ...no, admin: true }, need: 2, handovers, trip: null, earned: null, dash: null, paid: null }).board!.stats.map((s) => s.label), ['Late']);
 });
 
 // REQ-1190 (Dec 19): every long text box takes a spoken answer in the renter and owner portals and in the app
@@ -174,4 +209,9 @@ test('the app has a voice route and the renter and owner portals mount the Speak
   assert.equal(def('msg.voice').multipart, true);
   for (const f of ['src/app/account/layout.tsx', 'src/app/owner/layout.tsx']) assert.match(readFileSync(f, 'utf8'), /<VoiceEnhancer \/>/, f);
   assert.doesNotMatch(readFileSync('src/app/api/bug-report/transcribe/route.ts', 'utf8'), /rolesOf/);
+});
+
+test('REQ-1126: an app build from before the class rename gets the names its styles know, and only class names change', () => {
+  const nodes = [{ t: 'el', tag: 'div', a: { className: 'adm adm-card pt-card adm__who', id: 'adm-x', href: '/admin' }, kids: [{ t: 'text', v: 'adm-card' }] }, { t: 'c', c: 'x#Y', p: { className: 'admin adm-b', kids: { $nodes: [{ t: 'el', tag: 'p', a: { className: 'badm-x adm-note' }, kids: [] }] } } }];
+  assert.deepEqual(oldSkin(nodes), [{ t: 'el', tag: 'div', a: { className: 'ad ad-card pt-card ad__who', id: 'adm-x', href: '/admin' }, kids: [{ t: 'text', v: 'adm-card' }] }, { t: 'c', c: 'x#Y', p: { className: 'admin ad-b', kids: { $nodes: [{ t: 'el', tag: 'p', a: { className: 'badm-x ad-note' }, kids: [] }] } } }]);
 });
