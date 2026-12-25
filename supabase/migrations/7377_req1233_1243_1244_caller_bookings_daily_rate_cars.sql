@@ -1,4 +1,4 @@
--- 7351 (REQ-1233, REQ-1243, REQ-1244; Abbas, Dec 16 2026 02:06 UTC, built Dec 21).
+-- 7351 (REQ-1233, REQ-1243, REQ-1244; the owner, Dec 16 2026 02:06 UTC, built Dec 21).
 --   1. REQ-1233: the caller pop-up lists the caller's bookings, not only the active or next one: app.caller_renter gets
 --      "bookings" (the open ones first, then the latest, at most 6) so each number links to its booking.
 --   2. REQ-1243: "daily rates are editable the same way that fees are, even when a booking is with a customer already".

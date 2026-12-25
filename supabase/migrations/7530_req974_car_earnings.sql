@@ -1,4 +1,4 @@
--- 7530 (REQ-974, Mahad doc 2 edit 18, Dec 7 2026): per-car monthly earnings. "Admin Earnings section: pick car and month, see every
+-- 7530 (REQ-974, co-owner doc 2 edit 18, Dec 7 2026): per-car monthly earnings. "Admin Earnings section: pick car and month, see every
 -- dollar", a page of all cars for the month sorted by earnings, the owner's own view, CSV and PDF, "every figure ties to a booking or
 -- payment". Built Dec 12 as 6576 and never merged; brought up to date Dec 24.
 --

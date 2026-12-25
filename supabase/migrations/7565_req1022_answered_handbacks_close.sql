@@ -1,4 +1,4 @@
--- 7565 (REQ-1022, Abbas Dec 12 2026: open To dos must be the real work): 95 of 652 open To dos were agent hand-backs about a
+-- 7565 (REQ-1022, owner Dec 12 2026: open To dos must be the real work): 95 of 652 open To dos were agent hand-backs about a
 -- conversation, many of them answered since. The hourly To do sweep (app.dh_resolved_tasks) now closes, with its reason:
 --   1. an open hand-back about an inbox conversation when a person answered after the hand-back and the customer has not written since.
 --      A person: a staff member's own words, by text, call, chat, email or portal. Never an agent, the assistant or an automatic message.

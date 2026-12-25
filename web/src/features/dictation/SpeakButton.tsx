@@ -4,7 +4,7 @@ import '@/features/bug-report/bug-report.css';
 import { useDictation, supportsRecording } from '@/features/bug-report/dictate';
 import { joinSpoken } from '@/features/bug-report/dictate-core';
 
-// 6415: one "Speak instead of typing" button for any text box (Abbas, Dec 11: "The speak instead of typing should be for all of
+// 6415: one "Speak instead of typing" button for any text box (owner, Dec 11: "The speak instead of typing should be for all of
 // these fields"). It is the bug report's dictation (REQ-745) made reusable: the words are added to the end of what is typed.
 // Where the browser cannot record, nothing is shown and the box works as before.
 

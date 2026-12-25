@@ -1,6 +1,6 @@
 # REQ-972: insurance replacements out of owner bookings, warning before owners are told (Dec 11)
 
-Mahad's doc edits 10 and 23. The database already hid the amount, number, place and insurer of such a booking from the owner (2480, owner_view unavailable). The owner portal still listed it as a row marked Unavailable, and counted it.
+The co-owner's doc edits 10 and 23. The database already hid the amount, number, place and insurer of such a booking from the owner (2480, owner_view unavailable). The owner portal still listed it as a row marked Unavailable, and counted it.
 
 ## What it does
 - Owner Bookings, Upcoming and Past lists and their counts leave it out (web and the native app share this).

@@ -7,7 +7,7 @@ import { ANGLES, angleLabel, type PickedPhoto } from '@/features/handover/angles
 import { HandoverOneScreen } from '@/features/handover/HandoverOneScreen';
 import { useBackCamera } from '@/features/handover/useBackCamera';
 
-// 6416 (REQ-953, Mahad doc 2 edit 9): the Camera tab. The rear camera stays open for several shots; each photo is saved to the
+// 6416 (REQ-953, co-owner doc 2 edit 9): the Camera tab. The rear camera stays open for several shots; each photo is saved to the
 // portal (never the phone's camera roll) and tagged with the booking and the stage chosen before shooting. "Finish" opens that
 // booking's check-in or check-out with the photos already on it. 7591: every shot goes through the field queue
 // (features/field/queue.ts): kept on this phone until it is sent, through a reload, and sent when the signal is back. With no

@@ -1,11 +1,11 @@
 # How a CarmaCars release ships (REQ-783)
 
-Abbas, Dec 5: "Fix how long this is taking permanently".
+The owner, Dec 5: "Fix how long this is taking permanently".
 
 ## What went wrong in train 2
 
 41 branches were merged into release/train2 and the first full run happened at the end. Run 9 then showed 108
-database failures and about 100 browser failures. The deploy slipped by hours while Abbas waited. The numbers below come from
+database failures and about 100 browser failures. The deploy slipped by hours while the owner waited. The numbers below come from
 GitHub runs 47477713415, 47485059087 and 47496761329 (Dec 5).
 
 | Where the time went | Evidence |
@@ -20,7 +20,7 @@ The cause is not the machines. A giant train finds every break at once, at the e
 
 ## Why tests passed for threads and failed in CI (Dec 5, measured)
 
-Abbas: "your tests only fail when they're running through the CI". Reproduced on the train 2 head (5b1773a23), on this
+The owner: "your tests only fail when they're running through the CI". Reproduced on the train 2 head (5b1773a23), on this
 repo's own tooling:
 
 - Database: with a fresh database from all 1120 migrations, the base files passed in 22 minutes and the 99_ files named in
@@ -60,7 +60,7 @@ fresh, runs the CI gates, the touched database tests and the touched browser tes
    is touched.
 5. **Wording and data in tests.** A change that renames a label, heading or button updates every test that reads it, found
    by searching `web/tests` and `supabase/tests` before the head is sent. A test never depends on rows another test leaves.
-6. **Full suite green before production deploy (unchanged, Abbas's rule).** The deploy run is ci.yml with deploy=true. The
+6. **Full suite green before production deploy (unchanged, the owner's rule).** The deploy run is ci.yml with deploy=true. The
    rules above make that run the confirmation, not the first look.
 
 ## What the CI changes do
@@ -73,23 +73,23 @@ fresh, runs the CI gates, the touched database tests and the touched browser tes
 
 ## Dec 6: the suite cut and the AI review (REQ-789)
 
-Abbas asked for the cut on Dec 6. The browser suite is now 4 jobs of the critical flows; page crawls, links, copy and SEO
+The owner asked for the cut on Dec 6. The browser suite is now 4 jobs of the critical flows; page crawls, links, copy and SEO
 moved to the nightly audits.yml; the AI review and AI fix jobs in ci.yml fix reds before a deploy. docs/testing.md has the
 review, the before and after counts and the rules.
 
 ## Not changed on Dec 5, with the cost (superseded by REQ-789 above)
 
 - The 16 browser jobs still take 25 to 50 minutes each, because every job builds its own stack (about 4 minutes) and runs
-  1/8 of the browser tests at 2 widths plus an audit. Cutting that further needs cutting tests or runners, which Abbas has not
+  1/8 of the browser tests at 2 widths plus an audit. Cutting that further needs cutting tests or runners, which the owner has not
   asked for. Next measure: the slowest shard is "crawl admin" in 6 parts, each 38 to 46 minutes.
 
-## Standing rule: fold in every ready head (REQ-798, Abbas Dec 6)
+## Standing rule: fold in every ready head (REQ-798, owner Dec 6)
 
 "If you're redeploying right now, then you may as well merge the other stuff in and then deploy." Any redeploy or rerun of a
 release first merges every ready branch head (affected tests, a CI-order database run and a webpack e2e of the touched
 screens green locally). Heads that arrive later wait for the next train. Test and CI speed improvements ship in the first
 release after they are ready. The release owner names a cut-off time to the threads and merges heads as they arrive, one
-integrator only. Continuous small trains (Abbas Dec 6, 04:59): everything built deploys right away. Train 3 takes every ready head at its
+integrator only. Continuous small trains (owner Dec 6, 04:59): everything built deploys right away. Train 3 takes every ready head at its
 cut-off and deploys itself when green. After that, a new train starts within 30 minutes of any head arriving, with the
 fast CI (about 20 minutes), and is never held to batch with later heads. Each thread that sent a head is told what is live
 the moment its train deploys.
@@ -97,7 +97,7 @@ the moment its train deploys.
 A build-script fix that only changes how the image builds (docker build context is `web/` alone) is the one
 change that may go out on its own.
 
-## Helpers, models and usage (REQ-090, Abbas Oct 24 to Nov 29)
+## Helpers, models and usage (REQ-090, owner Oct 24 to Nov 29)
 
 "Run ur builds in parallel and with a bunch of agents" (Oct 24), "be a little bit mindful of when you use each model" (Nov 20),
 "don't stop work" (Nov 29).
@@ -112,13 +112,13 @@ change that may go out on its own.
 - Saving usage never drops work. Near the usage limit, pause helpers unless a deploy is about to finish, and resume after the
   reset.
 
-## After-live checklist (REQ-801, Abbas Dec 6)
+## After-live checklist (REQ-801, owner Dec 6)
 
 "I shouldn't be reminding you of everything that you've said will wait until the deployment is live. You should just be doing it."
 
 1. Every "after deploy / once live" promise is added to the release's after-live checklist (/mnt/project-files/after-live-<release>.md) the moment it is made, with an owner and the exact action.
 2. The release owner runs the whole checklist the moment a deploy is live. Items owned by a live thread get a message to that thread; items with no owner are done by the release owner.
-3. Only items that need Abbas's hands (passwords, codes, payments, final account clicks) go to him, in one short numbered list.
+3. Only items that need the owner's hands (passwords, codes, payments, final account clicks) go to him, in one short numbered list.
 4. Standing items: tell every waiting thread it is live; post the team update in the CarmaCars Team WhatsApp (web.whatsapp.com in the CarmaCars Chrome only); run the live smoke test and report it; apply data steps (resends, revives, settings, imports) through the Admin connector (preview, then confirm); dispatch post-deploy workflows (seo-data, map tiles, imports).
 5. The fix library learns from every fix (REQ-196). For each production problem a release fixes by hand, the release owner either saves the fix as a playbook (Admin > Self-healing > Save as a fix on the incident: app.heal_save_fix, one action of the whitelist) or writes in the release notes one line on why no whitelisted action can repair it (a code bug, money, data only a person can judge). The site then repairs that kind of failure by itself next time (app.job_heal every minute).
 

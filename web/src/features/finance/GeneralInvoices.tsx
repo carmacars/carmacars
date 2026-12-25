@@ -7,7 +7,7 @@ import { METHODS, STATE_WORDS } from '@/features/partner-invoices/model';
 import { siteUrl } from '@/lib/site';
 import { InvoiceBuilder, type GeneralInvoiceIn } from './InvoiceBuilder';
 
-// REQ-978 (Mahad doc 2 edit 25): invoices to anyone on Finance > Invoices (Admin and the Finance role). The list with what
+// REQ-978 (co-owner doc 2 edit 25): invoices to anyone on Finance > Invoices (Admin and the Finance role). The list with what
 // is owed, one invoice with its PDF, its pay link (pay by card on /pay/invoice/<token>), Send by email, Record money
 // received, Void; the builder. Built on the partner invoice system (0547), so payments, the PDF and void work the same.
 type L = { rows: Array<Record<string, unknown>>; totals: { invoiced_cents: number; received_cents: number; outstanding_cents: number; overdue: number } };

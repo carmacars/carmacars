@@ -73,7 +73,7 @@ test('the academy is one tap from the menu of every staff member (Release 21b): 
 // REQ-152 (Nov 28): a role's group lists its pages (at most seven, by the day's work); no "More" link. Admin's upgrades
 // stay in each role's menu (Visitors for customer service and Sales, Marketing for Sales, the fleet map for Fleet, Owner
 // money and Deposits for Finance); actions are buttons on their page.
-// REQ-1187 (Abbas cards Dec 18 2026): customer service To do, Requests, Customers, Cars, Bookings, Me; Fleet To do, Field
+// REQ-1187 (owner cards Dec 18 2026): customer service To do, Requests, Customers, Cars, Bookings, Me; Fleet To do, Field
 // jobs, Cars, Bookings, Me; Finance To do, Money, Owner money, Tolls and tickets, Expenses, Bookings, Me; Sales To do,
 // Requests and offers, Leads, Owners, Marketing, Bookings, Me.
 const TOP: Record<string, string[]> = {

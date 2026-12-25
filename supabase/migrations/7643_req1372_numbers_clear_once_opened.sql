@@ -1,4 +1,4 @@
--- 7643 (REQ-1372, Abbas Dec 24: "If it's opened then it shouldn't be numbered there anymore. And if anyone opens a
+-- 7643 (REQ-1372, owner Dec 24: "If it's opened then it shouldn't be numbered there anymore. And if anyone opens a
 -- message, it shouldn't show as a number to ANYONE anymore.")
 -- 1. A customer conversation (renter, owner, lead, number, live chat) that any staff member has opened counts for no
 --    one, until the customer writes again. Staff chats stay per person: a message to a person counts for that person.

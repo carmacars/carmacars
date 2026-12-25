@@ -1,4 +1,4 @@
--- REQ-212: a part sourcing tool on every claim (Abbas early Nov: "I want to build a part sourcing tool every time my car is in
+-- REQ-212: a part sourcing tool on every claim (owner early Nov: "I want to build a part sourcing tool every time my car is in
 -- a claim"; Dec 24: "Please make sure every single thing I've ever brainstormed ... gets built right now").
 -- Every claim, a company claim (6461) or an insurance claim (0008), has a parts list: each part needed, the quotes found for
 -- it and the quote chosen. Admin, Finance and Fleet work it (app.company_claim_may); only an Admin marks a part ordered, and

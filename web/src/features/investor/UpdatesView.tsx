@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { AREAS, filterUpdates, type Area, type Update } from './updates';
+import { AREAS, filterUpdates, type Area, type Update } from '@/features/app-words/investor-updates';
 import { UPDATES } from '@/features/app-words/investor';
 
 const day = (d: string) => new Intl.DateTimeFormat('en-CA', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`));

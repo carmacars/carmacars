@@ -67,7 +67,7 @@ function Shell() {
       if (tab !== 'home') router.replace(`/${tab === 'explore' ? 'cars' : tab}` as never);
     }).finally(alertsMayOpen);
   }, [ready, me, router]); // eslint-disable-line react-hooks/exhaustive-deps
-  // REQ-1253 (Abbas, Dec 16: "it seems to always be logged into admin"): an account with several portals opens in the one it
+  // REQ-1253 (owner, Dec 16: "it seems to always be logged into admin"): an account with several portals opens in the one it
   // picked, never in Admin by default; with none picked on this phone the app asks, as the website's Choose a portal does
   const chosen = usePortalChoice(me?.user.id);
   const pathname = usePathname();

@@ -32,7 +32,7 @@ const local = (iso: string) => torontoInputOf(iso);
 const at = (v: string) => new Date(instantOfTorontoInput(v) ?? v);
 const fmt = (c: number | null | undefined) => money(Number(c ?? 0), { cents: true });
 
-/** Mahad doc 2 edit 33: what the edit would do, from the rolled-back run (booking_edit_preview, 6585) */
+/** co-owner doc 2 edit 33: what the edit would do, from the rolled-back run (booking_edit_preview, 6585) */
 interface Shape { pickup_at: string; return_at: string; billable_days: number; rental_charge_cents: number; deposit_cents: number; total_cents: number }
 interface Preview { preview: true; before: Shape; after: Shape; result: { changed?: boolean; note?: string; open_cents?: number } }
 

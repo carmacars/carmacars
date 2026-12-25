@@ -1,4 +1,4 @@
--- 7306 (REQ-1225, Abbas Dec 19: "Staff still haven't been paid."): the wallet guard of 6731 (REQ-1125) sent nothing at all when
+-- 7306 (REQ-1225, owner Dec 19: "Staff still haven't been paid."): the wallet guard of 6731 (REQ-1125) sent nothing at all when
 -- the approved payouts together were more than the CAD wallet held, so a $366 staff payout waited behind $13,000 of owner
 -- payouts. Now the guard picks the approved CAD payouts that fit in the wallet, staff first, then the oldest approved, and the
 -- job sends those. What does not fit stays approved for the next run (every 5 minutes) and the Admins keep the one urgent

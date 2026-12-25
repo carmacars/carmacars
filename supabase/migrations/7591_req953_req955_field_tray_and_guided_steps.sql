@@ -1,4 +1,4 @@
--- 7591 (REQ-953, REQ-955, Mahad doc 2 edits 9 and 35).
+-- 7591 (REQ-953, REQ-955, co-owner doc 2 edits 9 and 35).
 -- REQ-953: a photo taken on the Camera tab with no booking chosen waits in the Unsorted tray. Field staff, Fleet and Admins see the
 -- tray and put a photo on a booking, as its check-in or its check-out, with what it shows. The file is private storage
 -- (condition-photos, field-tray/<id>); the server copies it under the booking before it is assigned, so the report's own check of

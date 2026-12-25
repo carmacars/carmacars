@@ -164,10 +164,10 @@ select test.eq('run again: nothing changes, the user comes back for the sign-in'
 -- the owner already signed in on the new address (an empty second account): the owner record moves to it
 select test.mk_user('r863_o', 'renter');
 select test.mk_user('r863_empty', 'renter');
-insert into owners (user_id, owner_type, legal_name, email) select test.id('r863_o'), 'individual', 'Salah Test', u.email from users u where u.id = test.id('r863_o');
+insert into owners (user_id, owner_type, legal_name, email) select test.id('r863_o'), 'individual', 'Sage Test', u.email from users u where u.id = test.id('r863_o');
 create temp table r863b as select test.r863_do('r863_admin', jsonb_build_object('owner', (select id::text from owners where user_id = test.id('r863_o')),
   'email', (select email from users where id = test.id('r863_empty')), 'reason', 'owner already signed in on the new address')) r;
 select test.eq('relink: the owner record now belongs to the account on the new address',
-  ((select user_id from owners where legal_name = 'Salah Test') = test.id('r863_empty'))::text || '/' || (select r ->> 'relinked' from r863b), 'true/true');
+  ((select user_id from owners where legal_name = 'Sage Test') = test.id('r863_empty'))::text || '/' || (select r ->> 'relinked' from r863b), 'true/true');
 select test.throws('an account that holds data is not taken over',
   format($$select test.r863_do('r863_admin', jsonb_build_object('user', %L, 'email', (select email from users where id = test.id('r863_empty')), 'reason', 'owner asked'))$$, test.id('r863_other')), 'holds data');

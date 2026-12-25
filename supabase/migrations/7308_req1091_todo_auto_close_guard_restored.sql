@@ -1,4 +1,4 @@
--- REQ-1091 (Abbas Dec 12 14:08Z): "This should be automatic though. I shouldn't have to tell you about this every now and then."
+-- REQ-1091 (owner Dec 12 14:08Z): "This should be automatic though. I shouldn't have to tell you about this every now and then."
 -- Every To do type has an auto-close rule, and a new type cannot be added without one.
 --   auto_close 'expires': the hourly sweep closes it when nobody needed it after a time (app.todo_expires_after; 30 days when the type has no shorter time)
 --   auto_close 'person' : money, a dispute, a document or a live rental: only a person closes it, and auto_close_note says why
@@ -18,7 +18,7 @@ update task_rules set auto_close = case
 update task_rules set auto_close_note = 'Money, a dispute, a document or a live rental: a person decides and closes it'
  where auto_close = 'person' and auto_close_note is null;
 
--- the types that were never given a time now get one; the tighter times follow Abbas's rules (chat requests 24 hours)
+-- the types that were never given a time now get one; the tighter times follow the owner's rules (chat requests 24 hours)
 alter function app.todo_expires_after(text) rename to todo_expires_after_pre6676;
 create function app.todo_expires_after(p_type text) returns interval
 language sql stable set search_path = public, app, pg_temp as $body$

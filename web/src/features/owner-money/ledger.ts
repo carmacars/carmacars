@@ -1,4 +1,4 @@
-// REQ-1175 (Abbas Dec 15 2026: "It's just stuff that we have to bill to them, and it's rentals earning them income"): one
+// REQ-1175 (owner Dec 15 2026: "It's just stuff that we have to bill to them, and it's rentals earning them income"): one
 // owner money page for owners, Admin and the app. Three numbers (earned this month, billed and still open, what the owner
 // receives next) and one list of every statement, invoice and payout. Pure: the web page, Admin's owner page and the app
 // read it. The numbers are the ones the portal showed before (earnedThisMonth, nextPayout), so totals stay identical.

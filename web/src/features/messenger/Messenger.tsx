@@ -12,7 +12,7 @@ import {
 } from './model';
 
 // Messages (REQ-982, REQ-983; migration 6490): one screen like iMessage and WhatsApp for Admin, every staff role, the
-// renter and the owner (Mahad doc 2, edit 30). The list beside the chat on a desktop; on a phone the list, and a chat
+// renter and the owner (co-owner doc 2, edit 30). The list beside the chat on a desktop; on a phone the list, and a chat
 // opens full screen with a back button. Bubbles, ticks, typing, photos, files and voice notes; for staff also pin, mute,
 // search, filters, staff-only notes, hand over, quick replies and the person's bookings beside the chat. The list
 // refreshes every 5 seconds and an open chat every 2.5 (lib/poll slows both when nobody touches the page).

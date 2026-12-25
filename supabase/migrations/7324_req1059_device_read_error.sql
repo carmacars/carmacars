@@ -1,4 +1,4 @@
--- REQ-1059 (Abbas, Dec 12: "It should be at 0"). Dec 19 check (25 h, 7 deploys): 2 errors. One was a visitor's browser on
+-- REQ-1059 (owner, Dec 12: "It should be at 0"). Dec 19 check (25 h, 7 deploys): 2 errors. One was a visitor's browser on
 -- /cars: "NotReadableError: The I/O read operation failed.", which the browser raises when the device cannot read a file,
 -- the camera or the microphone (another app holds it, or a picked file was moved). The site cannot cause or fix it, so it
 -- is kind foreign and opens no "Website crash" To do. The other (fetch failed during the 4z17 deploy's Caddy reload) is

@@ -66,7 +66,7 @@ export const WIZ = {
   instantWhat: 'What Book instantly does', instantWhatBody: (cardsOff: boolean) => `The car is yours at the website price as soon as you sign and pay${cardsOff ? ' by Interac e-Transfer (card payments are paused; we confirm when we see it)' : ''}. If it cannot be booked at once (taken a moment ago, or your licence is not on file), it comes to us as a request with no charge, and we reply with a pay link or an offer.`,
   terms: 'Terms of use', and: ' and ', privacy: 'Privacy policy',
   sending: 'Sending', bookInstantly: 'Book instantly', send: 'Send request',
-  // REQ-1242 (Abbas Dec 16): at the last step, an optional way to book on the spot
+  // REQ-1242 (owner Dec 16): at the last step, an optional way to book on the spot
   instantTipTitle: 'Want to book instantly?',
   instantTipBody: 'Complete your profile with all your details and your ID, and once we verify it you can book on the spot, with no wait for an offer. This is optional: you can send this request as it is.',
   instantTipLink: 'Complete my profile (opens in a new tab, your request stays here)',

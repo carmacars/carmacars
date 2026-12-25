@@ -15,7 +15,7 @@ import { FADE, STEP, driveKeyframes, heroKeyframes } from '@/features/home/hero-
 // content: the section photo as it is (the sample car stays). 3701's whole studio photos are gone from these sections.
 export function SlotCars({ slot, photo, cutouts, rotate = false, offset = 0, drive = false, parade = false, eager = false, sizes = '100vw' }: {
   slot: string; photo: SlotPhoto | null; cutouts: readonly SiteCutout[]; rotate?: boolean; offset?: number; drive?: boolean; eager?: boolean; sizes?: string;
-  /** Dec 12 (Abbas: "a slow carousel of every car that has a cutout"): every car in one line, driving slowly across */
+  /** Dec 12 (owner: "a slow carousel of every car that has a cutout"): every car in one line, driving slowly across */
   parade?: boolean;
 }) {
   const scene = slotScene(slot, photo, cutouts, { rotate: rotate || drive, offset, parade });

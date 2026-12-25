@@ -1,4 +1,4 @@
--- 7420 (REQ-1284, REQ-1061, REQ-1273; Abbas Dec 22 2026 20:58 UTC: "Go ahead and issue all of the payouts. I approve them."):
+-- 7420 (REQ-1284, REQ-1061, REQ-1273; owner Dec 22 2026 20:58 UTC: "Go ahead and issue all of the payouts. I approve them."):
 -- approving an owner statement makes its payout, but the row that says what the payout pays for (payout_sources, 6060) was
 -- added only by app.payout_run_build. Since 6626 the site approves the statement and releases the payout by itself minutes
 -- later, so on Dec 23 the send step refused all four owner payouts with "This payout has nothing it pays for" and they

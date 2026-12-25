@@ -1,7 +1,7 @@
 import { Card, PageHead, Table, $ } from '@/features/admin/ui';
 import { Act } from '@/features/admin/Act';
 
-// REQ-880 (6409, Mahad edit 14): a manager asks for a commission rate or a one-off amount for a member of their team; an Admin approves,
+// REQ-880 (6409, co-owner edit 14): a manager asks for a commission rate or a one-off amount for a member of their team; an Admin approves,
 // changes or rejects it. Nothing changes before approval. The database checks every rule again.
 export interface CrMember { id: string; name: string; rate_bps: number | null; scheme: string | null; month_cents: number }
 export interface CrRequest { id: string; member: string; member_id: string; by: string; kind: 'percent' | 'one_off'; bps: number | null; amount_cents: number | null; start_on: string;

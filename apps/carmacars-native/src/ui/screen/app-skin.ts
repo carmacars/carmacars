@@ -1,6 +1,6 @@
 import type { CssRule } from './css.gen';
 
-// REQ-998 (Abbas, Dec 12: "still a very ugly design and layout"): the app's own look over the website's CSS, one rule
+// REQ-998 (owner, Dec 12: "still a very ugly design and layout"): the app's own look over the website's CSS, one rule
 // per page pattern, so every portal page reads as a native iOS app and not a ported web page. These rules come after
 // the site's (css.ts) and win. Targets from the design critique: grouped grey background (#F2F2F7) with white 12 pt
 // cards, no title in the page that repeats the title bar, calm stat tiles (24 pt numbers, red only when urgent), small
@@ -41,7 +41,7 @@ export const appSkin = (w: number): CssRule[] => [
   [['.dk-slide__in'], { minHeight: 0, aspectRatio: undefined, overflow: 'visible' }, {}],
   [['.dk-body'], { flexGrow: 0, flexBasis: 'auto' }, {}],
   [['.dk-title--hero'], {}, { fontSize: 34, $lh: 1.1 }],
-  // REQ-1116 (Abbas Dec 12 20:51Z: the app must look like the website for each portal): the To do hero is the site's black
+  // REQ-1116 (owner Dec 12 20:51Z: the app must look like the website for each portal): the To do hero is the site's black
   // panel with the red corner glow (as every portal hero, .pu-hero below); its title stays off (the title bar names it), the
   // site's white-on-black Overview button reads again on it
   [['.adm-today'], { ...dark }, { color: WHITE }],
@@ -74,10 +74,10 @@ export const appSkin = (w: number): CssRule[] => [
   [['.gd-when'], { backgroundColor: 'transparent', borderWidth: 0, paddingTop: 0, paddingRight: 0, paddingBottom: 0, paddingLeft: 0, marginBottom: 2 }, { color: GREY, fontSize: 12, fontFamily: 'inter-600', textTransform: 'uppercase', letterSpacing: 0.5 }],
   [['.gd-item--p1', '.gd-when'], {}, { color: RED }],
   [['.pt-kicker'], {}, { color: GREY, fontSize: 13, textTransform: 'none', letterSpacing: 0 }],
-  // REQ-998, Dec 12 (Abbas: "make sure every single type of portal is fixed up ... Most important ones are renter and
+  // REQ-998, Dec 12 (owner: "make sure every single type of portal is fixed up ... Most important ones are renter and
   // sales staff"): the portal hero every staff, owner and investor home shares (components/portal-ui): no black slab and
   // no title that repeats the title bar; the date line, the stats as calm white tiles, the actions as a row
-  // Dec 12 02:00Z (Abbas: "Don't make everything a grey and white background, that makes it look unfinished, gradients
+  // Dec 12 02:00Z (owner: "Don't make everything a grey and white background, that makes it look unfinished, gradients
   // and black are ok in some places"): the hero is a black panel with the red corner glow, white words, its stats as
   // glass tiles; the rows below it stay white on grey
   [['.pu-hero'], { ...dark, $grid: true, rowGap: 12, columnGap: 12 }, { color: WHITE }],

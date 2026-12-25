@@ -14,6 +14,6 @@ test('blocking first, and the pop-up stays open while one is there', () => {
 test('each fix asks for its inputs', () => {
   assert.deepEqual(inputsOf(b).map((x) => x.name), ['licence_number', 'licence_expiry', 'home_address', 'home_postal_code']);
   assert.deepEqual(inputsOf(w).map((x) => [x.name, x.value]), [['phone', '123']]);
-  assert.equal(inputsOf({ ...w, fix: { kind: 'whatsapp_tag', tag: 'Darren - Sales' } })[0]!.label, 'I set my member tag "Darren - Sales" in each group');
+  assert.equal(inputsOf({ ...w, fix: { kind: 'whatsapp_tag', tag: 'Taylor - Sales' } })[0]!.label, 'I set my member tag "Taylor - Sales" in each group');
   assert.deepEqual(inputsOf({ ...w, fix: { kind: 'link', href: '/staff/profile#pay' } }), []);
 });

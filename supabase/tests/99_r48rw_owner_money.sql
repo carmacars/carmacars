@@ -509,7 +509,7 @@ select test.eq('K a shareholder owner sees the protection plan and what the rent
           jsonb_array_elements(c -> 'bookings') b where b ->> 'booking_number' = 'ZCE-SH'), '2500/17500');
 select test.throws('K an owner cannot read another owner''s car',
   format('select app.owner_car_earnings(%L, %L, %L)', (select user_id from owners where id = test.id('owner:zce_o')), date '2026-11-01', test.id('vehicle:ZCEB')), 'Car not found');
--- Abbas Dec 11: an insurer rental marked to show on the owner's statement shows in the owner's earnings too (same flag)
+-- owner Dec 11: an insurer rental marked to show on the owner's statement shows in the owner's earnings too (same flag)
 update bookings set owner_visibility = 'shown', blocks_calendar = true, blocks_calendar_changed_by = test.id('zrm_admin'),
        blocks_calendar_reason = 'Shown to the owner' where id = test.id('booking:ZCE-INS');
 select app.compute_booking_split(test.id('booking:ZCE-INS'));

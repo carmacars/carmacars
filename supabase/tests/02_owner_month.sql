@@ -314,7 +314,7 @@ select test.eq('O1 enrollment month (15 of 30 days): the prepaid first month pay
   '15/1250/163/1413');
 select app.generate_owner_invoice(test.id('vehicle:N'), date '2026-12-01');
 -- REQ-1260 (7355): a car starting on Nov 16 is in the batch of Nov 15; the prepaid first month pays that whole month and
--- December is a full month (Abbas Dec 21 2026: "Each month, he owes a full month")
+-- December is a full month (owner Dec 21 2026: "Each month, he owes a full month")
 select test.eq('O1 the month after the first one is a full month: December = $450 + $25 + HST',
   (select fees_cents || '/' || hst_cents || '/' || total_cents from owner_invoices where vehicle_id = test.id('vehicle:N') and period_month = date '2026-12-01'),
   '47500/6175/53675');

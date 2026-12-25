@@ -1,5 +1,5 @@
--- 7348 (REQ-1259, Abbas Dec 21): "It's 10% of the subtotal of every cheque that boshi has brought us", "make sure all 4 boshi
--- cheques are tied to [person 68] and all future boshi cheques are tied to [person 68] too", "Don't make me press buttons unnecessarily".
+-- 7348 (REQ-1259, owner Dec 21): "It's 10% of the subtotal of every cheque that [person 75] has brought us", "make sure all 4 [person 75]
+-- cheques are tied to [person 68] and all future [person 75] cheques are tied to [person 68] too", "Don't make me press buttons unnecessarily".
 -- For the partner a staff member sourced (referral_partners.sourced_by, sourced_by_bps):
 --   1. the sourcer's share of an insurer-billed rental is taken on the insurer invoice's subtotal (before HST), not on the
 --      commission base (which leaves out some fees); a renter-billed rental keeps the commission base;

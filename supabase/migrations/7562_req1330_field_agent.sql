@@ -1,10 +1,10 @@
--- 7562 (REQ-1330, Abbas Dec 24 2026: "Make sure you build the agents for every single type of staff, for every single build"):
+-- 7562 (REQ-1330, owner Dec 24 2026: "Make sure you build the agents for every single type of staff, for every single build"):
 -- field staff were the only staff type with no role agent (in-person and remote sales share the Sales agent).
 --   1. The role 'field': a dispatcher for field staff. It starts switched off with no account, as the other six did; it takes the
 --      academy path 'field' and an Admin switches it on (app.agent_set_role). What it hands back goes to the Fleet queue, where field
 --      To dos already are (tasks have no field queue).
 --   2. app.agent_todo_role(type, queue): the agent of a To do. The field types go to the field agent and a booking request to
---      Sales (it has the offer tools; Abbas Dec 21: "Keep it sending"). While that agent is off, the queue's own agent has them.
+--      Sales (it has the offer tools; owner Dec 21: "Keep it sending"). While that agent is off, the queue's own agent has them.
 --   3. The words of a staff request that are about field work name the field agent; a customer's words never do (that agent has no
 --      way to write to a customer). While it is off, Fleet has the request.
 --   4. schedule_detail, a connector tool: the detail job of a returned car, once, never in the past or while the car is out.

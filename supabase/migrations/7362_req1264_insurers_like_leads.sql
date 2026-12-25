@@ -1,5 +1,5 @@
 -- 7362 (REQ-1264 to 1267, REQ-1235): insurance companies and their adjusters are treated like leads.
--- Abbas, Dec 21: "every single insurance company should be saved as a contact as that company, so that when we're looking through
+-- the owner, Dec 21: "every single insurance company should be saved as a contact as that company, so that when we're looking through
 -- our calls, we can see which company to call very easily ... you should be opening the call helper every time we're on the phone
 -- with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on ... treating
 -- them kind of like how you treat leads, in the sense that you update notes and stuff about profiles automatically with each

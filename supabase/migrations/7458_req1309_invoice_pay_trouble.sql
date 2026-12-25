@@ -1,4 +1,4 @@
--- 7458 (REQ-1309, Abbas Dec 24): a client could not pay a chauffeur invoice by card and nobody was told.
+-- 7458 (REQ-1309, owner Dec 24): a client could not pay a chauffeur invoice by card and nobody was told.
 --   1. server_invoice_pay_trouble(link, reason), called by the invoice pay page when a card payment cannot open, does not load,
 --      or is refused: one urgent Finance To do for the invoice and the urgent alert invoice_pay_trouble to the Admins and
 --      Finance, with the invoice (and chauffeur booking) number. Trying again within 30 minutes makes no second alert.

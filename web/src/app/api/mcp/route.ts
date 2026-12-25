@@ -431,7 +431,7 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
       return { ok: true, result: { done: true, ...out, marked_submitted: true } };
     }
     if (run === 'airwallex_link') {
-      // Abbas Dec 9: the link is the website's own pay page (/pay/<token>), never the raw Airwallex link. It is made as an Admin
+      // owner Dec 9: the link is the website's own pay page (/pay/<token>), never the raw Airwallex link. It is made as an Admin
       // makes a card request on the booking (payreq_create, the Airwallex payment started behind it), so paying it records itself.
       const amount = Number(p.amount_cents);
       const actor = String(res.actor ?? '');

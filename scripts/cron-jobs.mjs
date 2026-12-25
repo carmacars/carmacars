@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // REQ-1059 (Dec 12): every scheduled job runs once on the test database, and no format() string uses a specifier PostgreSQL
 // does not have. 6674 wrote format('Not opened. %.0s%s', ...) into app.job_staff_alerts: PostgreSQL format() has no
-// precision, so from the deploy on the job failed every minute and Abbas got "Scheduled job failed". The tests only read
+// precision, so from the deploy on the job failed every minute and the owner got "Scheduled job failed". The tests only read
 // the function's text; nothing ran the job.
 //
 //   node scripts/cron-jobs.mjs --check   the format() lint over supabase/migrations (CI fast checks)

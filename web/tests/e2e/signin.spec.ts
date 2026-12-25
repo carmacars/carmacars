@@ -470,7 +470,7 @@ test('top bar: five buttons on a phone, every Menu and Create item opens its pag
     expect(new Set(await bar.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))).size).toBe(1);
   }
   const menu = phone ? 'account-menu' : 'create-menu';
-  // Dec 12 (Abbas: "None of these buttons work and also this menu is a mess"): on a phone every page row of Menu (Go to and
+  // Dec 12 (owner: "None of these buttons work and also this menu is a mess"): on a phone every page row of Menu (Go to and
   // Create, in their titled groups) is tapped and must open its page
   const sel = phone ? '[data-testid=account-menu-panel] .hd-more__group a.hd-act[href^="/admin/"]' : '[data-testid=create-menu-panel] a';
   if (phone) {

@@ -47,6 +47,7 @@ if (items.length === 0) stop('no items found')
 //   view PATH has|lacks|count N "TEXT"   the text a phone shows at 375 px after the page runs (a real browser)
 //   sql SELECT ...         one boolean, true when live (run read only against production)
 //   ci FILE                a check script CI runs on every train (it must be named in a workflow or check-text.sh)
+//   page PATH names no owner   none of the owners' names is on it (held as hashes, web/tests/lint/private-names.mjs)
 //   code FILE has "TEXT"   a screen behind sign-in: the text is in that file of the build the live website runs
 //                          (scripts/live-sha.sh: the newest deploy-vps run that reached the server)
 //   doc FILE has "TEXT"    a standing working rule, in force while the instructions file says it (not a code file)
@@ -57,6 +58,7 @@ const ciText = ['scripts/check-text.sh', ...fs.readdirSync(path.join(root, '.git
 export function liveError(line, status) {
   let m
   if ((m = line.match(/^(page|view) (\/\S*) (has|lacks) "(.+)"$/))) return null
+  if (/^page \/\S* names no owner$/.test(line)) return null
   if ((m = line.match(/^view (\/\S*) (?:count|most) (\d+) "(.+)"$/))) return null
   if ((m = line.match(/^page (\/\S*) (?:count|most) (\d+) "(.+)"$/))) return null
   if ((m = line.match(/^page (\/\S*) status (\d{3})( \S+)?$/))) return null

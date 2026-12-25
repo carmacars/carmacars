@@ -72,7 +72,7 @@ export const ADMIN_HUBS: Hub[] = [
   { key: 'partners', label: 'Partners and investors', tabs: [{ href: '/admin/partners', label: 'Rental partners' }, { href: '/admin/referral-partners', label: 'Referral partners' }, { href: '/admin/investors', label: 'Investors' }] },
   // REQ-152: Team had twelve tabs. The staff and their work stay here; the meetings and the Academy are their own group;
   // Portals and view as and the demo portals (tools used rarely) are under Settings
-  // REQ-990 (Mahad edit 21): the Team group named as Mahad asked: People (staff and roles), Onboarding (hiring), Schedule and tasks;
+  // REQ-990 (co-owner edit 21): the Team group named as the co-owner asked: People (staff and roles), Onboarding (hiring), Schedule and tasks;
   // the documents are in Settings; the pay pages are in Money (Commissions, Payroll); the clocked hours, shift claims, KPIs and rewards follow
   { key: 'team', label: 'Team', tabs: [
     { href: '/admin/settings/staff', label: 'Staff and roles' }, { href: '/admin/hiring', label: 'Onboarding' },
@@ -118,7 +118,7 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff/field-spending', label: 'Field spending', fns: 'finance' },
     // r50 hotfix 2 (5120): every rental an insurer pays for
     { href: '/staff/insurance-replacements', label: 'Insurance replacements', fns: 'finance' },
-    // REQ-1187 (Abbas card Dec 18 2026, Finance "7 links"): Deposits and Turo trips are payments, so they are tabs of Money
+    // REQ-1187 (owner card Dec 18 2026, Finance "7 links"): Deposits and Turo trips are payments, so they are tabs of Money
     { href: '/staff/money?tab=deposits', label: 'Deposits', fns: 'finance' }, { href: '/staff/deposit-reviews', label: 'Deposit reviews', fns: 'finance' }, { href: '/staff/money?tab=countdowns', label: 'Countdowns', fns: 'finance' },
     { href: '/staff/turo', label: 'Turo trips', fns: 'finance' }] },
   { key: 'owner-money', label: 'Owner money', tabs: [{ href: '/staff/owner-money?tab=invoices', label: 'Invoices', fns: 'finance' }, { href: '/staff/owner-money?tab=statements', label: 'Statements', fns: 'finance' }, { href: '/staff/owner-money?tab=run', label: 'This run', fns: 'finance' }, { href: '/staff/owner-money?tab=payouts', label: 'Payouts', fns: 'finance' }, { href: '/staff/owner-money?tab=terms', label: 'Terms', fns: 'finance' },
@@ -126,14 +126,14 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff/partners', label: 'Rental partners', fns: 'finance' }, { href: '/staff/referral-partners', label: 'Referral partners', fns: 'finance' }] },
   // REQ-152: Chauffeur is a tab of Requests and offers, as in Admin (it was a page of its own in two sections)
   { key: 'requests', label: 'Requests and offers', tabs: [{ href: '/staff/requests', label: 'Requests and offers', fns: 'cs sales' }, { href: '/staff/chauffeur', label: 'Chauffeur', fns: 'cs sales' },
-    // REQ-1187 (Abbas cards Dec 18 2026, customer service and Sales): visitors turn into requests, so Visitors is a tab here
+    // REQ-1187 (owner cards Dec 18 2026, customer service and Sales): visitors turn into requests, so Visitors is a tab here
     { href: '/staff/visitors', label: 'Visitors', fns: 'cs sales' }] },
   // REQ-152: every lead in one group; the renter leads (expired offers, contacts typed in forms, the game) were a "Leads" tab of Renters
   { key: 'leads', label: 'Leads', tabs: [{ href: '/staff/sales-leads', label: 'All leads', fns: 'sales' }, { href: '/staff/sales-leads?mine=1', label: 'Mine', fns: 'sales' }, { href: '/staff/game-leads', label: 'Renter leads', fns: 'sales' }] },
-  // REQ-1187 (Abbas card Dec 18 2026, customer service "6 links"): Renters and Leads are one Customers item
+  // REQ-1187 (owner card Dec 18 2026, customer service "6 links"): Renters and Leads are one Customers item
   { key: 'customers', label: 'Customers', tabs: [{ href: '/staff/unanswered', label: 'Unanswered', fns: 'cs' }, { href: '/staff/comms-unmatched', label: 'Unmatched', fns: 'cs' }, { href: '/staff/review-requests', label: 'Review requests', fns: 'cs' },
     { href: '/staff/sales-leads', label: 'All leads', fns: 'cs' }, { href: '/staff/sales-leads?mine=1', label: 'My leads', fns: 'cs' }, { href: '/staff/game-leads', label: 'Renter leads', fns: 'cs' }] },
-  // REQ-1187 (Abbas cards Dec 18 2026): one Cars item for customer service (Listings, Check-in visits, Owners) and Fleet
+  // REQ-1187 (owner cards Dec 18 2026): one Cars item for customer service (Listings, Check-in visits, Owners) and Fleet
   // (Listings, Maintenance and expenses, Owners); each sees only their tabs
   { key: 'cars', label: 'Cars', tabs: [{ href: '/staff/listings', label: 'Listings', fns: 'cs fleet' }, { href: '/staff/owners', label: 'Owners', fns: 'cs fleet' },
     { href: '/staff/check-ins', label: 'Check-in visits', fns: 'cs' }, { href: '/staff/old-photos', label: 'Add old photos', fns: 'cs' },
@@ -148,7 +148,7 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff/my-owner-leads', label: 'Owners I found', fns: 'sales' }] },
   // REQ-152: the fleet map is the field jobs' map (it was a menu link and a section page too)
   { key: 'field-jobs', label: 'Field jobs', tabs: [{ href: '/staff/fleet', label: 'Jobs', fns: 'fleet' }, { href: '/staff/fleet/map', label: 'Fleet map', fns: 'fleet' }, { href: '/staff/field-hours', label: 'Field hours', fns: 'fleet' }, { href: '/staff/past-trips', label: 'Close ended trips', fns: 'fleet' }, { href: '/staff/fleet/calls', label: 'Calls and texts', fns: 'fleet' },
-    // REQ-1187 (Abbas card Dec 18 2026, Fleet "5 links"): Checks and Check-in visits are tabs of Field jobs
+    // REQ-1187 (owner card Dec 18 2026, Fleet "5 links"): Checks and Check-in visits are tabs of Field jobs
     { href: '/staff/checks', label: 'Daily checks', fns: 'fleet' }, { href: '/staff/reviews', label: 'Photo reviews', fns: 'fleet' }, { href: '/staff/deposit-reviews?view=fleet', label: 'Deposit reviews', fns: 'fleet' },
     { href: '/staff/check-ins', label: 'Check-in visits', fns: 'fleet' }, { href: '/staff/old-photos', label: 'Add old photos', fns: 'fleet' }] },
   // 5143: a car's maintenance and its expenses from receipts, one place for Fleet and Finance (five items a section)
@@ -246,7 +246,7 @@ export const STAFF_SECTIONS: Section[] = [
   { key: 'todo', label: 'To do', items: [{ href: '/staff', label: 'To do', fns: `${OFFICE} growth` }, { href: '/staff/messages', label: 'Messages', fns: `${OFFICE} growth` }, { href: '/staff/today', label: 'Today at a glance', fns: OFFICE }, { href: '/staff/agents', label: 'Ask an agent', fns: OFFICE }] },
   // REQ-152 (Nov 28): a role's section is its menu group (staff/nav.ts): every page of the role in at most seven links, by
   // the day's work, no "More" link and no page listed twice
-  // REQ-1187 (Abbas cards Dec 18 2026): customer service 6 links (To do, Requests, Customers, Cars, Bookings, Me), Sales 7,
+  // REQ-1187 (owner cards Dec 18 2026): customer service 6 links (To do, Requests, Customers, Cars, Bookings, Me), Sales 7,
   // Fleet 5 (To do, Field jobs, Cars, Bookings, Me), Finance 7 (To do, Money, Owner money, Tolls and tickets, Expenses, Bookings, Me)
   { key: 'cs', label: 'Customer service', items: ['requests', 'customers', 'cars'] },
   { key: 'sales', label: 'Sales', items: ['requests', 'leads', 'owners', { href: '/staff/marketing', label: 'Marketing', fns: 'sales' }] },

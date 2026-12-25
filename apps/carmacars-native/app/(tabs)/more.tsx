@@ -13,7 +13,7 @@ import { Icon } from '@/ui/icons';
 import { FrameTools } from '@/ui/screen/frame-strip';
 
 // More: the app's menu. Renters and visitors get the public pages; Admin and staff get their portal's menu and the
-// policies only (Abbas, Dec 11: no website pages inside a work app).
+// policies only (owner, Dec 11: no website pages inside a work app).
 const GROUPS: Array<[string, Array<[string, string]>]> = [
   ['Renting', [['How it works', '/how-it-works'], ['Requirements and coverage', '/requirements'], ['Delivery', '/delivery'], ['Airports', '/airport-car-rental'], ['Deals', '/deals'], ['FAQ', '/faq']]],
   ['CarmaCars', [['Contact us', '/contact'], ['About', '/about'], ['List your car', '/list-your-car'], ['Careers', '/careers'], ['Guides', '/guides']]],
@@ -89,7 +89,7 @@ export default function More() {
     <Screen padded={false} testID="more">
       <View style={[{ padding: space.lg }, work && { backgroundColor: GROUPED }]}>
       {admin && !preview ? <PreviewGroup /> : null}
-      {/* REQ-1253 (Abbas, Dec 16: "I don't see the map anywhere"): the maps are one tap from More */}
+      {/* REQ-1253 (owner, Dec 16: "I don't see the map anywhere"): the maps are one tap from More */}
       {admin ? <Group title="Maps" items={[['Live map', '/admin/live-map'], ['Car tracking', '/admin/vehicles/tracking'], ['Visitors', '/admin/visitors']]} open={open} testPrefix="more-" /> : null}
       {admin ? adminGroups().map(([title, items]) => <Group key={title} title={title} items={items} open={open} testPrefix="more-" />) : null}
       {/* the portal's tools (the website's header buttons): the assistant, Guide me, Report a bug, Alerts */}

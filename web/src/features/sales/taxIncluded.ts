@@ -182,7 +182,7 @@ export function totalWords(s: TotalState, mode: TaxMode, target: number, money: 
 /** A typed total may be sent: it matches, or rounding leaves it at most 2 cents off (null: not priced yet, never sent). */
 export const totalSendable = (s: TotalState | null) => !!s && (s.kind === 'match' || (s.kind === 'closest' && !s.limited && Math.abs(s.off) <= 2));
 
-/** REQ-1189 (Abbas Dec 15: "the daily rates are just dropping too low where the owners are unhappy"): a total typed under
+/** REQ-1189 (owner Dec 15: "the daily rates are just dropping too low where the owners are unhappy"): a total typed under
  *  the price on screen is cut in his order: 1) the short notice fee (a price typed by hand drops the lead-time line
  *  whole, 0360: the rental charge takes back any part not needed), 2) the young driver fees, 3) the Protection Plan, 4) the rental charge last (the solver above does
  *  that part). The owner's minimum daily rate still holds: the database adds its price_limit line (1205) unless an

@@ -188,7 +188,7 @@ function Block({ n }: { n: SNode }) {
   const counted = useMemo(() => (el && el.a?.['data-count'] !== undefined ? { node: null as SNode | null } : null), [el]);
   if (m?.hide) return null;
   // CSS resolves a percentage height (or min-height) against a parent of no set height as auto; Yoga resolves it against the scroll
-  // view and drew the To do tiles thousands of points tall and blank (Abbas Dec 12 19:24Z). Kept only where the parent
+  // view and drew the To do tiles thousands of points tall and blank (owner Dec 12 19:24Z). Kept only where the parent
   // has a fixed height (a bar's fill) or the part is placed absolutely.
   const pct = (x: unknown) => typeof x === 'string' && x.endsWith('%');
   const loose = !!m && !parent.fixedH && m.v.position !== 'absolute' && (pct(m.v.height) || pct(m.v.minHeight));
@@ -504,7 +504,7 @@ const firstHref = (nodes: SNode[]): string | null => {
   }
   return null;
 };
-/** REQ-1253 (Abbas, Dec 16: "the admin car tab and bookings tab look like shit"): a row of a table is an iOS list card: its
+/** REQ-1253 (owner, Dec 16: "the admin car tab and bookings tab look like shit"): a row of a table is an iOS list card: its
  *  title in 17 pt semibold with a chevron when it opens something (the whole card opens it), then its details as quiet
  *  label and value lines under hairlines, the rest behind "All details". */
 function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {

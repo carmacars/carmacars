@@ -124,7 +124,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
       {/* 2590: the weekly townhall, from the day before until it ends */}
       <PayDetailsPrompt userId={user.id} portal="va" />
       <TownhallCard userId={user.id} />
-      {/* Mahad doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
+      {/* co-owner doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
       <MeetingsCard userId={user.id} />
       {/* r48 (3261): the staff member's discount, tier and free rental days */}
       <MyRewardsCard userId={user.id} aal={aal} href="/staff/rewards" />

@@ -26,7 +26,7 @@ export function Icon({ g, size = 18, tint = color.ink }: { g: Glyph; size?: numb
 
 /** In the app's own header bar (src/ui/screen/frame-strip.tsx) the frame's buttons are icons only, their word the accessible name. */
 /** Where the frame's buttons are drawn: 'head' = icons in the app's title bar (Create only), 'row' = rows of the More
- *  tab (Assistant, Guide me, Report a bug, Alerts; Abbas Dec 12: no loose menu icons in an app), 'quiet' = on the page
+ *  tab (Assistant, Guide me, Report a bug, Alerts; owner Dec 12: no loose menu icons in an app), 'quiet' = on the page
  *  with no button (what the part shows over the page: Guide me's coach and offer), false = an ordinary page part. */
 export type HeadMode = false | 'head' | 'row' | 'quiet';
 export const HeadCompact = createContext<HeadMode>(false);

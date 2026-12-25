@@ -493,7 +493,7 @@ export function articleUserPrompt(a: { title: string; description: string; brief
 }
 
 // ---------------------------------------------------------------- the plain copy (no model)
-/** REQ-934 (Dec 12, Abbas: "move more of the ai work to plain code"): a whole car page written by code from the facts.
+/** REQ-934 (Dec 12, the owner: "move more of the ai work to plain code"): a whole car page written by code from the facts.
  *  The SEO job publishes it when it passes the same checks as a model answer (carCopyProblems), and asks the model only
  *  when it does not (for example an intro too close to another car's). */
 export function plainCarCopy(facts: Record<string, unknown>): CarCopy {

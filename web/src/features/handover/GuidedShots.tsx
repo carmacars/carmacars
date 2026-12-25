@@ -7,7 +7,7 @@ import { AngleOutline } from './AngleOutline';
 import { STANDARD_STEPS, type GuidedStep } from './steps';
 import { useBackCamera } from './useBackCamera';
 
-// 6416 (REQ-955, Mahad doc 2 edit 35): the guided check-in. One step at a time: what to photograph and where to stand, the
+// 6416 (REQ-955, co-owner doc 2 edit 35): the guided check-in. One step at a time: what to photograph and where to stand, the
 // camera opens in the page with the outline to line up with (7591), the photo is saved to the booking (never the camera roll),
 // and the next step shows. A step can be skipped with a reason. The photos join the same list as the picker's, so everything
 // after (readings, signatures) is unchanged. The steps are the Admin's (Settings > Program > Fleet and staff) or the standard

@@ -1,4 +1,4 @@
--- 7422: REQ-1289, turning a request into an offer is clear and charges nothing by surprise (Abbas, Dec 23: "It seems
+-- 7422: REQ-1289, turning a request into an offer is clear and charges nothing by surprise (owner, Dec 23: "It seems
 -- like it's still not clear enough that you can turn requests into offers for customers. Please make sure that process is
 -- very smooth and clear."). Found on CC-10985 and CC-10981 that day:
 --   1. The licence reader moves a main driver with a licence from outside Ontario to "additional driver" (0602). With no

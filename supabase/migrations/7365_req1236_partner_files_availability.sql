@@ -1,4 +1,4 @@
--- 7365 (REQ-1236, Abbas Dec 16): "Partners need to be able to upload their rental agreements as well as a list of VINs, and they have to be
+-- 7365 (REQ-1236, owner Dec 16): "Partners need to be able to upload their rental agreements as well as a list of VINs, and they have to be
 -- asked how they keep track of their vehicle availability, so that we can integrate with that very easily."
 -- A partner sends, in its portal: its rental agreement files (PDF, JPEG or PNG, kept as documents of kind partner_agreement), a VIN list (pasted or a
 -- CSV or text file read by the website into a clean list), and how it keeps track of availability (one choice and where to find it). Admin sees the

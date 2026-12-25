@@ -1,4 +1,4 @@
--- 7578 (REQ-1360, Abbas Dec 24): every field job goes to one default field person, chosen in Admin (Settings > Program > Fleet
+-- 7578 (REQ-1360, owner Dec 24): every field job goes to one default field person, chosen in Admin (Settings > Program > Fleet
 -- and staff), shift or not. Until now a job went to the least busy person on the nearest shift, or to whoever had said they were
 -- free then (fx_slot_pick, fx_direct_pick), so jobs reached other people. With a default person set:
 --   a new job with nobody, a job taken off somebody, and a job whose time moves go to that person;

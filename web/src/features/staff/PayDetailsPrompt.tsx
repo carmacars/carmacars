@@ -4,7 +4,7 @@ import { Card } from '@/features/admin/ui';
 import { homeAddressOf } from '@/features/staff/HomeAddress';
 import { needsBankAccount, type PayDetailsView } from '@/features/staff/pay-details';
 
-// REQ-1080 (Abbas Dec 12: "make them upload their bank details"): on the portal home, until a staff member in Canada has a
+// REQ-1080 (owner Dec 12: "make them upload their bank details"): on the portal home, until a staff member in Canada has a
 // Canadian bank account on file, one card asks for it. Their pay waits for it and goes out by itself once it is saved.
 export async function PayDetailsPrompt({ userId, portal }: { userId: string; portal: 'va' | 'field' }) {
   const [view, home] = await Promise.all([

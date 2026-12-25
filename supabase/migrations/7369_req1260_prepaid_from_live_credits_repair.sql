@@ -1,4 +1,4 @@
--- 7369 (REQ-1260, REQ-1263; Abbas Dec 21 2026 21:22 UTC: "No the 2.5 is up front to cover first 1 and last 1.5. Each month,
+-- 7369 (REQ-1260, REQ-1263; owner Dec 21 2026 21:22 UTC: "No the 2.5 is up front to cover first 1 and last 1.5. Each month,
 -- he owes a full month. Don't make me repeat that every month"; 21:46 UTC: "I need you to send the actual numbers yourself
 -- from the website").
 -- The live payout page (7357) showed, after 7361:
@@ -181,7 +181,7 @@ begin
             where st.statement_number in ('ST-1021', 'ST-1022') and st.status = 'approved'
               and not exists (select 1 from payouts p where p.owner_statement_id = st.id and p.status in ('sent', 'paid')) loop
     begin
-      v_new := app.reissue_owner_statement(r.id, v_admin, 'REQ-1260: insurance a full month after the first month; open invoices up to Dec 21 taken off (Abbas Dec 21)');
+      v_new := app.reissue_owner_statement(r.id, v_admin, 'REQ-1260: insurance a full month after the first month; open invoices up to Dec 21 taken off (owner Dec 21)');
       update owner_statements set held_at = now() where id = v_new;
     exception when others then
       insert into audit_log (actor_user_id, action, entity_table, entity_id, after)

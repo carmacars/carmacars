@@ -1,4 +1,4 @@
--- REQ-1364 (Abbas, Dec 24 2026: "You never built out the dynamic island stuff and did all the notification mapping for the
+-- REQ-1364 (owner, Dec 24 2026: "You never built out the dynamic island stuff and did all the notification mapping for the
 -- app. Make sure you do that ASAP."): what the Dynamic Island cards read, the phones they may be started on, and the page
 -- each alert opens.
 --   live_facts                  what a person's Lock Screen card can count down to: their open shift, their next job, a lead they

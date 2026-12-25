@@ -1,4 +1,4 @@
--- 7354 (REQ-1061; Abbas Dec 21: "Don't make me press buttons unnecessarily just build the run urself"): an owner payout
+-- 7354 (REQ-1061; owner Dec 21: "Don't make me press buttons unnecessarily just build the run urself"): an owner payout
 -- that Airwallex refused was built again only when someone pressed Build the payout run (Owner money > Payouts) or when
 -- the Sunday Admin call deck was built, so the five owners refused for the missing bank name (fixed in train 4z33) sat
 -- until a person pressed it. Now the run builds itself every morning (8:30 Toronto); 7357 rebuilds

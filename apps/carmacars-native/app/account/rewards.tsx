@@ -38,7 +38,7 @@ export default function Rewards() {
   if (!w.enabled || !w.renter) return (
     <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-rewards"><Stack.Screen options={{ title: 'Rewards' }} /><Head title="Rewards" purpose="Points on every rental." />
       <Section><Text style={type.body}>{w.enabled ? 'Rewards start with your first booking request.' : 'Rewards are paused right now.'}</Text></Section>
-      {/* REQ-1253 (Abbas, Dec 16): the game plays whether or not the points account exists yet or rewards are paused */}
+      {/* REQ-1253 (owner, Dec 16): the game plays whether or not the points account exists yet or rewards are paused */}
       {r.data.game ? <RewardsGameClient p={{ portal: 'renter', initial: r.data.game }} ctx={{ open, reload: r.reload, path: '/account/rewards' }} /> : null}</Screen>);
   // REQ-852 (6320): a complete profile with a verified ID holds Gold; older servers leave these out
   const l = (w.ladder ?? null) as (NonNullable<typeof w.ladder> & { profile_complete?: boolean; profile_tier?: boolean; profile_tier_name?: string }) | null;

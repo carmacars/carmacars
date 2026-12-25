@@ -4,7 +4,7 @@ export type KitKind = 'merch_kit' | 'merch_kit_premium';
 export interface Milestone { kind: KitKind; name: string; months: number; reached: boolean; months_left: number;
   request: { id: string; status: 'requested' | 'shipped'; requested_at: string; shipped_at: string | null; tracking: string | null; city: string | null } | null }
 export interface OwnerAddress { name: string | null; line1: string | null; line2: string | null; city: string | null; province: string | null; postal_code: string | null; phone: string | null }
-/** An owner the owner referred (5250, REQ-153: counts is false for a referral made before the cutoff). */
+/** An owner referred (5250, REQ-153: counts is false for a referral made before the cutoff). */
 export interface Referred { name: string; live_at: string | null; credited: boolean; counts?: boolean; active?: boolean }
 export interface OwnerRewards {
   on: boolean; why?: string; since?: string | null; months?: number; has_renter?: boolean;

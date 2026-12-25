@@ -1,4 +1,4 @@
--- 7375 (REQ-1272, Abbas Dec 22: "Please make sure that I never have to review this stuff manually ever again. It's very irritating,
+-- 7375 (REQ-1272, owner Dec 22: "Please make sure that I never have to review this stuff manually ever again. It's very irritating,
 -- and make sure that all staff are getting paid out as well."): the monthly pay run checks itself, line by line.
 --   1. app.pay_line_problem: what is wrong with one pay line, in words; null when it may be paid. Only a line with a problem is
 --      held, with one To do for it that closes by itself once the line is right. Every other line is paid.

@@ -1,4 +1,4 @@
--- 7531 (REQ-1106, Abbas Dec 12): "Make sure everyone that submits a request gets notified that they can complete their
+-- 7531 (REQ-1106, owner Dec 12): "Make sure everyone that submits a request gets notified that they can complete their
 -- profile to turn it into an instant booking. And make sure that requests can turn into instant booking once profile
 -- details all get completed. And make it very clear on the profile page what details are missing to complete the profile."
 --   1. app.profile_missing(renter): every detail of app.renter_profile_complete, each with done or not (the profile page,

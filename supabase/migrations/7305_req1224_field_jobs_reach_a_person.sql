@@ -1,4 +1,4 @@
--- 7305 (REQ-1224, Abbas Dec 19: "the fleet is definitely not working because my field staff have not been getting notified of
+-- 7305 (REQ-1224, owner Dec 19: "the fleet is definitely not working because my field staff have not been getting notified of
 -- tasks."). Found Dec 19 (Admin connector): shifts are planned by hand (REQ-483) and no week was planned, so the hourly routing
 -- (5173 app.field_route_run) found no shift anybody works for 31 open jobs and left them with nobody. A field person is told
 -- of a job only when it is given to them (0020 staff_field_job_assigned: push, text, email), so nobody in the field heard of

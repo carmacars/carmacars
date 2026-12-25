@@ -1,4 +1,4 @@
--- 7358 (REQ-1250, Dec 16 2026, Abbas): "Add in a game about guessing how many cookies are in the cookie jar, and add it to all
+-- 7358 (REQ-1250, Dec 16 2026, the owner): "Add in a game about guessing how many cookies are in the cookie jar, and add it to all
 -- Almash businesses as well." The 13th discount game. Like the coin and the dice it is for show: the player picks one of
 -- three guesses, the jar is counted, and whatever the guess the prize is the one the database drew (the same claim form,
 -- code, consent and reward rules as every other game). So the database only needs to know the new kind and give it an

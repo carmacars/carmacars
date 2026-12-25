@@ -271,10 +271,10 @@ delete from job_applications where full_name like 'Fe Book %';
 -- WhatsApp: the member tag, the links, the Sales group for who passed the Sales path
 select test.suite('99 r48 FE: onboarding WhatsApp and the academy');
 update staff_profiles set functions = '{sales}' where user_id = test.id('fe_sales');
-update users set full_name = 'Darren Fe' where id = test.id('fe_sales');
-select test.eq('the member tag: first name and position', app.staff_member_tag(test.id('fe_sales')), 'Darren - Sales');
+update users set full_name = 'Taylor Fe' where id = test.id('fe_sales');
+select test.eq('the member tag: first name and position', app.staff_member_tag(test.id('fe_sales')), 'Taylor - Sales');
 select test.eq('each group shows the tag', (select string_agg((g ->> 'key') || ':' || (g ->> 'member_tag'), ' ' order by g ->> 'key') from jsonb_array_elements(app.staff_group_list(test.id('fe_sales'))) g),
-  'sales:Darren - Sales team:Darren - Sales');
+  'sales:Taylor - Sales team:Taylor - Sales');
 select test.throws('"I joined" needs "I set my member tag"', format($$select app.staff_whatsapp_confirm(%L, '{"sales": true, "team": true}')$$, test.id('fe_sales')), 'member tag');
 select test.eq('with the tag ticked the groups are confirmed',
   (select app.staff_whatsapp_confirm(test.id('fe_sales'), '{"sales": true, "team": true, "tag_set": true}'::jsonb) ->> 'done'), 'true');
@@ -310,25 +310,25 @@ update program_settings p set academy_gate = f.g from fe_gate f where f.id = p.i
 
 -- ================================================================ owner use (3195)
 select test.suite('99 r48 FE: owner use of their own car');
-select test.mk_owner('fe_karan');
-select test.mk_vehicle('FEK', 'fe_karan', p_enrolled => date '2035-01-01');
+select test.mk_owner('fe_robin');
+select test.mk_vehicle('FEK', 'fe_robin', p_enrolled => date '2035-01-01');
 -- the status of each case is set straight (the status flow's own rules are not what is tested here)
 alter table vehicles disable trigger a0_status_flow;
 update vehicles set status = 'onboarding' where id = test.id('vehicle:FEK');
-create temp table fe_ob as select app.owner_book_own_vehicle(test.id('fe_karan'), test.id('vehicle:FEK'), now() + interval '40 days', now() + interval '42 days', 'Family trip') as id;
+create temp table fe_ob as select app.owner_book_own_vehicle(test.id('fe_robin'), test.id('vehicle:FEK'), now() + interval '40 days', now() + interval '42 days', 'Family trip') as id;
 select test.eq('a car still onboarding can be booked by its owner (a Sonata)', (select booking_type::text from bookings where id = (select id from fe_ob)), 'owner');
 update vehicles set status = 'out_of_service' where id = test.id('vehicle:FEK');
-select test.throws('a car out of service says why', format($$select app.owner_book_own_vehicle(%L, %L, now() + interval '50 days', now() + interval '51 days')$$, test.id('fe_karan'), test.id('vehicle:FEK')), 'out of service');
+select test.throws('a car out of service says why', format($$select app.owner_book_own_vehicle(%L, %L, now() + interval '50 days', now() + interval '51 days')$$, test.id('fe_robin'), test.id('vehicle:FEK')), 'out of service');
 update vehicles set status = 'exited' where id = test.id('vehicle:FEK');
-select test.throws('a car no longer in the program says why', format($$select app.owner_book_own_vehicle(%L, %L, now() + interval '50 days', now() + interval '51 days')$$, test.id('fe_karan'), test.id('vehicle:FEK')), 'no longer in the program');
+select test.throws('a car no longer in the program says why', format($$select app.owner_book_own_vehicle(%L, %L, now() + interval '50 days', now() + interval '51 days')$$, test.id('fe_robin'), test.id('vehicle:FEK')), 'no longer in the program');
 update vehicles set status = 'available' where id = test.id('vehicle:FEK');
 alter table vehicles enable trigger a0_status_flow;
 select test.mk_renter('fe_r3', false);
 select test.mk_booking('FE-K1', 'FEK', 'fe_r3', '2035-06-10 10:00', '2035-06-13 10:00', 'confirmed');
-select test.throws('a renter''s confirmed booking comes first, with the dates', format($$select app.owner_book_own_vehicle(%L, %L, '2035-06-11 10:00-04', '2035-06-12 10:00-04')$$, test.id('fe_karan'), test.id('vehicle:FEK')), 'A renter has this car');
-select test.throws('owner use needs the responsibility confirmed', format($$select app.owner_book_for(%L, jsonb_build_object('vehicle', %L, 'pickup', now() + interval '70 days', 'return', now() + interval '72 days', 'for', 'self'))$$, test.id('fe_karan'), test.id('vehicle:FEK')), 'responsible');
-select test.throws('someone else driving needs their details', format($$select app.owner_book_for(%L, jsonb_build_object('vehicle', %L, 'pickup', now() + interval '70 days', 'return', now() + interval '72 days', 'for', 'other', 'ack', true, 'driver', '{"full_name": "Sam Friend"}'::jsonb))$$, test.id('fe_karan'), test.id('vehicle:FEK')), 'name, email, phone');
-create temp table fe_ob2 as select app.owner_book_for(test.id('fe_karan'), jsonb_build_object('vehicle', test.id('vehicle:FEK'), 'pickup', now() + interval '70 days', 'return', now() + interval '72 days',
+select test.throws('a renter''s confirmed booking comes first, with the dates', format($$select app.owner_book_own_vehicle(%L, %L, '2035-06-11 10:00-04', '2035-06-12 10:00-04')$$, test.id('fe_robin'), test.id('vehicle:FEK')), 'A renter has this car');
+select test.throws('owner use needs the responsibility confirmed', format($$select app.owner_book_for(%L, jsonb_build_object('vehicle', %L, 'pickup', now() + interval '70 days', 'return', now() + interval '72 days', 'for', 'self'))$$, test.id('fe_robin'), test.id('vehicle:FEK')), 'responsible');
+select test.throws('someone else driving needs their details', format($$select app.owner_book_for(%L, jsonb_build_object('vehicle', %L, 'pickup', now() + interval '70 days', 'return', now() + interval '72 days', 'for', 'other', 'ack', true, 'driver', '{"full_name": "Sam Friend"}'::jsonb))$$, test.id('fe_robin'), test.id('vehicle:FEK')), 'name, email, phone');
+create temp table fe_ob2 as select app.owner_book_for(test.id('fe_robin'), jsonb_build_object('vehicle', test.id('vehicle:FEK'), 'pickup', now() + interval '70 days', 'return', now() + interval '72 days',
   'for', 'other', 'ack', true, 'driver', '{"full_name": "Sam Friend", "email": "sam.friend@example.test", "mobile": "416-555-0101", "date_of_birth": "1992-03-04"}'::jsonb)) as r;
 select test.eq('the friend is the main driver; no price, no deposit; the owner stays responsible',
   (select string_agg(bd.role || ':' || bd.full_name, ',') || '/' || max(b.owner_use_for) || '/' || max(b.total_due_at_booking_cents)::text || '/' || max(b.deposit_cents)::text || '/' || bool_and(b.owner_use_ack_at is not null)::text
@@ -340,30 +340,30 @@ insert into signature_requests (id, document_id, provider, provider_envelope, st
 insert into rental_agreements (booking_id, agreement_number, template_version, status, document_id, document_sha256, signature_request_id, countersigner_name)
 values ((select (r ->> 'booking_id')::uuid from fe_ob2), 'RA-FE-K2', 'test', 'open', test.id('doc:fe-ra'), repeat('a', 64), test.id('sr:fe-ra'), 'CarmaCars');
 insert into rental_agreement_signers (agreement_id, signer_role, booking_driver_id, driver_id, user_id, signer_name, signer_email)
-select a.id, 'renter', bd.id, bd.driver_id, test.id('fe_karan'), bd.full_name, 'fe_karan@example.test'
+select a.id, 'renter', bd.id, bd.driver_id, test.id('fe_robin'), bd.full_name, 'fe_robin@example.test'
   from rental_agreements a join booking_drivers bd on bd.booking_id = a.booking_id where a.agreement_number = 'RA-FE-K2';
 select test.eq('two signers: the owner (account holder) and the friend (main driver, own link)',
   (select string_agg(g.signer_role || ':' || g.signer_name || ':' || coalesce(g.signer_email, '') || ':' || coalesce(g.is_primary_driver, false), ' ' order by g.signer_role desc)
      from rental_agreement_signers g join rental_agreements a on a.id = g.agreement_id where a.agreement_number = 'RA-FE-K2'),
-  'renter:Fe Karan:fe_karan@example.test:false additional_driver:Sam Friend:sam.friend@example.test:true');
+  'renter:Fe Robin:fe_robin@example.test:false additional_driver:Sam Friend:sam.friend@example.test:true');
 
 -- ================================================================ a staff agreement that waits for something (3196)
 select test.suite('99 r48 FE: the staff agreement asks for what is missing');
-select test.mk_user('fe_jamal', 'va', 'sales');
-update staff_profiles set functions = '{sales,field}', sales_work_mode = 'in_person', home_address = null, home_postal_code = null, licence_number = null where user_id = test.id('fe_jamal');
-insert into staff_agreement_auto (user_id, tries, last_at, missing) values (test.id('fe_jamal'), 1, now(), array['Driver''s licence number', 'Hourly Wage (CA$)']);
+select test.mk_user('fe_casey', 'va', 'sales');
+update staff_profiles set functions = '{sales,field}', sales_work_mode = 'in_person', home_address = null, home_postal_code = null, licence_number = null where user_id = test.id('fe_casey');
+insert into staff_agreement_auto (user_id, tries, last_at, missing) values (test.id('fe_casey'), 1, now(), array['Driver''s licence number', 'Hourly Wage (CA$)']);
 select test.eq('Sales and Field: the in-person agreement; he gives the licence and the address, CarmaCars the wage',
-  (select (v ->> 'kind') || '/' || (select string_agg(m ->> 'key', ',') from jsonb_array_elements(v -> 'mine') m) || '/' || (v -> 'theirs' ->> 0) from (select app.staff_agreement_needs(test.id('fe_jamal')) v) x),
+  (select (v ->> 'kind') || '/' || (select string_agg(m ->> 'key', ',') from jsonb_array_elements(v -> 'mine') m) || '/' || (v -> 'theirs' ->> 0) from (select app.staff_agreement_needs(test.id('fe_casey')) v) x),
   'in_person/licence,address/Hourly Wage (CA$)');
-select app.staff_home_address_save(test.id('fe_jamal'), '{"home_address": "12 Main St, Pawtucket, RI", "home_postal_code": "02860"}'::jsonb);
-select test.ok('a home address outside Ontario of in-person staff is saved and flagged to confirm', app.staff_address_flag(test.id('fe_jamal')) like 'Your home address is not in Ontario%');
-select app.staff_home_address_save(test.id('fe_jamal'), '{"home_address": "12 Main St, Pawtucket, RI", "home_postal_code": "02860", "confirm_outside_ontario": true}'::jsonb);
+select app.staff_home_address_save(test.id('fe_casey'), '{"home_address": "12 Main St, Pawtucket, RI", "home_postal_code": "02860"}'::jsonb);
+select test.ok('a home address outside Ontario of in-person staff is saved and flagged to confirm', app.staff_address_flag(test.id('fe_casey')) like 'Your home address is not in Ontario%');
+select app.staff_home_address_save(test.id('fe_casey'), '{"home_address": "12 Main St, Pawtucket, RI", "home_postal_code": "02860", "confirm_outside_ontario": true}'::jsonb);
 select test.ok('confirmed: kept, flagged, and the agreement is tried again',
-  (select home_address_outside_ok_at is not null from staff_profiles where user_id = test.id('fe_jamal')) and not exists (select 1 from staff_agreement_auto where user_id = test.id('fe_jamal')));
-select app.staff_home_address_save(test.id('fe_jamal'), '{"home_address": "88 Queen St W, Toronto, ON", "home_postal_code": "M5H 2N2"}'::jsonb);
-select test.eq('an Ontario address needs no confirming', (select (home_address_outside_ok_at is null)::text || '/' || coalesce(app.staff_address_flag(test.id('fe_jamal')), 'none') from staff_profiles where user_id = test.id('fe_jamal')), 'true/none');
-select app.staff_licence_number_save(test.id('fe_jamal'), '{"licence_number": "J1234-12345-12345"}'::jsonb);
-select test.eq('licence and address given: nothing of his left', (select jsonb_array_length(app.staff_agreement_needs(test.id('fe_jamal')) -> 'mine')), 0);
+  (select home_address_outside_ok_at is not null from staff_profiles where user_id = test.id('fe_casey')) and not exists (select 1 from staff_agreement_auto where user_id = test.id('fe_casey')));
+select app.staff_home_address_save(test.id('fe_casey'), '{"home_address": "88 Queen St W, Toronto, ON", "home_postal_code": "M5H 2N2"}'::jsonb);
+select test.eq('an Ontario address needs no confirming', (select (home_address_outside_ok_at is null)::text || '/' || coalesce(app.staff_address_flag(test.id('fe_casey')), 'none') from staff_profiles where user_id = test.id('fe_casey')), 'true/none');
+select app.staff_licence_number_save(test.id('fe_casey'), '{"licence_number": "J1234-12345-12345"}'::jsonb);
+select test.eq('licence and address given: nothing of his left', (select jsonb_array_length(app.staff_agreement_needs(test.id('fe_casey')) -> 'mine')), 0);
 
 -- ================================================================ data checks (3197): one test per check, the severities, Admin
 select test.suite('99 r48 FE: data checks');
@@ -410,8 +410,8 @@ select test.ok('staff_whatsapp_tag: joined without the tag', exists (select 1 fr
 select app.data_fix_save(test.id('fe_dc'), '{"kind": "whatsapp_tag", "tag_set": true}'::jsonb);
 select test.ok('tag ticked: closed', not exists (select 1 from jsonb_array_elements(app.data_checks_for(test.id('fe_dc'))) x where x ->> 'key' = 'staff_whatsapp_tag'));
 -- owner_phone, renter_phone, renter_licence, renter_name
-update owners set phone = 'call me' where user_id = test.id('fe_karan');
-select test.ok('owner_phone', exists (select 1 from jsonb_array_elements(app.data_checks_for(test.id('fe_karan'))) x where x ->> 'key' = 'owner_phone'));
+update owners set phone = 'call me' where user_id = test.id('fe_robin');
+select test.ok('owner_phone', exists (select 1 from jsonb_array_elements(app.data_checks_for(test.id('fe_robin'))) x where x ->> 'key' = 'owner_phone'));
 select test.mk_renter('fe_rx', true);
 update renters set mobile = '555' where id = test.id('renter:fe_rx');
 update drivers set licence_expiry = app.today() + 5, full_name = 'Someone Else' where id = test.id('driver:fe_rx');

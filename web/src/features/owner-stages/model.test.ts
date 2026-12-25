@@ -41,8 +41,8 @@ test('links: {base} becomes the portal', () => {
 });
 
 test('the call script names the owner, the car, the agent and what is missing', () => {
-  assert.equal(fillScript('Hi {{first_name}}, {{agent}} here about your {{car}}: {{missing}}.', { first_name: 'Pat', car: 'Sonata', agent: 'Darren', missing: 'the licence' }),
-    'Hi Pat, Darren here about your Sonata: the licence.');
+  assert.equal(fillScript('Hi {{first_name}}, {{agent}} here about your {{car}}: {{missing}}.', { first_name: 'Pat', car: 'Sonata', agent: 'Taylor', missing: 'the licence' }),
+    'Hi Pat, Taylor here about your Sonata: the licence.');
   assert.equal(fillScript('Hi {{first_name}} {{missing}}', { first_name: '', car: 'x', agent: '' }), 'Hi there a few documents');
 });
 

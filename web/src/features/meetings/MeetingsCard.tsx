@@ -4,7 +4,7 @@ import { Card } from '@/features/admin/ui';
 import { requestNow } from '@/features/va/lanes';
 import { span, type MeetingsPage } from './model';
 
-// Mahad doc 2 edit 8: the meetings a staff member is invited to, on their portal home (office staff and field staff), like
+// co-owner doc 2 edit 8: the meetings a staff member is invited to, on their portal home (office staff and field staff), like
 // the townhall card: today and the next days, with Join from 15 minutes before. Join opens the staff page of the meeting
 // (/staff/meetings/<id>), never an Admin page. Nothing shows when the person has no meeting coming.
 export function homeMeetings(v: MeetingsPage | null, now: number, days = 7) {

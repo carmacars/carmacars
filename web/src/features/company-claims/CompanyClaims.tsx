@@ -5,7 +5,7 @@ import { ClaimForm, ClaimItemForm } from './ClaimForms';
 import { KINDS, STATUSES } from './lists';
 import { PartsCard, PartsList } from './Parts';
 
-// REQ-978 (Mahad doc 2 edit 26): the claims CarmaCars handles itself (repairs, damage), company only: never shown to a renter
+// REQ-978 (co-owner doc 2 edit 26): the claims CarmaCars handles itself (repairs, damage), company only: never shown to a renter
 // or an owner. The list (open, closed, all), one claim with its estimates, invoices, receipts, costs, recoveries, photos and
 // notes, what we paid, what we expect to recover and what we recovered (by renter, insurer and owner), its invoices to anyone
 // and New invoice for it. Admin (Damage and claims > Our claims) and Finance and Fleet (Maintenance and expenses > Our claims).

@@ -1,4 +1,4 @@
--- 7374 (Abbas Dec 22: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make
+-- 7374 (owner Dec 22: "Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make
 -- sure that all staff are getting paid out as well."): a commission that meets the pay rules is approved by the site.
 --   1. app.commission_pay_problem: why a commission waiting for approval is not paid yet, in words; null when every rule is met.
 --   2. app.commissions_auto_approve: approves the ones that meet them. The daily payroll job does it first, so they join the run.

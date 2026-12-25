@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1253 (Abbas, Dec 22: "The games still don't work in any of the reward sections on the app"): signs in to the app as
+// REQ-1253 (owner, Dec 22: "The games still don't work in any of the reward sections on the app"): signs in to the app as
 // each portal that has Rewards (renter, owner, office staff, field staff) and as an Admin who previews each one, opens the
 // Rewards screen, plays a game to its prize and reads the points. Local only: it makes test people in the local database.
 //

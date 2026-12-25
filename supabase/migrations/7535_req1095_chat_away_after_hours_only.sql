@@ -1,4 +1,4 @@
--- 7535 (REQ-1095, Abbas Dec 12: "Why does it say the team is away. Shouldn't it be code based and then ai and then people?"):
+-- 7535 (REQ-1095, owner Dec 12: "Why does it say the team is away. Shouldn't it be code based and then ai and then people?"):
 -- "Our team is away" is only for real after hours (outside program_settings.opening_hours). In opening hours with nobody on
 -- shift the visitor reads "A person will reply shortly" (staff are paged for every hand-over already, app.chat_alert 0370).
 -- After hours the text says a person will follow up. The rest of the ask is live since: the assistant tries before a person

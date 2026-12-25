@@ -1,4 +1,4 @@
--- REQ-1227 (Abbas Dec 20: "Reopen them" on the expired offers card): the connector reopens an expired offer as the Admin button
+-- REQ-1227 (owner Dec 20: "Reopen them" on the expired offers card): the connector reopens an expired offer as the Admin button
 -- Reopen offer does (admin action reopen_expired: app.reopen_offer, new dates when the pickup has passed, the car must still be free,
 -- the usual offer email and text, open for the hours given). Wraps the newest app.api_action; no function body is copied.
 set local check_function_bodies = off;

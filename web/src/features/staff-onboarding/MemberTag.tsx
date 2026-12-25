@@ -2,7 +2,7 @@
 import { CopyText } from '@/features/ads/CopyText';
 import { TAG_STEPS } from './model';
 
-// r48 FE (3191): the member tag a staff member sets in each WhatsApp group, written for them ("Darren - Sales"), with Copy
+// r48 FE (3191): the member tag a staff member sets in each WhatsApp group, written for them ("Taylor - Sales"), with Copy
 // and the steps. Shown next to each group link.
 export function MemberTag({ tag, testId }: { tag: string; testId?: string }) {
   return (

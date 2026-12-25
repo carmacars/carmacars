@@ -193,7 +193,7 @@ function Faq({ items }: { items: Array<{ question: string; answer: string }> }) 
 /** The questions that hold every word typed in the page's "Search the answers" box. */
 const hit = (q: string) => (x: { question: string; answer: string }) => !q || `${x.question} ${x.answer}`.toLowerCase().includes(q);
 
-/** REQ-1144 (Abbas Dec 13: home sections far too tall): a step's checklist is one tap away, not always open. */
+/** REQ-1144 (owner Dec 13: home sections far too tall): a step's checklist is one tap away, not always open. */
 function StepDetail({ d }: { d: { title: string; items: string[] } }) {
   const [open, setOpen] = useState(false);
   return (

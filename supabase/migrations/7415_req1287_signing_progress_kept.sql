@@ -1,4 +1,4 @@
--- 7415 (REQ-1287, Abbas Dec 23 2026 19:29 UTC: "The entire request setup should save progress").
+-- 7415 (REQ-1287, owner Dec 23 2026 19:29 UTC: "The entire request setup should save progress").
 -- A signing was picked up again for 2 hours only, then the renter started over; the name and the drawn signature never
 -- came back after a refresh. Now a renter's own remote signing (rental agreement, amendment, new version) stays for as
 -- long as what it signs is open with the same text (an offer that expires voids its agreement, so it ends there), and

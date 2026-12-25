@@ -1,6 +1,6 @@
 # Insurer rentals at the desk: documents, adjuster, signing, editing the agreement (migration 0183)
 
-Feedback from the desk (Mahad, October 28) on an insurer-billed rental:
+Feedback from the desk (the co-owner, October 28) on an insurer-billed rental:
 
 - **Upload a renter's documents.** Admin > booking > Renter documents > Upload a document (and on the assistant's booking
   page): the licence front or back (per driver), the insurance policy or pink card, an insurer's letter, or another

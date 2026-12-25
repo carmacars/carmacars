@@ -1,4 +1,4 @@
-// Per-car monthly earnings (REQ-974, Mahad doc 2 edit 18; migration 7530). Pure: the Admin and Finance page, the owner page, the CSV
+// Per-car monthly earnings (REQ-974, co-owner doc 2 edit 18; migration 7530). Pure: the Admin and Finance page, the owner page, the CSV
 // and the PDF routes and the unit tests share it. The database gives the lines (app.car_money_lines): money in, money out and memos,
 // each naming its booking, invoice, expense, repair, claim or ticket. This file names the lines, adds them up and writes the files.
 import type { Block } from '../agreement/model';

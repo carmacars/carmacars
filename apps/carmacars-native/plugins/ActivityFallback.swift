@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 import ActivityKit
 
-// REQ-1123 (Abbas, Dec 24: "There's still that black weird notification thing"): what a Live Activity shows when its widget
+// REQ-1123 (owner, Dec 24: "There's still that black weird notification thing"): what a Live Activity shows when its widget
 // code is not there to draw it (the app was updated and not opened yet, or the phone did not hand the code over). The words
 // come with the activity itself, so the box is never empty. Added to expo-widgets by plugins/with-carmacars.js.
 struct ActivityFallback: View {

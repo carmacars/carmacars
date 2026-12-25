@@ -1,4 +1,4 @@
--- 7410 (REQ-1231, Abbas Dec 21 2026: "Make sure the ticket checkers are working. I don't want to be checking tickets on my own
+-- 7410 (REQ-1231, owner Dec 21 2026: "Make sure the ticket checkers are working. I don't want to be checking tickets on my own
 -- every single time."): the deposit check sweep no longer needs a CarmaCars staff sign-in in the agent's browser.
 -- Live Dec 23: the browser started, but the sweep To do sent the agent to Money > Deposit reviews, where its browser is not signed
 -- in, so no plate was checked. And most cities only find a ticket by its number, so "every plate at every place" never ends.

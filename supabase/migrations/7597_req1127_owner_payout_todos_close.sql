@@ -1,4 +1,4 @@
--- 7597 (REQ-1127, REQ-1061; Abbas Dec 13 2026: "These shouldn't be manual taps for any owner, ever"). Statements approve
+-- 7597 (REQ-1127, REQ-1061; owner Dec 13 2026: "These shouldn't be manual taps for any owner, ever"). Statements approve
 -- themselves and an owner's bank details are used as soon as they are saved, but the To dos that asked a person for those steps
 -- stayed open for weeks after the step was over (Dec 24: "Approve the owner statements for November 2026" with every
 -- statement approved, "Verify new payout details" of an owner already paid, "Payout without a bank account" of payouts that were

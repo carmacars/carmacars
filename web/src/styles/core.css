@@ -495,7 +495,7 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
 /* a link in a menu that is opening its page: marked until the page is there (components/AccountMenu) */
 .hd-more__panel [data-going]::after { content: "Opening..."; margin-left: auto; font-size: var(--fs-2xs); font-weight: 600; color: var(--text-2); }
 .hd-more.is-going .hd-more__panel { cursor: progress; }
-/* Dec 12 (Abbas: "this menu is a mess"): the Menu in titled groups (components/MenuGroup); on a phone each group is a white
+/* Dec 12 (owner: "this menu is a mess"): the Menu in titled groups (components/MenuGroup); on a phone each group is a white
    card of 48 px rows on the grouped grey, like a phone's settings list, with room at the end for the phone button */
 .hd-more__group { display: grid; gap: 2px; min-width: 0; }
 .hd-more__group + .hd-more__group, .hd-narrow + .hd-more__group { margin-top: var(--s-2); }

@@ -5,7 +5,7 @@ import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
 import { offersDo, startCardRequest } from '@/server/actions/offers';
 
-// REQ-978 (Mahad doc 2 edit 28): every card pay link of the booking with where it stands: sent, opened, paid, expired,
+// REQ-978 (co-owner doc 2 edit 28): every card pay link of the booking with where it stands: sent, opened, paid, expired,
 // cancelled or failed (the database's opened_at and completed_at, 6461), and Resend: the same amount and purpose again by
 // text or email (an open link is cancelled first, so only one link can be paid).
 export interface PayLinkRow { id: string; kind: string; covers: string; amount_cents: number; channel: string; status: string; created_at: string; expires_at: string; last_error: string | null;

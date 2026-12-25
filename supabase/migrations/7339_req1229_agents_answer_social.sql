@@ -1,4 +1,4 @@
--- 7339 (REQ-1229, Abbas Dec 21: "Make sure the agents have access to text, WhatsApp, social media, as well as email"): a
+-- 7339 (REQ-1229, owner Dec 21: "Make sure the agents have access to text, WhatsApp, social media, as well as email"): a
 -- WhatsApp, Instagram or Messenger message the auto reply could not answer opened a staff To do (auto_reply_handoff, 2110)
 -- that nobody could answer from the site: there was no way to send on those channels except the auto reply itself. Now:
 --   1. social_outbox: an answer on WhatsApp, Instagram or Messenger, queued for the phone job of the Worker, which sends it

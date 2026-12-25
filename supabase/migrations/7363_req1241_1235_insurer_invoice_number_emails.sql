@@ -1,4 +1,4 @@
--- 7363 (REQ-1241, REQ-1235): two asks of Abbas's Dec 16 02:06 UTC message, held until the usage reset.
+-- 7363 (REQ-1241, REQ-1235): two asks of the owner's Dec 16 02:06 UTC message, held until the usage reset.
 --   REQ-1241: "add in a button on the insurance replacement portal to match the invoice numbers, like to reflect the invoice
 --   numbers that you type into the booking itself." The booking keeps the invoice number as typed (bookings.insurer_invoice_number);
 --   app.insurer_invoice_number_sync sets the insurer invoice's number to it (or saves a number typed on the button first), refuses a

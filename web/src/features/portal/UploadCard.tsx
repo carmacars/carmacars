@@ -10,7 +10,7 @@ import { SendError, sendFailure } from '@/features/uploads/send-file';
 // One upload (08-forms.md section 7): camera or file; images are re-encoded in the browser (which strips
 // location data) before a short-lived upload link sends them straight to private storage; the server then
 // checks the real type and size and registers the upload (register_verification_upload).
-// Mahad doc 2 edit 3: a licence or selfie is made small on the phone (about 900 KB), shows at once as a preview with a
+// co-owner doc 2 edit 3: a licence or selfie is made small on the phone (about 900 KB), shows at once as a preview with a
 // progress bar while it uploads, and the licence read runs after it is saved: the renter carries on, and only a photo
 // the read cannot use comes back as "take it again".
 export type UploadKind = 'licence_front' | 'licence_back' | 'selfie' | 'coverage_proof';

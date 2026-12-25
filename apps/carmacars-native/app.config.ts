@@ -137,7 +137,7 @@ const config: ExpoConfig = {
     // Activity in the Dynamic Island (src/widgets/trip.ios.tsx, registered at runtime, so not listed here)
     ['expo-widgets', { enableAndroid: true, widgets: [{ name: 'Glance', displayName: 'CarmaCars', description: 'Your day: what needs you, requests, cars on rent, money in and the next check-ins and check-outs, your trip or your earnings.',
       // initialLayout: the widget's look and starting words are built into the app, so the widget gallery and a widget
-      // added before the app has opened show the branded card, never a blank one (Abbas Dec 13: "shows blank")
+      // added before the app has opened show the branded card, never a blank one (owner Dec 13: "shows blank")
       ios: { supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge', 'accessoryCircular', 'accessoryRectangular', 'accessoryInline'], initialLayout: 'src/widgets/glance.ios.tsx' },
       android: { minWidth: 180, minHeight: 110, targetCellWidth: 4, targetCellHeight: 2, resizeMode: 'both', initialLayout: 'src/widgets/glance.android.tsx' } }] }],
     // REQ-1122: Add to calendar straight into the phone's calendar (the system's own event sheet)

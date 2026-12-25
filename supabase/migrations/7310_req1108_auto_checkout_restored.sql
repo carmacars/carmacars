@@ -1,4 +1,4 @@
--- 7310 (REQ-1108, Abbas Dec 12 17:23Z): "a bunch of bookings that weren't checked out ... so that it marks the bookings as complete,
+-- 7310 (REQ-1108, owner Dec 12 17:23Z): "a bunch of bookings that weren't checked out ... so that it marks the bookings as complete,
 -- and payment can be issued to owners." Built as 6705 on Dec 12, then taken out with the whole c642qt merge when train4z11 was
 -- reverted (b29a8f7e8, Dec 14) and never put back: the live site has no auto check-out (missed-requests sweep, Dec 19).
 -- Same rule as 6705, on today's functions:

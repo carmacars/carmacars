@@ -5,8 +5,8 @@ select test.suite('99 r44 statement period (2783)');
 
 update program_settings set statement_cutoff_day = 7 where id = (select id from app.settings()); -- REQ-1075: its own cutoff, whatever an earlier file left (99_r48rw_owner_money ends on another day)
 select test.mk_user('osx_admin', 'admin');
-select test.mk_owner('osx_sala');
-select test.mk_vehicle('OSX1', 'osx_sala');
+select test.mk_owner('osx_sage');
+select test.mk_vehicle('OSX1', 'osx_sage');
 update vehicles set enrollment_date = date '2026-10-24' where id = test.id('vehicle:OSX1');
 select test.mk_renter('osx_r1', false); select test.mk_renter('osx_r2', false);
 
@@ -19,18 +19,18 @@ select app.compute_booking_split(id) from bookings where id in (test.id('booking
 
 select test.ok('the hidden booking is not visible to the owner', not app.booking_visible_to_owner((select b from bookings b where b.id = test.id('booking:OSX-H1'))));
 select test.eq('the first period starts at the first booking the owner sees, not at the hidden one (the program start is only used without one)',
-  app.statement_period_start(test.id('owner:osx_sala'), date '2026-10-01'), date '2026-10-25');
+  app.statement_period_start(test.id('owner:osx_sage'), date '2026-10-01'), date '2026-10-25');
 update vehicles set enrollment_date = null where id = test.id('vehicle:OSX1');
-select test.eq('without a program start: the first booking the owner sees', app.statement_period_start(test.id('owner:osx_sala'), date '2026-10-01'), date '2026-10-25');
+select test.eq('without a program start: the first booking the owner sees', app.statement_period_start(test.id('owner:osx_sage'), date '2026-10-01'), date '2026-10-25');
 update bookings set owner_visibility = 'shown' where id = test.id('booking:OSX-H1');
 select app.compute_booking_split(test.id('booking:OSX-H1'));
-select test.eq('a booking shown to the owner still sets it (as before)', app.statement_period_start(test.id('owner:osx_sala'), date '2026-10-01'), date '2026-09-02');
+select test.eq('a booking shown to the owner still sets it (as before)', app.statement_period_start(test.id('owner:osx_sage'), date '2026-10-01'), date '2026-09-02');
 update bookings set owner_visibility = 'never' where id = test.id('booking:OSX-H1');
 select app.compute_booking_split(test.id('booking:OSX-H1'));
 update vehicles set enrollment_date = date '2026-10-24' where id = test.id('vehicle:OSX1');
 
-select app.build_owner_statement(test.id('owner:osx_sala'), date '2026-10-01');
-create temp view osx_st as select * from owner_statements where owner_id = test.id('owner:osx_sala') and status <> 'void';
+select app.build_owner_statement(test.id('owner:osx_sage'), date '2026-10-01');
+create temp view osx_st as select * from owner_statements where owner_id = test.id('owner:osx_sage') and status <> 'void';
 select test.eq('the statement reads Oct 25 to Nov 7', (select period_starts_on || '/' || period_ends_on from osx_st where statement_month = date '2026-10-01'), '2026-10-25/2026-11-07');
 select test.ok('it is a partial month', app.owner_statement_partial((select id from osx_st where statement_month = date '2026-10-01')));
 select test.ok('the statement for Admin and the PDF carry the flag and the period',
@@ -42,8 +42,8 @@ select test.ok('the PDF facts carry it', (select (app.pdf_facts('owner_statement
 select app.approve_owner_statement((select id from osx_st where statement_month = date '2026-10-01'), test.id('osx_admin'));
 -- the owner sees an approved statement only
 select test.ok('the owner portal''s statement carries it',
-  (select (app.owner_portal_statement(test.id('osx_sala'), id) ->> 'partial_month')::boolean from osx_st where statement_month = date '2026-10-01'));
-select app.build_owner_statement(test.id('owner:osx_sala'), date '2026-11-01');
+  (select (app.owner_portal_statement(test.id('osx_sage'), id) ->> 'partial_month')::boolean from osx_st where statement_month = date '2026-10-01'));
+select app.build_owner_statement(test.id('owner:osx_sage'), date '2026-11-01');
 select test.eq('the next statement starts the day after: Nov 8 to Dec 7', (select period_starts_on || '/' || period_ends_on from osx_st where statement_month = date '2026-11-01'), '2026-11-08/2026-12-07');
 select test.ok('a full period is not a partial month', not app.owner_statement_partial((select id from osx_st where statement_month = date '2026-11-01')));
 select test.ok('server only', not has_function_privilege('authenticated', 'app.owner_statement_partial(uuid)', 'execute')

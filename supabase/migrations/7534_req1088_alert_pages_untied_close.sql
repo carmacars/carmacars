@@ -1,4 +1,4 @@
--- 7534 (REQ-1088, Abbas Dec 12): "13 payments are not matched to a booking yet ... I click this alert and it doesn't go
+-- 7534 (REQ-1088, owner Dec 12): "13 payments are not matched to a booking yet ... I click this alert and it doesn't go
 -- anywhere, and I'm not really too sure which payments are not matched to that booking yet".
 --   * 7070 made the list of pages an alert may open again; pages added since are missing from it, so their alerts open the
 --     home page. The three missing today are added, and web/src/features/alerts/types.test.ts now fails when a page is not

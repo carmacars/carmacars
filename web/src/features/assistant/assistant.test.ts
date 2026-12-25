@@ -114,7 +114,7 @@ describe('the flow', () => {
   it('a change becomes a card with the names the database found; nothing runs before Confirm', async () => {
     const m = stub({ action: 'tool', tool: 'record_payment', args: { invoice: 'inv-1053', amount: '$900', method: 'e_transfer', reference: 'CA1234', received_on: '2026-10-15' } });
     const { d, proposed } = deps(m);
-    const r = await ask(d, { text: 'Record a $900 e-transfer on INV-1053 for Karan, dated Oct 15' });
+    const r = await ask(d, { text: 'Record a $900 e-transfer on INV-1053 for Robin, dated Oct 15' });
     assert.deepEqual(r.out, [{ type: 'proposal', id: 'act-1', summary: 'Record a $900 e-Transfer on INV-1053 for Jordan Price, dated Oct 15, reference CA1234?' }]);
     assert.equal(proposed.length, 1);
     assert.equal(proposed[0]!.name, 'manual_payment_record');

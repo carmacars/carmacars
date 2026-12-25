@@ -1,4 +1,4 @@
--- 7357 (REQ-1263; Abbas Dec 21 2026 21:46 UTC: "I need you to send the actual numbers yourself from the website. Like, give
+-- 7357 (REQ-1263; owner Dec 21 2026 21:46 UTC: "I need you to send the actual numbers yourself from the website. Like, give
 -- me some synced stuff. This is becoming a mess, and it's been a consistent mess with these payouts"; 21:12 UTC: "make a chart
 -- that includes payouts and invoices and total to payout and also rollovers from previous unpaid balances").
 -- The payout numbers were worked out in chat from the statements and invoices; the site showed other amounts. Now:
@@ -13,7 +13,7 @@
 --  3. app.payout_run_approve(p_by): the Admin's one approval on Owner money > This run. Every held statement is approved
 --     (which makes its payout), the hold is lifted, staff payouts held by the pay run are released, and
 --     job_statements_finalize then releases each owner's payout once the owner has nothing left to do.
--- The hold is set now: nothing is sent until Abbas approves the chart. SCHEMA_MARKER 7357. No applied migration is edited.
+-- The hold is set now: nothing is sent until the owner approves the chart. SCHEMA_MARKER 7357. No applied migration is edited.
 set local check_function_bodies = off;
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
@@ -122,7 +122,7 @@ begin
             'to_pay_cents', greatest(coalesce(st.payout_cents, 0), 0),
             'payout_id', p.id, 'payout_status', p.status, 'payout_cents', p.amount_cents,
             'waiting_on', to_jsonb(app.owner_payout_blockers(o.id)),
-            -- Abbas Dec 21 2026 22:50 UTC: "Vehicles should owe insurance from after they're onboarded". Each car: the date the
+            -- owner Dec 21 2026 22:50 UTC: "Vehicles should owe insurance from after they're onboarded". Each car: the date the
             -- site counts insurance from, its batch of the 15th, and every month billed; a car with no date is flagged, not guessed
             'cars', coalesce((select jsonb_agg(jsonb_build_object(
                        'vehicle_id', v.id, 'name', v.year || ' ' || v.make || ' ' || v.model,
@@ -219,6 +219,6 @@ select pg_temp.door_add($b$  if p_call in ('admin_read', 'va_read') and p_name =
   end if;
 $b$);
 
--- nothing is sent until Abbas approves the chart (a fresh database starts without the hold)
+-- nothing is sent until the owner approves the chart (a fresh database starts without the hold)
 update program_settings set payouts_held_at = now()
  where id = (app.settings()).id and exists (select 1 from owner_statements where statement_number = 'ST-1020');

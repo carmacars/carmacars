@@ -16,7 +16,7 @@ Hire three at launch: two full-time coordinators and a 20-hour finance coordinat
 - Assumes CarmaCars opens seven days. Toronto 9:00–18:00 is 21:00–06:00 in Manila until November 1, then 22:00–07:00.
 - Cover: CS runs Fleet on Wednesday and Thursday; Fleet runs CS on Monday and Tuesday. Both work Friday to Sunday.
 - Deposit at pickup outside Finance hours: the coordinator on shift places the card hold; Finance captures and releases.
-- Incident line, 18:00 to 9:00: rings Abbas or Mahad. No VA shift covers it.
+- Incident line, 18:00 to 9:00: rings a company owner. No VA shift covers it.
 - Sales: add it when CS misses the 15-minute target two weeks running.
 
 **If only two are hired**
@@ -207,7 +207,7 @@ A discount outside the rate sheet, or any coverage claim, fails the test.
 
 **First month**
 
-- Schedule A: Single Limit $0, Dual Approval Threshold $0, Approver Abbas or Mahad. Finance prepares; Admin releases every refund, deposit release and payout, in one daily batch.
+- Schedule A: Single Limit $0, Dual Approval Threshold $0, Approver a company owner. Finance prepares; Admin releases every refund, deposit release and payout, in one daily batch.
 - No bank login. Payment processor: own user, with no right to edit payout accounts or payee bank details.
 - Only Admin changes a payee's bank details.
 - Daily: processor payouts matched to the Bookings log; Admin sees anything unmatched.

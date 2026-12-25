@@ -1,4 +1,4 @@
-// REQ-937 (Abbas, Dec 7 2026: "why r u regressing? this is becoming more and more buggy"): every change ships with a test.
+// REQ-937 (owner, Dec 7 2026: "why r u regressing? this is becoming more and more buggy"): every change ships with a test.
 //   node scripts/check-change-has-test.mjs [--base origin/release/trainNx]
 // Looks at the commits in base..HEAD (merges left out) and groups them by the REQ ids their messages name (a commit with no
 // REQ id is its own group). A group that changes code (web/src, apps, supabase/migrations, scripts) must also change a

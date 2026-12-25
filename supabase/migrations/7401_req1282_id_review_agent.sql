@@ -1,4 +1,4 @@
--- 7401 (REQ-1282, Abbas Dec 22: "make sure the agents are approving IDs"). A renter's ID was approved on Dec 12; 13 seconds
+-- 7401 (REQ-1282, owner Dec 22: "make sure the agents are approving IDs"). A renter's ID was approved on Dec 12; 13 seconds
 -- later the renter sent a new selfie, which put the check back to pending, and it waited 10 days, to the pickup.
 --   1. The site's ID check decides in the name of the customer service agent (agent_roles cs, its account and its switch:
 --      switched off in Admin > Agents, every ID waits for a person as before). For each driver whose licence front, back and

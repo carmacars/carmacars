@@ -1,4 +1,4 @@
--- 7596 (REQ-726; Abbas Dec 4 2026: "where staff accepted an e-Transfer deposit below the 2x rule, waive the difference;
+-- 7596 (REQ-726; owner Dec 4 2026: "where staff accepted an e-Transfer deposit below the 2x rule, waive the difference;
 -- never tell the renter they owe it"). app.deposit_waive (5575) does it for one booking when an Admin asks; the bookings of
 -- November were never done by hand. The requirement says every such booking, found with a query.
 --   1. app.deposit_short_waive(): every booking whose car went out (on the road for a day, returned or closed) with an

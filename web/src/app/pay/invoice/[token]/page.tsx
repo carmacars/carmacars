@@ -9,7 +9,7 @@ import { InvoicePayForm } from '@/features/finance/InvoicePayForm';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Pay your invoice', path: '/pay/invoice', noindex: true, description: 'Pay a CarmaCars invoice by card, e-Transfer or cheque.' });
 
-// REQ-978 (Mahad doc 2 edits 25 and 28): an invoice to anyone, by the private link in its email or text: what it is for,
+// REQ-978 (co-owner doc 2 edits 25 and 28): an invoice to anyone, by the private link in its email or text: what it is for,
 // the PDF, and Pay by card (Airwallex) while card payments are on; e-Transfer and cheque details always. No account needed:
 // the link is the key. A draft, a void invoice or a partner invoice answers "not open".
 const $ = (c: number) => money(c, { cents: true });

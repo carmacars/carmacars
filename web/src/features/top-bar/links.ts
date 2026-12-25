@@ -34,7 +34,7 @@ export const STAFF_TOP: Record<'cs' | 'sales' | 'fleet' | 'finance' | 'field', T
 export const TOP_MAX_COMBINED = 6;
 
 /** The buttons of a staff member. One function: its own buttons (a person who also holds customer service or finance keeps
- *  Insurance, REQ-145, in place of the last one). REQ-1240 (Abbas Dec 16: "it's still not combining the menus ... it should
+ *  Insurance, REQ-145, in place of the last one). REQ-1240 (owner Dec 16: "it's still not combining the menus ... it should
  *  just show one combined one"): two or more functions, one bar: To do once, then each function's first two buttons in turn
  *  (office functions as held, field work last), the same page never twice. `current` only picks the single-function bar. */
 export function staffTop(current: string | null | undefined, held: readonly string[]): TopLink[] {
@@ -66,9 +66,9 @@ export function topCurrent(links: TopLink[], path: string): TopLink | null {
   return best;
 }
 
-// REQ-984 (Mahad doc 2 edit 36: "Create button for common tasks (offer, invoice, payment)"): the Create button of the
+// REQ-984 (co-owner doc 2 edit 36: "Create button for common tasks (offer, invoice, payment)"): the Create button of the
 // top bar, the common starts of each role in one place. Each opens the page where the task is done (the same pages as
-// the buttons on Bookings and Requests). `fns`: the staff functions it is for. REQ-976 to 978 (Mahad doc 2 edits 19, 25,
+// the buttons on Bookings and Requests). `fns`: the staff functions it is for. REQ-976 to 978 (co-owner doc 2 edits 19, 25,
 // 20, 26): Record a payment opens Finance > Record a payment; New invoice, Log a receipt and New claim are here too.
 export interface CreateLink { href: string; label: string; fns?: string }
 export const ADMIN_CREATE: CreateLink[] = [

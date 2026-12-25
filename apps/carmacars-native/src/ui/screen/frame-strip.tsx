@@ -7,7 +7,7 @@ import { classes, type ScreenCtx } from './registry';
 import { ScreenNodes } from './render';
 
 // REQ-844: the website's portal header (Alerts, the assistant, Guide me, Report a bug, the townhall link, and the parts
-// that only run: live updates, the inactivity tracker). Abbas (Dec 11): the app must not look like the website loaded in
+// that only run: live updates, the inactivity tracker). The owner (Dec 11): the app must not look like the website loaded in
 // it, so these are never a website strip over the page: Create is a plus in the app's title bar, and the rest (the
 // assistant, Guide me, Report a bug, Alerts) are rows of the More tab (Dec 12: no loose menu icons on an app). Who is signed in is in
 // Account; the top bar buttons are the app's tabs; the side menu is in More; the sign-out form is in Account.

@@ -238,7 +238,7 @@
 .fleet-grid li.is-booked .car-card__price { opacity: 0.45; }
 .fleet-grid + p { margin-top: var(--s-5); }
 .fleet-note { margin-top: var(--s-7); }
-/* phone: one big card a row, the photo full width (Dec 12, Abbas: "just make the pictures bigger"; the side by side
+/* phone: one big card a row, the photo full width (Dec 12, the owner: "just make the pictures bigger"; the side by side
    rows with Save and Compare under the words made each car tall and its photo small) */
 @media (max-width: 39.99rem) {
   #fleet-grid, .fleet-grid--skeleton { gap: var(--s-5); }

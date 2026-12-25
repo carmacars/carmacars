@@ -1,4 +1,4 @@
-// REQ-613 refined (REQ-1072, Abbas Dec 12): staff may send OUR OWN phone number (the main line, with an extension in any
+// REQ-613 refined (REQ-1072, owner Dec 12): staff may send OUR OWN phone number (the main line, with an extension in any
 // format) and our own email addresses (carmacars.ca); every other phone number or email address is blocked.
 // The database is the authority (app.contact_leaks, the triggers on chat_messages, messages and phone_outbox: the same
 // regexes as here). This pure copy lets the screens, the academy practice runs and the app say the same thing before sending.

@@ -1,4 +1,4 @@
--- REQ-1202 (Abbas, Dec 14: "i want the exact same angles"): the two three-quarter views get their own camera drawing
+-- REQ-1202 (owner, Dec 14: "i want the exact same angles"): the two three-quarter views get their own camera drawing
 -- (web/src/features/car/quarter.ts, stored as <body>-q-front.jpg and <body>-q-rear.jpg by scripts/r48-references.mjs; new
 -- names, since the old <body>-lead.jpg and <body>-rear34.jpg files are side profiles); the wheel view names its drawing too. Run the r48-references workflow
 -- before this is applied: a source that is not in storage is marked dead and not offered again (REQ-1150).

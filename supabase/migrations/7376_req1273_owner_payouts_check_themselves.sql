@@ -1,4 +1,4 @@
--- 7376 (REQ-1273, Abbas Dec 22 2026 02:54 UTC: "Please make sure that I never have to review this stuff manually ever
+-- 7376 (REQ-1273, owner Dec 22 2026 02:54 UTC: "Please make sure that I never have to review this stuff manually ever
 -- again. It's very irritating, and make sure that all staff are getting paid out as well.")
 -- The Dec 10 run (held by 7357) is the last one an Admin approves by hand. 6626's finalize job already approves a draft
 -- with no problems on its payout date and sends each payout once the owner has nothing left to do; a draft with a problem

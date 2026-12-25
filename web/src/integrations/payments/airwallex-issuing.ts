@@ -9,7 +9,7 @@
 //     card (blocks new transactions, Apple Pay included) and ACTIVE unfreezes it; CLOSED cannot be undone.
 //   - GET /api/v1/issuing/transactions {card_id, from_created_at, to_created_at, page_num, page_size}.
 // Amounts are dollars (major units) at Airwallex, cents here. The card number is never fetched or stored.
-// UNVERIFIED until Issuing is enabled on the account (Abbas): the program object, the transaction status words.
+// UNVERIFIED until Issuing is enabled on the account (owner): the program object, the transaction status words.
 import { airwallexHttp, type AirwallexCredentials } from './airwallex-api.ts';
 
 export interface AwxHolderAnswer { cardholder_id: string; status: string }

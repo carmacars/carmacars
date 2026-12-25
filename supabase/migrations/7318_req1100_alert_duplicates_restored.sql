@@ -1,5 +1,5 @@
 -- REQ-1223 (Dec 19): restored. 6693 was dropped by the Dec 14 revert b29a8f7e8 of train 4z11 and never re-landed.
--- REQ-1100 (Abbas Dec 12 15:04Z: "tell me what you can see that's an issue" in the alerts log): alerts that repeat or point nowhere.
+-- REQ-1100 (owner Dec 12 15:04Z: "tell me what you can see that's an issue" in the alerts log): alerts that repeat or point nowhere.
 --   3. No deposit-hold alerts (expires in 24/48 hours, not re-authorized) for a booking that is over, nor while cards are off.
 --   1. A licence photo has two sides, so two uploads made two identical "Licence to review" alerts: one alert per booking per hour now.
 --   2. A customer who writes three lines in a live chat made three "Live chat LC-1717: X wrote" alerts: one per chat per 10 minutes now

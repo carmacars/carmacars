@@ -12,7 +12,7 @@ import { InvoicePaper } from '@/features/partner-invoices/InvoicePaper';
 import { INVOICE_VOICE, VoiceFillAs } from '@/features/dictation/VoiceFill';
 import { putLines } from '@/features/dictation/extract-forms';
 
-// REQ-978 (Mahad doc 2 edit 25): an invoice to anyone, no booking needed. Who it is for, the lines (description, quantity,
+// REQ-978 (co-owner doc 2 edit 25): an invoice to anyone, no booking needed. Who it is for, the lines (description, quantity,
 // price, HST), the due date, the notes and an optional booking, car or claim. Saved as a draft; Send numbers it (INV-) and
 // emails it; Get the link numbers it for sharing by text or as a PDF. The line arithmetic is the partner invoices' (0547).
 export interface GeneralInvoiceIn {

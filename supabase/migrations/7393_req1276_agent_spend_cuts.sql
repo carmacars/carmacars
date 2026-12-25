@@ -1,4 +1,4 @@
--- 7393 (REQ-1276, Abbas Dec 22: "the agents have to last a month with the $200. $17 a day is way too much. Figure out where
+-- 7393 (REQ-1276, owner Dec 22: "the agents have to last a month with the $200. $17 a day is way too much. Figure out where
 -- it's being wasted and fix it."). Measured Dec 14 to 22 (vps-ops agent-runs): about 2,600 runs, 95% handed back to a person.
 -- Most runs were open To dos the agent could not do (each was run once and handed back), and the same renter conversation
 -- was run again for every new message (one renter 19 times, each run another reply to the same person).
@@ -11,7 +11,7 @@
 --   2. The runner's step next takes max_priority: near the daily cap the runner asks only for customer work (priority 1 to 3:
 --      chats and leads 2, renters, owners and unknown numbers 3, urgent To dos 2, high 3). With nothing like that queued it gets
 --      no item, and the rest stays queued for later. A run cut off over 30 minutes ago is put back in the queue first.
---   3. REQ-1277 (Abbas Dec 22: "Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."):
+--   3. REQ-1277 (owner Dec 22: "Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."):
 --      an academy section for every staff path (and the agents' paths): check the records before confirming a date, price or
 --      payment. Staff who finished every other section are not held by it (REQ-1164). The Staff guide's Customer service chapter
 --      carries the rule (GUIDES block below).

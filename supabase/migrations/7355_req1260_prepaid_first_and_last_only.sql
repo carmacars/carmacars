@@ -1,4 +1,4 @@
--- 7355 (REQ-1260, REQ-1261; Abbas Dec 21 2026 21:22 UTC: "No the 2.5 is up front to cover first 1 and last 1.5. Each month,
+-- 7355 (REQ-1260, REQ-1261; owner Dec 21 2026 21:22 UTC: "No the 2.5 is up front to cover first 1 and last 1.5. Each month,
 -- he owes a full month. Don't make me repeat that every month."; 21:34 UTC: "Always count it from the 15th so if it's between
 -- months then round it back usually. So for example, starting on 20th means ur on the batch from 5 days before"; and "Why are
 -- some people being billed for insurance on the 12th and 15th? It's either the first month with a car so first and month
@@ -9,7 +9,7 @@
 -- December showed $151.16 and $233.61 instead of a full $284. The monthly run on the 15th also remade the previous month for
 -- every car, so a month an Admin had voided came back as a new draft (INV-1424, 1425, 1430, 1436, 1441, 1452, 1462 on Dec 15).
 --  1. app.insurance_batch_month(car): insurance months run from the 15th to the 14th; a car joins the batch of the 15th on
---     or before its start day (enrollment date). That batch month is the car's first month. Abbas said "usually": an Admin
+--     or before its start day (enrollment date). That batch month is the car's first month. The owner said "usually": an Admin
 --     can set a car's first month instead (vehicles.insurance_first_month), for a car whose first rentals were kept off.
 --  2. app.owner_invoice_first_month(invoice): the first month (and any month before it) is paid in full by the prepaid first
 --     month (its Insurance Fee credited; drawn from the prepaid up to one month). Every later month is billed as a full

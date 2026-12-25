@@ -31,7 +31,7 @@ test('anything else, or a broken file, has no size', () => {
   assert.equal(imageSize(new Uint8Array(0)), null);
 });
 
-// REQ (photo metadata, Abbas Dec 12): the metadata written inside every photo and cutout
+// REQ (photo metadata, owner Dec 12): the metadata written inside every photo and cutout
 
 const mbe16 = (n: number) => [(n >> 8) & 255, n & 255];
 const mjpeg = () => new Uint8Array([0xff, 0xd8, 0xff, 0xc0, ...mbe16(17), 8, 0, 8, 0, 8, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1, 0xff, 0xd9]);
@@ -69,7 +69,7 @@ test('a file that is not an image is returned as it is', () => {
   assert.equal(embedMeta(junk, 'image/jpeg', metaFor(base)), junk);
 });
 
-test('no two files of one car carry the same metadata (Abbas Dec 12)', () => {
+test('no two files of one car carry the same metadata (owner Dec 12)', () => {
   const files: FileFacts[] = [];
   const shots: Array<[string, string]> = [['lead', 'Front three-quarter'], ['side', 'Side profile'], ['rear34', 'Rear three-quarter'], ['front', 'Front'], ['rear', 'Rear'], ['dash', 'Dashboard'], ['seats', 'Seats'], ['wheel', 'Wheel detail']];
   shots.forEach(([shot, label], i) => {

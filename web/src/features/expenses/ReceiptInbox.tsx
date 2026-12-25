@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Table, d } from '@/features/admin/ui';
 
-// REQ-977 (6463, Mahad doc 2 edit 20): receipt photos sent in by email (receipts@in.carmacars.ca) or by text or WhatsApp, waiting
+// REQ-977 (6463, co-owner doc 2 edit 20): receipt photos sent in by email (receipts@in.carmacars.ca) or by text or WhatsApp, waiting
 // to be logged. Log it opens the capture with the photo, read like a taken one; Discard drops one that is not a receipt.
 export type ReceiptInboxRow = { id: string; person: string; source: 'email' | 'text' | 'whatsapp'; subject: string | null; received_at: string; mine: boolean };
 const SOURCE = { email: 'Email', text: 'Text', whatsapp: 'WhatsApp' } as const;

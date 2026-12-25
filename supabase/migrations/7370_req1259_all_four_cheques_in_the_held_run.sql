@@ -1,4 +1,4 @@
--- 7370 (REQ-1259, Abbas Dec 22: "All four now"): the two insurer cheques received on Dec 11 are paid with the held run too. Their
+-- 7370 (REQ-1259, owner Dec 22: "All four now"): the two insurer cheques received on Dec 11 are paid with the held run too. Their
 -- shares were approved but left off the line: a commission waits while the person's academy is not finished (5170), and the run
 -- had taken only what was approved before. An Admin's decision puts these two on the line; the hold stays as it is for the rest.
 -- The page's "paid later" list also said a held commission goes with the next payroll; it now says what it waits for.

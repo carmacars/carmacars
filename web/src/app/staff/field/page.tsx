@@ -68,7 +68,7 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
       {/* 2590: the weekly townhall, from the day before until it ends */}
       <PayDetailsPrompt userId={user.id} portal="field" />
       <TownhallCard userId={user.id} />
-      {/* Mahad doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
+      {/* co-owner doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
       <MeetingsCard userId={user.id} />
       {!tomorrow && <MyCardCard userId={user.id} />}
       {/* r48 (3261): the staff member's discount and free rental days */}

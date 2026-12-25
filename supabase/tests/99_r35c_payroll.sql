@@ -296,7 +296,7 @@ update field_pay_runs set payouts_held_at = (select payouts_held_at from prx_hel
 update staff_profiles set onboarding_exempt = (select onboarding_exempt from prx_ex) where user_id = test.id('prx_unsent');
 update staff_commissions set status = 'pending_approval' where id = test.id('prx_com');
 select app.payroll_release_held();
--- held until an Admin approves the payout page (Abbas Dec 21): nothing is handed to Airwallex or approved by itself, whoever approved it
+-- held until an Admin approves the payout page (owner Dec 21): nothing is handed to Airwallex or approved by itself, whoever approved it
 update field_pay_runs set payouts_held_at = now() where id = (select (v ->> 'run_id')::uuid from prx_mar);
 select test.eq('a held run: an approved payout is refused, and the page says it waits for an Admin',
   (select format('%s|%s', public.server_payout_claim(q.id) ->> 'reason', r ->> 'waiting_on') from payouts q, jsonb_array_elements(app.staff_payout_rows()) r

@@ -1,4 +1,4 @@
--- 7349 (REQ-1258, Abbas Dec 21): "Make sure employees are being paid as employees so we can write off those expenses ...
+-- 7349 (REQ-1258, owner Dec 21): "Make sure employees are being paid as employees so we can write off those expenses ...
 -- Employees in Ontario have deductions btw", "just build the run urself and do the deductions properly". Automatic pay stays on.
 --   1. who is an employee: in-person staff in Ontario (field staff, in-person Sales). Overseas office staff stay contractors,
 --      paid in full. A staff agreement's own label does not decide this; the way the work is done does (CRA RC4110).
@@ -291,7 +291,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------- 5b. a run's payouts held until an Admin approves the live payout page
--- (Abbas Dec 21: no payout goes out until he has approved the numbers on the site). Per run: later runs follow the settings as
+-- (owner Dec 21: no payout goes out until he has approved the numbers on the site). Per run: later runs follow the settings as
 -- they are. Held: no payout of the run is approved by itself, and none is handed to Airwallex whoever approved it.
 alter table field_pay_runs add column payouts_held_at timestamptz, add column payouts_released_by uuid references users(id), add column payouts_released_at timestamptz;
 create index field_pay_runs_payouts_released_by_idx on field_pay_runs (payouts_released_by) where payouts_released_by is not null;
@@ -408,7 +408,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 
 -- staff money that is not in this run: what each person will be paid later, why it waits and the payday it goes on
--- (Abbas Dec 21: "Figure out the staff payouts too", every staff payout on the sheet). Before CPP, EI and income tax, which are
+-- (owner Dec 21: "Figure out the staff payouts too", every staff payout on the sheet). Before CPP, EI and income tax, which are
 -- worked out in the run that pays it. Read from the commissions, the clocked hours and the expenses as they stand.
 create function app.staff_due_later_rows() returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$

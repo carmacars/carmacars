@@ -14,7 +14,7 @@ import { BAND, carWidth, nextCar, type PullCar } from '@/shared';
 // REQ-1002: the car of the last pull, so the next pull shows the next car of the fleet (on every list of the app)
 let lastCar = -1;
 
-// REQ-845 (Abbas, Dec 7: "1 gesture, 10 different responses") and the r50 branded pull to refresh, one shared component
+// REQ-845 (owner, Dec 7: "1 gesture, 10 different responses") and the r50 branded pull to refresh, one shared component
 // for every list of the app (build once, REQ-791): To do, Bookings, Leads, Chats, Cars, My bookings. Each list passes its
 // own actions. Pull down from the very top:
 // - a short pull on a list with a search field opens the search and focuses it;

@@ -1,4 +1,4 @@
--- 7366 (REQ-1268, Abbas Dec 21: a car still out with its renter (CC-10023, overdue since Dec 15) got an offer for Jan 1 to 4
+-- 7366 (REQ-1268, owner Dec 21: a car still out with its renter (CC-10023, overdue since Dec 15) got an offer for Jan 1 to 4
 -- and an agent told the new renter "The car is free on those dates"). Two faults:
 --   1. The site marked CC-10023 returned on the renter's own say-so: the one-tap "I returned it" report completes the trip at
 --      once when it carries an odometer, a fuel level and any photo (0545 handover_complete_enough), and the nightly

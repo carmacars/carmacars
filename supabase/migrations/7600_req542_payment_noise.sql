@@ -1,4 +1,4 @@
--- REQ-542 (Abbas, Dec 4: fix the open bug reports and the site errors). Dec 24 check of the error log: three reports that
+-- REQ-542 (owner, Dec 4: fix the open bug reports and the site errors). Dec 24 check of the error log: three reports that
 -- are not a broken page each opened a high-priority "Website crash" To do. The card window reports what happens in it
 -- since Dec 22 (web/src/lib/card-js.ts): a person who closes it, and a bank that declines the card (the processor's own
 -- frame shows the reason and lets them try another card). The third is a script of another origin that was refused access

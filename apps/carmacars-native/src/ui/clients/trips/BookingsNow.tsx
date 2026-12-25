@@ -296,7 +296,7 @@ function FreeTile({ c, now, base, ctx }: { c: FreeCar; now: number; base: string
 }
 
 const st = StyleSheet.create({
-  // REQ-1116 (Abbas Dec 12 20:51Z: look like the website): the site's black panel of tiles (bookings-now.css .bn-sum), two a
+  // REQ-1116 (owner Dec 12 20:51Z: look like the website): the site's black panel of tiles (bookings-now.css .bn-sum), two a
   // row, a red top line on a tile that needs you
   sum: { flexDirection: 'row', flexWrap: 'wrap', gap: 1, padding: 1, backgroundColor: color.black, borderRadius: radius.lg, overflow: 'hidden' },
   tile: { flexBasis: '48%', flexGrow: 1, padding: 12, minHeight: 100, backgroundColor: '#1A1A1A', gap: 2 },

@@ -63,13 +63,13 @@ select test.eq('refer: Admin owner rewards reads 6 months and the cutoff',
   '6 months/2026-11-28/180');
 
 -- ================================================================ 2. the lead generator
-select test.mk_user('rfr_eric', 'va', 'sales');
-select app.door(test.id('rfr_admin'), 'aal2', 'admin_do', 'lead_gen_set', jsonb_build_object('staff', test.id('rfr_eric'), 'on', true));
-select app.door(test.id('rfr_eric'), 'aal2', 'va_do', 'owner_lead_add', '{"name": "Rfr Lena Owner", "phone": "416-555-0171", "email": "rfr_lena@example.test", "_va": "sales"}');
-select app.door(test.id('rfr_eric'), 'aal2', 'va_do', 'owner_lead_add', '{"name": "Rfr Moe Owner", "phone": "416-555-0172", "email": "rfr_moe@example.test", "_va": "sales"}');
+select test.mk_user('rfr_erin', 'va', 'sales');
+select app.door(test.id('rfr_admin'), 'aal2', 'admin_do', 'lead_gen_set', jsonb_build_object('staff', test.id('rfr_erin'), 'on', true));
+select app.door(test.id('rfr_erin'), 'aal2', 'va_do', 'owner_lead_add', '{"name": "Rfr Lena Owner", "phone": "416-555-0171", "email": "rfr_lena@example.test", "_va": "sales"}');
+select app.door(test.id('rfr_erin'), 'aal2', 'va_do', 'owner_lead_add', '{"name": "Rfr Moe Owner", "phone": "416-555-0172", "email": "rfr_moe@example.test", "_va": "sales"}');
 -- a lead he found before the cutoff
 insert into leads (id, kind, name, email, phone, source, pipeline_source, pipeline_stage, generated_by, created_at)
-values (test.id('lead:rfr_pete'), 'owner_program', 'Rfr Pete Owner', 'rfr_pete@example.test', '416-555-0173', 'lead_gen', 'manual', 'new', test.id('rfr_eric'), timestamptz '2026-11-25 12:00-05');
+values (test.id('lead:rfr_pete'), 'owner_program', 'Rfr Pete Owner', 'rfr_pete@example.test', '416-555-0173', 'lead_gen', 'manual', 'new', test.id('rfr_erin'), timestamptz '2026-11-25 12:00-05');
 create function test.rfr_credit(p_email text) returns text language sql stable as $$
   select coalesce(string_agg(c.status || '/' || c.amount_cents, ','), 'none') from lead_gen_credits c join leads l on l.id = c.lead_id where l.email = p_email and c.status <> 'void' $$;
 create function test.rfr_invoice(p_label text) returns void language plpgsql as $$
@@ -88,7 +88,7 @@ select test.mk_owner('rfr_moe');
 select test.mk_owner('rfr_pete');
 select test.eq('lead gen: signed from the cutoff on: the $100 waits (not yet for an Admin)', test.rfr_credit('rfr_lena@example.test'), 'waiting/10000');
 select test.eq('lead gen: a lead found before the cutoff earns nothing when the owner signs', test.rfr_credit('rfr_pete@example.test'), 'none');
-select test.ok('lead gen: Eric is told when it is due', exists (select 1 from app_events e where e.code like 'staff_alert_%' and e.payload ->> 'rule' = 'lead_gen_closed'
+select test.ok('lead gen: Erin is told when it is due', exists (select 1 from app_events e where e.code like 'staff_alert_%' and e.payload ->> 'rule' = 'lead_gen_closed'
   and e.payload::text like '%first insurance invoice%'));
 select test.throws('lead gen: a waiting credit is not approved', format($$select app.door(test.id('rfr_admin'), 'aal2', 'admin_do', 'lead_gen_credit', jsonb_build_object('credit', %L, 'action', 'approve'))$$,
   (select c.id from lead_gen_credits c join leads l on l.id = c.lead_id where l.email = 'rfr_lena@example.test')), '%This credit is waiting%');
@@ -117,14 +117,14 @@ select app.door(test.id('rfr_admin'), 'aal2', 'admin_do', 'lead_gen_credit', jso
   (select c.id from lead_gen_credits c join leads l on l.id = c.lead_id where l.email = 'rfr_lena@example.test'), 'action', 'approve'));
 select test.eq('lead gen: an Admin approves a due credit', test.rfr_credit('rfr_lena@example.test'), 'approved/10000');
 
-create temp table rfr_mine as select app.door(test.id('rfr_eric'), 'aal2', 'va_read', 'my_owner_leads', '{"_va": "sales"}') r;
+create temp table rfr_mine as select app.door(test.id('rfr_erin'), 'aal2', 'va_read', 'my_owner_leads', '{"_va": "sales"}') r;
 select test.eq('lead gen: My owner leads gives the cutoff and the wait', (select (r ->> 'from') || '/' || (r ->> 'wait_days') from rfr_mine), '2026-11-28/7');
 select test.eq('lead gen: each lead says whether it counts',
   (select string_agg((x ->> 'name') || '=' || (x ->> 'counts'), ',' order by x ->> 'name') from rfr_mine, jsonb_array_elements(r -> 'rows') x), 'Rfr Lena Owner=true,Rfr Moe Owner=true,Rfr Pete Owner=false');
 select test.eq('lead gen: the totals: $100 approved, $100 waiting for an Admin, none due later',
   (select (r #>> '{totals,earned_cents}') || '/' || (r #>> '{totals,waiting_cents}') || '/' || (r #>> '{totals,due_later_cents}') from rfr_mine), '10000/10000/0');
 select test.eq('lead gen: Admin reads the cutoff, the wait and the signing day',
-  (select (a ->> 'from') || '/' || (a ->> 'wait_days') || '/' || (select count(*) from jsonb_array_elements(a -> 'credits') x where x ->> 'signed_at' is not null and x ->> 'staff' = 'Rfr Eric')
+  (select (a ->> 'from') || '/' || (a ->> 'wait_days') || '/' || (select count(*) from jsonb_array_elements(a -> 'credits') x where x ->> 'signed_at' is not null and x ->> 'staff' = 'Rfr Erin')
      from (select app.door(test.id('rfr_admin'), 'aal2', 'admin_read', 'lead_generators', '{}') a) s), '2026-11-28/7/2');
 
 -- one credit a lead, ever: a voided credit is not made again when the lead changes
@@ -174,7 +174,7 @@ select test.eq('void: the credit made from Nov 28 for a counting referral stays 
   (select c.status from owner_reward_ledger g join owner_credits c on c.id = g.owner_credit_id where g.kind = 'refer_owner' and g.ref_key = test.id('owner:rfr_newa')::text), 'open');
 select test.eq('void: run again, nothing more', app.refer_owner_void_old(), 0);
 
--- a referrer who earns a commission on the cars (a referral share link, as Karan) earns no credit
+-- a referrer who earns a commission on the cars (a referral share link) earns no credit
 select test.mk_owner('rfr_karl', 'RFRKARL1');
 select test.mk_vehicle('rfr_karl_car', 'rfr_karl');
 select test.mk_owner('rfr_kref', 'RFRKREF1');

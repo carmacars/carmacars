@@ -135,7 +135,7 @@ select test.eq('vendor: the owner''s portal lists no vendor file', (select count
 -- the connector: preview then confirm, an expense already logged sorted to its owner
 create temp table ex5_ps as select id, api_access_enabled e, api_calls_per_minute n from program_settings;
 update program_settings set api_access_enabled = true, api_calls_per_minute = 600 where id is not null;
-select app.api_key_create(test.id('ex5_admin'), test.id('ex5_admin'), 'Mahad', array['admin:read', 'admin:write'], encode(sha256(convert_to('cc_live_ex5_key', 'UTF8')), 'hex'), 'cc_live_ex5_');
+select app.api_key_create(test.id('ex5_admin'), test.id('ex5_admin'), 'the co-owner', array['admin:read', 'admin:write'], encode(sha256(convert_to('cc_live_ex5_key', 'UTF8')), 'hex'), 'cc_live_ex5_');
 insert into company_expenses (id, expense_on, category, description, amount_cents, hst_cents, vehicle_id, paid_with, created_by)
 values (test.id('ex5_ce'), date '2026-12-01', 'maint_tires', 'Tire repair', 10000, 1300, test.id('vehicle:EX5B'), 'company', test.id('ex5_admin'));
 create function test.ex5k(p_tool text, a jsonb) returns jsonb language sql as $$ select app.api_call(encode(sha256(convert_to('cc_live_ex5_key', 'UTF8')), 'hex'), p_tool, a, 'test') $$;

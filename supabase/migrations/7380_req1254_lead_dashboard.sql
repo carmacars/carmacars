@@ -1,4 +1,4 @@
--- 7359 (REQ-1249 and REQ-1254, Dec 16 2026, Abbas): "I want to be able to look at game lead or game plays or whatever, not just for
+-- 7359 (REQ-1249 and REQ-1254, Dec 16 2026, the owner): "I want to be able to look at game lead or game plays or whatever, not just for
 -- 30 days, but also by the day, 7 days on a chart, 90 days, all time" and "I should also be able to see these stats for phone
 -- number boxes and for incomplete profiles and for referral codes and whatever else. It should just be a central lead
 -- dashboard area."

@@ -1,4 +1,4 @@
--- 7342 (REQ-1230, REQ-1231, REQ-1232; Abbas Dec 21 2026): the finance agent downloads the 407 statements and checks the ticket
+-- 7342 (REQ-1230, REQ-1231, REQ-1232; owner Dec 21 2026): the finance agent downloads the 407 statements and checks the ticket
 -- places by itself, and disputes a ticket no booking matches. Paying by the agent waits for hard limits in code (next train):
 -- the pay To dos stay with a person, who records the payment (record_ticket_paid on the connector, or Paid the authority).
 -- Live Dec 18 to 21: 33 renter 407 tolls waited for a copy of the statement, the sweep To do of Dec 18 was never done, and every

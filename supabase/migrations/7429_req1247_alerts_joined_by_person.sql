@@ -1,5 +1,5 @@
 -- 7429_req1247_alerts_joined_by_person.sql
--- REQ-1247 (Abbas Dec 16): "alerts should be combined by person". 7353 joined alerts about the same record only (one chat, one
+-- REQ-1247 (owner Dec 16): "alerts should be combined by person". 7353 joined alerts about the same record only (one chat, one
 -- lead), so a person who browsed, wrote in the chat and asked for a car was still three cards. Each alert of the feed now says
 -- who it is about in every way we know them: app.alert_who gives the marks of a visitor, a chat, an unfinished form, a lead, a
 -- booking (and its changes and extensions), a renter or a phone conversation. Two alerts that share a mark are one person

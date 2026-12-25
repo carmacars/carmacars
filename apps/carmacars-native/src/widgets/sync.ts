@@ -108,7 +108,7 @@ function useCallActivity() {
 }
 
 /** REQ-1123: false once the phone refused to keep the widget's data. A Live Activity would then have nothing to draw and show as
- *  an empty black box on the Lock Screen (Abbas Dec 23), so none is started and any standing one is ended. */
+ *  an empty black box on the Lock Screen (owner Dec 23), so none is started and any standing one is ended. */
 let drawable = true;
 async function hand(p: GlanceProps) {
   try {

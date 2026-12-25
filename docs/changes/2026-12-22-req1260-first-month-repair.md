@@ -11,5 +11,5 @@ No guide change: the pages, buttons and steps are the same, only the amounts are
 
 ## For admins
 - Money > Owner money > This run: the October insurance bills of cars that started in October show as paid by the first month paid up front.
-- [person 57]'s and [person 13]'s Dec 10 statements are rebuilt with their open invoices taken off, like the others.
+- Two owners' Dec 10 statements are rebuilt with their open invoices taken off, like the others.
 - A rebuilt statement brings an unpaid earlier payout forward once, never also as the balance carried.

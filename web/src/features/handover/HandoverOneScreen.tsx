@@ -70,7 +70,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
   // from the car's last check-out); the note carries where they came from
   const [reusedFrom, setReusedFrom] = useState('');
   const [reusing, startReuse] = useTransition();
-  // Abbas, Dec 4: look at the photos before they are reused, to be sure they can be
+  // the owner, Dec 4: look at the photos before they are reused, to be sure they can be
   const [prev, setPrev] = useState<{ items: PreviewItem[]; from: string; readings: string } | null>(null);
   const showPreview = () => startReuse(async () => {
     setMsg(null);

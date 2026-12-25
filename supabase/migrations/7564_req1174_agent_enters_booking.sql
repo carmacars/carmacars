@@ -1,4 +1,4 @@
--- 7564 (REQ-1174, Abbas Dec 15 2026: "every time there is a booking that has to be input, I don't know where to message to tell the
+-- 7564 (REQ-1174, owner Dec 15 2026: "every time there is a booking that has to be input, I don't know where to message to tell the
 -- agents to get it done"): he types one line in Tell an agent (7224) or on WhatsApp (7294), and the Sales agent enters the booking.
 -- No role could use add_rental before, so the agent could only hand it back.
 --   1. The words: "book ...", "enter a booking", "add a rental" from staff go to Sales, also when they name a deposit or a pickup.

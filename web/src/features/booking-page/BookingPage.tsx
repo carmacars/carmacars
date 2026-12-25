@@ -171,7 +171,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   const arranging = ARRANGING.includes(b.status) && can.offer;
   // the six sections (features/booking-sections); the old tab names open the section that holds them now
   const section = bookingSection(sp.tab);
-  // Mahad doc 2 edit 33: ?edit=1 opens the edit form, ?edit=extend opens it on the new return
+  // co-owner doc 2 edit 33: ?edit=1 opens the edit form, ?edit=extend opens it on the new return
   const editStart: 'edit' | 'extend' | null = sp.edit === 'extend' ? 'extend' : sp.edit === '1' ? 'edit' : null;
   // staff keep the overview's tools under the review while an offer is arranged (the Protection card, the e-Transfer line);
   // REQ-818: only the trip cards are left out there, since the summary at the top holds those facts
@@ -346,7 +346,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {can.handover && showReturned(b) && <ReturnedButton booking={b.id} number={b.booking_number} refresh={refresh} testId="returned-top" />}
         {b.renter?.id && <Link prefetch={false} className="btn btn--ghost btn--sm" href={can.admin ? `/admin/renters/${b.renter.id}` : `/staff/renters?id=${b.renter.id}`} data-testid="renter-profile-link">Renter profile</Link>}
         {b.renter && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=messages`} data-testid="email-renter-link">Email the renter</Link>}
-        {/* Mahad doc 2 edit 33: Edit, Extend and the deposit one tap from the top of a booking (the form shows the effect before saving) */}
+        {/* co-owner doc 2 edit 33: Edit, Extend and the deposit one tap from the top of a booking (the form shows the effect before saving) */}
         {(can.admin || can.extras) && notOwner && (['confirmed', 'on_rent', 'returned'].includes(b.status) || (can.admin && b.status === 'closed')) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=overview&edit=1#booking-edit`} data-testid="edit-top">Edit</Link>}
         {(can.admin || can.extras) && notOwner && ['confirmed', 'on_rent'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=overview&edit=extend#booking-edit`} data-testid="extend-top">Extend</Link>}
         {can.money && notOwner && ['pending_payment', 'confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=money#bm-deposit-h`} data-testid="deposit-top">Deposit</Link>}

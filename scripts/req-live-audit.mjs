@@ -18,6 +18,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { privateName } from '../web/tests/lint/private-names.mjs'
 import { fileURLToPath } from 'node:url'
 import { staleReqs, staleLine } from './req-asked.mjs'
 import { fleetCarSlug } from './req-live-car.mjs'
@@ -107,6 +108,12 @@ async function runCheck(line) {
     if (m[2] === 'lacks') return { ok: n === 0, detail: n === 0 ? null : `shown ${n} time(s) at 375 px` }
     if (m[2].startsWith('most')) return { ok: n <= Number(m[3]), detail: n <= Number(m[3]) ? null : `shown ${n} time(s) at 375 px, want at most ${m[3]}` }
     return { ok: n === Number(m[3]), detail: n === Number(m[3]) ? null : `shown ${n} time(s) at 375 px, want ${m[3]}` }
+  }
+  if ((m = line.match(/^page (\/\S*) names no owner$/))) {
+    const r = await fetchPage(m[1], false)
+    if (r.status !== 200) return { ok: false, detail: `${m[1]} answered ${r.status || r.error}` }
+    const ok = privateName(r.text) === null
+    return { ok, detail: ok ? null : "an owner's name is on the page" }
   }
   if ((m = line.match(/^page (\/\S*) (has|lacks|(?:count|most) (\d+)) "(.+)"$/))) {
     const p = await resolvePath(m[1]); if (!p) return { ok: false, detail: 'no car on /cars' }

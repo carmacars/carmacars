@@ -1,4 +1,4 @@
-// REQ-1123 (Abbas Dec 12 20:51Z: "make sure all iphone features are being tapped into", "And widgets and what not r being
+// REQ-1123 (owner Dec 12 20:51Z: "make sure all iphone features are being tapped into", "And widgets and what not r being
 // used"): what the app's home and lock screen widgets and the trip's Live Activity show, worded once on the server and read
 // by the app (apps/carmacars-native src/widgets). One card per kind of account the person has, most pressing first:
 // Admin (what needs you), staff (today's check-ins and check-outs), renter (the trip and its clock), owner (earned this
@@ -21,7 +21,7 @@ export interface GlanceWork { kind: 'job' | 'owner' | 'help' | 'late' | 'lead' |
 export interface GlanceView { at: string; cards: GlanceCard[]; /** a trip whose pickup or return is within a day, or any rental in progress until its return: the Live Activity */ trip: GlanceTrip | null; work: GlanceWork | null;
   /** what the home and lock screen widgets draw since 1.0.35 (older builds read `cards`) */ board?: GlanceBoard | null }
 
-/** REQ-1123 (Abbas Dec 24: "widgets r ugly and not showing useful enough data"): the widget as a small board. The server words
+/** REQ-1123 (owner Dec 24: "widgets r ugly and not showing useful enough data"): the widget as a small board. The server words
  *  and orders it, the phone only draws it, so what a widget shows changes with a website release, not with an app build. */
 export type GlanceTone = 'red' | 'amber' | 'green' | 'blue' | 'grey';
 export type GlanceIcon = 'need' | 'request' | 'car' | 'late' | 'money' | 'in' | 'out' | 'lead' | 'won' | 'clock';
@@ -181,7 +181,7 @@ function boardOf(g: GlanceInput, today: Row[]): GlanceBoard | null {
   return null;
 }
 
-/** REQ-1123 (Abbas, Dec 24: "There's still that black weird notification thing"): app builds before 1.0.32 cannot draw a Live
+/** REQ-1123 (owner, Dec 24: "There's still that black weird notification thing"): app builds before 1.0.32 cannot draw a Live
  *  Activity and leave an empty black box on the Lock Screen, and builds before 1.0.36 cannot take away one that iOS ended (it
  *  stays up to 4 hours more). They get none, and the one they left is ended the next time the
  *  app reads its glance. `app` is the app's header ("1.0.31 ios"). */
@@ -190,7 +190,7 @@ const before = (app: string | null, build: number[]) => {
   const n = (app ?? '').split(' ')[0]!.split('.').map(Number);
   return n.length === 3 && (build.map((x, i) => (n[i] ?? 0) - x).find((x) => x !== 0) ?? 0) < 0;
 };
-/** An Admin's card waits until Abbas has seen the black box gone from his phone (Dec 24, asked twice that day): then set this true. */
+/** An Admin's card waits until the owner has seen the black box gone from his phone (Dec 24, asked twice that day): then set this true. */
 const ADMIN_CARDS = false;
 export const glanceForApp = (v: GlanceView, app: string | null): GlanceView =>
   before(app, DRAWS_ACTIVITIES) || (!ADMIN_CARDS && v.board?.who === 'admin') ? { ...v, trip: null, work: null } : v;
@@ -202,7 +202,7 @@ const JOB: Record<string, string> = { handover: 'Check-in', delivery: 'Delivery'
   tracker_install: 'Tracker install', tracker_removal: 'Tracker removal', registry_run: 'Registry run', recovery: 'Recovery', other: 'Job' };
 
 /** The Live Activity for work (REQ-1191, REQ-1364): the one thing with a clock that needs this person now, most pressing first.
- *  Admin: a car late back or a handover within the hour, never all day (Abbas, Dec 24, about the black box). Staff: a lead they
+ *  Admin: a car late back or a handover within the hour, never all day (owner, Dec 24, about the black box). Staff: a lead they
  *  claimed and have not contacted, their own next job, the next check-in or check-out, then their shift. Renter: an incident
  *  report, an offer about to expire, a payment to finish. Owner: a car that is out and when it is back. */
 // Titles stay under 19 letters: a long clock beside them cut "Contact your renter lead" (Simulator, Dec 24).

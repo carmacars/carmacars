@@ -1,4 +1,4 @@
--- 7443 (REQ-1296, REQ-1080, REQ-1273; Abbas Dec 22 2026 02:54 UTC: "Please make sure that I never have to review this stuff
+-- 7443 (REQ-1296, REQ-1080, REQ-1273; owner Dec 22 2026 02:54 UTC: "Please make sure that I never have to review this stuff
 -- manually ever again."): a payout problem raised an urgent Admin To do, and nothing closed it when the payout was later sent,
 -- cancelled or replaced, so on Dec 24 the list still held To dos from Dec 13 to 20 about payouts that no longer exist.
 --   1. app.payout_todos_settle(), every 10 minutes: closes a payout_problem To do once its problem is over. It touches To dos

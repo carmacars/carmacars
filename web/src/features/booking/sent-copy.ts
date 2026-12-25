@@ -9,7 +9,7 @@ export const SENT = {
   enquiryMatch: 'The car you chose is an example of the cars we rent. We have a similar car for your dates; we’ll confirm it within 2 hours. Nothing is booked or charged.',
   enquiryLead: (t: SentTokens) => `The car you chose is an example of the cars we rent. A person at ${t.brand} is finding a similar real car for your dates. Nothing is booked or charged.`,
   instantNo: 'Sent as a request', instantNoBody: 'This car could not be booked instantly just now, so your booking came to us as a request. Nothing is charged: we reply with a pay link or an offer, by email and text.',
-  /** REQ-985 (Abbas Dec 11): a request becomes a real offer when the profile is complete; a verified profile books instantly */
+  /** REQ-985 (owner Dec 11): a request becomes a real offer when the profile is complete; a verified profile books instantly */
   turnOffer: 'Turn your request into an instant booking', turnOfferBody: ' Complete your profile and verify your ID. The moment it is complete, your request becomes an instant booking by itself if the car can be booked instantly, is still free and has the same price: we send you the offer to approve, sign and pay. Your profile page shows exactly what is missing.',
   turnOfferLink: 'See what is missing',
   licence: 'Optional: upload your driver’s licence now',

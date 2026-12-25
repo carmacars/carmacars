@@ -1,4 +1,4 @@
--- 7430 (REQ-1188, REQ-1182, Abbas Dec 15 2026: "I want to be the first result and the first suggestion from AI", "I want to
+-- 7430 (REQ-1188, REQ-1182, owner Dec 15 2026: "I want to be the first result and the first suggestion from AI", "I want to
 -- show up for every AI, not just ChatGPT"): the weekly AI answer check (7221) and the AI bot visits (7222) were only on
 -- Admin > Settings > Search, so the growth agent, which has no sign-in there, could not run the check and no week was recorded.
 --   1. ai_answers (connector, read): the share by week and engine, and each AI bot's visits of the last 7 days.

@@ -1,4 +1,4 @@
--- REQ-1083 (Abbas Dec 12 13:57Z): "A task relating to a callback or a message back of some sort should automatically be marked as handled if the customer is called back or messaged."
+-- REQ-1083 (owner Dec 12 13:57Z): "A task relating to a callback or a message back of some sort should automatically be marked as handled if the customer is called back or messaged."
 -- REQ-1082: booking To do's that only matter while the booking is live close when the booking is over.
 -- Restored (Dec 19, REQ-1223): 6662 was reverted from the live train on Dec 14 (b29a8f7e8). It wraps the newest app.dh_resolved_tasks (6535).
 -- Guarded: where 6662 had already been applied (app.dh_resolved_tasks_pre6662 exists) nothing changes.

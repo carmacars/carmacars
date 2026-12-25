@@ -11,7 +11,7 @@ test('REQ-199: a visitor and an investor searching "investor" reach the investor
   assert.ok(top('investor').includes('/investor'));
   assert.ok(top('investor portal').includes('/investor'));
 });
-test('REQ-199: a renter finds their account, an owner the owner portal, staff the staff sign-in', () => {
+test('REQ-199: a renter finds their account, an owner their portal, staff the staff sign-in', () => {
   assert.equal(top('my booking')[0], '/account');
   assert.ok(top('owner login').includes('/owner'));
   assert.ok(top('staff').includes('/staff'));

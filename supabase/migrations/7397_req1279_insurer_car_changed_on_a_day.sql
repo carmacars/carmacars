@@ -1,4 +1,4 @@
--- 7397 (REQ-1279, Abbas Dec 22 2026): an insurance replacement on which the renter changed cars part way. CC-10858: the
+-- 7397 (REQ-1279, owner Dec 22 2026): an insurance replacement on which the renter changed cars part way. CC-10858: the
 -- renter drove the fleet Outlander until Dec 15 and another owner's car from Dec 15, and the insurer is billed for the
 -- vehicle it authorized. 7261 could only say which one car the renter had since pickup, and Swap car (0020) stamps a swap
 -- as happening now, so a change made days ago could not be recorded and one owner was credited for both cars' days.

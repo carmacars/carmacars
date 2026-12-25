@@ -1,4 +1,4 @@
--- 7413 (REQ-1285, Abbas Dec 23 2026: "Make it a chauffeur booking. Those shouldn't need id. Fix that workflow and send
+-- 7413 (REQ-1285, owner Dec 23 2026: "Make it a chauffeur booking. Those shouldn't need id. Fix that workflow and send
 -- the card link asap"). SCHEMA_MARKER 7413.
 -- A chauffeur booking is a chauffeur request (0093): we drive, so nothing asks for a licence, ID or date of birth. It had
 -- no way to take a card. Now it is billed in one step: a price before HST becomes an invoice to the client (6461, the

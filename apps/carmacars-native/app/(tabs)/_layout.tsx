@@ -16,7 +16,7 @@ const WORK_HEAD = { headerStyle: { backgroundColor: color.black }, headerTintCol
 
 // One app for every role: the tabs are the parts this account holds (src/logic/roles.ts). A tab the account does not
 // hold has no button, but its screen stays reachable: Profile from More, Messages from Account. Never a null href:
-// Expo Router 58 treats it as a guarded screen and sends a push to it back home (Abbas Dec 13: "Account and settings"
+// Expo Router 58 treats it as a guarded screen and sends a push to it back home (owner Dec 13: "Account and settings"
 // went to the home page). The database refuses data the account does not hold anyway.
 const NO_BUTTON = { tabBarItemStyle: { display: 'none' as const }, tabBarButton: () => null };
 const GLYPH: Record<Tab, IconName> = { home: 'home', explore: 'car', trips: 'calendar', rewards: 'gift', money: 'wallet', ocars: 'car', field: 'check', inbox: 'mail', leads: 'phone', owner: 'wallet', investor: 'home', imodel: 'chart', idocs: 'list', iupdates: 'bell', more: 'menu', profile: 'user', todo: 'check', bookings: 'calendar', fleet: 'car', w1: 'check', w2: 'users', w3: 'list', w4: 'grid' };

@@ -1,4 +1,4 @@
--- 7533 (REQ-1084, Abbas Dec 12): "you should automatically be removing tickets and tools from deposits before you return the
+-- 7533 (REQ-1084, owner Dec 12): "you should automatically be removing tickets and tools from deposits before you return the
 -- deposit, if you're aware of a ticket and tool."
 -- What was already live by Dec 24: the hourly job (7296) charges matched tolls and tickets, with the admin fee and HST, to the
 -- deposit; app.settle_deposit takes what is billed first and refuses a release while a toll or ticket is still open.
