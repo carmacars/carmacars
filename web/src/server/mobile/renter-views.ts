@@ -15,7 +15,7 @@ import { showNeeds, stillNeededOf } from '@/features/portal/still-needed';
 import { depositOnly, signPayOf, signPayOpen, signPayWords } from '@/features/portal/sign-pay';
 import { mapLink, moneyParts, shortWhen, tripClock } from '@/features/portal/trip-model';
 import { carTitle, ourAddress, tripPhoto } from '@/features/portal/trip';
-import { placeText, priceLabel } from '@/features/portal/Blocks';
+import { chargesFirst, placeText, priceLabel } from '@/features/portal/Blocks';
 import { licenceState, renterMissing } from '@/features/portal/LicenceNotice';
 import { returnReportable, selfPickupOffered } from '@/features/returns/claim';
 import { STAGES, type Walk } from '@/features/walkthrough/model';
@@ -95,7 +95,7 @@ function trackOf(b: MyBooking, licMissing: boolean, details: DetailsView | null 
     todos: todos(b.booking_number, stillNeededOf(b), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, licMissing)), details };
 }
 export function priceOf(lines: Parameters<typeof priceLabel>[0][], hst: number, total: number, totalLabel: string, insurer: number | null | undefined, deposit: number | null): Price {
-  return { lines: lines.map((l) => ({ label: priceLabel(l), amount_cents: l.amount_cents })), hst_cents: hst, total_cents: total, total_label: totalLabel, insurer_cents: insurer || 0, deposit_cents: deposit };
+  return { lines: chargesFirst(lines).map((l) => ({ label: priceLabel(l), amount_cents: l.amount_cents })), hst_cents: hst, total_cents: total, total_label: totalLabel, insurer_cents: insurer || 0, deposit_cents: deposit };
 }
 
 // ---------------------------------------------------------------- Trips (src/app/account/page.tsx)

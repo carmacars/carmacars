@@ -276,7 +276,7 @@
   .adm-steps-line li { transform-origin: left; animation: adm-grow 300ms var(--ease) both; }
   .adm-wait.is-over .adm-wait__dot { animation: adm-blink 300ms var(--ease-in-out) 3; }
 }
-@keyframes adm-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes adm-rise { from { transform: translateY(8px); } }
 @keyframes adm-pop { from { opacity: 0; transform: translateY(6px) scale(0.985); } }
 @keyframes adm-grow { from { transform: scaleX(0.2); opacity: 0; } }
 @keyframes adm-blink { 50% { opacity: 0.15; } }
