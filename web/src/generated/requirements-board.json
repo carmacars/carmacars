@@ -12036,8 +12036,8 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:43, 21:01 and 21:07 UTC (Abbas)",
   "done_when": "a fresh install and an update both open with no lock screen, approving a payout asks for Face ID, and the picture round of every role shows no words over words, cut words or blank parts.",
-  "reason": "apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; migrations/7719_req1323_guides_plain_words.sql",
-  "test": "apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts"
+  "reason": "apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; migrations/7719_req1323_guides_plain_words.sql; web/src/lib/photo-now.ts; web/src/server/photo-now.ts; infra/vps/w...",
+  "test": "apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts; web/src/lib/car-fit.test.ts (REQ-1323)"
  },
  {
   "id": "REQ-1368",
