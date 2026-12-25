@@ -25,7 +25,7 @@ export default async function FieldCheckIn({ searchParams }: { searchParams: Pro
       </GetForm>}
       {all === null ? <p className="error" role="alert">The list did not load. <Link prefetch={false} className="link" href="/staff/field/check-in">Try again</Link>.</p>
         : rows.length === 0 ? <p className="small" data-testid="check-none">{q ? 'No check-in or check-out of yours matches that.' : 'Nothing to check in or out.'}</p>
-        : <ul className="fp-results" data-testid="check-list">{rows.map((r) => (
+        : <ul className="fp-results" data-testid="check-list">{/* order: late ones first, then by time */ /* cars: a field person's own jobs, searched by name, plate or number */ rows.map((r) => (
           <li key={r.id}><Link prefetch={false} href={`/staff/field/jobs/${r.id}`} data-testid={`check-${r.booking_number}`}>
             <b>{r.kind === 'pickup' ? 'Check-in' : 'Check-out'}{r.late ? ', late' : ''}: {r.renter ?? 'Renter'}</b>
             <span className="small">{when(r.at)} · {r.car}{r.plate ? `, ${r.plate}` : ''}. {r.booking_number}</span>
