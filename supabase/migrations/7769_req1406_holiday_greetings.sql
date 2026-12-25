@@ -84,7 +84,7 @@ insert into holiday_greetings (code, name, greeting, message, is_solemn, sort) v
 insert into holiday_greeting_dates (code, on_date)
 select v.code, d from (values
   ('new_year', '{2027-01-01,2028-01-01,2029-01-01,2030-01-01,2031-01-01,2032-01-01,2033-01-01,2034-01-01,2035-01-01,2036-01-01}'::date[]),
-  ('lunar_new_year', '{2027-02-07,2028-01-26,2029-02-13,2030-02-02,2031-01-23,2032-02-11,2033-01-31,2034-02-19,2035-02-08,2036-01-28}'::date[]),
+  ('lunar_new_year', '{2027-02-06,2028-01-26,2029-02-13,2030-02-03,2031-01-23,2032-02-11,2033-01-31,2034-02-19,2035-02-08,2036-01-28}'::date[]),
   ('valentines_day', '{2027-02-14,2028-02-14,2029-02-14,2030-02-14,2031-02-14,2032-02-14,2033-02-14,2034-02-14,2035-02-14,2036-02-14}'::date[]),
   ('family_day', '{2027-02-15,2028-02-21,2029-02-19,2030-02-18,2031-02-17,2032-02-16,2033-02-21,2034-02-20,2035-02-19,2036-02-18}'::date[]),
   ('ramadan', '{2027-02-08,2028-01-28,2029-01-16,2030-01-05,2030-12-26,2031-12-16,2032-12-04,2033-11-23,2034-11-12,2035-11-01,2036-10-21}'::date[]),
@@ -205,7 +205,7 @@ begin
   if not (select x.enabled from holiday_greeting_settings x) then return 'off'; end if;
   if v_time < s.notify_marketing_from or v_time >= s.notify_marketing_until then return 'outside the hours'; end if;
   select h.* into g from holiday_greeting_dates d join holiday_greetings h on h.code = d.code
-   where d.on_date = v_today and h.enabled order by h.sort limit 1;
+   where d.on_date = v_today and h.enabled order by h.is_solemn desc, h.sort limit 1; -- a day of remembrance always wins
   if g.code is null then return 'no holiday today'; end if;
   -- one greeting a day, and one a holiday (a day moved after its email went does not send again)
   if exists (select 1 from marketing_campaigns m where m.kind = 'greeting'
