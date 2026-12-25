@@ -28,20 +28,20 @@ select test.eq('visits: by the email (any case) and by the chat of the lead, not
 select test.mk_user('m1053cs', 'va', 'cs');
 select test.mk_renter('m1053a'); select test.mk_renter('m1053b');
 insert into messages (direction, channel, body, renter_id, status, occurred_at) values
-  ('inbound', 'email', 'a asks', test.id('renter:m1053a'), 'received', app.msg_epoch() + interval '1 second'),
-  ('outbound', 'email', 'we answer', test.id('renter:m1053a'), 'sent', app.msg_epoch() + interval '2 seconds'),
-  ('inbound', 'portal', 'a asks again', test.id('renter:m1053a'), 'received', app.msg_epoch() + interval '3 seconds'),
-  ('inbound', 'email', 'b asks', test.id('renter:m1053b'), 'received', app.msg_epoch() + interval '1 second'),
-  ('inbound', 'email', 'b asks again', test.id('renter:m1053b'), 'received', app.msg_epoch() + interval '2 seconds');
+  ('inbound', 'email', 'a asks', test.id('renter:m1053a'), 'received', app.msg_staff_epoch() + interval '1 second'),
+  ('outbound', 'email', 'we answer', test.id('renter:m1053a'), 'sent', app.msg_staff_epoch() + interval '2 seconds'),
+  ('inbound', 'portal', 'a asks again', test.id('renter:m1053a'), 'received', app.msg_staff_epoch() + interval '3 seconds'),
+  ('inbound', 'email', 'b asks', test.id('renter:m1053b'), 'received', app.msg_staff_epoch() + interval '1 second'),
+  ('inbound', 'email', 'b asks again', test.id('renter:m1053b'), 'received', app.msg_staff_epoch() + interval '2 seconds');
 select test.eq('list: unread counts only what came after our last reply; waiting from the first message after it',
-  (select string_agg(r.last_body || '=' || r.unread || ':' || coalesce(extract(epoch from r.waiting_since - app.msg_epoch())::text, '-'), ', ' order by r.last_body)
+  (select string_agg(r.last_body || '=' || r.unread || ':' || coalesce(extract(epoch from r.waiting_since - app.msg_staff_epoch())::text, '-'), ', ' order by r.last_body)
      from app.msg_list_rows(test.id('m1053cs')) r where r.convo in ('r:' || test.id('renter:m1053a'), 'r:' || test.id('renter:m1053b'))),
   'a asks again=1:3.000000, b asks again=2:1.000000');
 select test.eq('a Sales member does not list a renter who is not theirs',
   (select count(*) from app.msg_list_rows(test.mk_user('m1053sales', 'va', 'sales')) r where r.convo = 'r:' || test.id('renter:m1053a')), 0);
 create temp table m1053 as select (public.server_msg(test.id('m1053cs'), 'unread') ->> 'n')::int as n;
 insert into messages (direction, channel, body, owner_id, status, occurred_at)
-  values ('inbound', 'email', 'owner asks', test.mk_owner('m1053o'), 'received', app.msg_epoch() + interval '1 second');
+  values ('inbound', 'email', 'owner asks', test.mk_owner('m1053o'), 'received', app.msg_staff_epoch() + interval '1 second');
 select test.eq('badge: kept for 30 seconds (a new message shows at the next count)',
   (public.server_msg(test.id('m1053cs'), 'unread') ->> 'n')::int, (select n from m1053));
 select public.server_msg(test.id('m1053cs'), 'read', jsonb_build_object('key', 'r:' || test.id('renter:m1053a')));
@@ -56,7 +56,7 @@ select test.ok('badge: the read conversation no longer counts',
 select test.mk_user('n1372a', 'va', 'cs'); select test.mk_user('n1372b', 'va', 'cs');
 select test.mk_renter('n1372r');
 insert into messages (direction, channel, body, renter_id, status, occurred_at)
-  values ('inbound', 'email', 'n asks', test.id('renter:n1372r'), 'received', app.msg_epoch() + interval '1 second');
+  values ('inbound', 'email', 'n asks', test.id('renter:n1372r'), 'received', app.msg_staff_epoch() + interval '1 second');
 select test.eq('7636: unread for the second person before anyone opens it',
   (select r.unread from app.msg_list_rows(test.id('n1372b')) r where r.convo = 'r:' || test.id('renter:n1372r')), 1);
 select app.staff_alert('msg_handover', 'user', test.id('n1372b'), 'n1372', 'Handed to you', 'x',
@@ -70,6 +70,13 @@ select test.eq('7636: opened by one, unread for no one, still waiting',
   (select r.unread || ':' || (r.waiting_since is not null)::text from app.msg_list_rows(test.id('n1372b')) r where r.convo = 'r:' || test.id('renter:n1372r')), '0:true');
 select test.eq('7636: and its alert is read for the other person', app.server_alert_unread(test.id('n1372b')), 1);
 select test.eq('7636: opening the page an alert points at reads it', public.server_alert_seen(test.id('n1372b'), '/staff/leads/n1372?tab=x'), 0);
+select app.staff_alert('msg_handover', 'user', test.id('n1372b'), 'n1372rec', 'One record', 'x',
+  jsonb_build_object('assigned_to', test.id('n1372b'), 'path_staff', '/staff/leads?lead=n1372'));
+select app.staff_alert('msg_handover', 'user', test.id('n1372b'), 'n1372g', 'Team', 'x',
+  jsonb_build_object('assigned_to', test.id('n1372b'), 'path_staff', '/staff/messages?c=g:n1372'));
+select test.eq('7636: the list of a page does not read a record that was not opened', public.server_alert_seen(test.id('n1372b'), '/staff/leads'), 2);
+select test.eq('7636: a conversation key written as %3A is the same page', public.server_alert_seen(test.id('n1372b'), '/staff/messages?c=g%3An1372'), 1);
+select test.eq('7636: the record itself reads it', public.server_alert_seen(test.id('n1372b'), '/staff/leads?lead=n1372'), 0);
 insert into messages (direction, channel, body, renter_id, status, occurred_at)
   values ('inbound', 'email', 'n asks again', test.id('renter:n1372r'), 'received', clock_timestamp() + interval '1 second');
 select test.eq('7636: a new message counts again',
