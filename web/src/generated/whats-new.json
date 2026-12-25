@@ -1366,6 +1366,16 @@
      "The two investment options now say when returns start, the smallest amount, and that the profit share is not open yet."
     ]
    }
+  },
+  "u20261225": {
+   "date": "2026-12-25",
+   "seq": 0,
+   "summary": "What went live on December 25, 2026.",
+   "sections": {
+    "renters": [
+     "Coming back to the pay page after a first visit always gives a card form that opens."
+    ]
+   }
   }
  }
 }
