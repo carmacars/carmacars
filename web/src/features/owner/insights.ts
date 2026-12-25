@@ -143,9 +143,10 @@ export function carThisMonth(months: MonthStat[], vehicleId: string): MonthCar |
 }
 
 /** REQ-1061 (6740): every step the owner still has to do before a payout can be sent (sign each document, bank account,
- *  invoice option), shown wherever the payout or statement would show; empty for an owner with no car yet. */
+ *  invoice option), shown wherever the payout or statement would show; empty while every car is still being set
+ *  up (REQ-1374: no payout is near, and their next step is the one thing to read). */
 export function payoutWaitingOn(home: Pick<OwnerHome, 'payout_waiting_on' | 'vehicles'>): PayoutStep[] {
-  return home.vehicles.length > 0 ? home.payout_waiting_on ?? [] : [];
+  return home.vehicles.some((v) => v.status !== 'onboarding') ? home.payout_waiting_on ?? [] : [];
 }
 
 /** REQ-1301: when the owner is paid next, in one answer for home, Money, Admin and the app: an approved payout (it waits on the

@@ -4,6 +4,7 @@ import { rpc } from '@/lib/db/repo';
 import { jobAuthorized, turoGmailAuthorized } from '@/server/job-auth';
 import { parseMime, plainAddress } from '@/features/turo/email';
 import { robotEmail } from '@/features/auto-reply/faq';
+import { ownerEmailAnswer } from '@/server/owner-answer';
 import { receiveEtransferEmail } from '@/server/etransfer-email';
 
 // REQ-999 (6394): every email to the company's inboxes is kept on the site (inbound_emails), card and ID numbers taken out,
@@ -17,7 +18,8 @@ const SR = { role: 'service_role' as const };
 const displayName = (from: string) => { const n = /^\s*"?([^"<@]+?)"?\s*</.exec(from)?.[1]?.trim(); return n && n.length > 1 ? n.slice(0, 120) : ''; };
 
 export async function POST(req: Request) {
-  if (!(await jobAuthorized(req)) && !(await turoGmailAuthorized(req))) return new NextResponse('Forbidden', { status: 403 });
+  const job = await jobAuthorized(req);
+  if (!job && !(await turoGmailAuthorized(req))) return new NextResponse('Forbidden', { status: 403 });
   const raw = await req.text();
   if (!raw || raw.length > 3_000_000) return NextResponse.json({ ok: false, error: 'empty or too large' }, { status: 413 });
   const m = parseMime(raw);
@@ -28,5 +30,9 @@ export async function POST(req: Request) {
   const r = await rpc('server_inbound_email_store', { p: { message_id: ref, from, name: displayName(m.from), to: plainAddress(req.headers.get('x-envelope-to') ?? ''),
     subject: m.subject, body: m.text.slice(0, 20_000), received_at: m.date?.toISOString() ?? null,
     automated: etransfer !== null || robotEmail(m.headers, `${m.from} ${from}`) } as unknown as Json }, SR);
+  // REQ-1374: a reply to an owner email arrives here (owners@ is read in the company mailbox): answered when it is new, from today
+  // and from a person. What the router posts goes on to /api/inbound/ask, which answers it.
+  if (!job && etransfer === null && (r as { stored?: boolean } | null)?.stored && m.date && Date.now() - m.date.getTime() < 6 * 3_600_000 && !robotEmail(m.headers, `${m.from} ${from}`))
+    await ownerEmailAnswer(from, m.subject, m.text, ref, /\b(?:file)?name\*?\s*=/i.test(raw));
   return NextResponse.json({ ok: true, etransfer: etransfer !== null, result: r });
 }
