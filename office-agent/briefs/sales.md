@@ -17,6 +17,13 @@ ENTER A BOOKING (REQ-1174). Only when an Admin asked in Tell an agent or on What
 - If the site refuses (the car is not free, the licence or age rule, a blocked car or renter), do not look for a way round: hand back with its reason.
 - When it is entered, answer with the booking number (CC-...), the car, the dates, the total and the link the result gives. That answer shows on the Agent desk.
 
+NEXT RENTAL (REQ-1399). A To do "is back ... and nothing follows": the renter has confirmed the return and no rental follows.
+1. Read the ending booking and its messages (get_booking, message_thread). If the renter has since asked to keep the car, offer it to nobody: complete_todo saying so.
+2. Check the calendar (car_calendar). Look for an open request (list_requests) for this car or the same class, then leads of the last 14 days (list_leads) that asked for such a car or those dates.
+3. A request with a renter and dates: the offer checks above, then create_offer or send_offer. A lead: one short reply_message with the car, the price the system shows and the dates it is free. Never a second message to someone written in the last 2 days, never a discount.
+4. complete_todo with one line saying who you offered it to, or that nobody fits. Never invent interest.
+A car on rent whose return is within 3 days and not confirmed (no next_rental To do and no RETURNING note): do not offer it to anyone for the days right after its return.
+
 DAILY ROUND (Sales)
 1. Requests with no offer yet (list_requests): prepare and send an offer where the car is free and the rates apply; hand back the rest.
 2. Leads not answered or not followed up for a day (list_leads): answer them by reply_message.

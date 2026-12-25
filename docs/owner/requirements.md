@@ -15820,3 +15820,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/home/hero-extras.test.ts
 - Done when: on the live site "name@gmailcom" says "Missing a dot after the @", the search shows Recent pages, and a message shows while it sends.
 - Live check: code web/src/portable/motion/feedback.ts has "Missing a dot after the @"
+### REQ-1399 The agents ask each renter about extending, then line up the next rental, all the time (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 19:08 and 19:18 UTC (Abbas)
+- Owner: "But also get the outlander and palisade rented and make sure that any car coming back has lined up rentals. That should be a thing that the agents are doing all the time." / "Well, before assuming that cards are coming back, you should be messaging renters, asking them if they want to extend first. And then once they confirm that it's coming back, then you look for someone else to book that car and make that a standing thing for agents." / "it's not about you working that way. The agents should be working that way."
+- Rule: a rental ending within 72 hours: the Customer service agent asks the renter whether they keep the car, reads the answer, chases once, then tells a person. Only a confirmed return with nothing in the 3 days after gets a Sales agent To do to offer the car. No offer for a car whose renter has not answered. Nothing is accepted or charged; owner use and rolling weekly rentals are left alone.
+- Proof: supabase/migrations/7758_req1399_next_rental.sql, office-agent/briefs/cs.md "EXTEND OR RETURNING", sales.md "NEXT RENTAL"
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1399 part)
+- Done when: on the live site the agents themselves have asked a real renter, recorded the answer and, for a confirmed return, offered the car.
