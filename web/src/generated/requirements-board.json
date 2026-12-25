@@ -12073,10 +12073,10 @@
   "id": "REQ-1357",
   "title": "Missed calls and voicemails get a reply that fits, by code first, then AI, then a person (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:47 UTC (Abbas)",
   "done_when": "a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.",
-  "reason": "migrations/7573_req1357_missed_call_replies.sql; migrations/7574_req1357_silent_calls.sql; migrations/7575_req1357_silent_calls_todo.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts"
  },
  {
@@ -12086,7 +12086,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:47 UTC (Abbas), REQ-1357's \"then prompted to a human if needed\"",
   "done_when": "a missed call from a renter with a pickup that day alerts a person at the next five-minute run.",
-  "reason": "migrations/7573_req1357_missed_call_replies.sql",
+  "reason": "Live since Dec 25 2026; not yet seen on the live site with a renter whose pickup is that day. migrations/7573_req1357_missed_call_replies.sql",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
  },
  {
