@@ -13930,6 +13930,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; supabase/migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)
 - Done when: on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.
+- Live check: sql select 'zz_canary_must_fail' <> '' and false
+- Live check: sql select 'zz_fn_there' <> '' and to_regprocedure('app.staff_payee_statements_open(uuid)') is not null
+- Live check: sql select 'zz_leaver_exists' <> '' and exists (select 1 from field_pay_lines l join users u on u.id=l.staff_id where l.status='paid' and l.paid_at > now()-interval '1 year' and u.status <> 'active')
+- Live check: sql select 'zz_leaver_keeps_statements' <> '' and (select bool_and(app.staff_payee_only(l.staff_id)) from field_pay_lines l join users u on u.id=l.staff_id where l.status='paid' and l.paid_at > now()-interval '1 year' and u.status <> 'active')
+- Live check: sql select 'zz_leaver_statements_open' <> '' and (select bool_and(app.staff_payee_statements_open(l.staff_id)) from field_pay_lines l join users u on u.id=l.staff_id where l.status='paid' and l.paid_at > now()-interval '1 year' and u.status <> 'active')
+- Live check: sql select 'zz_active_not_payee_only' <> '' and not exists (select 1 from field_pay_lines l join users u on u.id=l.staff_id where u.status='active' and app.staff_payee_only(l.staff_id))
 - Live check: sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))
 
 ### REQ-1272 Staff pay goes out with no manual review, for everyone who is owed (Dec 22 2026)
