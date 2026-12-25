@@ -21,3 +21,8 @@ admin: signed in
 17:46:40 admin 3/12 /s?path=%2Fadmin%2Fmessages
   FAIL admin /s?path=%2Fadmin%2Fmessages: the page behind a conversation is not read again
 17:48:01 admin 4/12 /s?path=%2Fadmin%2Fsettings
+17:49:58 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+17:50:50 admin 6/12 /bookings
+17:51:44 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
+17:53:25 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+17:54:44 admin 9/12 /fleet
