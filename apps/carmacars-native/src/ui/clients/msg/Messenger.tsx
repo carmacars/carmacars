@@ -12,6 +12,7 @@ import { createAudioPlayer, RecordingPresets, requestRecordingPermissionsAsync, 
 import { useApp } from '@/app-state';
 import { Msg } from '@/shared';
 import { takePhoto, photoProblem } from '@/native';
+import { pickPhotos } from '../common/pick';
 import { color, font, radius, space, type, TOUCH } from '@/theme';
 import { Button, Check, Chip, Field, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { useLayout } from '@/ui/layout';
@@ -238,12 +239,21 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
     } catch (e) { onErr(words(e, 'Not sent')); }
     setBusy(false);
   };
-  const attach = async (file: { uri: string; name: string; type: string }) => {
+  // several go one after another, the typed words with the last one
+  const attach = async (file: { uri: string; name: string; type: string }, last = true) => {
     setBusy(true); onErr('');
-    try { const r = await m.upload(side, side === 'staff' ? convo : '', file); setBusy(false); await send(text, r.id); }
+    try { const r = await m.upload(side, side === 'staff' ? convo : '', file); setBusy(false); await send(last ? text : '', r.id); }
     catch (e) { onErr(words(e, 'Not sent')); setBusy(false); }
   };
-  const photo = async (library: boolean) => { const r = await takePhoto({ library }); if (r.ok) await attach(r.shot); else { const why = photoProblem(r); if (why) onErr(why); } };
+  const photo = async (library: boolean) => {
+    if (library) {
+      const r = await pickPhotos({ many: true });
+      if (!r.ok) { if (r.text) onErr(r.text); return; }
+      for (const f of r.files) await attach({ uri: f.uri, name: f.name, type: f.type }, f === r.files[r.files.length - 1]);
+      return;
+    }
+    const r = await takePhoto({ library }); if (r.ok) await attach(r.shot); else { const why = photoProblem(r); if (why) onErr(why); }
+  };
   const pdf = async () => {
     const r = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], copyToCacheDirectory: true, multiple: false }).catch(() => null);
     const a = r && !r.canceled ? r.assets[0] : null;
