@@ -8,6 +8,8 @@
 --      app.set_assessed_line keeps the rules for every caller: km and fuel charged by hand are not charged again by
 --      themselves, and a closed booking gets no new or higher one (2815). app.booking_km_driven is unknown when the car was
 --      changed during the rental and a reading of the change is missing (it compared the odometers of two cars).
+--      Fuel is not compared between two cars. On a reviewed, billed or old return a new charge is Finance's: the To do says
+--      what the readings come to and what is already charged, and km or fuel never add up to more than the readings.
 --   2. The one screen, on a pickup or return already recorded, adds the photos and fills the empty readings.
 --   3. booking_readings_set: an Admin, Fleet or Finance corrects or adds them, on the photo report and by the connector tool
 --      correct_readings.
@@ -54,54 +56,202 @@ language sql stable security definer set search_path = public, app, pg_temp as $
    where b.id = p_booking
 $$;
 
--- a km or fuel charge a person added by its name (its key is not the automatic one)
-create function app.reading_charge_by_hand(p_booking uuid, p_key text) returns boolean
-language sql stable security definer set search_path = public, app, pg_temp as $$
-  select exists (select 1 from booking_line_items li where li.booking_id = p_booking and li.voided_at is null and li.charged_to_renter and li.amount_cents > 0
-                   and coalesce(li.assessment_key, '') not in ('mileage_overage', 'fuel', 'recharging', 'fuel_service_fee')
-                   and (case p_key when 'mileage_overage' then li.charge_type = 'mileage_overage'
-                                   when 'fuel_service_fee' then li.charge_type in ('fuel', 'recharging', 'fuel_service_fee')
-                                   else li.charge_type in ('fuel', 'recharging') end))
+-- one rule for km and for fuel: the charges on a booking never add up to more than its readings come to, unless a person says so
+-- with a note that starts with "In addition" (that charge is on top and is counted nowhere here). A pump price Finance enters is the
+-- real cost: it may be more than the estimate, until the readings are corrected down
+create function app.reading_codes(p_key text) returns text[]
+language sql immutable set search_path = public, app, pg_temp as $$
+  select case when p_key = 'mileage_overage' then array['mileage_overage'] when p_key in ('fuel', 'recharging', 'fuel_service_fee') then array['fuel', 'recharging', 'fuel_service_fee'] end
 $$;
+-- p_hand: only the charges a person added by their name (their key is not the automatic one)
+create function app.reading_charged(p_booking uuid, p_key text, p_hand boolean default false) returns bigint
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select coalesce(sum(li.amount_cents), 0)::bigint from booking_line_items li
+   where li.booking_id = p_booking and li.voided_at is null and li.charged_to_renter and li.charge_type = any (app.reading_codes(p_key))
+     and coalesce(li.supporting_refs ->> 'note', '') !~* '^in addition'
+     and (not p_hand or coalesce(li.assessment_key, '') not in ('mileage_overage', 'fuel', 'recharging', 'fuel_service_fee'))
+$$;
+
+-- readings entered on a return older than the days the job bills by itself: a person decides on any new charge
+create function app.return_old(p_booking uuid) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select coalesce(b.checked_in_at, b.return_at) < now() - make_interval(days => (app.settings()).deposit_auto_max_age_days) from bookings b where b.id = p_booking
+$$;
+create function app.readings_late(p_booking uuid) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select app.return_old(b.id)
+     and (exists (select 1 from booking_events e where e.booking_id = b.id and (e.details ->> 'readings' = 'true' or e.details ? 'after_trip'))
+       -- photos and readings added later to a pickup or return recorded without them
+       or exists (select 1 from condition_reports c where c.booking_id = b.id and c.kind in ('pickup', 'return') and c.recorded_now is not null and c.completed_at is not null))
+    from bookings b where b.id = p_booking
+$$;
+
+-- fuel is compared on one car: a car changed on the trip has two tanks, so nothing is worked out by itself
+select pg_temp.patch_fn('app.fuel_shortfall(uuid)'::regprocedure,
+$o$  v_prepaid := app.booking_has_prepaid_fuel(p_booking);$o$,
+$n$  if app.car_changed_on_trip(p_booking) > 0 then v_short := null; end if;
+  v_prepaid := app.booking_has_prepaid_fuel(p_booking);$n$);
+select pg_temp.patch_fn('app.fuel_shortfall(uuid)'::regprocedure,
+$o$    'working', case when v_short is null then$o$,
+$n$    'working', case when app.car_changed_on_trip(p_booking) > 0 then 'The car was changed on the trip: compare the fuel of each car.' when v_short is null then$n$);
+
+-- what a person decided: added by hand, or an automatic charge an Admin changed or Finance priced from the pump or a receipt
+create function app.reading_priced(p_booking uuid, p_key text) returns bigint
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select app.reading_charged(p_booking, p_key, true) + coalesce(sum(li.amount_cents), 0)::bigint from booking_line_items li
+   where li.booking_id = p_booking and li.voided_at is null and li.charged_to_renter and li.assessment_key = any (app.reading_codes(p_key))
+     and (li.override_by is not null or coalesce(li.supporting_refs ->> 'receipt_document_id', li.supporting_refs ->> 'pump_cost_cents') is not null)
+$$;
+
+create function app.reading_owed(p_booking uuid, p_key text) returns bigint
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select case when p_key = 'mileage_overage'
+              then public.calc_mileage_overage(0, greatest(coalesce(app.booking_km_driven(b.id), 0), 0), b.km_allowance_total, b.overage_cents_per_km)::bigint
+              else coalesce((app.fuel_shortfall(b.id) ->> 'total_cents')::bigint, 0) end
+    from bookings b where b.id = p_booking
+$$;
+
+-- both readings are in, so what they come to is known
+create function app.reading_known(p_booking uuid, p_key text) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select case when p_key = 'mileage_overage' then app.booking_km_driven(b.id) is not null
+              else b.fuel_out_pct is not null and b.fuel_in_pct is not null and app.car_changed_on_trip(b.id) = 0 end
+    from bookings b where b.id = p_booking
+$$;
+
+-- what the readings come to and is not on the booking (or is there and is too much), in words for the To do; null when nothing is missing
+create function app.readings_owed(p_booking uuid) returns text
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+declare
+  b bookings;
+  v_changed boolean := app.car_changed_on_trip(p_booking) > 0;
+  v_owed bigint;
+  v_on bigint;
+  v_out text[] := '{}';
+  v_key text;
+begin
+  select * into b from bookings where id = p_booking;
+  if b.id is null or b.status::text <> 'returned' or b.booking_type::text = 'owner' then return null; end if;
+  foreach v_key in array array['mileage_overage', 'fuel'] loop
+    -- waived, or a person set the price: that decision stands
+    continue when exists (select 1 from check_in_waivers w where w.booking_id = p_booking and w.assessment_key = any (app.reading_codes(v_key)))
+      or exists (select 1 from booking_line_items li where li.booking_id = p_booking and li.charge_type = any (app.reading_codes(v_key))
+                   and coalesce(li.supporting_refs ->> 'note', '') !~* '^in addition'
+                   and ((li.voided_at is not null and li.void_reason like 'Waived by an Admin%')
+                     or (li.voided_at is null and (li.override_by is not null or coalesce(li.supporting_refs ->> 'receipt_document_id', li.supporting_refs ->> 'pump_cost_cents') is not null))));
+    v_owed := app.reading_owed(p_booking, v_key);
+    v_on := app.reading_charged(p_booking, v_key);
+    if v_owed > v_on then
+      v_out := v_out || format('%s: the readings come to %s, %s is already on the booking, so %s is not charged.',
+                               case v_key when 'mileage_overage' then 'Kilometres' else 'Fuel' end, app.fmt_money(v_owed), app.fmt_money(v_on), app.fmt_money(v_owed - v_on));
+    elsif v_on > v_owed and app.reading_known(p_booking, v_key) and app.reading_charged(p_booking, v_key, true) > 0 then
+      v_out := v_out || format('%s: %s was added by hand and the readings come to only %s. Lower it or waive it; once it is billed, refund the difference and close this.',
+                               case v_key when 'mileage_overage' then 'Kilometres' else 'Fuel' end, app.fmt_money(v_on), app.fmt_money(v_owed));
+    elsif v_changed and v_on = 0 and v_key = 'mileage_overage' and app.booking_km_driven(p_booking) is null and b.odometer_out_km is not null and b.odometer_in_km is not null then
+      v_out := v_out || 'Kilometres: the car was changed on the trip and a reading of the change is missing, so none were charged.'::text;
+    elsif v_changed and v_on = 0 and v_key = 'fuel' and b.fuel_in_pct < b.fuel_out_pct and not app.booking_has_prepaid_fuel(p_booking) then
+      v_out := v_out || 'Fuel: the car was changed on the trip, so none was charged. Compare the fuel of each car.'::text;
+    end if;
+  end loop;
+  return nullif(array_to_string(v_out, ' '), '');
+end $$;
+
+-- the To do for Finance follows the booking: its words change with the charges, and it closes when nothing is missing.
+-- p_raise: 'yes', 'once' (not again after a person closed it) or 'no' (only an open one is kept right)
+create function app.readings_owed_todo(p_booking uuid, p_raise text) returns boolean
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare
+  b bookings;
+  v_owed text := app.readings_owed(p_booking);
+  v_text text;
+begin
+  if v_owed is null then
+    update tasks set status = 'done', completed_at = now(), completion_note = 'Nothing is left to charge for the readings.'
+     where dedupe_key = 'readings_review:' || p_booking and status in ('open', 'in_progress', 'waiting');
+    return false;
+  end if;
+  select * into b from bookings where id = p_booking;
+  v_text := left(concat_ws(' ', v_owed,
+    case when exists (select 1 from condition_reports c where c.booking_id = p_booking and c.kind = 'return' and c.reviewed_by is not null) then 'A person already reviewed this return.'
+         when app.readings_late(p_booking) then 'The return is old, so nothing new is billed by itself.' end,
+    'If the renter owes a part that is not charged, add it (Fees on the booking). When it is right as it is, close this.'), 2000);
+  update tasks set detail = v_text where dedupe_key = 'readings_review:' || p_booking and status in ('open', 'in_progress', 'waiting');
+  if found then return true; end if;
+  if p_raise = 'no' or (p_raise = 'once' and exists (select 1 from tasks where dedupe_key = 'readings_review:' || p_booking and status <> 'cancelled')) then return false; end if;
+  perform app.raise_task(p_type => 'recover_charge_review', p_title => left(format('Booking %s: check the km and fuel charge', b.booking_number), 200), p_detail => v_text,
+      p_booking => b.id, p_renter => b.renter_id, p_dedupe => 'readings_review:' || b.id);
+  return true;
+end $$;
+create function app.readings_todo_follow() returns trigger
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  if exists (select 1 from tasks where dedupe_key = 'readings_review:' || new.booking_id and status in ('open', 'in_progress', 'waiting')) then
+    perform app.readings_owed_todo(new.booking_id, 'no');
+  end if;
+  return null;
+end $$;
+create trigger readings_todo_follow after insert or update of amount_cents, voided_at, override_by on booking_line_items
+  for each row when (new.charge_type in ('mileage_overage', 'fuel', 'recharging', 'fuel_service_fee')) execute function app.readings_todo_follow();
 
 select pg_temp.patch_fn('app.set_assessed_line(uuid, text, text, numeric, bigint, bigint, text, jsonb, uuid, uuid, uuid)'::regprocedure,
 $o$  if coalesce(p_amount_cents, 0) = 0 then$o$,
-$n$  -- 7630 (REQ-1219): km and fuel from the readings
+$n$  -- 7630 (REQ-1219): km and fuel from the readings. By itself: with no person, or while damage is billed (app.bill_damage)
+  if p_key in ('mileage_overage', 'fuel', 'recharging', 'fuel_service_fee') then
+    -- a pump price or receipt a person entered is not replaced by the estimate
+    if coalesce(p_amount_cents, 0) > 0 and (p_by is null or current_setting('app.readings_by_itself', true) = 'on') and coalesce(li.supporting_refs ->> 'receipt_document_id', li.supporting_refs ->> 'pump_cost_cents') is not null then return li.id; end if;
+    -- added by hand and then waived by an Admin: the one worked out by itself does not come back
+    if li.id is null and exists (select 1 from booking_line_items w where w.booking_id = p_booking and w.charge_type = any (app.reading_codes(p_key)) and w.assessment_key like 'fee:%'
+                                   and w.voided_at is not null and w.void_reason like 'Waived by an Admin%' and coalesce(w.supporting_refs ->> 'note', '') !~* '^in addition') then return null; end if;
+  end if;
   if p_key in ('mileage_overage', 'fuel', 'recharging', 'fuel_service_fee') and coalesce(p_amount_cents, 0) > 0 then
-    if app.reading_charge_by_hand(p_booking, p_key) then p_amount_cents := 0;
-    elsif p_by is null and p_amount_cents > coalesce(li.amount_cents, 0) and (select status::text from bookings where id = p_booking) = 'closed' then return li.id;
-    -- a person reviewed the return: a new charge is theirs to add (booking_readings_write raises the To do)
-    elsif p_by is null and li.id is null and exists (select 1 from condition_reports c where c.booking_id = p_booking and c.kind = 'return' and c.reviewed_by is not null) then return null;
+    if app.reading_charged(p_booking, p_key, true) > 0 then
+      -- charged by hand: the one worked out by itself stays only when both together are what the readings come to
+      if li.id is not null and app.reading_charged(p_booking, p_key) <= app.reading_owed(p_booking, p_key) then return li.id; end if;
+      p_amount_cents := 0;
+    elsif (p_by is null or current_setting('app.readings_by_itself', true) = 'on') and p_amount_cents > coalesce(li.amount_cents, 0) then
+      if (select status::text from bookings where id = p_booking) = 'closed' or app.readings_late(p_booking)
+         or (current_setting('app.readings_by_itself', true) = 'on' and app.return_old(p_booking)) then return li.id; end if;
+      -- a person reviewed the return: a new charge is theirs to add (booking_readings_write raises the To do)
+      if li.id is null and exists (select 1 from condition_reports c where c.booking_id = p_booking and c.kind = 'return' and c.reviewed_by is not null) then return null; end if;
     end if;
   end if;
-  -- km or fuel added by hand takes the place of the one worked out by itself that is not billed yet
-  if p_key like 'fee:%' and p_charge_type in ('mileage_overage', 'fuel', 'recharging', 'fuel_service_fee') and coalesce(p_amount_cents, 0) > 0 then
+  -- km or fuel added by hand after the return: it joins what is there while both are within the readings; else it takes the place
+  -- of the one worked out by itself that is not billed yet; what is billed or added by hand already is not charged a second time
+  if p_key like 'fee:%' and p_charge_type in ('mileage_overage', 'fuel', 'recharging', 'fuel_service_fee') and coalesce(p_amount_cents, 0) > 0
+     and coalesce(p_refs ->> 'note', '') !~* '^in addition' and (select status::text from bookings where id = p_booking) in ('returned', 'closed')
+     and app.reading_charged(p_booking, p_charge_type) + p_amount_cents > app.reading_owed(p_booking, p_charge_type) then
     update booking_line_items a set voided_at = now(), voided_by = p_by, void_reason = 'charged by hand instead'
-     where a.booking_id = p_booking and a.voided_at is null and a.statement_id is null
-       and (a.assessment_key = p_charge_type or (p_charge_type in ('fuel', 'recharging') and a.assessment_key in ('fuel', 'recharging', 'fuel_service_fee')));
+     where a.booking_id = p_booking and a.voided_at is null and a.statement_id is null and a.assessment_key = any (app.reading_codes(p_charge_type));
+    if (app.reading_charged(p_booking, p_charge_type) > 0 or app.reading_known(p_booking, p_charge_type))
+       and app.reading_charged(p_booking, p_charge_type) + p_amount_cents > app.reading_owed(p_booking, p_charge_type) then
+      raise exception '%: % is already on this booking and %. To charge more on top, start the note with "In addition"', f.label, app.fmt_money(app.reading_charged(p_booking, p_charge_type)),
+        case when app.reading_known(p_booking, p_charge_type) then 'the readings come to ' || app.fmt_money(app.reading_owed(p_booking, p_charge_type)) else 'its readings are not in yet' end using errcode = '23514';
+    end if;
   end if;
   if coalesce(p_amount_cents, 0) = 0 then$n$);
 
--- damage billed on a closed booking: only the damage is worked out, not km or fuel entered since
-select pg_temp.patch_fn('app.assess_check_in(uuid, jsonb, uuid)'::regprocedure,
-$o$  if b.booking_type <> 'owner' or app.owner_use_bill_on() then
-    -- ---- mileage overage$o$,
-$n$  if (b.booking_type <> 'owner' or app.owner_use_bill_on()) and not coalesce((f ->> 'damage_only')::boolean, false) then
-    -- ---- mileage overage$n$);
+-- damage billed later works the return out again: km and fuel follow the rules of a charge made by itself, not of the Admin who bills the damage
 select pg_temp.patch_fn('app.bill_damage(uuid, uuid, timestamptz, text)'::regprocedure,
-$o$app.assess_check_in(b.id, '{}'::jsonb, p_admin)$o$, $n$app.assess_check_in(b.id, jsonb_build_object('damage_only', b.status::text = 'closed'), p_admin)$n$);
+$o$    perform app.assess_check_in(b.id, '{}'::jsonb, p_admin);$o$,
+$n$    perform set_config('app.readings_by_itself', 'on', true);
+    perform app.assess_check_in(b.id, '{}'::jsonb, p_admin);
+    perform set_config('app.readings_by_itself', '', true);$n$);
 
--- both odometers in, the car changed on the trip and a reading of the change missing: no km charge, so Finance is told
-select pg_temp.patch_fn('app.return_auto_charges(uuid)'::regprocedure,
-$o$  return app.return_auto_charges_pre2815(p_booking);$o$,
-$n$  if app.car_changed_on_trip(p_booking) > 0 and app.booking_km_driven(p_booking) is null then
-    perform app.raise_task(p_type => 'recover_charge_review',
-        p_title => left(format('Booking %s: the car was changed on the trip, check the km charge', b.booking_number), 200),
-        p_detail => 'A reading of the change is missing, so no kilometres were charged. Bill what is owed (Money, Charge after the rental) or close this.',
-        p_booking => b.id, p_renter => b.renter_id, p_dedupe => 'readings_review:' || b.id)
-      from bookings b where b.id = p_booking and b.status::text = 'returned' and b.booking_type::text <> 'owner' and b.odometer_out_km is not null and b.odometer_in_km is not null;
-  end if;
-  return app.return_auto_charges_pre2815(p_booking);$n$);
+-- a return undone: Finance's To do about its charges goes with it
+select pg_temp.patch_fn('app.booking_undo_return(uuid, jsonb)'::regprocedure, $o$   where booking_id = b.id and task_type = 'api_prepared_money' and status in ('open', 'in_progress', 'waiting')
+     and title ilike '%deposit release%';$o$, $n$   where booking_id = b.id and status in ('open', 'in_progress', 'waiting')
+     and ((task_type = 'api_prepared_money' and title ilike '%deposit release%') or dedupe_key = 'readings_review:' || b.id);$n$);
+
+-- what the job did not charge by itself (a car changed on the trip, km a person added before the return) is told to Finance, once
+alter function app.return_auto_charges_pre2815(uuid) rename to return_auto_charges_pre7630;
+create function app.return_auto_charges_pre2815(p_booking uuid) returns jsonb
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare v jsonb := app.return_auto_charges_pre7630(p_booking);
+begin
+  if v is not null then perform app.readings_owed_todo(p_booking, 'once'); end if;
+  return v;
+end $$;
+select pg_temp.copy_grants('app.return_auto_charges_pre2815(uuid)'::regprocedure, 'app.return_auto_charges_pre7630(uuid)'::regprocedure);
 
 -- the km and fuel charges of a returned booking from its readings, as app.assess_check_in works them out; the other findings
 -- (late, cleaning, keys, damage) are not touched. A pump price Finance entered stays. p_new false: no charge that is not there yet
@@ -156,7 +306,11 @@ declare
   v_changed boolean;
   v_driven integer;
   v_person boolean;
-  v_why text;
+  v_old boolean;
+  v_keys constant text[] := array['mileage_overage', 'fuel'];
+  v_known boolean[];
+  v_was bigint[];
+  v_owner boolean;
 begin
   select * into b from bookings where id = p_booking for update;
   n := b;
@@ -181,12 +335,17 @@ begin
   end if;
   if n.odometer_out_km not between 0 and 2000000 or n.odometer_in_km not between 0 and 2000000 then raise exception 'Check the odometer reading' using errcode = '22023'; end if;
   if n.fuel_out_pct not between 0 and 100 or n.fuel_in_pct not between 0 and 100 then raise exception 'The fuel level is 0 to 100%%' using errcode = '22023'; end if;
-  if exists (select 1 from booking_line_items li where li.booking_id = b.id and li.voided_at is null and li.statement_id is not null
-               and ((li.assessment_key = 'mileage_overage' and (n.odometer_out_km, n.odometer_in_km) is distinct from (b.odometer_out_km, b.odometer_in_km))
-                 or (li.assessment_key in ('fuel', 'recharging', 'fuel_service_fee') and (n.fuel_out_pct, n.fuel_in_pct) is distinct from (b.fuel_out_pct, b.fuel_in_pct)))) then
-    raise exception 'Booking % was already billed from these readings: an Admin corrects the bill first', b.booking_number using errcode = '23514';
+  if exists (select 1 from booking_line_items li where li.booking_id = b.id and li.voided_at is null and li.statement_id is not null and li.amount_cents > 0
+               and coalesce(li.supporting_refs ->> 'note', '') !~* '^in addition'
+               and ((li.charge_type = 'mileage_overage' and (li.assessment_key = 'mileage_overage' or (b.odometer_out_km is not null and b.odometer_in_km is not null))
+                       and (n.odometer_out_km, n.odometer_in_km) is distinct from (b.odometer_out_km, b.odometer_in_km))
+                 or (li.charge_type in ('fuel', 'recharging', 'fuel_service_fee') and (li.assessment_key in ('fuel', 'recharging', 'fuel_service_fee') or (b.fuel_out_pct is not null and b.fuel_in_pct is not null))
+                       and (n.fuel_out_pct, n.fuel_in_pct) is distinct from (b.fuel_out_pct, b.fuel_in_pct)))) then
+    raise exception 'Booking % was already billed from these readings, so they stay. If the renter paid too much, refund the difference', b.booking_number using errcode = '23514';
   end if;
 
+  v_known := array[app.reading_known(b.id, 'mileage_overage'), app.reading_known(b.id, 'fuel')];
+  v_was := array[app.reading_owed(b.id, 'mileage_overage'), app.reading_owed(b.id, 'fuel')];
   update bookings set odometer_out_km = n.odometer_out_km, odometer_in_km = n.odometer_in_km, fuel_out_pct = n.fuel_out_pct, fuel_in_pct = n.fuel_in_pct where id = b.id;
   -- the job bills these with nobody looking: a mistyped digit is stopped here (a car changed on the trip has two odometers)
   v_changed := app.car_changed_on_trip(b.id) > 0;
@@ -211,41 +370,41 @@ begin
   update vehicles set odometer_km = case when v_changed then n.odometer_in_km else greatest(n.odometer_out_km, n.odometer_in_km) end
    where id = b.vehicle_id and coalesce(odometer_km, 0) < case when v_changed then n.odometer_in_km else greatest(n.odometer_out_km, n.odometer_in_km) end;
 
-  if b.status::text = 'closed' then
-    perform app.assess_readings(b.id, false);  -- a line waiting there goes down with the readings, never up (set_assessed_line)
-    v_note := 'The booking is closed: nothing is charged for it.';
-  elsif b.status::text = 'returned' then
-    -- a person who reviewed the return, or priced km or fuel, decides on a new charge; a line already there follows the readings
-    v_person := exists (select 1 from condition_reports c where c.booking_id = b.id and c.kind = 'return' and c.reviewed_by is not null);
-    perform app.assess_readings(b.id, coalesce((app.settings()).booking_return_auto_charges, true) and not v_person);
-    v_why := case
-      when v_changed and n.odometer_out_km is not null and n.odometer_in_km is not null and v_driven is null then 'The car was changed on the trip and a reading of the change is missing, so no kilometres were charged'
-      when v_person then 'A person already reviewed this return, so no new charge was added by itself'
-      when app.reading_charge_by_hand(b.id, 'mileage_overage') or app.reading_charge_by_hand(b.id, 'fuel_service_fee')
-        or exists (select 1 from booking_line_items li where li.booking_id = b.id and li.voided_at is null and li.assessment_key = 'fuel'
-                     and (li.override_by is not null or coalesce(li.supporting_refs ->> 'receipt_document_id', li.supporting_refs ->> 'pump_cost_cents') is not null)) then 'A person already charged km or fuel, so that price stands'
-      when coalesce(b.checked_in_at, b.return_at) < now() - interval '90 days' then 'The return is more than 90 days old, so the job does not bill it' end;
-    if v_why is not null then
-      perform app.raise_task(p_type => 'recover_charge_review',
-          p_title => left(format('Booking %s: readings added, check the km and fuel charge', b.booking_number), 200),
-          p_detail => format('%s km driven, %s km included, fuel %s to %s. %s. Bill what is owed (Money, Charge after the rental) or close this.',
-                             coalesce(v_driven::text, 'Unknown'), b.km_allowance_total, coalesce(n.fuel_out_pct || '%', 'unknown'), coalesce(n.fuel_in_pct || '%', 'unknown'), v_why),
-          p_booking => b.id, p_renter => b.renter_id, p_dedupe => 'readings_review:' || b.id);
-      v_note := v_why || '. Finance has a To do.';
-    elsif coalesce(b.checked_in_at, b.return_at) < now() - make_interval(days => (app.settings()).deposit_auto_max_age_days) then
-      v_note := format('The return is more than %s days old: Finance gets a To do to bill or waive any charge.', (app.settings()).deposit_auto_max_age_days);
-    else
-      v_note := 'The hourly job bills any charge a day after the return.';
-    end if;
-  end if;
-  select jsonb_agg(jsonb_build_object('charge', li.charge_type, 'amount_cents', li.amount_cents, 'hst_cents', li.hst_cents) order by li.charge_type) into v_charges
-    from booking_line_items li where li.booking_id = b.id and li.voided_at is null and li.statement_id is null
-     and li.assessment_key in ('mileage_overage', 'fuel', 'recharging', 'fuel_service_fee');
   perform app.log_booking_event(b.id, 'adjusted', b.status::text, b.status::text, null,
     left(format('Readings: odometer %s to %s km, fuel %s to %s (before: %s to %s km, %s to %s): %s',
            coalesce(n.odometer_out_km::text, '?'), coalesce(n.odometer_in_km::text, '?'), coalesce(n.fuel_out_pct || '%', '?'), coalesce(n.fuel_in_pct || '%', '?'),
            coalesce(b.odometer_out_km::text, '?'), coalesce(b.odometer_in_km::text, '?'), coalesce(b.fuel_out_pct || '%', '?'), coalesce(b.fuel_in_pct || '%', '?'), p_reason), 1000),
     p_by, 'staff', jsonb_build_object('readings', true));
+  v_owner := b.booking_type::text = 'owner' and not app.owner_use_bill_on();
+  v_old := app.return_old(b.id);
+  if b.status::text = 'closed' and not v_owner then
+    perform app.assess_readings(b.id, false);  -- a line waiting there goes down with the readings, never up (set_assessed_line)
+    v_note := 'The booking is closed: nothing is charged for it.';
+  elsif b.status::text = 'returned' and not v_owner then
+    -- a person who reviewed the return, or an old return: a person decides on a new charge. A line already there follows the
+    -- readings (on an old return only down: another charge, such as a toll, would bill it with nobody looking)
+    v_person := exists (select 1 from condition_reports c where c.booking_id = b.id and c.kind = 'return' and c.reviewed_by is not null);
+    perform app.assess_readings(b.id, coalesce((app.settings()).booking_return_auto_charges, true) and not v_person and not v_old);
+    if coalesce((app.settings()).booking_return_auto_charges, true)
+       and app.readings_owed_todo(b.id, 'yes') then
+      v_note := app.readings_owed(b.id) || ' Finance has a To do.';
+    elsif exists (select 1 from booking_line_items li where li.booking_id = b.id and li.voided_at is null and li.statement_id is null and li.amount_cents > 0
+                    and li.assessment_key in ('mileage_overage', 'fuel', 'recharging', 'fuel_service_fee')) then
+      v_note := case when v_old then 'The return is old: Finance bills or waives what is on the booking.' else 'The hourly job bills the charge a day after the return.' end;
+    else
+      v_note := 'Nothing new is charged for these readings.';
+    end if;
+  end if;
+  -- a charge a person added or priced from the old readings is not left too high by the correction (with the refuelling fee beside it)
+  for i in 1..2 loop
+    if v_known[i] and app.reading_owed(b.id, v_keys[i]) < v_was[i] and app.reading_priced(b.id, v_keys[i]) > 0 and app.reading_charged(b.id, v_keys[i]) > app.reading_owed(b.id, v_keys[i]) then
+      raise exception '% of % was set by a person on booking % and these readings come to %: lower or waive that charge first', case i when 1 then 'A km charge' else 'A fuel charge' end,
+        app.fmt_money(app.reading_charged(b.id, v_keys[i])), b.booking_number, app.fmt_money(app.reading_owed(b.id, v_keys[i])) using errcode = '23514';
+    end if;
+  end loop;
+  select jsonb_agg(jsonb_build_object('charge', li.charge_type, 'amount_cents', li.amount_cents, 'hst_cents', li.hst_cents) order by li.charge_type) into v_charges
+    from booking_line_items li where li.booking_id = b.id and li.voided_at is null and li.statement_id is null
+     and li.assessment_key in ('mileage_overage', 'fuel', 'recharging', 'fuel_service_fee');
   return jsonb_build_object('changed', true, 'odometer_out_km', n.odometer_out_km, 'odometer_in_km', n.odometer_in_km, 'fuel_out_pct', n.fuel_out_pct, 'fuel_in_pct', n.fuel_in_pct,
     'km_driven', v_driven, 'km_included', b.km_allowance_total, 'charges', coalesce(v_charges, '[]'::jsonb), 'note', v_note);
 end $$;
@@ -336,9 +495,9 @@ language sql immutable set search_path = public, app, pg_temp as $$
 $$;
 select pg_temp.copy_grants('app.api_action(text)'::regprocedure, 'app.api_action_pre7630(text)'::regprocedure);
 
-revoke all on function app.car_changed_on_trip(uuid), app.reading_charge_by_hand(uuid, text), app.assess_readings(uuid, boolean), app.booking_readings_write(uuid, jsonb, uuid, text, boolean), app.booking_readings_set(uuid, jsonb),
+revoke all on function app.car_changed_on_trip(uuid), app.reading_codes(text), app.reading_charged(uuid, text, boolean), app.reading_owed(uuid, text), app.reading_priced(uuid, text), app.return_old(uuid), app.reading_known(uuid, text), app.readings_late(uuid), app.readings_owed(uuid), app.readings_owed_todo(uuid, text), app.readings_todo_follow(), app.return_auto_charges_pre7630(uuid), app.assess_readings(uuid, boolean), app.booking_readings_write(uuid, jsonb, uuid, text, boolean), app.booking_readings_set(uuid, jsonb),
   app.api_action_pre7630(text) from public, anon, authenticated;
-grant execute on function app.car_changed_on_trip(uuid), app.reading_charge_by_hand(uuid, text), app.assess_readings(uuid, boolean), app.booking_readings_write(uuid, jsonb, uuid, text, boolean), app.booking_readings_set(uuid, jsonb),
+grant execute on function app.car_changed_on_trip(uuid), app.reading_codes(text), app.reading_charged(uuid, text, boolean), app.reading_owed(uuid, text), app.reading_priced(uuid, text), app.return_old(uuid), app.reading_known(uuid, text), app.readings_late(uuid), app.readings_owed(uuid), app.readings_owed_todo(uuid, text), app.readings_todo_follow(), app.return_auto_charges_pre7630(uuid), app.assess_readings(uuid, boolean), app.booking_readings_write(uuid, jsonb, uuid, text, boolean), app.booking_readings_set(uuid, jsonb),
   app.api_action_pre7630(text) to service_role;
 
 -- GUIDES 7630 START
