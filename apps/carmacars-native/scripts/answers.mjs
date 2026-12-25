@@ -43,6 +43,7 @@ export function record({ dir, up, port, web }) {
     const body = await bodyOf(req); const token = req.headers.authorization?.replace(/^Bearer /, '');
     const { host, connection, 'content-length': _n, 'accept-encoding': _e, ...headers } = req.headers;
     // the answers are for the iPhone app, though a browser asks
+    for (const k of Object.keys(headers)) if (/^(origin|referer|sec-)/.test(k)) delete headers[k];
     if (headers['x-carmacars-app']) headers['x-carmacars-app'] = headers['x-carmacars-app'].replace('android', 'ios');
     let r; try { r = await fetch(up + req.url, { method: req.method, headers, body: body.length ? body : undefined, redirect: 'manual' });
       // a photo real-photos.mjs gave a sample car: the public one
