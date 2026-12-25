@@ -15683,7 +15683,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)
 - Test: web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block)
 - Done when: on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.
-- Live check: sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder') and not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')
+- Live check: sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder')
+- Live check: sql select not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')
+- Live check: sql select not exists (select 1 from listing_jobs where kind = 'plate_auto' and status in ('queued', 'running') and created_at < now() - interval '6 hours')
+- Live check: sql select exists (select 1 from vehicle_photos where created_at > '2026-12-25 16:30+00' and original_path like 'partners/%')
 
 ### REQ-1370 Every photo upload takes many at once and sends in the background (Dec 25 2026)
 - Status: in progress
