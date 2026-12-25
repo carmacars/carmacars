@@ -1,8 +1,8 @@
--- REQ-1359: the settings a program reads say "set" or "not set" for a key or an account number, never the value.
+-- REQ-1359: the settings a program reads say "set" or "not set" for a key, an account number or a licence number, never the value.
 -- Admin > Settings shows and changes them as before; the connector's set_setting already refuses these keys.
 create or replace function app.setting_value_hidden(p_key text) returns boolean
 language sql immutable set search_path = app, pg_temp as $$
-  select coalesce(p_key, '') ~* '(^|_)(token|secret|password|passwd|credentials?|private_key|api_key|signing_key|access_key|account_number|transit_number|institution_number)$'
+  select coalesce(p_key, '') ~* '(^|_)(token|secret|password|passwd|credentials?|private_key|api_key|signing_key|access_key|account_number|transit_number|institution_number|licence_number)$'
 $$;
 
 -- the same answer with those values replaced, at every depth (a section may hold rows, a row may hold an object)

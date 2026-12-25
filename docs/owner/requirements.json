@@ -19859,7 +19859,7 @@
     "status": "in progress",
     "asked": "Dec 24 2026 21:07 UTC (Abbas)",
     "owner_quote": "\"they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working\"",
-    "rule": "settings read by a program say set or not set for a key or an account number.",
+    "rule": "settings read by a program say set or not set for a key, an account number or a licence number.",
     "done_when": "a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.",
     "proof": "scripts/deploy/web-vps-remote.sh caddyfile_sync; supabase/migrations/7595_req1359_database_permissions.sql, web/src/server/sign-in-ip.ts twoStepPaused, web/src/features/handover/angles.ts reportPhotoKey (live in 4z89); supabase/migrations/7660_req1359_settings_reads.sql, waiting for its deploy",
     "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; supabase/tests/99_hotfix_card_off.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts",

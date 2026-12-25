@@ -147,6 +147,8 @@ create temp table cof_gs as select app.api_call(test.cof_h('cc_live_cof_full'), 
   app.api_call(test.cof_h('cc_live_cof_full'), 'get_settings', '{"section":"program_rows"}'::jsonb, 'test') r, app.api_call(test.cof_h('cc_live_cof_full'), 'get_settings', '{"section":"staff"}'::jsonb, 'test') st;
 select test.eq('get_settings: a saved key is "set", an empty account number "not set", a plain setting its value',
   (select (v #>> '{result,program,auto_reply_meta_verify_token}') || '/' || (v #>> '{result,program,cc_pay_account_number}') || '/' || (v #>> '{result,program,timezone}') from cof_gs), 'set/not set/America/Toronto');
+select test.eq('a licence number is hidden the same way inside a row', app.settings_without_values('{"staff":[{"profile":{"licence_number":"MADE-UP","home_postal_code":"M6P"}}]}'::jsonb)::text,
+  '{"staff": [{"profile": {"licence_number": "set", "home_postal_code": "M6P"}}]}');
 select test.ok('get_settings: no section holds the saved key, though the Settings page still does',
   (select position(s.auto_reply_meta_verify_token in v::text || r::text || st::text) = 0 and position(s.auto_reply_meta_verify_token in app.admin_settings()::text) > 0 from cof_gs, app.settings() s));
 update program_settings p set api_access_enabled = s.e, api_calls_per_minute = s.n from cof_ps s where s.id = p.id;
