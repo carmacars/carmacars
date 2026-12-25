@@ -24,6 +24,7 @@ begin
   return null;
 end $$;
 revoke all on function app.push_owner_changed() from public, anon, authenticated;
+grant execute on function app.push_owner_changed() to service_role;
 drop trigger if exists push_subscriptions_owner_changed on push_subscriptions;
 create trigger push_subscriptions_owner_changed after update of user_id on push_subscriptions
   for each row when (new.user_id is distinct from old.user_id) execute function app.push_owner_changed();
