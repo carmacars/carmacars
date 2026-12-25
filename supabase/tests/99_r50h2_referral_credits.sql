@@ -296,6 +296,7 @@ select test.eq('reminders: another car at the same step sends nothing more', (se
 update owner_pipeline set remind_since = pg_temp.rfr_at(11) where vehicle_id = test.id('vehicle:rfr_step_car2');
 select test.eq('reminders: a car whose step began after that set gets its own', concat_ws('/', app.owner_step_remind(test.id('vehicle:rfr_step_car2'), pg_temp.rfr_at(12)), app.owner_step_remind(test.id('vehicle:rfr_step_car2'), pg_temp.rfr_at(22)),
   app.owner_step_remind(test.id('vehicle:rfr_step_car2'), pg_temp.rfr_at(23)), app.owner_step_remind(test.id('vehicle:rfr_step_car2'), pg_temp.rfr_at(25))), 'not due/sent/not due/sent');
+delete from tasks where vehicle_id = test.id('vehicle:rfr_step_car2');
 delete from owner_pipeline where vehicle_id = test.id('vehicle:rfr_step_car2');
 delete from vehicle_onboardings where vehicle_id = test.id('vehicle:rfr_step_car2');
 delete from vehicles where id = test.id('vehicle:rfr_step_car2');
