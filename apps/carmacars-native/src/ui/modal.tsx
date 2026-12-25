@@ -1,7 +1,11 @@
-import { createContext, useContext, useEffect, useRef, type ComponentProps, type MutableRefObject, type Ref } from 'react';
+import { createContext, useContext, useEffect, useRef, type ComponentProps, type MutableRefObject, type ReactNode, type Ref } from 'react';
 import { Modal as NativeModal, Platform, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { IsFocusedContext } from 'expo-router/build/react-navigation/core/useIsFocused';
+import { useApp } from '@/app-state';
 import { color } from '@/theme';
-import { useRail } from '@/ui/layout';
+import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { railOf } from '@/logic/rail';
+import { RailCtx, useRail } from '@/ui/layout';
 import { BigTitleCtx, HeadOff, InPage } from '@/ui/head';
 
 // REQ-1323 (Abbas, Dec 24: "when reading through a message in the app, it seems to like close out the thing when you scroll
@@ -25,11 +29,34 @@ export function usePullHold(on: boolean) {
 
 /** Every sheet and dialog of the app: React Native's Modal, with the page behind it held still (check-app.mjs asks for it). */
 export function Modal(p: ComponentProps<typeof NativeModal>) {
-  usePullHold(p.visible !== false);
-  // the iPhone Duo's side strip stays free here too; the phone places a page sheet beside it by itself
-  const rail = useRail();
-  const beside = rail && (Platform.OS === 'web' || p.presentationStyle !== 'pageSheet') ? { [rail.side === 'left' ? 'paddingLeft' : 'paddingRight']: rail.width, ...(p.transparent ? null : { backgroundColor: color.black }) } : null;
-  return <NativeModal {...p}><PullHold.Provider value={null}><InPage.Provider value={true}><HeadOff.Provider value={true}><BigTitleCtx.Provider value={null}><View style={[{ flex: 1 }, beside]} pointerEvents="box-none">{p.children}</View></BigTitleCtx.Provider></HeadOff.Provider></InPage.Provider></PullHold.Provider></NativeModal>;
+  // a dialog lies over the whole phone: an alert that opened another page showed nothing, and the lock stood under it. It
+  // waits while its page is covered or the app is locked
+  const here = useContext(IsFocusedContext) !== false; const { locked, preview } = useApp();
+  const shut = locked && !(preview?.kind === 'public' && preview.locked); // looking at cars while locked is not behind the lock
+  const visible = p.visible !== false && here && !shut;
+  usePullHold(visible);
+  // the phone places a page sheet beside the iPhone Duo's side strip by itself
+  const whole = Platform.OS === 'web' || p.presentationStyle !== 'pageSheet';
+  return <NativeModal {...p} visible={visible}><PullHold.Provider value={null}><InPage.Provider value={true}><HeadOff.Provider value={true}><BigTitleCtx.Provider value={null}>{whole ? <Beside clear={!!p.transparent}>{p.children}</Beside> : <View style={{ flex: 1 }} pointerEvents="box-none">{p.children}</View>}</BigTitleCtx.Provider></HeadOff.Provider></InPage.Provider></PullHold.Provider></NativeModal>;
+}
+/** The iPhone Duo's side strip stays free over the whole screen too. The edges are asked for in the dialog itself: the page
+ *  under it is off the screen, so it does not hear that the phone was folded or opened (Dec 25: a conversation open while
+ *  the phone was folded lay under the clock). */
+function Beside({ clear, children }: { clear: boolean; children: ReactNode }) {
+  const rail = useRail(); const i = useSafeAreaInsets(); const f = useSafeAreaFrame();
+  const strip = rail ? { [rail.side]: rail.width } : null;
+  const start = useRef({ insets: { ...i, ...strip }, frame: { ...f, width: f.width + (rail?.width ?? 0) } }).current;
+  const inner = <Edges clear={clear}>{children}</Edges>;
+  // no other phone changes its edges under an open dialog
+  const duo = useRef(Platform.OS === 'ios' && !!rail).current;
+  return duo ? <SafeAreaProvider initialMetrics={start} style={{ flex: 1 }} pointerEvents="box-none">{inner}</SafeAreaProvider>
+    : <SafeAreaInsetsContext.Provider value={{ ...i, ...strip }}>{inner}</SafeAreaInsetsContext.Provider>;
+}
+function Edges({ clear, children }: { clear: boolean; children: ReactNode }) {
+  const i = useSafeAreaInsets();
+  const rail = Platform.OS === 'android' ? null : railOf(i);
+  const beside = rail ? { [rail.side === 'left' ? 'paddingLeft' : 'paddingRight']: rail.width, ...(clear ? null : { backgroundColor: color.black }) } : null;
+  return <SafeAreaInsetsContext.Provider value={rail ? { ...i, [rail.side]: 0 } : i}><RailCtx.Provider value={rail}><View style={[{ flex: 1 }, beside]} pointerEvents="box-none">{children}</View></RailCtx.Provider></SafeAreaInsetsContext.Provider>;
 }
 
 /** A list that scrolls in a box inside a page: the page pulls down only when this list is at its own top. */

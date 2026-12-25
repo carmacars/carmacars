@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Modal } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AtEdges } from '@/ui/safe';
 import { useWindow } from '@/ui/layout';
 import * as Haptics from 'expo-haptics';
 import { usePortalAct } from '@/api/portal';
@@ -177,10 +178,10 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
   return (
     <Modal visible transparent={problem} animationType={reduce ? 'none' : 'slide'} onRequestClose={problem || st.phase === 'dialing' ? dismiss : canMin ? () => setMinimized(true) : () => undefined} statusBarTranslucent>
       <View style={problem ? s.problemBack : { flex: 1, backgroundColor: dark ? color.stage : color.white }}>
-        <View accessibilityViewIsModal accessibilityLabel="Phone" testID="voice-dock"
-          style={problem ? [s.problem, { paddingBottom: insets.bottom + space.xl }] : { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center', paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.lg, paddingHorizontal: space.lg }}>
+        <AtEdges>{(at) => (<View accessibilityViewIsModal accessibilityLabel="Phone" testID="voice-dock"
+          style={problem ? [s.problem, { paddingBottom: at.bottom + space.xl }] : { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center', paddingTop: at.top + space.sm, paddingBottom: at.bottom + space.lg, paddingHorizontal: space.lg }}>
           {problem ? body : <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 20 }} keyboardShouldPersistTaps="handled">{body}</ScrollView>}
-        </View>
+        </View>)}</AtEdges>
       </View>
     </Modal>
   );
