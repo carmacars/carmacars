@@ -24,3 +24,29 @@ PID   COMMAND         %CPU MEM
 123   mds             0.0  31M 
 351   ControlCenter   0.0  28M 
 355   Finder          0.0  27M 
+Fri Dec 25 09:50:56 UTC 2026
+ 9:50  up 9 mins, 1 user, load averages: 353.78 286.51 154.17
+Load Avg: 416.41, 305.07, 163.90 
+CPU usage: 83.39% user, 16.60% sys, 0.0% idle 
+SharedLibs: 251M resident, 69M data, 58M linkedit.
+MemRegions: 84686 total, 792M resident, 231M private, 540M shared.
+PhysMem: 7080M used (1975M wired, 1407M compressor), 77M unused.
+VM: 376T vsize, 57G framework vsize, 0(0) swapins, 0(0) swapouts.
+Networks: packets: 1177590/1631M in, 48436/8591K out.
+Disks: 445126/13G read, 198022/6539M written.
+
+PID   COMMAND         %CPU MEM 
+581   mediaanalysisd  0.0  210M
+1780  SimRenderServer 0.0  165M
+1786  SimMetalHost    0.0  136M
+1068  Runner.Worker   0.0  97M 
+1056  Runner.Listener 0.0  78M 
+1799  SpringBoard     0.0  77M 
+164   WindowServer    0.0  66M 
+386   Siri AI         0.0  61M 
+1788  SimMetalHost    0.0  57M 
+1729  diskimagesiod   0.0  48M 
+537   sirittsd        0.0  32M 
+250   syspolicyd      0.0  31M 
+123   mds             0.0  31M 
+351   ControlCenter   0.0  28M 
