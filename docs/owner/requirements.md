@@ -13149,6 +13149,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Dec 24 2026 (Abbas, card "Make the Apple Wallet certificate from here?": "Yes, make it and store it"): apps-native.yml platform wallet-cert makes the key, has Apple sign it through the App Store Connect API (scripts/deploy/wallet-cert.mjs) and keeps the five values in the vault. The server's settings file no longer drops a certificate of several lines (scripts/deploy/web-vps.sh). Guides: 7551.
 - Proof: web/src/server/wallet-kinds.ts, web/src/features/wallet/pkpass.ts, web/src/server/wallet.ts (walletReady), web/src/app/api/wallet/pass/[token]/route.ts
 - Test: web/src/features/wallet/pkpass.test.ts, web/src/lib/deploy-scripts.test.ts (a key of several lines reaches the server)
+- Live check: page /api/wallet/apple/v1/devices/livecheck/registrations/pass.ca.carmacars.booking status 204
+- Dec 25 2026: live in 4z90 (Dec 24 22:19 Toronto): Apple Wallet is on, the check above answers 204 (404 before). Left: the owner adds a pass on his iPhone and sees it change.
 - Live check: owner (device) once the certificate is on the server, add each pass on an iPhone and see it change
 
 ### REQ-1180 Sign-in, view, rewards, referrals, widgets and Wallet for tracker-only customers
@@ -14231,6 +14233,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Open: the Admin card is held back (ADMIN_CARDS in model.ts) until Abbas has seen the black box gone on app 1.0.36 or newer; then set it true, and add the line back to the Admin guide chapter and the change note.
 - Proof: web/src/features/glance/model.ts (workOf); web/src/server/live-activity-push.ts; web/src/lib/push/fcm.ts (sendFcmLive); web/src/lib/moved-paths.ts; supabase/migrations/7583_req1364_live_cards_and_alert_pages.sql; scripts/check-notification-map.mjs
 - Test: web/src/features/glance/model.test.ts; web/src/lib/push/fcm.test.ts; web/src/lib/redirects.test.ts; supabase/tests/99_req351_wallet.sql (REQ-1364); supabase/tests/99_req707_quo_webhook_alert.sql (REQ-1364)
+- Dec 25 2026: the website part is live in 4z90. Left: app 1.0.38, then the first card sent to a real phone, and the Admin card.
 - Done when: on the live site the job that updates the cards reports a card sent through Firebase, and a tap on every alert opens a page in the app for the renter, owner, staff, field and Admin.
 
 ### REQ-1324 The phone lists every insurance company to call and opens its active claims (Dec 24 2026)

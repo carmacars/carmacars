@@ -17816,6 +17816,7 @@
     "proof": "web/src/server/wallet-kinds.ts, web/src/features/wallet/pkpass.ts, web/src/server/wallet.ts (walletReady), web/src/app/api/wallet/pass/[token]/route.ts",
     "test": "web/src/features/wallet/pkpass.test.ts, web/src/lib/deploy-scripts.test.ts (a key of several lines reaches the server)",
     "live_checks": [
+      "page /api/wallet/apple/v1/devices/livecheck/registrations/pass.ca.carmacars.booking status 204",
       "owner (device) once the certificate is on the server, add each pass on an iPhone and see it change"
     ]
   },
