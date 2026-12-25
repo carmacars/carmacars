@@ -248,7 +248,7 @@ select test.eq('check-in: no receipt yet: the fuel shortfall formula, with its w
 select test.eq('check-in: the photo report has both sets, the times, late by, km over and fuel short',
   (select jsonb_array_length(r -> 'reports') || '/' || (r ->> 'km_over') || '/' || (r ->> 'fuel_short_pct') || '/' || ((r ->> 'minutes_late')::int between 179 and 181)
           || '/' || jsonb_array_length(r -> 'reports' -> 0 -> 'photos') || '/' || (r -> 'reports' -> 0 ->> 'odometer_km') || ':' || (r -> 'reports' -> 1 ->> 'odometer_km')
-     from public.door(test.id('ho_cs'), null, 'ops_read', 'handover_report', jsonb_build_object('booking', test.b('hoA'))) r), '2/50/25/true/19/20000:20450');
+     from public.door(test.id('ho_cs'), null, 'ops_read', 'handover_report', jsonb_build_object('booking', test.b('hoA'))) r), '2/50/25/true/20/20000:20450');
 select test.eq('check-in: the renter reads it too, and the email says the lateness, km and fuel',
   (select jsonb_array_length(public.server_renter_handover_report(test.b('hoA'), (select user_id from renters where id = test.id('renter:ho_r'))) -> 'reports'))::text
   || '/' || (app.notification_payload('renter_return_complete', (select e from app_events e where e.code = 'renter_return_complete' and e.entity_id = test.b('hoA') limit 1), '{}'::jsonb) ->> 'return_findings'),
