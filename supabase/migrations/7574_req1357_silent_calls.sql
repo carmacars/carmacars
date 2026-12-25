@@ -10,6 +10,12 @@ language sql stable security definer set search_path = public, app, pg_temp as $
       and not exists (select 1 from jsonb_array_elements(a.transcript) e where e ->> 'who' is distinct from 'them') end, false)
 $$;
 
+-- what the caller said on such a call: read by the same rules as a voicemail (an insurer, a sales machine, "don't call me")
+create function app.call_words(a phone_activity) returns text
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select case when app.call_nobody_spoke(a) then (select nullif(btrim(string_agg(e ->> 'text', ' ' order by n)), '') from jsonb_array_elements(a.transcript) with ordinality x(e, n)) end
+$$;
+
 create or replace function app.missed_call_person_since(p_thread uuid, p_from timestamptz) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select exists (select 1 from phone_activity x where x.thread_id = p_thread and x.started_at > p_from
@@ -32,15 +38,23 @@ end $$;
 create trigger silent_call_queue after insert or update of transcript on phone_activity for each row when (new.kind = 'call' and new.transcript is not null)
   execute function app.silent_call_queue();
 
--- it counts as a try: three in two hours reach a person at once
+-- it counts as a try: three in two hours reach a person at once; its words are held and handed over as a voicemail's are
 do $do$
 declare
-  v_old constant text := 'x.missed and x.answered_at is null and x.started_at > now() - interval ''2 hours''';
   v_def text := pg_get_functiondef('app.server_missed_call_due(integer)'::regprocedure);
+  v_p text[];
 begin
-  if (length(v_def) - length(replace(v_def, v_old, ''))) <> length(v_old) then raise exception '7574: server_missed_call_due does not read as 7573 left it'; end if;
-  execute replace(v_def, v_old, '((x.missed and x.answered_at is null) or app.call_nobody_spoke(x)) and x.started_at > now() - interval ''2 hours''');
+  foreach v_p slice 1 in array array[
+    ['x.missed and x.answered_at is null and x.started_at > now() - interval ''2 hours''',
+     '((x.missed and x.answered_at is null) or app.call_nobody_spoke(x)) and x.started_at > now() - interval ''2 hours'''],
+    ['when v_vm and t.renter_id is null', 'when (v_vm or app.call_words(a) is not null) and t.renter_id is null'],
+    ['in lower(a.voicemail_text)) > 0)', 'in lower(case when v_vm then a.voicemail_text else app.call_words(a) end)) > 0)'],
+    ['''voicemail'', left(', '''heard'', case when not v_vm then left(app.call_words(a), 1500) end, ''voicemail'', left(']] loop
+    if (length(v_def) - length(replace(v_def, v_p[1], ''))) <> length(v_p[1]) then raise exception '7574: server_missed_call_due does not read as 7573 left it: %', v_p[1]; end if;
+    v_def := replace(v_def, v_p[1], v_p[2]);
+  end loop;
+  execute v_def;
 end $do$;
 
-revoke all on function app.call_nobody_spoke(phone_activity), app.silent_call_queue() from public, anon, authenticated;
-grant execute on function app.call_nobody_spoke(phone_activity), app.silent_call_queue() to service_role;
+revoke all on function app.call_nobody_spoke(phone_activity), app.call_words(phone_activity), app.silent_call_queue() from public, anon, authenticated;
+grant execute on function app.call_nobody_spoke(phone_activity), app.call_words(phone_activity), app.silent_call_queue() to service_role;

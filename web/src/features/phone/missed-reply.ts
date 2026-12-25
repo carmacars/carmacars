@@ -3,8 +3,9 @@
 // What the rules do not know goes to the FAQ and the assistant (server/missed-calls.ts), then to a person. Pure: rules.test.ts.
 
 export interface MissedBooking { number: string; status: string; car: string | null; pickup: string | null; return: string | null; pickup_today: boolean; return_today: boolean }
-/** hold: why nothing may be written to them (an insurer, an owner, opted out); calls: how often they tried in the last two hours. */
-export interface MissedCall { id: string; claim: string; hold: string | null; calls: number; name: string | null; voicemail: string | null; texted: boolean; booking: MissedBooking | null }
+/** hold: why nothing may be written to them (an insurer, an owner, opted out); calls: how often they tried in the last two hours; heard: what
+ *  the caller said on a call picked up while nobody on our side spoke. */
+export interface MissedCall { id: string; claim: string; hold: string | null; calls: number; name: string | null; voicemail: string | null; heard?: string | null; texted: boolean; booking: MissedBooking | null }
 /** answer null and ask true: the FAQ and the assistant may try. person: somebody has to call back; urgent: now; callBack: they asked for a
  *  call, so a person stays on it whatever the FAQ or the assistant answers. */
 export interface MissedPlan { topic: string; answer: string | null; ask: boolean; person: boolean; urgent: boolean; callBack: boolean; why: string | null }
@@ -26,15 +27,21 @@ const IS_INSURER = /\b((an?|the|your) (claims? )?(adjuster|examiner|appraiser) (
 const INSURER_WORDS = /\b(adjuster|claims? (department|number|representative|specialist)|insurance (company|claims?)|rental authorization|insured)\b/i;
 /** Somebody books for a client: an insurer or a body shop we do not know yet. */
 const FOR_CLIENT = /\b(for|with) (a|an|our|my|one of our) (client|insured|policy ?holder|claimant)\b/i;
-const NO_TEXT = /\b(do ?n[o']?t|stop|never) text(ing)?\b/i;
+const NO_TEXT = /\b(do ?n[o']?t|do not|stop|never) (call(ing)?( me| us)? (or|and|nor) )?text(ing)?\b/i;
 /** They stand at the car or the office and cannot go on. */
 const WAITING = /\b((i'?m|we'?re|i am|we are|been) (here|outside|waiting)|nobody|no one|locked out|won'?t open|can'?t (open|find)|key ?box)\b/i;
 /** The car is not ours: they were in an accident and need one to rent. */
 const NEEDS_CAR = /\b(need|looking for|want|rent) (to rent )?(a |an )?(rental|replacement|car|suv|van|truck|vehicle)\b/i;
-const CALL_BACK = /\b(call ?(me |us )?back|call me|return my call|give (me|us) (a |an )?(call|ring|call ?back))\b/i;
-/** Not "you don't call me back", which is a complaint. "Don't call me, text me" still gets its text. */
-const NO_CALL = /(^\W*not|(?<!\b(you|you guys|they|people) )\b(do ?n[o']?t|do not|stop)) call(ing)?( me| us| this| again|\b)/i;
-const URGENT = /(?<!\b(not|isn'?t|nothing) (that |very |really |so )?)\b(urgent(ly)?|emergency)\b/i;
+const CALL_BACK = /(?<!\b(they|people|friends|everybody|everyone) )\bcall (me|us)\b|(?<!\b((i|we)('?ll| will| can| could| might| may| should|'?d| would|'?m going to|'?m gonna)( just| try to| try and| have to)?|let me) )\bcall ?back\b|\b(return my call|give (me|us) (a |an )?(call|ring|call ?back))\b/i;
+const NO_NEED = /\b(no (need|reason)|not necessary|(do ?n'?t|do not) (need|have)) (for you )?to call( me| us)?( back)?\b/gi;
+/** Not "you don't call me back", which is a complaint, nor "if I don't call by five". "Don't call me, text me" still gets its text. */
+const NO_CALL = /(^\W*not|(?<!\b(i|we|he|she|(?<!\b(told|asked) )(you|you guys)|they|people|can'?t|cannot|won'?t|couldn'?t|didn'?t) )\b(do ?n[o']?t|do not|never|stop|quit)) call(ing)?\b/i;
+const URGENT = /\b(urgent(ly)?|emergency)\b/i;
+const NOT_URGENT = /\b(not|isn'?t|nothing|no|never)( (that|very|really|so|super|an?|any|all))* (urgent(ly)?|emergency)\b|\bemergency (brakes?|exit|contacts?|kit|number)\b/gi;
+const isUrgent = (v: string) => URGENT.test(v.replace(NOT_URGENT, ' '));
+const wantsCall = (v: string) => !NO_CALL.test(v) && (CALL_BACK.test(v.replace(NO_NEED, ' ')) || isUrgent(v));
+/** What the caller said, on the voicemail or to a call nobody spoke in. */
+export const wordsOf = (c: Pick<MissedCall, 'voicemail' | 'heard'>) => (c.voicemail ?? c.heard ?? '').replace(/[\u2018\u2019]/g, "'");
 /** They said when: we do not ask for the dates again. */
 const SAID_WHEN = /\b(today|tonight|tomorrow|weekend|(mon|tues|wednes|thurs|fri|satur|sun)day|january|february|april|june|july|august|september|october|november|december|(twenty|thirty)[ -]?(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth)|\d{1,2}(st|nd|rd|th))\b/i;
 const STUCK = /\b(stuck|still waiting|next step|did ?n[o']?t (go|work)|does ?n[o']?t (go|work)|not (going|working)|won'?t (go|work)|can'?t|cannot|unable|declined|error|at the car)\b/i;
@@ -64,24 +71,35 @@ export function dress(c: Pick<MissedCall, 'name' | 'voicemail'>, body: string): 
 
 /** The reply, or none. What the caller needs is told to a person also when nothing may be written to them. */
 export function planReply(c: MissedCall): MissedPlan {
-  let p = plan(c);
-  if (URGENT.test(c.voicemail ?? '') && !['spam', 'job', 'owner'].includes(p.topic)) p = { ...p, person: true, urgent: true, why: ['They say it is urgent', p.why].filter(Boolean).join('. ') };
+  const words = wordsOf(c);
+  let p = plan(c, words);
+  if (isUrgent(words) && !['spam', 'job', 'owner'].includes(p.topic)) p = { ...p, person: true, urgent: true, why: ['They say it is urgent', p.why].filter(Boolean).join('. ') };
   // a third try in two hours is somebody who needs us now
   if (c.calls >= 3 && p.topic !== 'spam') p = { ...p, person: true, urgent: true, why: [`They called ${c.calls} times`, p.why].filter(Boolean).join('. ') };
-  const hold = c.hold ?? (NO_TEXT.test(c.voicemail ?? '') ? 'they asked for no text'
-    : NO_CALL.test(c.voicemail ?? '') && p.topic !== 'accident' && !/\btext\b/i.test(c.voicemail ?? '') ? 'they asked us not to call' : null);
-  return hold ? { ...p, answer: null, ask: false, person: p.person || !!c.voicemail, why: [p.why, `Nothing automatic was sent: ${hold}`].filter(Boolean).join('. ') } : p;
+  // nobody hears a silent call again: what was said goes with the task
+  if (!c.voicemail && words && p.topic !== 'none') p = { ...p, why: `${p.why ? `${p.why}. ` : ''}They said: "${words.slice(0, 160)}"` };
+  const hold = c.hold ?? (NO_TEXT.test(words) ? 'they asked for no text'
+    : NO_CALL.test(words) && p.topic !== 'accident' && !/\btext\b/i.test(words) ? 'they asked us not to call' : null);
+  return hold ? { ...p, answer: null, ask: false, person: p.person || !!c.voicemail || (!!words && p.topic !== 'none'), why: [`Nothing automatic was sent: ${hold}`, p.why].filter(Boolean).join('. ') } : p;
 }
-function plan(c: MissedCall): MissedPlan {
+/** The plan once the FAQ or the assistant answered: a person stays on it when the caller asked for one, or needs one now. */
+export function withAnswer(c: MissedCall, p: MissedPlan, answer: string): MissedPlan {
+  const person = p.callBack || p.urgent;
+  return { ...p, answer: dress(c, `${p.callBack ? 'A person on our team will call you back. ' : ''}${answer} Reply here if you need anything else.`), person, why: person ? p.why : null };
+}
+function plan(c: MissedCall, vm: string): MissedPlan {
   const b = c.booking, today = !!b && (b.pickup_today || b.return_today);
-  const vm = c.voicemail ?? '', callBack = CALL_BACK.test(vm) || URGENT.test(vm), called = callBack ? 'A person on our team will call you back. ' : '';
+  const callBack = wantsCall(vm), called = callBack ? 'A person on our team will call you back. ' : '';
   let topic = !vm ? 'none' : c.hold === 'an insurance company' ? 'insurer' : topicOf(vm, b);
+  // "Hello? Hello?" to a silent line says no more than a missed call
+  if (!c.voicemail && topic === 'other' && !callBack && !NO_CALL.test(vm)) topic = 'none';
   // a pickup or a return today is what matters, whatever else the words sound like
   if (today && ['spam', 'job', 'owner'].includes(topic)) topic = 'other';
   const say = (body: string | null, o: Partial<MissedPlan> = {}): MissedPlan => ({ topic, answer: body ? dress(c, body) : null, ask: false, person: false, urgent: false, callBack, why: null, ...o });
   const day = b?.pickup_today ? 'Their pickup is today' : b?.return_today ? 'Their return is due' : null;
   const facts = b ? `${aboutBooking(b)} ` : '';
-  const soon = today ? 'A person on our team has been told and will call you back as soon as they can.' : 'A person on our team will call you back.';
+  const back = NO_CALL.test(vm) || (!callBack && vm.search(NO_NEED) >= 0) ? 'get back to you' : 'call you back';
+  const soon = today ? `A person on our team has been told and will ${back} as soon as they can.` : `A person on our team will ${back}.`;
   switch (topic) {
     case 'spam': return say(null, { why: 'a sales or machine call' });
     // nothing automatic is sent to an insurance company

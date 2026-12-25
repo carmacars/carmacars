@@ -601,6 +601,12 @@ update missed_call_replies set due_at = now() where activity_id in (test.rq6mid(
 create temp table rq6_s as select e from jsonb_array_elements(public.server_missed_call_due(50)) e;
 select test.eq('REQ-1358: silent pick-ups count as tries, and a burst of calls gets one reply',
   (select count(*) || '/' || max((e ->> 'calls')::int) from rq6_s where e ->> 'id' in (test.rq6mid('ACrq6s1')::text, test.rq6mid('ACrq6s6')::text, test.rq6mid('ACrq6s7')::text)), '1/3');
+-- what was said on a silent pick-up is read as a voicemail is: an insurer we do not know gets nothing
+select test.rq6silent('ACrq6s8', '+16475558196', 20, '[{"who":"them","text":"This is Jane"},{"who":"them","text":"from Rq6named about a file"}]');
+update missed_call_replies set due_at = now() where activity_id = test.rq6mid('ACrq6s8');
+select test.eq('REQ-1357: the words of a silent pick-up are handed over, and an insurer they name is written nothing',
+  (select concat_ws('|', e ->> 'heard', e ->> 'hold', e ->> 'voicemail') from jsonb_array_elements(public.server_missed_call_due(50)) e where e ->> 'id' = test.rq6mid('ACrq6s8')::text),
+  'This is Jane from Rq6named about a file|they name an insurance company');
 select test.ok('REQ-1357: the replies are read by the server only', not has_table_privilege('authenticated', 'missed_call_replies', 'select') and not has_function_privilege('anon', 'public.server_missed_call_due(integer)', 'execute'));
 update program_settings s set auto_reply_sms = x.r, auto_reply_quiet_from_hour = x.f, auto_reply_quiet_until_hour = x.u from rq6_mc x where s.id = x.id;
 update program_settings s set phone_enabled = x.e from rq6_ps2 x where s.id = x.id;
