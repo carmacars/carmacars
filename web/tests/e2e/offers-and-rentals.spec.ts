@@ -130,6 +130,11 @@ test('admin: an offer without a request, edited in place, paid by part, confirme
   await page.getByTestId('more-actions-open').click();
   await page.getByTestId('edit-offer').click();
   await expect(page.getByTestId('review-edit-in-place')).toBeVisible();
+  // REQ-788: a tab bar measured while hidden gets its black pill when it shows (the current tab was white on grey)
+  const tabs = page.locator('.adm-tabs').first();
+  await tabs.evaluate((el: HTMLElement) => { el.style.display = 'none'; window.dispatchEvent(new Event('resize')); });
+  await tabs.evaluate((el: HTMLElement) => { el.style.display = ''; });
+  await expect.poll(() => tabs.evaluate((el) => parseFloat(getComputedStyle(el, '::before').width))).toBeGreaterThan(40);
   await page.locator('#rv-deposit_cents').fill('400');
   await expect(page.getByTestId('review-price')).toContainText('Re-priced', { timeout: 15_000 });
   await page.getByTestId('review-message').fill('The deposit is $400 for this car.');

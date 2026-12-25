@@ -69,6 +69,9 @@ function placeTabs(bar: HTMLElement, target?: HTMLElement | null) {
     bar.style.setProperty('--mo-tab-fill', fill);
   }
   const b = bar.getBoundingClientRect(), r = cur.getBoundingClientRect();
+  // a bar measured while its part of the page is still hidden has no size: the pill came out empty and the current tab
+  // stayed white on grey (Dec 25). It keeps its own fill until it shows; its size change then places the pill (barSize).
+  if (!r.width) { delete bar.dataset.moTabs; return; }
   const x = r.left - b.left + bar.scrollLeft, y = r.top - b.top;
   const first = bar.dataset.moTabs !== 'on' || !motionAllowed();
   if (first) bar.dataset.moTabsStill = '1';
@@ -127,7 +130,9 @@ export function startMotion(hooks: MotionHooks = {}): () => void {
   try { if (localStorage.getItem(PAUSE_KEY) === 'reduced') document.documentElement.dataset.motion = 'reduced'; } catch { /* private mode */ }
 
   // tabs: placed now, on resize, and slid on a click before the next page or panel shows
-  const scanTabs = () => document.querySelectorAll<HTMLElement>(tabSel).forEach((b) => placeTabs(b));
+  const barSize = 'ResizeObserver' in window ? new ResizeObserver((es) => es.forEach((e) => { if (e.target.isConnected) placeTabs(e.target as HTMLElement); })) : null;
+  off.push(() => barSize?.disconnect());
+  const scanTabs = () => document.querySelectorAll<HTMLElement>(tabSel).forEach((b) => { placeTabs(b); barSize?.observe(b); }); // observing twice is a no-op
   const onTabClick = (e: Event) => {
     const t = (e.target as Element | null)?.closest<HTMLElement>('a, button, [role="tab"]');
     const bar = t?.parentElement; if (!t || !bar || !bar.matches(tabSel) || bar.dataset.moTabs !== 'on') return;
