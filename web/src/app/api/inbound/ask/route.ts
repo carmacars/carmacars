@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { jobAuthorized } from '@/server/job-auth';
 import { parseMime, plainAddress } from '@/features/turo/email';
-import { askInbound } from '@/server/inbound-ask';
+import { askInbound, hasFiles } from '@/server/inbound-ask';
 
 // AI auto-replies by email (release 36, migration 2110). The Worker's email handler (custom-worker.ts) posts each email sent
 // to in.carmacars.ca that is not for trips@ here first, as raw MIME with the jobs' token. 404: not one of the inboxes of
@@ -16,6 +16,6 @@ export async function POST(req: Request) {
   const raw = await req.text();
   if (!raw || raw.length > MAX) return NextResponse.json({ handled: true, error: 'empty or too large' });
   const m = parseMime(raw);
-  const r = await askInbound(m, plainAddress(req.headers.get('x-envelope-to') ?? '').toLowerCase(), plainAddress(req.headers.get('x-envelope-from') ?? '') || plainAddress(m.from));
+  const r = await askInbound(m, plainAddress(req.headers.get('x-envelope-to') ?? '').toLowerCase(), plainAddress(req.headers.get('x-envelope-from') ?? '') || plainAddress(m.from), { files: hasFiles(raw) });
   return r ? NextResponse.json({ handled: true, ...r }) : NextResponse.json({ handled: false }, { status: 404 });
 }

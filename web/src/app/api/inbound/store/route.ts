@@ -4,8 +4,9 @@ import { rpc } from '@/lib/db/repo';
 import { jobAuthorized, turoGmailAuthorized } from '@/server/job-auth';
 import { parseMime, plainAddress } from '@/features/turo/email';
 import { robotEmail } from '@/features/auto-reply/faq';
+import { ownerEmailAnswer } from '@/server/owner-answer';
 import { receiveEtransferEmail } from '@/server/etransfer-email';
-import { askInbound, displayName } from '@/server/inbound-ask';
+import { askInbound, displayName, hasFiles } from '@/server/inbound-ask';
 import { vendorInvoiceFromEmail } from '@/server/vendor-invoice-email';
 
 // REQ-999 (6394): every email to the company's inboxes is kept on the site (inbound_emails), card and ID numbers taken out,
@@ -37,6 +38,11 @@ export async function POST(req: Request) {
     const id = r.id;
     after(() => vendorInvoiceFromEmail(id, m, raw).catch((e) => console.error('vendor invoice by email', e instanceof Error ? e.message.slice(0, 200) : 'failed')));
   }
-  if (!routed && fresh && !automated) after(() => askInbound(m, to.toLowerCase(), from, age < 2 * 36e5).catch((e) => console.error('inbound email ask', e instanceof Error ? e.message.slice(0, 200) : 'failed')));
+  // REQ-1374: a reply to an owner email arrives here (owners@ is read in the company mailbox): answered when it is new, from today
+  // and from a person. What the router posts goes on to /api/inbound/ask, which answers it.
+  if (!routed && fresh && !automated) {
+    const owner = m.date && age < 6 * 36e5 ? await ownerEmailAnswer(from, m.subject, m.text, ref, hasFiles(raw)) : undefined;
+    after(() => askInbound(m, to.toLowerCase(), from, { answer: age < 2 * 36e5, files: hasFiles(raw), owner }).catch((e) => console.error('inbound email ask', e instanceof Error ? e.message.slice(0, 200) : 'failed')));
+  }
   return NextResponse.json({ ok: true, etransfer: etransfer !== null, result: r });
 }

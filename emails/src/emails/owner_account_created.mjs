@@ -15,8 +15,8 @@ export default {
   preheader: 'Your email is confirmed. Your owner portal is open.',
   ref: 'Owner account',
   body: [
-    hero('Owner account', 'You are all set, {{first_name}}', 'Your email is confirmed and your owner account is open. It is where you sign agreements, follow each vehicle, and see invoices, statements and payouts.'),
-    button('Open my owner portal', '@owner'),
+    hero('Owner account', 'Your owner account is open, {{first_name}}', 'Your email is confirmed. The top of your portal always shows the one thing to do next, if there is any. It is also where you sign agreements, follow each vehicle, and see invoices, statements and payouts.'),
+    button('See my next step', '@owner'),
     small('Next time, sign in at carmacars.ca with this email and the password you chose.'),
     h('What you can do there'),
     list(
