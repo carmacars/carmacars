@@ -38,3 +38,10 @@ field: signed in
 06:20:09 field 2/12 /s?path=%2Fstaff%2Ffield
 06:21:28 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
 06:22:15 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
+06:23:51 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
+renter: signed in
+06:25:17 renter-text 1/5 /trips
+06:25:22 renter-text 2/5 /trip/S-00001/chat
+06:25:27 renter-text 3/5 /chat
+06:25:31 renter-text 4/5 /trip/S-00001
+06:25:36 renter-text 5/5 /cars
