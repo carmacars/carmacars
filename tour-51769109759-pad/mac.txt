@@ -206,3 +206,55 @@ PID    COMMAND         %CPU MEM
 427    Spotlight       0.0  74M 
 1919   PosterBoard     0.0  68M 
 2916   Spotlight       0.0  64M 
+Fri Dec 25 11:42:04 UTC 2026
+11:42  up 56 mins, 1 user, load averages: 86.43 119.13 119.78
+Load Avg: 86.43, 119.13, 119.78 
+CPU usage: 57.47% user, 42.52% sys, 0.0% idle 
+SharedLibs: 155M resident, 100M data, 65M linkedit.
+MemRegions: 84228 total, 830M resident, 129M private, 1316M shared.
+PhysMem: 6980M used (2208M wired, 2114M compressor), 172M unused.
+VM: 269T vsize, 6144M framework vsize, 6910(0) swapins, 56716(0) swapouts.
+Networks: packets: 6107531/8044M in, 414607/114M out.
+Disks: 1802767/48G read, 322427/26G written.
+
+PID    COMMAND         %CPU MEM 
+1813   SimRenderServer 0.0  376M
+1818   SimMetalHost    0.0  272M
+26282  Gestures-Runner 0.0  257M
+23790  CarmaCars       0.0  214M
+1827   SpringBoard     0.0  204M
+1819   SimMetalHost    0.0  149M
+25160  xcodebuild      0.0  127M
+1038   Runner.Worker   0.0  94M 
+8559   MobileCal       0.0  81M 
+1022   Runner.Listener 0.0  79M 
+427    Spotlight       0.0  74M 
+1849   backboardd      0.0  73M 
+1919   PosterBoard     0.0  68M 
+2916   Spotlight       0.0  64M 
+Fri Dec 25 11:44:22 UTC 2026
+11:44  up 58 mins, 1 user, load averages: 158.15 128.36 122.76
+Load Avg: 158.15, 128.36, 122.76 
+CPU usage: 38.1% user, 61.98% sys, 0.0% idle 
+SharedLibs: 141M resident, 34M data, 61M linkedit.
+MemRegions: 36805 total, 272M resident, 51M private, 719M shared.
+PhysMem: 3978M used (1405M wired, 519M compressor), 3169M unused.
+VM: 159T vsize, 6144M framework vsize, 11717(0) swapins, 56716(0) swapouts.
+Networks: packets: 6767005/8954M in, 432047/119M out.
+Disks: 1840036/49G read, 327128/28G written.
+
+PID   COMMAND         %CPU MEM
+1038  Runner.Worker   0.0  94M
+1022  Runner.Listener 0.0  79M
+427   Spotlight       0.0  75M
+159   WindowServer    0.0  54M
+1586  diskimagesiod   0.0  48M
+187   syspolicyd      0.0  31M
+114   mds             0.0  26M
+328   ControlCenter   0.0  26M
+1593  diskimagesiod   0.0  25M
+1430  diskimagesiod   0.0  24M
+486   softwareupdated 0.0  24M
+1610  diskimagesiod   0.0  22M
+1435  diskimagesiod   0.0  22M
+1598  diskimagesiod   0.0  22M
