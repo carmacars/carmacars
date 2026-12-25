@@ -1,4 +1,5 @@
 'use client';
+import { dateClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -49,7 +50,7 @@ function OfficialFormsUpload({ code }: { code: string }) {
   );
 }
 
-const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const when = (iso: string) => dateClockTo(iso);
 
 function Mapping({ code, t, d, history, path }: { code: string; t: Tpl; d: FormsData; history: MapSave[]; path: string }) {
   const router = useRouter();

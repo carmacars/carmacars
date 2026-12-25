@@ -1,5 +1,5 @@
-# Release files (99_) that use a helper, a function or rows the base files 00_ to 98_ leave behind. They run after the base files, in
-# the same job (scripts/test.sh, PHASE=base). Every other release file starts from the fresh database. This list only shrinks (REQ-1387).
+# Release files (99_) that use a helper, a function or rows the first files 01_ to 11_ leave behind. Each runs on its own copy of the
+# database those leave (scripts/test.sh, PHASE=base). Every other release file starts from the fresh database. This list only shrinks (REQ-1387).
 99_agreement_every_box.sql
 99_esign_no_code_discount_scope.sql
 99_fleet_on_behalf_handover.sql

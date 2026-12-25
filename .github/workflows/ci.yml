@@ -255,7 +255,7 @@ jobs:
   # ---------------------------------------------------------------- the database suite (every push)
   # REQ-1387 (Dec 25):
   #   db-fresh  every migration once, then pg_dump of that database as an artifact (a minute).
-  #   db-base   the base files 00_ to 98_ (they build on each other's data, so in order), then needs-base.txt.
+  #   db-base   files 01_ to 11_ in order, then 12_ to 98_ and needs-base.txt side by side, each on its own copy.
   #   db        beside it: every release file 99_*, each on its own copy of the fresh database, four at once. 12 jobs ran them
   #             in shared databases, in two orders, to find a file that leaned on another's data; now none can.
   #   db-suite  one summary of all (scripts/test-merge.sh: every file answered exactly once).
@@ -312,7 +312,7 @@ jobs:
         with:
           name: db-base
           path: ${{ runner.temp }}/db-base
-      - name: The base tests in order, then the release tests that lean on them
+      - name: The first files in order, then the base tests side by side, each on its own copy
         env:
           CARMACARS_TEST_PHASE: base
           CARMACARS_TEST_DUMP: ${{ runner.temp }}/db-base/base.dump

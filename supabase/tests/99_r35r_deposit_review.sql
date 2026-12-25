@@ -3,6 +3,7 @@
 -- the Finance sweep, the Finance countdowns with their alerts and digest lines, Finance staff opting in to Sales, and the plan
 -- policy number on the accident card. Uses the helpers of 97 (test.dg_hold, test.dg_settle, test.dgl). Fixtures start with
 -- "rr" and "RR-".
+-- needs: 97_deposit_guard.sql
 select test.suite('99 r35r deposit review');
 alter table program_settings alter column deposit_review_required set default true;   -- off for the older suites (helpers.sql)
 update program_settings set deposit_review_required = true;

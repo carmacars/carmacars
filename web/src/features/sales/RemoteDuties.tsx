@@ -1,3 +1,4 @@
+import { dayClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import type { ReactNode } from 'react';
 import { Act } from '@/features/admin/Act';
@@ -34,7 +35,7 @@ export const TOUCH_KINDS: Array<[string, string]> = [['follow_up', 'Follow-up'],
 const SOURCE: Record<string, string> = { manual: 'logged by hand', offer: 'offer sent', message: 'message sent', chat: 'live chat', phone: 'phone line', ad_posting: 'ad posted',
   recruit_call: 'owner call', recruit_message: 'owner message' };
 
-const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const when = (iso: string) => dayClockTo(iso);
 const dropWords = (n: number) => (n === 1 ? 'one tier' : `${n} tiers`);
 
 function RemoteDutiesBar({ value, max, label, testId }: { value: number; max: number; label: string; testId?: string }) {

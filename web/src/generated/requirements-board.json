@@ -7557,7 +7557,7 @@
   "asked": "Dec 6",
   "done_when": "every change on the train that a staff member, Admin, field worker or owner sees has its guide text and academy section for every role, and the guide and academy checks pass.",
   "reason": "",
-  "test": "scripts/check-guides-accuracy.mjs; scripts/check-migrations.mjs; scripts/check-change-guides.mjs; supabase/tests/99_r50_heal.sql"
+  "test": "scripts/check-guides-accuracy.mjs; scripts/check-guides-published.mjs; scripts/check-change-guides.mjs; supabase/tests/99_r50_heal.sql"
  },
  {
   "id": "REQ-785",
@@ -12196,37 +12196,37 @@
   "status": "in progress",
   "asked": "Dec 12 2026 16:48 UTC (Abbas)",
   "done_when": "on the live site a renter with an open request completes the last detail and gets the offer, and the Profile page lists exactly what is missing.",
-  "reason": "Live since Dec 25 2026 (4z87) and its live checks passed at 00:51 UTC (run 51697022217); stays in progress until a real request has turned into an instant booking. migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carma...",
+  "reason": "Live since Dec 25 2026 (4z87) and its live checks passed at 00:51 UTC (run 51697022217); stays in progress until a real request has turned into an instant booking (Dec 25 17:02 UTC, run 51818531886: none yet, and no open request of a renter with a complete profile is stuck). 7...",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1106); web/src/features/booking/book-choice.test.ts"
  },
  {
   "id": "REQ-1309",
   "title": "A chauffeur client can always pay the card link (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:45 and 21:01 UTC (Abbas)",
   "done_when": "on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.",
-  "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/integrations/payments/payment-account-provider.ts; web/src/lib/card-js.ts; web/src/features/money/CardPayForm.tsx; migrations/7458_req1309_invoice_pay_trouble.sql",
+  "reason": "",
   "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (step 4: a chauffeur client pays the invoice link by card)"
  },
  {
   "id": "REQ-1310",
   "title": "The main driver is charged once (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:14 UTC (Abbas)",
   "done_when": "a live request with the main driver typed again as an extra driver has no additional driver fee.",
-  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7606_req1310_main_driver_once.sql; migrations/7607_req1310_rental_charge_words.sql; web/src/features/booking/request-options.ts",
+  "reason": "",
   "test": "supabase/tests/08_booking_app.sql (REQ-1310); supabase/tests/09_operations.sql (7607); web/src/features/booking/refusal.test.ts"
  },
  {
   "id": "REQ-1311",
   "title": "Free dates, free cars and the total with HST (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:14 UTC (Abbas)",
   "done_when": "on the live site taken dates show the next free dates and other free cars, and the total says HST is in it.",
-  "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/features/booking/; web/src/features/car/",
+  "reason": "",
   "test": "web/src/features/booking/refusal.test.ts; web/tests/e2e/request.spec.ts"
  },
  {
@@ -12236,87 +12236,87 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:14 UTC (Abbas)",
   "done_when": "an upload cut off on a phone finishes by itself on the live site.",
-  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7611_req1313_licence_reuse_lapsed_offer.sql; web/src/features/uploads/send-file.ts",
+  "reason": "live since Dec 25 (4z93); closes when the error log shows the first \"upload recovered\" of a real phone. migrations/7611_req1313_licence_reuse_lapsed_offer.sql; web/src/features/uploads/send-file.ts",
   "test": "web/src/features/uploads/pickers.test.ts; supabase/tests/82_handover_signing_licence.sql (7611); supabase/tests/16_owner_portal.sql (7611)"
  },
  {
   "id": "REQ-1313",
   "title": "From offer to paid without dead ends (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:14 UTC (Abbas)",
   "done_when": "an expired offer on the live site can be asked for again in one tap.",
-  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7609_req1313_offer_words.sql; migrations/7610_req1313_nothing_due_todo.sql; migrations/7611_req1313_licence_reuse_lapsed_offer.sql",
+  "reason": "",
   "test": "supabase/tests/06_request_to_book.sql (7609, 7610); supabase/tests/07_notifications.sql (7609, 7611); web/src/features/portal/sign-pay.test.ts"
  },
  {
   "id": "REQ-1314",
   "title": "The renter sees where their money is after pickup (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:14 UTC (Abbas)",
   "done_when": "a renter on a returned booking reads the deposit's state on the live site.",
-  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7612_req1314_renter_after_trip.sql; migrations/7613_req1314_pay_what_is_due.sql; web/src/features/portal/after-trip.ts",
+  "reason": "",
   "test": "supabase/tests/99_portal_emails_deposits.sql (7612); web/src/features/portal/trip-model.test.ts"
  },
  {
   "id": "REQ-1315",
   "title": "The booking page answers the top questions without a message (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:14 UTC (Abbas)",
   "done_when": "the live booking page shows pickup, what to bring, extension and deposit answers.",
-  "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/features/portal/",
+  "reason": "",
   "test": ""
  },
  {
   "id": "REQ-1316",
   "title": "The website chat answers what was asked (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:14 UTC (Abbas)",
   "done_when": "\"call me\" in the live chat raises the To do, and 7 seats lists only cars with 7 or more.",
-  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7605_req1316_chat_callback.sql; web/src/features/chat/",
+  "reason": "",
   "test": "web/src/features/chat/rules.test.ts (REQ-1316); supabase/tests/99_phone_gate.sql (7605)"
  },
  {
   "id": "REQ-1317",
   "title": "Public pages say today's rules (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:14 UTC (Abbas)",
   "done_when": "no public page on the live site says the deposit is taken an hour before pickup.",
-  "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7608_req1317_public_payment_words.sql; migrations/7614_req1317_deposit_day_guides.sql; web/src/lib/pay-words.ts; web/src/features/fleet/car-search.ts",
+  "reason": "",
   "test": "web/src/features/fleet/quiz.test.ts; web/src/features/vin/car-identity.test.ts; supabase/tests/14_web_app.sql; web/src/features/seo/no-fleet-size.test.ts; supabase/tests/51_real_car_listing_format.sql"
  },
  {
   "id": "REQ-1318",
   "title": "Every renter screen looks finished (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:14 UTC (Abbas)",
   "done_when": "the live screens match on iPhone, iPhone Duo, iPad and a computer, both ways up.",
-  "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/styles/core.css; web/src/features/",
+  "reason": "",
   "test": ""
  },
  {
   "id": "REQ-1319",
   "title": "Public pages carry their styles once (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:14 UTC (Abbas)",
   "done_when": "the live home page has its styles once.",
-  "reason": "built and tested on Dec 24, waiting for its release and a live check: web/src/lib/edge/css-once.ts; web/scripts/node-smoke.mjs",
-  "test": "web/src/lib/edge/nonce-stream.test.ts"
+  "reason": "",
+  "test": "web/src/lib/security/nonce-stream.test.ts"
  },
  {
   "id": "REQ-1320",
   "title": "No placeholder label on a picture people see (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:43 UTC (Abbas); the label itself found Dec 25 by the app test",
   "done_when": "the live /how-it-works, /contact, /delivery and /list-your-car pages and the app's own pages name no picture with the label.",
-  "reason": "built Dec 25, waiting for its release and a live check: prototype/tools/make-standins.mjs draws no label; web/scripts/slot-plates.mjs copies the drawings to web/public/site-plates; web/src/lib/photo.ts and web/src/server/mobile/content.ts use them; both pages looked at on Dec ...",
+  "reason": "",
   "test": "scripts/check-text.sh (fails on the label in web/public, prototype/assets and apps)"
  },
  {
@@ -12453,10 +12453,10 @@
   "id": "REQ-1342",
   "title": "Home page sections are not too tall (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 13 2026 23:54 UTC (Abbas)",
   "done_when": "each home page section is checked at 375 and 1440 px and the tall ones are shorter.",
-  "reason": "built on Dec 24, waiting for its release and a live check: the home page is 28% shorter at 375 px (13,971 to 9,898) and 32% at 1440 px (10,238 to 6,912); web/src/app/page.tsx. Dec 25: /makes folds each make and a model page folds its older years; migrations/7720_req11...",
+  "reason": "",
   "test": ""
  },
  {
@@ -12466,7 +12466,7 @@
   "status": "in progress",
   "asked": "Dec 13 2026 21:25 UTC (Abbas)",
   "done_when": "the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.",
-  "reason": "built and tested on Dec 24, waiting for its release and a check on a real iPhone: at most one automatic reload in 10 minutes and none without a kept mark (web/src/lib/chunk-guard.ts, web/src/lib/client-error/recover.ts, web/src/lib/edge/page-cache.ts), and photos away from the...",
+  "reason": "live since Dec 25 (4z96), no reload loop in 12 returns and no public page crash since 07:14Z; closes after a check on a real iPhone. at most one automatic reload in 10 minutes and none without a kept mark (web/src/lib/chunk-guard.ts, web/src/lib/client-error/recover.ts, web/sr...",
   "test": "web/src/lib/chunk-guard.test.ts; web/src/lib/client-error/recover.test.ts; web/src/lib/edge/page-cache-stale.test.ts; web/src/features/calendar/ical.test.ts (REQ-1343)"
  },
  {
@@ -12513,10 +12513,10 @@
   "id": "REQ-1348",
   "title": "Cancel or unassign a field job from the Admin connector (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "the connector can cancel and unassign a field job with a preview first.",
-  "reason": "migrations/7553_req1348_field_job_connector.sql (app.field_job_fix over app.cancel_field_job and app.assign_field_job; the preview names the job, booking, time, who holds it and who is told); web/src/features/api-access/tools.ts FIELD_JOB_TOOLS; the Fleet agent may us...",
+  "reason": "",
   "test": "supabase/tests/99_req785_crawler_errors.sql section 14; web/src/features/api-access/tools.test.ts (7553)"
  },
  {
@@ -12766,8 +12766,8 @@
   "status": "in progress",
   "asked": "Dec 25 2026 03:04 UTC (Abbas)",
   "done_when": "the count is about half of the first one, the full test suite passes, and the live site runs that build.",
-  "reason": "migrations/7754_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; migrations-folded.txt; scripts/deploy/database.sh (migrate)",
-  "test": "supabase/tests/30_supply_manual_rentals.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline"
+  "reason": "scripts/squash-migrations.mjs; migrations-folded.txt; scripts/deploy/database.sh (migrate)",
+  "test": "web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline"
  },
  {
   "id": "REQ-1365",
@@ -12956,7 +12956,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 00:39 UTC (Abbas)",
   "done_when": "every photo upload on the website, the app and the Almash brands takes several files where more than one makes sense, and the next step never waits for an upload.",
-  "reason": "web/src/features/uploads (outbox), migrations/7634_req1370_photos_in_one_go.sql, migrations/7755_req1370_photo_and_answers_at_once.sql (a photo and the answers that arrive together never refuse each other)",
+  "reason": "web/src/features/uploads (outbox), migrations/7634_req1370_photos_in_one_go.sql, migrations/7754_req1370_photo_and_answers_at_once.sql (a photo and the answers that arrive together never refuse each other)",
   "test": "web/src/features/uploads/formats.test.ts"
  },
  {

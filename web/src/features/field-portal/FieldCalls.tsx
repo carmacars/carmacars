@@ -1,7 +1,8 @@
+import { clockTo } from '@/lib/clock';
 import { Card } from '@/features/admin/ui';
 
 export interface FieldCall { starts_at: string; ends_at: string; applicant: string | null }
-const time = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' });
+const time = (iso: string) => clockTo(iso);
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric' });
 
 // 1068: field applicants who passed the AI interview book a 10-minute live call in the hour before the weekly townhall,

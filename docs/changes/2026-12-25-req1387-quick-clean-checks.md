@@ -10,7 +10,8 @@ REQ-1387. No email or price changes. One screen changes: a public page that fail
 - The website is built once per run, as the company's server runs it. Six browser jobs, the page speed job and the entry check start that one build. The Cloudflare Worker is no longer built for tests.
 - `db-fresh` runs every migration once and hands the database to the base tests and the release tests, which run side by side.
 - Each release test file (99_) runs on its own copy of that database, in one job. Before, six slices shared databases and ran a second time in reverse order to find a file that leaned on another's data. Seven files did; they make their own data now.
-- Release tests that lean on the base files are listed in `supabase/tests/needs-base.txt`.
+- Base test files 12 to 98 also run side by side, each on its own copy of the database that files 01 to 11 leave. A file that uses what another one makes says so in a line `-- needs: <file>`. No test can fail because of rows another test left.
+- Release tests that lean on files 01 to 11 are listed in `supabase/tests/needs-base.txt`.
 - ci.yml starts deploy-vps.yml after the database deploy. guides.yml and gsc.yml start after the website is live.
 - App builds and films wait in one line, whatever their branch.
 - `web/scripts/vps-server.mjs` answers that page with status 503, so a search engine comes back later. The test makes a page fail through a path that exists only when the test starts the server (`E2E_FAULTS=1`, from the same machine).

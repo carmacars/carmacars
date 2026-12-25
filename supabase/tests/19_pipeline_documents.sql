@@ -3,6 +3,8 @@
 -- (migration 0032). Every fixture label starts with "pd".
 -- r27 (0520): the decoded car is an EQE, a family the model rule keeps as it is (a "C 300" is saved as the C-Class, trim C300).
 select test.suite('19 pipeline documents');
+-- the jobs 11_owners_forms_listings left are not this file's
+update listing_jobs set status = 'cancelled', finished_at = now() where status in ('queued', 'running');
 
 select test.mk_user('pd_admin', 'admin');
 select test.mk_user('pd_cs', 'va', 'cs');
