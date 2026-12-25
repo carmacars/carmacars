@@ -11877,7 +11877,7 @@
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
   "reason": "",
-  "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7 and 8)"
+  "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7, 8 and 9)"
  },
  {
   "id": "REQ-1336",
