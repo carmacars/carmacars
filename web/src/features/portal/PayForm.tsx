@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { hasCardBox, loadCardJs, type CardJs } from '@/lib/card-js';
 import { scrollOption } from '@/lib/nav/same-page';
 import { useRouter } from 'next/navigation';
@@ -27,31 +27,36 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
   const box = useRef<{ js: CardJs; elements: unknown } | null>(null);
   const mount = useRef<HTMLDivElement>(null);
 
+  // the payment and its card box; asked again when the box has timed out (REQ-1309), as CardPayForm does
+  const open = useCallback(async (live: () => boolean): Promise<StartedPayment | null> => {
+    const r = await startPayment(number);
+    if (!live()) return null;
+    if (!r.ok) {
+      // REQ-1271: the exact reason a Pay is refused goes to the error log (a driver's name never does)
+      reportClientError(new Error(`pay refused: ${r.code}: ${r.code === 'unsigned' ? '' : r.message.slice(0, 160)}`));
+      setFatal({ code: r.code, message: r.message }); return null;
+    }
+    setP(r.data);
+    if (hasCardBox(r.data.provider) && mount.current) {
+      // REQ-741: Airwallex's Drop-in (it opens in a dialog on Pay)
+      const js = (await loadCardJs(r.data.provider)) as unknown as CardJs;
+      const elements = js.elements({ clientSecret: r.data.clientSecret });
+      elements.create('payment').mount(mount.current);
+      box.current = { js, elements };
+    }
+    return r.data;
+  }, [number]);
+  const notLoaded = (e: unknown) => {
+    // REQ-1271: the request that starts the payment was lost, or the card script did not load: say which
+    reportClientError(new Error(`pay form did not load: ${e instanceof Error ? e.message : String(e)}`));
+    setFatal({ code: 'error', message: 'The payment form did not load. Reload the page.' });
+  };
+
   useEffect(() => {
     let live = true;
-    startPayment(number).then(async (r) => {
-      if (!live) return;
-      if (!r.ok) {
-        // REQ-1271: the exact reason a Pay is refused goes to the error log (a driver's name never does)
-        reportClientError(new Error(`pay refused: ${r.code}: ${r.code === 'unsigned' ? '' : r.message.slice(0, 160)}`));
-        setFatal({ code: r.code, message: r.message }); return;
-      }
-      setP(r.data);
-      if (hasCardBox(r.data.provider) && mount.current) {
-        // REQ-741: Airwallex's Drop-in (it opens in a dialog on Pay)
-        const js = (await loadCardJs(r.data.provider)) as unknown as CardJs;
-        const elements = js.elements({ clientSecret: r.data.clientSecret });
-        elements.create('payment').mount(mount.current);
-        box.current = { js, elements };
-      }
-    }).catch((e) => {
-      if (reloadIfStale(e) || !live) return;
-      // REQ-1271: the request that starts the payment was lost, or the card script did not load: say which
-      reportClientError(new Error(`pay form did not load: ${e instanceof Error ? e.message : String(e)}`));
-      setFatal({ code: 'error', message: 'The payment form did not load. Reload the page.' });
-    });
+    open(() => live).catch((e) => { if (!reloadIfStale(e) && live) notLoaded(e); });
     return () => { live = false; };
-  }, [number, coverageOption]);
+  }, [open, coverageOption]);
 
   const finish = async (intentId: string) => {
     setMsg({ kind: 'wait', text: 'Card approved. We are finalizing your booking.' });
@@ -89,9 +94,17 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
         if (c.data.status !== 'requires_capture') { setMsg({ kind: 'error', text: c.data.error ?? 'Your card was declined.' }); setBusy(false); return; }
         await finish(p.intentId);
       } else if (box.current) {
-        const r = await box.current.js.confirmPayment({ elements: box.current.elements, redirect: 'if_required', confirmParams: { payment_method_data: { billing_details: { name } }, return_url: `${location.origin}/account/bookings/${encodeURIComponent(number)}/checkout` } });
+        const ask = () => box.current!.js.confirmPayment({ elements: box.current!.elements, redirect: 'if_required', confirmParams: { payment_method_data: { billing_details: { name } }, return_url: `${location.origin}/account/bookings/${encodeURIComponent(number)}/checkout` } });
+        let at = p, r = await ask();
+        if (r.error?.code === 'lapsed') {
+          const again = await open(() => true).catch((err) => { notLoaded(err); return null; });
+          if (!again) { setBusy(false); return; }
+          // the price changed while the page was open: the button shows the new amount first
+          if (again.amountCents !== p.amountCents) { setMsg({ kind: 'error', text: `The amount is now ${money(again.amountCents)}. Nothing was charged. Press Pay to go on.` }); setBusy(false); return; }
+          at = again; r = await ask();
+        }
         if (r.error) { setMsg({ kind: 'error', text: r.error.message ?? 'Your card was declined.' }); setBusy(false); return; }
-        await finish(r.paymentIntent?.id ?? p.intentId);
+        await finish(r.paymentIntent?.id ?? at.intentId);
       }
     } catch {
       setMsg({ kind: 'wait', text: 'Card approved. We are finalizing your booking. This page will update.' });

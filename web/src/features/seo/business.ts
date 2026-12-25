@@ -44,7 +44,7 @@ export function businessLd(s: SiteSettings, base: string, opts: { areas?: string
       areaServed: b?.country || 'CA', availableLanguage: ['English'] }] } : {}),
     ...(s.google_place_id ? { hasMap: `https://www.google.com/maps/place/?q=place_id:${s.google_place_id}` } : {}),
     ...(opts.lite ? {} : { priceRange: opts.price ? (opts.price.min === opts.price.max ? `${dollars(opts.price.min)} a day` : `${dollars(opts.price.min)} to ${dollars(opts.price.max)} a day`) : '$$' }),
-    currenciesAccepted: 'CAD', paymentAccepted: 'Credit card',
+    currenciesAccepted: 'CAD', paymentAccepted: 'Credit card, debit card, Interac e-Transfer',
     address: { '@type': 'PostalAddress', ...(a.street ? { streetAddress: a.street } : {}), addressLocality: a.city, addressRegion: a.region, ...(a.postal ? { postalCode: a.postal } : {}), addressCountry: b?.country || 'CA' },
     ...(b?.latitude != null && b?.longitude != null ? { geo: { '@type': 'GeoCoordinates', latitude: Number(b.latitude), longitude: Number(b.longitude) } } : {}),
     openingHoursSpecification: hours,
