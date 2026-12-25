@@ -122,10 +122,13 @@ create function app.task_route_admin() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare v_queue text;
 begin
-  if new.queue <> 'admin' or coalesce(new.dedupe_key, '') like 'escalated:%' then return new; end if;   -- a person asked for an Admin
+  if coalesce(new.dedupe_key, '') like 'escalated:%' or not (new.queue = 'admin' or new.escalated) then return new; end if;   -- a person asked for an Admin
+  if new.task_type = 'incident' and new.escalated then return new; end if;   -- an accident: people hurt, the police, the insurer
   if app.todo_site_settles(new.task_type) then return null; end if;
   select r.queue into v_queue from task_rules r where r.task_type = new.task_type;
-  new.queue := coalesce(v_queue, new.queue);
+  if v_queue <> 'admin' then   -- with staff now, who may still escalate it
+    new.queue := v_queue; new.escalated := false; new.escalated_at := null; new.escalation_reason := null;
+  end if;
   return new;
 end $$;
 create trigger a1_route_admin before insert on tasks for each row execute function app.task_route_admin();
@@ -150,9 +153,9 @@ select pg_temp.patch_fn('app.job_ops_watch(timestamptz)'::regprocedure,
 -- ================================================================ what is open now
 update tasks t set status = 'done', completed_at = now(), completion_note = 'The website settles this by itself (REQ-1377)'
  where t.queue = 'admin' and t.status in ('open', 'in_progress', 'waiting') and app.todo_site_settles(t.task_type);
-update tasks t set queue = r.queue from task_rules r
+update tasks t set queue = r.queue, escalated = false, escalated_at = null, escalation_reason = null from task_rules r
  where t.queue = 'admin' and t.status in ('open', 'in_progress', 'waiting') and r.task_type = t.task_type and r.queue <> 'admin'
-   and t.assigned_to is null and coalesce(t.dedupe_key, '') not like 'escalated:%';
+   and t.assigned_to is null and coalesce(t.dedupe_key, '') not like 'escalated:%' and not (t.task_type = 'incident' and t.escalated);
 update tasks set queue = 'cs' where queue = 'admin' and status in ('open', 'in_progress', 'waiting') and task_type = 'licence_exception' and title like '%allow this licence or not%';
 
 revoke all on function app.todo_site_settles(text), app.task_route_admin() from public, anon, authenticated;
