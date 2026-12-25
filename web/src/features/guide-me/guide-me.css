@@ -33,7 +33,6 @@ body:has(.cpop, .vc) .gm-card--offer { bottom: auto; top: calc(4.5rem + env(safe
 @media (min-width: 48rem) { body:has(.vc, .vc-bar) .adm__who .hd-more__panel .gm-menu { position: fixed; top: 4.5rem; left: calc(24rem + 8px); right: auto; width: min(22rem, calc(100vw - 25rem)); max-height: min(70dvh, 34rem); box-shadow: var(--shadow-float); } }
 /* the menu lives in the side rail, which the page is drawn over: the rail comes up while the menu is open beside the phone */
 @media (min-width: 48rem) { body:has(.vc, .vc-bar) .adm__rail:has(.gm-menu) { z-index: 71; } }
-body:has(.fp-tabs) .gm-card--offer { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
 .gm-card__arrow { position: absolute; width: 12px; height: 12px; margin-left: -6px; background: var(--black); transform: rotate(45deg); }
 .gm-card--below .gm-card__arrow { top: -6px; }
 .gm-card--above .gm-card__arrow { bottom: -6px; }
@@ -58,6 +57,8 @@ body:has(.fp-tabs) .gm-card--offer { bottom: calc(5rem + env(safe-area-inset-bot
 .gm-card--away { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding-block: var(--s-1); }
 /* always in the same corner, over the portal's bottom bar and never on it (the place for a step is an inline transform) */
 .gm-card--away { left: auto; top: auto; right: var(--s-3); bottom: calc(var(--dock-room, 0px) + var(--s-3)); transform: none !important; }
+/* the end of the page scrolls clear of the line */
+body:has(.gm-card--away) .site-footer { padding-bottom: 5.5rem; }
 .gm-card--away > :is(.gm-card__bar, .gm-card__text, .gm-card__more), .gm-card--away .gm-card__flow, .gm-card--away .gm-card__acts > .btn { display: none; }
 .gm-card--away > .gm-card__top { order: 1; margin: 0; }
 .gm-card--away > p.small { flex: 1 1 8rem; min-width: 0; margin: 0; }
