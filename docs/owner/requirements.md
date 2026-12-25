@@ -14576,3 +14576,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regprocedure('app.payout_issue(uuid,uuid,bigint,text,jsonb,boolean)') is not null
 - Done when: on the live site an Admin allows a partner's key to send payouts, that key issues one waiting payout and it is paid, and every other key is refused.
 
+### REQ-1359 Bring every site and app to full, tested quality: server upkeep (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:07 UTC (Abbas)
+- Owner: "they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working"
+- Rule: the server's settings follow the repository on every deploy, and a change that stops the site's own sign-in goes back by itself.
+- Proof: scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy
+- Test: scripts/deploy/cf-site.test.mjs (caddyfile_sync)
+- Done when: a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.

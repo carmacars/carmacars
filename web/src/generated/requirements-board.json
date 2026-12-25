@@ -11968,5 +11968,15 @@
   "done_when": "on the live site an Admin allows a partner's key to send payouts, that key issues one waiting payout and it is paid, and every other key is refused.",
   "reason": "migrations/7581_req1363_issue_payout.sql (app.payout_issue, app.payout_same_source, app.api_key_payouts); web/src/features/api-access (tools.ts PAYOUT_ISSUE_TOOLS, ApiAccessAdmin.tsx, ApiAccessPage.tsx); web/src/server/actions/api-access.ts setKeyPayouts; apps/carmaca...",
   "test": "supabase/tests/99_airwallex_payouts.sql (section 12: every refusal, two confirms at once, the daily limit, the queue); web/src/features/api-access/tools.test.ts (REQ-1363)"
+ },
+ {
+  "id": "REQ-1359",
+  "title": "Bring every site and app to full, tested quality: server upkeep (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 21:07 UTC (Abbas)",
+  "done_when": "a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.",
+  "reason": "scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy",
+  "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync)"
  }
 ]
