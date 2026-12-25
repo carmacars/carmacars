@@ -22,9 +22,9 @@ export async function HandoverReport({ r, staff, canWaive, canCorrect, canReadin
   const late = r.minutes_late > 0;
   const facts: Array<[string, string]> = [
     ['Due back', when(r.return_at)],
-    ['Checked in', r.handed_over_at ? when(r.handed_over_at) : 'not yet'],
-    ['Checked out', r.checked_in_at ? when(r.checked_in_at) : r.status === 'on_rent' ? 'still out' : 'not yet'],
-    ['Late', late ? `${r.checked_in_at ? 'Late by' : 'Overdue by'} ${fmtDuration(r.minutes_late)}${r.grace_minutes ? ` (grace period ${fmtDuration(r.grace_minutes)})` : ''}` : 'on time'],
+    ['Checked in', r.handed_over_at ? when(r.handed_over_at) : 'Not yet'],
+    ['Checked out', r.checked_in_at ? when(r.checked_in_at) : r.status === 'on_rent' ? 'Still out' : 'Not yet'],
+    ['Late', late ? `${r.checked_in_at ? 'Late by' : 'Overdue by'} ${fmtDuration(r.minutes_late)}${r.grace_minutes ? ` (grace period ${fmtDuration(r.grace_minutes)})` : ''}` : 'On time'],
     ['Odometer', r.km_out !== null ? `${r.km_out.toLocaleString('en-CA')} km out${r.km_in !== null ? `, ${r.km_in.toLocaleString('en-CA')} km in` : ''}` : ''],
     ['Kilometres', r.km_driven !== null ? `${r.km_driven.toLocaleString('en-CA')} driven of ${(r.km_allowance ?? 0).toLocaleString('en-CA')} included${r.km_over > 0 ? `: ${r.km_over} km over` : ''}` : ''],
     [r.electric ? 'Charge' : 'Fuel', r.fuel_out_pct !== null ? `${pct(r.fuel_out_pct, r.electric)} out${r.fuel_in_pct !== null ? `, ${pct(r.fuel_in_pct, r.electric)} in` : ''}${r.fuel_short_pct > 0 ? `: ${r.fuel_short_pct}% lower` : ''}` : '']

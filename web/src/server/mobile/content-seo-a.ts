@@ -96,7 +96,7 @@ async function build(seg: string[]): Promise<Built> {
       return null;
     }
     case 't': case 'cars': {
-      if (a === 'cars' && seg.length < 3) return null; // /cars and /cars/<slug> are the fleet and the car page (the book group)
+      if (a === 'cars' && seg.length < 2) return null; // /cars is the fleet; /cars/<slug> is a make here, a car's own page is the car screen (the book group)
       const { vehiclePage } = await import('./content-seo-a-vehicles');
       return vehiclePage(a, seg.slice(1));
     }

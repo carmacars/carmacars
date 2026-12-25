@@ -7,6 +7,7 @@ import { infoText } from '@/features/info/text';
 const nice = (k: string) => { const s = k.replace(/_(cents|bps)$/, '').replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
 // settings whose meaning needs a sentence (0042: one turnaround between trips; the tolls, plates and vision settings)
 const LABELS: Record<string, string> = {
+  site_url: 'Website address', whatsapp: 'WhatsApp number', whatsapp_display: 'WhatsApp number as shown',
   // R50 hotfix 2 (5185): Add old photos
   // REQ-494 (5831): the nightly job that closes a booking from a message or call saying the car came back
   close_returned_enabled: 'Close returned bookings by itself (the nightly job)', close_returned_pattern: 'Words that say the car was returned (a regular expression, any case)',
@@ -172,7 +173,7 @@ const LABELS: Record<string, string> = {
   listing_photo_scene: 'Listing photos: the scene every car stands in (a marketing scene code: showroom_dark is the dark dealership with the CarmaCars sign; highway, brick_building...)',
   listing_showroom_ai_model: 'Showroom photos: image model name', listing_showroom_ai_daily: 'Showroom photos: image model calls a day at most (a hard stop, then the free showroom)',
   auto_reply_sms: 'AI auto-replies: texts to the CarmaCars number (Quo)', auto_reply_email: 'AI auto-replies: emails to the inboxes below', auto_reply_chat: 'AI auto-replies: the website live chat (its assistant)',
-  auto_reply_whatsapp: 'AI auto-replies: WhatsApp (needs the WhatsApp number id and the WHATSAPP_TOKEN secret)', auto_reply_messenger: 'AI auto-replies: Facebook Page messages (Messenger)', auto_reply_instagram: 'AI auto-replies: Instagram direct messages',
+  auto_reply_whatsapp: 'AI auto-replies: WhatsApp (needs the WhatsApp number id and its access key)', auto_reply_messenger: 'AI auto-replies: Facebook Page messages (Messenger)', auto_reply_instagram: 'AI auto-replies: Instagram direct messages',
   auto_reply_quiet_from_hour: 'AI auto-replies: texts wait from this hour (Toronto, 1 is 1 am)', auto_reply_quiet_until_hour: 'AI auto-replies: ... until this hour (5 is 5 am)',
   auto_reply_per_sender_day: 'AI auto-replies: automatic answers one person gets a day at most', auto_reply_after_staff_minutes: 'AI auto-replies: minutes the AI stays quiet after a person replied to that customer (0: no pause)', auto_reply_min_confidence_bps: 'AI auto-replies: how sure the model must be (else staff answer)',
   auto_reply_model: 'AI auto-replies: Workers AI model (the small one stays within the free allowance)', auto_reply_email_inboxes: 'AI auto-replies: inboxes answered, before the @ (help: help@in.carmacars.ca)',
@@ -373,13 +374,13 @@ const LABELS: Record<string, string> = {
   sms_stop_line: 'Text alerts: add "Reply STOP to opt out." to the first text to a number', sms_generic_text: 'Text alerts: the text of a notification without its own',
   sms_stop_confirm_text: 'Text alerts: the confirmation texted after STOP', sms_start_confirm_text: 'Text alerts: the confirmation texted after START',
   // field pay (0165)
-  field_pay_anchor: 'Field pay: not used since pay became monthly (REQ-1008)', payroll_pay_day: 'Payroll: the day of the month last month\'s pay is worked out and put up for approval', payroll_auto_approve: 'Payroll: the monthly run approves itself on the pay day and Airwallex pays it (REQ-1080)', payroll_approval_sends: 'Payroll: approving it also sends Airwallex payouts to verified bank accounts', field_default_hourly_cents: 'Field pay: the hourly rate of a field staff member with no rate of their own',
+  field_pay_anchor: 'Field pay: not used since pay became monthly', payroll_pay_day: 'Payroll: the day of the month last month\'s pay is worked out and put up for approval', payroll_auto_approve: 'Payroll: the monthly run approves itself on the pay day and Airwallex pays it (REQ-1080)', payroll_approval_sends: 'Payroll: approving it also sends Airwallex payouts to verified bank accounts', field_default_hourly_cents: 'Field pay: the hourly rate of a field staff member with no rate of their own',
   field_overtime_on: 'Field pay: pay overtime', field_overtime_weekly_hours: 'Field pay: overtime starts after this many hours in a week', field_overtime_bps: 'Field pay: overtime is paid at this share of the hourly rate',
   field_vacation_pay_bps: 'Field pay: vacation pay added to each pay statement (employees: never under 4%)', field_shift_max_hours: 'Field pay: the longest shift (hours)',
   licence_auto_approve: 'Approve automatically when every check passes', licence_primary_ontario: 'Primary driver must hold an Ontario licence',
   ai_vision_enabled: 'Vision model on', ai_vision_model: 'Vision model', ai_vision_fallback_model: 'Vision model if the first is not available', ai_vision_daily_neurons: 'Vision model: neurons a day',
   esign_code_required: 'E-signing: ask for a one-time code by text or email first', esign_strict: 'E-signing: sign only after reading, initialling, consenting and drawing the signature',
-  esign_typed_fallback: 'E-signing: a signer who cannot draw may type their initials (the signature is always drawn, REQ-186)', esign_code_minutes: 'E-signing: the code works for (minutes)',
+  esign_typed_fallback: 'E-signing: a signer who cannot draw may type their initials (the signature is always drawn)', esign_code_minutes: 'E-signing: the code works for (minutes)',
   card_name_check: 'Card in the renter\'s name: check the name on the card (a name that differs goes to staff, never blocks)'
 };
 const HINTS: Record<string, string> = {
@@ -399,9 +400,9 @@ const HINTS: Record<string, string> = {
   delivery_base_cents: '$75 by default, each way, with the km below included from the delivery origin (below); then the rate per km. A car with its own delivery fee on its rate card keeps it (the per-car override); every other car follows this.',
   delivery_road_factor: '1.3 by default. Without a road distance from the maps service, the straight line from the delivery origin times this.',
   owner_rebill_markup_bps: '15% by default. A vendor invoice we paid for a program owner\'s car is charged to the owner on our own draft owner invoice: the amount before HST plus this, HST on it. Government fees (registration, plates, tax), tolls and fines, and a shareholder\'s own car are charged at cost. Owners never see the vendor\'s invoice (REQ-1018).',
-  money_sync_day: 'On this day each month the Admins get a To do, a notice and an email to sync the month before\'s company account transactions, with the count of unmatched payments (REQ-977).',
+  money_sync_day: 'On this day each month the Admins get a To do, a notice and an email to sync the month before\'s company account transactions, with the count of unmatched payments.',
   card_payments: 'On by default. Off: Sign and pay, pay links and the offer show e-Transfer instructions (the e-Transfer email below, the booking number as the message, the exact rental and deposit) and the renter uploads the screenshot for Finance; staff card tools are paused. Cards are also off by themselves while the processor reports it cannot take payments.',
-  card_provider: 'Airwallex (REQ-741). Cards are off by themselves while Airwallex has no keys on the server or cannot take charges.',
+  card_provider: 'Airwallex. Cards are off by themselves while Airwallex has no keys on the server or cannot take charges.',
   opcf27_before_payment: 'Off by default (Nov 23). On: a booking on OPCF 27 is paid, and so confirmed, only once the renter uploaded the pink slip and the OPCF 27 endorsement page. Off: the renter pays at once and the pages are checked before handover (the car is not released without confirmed coverage).',
   booking_licence_before_payment: 'Off by default (Nov 23). On: the licence photos and expiry are needed before an offer is accepted or paid (staff recording a phone approval still go ahead when the photos are there; an Admin with a reason). Off: checked before handover (every driver\'s identity is verified before the car is released).',
   app_store_url: 'Empty until the app is live. When set, iPhones browsing the site see "Download the CarmaCars app" in the footer and in the alerts invitation.',
@@ -438,8 +439,8 @@ const HINTS: Record<string, string> = {
   booking_buffer_minutes: 'Default 90. The time a car is held before and after every trip, in every availability and conflict check: new requests, offers, date changes, extensions, the calendar and placeholders. The same number as the turnaround below. Bookings already closer than this are not changed; the calendar rings them.',
   late_fee_hourly_bps: 'Default 17.5%. The late fee for each started hour after the 30 minute grace, as a share of the booking\'s daily rate. New bookings and offers only: a booking keeps the terms it was given. Still capped at 1.5 times the daily rate per 24 hours.',
   late_fee_hourly_min_cents: 'Default $25. The late fee per started hour is never less than this.',
-  extension_discount_bps: 'Not used since release 35: an extension costs the booking\'s all-in price a day (its total with fees and HST over its days), with no discount.',
-  extension_short_discount_bps: 'Not used since release 35: added hours cost the hourly late fee with HST, never more than an all-in day, with no discount.',
+  extension_discount_bps: 'Not used: an extension costs the booking\'s all-in price a day (its total with fees and HST over its days), with no discount.',
+  extension_short_discount_bps: 'Not used: added hours cost the hourly late fee with HST, never more than an all-in day, with no discount.',
   rentalcover_api_allowed: 'On by default. With the RentalCover partner key set (a Worker secret), the Protection Plan is priced from a RentalCover quote for the renter plus the markup below; without the key, or off, our own Protection Plan prices apply. Renters never see the RentalCover name.',
   rentalcover_markup_enabled: 'On by default (a licensed rental company may resell with a markup). Adds the markup below to every RentalCover quote.',
   rentalcover_markup_pct: 'Percent of the RentalCover quote added to the Protection Plan price (with the markup on). 20% by default.',
@@ -534,7 +535,7 @@ const HINTS: Record<string, string> = {
   alert_escalate_minutes: '15 by default.',
   alert_brief_enabled: 'On by default. Morning brief (pickups, returns, overdue cars, open requests) at 8 am to the Admins and each assistant for their own work; evening wrap and cash summary at 9 pm to the Admins.',
   sms_alerts_enabled: 'On by default. Off: everyone gets email only, whatever they chose. Signed documents, statements and receipts are always emailed when there is an address.',
-  push_enabled: 'On by default. Works once the VAPID keys are in the vault (deploy_vapid_public_key and deploy_vapid_private_key); until then the alerts cards stay hidden. Off: no alert goes; emails and texts are unchanged.',
+  push_enabled: 'On by default. Works once the phone alert keys are saved on the server; until then the alerts cards stay hidden. Off: no alert goes; emails and texts are unchanged.',
   sms_default_with_phone: 'Both by default: a text and an email. People change it in their profile, the booking request or the phone sign-up.',
   sms_quiet_from_hour: 'Toronto time. Urgent texts still go: a pickup or return today, an overdue return, sign-in and signing codes, breakdown, accident.',
   sms_generic_text: '{{subject}} is the email\'s subject and {{link}} the page. Keep CarmaCars and {{link}}; no long dashes. Every customer email has its own text, so this is only for one added later.',
@@ -550,7 +551,7 @@ const HINTS: Record<string, string> = {
   rolling_weekly_lead_hours: 'A booking set to long-term, paid weekly (the booking page): this many hours before its return (48 by default), with the next week not paid, the renter gets the pay link for the next week (text, else email) and an Admin a To do. Paid: the return moves 7 days and the To do closes.',
   deposit_pending_retry: 'On (the default): when a car went out with the deposit still owed, each morning from the deposit hold hour the card on file is tried for the hold once; if that fails or there is no usable card, the deposit link goes to the renter (text, else email). After 48 hours an Admin gets a To do either way. Off: no tries and no links.',
   email_production_ready: 'On: each message type follows its channel (Texts and email by message type, above): urgent types keep their texts, the others go by email only. Off: each person\'s own choice, as before.',
-  deposit_auto_capture: 'Off (the default since release 28): the deposit stays a hold with the card processor; when it nears its expiry Finance gets a To do to re-authorize it on the saved card. On: the hold is captured by itself before it lapses, which pays the money out and makes the return a refund.',
+  deposit_auto_capture: 'Off (the default): the deposit stays a hold with the card processor; when it nears its expiry Finance gets a To do to re-authorize it on the saved card. On: the hold is captured by itself before it lapses, which pays the money out and makes the return a refund.',
   debit_deposit_fee_bps: 'A renter who chooses Debit card on Sign and pay pays the processing fee for the debit deposit (2x): this percentage of the deposit plus the fixed part below (3% and $0 by default). It is a non-refundable fee line on the rental, never taken from the deposit (REQ-1107).',
   debit_deposit_fee_cents: 'The fixed part of the processing fee for a debit deposit, in cents.',
   debit_deposit_multiplier: 'On a booking that takes a debit or prepaid card, the deposit hold on such a card is the deposit times this (2: $300 becomes $600). Staff can set another amount on a booking (Money tab). Applies to the automatic hold, the deposit link and Collect a card.',

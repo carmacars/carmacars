@@ -18,7 +18,7 @@ const greeting = (name: string | null) => {
   // 0324: the name as given (app/admin/page.tsx greetName: the greeting name whole, else the first name)
   return name ? `${part}, ${name}` : part;
 };
-const dayWords = () => new Intl.DateTimeFormat('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Toronto' }).format(new Date());
+export const dayWords = () => new Intl.DateTimeFormat('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Toronto' }).format(new Date());
 
 export function TodayBoard({ name, lead, tiles, actions }: { name: string | null; lead: ReactNode; tiles: BoardTile[]; actions?: ReactNode }) {
   return (

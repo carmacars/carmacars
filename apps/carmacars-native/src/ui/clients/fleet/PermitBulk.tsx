@@ -7,7 +7,7 @@ import { useAct as usePlain } from '../act';
 import { color, space, type } from '@/theme';
 import { Badge, Button, Card, Field, H2, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
-import { Small, Select } from './parts';
+import { Small } from './parts';
 import { pickPhotoOrPdf, useFleetUpload, type Picked } from './upload';
 import { CarPick } from '../common/car-pick';
 import { CarList } from '../common/car-filter';
@@ -94,8 +94,8 @@ export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: 
   return (
     <View testID="permit-bulk">
       <Card style={{ marginBottom: space.md }}>
-        <H2>Upload registrations</H2>
-        <Small>Up to {MOST} photos or PDFs at once, one car in each.</Small>
+        <H2 style={{ marginTop: 0 }}>Upload registrations</H2>
+        <Small style={{ marginBottom: space.md }}>Up to {MOST} photos or PDFs at once, one car in each.</Small>
         <Button label={busy ? 'Working' : 'Choose the files'} busy={busy} onPress={() => void run()} testID="permit-pick-label" />
         {missing.length > 0 ? <Button variant="ghost" size="sm" label={missing.length === 1 ? '1 car has no registration on file' : `${missing.length} cars have no registration on file`} onPress={() => setShowMissing((x) => !x)} testID="permit-missing" /> : null}
         {showMissing ? <View>{missing.map((m) => <Small key={m.id}>{m.name}{m.plate ? ` · ${m.plate}` : ''}</Small>)}</View> : null}
@@ -108,7 +108,7 @@ export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: 
       </Card>
 
       <Card style={{ marginBottom: space.md }}>
-        <Row style={{ justifyContent: 'space-between' }}><H2>Waiting for a car</H2><Badge label={String(waiting.length)} tone={waiting.length ? 'red' : 'muted'} /></Row>
+        <Row style={{ justifyContent: 'space-between' }}><H2 style={{ marginTop: 0, flexShrink: 1 }}>Waiting for a car</H2><Badge label={String(waiting.length)} tone={waiting.length ? 'red' : 'muted'} /></Row>
         {waiting.length === 0 ? <Small>Every uploaded registration is on its car.</Small> : <View testID="permit-waiting">{waiting.map((w) => {
           const car = pick[w.id] ?? w.suggested_vehicle_id ?? '';
           const reason = (why[w.id] ?? '').trim();
@@ -120,7 +120,7 @@ export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: 
               <CarPick label="Car" testID="permit-wait-car" value={car} placeholder="Choose the car" onChange={(v) => setPick((x) => ({ ...x, [w.id]: v }))} options={cars.map((c) => [c.id, [c.name, c.plate, c.owner_name].filter(Boolean).join(', ')])} />
               <Field label="Or set it aside: why" value={why[w.id] ?? ''} onChangeText={(v) => setWhy((x) => ({ ...x, [w.id]: v }))} />
               <Button label="File it on this car" disabled={pending || !car} onPress={() => void go(w.id, 'permit_assign')} testID="permit-wait-file" />
-              {!car ? <Small>Choose the car first</Small> : null}
+              {!car ? <Small style={{ marginBottom: space.md }}>Choose the car first</Small> : null}
               <Button label="Set aside" variant="outline" disabled={pending || !reason} onPress={() => void go(w.id, 'permit_discard')} />
               {!reason ? <Small>Say why first</Small> : null}
               {err[w.id] ? <Small style={{ color: color.red }}>{err[w.id]}</Small> : null}
@@ -129,7 +129,7 @@ export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: 
       </Card>
 
       <Card>
-        <H2>Filed lately</H2>
+        <H2 style={{ marginTop: 0 }}>Filed lately</H2>
         {filed.length === 0 ? <Small>The registrations you file show here with their car.</Small> : <View testID="permit-filed">{<CarList rows={filed}>{(x) => (
           <View key={x.id} style={{ marginBottom: space.sm }}>
             <Text style={type.small}><Text style={{ fontWeight: '700' }}>{x.vehicle_name}</Text> {[x.file_name, x.matched_by ? HOW[x.matched_by] : null].filter(Boolean).join(', ')}{x.note ? `. ${x.note}` : ''}</Text>

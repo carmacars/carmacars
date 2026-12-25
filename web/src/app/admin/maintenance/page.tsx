@@ -4,6 +4,7 @@ import { page } from '@/server/admin/api';
 import { door } from '@/server/door';
 import { PageHead } from '@/features/admin/ui';
 import { FleetMaintenance } from '@/features/maintenance/Views';
+import { carPics } from '@/server/car-pics';
 import type { Overview } from '@/features/maintenance/model';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +20,7 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
       <PageHead title="Maintenance" kicker={`${data.cars.length} cars tracked`}>
         {data.can_settings && <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/settings/maintenance">Intervals and reminders</Link>}
       </PageHead>
-      <FleetMaintenance data={data} base="/admin" sp={sp} />
+      <FleetMaintenance data={data} base="/admin" sp={sp} pics={await carPics(data.cars)} />
     </>
   );
 }

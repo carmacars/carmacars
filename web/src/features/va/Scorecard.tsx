@@ -24,7 +24,7 @@ export function Scorecard({ s }: { s: Score }) {
         <WeekGrid label="Scorecard by week" first="Measure" weeks={weeks.map((w) => w.week_start)}
           rows={[...names.map(([n, target]) => ({ key: n, name: n, target, cells: weeks.map((w) => { const m = w.measures.find((x) => x.name === n);
             return { text: m && m.total ? `${pct(m.score_pct)} (${m.met} of ${m.total})` : 'no cases', low: !!m && m.score_pct !== null && m.score_pct < 90 }; }) })),
-          { key: 'week', name: 'Week', total: true, cells: weeks.map((w) => ({ text: pct(w.score_pct), low: w.score_pct !== null && w.score_pct < 90 })) }]} />
+          { key: 'week', name: 'All measures', total: true, cells: weeks.map((w) => ({ text: pct(w.score_pct), low: w.score_pct !== null && w.score_pct < 90 })) }]} />
         <p className="small muted">A task met its target when it was done by its due time; one still open after its due time missed it. Daily checks count when done by 9:00 and 18:00.</p>
       </Card>
     </>

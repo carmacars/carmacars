@@ -4,12 +4,14 @@ import type { ReactNode } from 'react';
 import { Act } from '@/features/admin/Act';
 import { $, Card, Kv, Table, d, t } from '@/features/admin/ui';
 import { RecordService } from './RecordService';
+import { PhoneFigures, PhoneFold, PhoneRows, type CarPic } from '@/features/phone/Phone';
 import {
   BILLING_LABEL, KMD_SOURCE, READING_SOURCE, SEASON_LABEL, SEASONS, SHOWS, STATUS_LABEL, STATUS_TONE, chipText, dueWords, filterCars, kmText,
   type CarMaintenance, type Item, type Overview, type Payer, type ServiceRecord, type Status, type TireSet
 } from './model';
 import './maintenance.css';
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
+import { carRefs } from '@/features/car-picker/model';
 
 // The maintenance tracker's screens (migration 0089): the fleet overview (Admin and Fleet), the car's Maintenance tab
 // (Admin's car page and Fleet's car view) and the parts they share. Every change goes through the door's ops calls.
@@ -26,7 +28,7 @@ function nextDue(i: Item): string {
 }
 
 /** The fleet overview: every car with its status chips, most urgent first, with filters and the record pop-up. */
-export function FleetMaintenance({ data, base, sp }: { data: Overview; base: '/admin' | '/staff'; sp: Record<string, string | undefined> }) {
+export function FleetMaintenance({ data, base, sp, pics = {} }: { data: Overview; base: '/admin' | '/staff'; sp: Record<string, string | undefined>; /** the cars' pictures, for the app's rows */ pics?: Record<string, CarPic> }) {
   const show = sp.show ?? '';
   const rows = filterCars(data.cars, { show, item: sp.item, q: sp.q, sort: sp.sort });
   const counts = {
@@ -38,6 +40,8 @@ export function FleetMaintenance({ data, base, sp }: { data: Overview; base: '/a
   const auto = sp.record && /^[0-9a-f-]{36}$/.test(sp.record) ? sp.record : null;
   return (
     <div className="stack" data-testid="maint-overview" data-guide="maint-overview">
+      <PhoneFigures items={[{ key: 'overdue', icon: 'alert', value: counts.overdue, label: 'Overdue', urgent: counts.overdue > 0, href: href({ show: 'overdue' }) }, { key: 'soon', icon: 'clock', value: counts.soon, label: 'Due soon', href: href({ show: 'due_soon' }) },
+        { key: 'unknown', icon: 'help', value: counts.unknown, label: 'No record yet', href: href({ show: 'unknown' }) }, data.to_bill > 0 ? { key: 'bill', icon: 'wallet', value: data.to_bill, label: 'To bill', href: href({ show: 'bill' }) } : { key: 'ok', icon: 'tick', value: counts.ok, label: 'All OK', href: href({ show: 'ok' }) }]}>
       <ul className="mt-tally" aria-label="Cars by service status">
         <li><Link prefetch={false} href={href({ show: 'overdue' })} className="mt-tally__a" data-testid="tally-overdue" data-guide="tally-overdue"><b className="num">{counts.overdue}</b> overdue</Link></li>
         <li><Link prefetch={false} href={href({ show: 'due_soon' })} className="mt-tally__a"><b className="num">{counts.soon}</b> due soon</Link></li>
@@ -45,6 +49,8 @@ export function FleetMaintenance({ data, base, sp }: { data: Overview; base: '/a
         <li><Link prefetch={false} href={href({ show: 'ok' })} className="mt-tally__a"><b className="num">{counts.ok}</b> all OK</Link></li>
         {data.to_bill > 0 && <li><Link prefetch={false} href={href({ show: 'bill' })} className="mt-tally__a"><b className="num">{data.to_bill}</b> to bill</Link></li>}
       </ul>
+      </PhoneFigures>
+      <PhoneFold title="Search, filter and sort" icon="search" open={!!sp.q}>
       <form className="mt-filters" action={`${base}/maintenance`} role="search" data-testid="maint-filters">
         <div className="field"><label className="label" htmlFor="mt-show">Show</label>
           <select className="select" id="mt-show" name="show" defaultValue={show}>{SHOWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
@@ -55,8 +61,12 @@ export function FleetMaintenance({ data, base, sp }: { data: Overview; base: '/a
         <div className="field"><label className="label" htmlFor="mt-q">Car, plate or owner</label><input className="input" id="mt-q" name="q" type="search" defaultValue={sp.q ?? ''} /></div>
         <button className="btn btn--ghost btn--sm" type="submit">Apply</button>
       </form>
+      </PhoneFold>
       {show === 'bill' ? <p className="small" data-testid="maint-bill-help">Services recorded and not billed yet are on each car&apos;s Maintenance tab, under Service history, with <b>Bill now</b>. The cars with one are listed here.</p> : null}
       {rows.length === 0 ? <p className="adm-empty" data-testid="maint-empty">{data.cars.length ? 'No car matches these filters.' : 'No cars to track yet. Real cars appear here as soon as they are added (sample cars are left out).'}</p> : (
+        <PhoneRows testId="maint-cars" cars={auto ? null : carRefs(rows)} rows={auto ? [] : rows.map((c) => ({ id: c.vehicle_id, href: carHref(c.vehicle_id), title: c.name, sub: [c.plate, c.fleet_number].filter(Boolean).join(' · ') || null, pic: pics[c.vehicle_id] ?? null,
+          note: c.next && c.next.status !== 'unknown' ? `${c.next.label}${c.next.due_on ? `, ${dueWords(c.next.due_on, data.today)}` : ''}` : c.current_km ? kmText(c.current_km) : null,
+          pills: [c.worst === 'overdue' ? { label: `${c.overdue} overdue`, tone: 'red' as const } : c.worst === 'due_soon' ? { label: `${c.due_soon} due soon`, tone: 'warn' as const } : c.worst === 'unknown' ? { label: 'Record the last service' } : { label: 'All OK', tone: 'ok' as const }] }))}>
         <><CarBar rows={rows} /><ul className="mt-cars" data-testid="maint-cars" data-guide="maint-cars">{/* order: the service due first */ <CarItems rows={rows}>{(c) => (
           <li key={c.vehicle_id} className={`mt-car is-${c.worst}`} data-testid={`maint-car-${c.vehicle_id}`} data-worst={c.worst}>
             <div className="mt-car__head">
@@ -79,6 +89,7 @@ export function FleetMaintenance({ data, base, sp }: { data: Overview; base: '/a
               <Link prefetch={false} className="btn btn--ghost btn--sm" href={carHref(c.vehicle_id)}>Open</Link></div>
           </li>)}</CarItems>}
         </ul></>
+        </PhoneRows>
       )}
     </div>
   );

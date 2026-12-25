@@ -45,8 +45,10 @@ export function CardTools({ x, ctx }: { x: CardToolsProps; ctx: ClientCtx }) {
         <Text style={type.body}>{rule.overridden ? `Another card or method is allowed for this rental: ${rule.override_reason ?? ''}` : `Credit card coverage: the whole rental is paid on ${cardWords(rule)}. Another card or method is refused.`}</Text>
         {x.isAdmin && !rule.overridden ? <Btn kind="quiet" label="Allow another card" onPress={() => toggle('override')} testID="card-rule-override" /> : null}
       </Notice> : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {x.only !== 'deposit' && x.mayRecord ? <Btn kind="ghost" label="Record card payment" onPress={() => toggle('card')} testID="ct-record-open" /> : null}
       {x.isAdmin && (linkAs === 'rental' || (x.deposit_cents > 0 && !x.depositTaken)) ? <Btn kind="ghost" label="Link a payment taken outside the platform" onPress={() => toggle('link')} testID={`ct-link-open-${linkAs}`} /> : null}
+      </View>
 
       {open === 'override' ? <View testID="ct-override">
         <Field label="Reason (10 characters or more, kept on the booking)" value={why} onChangeText={setWhy} testID="ct-why" />

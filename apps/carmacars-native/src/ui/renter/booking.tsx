@@ -1,3 +1,4 @@
+import { LicenceScan } from '@/ui/licence-scan';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, Share, Text, View } from 'react-native';
 import { File, Paths } from 'expo-file-system';
@@ -29,7 +30,7 @@ export function Select({ label, value, options, onChange, placeholder = 'Choose'
     <View style={{ marginBottom: space.md }}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown ?? placeholder}`} accessibilityState={{ disabled }} disabled={disabled} onPress={() => setOpen(true)}
-        style={{ opacity: disabled ? 0.5 : 1, minHeight: 48, borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: color.white }}>
+        style={{ opacity: disabled ? 0.5 : 1, minHeight: 48, borderWidth: 1.5, borderColor: color.line, borderRadius: radius.sm, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: color.field }}>
         <Text style={[type.body, { color: shown ? color.ink : color.muted, flexShrink: 1 }]}>{shown ?? placeholder}</Text><Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
@@ -170,7 +171,7 @@ export function Addons({ number, data, onDone, onPay }: { number: string; data: 
           <Text style={[type.body, { fontVariant: ['tabular-nums'] }]}>{x.amount}</Text>
         </Row>)) : <Small style={{ color: color.muted }}>No add-ons on this booking.</Small>}
       {data.can_add ? (<View style={{ marginTop: space.sm }}>
-        <Text style={[type.body, { color: color.red, textDecorationLine: 'underline' }]} accessibilityRole="button" onPress={() => setOpen(!open)}>Add something to your trip</Text>
+        <Text style={[type.body, { color: color.red }]} accessibilityRole="button" onPress={() => setOpen(!open)}>Add something to your trip</Text>
         {open || pick.length ? <Appear>
           <Small style={{ marginVertical: space.sm }}>Until {data.until} (some need more notice). Charged now on your card{data.card_last4 ? ` ending ${data.card_last4}` : ''}.</Small>
           <AddonList options={data.options} value={pick} onChange={(v) => setPick(v.filter((c) => c.code === v[v.length - 1]?.code))} />
@@ -240,6 +241,8 @@ export function DetailsForm({ number, d, onDone, then }: { number: string; d: De
   const err = (k: string) => errs[k] ?? a.fieldErrors[k];
   const set = (k: string) => (x: string) => setV((s) => ({ ...s, [k]: x }));
   const n = fields.length === 1;
+  // REQ-1322: the licence's own barcode fills the licence, the birth date and an address not given yet
+  const scanned = (x: Record<string, string>) => setV((s) => ({ ...s, ...(s.address_line1?.trim() ? Object.fromEntries(Object.entries(x).filter(([k]) => /^(licence_|date_)/.test(k))) : x) }));
   const submit = async () => {
     const vals = v.licence_issuer === 'OTHER' ? { ...v, licence_issuer: v.licence_country ?? '' } : v;
     const e = checkDetails(fields, vals);
@@ -252,6 +255,7 @@ export function DetailsForm({ number, d, onDone, then }: { number: string; d: De
     <View testID="complete-details">
       <P>{`Your rental agreement needs ${n ? 'this' : 'these'} before you ${then ?? 'sign or pay'}. Add ${n ? 'it' : 'them'} once; the agreement then shows ${n ? 'it' : 'them'}.`}</P>
       {Object.keys(d.known).length ? <Small style={{ marginBottom: space.sm }} >We filled in what you gave us last time. Check it is still right, then save.</Small> : null}
+      {fields.some((f) => f.name.startsWith('licence_')) ? <LicenceScan onRead={scanned} /> : null}
       {fields.map((f) => {
         if (f.input === 'address') return <AddressFields key={f.name} idp="pt-cd" value={v as unknown as AddressValue} onChange={(p) => setV((x) => ({ ...x, ...p }))} streetLabel="Home address" lookupLabel="Find your home address"
           errors={{ address_line1: err('address_line1'), city: err('city'), province: err('province'), postal_code: err('postal_code'), country: err('country') }} />;
@@ -292,7 +296,7 @@ export function AddToCalendar({ number, c, site }: { number: string; c: { car: s
     </Pressable>);
   return (
     <View testID="add-to-calendar">
-      <Button label="Add to calendar" variant="outline" onPress={() => setOpen(true)} testID="add-to-calendar-open" style={{ alignSelf: 'flex-start' }} />
+      <Button label="Add to calendar" variant="outline" size="sm" flat onPress={() => setOpen(true)} testID="add-to-calendar-open" style={{ marginBottom: 0 }} />
       <Sheet open={open} onClose={() => setOpen(false)} title="Add to calendar">
         {/* REQ-1122: the phone's own calendar, through the system's new-event sheet (pickup, then return) */}
         {phoneCalendar ? <Item id="phone" title={Platform.OS === 'ios' ? 'Apple Calendar' : 'This phone\'s calendar'} note="Pickup and return, with a reminder an hour before" onPress={() => { setOpen(false); void addToPhoneCalendar(events); }} /> : null}

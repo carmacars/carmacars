@@ -3,7 +3,7 @@ import { normalEmail, plainEmail } from './email';
 
 // One schema per form, used in the browser (field errors as you go) and again in the server action
 // (docs/blueprint/08-forms.md section 2). Messages say how to fix the problem.
-export const email = z.string().trim().min(1, 'Enter your email so we can reply.').max(200).regex(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, 'Enter an email address like name@example.com.');
+export const email = z.string().trim().min(1, 'Enter your email.').max(200).regex(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, 'Enter an email address like name@example.com.');
 export const phone = z.string().trim().refine((v) => v.replace(/\D/g, '').length >= 10, 'Enter a phone number with area code.').refine((v) => v.length <= 30, 'That number is too long.');
 const optPhone = z.string().trim().max(30).refine((v) => !v || v.replace(/\D/g, '').length >= 10, 'Enter a phone number with area code.');
 // a new password: the sign-in service hashes at most 72 bytes (bcrypt), so a longer one would be cut or refused there

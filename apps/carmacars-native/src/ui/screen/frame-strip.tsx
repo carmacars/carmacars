@@ -1,6 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useNavigation } from 'expo-router';
 import type { SNode } from '../../shared.ts';
 import { HeadCompact } from '@/ui/clients/sframe/parts';
 import { classes, type ScreenCtx } from './registry';
@@ -8,8 +7,8 @@ import { ScreenNodes } from './render';
 
 // REQ-844: the website's portal header (Alerts, the assistant, Guide me, Report a bug, the townhall link, and the parts
 // that only run: live updates, the inactivity tracker). Abbas (Dec 11): the app must not look like the website loaded in
-// it, so these are never a website strip over the page: Create is a plus in the app's title bar, and the rest (the
-// assistant, Guide me, Report a bug, Alerts) are rows of the More tab (Dec 12: no loose menu icons on an app). Who is signed in is in
+// it, so these are never a website strip over the page: they are the buttons of the screen's bar (REQ-1323, which ones by
+// logic/bar-map.ts), and the assistant, Guide me, Report a bug and Alerts are rows of the More tab too. Who is signed in is in
 // Account; the top bar buttons are the app's tabs; the side menu is in More; the sign-out form is in Account.
 const TAKE = new Set(['adm__who', 'th-link']);
 const RUN = new Set(['features/staff-clock/ActivityBeat.tsx#ActivityBeat', 'features/live/realtime/LiveRefresh.tsx#LivePortal', 'features/live/realtime/LiveRefresh.tsx#LiveRefresh']);
@@ -59,19 +58,12 @@ export function frameParts(menu: SNode[] | undefined): { head: SNode[]; tools: S
 
 export function FrameStrip({ menu, ctx }: { menu: SNode[] | undefined; ctx: ScreenCtx }) {
   const { head, tools, run } = useMemo(() => frameParts(menu), [menu]);
-  const nav = useNavigation();
-  useLayoutEffect(() => {
-    nav.setOptions({ headerRight: head.length ? () => (
-      <HeadCompact.Provider value="head">
-        <View style={s.bar} testID="frame-head"><ScreenNodes nodes={head} ctx={ctx} /></View>
-      </HeadCompact.Provider>
-    ) : undefined });
-  }, [nav, head, ctx]);
   useEffect(() => { setFrameTools(tools, ctx); }, [tools, ctx]);
   return (
     <>
-      {/* the tools' page side with no buttons: Guide me's coach and offer show over this page */}
-      {tools.length ? <HeadCompact.Provider value="quiet"><ScreenNodes nodes={tools} ctx={ctx} /></HeadCompact.Provider> : null}
+      {/* the page side with no buttons: each part tells the screen's bar its button (ui/head.ts useBarAct); Guide me's
+          coach and offer show over this page */}
+      {head.length || tools.length ? <HeadCompact.Provider value="quiet"><ScreenNodes nodes={[...head, ...tools]} ctx={ctx} /></HeadCompact.Provider> : null}
       {run.length ? <View style={s.run} testID="frame-run"><ScreenNodes nodes={run} ctx={ctx} /></View> : null}
     </>
   );
@@ -95,7 +87,5 @@ const subscribeTools = (f: () => void) => { subs.add(f); return () => { subs.del
 const getTools = () => current;
 
 const s = StyleSheet.create({
-  // the title bar's own height: nothing in it may be taller (a tall part overflowed onto the page, Dec 12)
-  bar: { flexDirection: 'row', alignItems: 'center', height: 44, overflow: 'hidden', paddingRight: 4 },
   run: { height: 0, overflow: 'hidden' }
 });

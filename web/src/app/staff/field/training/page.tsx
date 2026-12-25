@@ -21,7 +21,7 @@ export default async function Training() {
         return <section key={p.code} className={`fp-paystep${p.passed ? ' is-done' : ''} fp-stack`} data-testid={`path-${p.code}`}>
           <h2 className="fd-section-h">{p.title}</h2>
           <div className="fp-meter"><p className="fp-meter__text"><span>{done} of {p.sections.length} sections passed</span></p>
-            <div className="fp-meter__bar" style={{ background: 'var(--fd-hair)' }}><span style={{ width: `${p.sections.length ? Math.round((done / p.sections.length) * 100) : 0}%` }} /></div></div>
+            <div className="fp-meter__bar" style={{ background: 'var(--grey-300)' }}><span style={{ width: `${p.sections.length ? Math.round((done / p.sections.length) * 100) : 0}%` }} /></div></div>
           {next ? <Link prefetch={false} className="btn btn--primary fd-wide" href={`/staff/academy/${p.code}/${next.slug}`}>Next: {next.title}</Link>
             : <p className="fp-done"><FdIcon name="check" />All passed</p>}
           <Link prefetch={false} className="link small" href="/staff/academy">All sections of this path</Link>

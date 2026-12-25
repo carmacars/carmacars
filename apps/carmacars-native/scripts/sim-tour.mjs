@@ -5,20 +5,17 @@
 // Errors the app caught itself (src/ui/problem.tsx) are read from the local site's error list. Run by apps-native.yml
 // (platform sim-tour); by hand on a Mac:
 //   DATABASE_URL=postgresql://postgres@127.0.0.1:54322/<db> node scripts/sim-tour.mjs --udid <simulator> --bundle ca.carmacars.app --who admin,renter --max 60
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import path from 'node:path';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { account, ownScreens, pattern, PEOPLE, PW, sql } from './local-people.mjs';
+import { crashSince, reports, sim, sleep } from './sim-app.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const udid = arg('udid'); const bundle = arg('bundle', 'ca.carmacars.app'); const out = arg('out', 'build/tour'); const MAX = Number(arg('max', '60')); const PORT = 4601;
 // the run always ends with a result: a portal stops at its share of --minutes, or after 5 starts in a row that open no new screen
 const MINUTES = Number(arg('minutes', '60'));
 mkdirSync(out, { recursive: true });
-const sim = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8' });
-const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const crashes = [];
 // also in a file with the pictures: a job's log cannot be read until the job ends
 const say = (t) => { console.log(t); appendFileSync(`${out}/log.txt`, `${t}\n`); };
@@ -41,17 +38,6 @@ const server = createServer((req, res) => {
     res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(next ? { path: next } : { done: true }));
   });
 }).listen(PORT);
-const REPORTS = path.join(homedir(), 'Library/Logs/DiagnosticReports');
-const reports = () => (existsSync(REPORTS) ? readdirSync(REPORTS).filter((f) => /CarmaCars/i.test(f)).map((f) => path.join(REPORTS, f)) : []);
-/** the exception and the app's own frames of a crash report */
-function reason(file) {
-  const [, ...rest] = readFileSync(file, 'utf8').split('\n');
-  try {
-    const j = JSON.parse(rest.join('\n')); const img = j.usedImages ?? []; const fr = (l) => (l ?? []).slice(0, 14).map((f) => `${img[f.imageIndex]?.name ?? '?'} ${f.symbol ?? ''}`);
-    const t = (j.threads ?? []).find((x) => x.triggered);
-    return { exception: j.exception, why: j.asi, last: fr(j.lastExceptionBacktrace), thread: fr(t?.frames) };
-  } catch { return { raw: rest.join('\n').slice(0, 1500) }; }
-}
 for (const who of arg('who', 'admin,renter,owner,sales,field').split(',')) {
   st = { who, queue: [PEOPLE[who].start, ...NATIVE, ...await ownScreens(who), 'app:/chat'], seen: new Set(), n: 0, now: null, done: false, at: Date.now() };
   const email = await account(who);
@@ -71,8 +57,7 @@ for (const who of arg('who', 'admin,renter,owner,sales,field').split(',')) {
       await sleep(4000);
       // still open but not answering: what its threads are doing
       if (up) { const s = spawnSync('sample', [pid, '2', '-mayDie'], { encoding: 'utf8', timeout: 60000 }).stdout ?? ''; const i = s.indexOf('Call graph'); say(`STUCK, its threads:\n${s.slice(i, i + 6000)}`); }
-      const file = reports().filter((f) => !before.has(f)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
-      const c = { who, path: st.now ?? 'at start', kind: up ? 'stuck for 90 s' : 'closed', ...(file ? reason(file) : {}) };
+            const c = { who, path: st.now ?? 'at start', kind: up ? 'stuck for 90 s' : 'closed', ...crashSince(before) };
       crashes.push(c); say(`CRASH ${JSON.stringify(c)}`);
       break;
     }

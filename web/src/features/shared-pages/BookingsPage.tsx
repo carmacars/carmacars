@@ -15,7 +15,10 @@ import { lateLabel } from '@/features/handover/late';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { UnfinishedRentals } from '@/features/supply/UnfinishedRentals';
 import { seesUnfinished } from '@/features/supply/unfinished';
-import { bookingCards, bookingsCounts, bookingsNow, goingOutToday, overduePayments } from '@/server/bookings-now';
+import { boardPics, bookingCards, bookingsCounts, bookingsNow, goingOutToday, overduePayments } from '@/server/bookings-now';
+import { carPics } from '@/server/car-pics';
+import { PhoneTop } from '@/features/phone/Work';
+import { nowWords } from '@/features/bookings-now/phone-rows';
 import { redirect } from 'next/navigation';
 import type { PageCtx } from '@/features/shared-pages/context';
 
@@ -51,11 +54,12 @@ async function AdminBookings({ ctx, sp }: { ctx: PageCtx; sp: Record<string, str
       ops<DraftRow[]>('drafts', { kind: 'rental' }).catch(() => [] as DraftRow[])]);
     // the clock the page is drawn at: the browser starts from it, so its first render matches this one
     const at = new Date().getTime();
+    const pics = await boardPics(board);
     return (
       <>
-        <BookingsHead current="now" lead="What is out, coming back, going out and owed, live. Toronto time." counts={counts} />
+        <BookingsHead current="now" lead="What is out, coming back, going out and owed, live. Toronto time." counts={counts} phone={{ lead: nowWords(board) }} />
         <UnfinishedRentals rows={drafts} base="/admin" />
-        <BookingsNow initial={board} at={at} src="/api/staff/bookings-now" base="/admin" />
+        <BookingsNow initial={board} at={at} src="/api/staff/bookings-now" base="/admin" pics={pics} />
       </>
     );
   }
@@ -89,16 +93,21 @@ async function AdminBookings({ ctx, sp }: { ctx: PageCtx; sp: Record<string, str
   const listed = waitingRows.length ? sortRows([...waitingRows, ...rows.filter((r) => !ids.has(r.id))], sort, { created: 'created_at', active: null, name: null }) : rows;
   const count = keep ? listed.length : res.count;
   const cards = await bookingCards(user.id, listed.map((r) => r.id));
+  const pics = await carPics(Object.values(cards).map((c) => c.car), 'id');
+  const sortable = !outIds && listed.length > 1;
+  const oldest = sort === 'oldest';
+  const flip = new URLSearchParams([...Object.entries(sp).filter(([k, v]) => k !== 'sort' && typeof v === 'string' && v) as Array<[string, string]>, ['view', 'all'], ['sort', oldest ? 'newest' : 'oldest']].filter(([k], i, a) => a.findIndex(([x]) => x === k) === i) as Array<[string, string]>);
   const at = new Date().getTime();
   return (
     <>
-      <BookingsHead current="all" lead={`${count} found. Open one for its trip, payments and documents.`} counts={await bookingsCounts(user.id, tabsOf(null))} />
+      <BookingsHead current="all" lead={`${count} found. Open one for its trip, payments and documents.`} counts={await bookingsCounts(user.id, tabsOf(null))}
+        phone={{ lead: `${count} ${count === 1 ? 'booking' : 'bookings'}`, menu: sortable ? [{ label: oldest ? 'Newest first' : 'Oldest first', href: `/admin/bookings?${flip.toString()}`, icon: 'swap' }] : [] }} />
       <ListFilters id="admin-bookings" base="/admin/bookings?view=all" sp={sp} search={{ placeholder: 'Booking number, name, email, phone, plate, car code or insurer', action: '/admin/bookings' }}
         chips={{ name: 'status', label: 'Status', options: STATUSES }} kept={['bill', 'supply', 'added']} />
-      {!outIds && listed.length > 1 && <div className="adm-sortbar"><SortSelect list="bookings" options={['newest', 'oldest']} def="newest" /></div>}
+      {sortable && <PhoneTop><div className="adm-sortbar"><SortSelect list="bookings" options={['newest', 'oldest']} def="newest" /></div></PhoneTop>}
       <UnfinishedRentals rows={drafts} base="/admin" />
-      {waitingRows.length > 0 && <p className="small" data-testid="bookings-waiting-payment">{waitingRows.length === 1 ? '1 booking is' : `${waitingRows.length} bookings are`} booked with the payment due: the renter accepted the offer and has not paid yet.</p>}
-      <BookingRows rows={listed.map((r) => ({ ...r, late: lateLabel(r) }))} cards={cards} base="/admin" at={at} empty={q ? `Nothing matches "${q}".` : 'No bookings with these filters.'} />
+      {waitingRows.length > 0 && <PhoneTop day={`${waitingRows.length} booked with the payment due`}><p className="small" data-testid="bookings-waiting-payment">{waitingRows.length === 1 ? '1 booking is' : `${waitingRows.length} bookings are`} booked with the payment due: the renter accepted the offer and has not paid yet.</p></PhoneTop>}
+      <BookingRows rows={listed.map((r) => ({ ...r, late: lateLabel(r) }))} cards={cards} pics={pics} base="/admin" at={at} empty={q ? `Nothing matches "${q}".` : 'No bookings with these filters.'} />
     </>
   );
 }
@@ -148,22 +157,24 @@ async function FindBooking({ ctx, sp }: { ctx: PageCtx; sp: Record<string, strin
   // r48 ops: Sales chase a sale to its end: the rentals started and not finished, on their Bookings
   const drafts = !q && seesUnfinished({ role: 'staff', fn }) ? await ops<DraftRow[]>('drafts', { kind: 'rental' }).catch(() => [] as DraftRow[]) : [];
   const at = new Date().getTime();
+  const nowPics = await boardPics(board);
   const ids = [...rows.map((r) => r.id), ...mine.map((r) => r.id)];
   const cards = ids.length ? await bookingCards(user.id, ids, { va: fn, aal }) : {};
+  const pics = await carPics(Object.values(cards).map((c) => c.car), 'id');
   return (<>
     <PageHead title={board ? 'Bookings now' : 'Bookings'} purpose={board ? 'What is out, coming back, going out and owed, live. Toronto time. Search finds any booking; every search is logged.' : 'Search by booking number, renter or driver name, email, phone, plate or car code. Every search is logged.'}>
       <Search action="/staff/bookings" value={q} placeholder="CC-1042, name, email, phone, plate or car code" />
       <Link prefetch={false} className="btn btn--primary btn--sm" href="/staff/bookings/new" data-testid="add-rental-link">Add a rental</Link></PageHead>
     {board && <BookingsTabs current="now" fn={fn} counts={await bookingsCounts(user.id, tabsOf(fn), { va: fn, aal })} />}
     <UnfinishedRentals rows={drafts} base="/staff" />
-    {board && <BookingsNow initial={board} at={at} src={`/api/staff/bookings-now?va=${fn}`} base={fn === 'sales' ? null : '/staff'} />}
+    {board && <BookingsNow initial={board} at={at} src={`/api/staff/bookings-now?va=${fn}`} base={fn === 'sales' ? null : '/staff'} pics={nowPics} />}
     {!q && (mine.length > 0 || !board) && (
       <section className="bn-sec" aria-labelledby="my-bk-h" data-testid="my-bookings">
         <header className="bn-sec__head"><h2 id="my-bk-h">My bookings <span className="bn-count">{mine.length}</span></h2><p className="bn-sec__note">Credited to you, offered by you or added by you, with your commission</p></header>
-        <BookingRows list="my-bookings" rows={mine.map((r) => ({ ...r, tags: commissionTag(r) }))} cards={cards} base="/staff" at={at} testId="my-bookings-list" empty="No bookings of yours yet. Offers you send and rentals you add show up here." />
+        <BookingRows list="my-bookings" rows={mine.map((r) => ({ ...r, tags: commissionTag(r) }))} cards={cards} pics={pics} base="/staff" at={at} testId="my-bookings-list" empty="No bookings of yours yet. Offers you send and rentals you add show up here." />
       </section>)}
     {!q && !board && <p className="adm-empty" data-testid="booking-search-hint">Search any booking: type at least 3 characters, then press Enter.</p>}
     {q && q.length < 3 && <p className="small muted">Type at least 3 characters.</p>}
-    {q.length >= 3 && <BookingRows rows={rows.map((r) => ({ ...r, found: MATCHED[r.matched] ?? r.matched }))} cards={cards} base="/staff" at={at} testId="booking-search" empty={`Nothing matches "${q}".`} />}
+    {q.length >= 3 && <BookingRows rows={rows.map((r) => ({ ...r, found: MATCHED[r.matched] ?? r.matched }))} cards={cards} pics={pics} base="/staff" at={at} testId="booking-search" empty={`Nothing matches "${q}".`} />}
   </>);
 }

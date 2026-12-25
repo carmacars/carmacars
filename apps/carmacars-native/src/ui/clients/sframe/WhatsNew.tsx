@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ClientComp } from '../types';
 import { color, radius, space, type } from '@/theme';

@@ -38,14 +38,14 @@ export const AvailabilityGrid: ClientComp<Props> = ({ p, ctx }) => {
           <View style={s.lead} />
           {PARTS.map((pt) => (
             <Pressable key={pt.key} accessibilityRole="button" accessibilityLabel={`Every ${pt.label.toLowerCase()}`} onPress={() => tap(toggleMany(slots, partCells(pt.key)))} style={s.head}>
-              <Text style={[type.label, { textAlign: 'center' }]}>{pt.label}</Text>
-              <Text style={[type.small, { fontSize: 11, textAlign: 'center' }]} numberOfLines={1} adjustsFontSizeToFit>{pt.hours}</Text>
+              <Text style={[type.label, { textAlign: 'center' }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>{pt.label}</Text>
+              <Text style={[type.small, { fontSize: 11, textAlign: 'center' }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>{pt.hours}</Text>
             </Pressable>))}
         </View>
         {WEEKDAYS.map((w, i) => (
           <View key={w} style={s.row}>
             <Pressable accessibilityRole="button" accessibilityLabel={`All of ${w}`} onPress={() => tap(toggleMany(slots, dayCells(i + 1)))} style={[s.lead, s.dayBtn]}>
-              <Text style={type.label}>{WEEKDAYS_SHORT[i]}</Text>
+              <Text style={type.label} maxFontSizeMultiplier={1.2}>{WEEKDAYS_SHORT[i]}</Text>
             </Pressable>
             {PARTS.map((pt) => {
               const c = cell(i + 1, pt.key);

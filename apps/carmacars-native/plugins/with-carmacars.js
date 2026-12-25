@@ -75,6 +75,23 @@ function neverEmpty(lib) {
     fs.writeFileSync(p, s.replace(from, () => to));
   }
 }
+// REQ-1323: the iPhone's bar follows the page's own scroll view (its large title goes into the bar, its edge gets the system's
+// material). The screens library tells the bar only in its new containers; ours is the older one, which asks for it here.
+const SCREEN = ['RNSScreen.mm', '- (void)updateContentScrollViewEdgeEffectsIfExists\n{\n', `- (void)registerDescendantScrollView:(UIScrollView *)scrollView fromMarker:(UIView *)marker
+{
+  [self.controller setContentScrollView:scrollView forEdge:NSDirectionalRectEdgeTop];
+  [self updateContentScrollViewEdgeEffectsIfExists];
+}
+
+- (void)updateContentScrollViewEdgeEffectsIfExists
+{
+`];
+function barFollows(lib) {
+  const [f, from, to] = SCREEN; const p = path.join(lib, f); const s = fs.readFileSync(p, 'utf8');
+  if (s.includes('registerDescendantScrollView')) return;
+  if (s.split(from).length !== 2) throw new Error(`react-native-screens' ${f} changed: update SCREEN in plugins/with-carmacars.js`);
+  fs.writeFileSync(p, s.replace(from, () => to));
+}
 /** REQ-084: the widget extension's index.swift with the Control Center button (ControlCenter.swift) in its bundle. */
 function withControl(index) {
   const last = '    WidgetLiveActivity()\n';
@@ -100,6 +117,7 @@ const withWidgetStorage = (config) => withDangerousMod(withEntitlementsPlist(con
   const root = c.modRequest.projectRoot;
   const lib = path.join(path.dirname(require.resolve('expo-widgets/package.json', { paths: [root] })), 'ios');
   neverEmpty(lib);
+  barFollows(path.join(path.dirname(require.resolve('react-native-screens/package.json', { paths: [root] })), 'ios'));
   const file = path.join(lib, 'WidgetsStorage.swift');
   const now = fs.readFileSync(file, 'utf8');
   const names = (s) => [...new Set([...s.matchAll(/static (?:func|var) (\w+)/g)].map((m) => m[1]))].filter((n) => n !== 'query' && n !== 'write' && n !== 'read').sort().join();

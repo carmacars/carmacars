@@ -1,3 +1,5 @@
+import { textSize } from '@/theme';
+import { createContext, useContext } from 'react';
 import { useScope } from './css';
 
 // Where a button of a portal page sits decides how it looks in the app (REQ-998, Dec 12 design pass, one rule for every
@@ -7,10 +9,22 @@ import { useScope } from './css';
 // - 'page': elsewhere, the kit's flat button (the 3D ledge stays for the app's own screens).
 const HEAD_ROWS = ['adm-head__actions', 'bk-head__acts', 'adm-today__actions', 'pt-card__head', 'pu-hero__actions'];
 const CARD_ROWS = ['pt-card', 'adm-card', 'lt-list', 'adm-list', 'gd-item', 'adm-row', 'va-next'];
-export type ButtonPlace = 'head' | 'card' | 'page' | null;
+// - 'row': a row's own buttons under its words (src/ui/clients/phone/work.tsx): quiet grey chips;
+// - 'hero': on the dark card of the one thing to do first: its main button red, the others clear.
+export type ButtonPlace = 'head' | 'card' | 'page' | 'row' | 'hero' | null;
+/** Said by the native part that draws the buttons, before where they sit on the page. */
+export const RowPlace = createContext<'row' | 'hero' | null>(null);
+/** Whether a row's "..." is open: a row's part that shows its less used buttons only then reads it (null: no such row). */
+export const RowMore = createContext<boolean | null>(null);
+/** The kit's button for a row or a hero. */
+export const rowLook = (place: 'row' | 'hero', main: boolean) => (place === 'hero'
+  ? { variant: main ? 'primary' as const : 'light' as const, style: { marginBottom: 0, ...(main ? {} : { backgroundColor: 'rgba(255,255,255,0.16)' }) }, textStyle: { color: '#FFFFFF' } }
+  : { variant: 'light' as const, style: { marginBottom: 0, minHeight: 38, paddingHorizontal: 16, backgroundColor: '#EFEFF3' }, textStyle: { fontSize: textSize.sub } });
 /** null outside a drawn portal page (the app's own screens keep their buttons as they are). */
 export function useButtonPlace(): ButtonPlace {
   const { chain } = useScope();
+  const set = useContext(RowPlace);
+  if (set) return set;
   if (!chain.length) return null;
   for (let i = chain.length - 1; i >= 0; i--) {
     const c = chain[i]!.cls;

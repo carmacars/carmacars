@@ -126,6 +126,8 @@ async function chauffeurPaysInvoiceByCard(browser: Browser) {
   const path = new URL(v.pay_url).pathname;
   const ctx = await browser.newContext({ baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3000', viewport: { width: 375, height: 740 } });
   const page = await ctx.newPage();
+  // card-off.spec.ts pauses card payments for some seconds in the other worker: the card form shows only while they are on
+  await expect.poll(async () => (await sql`select app.card_payments_on() v`)[0]!.v, { timeout: 180_000, message: 'card payments are on' }).toBe(true);
   await page.goto(path, { waitUntil: 'networkidle' });
   await acceptCookies(page);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('$1,130.00 due');

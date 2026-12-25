@@ -55,7 +55,7 @@ export const VinList: ClientComp<{ ownerId: string; viewer: 'owner' | 'staff' | 
   return (
     <Card testID="vin-list" style={{ marginBottom: space.md }}>
       <H2>Add cars from a list of VINs</H2>
-      <Small>Paste the VINs (one a line, or separated by commas), or upload a CSV or text file. Up to {VIN_LIST_MAX} at a time. We read the year, make and model from each VIN; a typo, a car already with us or one listed twice is shown and not added.{fleet ? ' Give each car its tier (it is set once and does not change) and its plate. Each car goes on Schedule A of the lease; a car not yet registered to the corporation is added one at a time.' : ''}</Small>
+      <Small style={{ marginBottom: space.sm }}>Paste the VINs (one a line, or separated by commas), or upload a CSV or text file. Up to {VIN_LIST_MAX} at a time. We read the year, make and model from each VIN; a typo, a car already with us or one listed twice is shown and not added.{fleet ? ' Give each car its tier (it is set once and does not change) and its plate. Each car goes on Schedule A of the lease; a car not yet registered to the corporation is added one at a time.' : ''}</Small>
       <Field label="VINs" multiline value={text} onChangeText={(t) => { setText(t); setRows(null); setMade(null); }} placeholder={'1HGCM82633A004352\n2T1BURHE0JC000000'} autoCapitalize="characters" autoCorrect={false} testID="vin-list-text" />
       <Text style={[type.label, { marginBottom: space.xs }]}>Or scan a VIN</Text>
       <VinScan prefix="vin-list-scan" onVin={(vin) => { setText((t) => (t.split(/[\s,;]+/).includes(vin) ? t : `${t.trim() ? `${t.replace(/\s+$/, '')}\n` : ''}${vin}`)); setRows(null); setMade(null); }} />

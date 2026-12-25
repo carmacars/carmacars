@@ -22,10 +22,10 @@ export function LeadDashboard({ d, base, sp, settingsHref }: { d: LeadDashboardD
       <Tiles items={[
         { k: `Captured, ${word.toLowerCase()}`, v: t.captured, sub: `${t.seen} game plays` },
         { k: 'Booking requests', v: t.requested, sub: `${share(t.requested, t.captured)} of captured` },
-        { k: 'Bookings', v: t.booked, sub: `${share(t.booked, t.requested)} of requests` },
+        { k: 'Bookings', v: t.booked, sub: t.requested ? `${share(t.booked, t.requested)} of requests` : 'No requests yet' },
         { k: 'Revenue', v: $(t.revenue_cents), sub: `after ${$(t.discount_cents)} of discounts` }]} />
       <Card title={`Captures and bookings, ${word.toLowerCase()}`}>
-        <LineChart testId="lead-dashboard-chart" title={`Game plays, captures, booking requests and bookings, ${word.toLowerCase()}`} labels={labels} fmt={(v) => String(Math.round(v))} height={220}
+        <LineChart testId="lead-dashboard-chart" title={`Game plays, captures, booking requests and bookings, ${word.toLowerCase()}`} labels={labels} fmt={(v) => String(Math.round(v))} whole height={220}
           series={[{ key: 'seen', label: 'Game plays', values: d.series.map((p) => p.seen), tone: 'dash' }, { key: 'captured', label: 'Captured', values: d.series.map((p) => p.captured), tone: 'accent', fill: true },
             { key: 'requested', label: 'Booking requests', values: d.series.map((p) => p.requested), tone: 'ink' }, { key: 'booked', label: 'Bookings', values: d.series.map((p) => p.booked), tone: 'ink' }]} />
       </Card>

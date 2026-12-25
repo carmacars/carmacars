@@ -16,7 +16,7 @@ on:
       platform:
         description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; wallet-cert = Apple's Wallet certificate, made and kept in the server's vault, so the next website deploy shows Add to Apple Wallet; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, sim-tour, sim-widgets, android-widgets, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, sim-tour, sim-devices, sim-video, web-video, sim-widgets, android-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -35,7 +35,7 @@ on:
         type: string
         default: ''
       mac:
-        description: sim-widgets only, the Mac to use (GitHub is often out of xcode-27 Macs; the store build stays on Xcode 27)
+        description: sim-widgets, sim-devices and sim-video, the Mac to use (GitHub is often out of xcode-27 Macs; the store build stays on Xcode 27)
         type: choice
         options: [xcode-27, macos-26]
         default: xcode-27
@@ -44,8 +44,11 @@ on:
         type: boolean
         default: false
       apps_run:
-        description: sim-widgets only, the run whose built apps to use again (kept one day), so a change to the check itself needs no new build
+        description: sim-widgets, sim-devices and sim-video, the run whose built apps (and kept answers) to use again (one day), so a change to the check itself needs no new build
         default: ''
+      who:
+        description: sim-video and web-video, the portals to film (a JSON list)
+        default: '["public","renter","owner","investor","sales","cs","fleet","finance","field","admin"]'
 
 # The workflow's token only reads the repository.
 permissions:
@@ -250,9 +253,9 @@ jobs:
           x=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
           sudo xcode-select -s "$x"
           xcodebuild -version
-          # REQ-1031: Apple rejects uploads built with an SDK older than iOS 26 (ITMS-90725, since Apr 28 2026)
+          # REQ-1323: only an app built with the iOS 27.1 SDK (Xcode 27.1) uses the whole iPhone Duo; with an older one it stands in a box
           sdk=$(xcrun --sdk iphoneos --show-sdk-version); echo "iOS SDK $sdk"
-          [ "${sdk%%.*}" -ge 26 ] || { echo "::error::the iOS SDK is $sdk, Apple needs 26 or newer"; exit 1; }
+          [ "$(printf '%s\n' 27.1 "$sdk" | sort -V | head -1)" = 27.1 ] || { echo "::error::$(xcodebuild -version | head -1) has the iOS SDK $sdk: the store build needs Xcode 27.1 (iOS SDK 27.1) for the iPhone Duo"; exit 1; }
       - name: Install and check
         if: steps.has.outputs.ok == '1'
         run: |
@@ -682,6 +685,187 @@ jobs:
         if: always()
         env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
         run: bash scripts/tour-shots.sh "${{ github.run_id }}"
+
+  # REQ-1323 (Abbas Dec 24: "simulate all the app builds ... in iPhone Duo, iPad, regular iPhone, all of the modes"): the real app
+  # with real touches on three devices. The site runs once on Linux and its answers are kept, so a Mac has only the Simulator.
+  devices-site:
+    if: inputs.platform == 'sim-devices'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: node emails/build.mjs > /dev/null
+      - uses: ./.github/actions/full-stack
+      - name: The app's web export, the kept answers, and the check tried on Linux
+        working-directory: apps/carmacars-native
+        env: { APP_API_URL: "http://localhost:4610", DATABASE_URL: "postgresql://postgres@127.0.0.1:54322/carmacars", NODE_PATH: "${{ github.workspace }}/web/node_modules" }
+        run: |
+          npm ci --no-audit --no-fund
+          # the web export's own package: the app itself does not ship it
+          npm i --no-save --legacy-peer-deps --no-audit --no-fund react-native-web@0.21.4
+          npx expo export --platform web --output-dir build/web
+          node scripts/real-photos.mjs
+          node scripts/record-answers.mjs --up http://localhost:3000 --web build/web --dir build/answers
+          tar -czf build/answers.tgz -C build answers
+          node scripts/sim-devices.mjs --kind web --web build/web --port 4610 --who renter,admin --max 5 --minutes 8 --out build/tour
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: devices-answers, path: apps/carmacars-native/build/answers.tgz, retention-days: 1, if-no-files-found: warn }
+
+  devices-app:
+    if: (inputs.platform == 'sim-devices' || inputs.platform == 'sim-video') && inputs.apps_run == ''
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      APP_API_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"; xcodebuild -version
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean
+          bash scripts/sim-devices.sh build
+      - uses: actions/upload-artifact@v4
+        with: { name: devices-app, path: apps/carmacars-native/build/app.tgz, retention-days: 1 }
+
+  devices:
+    needs: [devices-site, devices-app]
+    if: inputs.platform == 'sim-devices' && !cancelled() && needs.devices-site.result == 'success' && needs.devices-app.result != 'failure' && needs.devices-app.result != 'cancelled' && (needs.devices-app.result == 'success' || inputs.apps_run != '')
+    runs-on: ${{ matrix.kind == 'duo' && 'xcode-27' || inputs.mac }}   # the Duo exists from Xcode 27.1 on
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [duo, phone, pad]
+    permissions:
+      contents: write   # the pictures go to the app-shots branch
+      actions: read     # the built app of an earlier run
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: devices-answers, path: apps/carmacars-native/build }
+      - uses: actions/download-artifact@v4
+        with: { name: devices-app, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: The Simulator
+        run: bash scripts/sim-devices.sh boot ${{ matrix.kind }}
+      - name: Every portal, with real touches
+        timeout-minutes: 55
+        run: |
+          (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}" || true; done) > /dev/null 2>&1 &
+          node scripts/sim-devices.mjs --kind ${{ matrix.kind }} --udid "$SIM" --max 12 --minutes 40
+      - name: Its pictures and result
+        if: always()
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}"
+
+  # The same walk through the website, as a phone and as a desktop browser show it (scripts/web-video.mjs). No Mac, no app.
+  web-video:
+    if: inputs.platform == 'web-video'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 6   # the release's own checks need the other machines
+      matrix:
+        who: ${{ fromJSON(inputs.who) }}
+        size: [phone, desktop]
+    steps:
+      - uses: actions/checkout@v4
+      - run: node emails/build.mjs > /dev/null
+      - uses: ./.github/actions/full-stack
+      - name: Film
+        working-directory: apps/carmacars-native
+        env: { DATABASE_URL: "postgresql://postgres@127.0.0.1:54322/carmacars", NODE_PATH: "${{ github.workspace }}/web/node_modules" }
+        run: |
+          command -v ffmpeg > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null; }
+          node scripts/real-photos.mjs || echo "::warning::sample pictures instead of car photos"
+          node scripts/walk-day.mjs
+          node scripts/web-video.mjs --who "${{ matrix.who }}" --size "${{ matrix.size }}" --out build/video --minutes 80
+      - name: Encrypt
+        if: always()
+        working-directory: apps/carmacars-native
+        run: |
+          openssl rand -hex 32 > "$RUNNER_TEMP/k"
+          tar -cf - -C build/video . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$RUNNER_TEMP/k" -out build/video.enc
+          openssl pkeyutl -encrypt -pubin -inkey scripts/walk-video/video.pub -in "$RUNNER_TEMP/k" -out build/video.key; rm "$RUNNER_TEMP/k"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "video-web-${{ matrix.who }}-${{ matrix.size }}", retention-days: 3, compression-level: 0, path: "apps/carmacars-native/build/video.enc\napps/carmacars-native/build/video.key" }
+
+  # The walkthrough films (Abbas, Dec 24: "record a video for me of all of it"): walk-plan.mjs goes through every screen and button
+  # on Linux and keeps the answers, then each Mac films one portal of the real app (made-up people only). This repository is
+  # public, so a film leaves the Mac encrypted: a key made for the run, itself encrypted for scripts/walk-video/video.pub.
+  video-site:
+    if: inputs.platform == 'sim-video' && inputs.apps_run == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@v4
+      - run: node emails/build.mjs > /dev/null
+      - uses: ./.github/actions/full-stack
+      - name: The app's web export, the plan and the kept answers
+        working-directory: apps/carmacars-native
+        env: { APP_API_URL: "http://localhost:4610", DATABASE_URL: "postgresql://postgres@127.0.0.1:54322/carmacars", NODE_PATH: "${{ github.workspace }}/web/node_modules", WHO: "${{ join(fromJSON(inputs.who), ',') }}" }
+        run: |
+          npm ci --no-audit --no-fund
+          npm i --no-save --legacy-peer-deps --no-audit --no-fund react-native-web@0.21.4 "react-dom@$(node -p "require('react/package.json').version")"
+          npx expo export --platform web --output-dir build/web > /dev/null
+          node scripts/real-photos.mjs || echo "::warning::sample pictures instead of car photos"
+          node scripts/walk-day.mjs   # cars out, pickups, returns and requests today, or every staff list is empty
+          node scripts/walk-plan.mjs --who "$WHO" --minutes 75
+          tar -czf build/answers.tgz -C build answers
+      - uses: actions/upload-artifact@v4
+        with: { name: devices-answers, path: apps/carmacars-native/build/answers.tgz, retention-days: 1 }
+
+  video:
+    needs: [video-site, devices-app]
+    if: inputs.platform == 'sim-video' && !cancelled() && ((needs.video-site.result == 'success' && needs.devices-app.result == 'success') || inputs.apps_run != '')
+    runs-on: xcode-27
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 2   # the store builds need the other Macs
+      matrix:
+        who: ${{ fromJSON(inputs.who) }}
+    permissions:
+      contents: read
+      actions: read     # the built app of an earlier run
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "devices-*", merge-multiple: true, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: The Simulator
+        run: bash scripts/sim-devices.sh boot phone
+      - name: Film
+        timeout-minutes: 120
+        run: |
+          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+          node scripts/sim-video.mjs --udid "$SIM" --who "${{ matrix.who }}" --out build/video --minutes 100
+      - name: Encrypt
+        if: always()
+        run: |
+          openssl rand -hex 32 > "$RUNNER_TEMP/k"
+          tar -cf - -C build/video . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$RUNNER_TEMP/k" -out build/video.enc
+          openssl pkeyutl -encrypt -pubin -inkey scripts/walk-video/video.pub -in "$RUNNER_TEMP/k" -out build/video.key; rm "$RUNNER_TEMP/k"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "video-${{ matrix.who }}", retention-days: 1, compression-level: 0, path: "apps/carmacars-native/build/video.enc\napps/carmacars-native/build/video.key" }
 
   # REQ-1123: seen with data, not judged from the code (Abbas Dec 23: the widgets still said "Sign in", and a black box). The
   # app talks to a few saved answers (scripts/widget-check/api.json), not to a site and a database: with those beside it the

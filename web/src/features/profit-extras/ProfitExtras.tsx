@@ -37,7 +37,7 @@ export async function ProfitExtras({ userId, aal, level, id, sp, base, claimId, 
       </form>
       {!claimId && <Card title={`Kickbacks and repair costs, ${d(x.from)} to ${d(x.to)}`} testId="px-lines">
         <dl className="pt-dl pt-dl--money">
-          {x.lines.map((l) => <div key={l.line}><dt>{l.kind === 'memo' ? <span className="muted">{l.line} (not a CarmaCars cost)</span> : l.line}</dt><dd>{l.kind === 'cost' ? `−${$(l.cents)}` : $(l.cents)}</dd></div>)}
+          {x.lines.map((l) => <div key={l.line}><dt>{l.kind === 'memo' ? <span className="muted">{l.line} (not a CarmaCars cost)</span> : l.line}</dt><dd>{l.kind === 'cost' && l.cents ? `−${$(l.cents)}` : $(l.cents)}</dd></div>)}
           <div><dt><b>Net (kickbacks less repair costs)</b></dt><dd><b>{$(x.net_cents)}</b></dd></div>
         </dl>
         {!!x.unassigned_kickback_cents && <p className="small alert alert--warn"><span>{$(x.unassigned_kickback_cents)} of kickbacks is on invoices with no car: choose the car on each invoice (Money &gt; Partner invoices).</span></p>}

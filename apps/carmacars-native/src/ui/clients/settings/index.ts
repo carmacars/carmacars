@@ -29,11 +29,13 @@ import { ShiftFeedControls } from './ShiftFeedControls';
 import { SoundSettings } from './SoundSettings';
 import { StaffFunctions } from './StaffFunctions';
 import { ClassRules } from './ClassRules';
+import { AiAnswerCheck } from './AiAnswerCheck';
 
 // REQ-842 slice 5 (Admin rest): the native counterparts of the website's client components in this area, by the
 // website's id (module#Export, the id the screen route sends).
 export const CLIENTS: Record<string, ClientComp> = {
   'features/addons/AddonsAdmin.tsx#AddonsAdmin': AddonsAdmin,
+  'features/admin/AiAnswerCheck.tsx#AiAnswerCheck': AiAnswerCheck,
   'features/admin/AdminForms.tsx#IssueInvoices': IssueInvoices,
   'features/admin/AdminForms.tsx#PendingTerms': PendingTerms,
   'features/admin/AdminForms.tsx#SendLinkForm': SendLinkForm,

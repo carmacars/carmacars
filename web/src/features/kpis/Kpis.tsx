@@ -12,7 +12,7 @@ export function KpiWeeks({ weeks, title = 'KPIs' }: { weeks: Array<{ week_start:
       <WeekGrid label="KPIs by week" first="KPI" testId="kpi" weeks={weeks.map((w) => w.week_start)}
         rows={first.items.map((k) => ({ key: k.key, name: k.label, target: kpiTarget(k), cells: weeks.map((w) => { const x = w.items.find((y) => y.key === k.key);
           return { text: x ? kpiValue(x) : '', low: !!x && kpiState(x) === 'missed', title: x?.detail ?? undefined }; }) }))} />
-      <p className="small muted">This week counts up to now. A rate with no cases yet is neither met nor missed. Hover a figure for its detail.</p>
+      <p className="small muted">This week counts up to now. A rate with no cases yet is neither met nor missed.</p>
     </Card>
   );
 }

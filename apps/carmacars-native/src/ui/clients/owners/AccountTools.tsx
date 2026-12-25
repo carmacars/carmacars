@@ -91,7 +91,7 @@ export const InviteForm: ClientComp<{ owners?: Rec[]; investors?: Rec[]; roles?:
       <Msg m={msg} />
       {agr && msg?.ok ? <Button variant="outline" label="Open their agreement in the list" onPress={() => ctx.open(`/admin/settings/staff#staff-agr-${agr}`)} testID="invite-agreement-link" /> : null}
       {agr && msg?.ok ? <View testID="invite-agreement" style={{ gap: space.sm }}>
-        <Small>REQ-610: their staff agreement, filled in from the profile and the function defaults. Check the values and send it to sign here.</Small>
+        <Small>Their staff agreement, filled in from the profile and the function defaults. Check the values and send it to sign here.</Small>
         <SendGenerated p={{ docType: 'staff_agreement', who: agr, refresh: ['/admin/settings/staff'] }} ctx={ctx} />
       </View> : null}
     </View>

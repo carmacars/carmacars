@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { usePortalAct } from '@/api/portal';
 import { CAR_FILTER_ROWS, CAR_PARAMS, carChosen, carFacets, carPasses, carRefs, carsOf, isWords, NO_CAR_CHOICE, readCarChoice, withCarChoice, wordFacts, type CarChoice, type CarFacts } from '@/shared';
-import { space, type } from '@/theme';
+import { color, space, type } from '@/theme';
+import { Icon } from '@/ui/icons';
 import { Button } from '@/ui/kit';
+import { RAISED } from '@/ui/look';
 import type { ClientComp } from '../types';
 import { Picker } from './parts';
 import { splitPath, withQuery } from './rules';
@@ -58,12 +60,15 @@ export function CarFilterFields({ facts, value, onChange, testID = 'car-filter' 
 
 const keepsOf = (facts: Array<CarFacts | undefined> | null, value: CarChoice) => { const on = !!facts && facts.some(Boolean) && carChosen(value); return (i: number) => !on || carPasses(facts![i], value); };
 
+/** Whether a list gets the filter: enough rows and more than one car. A list the filter left empty still offers the way back. */
+function carShows(refs: NonNullable<Refs>, facts: Array<CarFacts | undefined> | null, value: CarChoice): boolean {
+  const cars = new Set((facts ?? []).flatMap((f) => carsOf(f).map((x) => x.id))).size;
+  return carChosen(value) ? !(refs.length > 0 && !facts?.some(Boolean)) : !!cars && refs.length >= CAR_FILTER_ROWS && cars >= 2;
+}
 /** The filter's fields, count and Clear, over a choice the caller keeps. */
 export function CarControls({ refs, facts, value, onChange }: { refs: NonNullable<Refs>; facts: Array<CarFacts | undefined> | null; value: CarChoice; onChange: (c: CarChoice) => void }) {
   const chosen = carChosen(value);
-  const cars = new Set((facts ?? []).flatMap((f) => carsOf(f).map((x) => x.id))).size;
-  // a list the filter left empty still offers the way back
-  if (chosen ? refs.length > 0 && !facts?.some(Boolean) : !cars || refs.length < CAR_FILTER_ROWS || cars < 2) return null;
+  if (!carShows(refs, facts, value)) return null;
   const keeps = keepsOf(facts, value);
   return (
     <View style={{ marginBottom: space.md }} testID="car-filter" accessibilityLabel="Filter the cars">
@@ -91,7 +96,27 @@ function PathBar({ refs, path, open }: { refs: NonNullable<Refs>; path: string; 
     q.delete('page');
     open(withQuery(base, q));
   };
-  return <CarControls refs={refs} facts={facts} value={readCarChoice((n) => q.get(n))} onChange={go} />;
+  return <CarFold refs={refs} facts={facts} value={readCarChoice((n) => q.get(n))} onChange={go} />;
+}
+/** The filter above a list the app draws in place of the page's own (PhoneWork, PhoneRows): the choice is in the address too. */
+export const CarPathBar = ({ refs, ctx }: { refs: Refs; ctx: { path: string; open: (href: string) => void } }) => (refs && isStaffPath(ctx.path) ? <PathBar refs={refs} path={ctx.path} open={ctx.open} /> : null);
+/** On a page's list the filter is one line that says the choice; a tap opens its fields. */
+function CarFold({ refs, facts, value, onChange }: { refs: NonNullable<Refs>; facts: Array<CarFacts | undefined> | null; value: CarChoice; onChange: (c: CarChoice) => void }) {
+  const [open, setOpen] = useState(false);
+  const facets = useMemo(() => carFacets(facts ?? [], value), [facts, value]);
+  if (!carShows(refs, facts, value)) return null;
+  const said = FIELDS.filter(([k]) => value[k]).map(([k, label]) => facets[k].find((o) => o.key === value[k])?.label ?? label).join(', ') || 'All cars';
+  return (
+    <View style={{ marginBottom: space.md }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Cars: ${said}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} testID="car-filter-open"
+        style={({ pressed }) => [RAISED, { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, minHeight: 44 }, pressed && { backgroundColor: color.field }]}>
+        <Icon name="car" size={18} tint={color.groupedText} />
+        <Text style={[type.small, { flex: 1, minWidth: 0, color: color.ink }]}>{`Cars: ${said}`}</Text>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint={color.groupedMark} /></View>
+      </Pressable>
+      {open ? <View style={{ marginTop: space.sm }}><CarControls refs={refs} facts={facts} value={value} onChange={onChange} /></View> : null}
+    </View>
+  );
 }
 
 // ---------------------------------------------------------------- the app's own lists

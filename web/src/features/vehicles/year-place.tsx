@@ -1,4 +1,5 @@
 import 'server-only';
+import { withArticle } from '@/features/kit/facts';
 import { SERVICE_WORDS as SW } from './service-words';
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -64,7 +65,7 @@ function heads(p: YearPlacePage, tree: PageTree) {
   // longest first; each kind of page keeps its own words in the shorter forms, so a /cars, /buy and /t page of one car never meet
   if (tree.base === '/buy') return { h1: `${name} for sale in ${where}`, titles: [`${name} for sale in ${where}: specs, recalls, costs | {{brand}}`, `${name} for sale in ${where} | {{brand}}`, `${name} for sale, ${sw} | {{brand}}`, `${name} for sale, ${sw}`] };
   if (tree.term) return { h1: `${tree.term.name}: ${name} in ${where}`, titles: [`${tree.term.name} for the ${name} in ${where} | {{brand}}`, `${tree.term.name}: ${name} in ${where}`, `${tree.term.name}: ${name}, ${sw}`, `${tree.term.name}, ${name}, ${sw}`] };
-  return { h1: `Rent a ${name} in ${where}`, titles: [`${name} rental in ${where}: prices, specs, costs | {{brand}}`, `${name} rental in ${where} | {{brand}}`, `${name}, ${sw} | {{brand}}`, `${name}, ${sw}`] };
+  return { h1: `Rent ${withArticle(name)} in ${where}`, titles: [`${name} rental in ${where}: prices, specs, costs | {{brand}}`, `${name} rental in ${where} | {{brand}}`, `${name}, ${sw} | {{brand}}`, `${name}, ${sw}`] };
 }
 
 export async function matrixMeta(p: YearPlacePage, tree: PageTree = CARS_TREE): Promise<Metadata> {
@@ -76,7 +77,7 @@ export async function matrixMeta(p: YearPlacePage, tree: PageTree = CARS_TREE): 
   const where = placeName(p.city), nm = `${p.year} ${p.make.name} ${p.model.name}`, u = use ? `${use} combined, ` : '';
   // each tree words its own description, so a car's /cars, /buy and /t pages in one place never share one
   const desc = tree.base === '/buy'
-    ? [`Buying a ${nm} in ${where}? ${u}fuel and running costs, recalls, what to check and what ours sell for. Rent one for a week first.`, `Buying a ${nm} in ${where}? ${u}recalls and what to check. Rent one for a week first.`]
+    ? [`Buying ${withArticle(nm)} in ${where}? ${u}fuel and running costs, recalls, what to check and what ours sell for. Rent one for a week first.`, `Buying ${withArticle(nm)} in ${where}? ${u}recalls and what to check. Rent one for a week first.`]
     : tree.term
       ? [`${tree.term.name} for the ${nm} in ${where}: ${u}costs, recalls and what to expect, with a rental car while yours is in.`, `${tree.term.name} for the ${nm} in ${where}: costs, recalls and our prices.`]
       : [`The ${nm} in ${where}: ${u}fuel and running costs, tires, oil, recalls, parking, tolls, events, trims and our prices.`, `The ${nm} in ${where}: figures, costs, recalls and our prices.`];

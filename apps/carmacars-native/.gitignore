@@ -15,3 +15,4 @@ GoogleService-Info.plist
 fastlane/report.xml
 fastlane/README.md
 expo-env.d.ts
+build/

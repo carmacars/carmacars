@@ -70,7 +70,7 @@ export function GiftBox({ number, state, depositCents, onChange, onPaid }: { num
               <Field label="Gift card code" value={code} onChangeText={setCode} placeholder="CCGC-XXXX-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" autoCorrect={false} testID="gift-code" />
               <Button label={busy === 'add' ? 'Adding' : 'Add and use'} busy={busy === 'add'} disabled={!code.trim() || !!busy} hint={!busy && !code.trim() ? 'Type your gift card code first.' : undefined} testID="gift-code-add"
                 onPress={() => void run('add', { op: 'claim', code }, 'Added and applied.')} />
-            </View>) : <Text accessibilityRole="button" onPress={() => setAdding(true)} testID="gift-code-open" style={[type.body, { color: color.red, textDecorationLine: 'underline', marginVertical: space.xs }]}>Have a gift card code?</Text>}
+            </View>) : <Text accessibilityRole="button" onPress={() => setAdding(true)} testID="gift-code-open" style={[type.body, { color: color.red, marginVertical: space.xs }]}>Have a gift card code?</Text>}
             <View testID="gift-line"><Small>{giftLine(s, c$) || 'The balance of a gift card is used before your card. It never pays the deposit.'}</Small></View>
             {!s.has_saved_card && s.min_card_cents > 0 && open.length + s.applications.length > 0 ? <Small style={{ color: color.muted }}>{`At least ${c$(s.min_card_cents)} is paid by card: that saves the card for the ${money(depositCents)} deposit held at pickup.`}</Small> : null}
           </>)}

@@ -29,27 +29,27 @@ export default function GiftCards() {
     setCode(''); forgetLoaded('account:gift-cards'); r.reload();
   };
   return (
-    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-gift-cards">
+    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-gift-cards" grouped>
       <Stack.Screen options={{ title: 'Gift cards' }} />
-      <Head title="Gift cards" purpose="Your balance is used before your card when you sign and pay. It never pays the deposit."
+      <Head purpose="Your balance is used before your card when you sign and pay. It never pays the deposit."
         action={<Button label="Give a gift card" variant="outline" onPress={() => open('/gift-cards')} style={{ minHeight: 40 }} />} />
       {r.loading ? <Busy label="Loading your gift cards" /> : !r.data ? <Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /> : (<>
         <Section testID="gift-balance">
           <Text style={[type.eyebrow, { color: color.red }]}>Balance</Text>
           <Text style={[type.d1, { fontVariant: ['tabular-nums'], marginBottom: space.md }]}>{cents(r.data.balance_cents)}</Text>
-          <Field label="Add a gift card code" value={code} onChangeText={(v) => { setCode(v); setMsg(null); }} placeholder="CCGC-XXXX-XXXX-XXXX" autoCapitalize="characters" autoCorrect={false}
+          <Field label="Add a gift card code" value={code} onChangeText={(v) => { setCode(v); setMsg(null); }} placeholder="CCGC-..." autoCapitalize="characters" autoCorrect={false}
             autoComplete="off" returnKeyType="done" onSubmitEditing={() => { if (code.trim()) void claim(); }} testID="gift-claim-code" />
           <Button label={busy === 'claim' ? 'Adding' : 'Add'} onPress={() => void claim()} busy={busy === 'claim'} disabled={!code.trim()} hint={!code.trim() ? 'Type the code from your gift card email first.' : undefined} testID="gift-claim" />
           {!busy && !code.trim() ? <Small>Type the code from your gift card email first.</Small> : null}
           {msg ? <View style={{ marginTop: space.sm }}><Say tone={msg.ok ? 'ok' : 'bad'} testID="gift-claim-message">{msg.text}</Say></View> : null}
         </Section>
-        <Section title="Your cards" delay={60}>
+        <Section title="Your cards" icon="gift" delay={60}>
           {r.data.cards.length === 0 ? <View testID="gift-empty"><Small>No gift cards yet. Add a code above, or ask for one as a gift.</Small></View>
             : <SortedList list="renter-gift-cards" rows={r.data.cards}>{(c) => <Mine key={c.id} c={c} />}</SortedList>}
         </Section>
-        <Section title="Gifts you sent" delay={120}>
+        <Section title="Gifts you sent" icon="mail" delay={120}>
           {r.data.sent.length === 0 ? (
-            <Text style={type.small}>None yet. <Text style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => open('/gift-cards')} accessibilityRole="link">Give one</Text>.</Text>
+            <Text style={type.small}>None yet. <Text style={{ color: color.red }} onPress={() => open('/gift-cards')} accessibilityRole="link">Give one</Text>.</Text>
           ) : <SortedList list="renter-gifts-sent" rows={r.data.sent}>{(c) => (
             <View key={c.id} style={[box, { backgroundColor: color.white }]}>
               <Top name={c.recipient_name} amount={cents(c.initial_cents)} />

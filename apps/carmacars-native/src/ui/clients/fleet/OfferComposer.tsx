@@ -20,6 +20,7 @@ import {
   TAX_MODE_KEY, type DiscountCut, type MissingField, type OfferForm, type OfferLead, type OwnerChoiceValue, type OwnerDefaults, type PartnerCheck, type PlaceKind, type RenterProfile, type Role, type TaxMode
 } from './web';
 import { CarPick } from '../common/car-pick';
+import { Radio } from '../trips/parts';
 import { PICKUP_FROM_NOW } from '../booking/rules';
 
 type Car = { id: string; name: string; plate: string | null; car_code: string | null; price_on_request?: boolean; price_note?: string | null; daily_rate_cents: number | null; weekly_rate_cents: number | null; deposit_cents: number | null; free: boolean | null;
@@ -447,13 +448,15 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     <View testID="oc-choice">
       <Text style={type.label}>Who found this client?{admin ? ' (optional for an Admin)' : ''}</Text>
       <Small>Customer service, Fleet and Finance staff earn no sales credit or commission, whichever you choose here. Your help is credited on the booking and on your scorecard.</Small>
-      <Check label="I sourced this client. You found this renter yourself. You earn your commission when the rental is completed and paid in full, after an Admin approves it." on={f.choice === 'sourced'} onChange={() => set('choice')('sourced')} testID="choice-sourced" />
-      <Check label="Entered for CarmaCars. The renter came to CarmaCars (the website, the phone line, a walk-in, a partner). No commission." on={f.choice === 'for_carmacars'} onChange={() => set('choice')('for_carmacars')} testID="choice-for_carmacars" />
+      <View style={{ height: space.sm }} />
+      <Radio label="Who found this client?" value={f.choice} onChange={(v) => set('choice')(v)} options={[
+        { v: 'sourced', title: 'I sourced this client', body: 'You found this renter yourself. You earn your commission when the rental is completed and paid in full, after an Admin approves it.', testID: 'choice-sourced' },
+        { v: 'for_carmacars', title: 'Entered for CarmaCars', body: 'The renter came to CarmaCars (the website, the phone line, a walk-in, a partner). No commission.', testID: 'choice-for_carmacars' }]} />
     </View>);
 
   return (
     <View testID="offer-composer">
-      <Small testID="oc-draft-status">{savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}: finish it later from Unfinished rentals.` : 'Saved as a draft as you type.'}</Small>
+      <Small testID="oc-draft-status" style={{ marginBottom: space.md }}>{savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}: finish it later from Unfinished rentals.` : 'Saved as a draft as you type.'}</Small>
       {draftId ? <Button label="Discard the draft" variant="outline" disabled={pending} testID="oc-discard-draft" onPress={() => void call('fleet.draftClose', { id: draftId, status: 'discarded' }).then(() => ctx.open(`${base}/offers/new`))} /> : null}
 
       {/* REQ-1190: speak the quote; each find is reviewed before it goes into the form (as the website's composer) */}
@@ -529,9 +532,8 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
       {step('Where they pick up and return', 'At our location unless you deliver or collect the car. A delivery fee is added for you.', <>{placeFields('pickup')}{placeFields('return')}</>, 'oc-step-places')}
 
       {step('How damage is covered', 'Ask the renter: their own insurance, their credit card, or our Protection Plan.', <>
-        <Select label="Coverage" testID="oc-coverage_option" value={f.coverage_option} onChange={(v) => choose({ coverage_option: v })} help={COVER_HELP[f.coverage_option] ?? ''}
+        <Select label="Coverage" aside={<Info text={lineHelp('coverage_sold')} label="About coverage" />} testID="oc-coverage_option" value={f.coverage_option} onChange={(v) => choose({ coverage_option: v })} help={COVER_HELP[f.coverage_option] ?? ''}
           options={COVERAGE.filter(([v]) => v !== '3' || car?.rentalcover?.allowed !== false || f.coverage_option === '3').map(([v]) => [v, COVER_SHORT[v] ?? v] as [string, string])} />
-        <Info text={lineHelp('coverage_sold')} label="About coverage" />
         {car?.rentalcover?.allowed === false ? <Small testID="oc-plan-not-offered">{car.rentalcover.reason ?? 'The Protection Plan is not offered for this car.'}</Small> : null}
         {f.coverage_option === '3' ? feeNote('coverage_sold', 'Protection Plan') : null}
       </>, 'oc-step-coverage')}
@@ -613,7 +615,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
       </>, 'oc-step-price')}
 
       <Card testID="oc-price" style={{ marginBottom: space.md }}>
-        <Row style={{ justifyContent: 'space-between' }}><H3>The price</H3>{b ? <Small>{b.billable_days} day{b.billable_days === 1 ? '' : 's'}</Small> : null}</Row>
+        <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><H3>Price breakdown</H3>{b ? <Small>{b.billable_days} day{b.billable_days === 1 ? '' : 's'}</Small> : null}</Row>
         {sheet ? (b ? <View>
           {bookingLines.map((l) => { const hand = isHand(l) && !RENTAL_LINE.has(l.charge_type); return (
             <View key={l.id} testID={`oc-line-${keyOf(l)}`}><Pair k={`${plain(l)}${hand ? ' (set by hand)' : ''}`} v={usd(shownCents(l))} />
@@ -626,7 +628,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
         {difference ? <View testID="oc-total-diff"><Notice tone="warn">{`${difference} Check the amounts before you send.`}</Notice></View> : null}
         {problem ? <View testID="oc-problem"><Notice tone="bad">{problem}</Notice></View> : null}
         <Pair k={b && !fresh ? 'Total to pay now (checking the price)' : 'Total to pay now'} v={b ? usd(total) : 'not priced yet'} strong />
-        <Button label={sheet ? 'Hide the details' : 'See every line'} variant="ghost" onPress={() => setSheet((x) => !x)} testID="oc-sheet-toggle" />
+        <Button label={sheet ? 'Hide the details' : 'See every line'} variant="outline" onPress={() => setSheet((x) => !x)} testID="oc-sheet-toggle" />
       </Card>
 
       {phase(3, 'Review and send')}
@@ -674,7 +676,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
               <Pair k="HST" v={usd(b.hst_at_booking_cents)} />
               <Pair k="Total due at booking" v={usd(total)} strong />
             </> : null}
-            <Small>Open for {f.hours} hours after it is sent</Small>
+            <Small>Open for {f.hours} hours after it is sent.</Small>
           </Card>
         </View>
       </>, 'oc-step-send')}
