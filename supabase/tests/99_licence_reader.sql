@@ -39,6 +39,7 @@ select test.eq('the driver''s empty licence fields are filled from the read',
   (select licence_number || '/' || licence_class || '/' || licence_issuer || '/' || licence_expiry from drivers where id = test.id('driver:lic_rita')), 'R1234-56789-00505/G/ON/2032-05-05');
 select test.eq('it never names another driver''s fields', (select licence_number from drivers where id = test.id('driver:lic_quinn')), (select 'L' || upper(substr(md5('lic_quinn'), 1, 14))));
 
+update program_settings set licence_auto_approve = false;
 -- ================================================================ each flag
 select test.lic_read('LIC-1', 'lic_rita', '{"side": "licence_front", "source": "vision", "quality": "blurry", "model": "fake"}'::jsonb);
 select test.eq('a blurry front: flagged, a new photo is needed', test.lic_check('LIC-1', 'lic_rita', 'photo'), 'false: The front is blurry: ask the renter for a new photo');
@@ -59,11 +60,11 @@ select test.eq('the name is not the driver''s', test.lic_check('LIC-1', 'lic_rit
 update licence_reads set last_name = 'Rita', licence_number = 'R1234-56789-00506' where driver_id = test.id('driver:lic_rita') and source = 'barcode';
 select test.eq('the Ontario number does not carry the date of birth', test.lic_check('LIC-1', 'lic_rita', 'ontario_number'), 'false: The last six digits are not the date of birth');
 
--- ================================================================ automatic approval: off by default
-select test.eq('off by default', (select licence_auto_approve::text || '/' || licence_primary_ontario::text from app.settings()), 'false/true');
+-- ================================================================ REQ-1377 (7669): the website approves a clear licence, on by default (off above and in REQ-1282 and REQ-1291 below: they test the checks themselves)
+select test.eq('REQ-1377: on in what ships', (select column_default from information_schema.columns where table_name = 'program_settings' and column_name = 'licence_auto_approve'), 'true');
 select test.throws('only an Admin turns it on', format($$select app.door(%L, 'aal2', 'ops_do', 'licence_settings', '{"auto_approve": true}')$$, test.id('lic_sales')), '');
 
--- an Admin turns it on: both sides read sharp and whole and every check passing, the photos are approved in their name
+-- both sides read sharp and whole and every check passing: approved, with no person's name on it
 select test.mk_renter('lic_walt');
 select test.mk_vehicle('LICCAR4', 'lic_olga');
 select test.mk_booking('LIC-4', 'LICCAR4', 'lic_walt', '2031-06-02 10:00', '2031-06-05 10:00', 'confirmed');
@@ -80,12 +81,12 @@ select test.eq('REQ-1047: due for the uploaded file, not for another path',
   || public.server_licence_check_due(test.id('booking:LIC-4'), test.id('driver:lic_walt'), 'licence_front', 'lic/other.jpg')::text, 'true/false');
 select test.ok('REQ-1047: the check is the server''s only', not has_function_privilege('authenticated', 'public.server_licence_check_due(uuid, uuid, text, text)', 'execute'));
 select app.door(test.id('lic_admin'), 'aal2', 'admin_do', 'licence_settings', '{"auto_approve": true}');
-select test.lic_read('LIC-4', 'lic_walt', '{"side": "licence_back", "source": "barcode", "quality": "ok", "last_name": "Walt", "full_name": "Lic Vera", "date_of_birth": "1990-05-05",
+select test.lic_read('LIC-4', 'lic_walt', '{"side": "licence_back", "source": "barcode", "quality": "ok", "first_name": "Lic", "last_name": "Walt", "date_of_birth": "1990-05-05",
   "licence_number": "W1234-56789-00505", "licence_class": "G", "expires_on": "2033-05-05", "issuer": "ON"}'::jsonb);
 select test.eq('one side read: nothing approved yet', (select count(*) from verification_uploads where booking_id = test.id('booking:LIC-4') and status = 'approved'), 0::bigint);
-select test.lic_read('LIC-4', 'lic_walt', '{"side": "licence_front", "source": "vision", "quality": "ok", "last_name": "Walt", "date_of_birth": "1990-05-05", "issuer": "ON", "model": "fake"}'::jsonb);
-select test.eq('both sides read and every check passing: approved automatically, in the Admin''s name',
-  (select count(*) || '/' || bool_and(reviewed_by = test.id('lic_admin'))::text from verification_uploads where booking_id = test.id('booking:LIC-4') and status = 'approved'), '2/true');
+select test.lic_read('LIC-4', 'lic_walt', '{"side": "licence_front", "source": "vision", "quality": "ok", "first_name": "Lic", "last_name": "Walt", "date_of_birth": "1990-05-05", "licence_number": "W1234-56789-00505", "licence_class": "G", "expires_on": "2033-05-05", "issuer": "ON", "model": "fake"}'::jsonb);
+select test.eq('REQ-1377: both sides read and every check passing: approved by the website, in nobody''s name',
+  (select count(*) || '/' || bool_and(reviewed_by is null and auto_approved_at is not null)::text from verification_uploads where booking_id = test.id('booking:LIC-4') and status = 'approved'), '2/true');
 select app.door(test.id('lic_admin'), 'aal2', 'admin_do', 'licence_settings', '{"auto_approve": false}');
 select test.eq('REQ-1047: once read, not due again (no second model call for the same upload)',
   public.server_licence_check_due(test.id('booking:LIC-4'), test.id('driver:lic_walt'), 'licence_front', 'lic/4f.jpg'), false);
@@ -399,7 +400,8 @@ select test.ok('REQ-1291: a G1 is asked for the G or G2', (select message like '
 select test.eq('REQ-1288, REQ-1291: the photos keep their status, so nothing waits on the answer', (select string_agg(distinct status, ',') from verification_uploads where booking_id = test.id('booking:LQ2')), 'submitted');
 select test.ok('REQ-1291: the renter''s page shows it', (select d ->> 'ask' like 'This is a G1%' from jsonb_array_elements(public.renter_licence_read(test.id('booking:LQ2'), test.id('LQ2')) -> 'drivers') d));
 select app.licence_ask_sweep(timestamptz '2031-08-01 15:00+00');
-select test.eq('REQ-1291: within a day of the pickup an Admin decides a licence that may not drive, never a blurry photo', test.lic_asked('LQ2') || ' ' || test.lic_asked('LQ4'), '1/1/1 1/1/0');
+select test.eq('REQ-1291: within a day of the pickup customer service calls about a licence that may not drive (REQ-1377: not an Admin), never a blurry photo', test.lic_asked('LQ2') || ' ' || test.lic_asked('LQ4')
+  || ' ' || (select queue from tasks where task_type = 'licence_exception' and booking_id = test.id('booking:LQ2')), '1/1/1 1/1/0 cs');
 update tasks set status = 'done', completed_at = now(), created_at = timestamptz '2031-08-01 15:00+00' where task_type = 'licence_exception' and booking_id = test.id('booking:LQ2');
 select app.licence_ask_sweep(timestamptz '2031-08-01 15:03+00');
 select test.eq('REQ-1291: an Admin who closed it is not asked again about the same photos', test.lic_asked('LQ2'), '1/1/0');
@@ -434,3 +436,90 @@ select test.eq('REQ-1291: not sure about the face: nothing is approved and an Ad
 select test.eq('REQ-1291: the Admin''s To do is there', (select queue || '/' || status from tasks where task_type = 'licence_exception' and booking_id = test.id('booking:LQ1')), 'admin/open');
 select test.eq('REQ-1291: the same person: the ID is approved', (test.lic_door('licence_approve_all', 'LQ1') ->> 'approved') || ' ' || test.lic_state('LQ1'), '3 verified/3/true');
 select test.eq('REQ-1291: a G1 is not approved at the car', (test.lic_door('licence_approve_all', 'LQ6') ->> 'approved') || ' ' || test.lic_state('LQ6'), '0 pending/0/false');
+
+-- ================================================================ REQ-1377 (7669): what the website may approve, and what it never does
+update program_settings set licence_auto_approve = true;
+create or replace function test.lic_auto(p_n text) returns text language sql volatile as $$
+  select test.lic_state(p_n) || '/' || (select count(*) from verification_uploads where booking_id = test.id('booking:' || p_n) and status = 'approved' and auto_approved_at is not null and reviewed_by is null and kind <> 'selfie') $$;
+select test.lic_id('LA1'), test.lic_ask('LA2', '{"expires_on": "2031-08-04"}'), test.lic_ask('LA3', '{"licence_class": "G1"}'), test.lic_ask('LA4', '{"first_name": "Sam"}'),
+       test.lic_id('LA5', '{"quality": "blurry"}'), test.lic_id('LA6', '{"date_of_birth": "1991-05-05"}'),
+       test.lic_id('LC1', '{"expires_on": "2032-05-05"}'), test.lic_id('LC2', '{"last_name": "Other"}');
+select test.eq('REQ-1377: a front that says another expiry or last name than the barcode is for a person', test.lic_auto('LC1') || ' ' || test.lic_auto('LC2'), 'pending/0/false/0 pending/0/false/0');
+select test.eq('REQ-1377: a clear licence: front and back approved, the selfie and the person are not', test.lic_auto('LA1'), 'pending/2/false/2');
+select test.eq('REQ-1377: an expired, G1, other name, blurry or other date of birth licence is never approved',
+  test.lic_auto('LA2') || ' ' || test.lic_auto('LA3') || ' ' || test.lic_auto('LA4') || ' ' || test.lic_auto('LA5') || ' ' || test.lic_auto('LA6'),
+  'pending/0/false/0 pending/0/false/0 pending/0/false/0 pending/0/false/0 pending/0/false/0');
+select app.licence_ask_sweep(now());
+select test.eq('REQ-1377: nor by the sweep', test.lic_auto('LA2') || ' ' || test.lic_auto('LA3') || ' ' || test.lic_auto('LA4'), 'pending/0/false/0 pending/0/false/0 pending/0/false/0');
+-- a licence from elsewhere, one let go by staff, and one with a selfie a person decided wait for a person
+update program_settings set licence_auto_approve = false;
+select test.lic_id('LA7'), test.lic_id('LA8'), test.lic_id('LA9'), test.lic_id('LB1');
+update program_settings set licence_auto_approve = true;
+update licence_reads set issuer = 'QC' where booking_id = test.id('booking:LA7');
+insert into booking_primary_swaps (booking_id, from_driver_id, state, issuer) values (test.id('booking:LA8'), test.id('driver:LA8'), 'overridden', 'X');
+update verification_uploads set status = 'approved', reviewed_by = test.id('lic_admin'), reviewed_at = now() where id = test.id('up:LA9s');
+select test.eq('REQ-1377: another province, let go, a selfie decided by a person: left to a person',
+  app.licence_auto_approve(test.id('booking:LA7'), test.id('driver:LA7')) || '/' || app.licence_auto_approve(test.id('booking:LA8'), test.id('driver:LA8')) || '/' || app.licence_auto_approve(test.id('booking:LA9'), test.id('driver:LA9')), 'false/false/false');
+select app.licence_ask_sweep(now());
+select test.eq('REQ-1377: a licence that waited is approved by the sweep', test.lic_auto('LB1'), 'pending/2/false/2');
+-- the rental and the licence no longer fit each other: taken back, once
+update licence_reads set expires_on = date '2031-08-04' where booking_id = test.id('booking:LB1');
+select test.eq('REQ-1377: the licence no longer fits the dates: the approval is taken back, once', app.licence_auto_recheck(now()) || '/' || app.licence_auto_recheck(now()) || ' ' || test.lic_auto('LB1'), '1/0 pending/0/false/0');
+select test.throws('REQ-1377: nobody can mark a selfie as approved by the website', $$update verification_uploads set status = 'approved', auto_approved_at = now() where id = test.id('up:LB1s')$$, 'verification_uploads_auto');
+select test.lic_job('LA1');
+select test.eq('REQ-1377: the handover asks only for the face', test.lic_door('licence_review', 'LA1') ->> 'face_only', 'true');
+select test.eq('REQ-1377: the same face at the car settles it', (test.lic_door('licence_approve_all', 'LA1') ->> 'approved') || ' ' || test.lic_state('LA1'), '1 verified/3/true');
+select test.ok('REQ-1377: the server''s only', not has_function_privilege('authenticated', 'app.licence_auto_approve(uuid, uuid)', 'execute') and not has_function_privilege('anon', 'app.licence_auto_recheck(timestamptz)', 'execute'));
+
+-- ================================================================ REQ-1377 (7670): a To do reaches an Admin only with a written reason
+select test.throws('REQ-1377: an Admin rule without a reason is refused', $$insert into task_rules (task_type, queue, title, auto_close, auto_close_note) values ('zz_new_kind', 'admin', 'x', 'person', 'x')$$, 'task_rules_admin_says_why');
+select test.eq('REQ-1377: every kind a function raises for an Admin has a rule that says why, or goes to staff or the website''s list', (
+  select string_agg(distinct c.kind, ', ') from (
+    select substring(x.call from $x$p_type\s*=>\s*'([a-z0-9_]+)'$x$) as kind from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace and ns.nspname in ('app', 'public')
+      cross join lateral regexp_split_to_table(p.prosrc, 'raise_task\(') x(call)
+     where p.prosrc like '%raise_task(%' and x.call ~ $x$p_queue\s*=>\s*'admin'$x$) c
+   where not exists (select 1 from task_rules t where t.task_type = c.kind) and not app.todo_site_settles(c.kind)), null);
+create or replace function test.lic_routed(p_type text, p_dedupe text) returns text language plpgsql as $$
+declare v text;
+begin
+  perform app.raise_task(p_type => p_type, p_title => 'Route ' || p_type, p_detail => 'x', p_queue => 'admin', p_dedupe => p_dedupe);
+  select queue into v from tasks where dedupe_key = p_dedupe;
+  return coalesce(v, 'none');
+end $$;
+select test.eq('REQ-1377: staff work to staff, a site fault to the website''s list, money out to an Admin, what the site settles nowhere, an escalation to an Admin',
+  test.lic_routed('daily_check_problem', 'zz1') || '/' || test.lic_routed('job_failed', 'zz2') || '/' || test.lic_routed('payout_problem', 'zz3') || '/' || test.lic_routed('verify_staff_payout', 'zz4') || '/' || test.lic_routed('daily_check_problem', 'escalated:zz5'),
+  'fleet/tech/admin/none/admin');
+
+-- ================================================================ REQ-1377 (7671): accepted, not paid, close to the pickup
+select test.mk_renter('lic_unpaid');
+select test.mk_vehicle('LICCARU', 'lic_olga');
+select test.mk_booking('LIC-U', 'LICCARU', 'lic_unpaid', '2031-09-02 10:00', '2031-09-05 10:00', 'pending_payment');
+update booking_line_items set payment_id = null where booking_id = test.id('booking:LIC-U');
+alter table payments disable trigger user;
+delete from payments where booking_id = test.id('booking:LIC-U');
+alter table payments enable trigger user;
+create or replace function test.lic_near(p_n text) returns text language sql volatile as $$
+  select (select count(*) from field_jobs where booking_id = test.id('booking:' || p_n) and status <> 'cancelled') || '/' || coalesce((select (instructions like 'Not paid yet%')::text from field_jobs where booking_id = test.id('booking:' || p_n) and kind in ('handover', 'delivery') and status <> 'cancelled'), 'none')
+      || '/' || (select count(*) from app_events where code = 'renter_recovery_pay' and entity_id = test.id('booking:' || p_n)) $$;
+update program_settings set field_jobs_auto = true;
+select app.unpaid_pickup_sweep(timestamptz '2031-08-30 10:00-04');
+select test.eq('REQ-1377: days ahead: no job, no reminder', test.lic_near('LIC-U'), '0/none/0');
+select app.unpaid_pickup_sweep(timestamptz '2031-09-01 12:00-04'), app.unpaid_pickup_sweep(timestamptz '2031-09-01 12:05-04');
+select test.eq('REQ-1377: a day before the pickup: the link to pay, once', test.lic_near('LIC-U'), '0/none/1');
+select app.unpaid_pickup_sweep(timestamptz '2031-09-02 03:00-04');
+select test.eq('REQ-1377: never at night', test.lic_near('LIC-U'), '0/none/1');
+select app.unpaid_pickup_sweep(timestamptz '2031-09-02 08:00-04'), app.unpaid_pickup_sweep(timestamptz '2031-09-02 08:05-04');
+select test.eq('REQ-1377: and once more within 3 hours', test.lic_near('LIC-U'), '0/none/2');
+update bookings set pickup_at = now() + interval '5 hours', return_at = now() + interval '3 days 5 hours' where id = test.id('booking:LIC-U');
+select test.eq('REQ-1377: close to the pickup: one handover job that says the keys stay', (select split_part(test.lic_near('LIC-U'), '/', 1) || '/' || split_part(test.lic_near('LIC-U'), '/', 2)), '1/true');
+select test.throws('REQ-1377: an unpaid booking is never handed over', $$update bookings set status = 'on_rent' where id = test.id('booking:LIC-U')$$, '');
+select test.mk_booking('LIC-W', 'LICCARU', 'lic_unpaid', '2031-11-02 10:00', '2031-11-05 10:00', 'confirmed');
+update field_jobs f set instructions = u.instructions from field_jobs u where u.booking_id = test.id('booking:LIC-U') and u.kind in ('handover', 'delivery') and f.booking_id = test.id('booking:LIC-W') and f.kind in ('handover', 'delivery');
+select test.ok('REQ-1377: the note is on the job', test.lic_near('LIC-W') like '2/true/%');
+select app.field_jobs_sync(test.id('booking:LIC-W'));
+select test.ok('REQ-1377: paid: the note goes', test.lic_near('LIC-W') like '2/false/%');
+select test.mk_booking('LIC-V', 'LICCARU', 'lic_unpaid', '2031-10-02 10:00', '2031-10-05 10:00', 'pending_payment');
+update bookings set pickup_at = now() + interval '100 hours', return_at = now() + interval '3 days 100 hours' where id = test.id('booking:LIC-V');
+update bookings set pickup_at = now() + interval '99 hours', return_at = now() + interval '3 days 99 hours' where id = test.id('booking:LIC-V');
+select test.eq('REQ-1377: an unpaid booking days away has no job', split_part(test.lic_near('LIC-V'), '/', 1), '0');
+select test.eq('REQ-1377: late or longer is seen, other words are not', (select string_agg(app.says_late_or_longer(x)::text, '/' order by o) from unnest(array['Hi, I will be late about an hour', 'Can I extend until Sunday?', 'need it two more days', 'Can I keep the car a bit longer', 'What is the late fee?', 'Where do I park?', null]) with ordinality y(x, o)), 'true/true/true/true/false/false/false');

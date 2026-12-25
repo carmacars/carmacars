@@ -12078,5 +12078,15 @@
   "done_when": "on the live site no person has two new, unassigned follow-ups or \"Answer Email\" To dos outside a booking, and no past \"not acknowledged\" job alarm sits beside its booking's pickup or return To do.",
   "reason": "migrations/7654_req1375_todo_repeats.sql (built, not live yet: it ships with the next release)",
   "test": "supabase/tests/99_offer_claims.sql (7654 block)"
+ },
+ {
+  "id": "REQ-1377",
+  "title": "Nothing the website or staff can do lands on Abbas (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 03:13 UTC and 03:23 UTC (Abbas)",
+  "done_when": "on the live site a clear Ontario licence is approved with no person, no open Admin To do is of a kind without a reason, an unpaid booking within a day of its pickup has a handover job, and the daily check of the website list has run once.",
+  "reason": "migrations/7669_req1377_site_approves_clear_licence.sql, migrations/7670_req1377_todos_reach_who_does_them.sql, migrations/7671_req1377_unpaid_close_to_pickup.sql, office-agent/briefs/cs.md",
+  "test": "supabase/tests/99_licence_reader.sql (REQ-1377)"
  }
 ]

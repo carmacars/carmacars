@@ -238,7 +238,7 @@ export const DocumentReview: ClientComp<{ booking: string; label?: string; varia
               </View>)}
             <Msg msg={msg} testID="doc-review-msg" />
             {d.primary_swap ? <PrimarySwapPanel booking={d.booking_id} swap={d.primary_swap} onDone={(m) => void reload().then(() => { setMsg(m); changed.current = true; })} /> : null}
-            {d.licence_auto_approve ? <View testID="licence-auto-on"><Small>Licences are approved automatically when every check passes (Admin setting). Anything flagged waits here.</Small></View> : null}
+            {d.licence_auto_approve ? <View testID="licence-auto-on"><Small>The website approves a clear Ontario licence. The face is compared at the handover.</Small></View> : null}
             {d.drivers.map((dr) => {
               const ups = d.uploads.filter((u) => u.driver_id === dr.driver_id);
               return (
