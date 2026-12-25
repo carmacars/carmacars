@@ -12969,14 +12969,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select count(*) >= 5 from tasks where completion_note like 'The booking is over (%'
 
 ### REQ-1083 A callback To do closes when the customer is called or texted back
-- Status: done
+- Status: in progress
 - Asked: Dec 12 2026 13:57 UTC
 - Owner: "A task relating to a callback or a message back of some sort should automatically be marked as handled if the customer is called back or messaged."
-- Rule: a missed call, renter message or chat contact closes once staff called or texted that customer afterwards (not the automatic missed-call text) or replied in the chat.
+- Rule: a missed call, renter message or chat contact closes once staff called or texted that customer afterwards (not the automatic missed-call text, ours or Quo's own fixed texts) or replied in the chat.
 - Proof: Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; supabase/migrations/7307_req1083_todo_auto_close_restored.sql (guarded: no change where 6662 was already applied) wraps app.dh_resolved_tasks
-- Test: supabase/tests/99_offer_claims.sql (7307/7308 blocks)
+- Release: Dec 25 2026: Quo's own "Sorry we missed your call" text counted as staff texting back, so nearly every missed call To do closed by itself from Dec 19. Fixed in supabase/migrations/7524_req1083_missed_call_todo_stays.sql, which opens the unanswered ones of the last two days again.
+- Test: supabase/tests/99_offer_claims.sql (7307/7308 and 7524 blocks)
 - Done when: after the deploy the backlog of handled callbacks closes.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'dh_resolved_tasks_pre6662')
+- Live check: sql select position('quo_fixed_text' in pg_get_functiondef('app.dh_resolved_tasks()'::regprocedure)) > 0
 
 ### REQ-1091 Every To do type closes by itself, and a type without a rule cannot be added
 - Status: done
@@ -14293,6 +14295,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the site's and the app's phone has an Insurance tab: companies with open claims first, then the rest, each with its adjusters. Call places the call and opens the claims card at once. Claims opens the card with no call, for a call on any other phone. The keypad's contact search finds companies and adjusters. Admins, Finance and customer service.
 - Proof: supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_desk, app.voice_contacts); web/src/features/phone/InsuranceTab.tsx; web/src/features/caller/CallerPopup.tsx
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Release: Live on the website in 4z89 (Dec 25 2026), used on the released build as Admin, customer service and Sales. Open: the store build of the app.
 - Done when: on the live site and in the app, Phone > Insurance lists the companies, and Claims on one opens its active claims with a note box on each.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_desk')
 
@@ -14307,18 +14310,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: in the store build, an insurer card opens with its claims and a note saved from it is on the claim.
 
 ### REQ-1326 Every auto insurer is saved with its claims line (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
 - Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
 - Found: only the 10 companies we had billed were saved. Contacts the site adds to Quo stay hidden in the Quo app until that number has a conversation, so most companies never showed there.
-- Rule: every auto insurer that writes in Ontario is saved with the claims line it publishes, so its calls carry its name. A number staff typed is never replaced. Admin can download all companies and adjusters as a file that Quo imports, which makes them visible in the Quo app.
+- Rule: every auto insurer that writes in Ontario is saved with the claims line it publishes, so its calls carry its name. A number staff typed is never replaced. The site keeps them all in the Quo contacts; no file is imported by hand (Abbas Dec 25: no such steps for him).
 - Proof: supabase/migrations/7522_req1326_every_insurer.sql; web/src/features/insurers/rates.ts
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql
-- Done when: the Insurance tab lists the companies, and after the one import the Quo app finds them by name.
+- Release: Live in 4z89 (Dec 25 2026). Seen in Quo Dec 25: the companies and adjusters are in its contacts and found by name, so the download button is taken out.
+- Done when: the Insurance tab lists the companies, and the Quo contacts find them by name.
 - Live check: sql select (select count(*) from insurers where is_active and nullif(btrim(claims_phone), '') is not null) >= 25
 
 ### REQ-1327 An unknown caller can be saved as an insurance company or adjuster from the call (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
 - Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
 - Found: adjusters call from lines nobody saved, and the card offered only Create lead.
@@ -14336,6 +14340,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: when a call with an insurance company starts, in or out, the person on it gets one notification, On the phone with (company), that opens the claims card. When Quo's person is not linked to a staff member, the Admins get it. One notification a call; nothing is sent to the insurer.
 - Proof: supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_call_alert)
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Release: Live in 4z89 (Dec 25 2026). Open: the first real call.
 - Done when: during a live call with an insurer the notification arrives and opens its claims.
 - Live check: sql select exists (select 1 from staff_alert_rules where rule = 'insurer_on_call' and enabled)
 
@@ -14349,6 +14354,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a caller who asks for a call (not about a job) is promised one and stays on a person's list, whatever the assistant answered; dates they gave are not asked again; who asks not to be called is not promised a call. A call picked up while nobody on our side spoke is a missed call (CC-10993, twice on Dec 24). What the caller said on it is read as a voicemail is. An answer from the FAQ or the assistant never takes a person off a caller who needs one now. The call-back To do stays open after a call picked up while nobody spoke, and the phone line's own fixed texts are never a person's reply (7575).
 - Proof: supabase/migrations/7573_req1357_missed_call_replies.sql; supabase/migrations/7574_req1357_silent_calls.sql; supabase/migrations/7575_req1357_silent_calls_todo.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts
+- Release: Live in 4z89 (Dec 25 2026): the first voicemail went to a person because texts are paused. Open: the first reply that reaches a caller.
 - Done when: a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.
 - Live check: sql select exists (select 1 from missed_call_replies where status in ('sent', 'person'))
 
@@ -14359,6 +14365,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the Admins and customer service on duty get an urgent alert when a missed caller has a pickup or a return that day, an accident or a breakdown, a payment they say is stuck, a voicemail that says it is urgent, when they called three times in two hours, or when our reply could not reach them. The call-back task carries the voicemail's words and what we answered.
 - Proof: supabase/migrations/7573_req1357_missed_call_replies.sql
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Release: Live in 4z89 (Dec 25 2026). Open: the first real case.
 - Done when: a missed call from a renter with a pickup that day alerts a person at the next five-minute run.
 - Live check: sql select exists (select 1 from staff_alert_rules where rule = 'missed_call_person' and tier = 'urgent')
 
