@@ -376,6 +376,8 @@ begin
   exception when sqlstate 'RB999' then null; end;
   return coalesce(v ->> 'error', 'accepted');
 end $$;
+-- these checks start from the strict setting; the default (any day) has its own lines below
+update program_settings set api_payout_window = 'call';
 create temp table apo_s as select test.apo_state() s;
 
 -- the permission: off for every key, on only by an Admin with two-step sign-in, never for an agent
@@ -596,5 +598,5 @@ update payouts set status = 'cancelled' where id in (test.id('apo_i0'), test.id(
 update payout_sources set released_at = now() where released_at is null and payout_id in (test.id('apo_i3'), test.id('apo_i4'), test.id('apo_i5'));
 update owner_statements set status = 'void' where id in (test.id('apo_st3'), test.id('apo_st4'));
 update field_pay_runs set status = 'void', void_reason = 'apo' where id in (test.id('apo_run5'), test.id('apo_run6'));
-update program_settings p set api_payout_daily_cap_cents = w.cap, api_calls_per_minute = w.calls from apo_was w;
+update program_settings p set api_payout_daily_cap_cents = w.cap, api_calls_per_minute = w.calls, api_payout_window = 'any_day' from apo_was w;
 set session_replication_role = default;
