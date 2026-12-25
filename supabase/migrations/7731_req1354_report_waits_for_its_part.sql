@@ -23,14 +23,15 @@ select pg_temp.patch_fn('app.etransfer_auto_record(uuid,uuid,text,bigint,bigint,
 select pg_temp.patch_fn('app.etransfer_auto_record(uuid,uuid,text,bigint,bigint,text)'::regprocedure,
 $o$  if r.amount_cents > o.amount_cents and exists (select 1 from app.etransfer_candidates(r.id) k where k.booking_id = b.id and k.rent + k.dep > 0) then o := null; end if;$o$,
 $n$  -- (7731) and so is one that names a part this e-Transfer did not pay
-  select k.rent, k.dep into v_rent_left, v_dep_left from app.etransfer_candidates(r.id) k where k.booking_id = b.id;
+  select k.dep into v_dep_left from app.etransfer_candidates(r.id) k where k.booking_id = b.id;
+  v_rent_left := greatest(app.booking_part_open(b.id, 'rental') + app.booking_part_open(b.id, 'fees'), 0);
   v_part_left := case o.covers when 'deposit' then v_dep_left when 'rental' then v_rent_left else v_rent_left + v_dep_left end;
   if (o.covers = 'deposit' and p_dep = 0) or (o.covers = 'rental' and v_rent = 0) or (r.amount_cents > o.amount_cents and v_part_left >= o.amount_cents) then o := null; end if;$n$);
 select pg_temp.patch_fn('app.etransfer_auto_record(uuid,uuid,text,bigint,bigint,text)'::regprocedure,
 $o$    select coalesce(sum(e.amount_cents), 0) into v_known from etransfer_receipts e where e.report_id = o.id and e.status = 'recorded';
     if v_known >= o.amount_cents then$o$,
 $n$    select coalesce(sum(m.amount_cents), 0) into v_known from etransfer_receipts e, unnest(e.recorded_payment_ids) p join manual_payments m on m.payment_id = p and m.voided_at is null
-     where e.report_id = o.id and e.status = 'recorded' and (o.covers = 'both' or (m.covers <> 'tip' and (m.covers = 'deposit') = (o.covers = 'deposit')));
+     where e.report_id = o.id and e.status = 'recorded' and m.covers <> 'tip' and (o.covers = 'both' or (m.covers = 'deposit') = (o.covers = 'deposit'));
     if v_known >= o.amount_cents or v_part_left = 0 then$n$);
 
 -- ================================================================ 2. the reported deposit
@@ -48,9 +49,11 @@ $o$(d.id is null or d.status in ('pending', 'failed')) then coalesce$o$, $n$(d.i
 -- ================================================================ 3. confirmed by hand
 select pg_temp.patch_fn('app.etransfer_decide(uuid,jsonb,text)'::regprocedure,
 $o$      -- all of it is there: nothing more to record.$o$,
-$n$      -- 7731: the same amount is the reported e-Transfer itself, whatever part it was put on; of another one, enough must be deposit money
-      if o.covers = 'deposit' and (select sum(x.amount_cents) from manual_payments x where x.payment_id = any (v_ids)) <> o.amount_cents
-         and (select coalesce(sum(x.amount_cents), 0) from manual_payments x where x.payment_id = any (v_ids) and x.covers = 'deposit') < o.amount_cents then
+$n$      -- 7731: the same amount is the reported e-Transfer itself, whatever part it was put on; a larger one needs enough deposit
+      -- money, a smaller one some of it (the usual path records the rest)
+      if o.covers = 'deposit' and (select case when sum(x.amount_cents) = o.amount_cents then false
+             when sum(x.amount_cents) > o.amount_cents then coalesce(sum(x.amount_cents) filter (where x.covers = 'deposit'), 0) < o.amount_cents
+             else coalesce(sum(x.amount_cents) filter (where x.covers = 'deposit'), 0) = 0 end from manual_payments x where x.payment_id = any (v_ids)) then
         raise exception 'Only % of this e-Transfer is recorded as the deposit, not the % that was reported',
           app.fmt_money((select coalesce(sum(x.amount_cents), 0) from manual_payments x where x.payment_id = any (v_ids) and x.covers = 'deposit')), app.fmt_money(o.amount_cents) using errcode = '23505';
       end if;
