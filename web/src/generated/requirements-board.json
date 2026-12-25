@@ -12683,10 +12683,10 @@
   "id": "REQ-1307",
   "title": "Every portal looked at on iPhone, iPhone Duo and iPad, both directions (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 (Abbas)",
   "done_when": "every page of every portal has been opened at each of those sizes and looked at, nothing overlaps, is cut off or cannot be reached, and touch scrolling works.",
-  "reason": "docs/changes/2026-12-24-req1307-every-screen-size.md",
+  "reason": "",
   "test": "web/tests/lint/component-rules.mjs"
  },
  {

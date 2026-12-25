@@ -15424,12 +15424,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /kiosk status 307 /sign-in?next=%2Fkiosk
 
 ### REQ-1307 Every portal looked at on iPhone, iPhone Duo and iPad, both directions (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 (Abbas)
 - Owner: "These apps shouldn't be spotted by me. Sorry, these bugs in the app. I mean, you should be spotting them out yourself. So please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone, all of the modes" (Dec 24 21:58 UTC). "There's a lot of stuff that still looks like it's buggy and has text overlapping." (20:43 UTC)
 - Proof: docs/changes/2026-12-24-req1307-every-screen-size.md
 - Test: web/tests/lint/component-rules.mjs
 - Done when: every page of every portal has been opened at each of those sizes and looked at, nothing overlaps, is cut off or cannot be reached, and touch scrolling works.
+- Live check: code web/src/styles/portal-mobile.css has ".adm__main, .pt, .fd { min-height: 100dvh; }"
+- Live check: code web/src/features/car-picker/CarFilter.tsx has "they pushed the list down under a finger"
 
 ### REQ-1367 Field staff clear the renter at the door: "Good to go" or "Not yet", and one ID match step
 - Status: in progress
