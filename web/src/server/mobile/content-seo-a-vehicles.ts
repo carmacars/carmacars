@@ -1,4 +1,5 @@
 import 'server-only';
+import { withArticle } from '@/features/kit/facts';
 import type { PageBlock, PageDoc } from '@/features/mobile-api/contract';
 import { chooseText, writeKit } from '@/features/kit';
 import { vehicleInput, vehicleKit } from '@/features/kit/pages';
@@ -100,33 +101,33 @@ async function make1(p: MakePage): Promise<Built> {
   return doc(d, [
     ...(d.models.length ? [{ t: 'links', title: `${d.name} models`, items: d.models.map((m) => ({ label: m.name, to: m.path, note: `${m.made}. ${m.uses}` })) } as PageBlock, { t: 'p', text: EPA_NOTE, tone: 'small' } as PageBlock] : []),
     ...kit(p, [], d.t), ...await reviews(),
-    { t: 'links', items: [{ label: `Buying a ${d.name}? Specs, recalls and what to check`, to: `/buy${p.path.slice(5)}` }] },
+    { t: 'links', items: [{ label: `Buying ${withArticle(d.name)}? Specs, recalls and what to check`, to: `/buy${p.path.slice(5)}` }] },
     ...inventory(p.inventory, d.name, `Our ${d.name} cars`, ''),
-    ...await questions(d.faq, `Renting a ${d.name} in ${d.t.city}`)]);
+    ...await questions(d.faq, `Renting ${withArticle(d.name)} in ${d.t.city}`)]);
 }
 
 async function model1(p: ModelPage): Promise<Built> {
   const d = await modelData({ p });
   const ys = p.years.map((y) => y.year);
   const facts = ([['Years', ys.length ? `${Math.min(...ys)} to ${Math.max(...ys)}` : ''], ['Our cars', String(p.inventory.exact.length)], ...(d.price ? [['From', `${d.price} a day`]] : [])] as Array<[string, string]>).filter(([, v]) => v);
-  const h1 = `Rent a ${d.name} in ${d.t.city}`;
+  const h1 = `Rent ${withArticle(d.name)} in ${d.t.city}`;
   return doc({ trail: d.trail, h1, lead: d.lead, facts }, [
     ...years(`Every ${d.name} year`, p.years),
     ...board(d.shown), ...kit(p, [], d.t), ...await reviews(), ...similar(`Similar to the ${d.name}`, p.similar_models),
-    { t: 'links', items: [{ label: `Buying a ${d.name}? Specs, recalls and what to check`, to: `/buy${p.path.slice(5)}` }] },
+    { t: 'links', items: [{ label: `Buying ${withArticle(d.name)}? Specs, recalls and what to check`, to: `/buy${p.path.slice(5)}` }] },
     ...inventory(p.inventory, d.name, `Our ${d.name} cars`, ''),
-    ...await questions(d.faq.map((q) => ({ question: d.F(q.question), answer: d.F(q.answer) })), `Renting a ${d.name}`)]);
+    ...await questions(d.faq.map((q) => ({ question: d.F(q.question), answer: d.F(q.answer) })), `Renting ${withArticle(d.name)}`)]);
 }
 
 async function year1(p: YearPage): Promise<Built> {
   const d = await yearData({ p });
   const facts = ([['Powertrains', String(d.sp.length || '')], ['Combined', d.sp.length ? (await import('@/features/vehicles/content')).ratingRange(d.sp).split(', or')[0]! : ''], ['Trims', String(p.trims.length || '')], ['Our cars', String(p.inventory.exact.length)]] as Array<[string, string]>).filter(([, v]) => v);
-  return doc({ trail: d.trail, h1: `Rent a ${d.name} in ${d.t.city}`, lead: d.lead, facts }, [
+  return doc({ trail: d.trail, h1: `Rent ${withArticle(d.name)} in ${d.t.city}`, lead: d.lead, facts }, [
     ...board(d.depth), ...specs(`${d.name} specs`, d.sp, d.seats), ...cost(d.sp, p.settings, d.name), ...kit(p, d.sp, d.t), ...await reviews(),
     ...(d.places.length ? [{ t: 'h', text: `The ${d.name} in your area` } as PageBlock, { t: 'links', chips: true, items: d.places.map((x) => ({ label: x.name, to: `${p.path}/${x.slug}` })) } as PageBlock] : []),
     ...(d.changes.length ? [{ t: 'list', title: `What changed for ${p.year}`, items: d.changes } as PageBlock] : []),
     ...years(`Other ${p.make.name} ${p.model.name} years`, p.other_years),
-    { t: 'links', items: [{ label: `Buying a ${d.name}? Specs, recalls and what to check`, to: `/buy${p.path.slice(5)}` }] },
+    { t: 'links', items: [{ label: `Buying ${withArticle(d.name)}? Specs, recalls and what to check`, to: `/buy${p.path.slice(5)}` }] },
     ...similar(`Other ${p.year} ${(p.vclass ?? '').toLowerCase() || 'cars'} like it`, p.similar_models),
     ...inventory(p.inventory, d.name, `Our ${d.name} cars`, `${p.make.name} ${p.model.name} in other years`),
     ...await questions(d.faq.map((q) => ({ question: d.F(q.question), answer: d.F(q.answer) })), `Renting the ${d.name}`)]);

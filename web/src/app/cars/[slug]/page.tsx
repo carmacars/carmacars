@@ -1,3 +1,4 @@
+import { withArticle } from '@/features/kit/facts';
 import Link from '@/components/Link';
 import { ruleLines, type PartnerRules } from '@/features/partner-portal/rules';
 import { cardPhotoCap } from '@/features/phone-gate/rules';
@@ -82,7 +83,7 @@ export async function generateMetadata({ params }: Params) {
   // R48: never over 70 characters (a long colour mark made 73): shorter forms, then without the mark
   const short = `${name(c)}${c.is_sample ? ' (example)' : ''}`;
   const title = locked.has('seo_title') && c.copy?.seo_title && c.copy.seo_title.length <= 70 ? c.copy.seo_title
-    : fit(65, `Rent a ${yr(c)}${nm} in {{city}} from ${money(fromDay(c))} a day | {{brand}}`, `${yr(c)}${nm} rental in {{city}}, ${money(fromDay(c))} a day | {{brand}}`, `${yr(c)}${nm} rental in {{city}} | {{brand}}`,
+    : fit(65, `Rent ${withArticle(`${yr(c)}${nm}`)} in {{city}} from ${money(fromDay(c))} a day | {{brand}}`, `${yr(c)}${nm} rental in {{city}}, ${money(fromDay(c))} a day | {{brand}}`, `${yr(c)}${nm} rental in {{city}} | {{brand}}`,
       `${yr(c)}${nm} in {{city}} | {{brand}}`, `${nm} rental in {{city}} | {{brand}}`, `${yr(c)}${nm} | {{brand}}`, `${yr(c)}${short} rental in {{city}} | {{brand}}`);
   // 0104: the gearbox as stored, in its capitals ("Automatic (CVT)", "Automatic (dual-clutch)")
   const spec = [c.seats ? `${c.seats} seats` : '', c.transmission ?? '', `${c.km_allowance_per_day} km a day included`].filter(Boolean).join(', ');
