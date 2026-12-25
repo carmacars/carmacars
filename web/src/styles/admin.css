@@ -245,9 +245,9 @@ a.adm-tile:hover { border-color: var(--black); }
 .adm-check__choice { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .adm-score { font-variant-numeric: tabular-nums; }
 .adm-score--low { color: var(--red-600); font-weight: 700; }
-/* REQ-1307: measures by week (features/kpis/WeekGrid.tsx): a table, and on a phone one week at a time */
+/* REQ-1307: measures by week (features/kpis/WeekGrid.tsx): a table, and on a phone or an upright iPad one week at a time */
 .wkg-phone { display: none; }
-@media (max-width: 40rem) {
+@media (max-width: 63.99rem) {
   .wkg-wide { display: none; }
   .wkg-phone { display: grid; }
   .wkg-phone details { border-bottom: 1px solid var(--grey-200); }

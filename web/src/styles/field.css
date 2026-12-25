@@ -322,8 +322,9 @@
 .fd-office { font-size: var(--fs-sm); }
 
 /* the desktop: the phone column, centred, with room around it */
+@media (min-width: 40rem) { .fd__frame { max-width: 44rem; } }
 @media (min-width: 48rem) {
-  .fd__frame { padding-top: var(--s-5); max-width: 44rem; } /* REQ-1307: 30rem left a week of shifts in three 150 px cards on an iPad */
+  .fd__frame { padding-top: var(--s-5); } /* REQ-1307: 30rem left a week of shifts in three 150 px cards on an iPad */
   .fd-next__time { font-size: 4rem; }
 }
 

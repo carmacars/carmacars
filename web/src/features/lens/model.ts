@@ -131,7 +131,9 @@ export function sanitizeCopy(html: string): string {
   // link addresses go too: one can hold a private token (copies stored before the recorder dropped them)
   s = s.replace(/<(?:a|area)\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi, (m) => m.replace(/\s((?:xlink:)?href)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ' $1="#"'));
   s = s.replace(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi, (m) => (/expression\s*\(|javascript:|url\(\s*["']?\s*javascript/i.test(m) ? '' : m));
-  return maskText(s.replace(/>([^<]+)</g, (_m, t: string) => `>${maskText(t)}<`).replace(/^([^<]+)</, (_m, t: string) => `${maskText(t)}<`));
+  s = s.replace(/>([^<]+)</g, (_m, t: string) => `>${maskText(t)}<`).replace(/^([^<]+)</, (_m, t: string) => `${maskText(t)}<`);
+  // the numbers that draw an icon are not a phone number: masked, the icon was broken in every copy (REQ-1245)
+  return s.split(/(\s(?:d|points|viewBox)="[\d\s.,a-zA-Z+-]*")/).map((x, i) => (i % 2 ? x : maskText(x))).join('');
 }
 
 /** The page's heat: cells of clicks (x across the page in thousandths, y in pixels, count) become a draw list for a canvas. */

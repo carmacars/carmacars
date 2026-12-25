@@ -3,8 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { pinVh } from './model';
 
 // Lens: draws a masked page copy as a picture. A sandboxed frame without scripts (it may only be reached from here, to scroll
-// it and draw on it), scaled to the width available, with the reveal effects turned off so nothing stays invisible.
-const STILL = '<style>*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}.fx-rv,.fx-rv.is-in{opacity:1!important;transform:none!important}html{scroll-behavior:auto!important}</style>';
+// it and draw on it), scaled to the width available, with the reveal effects and the skipped drawing of far sections turned off so nothing stays blank.
+const STILL = '<style>*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;content-visibility:visible!important}.fx-rv,.fx-rv.is-in{opacity:1!important;transform:none!important}html{scroll-behavior:auto!important}</style>';
 const withStill = (html: string) => (html.includes('</head>') ? html.replace('</head>', `${STILL}</head>`) : STILL + html);
 
 /** Every screen-height unit of the copy's styles as pixels of the visitor's screen. */

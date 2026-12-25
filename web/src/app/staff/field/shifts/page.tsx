@@ -131,7 +131,7 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
       <h2 className="fp-group-h" id="spending">Money you spent</h2>
       {spends.length ? <><CarBar rows={spends} /><div className="fp-stack">{/* order: the ones without a receipt first, then newest first */ <CarItems rows={[...noReceipt, ...spends.filter((x) => !noReceipt.includes(x))]} max={Math.max(15, noReceipt.length)}>{(x) => <section key={x.id} className="fp-shiftcard is-past" data-testid="spend">
         <p className="fp-card__time fp-card__time--sm">{money(x.amount_cents, { cents: true })}</p>
-        <p><b>{x.description}</b></p><p className="small">{pastDay(x.spent_on)}{x.vehicle ? `, ${x.vehicle}` : ''}. {SPEND_STATUS[x.status] ?? x.status}{x.note ? `: ${x.note}` : ''}.</p>
+        <p><b>{x.description}</b></p><p className="small">{pastDay(x.spent_on)}{x.vehicle ? ` · ${x.vehicle}` : ''}. {SPEND_STATUS[x.status] ?? x.status}{x.note ? `: ${x.note}` : ''}.</p>
         {!x.receipt && x.status !== 'refused' && <SpendReceipt id={x.id} />}</section>}</CarItems>}</div></> : <p className="small fp-stack">Nothing yet. Use Add on Today when you spend money for the company.</p>}
       {noReceipt.length > 0 && <p className="small">{noReceipt.length} without a receipt: add the photo above.</p>}
       <h2 className="fp-group-h" id="owed">Owed to you</h2>
