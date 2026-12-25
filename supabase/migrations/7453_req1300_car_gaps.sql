@@ -65,3 +65,11 @@ begin
     || E'  if p_call in (''ops_do'', ''admin_do'', ''va_do'') and p_name = ''car_gaps_fill'' then\n    if coalesce(p, ''{}''::jsonb) ? ''_va'' then perform set_config(''app.va_active'', coalesce(p ->> ''_va'', ''''), true); end if;\n    perform app.door_begin(p_user, p_aal);\n    return app.car_gaps_fill(p_user, coalesce(p, ''{}''::jsonb) - ''_va'');\n  end if;\n  if p_call = '
     from position(k in d) for length(k));
 end $do$;
+
+-- An alert may open the pages added on Dec 24: Missing details and a team member's page.
+do $$
+declare d text := pg_get_functiondef('app.alert_routes()'::regprocedure);
+begin
+  if position('''^/admin$'',' in d) = 0 then raise exception '7453: app.alert_routes has no ^/admin$ line'; end if;
+  execute replace(d, '''^/admin$'',', '''^/admin$'', ''^/admin/car-gaps$'', ''^/admin/staff/[^/]+$'', ''^/staff/car-gaps$'',');
+end $$;
