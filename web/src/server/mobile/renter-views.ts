@@ -217,7 +217,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const pickupLeft = new Date(b.pickup_at).getTime() - Date.now();
   const countdownOn = open(['offered', 'pending_payment', 'confirmed']) && pickupLeft > -6 * 3600e3 && !b.handed_over_at;
   const act = nextAction(asked, step, { pickupPlace: placeText(b.pickup_place ?? addr, b.pickup_method, true), returnPlace: placeText(b.return_place ?? addr, b.return_method, false),
-    balanceCents: balanceDue, needs: stillNeededOf(b), reviewDue });
+    balanceCents: balanceDue, needs: stillNeededOf(asked), reviewDue });
   const m = moneyParts({ status: b.status, renter_due_at_booking_cents: b.renter_due_at_booking_cents, deposit_cents: b.deposit_cents, link_due: asked.link_due, signed,
     payments: b.payments, refunds: b.refunds, extensions: b.extensions, addons: addons?.items ?? [], changes: b.change_requests });
   const parts = m.parts.map((p) => ({ key: p.key, label: p.label, amount: c$(p.cents), state: p.state, note: p.note ?? null, href: p.sub ? bookingPath(b.booking_number, p.sub) : null,
@@ -245,7 +245,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     ...(b.status === 'confirmed' ? [tile('cancel', 'Cancel booking', 'See what you get back first', bookingPath(n, 'cancel'))] : []),
     ...(open(['closed', 'returned', 'cancelled', 'expired', 'declined']) ? [tile('book-again', 'Book again', 'Same car, new dates', b.slug ? `/cars/${b.slug}` : '/cars')] : [])
   ];
-  const needs = stillNeededOf(b);
+  const needs = stillNeededOf(asked);
   const closedish = open(['cancelled', 'declined', 'expired', 'closed']);
   const stillNeeded: TodoView[] | null = closedish && showNeeds(needs) ? todos(n, needs) : null;
   const cov = accident ? coverageBlock(accident.coverage) : null;
@@ -257,7 +257,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     next: nextOf(act, true), wallet: { apple: live && walletReady(), google: live && googleWalletReady() }, phone: phone ? { display: phone, tel: tel ?? phone } : null,
     pickup_countdown: countdownOn ? { on: b.status === 'confirmed', until: b.pickup_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true),
       calendar: { car: `${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`, pickup: b.pickup_at, ret: b.return_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true) } } : null,
-    track: !closedish ? trackOf(b, (licMissing?.length ?? 0) > 0, rd.missing.length ? { missing: rd.missing, known: rd.known } : null) : null, still_needed: stillNeeded,
+    track: !closedish ? trackOf(asked, (licMissing?.length ?? 0) > 0, rd.missing.length ? { missing: rd.missing, known: rd.known } : null) : null, still_needed: stillNeeded,
     request_notice: b.status === 'requested', checkin: checkin?.on ? nextLine(checkin) : null,
     etransfer: showEtDep ? etDep : null,
     deposit_owed: depOwed?.pending && !showEtDep ? money(Number(depOwed.amount_cents ?? b.deposit_cents ?? 0), { cents: true }) : null,

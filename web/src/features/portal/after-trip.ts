@@ -132,11 +132,14 @@ export function refundWords(r: AfterTrip['refunds'][number]): string {
 /** What the renter is asked for now: on a payment plan the part due by now, never the whole rental. */
 export const askNow = (openCents: number, plan: AfterTrip['plan']) => (plan ? Math.min(openCents, plan.due_cents) : openCents);
 /** A rental added with a payment link (link_due) asks for its whole price; on a payment plan the part due (askNow) is asked
- *  for instead, once, by the balance. What is left of Sign and pay is the signature, with no amount. */
-export function onPlan<T extends { link_due?: boolean; sign_pay?: unknown }>(b: T, plan: AfterTrip['plan']): T {
+ *  for instead, once, by the balance. What is left of Sign and pay is the signature, with no amount, and the to-do list has no
+ *  payment of its own (its button went to Sign and pay). */
+export function onPlan<T extends { link_due?: boolean; sign_pay?: unknown; still_needed?: unknown }>(b: T, plan: AfterTrip['plan']): T {
   if (!plan || !b.link_due) return b;
   const s = b.sign_pay as { step?: string } | null | undefined;
-  return { ...b, link_due: false, sign_pay: s ? { ...s, pay_after: false, due_cents: 0, step: s.step === 'pay' ? 'none' : s.step } : s };
+  const need = b.still_needed as { items?: Array<{ key?: string }> } | null | undefined;
+  const still_needed = Array.isArray(need?.items) ? { ...need, items: need.items.filter((i) => i.key !== 'payment') } : need;
+  return { ...b, link_due: false, still_needed, sign_pay: s ? { ...s, pay_after: false, due_cents: 0, step: s.step === 'pay' ? 'none' : s.step } : s };
 }
 
 export const PLAN_EVERY = { weekly: 'every week', biweekly: 'every 2 weeks', monthly: 'every month' } as const;

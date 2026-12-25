@@ -184,7 +184,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const pickupLeft = new Date(b.pickup_at).getTime() - requestNow();
   const countdownOn = ['offered', 'pending_payment', 'confirmed'].includes(b.status) && pickupLeft > -6 * 3600e3 && !b.handed_over_at;
   const act = nextAction(asked, step, { pickupPlace: placeText(b.pickup_place ?? addr, b.pickup_method, true), returnPlace: placeText(b.return_place ?? addr, b.return_method, false),
-    balanceCents: balanceDue, needs: stillNeededOf(b), reviewDue });
+    balanceCents: balanceDue, needs: stillNeededOf(asked), reviewDue });
 
   // money: what is paid and what is open, by part, as the database stored it
   const m = moneyParts({ status: b.status, renter_due_at_booking_cents: b.renter_due_at_booking_cents, deposit_cents: b.deposit_cents, link_due: asked.link_due, signed,
@@ -227,12 +227,12 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       </section>}
       {!['cancelled', 'declined', 'expired', 'closed'].includes(b.status) ? (
         <PortalCard id="pt-prog" title={stageSummary(track).text} testId="trip-progress">
-          <StepTracker number={b.booking_number} stages={track} todos={todos(b.booking_number, stillNeededOf(b), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, (licMissing?.length ?? 0) > 0))}>
+          <StepTracker number={b.booking_number} stages={track} todos={todos(b.booking_number, stillNeededOf(asked), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, (licMissing?.length ?? 0) > 0))}>
             {detailsMissing.length > 0 && <Disclosure summary={<>Your details for the agreement <span className="pu-pill pu-pill--ready">Needed</span></>} open testId="todo-details">
               <CompleteDetails bare number={b.booking_number} missing={detailsMissing} known={rd.known} /></Disclosure>}
           </StepTracker>
         </PortalCard>
-      ) : (() => { const n = stillNeededOf(b); return showNeeds(n) ? <StillNeeded quiet number={b.booking_number} needs={n} testId="still-needed" /> : null; })()}
+      ) : (() => { const n = stillNeededOf(asked); return showNeeds(n) ? <StillNeeded quiet number={b.booking_number} needs={n} testId="still-needed" /> : null; })()}
       {/* REQ-1314: once the trip is over, the money comes before the car */}
       {tripOver && dep && <DepositCard v={dep} number={b.booking_number} />}
       {after && <RefundCard refunds={after.refunds} none={b.status === 'cancelled' && b.cancellation?.refund_cents === 0} />}

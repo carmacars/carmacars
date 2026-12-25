@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { mapLink, moneyParts, shortWhen, tripClock, type MoneyInput } from './trip-model.ts';
 import { span } from '../../components/portal-ui/time.ts';
 import { askNow, chargePaid, depositPriceNote, depositView, hereNow, onPlan, openChargesNote, planRows, refundWords, type AfterTrip } from './after-trip.ts';
+import { stillNeededOf } from './still-needed.ts';
 import { signPayOf, signPayOpen, type SignPayStep } from './sign-pay.ts';
 import { creditWords, homeOweRows, oweRows } from './owed.ts';
 import { billTo } from '../partner-invoices/model.ts';
@@ -155,6 +156,10 @@ test('REQ-1314 payment plan: a payment link rental asks once, for the part due',
   // so Sign and pay has nothing left once signed, and a second trip's card shows no whole price
   assert.equal(signPayOpen(signPayOf(p)), false);
   assert.equal(signPayOpen(signPayOf(b)), true);
+  // the to-do list never says that payment is done, and on a plan it has no payment of its own
+  const list = { ...b, status: 'on_rent', still_needed: { items: ['agreement', 'payment'].map((key) => ({ key, label: key, status: 'done' as const, reason: null, action: null })) } };
+  assert.deepEqual(stillNeededOf(list)?.items.map((i) => [i.key, i.status, i.action?.path]), [['agreement', 'done', undefined], ['payment', 'missing', 'checkout']]);
+  assert.deepEqual(stillNeededOf(onPlan(list, plan))?.items.map((i) => i.key), ['agreement']);
   assert.equal(onPlan(b, null), b);
 });
 
