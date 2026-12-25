@@ -51,6 +51,30 @@ select test.eq('badge: reading a conversation counts again at once',
 select test.ok('badge: the read conversation no longer counts',
   (select r.unread = 0 from app.msg_list_rows(test.id('m1053cs')) r where r.convo = 'r:' || test.id('renter:m1053a')));
 
+-- 7600 (REQ-1366): a customer conversation any staff member opened counts for no one; an opened page reads its alert.
+-- Fixtures start with "n1366"; every address is example.test.
+select test.mk_user('n1366a', 'va', 'cs'); select test.mk_user('n1366b', 'va', 'cs');
+select test.mk_renter('n1366r');
+insert into messages (direction, channel, body, renter_id, status, occurred_at)
+  values ('inbound', 'email', 'n asks', test.id('renter:n1366r'), 'received', app.msg_epoch() + interval '1 second');
+select test.eq('7600: unread for the second person before anyone opens it',
+  (select r.unread from app.msg_list_rows(test.id('n1366b')) r where r.convo = 'r:' || test.id('renter:n1366r')), 1);
+select app.staff_alert('msg_handover', 'user', test.id('n1366b'), 'n1366', 'Handed to you', 'x',
+  jsonb_build_object('assigned_to', test.id('n1366b'), 'path_staff', '/staff/messages?c=r:' || test.id('renter:n1366r')));
+select app.staff_alert('msg_handover', 'user', test.id('n1366b'), 'n1366page', 'Open the page', 'x',
+  jsonb_build_object('assigned_to', test.id('n1366b'), 'path_staff', '/staff/leads/n1366'));
+select test.eq('7600: two alerts wait', app.server_alert_unread(test.id('n1366b')), 2);
+select test.eq('7600: the Messages list alone reads no conversation alert', public.server_alert_seen(test.id('n1366b'), '/staff/messages'), 2);
+select public.server_msg(test.id('n1366a'), 'thread', jsonb_build_object('key', 'r:' || test.id('renter:n1366r')));
+select test.eq('7600: opened by one, unread for no one, still waiting',
+  (select r.unread || ':' || (r.waiting_since is not null)::text from app.msg_list_rows(test.id('n1366b')) r where r.convo = 'r:' || test.id('renter:n1366r')), '0:true');
+select test.eq('7600: and its alert is read for the other person', app.server_alert_unread(test.id('n1366b')), 1);
+select test.eq('7600: opening the page an alert points at reads it', public.server_alert_seen(test.id('n1366b'), '/staff/leads/n1366?tab=x'), 0);
+insert into messages (direction, channel, body, renter_id, status, occurred_at)
+  values ('inbound', 'email', 'n asks again', test.id('renter:n1366r'), 'received', clock_timestamp() + interval '1 second');
+select test.eq('7600: a new message counts again',
+  (select r.unread from app.msg_list_rows(test.id('n1366a')) r where r.convo = 'r:' || test.id('renter:n1366r')), 1);
+
 -- 7403 (REQ-1053): the date search and the Messages list stay fast: the per-car price functions never read all of program_settings,
 -- the small ones keep their plan, and the settings read this way is the row app.settings() starts from, also right after a change.
 select test.eq('7403: no per-car function reads the whole settings row',
