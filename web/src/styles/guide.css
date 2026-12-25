@@ -199,7 +199,7 @@
 .fd__frame .gd { grid-template-columns: minmax(0, 1fr); }
 .fd__frame .gd-toc { position: static; max-height: none; overflow: visible; border: 1px solid var(--grey-200); background: var(--white); }
 .fd__frame .gd-toc > summary { pointer-events: auto; padding-inline: var(--s-4); }
-.fd__frame .gd-toc::details-content { content-visibility: auto; }
+.fd__frame .gd-toc:not([open])::details-content { content-visibility: hidden; } /* REQ-1307: "auto" showed the closed contents, four phone screens of them */
 .fd__frame .gd-toc > summary::after { content: '+'; }
 .fd__frame .gd-toc[open] > summary::after { content: '\2212'; }
 .fd__frame .gd-toc ol { padding-inline: var(--s-4); }
