@@ -38,13 +38,13 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 comment on function app.owner_app_terms(uuid) is
   'REQ-1385: the four fees the website approves a car on: the price list of the day, with no tracker or install fee while there are no trackers.';
--- the website's own approval covers the cars of that application only, and writes no "agreed" terms: nobody agreed any, the signed
--- schedule holds the fees, and the owner's next car is priced from the list again
+-- the website's own approval covers the cars of that application only, and never one that was declined
 select pg_temp.patch_fn('app.application_approve_pre0070(uuid, jsonb)'::regprocedure, $o$where v.owner_id = a.owner_id and ob.status = 'intake' order by v.created_at loop$o$,
   $n$where v.owner_id = a.owner_id and ob.status = 'intake'
-              and (not coalesce((p ->> 'standard')::boolean, false) or ob.application_id = a.id) order by v.created_at loop$n$);
-select pg_temp.patch_fn('app.application_approve_pre0070(uuid, jsonb)'::regprocedure, $o$      if c ? 'terms' then$o$,
-  $n$      if c ? 'terms' and not coalesce((p ->> 'standard')::boolean, false) then$n$);
+              and (not coalesce((p ->> 'standard')::boolean, false) or (ob.application_id = a.id and v.status not in ('declined', 'exited', 'total_loss'))) order by v.created_at loop$n$);
+-- the terms row of a car the website approved, as it wrote it: the price list, not something agreed with the owner
+create function app.owner_terms_from_list(p_row owner_terms) returns boolean
+language sql immutable set search_path = public, app, pg_temp as $$ select p_row.list_terms is not null and to_jsonb(p_row) @> p_row.list_terms $$;
 
 -- ================================================================ 2. why an application waits for a person (null: the website approves it)
 create function app.owner_app_hold(p_application uuid) returns text
@@ -83,12 +83,9 @@ begin
   if exists (select 1 from tasks q where q.task_type = 'owner_application_staff' and q.related_id = a.id and q.status in ('open', 'in_progress', 'waiting')) then
     return 'a person is deciding it';
   end if;
-  -- terms written down for the owner or for a car of this application, now or later; of another car, its own first and last month or
-  -- one-off fees (its fees are compared below, on its schedule)
-  if exists (select 1 from owner_terms x where x.owner_id = o.id and (x.effective_to is null or x.effective_to > app.today())
-              and (x.vehicle_id is null or exists (select 1 from vehicle_onboardings ob where ob.vehicle_id = x.vehicle_id and ob.application_id = a.id)
-                   or x.first_last_cents <> 2 * x.insurance_fee_cents or jsonb_array_length(coalesce(x.one_off_fees, '[]'::jsonb)) > 0)) then
-    return 'terms were agreed with this owner';
+  -- staff's own entry is decided in the step that adds it; once a person was asked, a person approves it (the set-up email goes with that)
+  if a.entered_by is not null and exists (select 1 from tasks q where q.task_type = 'owner_application_staff' and q.related_id = a.id) then
+    return 'staff entered it and it was left to a person';
   end if;
   for r in select v.id, v.id_pending, v.vin, v.is_shareholder_owned, ob.pending_terms, ob.proposed_management_mode, v.management_mode
              from vehicles v join vehicle_onboardings ob on ob.vehicle_id = v.id
@@ -101,6 +98,16 @@ begin
     s := t -> 'standard';
     e := app.owner_app_terms(r.id);
     p := a.plan -> r.id::text;
+    -- terms written down, now or later: for the owner, for this car, or other fees, one-off fees or first and last month for another car
+    if exists (select 1 from owner_terms x where x.owner_id = o.id and (x.effective_to is null or x.effective_to > app.today()) and not app.owner_terms_from_list(x)
+                and (x.vehicle_id is null or x.vehicle_id = r.id or x.first_last_cents <> 2 * x.insurance_fee_cents or jsonb_array_length(coalesce(x.one_off_fees, '[]'::jsonb)) > 0
+                     or (exists (select 1 from vehicles c where c.id = x.vehicle_id and c.status not in ('declined', 'exited', 'total_loss'))
+                         and (x.insurance_fee_cents not in ((e ->> 'insurance_fee_cents')::bigint, (s ->> 'insurance_fee_cents')::bigint)
+                           or x.revenue_share_bps not in ((e ->> 'revenue_share_bps')::integer, (s ->> 'revenue_share_bps')::integer)
+                           or x.tracker_fee_cents not in ((e ->> 'tracker_fee_cents')::bigint, (s ->> 'tracker_fee_cents')::bigint)
+                           or x.install_fee_cents not in ((e ->> 'install_fee_cents')::bigint, (s ->> 'install_fee_cents')::bigint))))) then
+      return 'terms were agreed with this owner';
+    end if;
     select to_jsonb(x) into m from app.standard_terms(o.id, 'managed') x;
     foreach k in array array['insurance_fee_cents', 'revenue_share_bps', 'tracker_fee_cents', 'install_fee_cents'] loop
       if t ->> k is null or s ->> k is null then return 'the price list has no ' || replace(replace(k, '_cents', ''), '_', ' ') || ' for ' || app.vehicle_name(r.id); end if;
@@ -110,24 +117,25 @@ begin
       -- another car of the owner on other fees (one the website approved was on the price list of its day)
       if exists (select 1 from vehicle_schedules x join vehicles c on c.id = x.vehicle_id
                   where c.owner_id = o.id and c.id <> r.id and x.superseded_by is null and x.management_mode::text = t ->> 'management_mode'
-                    and c.status not in ('declined', 'exited', 'total_loss') and not app.owner_app_auto(c.id)
+                    and c.status not in ('declined', 'exited', 'total_loss') and not exists (select 1 from owner_terms y where y.vehicle_id = c.id and y.effective_to is null and app.owner_terms_from_list(y))
                     and (to_jsonb(x) ->> k)::bigint not in ((e ->> k)::bigint, (s ->> k)::bigint)) then
         return 'another car of this owner is on other terms';
       end if;
-      -- what staff planned for the car when they entered it: the form is filled in with the price list of a managed car
+      -- what staff planned for the car when they entered it: the form is filled in with the price list of a managed car, or with the fees
+      -- of the owner's other car (checked above: the price list too, perhaps of an earlier day or for fewer cars)
       if nullif(p #>> array['terms', k], '') is not null
-         and (p #>> array['terms', k])::bigint not in ((e ->> k)::bigint, (s ->> k)::bigint, (m ->> k)::bigint) then
+         and (p #>> array['terms', k])::bigint not in ((e ->> k)::bigint, (s ->> k)::bigint, (m ->> k)::bigint, (t ->> k)::bigint) then
         return format('staff proposed other terms for %s', app.vehicle_name(r.id));
       end if;
     end loop;
     if nullif(btrim(coalesce(p #>> '{terms,special_terms}', '')), '') is not null
        or jsonb_array_length(coalesce(nullif(p #> '{terms,one_off_fees}', 'null'::jsonb), '[]'::jsonb)) > 0
        or (nullif(p #>> '{terms,first_last_cents}', '') is not null
-           and (p #>> '{terms,first_last_cents}')::bigint not in (2 * (e ->> 'insurance_fee_cents')::bigint, 2 * (m ->> 'insurance_fee_cents')::bigint))
+           and (p #>> '{terms,first_last_cents}')::bigint not in (2 * (e ->> 'insurance_fee_cents')::bigint, 2 * (m ->> 'insurance_fee_cents')::bigint, 2 * (t ->> 'insurance_fee_cents')::bigint))
        -- only "send" for the standard amount is what the website does by itself; draft, paid, no invoice or another amount or invoice is a decision
        or exists (select 1 from jsonb_array_elements(coalesce(nullif(p -> 'invoices', 'null'::jsonb), '[]'::jsonb) || case when jsonb_typeof(p -> 'first_last') = 'object' then jsonb_build_array((p -> 'first_last') || '{"type": "first_last"}'::jsonb) else '[]'::jsonb end) i
                    where jsonb_typeof(i) = 'object' and (i ->> 'type' is distinct from 'first_last' or i ->> 'action' is distinct from 'send'
-                      or (nullif(i ->> 'amount_cents', '') is not null and (i ->> 'amount_cents')::bigint not in (2 * (e ->> 'insurance_fee_cents')::bigint, 2 * (m ->> 'insurance_fee_cents')::bigint)))) then
+                      or (nullif(i ->> 'amount_cents', '') is not null and (i ->> 'amount_cents')::bigint not in (2 * (e ->> 'insurance_fee_cents')::bigint, 2 * (m ->> 'insurance_fee_cents')::bigint, 2 * (t ->> 'insurance_fee_cents')::bigint)))) then
       return format('staff proposed other terms or invoices for %s', app.vehicle_name(r.id));
     end if;
     -- the first and last month unticked on the staff form: nothing is to be invoiced, and that is a decision too
@@ -163,6 +171,8 @@ begin
   update owner_applications set auto_approved_at = now() where id = p_application;   -- first: the listing and the To dos read it
   v_out := app.application_approve(v_admin, jsonb_build_object('id', p_application, 'cars', v_cars, 'standard', true));
   if v_out ->> 'status' is distinct from 'approved' then raise exception 'not approved: %', left(v_out::text, 200); end if;
+  update owner_terms x set list_terms = c -> 'terms', note = 'The price list of the day: the website approved ' || (select application_number from owner_applications where id = p_application)
+    from jsonb_array_elements(v_cars) c where x.vehicle_id = (c ->> 'vehicle_id')::uuid and x.effective_to is null;
   insert into owner_application_notes (application_id, body, kind, created_by)
   values (p_application, 'Approved by the website: exactly the standard terms. The first and last month invoice is made once the owner signs.', 'note', v_admin);
   update tasks set status = 'done', completed_at = now(), completion_note = 'The website approved the application (REQ-1385)'
@@ -194,7 +204,7 @@ declare
   n integer := 0;
 begin
   for r in select a.id from owner_applications a join owners o on o.id = a.owner_id
-            where a.status = 'new' and a.created_at >= (app.settings()).owner_auto_approve_from
+            where a.status = 'new' and a.entered_by is null and a.created_at >= (app.settings()).owner_auto_approve_from
               and app.owner_app_hold(a.id) is null
             order by a.created_at loop
     begin
@@ -203,12 +213,20 @@ begin
       perform app.owner_app_to_person(r.id, 'the website could not approve it: ' || left(sqlerrm, 200));
     end;
   end loop;
-  -- one that waits for a person and that nobody was ever asked about (it was on the standard terms when it came in): asked once
+  -- one that waits for a person while no To do says so (the reason came up after it was sent): asked once for each reason
   for r in select a.id, app.owner_app_hold(a.id) as why from owner_applications a
-            where a.status = 'new' and a.created_at >= (app.settings()).owner_auto_approve_from
-              and not exists (select 1 from tasks q where (q.related_id = a.id and q.task_type in ('owner_application_staff', 'owner_application_reply'))
-                 or (q.task_type = 'owner_stage_turn' and q.vehicle_id in (select ob.vehicle_id from vehicle_onboardings ob where ob.application_id = a.id))) loop
-    if r.why is not null then perform app.owner_app_to_person(r.id, r.why); end if;
+            where a.status = 'new' and a.sign_wait_at is null and a.created_at >= (app.settings()).owner_auto_approve_from
+              and not exists (select 1 from tasks q where q.status in ('open', 'in_progress', 'waiting')
+                 and ((q.related_id = a.id and q.task_type in ('owner_application_staff', 'owner_application_reply'))
+                   or (q.task_type = 'owner_stage_turn' and q.vehicle_id in (select ob.vehicle_id from vehicle_onboardings ob where ob.application_id = a.id)))) loop
+    continue when r.why is null or exists (select 1 from tasks q where position('because ' || r.why in q.detail) > 0
+      and ((q.related_id = r.id and q.task_type = 'owner_application_staff')
+        or (q.task_type = 'owner_stage_turn' and q.vehicle_id in (select ob.vehicle_id from vehicle_onboardings ob where ob.application_id = r.id))));
+    begin
+      perform app.owner_app_to_person(r.id, r.why);
+    exception when others then
+      insert into audit_log (action, entity_table, entity_id, after) values ('owner_app_to_person_failed', 'owner_applications', r.id::text, jsonb_build_object('error', left(sqlerrm, 300)));
+    end;
   end loop;
   -- the first invoice of a car whose owner signed on a path that does not ask for it (section 5)
   for r in select ob.vehicle_id as id from vehicle_onboardings ob join owner_applications a on a.id = ob.application_id
@@ -342,7 +360,7 @@ do $$
 declare f text;
 begin
   foreach f in array array['app.owner_terms_without_trackers(jsonb)', 'app.owner_app_hold(uuid)', 'app.owner_app_settle(uuid)', 'app.owner_apps_settle()',
-                           'app.owner_app_to_person(uuid, text, text)', 'app.owner_app_terms(uuid)', 'app.owner_car_joining(uuid)', 'app.owner_app_auto(uuid)', 'app.owner_car_signed(uuid)', 'app.first_last_after_signing(uuid)'] loop
+                           'app.owner_app_to_person(uuid, text, text)', 'app.owner_app_terms(uuid)', 'app.owner_car_joining(uuid)', 'app.owner_terms_from_list(owner_terms)', 'app.owner_app_auto(uuid)', 'app.owner_car_signed(uuid)', 'app.first_last_after_signing(uuid)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;

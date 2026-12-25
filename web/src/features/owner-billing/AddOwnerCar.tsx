@@ -264,7 +264,7 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
       </section>
       {problem && <p className="alert alert--error" role="alert"><span>{problem}</span></p>}
       {a.res && !a.res.ok && <p className="alert alert--error" role="alert" data-testid="addcar-error"><span>{a.res.message}</span></p>}
-      <div className="row"><button className="btn btn--primary" type="submit" disabled={a.pending} data-testid="addcar-submit">{a.pending ? 'Saving' : facts.admin ? 'Add the car and set it up' : 'Add the car and send to an Admin'}</button></div>
+      <div className="row"><button className="btn btn--primary" type="submit" disabled={a.pending} data-testid="addcar-submit">{a.pending ? 'Saving' : facts.admin ? 'Add the car and set it up' : 'Add the car'}</button></div>
     </form>
   );
 }

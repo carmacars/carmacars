@@ -216,9 +216,9 @@ def build():
     g.steps([
         'The owner: find them by name, email or phone, or choose New owner and enter the name, email, phone and address.',
         'The car: type the VIN. The car is looked up at once and shown in one line with the year, make, model, trim and details (Edit if something is wrong). No VIN at hand: add it by its plate and choose the year, make and model. Tap the colour and check the class. Upload the ownership permit, the insurance slip and the lender\'s information if you have them. Photos are optional.',
-        'Terms and first invoice: what was agreed with the owner, to the cent. An Admin checks them before anything is sent.',
+        'Terms and first invoice: what was agreed with the owner, to the cent. On other terms than the price list, an Admin decides first.',
         'Who sourced the owner: Entered for CarmaCars, or I sourced this owner. How the owner signs: by email, or on paper.',
-        f'Press {B("Add the car and send to an Admin")}. The application waits in the Admin\'s Applications, marked Entered by staff with your name. When the Admin approves, the owner gets one email to review and sign.',
+        f'Press {B("Add the car")}. On the standard terms, with the first invoice on Send now, it is approved at once. With other terms or another choice for the invoice it waits in the Admin\'s Applications, marked Entered by staff with your name. When it is approved, the owner gets one email to review and sign.',
     ])
     g.task('Owner forms (Forms C and D)')
     g.steps([
