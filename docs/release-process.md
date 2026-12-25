@@ -124,9 +124,9 @@ change that may go out on its own.
 
 ## Role agents learn each day's rules (REQ-1071)
 In each train run `node scripts/agent-rules-digest.mjs` and commit office-agent/briefs/recent.md: it copies the "Rule:" line of every REQ asked in the last 2 days into the role agents' brief. A rule that is lasting also goes into office-agent/briefs/rules.md (and the role's brief) by hand, with a line in office-agent/agent.test.mjs.
-## Guides reach production by migration only (Dec 12)
+## Guides reach production with the deploy (REQ-1378, Dec 25)
 
-A chapter edited in docs/guides/content is invisible on the site until a migration with a GUIDES block publishes it. CI runs scripts/check-guides-published.mjs on release branches: every chapter that differs from the train base must be called in a migration added since. Fix: add a migration with GUIDES markers and run `node supabase/seed/gen-guides.mjs NNNN`.
+Edit the chapter in docs/guides/src/guides, export it to docs/guides/content, and it is done: the deploy's Seed step (web/scripts/seed-guides.mjs) publishes every chapter whose text changed since its last release. No migration carries guide text (scripts/check-migrations.mjs refuses one from 7800 on). An Admin's edit on the site stays until that chapter changes in the repo; then it goes to the history, with Revert.
 
 ## From merge to live (REQ-1387, Dec 25 2026)
 

@@ -9587,7 +9587,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-795 The guides and the academy match the screens after the combined release (train 3)
 - Status: done
 - Proof: 6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py; 7589_req795_academy_present_provider.sql (no old card company, deposit on pickup day, a payouts lesson; nobody passes a section again)
-- Test: scripts/check-guides-accuracy.mjs; scripts/check-guides-published.mjs; scripts/check-change-guides.mjs; supabase/tests/99_r50_heal.sql
+- Test: scripts/check-guides-accuracy.mjs; scripts/check-migrations.mjs; scripts/check-change-guides.mjs; supabase/tests/99_r50_heal.sql
 - Asked: Dec 6
 - Owner: "Also, the guides and the academies have to be updated once you implement all of these changes, because a lot of things are going to look a little bit different, right?" (Dec 6, 04:25 UTC). Covers REQ-785 (Googlebot watch), 786 (academy practice runs), 787 (meetings), 788 (button motion, switches), 790/791 (single-owner cleanup), 689 (Stripe and Helcim removal) and the Airwallex payouts with Sunday-call approval.
 - Rule: any change that alters a screen updates its guide chapter and its academy section in the same branch (CLAUDE.md, Owner requirements 7). A guide never names a button or a path that no screen has (upkeep.test.ts).
@@ -12847,7 +12847,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 00:45 UTC and 10:37 UTC (Abbas, via the coordinator)
 - Owner: "at the very end of doing all of these edits, make sure relevant academy and guide sections are updated too"; "I'm not confident that you've done a full sweep of all the threads."
 - Rule: a guide chapter changed in docs/guides/content is published by a migration of the same train; CI on release branches fails otherwise.
-- Proof: scripts/check-guides-published.mjs, .github/workflows/ci.yml, supabase/migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md Dec 22, proven live: live audit run 51198715938
+- Proof: scripts/check-migrations.mjs, .github/workflows/ci.yml, supabase/migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md Dec 22, proven live: live audit run 51198715938
 - Test: GAP (the check itself is the guard; run it against a train base)
 - Done when: 6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.
 - Live check: code supabase/migrations/6647_req1069_guides_sweep.sql has "REQ-1069"
@@ -15515,9 +15515,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 25 2026 03:04 UTC (Abbas)
 - Owner: "figure out how to reduce all of the code bases by about 50%."
 - Rule: lines are counted with one script over the tracked text files, lock files left out, before and after. No page, feature or mandatory test is lost. What is cut: old migrations fold into a baseline once they are live; one-off generators go once their output is live; a thing built twice becomes one.
-- Found: 1,743,465 lines on Dec 25, of which 1,045,118 were migrations (582,754 of them the guides and the academy written again and again) and about 371,000 hand-written code.
-- Proof: scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)
-- Test: web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline
+- Found: 1,743,465 lines on Dec 25, of which 1,045,118 were migrations (582,754 of them the guides and the academy written again and again) and about 371,000 hand-written code. In the day after the first fold the count grew by 107,000 lines: 116,601 of 146,067 new migration lines were guide chapters, written three times each. 7751 publishes them from docs/guides/content instead. Count after the second fold: 957,663 lines (45% fewer).
+- Proof: supabase/migrations/7751_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)
+- Test: supabase/tests/99_req1378_guides_release.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline
 - Done when: the count is about half of the first one, the full test suite passes, and the live site runs that build.
 
 ### REQ-1365 Guides, Academy, What's new and the investor deck follow every change; nobody redoes the Academy (Dec 24 2026)

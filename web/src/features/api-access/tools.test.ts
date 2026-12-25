@@ -44,15 +44,7 @@ test('the bearer of an Authorization header', () => {
 });
 
 // release 33 (0732): the Admin's actions
-const SQL = BASELINE_SQL
-  // REQ-1219 (7630): correct_readings
-  + readFileSync(new URL('../../../../supabase/migrations/7630_req1219_readings_after_the_return.sql', import.meta.url), 'utf8')
-  // REQ-1227 (7335): reopen_offer
-  + readFileSync(new URL('../../../../supabase/migrations/7335_req1227_reopen_offer_connector.sql', import.meta.url), 'utf8')
-  // REQ-1289 (7422): decline_request
-  + readFileSync(new URL('../../../../supabase/migrations/7422_req1289_request_to_offer.sql', import.meta.url), 'utf8')
-  // REQ-1379 (7676): email_staff
-  + readFileSync(new URL('../../../../supabase/migrations/7676_req1379_email_staff.sql', import.meta.url), 'utf8');
+const SQL = BASELINE_SQL;
 
 test('every Admin write is two-step: confirm and preview_id in its input, and the database knows it', () => {
   const inDb = [...SQL.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]).sort();
@@ -518,9 +510,8 @@ test('REQ-1284: the one tool that releases payouts takes only the approved total
 test('REQ-1340 (7555): supplier quotes are read and saved with a preview; no tool confirms a price, and each is wired in the database', () => {
   const names = SUPPLIER_QUOTE_TOOLS.map((x) => [x.name, x.scope]);
   assert.deepEqual(names, [['list_supplier_quotes', 'admin:read'], ['list_supplier_quote_emails', 'admin:read'], ['save_sourcing_item', 'admin:write'], ['save_supplier', 'admin:write'], ['save_supplier_quote', 'admin:write']]);
-  const sql = readFileSync(new URL('../../../../supabase/migrations/7555_req1340_supplier_quotes.sql', import.meta.url), 'utf8');
   for (const t of SUPPLIER_QUOTE_TOOLS) {
-    assert.ok(TOOLS.includes(t) && sql.includes(`'${t.name}'`), t.name);
+    assert.ok(TOOLS.includes(t) && SQL.includes(`'${t.name}'`), t.name);
     const props = Object.keys(t.inputSchema.properties as object);
     assert.ok(!props.some((k) => /verif|confirmed/.test(k)), t.name);
     assert.equal(props.includes('preview_id'), !t.readOnly, t.name);
@@ -529,9 +520,8 @@ test('REQ-1340 (7555): supplier quotes are read and saved with a preview; no too
 
 // REQ-1348 (7553): cancel and unassign a field job
 test('7553: the field job fixes are the database\'s, two-step, and a cancel needs its reason', () => {
-  const sql = readFileSync(new URL('../../../../supabase/migrations/7553_req1348_field_job_connector.sql', import.meta.url), 'utf8');
-  const inDb = [...sql.matchAll(/when '([a-z_]+)' then '\{"call"/g)].map((m) => m[1]).sort();
-  assert.deepEqual(FIELD_JOB_TOOLS.map((t) => t.name).sort(), inDb);
+  assert.deepEqual(FIELD_JOB_TOOLS.map((t) => t.name).sort(), ['cancel_field_job', 'unassign_field_job']);
+  for (const t of FIELD_JOB_TOOLS) assert.ok(SQL.includes(`when '${t.name}' then '{"call"`), t.name);
   for (const t of FIELD_JOB_TOOLS) {
     const s = t.inputSchema as { properties: Record<string, unknown>; required: string[] };
     assert.ok(TOOLS.includes(t) && t.scope === 'admin:write' && s.properties.confirm && s.properties.preview_id, t.name);

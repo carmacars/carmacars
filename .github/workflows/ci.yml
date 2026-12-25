@@ -160,14 +160,6 @@ jobs:
           git fetch --no-tags --filter=blob:none origin main release/train2 release/train3
           base=origin/main; if [ -f .github/train-base ] && [ "${GITHUB_REF_NAME#release/train}" != "$GITHUB_REF_NAME" ]; then base=$(head -n1 .github/train-base | tr -d " \r"); fi  # REQ-857: one file names the train base, so a merge cannot drop it
           node scripts/check-train-size.mjs --base "$base"
-      - name: Every changed guide chapter is published by a migration of the train (scripts/check-guides-published.mjs)
-        if: ${{ startsWith(github.ref_name, 'release/') }}
-        working-directory: .
-        run: |
-          git fetch --no-tags --filter=blob:none --unshallow origin 2>/dev/null || true
-          git fetch --no-tags --filter=blob:none origin main release/train2 release/train3
-          base=origin/main; if [ -f .github/train-base ] && [ "${GITHUB_REF_NAME#release/train}" != "$GITHUB_REF_NAME" ]; then base=$(head -n1 .github/train-base | tr -d " \r"); fi
-          node scripts/check-guides-published.mjs --base "$base"
       - name: Each change record names the guide chapters it changed (or "No guide change" and why)
         working-directory: .
         run: node scripts/check-change-guides.mjs
@@ -1011,7 +1003,7 @@ jobs:
         if: inputs.environment == 'production'
         continue-on-error: true
         run: $RUN "Quo" scripts/deploy/supabase.sh quo
-      - name: Seed (content rows and the user guides, only where missing; the sample cars while the site has none)
+      - name: Seed (content rows where missing, the guide chapters that changed in the repo, the sample cars while the site has none)
         continue-on-error: ${{ inputs.emergency == true }}
         working-directory: web
         run: $RUN "Seed" node scripts/seed.mjs --production

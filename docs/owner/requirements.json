@@ -12787,7 +12787,7 @@
     "rule": "any change that alters a screen updates its guide chapter and its academy section in the same branch (CLAUDE.md, Owner requirements 7). A guide never names a button or a path that no screen has (upkeep.test.ts).",
     "done_when": "every change on the train that a staff member, Admin, field worker or owner sees has its guide text and academy section for every role, and the guide and academy checks pass.",
     "proof": "6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py; 7589_req795_academy_present_provider.sql (no old card company, deposit on pickup day, a payouts lesson; nobody passes a section again)",
-    "test": "scripts/check-guides-accuracy.mjs; scripts/check-guides-published.mjs; scripts/check-change-guides.mjs; supabase/tests/99_r50_heal.sql",
+    "test": "scripts/check-guides-accuracy.mjs; scripts/check-migrations.mjs; scripts/check-change-guides.mjs; supabase/tests/99_r50_heal.sql",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6070')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6071')"
@@ -17256,7 +17256,7 @@
     "owner_quote": "\"at the very end of doing all of these edits, make sure relevant academy and guide sections are updated too\"; \"I'm not confident that you've done a full sweep of all the threads.\"",
     "rule": "a guide chapter changed in docs/guides/content is published by a migration of the same train; CI on release branches fails otherwise.",
     "done_when": "6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.",
-    "proof": "scripts/check-guides-published.mjs, .github/workflows/ci.yml, supabase/migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md Dec 22, proven live: live audit run 51198715938",
+    "proof": "scripts/check-migrations.mjs, .github/workflows/ci.yml, supabase/migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md Dec 22, proven live: live audit run 51198715938",
     "test": "GAP (the check itself is the guard; run it against a train base)",
     "live_checks": [
       "code supabase/migrations/6647_req1069_guides_sweep.sql has \"REQ-1069\"",
@@ -20974,8 +20974,8 @@
     "owner_quote": "\"figure out how to reduce all of the code bases by about 50%.\"",
     "rule": "lines are counted with one script over the tracked text files, lock files left out, before and after. No page, feature or mandatory test is lost. What is cut: old migrations fold into a baseline once they are live; one-off generators go once their output is live; a thing built twice becomes one.",
     "done_when": "the count is about half of the first one, the full test suite passes, and the live site runs that build.",
-    "proof": "scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)",
-    "test": "web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline",
+    "proof": "supabase/migrations/7751_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)",
+    "test": "supabase/tests/99_req1378_guides_release.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline",
     "live_checks": []
   },
   {

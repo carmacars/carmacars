@@ -2,8 +2,9 @@
 // from the guide sources). Run by scripts/seed.mjs with Node's TypeScript support, so the HTML is made by the same
 // renderer the Admin's Publish uses (src/features/guides/markdown.ts).
 //
-// A guide that already has sections is left as it is (an Admin's edits stay); --replace-local rewrites them on the
-// local stack only. Each seeded guide is published as version 1.
+// A guide without sections gets them all, published as version 1. In a guide that has them, each chapter whose text here
+// changed since it was last released is published (REQ-1378, migration 7751): an Admin's edit stays until then, and goes to the
+// history with Revert. --replace-local rewrites them on the local stack only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +18,22 @@ const url = process.env.DATABASE_URL || 'postgresql://postgres@127.0.0.1:54322/c
 const replace = process.argv.includes('--replace-local') && /127\.0\.0\.1|localhost/.test(url);
 const sql = postgres(url, { onnotice: () => {}, max: 1 });
 
+/** Publishes the chapters whose text changed since their last release. */
+async function releaseChanged(tx, portal, sections) {
+  const released = new Map((await tx`select slug, released from guide_sections where portal = ${portal}`).map((r) => [r.slug, r.released]));
+  let after = null, changed = 0;
+  for (const s of sections) {
+    const prev = after, old = released.get(s.slug), blurb = s.blurb ?? null;
+    after = s.slug;
+    if (old && old.title === s.title && old.blurb === blurb && old.body_md === s.body_md) continue;
+    const { html, warnings } = renderGuide([{ ...s, id: 'x' }]);
+    if (warnings.length) throw new Error(`${portal}/${s.slug}: ${warnings.join('; ')}`);
+    const [{ r }] = await tx`select app.guide_release_changed(${portal}, ${s.slug}, ${s.kind}, ${prev}, ${s.title}, ${blurb}, ${s.body_md}, ${html.x}) r`;
+    if (r !== 'same') changed++;
+  }
+  return `${changed} of ${sections.length} chapters published`;
+}
+
 export async function seedGuides() {
   const out = [];
   if (!fs.existsSync(DIR)) return ['no guide content in this checkout'];
@@ -27,7 +44,7 @@ export async function seedGuides() {
     const g = JSON.parse(fs.readFileSync(f, 'utf8'));
     await sql.begin(async (tx) => {
       const [{ n }] = await tx`select count(*)::int as n from guide_sections where portal = ${portal}`;
-      if (n > 0 && !replace) { out.push(`${portal}: kept (${n} sections already)`); return; }
+      if (n > 0 && !replace) { out.push(`${portal}: ${await releaseChanged(tx, portal, g.sections)}`); return; }
       if (n > 0) {
         await tx`delete from guide_section_versions where section_id in (select id from guide_sections where portal = ${portal})`;
         await tx`delete from guide_sections where portal = ${portal}`;

@@ -50,14 +50,28 @@ if (base) {
   }));
   const before = blobs(base);
   const now = new Map(files.map((f) => [`${DIR}/${f}`, git('hash-object', `${DIR}/${f}`)]));
+  let was = ''; try { was = git('show', `${base}:supabase/migrations-folded.txt`); } catch { /* before the first fold */ }
+  const refolded = folded.size > was.split('\n').filter((f) => folded.has(f)).length;
   for (const [path, blob] of before) {
     if (!now.has(path) && folded.has(path.slice(DIR.length + 1))) continue;
     if (!now.has(path)) { problems.push(`${path}: on ${BASE} but removed or renamed here (an applied migration stays)`); continue; }
+    // the next fold writes the baseline again: only together with more folded files
+    if (refolded && BASELINE.test(path.slice(DIR.length + 1))) continue;
     compared++;
     if (now.get(path) !== blob && now.get(path) !== WORDING[path.slice(DIR.length + 1)]) problems.push(`${path}: changed since ${BASE}; write a new migration instead of editing an applied one`);
   }
 } else {
   console.log(`notice: ${BASE} is not available here, so the history check was skipped`);
+}
+
+// REQ-1378 (Dec 25): the deploy publishes the guides from docs/guides/content (web/scripts/seed-guides.mjs). Each chapter in a
+// migration was three copies of its text, 107,000 lines in a day. From 7800 on none carries one. And the live database's API
+// refuses a file over about 3 MB ("Request body is too large"; the baseline is never sent to it).
+for (const f of files) {
+  if (BASELINE.test(f)) continue;
+  const sql = readFileSync(join(ROOT, DIR, f), 'utf8');
+  if (f.slice(0, 4) >= '7800' && /^select app\.guide_release_section\(/m.test(sql)) problems.push(`${f}: publishes guide chapters; delete that part, the deploy publishes what changed in docs/guides/content`);
+  if (Buffer.byteLength(sql) > 2_600_000) problems.push(`${f}: over 2.6 MB, too big to send to the live database in one piece; split it`);
 }
 
 // The door (app.door) is 359 functions deep: every migration that renamed it and wrapped it added a level, and a confirmed
