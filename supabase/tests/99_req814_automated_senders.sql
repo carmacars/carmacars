@@ -283,7 +283,7 @@ select test.ok('verified, with the currency it was paid in', (select m.stripe_ve
 
 -- REQ-044 (6637): the auto-reply gate does not wait on an AI allowance (the answer is plain code)
 select test.ok('REQ-044 the gate no longer asks the AI allowance', pg_get_functiondef('public.server_auto_reply_gate(jsonb)'::regprocedure) not like '%ai_allow(''faq_reply''%');
-select test.ok('REQ-044 an email question is allowed through the gate', coalesce((public.server_auto_reply_gate('{"channel":"email","sender":"asker@example.test"}'::jsonb) ->> 'allowed')::boolean, false));
+select test.ok('REQ-044 an email question is allowed through the gate', coalesce((public.server_auto_reply_gate('{"channel":"email","sender":"asker@req044-renter.test"}'::jsonb) ->> 'allowed')::boolean, false));
 
 -- REQ-1102 (6695): the new-car email only for a ready car (on the site, terms signed, studio photos made), never a test account
 select test.mk_owner('nce_o');
