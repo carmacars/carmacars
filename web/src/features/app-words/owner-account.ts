@@ -235,7 +235,7 @@ export const REVIEW = {
 
 // ---------------------------------------------------------------- the guide (app/owner/guide; features/guides)
 export const GUIDE = {
-  title: 'Owner guide',
+  title: 'Owner guide', partnerTitle: 'Partner guide',
   description: 'Your cars, your money and your paperwork, step by step.',
   kicker: 'User guide',
   edition: (day: string) => ` · Edition of ${day}`,

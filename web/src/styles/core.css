@@ -55,6 +55,7 @@ table { border-collapse: collapse; width: 100%; }
 .link { color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; text-decoration-color: var(--red-600); transition: text-decoration-thickness var(--t-1); }
 .link:hover { text-decoration-thickness: 3px; }
 button.link { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.link--tap { display: inline-flex; align-items: center; min-height: 44px; } /* a link that stands alone, not in a sentence (REQ-1307) */
 .link--go { display: inline-flex; align-items: center; gap: 0.5em; font-weight: 600; }
 .link--go svg { width: 1.1em; height: 1.1em; transition: transform var(--t-2) var(--ease); }
 .link--go:hover svg { transform: translateX(4px); }
@@ -233,6 +234,7 @@ input[type="checkbox"][aria-invalid="true"], input[type="radio"][aria-invalid="t
 .check, .radio { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: start; cursor: pointer; }
 .check input, .radio input { appearance: none; width: 24px; height: 24px; margin: 0; border: var(--bw) solid var(--grey-600); background: var(--white); display: grid; place-content: center; transition: background var(--t-1), border-color var(--t-1); }
 .check input { border-radius: var(--r-1); }
+@media (pointer: coarse) { :is(.check, .radio):has(> input) { min-height: 44px; align-content: center; } } /* the row is the tap target (REQ-1307) */
 .radio input { border-radius: 50%; }
 .check input::after { content: ""; width: 13px; height: 7px; border: solid var(--white); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg) translate(1px, -1px) scale(0); transition: transform var(--t-1) var(--ease); }
 .radio input::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--white); transform: scale(0); transition: transform var(--t-1) var(--ease); }
@@ -615,7 +617,7 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .crumbs { font-size: var(--fs-xs); color: var(--text-2); }
 .crumbs ol { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .crumbs li + li::before { content: "/"; margin-right: 0.4rem; color: var(--grey-400); }
-.crumbs a { color: inherit; text-underline-offset: 3px; }
+.crumbs a { color: inherit; text-underline-offset: 3px; padding: 0.85rem 0.35rem; margin-inline: -0.35rem; } /* a full tap target; the line keeps its height */
 .crumbs [aria-current] { color: var(--text); font-weight: 500; }
 
 /* ---------- numbered sequence ---------- */
@@ -745,7 +747,7 @@ a[href^="tel:"] { white-space: nowrap; }
 .cookie--compact .cookie__line { margin: 0; color: var(--grey-300); }
 .cookie--compact .cookie__accept { width: 100%; min-height: 48px; font-size: 1rem; }
 .cookie--compact .cookie__more { margin: 0; text-align: center; color: var(--grey-300); }
-.cookie__link { background: none; border: 0; padding: 0.35rem 0.25rem; min-height: 32px; color: var(--grey-300); font: inherit; font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.cookie__link { background: none; border: 0; padding: 0.35rem 0.5rem; min-height: 44px; color: var(--grey-300); font: inherit; font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .cookie__link:hover { color: var(--white); }
 .cookie__link:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 @media (min-width: 48rem) { .cookie--compact { left: auto; right: var(--s-5); margin: 0; grid-template-columns: 1fr auto; align-items: center; } .cookie--compact .cookie__accept { width: auto; padding-inline: var(--s-6); } .cookie--compact .cookie__more { grid-column: 1 / -1; text-align: left; } }
