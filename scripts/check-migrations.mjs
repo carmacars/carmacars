@@ -50,6 +50,14 @@ if (base) {
   console.log(`notice: ${BASE} is not available here, so the history check was skipped`);
 }
 
+// The door (app.door) is 359 functions deep: every migration that renamed it and wrapped it added a level, and a confirmed
+// assistant card passes it twice. One more level passed the server's 2 MB stack limit (Dec 24, 60_usage_guard_assistant.sql:
+// "stack depth limit exceeded"). A new call is a branch at the start of the live door (pg_temp.door_add, 7377 and 7542).
+for (const f of files) {
+  if (f.slice(0, 4) >= '7446' && /alter function app\.door\s*\([^)]*\)\s*rename/i.test(readFileSync(join(ROOT, DIR, f), 'utf8')))
+    problems.push(`${f}: renames and wraps app.door; add a branch at its start instead (door_add in 7542)`);
+}
+
 // A migration that adds a column to program_settings clears the transaction's cached settings row (0827) after the change:
 // a later app.settings() in the same file would read the old row and fail with "malformed record literal" (deploy
 // 46122920273, 5170). The fresh test database does not show it; the live data does. Checked from 5170 on.

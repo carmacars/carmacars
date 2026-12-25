@@ -20,7 +20,7 @@ import { toWizardCar, type BookingCarRow, type WizardCarShape } from './wizard-c
 import { SampleMatch } from './SampleMatch';
 import { addDays, clock, longDate, MONTHS, torontoMinutesNow, torontoToday, validIso, validTime } from '@/lib/dates';
 import { money } from '@/lib/format';
-import { photoUrl } from '@/lib/photo';
+import { photoSrc } from '@/lib/photo';
 import { BookChoice, setInstantHint, type BookHow } from '@/features/booking/BookChoice';
 import { coverageCardCheck, coverageCards, loadRequestDraft, requestAccount, saveRequestDraft, submitBookingRequest, type CoverageCardCheck } from '@/server/actions/booking';
 import { CARD_ACK, OPCF_ACK } from '@/features/protection/model';
@@ -681,7 +681,7 @@ export function RequestWizard(p: WizardProps) {
               {car ? (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {car.cover && <img src={photoUrl(car.cover.path)} alt="" width={1800} height={1200} loading="lazy" />}
+                  {car.cover && <img src={photoSrc(car.cover)} alt="" width={1800} height={1200} loading="lazy" />}
                   <div><b>{[car.year, car.name].filter(Boolean).join(' ')}</b><span className="small muted">{car.trim}</span></div>
                 </>
               ) : option ? <div><b>{option.label.replace(/, from \$[\d,.]+ a day$/, '')}</b></div> : <p className="muted">{WIZ.chooseToSee}</p>}
