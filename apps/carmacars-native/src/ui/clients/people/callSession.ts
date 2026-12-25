@@ -3,10 +3,10 @@
 // (people.callToken). Audio of the others plays by itself; video is drawn by the tiles (VideoTrack with trackRef()).
 import { AudioSession, registerGlobals } from '@livekit/react-native';
 import { Room, RoomEvent, Track, type Participant, type TrackPublication } from 'livekit-client';
-import { type CallRole, type Ticket, type Person } from '../../../../../../web/src/features/calls/adapter.ts';
-export { orderPeople } from '../../../../../../web/src/features/calls/adapter.ts';
-export { type CallRole, type Ticket, type Person };
 
+export type CallRole = 'presenter' | 'host' | 'member' | 'guest';
+export interface Ticket { provider: 'livekit' | 'fake' | 'off'; url: string | null; token: string | null; room: string; identity: string; name: string; role: CallRole }
+export interface Person { identity: string; name: string; role: CallRole; local: boolean; mic: boolean; cam: boolean; screen: boolean; speaking: boolean }
 export type CallMsg = { t: 'slide'; i: number } | { t: 'ask' } | { t: 'chat'; id: string; text: string; at: number } | { t: 'hand'; up: boolean };
 export interface Received { from: string; name: string; msg: CallMsg }
 export interface TrackRef { participant: Participant; publication: TrackPublication; source: Track.Source }
@@ -30,6 +30,10 @@ export function parseMsg(raw: unknown): CallMsg | null {
   return null;
 }
 export const acceptSlide = (fromRole: CallRole | undefined, m: CallMsg): boolean => m.t === 'slide' && fromRole === 'presenter';
+export function orderPeople(p: Person[]): Person[] {
+  const rank = (x: Person) => (x.screen ? 0 : x.role === 'presenter' || x.role === 'host' ? 1 : x.local ? 3 : 2);
+  return [...p].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
 
 let globals = false;
 const roleOf = (p: Participant, fallback: CallRole): CallRole => {

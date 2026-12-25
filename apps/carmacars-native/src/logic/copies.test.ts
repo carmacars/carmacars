@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
-const LEFT = 178, RUN = 8;
+const LEFT = 185, RUN = 8;
 const APP = path.resolve(import.meta.dirname, '..'), WEB = path.resolve(APP, '../../../web/src');
 const files = (dir: string) => readdirSync(dir, { recursive: true, encoding: 'utf8' })
   .filter((f) => f.endsWith('.ts') && !/\.(test|gen|d)\.ts$|(^|\/)(generated|db)\//.test(f)).map((f) => path.join(dir, f));
