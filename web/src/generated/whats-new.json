@@ -1273,7 +1273,10 @@
      "Home shows first what you earned, when you are paid and what is due, then what you must do",
      "Money shows the invoices to pay first, what is left on a partly paid one, and folds the older lines",
      "The next payout says if it waits on you, is late on our side, or goes on a date",
-     "A request to book your own car shows in your bookings while you wait for us"
+     "A request to book your own car shows in your bookings while you wait for us",
+     "The visitor map on your home page always draws, also when the street map is not reachable",
+     "Pages fit every phone and iPad, upright and sideways",
+     "Earnings by car: every booking of the month for each of your cars, with CSV and PDF"
     ],
     "staff": [
      "Customer service: an owner's own booking is confirmed when they sign. You get a To do only when it could not be.",
@@ -1317,9 +1320,29 @@
      "Tap an adjuster's or renter's number to call it, extension included",
      "Leads and Calendar no longer break when they open, wherever you work",
      "Calendar days are Toronto days in every time zone",
+     "What's new: scroll to the end, then press Got it",
+     "Academy: passed sections stay passed when it is updated. New ones say \"New, optional\"",
+     "Rental started and return messages mention a report, photos, odometer or fuel only when you recorded them",
+     "The live map shows visitors arriving, moving and leaving within seconds, with Chat on each person's card",
+     "The car map has Directions to each car",
      "Customer tablet: press Start customer tablet on In person or Send an offer, hand the tablet over, and the customer sends the request by themselves. It works in the app too.",
      "In person shows each request from the tablet at once, with the next step beside it: Make the offer, Sign on this device, Take the payment.",
-     "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
+     "Pages fit every phone and iPad, upright and sideways",
+     "Finance: a new urgent To do, \"the client cannot pay by card\", names the invoice and the chauffeur booking. Contact the client and offer e-Transfer.",
+     "Sales: Web presence has tabs now. The partners to ask for a link are under Links.",
+     "Fleet and Finance: list the parts a claimed car needs, add the prices you find and choose the best. Open Our claims, then Parts to find.",
+     "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear.",
+     "Finance: Money has Car earnings, the same view and downloads",
+     "You get one alert when a request turns into an instant booking",
+     "Alerts stay on when the browser drops them"
+    ],
+    "renters": [
+     "Our guides now say clearly that you can pay with a debit card: the deposit is higher and a fee is added, both shown before you pay.",
+     "The phone widget now shows your car, when it is due and a countdown.",
+     "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
+     "Your deposit hold goes on your saved card in one tap. No need to type it again.",
+     "A card page works whenever you open it, also hours after the email came.",
+     "Your profile page lists what is missing, and a complete profile turns your open request into an instant booking when the car is still free"
     ],
     "admins": [
      "Place, city and car pages are shorter again and lead with their own local facts.",
@@ -1355,12 +1378,22 @@
      "A partner's page has the tabs Overview, Cars, Money, and Files and insurance; decisions to make are first",
      "An insurance rental opens in tabs, with the next step at the top",
      "The insurance list marks a rental whose return has passed, and shows status and balance beside the claim",
-     "Requests and offers has a new tab, In person: what customers sent from the shop's tablet in the last 24 hours, and what they started and did not send."
-    ],
-    "renters": [
-     "The phone widget now shows your car, when it is due and a countdown.",
-     "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
-     "Your deposit hold goes on your saved card in one tap. No need to type it again."
+     "The live map shows visitors arriving, moving and leaving within seconds",
+     "Press a person on the map, then Chat, to write to them at once",
+     "Fleet tracking: Directions to any car, and cars parked together show as one number you can open",
+     "Requests and offers has a new tab, In person: what customers sent from the shop's tablet in the last 24 hours, and what they started and did not send.",
+     "Pages fit every phone and iPad, upright and sideways",
+     "You get an urgent alert when a client cannot pay an invoice link by card.",
+     "Marketing > Web presence now has every business listing, the text to paste, 20 ready posts and a monthly backlink report.",
+     "A business listing that is wrong or gone becomes a To do by itself.",
+     "Every claim now has a parts list: search for each part, compare quotes, choose one. Open Our claims, then Parts to find.",
+     "Our claims opens again when it holds a claim.",
+     "The investor deck, Live sheets and their downloads describe both investment options the way the agreement does.",
+     "The monthly investor video describes only features that are switched on today.",
+     "Money, Company has Car earnings: every dollar each car made and cost in a month, with CSV and PDF",
+     "An open request turns into an instant booking by itself once the renter's profile and ID are complete",
+     "A deposit release cannot be asked for while a toll or ticket is still open",
+     "Alerts stay on when the browser drops them"
     ],
     "partners": [
      "Forms keep what you typed and show which field to fix",
@@ -1370,7 +1403,8 @@
     "investors": [
      "Your name and amounts fit on a phone",
      "Statements say when a return is still to be paid",
-     "Updates opens on the newest releases, with a button for the rest"
+     "Updates opens on the newest releases, with a button for the rest",
+     "The two investment options now say when returns start, the smallest amount, and that the profit share is not open yet."
     ]
    }
   }
