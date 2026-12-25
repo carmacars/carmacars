@@ -21169,6 +21169,21 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1396",
+    "title": "A renter due today gets an answer to every message, and list_comms shows portal messages (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 21:20 UTC (Abbas; found Dec 25 when two renters with a pickup that morning waited 15 and 45 minutes)",
+    "owner_quote": "\"Make sure every single agent is live and working\"",
+    "rule": "the connector's list_comms shows portal messages (kind portal).",
+    "done_when": "on the live site a renter due within a day who writes again after a hand back has an agent on it within 10 minutes, and list_comms of a booking shows its portal messages.",
+    "proof": "supabase/migrations/7750_req1396_portal_replies_and_day_of.sql; web/src/features/api-access/tools.ts",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (7750 block)",
+    "live_checks": [
+      "sql select position('ms.channel = ''portal''' in pg_get_functiondef('app.comms_list(jsonb)'::regprocedure)) > 0 and exists (select 1 from agent_escalations where source = 'inbox' and priority = 1 and detail like '%Due within a day%')"
+    ]
+  },
+  {
     "id": "REQ-1391",
     "title": "The agents' 5-minute check always finds new work, however many To dos are open (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

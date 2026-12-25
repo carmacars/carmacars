@@ -15677,6 +15677,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP (the owner asked for no new tests here)
 - Done when: every website portal and all 10 app portals are walked, pressed and filmed on the version that is live, the faults found are fixed, and the owner has the films.
 
+### REQ-1396 A renter due today gets an answer to every message, and list_comms shows portal messages (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:20 UTC (Abbas; found Dec 25 when two renters with a pickup that morning waited 15 and 45 minutes)
+- Owner: "Make sure every single agent is live and working"
+- Rule: a renter with a pickup or a return within 24 hours before or after now gets an agent on each new message, first in the queue, after a 2 minute pause in their writing, also when an earlier message was handed to a person. After 6 runs in 24 hours the conversation stays with its person for 12 hours, as for everyone else. The agents' daily and monthly limits stay.
+- Rule: the connector's list_comms shows portal messages (kind portal).
+- Proof: supabase/migrations/7750_req1396_portal_replies_and_day_of.sql; web/src/features/api-access/tools.ts
+- Test: supabase/tests/99_req556_manager_invite_door.sql (7750 block)
+- Done when: on the live site a renter due within a day who writes again after a hand back has an agent on it within 10 minutes, and list_comms of a booking shows its portal messages.
+- Live check: sql select position('ms.channel = ''portal''' in pg_get_functiondef('app.comms_list(jsonb)'::regprocedure)) > 0 and exists (select 1 from agent_escalations where source = 'inbox' and priority = 1 and detail like '%Due within a day%')
+
 ### REQ-1391 The agents' 5-minute check always finds new work, however many To dos are open (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 24 2026 21:20 UTC (Abbas; found by the live check of REQ-1330)
