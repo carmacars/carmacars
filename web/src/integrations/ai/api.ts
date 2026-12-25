@@ -100,7 +100,9 @@ async function apiNow(conf: ApiConf, model: string, c: ChatIn, timeoutMs: number
 
 /** REQ-836 (Dec 24): Workers Paid lapsed on Dec 21 and Cloudflare then refused every text call (403 "not available on the
  *  Workers Free plan"), while the image model kept answering inside the free daily allowance. It also writes text, so it
- *  answers until the plan is back; the text model is asked first every time, so nothing has to be switched back. */
+ *  answers until the plan is back; the text model is asked first every time, so nothing has to be switched back.
+ *  REQ-1377 (Dec 25): only for a person who waits. The free allowance is one for all: car texts and guides written in the
+ *  background had used it up by the morning, and no licence photo could be read until midnight UTC. */
 const freeStandIn = (conf: ApiConf, model: string, err: string): string | null =>
   conf.provider === 'workers_ai' && model === conf.textModel && model !== conf.visionModel && /not available on the Workers Free plan/i.test(err) ? conf.visionModel : null;
 
@@ -134,8 +136,10 @@ async function apiOnce(conf: ApiConf, model: string, c: ChatIn, timeoutMs: numbe
       });
       const j = (await r.json().catch(() => null)) as { choices?: Array<{ message?: { content?: unknown; reasoning_content?: unknown } }>; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: unknown; errors?: Array<{ message?: string }> } | null;
       const err = (typeof j?.error === 'string' ? j.error : (j?.error as { message?: string } | undefined)?.message) ?? j?.errors?.[0]?.message ?? '';
+      // the free allowance is used up until midnight UTC: asking again in 5 seconds only keeps the person waiting
+      if (r.status === 429 && /daily free allocation/i.test(err)) return { ok: false, reason: 'unavailable', message: `${name}: the free allowance of today is used up` };
       if (r.status === 429 || r.status === 503 || r.status === 529) return { ok: false, reason: 'unavailable', busy: true, message: `${name} answered ${r.status}${err ? `: ${err.slice(0, 160)}` : ''}` };
-      const standIn = r.status === 403 && !c.noStandIn ? freeStandIn(conf, model, err) : null;
+      const standIn = r.status === 403 && !c.noStandIn && c.priority !== 'background' ? freeStandIn(conf, model, err) : null;
       if (standIn) return { standIn };
       // a refused key is not an outage to wait out: invalid_output passes the call on without opening the lane's breaker
       if (r.status === 401 || r.status === 403) return { ok: false, reason: 'invalid_output', message: `${name} refused the key or the model (${r.status}): check AI_API_KEY and the Workers Paid plan${err ? `: ${err.slice(0, 120)}` : ''}` };

@@ -43,9 +43,9 @@ async function face(d: Pair): Promise<Answer | null> {
 /** The licence photos that were never read (the model was down when they came in) are read now (7409). */
 async function readMissed(): Promise<number> {
   let n = 0;
-  for (const u of ((await rpc('server_licence_read_due', { p_limit: 4 }, SR)) ?? []) as unknown as { booking: string; driver: string; side: string; path: string }[]) {
+  for (const u of ((await rpc('server_licence_read_due', { p_limit: 4 }, SR)) ?? []) as unknown as { booking: string; driver: string; side: string; path: string; again?: boolean }[]) {
     const bytes = await (await storage()).get('identity', u.path).catch(() => null);
-    if (bytes && (await readLicence({ booking_id: u.booking, driver_id: u.driver }, u.side, bytes)).read) n++;
+    if (bytes && (await readLicence({ booking_id: u.booking, driver_id: u.driver }, u.side, bytes, u.again)).read) n++;
   }
   return n;
 }

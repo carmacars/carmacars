@@ -270,6 +270,16 @@ select test.eq('REQ-1282: 7409: a photo never read is read first, once in 10 min
   (select count(*) from jsonb_array_elements(app.id_review_due(10)) d where d ->> 'booking' = test.id('booking:LID7')::text), '1/0/0');
 update licence_read_tries set tries = 3, tried_at = now() - interval '11 minutes' where upload_id = test.id('up:LID7f2');
 select test.eq('REQ-1282: 7409: three tries at most', test.lic_missed('LID7f2'), 0);
+-- 7734 (REQ-1377): a model that is down or out of allowance never uses up a try
+update documents set sha256 = repeat('b', 64) where id = (select document_id from verification_uploads where id = test.id('up:LID7f2'));
+create or replace function test.lic_no_read(p_n text, p_side text, p_error text) returns text language sql volatile as $$
+  select public.server_licence_read_record(jsonb_build_object('booking_id', test.id('booking:' || p_n), 'driver_id', test.id('driver:' || p_n), 'side', p_side,
+    'source', 'none', 'quality', 'unreadable', 'call_only', true, 'error', p_error, 'sha256', repeat('b', 64)))::text $$;
+select test.lic_no_read('LID7', 'licence_front', 'unavailable');
+select test.eq('REQ-1377: 7734: no answer from the model gives the try back, and waits an hour', (select tries || '/' || (tried_at > now() + interval '40 minutes') from licence_read_tries where upload_id = test.id('up:LID7f2')) || '/' || test.lic_missed('LID7f2'), '2/true/0');
+update licence_read_tries set tries = 3 where upload_id = test.id('up:LID7f2');
+select test.lic_no_read('LID7', 'licence_front', 'invalid_output');
+select test.eq('REQ-1377: 7734: a photo the model could not read counts', (select tries from licence_read_tries where upload_id = test.id('up:LID7f2')), 3);
 select test.eq('REQ-1282: a new front that was not read', test.lic_decide('LID7', 'same') || ' ' || test.lic_state('LID7'), 'person pending/0/false');
 select test.lic_read('LID7', 'LID7', '{"side": "licence_front", "quality": "ok", "source": "vision", "first_name": "Lic", "last_name": "Idee", "full_name": "Lic Idee", "date_of_birth": "1990-05-05", "licence_number": "I1234-56789-00505", "licence_class": "G", "expires_on": "2033-05-05", "issuer": "ON"}');
 update id_reviews set created_at = created_at - interval '11 minutes' where booking_id = test.id('booking:LID7');
@@ -279,6 +289,16 @@ select test.lic_decide('LID13', 'different');
 select test.lic_read('LID13', 'LID13', '{"side": "licence_back", "quality": "ok", "source": "barcode", "licence_number": "I1234-56789-00505"}');
 update licence_reads set created_at = now() + interval '1 minute' where booking_id = test.id('booking:LID13') and side = 'licence_back';
 select test.eq('REQ-1282: 7409: another face stays with the person', (select count(*)::integer from jsonb_array_elements(app.id_review_due(10)) d where d ->> 'booking' = test.id('booking:LID13')::text), 0);
+update licence_read_tries set tries = 3 where upload_id = test.id('up:LID7f2');
+update bookings set pickup_at = now() + interval '2 hours', return_at = now() + interval '2 hours' + (return_at - pickup_at) where id = test.id('booking:LID7');
+select test.lic_no_read('LID7', 'licence_front', 'unavailable');
+select test.eq('REQ-1377: 7734: close to the pickup a person takes over', (select tries from licence_read_tries where upload_id = test.id('up:LID7f2')), 3);
+-- 7734 (REQ-1377): a back read without its barcode is handed out once more, for the barcode only, and holds nothing up
+insert into licence_read_tries (upload_id, tries, tried_at, again) values (test.id('up:LID13b'), 0, now() - interval '11 minutes', true);
+select test.eq('REQ-1377: 7734: the barcode is tried once more, once', (select d ->> 'again' from jsonb_array_elements(public.server_licence_read_due(10)) d where d ->> 'upload' = test.id('up:LID13b')::text)
+  || '/' || app.licence_read_open(test.id('up:LID13b')) || '/' || test.lic_missed('LID13b'), 'true/false/0');
+update licence_read_tries set tried_at = now() - interval '11 minutes' where upload_id = test.id('up:LID13b');
+select test.eq('REQ-1377: 7734: and never a second time', test.lic_missed('LID13b'), 0);
 select test.lic_id('LID12');
 select test.lic_up('LID12', 'licence_front', 'LID12f2');
 update bookings set handed_over_at = now() where id = test.id('booking:LID12');
