@@ -14820,3 +14820,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)
 - Done when: on the live site get_owner for an owner with a waiting application returns that application's id.
 - Live check: sql select pg_get_functiondef('app.api_owner_row(uuid)'::regprocedure) like '%waiting_on_owner%'
+
+### REQ-1379 Missing pickup and return records are chased by the system, with no step for an Admin (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 03:23 UTC (Abbas)
+- Owner: "Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself. You have access to my email, you have access to everything, just figure it out. Make sure that you never have to ask me stuff again, just automate it."
+- Scope: this item is the pickups and returns that miss their record, photos, odometer or fuel. REQ-1377 moves the approvals and the Admin To dos.
+- Found: 28 open Fleet To dos asked for a record or a reading and none was given to a person. The person who did the handover was told once at most, and nothing ended the wait when nobody knew the reading.
+- Rule: the person who did the handover is told once a day for two days (alert and text, all of theirs in one), then Fleet once a day, never an Admin. After 7 days with a reading still missing the To do closes and nothing is charged for that reading; it can still be added. It stays open while only photos are missing, while the deposit is still held, or when the pickup or return was never recorded at all (the car still counts as out). Odometer and fuel stay optional when staff save (Dec 24 2026).
+- Proof: supabase/migrations/7676_req1379_handover_records_chased.sql (app.handover_person, app.job_handover_chase, pg_cron carmacars-handover-chase)
+- Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1379 block)
+- Done when: on the live site a missing record has alerted the person who did the handover and then Fleet, no Admin got one of these alerts, and a To do with no reading after 7 days closed with no charge.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7676')

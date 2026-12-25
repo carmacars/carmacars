@@ -441,3 +441,46 @@ select test.eq('charge emails: every kind of event has its payment line (the sen
   (select count(*) from app_events e where e.code = 'renter_extra_charge' and nullif(app.ntf_payload_base('renter_extra_charge', e, '{}'::jsonb) ->> 'charge_payment_note', '') is null), 0::bigint);
 
 update program_settings p set toll_dispute_first = r.d from test.rt7_df r where r.id = p.id;
+
+-- REQ-1379: a missing reading is chased: the person who did the return for two days, then Fleet, never an Admin; then it ends with no charge
+update users set phone = '+14165550187' where id = test.id('rt7_fld');
+select test.mk_vehicle('DGCH', 'dgx_o');
+select test.mk_booking('A0-CH', 'DGCH', 'dgx_r', test.dgl(-3), test.dgl(0), 'returned', null, 'standard', null, null, test.dgl(0));
+insert into condition_reports (id, vehicle_id, booking_id, kind, performed_at, performed_by, details_pending)
+values (test.id('rep:A0-CH'), test.id('vehicle:DGCH'), test.dgb('A0-CH'), 'return', now(), test.id('rt7_fld'), true);
+select app.raise_task(p_type => 'handover_details', p_title => 'A0-CH', p_booking => test.dgb('A0-CH'), p_related_table => 'condition_reports',
+  p_related_id => test.id('rep:A0-CH'), p_dedupe => 'handover_details:' || test.id('rep:A0-CH'));
+-- alerts to the person / texts to them / Fleet alerts that name the booking / the To do
+create function test.chase(p_day integer, p_hour text) returns text language plpgsql as $$
+begin
+  perform app.job_handover_chase(test.dgl(p_day, p_hour)::timestamp at time zone 'America/Toronto');
+  return (select count(*) from app_events where payload ->> 'rule' = 'handover_unfinished' and payload ->> 'assigned_to' = test.id('rt7_fld')::text)
+    || '/' || (select count(*) from phone_outbox where dedupe_key like 'handover_unfinished:' || test.id('rt7_fld') || ':%')
+    || '/' || (select count(*) from app_events where payload ->> 'rule' = 'handover_unfinished_fleet' and payload ->> 'alert_body' like '%A0-CH return%')
+    || '/' || (select status from tasks where dedupe_key = 'handover_details:' || test.id('rep:A0-CH'));
+end $$;
+select test.eq('chase: nobody is told at night', test.chase(1, '07:00'), '0/0/0/open');
+select test.eq('chase: the person who did the return first, once a day', test.chase(1, '10:00') || '|' || test.chase(1, '11:00'), '1/1/0/open|1/1/0/open');
+select test.eq('chase: then Fleet, once a day', test.chase(2, '10:00') || '|' || test.chase(2, '12:00') || '|' || test.chase(3, '10:00'), '1/1/1/open|1/1/1/open|1/1/2/open');
+select test.eq('chase: no Admin hears of it', (select count(*) from staff_alert_rules r, lateral app.staff_alert_users(r.rule, '{}'::jsonb) x
+  where r.rule like 'handover_unfinished%' and x.audience = 'staff_admin'), 0::bigint);
+update condition_reports set performed_by = test.id('rt7_adm') where id = test.id('rep:A0-CH');
+select test.eq('chase: an Admin who recorded it is not chased, Fleet is', app.handover_person(test.dgb('A0-CH'), 'return'), null::uuid);
+-- the same age, but the readings are in (only photos are missing), or a deposit is still held: those stay open
+select test.mk_vehicle('DGC' || n, 'dgx_o') from generate_series(2, 3) n;
+select test.mk_booking('A0-C' || n, 'DGC' || n, 'dgx_r', test.dgl(-3), test.dgl(0), 'returned', null, 'standard', null, null, test.dgl(0)) from generate_series(2, 3) n;
+update bookings set odometer_out_km = 1000, odometer_in_km = 1100, fuel_out_pct = 100, fuel_in_pct = 100 where booking_number = 'A0-C2';
+select test.dg_hold('A0-C3', now() + interval '20 days');
+insert into condition_reports (id, vehicle_id, booking_id, kind, performed_at, details_pending)
+select test.id('rep:A0-C' || n), test.id('vehicle:DGC' || n), test.dgb('A0-C' || n), 'return', now(), true from generate_series(2, 3) n;
+select app.raise_task(p_type => 'handover_details', p_title => 'A0-C' || n, p_booking => test.dgb('A0-C' || n), p_related_table => 'condition_reports',
+  p_related_id => test.id('rep:A0-C' || n), p_dedupe => 'handover_details:' || test.id('rep:A0-C' || n)) from generate_series(2, 3) n;
+select test.eq('chase: after 7 days it ends', test.chase(8, '10:00'), '1/1/2/cancelled');
+select test.eq('chase: not while only photos are missing or the deposit is held',
+  (select string_agg(status, '/' order by title) from tasks where title in ('A0-C2', 'A0-C3') and task_type = 'handover_details'), 'open/open');
+select test.eq('chase: a long list fits the alert and says how many more', (select bool_and(length(payload ->> 'alert_body') < 240 and payload ->> 'alert_body' ~ ' and [0-9]+ more$')
+  from app_events where payload ->> 'rule' = 'handover_unfinished_fleet' and split_part(payload ->> 'alert_title', ' ', 1)::integer > 8), true);
+select app.job_recover_charges(test.dgl(8, '10:40')::timestamp at time zone 'America/Toronto');
+select test.eq('chase: and it is not asked again and nothing is charged',
+  (select count(*) from tasks where booking_id = test.dgb('A0-CH') and task_type = 'return_reading_missing') || '/' ||
+  (select count(*) from booking_line_items where booking_id = test.dgb('A0-CH') and charge_type in ('mileage_overage', 'fuel') and voided_at is null), '0/0');
