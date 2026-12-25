@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sitePath, targetFor } from './links.ts';
+import { ownMessages, sitePath, targetFor } from './links.ts';
 import { isSensitive, LOCK_AFTER_MS, onBackground, onForeground, onUnlocked, type LockState } from './lock.ts';
 import { cancelled, createRequest, getRequest, none } from './passkey.ts';
 import { addDays, ago, carName, daysBetween, money, torontoDay, when } from './format.ts';
@@ -28,6 +28,14 @@ test('links: pages the app has open as screens', () => {
   assert.deepEqual(targetFor('/deals/boxing-day'), screen('/deal/boxing-day'));
   assert.deepEqual(targetFor('/cars?from=2026-12-20&to=2026-12-22'), screen('/cars?from=2026-12-20&to=2026-12-22'));
   assert.deepEqual(targetFor('/cars?from=x&to=y'), screen('/cars'));
+});
+test('links: Messages opens the app\'s own screen for a person with one portal, never the wrong side of one with two (REQ-1323)', () => {
+  const at = (p: string) => (targetFor(p) as { href: string }).href;
+  assert.equal(ownMessages(at('/owner/messages'), { owner: true }), '/inbox');
+  assert.equal(ownMessages(at('/account/messages'), {}), '/inbox');
+  assert.equal(ownMessages(at('/account/messages'), { owner: true }), at('/account/messages'));
+  assert.equal(ownMessages(at('/owner/messages'), { owner: true, admin: true }), at('/owner/messages'));
+  assert.equal(ownMessages('/owner/money', { owner: true }), '/owner/money');
 });
 test('links: every other portal page is the page itself as a native screen, with its query (REQ-844)', () => {
   assert.deepEqual(targetFor('https://carmacars.ca/admin/bookings?status=on_rent'), { kind: 'screen', href: '/s?path=%2Fadmin%2Fbookings%3Fstatus%3Don_rent' });

@@ -7,7 +7,7 @@ import { createClient, type Client, type Result } from '@/api/client';
 import { DEMOS, STATE_MS, type AppConfig, type Me, type MobileSession, type Portal, type RouteId } from '@/shared';
 import { API_URL, APP_VERSION, canLock, getFlag, openSite, PLATFORM, sessionStore, setFlag, SITE_HOSTS, unlockWithDevice } from '@/native';
 import { LOCK_FLAG, onBackground, onForeground, onUnlocked, type LockState } from '@/logic/lock';
-import { targetFor } from '@/logic/links';
+import { ownMessages, targetFor } from '@/logic/links';
 import { homeTab } from '@/logic/roles';
 import { packSnapshot, readSnapshot } from '@/logic/snapshot';
 import { forgetPushOnSignOut, watchPush } from '@/push';
@@ -155,7 +155,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const open = useCallback((link: string) => {
     const t = targetFor(link, SITE_HOSTS);
     if (!t) return;
-    if (t.kind === 'screen') router.push(t.href as never);
+    if (t.kind === 'screen') router.push(ownMessages(t.href, meRef.current?.roles as never) as never);
     else void openSite(t.path, config?.site_url);
   }, [router, config?.site_url]);
   const openRef = useRef(open);

@@ -26,7 +26,7 @@ export default function MessagesTab() {
     <PullActions testID="messages" grouped onRefresh={() => again({})}
       search={pull?.search && !SYSTEM_BAR ? { value: q, onChange: setQ, placeholder: pull.search.placeholder, onSubmit: () => again({ q: q.trim() }) } : undefined}
       actions={(pull?.actions ?? []).filter((a) => a.key === 'new').map((a) => ({ key: a.key, label: a.label, glyph: a.glyph, onPress: () => again({ isNew: true }) }))}>
-      <Messenger key={run.n} p={{ side, base, field: !!r && !r.admin && !r.va && !!r.field, initialQ: run.q, initialNew: run.isNew }}
+      <Messenger key={`${side}.${run.n}`} /* the person is known a moment after a cold start: their own side starts afresh */ p={{ side, base, field: !!r && !r.admin && !r.va && !!r.field, initialQ: run.q, initialNew: run.isNew }}
         ctx={{ open, reload: () => undefined, path: `${base}/messages` }} />
     </PullActions>
   );
