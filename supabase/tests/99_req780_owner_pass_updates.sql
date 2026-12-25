@@ -37,3 +37,15 @@ select test.mk_owner('mtf_owner');
 select test.mk_vehicle('mtf_car', 'mtf_owner');
 update vehicles set make = 'Mecedes Benz' where id = test.id('vehicle:mtf_car');
 select test.eq('a saved typo is stored as the make', (select make from vehicles where id = test.id('vehicle:mtf_car')), 'Mercedes-Benz');
+
+-- REQ-1377 (7729): a model typed as the make gets its real make (the same cases as web/src/features/vin/car-identity.test.ts)
+select test.eq('a model typed as the make', (select string_agg(x.o_make || '|' || x.o_model, ', ' order by c.i)
+    from (values (1, 'Elantra', 'N'), (2, 'Elantra', 'Elantra N'), (3, 'Santa', 'Fe'), (4, 'Velar', 'R-Dynamic'), (5, 'Hyundai', 'Elantra N'), (6, 'Acme', 'Thing'), (7, 'GT', 'Black'), (8, 'Lucid', 'Air')) c(i, mk, mo)
+    cross join lateral app.car_make_model(c.mk, c.mo) x),
+  'Hyundai|Elantra N, Hyundai|Elantra N, Hyundai|Santa Fe, Land Rover|Velar R-Dynamic, Hyundai|Elantra N, Acme|Thing, GT|Black, Lucid|Air');
+update vehicles set make = 'Elantra', model = 'N', trim = null where id = test.id('vehicle:mtf_car');
+select test.eq('saved, it has its real make and family', (select concat_ws('|', make, model, model_family) from vehicles where id = test.id('vehicle:mtf_car')), 'Hyundai|Elantra N|Elantra');
+create temp table dh_make as select (c ->> 'count')::integer n from jsonb_array_elements(app.data_health() -> 'checks') c where c ->> 'key' = 'model_family';
+update vehicles set make = 'Aaagarage', model = 'Thing' where id = test.id('vehicle:mtf_car');
+select test.ok('data health lists a make nobody knows, and did not list the corrected car', (select (c ->> 'count')::integer = (select n + 1 from dh_make) and (c -> 'items')::text like '%Aaagarage%is not a make we know%'
+  from jsonb_array_elements(app.data_health() -> 'checks') c where c ->> 'key' = 'model_family'));
