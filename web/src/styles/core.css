@@ -241,6 +241,10 @@ input[type="checkbox"][aria-invalid="true"], input[type="radio"][aria-invalid="t
 .check input:checked, .radio input:checked { background: var(--red-600); border-color: var(--red-600); }
 .check input:checked::after { transform: rotate(-45deg) translate(1px, -1px) scale(1); }
 .radio input:checked::after { transform: scale(1); }
+/* a radio written in a .check row still looks like a radio: one choice, a dot, never a tick (REQ-1307) */
+.check input[type="radio"] { border-radius: 50%; }
+.check input[type="radio"]::after { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--white); transform: scale(0); }
+.check input[type="radio"]:checked::after { transform: scale(1); }
 .check input:focus-visible, .radio input:focus-visible { outline: 3px solid var(--red-600); outline-offset: 3px; }
 
 /* option card: a radio or checkbox with a body */

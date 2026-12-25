@@ -7,6 +7,7 @@
 // The layout: a header block (who issues it, with the legal entity), the bill-to block, the reference block, the line-item
 // table, the totals, how to pay, the terms. Every two-column table has its labels left and its values right (the renderer's
 // valuesRight), the claim number included.
+import { phone } from '../../lib/format.ts';
 import type { Block } from '../agreement/model.ts';
 import { companyParty } from '../../lib/format.ts';
 
@@ -31,7 +32,7 @@ const kv = (head: string, rows: Array<[string, string]>): Block => ({ t: 'table'
 /** The issuer block: the trade name as the heading line, the legal entity, the address, HST and the contact. */
 export function issuerBlock(c: InvoiceCompany): Block {
   return kv('From', [['Issued by', s(c.brand)], ['Legal entity', companyParty(c.legal_name, c.brand)], ['Address', s(c.address)],
-    ['HST number', s(c.hst_number)], ['Phone', s(c.phone)], ['Email', s(c.email)]]);
+    ['HST number', s(c.hst_number)], ['Phone', phone(s(c.phone))], ['Email', s(c.email)]]);
 }
 
 /** The fee lines of an invoice: a "Fees charged at booking" line is replaced by the fees by name when they add up to it. */
