@@ -17,7 +17,7 @@ export function CostsAdmin({ rows, refresh }: { rows: CostRow[]; refresh: string
     <Card title="Page costs" testId="costs-admin">
       <p className="small muted">Recorded maintenance jobs (oil, tires, rims) already show on the car pages as &quot;what it cost CarmaCars&quot;. Add a shop&apos;s price here and the page shows it with its source and date. Leave the model years empty for every year.</p>
       <Act action="seo_cost_save" label="Add a price" variant="primary" fields={NEW} refresh={refresh} />
-      <Table<CostRow> testId="costs-list" rows={rows} rowKey={(r) => r.id} empty="No prices entered yet."
+      <Table<CostRow> order="cost table by kind and make" testId="costs-list" rows={rows} rowKey={(r) => r.id} empty="No prices entered yet."
         cols={[{ key: 'kind', label: 'Item', render: (r) => r.label }, { key: 'make', label: 'Car', render: (r) => `${r.make} ${r.model}${r.year_from || r.year_to ? ` ${r.year_from ?? ''}-${r.year_to ?? ''}` : ''}` },
           { key: 'amount_cents', label: 'Price', render: (r) => money(r.amount_cents) }, { key: 'source_name', label: 'Source, date', render: (r) => `${r.source_name}, ${r.dated_on}` },
           { key: 'is_active', label: 'Page', render: (r) => <Badge s={r.is_active ? 'published' : 'hidden'} /> },
@@ -43,7 +43,7 @@ export function SpecsAdmin({ rows, refresh }: { rows: SpecRow[]; refresh: string
     <Card title="Car figures" testId="specs-admin">
       <p className="small muted">Enter a figure only from the manufacturer&apos;s owner manual or site (or an open dataset), and paste the page it is on. The car page shows the value and the link. A later entry for the same car, year and figure replaces the earlier one.</p>
       <Act action="vehicle_spec_save" label="Add a figure" variant="primary" fields={SPEC_NEW} refresh={refresh} />
-      <Table<SpecRow> testId="specs-list" rows={rows} rowKey={(r) => String(r.id)} empty="No figures entered yet."
+      <Table<SpecRow> order="settings: car facts by make" testId="specs-list" rows={rows} rowKey={(r) => String(r.id)} empty="No figures entered yet."
         cols={[{ key: 'make', label: 'Car', render: (r) => `${r.year} ${r.make} ${r.model}` }, { key: 'field', label: 'Figure', render: (r) => LABEL[r.field] ?? r.field }, { key: 'value', label: 'Value' },
           { key: 'source_url', label: 'Source', render: (r) => <a className="link" href={r.source_url} rel="noopener noreferrer" target="_blank">{r.source === 'oem' ? 'Manufacturer' : 'Open dataset'}</a> }]} />
     </Card>

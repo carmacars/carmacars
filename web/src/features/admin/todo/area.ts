@@ -18,7 +18,7 @@ const KIND_AREA: Partial<Record<Prompt['kind'], Area>> = {
 // a task's area from its type; the words are the task types app.todo_prompts sends (list_todos, Dec 6)
 const TASK_AREA: Array<[RegExp, Area]> = [
   [/self_heal|site_alert|daily_check|crash|promo_calendar|gsc|search_console|backup/, 'site'],
-  [/staff|offboard|onboard|first_day|hire|interview|townhall|shift/, 'staff'],
+  [/staff|name_change|offboard|onboard|first_day|hire|interview|townhall|shift/, 'staff'],
   [/payout|debit|statement|commission|dispute|refund|money|invoice|retry|first_last|rolling_week|deposit|charge|toll|reimburse/, 'money'],
   [/owner|partner|insurer_confirm|vehicle|car_|listing|photo|maintenance|plate|recruit/, 'cars'],
   [/late_return|pickup|return|booking|offer|request|rental|renter|account_deletion|lead|chat|insur/, 'bookings'],

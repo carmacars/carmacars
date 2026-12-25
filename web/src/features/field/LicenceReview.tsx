@@ -114,7 +114,7 @@ export function LicenceReview({ job, waiting, label = 'Review the licence' }: { 
           )}
           {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'} small`} role={msg.ok ? 'status' : 'alert'} data-testid="licence-review-msg"><span>{msg.text}</span></p>}
           {d?.primary_swap && <PrimarySwapPanel booking={d.booking_id} swap={d.primary_swap} canDecide={false} onDone={() => undefined} />}
-          {d?.drivers.map((dr) => {
+          {/* order: the renter first, then the other drivers */ d?.drivers.map((dr) => {
             const ups = d.uploads.filter((u) => u.driver_id === dr.driver_id);
             return (
               <section key={dr.driver_id} className="fd-lic__driver stack" aria-label={dr.full_name}>

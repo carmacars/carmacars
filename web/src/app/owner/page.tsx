@@ -12,13 +12,13 @@ import { door } from '@/server/door';
 import type { OwnerHistory } from '@/features/maintenance/model';
 import { TRACKER_LATER } from '@/features/owner/types';
 import { ApplicationTask, type AppTask } from '@/features/owner/ApplicationTask';
-import { amountText, carThisMonth, payoutWaitingOn, nextPayout, upcoming, viewOf } from '@/features/owner/insights';
+import { amountText, carThisMonth, payoutLine, payoutWaitingOn, upcoming, viewOf } from '@/features/owner/insights';
+import { LEDGER } from '@/features/app-words/owner-money';
 import { OwnerMonths } from '@/features/owner/OwnerMonths';
 import { ForecastPanel } from '@/features/owner/Forecast';
 import type { OwnerForecast } from '@/features/owner/forecast';
 import { More, ChromePageHeader } from '@/features/portal/Chrome';
 import { ATTENTION, HOME, ownerNextStep } from '@/features/app-words/owner-cars';
-import { LEDGER } from '@/features/app-words/owner-money';
 import { OnboardingChecklist } from '@/features/onboarding/OnboardingChecklist';
 import { onboardingData } from '@/server/onboarding';
 import { FleetLeaseCard } from '@/features/owner/FleetLeaseCard';
@@ -32,9 +32,8 @@ import { ActionTiles, PortalHero, Sparkline, StatCard, Timeline, TimelineItem, t
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Owner portal', path: '/owner', noindex: true, description: 'Your vehicles, agreements, invoices, statements and payouts with CarmaCars.' });
 
-// Home (04-owner.md section 2; r27 portals): the one next thing to do first, then one line and four figures (earned this
-// month, cars out, the next payout, fees due) beside the cars' photos and their status, then what is coming up and the
-// months. The figures are the owner's own (features/owner/insights.ts, the month to date): their cars, bookings,
+// Home (04-owner.md section 2; r27 portals; REQ-1301): one line and four figures first (earned this month, cars out, the
+// next payout, fees due), then what the owner must do, then what is coming up and the months. The figures are the owner's own (features/owner/insights.ts, the month to date): their cars, bookings,
 // invoices and statements.
 export default async function OwnerHomePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user, home }, sp] = await Promise.all([requireOwner('/owner'), searchParams]);
@@ -61,6 +60,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
     home.kind === 'partner' || !home.vehicles.length ? Promise.resolve(null) : door<Stages>(user.id, 'ops_read', 'owner_stages', { owner_id: home.owner.id }).catch(() => null)]);
   const tracked = (stages?.cars.length ?? 0) > 0;
   const path = sign ? ownerPath(sign) : null;
+  const handsOff = !!home.owner.is_shareholder; // REQ-1262: nothing to do by hand
   const guided = !!path?.current;
   // r50: the tracker carries the sign step only when a car's current stage is Agreements; before that (3800: sign first,
   // before approval) the owner still gets the sign-first card
@@ -76,13 +76,16 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
   const due = home.invoices.filter((i) => i.payable);
   const pending = home.invoices.filter((i) => i.pending && i.status !== 'paid');
   const partner = home.kind === 'partner' ? home.partner ?? null : null;
-  const next = ownerNextStep({ changes, partner, previewOnly, signingNeeded: home.signing.needed, onScreen, checklist, formsCar, due }, day, (c) => money(c, { cents: true }));
+  const purchase = partner?.payout_basis === 'purchase';
+  const next = ownerNextStep({ changes: handsOff ? [] : changes, partner, previewOnly: !handsOff && previewOnly, signingNeeded: !handsOff && home.signing.needed, onScreen: handsOff ? [] : onScreen, checklist, formsCar, due }, day, (c) => money(c, { cents: true }));
+  const waiting = purchase ? [] : payoutWaitingOn(home);
   const attention: ActionTileItem[] = [
     ...(!next && pending.length ? [{ key: 'processing', ...ATTENTION.processing, testId: 'owner-next-step', icon: 'clock' as const }] : []),
-    ...(home.vehicles.length && !home.payout_accounts.length ? [{ key: 'payout', ...ATTENTION.payout, icon: 'bank' as const, urgent: true }] : [])
+    // said once: the payout steps above already ask for the bank account
+    ...(home.vehicles.length && !home.payout_accounts.length && !waiting.some((w) => w.code === 'bank') ? [{ key: 'payout', ...ATTENTION.payout, icon: 'bank' as const, urgent: true }] : [])
   ];
   const { months, live, photo, bookings } = view;
-  const payout = nextPayout(home);
+  const payout = payoutLine(home, mtd);
   const enrolled = home.vehicles.filter((v) => live[v.vehicle_id]?.key !== 'onboarding' && live[v.vehicle_id]?.key !== 'off');
   const onRent = enrolled.filter((v) => live[v.vehicle_id]?.key === 'on_rent').length;
   const coming = upcoming(bookings, new Date(), 6);
@@ -93,7 +96,6 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
       {sp.signed && <p className="alert alert--ok" role="status" data-testid="owner-signed-banner"><span className="alert__title">{HOME.signed[0]}</span><span>{HOME.signed[1]}</span></p>}
       {sp.account && <p className="alert alert--ok" role="status" data-testid="owner-account-banner"><span className="alert__title">{HOME.account[0]}</span><span>{HOME.account[1]}</span></p>}
       {sp.applied && <p className="alert alert--ok" role="status"><span className="alert__title">{HOME.applied[0]}</span><span>{HOME.applied[1]}</span></p>}
-      <PayoutWaiting steps={payoutWaitingOn(home)} />
     </>
   );
   const kicker = partner ? HOME.partnerKicker(partner.partner_number) : HOME.kicker;
@@ -103,7 +105,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
         {banners}
         <ChromePageHeader kicker={kicker} title={HOME.hello(home.owner.first_name)} />
         {appTask && <ApplicationTask t={appTask} />}
-        {guided ? <OwnerPathCard status={sign} /> : partner ? <div className="pt-empty" data-testid="partner-no-cars"><p className="d4">{HOME.partnerNoCars[0]}</p><p className="muted">{HOME.partnerNoCars[1]}</p>{partner.agreement_status !== 'signed' && <Link prefetch={false} className="btn btn--primary" href="/owner/partner-agreement">{HOME.partnerSign}</Link>}</div>
+        {guided ? <OwnerPathCard status={sign} /> : partner ? <div className="pt-empty" data-testid="partner-no-cars"><p className="d4">{HOME.partnerNoCars[0]}</p><p className="muted">{HOME.partnerNoCars[1]}</p>{partner.agreement_status !== 'signed' ? <Link prefetch={false} className="btn btn--primary" href="/owner/partner-agreement">{HOME.partnerSign}</Link> : <Link prefetch={false} className="btn btn--primary" href="/owner/partner/add">{HOME.partnerAdd}</Link>}</div>
           : <section className="pt-card pt-card--next" aria-labelledby="ow-first-car" data-testid="owner-first-car"><p className="pt-kicker">Next step</p><h2 className="d3" id="ow-first-car">{HOME.firstCar[0]}</h2>
               <p>{HOME.firstCar[1]}</p>
               <p><Link prefetch={false} className="btn btn--primary" href="/list-your-car/apply" data-testid="owner-add-first-car">{HOME.firstCar[0]}</Link></p></section>}
@@ -114,32 +116,19 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
   const earned = earnedThisMonth(mtd);
   const dueCents = due.reduce((s, i) => s + i.balance_cents, 0);
   const lead = carsOutLine(onRent, enrolled.length);
-  return (
-    <>
-      {banners}
-      {/* r50 (4511): with a car on its way, the stage tracker is the guided path (its Agreements step opens /owner/sign) */}
-      {tracked && guided && !trackedSign && <OwnerPathCard status={sign} />}
-      {tracked ? <StageTracker data={stages} base="/owner" refresh={['/owner']} title="Your next step" /> : <OwnerPathCard status={sign} />}
-      {/* the guided path's button opens /owner/sign itself; an updated Vehicle Schedule or a government form to sign is its own next step */}
-      {next && !((guided || tracked) && next.href === '/owner/sign' && (!tracked || trackedSign || guided)) && !(tracked && next.href.startsWith('/owner/sign/forms/')) && (
-        <section className="pt-card pt-card--next pu-next" aria-labelledby="ow-next" data-testid="owner-next-step" data-guide="owner-next-step">
-          <p className="pt-kicker">{HOME.nextKicker}</p>
-          <h2 className="d3" id="ow-next">{next.title}</h2>
-          <p>{next.note}</p>
-          <p className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}><Link prefetch={false} className="btn btn--primary" href={next.href}>{next.cta}</Link>
-            {next.href === '/owner/sign' && !partner && !previewOnly && <Link prefetch={false} className="btn btn--ghost" href="/owner/review" data-testid="owner-review-link">{HOME.review}</Link>}</p>
-        </section>
-      )}
-      {appTask && <ApplicationTask t={appTask} />}
+  // REQ-1301: what the car earned and when it is paid come first; before the first car is live, the steps to get there do
+  const heroFirst = enrolled.length > 0;
+  const hero = (
       <PortalHero testId="owner-hero" titleId="ow-hello" kicker={kicker} title={HOME.hello(home.owner.first_name)}
         lead={<span data-testid="owner-now">{lead}</span>}
         stats={<>
-          <StatCard label={earned.final ? HOME.earnedFinal : HOME.earnedSoFar} value={earned.cents ?? HOME.onStatement} format="cents" testId="owner-month-earned"
-            sub={earned.cents === null ? undefined : earned.final ? HOME.approved : HOME.provisional} />
+          {!purchase && <StatCard label={earned.final ? HOME.earnedFinal : HOME.earnedSoFar} value={earned.cents ?? HOME.onStatement} format="cents" testId="owner-month-earned"
+            sub={earned.cents === null ? undefined : earned.final ? HOME.approved : HOME.provisional} />}
           <StatCard label={HOME.carsOut} value={`${onRent} of ${enrolled.length}`} testId="owner-cars-out" sub={<Sparkline values={months.map((m) => m.days)} className="ow-hero-spark" />} />
-          <StatCard label={HOME.nextPayout} value={payout.cents !== null ? payout.cents : day(payout.date)} format="cents" testId="owner-next-payout" sub={payout.overdue ? LEDGER.overdue(day(payout.date)) : payout.cents !== null ? HOME.payoutOn(day(payout.date)) : HOME.payoutOnStatement} />
+          {!purchase && <StatCard label={HOME.nextPayout} value={payout.cents !== null ? payout.cents : day(payout.date)} format="cents" testId="owner-next-payout" sub={LEDGER.payout(payout.state, day(payout.date))} />}
           {home.fleet_lease
             ? <StatCard label={HOME.leasePayment} value={home.fleet_lease.next_payment_on ? day(home.fleet_lease.next_payment_on) : HOME.afterCheck} testId="owner-fleet-payment" sub={HOME.noFees} />
+            : purchase ? <StatCard label={HOME.howPaid} value={HOME.perRental} testId="partner-per-rental" sub={HOME.agreedRate} />
             : partner
             ? <StatCard label={HOME.commission} value={`${(partner.commission_effective_bps / 100).toFixed(partner.commission_effective_bps % 100 ? 2 : 0)}%`} testId="partner-commission" />
             : <StatCard label={HOME.feesDue} value={dueCents} format="cents" testId="owner-due" sub={home.auto_debit.next_debit_on ? HOME.nextDebit(money(home.auto_debit.next_debit_cents, { cents: true }), day(home.auto_debit.next_debit_on)) : HOME.nextBilling(day(home.next_billing_date))} />}
@@ -159,6 +148,27 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
             {home.vehicles.length > shown.length && <li className="ow-hero-more"><Link prefetch={false} href="/owner/vehicles">{HOME.more(home.vehicles.length - shown.length)}</Link></li>}
           </ul>
         } />
+  );
+  return (
+    <>
+      {banners}
+      {heroFirst && hero}
+      <PayoutWaiting steps={waiting} />
+      {/* r50 (4511): with a car on its way, the stage tracker is the guided path (its Agreements step opens /owner/sign) */}
+      {!handsOff && tracked && guided && !trackedSign && <OwnerPathCard status={sign} />}
+      {!handsOff && (tracked ? <StageTracker data={stages} base="/owner" refresh={['/owner']} title="Your next step" /> : <OwnerPathCard status={sign} />)}
+      {/* the guided path's button opens /owner/sign itself; an updated Vehicle Schedule or a government form to sign is its own next step */}
+      {next && !((guided || tracked) && next.href === '/owner/sign' && (!tracked || trackedSign || guided)) && !(tracked && next.href.startsWith('/owner/sign/forms/')) && (
+        <section className="pt-card pt-card--next pu-next" aria-labelledby="ow-next" data-testid="owner-next-step" data-guide="owner-next-step">
+          <p className="pt-kicker">{HOME.nextKicker}</p>
+          <h2 className="d3" id="ow-next">{next.title}</h2>
+          <p>{next.note}</p>
+          <p className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}><Link prefetch={false} className="btn btn--primary" href={next.href}>{next.cta}</Link>
+            {next.href === '/owner/sign' && !partner && !previewOnly && <Link prefetch={false} className="btn btn--ghost" href="/owner/review" data-testid="owner-review-link">{HOME.review}</Link>}</p>
+        </section>
+      )}
+      {appTask && <ApplicationTask t={appTask} />}
+      {!heroFirst && hero}
       <ActionTiles items={attention} title={next ? HOME.alsoNeeds : HOME.needsAttention} />
       {/* REQ-677: the live visitor map and the visitor totals, anonymous */}
       <More summary="Visitors on the site" testId="owner-visitors-more"><VisitorPulse /></More>
@@ -168,7 +178,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
           <div className="pu-panel__head"><h2 className="pu-title" id="ow-coming">{HOME.comingUp}</h2><Link prefetch={false} className="link small" href="/owner/vehicles?tab=bookings">{HOME.allBookings}</Link></div>
           {coming.length ? (
             <Timeline label="Bookings coming up">
-              {coming.map((b) => (
+              {/* order: the next booking first */ coming.map((b) => (
                 <TimelineItem key={b.booking_id} date={b.pickup_at} dateLabel={when(b.pickup_at, false)} state={b.status === 'on_rent' ? 'now' : 'future'}
                   title={b.vehicle_name} amount={amountText(b, (c) => money(c))}
                   meta={<><span>{viewOf(b) === 'unavailable' ? HOME.unavailable : b.status === 'on_rent' ? HOME.onRentNow : HOME.confirmed}</span><span>{when(b.pickup_at)} to {when(b.return_at)}</span></>} />

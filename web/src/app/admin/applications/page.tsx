@@ -27,7 +27,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
         <Link prefetch={false} className="btn btn--primary btn--sm" href="/list-your-car/apply">Start an application</Link>
       </PageHead>
       <ListFilters id="admin-applications-status" base="/admin/applications" sp={sp} chips={{ name: 'status', label: 'Status', value: status, options: chips }} />
-      <div data-guide="app-list"><Table<Row> testId="applications" caption="Owner applications" rows={r.rows}
+      <div data-guide="app-list"><Table<Row> list="owner-applications" testId="applications" caption="Owner applications" rows={r.rows}
         empty={status === 'new' ? 'No new applications. When an owner applies from List your car, the application shows up here and on your To do list.' : `No ${APP_STATUS[status]?.toLowerCase() ?? ''} applications.`} cols={[
         { key: 'application_number', label: 'Application', render: (x) => <Link prefetch={false} className="link" href={`/admin/applications/${x.id}`}>{x.application_number}</Link> },
         { key: 'status', label: 'Status', render: (x) => <Badge s={x.status === 'new' ? 'requested' : x.status === 'waiting_on_owner' ? 'sent' : x.status}>{APP_STATUS[x.status]}</Badge> },

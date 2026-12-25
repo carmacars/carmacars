@@ -205,13 +205,13 @@ test('REQ-984: every role reaches its five common tasks in at most two taps from
 
   const admin = [...GROUPS.flatMap((g) => g.links), ...ADMIN_TOP];
   check('admin', admin, [...under(admin, ADMIN_SECTIONS, ADMIN_HUBS), ...ADMIN_CREATE], {
-    'Send an offer': '/admin/offers/new', 'New invoice': '/admin/finance?tab=invoices', 'Record a payment': '/admin/finance?tab=record', 'Add a rental': '/admin/bookings/new', Messages: '/admin/messages' });
+    'Send an offer': '/admin/offers/new', 'New invoice': '/admin/finance?tab=invoices&new=1', 'Record a payment': '/admin/finance?tab=record', 'Add a rental': '/admin/bookings/new', Messages: '/admin/messages' });
 
   const STAFF_TASKS: Record<string, Record<string, string>> = {
     cs: { 'Send an offer': '/staff/offers/new', 'Add a rental': '/staff/bookings/new', Requests: '/staff/requests', Bookings: '/staff/bookings', Messages: '/staff/messages' },
     sales: { 'Send an offer': '/staff/offers/new', 'Add a rental': '/staff/bookings/new', Leads: '/staff/sales-leads', 'My sales': '/staff/my-sales', Messages: '/staff/messages' },
     fleet: { 'Field jobs': '/staff/fleet', Map: '/staff/fleet/map', 'Log a receipt': '/staff/expenses', Bookings: '/staff/bookings', Messages: '/staff/messages' },
-    finance: { 'New invoice': '/staff/finance?tab=invoices', 'Record a payment': '/staff/finance?tab=record', 'All payments': '/staff/money?tab=payments', Statements: '/staff/owner-money?tab=statements', Messages: '/staff/messages' },
+    finance: { 'New invoice': '/staff/finance?tab=invoices&new=1', 'Record a payment': '/staff/finance?tab=record', 'All payments': '/staff/money?tab=payments', Statements: '/staff/owner-money?tab=statements', Messages: '/staff/messages' },
     growth: { Growth: '/staff/growth', Marketing: '/staff/marketing', 'Cars to buy': '/staff/cars-to-buy', Townhall: '/staff/townhall', Messages: '/staff/messages' },
     field: { Today: '/staff/field', 'My shifts': '/staff/field/shifts', 'My pay': '/staff/field/pay', 'Upload a receipt': '/staff/field?add=money', Messages: '/staff/messages' }
   };

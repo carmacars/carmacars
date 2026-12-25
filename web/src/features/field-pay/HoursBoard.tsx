@@ -30,7 +30,7 @@ export function HoursBoard({ data, base, extra = '' }: { data: PayData; base: st
         {data.period.next ? <>{' · '}<Link prefetch={false} className="link" href={nav(data.period.next)}>Later period</Link></> : null}
       </p>
       <Card title="Clocked in now" testId="clocked-in">
-        {data.clocked_in.length ? <Table<Clocked & Record<string, unknown>> rows={data.clocked_in as Array<Clocked & Record<string, unknown>>} rowKey={(r) => r.shift_id} cols={[
+        {data.clocked_in.length ? <Table<Clocked & Record<string, unknown>> list="clocked-in" order="the longest on shift first" rows={data.clocked_in as Array<Clocked & Record<string, unknown>>} rowKey={(r) => r.shift_id} cols={[
           { key: 'name', label: 'Staff member' }, { key: 'started_at', label: 'Since', render: (r) => t(r.started_at) },
           { key: 'act', label: '', render: (r) => <Act ops action="field_shift_edit" payload={{ id: r.shift_id }} label="Clock out for them" testId={`clockout-${r.shift_id}`} refresh={R} done="Clocked out."
             fields={[{ name: 'ended_at', label: 'Ended', type: 'datetime', required: true, value: new Date().toISOString() }, { name: 'reason', label: 'Reason', type: 'text', required: true, hint: 'It is written in the log of changes.' }]} /> }]} />
@@ -40,7 +40,7 @@ export function HoursBoard({ data, base, extra = '' }: { data: PayData; base: st
         fields={[{ name: 'staff', label: 'Staff member', type: 'select', required: true, options: staff }, { name: 'started_at', label: 'Started', type: 'datetime', required: true, value: `${data.today}T09:00` },
           { name: 'ended_at', label: 'Ended', type: 'datetime', required: true, value: `${data.today}T17:00` }, { name: 'note', label: 'Note', type: 'text' },
           { name: 'reason', label: 'Reason (for example, forgot to clock)', type: 'text', required: true }]} />}>
-        <Table<PayShift & Record<string, unknown>> rows={data.shifts as Array<PayShift & Record<string, unknown>>} empty="No hours in this period." cols={[
+        <Table<PayShift & Record<string, unknown>> list="field-shifts" rows={data.shifts as Array<PayShift & Record<string, unknown>>} empty="No hours in this period." cols={[
           { key: 'name', label: 'Staff member' }, { key: 'started_at', label: 'From', render: (r) => t(r.started_at) }, { key: 'ended_at', label: 'To', render: (r) => (r.ended_at ? t(r.ended_at) : <b>still open</b>) },
           { key: 'minutes', label: 'Hours', num: true, render: (r) => hoursText(r.minutes) },
           { key: 'loc', label: 'Where', className: 'wrap', render: (r) => (r.loc?.in || r.loc?.out ? <><Where label="In" p={r.loc?.in} /><Where label="Out" p={r.loc?.out} /></> : <span className="muted small">{r.source === 'manual' ? 'entered by the office' : ''}</span>) },

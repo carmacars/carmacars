@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import './caller.css';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -52,7 +53,7 @@ export function RenterNotes({ renterId, initial, total, canRemove = false, callI
           {msg && <span className={`small${msg.ok ? '' : ' rn-err'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}</p>
       </form>
       {formOnly ? null : shown.length === 0 ? <p className="small muted">No notes yet.</p> : (
-        <ol className="rn-list" aria-label="Notes, newest first">{shown.map((n) => (
+        <ol className="rn-list" aria-label="Notes, newest first">{newestFirst(shown, 'at').map((n) => (
           <li key={n.id} data-testid="renter-note">
             <p className="rn-text">{n.body}</p>
             <p className="small muted" suppressHydrationWarning>{dayClock(n.at)} · {n.author} ({ROLE_WORDS[n.role] ?? n.role}){n.booking_number ? ` · ${n.booking_number}` : ''}{n.from_call ? ' · during a call' : ''}

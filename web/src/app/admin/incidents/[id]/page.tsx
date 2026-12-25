@@ -27,12 +27,12 @@ export default async function Incident({ params }: { params: Promise<{ id: strin
     </PageHead>
     <div className="adm-cols adm-cols--2">
       <Card title="Incident"><Kv rows={[['Kind', label(i.kind)], ['Vehicle', String(i.vehicle_name ?? '')], ['Booking', <BookingLink key="b" n={i.booking_number} />], ['Happened', t(i.occurred_at)], ['Reported', t(i.reported_at)], ['Place', String(i.place ?? '')], ['What', String(i.description ?? '')], ['Drivable', i.drivable === null ? '' : i.drivable ? 'Yes' : 'No'], ['Police report', String(i.police_report_number ?? '')], ['Owner told', t(i.owner_notified_at)]]} /></Card>
-      <Card title="Claim"><Table rows={claims.rows} empty="No claim opened." cols={[{ key: 'claim_number', label: 'Claim' }, { key: 'path', label: 'Path', render: (r) => label(r.path) }, { key: 'status', label: 'Status' }, { key: 'damage_cost_cents', label: 'Damage', num: true, render: (r) => $(r.damage_cost_cents) }, { key: 'deductible_billed_cents', label: 'Deductible billed', num: true, render: (r) => $(r.deductible_billed_cents) }]} /></Card>
+      <Card title="Claim"><Table list="incident-claims" rows={claims.rows} empty="No claim opened." cols={[{ key: 'claim_number', label: 'Claim' }, { key: 'path', label: 'Path', render: (r) => label(r.path) }, { key: 'status', label: 'Status' }, { key: 'damage_cost_cents', label: 'Damage', num: true, render: (r) => $(r.damage_cost_cents) }, { key: 'deductible_billed_cents', label: 'Deductible billed', num: true, render: (r) => $(r.deductible_billed_cents) }]} /></Card>
     </div>
     {/* REQ-212 (7542): the parts the car needs, with the quotes found for each */}
     {claims.rows.map((c) => <PartsCard key={String(c.id)} userId={user.id} claim={String(c.claim_number)} refresh={`/admin/incidents/${encodeURIComponent(key)}`} />)}
     {/* r29 (0581): the repair costs and kickbacks of each claim, added here from the claim */}
-    {claims.rows.map((c) => <section key={String(c.id)} className="stack mt-h" data-testid={`claim-repairs-${String(c.claim_number)}`}>
+    {/* cars: one rental */ claims.rows.map((c) => <section key={String(c.id)} className="stack mt-h" data-testid={`claim-repairs-${String(c.claim_number)}`}>
       <h2 className="d4">Repairs and kickbacks: claim {String(c.claim_number)}</h2>
       <ProfitExtras userId={user.id} level="vehicle" id={String(c.vehicle_id)} claimId={String(c.id)} sp={{ from: '2020-01-01' }} base={`/admin/incidents/${encodeURIComponent(key)}`} />
     </section>)}

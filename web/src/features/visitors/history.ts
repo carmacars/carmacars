@@ -136,7 +136,7 @@ export function chartModel(days: DayFigure[], W = 600, H = 120) {
 
 /** The day a visit belongs to, in words: Today, Yesterday, then "Mon, Nov 3" (Toronto). */
 export function dayHeading(iso: string, now = Date.now()): string {
-  const day = (x: number | string) => new Date(x).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+  const day = (x: number | string) => new Date(x).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
   const d = day(iso), today = day(now), yesterday = day(now - 86_400_000);
   if (d === today) return 'Today';
   if (d === yesterday) return 'Yesterday';
@@ -146,7 +146,7 @@ export function dayHeading(iso: string, now = Date.now()): string {
 export function groupByDay<T extends { started_at: string }>(rows: T[], now = Date.now()): Array<{ heading: string; day: string; rows: T[] }> {
   const out: Array<{ heading: string; day: string; rows: T[] }> = [];
   for (const r of rows) {
-    const day = new Date(r.started_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+    const day = new Date(r.started_at).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
     const last = out[out.length - 1];
     if (last && last.day === day) last.rows.push(r); else out.push({ heading: dayHeading(r.started_at, now), day, rows: [r] });
   }

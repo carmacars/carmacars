@@ -19,7 +19,7 @@ export function clockLine(s: ClockState, now = Date.now()): string {
   const at = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
   if (s.open) return `Clocked in since ${at(s.open.started_at)} (${hoursWords(s.open.minutes)}). Today ${hoursWords(s.today_minutes)}, this week ${hoursWords(s.week_minutes)}.`;
   if (s.start_today && new Date(s.start_today).getTime() < now && s.today_minutes === 0) return `Your day started at ${at(s.start_today)}: clock in now.`;
-  return `${s.start_today ? `Your day starts at ${at(s.start_today)}. ` : ''}Today ${hoursWords(s.today_minutes)}, this week ${hoursWords(s.week_minutes)}.`;
+  return `${s.start_today ? `Your day starts at ${at(s.start_today).replace(/\.$/, '')}. ` : ''}Today ${hoursWords(s.today_minutes)}, this week ${hoursWords(s.week_minutes)}.`;
 }
 
 /** 1800: today's breaks in words: "2 breaks, 25 min, longest 15 min". */

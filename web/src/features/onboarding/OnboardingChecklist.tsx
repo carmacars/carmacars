@@ -33,7 +33,7 @@ export function OnboardingChecklist({ data, only, title = 'Onboarding checklist'
         : 'Each step of the owner\'s onboarding: done, waiting on someone, or blocked and why. The button is the next thing to do.'}</p>
       {!only && <ol className="ob-steps" aria-label={me.label}><OnboardingChecklistRow s={me} /></ol>}
       {cars.length === 0 && <p className="small" data-testid="onboarding-none">{owner ? 'Every car of yours is on the road: nothing left to do here.' : 'No car of this owner is onboarding.'}</p>}
-      {cars.map((c) => {
+      {/* cars: one owner's cars */ cars.map((c) => {
         const s = carSteps(c, data, b);
         return (
           <div key={c.vehicle_id} className="ob-car stack" data-testid="onboarding-car" data-vehicle={c.vehicle_id}>

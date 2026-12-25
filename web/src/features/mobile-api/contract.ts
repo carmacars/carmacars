@@ -16,6 +16,7 @@ import { OWNER_DOCS } from './routes/owner-docs.ts';
 import { PARTNER } from './routes/partner.ts';
 import { OWNER_ACCOUNT } from './routes/owner-account.ts';
 import { INVESTOR } from './routes/investor.ts';
+import { KIOSK, type KioskResponses } from './routes/kiosk.ts';
 import { PREVIEW, type PreviewResponses } from './routes/preview.ts';
 export { PREVIEW_KEYS, VIEW_AS_HEADER, type PreviewStart } from './routes/preview.ts';
 import { MESSAGES } from './routes/messages.ts';
@@ -42,7 +43,7 @@ export const UPLOAD_KINDS = ['licence_front', 'licence_back', 'selfie', 'coverag
 /** The field steps the app takes (the website's own list, src/server/actions/field.ts, checks the name again). */
 export const FIELD_ACTIONS = ['acknowledge', 'start', 'save_report', 'complete_handover', 'complete_return', 'block_handover', 'move_start', 'move_end', 'late_damage',
   'checklist_save', 'complete_job', 'identity_in_person', 'deposit_offline', 'shift_take', 'shift_drop', 'shift_cancel', 'offer_claim', 'job_take', 'addon_tick'] as const;
-export const LEAD_ACTIONS = ['lead_claim', 'lead_unclaim', 'lead_contact', 'lead_outcome', 'lead_handled', 'lead_next', 'lead_phone_ask'] as const;
+export const LEAD_ACTIONS = ['lead_claim', 'lead_unclaim', 'lead_contact', 'lead_log_call', 'lead_outcome', 'lead_handled', 'lead_next', 'lead_phone_ask'] as const;
 export const OFFER_READS = ['offer_form', 'offer_preview', 'find_customers'] as const;
 export const OFFER_ACTIONS = ['offer_create', 'offer_revise'] as const;
 /** REQ-842: which website action a portal button runs: opsAct, adminAct, adminSaveRow, adminPreview, opsRead, or a named one. */
@@ -218,7 +219,8 @@ export const ROUTES = {
   ...MESSAGES,
   ...OWNER_ACCOUNT,
   ...INVESTOR,
-  ...PREVIEW
+  ...PREVIEW,
+  ...KIOSK
 } as const satisfies Record<string, RouteDef<never> | RouteDef<unknown>>;
 
 export type RouteId = keyof typeof ROUTES;
@@ -413,7 +415,7 @@ export type PageBlock =
 export interface PageDoc { page: string; title: string; /** the home hero's logo, drawn in (the site's LineDraw) */ logo?: boolean; eyebrow?: string; h1: string; lead?: string; hero?: Photo | null; /** the site hero's buttons (KitCta): the first is the red one */ actions?: Array<PageLink & { primary?: boolean }>; dark?: boolean; blocks: PageBlock[]; updated?: string | null }
 
 /** What each route answers with; a route not listed answers with whatever its server action returns. */
-export interface Responses extends PagesResponses, BookResponses, RenterResponses, AccountResponses, AuthResponses, ScreenResponses, PreviewResponses {
+export interface Responses extends PagesResponses, BookResponses, RenterResponses, AccountResponses, AuthResponses, ScreenResponses, PreviewResponses, KioskResponses {
   config: AppConfig; cars: Fleet; glance: import('../glance/model.ts').GlanceView; 'cars.available': Available[]; car: CarPage; content: PageDoc; 'content.deal': PageDoc; 'contact.send': { leadId: string };
   'auth.signIn': MobileSession; 'auth.refresh': MobileSession; 'auth.phoneStart': { phone: string; display: string }; 'auth.phoneVerify': MobileSession & { needs_name?: boolean };
   'auth.passkeyOptions': PasskeyOptions; 'auth.passkeyVerify': MobileSession; 'auth.twoStep': MobileSession;

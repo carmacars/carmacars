@@ -17,6 +17,7 @@ const ICON: Record<MenuIcon, React.ReactNode> = {
   play: <><rect x="3.5" y="5" width="17" height="14" rx="2.5" /><path d="M10 9.2v5.6l4.6-2.8z" /></>,
   search: <><circle cx="10.5" cy="10.5" r="5.5" /><path d="M15 15l4.5 4.5" /></>,
   chat: <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z" />,
+  edit: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13 7 4 4" /></>,
   help: <><circle cx="12" cy="12" r="8.5" /><path d="M9.7 9.6a2.4 2.4 0 0 1 4.6.9c0 1.6-2.3 2.1-2.3 3.5" /><circle cx="12" cy="17" r=".6" /></>
 };
 

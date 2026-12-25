@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { pageMeta } from '@/features/seo/meta';
+import { wordsRef } from '@/features/car-picker/typed';
 import { page } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
 import { Badge, PageHead, Search, Table, d } from '@/features/admin/ui';
@@ -40,7 +41,7 @@ export default async function Recruit({ searchParams }: { searchParams: Promise<
       <Search action="/admin/marketing/recruit" value={sp.q} placeholder="Search name, phone, car" />
     </div>
     <RecruitCampaigns email={email} text={text} rows={campaigns ?? []} />
-    <Table<Lead> testId="rc-leads" rows={r.rows} rowKey={(x) => x.id} empty="No recruitment lead yet. Add one from a classified ad." cols={[
+    <Table<Lead> list="recruit-leads" testId="rc-leads" rows={r.rows} rowKey={(x) => x.id} carOf={(x) => wordsRef(x.vehicle_text, true)} empty="No recruitment lead yet. Add one from a classified ad." cols={[
       { key: 'name', label: 'Lead', render: (x) => <Link prefetch={false} className="link" href={`/admin/marketing/recruit/${x.id}`} data-testid="rc-lead-link">{x.business_name ?? x.name ?? x.phone ?? x.email}</Link> },
       { key: 'contact_kind', label: 'Who', render: (x) => word(CONTACT_KINDS, x.contact_kind) },
       { key: 'vehicle_text', label: 'Car', render: (x) => <>{x.vehicle_text}{x.listing_url ? <span className="adm-sub"><a className="link" href={x.listing_url} target="_blank" rel="noopener noreferrer nofollow">{word(LISTING_SITES, x.listing_site) || 'Ad'}</a></span> : null}</> },

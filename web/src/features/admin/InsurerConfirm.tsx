@@ -9,7 +9,7 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 // Insurer confirmed (migration 0078): the car goes on the fleet insurance policy from the date of the insurer's written
 // confirmation. Its onboarding moves past the insurer step, the Enrollment Date is set and the owner gets the enrollment
 // notice; the paperwork stays on the checklist. One car (the car's page, a To do prompt) or several (one insurer email).
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const WHAT = 'From this date the car is on the fleet policy: it can be handed over, its Enrollment Date is this date and the owner gets the enrollment notice. Its paperwork stays on its checklist.';
 
 export function InsurerConfirm({ vehicleId, name, refresh = [], label = 'Mark insured', variant = 'primary', testId = 'insurer-confirm' }: {
@@ -48,7 +48,7 @@ export function InsurerBulk({ cars, refresh = [] }: { cars: Array<{ vehicle_id: 
         <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <p className="small">{WHAT} Untick a car the insurer did not name.</p>
           <fieldset className="gd-cars"><legend className="pt-kicker">Cars the insurer confirmed ({ticked.length} of {cars.length})</legend>
-            {cars.map((c) => (
+            {/* cars: one insurer's cars, all ticked */ cars.map((c) => (
               <label key={c.vehicle_id} className="check"><input type="checkbox" checked={ticked.includes(c.vehicle_id)} data-testid={`insurer-bulk-car-${c.vehicle_id}`}
                 onChange={(e) => setTicked((s) => (e.target.checked ? [...s, c.vehicle_id] : s.filter((x) => x !== c.vehicle_id)))} /> <span>{c.name}{c.plate ? ` (${c.plate})` : ''}</span></label>))}
           </fieldset>

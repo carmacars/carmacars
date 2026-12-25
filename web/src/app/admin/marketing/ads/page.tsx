@@ -21,7 +21,7 @@ export default async function PostedAds({ searchParams }: { searchParams: Promis
   return (<>
     <PageHead kicker="Sales and marketing" title="Posted ads" purpose={`${r.counts.live} live, ${r.counts.needs_update} to update.`} />
     <ListFilters id="admin-marketing-ads-status" base="/admin/marketing/ads" sp={sp} chips={{ name: 'status', label: 'Status', value: status, options: [['', `Live (${r.counts.live})`], ['needs_update', `To update (${r.counts.needs_update})`], ['removed', `Taken down (${r.counts.removed})`], ['all', 'All']] }} />
-    <Table<Row> testId="ads-postings" rows={r.rows} rowKey={(x) => x.id} empty="No ad recorded yet. Write one under Listings and mark it posted." cols={[
+    <Table<Row> list="ads-postings" testId="ads-postings" rows={r.rows} rowKey={(x) => x.id} empty="No ad recorded yet. Write one under Listings and mark it posted." cols={[
       { key: 'car', label: 'Car', render: (x) => <Link prefetch={false} className="link" href={`/admin/marketing/listings?car=${x.vehicle_id}&channel=${x.channel}`}>{x.car}{x.car_code ? ` (${x.car_code})` : ''}</Link> },
       { key: 'channel_label', label: 'Channel' },
       { key: 'posted_on', label: 'Posted', render: (x) => <>{d(x.posted_on)}{x.updated_on && x.updated_on !== x.posted_on ? <span className="adm-sub">updated {d(x.updated_on)}</span> : null}</> },

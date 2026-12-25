@@ -113,8 +113,8 @@ export function PhoneSignInForm({ next, onUseEmail, signUp, minAge, idPrefix = '
           onChange={(v) => { setCode(v); if (cleanCode(v) && !pending) check(v); }} />
         <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={pending} data-testid="phone-verify">{pending ? AUTH.checking : signUp ? AUTH.createMine : AUTH.signIn}</button>
         <p className="row small" style={{ flexWrap: 'wrap', gap: 'var(--s-3)' }}>
-          <><button type="button" className="link" disabled={pending || left > 0} onClick={ask} data-testid="phone-resend" aria-describedby="why-phonesignin-114">{left > 0 ? AUTH.newCodeIn(left) : AUTH.newCode}</button><WhyDisabled id="why-phonesignin-114" why={((left > 0)) ? 'Wait for the countdown to end' : null} /></>
-          <button type="button" className="link" onClick={() => { setStep('phone'); setErr(null); }}>{AUTH.anotherNumber}</button>
+          <><button type="button" className="link link--tap" disabled={pending || left > 0} onClick={ask} data-testid="phone-resend" aria-describedby="why-phonesignin-114">{left > 0 ? AUTH.newCodeIn(left) : AUTH.newCode}</button><WhyDisabled id="why-phonesignin-114" why={((left > 0)) ? 'Wait for the countdown to end' : null} /></>
+          <button type="button" className="link link--tap" onClick={() => { setStep('phone'); setErr(null); }}>{AUTH.anotherNumber}</button>
         </p>
       </>}
       {step === 'name' && <>
@@ -122,7 +122,7 @@ export function PhoneSignInForm({ next, onUseEmail, signUp, minAge, idPrefix = '
         <Field id={`${idPrefix}-newname`} label={AUTH.fullName} error={fieldErr('name')} hint={AUTH.nameHint}><input className="input" id={`${idPrefix}-newname`} name="name" autoComplete="name" autoFocus value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!fieldErr('name') || undefined} aria-describedby={describedBy(`${idPrefix}-newname`, fieldErr('name'), true)} data-testid="phone-name" /></Field>
         <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={pending} data-testid="phone-name-save">{pending ? AUTH.saving : AUTH.continue}</button>
       </>}
-      {onUseEmail && step === 'phone' && <p className="small"><button type="button" className="link" onClick={onUseEmail} data-testid="use-email">{AUTH.useEmail}</button></p>}
+      {onUseEmail && step === 'phone' && <p className="small"><button type="button" className="link link--tap" onClick={onUseEmail} data-testid="use-email">{AUTH.useEmail}</button></p>}
     </form>
   );
 }

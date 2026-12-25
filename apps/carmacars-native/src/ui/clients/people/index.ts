@@ -8,6 +8,7 @@ import { CompanyDocFields, CompanyDocFill, CompanyDocRetry, CompanyDocSign } fro
 import { CompanyDocUpload } from './CompanyDocUpload';
 import { PartnerFields } from './PartnerFields';
 import { PdfLayoutEditor } from './PdfLayoutEditor';
+import { PdfSignNew, PdfSignSigners, PdfSignSteps } from './PdfSign';
 import { CallRoom } from './CallRoom';
 import { Hire } from './Hire';
 import { Rubric } from './Rubric';
@@ -37,6 +38,9 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/admin/company-documents/CompanyDocUpload.tsx#CompanyDocUpload': CompanyDocUpload,
   'features/admin/company-documents/PartnerFields.tsx#PartnerFields': PartnerFields,
   'features/admin/company-documents/PdfLayoutEditor.tsx#PdfLayoutEditor': PdfLayoutEditor,
+  'features/pdf-sign/PdfSignNew.tsx#PdfSignNew': PdfSignNew,
+  'features/pdf-sign/PdfSignEdit.tsx#PdfSignSigners': PdfSignSigners,
+  'features/pdf-sign/PdfSignEdit.tsx#PdfSignSteps': PdfSignSteps,
   'features/calls/CallRoom.tsx#CallRoom': CallRoom,
   'features/careers/admin/Hire.tsx#Hire': Hire,
   'features/careers/admin/Rubric.tsx#Rubric': Rubric,

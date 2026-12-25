@@ -1,3 +1,4 @@
+import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
 import { money, pct } from '@/lib/format';
 import { when } from '@/features/agreement/model';
 import { amountText, viewOf } from './insights';
@@ -50,7 +51,7 @@ const EMPTY: Record<Bucket, [string, string]> = {
 export function BookingList({ bucket, list, max, withCar = true }: { bucket: Bucket; list: OwnerBooking[]; max?: number; withCar?: boolean }) {
   if (!list.length) return <div className="pt-empty ob-empty" data-testid={`owner-bookings-empty-${bucket}`}><p className="d4">{EMPTY[bucket][0]}</p><p className="muted">{EMPTY[bucket][1]}</p></div>;
   const t = bucketTotals(list);
-  const shown = max ? list.slice(0, max) : list;
+  const shown = max ? list.slice(0, max) : list; // the caller gives past bookings newest first
   return (
     <>
       <dl className="ob-totals" data-testid={`owner-bookings-totals-${bucket}`}>
@@ -59,7 +60,9 @@ export function BookingList({ bucket, list, max, withCar = true }: { bucket: Buc
         <div><dt>Rental charges shown</dt><dd>{t.shown ? cents(t.cents) : 'None yet'}</dd></div>
         {t.onStatement > 0 && <div><dt>Amounts still to come</dt><dd>{t.onStatement} with your statement</dd></div>}
       </dl>
-      <ul className="ob-list">{shown.map((b) => <OwnerBookingCard key={b.booking_id} b={b} withCar={withCar} />)}</ul>
+      {bucket === 'past'
+        ? <><SortBar list="owner-past-bookings" rows={shown} /><ul className="ob-list"><SortedItems list="owner-past-bookings" rows={shown}>{(b) => <OwnerBookingCard key={b.booking_id} b={b} withCar={withCar} />}</SortedItems></ul></>
+        : <ul className="ob-list">{/* order: the next pickup, or the car due back, first */ shown.map((b) => <OwnerBookingCard key={b.booking_id} b={b} withCar={withCar} />)}</ul>}
       {max && list.length > max ? <p className="small muted" data-testid="owner-bookings-older">Showing the {max} most recent of {list.length}. Every rental is in the <a className="link" href="#rental-history">rental history</a> below.</p> : null}
     </>
   );

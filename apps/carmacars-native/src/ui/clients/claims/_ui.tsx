@@ -142,7 +142,7 @@ export function useFileView() {
 }
 /** One answer of the vision model, as the website's askVision gives it (the app goes through a named action, not /api/staff/vision). */
 export type Vision = { ok: true; model: string; neurons: number; data: unknown } | { ok: false; message: string; reason?: string };
-export async function askVision(fn: (name: string, p: Record<string, unknown>) => Promise<ActResult<unknown>>, purpose: 'toll_read' | 'receipt_read', b64: string, mime = 'image/jpeg'): Promise<Vision> {
+export async function askVision(fn: (name: string, p: Record<string, unknown>) => Promise<ActResult<unknown>>, purpose: 'toll_read' | 'receipt_read' | 'quote_read', b64: string, mime = 'image/jpeg'): Promise<Vision> {
   const r = await fn('claims.vision', { purpose, image: `data:${mime};base64,${b64}` });
   if (!r.ok) return { ok: false, message: r.message };
   return (r.data as Vision | null) ?? { ok: false, message: 'The server did not answer. Try again in a minute.' };

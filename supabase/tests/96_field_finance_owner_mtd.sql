@@ -294,3 +294,8 @@ reset role;
 update staff_profiles set is_active = true where user_id in (select user_id from test.ff_inactive);
 delete from field_shift_plans; delete from field_shift_slots;
 update program_settings set field_jobs_auto = false;
+-- 7452 (REQ-1300): the task names the amount that is recorded (3052: cash is twice the card deposit), not the card deposit
+select test.ok('cash: the task to collect it says what was recorded as received',
+  (select strpos(t.title, app.fmt_money(p.amount_cents)) > 0 and p.amount_cents = app.deposit_for_method(b, 'cash')
+     from tasks t join payments p on p.id = t.related_id join bookings b on b.id = t.booking_id
+    where t.booking_id = test.ffb('FF-2') and t.task_type = 'field_cash_handin'));
