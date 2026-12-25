@@ -5,8 +5,10 @@
 --      use now. A refund that waits is used first. Only days past that money are billed as new ones.
 --   2. A salesperson's commission on an extension that was cut follows the days and the money that stayed.
 --   3. owner_bookings shows the same rental as the owner portal once an extension was changed.
+--   (Also: the credit of an extension goes to the payment that bought it, not to a gift card.)
 --   4. A deposit waits while an e-Transfer reported for it is not confirmed or declined (Dec 25: a card hold could be let go while
---      the e-Transfer that replaces it was still unconfirmed). An Admin can still release past it with a written reason.
+--      the e-Transfer that replaces it was still unconfirmed). An Admin can still release past it with a written reason, and the e-Transfer is then
+--      recorded as the deposit.
 -- Nothing here bills, refunds, releases or sends anything. SCHEMA_MARKER 7728.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
@@ -22,11 +24,8 @@ end $$;
 create function app.extension_held(p_extension uuid) returns bigint
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select coalesce((select greatest(p.amount_cents
-      - coalesce((select sum(rf.amount_cents) from refunds rf left join refunds card on card.id = rf.gift_split_of left join payments gp on gp.id = rf.payment_id
-                   where rf.booking_id = e.booking_id and rf.status <> 'rejected'
-                     and not (rf.payment_id = p.id and rf.refund_of = 'booking_change' and rf.status = 'pending_approval')
-                     -- also what went to the renter's gift card instead: a part of a refund here, or a whole credit of a change
-                     and (rf.payment_id = p.id or card.payment_id = p.id or (gp.method = 'gift_card' and rf.refund_of = 'booking_change'))), 0)
+      - coalesce((select sum(rf.amount_cents) from refunds rf where rf.payment_id = p.id and rf.status <> 'rejected'
+                     and not (rf.refund_of = 'booking_change' and rf.status = 'pending_approval')), 0)
       - coalesce((select sum(r.amount_cents) from payments r where r.parent_payment_id = p.id and r.kind = 'refund' and r.status = 'succeeded'
                     and not exists (select 1 from refunds x where x.refund_payment_id = r.id)), 0)
       - coalesce((select sum(li.amount_cents + li.hst_cents) from booking_line_items li
@@ -81,6 +80,11 @@ select pg_temp.patch_fn('app.trip_fee_ratio(uuid,text,integer)'::regprocedure, $
                                 and exists (select 1 from refunds rf where rf.payment_id = x.payment_id and rf.refund_of = 'booking_change' and rf.status = 'pending_approval')), 0)$o$,
   $n$coalesce((select sum(app.extension_days_back(x.id)) from booking_extensions x where x.booking_id = p_booking and x.status = 'confirmed'), 0)$n$);
 
+-- the credit of an extension goes back to the payment that bought it, never to a gift card that paid for the first days
+select pg_temp.patch_fn('app.gift_refunds_before()'::regprocedure, 'if new.gift_split_of is not null or new.amount_cents <= 0 then return new; end if;',
+  $n$if new.gift_split_of is not null or new.amount_cents <= 0
+     or (new.refund_of = 'booking_change' and exists (select 1 from booking_extensions e where e.payment_id = new.payment_id)) then return new; end if;$n$);
+
 -- ================================================================ 2. commission on what stayed of an extension
 create function app.extension_kept_rental(e booking_extensions) returns bigint
 language sql immutable set search_path = public, app, pg_temp as $$
@@ -125,3 +129,17 @@ select pg_temp.patch_fn('app.deposit_blockers(uuid)'::regprocedure, $o$    || ap
               then format('The e-Transfer %s of %s that replaces the card hold is not confirmed yet: once the money is in the bank, an Admin releases the hold with that reason and then confirms it', x.report_number, app.fmt_money(x.amount_cents))
               else format('The e-Transfer %s of %s for the deposit is not confirmed yet: confirm or decline it first', x.report_number, app.fmt_money(x.amount_cents)) end))
        from etransfer_reports x where x.booking_id = p_booking and x.status = 'open' and x.covers in ('deposit', 'both')), '[]'::jsonb)$n$);
+-- the e-Transfer that replaces a card hold is recorded once the hold is released: until now that was refused as "already taken"
+create function app.deposit_hold_replaced(d deposits) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select coalesce(d.method = 'card_hold' and d.status = 'settled' and d.released_cents = d.amount_cents and d.applied_cents = 0 and d.held_back_cents = 0 and d.captured_cents = 0
+     and exists (select 1 from etransfer_reports x where x.booking_id = d.booking_id and x.status = 'open' and x.covers in ('deposit', 'both')), false) $$;
+revoke all on function app.deposit_hold_replaced(deposits) from public, anon, authenticated;
+grant execute on function app.deposit_hold_replaced(deposits) to service_role;
+select pg_temp.patch_fn('app.record_offline_deposit(uuid,uuid,text,bigint,text,date,text)'::regprocedure, $o$  if d.id is not null and d.status not in ('pending', 'failed') then$o$,
+  $n$  if p_method = 'e_transfer' and app.deposit_hold_replaced(d) then
+    update deposits set status = 'pending', released_cents = 0, released_at = null, release_approved_by = null, release_due_on = null, hold_lapsed_at = null where id = d.id returning * into d;
+  end if;
+  if d.id is not null and d.status not in ('pending', 'failed') then$n$);
+select pg_temp.patch_fn('app.etransfer_plan(uuid,bigint)'::regprocedure, $o$when d.id is null or d.status in ('pending', 'failed') then$o$,
+  $n$when d.id is null or d.status in ('pending', 'failed') or app.deposit_hold_replaced(d) then$n$);

@@ -362,19 +362,19 @@ insert into disputes (payment_id, booking_id, amount_cents, status) select payme
 select test.eq('charged back: no day comes back without a charge', test.q5_back('Q5-21'), '0:false');
 update disputes set status = 'won' where booking_id = test.id('booking:Q5-21');
 select test.eq('the dispute won: they do', test.q5_back('Q5-21'), '9:true');
--- the renter paid part of the booking with a gift card, and the whole credit of a change went back to that card
-begin;
-insert into payments (id, booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
-select 'a7728000-0000-4000-8000-000000000001', id, renter_id, 'booking_total', 'charge', 'gift_card', 900000, 'succeeded', now() from bookings where booking_number = 'Q5-21';
-set local session_replication_role = replica; -- the row app.gift_refunds_before leaves: on the gift card's payment
-insert into refunds (booking_id, payment_id, reason, refund_of, amount_cents, status) select booking_id, 'a7728000-0000-4000-8000-000000000001', 'other', 'booking_change', total_cents, 'pending_approval' from booking_extensions where booking_id = test.id('booking:Q5-21');
-select test.q5_back('Q5-21') as q5_gift \gset
-rollback;
-select test.eq('the credit went to the gift card: nothing is held', :'q5_gift', '0:false');
 select app.request_extension(b.id, test.id('q5_admin'), b.return_at + interval '3 days') from bookings b where b.booking_number = 'Q5-21';
 select app.approve_extension(id, test.id('q5_admin')) from booking_extensions where booking_id = test.id('booking:Q5-21') and status = 'requested';
 select app.confirm_extension_payment(id, '{"processor": "airwallex", "payment_id": "pi_test_q521"}'::jsonb, total_cents, now(), test.id('q5_admin')) from booking_extensions where booking_id = test.id('booking:Q5-21') and status = 'approved';
 select test.eq('extended again: the days of the first extension do not come back beside the new ones', split_part(test.q5_back('Q5-21'), ':', 1), '0');
+-- a gift card paid for the first days: the credit of the extension stays with the extension's own payment, and the days come back whole
+select test.q5_long('Q5-22', date '2035-09-04' - app.today(), true);
+truncate q5_l; insert into q5_l select b.total_due_at_booking_cents, (select sum(total_cents) from booking_extensions e where e.booking_id = b.id and e.status = 'confirmed'), 0 from bookings b where booking_number = 'Q5-22';
+update payments set method = 'gift_card' where booking_id = test.id('booking:Q5-22') and purpose = 'booking_total' and id not in (select payment_id from booking_extensions where payment_id is not null);
+create temp table q5_22 as select app.booking_part_open(test.id('booking:Q5-22'), 'balance') as owes;
+select test.q5_edit('Q5-22', jsonb_build_object('return_at', (select pickup_at + interval '5 days' from bookings where booking_number = 'Q5-22')));
+select test.eq('a gift card paid the first days: one refund, on the extension''s payment', (select string_agg((r.payment_id = e.payment_id)::text, ',') from refunds r join booking_extensions e on e.booking_id = r.booking_id where r.booking_id = test.id('booking:Q5-22')), 'true');
+select test.q5_edit('Q5-22', jsonb_build_object('return_at', (select pickup_at + interval '14 days' from bookings where booking_number = 'Q5-22')));
+select test.eq('put back whole: nothing more owed, nothing refunded', test.q5_long_is('Q5-22'), (select own || '|' || owes || '|0|0|' || ext from q5_l, q5_22));
 -- the same with the refund paid: the money is gone, so the days are billed
 select test.q5_long('Q5-20', date '2035-07-04' - app.today(), false);
 truncate q5_l; insert into q5_l select b.total_due_at_booking_cents, (select sum(total_cents) from booking_extensions e where e.booking_id = b.id and e.status = 'confirmed'), 0 from bookings b where booking_number = 'Q5-20';

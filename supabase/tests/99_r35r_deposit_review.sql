@@ -298,6 +298,17 @@ select test.eq('e-Transfer: one for the rental does not hold the deposit', test.
 update etransfer_reports set covers = 'deposit' where report_number = 'ET-RR7';
 select test.eq('e-Transfer: one for the deposit, not confirmed, holds it', test.rr_et('RR-7'), 'The e-Transfer ET-RR7 of $1,000.00 that replaces the card hold is not confirmed yet: once the money is in the bank, an Admin releases the hold with that reason and then confirms it');
 select test.throws('e-Transfer: a release is not prepared before it', $$select app.deposit_release_ask_check(test.dgb('RR-7'), 100)$$, 'ET-RR7');
+-- the Admin releases the hold with the reason, then confirms: the e-Transfer is the deposit now
+begin;
+select test.rr_do('rr_admin', 'hold_action_begin', '{"booking": "RR-7", "action": "release", "override_reason": "The e-Transfer that replaces it is in the bank"}') is not null as begun;
+select app.hold_action_finish(test.id('rr_admin'), jsonb_build_object('deposit', d.id, 'ok', true, 'action', 'release')) from deposits d where d.booking_id = test.dgb('RR-7');
+select (app.etransfer_plan(id) ->> 'over_cents') = (amount_cents - app.deposit_for_method((select b from bookings b where b.id = booking_id), 'e_transfer'))::text
+    or (app.etransfer_plan(id) ->> 'over_cents') = '0' as rr_et_plan from etransfer_reports where report_number = 'ET-RR7' \gset
+select test.rr_do('rr_admin', 'etransfer_decide', '{"report": "ET-RR7", "decision": "confirm", "reference": "CARR7728TEST"}') ->> 'status' as rr_et_status \gset
+select d.method || '/' || d.paid_method || '/' || d.status || '/' || (app.deposit_guard_facts(d.booking_id) ->> 'available_cents') as rr_et_dep, test.rr_et('RR-7') as rr_et_left from deposits d where d.booking_id = test.dgb('RR-7') \gset
+rollback;
+select test.ok('e-Transfer: with the hold released its deposit is owed again', :'rr_et_plan'::boolean);
+select test.eq('e-Transfer: hold released with the reason, then confirmed: it is the deposit, and nothing waits', :'rr_et_status' || ':' || :'rr_et_dep' || ':' || :'rr_et_left', 'confirmed:offline/e_transfer/captured/100000:-');
 update etransfer_reports set status = 'declined', decided_at = now(), decided_by = test.id('rr_fin'), decline_reason = 'Test: not received' where report_number = 'ET-RR7';
 select test.eq('e-Transfer: decided, it no longer holds the deposit', test.rr_et('RR-7'), '-');
 -- a repeat renter: a text the site tied to their next booking, before that one starts, is still about this return
