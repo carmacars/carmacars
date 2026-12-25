@@ -314,3 +314,10 @@ test('REQ-1323: back in the app after 10 minutes the cars are read again, a port
   for (const k of [null, 'screen:/admin/fleet', 'book.wizard:x', 'book.quote:x', 'trips']) assert.ok(!publicRead(k), String(k));
   assert.deepEqual([tooOld(undefined, 9e6), tooOld(0, 9 * 60_000), tooOld(0, 11 * 60_000)], [false, false, true]);
 });
+test("REQ-1323: the app's own TextInput still knows which field is typed in (a chat did not open on an iPhone Duo without it)", async () => {
+  const { createRequire } = await import('node:module'); const need = createRequire(import.meta.url);
+  const State = { currentlyFocusedInput: () => null };
+  const at = need.resolve('react-native'); const kept = need.cache[at];
+  need.cache[at] = { id: at, filename: at, loaded: true, exports: { Text: () => null, TextInput: Object.assign(() => null, { State }) } } as never;
+  try { assert.equal(need('../rn.js').TextInput.State, State); } finally { if (kept) need.cache[at] = kept; else delete need.cache[at]; }
+});

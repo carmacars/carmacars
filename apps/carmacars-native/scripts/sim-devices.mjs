@@ -26,12 +26,13 @@ if (kind !== 'web') sim('privacy', udid, 'grant', 'location', 'ca.carmacars.app'
 
 // the app asks what to do next (src/ui/tour.ts); it is told to ask again every 20 s while the finger works, as a phone gives up
 // on an answer that takes a minute
-let waiting = null; let told = null; let holding;
+let waiting = null; let told = null; let holding; const wrong = [];
 const tour = createServer((req, res) => {
   let b = ''; req.on('data', (d) => { b += d; }); req.on('end', () => {
     res.setHeader('content-type', 'application/json'); waiting = res; clearTimeout(holding);
     holding = setTimeout(() => { if (waiting === res) { waiting = null; res.end('{"hold":true}'); } }, 20000);
-    if (told) { const t = told; told = null; t(JSON.parse(b || '{}')); }
+    const say1 = JSON.parse(b || '{}'); wrong.push(...(say1.wrong ?? []));
+    if (told) { const t = told; told = null; t(say1); }
   });
 }).listen(PORT);
 let app = null;
@@ -98,6 +99,7 @@ async function look(who, n, s, gestures) {
   if (gestures && s.row && kind !== 'duo') check(await hand.seen('msg-log'), `${who} ${s.path}: the open conversation is still open after the device was turned or opened`);
   check(await where() === at && !log.some((l) => l.t > t1 && /^sign-in/.test(l.ask)), `${who} ${s.path}: the same screen when it is back as before`);
   if (gestures) await hand.shot(`${out}/${name}-back.jpg`);
+  await where(); const was = [...new Set(wrong.splice(0))]; check(!was.length, `${who} ${s.path}: nothing went wrong in the app (${was.join(' | ')})`);
 }
 async function tapTabs(p) {
   for (const t of p.tabs) {
@@ -145,6 +147,14 @@ if (kind !== 'web') for (const [tag, ...set] of [['-text', 'content_size', 'acce
   for (const p of some) await tour1(p, tag, p.screens.slice(1, 6), Date.now() + 120000, true);
   sim('ui', udid, set[0], tag === '-dark' ? 'light' : 'large');
 }
+// a finger in the chat's box: the keyboard comes and the box stands on it (its code stopped on every phone, unseen, Dec 25)
+const chat = people.find((p) => p.who === 'renter');
+if (chat) try {
+  await begin(chat); await hand.poses[hand.first]();
+  if ((await tell({ path: 'app:/chat' })).note !== 'shown') throw new Error('not shown');
+  const { w, h } = await hand.size(); await hand.tap(Math.round((w - (hand.rail && w < 500 ? 84 : 0)) * 0.4), h - (hand.rail ? 48 : 62)); await sleep(2500);
+  await hand.shot(`${out}/typing.jpg`); await where(); check(!wrong.length, `typing in the chat: nothing went wrong in the app (${[...new Set(wrong)].join(' | ')})`);
+} catch (e) { crashes.push({ who: 'renter', path: '/chat, typing', kind: String(e.message) }); say(`CRASH typing ${e.message}`); }
 await hand.stop(); tour.close(); tour.closeAllConnections(); site.close(); site.closeAllConnections();
 // a question the kept answers do not hold: the picture may then show an empty part
 const unknown = [...new Set(log.filter((l) => l.status === 404).map((l) => l.ask.replace(/^\S* /, '')))];

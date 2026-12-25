@@ -9,7 +9,7 @@ import { color } from '@/theme';
 import { screenPlan } from '@/logic/bar-map';
 import { useBar, type Bar } from '@/ui/bar-items';
 import { forgetHead, headOf, setTone, useHead, type BarItem, type BarSearch, type Head } from '@/ui/head';
-import { useWindow } from '@/ui/layout';
+import { useRail, useWindow } from '@/ui/layout';
 import { BarTop } from '@/ui/bar-top';
 
 // REQ-1323 (Abbas, Dec 25: "Use apple design rules for the headers"): on an iPhone and an iPad every bar is the system's
@@ -82,7 +82,8 @@ const Page = ({ h, top, dark, children }: { h: Head; top: number; dark: boolean;
  *  behind a dark car photo the clock and the page's name were black on black (an owner's Cars, Dec 25). On the page's own
  *  colour it cannot be seen. */
 function Wash({ h, max }: { h: Head; max: number }) {
-  const small = useSafeAreaInsets().top + 54; const tint = h.bg;
+  // beside the iPhone Duo's strip nothing is kept free above the bar, and its bar stands 21 points lower than that says
+  const small = Math.max(useSafeAreaInsets().top + 54, useRail() ? 76 : 0); const tint = h.bg;
   const at = (bar: number) => ({ position: 'absolute', top: 0, left: 0, right: 0, height: Math.min(max || bar, bar) + 12, backgroundImage: `linear-gradient(to bottom, ${tint}f0 0%, ${tint}cc 70%, ${tint}00 100%)` } as const);
   // the search field stands in the bar only once the large title above it has gone: at rest that part would fade the title itself
   const come = h.y.interpolate({ inputRange: [44, 64], outputRange: [0, 1], extrapolate: 'clamp' });
