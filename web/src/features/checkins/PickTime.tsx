@@ -37,9 +37,9 @@ export function PickTime({ number, s }: { number: string; s: RenterState }) {
       {mode === 'office' ? (
         days.length === 0 ? <p className="muted" data-testid="checkin-no-slots">No office times are open right now. Choose By request and tell us what suits you.</p> : (
           <div className="stack ci-days" data-testid="checkin-slots">
-            {days.map(([d, list]) => (
+            {/* order: times to pick, by date */ days.map(([d, list]) => (
               <fieldset key={d} className="ci-day"><legend className="label">{dayWords(d)}</legend>
-                <div className="ci-slots">{list.map((x) => (
+                <div className="ci-slots">{/* order: times to pick, by date */ list.map((x) => (
                   <button key={x.at} type="button" className={`btn btn--sm ${pick === x.at ? 'btn--primary' : 'btn--ghost'}`} aria-pressed={pick === x.at} onClick={() => setPick(x.at)} data-testid="checkin-slot">{timeWords(x.at)}</button>))}
                 </div>
               </fieldset>))}

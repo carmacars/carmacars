@@ -20,6 +20,7 @@ test('a bug in the page is shown, not reloaded', () => {
 import { causeOf, dialable, readContact, rememberContact, noticeIfStale, retryDelayS, STALE_BUILD } from './recover.ts';
 test('r27b: the page says whose problem it is, retries with backoff and shows the contact', () => {
   assert.equal(causeOf({ message: 'Minified React error #441; visit https://react.dev/errors/441' }), 'server');
+  assert.equal(causeOf({ message: 'Minified React error #412; visit https://react.dev/errors/412' }), 'server', 'the answer was cut off (REQ-1302)');
   assert.equal(causeOf({ message: 'error code: 504' }), 'server');
   assert.equal(causeOf({ message: 'Failed to fetch' }), 'server');
   assert.equal(causeOf({ message: 'Failed to find Server Action "x". This request might be from an older or newer deployment.' }), 'stale');

@@ -18,6 +18,40 @@ export function claimStatusLine(st: string | null | undefined, at: string | null
 }
 export const stageLabel = (s: string) => STAGE_LABEL[s as Stage] ?? s.replace(/_/g, ' ');
 
+/** The tabs of one rental's page (REQ-1302). */
+export const RENTAL_TABS = ['rental', 'invoice', 'payment', 'notes'] as const;
+export type RentalTab = (typeof RENTAL_TABS)[number];
+/** What the page knows that decides the next step. */
+export interface StepFacts {
+  now: number; booking: string; return_at: string; claim_number: string | null; invoice_email: string | null; bounced: boolean;
+  invoice: { status: string; balance_cents: number; aging_days: number | null; negotiating: boolean } | null; cheque_mailed: boolean;
+}
+/** The one thing to do next on an insurance rental, and the tab it is on; null when nothing waits. The car still out after
+ *  the insurer's return comes first: nobody has agreed to pay those days. */
+export function nextStep(f: StepFacts): { text: string; tab: RentalTab; urgent: boolean } | null {
+  const i = f.invoice;
+  if (f.booking === 'cancelled') return null;
+  if (f.booking === 'on_rent' && Date.parse(f.return_at) < f.now) return { text: 'The return the insurer authorized has passed. Extend it with the adjuster, or record the check-out.', tab: 'rental', urgent: true };
+  if (i && ['paid', 'written_off'].includes(i.status)) return null;
+  if (i && ['sent', 'part_paid'].includes(i.status)) {
+    if (f.bounced) return { text: 'The last email to the adjuster bounced. Correct the address and send it again.', tab: 'invoice', urgent: true };
+    if (f.cheque_mailed) return { text: `The cheque is on its way: record it when it arrives. ${money(i.balance_cents)} owed.`, tab: 'payment', urgent: false };
+    if (i.negotiating) return { text: `Agree the amount with the adjuster. ${money(i.balance_cents)} owed.`, tab: 'payment', urgent: false };
+    if ((i.aging_days ?? 0) >= 30) return { text: `Call the adjuster: ${money(i.balance_cents)} owed for ${i.aging_days} days.`, tab: 'payment', urgent: true };
+    return null;
+  }
+  if (!f.claim_number) return { text: 'Add the claim number: the invoice needs it.', tab: 'rental', urgent: false };
+  if (!f.invoice_email) return { text: 'Add the adjuster\'s email: the invoice goes there.', tab: 'rental', urgent: false };
+  if (['returned', 'completed'].includes(f.booking)) return { text: 'The car is back. Check the invoice and send it.', tab: 'invoice', urgent: true };
+  return null;
+}
+/** A phone number as a link that dials it, the extension after a pause; null when it is not a full number. */
+export function dialHref(p: string | null | undefined): string | null {
+  const [n = '', ext = ''] = String(p ?? '').split(/\s*(?:x|ext\.?)\s*/i);
+  const d = n.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  return d.length === 10 ? `tel:+1${d}${/^\d+$/.test(ext) ? `,${ext}` : ''}` : null;
+}
+
 export interface Line { description: string; quantity?: number | null; rate_cents?: number | null; amount_cents: number; taxable?: boolean }
 export interface BillTo { name?: string | null; attention?: string | null; email?: string | null; address?: string | null }
 /** What one version of an invoice or estimate said, as sent (insurer_invoice_versions.snapshot). */
@@ -107,8 +141,11 @@ export function readDate(s: string, year = new Date().getFullYear()): string | u
   return undefined;
 }
 
-const cleanName = (s: string) => s.replace(/[<(].*$/, '').replace(/[,;:]+$/, '').replace(/\s+/g, ' ').trim();
+// a name on one line with an email or a phone ("Pat Example, pat@..., 905-555-0100 ext 22") is the name alone
+const cleanName = (s: string) => s.replace(/[<(].*$/, '').replace(/[\s,;:-]*\S+@.*$/, '').replace(/[\s,;:-]+\+?\d.*$/, '').replace(/[,;:]+$/, '').replace(/\s+/g, ' ').trim();
 const phoneOf = (s: string) => { const m = PHONE.exec(s); return m ? `${m[1]}${m[2]}${m[3]}` : undefined; };
+// an adjuster is reached through a switchboard: the extension stays with the number
+const withExt = (s: string) => { const p = phoneOf(s); const x = /(?:x|ext\.?)\s*(\d+)$/i.exec(PHONE.exec(s)?.[0] ?? ''); return p && x ? `${p} ext ${x[1]}` : p; };
 
 /** The rules: labelled lines ("Insured: ...", "Claim #: ...", "Adjuster: ..."), the adjuster's signature, the dates, the
  *  days and the daily rate authorized, and the insurer when one of `insurers` is named. Never guesses beyond that. */
@@ -121,7 +158,9 @@ export function parseClaimText(text: string, insurers: readonly string[] = [], y
   const claim = val(/\bclaim\s*(?:#|no\.?|number|num)?\s*[:#-]?\s*([A-Z0-9][A-Z0-9-]{3,})/i);
   if (claim && /\d/.test(claim)) out.claim_number = claim.toUpperCase();
   const renter = val(/^(?:insured|claimant|customer|renter|driver|client|insured name|claimant name)\s*(?:name)?\s*[:-]\s*(.+)$/i);
-  if (renter) out.renter_name = cleanName(renter);
+  // or inside a sentence: "a rental for our insured Dana Example"
+  const inline = /\b(?:our|your|the)\s+(?:insured|claimant|customer|client),?\s+((?:[A-Z][A-Za-z'-]+)(?:\s+[A-Z][A-Za-z'-]+){1,3})/.exec(text)?.[1];
+  if (renter ?? inline) out.renter_name = cleanName(renter ?? inline!);
   const renterLines = near(/\b(insured|claimant|customer|renter|client)\b/i);
   const rPhone = phoneOf(near(/\b(insured|claimant|customer|renter|client)\b.*(phone|cell|tel|mobile)|^(phone|cell|tel|mobile)\s*[:-]/i) || renterLines);
   if (rPhone) out.renter_phone = rPhone;
@@ -136,7 +175,7 @@ export function parseClaimText(text: string, insurers: readonly string[] = [], y
   const aEmail = EMAIL.exec(adjBlock)?.[0] ?? [...text.matchAll(new RegExp(EMAIL, 'g'))].map((m) => m[0]).find((e) => e.toLowerCase() !== out.renter_email);
   if (aEmail) out.adjuster_email = aEmail.toLowerCase();
   const aPhone = phoneOf(adjBlock);
-  if (aPhone && aPhone !== out.renter_phone) out.adjuster_phone = aPhone;
+  if (aPhone && aPhone !== out.renter_phone) out.adjuster_phone = withExt(adjBlock);
 
   const named = val(/^(?:insurer|insurance company|carrier|company)\s*[:-]\s*(.+)$/i);
   const low = text.toLowerCase();

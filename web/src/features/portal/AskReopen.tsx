@@ -3,6 +3,7 @@ import { useState, useTransition } from 'react';
 import { askReopenOffer } from '@/server/actions/reopen-ask';
 import { orLost } from '@/lib/client-error/network';
 import { ASK_REOPEN_DONE, askPickupError } from '@/features/offers/pickup-passed';
+import { instantOfTorontoInput } from '@/lib/dates';
 import { DateInput } from '@/components/DateInput';
 
 // "Ask to reopen this offer" (0569): one tap on an expired offer, with a new pickup time if wanted.
@@ -18,7 +19,7 @@ export function AskReopen({ number, needPickup = false }: { number: string; need
       const bad = askPickupError(pickup, Date.now(), needPickup);
       setErr(bad);
       if (bad) return;
-      const r = await orLost(askReopenOffer(number, pickup ? new Date(pickup).toISOString() : null));
+      const r = await orLost(askReopenOffer(number, instantOfTorontoInput(pickup)));
       if (r.ok) setDone(true); else setErr(r.message);
     }); }}>
       <div className="field"><label className="label" htmlFor={`ask-reopen-${number}`}>New pickup time{needPickup ? '' : ' (optional)'}</label>

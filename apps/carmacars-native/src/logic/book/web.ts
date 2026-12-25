@@ -28,3 +28,7 @@ export { formatAsTyped, GATE_WHY, gateNumber, PASS_DAYS, photoLocked, type GateK
 export { cleanCode } from '../../../../../web/src/features/auth/phone.ts';
 // REQ-1171: the insurance companies the request form suggests for an insurance replacement (the website's datalist)
 export { INSURANCE_COMPANIES } from '../../../../../web/src/features/insurers/companies.ts';
+// REQ-1306: the customer tablet: its words, its quiet time, and the In person page's next steps
+export { KIOSK } from '../../../../../web/src/features/kiosk/kiosk-copy.ts';
+export { quiet as kioskQuiet, type Screen as KioskScreenName } from '../../../../../web/src/features/kiosk/rules.ts';
+export { sentStep, startedHref, type InPersonBoard } from '../../../../../web/src/features/kiosk/board.ts';

@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { color, space, TOUCH, type } from '@/theme';
@@ -46,7 +47,7 @@ export const RenterNotes: ClientComp<Props> = ({ p: { renterId, initial, total, 
       <Button label={busy ? 'Saving' : 'Add note'} busy={busy} onPress={() => void add()} testID="renter-note-add" />
       {msg?.ok ? <Appear><Text accessibilityLiveRegion="polite" style={[type.small, { color: color.ok }]}>{msg.text}</Text></Appear> : null}
       {formOnly ? null : shown.length === 0 ? <Text style={type.small}>No notes yet.</Text> : (
-        <View accessibilityLabel="Notes, newest first">{shown.map((n) => (
+        <View accessibilityLabel="Notes, newest first">{newestFirst(shown, 'at').map((n) => (
           <Appear key={n.id}><View testID="renter-note" style={{ borderTopWidth: 1, borderColor: color.line, paddingVertical: space.sm }}>
             <Text style={[type.body, { color: color.ink }]}>{n.body}</Text>
             <Text style={type.small}>{dayClock(n.at)} · {n.author} ({ROLE_WORDS[n.role] ?? n.role}){n.booking_number ? ` · ${n.booking_number}` : ''}{n.from_call ? ' · during a call' : ''}</Text>

@@ -127,6 +127,11 @@ export const ADMIN_TOOLS: Tool[] = [
   // REQ-860 follow-up (6371): the two gaps that blocked closing out bookings
   write('correct_handover_time', 'Correct a recorded pickup or return time', 'An Admin corrects the recorded time of a pickup or a return (Admin > the booking > the time correction): which is out for the pickup (the car handed to the renter, check-in) or in for the return (check-out), at (not in the future), and the reason. Logged with the old and new time; a late-return fee follows the corrected return time.', ['booking', 'which', 'at', 'reason'],
     { ...booking, which: { type: 'string', enum: ['out', 'in'], description: 'out: the pickup time. in: the return time.' }, at: { type: 'string', format: 'date-time' }, reason: str('Why the time is corrected') }),
+  // REQ-1219 (7630)
+  write('correct_readings', 'Add or correct the odometer and fuel', 'Adds or corrects the odometer and the fuel of a pickup or return already recorded, also after the return: give only the readings that are proven (a dashboard photo, the car, the renter), never a guess. The return charges (km over the allowance, fuel) are worked out again and the hourly job bills them a day after the return; the preview shows them. Refused when the return is lower than the pickup, when the km are not possible for the days, or when those readings are already billed. A closed booking is not charged.', ['booking', 'reason'],
+    { ...booking, odometer_out_km: { type: 'integer', minimum: 0, description: 'Odometer at the pickup' }, odometer_in_km: { type: 'integer', minimum: 0, description: 'Odometer at the return' },
+      fuel_out_pct: { type: 'integer', minimum: 0, maximum: 100, description: 'Fuel or charge at the pickup, percent' }, fuel_in_pct: { type: 'integer', minimum: 0, maximum: 100, description: 'Fuel or charge at the return, percent' },
+      reason: str('Where the readings come from') }),
   write('create_claim', 'Open a claim on a booking', 'An Admin opens the incident and the damage claim on a booking, also a returned one: kind (damage_found_later by default, or damage_at_return, accident, theft, vandalism, breakdown, other), description, damage_cost_cents, and each damage payment already received in payments (amount_cents, received_on, method, reference, ledger_kind renter_at_cost by default). Refused when the booking already has an open claim.', ['booking', 'description', 'damage_cost_cents'],
     { ...booking, kind: str('damage_found_later, damage_at_return, accident, theft, vandalism, breakdown or other'), description: str('What happened'), damage_cost_cents: cents('The damage cost'), cost_note: str('A note on the cost'), occurred_at: { type: 'string', format: 'date-time' },
       payments: { type: 'array', items: { type: 'object', properties: { amount_cents: cents('The amount received'), received_on: { type: 'string', format: 'date' }, method: str('e-Transfer, cash, ...'), reference: str('A reference'), note: str('A note'), ledger_kind: str('renter_at_cost, renter_deductible, insurer_payment or renter_coverage_payment') } }, description: 'The damage payments received' } }),
@@ -175,6 +180,7 @@ export const ADMIN_TOOLS: Tool[] = [
     { ...booking, reason: str('renter_request, carmacars or another cancellation reason'), note: str('A note'), channel: str('email, phone, text') }, true),
   write('record_handover', 'Record a pickup or a return', 'Record a pickup or a return that happened (the Returned button and Record now): kind pickup or return, the time (not in the future), km and fuel if known. A pickup with the deposit not taken yet: deposit_pending true and deposit_pending_reason (the car goes with the deposit owed; the renter is asked for it each morning, an Admin To do after 48 hours).', ['booking', 'kind'],
     { ...booking, kind: { type: 'string', enum: ['pickup', 'return'] }, at: { type: 'string', format: 'date-time' }, odometer_km: { type: 'integer', minimum: 0 }, fuel_pct: { type: 'integer', minimum: 0, maximum: 100 }, reason: str('A note'),
+      odometer_confirmed: { type: 'boolean', description: 'A return only: true when a very high odometer was checked on the dash (else it is refused)' },
       deposit_pending: { type: 'boolean', description: 'A pickup only: true records it with the deposit still owed (needs deposit_pending_reason, else the reason)' },
       deposit_pending_reason: str('Why the car goes before the deposit is taken (5 characters or more)'),
       signature_override_reason: str('A pickup only, an Admin: why it is recorded without the renter\'s signature on the check-in report') }),
@@ -231,7 +237,7 @@ TOOLS.push(...ADMIN_TOOLS);
 
 // ---------------------------------------------------------------- release 35 (1156): the Admin's daily operations without a browser
 // Reads (admin:read): lists page with a cursor and hide test records; writes (admin:write) are previewed then confirmed like
-// the ones above. Money out (refunds, deposit releases, payouts, charges) is only prepared, as an Admin To do: never done here, but for payout_run_release_once (REQ-1284), which works once.
+// the ones above. Money out (refunds, deposit releases, payouts, charges) is only prepared, as an Admin To do: never done here, but for payout_run_release_once (REQ-1284), which works once, and issue_payout (REQ-1363), for a key an Admin allows to send payouts.
 const list = (name: string, title: string, description: string, extra: Record<string, unknown> = {}): Tool =>
   read(name, title, `${description} Newest first; pages with cursor (next_cursor), test records hidden unless include_test.`, { ...extra, ...PAGE });
 const date = (description: string) => ({ type: 'string', format: 'date', description });
@@ -245,7 +251,7 @@ export const OPS_TOOLS: Tool[] = [
   list('list_owner_statements', 'Owner statements', 'Owner statements with their period (cut off on the 7th), payout date, status, payout and whether it was paid.', { owner_id: id('One owner'), status: str('draft, approved, ...') }),
   read('get_owner_statement', 'Get an owner statement', 'One owner statement with its lines (a rental across the cutoff shows the days of this period).', { id: id('The statement') }, ['id']),
   list('list_owner_invoices', 'Owner invoices', 'Owner invoices: how each is paid (bank debit or deducted from payouts), deduct_from_payout_on, paid and balance.', { owner_id: id('One owner'), status: str('An invoice status'), unpaid: { type: 'boolean' } }),
-  list('list_payouts', 'Payouts', 'Payouts to owners, staff and partners, paid or not.', { payee_type: str('owner, staff, ...'), status: str('A payout status'), unpaid: { type: 'boolean' } }),
+  list('list_payouts', 'Payouts', 'Payouts to owners, staff and partners, paid or not. A failed one gives failure_reason and replaced_by: the payout that took its place (never send a replaced one again).', { payee_type: str('owner, staff, ...'), status: str('A payout status'), unpaid: { type: 'boolean' } }),
   list('list_commissions', 'Staff commissions', 'Staff commissions with their status and whether paid.', { staff_id: id('One person'), status: str('A commission status'), unpaid: { type: 'boolean' } }),
   list('list_insurer_invoices', 'Insurer invoices', 'Invoices to insurers with paid, balance and write-offs.', { status: str('An invoice status'), unpaid: { type: 'boolean' } }),
   list('list_tolls', 'Tolls and tickets', 'Tolls and parking or traffic tickets, matched to a booking or not.', { status: str('A status'), unmatched: { type: 'boolean' }, query: str('A notice number or plate') }),
@@ -809,6 +815,38 @@ export const VENDOR_TOOLS: Tool[] = [
 ];
 TOOLS.push(...VENDOR_TOOLS);
 
+// REQ-1340 (7555): Admin > Money > Company > Supplier quotes. A thread that reads supplier chats or emails adds what it read here;
+// every price it adds is unverified until an Admin confirms it on the page (no tool confirms).
+const payAnswer = (what: string) => ({ type: 'string', enum: ['yes', 'no', 'no_answer', 'not_asked'], description: `${what}: the supplier's own answer. no_answer: asked, no reply yet` });
+const PLATFORM = { type: 'string', enum: ['alibaba', 'made_in_china', 'direct', 'other'], description: 'Where the supplier is' };
+const payFields = { alipay: payAnswer('Takes Alipay'), credit_card: payAnswer('Takes a credit card'), other_payment: str('Other payment methods, for example T/T') };
+export const SUPPLIER_QUOTE_TOOLS: Tool[] = [
+  read('list_supplier_quotes', 'Supplier quotes', 'Every product with its supplier quotes side by side, as Admin > Supplier quotes shows them. items: title, requested (we asked for it, or a supplier offered it), needs_quote (we asked for it and have no price yet: chase these first), quotes (supplier, platform, unit_price in the currency quoted, price_terms, moq, shipping, lead_time, samples, link, verified, best: the lowest confirmed EXW price in its currency, leaving out a quote whose MOQ is above the quantity we want (an MOQ or a quantity nobody gave leaves nothing out: say so); gaps: each missing field as "not asked" or "no answer"). suppliers: contacts, alipay and credit_card answers, next_action. Read only.'),
+  read('list_supplier_quote_emails', 'Emailed quotes', 'Emails on file from the last 90 days that read like a supplier\'s quote and belong to no customer, with how many quotes each already gave. With id: that email\'s text. Attachments are not on file. Read only.', { id: id('One email, to read its text') }),
+  write('save_sourcing_item', 'Add or change a product to source', 'Add a product to compare quotes for, or change one (id, or the same title). requested true: we asked for it, so it shows as a gap until it has a price. closed true: bought or dropped, no longer a gap.', [],
+    { id: id('The product, to change it'), title: str('The product\'s name'), requested: { type: 'boolean', description: 'We asked for it' }, spec: str('What it must be: size, material, print'), quantity: { type: 'integer', minimum: 1, description: 'How many we want' }, closed: { type: 'boolean', description: 'Bought or dropped' } }),
+  write('save_supplier', 'Add or change a supplier', 'Add a supplier, or change one (id, or the same name and platform). Record alipay and credit_card only as the supplier answered.', [],
+    { id: id('The supplier, to change it'), name: str('The supplier\'s name'), platform: PLATFORM, url: str('Its page (https)'), contact_name: str('The person there'), contact_email: str('Their email'), contact_phone: str('Their phone'), ...payFields,
+      next_action: str('What we do next with this supplier'), next_action_on: date('When'), notes: str('Notes') }),
+  write('save_supplier_quote', 'Add or change a supplier quote', 'Add one supplier\'s price for one product, exactly as quoted: never convert a currency and never fill in what the supplier did not say. Name the product (item_id, or item: a new name becomes a product nobody asked for unless requested is true) and the supplier (supplier_id, or supplier with platform; new names are added). One quote for each quantity price. List in asked the empty fields we asked about, so they show "no answer" instead of "not asked"; a supplier asked with no price yet is a quote with asked: ["unit_price"]. It stays unverified until an Admin confirms it on the page; changing a price, currency, terms or MOQ takes a confirmation away.', [],
+    { id: id('The quote, to change it'), item_id: id('The product'), item: str('Or the product\'s name'), requested: { type: 'boolean', description: 'For a new product: we asked for it' }, supplier_id: id('The supplier'), supplier: str('Or the supplier\'s name'), platform: PLATFORM,
+      unit_price: { type: 'number', exclusiveMinimum: 0, description: 'The price of one unit, as quoted (up to 4 decimals)' }, currency: str('The currency quoted, three letters (USD, CNY, CAD)'),
+      price_terms: { type: 'string', enum: ['exw', 'fob', 'cif', 'ddp', 'other'], description: 'Only exw prices are compared with each other' }, moq: { type: 'integer', minimum: 1, description: 'The smallest order at this price' },
+      shipping: str('The shipping cost and method, in their words'), lead_time: str('For example 15 to 20 days'), samples: str('What they say about samples'), link: str('The chat or product page (https)'), quoted_on: date('When they quoted'),
+      asked: { type: 'array', items: { type: 'string', enum: ['unit_price', 'price_terms', 'moq', 'shipping', 'lead_time', 'samples'] }, description: 'Empty fields we asked about' }, ...payFields,
+      inbound_email_id: id('The email it came from (list_supplier_quote_emails)'), source_text: str('The supplier\'s message, so a person can check the price'), notes: str('Notes') })
+];
+TOOLS.push(...SUPPLIER_QUOTE_TOOLS);
+
+// REQ-1348 (7553): a wrong field job put right from the connector, by the rules of the Field jobs screen
+export const FIELD_JOB_TOOLS: Tool[] = [
+  write('cancel_field_job', 'Cancel a field job', 'Cancel a field job (id from list_field_jobs) with the reason. The preview names the job, its booking, its time, who holds it now and who is told. Whoever holds it gets the message that it is cancelled. The booking does not change. A job that is done, already cancelled or started is refused.', ['id', 'reason'],
+    { id: id('The job (list_field_jobs)'), reason: str('Why it is cancelled') }),
+  write('unassign_field_job', 'Take a field job off a person', 'Take a field job (id from list_field_jobs) off the person who holds it: the job stays, with nobody on it (assign_field_job gives it to someone). The preview names the job, its booking, its time, who holds it now and who is told. They are told only with tell: true. A job that nobody holds, or that is done, cancelled or started, is refused.', ['id'],
+    { id: id('The job (list_field_jobs)'), reason: str('Why'), tell: { type: 'boolean', description: 'Send them the message that the job was taken off them (default false, as on the Field jobs screen)' } })
+];
+TOOLS.push(...FIELD_JOB_TOOLS);
+
 // REQ-1040 (6560), REQ-1219 (7296): a notice with grounds is disputed first; one without is paid (Admin To do) and charged at once.
 // list_tolls rows carry dispute_stage and flow (the steps, the next step and every direct link); this writes the stages, as the notice page does.
 export const TICKET_TOOLS: Tool[] = [
@@ -854,3 +892,11 @@ export const PAYOUT_RELEASE_TOOLS: Tool[] = [
     ['total_cents', 'approval'], { total_cents: cents('The total the owner approved, in cents'), approval: str('Who approved it, when and where') }, true)
 ];
 TOOLS.push(...PAYOUT_RELEASE_TOOLS);
+
+// REQ-1363 (7581): one payout approved through a key an Admin allows to send payouts. It is the site's own Approve (the Sunday call
+// rule too, unless program_settings.api_payout_window is any_day); the payouts job sends it. The database refuses every other key, an agent's always.
+export const PAYOUT_ISSUE_TOOLS: Tool[] = [
+  write('issue_payout', 'Issue one payout', 'Approve one payout waiting on Owner money > Payouts, as its Approve button does; the site then sends it to the payee\'s bank account on file by itself (an owner\'s or a partner\'s must be verified; a staff member\'s is paid as entered, and the preview says bank_verified true or false). Only with a key an Admin allowed to send payouts (Settings > API access). Refused: outside the Admin call window (unless Settings > Program allows any day), a statement that is not approved or that a brought forward line already pays, a payee with no bank account that can be paid or something still to do, a payee other than its statement names, an amount that is not the payout\'s, a payout already approved, sent, paid, failed or replaced by another, a run on hold, and over the daily limit of all the person\'s keys together. The preview names the payee, the amount and the end of the account. It cannot be called back.',
+    ['payout_id', 'amount_cents', 'reason'], { payout_id: id('The payout (list_payouts)'), amount_cents: cents('The exact amount of the payout'), reason: str('Why it goes now (5 to 500 characters)') }, true)
+];
+TOOLS.push(...PAYOUT_ISSUE_TOOLS);

@@ -5,7 +5,10 @@
 .ins-late { color: var(--accent-text); font-weight: 600; }
 .ins-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--s-3); }
 .ins-grid--wide { grid-column: 1 / -1; }
-.ins-field { display: grid; gap: 4px; min-width: 0; }
+.ins-field { display: grid; gap: 4px; min-width: 0; align-content: start; }
+/* REQ-1302: one part of the rental's page (its tab); the others stay on the page, hidden, so nothing typed is lost */
+.ins-part { display: grid; gap: var(--s-4); min-width: 0; }
+.ins-part[hidden] { display: none; }
 .ins-field > span { font-size: var(--fs-xs); font-weight: 600; }
 .ins-field .input, .ins-field textarea, .ins-field select { width: 100%; min-width: 0; }
 .ins-req { color: var(--accent-text); }

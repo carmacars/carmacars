@@ -11,10 +11,14 @@ const MINE = process.env.NEXT_PUBLIC_BUILD ?? '';
  *  next tapped link opens as a full page load of the new build, so no button is ever dead. A bar with Refresh shows in the
  *  portals, where a page stays open all day, and on any page once something on it needed the new version. */
 export function NewVersion() {
-  const portal = portalOf(usePathname());
+  const path = usePathname() ?? '';
+  const portal = portalOf(path);
   const [stale, setStale] = useState(false);
+  // REQ-1306: the customer tablet takes a new build on its welcome screen (features/kiosk/KioskFlow.tsx), never mid-form
+  const off = path.startsWith('/kiosk');
   const [failed, setFailed] = useState(false);
   useEffect(() => {
+    if (off) return;
     let gone = false;
     const check = async () => {
       if (gone || !MINE) return;
@@ -28,7 +32,7 @@ export function NewVersion() {
     window.addEventListener('focus', seen);
     window.addEventListener(STALE_EVENT, broke);
     return () => { gone = true; window.clearInterval(t); document.removeEventListener('visibilitychange', seen); window.removeEventListener('focus', seen); window.removeEventListener(STALE_EVENT, broke); };
-  }, []);
+  }, [off]);
   useEffect(() => {
     if (!stale) return;
     // every link of this page now opens as a full page load of the new build

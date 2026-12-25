@@ -15,7 +15,7 @@ export function PayPlanCard({ booking, pay, refresh, admin = false, bare = false
   return (
     <Section bare={bare} title="Payment plan" testId="pay-plan" aside={<span className="small">{planWords(pay)}{pay.set ? '' : ' (automatic)'}{pay.fixed_cents ? `, ${$(pay.fixed_cents)} a payment` : ''}</span>}>
       {rows.length > 1 && (
-        <ol className="adm-list" data-testid="pay-plan-rows">{rows.map((r) => {
+        <ol className="adm-list" data-testid="pay-plan-rows">{/* order: a payment plan by due date */ rows.map((r) => {
           const paid = pay.paid_cents >= r.through_cents;
           const late = !paid && r.seq <= lateTo;
           return (

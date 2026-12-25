@@ -81,8 +81,8 @@ export async function ownerBookings(u: SessionUser, from?: string, to?: string):
   return ((await rpc('owner_portal_bookings', { p_by: u.id, p_from: from, p_to: to }, SR)) ?? []) as unknown as OwnerBooking[];
 }
 /** The Rental history (2830): one page of every rental on the owner's cars that they may see, with the totals. */
-export async function ownerRentalHistory(u: SessionUser, q: HistoryQuery): Promise<RentalHistory | null> {
-  return ((await rpc('owner_portal_rental_history', { p_by: u.id, p_car: q.car ?? undefined, p_newest: q.newest, p_offset: historyOffset(q), p_limit: HISTORY_PAGE }, SR)) ?? null) as unknown as RentalHistory | null;
+export async function ownerRentalHistory(u: SessionUser, q: HistoryQuery, newest: boolean): Promise<RentalHistory | null> {
+  return ((await rpc('owner_portal_rental_history', { p_by: u.id, p_car: q.car ?? undefined, p_newest: newest, p_offset: historyOffset(q), p_limit: HISTORY_PAGE }, SR)) ?? null) as unknown as RentalHistory | null;
 }
 export async function ownerDocuments(u: SessionUser): Promise<OwnerDoc[]> {
   return ((await rpc('owner_portal_documents', { p_by: u.id }, SR)) ?? []) as unknown as OwnerDoc[];

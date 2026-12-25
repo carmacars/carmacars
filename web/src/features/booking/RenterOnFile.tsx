@@ -24,7 +24,7 @@ export function RenterOnFile({ renterId, returnIso, onDrivers, base, testId = 'r
   if (!p.licence && !p.address && !p.drivers.length && !open.length) return null;
   return (
     <div className="small stack" data-testid={testId} style={{ gap: 'var(--s-1)' }}>
-      {base && open.map((o) => <span key={o.booking_number} className="alert alert--warn" data-testid={`${testId}-request`}>
+      {base && /* order: the request already open */ open.map((o) => <span key={o.booking_number} className="alert alert--warn" data-testid={`${testId}-request`}>
         <span>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {when(o.return_at)}. <Link prefetch={false} className="link" href={`${base}/bookings/${o.booking_number}?tab=review`}>Turn that request into the offer</Link> instead of making a second one.</span></span>)}
       {p.licence && <span>Licence on file: {licenceWords(p.licence, true)}</span>}
       {p.address && <span>Home address: {addressWords(p.address)}</span>}

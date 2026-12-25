@@ -21,7 +21,7 @@ export function RecruitCampaigns({ email, text, rows }: { email: CampaignPreview
           { name: 'subject', label: 'Subject (email)', type: 'text', wide: true },
           { name: 'body', label: 'Message: name CarmaCars; the unsubscribe and STOP are added', type: 'textarea', required: true, wide: true }]}
         done="Sent where the consent log allows. The counts are below." /></div>
-      <Table<CampaignRow & Record<string, unknown>> rows={rows as Array<CampaignRow & Record<string, unknown>>} rowKey={(r) => r.id} testId="rc-campaign-log"
+      <Table<CampaignRow & Record<string, unknown>> list="recruit-campaigns" rows={rows as Array<CampaignRow & Record<string, unknown>>} rowKey={(r) => r.id} testId="rc-campaign-log"
         empty="No campaign sent yet."
         cols={[{ key: 'created_at', label: 'Sent', render: (r) => d(r.created_at) }, { key: 'channel', label: 'By', render: (r) => (r.channel === 'email' ? 'Email' : 'Text') },
           { key: 'subject', label: 'Message', className: 'wrap', render: (r) => r.subject ?? r.body.slice(0, 80) },

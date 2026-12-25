@@ -3,7 +3,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Card as Box, Small } from '@/ui/kit';
 import type { ClientComp } from '../types';
-import { cardSteps, cardTitle, clockText, nextStep, type Card } from './model';
+import { cardSteps, cardTitle, clockText, lateDay, nextStep, officeNote, type Card } from './model';
 import { Done, FdIcon, Plate } from './parts';
 import { StartButton } from './StartChecklist';
 import { AddonTicks, CarUpdate, CleanCheck, PhotoStart, PrepItems } from './Steps';
@@ -43,6 +43,7 @@ export const WorkCard: ClientComp<{ c: Card; now: number }> = ({ p: { c, now }, 
         {c.vehicle.plate ? <Plate plate={c.vehicle.plate} /> : null}
         {c.booking ? <Small style={{ flexShrink: 1 }}>{[c.booking.renter, c.booking.number].filter(Boolean).join(', ')}</Small> : null}
       </View>
+      {lateDay(c, now) ? <Text testID="card-late" style={[type.body, { color: color.red, fontFamily: font.semi }]}>{lateDay(c, now)}</Text> : null}
       {c.place ? <View style={s.line}><FdIcon name="pin" size={18} tint={color.muted} /><Text style={[type.body, { flex: 1 }]}>{c.place}</Text></View> : null}
       {c.type === 'service' && c.why ? <Text style={[type.body, { color: color.ink, marginBottom: space.xs }]}>{c.why}</Text> : null}
       {c.type === 'service' && c.update ? <Small>Last update: {c.update.status.replace(/_/g, ' ')}{c.update.note ? `, ${c.update.note}` : ''}{c.update.by ? ` (${c.update.by})` : ''}</Small> : null}
@@ -55,7 +56,7 @@ export const WorkCard: ClientComp<{ c: Card; now: number }> = ({ p: { c, now }, 
               <Text style={[type.body, { flex: 1 }, x.done && { color: color.muted }]}>{x.label}</Text>
             </View>))}
         </View>) : null}
-      {c.instructions ? <Text style={[type.small, { marginBottom: space.sm }]}><Text style={{ fontFamily: font.semi }}>From the office:</Text> {c.instructions}</Text> : null}
+      {officeNote(c.instructions) ? <Text style={[type.small, { marginBottom: space.sm }]}><Text style={{ fontFamily: font.semi }}>From the office:</Text> {officeNote(c.instructions)}</Text> : null}
       {primary()}
       {open && step.what === 'clean' ? <CleanCheck c={c} ctx={ctx} onDone={() => setOpen(false)} /> : null}
       {open && step.what === 'addons' ? <AddonTicks addons={c.addons ?? []} ctx={ctx} /> : null}

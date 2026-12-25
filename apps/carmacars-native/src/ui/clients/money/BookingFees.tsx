@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { color, font, space, type } from '@/theme';
@@ -99,7 +100,7 @@ function FeesCard({ x, withBalance, ctx }: { x: Fees; withBalance: boolean; ctx:
       <View testID="bf-msg"><Msg msg={msg} /></View>
       {withBalance && x.parts ? <BalanceActions ctx={ctx} booking={x.booking_number} open={x.parts.balance} rental={x.parts.rental} fees={x.parts.fees} card={x.card} reach={x.renter_reach} why={why} /> : null}
       {x.history.length > 0 ? <More label={`Changes to the fees (${x.history.length})`} testID="bf-history">
-        <Lines items={x.history.map((h) => `${when(h.at)}: ${h.label} ${fmt(h.before_cents)} to ${fmt(h.after_cents)}${h.by ? `, by ${h.by}` : ''}${h.reason ? ` (${h.reason})` : ''}, booking ${h.status.replace(/_/g, ' ')}`)} />
+        <Lines items={newestFirst(x.history, 'at').map((h) => `${when(h.at)}: ${h.label} ${fmt(h.before_cents)} to ${fmt(h.after_cents)}${h.by ? `, by ${h.by}` : ''}${h.reason ? ` (${h.reason})` : ''}, booking ${h.status.replace(/_/g, ' ')}`)} />
       </More> : null}
     </Panel>
   );

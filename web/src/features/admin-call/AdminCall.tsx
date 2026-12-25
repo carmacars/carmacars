@@ -46,7 +46,7 @@ export async function AdminCallDeck({ userId, week }: { userId: string; week?: s
             { name: 'minutes', label: 'Length (minutes)', type: 'number', min: 15, max: 240, value: v.minutes }]} />
       </div>
       <p className="small muted">Each Admin gets the weekly calendar invite by email, and an update when the day or time changes. Also in Settings, Program settings (Admin call).</p>
-      {v.weeks.length > 1 && <p className="small">Other weeks: {v.weeks.map((w) => <Link key={w} prefetch={false} className="link" href={`/admin/admin-call?week=${w}`}> {day(w)}</Link>)}</p>}
+      {v.weeks.length > 1 && <p className="small">Other weeks: {/* order: a rota by week */ v.weeks.map((w) => <Link key={w} prefetch={false} className="link" href={`/admin/admin-call?week=${w}`}> {day(w)}</Link>)}</p>}
     </Card>
     {!d ? <p className="small muted" data-testid="ac-empty">The first deck builds itself the day before the call. Build it now to see this week&apos;s.</p> : <>
       <p className="small muted" data-testid="ac-built">The call of {when(d.call_at)}. Built {when(d.built_at)}. {dec.total ? `${dec.open} of ${dec.total} decisions still open.` : 'No decision waiting.'}</p>

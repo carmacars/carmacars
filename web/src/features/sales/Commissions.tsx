@@ -100,7 +100,7 @@ export function Commissions({ c, own, compact, rowAction }: { c: StaffCommission
         { k: 'Reversed', v: $(tot.reversed), warn: tot.reversed > 0 },
         { k: 'Not earned yet', v: $(tot.not_earned), sub: 'rentals ahead or not paid in full' }
       ]} /></More></div>
-      <Table<CommissionRow & Record<string, unknown>> testId="commission-rows" caption="Commissions" rows={c.rows as Array<CommissionRow & Record<string, unknown>>} rowKey={(r) => r.id}
+      <Table<CommissionRow & Record<string, unknown>> list="my-commissions" testId="commission-rows" caption="Commissions" rows={c.rows as Array<CommissionRow & Record<string, unknown>>} rowKey={(r) => r.id}
         empty={own ? 'No commissions yet. Mark a rental "I sourced this client" when you found the renter.' : 'No commissions yet.'} cols={[
           { key: 'booking_number', label: 'Booking', className: 'wrap', render: (r) => <>{r.booking_number}{r.what ? <span className="adm-sub">{r.what}</span> : null}</> },
           { key: 'month_label', label: 'Month' },

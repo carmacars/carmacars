@@ -212,37 +212,7 @@ export const whenToronto = (iso: string): string => new Intl.DateTimeFormat('en-
 export const itemOwner = (key: string): number => (/^s[1-9]_/.test(key) ? Number(key[1]) : 0);
 export const fieldLabel = (k: string): string => { const s = k.replace(/^s[1-9]_/, '').replace(/_/g, ' ').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 export interface CompanyDocAdmin { id: string; name: string; email: string }
-export type BoxKind = 'signature' | 'initials' | 'name' | 'date';
-export interface Box { kind: BoxKind; page: number; x: number; y: number; w: number; h: number; signer: number }
-const CODE: Record<BoxKind, string> = { signature: 's', initials: 'i', name: 'n', date: 'd' };
-const KIND = Object.fromEntries(Object.entries(CODE).map(([k, c]) => [c, k as BoxKind])) as Record<string, BoxKind>;
-export const BOX_LABEL: Record<BoxKind, string> = { signature: 'Signature', initials: 'Initials', name: 'Printed name', date: 'Date' };
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-const r3 = (n: number) => Math.round(n * 1000) / 1000;
-export function fitBox(b: Box): Box {
-  const w = clamp(b.w, 0.04, 1), h = clamp(b.h, 0.012, 1);
-  return { kind: b.kind, page: Math.max(1, Math.floor(b.page)), w: r3(w), h: r3(h), x: r3(clamp(b.x, 0, 1 - w)), y: r3(clamp(b.y, 0, 1 - h)), signer: Math.max(0, Math.floor(b.signer)) };
-}
-export const serializeLayout = (boxes: Box[]): string => boxes.map((b) => { const f = fitBox(b); return `${CODE[f.kind]},${f.page},${f.x},${f.y},${f.w},${f.h},${f.signer}`; }).join(';');
-export function parseLayout(s: string | null | undefined): Box[] {
-  const out: Box[] = [];
-  for (const part of (s ?? '').split(';')) {
-    const p = part.trim().split(',');
-    if (p.length !== 7 || !KIND[p[0]!]) continue;
-    const n = p.slice(1).map(Number);
-    if (n.some((x) => !Number.isFinite(x)) || n[0]! < 1 || n[5]! < 0) continue;
-    out.push(fitBox({ kind: KIND[p[0]!]!, page: n[0]!, x: n[1]!, y: n[2]!, w: n[3]!, h: n[4]!, signer: n[5]! }));
-  }
-  return out;
-}
-export function layoutProblems(boxes: Box[], signers: number): string[] {
-  const p: string[] = [];
-  if (boxes.length > 60) p.push(`At most 60 boxes: remove ${boxes.length - 60}.`);
-  else if (serializeLayout(boxes).length > 2000) p.push('Too many boxes to keep: remove some.');
-  for (let i = 0; i < signers; i++) if (!boxes.some((b) => b.signer === i && b.kind === 'signature')) p.push(`Signer ${i + 1} has no signature box.`);
-  if (boxes.some((b) => b.signer >= signers)) p.push('A box belongs to a signer who is not on the list.');
-  return p;
-}
+export { BOX_LABEL, boxName, fitBox, layoutProblems, parseLayout, remapSigners, serializeLayout, type Box, type BoxKind } from '../../../../../../web/src/features/company-documents/pdf-layout.ts';
 
 // ---- partner agreements
 export type FieldKind = 'signature' | 'initials' | 'date' | 'name' | 'text';

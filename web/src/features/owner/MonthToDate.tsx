@@ -36,17 +36,17 @@ export function MonthToDate({ m }: { m: OwnerMonthToDate | null }) {
         </dl>
       ) : <p className="small">{m.unavailable ? MTD.unavailable : MTD.nothing}</p>}
       {(m.held_back ?? 0) > 0 && <p className="small muted" data-testid="owner-mtd-held">{MTD.heldBack(m.held_back ?? 0)}</p>}
-      {(m.vehicles ?? []).filter((v) => v.lines.length).map((v) => (
+      {/* order: the owner's cars */ (m.vehicles ?? []).filter((v) => v.lines.length).map((v) => (
         <div key={v.vehicle_id} className="ow-mtd__car">
           <h3 className="pt-kicker">{v.name}{v.plate ? ` · ${v.plate}` : ''}</h3>
-          <ul className="ow-rows">{v.lines.map((l, i) => (
+          <ul className="ow-rows">{/* order: the lines of one statement */ v.lines.map((l, i) => (
             <li key={i}><span>{LINE[l.line_type] ?? l.line_type.replace(/_/g, ' ')}{l.booking_number ? ` · ${l.booking_number}` : ''}{l.starts_on ? ` · ${day(l.starts_on)} to ${day(l.ends_on)}` : ''}</span>
               <span className="ow-amount">{c(l.amount_cents)}</span></li>))}</ul>
         </div>))}
       {m.in_progress.length > 0 && (
         <div className="ow-mtd__live" data-testid="owner-mtd-live">
           <h3 className="pt-kicker">{MTD.underWay}</h3>
-          <ul className="ow-rows">{m.in_progress.map((b, i) => (
+          <ul className="ow-rows">{/* order: the trip due back first */ m.in_progress.map((b, i) => (
             <li key={b.booking_number ?? `u${i}`}><span>{b.vehicle_name}{b.booking_number ? ` · ${b.booking_number}` : ''}</span><span className="ow-meta"><span>{day(b.pickup_at)} to {day(b.return_at)}</span>
               <span>{b.status === 'unavailable' ? MTD.unavailableBooking : b.status === 'on_rent' ? MTD.onRent : MTD.booked}</span></span></li>))}</ul>
           <p className="small muted">{MTD.joins}</p>

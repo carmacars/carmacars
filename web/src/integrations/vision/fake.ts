@@ -19,6 +19,9 @@ export function fakeVision(): VisionModel {
       // an ownership permit (0290): a synthetic car, its VIN with a valid check digit; no real plate or permit
       if (req.purpose === 'permit_read') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: {
         plate: 'ZZZZ 123', vin: '3FAKEPRM5RT000042', year: 2024, make: 'TOYOT', model: 'CRL', body: '4DR', colour: 'GRY', permit_number: 'X0000001', sticker_expiry: '271130', confidence: 86 } };
+      // REQ-1340: a supplier's quote (asked under receipt_read): a made-up lamp price
+      if (req.purpose === 'receipt_read' && req.prompt.includes('"unit_prices"')) return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: {
+        supplier: 'Example Lamp Co., Ltd', date: '2026-12-10', currency: 'USD', unit_prices: [2.4], terms: 'EXW', moq: 200, shipping: null, lead_time: '15 to 20 days', samples: null, alipay: true, credit_card: null, other_payment: 'T/T' } };
       // a receipt (5143): an oil change on the synthetic car's plate, dated today; amounts that add up
       if (req.purpose === 'receipt_read') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: {
         vendor: 'Example Quick Lube', date: new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date()), subtotal: 85, tax: 11.05, total: 96.05,

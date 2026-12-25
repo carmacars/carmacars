@@ -24,7 +24,7 @@ import { MOTION_PAUSE_SCRIPT } from '@/portable/motion/runtime';
 import { CHUNK_GUARD_SCRIPT } from '@/lib/chunk-guard';
 import { OLD_BROWSER_SCRIPT } from '@/lib/old-browsers';
 import { NewVersion } from '@/components/NewVersion';
-import { DOM_GUARD_SCRIPT } from '@/lib/client-error/dom-guard';
+import { DOM_GUARD_SCRIPT, HYDRATION_WATCH_SCRIPT } from '@/lib/client-error/dom-guard';
 import { SOURCE_SCRIPT } from '@/lib/track/source';
 import { ViewAsBanner } from '@/features/access/ViewAsBanner';
 import { SiteAssist } from '@/features/live/SiteAssist';
@@ -102,7 +102,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head><script id="old-browsers" dangerouslySetInnerHTML={{ __html: OLD_BROWSER_SCRIPT }} />
         <script id="chunk-guard" dangerouslySetInnerHTML={{ __html: CHUNK_GUARD_SCRIPT }} />
         {/* r47: a page the browser translated never crashes on React's next change (src/lib/client-error/dom-guard.ts) */}
-        <script id="dom-guard" dangerouslySetInnerHTML={{ __html: DOM_GUARD_SCRIPT }} />
+        <script id="dom-guard" dangerouslySetInnerHTML={{ __html: DOM_GUARD_SCRIPT + HYDRATION_WATCH_SCRIPT }} />
         {/* r48 AN: the pause control's remembered choice (WCAG 2.2.2) before the first paint (src/portable/motion) */}
         <script id="motion-pause" dangerouslySetInnerHTML={{ __html: MOTION_PAUSE_SCRIPT }} />
         {/* r48 (3230): the first visit's referring site, landing page and campaign, kept in a first-party cookie for the lead and request forms (src/lib/track/source.ts) */}

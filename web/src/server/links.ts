@@ -33,6 +33,13 @@ export async function signTokenUntil(purpose: string, payload: Record<string, un
 }
 
 export async function readToken<T extends Record<string, unknown>>(purpose: string, token: string | null | undefined): Promise<T | null> {
+  const p = await signedPayload<T>(purpose, token);
+  return p && p.exp >= Math.floor(Date.now() / 1000) ? p : null;
+}
+
+/** What one of our own links held, past its time or not (null for a forged one). Only to word the page of an expired
+ *  link for its reader: it opens nothing. */
+export async function signedPayload<T extends Record<string, unknown>>(purpose: string, token: string | null | undefined): Promise<(T & { exp: number }) | null> {
   if (!token || !/^[\w-]+\.[\w-]+$/.test(token)) return null;
   const [body, sig] = token.split('.') as [string, string];
   const want = await mac(body);
@@ -42,8 +49,7 @@ export async function readToken<T extends Record<string, unknown>>(purpose: stri
   if (d !== 0) return null;
   try {
     const p = JSON.parse(new TextDecoder().decode(unb64url(body))) as T & { p: string; exp: number };
-    if (p.p !== purpose || typeof p.exp !== 'number' || p.exp < Math.floor(Date.now() / 1000)) return null;
-    return p;
+    return p.p === purpose && typeof p.exp === 'number' ? p : null;
   } catch {
     return null;
   }

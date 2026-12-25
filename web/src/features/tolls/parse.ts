@@ -513,7 +513,9 @@ export function csvLines(rows: string[][], map: Record<string, string>, o: { kin
     const charges = (v.amount ?? []).map(money).filter((x): x is number => x != null);
     const fees = (v.fees ?? []).map(money).filter((x): x is number => x != null);
     const total = (v.total ?? []).map(money).filter((x): x is number => x != null);
-    if (!date || (!charges.length && !fees.length && !total.length)) continue;
+    if (!charges.length && !fees.length && !total.length) continue;
+    // REQ-1298: a charge on a plate whose date does not read is said, not lost (a totals row has no plate)
+    if (!date) { if (one('plate')) problems.push(`No date could be read, left out: ${r.join(', ').slice(0, 160)}`); continue; }
     if ([...charges, ...fees, ...total].some((x) => x < 0)) { const m = `A credit or reversal was left out: ${r.join(', ').slice(0, 160)}`; problems.push(m); hold.push(m); continue; }
     const charge = charges.reduce((n, x) => n + x, 0); const fee = fees.length ? fees.reduce((n, x) => n + x, 0) : null;
     const amount = total.length ? total[total.length - 1]! : charge + (fee ?? 0);

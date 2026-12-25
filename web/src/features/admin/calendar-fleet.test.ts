@@ -1,32 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { VIRTUAL_FROM, chipWords, filterCount, groupCars, jobLabel, jobRows, jobsOf, options, passes, rowsOf, topsOf, windowOf, NO_FILTER, type FleetCar, type TripEntry } from './calendar-fleet.ts';
+import { VIRTUAL_FROM, chipWords, filterCount, groupCars, jobLabel, jobRows, jobsOf, passes, rowsOf, statusOptions, topsOf, windowOf, NO_FILTER, type FleetCar, type TripEntry } from './calendar-fleet.ts';
 import type { Avail } from './calendar-label.ts';
 
 // r48 ops (docs/changes/2026-11-20-r48-ops-screens.md): the fleet calendar with 100+ cars, and the two end-of-trip jobs.
 const car = (n: number, o: Partial<FleetCar> = {}): FleetCar => ({ id: `v${n}`, label: `2023 Car ${n}`, plate: `P${n}`, fleet_number: `F${n}`, status: 'available', class: n % 2 ? 'premium' : 'economy', owner: `Owner ${n % 3}`, ...o });
 const av = (o: Partial<Avail> = {}): Avail => ({ kind: 'free', now: 'Available now', window: '', freeToday: true, freeAll: true, freeDays: 14, days: 14, ...o });
 
-test('filters: status, class, owner and availability, each alone and together', () => {
+test('filters: status and availability, each alone and together', () => {
   const c = car(1, { status: 'out_of_service' });
   assert.equal(passes(c, av(), NO_FILTER), true);
   assert.equal(passes(c, av(), { ...NO_FILTER, status: 'available' }), false);
-  assert.equal(passes(c, av(), { ...NO_FILTER, status: 'out_of_service', cls: 'premium', owner: 'Owner 1' }), true);
-  assert.equal(passes(c, av(), { ...NO_FILTER, owner: 'Owner 2' }), false);
+  assert.equal(passes(c, av(), { ...NO_FILTER, status: 'out_of_service', avail: 'free_now' }), true);
   assert.equal(passes(c, av({ kind: 'out', freeToday: false, freeAll: false }), { ...NO_FILTER, avail: 'free_now' }), false);
   assert.equal(passes(c, av({ kind: 'out', freeToday: true, freeAll: false }), { ...NO_FILTER, avail: 'free_today' }), true);
   assert.equal(passes(c, av({ freeAll: false }), { ...NO_FILTER, avail: 'free_all' }), false);
   assert.equal(passes(c, av({ kind: 'off' }), { ...NO_FILTER, avail: 'off' }), true);
   assert.equal(passes(c, undefined, { ...NO_FILTER, avail: 'free_now' }), false);
-  assert.equal(filterCount({ status: 'x', cls: '', owner: 'y', avail: 'out' }), 3);
+  assert.equal(filterCount({ status: 'x', avail: 'out' }), 2);
 });
 
-test('filter choices come from the cars shown, with a count; a role given no owners gets no owner choice', () => {
-  const cars = Array.from({ length: 6 }, (_, i) => car(i));
-  assert.deepEqual(options(cars, 'class'), [['economy', 'Economy', 3], ['premium', 'Premium', 3]]);
-  assert.deepEqual(options(cars, 'owner').map((o) => o[2]), [2, 2, 2]);
-  assert.deepEqual(options([car(1, { status: 'out_of_service' })], 'status'), [['out_of_service', 'In shop', 1]]);
-  assert.deepEqual(options(cars.map((c) => ({ ...c, owner: null })), 'owner'), []);
+test('the car status choices come from the cars shown, with a count', () => {
+  assert.deepEqual(statusOptions([car(1), car(2), car(3, { status: 'out_of_service' })]), [['available', 'Available', 2], ['out_of_service', 'In shop', 1]]);
 });
 
 test('groups: by class, owner, status or availability; cars keep their order; a folded group shows only its heading', () => {

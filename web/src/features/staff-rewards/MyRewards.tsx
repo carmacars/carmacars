@@ -109,7 +109,7 @@ export function MyRewards({ r, refresh, bookHref = '/cars' }: { r: StaffRewards;
         )}
         {free.lots.length > 0 && (
           <details className="rw-more"><summary>Where your free days came from</summary>
-            <ul className="rw-list">{free.lots.map((l, i) => (
+            <ul className="rw-list">{/* order: the days that expire first */ free.lots.map((l, i) => (
               <li key={i} className="rw-list__row"><span className="rw-list__main"><b>{l.source}</b><small>{days(l.days)} earned {fmtDay(l.earned_on)}, {l.left > 0 ? `${l.left} left, ends ${fmtDay(l.expires_on)}` : 'used'}</small></span></li>))}
             </ul></details>
         )}

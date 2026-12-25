@@ -30,14 +30,16 @@ export function freshlyDone(steps: Milestone[], seen: string[] | null): string[]
   return steps.filter((s) => s.state === 'done' && !seen.includes(s.key)).map((s) => s.key);
 }
 
-export function Milestones({ steps, storageKey, testId = 'milestones', stepTestId, label, finish = 'All done', finishNote, celebrate = true, titled = false, children }: {
-  steps: Milestone[]; storageKey: string; testId?: string; /** one test id for every step (with data-step), instead of testId-key */ stepTestId?: string; label: string; finish?: string; finishNote?: ReactNode; celebrate?: boolean; /** the card around it already says the step (its title): the line is not shown twice */ titled?: boolean; children?: ReactNode;
+export function Milestones({ steps, storageKey, testId = 'milestones', stepTestId, label, finish = 'All done', finishNote, celebrate = true, titled = false, fold = false, children }: {
+  steps: Milestone[]; storageKey: string; testId?: string; /** one test id for every step (with data-step), instead of testId-key */ stepTestId?: string; label: string; finish?: string; finishNote?: ReactNode; celebrate?: boolean; /** the card around it already says the step (its title): the line is not shown twice */ titled?: boolean; /** show only the step to do now, the rest behind Show all steps */ fold?: boolean; children?: ReactNode;
 }) {
   const sum = milestoneSummary(steps, finish);
   const complete = sum.total > 0 && sum.done === sum.total;
-    const [fresh, setFresh] = useState<string[]>([]);
+  const [fresh, setFresh] = useState<string[]>([]);
   const [open, setOpen] = useState<string | null>(steps.find((s) => s.state === 'now')?.key ?? null);
   const [said, setSaid] = useState('');
+  const now = steps.find((s) => s.state === 'now')?.key;
+  const [all, setAll] = useState(!fold || !now);
   const doneKeys = steps.filter((s) => s.state === 'done').map((s) => s.key).join(',');
 
   useEffect(() => {
@@ -64,6 +66,7 @@ export function Milestones({ steps, storageKey, testId = 'milestones', stepTestI
       </div>
       <ol className="ms__list" aria-label={label}>
         {steps.map((s, i) => {
+          if (!all && s.key !== now) return null;
           const isOpen = open === s.key;
           const detail = s.hint || s.when || (s.href && s.cta && s.state !== 'done');
           return (
@@ -90,13 +93,14 @@ export function Milestones({ steps, storageKey, testId = 'milestones', stepTestI
             </li>
           );
         })}
-        <li className="ms__step ms__finish" data-state={complete ? 'done' : 'later'} data-testid={`${testId}-finish`}>
+        {all && <li className="ms__step ms__finish" data-state={complete ? 'done' : 'later'} data-testid={`${testId}-finish`}>
           <span className="ms__node ms__node--finish" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 3v18M5 4h11l-2 4 2 4H5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg>
           </span>
           <div className="ms__body"><span className="ms__label">{finish}</span>{complete && finishNote ? <span className="ms__when">{finishNote}</span> : null}</div>
-        </li>
+        </li>}
       </ol>
+      {fold && now && <button type="button" className="btn btn--ghost btn--sm ms__all" aria-expanded={all} onClick={() => setAll(!all)} data-testid={`${testId}-all`}>{all ? 'Show the current step only' : `Show all ${steps.length} steps`}</button>}
       {children}
       <p className="vh" aria-live="polite" data-testid={`${testId}-live`}>{said}</p>
     </div>

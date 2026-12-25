@@ -14,11 +14,12 @@ import { CardPausedNote } from '@/features/money/CardPausedNote';
 import { cardOn } from '@/features/money/card-pay';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 // Renter help on the spot (r35 part X): a payment or the deposit hold by a pay link (text or email), a QR the renter scans with their
 // own phone, or the renter typing on this phone. Field staff never type a card number;
 // refunds and voids stay with Finance and Admin (bookingCan: field). The database checks each request (app.card_collect_allowed).
 export interface HelpBooking { id: string; number: string; status: string; pickup_at: string; return_at: string; job: string | null; vehicle: string;
-  renter: { name: string; mobile: string | null; email: string | null } | null; open_cents: number; deposit_cents: number; deposit: 'taken' | 'not_taken' | 'waived' | 'none';
+  renter: { name: string; mobile: string | null; email: string | null } | null; open_cents: number; deposit_cents: number; /** REQ-1300: by e-Transfer it is another amount (3052) */ deposit_offline_cents?: number; deposit: 'taken' | 'not_taken' | 'waived' | 'none';
   signed: boolean; identity: boolean; drivers: Array<{ name: string; role: string; verified: boolean }> }
 
 function Collect({ b, kind }: { b: HelpBooking; kind: 'charge' | 'hold' }) {
@@ -44,7 +45,7 @@ function Collect({ b, kind }: { b: HelpBooking; kind: 'charge' | 'hold' }) {
     setMsg({ ok: !!r.data.sent?.ok, text: r.data.sent?.ok ? `Link sent${r.data.sent.to ? ` to ${r.data.sent.to}` : ''}. It works for 3 days.` : `Not sent: ${r.data.sent?.reason ?? 'no answer'}` });
   });
   // hotfix 3650: card payments paused: no link, QR or phone; ask the renter to e-Transfer
-  if (!cardOn(cardState)) return <CardPausedNote compact card={cardState} bookingNumber={b.number} rentalCents={kind === 'charge' ? b.open_cents : 0} depositCents={kind === 'hold' ? b.deposit_cents : 0} firstName={b.renter?.name.split(' ')[0] ?? null} />;
+  if (!cardOn(cardState)) return <CardPausedNote compact card={cardState} bookingNumber={b.number} rentalCents={kind === 'charge' ? b.open_cents : 0} depositCents={kind === 'hold' ? b.deposit_offline_cents ?? b.deposit_cents : 0} firstName={b.renter?.name.split(' ')[0] ?? null} />;
   return (
     <div className="fp-form">
       {kind === 'charge' && <div className="field"><label className="label" htmlFor={`amt-${kind}`}>Amount ($)</label><input id={`amt-${kind}`} className="input fd-num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>}
@@ -99,8 +100,8 @@ export function HelpSearch() {
         <input id="help-q" className="input" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" data-testid="help-q" /></div>
       <><button type="submit" className="btn btn--primary fd-wide" disabled={pending || q.trim().length < 3} aria-describedby="why-renterhelp-106"><FdIcon name="search" />{pending ? 'Looking' : 'Find the booking'}</button><WhyDisabled id="why-renterhelp-106" why={((q.trim().length < 3)) ? 'Type what to look for first (3 characters or more)' : null} /></>
       {rows && !rows.ok && <p className="error" role="alert">{rows.message}</p>}
-      {rows?.ok && (rows.data.length ? <ul className="fp-results" data-testid="help-results">{rows.data.map((r) => <li key={r.id}><Link prefetch={false} href={`/staff/field/help/${r.number}`}>
-        <b>{r.number}: {r.renter ?? 'Renter'}</b><span className="small">{r.vehicle}, {r.status.replace(/_/g, ' ')}{r.mine ? ', on your list' : ''}</span></Link></li>)}</ul>
+      {rows?.ok && (rows.data.length ? <><CarBar rows={rows.data} /><ul className="fp-results" data-testid="help-results">{<CarItems rows={rows.data}>{(r) => <li key={r.id}><Link prefetch={false} href={`/staff/field/help/${r.number}`}>
+        <b>{r.number}: {r.renter ?? 'Renter'}</b><span className="small">{r.vehicle}, {r.status.replace(/_/g, ' ')}{r.mine ? ', on your list' : ''}</span></Link></li>}</CarItems>}</ul></>
         : <p className="small">No booking found. Try the booking number.</p>)}
     </form>
   );

@@ -48,7 +48,7 @@ export function InsurerBulk({ cars, refresh = [] }: { cars: Array<{ vehicle_id: 
         <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <p className="small">{WHAT} Untick a car the insurer did not name.</p>
           <fieldset className="gd-cars"><legend className="pt-kicker">Cars the insurer confirmed ({ticked.length} of {cars.length})</legend>
-            {cars.map((c) => (
+            {/* cars: one insurer's cars, all ticked */ cars.map((c) => (
               <label key={c.vehicle_id} className="check"><input type="checkbox" checked={ticked.includes(c.vehicle_id)} data-testid={`insurer-bulk-car-${c.vehicle_id}`}
                 onChange={(e) => setTicked((s) => (e.target.checked ? [...s, c.vehicle_id] : s.filter((x) => x !== c.vehicle_id)))} /> <span>{c.name}{c.plate ? ` (${c.plate})` : ''}</span></label>))}
           </fieldset>

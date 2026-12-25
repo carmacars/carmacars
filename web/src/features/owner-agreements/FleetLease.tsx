@@ -1,6 +1,7 @@
 import { Act, type Field } from '@/features/admin/Act';
 import { $, Card, d } from '@/features/admin/ui';
 import { pct } from '@/lib/format';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // The fleet lease of a supplier (migration 0640): the supplier's lease terms (the Regular and Troubled Rates, the claim
 // and write-off shares, the notice), each car's tier and delivery, the Upkeep Table, and upkeep costs billed to the right
@@ -54,7 +55,7 @@ export function FleetLease({ data, ownerId }: { data: FleetLeaseData; ownerId: s
         title="Fleet lease terms" submitLabel="Save" testId="fleet-lease-terms-save" fields={termFields}
         done={t ? 'Saved. Once the supplier has signed, new terms wait for the supplier to sign the new agreement.' : 'Saved.'} />
       <h3 className="d5">Cars</h3>
-      {data.cars.length ? <ul className="adm-list" data-testid="fleet-lease-cars">{data.cars.map((c) => (
+      {data.cars.length ? <><CarBar rows={data.cars} /><ul className="adm-list" data-testid="fleet-lease-cars">{/* order: the cars on the lease */ <CarItems rows={data.cars}>{(c) => (
         <li key={c.vehicle_id}><span><b>{c.name}</b>{c.plate ? ` · ${c.plate}` : ''} · {c.tier ? <><span data-testid={`fleet-tier-${c.vehicle_id}`}>{cap(c.tier)}</span>, {$(c.monthly_cents)} a month · delivered {d(c.delivered_on)} · first payment {d(c.first_payout)}</> : c.requested_tier ? <><span data-testid={`fleet-tier-${c.vehicle_id}`}>{cap(c.requested_tier)}</span> (chosen by the supplier), on the lease when you approve the car</> : 'not on the lease'}</span>
           {!c.tier && c.requested_tier
             ? <Act action="fleet_onboarding_tier_correct" payload={{ vehicle_id: c.vehicle_id }} label="Correct the tier" variant="quiet" refresh={refresh} title="Correct a tier chosen by mistake" submitLabel="Correct"
@@ -68,7 +69,7 @@ export function FleetLease({ data, ownerId }: { data: FleetLeaseData; ownerId: s
                   { name: 'reason', label: 'What was entered by mistake (kept in the audit log)', required: true, hint: 'Only for a data-entry mistake: a car\'s tier is set once, when it is onboarded, and does not change.' }]} />
             : <Act action="fleet_lease_car_set" payload={{ vehicle_id: c.vehicle_id }} label="Put on the lease" refresh={refresh} title="Put the car on the fleet lease" submitLabel="Save" done="On the lease."
                 fields={[{ name: 'delivered_on', label: 'Delivered on', type: 'date', required: true }, { name: 'tier', label: 'Tier (set once, it does not change)', type: 'select', required: true, options: tierOpts }, { name: 'reason', label: 'Note', value: 'Delivered' }]} />}
-        </li>))}</ul> : <p className="small muted">No cars yet: add them with Add another car, then put each on the lease.</p>}
+        </li>)}</CarItems>}</ul></> : <p className="small muted">No cars yet: add them with Add another car, then put each on the lease.</p>}
       <h3 className="d5">Upkeep Table</h3>
       <ul className="adm-list small" data-testid="fleet-upkeep">{data.upkeep.map((u) => <li key={u.cost_type}><span>{u.label}</span><span>{u.party === 'supplier' ? 'The supplier' : u.party === 'company' ? 'CarmaCars' : 'Not set'}</span></li>)}</ul>
       <Act action="upkeep_split_save" payload={{ owner_id: ownerId }} nest="split" label="Set who pays each cost" refresh={refresh} title="Upkeep Table" submitLabel="Save" done="Saved." testId="fleet-upkeep-save"

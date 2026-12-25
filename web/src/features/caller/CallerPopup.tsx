@@ -68,7 +68,7 @@ export function CallerPopup({ portal, quiet = false, topic }: { portal: Portal; 
       // the live call takes the place of the card opened by hand
       setHand((h) => (visibleCalls(next, readStore(KEY)).some((c) => sameInsurer(c, h)) ? null : h));
     }
-    catch (e) { if (e instanceof Error && /Admins, customer service and Fleet|Admins and customer service|Admins and office staff|Sign in|Unknown read/.test(e.message)) stopped.current = true; }
+    catch (e) { if (e instanceof Error && /Admins, customer service and Fleet|Admins and customer service|Admins and office staff|Sign in|Unknown read|Finish your onboarding/.test(e.message)) stopped.current = true; }
   }, []);
   useLive(quiet || !topic ? [] : [topic], useCallback(() => { void load(); }, [load]));
   // REQ-563: a call placed from the site shows its card (and the Call helper) at once, not at the next 10-second read
@@ -279,7 +279,7 @@ function RenterBody({ c, portal, tools }: { c: LiveCall; portal: Portal; tools: 
     <div className="cpop-body">
       <dl className="cpop-kv">
         <div><dt>Booking</dt><dd data-testid="caller-booking">{r.booking ? <Link prefetch={false} className="link" href={bookingHref(portal, r.booking.number)}>{bookingWords(r)}</Link> : bookingWords(r)}</dd></div>
-        {(r.bookings?.length ?? 0) > 1 && <div><dt>Bookings</dt><dd data-testid="caller-bookings"><ul className="cpop-reqs">{r.bookings!.map((b) => (
+        {(r.bookings?.length ?? 0) > 1 && <div><dt>Bookings</dt><dd data-testid="caller-bookings"><ul className="cpop-reqs">{/* cars: one person's bookings */ r.bookings!.map((b) => (
           <li key={b.number}><Link prefetch={false} className="link" href={bookingHref(portal, b.number)} data-testid={`caller-booking-${b.number}`}>{b.number}</Link>{` ${bookingStatusWords(b.status)}${b.car ? `, ${b.car}` : ''}`}</li>))}</ul></dd></div>}
         <div><dt>Balance</dt><dd data-testid="caller-balance" className={r.balance.overdue ? 'cpop-warn' : undefined}>{balanceWords(r.balance)}</dd></div>
         <div><dt>Deposit</dt><dd data-testid="caller-deposit">{depositWords(r.deposit)}</dd></div>

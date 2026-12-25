@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { ChromePageHeader } from '@/features/portal/Chrome';
@@ -24,17 +25,17 @@ export default async function Trackers() {
       {v ? (
         <section className="pt-card stack" aria-label="Your trackers" data-testid="tracker-list">
           {v.points !== null ? <p><b>{v.points.toLocaleString('en-CA')} points</b> <span className="muted small">(a month of service earns 100 per tracker)</span></p> : null}
-          {v.devices.length ? <ul className="stack">{v.devices.map((d) => (
+          {v.devices.length ? <ul className="stack">{/* order: the trackers in the order added */ v.devices.map((d) => (
             <li key={d.id}><b>{d.name}</b>: {d.status}<br /><span className="small muted">{[d.reported_at ? `Last signal ${at(d.reported_at)}` : null, d.battery_pct !== null ? `Tracker battery ${d.battery_pct}%` : null, d.power_on === false ? 'Unplugged from the car' : null].filter(Boolean).join(' · ')}</span></li>))}</ul>
             : <p>No trackers yet.</p>}
         </section>
       ) : <section className="pt-card"><p>Add your tracker below to see it here and to earn points.</p></section>}
       {v && v.alerts.length ? (
         <section className="pt-card stack" aria-label="Alerts" data-testid="tracker-alerts"><h2 className="h3">Alerts</h2>
-          <ul className="stack">{v.alerts.map((a) => <li key={a.device + a.at}><b>{a.title}</b><br /><span className="small muted">{[at(a.at), a.detail].filter(Boolean).join(' · ')}</span></li>)}</ul></section>) : null}
+          <ul className="stack">{newestFirst(v.alerts, 'at').map((a) => <li key={a.device + a.at}><b>{a.title}</b><br /><span className="small muted">{[at(a.at), a.detail].filter(Boolean).join(' · ')}</span></li>)}</ul></section>) : null}
       {v && v.trips.length ? (
         <section className="pt-card stack" aria-label="Recent trips" data-testid="tracker-trips"><h2 className="h3">Recent trips</h2>
-          <ul className="stack">{v.trips.map((t) => <li key={t.device + t.started_at}><b>{t.device}</b>: {t.km} km<br /><span className="small muted">{at(t.started_at)} to {new Date(t.ended_at).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', timeStyle: 'short' })}{t.max_speed_kmh ? ` · top speed ${t.max_speed_kmh} km/h` : ''}</span></li>)}</ul></section>) : null}
+          <ul className="stack">{newestFirst(v.trips, 'started_at').map((t) => <li key={t.device + t.started_at}><b>{t.device}</b>: {t.km} km<br /><span className="small muted">{at(t.started_at)} to {new Date(t.ended_at).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', timeStyle: 'short' })}{t.max_speed_kmh ? ` · top speed ${t.max_speed_kmh} km/h` : ''}</span></li>)}</ul></section>) : null}
       <AddTracker />
     </>
   );

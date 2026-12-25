@@ -19,7 +19,7 @@ export function ReplyChannels({ rows }: { rows: ChannelRow[] }) {
   return (
     <Card title="Reply channels" testId="rc">
       <div className="row"><button type="button" className="btn btn--sm" disabled={busy} title="Test the answer path of every channel now" onClick={() => void run()} data-testid="rc-run">Run the live check</button>{say ? <span className="small" role="status">{say}</span> : null}</div>
-      <ul className="rc-list">{rows.map((c) => { const st = channelState(c); return (
+      <ul className="rc-list">{/* order: the channels, a fixed order */ rows.map((c) => { const st = channelState(c); return (
         <li key={c.channel} className="rc-row" data-testid="rc-row" data-channel={c.channel} data-state={st}>
           <div className="rc-row__head"><strong>{c.label}</strong><Badge s={STATE_TONE[st]}>{STATE_LABEL[st]}</Badge>{c.unanswered > 0 ? <span className="ag-warn">{c.unanswered} waiting over 10 minutes</span> : null}</div>
           {c.missing && c.on ? <div className="ag-warn">Missing: {c.missing}</div> : null}

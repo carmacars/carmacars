@@ -189,7 +189,7 @@ function StandardApprove({ plan, owner, isTest, hstBps, insuranceHst = false }: 
           setSt(Object.fromEntries(cars.map((c) => { const s = st[c.vehicle_id]!; return [c.vehicle_id, c.shareholder || c.vehicle_id === first.vehicle_id ? s
             : { ...s, mode: f.mode, ins: f.ins, trk: f.trk, share: f.share, inst: f.inst, fl: f.fl, first_last: { ...s.first_last, amount: f.fl } }]; })));
         }}>Use these terms for every car</button><span className="small muted">Copies {cars.find((c) => !c.shareholder)!.name}&apos;s numbers to the other cars.</span></div>)}
-      {cars.map((c) => {
+      {/* cars: one owner's cars */ cars.map((c) => {
         const s = st[c.vehicle_id]!;
         const id = `${uid}-${c.vehicle_id.slice(0, 8)}`;
         const src = (k: string) => SOURCE_LABEL[c.terms.sources[k] ?? ''] ?? '';

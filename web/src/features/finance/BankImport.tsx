@@ -68,7 +68,7 @@ export function BankImport({ accounts, refresh }: { accounts: Account[]; refresh
       </div>
       {file ? (
         <div className="stack" data-testid="bank-import-preview">
-          {file.parsed.accounts.map((a, i) => {
+          {/* order: the accounts in the file */ file.parsed.accounts.map((a, i) => {
             const s = totals(a.lines);
             return (
               <div key={i} className="adm-fields">

@@ -2,6 +2,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { rateSave } from '@/server/actions/rates';
+import { instantOfTorontoInput } from '@/lib/dates';
 import { RateFields, rateValuesFrom } from './RateFields';
 import { ratePayload, type RateCheck } from './rates';
 import { DateInput } from '@/components/DateInput';
@@ -19,7 +20,7 @@ export function RateCardForm({ vehicleId, card, refresh, testId = 'rate-form' }:
   const submit = () => start(async () => {
     setMsg(null);
     if (chk && !chk.ok) { setMsg({ ok: false, text: `Check the highlighted fields: ${chk.messages.join(' ')}` }); return; }
-    const r = await rateSave({ vehicle: vehicleId, ...ratePayload(v, { delivery: true }), effective_from: from ? new Date(from).toISOString() : undefined }, refresh);
+    const r = await rateSave({ vehicle: vehicleId, ...ratePayload(v, { delivery: true }), effective_from: instantOfTorontoInput(from) ?? undefined }, refresh);
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     setMsg({ ok: true, text: 'New rates saved.' });
     router.refresh();

@@ -5,9 +5,9 @@
 // ridges, the lake, the borders, the arterials and highways, the names, the dots (gathered into a count where they
 // crowd), the photo cards (moved apart with a leader line, model.separate), home base and its arcs, and the fleet's cars.
 // Same events as engine.ts (hover after a pointer rests, click to pin, a count zooms in), no WebGL and no MapLibre.
-import { CAR_SILHOUETTE, arc, clusterPins, mx, my, separate, spiderOffsets, splitZoom, type Box, type Cluster, type ClusterIn } from './model';
-import { BASEMAP, FRAME_MAX_ZOOM, HIGHWAYS, REGIONS, type Bounds } from './config';
-import { CLUSTER_UNTIL, NAME_ZOOM, personHtml, type CarSpec, type EngineEvents, type Pad, type PersonSpec, type PinSpec, type Spot } from './engine';
+import { CAR_SILHOUETTE, arc, aside, clusterPins, mx, my, nearest, separate, spiderOffsets, splitZoom, yards, type Box, type Cluster, type ClusterIn } from './model';
+import { BASEMAP, BRAND, FRAME_MAX_ZOOM, HIGHWAYS, MAX_BOUNDS, REGIONS, type Bounds } from './config';
+import { MapEngine, CLUSTER_UNTIL, MOUSE_PX, NAME_ZOOM, TOUCH_PX, carEl, dressCar, personHtml, yardEl, type CarSpec, type EngineEvents, type Pad, type PersonSpec, type PinSpec, type Spot } from './engine';
 
 type Pt = [number, number];
 type Geo = { type: string; coordinates: unknown };
@@ -52,6 +52,22 @@ export class CanvasMap {
   private back: ReturnType<typeof setTimeout> | undefined;
   private ro: ResizeObserver | null = null;
   private dead = false;
+  /** REQ-1305: this map moves by hand too: a drag, two fingers, the wheel, the plus and minus buttons. While it moves the
+   *  screen is the last picture moved along (drawing it afresh is the slow part); it is drawn sharp when the hand rests. */
+  private moving = false;
+  private rest: ReturnType<typeof setTimeout> | undefined;
+  private bg = document.createElement('canvas');
+  private bgCam: { x: number; y: number; z: number } | null = null;
+  private pointers = new Map<number, Pt>();
+  private dragged = false;
+  private ownTouch = false;
+  private lastType = 'mouse';
+  private zoomer: HTMLDivElement | null = null;
+  private trail: Pt[] | null = null;
+  private zone: Pt[] | null = null;
+  private selCar: string | null = null;
+  private openYard: string[] = [];
+  private yardEls = new Map<string, HTMLDivElement>();
   /** As engine.ts: on the page, after a lead was shown or a count opened, new pins do not re-fit the map. */
   private held = false;
 
@@ -74,6 +90,7 @@ export class CanvasMap {
     this.layer.className = 'lm-canvas__layer';
     this.box.append(this.canvas, this.layer);
     this.wire();
+    if (!this.o.tv) this.hand();
     if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(() => this.draw()); this.ro.observe(this.box); }
     this.mode = 'map';
     this.draw();
@@ -82,8 +99,8 @@ export class CanvasMap {
 
   destroy() {
     this.dead = true;
-    cancelAnimationFrame(this.raf); clearTimeout(this.back);
-    this.ro?.disconnect();
+    cancelAnimationFrame(this.raf); clearTimeout(this.back); clearTimeout(this.rest);
+    this.ro?.disconnect(); this.zoomer?.remove();
     this.canvas.remove(); this.layer.remove();
   }
 
@@ -92,6 +109,86 @@ export class CanvasMap {
   /** 3350: the people layer (an empty list hides it). */
   setPeople(p: PersonSpec[]) { this.people = p; this.draw(); }
   setHq(at: { lat: number; lng: number } | null) { this.hq = at ? [at.lng, at.lat] : null; this.draw(); }
+
+  setTrail(path: Pt[] | null) { this.trail = path && path.length > 1 ? path : null; this.draw(); }
+  setZone(ring: Pt[] | null) { this.zone = ring; this.draw(); }
+  selectCar(id: string | null) { this.selCar = id; this.draw(); }
+  resize() { this.draw(); }
+  flyTo(lng: number, lat: number, zoom = 12) { this.held = true; this.look({ x: mx(lng), y: my(lat), z: Math.max(this.cam.z, zoom) }); }
+  setOwnTouch(on: boolean) { this.ownTouch = on; this.canvas.style.touchAction = on ? 'none' : 'pan-y'; }
+  peek(id: string, y: number) {
+    const at = this.spotOf(id), dy = at ? at.y + at.h / 2 - y : 0;
+    if (Math.abs(dy) > 12) { this.held = true; this.look({ ...this.cam, y: this.cam.y + dy / this.scale() }); }
+  }
+  /** How far the last picture has been moved and scaled since it was drawn. */
+  private shift() {
+    if (!this.bgCam) return null;
+    const { w, h } = this.size(), f = 2 ** (this.cam.z - this.bgCam.z), sc = this.scale();
+    return { f, dx: (w - w * f) / 2 + (this.bgCam.x - this.cam.x) * sc, dy: (h - h * f) / 2 + (this.bgCam.y - this.cam.y) * sc };
+  }
+  spotOf(id: string): Spot | null {
+    const { f, dx, dy } = (this.moving && this.shift()) || { f: 1, dx: 0, dy: 0 };
+    const v = this.photos.get(id), at = this.placed.get(id);
+    if (v && at) return this.spot(dx + at.x * f, dy + at.y * f, v.w, v.h);
+    const h = this.hits.find((q) => q.id === id);
+    return h ? this.spot(dx + h.x * f, dy + h.y * f, 12, 12) : null;
+  }
+
+  /** The camera, kept inside the area and the zooms the WebGL map allows. */
+  private look(c: { x: number; y: number; z: number }) {
+    const [w, s, e, n] = MAX_BOUNDS;
+    this.cam = { x: Math.max(mx(w), Math.min(mx(e), c.x)), y: Math.max(my(n), Math.min(my(s), c.y)), z: Math.max(5.5, Math.min(14, c.z)) };
+    this.fitKey = '';
+    this.draw();
+    this.ev.moved();
+  }
+  /** Zoom by `by` keeping the place under (x, y) where it is. */
+  private zoomAt(x: number, y: number, by: number) {
+    const { w, h } = this.size(), z = Math.max(5.5, Math.min(14, this.cam.z + by)), a = this.scale(), b = this.scale(z);
+    this.look({ x: this.cam.x + (x - w / 2) * (1 / a - 1 / b), y: this.cam.y + (y - h / 2) * (1 / a - 1 / b), z });
+  }
+  private byHand() {
+    this.held = true; this.moving = true;
+    clearTimeout(this.rest);
+    this.rest = setTimeout(() => { this.moving = false; this.draw(); }, 140);
+  }
+  private hand() {
+    const c = this.canvas;
+    this.setOwnTouch(false);
+    const xy = (e: { clientX: number; clientY: number }): Pt => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    c.addEventListener('pointerdown', (e) => { this.lastType = e.pointerType; this.pointers.set(e.pointerId, xy(e)); if (this.pointers.size === 1) this.dragged = false; });
+    c.addEventListener('pointermove', (e) => {
+      const was = this.pointers.get(e.pointerId);
+      if (!was) return;
+      const now = xy(e), all = [...this.pointers.entries()];
+      if (!this.dragged && all.length === 1) { if (Math.hypot(now[0] - was[0], now[1] - was[1]) < 5) return; c.setPointerCapture?.(e.pointerId); this.dragged = true; }
+      const other = all.find(([id]) => id !== e.pointerId)?.[1];
+      this.pointers.set(e.pointerId, now);
+      if (other) this.dragged = true;
+      this.byHand();
+      const s = this.scale(), k = other ? 0.5 : 1;
+      this.look({ x: this.cam.x - ((now[0] - was[0]) * k) / s, y: this.cam.y - ((now[1] - was[1]) * k) / s, z: this.cam.z });
+      if (other) {
+        const d0 = Math.hypot(was[0] - other[0], was[1] - other[1]), d1 = Math.hypot(now[0] - other[0], now[1] - other[1]);
+        if (d0 > 0 && d1 > 0) this.zoomAt((now[0] + other[0]) / 2, (now[1] + other[1]) / 2, Math.log2(d1 / d0));
+      }
+    });
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave'] as const) c.addEventListener(t, (e) => { this.pointers.delete(e.pointerId); });
+    // two fingers are the map's, one finger scrolls the page (all of them in full screen)
+    c.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || this.ownTouch) e.preventDefault(); }, { passive: false });
+    c.addEventListener('wheel', (e) => { e.preventDefault(); this.byHand(); const [x, y] = xy(e); this.zoomAt(x, y, -e.deltaY * (e.deltaMode ? 0.05 : 0.0025)); }, { passive: false });
+    c.addEventListener('dblclick', (e) => { const [x, y] = xy(e); this.byHand(); this.zoomAt(x, y, 1); });
+    const el = document.createElement('div');
+    el.className = 'lm-zoom';
+    for (const [t, label, by] of [['+', 'Zoom in', 1], ['\u2212', 'Zoom out', -1]] as const) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', label);
+      b.addEventListener('click', () => { const { w, h } = this.size(); this.held = true; this.zoomAt(w / 2, h / 2, by); });
+      el.append(b);
+    }
+    this.zoomer = el;
+    this.box.append(el);
+  }
 
   // ---------------------------------------------------------------- the camera (the same sums as MapLibre's fitBounds)
   private size() { return { w: this.box.clientWidth, h: this.box.clientHeight }; }
@@ -110,7 +207,7 @@ export class CanvasMap {
     const { w, h } = this.size();
     const x0 = mx(b[0]), x1 = mx(b[2]), y0 = my(b[3]), y1 = my(b[1]);
     const fit = Math.min((w - p.left - p.right) / Math.max(1e-9, x1 - x0), (h - p.top - p.bottom) / Math.max(1e-9, y1 - y0));
-    const z = Math.min(Math.log2(Math.max(1, fit) / WORLD), FRAME_MAX_ZOOM), s = WORLD * 2 ** z;
+    const z = Math.max(5.5, Math.min(Math.log2(Math.max(1, fit) / WORLD), FRAME_MAX_ZOOM)), s = WORLD * 2 ** z;
     return { x: (x0 + x1) / 2 - (p.left - p.right) / 2 / s, y: (y0 + y1) / 2 - (p.top - p.bottom) / 2 / s, z };
   }
 
@@ -163,9 +260,10 @@ export class CanvasMap {
   // ---------------------------------------------------------------- pointer: the same as the WebGL map's
   private wire() {
     const hit = (e: MouseEvent) => {
+      if (this.moving && e.type === 'click') { this.moving = false; this.drawNow(); }
       const r = this.canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      let best: (typeof this.hits)[number] | null = null, d = Infinity;
-      for (const h of this.hits) { const q = Math.hypot(h.x - x, h.y - y); if (q <= h.r && q < d) { d = q; best = h; } }
+      const slack = this.lastType === 'touch' ? TOUCH_PX : MOUSE_PX;
+      const best = nearest(this.hits.filter((q) => Math.hypot(q.x - x, q.y - y) <= Math.max(q.r, slack)), x, y) ?? null;
       return { best, x, y };
     };
     this.canvas.addEventListener('mousemove', (e) => {
@@ -178,6 +276,7 @@ export class CanvasMap {
     });
     this.canvas.addEventListener('mouseleave', () => { if (this.hovered) { this.hovered = null; this.ev.hover(null, null); } });
     this.canvas.addEventListener('click', (e) => {
+      if (this.dragged) { this.dragged = false; return; }
       const { best } = hit(e);
       if (!best) { if (this.spider) { this.spider = null; this.draw(); } return this.ev.select(null, null); }
       if (best.id) return this.ev.select(best.id, this.spot(best.x, best.y, 12, 12));
@@ -242,12 +341,22 @@ export class CanvasMap {
       c.restore();
     };
 
+    // while a hand moves the map: the last picture and its page elements, moved along; drawn afresh when the hand rests, or
+    // when the picture no longer fills the box
+    const sh = this.moving ? this.shift() : null;
+    if (sh && Math.abs(sh.dx + (w * sh.f - w) / 2) < w * 0.3 && Math.abs(sh.dy + (h * sh.f - h) / 2) < h * 0.3 && sh.f > 0.7 && sh.f < 1.6) {
+      c.fillStyle = '#11161f'; c.fillRect(0, 0, w, h);
+      c.drawImage(this.bg, sh.dx, sh.dy, w * sh.f, h * sh.f);
+      this.layer.style.transform = `translate(${sh.dx}px, ${sh.dy}px) scale(${sh.f})`;
+      return;
+    }
+    this.layer.style.transform = '';
     // the land, the GTA a shade lighter, the glow where people live, the ridges, the lead heat: all under the water
     c.fillStyle = '#11161f'; c.fillRect(0, 0, w, h);
     fillPolys(of(land, 'k', 'muni'), '#161d29');
     const people: Array<[Pt, number]> = [];
     for (const f of of(land, 'k', 'glow')) for (const pt of f.geometry.coordinates as Pt[]) people.push([pt, Number(f.properties.w) || 0]);
-    glow(people, 12 * k * 2 ** ((z - 7) * (Math.log2(170 / 12) / 4)), '66,86,124', 0.16);
+    glow(people, 12 * k * 2 ** ((Math.min(z, 11) - 7) * (Math.log2(170 / 12) / 4)), '66,86,124', 0.16);
     for (const f of of(land, 'k', 'ridge')) {
       const ls = lines(f.geometry), wd = lerpZ(z, 30, 64) * k;
       for (const [f2, a] of [[1, 0.1], [0.6, 0.12], [0.3, 0.14]] as const) stroke(ls, '#2f3a50', wd * f2, a);
@@ -267,6 +376,9 @@ export class CanvasMap {
     for (const f of of(land, 'k', 'arterial')) stroke(lines(f.geometry), '#5d6a82', lerpZ(z, 0.7, 1.3) * k, lerpZ(z, 0.45, 0.7));
     for (const f of hwy) stroke(lines(f.geometry), '#f59e0b', lerpZ(z, 5, 8) * k, 0.07);
     for (const f of hwy) stroke(lines(f.geometry), f.properties.kind === 'parkway' ? '#7a6646' : '#9a7a4e', lerpZ(z, f.properties.kind === 'parkway' ? 0.7 : 1, f.properties.kind === 'parkway' ? 1.3 : 1.8) * k, 0.7);
+    // Fleet tracking: the zone and a trip's route
+    if (this.zone) stroke([[...this.zone, this.zone[0]!]], '#22d3ee', 1.2 * k, 0.5, [4 * k, 4 * k]);
+    if (this.trail) { stroke([this.trail], '#22d3ee', 8 * k, 0.25); stroke([this.trail], '#a5f3fc', 2.4 * k); }
 
     // home base's delivery arcs
     if (this.hq) for (const p of this.lone.filter((x) => x.photo?.route)) stroke([arc(this.hq, [p.lng, p.lat])], '#a7f3d0', 1.4 * k, 0.45, [3 * k, 4 * k]);
@@ -369,6 +481,9 @@ export class CanvasMap {
     for (const n of names.sort((a, b) => Number(b.hot) - Number(a.hot) || Number(b.known) - Number(a.known))) label(n.who, n.x, n.y, 11 * k, '#dbe4f3', 0, 600, 0, ['left'], n.known ? 0.95 : 0.7);
 
     this.box.dataset.zoom = z.toFixed(2);
+    if (this.bg.width !== this.canvas.width || this.bg.height !== this.canvas.height) { this.bg.width = this.canvas.width; this.bg.height = this.canvas.height; }
+    this.bg.getContext('2d')!.drawImage(this.canvas, 0, 0);
+    this.bgCam = { ...this.cam };
   }
 
   /** The photo cards: placed, then moved apart (model.separate), with home base fixed. */
@@ -430,11 +545,14 @@ export class CanvasMap {
       this.hqEl = document.createElement('div');
       this.hqEl.className = 'lm-hq lm-hq--abs';
       this.hqEl.setAttribute('role', 'img');
-      this.hqEl.setAttribute('aria-label', 'CarmaCars home base');
-      this.hqEl.innerHTML = `<span class="lm-hq__pulse" aria-hidden="true"${reduced() ? ' style="animation:none"' : ''}></span><span class="lm-hq__mark" aria-hidden="true">C</span>`;
+      this.hqEl.setAttribute('aria-label', `${BRAND.name} home base`);
+      this.hqEl.innerHTML = `<span class="lm-hq__pulse" aria-hidden="true"${reduced() ? ' style="animation:none"' : ''}></span><span class="lm-hq__mark" aria-hidden="true">${BRAND.initial}</span>`;
       this.layer.appendChild(this.hqEl);
     }
-    const s = 30 * this.o.scale, [x, y] = this.project(this.hq);
+    const s = 30 * this.o.scale, k = this.o.scale, [x0, y0] = this.project(this.hq);
+    const at = (lng: number, lat: number, r: number) => { const [x, y] = this.project([lng, lat]); return { x, y, r }; };
+    const [dx, dy] = aside(x0, y0, s, [...[...this.bubbles.values()].map((c) => at(c.lng, c.lat, (c.n >= 40 ? 19 : c.n >= 10 ? 16 : 13) * k)), ...this.lone.filter((p) => !p.photo).map((p) => at(p.lng, p.lat, 7 * k)), ...yards(this.cars, this.scale(), 34 * k, this.openYard, this.selCar).yards.map((y) => at(y.lng, y.lat, 17 * k))]);
+    const x = x0 + dx, y = y0 + dy;
     this.hqEl.style.setProperty('--s', `${s}px`);
     this.hqEl.style.transform = `translate(${x - s / 2}px, ${y - s / 2}px)`;
     taken.push([x - s / 2, y - s / 2, x + s / 2, y + s / 2]);
@@ -467,26 +585,73 @@ export class CanvasMap {
 
   private syncCars(taken: Array<[number, number, number, number]>) {
     const seen = new Set<string>(), s = 34 * this.o.scale;
-    for (const car of this.cars) {
+    // as engine.ts: cars at one yard are one count until it is pressed, then side by side
+    const g = yards(this.cars, this.scale(), s, this.openYard, this.selCar);
+    const boxes = g.alone.map((c) => { const [x, y] = this.project([c.lng, c.lat]); return { id: c.id, x, y, w: s, h: s }; });
+    const at = separate(boxes.filter((b) => this.openYard.includes(b.id)), 8 * this.o.scale);
+    for (const car of g.alone) {
       seen.add(car.id);
       let el = this.carEls.get(car.id);
       if (!el) {
-        el = document.createElement('div');
-        el.className = 'lm-car lm-car--abs';
-        el.setAttribute('role', 'img');
-        el.innerHTML = `<span class="lm-car__arrow" aria-hidden="true"></span><span class="lm-car__body" aria-hidden="true">${car.photo ? `<img alt="" src="${encodeURI(car.photo)}" decoding="async">` : ''}</span>`;
+        el = carEl(car, this.ev);
+        el.classList.add('lm-car--abs');
+        el.style.setProperty('--s', `${s}px`);
         this.layer.appendChild(el);
         this.carEls.set(car.id, el);
       }
-      el.style.setProperty('--s', `${s}px`);
-      el.style.setProperty('--c', car.colour);
-      el.style.setProperty('--h', `${car.heading ?? 0}deg`);
-      el.classList.toggle('lm-car--still', car.heading === null);
-      el.setAttribute('aria-label', car.label);
-      const [x, y] = this.project([car.lng, car.lat]);
+      dressCar(el, car, car.id === this.selCar);
+      const b = boxes.find((q) => q.id === car.id)!, { x, y } = at.get(car.id) ?? b;
       el.style.transform = `translate(${x - s / 2}px, ${y - s / 2}px)`;
       taken.push([x - s / 2, y - s / 2, x + s / 2, y + s / 2]);
     }
     for (const [id, el] of this.carEls) if (!seen.has(id)) { el.remove(); this.carEls.delete(id); }
+    const keep = new Set(g.yards.map((y) => y.key));
+    for (const [key, el] of this.yardEls) if (!keep.has(key)) { el.remove(); this.yardEls.delete(key); }
+    for (const y of g.yards) {
+      let el = this.yardEls.get(y.key);
+      if (!el) {
+        el = yardEl(y.ids.length, () => {
+          const cars = this.cars.filter((c) => y.ids.includes(c.id)).map((c) => ({ id: c.id, lng: c.lng, lat: c.lat, hot: false, score: 0, colour: '' }));
+          const z = splitZoom(cars, this.cam.z, 14, () => s);
+          this.openYard = z === null ? y.ids : [];
+          this.held = true;
+          this.look({ x: mx(y.lng), y: my(y.lat), z: z === null ? Math.max(12, this.cam.z) : z + 0.2 });
+        });
+        this.layer.appendChild(el);
+        this.yardEls.set(y.key, el);
+      }
+      const [x, y1] = this.project([y.lng, y.lat]);
+      el.style.transform = `translate(${x - s / 2}px, ${y1 - s / 2}px)`;
+      taken.push([x - s / 2, y1 - s / 2, x + s / 2, y1 + s / 2]);
+    }
+    this.box.dataset.cars = String(this.cars.length);
+    this.box.dataset.yards = String(g.yards.length);
   }
+}
+
+// ---------------------------------------------------------------- which map to draw
+/** Everything a page asks of either map. */
+export type LiveEngine = Pick<MapEngine, 'start' | 'destroy' | 'setPins' | 'setCars' | 'setPeople' | 'setHq' | 'frame' | 'reframe' | 'focus' | 'screenOf' | 'spotOf' | 'peek' | 'setOwnTouch' | 'setTrail' | 'setZone' | 'selectCar' | 'flyTo' | 'resize'>
+  & Partial<Pick<MapEngine, 'setOrders' | 'setGlobe'>>;
+export type Drawn = 'webgl' | 'canvas' | null;
+/** REQ-1305: one way to put a live map in a box: MapLibre when the browser has WebGL; the Canvas map when it does not, when
+ *  MapLibre cannot start, and when the browser takes the graphics away later. `ready` hands over the map that draws (null: none can). */
+export function mountMap(box: HTMLElement, ev: EngineEvents, o: { tv: boolean; scale: number }, ready: (e: LiveEngine | null, how: Drawn) => void): () => void {
+  let dead = false, e: LiveEngine | null = null;
+  const canvas = async () => {
+    e?.destroy();
+    const c: LiveEngine = new CanvasMap(box, ev, o);
+    e = c;
+    const ok = (await c.start()) === 'map';
+    if (!dead) ready(ok ? c : null, ok ? 'canvas' : null);
+  };
+  void (async () => {
+    if (!hasWebGL()) return canvas();
+    const m = new MapEngine(box, { ...ev, lost: () => { if (!dead) void canvas(); } }, o);
+    e = m;
+    const ok = (await m.start()) === 'map';
+    if (dead) return;
+    if (ok) ready(m, 'webgl'); else await canvas();
+  })();
+  return () => { dead = true; e?.destroy(); };
 }

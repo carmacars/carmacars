@@ -27,6 +27,7 @@ import { CONTACT_OPTIONAL_NOTE, DOB_OPTIONAL_HINT, contactOptional, dobOptional,
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { addDays, instantOfTorontoInput, torontoInputOf, torontoInstant, torontoToday } from '@/lib/dates';
 import { VoiceFill } from '@/features/dictation/VoiceFill';
 // Add a rental by hand (migration 0046): Admin > Bookings > Add a rental, the same screen for every assistant function
 // and for field staff (0058). The database decides what each may do (staff: the rate sheet or a price typed with its
@@ -61,17 +62,17 @@ const LIVE_MODE: Record<string, string> = {
   unpaid: 'Recorded on trip now; the balance is collected later.'
 };
 const SOURCES: Array<[string, string]> = [['phone', 'Phone'], ['walk_in', 'Walk-in'], ['turo', 'Turo'], ['partner', 'Partner'], ['insurer', 'Insurer'], ['email', 'Email'], ['other', 'Other']];
-const pad = (n: number) => String(n).padStart(2, '0');
-const local = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const iso = (s: string | undefined) => (s ? new Date(s).toISOString() : '');
+// REQ-1297: the date and time boxes are Toronto time, never the browser's own zone
+const local = torontoInputOf;
+const iso = (s: string | undefined) => instantOfTorontoInput(s) ?? '';
 const fmt = (c: number | null | undefined) => money(Number(c ?? 0), { cents: true });
 const cents = (s: string) => (s.trim() ? Math.round(Number(s.replace(/[$,\s]/g, '')) * 100) : undefined);
 
 export type Phase = 'upcoming' | 'in_progress' | 'past';
 /** The case the dates make, as the database decides it (app.manual_rental_phase, 0074). */
 export function phaseOf(pickup: string | undefined, ret: string | undefined, now = Date.now()): Phase | null {
-  const a = pickup ? new Date(pickup).getTime() : NaN;
-  const b = ret ? new Date(ret).getTime() : NaN;
+  const a = new Date(iso(pickup) || NaN).getTime();
+  const b = new Date(iso(ret) || NaN).getTime();
   if (Number.isNaN(a) || Number.isNaN(b) || b <= a) return null;
   return b <= now ? 'past' : a <= now ? 'in_progress' : 'upcoming';
 }
@@ -91,14 +92,14 @@ export interface MrDraft { f?: Record<string, string>; flags?: { do_not_email: b
   insurer_fees?: Record<string, string> }
 const FUEL: Array<[string, string]> = [['100', 'Full'], ['88', '7/8'], ['75', '3/4'], ['63', '5/8'], ['50', '1/2'], ['38', '3/8'], ['25', '1/4'], ['13', '1/8'], ['0', 'Empty']];
 
-export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = null, adjusters = [] }: { cars: Car[]; base: '/admin' | '/staff' | '/staff/field'; isAdmin: boolean; owner?: OwnerDefaults | null; draft?: { id: string; data: MrDraft; held: boolean; quick?: boolean } | null;
+export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = null, adjusters = [], noCredit = false }: { /** REQ-1299: only Sales earns credit */ noCredit?: boolean; cars: Car[]; base: '/admin' | '/staff' | '/staff/field'; isAdmin: boolean; owner?: OwnerDefaults | null; draft?: { id: string; data: MrDraft; held: boolean; quick?: boolean } | null;
   /** 0234: the insurers' saved adjusters: picking one fills the adjuster's fields (a new one typed is saved with the insurer) */
   adjusters?: Array<{ id: string; insurer_id: string; name: string | null; email: string | null; phone: string | null }> }) {
   const field = base === '/staff/field';
   // 0156: what the car's owner sees of this rental, and its documented owner deductions
   const [ownerChoice, setOwnerChoice] = useState(() => ownerChoiceInitial(owner));
-  const [choice, setChoice] = useState<Choice>(isAdmin ? 'for_carmacars' : '');
-  const start0 = useMemo(() => { const d = new Date(Date.now() + 86_400_000); d.setMinutes(0, 0, 0); d.setHours(10); return d; }, []);
+  const [choice, setChoice] = useState<Choice>(isAdmin || noCredit ? 'for_carmacars' : '');
+  const start0 = useMemo(() => new Date(torontoInstant(addDays(torontoToday(), 1), '10:00')), []);
   const [f, setF] = useState<Record<string, string>>({ vehicle_id: '', pickup_at: local(start0), return_at: local(new Date(start0.getTime() + 3 * 86_400_000)),
     pickup_method: 'collected', return_method: 'returned', booking_type: 'standard', coverage_option: '1', price_tax: 'plus', source: 'phone', mode: base === '/staff/field' ? 'link' : 'other_way', method: 'e_transfer',
     received_on: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' }) });
@@ -682,7 +683,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
             {(quote.periods?.length ?? 0) > 1 && (() => { const ps = quote.periods!; const shares = periodShares(quote.quote.total_due_at_booking_cents, ps.map((x) => x.days));
               return <div className="stack" data-testid="mr-periods"><p className="small"><b>{ps.length} monthly periods</b> of 30 days (the last one shorter), each priced at the monthly rate. The amounts are each period&apos;s share of the total.</p>
                 <table className="adm-table"><caption className="vh">Monthly periods</caption><thead><tr><th scope="col">Period</th><th scope="col">From</th><th scope="col">To</th><th scope="col" className="num">Days</th><th scope="col" className="num">About</th></tr></thead>
-                  <tbody>{ps.map((x, i) => <tr key={x.seq}><td>{x.seq}</td><td>{new Date(x.starts_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' })}</td><td>{new Date(x.ends_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' })}</td><td className="num">{x.days}</td><td className="num">{fmt(shares[i])}</td></tr>)}</tbody></table></div>; })()}
+                  <tbody>{/* order: the periods of one rental in turn */ ps.map((x, i) => <tr key={x.seq}><td>{x.seq}</td><td>{new Date(x.starts_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' })}</td><td>{new Date(x.ends_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' })}</td><td className="num">{x.days}</td><td className="num">{fmt(shares[i])}</td></tr>)}</tbody></table></div>; })()}
             <p className="small muted">Rental charge: {quote.quote.rate_rule}; {quote.quote.km_allowance_total} km included. Type a new amount in any line to change it ({taxMode === 'after' ? 'amounts with HST, as the renter pays them' : 'amounts before HST'}).{quote.quote.problems.length ? ` ${quote.quote.problems.map((p) => p.message).join(' ')}` : ''}{quote.quote.promo?.problem ? ` Promo code: ${quote.quote.promo.problem}` : ''}</p>
             {(waive || quote.quote.lines.some((l) => l.charge_type === 'lead_time' && l.amount_cents > 0)) && <ShortNoticeWaiver idPrefix="mr" on={waive} reason={waiveReason}
               onChange={(on, r) => { setWaive(on); setWaiveReason(r); }} amount={quote.quote.lines.find((l) => l.charge_type === 'lead_time')} fmt={fmt} />}

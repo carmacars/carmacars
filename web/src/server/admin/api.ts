@@ -1,4 +1,5 @@
 import 'server-only';
+import { notFound } from 'next/navigation';
 import { door } from '@/server/door';
 import { requireAdmin } from './data';
 
@@ -18,13 +19,17 @@ export async function adminRead<T = Row>(adminId: string, what: string, p: Recor
   return door<T>(adminId, 'admin_read', what, p);
 }
 
+/** A record the database does not know is a page that is not there, not a busy server that is tried again every 5 seconds
+ *  (REQ-1307: an old link to a statement, an applicant or a check-in). */
+export const orMissing = (e: unknown): never => { if (e instanceof Error && /\bnot found\.?$/i.test(e.message)) notFound(); throw e; };
+
 /** For pages: the gate, then the read. */
 export async function page(next: string) {
   const { user, gate } = await requireAdmin(next);
   return {
     user, gate,
     list: <T = Row>(rel: string, q: ListQuery = {}) => adminList<T>(user.id, rel, q),
-    read: <T = Row>(what: string, p: Record<string, unknown> = {}) => adminRead<T>(user.id, what, p)
+    read: <T = Row>(what: string, p: Record<string, unknown> = {}) => adminRead<T>(user.id, what, p).catch(orMissing)
   };
 }
 
