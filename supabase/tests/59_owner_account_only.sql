@@ -1,5 +1,5 @@
 -- 59: an owner account without a car (migration 0087, section 6). The account-only application (the owner record, no per-car
--- intake task, one light follow-up task for Sales), the inbox showing it as "Account only: no car yet", a second
+-- intake task, one light follow-up task for the Admin), the inbox showing it as "Account only: no car yet", a second
 -- press, refused without the flag, and the owner's first car later: an ordinary application, the follow-up closed and
 -- the account-only row gone from the inbox. Fixtures start with "nc".
 select test.suite('59 owner account without a car');
@@ -25,9 +25,9 @@ select test.eq('account only: an application in the "no car yet" state with no c
   (select format('%s %s', a.status, a.vehicle_count) from owner_applications a where a.id = (test.s59('acct') ->> 'application_id')::uuid), 'account_only 0');
 select test.eq('account only: no per-car intake task',
   (select count(*) from tasks where owner_id = (test.s59('acct') ->> 'owner_id')::uuid and task_type = 'owner_intake'), 0::bigint);
-select test.eq('account only: one follow-up task, for Sales (REQ-1385)',
-  (select format('%s %s', count(*), max(queue)) from tasks where owner_id = (test.s59('acct') ->> 'owner_id')::uuid and task_type = 'owner_signup_no_car' and status = 'open'), '1 sales');
-select test.ok('account only: the follow-up is not an Admin''s To do (REQ-1385)', not
+select test.eq('account only: one follow-up task for the Admin',
+  (select format('%s %s', count(*), max(queue)) from tasks where owner_id = (test.s59('acct') ->> 'owner_id')::uuid and task_type = 'owner_signup_no_car' and status = 'open'), '1 admin');
+select test.ok('account only: the follow-up is on the Admin''s To do',
   exists (select 1 from jsonb_array_elements(app.todo_prompts(test.id('nc_admin')) -> 'prompts') p where p ->> 'task_type' = 'owner_signup_no_car'));
 select test.ok('account only: in the inbox as "Account only: no car yet"',
   exists (select 1 from jsonb_array_elements(app.applications_list(test.id('nc_admin'), '{"status": "account_only"}') -> 'rows') r
