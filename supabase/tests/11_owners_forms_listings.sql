@@ -766,7 +766,7 @@ select test.eq('M admin: edits the shot list, the situations, the checklist word
   test.affected($$update listing_shot_types set guide = 'Whole car, three-quarter front' where code = 'front_left'$$)
   + test.affected($$update onboarding_situations set description = description where situation = 'S1'$$)
   + test.affected($$update onboarding_checklist_items set label = label where code = 'photos'$$)
-  + test.affected($$update pdf_templates set notes = 'Loaded later' where form_code = 'SR-LV-012' and is_current$$), 4::bigint);
+  + test.affected($$update pdf_templates set notes = notes where form_code = 'SR-LV-012' and is_current$$), 4::bigint);
 select test.throws('M even an Admin does not write the pipeline tables directly', $$update listing_jobs set status = 'failed'$$, 'permission denied');
 select test.logout();
 select test.eq('M every new table has row-level security, the admin policy and an audit trigger',

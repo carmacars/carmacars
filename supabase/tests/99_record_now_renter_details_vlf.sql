@@ -2,6 +2,7 @@
 -- insurer-billed rentals (migration 0195, docs/changes/2026-10-30-record-now-renter-details-vlf.md). Uses the helpers of
 -- 06 (test.rq_new, test.b), 09 (test.op_confirm, test.op_photos, test.op_deposit_payment) and 82 (test.ho_local).
 -- Fixtures start with "rn".
+-- needs: 82_handover_signing_licence.sql
 select test.suite('99 record now, renter details, VLF');
 -- 0720 refuses new paper signatures; this file's fixtures signed on paper before it (a superuser session only)
 select set_config('app.paper_fixture', 'on', false);

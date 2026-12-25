@@ -1,5 +1,6 @@
 -- 99: "Picked up, deposit pending" (migration 2970, docs/changes/2026-11-14-r48-deposit-pending.md). Uses the helpers of
 -- 06 (test.rq_new, test.b), 09 (test.op_confirm, test.op_deposit_payment) and 82 (test.ho_local). Fixtures start with "dp48".
+-- needs: 82_handover_signing_licence.sql
 select test.suite('99 r48 deposit pending');
 select set_config('app.paper_fixture', 'on', false);
 create temp table dp48_ps as select id, deposit_auto_hour h, deposit_pending_retry r, phone_enabled p from program_settings where id = (app.settings()).id;

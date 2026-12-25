@@ -2,6 +2,7 @@
 -- the offer history with "Revert to this offer", the coverage card, Book it now waiting for an Admin, the owner's own trip
 -- badge and alert, the renter's secondary contact, and the rideshare documents. Uses the helpers of 06 (test.rq_new, test.b,
 -- test.st) and 82 (test.ho_local). Fixtures start with "ra" and "RA".
+-- needs: 82_handover_signing_licence.sql
 select test.suite('99 r35a request and offers');
 
 select test.mk_user('ra_admin', 'admin');
