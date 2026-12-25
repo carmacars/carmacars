@@ -77,6 +77,9 @@ let nonceStream = null;
 let scraperGuard = null;
 try { scraperGuard = await import('../src/lib/edge/scraper-guard.ts'); } catch { /* Node without type stripping: no 410 for a deleted place */ }
 try { nonceStream = await import('../src/lib/security/nonce-stream.ts'); } catch { /* the buffered path below */ }
+// REQ-1319: the styles once per page, as on the company's server
+let once = () => ({ push: (s) => s, end: () => '' });
+try { const m = await import('../src/lib/edge/css-once.ts'); once = () => m.cssOnce(process.env.INLINE_CSS_ONCE !== '0'); } catch { /* the page as Next.js wrote it */ }
 const staleStore = new Map();
 const staleCache = async () => ({ match: async (k) => staleStore.get(k)?.clone(), put: async (k, r) => { staleStore.set(k, new Response(await r.arrayBuffer(), r)); } });
 const faults = new Map();
@@ -130,7 +133,8 @@ async function sendResponse(req, res, out) {
   let body = Buffer.from(await out.arrayBuffer());
   if (type.includes('text/html')) {
     const nonce = randomBytes(16).toString('base64');
-    body = Buffer.from(body.toString('utf8').replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`));
+    const o = once();
+    body = Buffer.from((o.push(body.toString('utf8')) + o.end()).replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`));
     h['content-security-policy'] = csp(nonce);
   }
   const accept = String(req.headers['accept-encoding'] || '');
@@ -218,6 +222,7 @@ http.createServer(async (req, res) => {
     if (nonceStream) {
       const nonce = randomBytes(16).toString('base64');
       const rw = nonceStream.nonceRewriter(nonce);
+      const o = once();
       const dec = new StringDecoder('utf8');
       delete h['content-length']; delete h['transfer-encoding'];
       h['content-security-policy'] = csp(nonce, embeddable(pathname));
@@ -226,8 +231,8 @@ http.createServer(async (req, res) => {
       const z = enc ? squeeze() : null;
       if (z) z.pipe(res);
       const send = (s) => { if (!s) return; if (z) { z.write(s); z.flush(); } else res.write(s); };
-      r.on('data', (c) => send(rw.push(dec.write(c))));
-      r.on('end', () => { send(rw.push(dec.end())); send(rw.end()); if (z) z.end(); else res.end(); });
+      r.on('data', (c) => send(rw.push(o.push(dec.write(c)))));
+      r.on('end', () => { send(rw.push(o.push(dec.end()) + o.end())); send(rw.end()); if (z) z.end(); else res.end(); });
       r.on('error', () => { if (z) z.end(); else res.end(); });
       return;
     }

@@ -44,7 +44,7 @@ export default function RentalSoftware() {
               <article key={p.id} className="sk-tile" id={`portal-${p.id}`} aria-labelledby={`h-portal-${p.id}`} style={{ alignItems: 'flex-start' }}>
                 <span className="sk-tile__ico"><Ico name={p.icon} /></span>
                 <div className="stack"><h3 id={`h-portal-${p.id}`}>{p.name}</h3><p className="muted">{p.who}</p>
-                  <ul className="measure">{p.points.map((x) => <li key={x}>{x}</li>)}</ul></div>
+                  <ul className="ticks measure">{p.points.map((x) => <li key={x}>{x}</li>)}</ul></div>
               </article>))}
           </div>
         </KitSection>
@@ -54,7 +54,7 @@ export default function RentalSoftware() {
             {FEATURES.map((f) => (
               <section key={f.id} id={`feature-${f.id}`} aria-labelledby={`h-feature-${f.id}`} className="stack">
                 <h3 className="d4" id={`h-feature-${f.id}`}>{f.title}</h3>
-                <ul className="measure">{f.points.map((x) => <li key={x}>{x}</li>)}</ul>
+                <ul className="ticks measure">{f.points.map((x) => <li key={x}>{x}</li>)}</ul>
               </section>))}
           </div>
         </KitSection>

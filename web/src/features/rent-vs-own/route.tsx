@@ -5,6 +5,7 @@ import { seoMeta } from '@/features/seo/meta';
 import { getMaintenance } from '@/features/seo/depth-data';
 import { closestPath } from '@/features/vehicles/data';
 import { rpc } from '@/lib/db/repo';
+import { nameOfSlugs } from '@/features/vin/car-identity';
 import { money } from '@/lib/format';
 import { getClasses, getFleet, getSettings } from '@/lib/site';
 import { ownLines, type OwnInputs } from './calc';
@@ -82,7 +83,7 @@ export async function RentVsOwn({ make, model, year, city }: { make: string; mod
 export async function RentVsOwnHub() {
   let rows: Array<{ path: string }> = [];
   try { rows = (((await rpc('sitemap_families', {})) ?? []) as unknown as Array<{ path: string }>); } catch { /* none */ }
-  const models = rows.map((r) => /^\/rent-vs-own\/([^/]+)\/([^/]+)\/(\d{4})$/.exec(r.path)).filter(Boolean).map((m) => ({ href: m![0], label: `${m![3]} ${m![1]} ${m![2]}`.replace(/-/g, ' ') })).slice(0, 300);
+  const models = rows.map((r) => /^\/rent-vs-own\/([^/]+)\/([^/]+)\/(\d{4})$/.exec(r.path)).filter(Boolean).map((m) => ({ href: m![0], label: `${m![3]} ${nameOfSlugs(m![1]!, m![2]!)}` })).slice(0, 300);
   return <SeoShell path="/rent-vs-own" testId="rent-vs-own-hub" trail={[['Home', '/'], ['Renting vs owning']]} h1="Renting vs owning a car in Toronto"
     lead={['The monthly cost of owning a popular model, line by line with sources, against renting one by the month.']} links={models} linksTitle="Models" />;
 }

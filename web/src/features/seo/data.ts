@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { rpc, sharedRead } from '@/lib/db/repo';
 import type { CarRow } from '@/lib/types';
 import { getStudioCovers } from '@/lib/site';
+import { todaysPage } from '@/lib/pay-words';
 import { withStudio } from '@/lib/studio-covers';
 import type { Faq } from './copy';
 
@@ -33,14 +34,15 @@ export const getHubLinks = cache(async (): Promise<HubLinks> => {
     return { makes: NO_HUBS, models: NO_HUBS, places: NO_HUBS, services: NO_HUBS };
   }
 });
-export const getSeoPages = cache(async () => ((await rpc('seo_pages_public', {})) ?? []) as unknown as SeoPageRow[]);
+export const getSeoPages = cache(async () => todaysPage(((await rpc('seo_pages_public', {})) ?? []) as unknown as SeoPageRow[]));
 export const getSeoPage = cache(async (slug: string) => {
-  const [p, covers] = await Promise.all([rpc('seo_page', { p_slug: slug }) as unknown as Promise<SeoPage | null>, getStudioCovers()]);
+  const [raw, covers] = await Promise.all([rpc('seo_page', { p_slug: slug }) as unknown as Promise<SeoPage | null>, getStudioCovers()]);
+  const p = raw && { ...raw, ...(raw.copy ? { copy: todaysPage(raw.copy) } : {}) };
   // r48 (3040): a card with a sample photo shows real studio covers of the cars on the page in turn
   return p && Array.isArray(p.cars) ? { ...p, cars: withStudio(p.cars, covers) } : p;
 });
-export const getArticles = cache(async () => ((await rpc('articles_public', {})) ?? []) as unknown as ArticleRow[]);
-export const getArticle = cache(async (slug: string) => (await rpc('article', { p_slug: slug })) as unknown as Article | null);
+export const getArticles = cache(async () => todaysPage(((await rpc('articles_public', {})) ?? []) as unknown as ArticleRow[]));
+export const getArticle = cache(async (slug: string) => todaysPage((await rpc('article', { p_slug: slug })) as unknown as Article | null));
 
 /** Paragraphs of a copy field (blank lines between them). */
 export const paras = (s: string) => s.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);

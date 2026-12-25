@@ -56,7 +56,9 @@
 .pt-dl .pt-total { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-d4); }
 
 /* progress checklist */
+fieldset.field-row + fieldset.field-row { margin-top: var(--s-4) !important; }
 .pt-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
+.pt-steps li:has(.btn) { align-items: start; padding-bottom: var(--s-3); }
 .pt-steps li { display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--s-3); align-items: center; min-height: 36px; font-size: var(--fs-sm); }
 .pt-steps li::before { content: ""; width: 1.1rem; height: 1.1rem; border-radius: var(--ui-r-pill); border: var(--bw) solid var(--grey-400); background: var(--white); }
 .pt-steps li.is-done::before { background: var(--black) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E") center / 0.8rem no-repeat; border-color: var(--black); }
@@ -289,6 +291,8 @@
 .pt__hello { align-items: center; }
 .pt__hello > p { flex: 1 1 auto; min-width: 9rem; overflow-wrap: break-word; }
 .pt__hello .gd-frame-links { flex: none; flex-wrap: nowrap; }
+/* phones: who is signed in and the menu share one line (REQ-1318: they took two or three, half of a folded iPhone Duo with the tabs) */
+@media (max-width: 47.99rem) { .pt__hello { flex-wrap: nowrap; } .pt__hello > p { flex: 1 1 0; } .pt__hello [data-testid="account-email"] { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 .pt__nav { gap: var(--s-4); }
 /* a tab's own pages (Money: invoices, statements, payouts) as a row of chips under the tabs */
 .pt__subnav { display: flex; gap: var(--s-2); overflow-x: auto; scrollbar-width: none; padding-bottom: var(--s-1); }

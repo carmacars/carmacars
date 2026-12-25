@@ -1,3 +1,4 @@
+import { carShown } from '@/features/vin/car-identity';
 import Link from '@/components/Link';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { SEO_WORDS as W } from '@/features/site-pages/seo-copy';
@@ -158,7 +159,7 @@ export function SimilarModels({ items, title }: { items: SimilarModel[]; title: 
 export const requestHref = (name: string) => `/contact?topic=car&car=${encodeURIComponent(name).replace(/'/g, '%27')}`;
 
 function Cards({ cars, labels }: { cars: CarRow[]; labels: Record<string, string> }) {
-  return <ul className="fleet-grid fleet-grid--3">{cars.map((c) => <li key={c.slug}><CarCard c={c} labels={labels} /><Availability id={c.vehicle_id} /></li>)}</ul>;
+  return <ul className="fleet-grid fleet-grid--3">{cars.map(carShown).map((c) => <li key={c.slug}><CarCard c={c} labels={labels} /><Availability id={c.vehicle_id} /></li>)}</ul>;
 }
 
 export const INVENTORY = {

@@ -43651,7 +43651,7 @@ export type Database = {
       renter_agreement_missing: { Args: { p_booking: string; p_by: string }; Returns: Json };
       renter_approve_offer: { Args: { p_booking: string; p_version: number; p_by: string }; Returns: undefined };
       renter_balance: { Args: { p_booking: string; p_by: string }; Returns: Json };
-      renter_balance_payreq: { Args: { p_booking: string; p_by: string; p_token_sha256: string }; Returns: Json };
+      renter_balance_payreq: { Args: { p_booking: string; p_by: string; p_token_sha256: string; p_due_only?: boolean }; Returns: Json };
       renter_cancel_booking: { Args: { p_booking: string; p_by: string; p_note?: string }; Returns: Json };
       renter_decline_booking_change: { Args: { p_request: string; p_by: string; p_reason?: string }; Returns: undefined };
       renter_extend_option: { Args: { p_booking: string; p_by: string; p_option: string }; Returns: Json };
@@ -43913,6 +43913,7 @@ export type Database = {
       server_change_facts: { Args: { p_request: string; p_by: string }; Returns: Json };
       server_channel_feed: { Args: { p_token: string }; Returns: Json };
       server_chat_ai_reply: { Args: { p_token: string; p: Json }; Returns: Json };
+      server_chat_callback: { Args: { p_token: string; p_asked?: boolean; p_ip?: string }; Returns: Json };
       server_chat_contact: { Args: { p_token: string; p: Json }; Returns: Json };
       server_chat_end: { Args: { p_token: string }; Returns: Json };
       server_chat_facts: { Args: never; Returns: Json };
@@ -44381,6 +44382,7 @@ export type Database = {
       server_renter_accident_media: { Args: { p_by: string; p: Json }; Returns: Json };
       server_renter_accident_report: { Args: { p_by: string; p: Json }; Returns: Json };
       server_renter_accidents: { Args: { p_booking: string; p_by: string }; Returns: Json };
+      server_renter_after_trip: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_renter_ask_reopen: { Args: { p_number: string; p_by?: string; p_pickup?: string }; Returns: Json };
       server_renter_coverage: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_renter_etransfer_report: { Args: { p_user: string; p: Json }; Returns: Json };

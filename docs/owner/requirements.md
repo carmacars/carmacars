@@ -3954,8 +3954,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: doc docs/changes/2026-12-06-req823-animations-live.md has "swipe"
 
 ### REQ-318 Response time budget on phone
-- Status: done
-- Proof: Live Dec 23 07:10Z (4z53, deploy-vps 51270329701): /cars shows its main content at 2.1 and 2.3 s (pagespeed runs 51273778852, 51274767320; 2.7 s before), and every public page is inside its response budget (run 51258599925). Live Dec 23 05:40Z (4z52): /, /cars and /book answer in 0.06 to 0.12 s, every public page is inside its budget (response budget job of run 51258599925). PageSpeed runs 51258594113 and 51259223963: / 98 to 99, /cars 95 to 96, places 95 to 100; left: main content on /cars 2.65 to 2.7 s against 2.5 s. WebP card, place and pull-to-refresh photos: web/src/lib/photo-fit.ts ownSrcSet, web/src/lib/movers.ts moverUrl. Dec 23 (after deploy run 51241076767 stopped 4z52: a tagline saved in Admin did not show on the home page): every rebuild of a public page now drops the ready pages and the shared reads (web/src/lib/platform/next-cache.mjs, web/src/instrumentation.ts, web/src/lib/db/shared-read.ts); admin.spec.ts passes on the Node build. Dec 23 (third fix, measured on a local copy built like the live site, not live yet): an animation script measured every card on /cars one by one (1.1 s on a slow phone), now it measures the list item; the first 12 cards are whole and the rest fill in while the browser is idle; the page data leaves out what no card reads; /, /cars and /book are kept ready and rendered again every 30 s. Blocking time on /cars 495 to 91 ms, first byte of the three pages 12 to 16 ms on the server. Live before it (Dec 23 01:15Z): / 96, /cars 81, blocking time 740 ms, first byte 364, 359 and 1,180 ms. Dec 22 (second fix, measured on a local copy, not live yet): the home page carries 21 cars instead of 180 (1,420 KB to 655 KB), the first photo on /cars is no longer loaded last and a phone draws only the cards near the screen: /cars 78 to 87, main content 4.6 s to 3.4 s; home 91 to 92, blocking time 268 ms to 85 to 153 ms. Still over the 2.5 s goal, so this stays open until pagespeed.yml meets it live. Before: Dec 22: the budget is NOT met on phone. pagespeed run 51101216537 (Dec 22): / performance 87, blocking time 490 ms; /cars 78, main content 3.3 s, blocking time 480 ms (goals: 90, 2.5 s, 200 ms). The nightly speed report also stopped on a page with no result (jq), fixed in pagespeed.yml. docs/perf/response-budget.json (budget per page and portal); web/src/lib/response-budget.ts and web/tests/lint/response-budget.mjs, .github/workflows/audits.yml job budget (every night, live public pages, 5 tries, p75 first byte); pagespeed.yml (mobile first paint). Portal pages: no live measurement (needs a session)
+- Status: in progress
+- Proof: Dec 25: the nightly check (run 51691210185) found a car page over its budget (first byte p75 793 ms; measured live 0.6 to 2.3 s, although Next.js had it kept). Car pages now answer from the website entry's own copy for 30 minutes and a change retires it (page-cache.ts CAR_TTL_S, vps-server.mjs): 590 ms, then 8 ms, and drawn again right after a fleet change, on the server build. Built, waiting for its release. Live Dec 23 07:10Z (4z53, deploy-vps 51270329701): /cars shows its main content at 2.1 and 2.3 s (pagespeed runs 51273778852, 51274767320; 2.7 s before), and every public page is inside its response budget (run 51258599925). Live Dec 23 05:40Z (4z52): /, /cars and /book answer in 0.06 to 0.12 s, every public page is inside its budget (response budget job of run 51258599925). PageSpeed runs 51258594113 and 51259223963: / 98 to 99, /cars 95 to 96, places 95 to 100; left: main content on /cars 2.65 to 2.7 s against 2.5 s. WebP card, place and pull-to-refresh photos: web/src/lib/photo-fit.ts ownSrcSet, web/src/lib/movers.ts moverUrl. Dec 23 (after deploy run 51241076767 stopped 4z52: a tagline saved in Admin did not show on the home page): every rebuild of a public page now drops the ready pages and the shared reads (web/src/lib/platform/next-cache.mjs, web/src/instrumentation.ts, web/src/lib/db/shared-read.ts); admin.spec.ts passes on the Node build. Dec 23 (third fix, measured on a local copy built like the live site, not live yet): an animation script measured every card on /cars one by one (1.1 s on a slow phone), now it measures the list item; the first 12 cards are whole and the rest fill in while the browser is idle; the page data leaves out what no card reads; /, /cars and /book are kept ready and rendered again every 30 s. Blocking time on /cars 495 to 91 ms, first byte of the three pages 12 to 16 ms on the server. Live before it (Dec 23 01:15Z): / 96, /cars 81, blocking time 740 ms, first byte 364, 359 and 1,180 ms. Dec 22 (second fix, measured on a local copy, not live yet): the home page carries 21 cars instead of 180 (1,420 KB to 655 KB), the first photo on /cars is no longer loaded last and a phone draws only the cards near the screen: /cars 78 to 87, main content 4.6 s to 3.4 s; home 91 to 92, blocking time 268 ms to 85 to 153 ms. Still over the 2.5 s goal, so this stays open until pagespeed.yml meets it live. Before: Dec 22: the budget is NOT met on phone. pagespeed run 51101216537 (Dec 22): / performance 87, blocking time 490 ms; /cars 78, main content 3.3 s, blocking time 480 ms (goals: 90, 2.5 s, 200 ms). The nightly speed report also stopped on a page with no result (jq), fixed in pagespeed.yml. docs/perf/response-budget.json (budget per page and portal); web/src/lib/response-budget.ts and web/tests/lint/response-budget.mjs, .github/workflows/audits.yml job budget (every night, live public pages, 5 tries, p75 first byte); pagespeed.yml (mobile first paint). Portal pages: no live measurement (needs a session)
 - Test: web/src/lib/response-budget.test.ts; web/src/lib/db/friendly.test.ts; web/src/lib/edge/page-cache.test.ts
 - Asked: Nov 25 (chat turn 6165)
 - Owner: "And website/app is still far too slow with responding"
@@ -14433,10 +14433,127 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: Airwallex answers a payment key with the first payment made under it for ever. Its card form works for an hour; the next visit cancelled it and made a new one, and every visit after that got the cancelled one back, so the page could never be paid again. A page left open for over an hour opened an empty card window with no message, and nobody was told.
 - Rule: a card page opened at any time has one payment that can be paid, and never a second one once it is paid. A card window that stays empty says so. When a client cannot pay on an invoice link, the Admins and Finance get an urgent alert and a To do that closes when it is paid.
 - Proof: built and tested on Dec 24, waiting for its release and a live check: web/src/integrations/payments/airwallex.ts; web/src/lib/card-js.ts; web/src/features/money/CardPayForm.tsx; supabase/migrations/7458_req1309_invoice_pay_trouble.sql
-- Test: web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (A chauffeur client pays the invoice link by card)
+- Test: web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (step 4: a chauffeur client pays the invoice link by card)
 - Added Dec 25 (a renter's checkout, Dec 24 9:34 pm Toronto): the pay page opened a second time could get a payment without the secret its form needs (Airwallex gives it when a payment is made or read by its id, never in its list), so the card form never opened. The payment is now read by its id, and renewed when it still has none. Test: airwallex.test.ts, whose fake list now leaves the secret out as Airwallex does.
 - Done when: on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.
 - Live check: sql select to_regprocedure('public.server_invoice_pay_trouble(uuid, text)') is not null
+
+### REQ-1310 The main driver is charged once (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
+- Found: a request whose additional driver had the main driver's own name was priced with an additional driver fee, and the emails named the fee type instead of the days.
+- Rule: the main driver is never charged as an additional driver, whatever way the name is typed. Email price lines say how long the rental is.
+- Proof: built and tested on Dec 24, waiting for its release and a live check: supabase/migrations/7606_req1310_main_driver_once.sql; supabase/migrations/7607_req1310_rental_charge_words.sql; web/src/features/booking/request-options.ts
+- Test: supabase/tests/08_booking_app.sql (REQ-1310); supabase/tests/09_operations.sql (7607); web/src/features/booking/refusal.test.ts
+- Done when: a live request with the main driver typed again as an extra driver has no additional driver fee.
+- Live check: sql select position('is_main_driver' in pg_get_functiondef('app.submit_booking_request_pre0066(jsonb, inet, text, uuid)'::regprocedure)) > 0
+
+### REQ-1311 Free dates, free cars and the total with HST (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
+- Found: a renter who picked taken dates reached the end of the form before hearing it, with no other car offered, and the first total they saw had no HST.
+- Rule: the car page and the form say at once when dates are taken, offer the next free dates and free cars that fit the drivers and options, and show the total with HST.
+- Proof: built and tested on Dec 24, waiting for its release and a live check: web/src/features/booking/; web/src/features/car/
+- Test: web/src/features/booking/refusal.test.ts; web/tests/e2e/request.spec.ts
+- Done when: on the live site taken dates show the next free dates and other free cars, and the total says HST is in it.
+
+### REQ-1312 Licence and ID uploads recover (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
+- Found: a photo that lost its connection stayed on "Uploading", and a returning renter was asked for a licence we already hold.
+- Rule: an upload that loses its connection is tried again by itself and says so; the same file is kept once; a licence on file that is still valid is used again.
+- Proof: built and tested on Dec 24, waiting for its release and a live check: supabase/migrations/7611_req1313_licence_reuse_lapsed_offer.sql; web/src/features/uploads/send-file.ts
+- Test: web/src/features/uploads/pickers.test.ts; supabase/tests/82_handover_signing_licence.sql (7611); supabase/tests/16_owner_portal.sql (7611)
+- Done when: an upload cut off on a phone finishes by itself on the live site.
+- Live check: code web/src/features/uploads/send-file.ts has "upload recovered"
+
+### REQ-1313 From offer to paid without dead ends (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
+- Found: an offer that ran out, a pickup already past, a payment with nothing due and a lost answer each left the renter on a page with nothing to press.
+- Rule: every step from the offer to the payment says what happened and has the next button; an e-Transfer on its way is said so; staff can confirm a signed booking that owes nothing.
+- Proof: built and tested on Dec 24, waiting for its release and a live check: supabase/migrations/7609_req1313_offer_words.sql; supabase/migrations/7610_req1313_nothing_due_todo.sql; supabase/migrations/7611_req1313_licence_reuse_lapsed_offer.sql
+- Test: supabase/tests/06_request_to_book.sql (7609, 7610); supabase/tests/07_notifications.sql (7609, 7611); web/src/features/portal/sign-pay.test.ts
+- Done when: an expired offer on the live site can be asked for again in one tap.
+
+### REQ-1314 The renter sees where their money is after pickup (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
+- Found: after the pickup the booking page did not say where the deposit was, and a payment plan asked for the whole rental at once.
+- Rule: the booking page shows the deposit, later charges, refunds and the payment due now; a payment plan asks only for the payment whose day has come, once.
+- Proof: built and tested on Dec 24, waiting for its release and a live check: supabase/migrations/7612_req1314_renter_after_trip.sql; supabase/migrations/7613_req1314_pay_what_is_due.sql; web/src/features/portal/after-trip.ts
+- Test: supabase/tests/99_portal_emails_deposits.sql (7612); web/src/features/portal/trip-model.test.ts
+- Done when: a renter on a returned booking reads the deposit's state on the live site.
+- Live check: sql select to_regprocedure('public.server_renter_after_trip(uuid, uuid)') is not null
+
+### REQ-1315 The booking page answers the top questions without a message (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
+- Found: renters wrote to ask where to pick up, what to bring, how to extend and when the deposit comes back.
+- Rule: the booking page answers these from the booking itself.
+- Proof: built and tested on Dec 24, waiting for its release and a live check: web/src/features/portal/
+- Test: GAP: a page layout over facts that REQ-1314 tests
+- Done when: the live booking page shows pickup, what to bring, extension and deposit answers.
+
+### REQ-1316 The website chat answers what was asked (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "things on the website should be code first, and then the free AI tier, whatever that shit was, and then the request to a human or whatever. Don't forget that process."
+- Found: the chat listed five seat cars for seven people, lost dates given in an earlier message, and "call me" raised nothing staff would see.
+- Rule: code answers first, then the small free model, then a person. The chat never lists fewer seats than asked, says when we lack a model, and a request for a call is an urgent Sales To do at once (3 a day for one number, 10 an hour for one address).
+- Proof: built and tested on Dec 24, waiting for its release and a live check: supabase/migrations/7605_req1316_chat_callback.sql; web/src/features/chat/
+- Test: web/src/features/chat/rules.test.ts (REQ-1316); supabase/tests/99_phone_gate.sql (7605)
+- Added Dec 25 (chats LC-1838 and LC-1850, reported by the customer service agent): a model we have several of is shown to choose from instead of "which car"; an answer that would be said twice becomes an apology and a hand-over to a person.
+- Done when: "call me" in the live chat raises the To do, and 7 seats lists only cars with 7 or more.
+- Live check: sql select not has_function_privilege('anon', 'public.server_chat_callback(text, boolean, text)', 'execute')
+
+### REQ-1317 Public pages say today's rules (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
+- Found: public pages still asked for a credit card, and said the deposit is taken an hour before pickup. Searches for "8 seater", "van" or "benz" found nothing, and misspelt listings read wrong.
+- Rule: the public pages, the guides and the training say how a renter can pay and when the deposit is held, from the settings. The car search knows the words people use.
+- Proof: built and tested on Dec 24, waiting for its release and a live check: supabase/migrations/7608_req1317_public_payment_words.sql; supabase/migrations/7614_req1317_deposit_day_guides.sql; web/src/lib/pay-words.ts; web/src/features/fleet/car-search.ts
+- Test: web/src/features/fleet/quiz.test.ts; web/src/features/vin/car-identity.test.ts; supabase/tests/14_web_app.sql
+- Done when: no public page on the live site says the deposit is taken an hour before pickup.
+- Live check: page /guides/what-you-need-to-rent-a-car-in-toronto lacks "1 hour before pickup"
+
+### REQ-1318 Every renter screen looks finished (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."
+- Found: text ran together, gaps were missing, the cookie box lay on the filters and the calendar was cut off. At iPhone Duo and sideways sizes (Dec 25): the Cookies button on the car's price, Chat on Request to book, the refund column cut off, the filter bar over half the screen, a three line portal header.
+- Rule: every public and renter screen is looked at by eye on a phone, a tablet and a computer: no overlap, no cut text, no dead button.
+- Proof: built and tested on Dec 24, waiting for its release and a live check: web/src/styles/core.css; web/src/features/
+- Test: GAP: layout, looked at in a browser at 375, 768 and 1440
+- Done when: the live screens match on iPhone, iPhone Duo, iPad and a computer, both ways up.
+
+### REQ-1319 Public pages carry their styles once (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "Get everything to work faster."
+- Found: each page carried its styles three times, about 400 KB of repeats.
+- Rule: a page carries each stylesheet once.
+- Proof: built and tested on Dec 24, waiting for its release and a live check: web/src/lib/edge/css-once.ts; web/scripts/node-smoke.mjs
+- Test: web/src/lib/edge/nonce-stream.test.ts
+- Done when: the live home page has its styles once.
+
+### REQ-1320 No placeholder label on a picture people see (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:43 UTC (Abbas); the label itself found Dec 25 by the app test
+- Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."
+- Found: 18 section drawings in storage carried a small "STAND-IN" line in a corner: it showed on /how-it-works, /contact and the app's delivery and list-your-car pages. The Dec 12 check read only the files that come with the site.
+- Rule: no picture on the site or in the app carries a placeholder label. The section drawings come with the site, clean; a real photo set in Site content still replaces them.
+- Proof: built Dec 25, waiting for its release and a live check: prototype/tools/make-standins.mjs draws no label; web/scripts/slot-plates.mjs copies the drawings to web/public/site-plates; web/src/lib/photo.ts and web/src/server/mobile/content.ts use them; both pages looked at on Dec 25, no label left
+- Test: scripts/check-text.sh (fails on the label in web/public, prototype/assets and apps)
+- Done when: the live /how-it-works, /contact, /delivery and /list-your-car pages and the app's own pages name no picture with the label.
+
 ### REQ-1331 Business listings with identical details and LocalBusiness data (Dec 24 2026)
 - Status: in progress
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
@@ -14561,21 +14678,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Admin sees each agent action, escalation and failure, and can undo those that can be undone.
 
 ### REQ-1342 Home page sections are not too tall (Dec 24 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 13 2026 23:54 UTC (Abbas)
 - Owner: "a lot of the homepage sections on Karma Cars have a height that's just way too high. I don't think you've done a thorough enough look through on everything."
 - Rule: no home page section is taller than its content needs.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: built on Dec 24, waiting for its release and a live check: the home page is 28% shorter at 375 px (13,971 to 9,898) and 32% at 1440 px (10,238 to 6,912); web/src/app/page.tsx
+- Test: GAP: layout, measured in a browser at 375 and 1440
 - Done when: each home page section is checked at 375 and 1440 px and the tall ones are shorter.
 
 ### REQ-1343 No white error page or missing refresh animation while browsing (Dec 24 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 13 2026 21:25 UTC (Abbas)
 - Owner: "Someone is sharing their screen and showing me the website and it keeps refreshing and showing a white error page that says problem repeatedly occurred. And the refresh animation isn't showing up for them"
 - Rule: the site never reload loops on a phone.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: built and tested on Dec 24, waiting for its release and a check on a real iPhone: at most one automatic reload in 10 minutes and none without a kept mark (web/src/lib/chunk-guard.ts, web/src/lib/client-error/recover.ts, web/src/lib/edge/page-cache.ts), and photos away from the screen on /cars are dropped from memory (873 MB to about 56 MB)
+- Test: web/src/lib/chunk-guard.test.ts; web/src/lib/client-error/recover.test.ts; web/src/lib/edge/page-cache-stale.test.ts (REQ-1343)
 - Done when: the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.
 
 ### REQ-1344 Tell a renter whether their card covers them and for how much (Dec 24 2026)

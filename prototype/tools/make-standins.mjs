@@ -131,9 +131,9 @@ function wheelDetail(paint) { // local 1000 x 620
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const FONT = `font-family="'Inter Display','Inter','Helvetica Neue',Helvetica,Arial,sans-serif" font-weight="800"`;
 
-// Studio frame: black backdrop, overhead spot, floor line, ghosted name, slate.
-function studio(w, h, { content, name = '', slate = '', floor = 0.74, ghost = true, spotX = 0.5, slateTop = false }) {
-  const fy = h * floor; const sy = slateTop ? Math.max(30, h * 0.04) : h - Math.max(18, h * 0.03); const sf = Math.max(16, w * (slateTop ? 0.0085 : 0.0125));
+// Studio frame: black backdrop, overhead spot, floor line, ghosted name. No label on the picture: these files are on the public site (REQ-1320).
+function studio(w, h, { content, name = '', floor = 0.74, ghost = true, spotX = 0.5 }) {
+  const fy = h * floor;
   if (MODE === 'car') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${content(w, h, fy)}</svg>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
   <defs>
@@ -148,7 +148,6 @@ function studio(w, h, { content, name = '', slate = '', floor = 0.74, ghost = tr
   <rect y="${fy - 1}" width="${w}" height="2" fill="#fff" opacity=".1"/>
   ${ghost && name ? `<text x="${w / 2}" y="${fy - h * 0.2}" text-anchor="middle" ${FONT} font-size="${h * 0.3}" textLength="${w * 0.9}" lengthAdjust="spacingAndGlyphs" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="2">${esc(name.toUpperCase())}</text>` : ''}
   ${content(w, h, fy)}
-  ${slate ? `<g ${FONT} font-size="${sf}" fill="#fff" fill-opacity=".55"><text x="${w * 0.975}" y="${sy}" text-anchor="end" letter-spacing="1">${esc(slate)}</text><rect x="${w * 0.975 + 6}" y="${sy - Math.max(11, w * 0.009)}" width="${Math.max(8, w * 0.007)}" height="${Math.max(11, w * 0.009)}" fill="#D0111B" fill-opacity="1"/></g>` : ''}
 </svg>`;
 }
 
@@ -176,17 +175,16 @@ const SHOTS = [
 ];
 
 function carShot(c, shot, w, h) {
-  const slate = `STAND-IN  ${c.name.toUpperCase()}  ${SHOTS.findIndex((s) => s.key === shot) + 1}/8 ${SHOTS.find((s) => s.key === shot).label.toUpperCase()}`;
   const box = (inner) => `<g transform="scale(${w / 1000} ${h / 620})">${inner}</g>`;
-  if (shot === 'dash') return studio(w, h, { slate, ghost: false, content: () => box(interior('dash')) });
-  if (shot === 'seats') return studio(w, h, { slate, ghost: false, content: () => box(interior('seats')) });
-  if (shot === 'wheel') return studio(w, h, { slate, ghost: false, content: () => box(wheelDetail(c.paint)) });
+  if (shot === 'dash') return studio(w, h, { ghost: false, content: () => box(interior('dash')) });
+  if (shot === 'seats') return studio(w, h, { ghost: false, content: () => box(interior('seats')) });
+  if (shot === 'wheel') return studio(w, h, { ghost: false, content: () => box(wheelDetail(c.paint)) });
   if (shot === 'front' || shot === 'rear') {
-    return studio(w, h, { slate, name: c.model, content: (W, H, fy) => place(carEnd(c.shape, c.paint, shot === 'rear'), { w: W, lw: 600, scale: 0.52, cx: W / 2, fy }) });
+    return studio(w, h, { name: c.model, content: (W, H, fy) => place(carEnd(c.shape, c.paint, shot === 'rear'), { w: W, lw: 600, scale: 0.52, cx: W / 2, fy }) });
   }
   const flip = shot === 'rear34';
   const scale = shot === 'side' ? 0.8 : 0.9; const cxk = shot === 'lead' ? 0.52 : shot === 'rear34' ? 0.48 : 0.5;
-  return studio(w, h, { slate, name: c.model, spotX: cxk, content: (W, H, fy) => {
+  return studio(w, h, { name: c.model, spotX: cxk, content: (W, H, fy) => {
     const o = { w: W, lw: 1000, scale, cx: W * cxk, fy };
     const inner = carSide(c.shape, c.paint, { flip });
     return reflect(inner, o) + place(inner, o);
@@ -208,7 +206,7 @@ const road = (w, h, fy) => `<path d="M ${w * 0.5 - 40},${fy} L ${w * 0.5 + 40},$
 const SCENES = {
   hero(w, h, tall) {
     const c = CARS.find((x) => x.slug === 'mercedes-benz-c300');
-    return studio(w, h, { floor: tall ? 0.84 : 0.74, spotX: tall ? 0.5 : 0.7, slate: 'STAND-IN  HOME HERO  CAR ON LOCATION, LOW ANGLE', slateTop: !tall, ghost: false, content: (W, H, fy) => {
+    return studio(w, h, { floor: tall ? 0.84 : 0.74, spotX: tall ? 0.5 : 0.7, ghost: false, content: (W, H, fy) => {
       const o = { w: W, lw: 1000, scale: tall ? 0.94 : 0.56, cx: W * (tall ? 0.56 : 0.72), fy };
       const inner = carSide(c.shape, c.paint);
       const streaks = [0.2, 0.31, 0.39, 0.5].map((p, i) => `<rect x="${tall ? -W * 0.1 : W * (0.74 - i * 0.03)}" y="${fy * (tall ? p + 0.3 : p + 0.28)}" width="${W * (0.5 + i * 0.12)}" height="${i === 1 ? 5 : 2}" fill="${i === 1 && !tall ? '#D0111B' : '#fff'}" opacity="${i === 1 && !tall ? 0.9 : 0.14}"/>`).join('');
@@ -217,7 +215,7 @@ const SCENES = {
   },
   delivery(w, h, tall) {
     const c = CARS.find((x) => x.slug === 'mercedes-benz-glc300');
-    return studio(w, h, { floor: tall ? 0.84 : 0.76, spotX: 0.7, slate: 'STAND-IN  DELIVERY  CAR IN A DRIVEWAY, STAFF HANDING OVER KEYS', ghost: false, content: (W, H, fy) => {
+    return studio(w, h, { floor: tall ? 0.84 : 0.76, spotX: 0.7, ghost: false, content: (W, H, fy) => {
       const hx = W * (tall ? 0.3 : 0.6); const hw = W * (tall ? 0.66 : 0.3); const hh = fy * (tall ? 0.24 : 0.56);
       const house = `<path d="M ${hx},${fy} V ${fy - hh} L ${hx + hw / 2},${fy - hh - hw * 0.22} L ${hx + hw},${fy - hh} V ${fy} Z" fill="#141414"/><rect x="${hx + hw * 0.12}" y="${fy - hh * 0.52}" width="${hw * 0.2}" height="${hh * 0.52}" fill="#f4f4f4"/><rect x="${hx + hw * 0.12}" y="${fy - hh * 0.52}" width="${hw * 0.2}" height="${hh * 0.52}" fill="url(#pool)"/><rect x="${hx + hw * 0.5}" y="${fy - hh * 0.62}" width="${hw * 0.34}" height="${hh * 0.3}" fill="#8f8f8f"/><path d="M ${hx + hw * 0.67},${fy - hh * 0.62} v ${hh * 0.3}" stroke="#141414" stroke-width="4"/><path d="M ${hx + hw * 0.08},${fy} L ${hx + hw * 0.36},${fy} L ${hx + hw * 0.6},${H} L ${hx - hw * 0.2},${H} Z" fill="#fff" opacity=".07"/>`;
       const o = { w: W, lw: 1000, scale: tall ? 1.0 : 0.46, cx: W * (tall ? 0.46 : 0.66), fy: fy + (tall ? H * 0.07 : H * 0.05) };
@@ -226,23 +224,23 @@ const SCENES = {
     } });
   },
   owner(w, h, tall) {
-    return studio(w, h, { floor: tall ? 0.86 : 0.72, slate: 'STAND-IN  OWNER PROGRAM  LINE-UP OF FLEET CARS', ghost: false, content: (W, H, fy) => {
+    return studio(w, h, { floor: tall ? 0.86 : 0.72, ghost: false, content: (W, H, fy) => {
       const set = [['suvlg', 'white', 0.3, 0.2, 0.86], ['sedan', 'silver', 0.36, 0.5, 0.93], ['fastback', 'black', 0.44, 0.82, 1]];
       return set.map(([s, p, sc, cx, op], i) => { if (MODE === 'car' && ONLY >= 0 && i !== ONLY) return ''; const o = { w: W, lw: 1000, scale: sc * (tall ? 1.9 : 1), cx: W * (tall ? cx * 1.5 - 0.2 : cx), fy }; const inner = carSide(s, p); return `<g opacity="${op}">${reflect(inner, o)}${place(inner, o)}</g>`; }).join('');
     } });
   },
   handover(w, h, tall) {
-    return studio(w, h, { floor: 0.9, spotX: 0.6, slate: 'STAND-IN  HANDOVER  KEYS PASSING BETWEEN TWO HANDS, CLOSE', ghost: false, content: (W, H) => {
+    return studio(w, h, { floor: 0.9, spotX: 0.6, ghost: false, content: (W, H) => {
       const k = Math.min(W, H) / 620; const cx = W * 0.58; const cy = H * 0.5;
       return `<g transform="translate(${cx} ${cy}) scale(${k}) rotate(-18)"><rect x="-70" y="-120" width="140" height="240" rx="46" fill="#1b1b1b" stroke="#777" stroke-width="3"/><circle cx="0" cy="-58" r="20" fill="#0a0a0a" stroke="#555" stroke-width="2"/><circle cx="0" cy="4" r="20" fill="#0a0a0a" stroke="#555" stroke-width="2"/><circle cx="0" cy="66" r="20" fill="#D0111B"/><circle cx="0" cy="-150" r="46" fill="none" stroke="#bdbdbd" stroke-width="7"/><rect x="26" y="-196" width="170" height="54" rx="6" fill="#f4f4f4" transform="rotate(24 26 -196)"/></g>`;
     } });
   },
   city(w, h) {
-    return studio(w, h, { floor: 0.66, slate: 'STAND-IN  CITY  TORONTO STREET AT DUSK', ghost: false, content: (W, H, fy) => skyline(W, fy, 5) + road(W, H, fy) });
+    return studio(w, h, { floor: 0.66, ghost: false, content: (W, H, fy) => skyline(W, fy, 5) + road(W, H, fy) });
   },
   highway(w, h) {
     const c = CARS.find((x) => x.slug === 'tesla-model-3');
-    return studio(w, h, { floor: 0.7, spotX: 0.4, slate: 'STAND-IN  ON THE ROAD  CAR MOVING, ONTARIO HIGHWAY', ghost: false, content: (W, H, fy) => {
+    return studio(w, h, { floor: 0.7, spotX: 0.4, ghost: false, content: (W, H, fy) => {
       const o = { w: W, lw: 1000, scale: w > h ? 0.5 : 1.1, cx: W * 0.45, fy };
       const inner = carSide(c.shape, c.paint);
       const lines = [0.82, 0.9].map((p) => `<path d="M 0,${H * p} H ${W}" stroke="#fff" stroke-opacity=".4" stroke-width="${H * 0.008}" stroke-dasharray="${W * 0.08} ${W * 0.06}"/>`).join('');

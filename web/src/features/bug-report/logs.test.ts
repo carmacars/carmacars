@@ -87,3 +87,9 @@ test('spoken text joins what is typed, and the recording time fits the size limi
   assert.equal(pickRecorderType(() => false), '');
   assert.ok(MAX_RECORD_SECONDS > 0 && MAX_RECORD_SECONDS <= 300);
 });
+
+test('REQ-1314: the floating Speak button sits above the box, never over the Send button under it', async () => {
+  const { speakSpot } = await import('./dictate-core.ts');
+  assert.deepEqual(speakSpot({ top: 300, right: 342 }, 375), { top: 252, right: 33 });
+  assert.equal(speakSpot({ top: 40, right: 342 }, 375), null);
+});

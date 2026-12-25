@@ -46,8 +46,10 @@ export type RequestData = z.infer<typeof requestShape>;
 export const emptyRequest = (): RequestData => requestShape.parse({});
 
 export { ageOn, dobIso, STEP_OF, stepOfKey } from './request-options';
-import { ageOn } from './request-options';
+import { ageOn, dobIso, fullName, sameName } from './request-options';
 const isEmail = (v: string) => email.safeParse(v).success;
+
+export const DRIVER_IS_YOU = 'This is the main driver, who is already included. Remove them here: there is no additional driver fee for the main driver.';
 
 /** Checks the whole request; `issues` maps a field key (or dates, dob, drivers.N.x) to a message. */
 export function checkRequest(v: RequestData, r: RequestRules, ctx: { todayIso: string; nowMinutes: number; knownCar: boolean; emailOptional?: boolean; insuranceIncluded?: boolean }): Record<string, string> {
@@ -85,6 +87,11 @@ export function checkRequest(v: RequestData, r: RequestRules, ctx: { todayIso: s
     const a = ageOn(d.dobY, d.dobM, d.dobD, ref);
     if (a === null) set(`drivers.${i}.dob`, 'Enter this driver’s full date of birth.');
     else if (a < r.minAge) set(`drivers.${i}.dob`, `Drivers must be ${r.minAge} or older at pickup.`);
+    // REQ-1310: the main driver is never charged again as an additional driver, and nobody is named twice
+    const same = (o: { first: string; last: string; dobY: string; dobM: string; dobD: string }) => a !== null && dobIso(d.dobY, d.dobM, d.dobD) === dobIso(o.dobY, o.dobM, o.dobD) && sameName(fullName(d), fullName(o));
+    if (same(v)) set(`drivers.${i}.name`, DRIVER_IS_YOU);
+    else if (v.drivers.slice(0, i).some(same)) set(`drivers.${i}.name`, 'This driver is already on your list. Remove this copy.');
+    else if (v.email && d.email.toLowerCase() === v.email.toLowerCase()) set(`drivers.${i}.email`, 'This is the main driver’s email. Enter this driver’s own email: they sign the agreement with it.');
   });
   if (v.referrer.length > 100) set('referrer', 'Keep it under 100 characters.');
   // step 3
