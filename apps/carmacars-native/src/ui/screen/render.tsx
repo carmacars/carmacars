@@ -168,7 +168,7 @@ function inlineStyle(n: SNode): TextStyle {
   if (n.t === 'el' && (n.tag === 'strong' || n.tag === 'b')) st.fontFamily = font.semi;
   if (n.t === 'el' && (n.tag === 'em' || n.tag === 'i')) st.fontStyle = 'italic';
   if (n.t === 'el' && (n.tag === 'small' || c.includes('small'))) Object.assign(st, { fontSize: type.small.fontSize });
-  if (n.t === 'el' && n.tag === 'code') st.fontFamily = 'Courier';
+  if (n.t === 'el' && n.tag === 'code') st.fontFamily = font.mono;
   if (c.includes('muted')) st.color = color.muted;
   if (c.includes('adm-late') || c.includes('error') || c.includes('is-bad')) st.color = color.red;
   if (c.includes('adm-b')) return { ...st, fontFamily: font.semi };
@@ -290,7 +290,7 @@ function Ring({ n }: { n: Extract<SNode, { t: 'el' }> }) {
   return (
     <View accessibilityRole="image" accessibilityLabel={String(n.a?.['aria-label'] ?? '')} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark ? 'rgba(255,255,255,0.18)' : '#E2E2E2'} strokeWidth={wide} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark ? 'rgba(255,255,255,0.18)' : color.line} strokeWidth={wide} fill="none" />
         {share > 0 ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark === 'red' ? color.white : color.red} strokeWidth={wide} fill="none" strokeLinecap="round"
           strokeDasharray={`${around * share} ${around}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null}
       </Svg>
@@ -523,7 +523,7 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
         if (j === 0) return (
           <View key={j} style={s.rowHead}>
             <View style={{ flex: 1 }}>{href && title ? <Text style={s.rowTitle} numberOfLines={2}>{title}</Text> : <Nodes nodes={kids} text={s.rowTitle} />}</View>
-            {href ? <KitIcon name="next" size={18} tint="#C4C4C7" /> : null}
+            {href ? <KitIcon name="next" size={18} tint={color.groupedMark} /> : null}
           </View>);
         const label = head[j] ?? '';
         // a long value (a task's whole text) reads from the left under its label, not as a ragged right column
@@ -710,7 +710,7 @@ export function ScreenButton({ label, cls, onPress, disabled, style, textStyle }
   return <Button label={label} variant={v} flat size={cls.includes('btn--sm') ? 'sm' : 'md'} onPress={onPress} disabled={disabled} style={style} textStyle={textStyle} />;
 }
 
-const ON_DARK = { outline: { borderColor: 'rgba(255,255,255,0.7)' }, text: { color: '#FFFFFF' }, fill: { backgroundColor: '#FFFFFF' }, fillText: { color: '#000000' } } as const;
+const ON_DARK = { outline: { borderColor: 'rgba(255,255,255,0.7)' }, text: { color: color.white }, fill: { backgroundColor: color.white }, fillText: { color: color.black } } as const;
 
 /** A host button: inside a GET form it sends the form; elsewhere it is the page's words only (its work runs on the site). */
 function HostButton({ n, m, inRow, even }: { n: SNode; m?: Match | null; inRow?: boolean; even?: boolean }) {
@@ -789,7 +789,7 @@ const s = StyleSheet.create({
   actRowIn: { gap: space.sm, alignItems: 'center' },
   headBox: { marginBottom: space.lg, gap: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, shadowColor: color.black, shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   cardHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, marginBottom: space.sm },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
   tile: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, backgroundColor: color.white, gap: 2 },

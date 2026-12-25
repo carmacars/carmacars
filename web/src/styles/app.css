@@ -57,6 +57,18 @@
 .ho-photos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .ho-photos > li { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
 .ho-angles { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--s-1); }
+/* REQ-953, REQ-955 (7591): the camera in the page, the outline over it, and the unsorted photos */
+.cam-view { position: relative; min-block-size: 8rem; max-inline-size: 40rem; background: var(--black); border-radius: var(--r-2); overflow: hidden; }
+.cam-view video { display: block; inline-size: 100%; }
+.cam-view__outline { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
+.ft-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: var(--s-2); }
+.ft-grid label { display: grid; gap: var(--s-1); cursor: pointer; }
+.ft-grid img { inline-size: 100%; block-size: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-2); background: var(--grey-100); }
+.ft-grid input:checked + img { outline: 3px solid var(--red-600); outline-offset: 1px; }
+.ft-grid input:focus-visible + img { outline: 3px solid var(--black); outline-offset: 1px; }
+.gs-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-2); padding-block: var(--s-3); border-block-end: 1px solid var(--grey-200); }
+.gs-row > .field { flex: 1 1 11rem; min-inline-size: 0; }
+.gs-row > .field:nth-child(2) { flex: 3 1 18rem; }
 
 /* Choose a portal (0720): the brand mark, then one large card per portal, the last one used first */
 .cp { min-height: 100dvh; background: var(--surface); padding: var(--s-6) var(--s-4) var(--s-8); }

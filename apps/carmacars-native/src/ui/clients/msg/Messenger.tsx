@@ -206,7 +206,7 @@ function FileView({ side, convo, f, light }: { side: Side; convo: string; f: Msg
   useEffect(() => { if (f.kind === 'photo') void m.fileUrl(side, side === 'staff' ? convo : '', f.id).then(setUrl, () => undefined); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [f.id]);
   const openIt = async () => { try { const u = url ?? await m.fileUrl(side, side === 'staff' ? convo : '', f.id); if (f.kind === 'voice') { await setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined); createAudioPlayer(u).play(); } else await WebBrowser.openBrowserAsync(u); } catch { /* the link failed: nothing opens */ } };
   if (f.kind === 'photo' && url) return <Pressable accessibilityRole="imagebutton" accessibilityLabel={f.name} onPress={() => void openIt()}><Image source={{ uri: url }} style={{ width: 220, height: 220, borderRadius: radius.md }} contentFit="cover" /></Pressable>;
-  return <Pressable accessibilityRole="button" onPress={() => void openIt()} style={{ minHeight: 40, justifyContent: 'center' }} testID="msg-file">
+  return <Pressable hitSlop={4} accessibilityRole="button" onPress={() => void openIt()} style={{ minHeight: 40, justifyContent: 'center' }} testID="msg-file">
     <Text style={[type.body, { color: light ? color.white : color.red, fontFamily: font.semi }]}>{f.kind === 'voice' ? 'Play the voice note' : `${f.name} (${Math.max(1, Math.round(f.bytes / 1024))} KB)`}</Text></Pressable>;
 }
 

@@ -44,3 +44,14 @@ export function depositPendingLine(p: DepositPending | null | undefined): string
     : ' Each morning the saved card is tried once, then the deposit link goes to the renter.';
   return `The car went out with the deposit owed${who}${why}.${tried}${p.overdue ? ' Still owed after 48 hours: take it on the Money tab.' : ''}`;
 }
+
+/** REQ-946: the card hold in place now, and the saved card a new hold goes on (card null: none is saved). */
+export interface PlacedHold { cents: number; card: string | null; /** a debit or prepaid card: times the deposit, or the amount staff set */ debit: { times: number; fixed: number | null } | null }
+export function placedHold(m: { deposit: { method: string; status: string; amount_cents: number } | null; hold_card?: { brand: string | null; last4: string | null; debit: boolean } | null;
+  debit_deposit?: { cents: number; multiplier: number; set_by_staff: boolean } | null }): PlacedHold | null {
+  const d = m.deposit, c = m.hold_card, x = m.debit_deposit;
+  if (!d || d.method !== 'card_hold' || d.status !== 'held') return null;
+  return { cents: d.amount_cents, card: c ? `${c.brand ?? 'the card'} ending ${c.last4 ?? ''}` : null, debit: c?.debit ? { times: Number(x?.multiplier ?? 2), fixed: x?.set_by_staff ? x.cents : null } : null };
+}
+/** The hold a new deposit makes on that card, as app.deposit_hold_amount works it out (the database refuses any other amount). */
+export const newHoldCents = (deposit: number, h: PlacedHold) => (h.debit ? h.debit.fixed ?? Math.round(deposit * h.debit.times) : deposit);

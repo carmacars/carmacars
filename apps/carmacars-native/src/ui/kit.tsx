@@ -72,7 +72,7 @@ function PageEnter({ children }: { children: ReactNode }) {
 const ScrollCtx = createContext<{ scrollTo: (y: number) => void } | null>(null);
 /** REQ-998: a signed-in portal screen (Trips, Account, an owner's or investor's tab) is an iOS grouped list: a grey
  *  background with white, borderless 12 pt cards. Screen grouped sets it; Card and Notice read it. */
-export const GROUPED_BG = '#F2F2F7';
+export const GROUPED_BG = color.grouped;
 const GroupedCtx = createContext(false);
 export const useGrouped = () => useContext(GroupedCtx);
 /** REQ-845: a grouped screen drawn by the shared pull-down (screen/pull-actions.tsx) instead of Screen. */
