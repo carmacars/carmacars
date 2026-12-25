@@ -492,17 +492,14 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- over 2 s by function and 10 minutes, since 16:30"
-          docker logs -t --since 2026-12-25T16:30:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."[a-z_]+"' | awk '/^2026/{t=substr($0,12,4);next}/^dur/{d=1;next}d{c[t"0 "$0]++;d=0}END{for(k in c)print k,c[k]}' | sort | tail -40
-          echo "-- everything slow, waiting or cancelled 16:40:25 to 16:40:55"
-          docker logs -t --since 2026-12-25T16:40:25Z --until 2026-12-25T16:40:55Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|canceling statement due to [a-z ]+|still waiting for [A-Za-z]+Lock|"public"\."[a-z_]+"|function [a-z_0-9.]+|(create|alter|drop|update|insert into|refresh|select|do) [a-z_$.]+|checkpoint (starting|complete)' -i | awk '/^2026/{t=substr($0,12);n=0;next}/^duration|^cancel|^still|^checkpoint/{printf "\n%s %s ",t,$0;n=0;on=1;next}on&&n++<5{printf "| %s ",$0}' | cut -c1-260 | tail -30
-          echo; echo "-- cancels since 16:30"
-          docker logs -t --since 2026-12-25T16:30:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|canceling statement due to [a-z ]+|"public"\."[a-z_]+"' | awk '/^2026/{t=substr($0,12);on=0;next}/^cancel/{printf "\n%s %s ",t,$5;on=1;next}on{printf "%s ",$0;on=0}' | tail -20
-          echo; echo "-- rest-web: error codes since 16:30"
-          docker logs -t --since 2026-12-25T16:30:00Z carmacars-rest-web 2>&1 | grep -oE '^[^ ]{16}|" (50[0-9]) |PGRST[0-9]+|Schema cache (loaded|queried)|Timed out acquiring' | awk '/^2026/{t=substr($0,12);next}{c[t" "$0]++}END{for(k in c)print k,c[k]}' | sort | tail -20
-          echo "-- jobs around 16:40"
-          P "select j.jobname, d.start_time::time(0), round(extract(epoch from d.end_time-d.start_time)::numeric,1) from cron.job_run_details d join cron.job j using (jobid) where d.start_time between '2026-12-25 16:39+00' and '2026-12-25 16:41+00' and d.end_time-d.start_time > interval '1.5 seconds' order by 2"
-          uptime
+          echo "-- load of the server 16:35 to 16:50 (sar if there), else the deploy's containers"
+          command -v sar >/dev/null && sar -q -s 16:35:00 -e 16:50:00 2>/dev/null | tail -20
+          echo "-- website containers"; docker ps -a --format '{{.Names}} {{.Status}}' | grep -i web
+          echo "-- web log: lines naming busy, lane, app link, gave up: time and kind only"
+          for c in carmacars-web carmacars-web-next; do docker logs -t --since 2026-12-25T16:38:00Z --until 2026-12-25T16:50:00Z $c 2>/dev/null | grep -oE '^[^ ]{19}|\[web\] [a-z ]+:|gave up: the database is busy|event loop|lane [a-z]+' | awk -v c=$c '/^2026/{t=substr($0,12,5);next}{k[c" "t" "$0]++}END{for(i in k)print i,k[i]}' | sort | head -30; done
+          echo "-- kong and caddy: 5xx by minute"
+          docker logs -t --since 2026-12-25T16:38:00Z --until 2026-12-25T16:50:00Z supabase-kong 2>&1 | grep -oE '^[^ ]{16}|" 5[0-9][0-9] ' | awk '/^2026/{t=substr($0,12);next}{k[t" "$0]++}END{for(i in k)print i,k[i]}' | sort | head
+          echo "-- connections now"; P "select usename, state, count(*) from pg_stat_activity where datname=current_database() group by 1,2 order by 3 desc limit 10"
           echo "== done"
           REMOTE
   db-explain:
