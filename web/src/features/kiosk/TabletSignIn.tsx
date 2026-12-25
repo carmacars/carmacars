@@ -19,7 +19,7 @@ export function TabletSignIn() {
   }, [on]);
   if (!on) return null;
   return (<>
-    <style>{'.site-header, .site-footer, .ccw, .cookie, .auth .tabs { display: none !important; }'}</style>
+    <style>{'.site-header, .site-footer, .ccw, .cookie, .auth .tabs, .oauth { display: none !important; }'}</style>
     {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load: nothing of the page before stays in memory */}
     <p><b>{K.modeTitle}</b>. <a className="link" href="/kiosk" data-testid="tablet-back">{K.back}</a></p>
   </>);
