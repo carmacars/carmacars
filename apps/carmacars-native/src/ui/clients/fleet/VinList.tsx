@@ -87,8 +87,8 @@ export const VinList: ClientComp<{ ownerId: string; viewer: 'owner' | 'staff' | 
           {r.ok && !made ? (
             <View>
               <Field label={`Tire size (optional): ${r.vin}`} placeholder="Tire size, for example 225/45R17" autoCapitalize="characters" value={r.tire_size ?? ''} onChangeText={(v) => set(r.vin, 'tire_size', v.toUpperCase())} testID="vin-list-tire-size" />
-              <Select label={`Tires on the car now: ${r.vin}`} testID="vin-list-tire-season" value={r.tire_season ?? ''} options={TIRE_SEASONS.map(([k, l]) => [k, l] as [string, string])} placeholder="Not sure" onChange={(v) => set(r.vin, 'tire_season', v)} />
-            </View>) : null}
+              <Select label={`Tires on the car now: ${r.vin}`} testID="vin-list-tire-season" value={r.tire_season ?? ''} options={[['', 'Not sure'], ...TIRE_SEASONS.map(([k, l]) => [k, l] as [string, string])]} placeholder="Not sure" onChange={(v) => set(r.vin, 'tire_season', v)} />
+            </View>) : r.tire_size || r.tire_season ? <Small>{[r.tire_size, TIRE_SEASONS.find(([k]) => k === r.tire_season)?.[1]].filter(Boolean).join(', ')}</Small> : null}
           <Small style={r.ok ? undefined : { color: color.red }}>{r.ok ? (made ? 'Added' : 'Will be added') : r.why}</Small>
         </Card>)) : null}
       {rows && !made ? (

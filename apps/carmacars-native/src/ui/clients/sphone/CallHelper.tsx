@@ -78,6 +78,6 @@ const s = StyleSheet.create({
   quote: { fontFamily: font.semi, color: color.ink },
   sayK: { fontFamily: font.semi, color: color.red },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  sit: { minHeight: 52, flexGrow: 1, flexBasis: '45%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.lg, backgroundColor: color.grouped, justifyContent: 'center' },
+  sit: { minHeight: 52, flexGrow: 1, width: '45%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.lg, backgroundColor: color.grouped, justifyContent: 'center' },
   input: { borderRadius: 12, minHeight: TOUCH, paddingHorizontal: 14, fontSize: 16, fontFamily: font.text, color: color.ink, backgroundColor: color.grouped },
 });

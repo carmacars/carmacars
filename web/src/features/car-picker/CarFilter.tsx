@@ -44,6 +44,10 @@ function CarFilterControls({ refs, local }: { refs: ReadonlyArray<string | null>
   const sp = useSearchParams();
   const chosen = carChosen(value);
   const cars = new Set((facts ?? []).flatMap((f) => carsOf(f).map((x) => x.id))).size;
+  // REQ-1307: while the cars are read the fields stand there, closed: they pushed the list down under a finger
+  if (!facts && STAFF.test(path ?? '') && refs.length >= CAR_FILTER_ROWS && refs.some((r) => r?.trim())) {
+    return <div className="carf" aria-hidden="true">{FIELDS.map(([k, , all]) => <select key={k} className="select select--sm" disabled><option>{all}</option></select>)}</div>;
+  }
   // a list the filter left empty (read from the database for the chosen cars) still offers the way back
   if (chosen ? refs.length > 0 && !facts?.some(Boolean) : !cars || refs.length < CAR_FILTER_ROWS || cars < 2) return null;
   const go = (c: CarChoice) => {

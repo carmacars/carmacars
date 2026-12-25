@@ -20,6 +20,8 @@ const TEST = /(\.test\.(ts|tsx|mjs)$|^web\/tests\/|^supabase\/tests\/|^apps\/[^/
 const NONE = /^Test: none \((copy|layout|style|seo|docs|ci|tooling)\) \S/m;
 
 const shas = git('rev-list', '--no-merges', '--reverse', `${base}..HEAD`).split('\n').filter(Boolean);
+// a file that equals the base's is not a change of this train (a branch can bring the first version of a commit the base has)
+const changed = new Set(git('diff', '--name-only', base, 'HEAD').split('\n').filter(Boolean));
 const groups = new Map();
 for (const sha of shas) {
   const [at, ...msg] = git('show', '-s', '--format=%cI%n%B', sha).split('\n');
@@ -29,7 +31,7 @@ for (const sha of shas) {
   const reqs = [...new Set(body.match(/REQ-\d+/g) ?? [])];
   for (const key of reqs.length ? reqs : [sha.slice(0, 9)]) {
     const g = groups.get(key) ?? { code: [], test: false, none: false, shas: [] };
-    g.code.push(...files.filter((f) => CODE.test(f) && !TEST.test(f) && !MADE.test(f)));
+    g.code.push(...files.filter((f) => changed.has(f) && CODE.test(f) && !TEST.test(f) && !MADE.test(f)));
     g.test ||= files.some((f) => TEST.test(f));
     g.none ||= NONE.test(body);
     g.shas.push(sha.slice(0, 9));

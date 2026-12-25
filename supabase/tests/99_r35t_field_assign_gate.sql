@@ -220,7 +220,7 @@ create function pg_temp.r35t_cards(p_who text) returns text language sql as $$
   select count(*) || '/' || coalesce(max(c ->> 'type'), 'none') from jsonb_array_elements(app.fx_today(test.id(p_who)) -> 'cards') c where c #>> '{vehicle,id}' = test.id('vehicle:R35TT')::text $$;
 select test.eq('REQ-864 the onboarding car asks for its photos once, on a shift or not', pg_temp.r35t_cards('r35t_ok') || ' ' || pg_temp.r35t_cards('r35t_none'), '1/photos 1/photos');
 set session_replication_role = replica;
-update vehicles set status = 'available' where id = test.id('vehicle:R35TT');
+update vehicles set status = 'available', created_at = now() where id = test.id('vehicle:R35TT');
 set session_replication_role = default;
 -- REQ-1075: leave the settings as found: with auto assignment on, a field job another file makes is assigned at once (99_fleet_on_behalf_handover failed in reverse order)
 update program_settings s set field_shifts_manual = x.m, field_jobs_auto_assign = x.a, academy_gate = x.g, field_jobs_auto = x.j from r35t_ps x where s.id = x.id;

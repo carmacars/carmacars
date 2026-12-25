@@ -239,8 +239,8 @@ function facesOf(g: GlanceInput, today: Row[]): GlanceFace[] {
     const others = (key: string) => all.flatMap(([k, s]) => (s && k !== key ? [s] : [])).slice(0, 3);
     if (cars !== undefined) out.push(face({ key: 'out', name: 'Cars out', label: 'Cars out', value: String(cars), chip: lateChip(late), path: onRent, icon: 'car', car: due, stats: others('out'), ...day }));
     if (g.handovers) out.push(face({ key: 'today', name: 'Today', label: 'Today', value: String(rows.length), chip: lateChip(lateRows.length), path: '/admin', icon: 'clock', car: due, stats: others('today'), ...day }));
-    if (d || g.handovers) out.push(face({ key: 'late', name: 'Late cars', label: 'Late', value: String(late), path: onRent, icon: 'late', car: lateRows[0] ?? stage('Late cars', late ? 'Open the list' : 'All on time', onRent), stats: others('late'), ...day }));
-    if (d) out.push(face({ key: 'requests', name: 'New requests', label: 'Requests', value: String(waiting), chip: waiting ? { text: 'To answer', tone: 'red' } : null, path: '/admin/requests', icon: 'request', car: stage('New requests', waiting ? 'Waiting for you' : 'All answered', '/admin/requests'), stats: others('requests'), ...day }));
+    if (d || g.handovers) out.push(face({ key: 'late', name: 'Late cars', label: 'Late', value: String(late), path: onRent, icon: 'late', car: lateRows[0] ?? stage('Late', late ? 'Open the list' : 'All on time', onRent), stats: others('late'), ...day }));
+    if (d) out.push(face({ key: 'requests', name: 'New requests', label: 'Requests', value: String(waiting), chip: waiting ? { text: 'New', tone: 'red' } : null, path: '/admin/requests', icon: 'request', car: stage('Requests', waiting ? 'Waiting for you' : 'All answered', '/admin/requests'), stats: others('requests'), ...day }));
     if (g.need !== null) out.push(face({ key: 'todo', name: 'To do', label: 'To do', value: String(g.need), chip: lateChip(late), path: '/admin', icon: 'need', car: stage('To do', g.need ? 'Needs you' : 'All clear', '/admin'), stats: others('todo'), ...day }));
     return out;
   }

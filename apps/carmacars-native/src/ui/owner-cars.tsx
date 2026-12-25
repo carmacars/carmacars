@@ -212,7 +212,7 @@ export function CarCardView({ car, index = 0 }: { car: CarCard; index?: number }
           {car.month ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: space.sm }}>
               {([[CARS.rentalCharges, car.month.rental], [CARS.daysRented, String(car.month.days)], [CARS.bookings, String(car.month.bookings)]] as const).map(([k, v]) => (
-                <View key={k} accessible accessibilityLabel={`${k}: ${v}`} style={{ flexGrow: 1, flexBasis: big ? '46%' : '28%', backgroundColor: color.wash, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 }}>
+                <View key={k} accessible accessibilityLabel={`${k}: ${v}`} style={{ flexGrow: 1, width: big ? '46%' : '28%', backgroundColor: color.wash, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 }}>
                   <Text style={{ fontFamily: font.display, fontSize: textSize.d4, lineHeight: 23, color: v === '0' || v === '$0' ? color.quiet : color.ink, fontVariant: ['tabular-nums'] }}>{v}</Text><Text style={{ fontFamily: font.text, fontSize: textSize.xs, lineHeight: 17, color: color.groupedText }}>{k}</Text>
                 </View>))}
             </View>

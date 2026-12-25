@@ -1,6 +1,6 @@
 // Mirrors web/src/features/alerts/AlertsFeed.tsx
 import { newestFirst } from '@/ui/clients/common/rules';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Chip, Notice, Wrap } from '@/ui/kit';
 import { Icon, type IconName } from '@/ui/icons';
@@ -9,11 +9,13 @@ import { hhmm, useCall } from './_ui';
 import { color, font, textSize } from '@/theme';
 import type { ClientComp } from '../types';
 import { ago } from '../../../../../../web/src/features/alerts/types.ts';
+import { hotTone, kindWords, lineText, reasonsOf, scoreOf, TONE_WORDS, urgentIds } from '../../../../../../web/src/features/alerts/person.ts';
+import type { AlertItem } from '../../../../../../web/src/features/alerts/types.ts';
 
 type Tier = 'urgent' | 'normal' | 'digest';
-interface Item { id: string; code: string; tier: Tier; title: string; body: string | null; url: string; created_at: string; read_at: string | null; snoozed_until: string | null; group: string; ids?: string[]; names?: string[] }
+type Item = AlertItem;
 type Filter = 'all' | 'unread' | 'urgent';
-const FILTERS: Array<[Filter, string]> = [['all', 'All'], ['unread', 'Unread'], ['urgent', 'Urgent']];
+const FILTERS: Array<[Filter, string]> = [['unread', 'Unread'], ['all', 'All alerts'], ['urgent', 'Urgent']];
 const TIER_LABEL: Record<Tier, string> = { urgent: 'Urgent', normal: 'Alert', digest: 'For the digest' };
 /** What an alert is about, as a picture before its words. */
 const ICONS: Array<[RegExp, IconName]> = [[/lead|visitor/i, 'spark'], [/message|text|chat/i, 'chat'], [/call|phone/i, 'phone'], [/pay|money|refund|deposit|invoice|toll/i, 'money'], [/pickup|return|field|job|car|fleet/i, 'car'], [/request|booking|offer|trip/i, 'calendar'], [/document|licen|sign/i, 'file'], [/owner|customer|renter|staff/i, 'user'], [/win|review/i, 'heart']];
@@ -21,6 +23,15 @@ const iconOf = (x: Item): IconName => (ICONS.find(([r]) => r.test(x.title)) ?? I
 
 export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: string }> = ({ p, ctx }) => {
   const [items, setItems] = useState(p.initial);
+  // REQ-1192: a new alert joins the open list when the page is read again; what was read here stays
+  const [from, setFrom] = useState({ initial: p.initial, filter: p.filter });
+  if (from.initial !== p.initial) {
+    setFrom({ initial: p.initial, filter: p.filter });
+    if (from.filter !== p.filter) setItems(p.initial);
+    const have = new Set(items.map((x) => x.id));
+    const fresh = p.initial.filter((x) => !have.has(x.id));
+    if (from.filter === p.filter && fresh.length) setItems([...fresh, ...items]);
+  }
   const [msg, setMsg] = useState<string | null>(null);
   const { busy, fn } = useCall();
   const [now] = useState(() => Date.now());
@@ -31,18 +42,24 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
     const r = await fn('settings.markAlertsRead', { ids }); if (!r.ok) setMsg(r.message);
   };
   // REQ-1372: opening the feed leaves no number behind, as on the website (the Urgent view reads only what it shows)
+  const swept = useRef(false);
   useEffect(() => {
     const ids = p.initial.filter((x) => !x.read_at).flatMap((x) => x.ids ?? [x.id]).slice(0, 200);
-    if (p.filter === 'urgent' && !ids.length) return;
-    const t = setTimeout(() => void read(p.filter === 'urgent' ? ids : null), 1500);
+    if (!ids.length && (p.filter === 'urgent' || swept.current)) return;
+    const t = setTimeout(() => { swept.current = true; void read(p.filter === 'urgent' ? ids : null); }, 1500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const snooze = async (id: string) => {
-    const r = await fn<string>('settings.snoozeAlert', { id, minutes: 30 });
-    if (!r.ok) { setMsg(r.message); return; }
-    setItems((xs) => xs.map((x) => (x.id === id ? { ...x, snoozed_until: r.data } : x)));
-    setMsg(r.data ? `Snoozed until ${hhmm(r.data)}. It comes again then.` : 'Already read.');
+  }, [p.initial, p.filter]);
+  // a joined card snoozes each of its urgent alerts (its newest one may not be the urgent one)
+  const snooze = async (card: Item) => {
+    let until: string | null = null;
+    for (const id of urgentIds(card)) {
+      const r = await fn<string | null>('settings.snoozeAlert', { id, minutes: 30 });
+      if (!r.ok) { setMsg(r.message); return; }
+      until = r.data ?? until;
+    }
+    setItems((xs) => xs.map((x) => (x.id === card.id ? { ...x, snoozed_until: until } : x)));
+    setMsg(until ? `Snoozed until ${hhmm(until)}. It comes again then.` : 'Already read.');
   };
   return (
     <View testID="alerts-feed">
@@ -62,21 +79,44 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
               <IconTile icon={iconOf(x)} size={40} tone={hot && fresh ? 'red' : 'light'} />
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Text style={[s.title, !fresh && { fontFamily: font.medium, color: color.nightMid }]} numberOfLines={3}>{x.title}</Text>
-                {x.body ? <Text style={s.body} numberOfLines={3}>{x.body}</Text> : null}
+                {x.body && !(x.lines && x.lines.length > 1) ? <Text style={s.body} numberOfLines={3}>{x.body}</Text> : null}
                 {x.names && x.ids && x.ids.length > 1 ? <Text style={s.body}>{`Who (${x.names.length}): ${x.names.join(', ')}`}</Text> : null}
                 <Text style={s.when}>{[x.tier === 'digest' ? TIER_LABEL.digest : null, x.group === 'Other' ? null : x.group, ago(x.created_at, now), slept].filter(Boolean).join(' · ')}</Text>
               </View>
             </Pressable>
             {fresh ? <Pressable accessibilityRole="button" accessibilityLabel="Mark read" disabled={busy} onPress={() => void read(x.ids ?? [x.id])} testID="alert-read" style={s.tick}><View style={s.tickIn}><Icon name="tick" size={16} tint={color.ink} stroke={2.4} /></View></Pressable> : null}
+            <Hot x={x} />
+            {x.lines && x.lines.length > 1 ? <View style={s.under} testID="alert-lines"><Text style={s.when}>{x.lines.length} alerts in a row</Text>
+              {newestFirst(x.lines, 'created_at').map((l) => (
+                <Pressable key={l.id} accessibilityRole="link" onPress={() => { if (fresh) void read(x.ids ?? [x.id]); ctx.open(l.url || '/'); }} style={({ pressed }) => [s.lineRow, pressed && { opacity: 0.6 }]}>
+                  <Text style={[s.body, !l.read_at && { color: color.ink }]}><Text style={{ fontFamily: font.semi }}>{`${hhmm(l.created_at)} ${kindWords(l.code)}`}</Text>{` ${lineText(l)}`}</Text></Pressable>))}</View> : null}
             {hot ? <View style={s.hot}><Pill label={TIER_LABEL.urgent} tone={fresh ? 'red' : 'grey'} />
-              {fresh ? <Pressable accessibilityRole="button" disabled={busy} onPress={() => void snooze(x.id)} testID="alert-snooze" hitSlop={8} style={s.snooze}><Icon name="clock" size={15} tint={color.ink} /><Text style={s.snoozeT}>Snooze 30 min</Text></Pressable> : null}</View> : null}
+              {fresh ? <Pressable accessibilityRole="button" disabled={busy} onPress={() => void snooze(x)} testID="alert-snooze" hitSlop={8} style={s.snooze}><Icon name="clock" size={15} tint={color.ink} /><Text style={s.snoozeT}>Snooze 30 min</Text></Pressable> : null}</View> : null}
           </View>);
       })}</View>}
     </View>
   );
 };
 
+/** REQ-1248: a hot visitor alert shows the score out of 100, its band and the reasons. */
+function Hot({ x }: { x: Item }) {
+  const l = x.code === 'staff_hot_visitor' ? x : x.lines?.find((y) => y.code === 'staff_hot_visitor');
+  if (!l) return null;
+  const src = { code: 'staff_hot_visitor', body: l.body, data: x.data };
+  const score = scoreOf(src), reasons = reasonsOf(src);
+  if (score === null && !reasons.length) return null;
+  const tone = score === null ? null : hotTone(score);
+  return (
+    <View style={s.under} testID="alert-hot">
+      {tone ? <Pill label={`${score} of 100, ${TONE_WORDS[tone]}`} tone={tone === 'blazing' || tone === 'hot' ? 'red' : tone === 'warm' ? 'warn' : 'grey'} /> : null}
+      {reasons.map((r, i) => <Text key={i} style={s.body}>{typeof r.weight === 'number' ? `+${r.weight} ` : ''}{r.label}</Text>)}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  under: { width: '100%', alignItems: 'flex-start', gap: 4, paddingLeft: 52, paddingRight: 10, marginTop: 6 },
+  lineRow: { minHeight: 44, justifyContent: 'center' },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', paddingLeft: 14, paddingRight: 4, paddingVertical: 12 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.fillLine },
   main: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', gap: 12, paddingRight: 8 },

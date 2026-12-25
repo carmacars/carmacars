@@ -78,7 +78,7 @@ export function ActField({ f, value, set, err }: { f: Field; value: Val; set: (v
     return (
       <Frame f={f} err={err} label={false}>
         <Row style={{ minHeight: 48 }}>
-          <Switch value={Boolean(value)} onValueChange={set} accessibilityRole="switch" accessibilityLabel={f.label} accessibilityState={{ checked: Boolean(value) }}
+          <Switch style={{ alignSelf: 'center' }} value={Boolean(value)} onValueChange={set} accessibilityRole="switch" accessibilityLabel={f.label} accessibilityState={{ checked: Boolean(value) }}
             trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} />
           <View style={{ flex: 1 }}><Tip text={tipText(f)} topic={topicOf(f)} testID={`info-${f.name}`}><Text style={[type.body, { color: color.ink, flexShrink: 1 }]}>{f.label}</Text></Tip></View>
         </Row>

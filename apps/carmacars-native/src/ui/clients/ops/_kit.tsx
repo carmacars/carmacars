@@ -92,7 +92,7 @@ export const Bold = ({ children }: { children: ReactNode }) => <Text style={{ fo
 export function Tag({ label, tone = 'light', testID }: { label: string; tone?: 'dark' | 'red' | 'amber' | 'light' | 'ok'; testID?: string }) {
   const bg = tone === 'dark' ? color.black : tone === 'red' ? color.red : tone === 'amber' ? color.warnSoft : tone === 'ok' ? color.okSoft : color.track;
   const fg = tone === 'dark' || tone === 'red' ? color.white : tone === 'amber' ? color.warn : tone === 'ok' ? color.ok : color.ink;
-  return <View testID={testID} style={{ backgroundColor: bg, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' }}><Text style={{ fontFamily: font.semi, fontSize: 12, color: fg }}>{label}</Text></View>;
+  return <View testID={testID} style={{ backgroundColor: bg, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start', maxWidth: '100%' }}><Text style={{ fontFamily: font.semi, fontSize: 12, color: fg }}>{label}</Text></View>;
 }
 
 /** Loads on mount and on demand; the error is the server's sentence. */

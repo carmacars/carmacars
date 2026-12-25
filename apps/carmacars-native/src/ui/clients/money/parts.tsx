@@ -154,7 +154,7 @@ export function Toggle({ label, on, onChange, disabled, testID }: { label: strin
     <Pressable testID={testID} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on, disabled: !!disabled }} disabled={disabled}
       onPress={() => onChange(!on)} style={st.toggle}>
       <Text style={[type.body, { flex: 1, color: color.ink }]}>{label}</Text>
-      <Switch value={on} onValueChange={onChange} disabled={disabled} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} importantForAccessibility="no" />
+      <Switch style={{ alignSelf: 'center' }} value={on} onValueChange={onChange} disabled={disabled} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} importantForAccessibility="no" />
     </Pressable>
   );
 }

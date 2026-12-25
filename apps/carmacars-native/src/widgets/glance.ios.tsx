@@ -34,7 +34,7 @@ const Glance = (props: GlanceProps, env: WidgetEnvironment<Config>) => {
   const lock = fam === 'accessoryInline' || fam === 'accessoryCircular' || fam === 'accessoryRectangular';
   const allowed = lock || bare ? faces.filter((f) => !f.money) : faces;
   const chosen = env.configuration?.show;
-  const b = (chosen && chosen !== 'auto' ? allowed.find((f) => f.key === chosen) : null) ?? allowed.find((f) => f.key === props.show) ?? allowed[0] ?? null;
+  const b = (chosen ? allowed.find((f) => f.name === chosen || f.key === chosen) : null) ?? allowed.find((f) => f.key === props.show) ?? allowed[0] ?? null;
   // without a face: what to do about it, in two or three words
   const words = props.state === 'out' ? { big: 'Sign in', note: 'See your day here' } : props.state === 'in' ? { big: 'All clear', note: 'Nothing needs you' } : { big: 'Open', note: 'See your day here' };
   const f: GlanceFace = b ?? { key: '', name: '', label: 'CarmaCars', value: words.big, until: null, chip: null, path: '/', icon: 'car', car: { note: '', name: words.note, time: '', late: false, path: '/', pic: null }, stats: [], next: [], nothing: '', money: false };

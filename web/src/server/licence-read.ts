@@ -20,11 +20,16 @@ const NONE: ReadOutcome = { read: false, retake: null, primaryMoved: false };
 
 type Who = { booking_id: string; driver_id: string } | { signer_id: string };
 
-export async function readLicence(who: Who, side: string, bytes: Uint8Array): Promise<ReadOutcome> {
+/** `again` (7734): the back was read before without its barcode. Only the barcode counts now; the earlier read stays otherwise. */
+export async function readLicence(who: Who, side: string, bytes: Uint8Array, again = false): Promise<ReadOutcome> {
   if (side !== 'licence_front' && side !== 'licence_back') return NONE;
   try {
     const img = decodeImage(bytes);
     if (!img) return NONE;
+    const sha256 = await sha256Hex(bytes);
+    // no read, only what happened: a model that is down or out of allowance never uses up the photo's three tries (7734)
+    const noRead = (error: string, more: Record<string, string | number | null> = {}) =>
+      rpc('server_licence_read_record', { p: { ...who, side, source: 'none', quality: 'unreadable', error, call_only: true, sha256, ...more } }, SR).catch(() => undefined);
     let fields: LicenceFields | null = null;
     let source: 'barcode' | 'vision' = 'vision';
     let quality: Quality = 'unreadable';
@@ -33,6 +38,7 @@ export async function readLicence(who: Who, side: string, bytes: Uint8Array): Pr
       const text = readPdf417(img);
       const f = text ? parseAamva(text) : null;
       if (f) { fields = f; source = 'barcode'; quality = 'ok'; }
+      else if (again) { await noRead('no_barcode'); return NONE; }
     }
     // REQ-835: the server's OCR reads the front; it counts only when Ontario's number rule holds with the name and birth date
     // (the record's source column allows barcode, vision or none: it is kept as vision, the model column says ocr)
@@ -43,22 +49,22 @@ export async function readLicence(who: Who, side: string, bytes: Uint8Array): Pr
     }
     if (!fields) {
       const gate = (await rpc('server_licence_read_gate', {}, SR)) as unknown as { allowed: boolean; model?: string; fallback_model?: string | null };
-      // no allowance left today: staff read it themselves, as before
-      if (!gate?.allowed || !gate.model) return NONE;
+      // image reads are switched off in Settings: staff read it themselves, as before
+      if (!gate?.allowed || !gate.model) { await noRead('off'); return NONE; }
       const t0 = Date.now();
       const r = await readForPerson({ purpose: 'licence_read', imageDataUrl: smallJpegDataUrl(img), system: LICENCE_SYSTEM, prompt: LICENCE_PROMPT,
         schema: LICENCE_SCHEMA, maxOutputTokens: 300 }, [gate.model, gate.fallback_model ?? ''].filter(Boolean));
       ms = Date.now() - t0; model = r.model ?? r.tried[r.tried.length - 1] ?? gate.model; neurons = r.usage?.neurons ?? 0;
       if (!r.ok) {
         // the model did not answer: no read recorded beyond the call, and the renter is not asked to take it again
-        await rpc('server_licence_read_record', { p: { ...who, side, source: 'none', quality: 'unreadable', model, neurons, duration_ms: ms, error: r.reason, call_only: true } }, SR).catch(() => undefined);
+        await noRead(/allowance of today is used up/.test(r.message) ? 'allowance' : /refused the key/.test(r.message) ? 'unavailable' : r.reason, { model, neurons, duration_ms: ms });
         return NONE;
       }
       const m = fieldsFromModel(r.data);
       fields = m.fields; quality = m.quality;
       if (m.side === 'back' && side === 'licence_front' && quality === 'ok') error = 'back uploaded as the front';
     }
-    const res = (await rpc('server_licence_read_record', { p: { ...who, side, source, quality, model, neurons, duration_ms: ms, error, sha256: await sha256Hex(bytes), ...fields } }, SR)) as unknown as { primary?: string | null };
+    const res = (await rpc('server_licence_read_record', { p: { ...who, side, source, quality, model, neurons, duration_ms: ms, error, sha256, ...fields } }, SR)) as unknown as { primary?: string | null };
     return { read: true, retake: retakeMessage(quality, side), primaryMoved: res?.primary === 'needed' };
   } catch (e) {
     console.error('licence read', e instanceof Error ? e.name : 'error');

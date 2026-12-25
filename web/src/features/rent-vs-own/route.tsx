@@ -44,21 +44,23 @@ export async function RentVsOwn({ make, model, year, city }: { make: string; mod
   if (!p) return moved(make, model, year, city);
   const [s, fleet, classes, maint] = await Promise.all([getSettings(), getFleet().catch(() => []), getClasses(), getMaintenance(p.make, p.catalog?.vclass ?? null)]);
   const { lines, insurance, msrp } = ownLines({ ...p, maintenance: maint }, p.year);
+  // without an MSRP the table has no payments and no depreciation: every total says so
+  const before = msrp ? 'insurance' : 'the car itself and its insurance';
   const total = lines.reduce((n, l) => n + l.monthly_cents, 0);
   const rent = p.rental?.monthly_cents ?? p.rental_any ?? null;
   const name = `${p.year} ${p.make} ${p.model}`;
   const where = p.city?.name ?? 'Toronto';
   const path = pathOf(p);
   const lead = [`What ${withArticle(name)} costs to own each month in ${where}, line by line, and what renting one from ${s.brand_name} by the month costs instead. Every figure shows where it comes from; a figure no source gives is left out.`];
-  if (rent && lines.length) lead.push(`Owning, before insurance: about ${money(total)} a month. Renting from ${s.brand_name}: from ${money(rent)} a month${p.rental ? ` for ${withArticle(`${p.make} ${p.model}`)}` : ' for our lowest-priced car'}: maintenance and registration are ours, and third-party liability coverage is included.`);
+  if (rent && lines.length) lead.push(`Owning, before ${before}: about ${money(total)} a month. Renting from ${s.brand_name}: from ${money(rent)} a month${p.rental ? ` for ${withArticle(`${p.make} ${p.model}`)}` : ' for our lowest-priced car'}: maintenance and registration are ours, and third-party liability coverage is included.`);
   const faq = [
-    ...(lines.length ? [{ question: `How much does ${withArticle(name)} cost to own each month?`, answer: `About ${money(total)} before insurance: ${lines.map((l) => `${l.label.toLowerCase()} ${money(l.monthly_cents)}`).join(', ')}.` }] : []),
+    ...(lines.length ? [{ question: `How much does ${withArticle(name)} cost to own each month?`, answer: `About ${money(total)} before ${before}: ${lines.filter((l) => l.monthly_cents > 0).map((l) => `${l.label.toLowerCase()} ${money(l.monthly_cents)}`).join(', ')}.` }] : []),
     ...(rent ? [{ question: `How much is it to rent instead?`, answer: `From ${money(rent)} a month with ${s.brand_name}, before HST.` }] : [])
   ];
   return (
     <SeoShell path={path} testId="rent-vs-own" trail={[['Home', '/'], ['Renting vs owning', '/rent-vs-own'], [name, p.city ? `/rent-vs-own/${p.make_slug}/${p.model_slug}/${p.year}` : undefined], ...(p.city ? [[p.city.name] as [string]] : [])]}
       h1={`${name}: renting vs owning${p.city ? ` in ${p.city.name}` : ''}`} lead={lead}
-      facts={[...(msrp ? [['MSRP', money(msrp)] as [string, string]] : []), ...(lines.length ? [['Owning, a month', `${money(total)} + insurance`] as [string, string]] : []), ...(rent ? [['Renting, a month', `from ${money(rent)}`] as [string, string]] : [])]}
+      facts={[...(msrp ? [['MSRP', money(msrp)] as [string, string]] : []), ...(lines.length ? [['Owning, a month', msrp ? `${money(total)} + insurance` : `${money(total)} + the car + insurance`] as [string, string]] : []), ...(rent ? [['Renting, a month', `from ${money(rent)}`] as [string, string]] : [])]}
       cars={fleet} labels={Object.fromEntries(classes.map((x) => [x.code, x.label]))} want={`${withArticle(`${p.make} ${p.model}`)}`} carsTitle="Rent one by the month" faq={faq}
       links={[...p.years.filter((y) => y !== p.year).slice(0, 8).map((y) => ({ href: `/rent-vs-own/${p.make_slug}/${p.model_slug}/${y}`, label: `${y} ${p.make} ${p.model}: renting vs owning` })),
         ...p.cities.filter((c) => c.slug !== p.city?.slug).slice(0, 12).map((c) => ({ href: `/rent-vs-own/${p.make_slug}/${p.model_slug}/${p.year}/${c.slug}`, label: `${name} in ${c.name}` }))]}>
@@ -69,7 +71,7 @@ export async function RentVsOwn({ make, model, year, city }: { make: string; mod
           <div className="table-scroll" tabIndex={0} role="region" aria-label="The monthly cost of owning">
             <table className="data data--min"><thead><tr><th scope="col">Cost</th><th scope="col">A month</th><th scope="col">How</th><th scope="col">Source</th></tr></thead>
               <tbody>{lines.map((l) => <tr key={l.key}><th scope="row">{l.label}</th><td data-label="A month">{money(l.monthly_cents)}</td><td data-label="How">{l.basis}</td><td data-label="Source">{l.source_url ? <a className="link" href={l.source_url} rel="nofollow noopener">{l.source}</a> : l.source}</td></tr>)}
-                <tr><th scope="row">Total, before insurance</th><td data-label="A month"><b>{money(total)}</b></td></tr>
+                <tr><th scope="row">Total, before {before}</th><td data-label="A month"><b>{money(total)}</b></td></tr>
                 {rent && <tr><th scope="row">Renting from {s.brand_name}</th><td data-label="A month"><b>from {money(rent)}</b></td><td data-label="How">The monthly rate on this site, before HST</td><td data-label="Source">{s.brand_name}</td></tr>}</tbody></table>
           </div>
         </section>

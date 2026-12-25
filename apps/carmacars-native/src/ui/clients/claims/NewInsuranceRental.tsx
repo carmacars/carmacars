@@ -9,9 +9,9 @@ import { PARSED_LABEL, instantOfTorontoInput, type Parsed } from './web';
 import { CarPick } from '../common/car-pick';
 
 type Car = { id: string; name: string; plate: string | null; retired: boolean };
-type Insurer = { id: string; name: string };
+type Insurer = { id: string; name: string; claims_phone?: string | null; adjusters?: Array<{ id: string; name: string | null; email: string | null; phone: string | null }> | null };
 export type InsF = Partial<Record<'renter_name' | 'renter_phone' | 'renter_email' | 'insurer_id' | 'insurer_name' | 'claim_number' | 'adjuster_name' | 'adjuster_email' | 'adjuster_phone'
-  | 'pickup_at' | 'return_at' | 'car_mode' | 'vehicle_id' | 'car_year' | 'car_make' | 'car_model' | 'car_plate' | 'daily_rate' | 'total' | 'rate_typed' | 'authorized_days' | 'pays' | 'bypass' | 'notes'
+  | 'pickup_at' | 'return_at' | 'car_mode' | 'vehicle_id' | 'car_year' | 'car_make' | 'car_model' | 'car_plate' | 'daily_rate' | 'total' | 'rate_typed' | 'authorized_days' | 'pays' | 'bypass' | 'notes' | 'authorized_vehicle' | 'insurer_phone' | 'at_fault' | 'rental_budget'
   /** REQ-994: the request or offer this rental replaces (it closes on Add, the renter told nothing about it) */
   | 'from_booking', string>>;
 export interface InsDraft { id: string; data: { form?: string; f?: InsF } }
@@ -46,6 +46,10 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const set = (k: keyof InsF) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const outside = f.car_mode === 'outside';
+  // REQ-1207: picking the insurer fills its claims phone; picking a saved adjuster fills the email and phone
+  const adjusters = insurers.find((i) => i.id === f.insurer_id)?.adjusters ?? [];
+  const pickInsurer = (v: string) => { const i = insurers.find((x) => x.id === v); setF((x) => ({ ...x, insurer_id: v, ...(i?.claims_phone && !x.insurer_phone ? { insurer_phone: i.claims_phone } : {}) })); };
+  const pickAdjuster = (v: string) => { const a = adjusters.find((x) => x.id === v); if (a) setF((x) => ({ ...x, adjuster_name: a.name ?? a.email ?? '', adjuster_email: a.email ?? x.adjuster_email, adjuster_phone: a.phone ?? x.adjuster_phone })); };
   // off the calendar and owner notices: always for a car not in the fleet; a choice for a fleet car (off by default)
   const bypass = outside || f.bypass === 'yes';
   // REQ-604: the rate a day or the total for the rental; the one typed fills the other over the days of the dates
@@ -108,7 +112,7 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
       renter_name: f.renter_name, renter_phone: f.renter_phone || undefined, renter_email: f.renter_email || undefined,
       ...(f.insurer_id === NEW ? { insurer_name: f.insurer_name } : { insurer_id: f.insurer_id }), claim_number: f.claim_number,
       adjuster_name: f.adjuster_name || undefined, adjuster_email: f.adjuster_email || undefined, adjuster_phone: f.adjuster_phone || undefined,
-      pickup_at: from, return_at: to,
+      pickup_at: from, return_at: to, authorized_vehicle: f.authorized_vehicle || undefined, insurer_phone: f.insurer_phone || undefined, at_fault: f.at_fault || undefined, rental_budget_cents: money(f.rental_budget),
       ...(outside ? { car: { year: Number(f.car_year), make: f.car_make, model: f.car_model, plate: f.car_plate || undefined } } : { vehicle_id: f.vehicle_id }),
       ...(f.rate_typed === 'total' ? { total_cents: money(f.total) } : { daily_rate_cents: money(f.daily_rate) }), authorized_days: f.authorized_days ? Number(f.authorized_days) : undefined, pays: f.pays, bypass, notes: f.notes || undefined,
       ...(f.from_booking ? { from_booking: f.from_booking } : {}), ...(idRef.current ? { draft_id: idRef.current } : {}) } });
@@ -121,7 +125,7 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
     await fn('claims.draftClose', { id: draftId });
     ctx.open(`${base}/insurance-replacements/new`);
   };
-  const field = (k: keyof InsF, label: string, o: { kb?: 'default' | 'phone-pad' | 'email-address' | 'number-pad'; hint?: string; req?: boolean } = {}) => (
+  const field = (k: keyof InsF, label: string, o: { kb?: 'default' | 'phone-pad' | 'email-address' | 'number-pad' | 'decimal-pad'; hint?: string; req?: boolean } = {}) => (
     <Field label={`${label}${o.req ? ' *' : ''}`} value={f[k] ?? ''} onChangeText={set(k)} keyboardType={o.kb} autoCapitalize={o.kb === 'email-address' ? 'none' : undefined} help={o.hint} testID={`ins-${k}`} />);
 
   return (
@@ -147,12 +151,15 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
         {field('renter_name', 'Renter\'s name', { req: true })}
         {field('renter_phone', 'Renter\'s phone', { kb: 'phone-pad' })}
         {field('renter_email', 'Renter\'s email', { kb: 'email-address', hint: 'Optional: without one, the renter gets no email.' })}
-        <Pick label="Insurer *" value={f.insurer_id ?? ''} onChange={set('insurer_id')} testID="ins-insurer_id" options={[['', 'Choose'], ...insurers.map((i) => [i.id, i.name] as [string, string]), [NEW, 'Not listed (type it)']]} />
+        <Pick label="Insurer *" value={f.insurer_id ?? ''} onChange={pickInsurer} testID="ins-insurer_id" options={[['', 'Choose'], ...insurers.map((i) => [i.id, i.name] as [string, string]), [NEW, 'Not listed (type it)']]} />
         {f.insurer_id === NEW ? field('insurer_name', 'The insurer\'s name', { req: true }) : null}
         {field('claim_number', 'Claim number', { req: true })}
+        {field('insurer_phone', 'The insurer\'s claims phone', { kb: 'phone-pad', hint: 'Saved for this insurer\'s next claims.' })}
+        {adjusters.length ? <Pick label="Saved adjuster" value={adjusters.find((a) => (a.name ?? a.email) === f.adjuster_name)?.id ?? ''} onChange={pickAdjuster} testID="ins-adjuster-pick" options={adjusters.map((a) => [a.id, a.name ?? a.email ?? ''] as [string, string])} /> : null}
         {field('adjuster_name', 'Adjuster')}
         {field('adjuster_email', 'Adjuster\'s email', { kb: 'email-address' })}
-        {field('adjuster_phone', 'Adjuster\'s phone', { kb: 'phone-pad' })}
+        {field('adjuster_phone', 'Adjuster\'s phone (with the extension)', { kb: 'phone-pad' })}
+        <Pick label="The renter at fault" value={f.at_fault ?? ''} onChange={set('at_fault')} testID="ins-at_fault" options={[['', 'Not recorded'], ['yes', 'At fault'], ['no', 'Not at fault'], ['unknown', 'Not known yet']]} />
       </Card>
 
       <Card style={{ marginBottom: space.md }}>
@@ -166,6 +173,8 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
         <Field label="The insurer pays a day ($)" value={f.daily_rate ?? ''} onChangeText={setRate} keyboardType="decimal-pad" help={outside ? 'Or type the total. Empty: type the invoice lines later.' : 'Or type the total. Empty: the insurer\'s rate sheet.'} testID="ins-daily_rate" />
         <Field label="Or the total for the rental ($)" value={f.total ?? ''} onChangeText={setTotal} keyboardType="decimal-pad" help={days ? `${days} day${days === 1 ? '' : 's'} from the dates.` : 'Give the dates first.'} testID="ins-total" />
         {field('authorized_days', 'Days authorized', { kb: 'number-pad' })}
+        {field('authorized_vehicle', 'Vehicle the insurer authorized', { hint: 'Empty: the car driven. The insurer\'s paperwork names this one; the owner of the car driven is paid.' })}
+        {field('rental_budget', 'The policy\'s rental budget ($)', { kb: 'decimal-pad' })}
         <Pick label="The insurer pays" value={f.pays ?? 'insurer'} onChange={set('pays')} testID="ins-pays" options={[['insurer', 'The rental and the fees'], ['split', 'The rental only']]} />
         <View testID="ins-bypass-label"><Check label={`Off the calendar and owner notices${outside ? ': always, for a car not in the fleet' : ''}`} on={bypass} onChange={(v) => { if (!outside) setF((x) => ({ ...x, bypass: v ? 'yes' : 'no' })); }} testID="ins-bypass" /></View>
         <Field label="Notes" value={f.notes ?? ''} onChangeText={set('notes')} testID="ins-notes" />

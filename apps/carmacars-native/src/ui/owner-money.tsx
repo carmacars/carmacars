@@ -386,7 +386,7 @@ function DebitSetupForm({ kind, mandate, replace, holderName, onSaved }: { kind:
 const s = StyleSheet.create({
   more: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 40 },
   stat: { flex: 1, minWidth: 150, padding: 14, gap: 4 },
-  statLead: { backgroundColor: color.black, padding: 18, flexBasis: '100%', borderRadius: radius.lg },
+  statLead: { backgroundColor: color.black, padding: 18, width: '100%', borderRadius: radius.lg },
   pick: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, borderColor: color.line, marginBottom: 8 },
   pickDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.quiet },
   bars: { flexDirection: 'row', alignItems: 'flex-end', height: 140, gap: space.xs, marginBottom: space.xs },

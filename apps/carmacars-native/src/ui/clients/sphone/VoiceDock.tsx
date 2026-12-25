@@ -18,7 +18,7 @@ import { Icon } from '@/ui/icons';
 import { Avatar, IconTile, Nothing } from '@/ui/look';
 import { Ic, MINIMIZE, useAnnounce, useOnTop } from './parts';
 import { answer, audioDevices, chooseSpeaker, decline, dismiss, hangUp, openDialer, placeCall, sendDigit, setMinimized, setVoiceAct, startVoice, subscribeVoice,
-  toggleHold, toggleMute, voiceContacts, voicemailScript, voiceState, type AudioDevices, type VoiceContact } from './voice';
+  toggleHold, toggleMute, voiceContacts, voicemailScript, voiceState, redial, type AudioDevices, type VoiceContact } from './voice';
 
 // web/src/features/phone/VoiceDock.tsx: the staff phone on every page of the staff and Admin portals. The call screen
 // covers the page, as the website's on a phone: the contact's name and number, the timer, round buttons (Mute, Keypad,
@@ -170,7 +170,7 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
       </> : null}
       {problem ? <View testID="voice-problem" style={{ gap: space.md }}>
         <Notice tone="warn">{st.message ?? 'The call did not go through.'}</Notice>
-        <View style={s.acts}><Button label="Close" variant="outline" onPress={dismiss} /><Button label="Keypad" onPress={() => { dismiss(); openDialer(); }} /></View>
+        <View style={s.acts}>{st.redial ? <Button label="Call again" onPress={() => { dismiss(); redial(); }} testID="voice-redial" /> : null}<Button label="Close" variant="outline" onPress={dismiss} /><Button label="Keypad" variant={st.redial ? 'outline' : undefined} onPress={() => { dismiss(); openDialer(); }} /></View>
       </View> : null}
     </>
   );
