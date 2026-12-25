@@ -9,3 +9,5 @@ renter: signed in
 03:48:55 renter 2/12 /trips
 03:49:46 renter 3/12 /trip/S-00001/chat
 03:50:34 renter 4/12 /chat
+03:52:15 renter 5/12 /trip/S-00001
+03:53:21 renter 6/12 /cars
