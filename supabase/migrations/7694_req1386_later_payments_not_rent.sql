@@ -1,21 +1,26 @@
 -- 7694_req1386_later_payments_not_rent.sql (REQ-1386)
 -- app.booking_pay_schedule compares the booking's own total (stage 'booking' lines) with what was paid. It read
 -- app.booking_paid_cents, which counts every payment but the deposit: a charge added after the return and paid,
--- or a tip, then stood as rent paid, and unpaid rent left Overdue payments, the caller balance and the car board.
+-- a paid extension or a tip then stood as rent paid, and unpaid rent left Overdue payments, the caller balance and the car board.
 -- booking_paid_cents keeps its meaning (all the money: the fee breakdown, the invoice and the paid notices read it).
 
 create function app.booking_rental_paid_cents(p_booking uuid) returns bigint
 language sql stable security definer set search_path = public, app, pg_temp as $$
   -- what the renter paid toward the booking itself: all payments, less tips, the insurer's payments and what later charges used up
-  with pay as (
+  with ext as (
+    select coalesce(sum(l.amount_cents), 0) > (select b.rental_charge_cents from bookings b where b.id = p_booking) as folded
+      from booking_line_items l where l.booking_id = p_booking and l.stage in ('booking', 'extension') and l.charge_type = 'rental_charge' and l.voided_at is null
+  ), pay as (
     select p.id, p.purpose, p.method, p.kind,
            greatest(p.amount_cents - coalesce((select sum(f.amount_cents) from refunds f where f.payment_id = p.id and f.status = 'paid'), 0), 0) as net,
            -- the lines outside the booking's total that this payment is tied to, less what the deposit paid of them.
-           -- Not an extension: the next reprice of the booking folds it into the total, so its payment has to keep counting
+           -- An extension stands outside the total until a reprice of the booking folds its rental into the 'booking' lines; once
+           -- folded, its payment counts
            (select sum(greatest(l.amount_cents + l.hst_cents
                      - coalesce((select sum(e.amount_cents) from deposit_events e left join payments px on px.id = e.payment_id
                                   where e.line_item_id = l.id and e.kind = 'applied' and (px.id is null or px.status not in ('failed', 'cancelled'))), 0), 0))
-              from booking_line_items l where l.payment_id = p.id and l.stage not in ('booking', 'extension') and l.voided_at is null and l.charged_to_renter) as later,
+              from booking_line_items l where l.payment_id = p.id and l.stage <> 'booking' and l.voided_at is null and l.charged_to_renter
+                and (l.stage <> 'extension' or not (select folded from ext))) as later,
            exists (select 1 from booking_line_items l where l.payment_id = p.id) as tied
       from payments p
      where p.booking_id = p_booking and p.status = 'succeeded' and p.kind in ('charge', 'capture') and p.purpose <> 'deposit'

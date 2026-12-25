@@ -389,9 +389,19 @@ select test.or_pay('OR-26', 'rent', 'booking_total', (select c - 1000 from or_re
 select test.eq('overdue: the rent paid too, it leaves the list', test.or_owed('OR-26'), 0::bigint);
 insert into refunds (booking_id, payment_id, reason, amount_cents, status, approved_by, paid_at) values (test.id('booking:OR-26'), test.id('orp:later'), 'goodwill', 1500, 'paid', test.id('or_admin'), now());
 select test.eq('overdue: a refund of the later charge does not make the rent owed again', test.or_owed('OR-26'), 0::bigint);
--- an extension the renter paid stays counted: a reprice folds its price into the total while its own line stays
+-- a paid extension: outside the total it is not rent paid; once a reprice folds it into the total it counts and is not asked for again
 select test.mk_booking('OR-27', 'ORM', 'or_r', '2025-07-01 10:00', '2025-07-04 10:00', 'closed');
+update payments set status = 'failed' where booking_id = test.id('booking:OR-27');
+insert into booking_statements (id, booking_id, statement_number, kind) values (test.id('st:OR-27'), test.id('booking:OR-27'), 'RS-OR27', 'check_in');
 insert into booking_line_items (booking_id, charge_type, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, payment_id)
 select test.id('booking:OR-27'), 'rental_charge', 1, 10000, 10000, false, 0, f.revenue_class, 'extension', test.or_pay('OR-27', 'ext', 'extension', 10000) from fee_types f where f.code = 'rental_charge';
+update bookings set rental_charge_cents = rental_charge_cents + 10000 where id = test.id('booking:OR-27');
+select test.or_later('OR-27', 7000, test.or_pay('OR-27', 'toll', 'post_rental', 7000)), test.or_pay('OR-27', 'tip2', 'tip', 1500);
+select test.eq('overdue: a paid extension, a paid later charge and a tip leave the whole rent owed', test.or_owed('OR-27'),
+  (select total_due_at_booking_cents from bookings where id = test.id('booking:OR-27')));
+select test.eq('overdue: the same figure as the Money tab', test.or_owed('OR-27'), app.booking_part_open(test.id('booking:OR-27'), 'balance'));
+update payments set status = 'succeeded' where booking_id = test.id('booking:OR-27');
+select test.eq('overdue: the rent paid as well, nothing is owed', test.or_owed('OR-27'), 0::bigint);
+update booking_line_items set amount_cents = amount_cents + 10000, unit_amount_cents = unit_amount_cents + 10000 where booking_id = test.id('booking:OR-27') and stage = 'booking' and charge_type = 'rental_charge';
 update bookings set total_due_at_booking_cents = total_due_at_booking_cents + 10000 where id = test.id('booking:OR-27');
 select test.eq('overdue: a paid extension folded into the total is not asked for again', test.or_owed('OR-27'), 0::bigint);

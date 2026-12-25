@@ -1,6 +1,6 @@
 # A paid charge after a return no longer hides unpaid rent (REQ-1386)
 
-Migration 7694. The payment schedule of a booking now leaves out tips, the insurer's payments and the money that paid a charge
+Migration 7694. The payment schedule of a booking now leaves out tips, extensions not yet in the total, the insurer's payments and the money that paid a charge
 added after the return. Overdue payments, the caller balance and the car board read it.
 
 ## For Admin
