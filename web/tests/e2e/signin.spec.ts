@@ -380,7 +380,7 @@ test('links: an expired link and a password page without one offer a new link in
   await expect(page.getByTestId('link-expired')).toContainText('invitation link has expired');
   // Admin > Portals: a password link for anyone
   await signIn(page, admin.email);
-  await page.goto(`/admin/portals?q=${encodeURIComponent(r.email)}`);
+  await page.goto(`/admin/portals?q=${encodeURIComponent(r.email)}`, { waitUntil: 'networkidle' });   // a press before the page is ready does nothing
   page.once('dialog', (d) => d.accept());
   await page.getByTestId(`pw-${r.email}`).click();
   await expect(page.getByText(`Sent to ${r.email}.`)).toBeVisible();

@@ -7,7 +7,7 @@ import type { ClientComp, ClientCtx } from '../types';
 import { CarFilterBar, useCarKeeps } from '../common/car-filter';
 import { CarLine, LiveLine, MarkPickedUp, None, Time, useLive, Who } from './live';
 import { Go, Head } from './parts';
-import { countdown, KIND, when } from './pure/now-model';
+import { countdown, KIND, when } from '../../../../../../web/src/features/bookings-now/model.ts';
 
 // Bookings > Going out today (REQ-1361; web/src/features/bookings-now/OutToday.tsx): every car leaving today, booked or
 // still on an offer: the time and the place, the renter with Call and Text, who hands it over and what it still needs.

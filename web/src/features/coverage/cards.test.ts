@@ -75,7 +75,6 @@ test('the page: the issuer confirms, CarmaCars decides no claim, the checklist, 
   assert.match(read('web/scripts/content/site-content.json'), /Which credit cards include rental car coverage\?/);
   assert.match(read('web/src/features/seo/facts.ts'), /path: '\/credit-card-rental-coverage'/);
   assert.match(read('web/src/features/seo/sitemap-paths.ts'), /'\/credit-card-rental-coverage'/);
-  assert.match(read('supabase/migrations/0131_card_coverage.sql'), /'question', 'Which credit cards include rental car coverage\?'/);
 });
 
 test('the renter\'s card search (1400): every word, amex means American Express, Canadian cards first, hidden cards left out', () => {

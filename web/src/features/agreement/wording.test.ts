@@ -2,12 +2,12 @@
 // same as the database's, required clauses never removed, the consents never reworded.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { agreementBlocks, type Block } from './model.ts';
 import { clauses } from './extra.ts';
 import { richFacts } from './rich-fixture.ts';
 import { AGREEMENT_PARTS } from './source.generated.ts';
 import { CLAUSES, REMOVED_NOTE, part2Sections, shortWording, standardText, wordedPart, wordingNotice, type Wording } from './wording.ts';
+import { BASELINE_SQL } from '../../lib/db/baseline-sql.ts';
 
 const text = (bs: Block[]) => JSON.stringify(bs);
 const build = (w?: Wording | null) => { const r = richFacts('open'); return agreementBlocks(r.f, { privacyUrl: 'https://example.test/privacy', extra: r.x, wording: w ?? null }); };
@@ -16,7 +16,7 @@ test('catalogue: Part 2 is 15 sections, each with its own code, and the database
   const secs = part2Sections();
   assert.equal(secs.length, 15);
   assert.deepEqual(secs.map((s) => s.n), [...Array(15)].map((_, i) => i + 1));
-  const sql = readFileSync(new URL('../../../../supabase/migrations/0198_agreement_wording.sql', import.meta.url), 'utf8');
+  const sql = BASELINE_SQL;
   for (const c of CLAUSES) {
     const m = sql.match(new RegExp(`\\('${c.code}', '${c.part}', '([^']*(?:''[^']*)*)', \\d+, (true|false), (true|false)\\)`));
     assert.ok(m, `the migration seeds ${c.code}`);

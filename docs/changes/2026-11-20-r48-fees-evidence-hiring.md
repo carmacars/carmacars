@@ -67,7 +67,7 @@ The owner's wording: the owner backlog notes of Nov 20, 10:32 to 10:47, and the 
 
 ## 5. Owner use (3195)
 
-- Bug: Karan's Sonata ('onboarding') could not be booked. Every status still in the program is allowed; out of service, retired, or a
+- Bug: [person 4]'s Sonata ('onboarding') could not be booked. Every status still in the program is allowed; out of service, retired, or a
   renter's confirmed booking on the dates say why (`app.owner_booking_blocked`).
 - "Who's driving?" Me or Someone else (`app.owner_book_for`): the other person is the main driver (Ontario licence rule applies), signs
   with their own link (a primary-driver signer added when the agreement opens); the owner signs too and confirms responsibility
@@ -77,7 +77,7 @@ The owner's wording: the owner backlog notes of Nov 20, 10:32 to 10:47, and the 
 
 ## 6. Staff agreement needs (3196) and data checks (3197)
 
-- Jamal: the agreement job recorded "licence number missing" and sent nothing. `app.staff_agreement_needs` names what the person gives
+- [person 67]: the agreement job recorded "licence number missing" and sent nothing. `app.staff_agreement_needs` names what the person gives
   (licence, address) and what CarmaCars sets; the sign pages show it with the inputs; saving sends the agreement at once
   (`sendStaffAgreementNow`). Sign pages route a person to the one their role opens.
 - In-person staff with a non-Ontario home address are flagged and asked to confirm (`home_address_outside_ok_at`).

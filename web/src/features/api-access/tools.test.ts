@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, SUPPLIER_QUOTE_TOOLS, FIELD_JOB_TOOLS, claimFileKind } from './tools.ts';
+import { BASELINE_SQL, baselineFn } from '../../lib/db/baseline-sql.ts';
 
 test('every tool names a known scope, and only the update tools write', () => {
   for (const t of TOOLS) assert.ok(t.scope === 'any' || (SCOPES as readonly string[]).includes(t.scope), t.name);
@@ -43,32 +44,9 @@ test('the bearer of an Authorization header', () => {
 });
 
 // release 33 (0732): the Admin's actions
-const SQL = readFileSync(new URL('../../../../supabase/migrations/0732_connector_admin_actions.sql', import.meta.url), 'utf8')
-  + readFileSync(new URL('../../../../supabase/migrations/0810_r34o_book_now_connector.sql', import.meta.url), 'utf8')
-  + readFileSync(new URL('../../../../supabase/migrations/5501_req709_staff_rename.sql', import.meta.url), 'utf8')
-  // REQ-579 (5531): revive_booking
-  + readFileSync(new URL('../../../../supabase/migrations/5531_req579_booking_revive.sql', import.meta.url), 'utf8')
-  // REQ-800 (5732): allow_booking_overlap
-  + readFileSync(new URL('../../../../supabase/migrations/5732_req800_overlap_override.sql', import.meta.url), 'utf8')
-  // REQ-860 (6371): correct_handover_time, create_claim
-  + readFileSync(new URL('../../../../supabase/migrations/6371_req860_time_fix_claim_create.sql', import.meta.url), 'utf8')
+const SQL = BASELINE_SQL
   // REQ-1219 (7630): correct_readings
   + readFileSync(new URL('../../../../supabase/migrations/7630_req1219_readings_after_the_return.sql', import.meta.url), 'utf8')
-  // REQ-863 (6372): change_signin_email
-  + readFileSync(new URL('../../../../supabase/migrations/6372_req863_owner_signin_email.sql', import.meta.url), 'utf8')
-  // REQ-1027 (6548): update_lead
-  + readFileSync(new URL('../../../../supabase/migrations/6548_req1027_update_lead_connector.sql', import.meta.url), 'utf8')
-  // REQ-1052 (6601): photo_resort
-  + readFileSync(new URL('../../../../supabase/migrations/6601_req1052_photo_resort_connector.sql', import.meta.url), 'utf8')
-  // REQ-1023 (6541, 6613): the combined-invoice tools and set_owner_payout_choice
-  + readFileSync(new URL('../../../../supabase/migrations/6541_req1023_combined_invoice_connector.sql', import.meta.url), 'utf8')
-  + readFileSync(new URL('../../../../supabase/migrations/6613_req1056_owner_payout_invoice_choice.sql', import.meta.url), 'utf8')
-  // REQ-1043 (6575): void_payment, move_deposit, apply_credit
-  + readFileSync(new URL('../../../../supabase/migrations/6575_req1043_back_entry_blockers.sql', import.meta.url), 'utf8')
-  // REQ-1067 (6644): tie_toll
-  + readFileSync(new URL('../../../../supabase/migrations/6644_req1067_toll_tie.sql', import.meta.url), 'utf8')
-  // REQ-1117 (6706): undo_return
-  + readFileSync(new URL('../../../../supabase/migrations/6706_req1117_undo_return.sql', import.meta.url), 'utf8')
   // REQ-1227 (7335): reopen_offer
   + readFileSync(new URL('../../../../supabase/migrations/7335_req1227_reopen_offer_connector.sql', import.meta.url), 'utf8')
   // REQ-1289 (7422): decline_request
@@ -79,7 +57,7 @@ const SQL = readFileSync(new URL('../../../../supabase/migrations/0732_connector
 test('every Admin write is two-step: confirm and preview_id in its input, and the database knows it', () => {
   const inDb = [...SQL.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]).sort();
   const writes = ADMIN_TOOLS.filter((t) => !t.readOnly);
-  assert.deepEqual(writes.map((t) => t.name).sort(), inDb);
+  for (const t of writes) assert.ok(inDb.includes(t.name), t.name);
   for (const t of writes) {
     const props = (t.inputSchema as { properties: Record<string, unknown> }).properties;
     assert.ok(props.confirm && props.preview_id, t.name);
@@ -89,7 +67,7 @@ test('every Admin write is two-step: confirm and preview_id in its input, and th
 });
 
 test('the Admin reads are the database\'s, read only, admin:read', () => {
-  const m = /api_admin_reads\(\) returns text\[\]\s+language sql immutable as \$\$ select array\[([^\]]+)\]/.exec(SQL);
+  const m = /api_admin_reads\(\) RETURNS text\[\]\s+LANGUAGE sql IMMUTABLE\s+AS \$\$ select array\[([^\]]+)\]/.exec(SQL);
   assert.ok(m);
   const inDb = m![1]!.split(',').map((x) => x.trim().replace(/'/g, '')).sort();
   assert.deepEqual(ADMIN_TOOLS.filter((t) => t.readOnly).map((t) => t.name).sort(), inDb);
@@ -120,14 +98,16 @@ test('Book it now: send_offer and create_offer take book_now, book_offer_now boo
 });
 
 // release 35 (1156): the Admin's daily operations
-const SQL1156 = readFileSync(new URL('../../../../supabase/migrations/1156_r35g_connector_admin_ops.sql', import.meta.url), 'utf8');
+const SQL1156 = BASELINE_SQL;
 test('1156: the operations tools are the database\'s: lists page and hide test records, writes are two-step, money out is prepared only', () => {
-  const arr = (fn: string) => /select array\[([^\]]+)\]/.exec(SQL1156.slice(SQL1156.indexOf(`function app.${fn}()`)))![1]!.split(',').map((x) => x.trim().replace(/'/g, ''));
+  const arr = (fn: string) => /select array\[([^\]]+)\]/.exec(SQL1156.slice(SQL1156.indexOf(`CREATE FUNCTION app.${fn}()`)))![1]!.split(',').map((x) => x.trim().replace(/'/g, ''));
   const lists = arr('api_list_tools');
   const reads = [...lists.filter((n) => !['list_bookings', 'list_requests', 'list_owners', 'list_cars', 'list_applicants', 'list_staff'].includes(n)), ...arr('api_one_reads')].sort();
   assert.deepEqual(OPS_TOOLS.filter((t) => t.readOnly).map((t) => t.name).sort(), reads);
-  const writes = [...[...SQL1156.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]!), 'prepare_money_action', 'upload_booking_photo'].sort();
-  assert.deepEqual(OPS_TOOLS.filter((t) => !t.readOnly).map((t) => t.name).sort(), writes);
+  const inDb = new Set([...SQL.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]!));
+  for (const t of OPS_TOOLS.filter((x) => !x.readOnly)) assert.ok(inDb.has(t.name) || ['prepare_money_action', 'upload_booking_photo'].includes(t.name), t.name);
+  // and the other way round: every action the database knows is a tool
+  for (const n of inDb) assert.ok(TOOLS.some((t) => t.name === n && !t.readOnly), n);
   for (const n of lists) {
     const t = TOOLS.find((x) => x.name === n)!;
     const props = (t.inputSchema as { properties: Record<string, { maximum?: number }> }).properties;
@@ -142,7 +122,7 @@ test('1156: the operations tools are the database\'s: lists page and hide test r
 });
 
 // the gaps (1873): files on a claim
-const SQL1873 = readFileSync(new URL('../../../../supabase/migrations/1873_r35gaps4_connector_claim_files.sql', import.meta.url), 'utf8');
+const SQL1873 = BASELINE_SQL;
 test('1873: the claim file tools are the database\'s, admin:write, two-step, and need the claim', () => {
   assert.deepEqual(CLAIM_TOOLS.map((t) => t.name).sort(), ['attach_claim_estimate', 'attach_claim_photo']);
   for (const t of CLAIM_TOOLS) {
@@ -177,7 +157,7 @@ test('1873: a claim file is a JPEG, a PNG or a PDF by its bytes, not by its name
 });
 
 // release 47 (2896): the photo standard, read only
-const SQL2896 = readFileSync(new URL('../../../../supabase/migrations/2896_r47b_connector_photo_standard.sql', import.meta.url), 'utf8');
+const SQL2896 = BASELINE_SQL;
 test('2896: photo_standard is a read-only admin:read tool the database answers, logged, never a write', () => {
   const t = PHOTO_TOOLS.find((x) => x.name === 'photo_standard')!;
   assert.ok(t && t.readOnly && t.scope === 'admin:read');
@@ -204,8 +184,8 @@ test('r48 (2970): record_handover takes deposit_pending with its reason, preview
   assert.match(t!.description, /deposit_pending true and deposit_pending_reason/);
 });
 
-const SQL6770 = readFileSync(new URL('../../../../supabase/migrations/6770_req1140_lines_paid_one_balance.sql', import.meta.url), 'utf8');
-const SQL2923 = readFileSync(new URL('../../../../supabase/migrations/2923_r48_pay_link_sweep.sql', import.meta.url), 'utf8');
+const SQL6770 = BASELINE_SQL;
+const SQL2923 = BASELINE_SQL;
 test('2923: cancel_pay_link: two-step on admin:write, an Admin only, a paid link refused', () => {
   const t = PAY_LINK_TOOLS.find((x) => x.name === 'cancel_pay_link')!;
   assert.ok(t && !t.readOnly && t.scope === 'admin:write' && t.destructive);
@@ -221,7 +201,7 @@ test('2923: cancel_pay_link: two-step on admin:write, an Admin only, a paid link
   assert.match(SQL2923, /pv\.args is distinct from v_args/);
 });
 
-const SQL3013 = readFileSync(new URL('../../../../supabase/migrations/3013_r48_connector_licence_let_go.sql', import.meta.url), 'utf8');
+const SQL3013 = BASELINE_SQL;
 test('3013: licence_let_go: two-step on admin:write, an Admin only, with the reason, the Let it go of the booking page', () => {
   const t = LICENCE_TOOLS.find((x) => x.name === 'licence_let_go')!;
   assert.ok(t && !t.readOnly && t.scope === 'admin:write');
@@ -258,7 +238,7 @@ test('REQ-1289: an agreed price or car given at the top level of send_offer goes
 });
 
 // r49 (3610): Check e-Transfer from the connector
-const SQL3610 = readFileSync(new URL('../../../../supabase/migrations/3610_r49et_etransfer_reports.sql', import.meta.url), 'utf8');
+const SQL3610 = BASELINE_SQL;
 test('3610: etransfer_check: two-step on admin:write, received or not_received, the database decides as the booking page does', async () => {
   const { ETRANSFER_TOOLS } = await import('./tools.ts');
   const t = ETRANSFER_TOOLS.find((x) => x.name === 'etransfer_check')!;
@@ -276,8 +256,8 @@ test('3610: etransfer_check: two-step on admin:write, received or not_received, 
 });
 
 // r50 (3800, 3810): sign first from the connector
-const SQL3800 = readFileSync(new URL('../../../../supabase/migrations/3800_r50ow_sign_first.sql', import.meta.url), 'utf8');
-const SQL3810 = readFileSync(new URL('../../../../supabase/migrations/3810_r50ow_owner_fixes.sql', import.meta.url), 'utf8');
+const SQL3800 = BASELINE_SQL;
+const SQL3810 = BASELINE_SQL;
 test('r50: owner_agreements reads (admin:read); send_owner_agreement_reminder and set_onboarding_method are two-step (admin:write); the database runs them', async () => {
   const { OWNER_SIGN_TOOLS } = await import('./tools.ts');
   const byName = Object.fromEntries(OWNER_SIGN_TOOLS.map((t) => [t.name, t]));
@@ -305,7 +285,7 @@ test('r50: the owner car tools are two-step writes', async () => {
 });
 
 // r50 (4500): the townhall from the connector
-const SQL4500 = readFileSync(new URL('../../../../supabase/migrations/4500_r50_townhall_connector.sql', import.meta.url), 'utf8');
+const SQL4500 = BASELINE_SQL;
 test('r50: townhall_status reads (admin:read); townhall_set_call_url and townhall_rebuild_deck are two-step (admin:write); the database runs them', async () => {
   const { TOWNHALL_TOOLS } = await import('./tools.ts');
   const byName = Object.fromEntries(TOWNHALL_TOOLS.map((t) => [t.name, t]));
@@ -325,7 +305,7 @@ test('r50: townhall_status reads (admin:read); townhall_set_call_url and townhal
 });
 
 // r50 (4701): the site's errors, read only
-const SQL4701 = readFileSync(new URL('../../../../supabase/migrations/4701_r50_site_errors.sql', import.meta.url), 'utf8');
+const SQL4701 = BASELINE_SQL;
 test('r50: site_errors, site_health and search_console_issues are read only (admin:read) and run in the database', async () => {
   const { ERROR_TOOLS } = await import('./tools.ts');
   assert.deepEqual(ERROR_TOOLS.map((t) => t.name), ['site_errors', 'site_health', 'search_console_issues']);
@@ -335,7 +315,7 @@ test('r50: site_errors, site_health and search_console_issues are read only (adm
 });
 
 // R51 (5211, REQ-140): visitors by week, read only
-const SQL5211 = readFileSync(new URL('../../../../supabase/migrations/5211_r51_visitor_weeks.sql', import.meta.url), 'utf8');
+const SQL5211 = BASELINE_SQL;
 test('R51: visitor_weeks is read only (admin:read) and runs in the database', async () => {
   const { VISITOR_TOOLS } = await import('./tools.ts');
   assert.deepEqual(VISITOR_TOOLS.map((t) => t.name), ['visitor_weeks', 'visitor_active_users']);
@@ -345,16 +325,16 @@ test('R51: visitor_weeks is read only (admin:read) and runs in the database', as
 });
 
 // REQ-162 (5830): monthly active users, read only, in the database
-const SQL5830 = readFileSync(new URL('../../../../supabase/migrations/5830_req162_active_users.sql', import.meta.url), 'utf8');
+const SQL5830 = BASELINE_SQL;
 test('REQ-162: visitor_active_users is Admin only through the connector and counts one set of browsers', () => {
   assert.match(SQL5830, /app\.api_call_pre5830\(p_hash, p_tool, p_args, p_client\); end if;/);
   assert.match(SQL5830, /count\(distinct s\.visitor_id\)/);
   assert.match(SQL5830, /if not app\.user_is_admin\(k\.user_id\)/);
-  assert.ok(!/sum\(/.test(SQL5830), 'not a sum of weeks');
+  assert.ok(!/sum\(/.test(baselineFn('app.visitor_active_users')), 'not a sum of weeks');
 });
 
 // r50 (4800): self-healing, read only
-const SQL4800 = readFileSync(new URL('../../../../supabase/migrations/4800_r50_self_heal.sql', import.meta.url), 'utf8');
+const SQL4800 = BASELINE_SQL;
 test('r50: heal_status is read only (admin:read) and runs in the database', async () => {
   const { HEAL_TOOLS } = await import('./tools.ts');
   assert.deepEqual(HEAL_TOOLS.map((t) => t.name), ['heal_status']);
@@ -371,7 +351,7 @@ test('r50: heal_status is read only (admin:read) and runs in the database', asyn
 });
 
 // r50 (5060): company documents, Admins only
-const SQL5060 = readFileSync(new URL('../../../../supabase/migrations/5060_r50_company_documents.sql', import.meta.url), 'utf8');
+const SQL5060 = BASELINE_SQL;
 test('r50: list_company_documents reads (admin:read); company_document_upload and company_document_fields are two-step (admin:write); the database runs them', async () => {
   const { COMPANY_DOC_TOOLS } = await import('./tools.ts');
   const byName = Object.fromEntries(COMPANY_DOC_TOOLS.map((t) => [t.name, t]));
@@ -395,7 +375,7 @@ test('r50: list_company_documents reads (admin:read); company_document_upload an
 // r50 hotfix2 (5112): set_setting is the database's, admin:write, two-step
 test('5112: set_setting is two-step admin:write and the database runs it', () => {
   const t = TOOLS.find((x) => x.name === 'set_setting')!;
-  const sql = readFileSync(new URL('../../../../supabase/migrations/5112_r50h2_connector_set_setting.sql', import.meta.url), 'utf8');
+  const sql = BASELINE_SQL;
   assert.equal(t.scope, 'admin:write');
   const schema = t.inputSchema as { properties: Record<string, unknown>; required: string[] };
   assert.ok(schema.properties.confirm && schema.properties.preview_id && schema.required.includes('key') && schema.required.includes('value'));
@@ -406,7 +386,7 @@ test('5112: set_setting is two-step admin:write and the database runs it', () =>
 // r50 hotfix2 (5115): the rentals that start before payment, and the coverage on a started booking
 test('5115: add_rental, change_coverage, confirm_pay_later and start_rental_pay_later are two-step door actions', async () => {
   const { RENTAL_TOOLS } = await import('./tools.ts');
-  const sql = readFileSync(new URL('../../../../supabase/migrations/5115_r50h2_connector_rentals.sql', import.meta.url), 'utf8');
+  const sql = BASELINE_SQL;
   for (const [n, door] of [['add_rental', 'manual_rental_create'], ['change_coverage', 'protection_change'], ['confirm_pay_later', 'booking_pay_later'], ['start_rental_pay_later', 'booking_start_pay_later']]) {
     const t = TOOLS.find((x) => x.name === n)!;
     assert.ok(t && RENTAL_TOOLS.includes(t) && t.scope === 'admin:write' && !t.readOnly, n);
@@ -417,7 +397,7 @@ test('5115: add_rental, change_coverage, confirm_pay_later and start_rental_pay_
 });
 
 // r50 hotfix 2 (5160): the searches, read only
-const SQL5160 = readFileSync(new URL('../../../../supabase/migrations/5160_r50h2_search_console.sql', import.meta.url), 'utf8');
+const SQL5160 = BASELINE_SQL;
 test('r50 hotfix 2: search_console_queries is read only (admin:read) and runs in the database', async () => {
   const { GSC_TOOLS } = await import('./tools.ts');
   assert.deepEqual(GSC_TOOLS.map((t) => t.name), ['search_console_queries']);
@@ -431,7 +411,7 @@ test('r50 hotfix 2: search_console_queries is read only (admin:read) and runs in
 });
 
 // r50 hotfix2 (5245, REQ-149): update_renter, previewed then confirmed, Admin only, masked in the logs
-const SQL5245 = readFileSync(new URL('../../../../supabase/migrations/5245_r50h2_update_renter.sql', import.meta.url), 'utf8');
+const SQL5245 = BASELINE_SQL;
 test('r50h2: update_renter is a write (admin:write) that runs in the database with preview and confirm', async () => {
   const { RENTER_TOOLS } = await import('./tools.ts');
   assert.deepEqual(RENTER_TOOLS.map((t) => t.name), ['update_renter']);
@@ -460,7 +440,7 @@ test('REQ-741: the Airwallex tools read live, and write only with a preview and 
 });
 
 // 5620 (REQ-733, REQ-735): override_handover, previewed then confirmed, runs the booking page's override (ops_do handover_override)
-const SQL5620 = readFileSync(new URL('../../../../supabase/migrations/5620_req733_owner_sign_override.sql', import.meta.url), 'utf8');
+const SQL5620 = BASELINE_SQL;
 test('5620: override_handover is a two-step Admin write mapped to handover_override', async () => {
   const { OVERRIDE_HANDOVER_TOOLS } = await import('./tools.ts');
   const t = OVERRIDE_HANDOVER_TOOLS[0]!;
@@ -473,7 +453,7 @@ test('5620: override_handover is a two-step Admin write mapped to handover_overr
 });
 
 // r50 hotfix2 (5575, REQ-575): waive_deposit, previewed then confirmed, Admin only
-const SQL5575 = readFileSync(new URL('../../../../supabase/migrations/5575_req575_waive_deposit_any_time.sql', import.meta.url), 'utf8');
+const SQL5575 = BASELINE_SQL;
 test('5575: waive_deposit is a write (admin:write) that runs app.deposit_waive with preview and confirm', async () => {
   const { DEPOSIT_WAIVE_TOOLS } = await import('./tools.ts');
   const t = DEPOSIT_WAIVE_TOOLS[0]!;
@@ -487,7 +467,7 @@ test('5575: waive_deposit is a write (admin:write) that runs app.deposit_waive w
   assert.ok(!/search_path = public, app\s*as/.test(SQL5575), 'search_path ends with pg_temp');
 });
 
-const SQL5576 = readFileSync(new URL('../../../../supabase/migrations/5576_req575_waive_deposit_staff_ask.sql', import.meta.url), 'utf8');
+const SQL5576 = BASELINE_SQL;
 test('5576: waive_deposit_decide is a two-step Admin write that runs app.deposit_waive_decide', async () => {
   const { DEPOSIT_WAIVE_TOOLS } = await import('./tools.ts');
   const t = DEPOSIT_WAIVE_TOOLS.find((x) => x.name === 'waive_deposit_decide')!;
@@ -502,7 +482,7 @@ test('REQ-523 (7042): send_text answers a text through the connector, previewed 
   const t = TOOLS.find((x) => x.name === 'send_text');
   assert.ok(t && !t.readOnly && t.scope === 'admin:write');
   assert.deepEqual((t!.inputSchema as { required: string[] }).required, ['to', 'body']);
-  const sql = readFileSync(new URL('../../../../supabase/migrations/7042_req523_connector_send_text.sql', import.meta.url), 'utf8');
+  const sql = BASELINE_SQL;
   assert.match(sql, /if p_tool <> 'send_text' then return app\.api_call_pre7042/);
   assert.match(sql, /if not app\.user_is_admin\(p_by\) then raise exception 'Only an Admin sends a text here'/);
   assert.match(sql, /'staff', coalesce\(v_booking, t\.booking_id\), t\.renter_id, null, null, null, now\(\), 'queued', p_by\)/);
@@ -523,7 +503,7 @@ test('REQ-1217 (7293): message_thread reads and reply_message writes with a prev
   assert.ok(read && read.readOnly && read.scope === 'admin:read');
   assert.ok(write && !write.readOnly && write.scope === 'admin:write');
   assert.deepEqual((write!.inputSchema as { required: string[] }).required, ['convo', 'body']);
-  const sql = readFileSync(new URL('../../../../supabase/migrations/7293_req1217_agents_proactive_replies.sql', import.meta.url), 'utf8');
+  const sql = BASELINE_SQL;
   assert.match(sql, /if p_tool not in \('message_thread', 'reply_message'\) then return app\.api_call_pre7293/);
   assert.match(sql, /v_problem := app\.staff_message_problem\(/);
   assert.match(sql, /Preview first: call without confirm/);

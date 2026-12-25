@@ -2,7 +2,7 @@
 
 - **6685 Salary needs a signed agreement and clocked time.** A monthly salary only counts from the day the staff agreement was signed (or the start day, if later), and only in a month with clocked time. The November salary lines of the 5 hires who never worked are removed and the "Pay overseas staff" To do is closed.
 - **Leavers are never held by the academy.** Someone whose access ended is paid what they are owed; the academy pay hold no longer applies to them.
-- **Field hours of a VA with the Field function are paid.** A VA who also works Field shifts gets their clocked field hours on the payroll (Rushaan's November hours were left out).
+- **Field hours of a VA with the Field function are paid.** A VA who also works Field shifts gets their clocked field hours on the payroll ([person 12]'s November hours were left out).
 
 ## Tests
 `supabase/tests/99_r35c_payroll.sql` section 7.

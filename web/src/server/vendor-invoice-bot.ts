@@ -10,7 +10,7 @@ import { botReply, type BotFiled } from '@/features/vendor-invoices/reply';
 import { sha256Hex } from '@/server/links';
 
 // REQ-1018 (6520): the CarmaCars WhatsApp number as a bot for vendor invoices we paid. An Admin, Finance or Fleet member sends
-// the photo or PDF with a caption ("214.50 hst 24.68 DJXR901 brakes"); a photo is also read by the server's own OCR for a
+// the photo or PDF with a caption ("214.50 hst 24.68 ABCD123 brakes"); a photo is also read by the server's own OCR for a
 // plate, a VIN and the TOTAL line when the caption has none. The invoice is stored on no car and no owner, sorted to its car and
 // owner, and the bot answers what it did. Anyone else's photo is not this bot's: null, and the usual auto-reply applies.
 const SR = { role: 'service_role' as const };

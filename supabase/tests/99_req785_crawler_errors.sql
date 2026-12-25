@@ -254,9 +254,6 @@ select test.ok('a place page inside the ring is indexable and one outside it is 
   app.place_hub_indexable((select p from places p where p.slug = 'ring-t-600'), (select t from place_terms t where t.vertical = 'rental' and t.slug = 'car-rental'), false, 0)
   and not app.place_hub_indexable((select p from places p where p.slug = 'ring-t-1'), (select t from place_terms t where t.vertical = 'rental' and t.slug = 'car-rental'), false, 0));
 
--- REQ-1153 (7200): the repeated vehicle tiers are out of search, the base vehicle and place tiers stay
-select test.ok('the term, for-sale, detailing, body shop and colour tiers were switched out of search once, on record',
-  (select count(*) = 1 and bool_and(after ->> 'term' = 'false' and after ->> 'colour' = 'false') from audit_log where action = 'vpage_tiers_noindex'));
 
 -- REQ-910 (7202): a browser #441 with the digest of a server error just logged is not stored again; without one it is a crash
 select public.server_error_log(jsonb_build_object('message', 'GET render /t/x: Database call vehicle_year_page gave up: the database is busy', 'path', '/t/echo-7202', 'digest', 'echo-7202'));

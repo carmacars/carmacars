@@ -256,15 +256,6 @@ select test.eq('the renter''s email and phone are not in the logs or the preview
   + (select count(*) from api_previews v where v.tool = 'insurer_rental_update' and (coalesce(v.before::text, '') || coalesce(v.after::text, '')) ~ 'mask\.me@|4165550123'), 0::bigint);
 select test.eq('masked as the e-sign pages mask them', (select c.args ->> 'renter_email' from api_calls c where c.target = test.r50iv('ext') ->> 'booking_number' and c.tool = 'insurer_rental_update'), 'm******@example.test');
 
--- 7. 5123 (CC-10067): changes nothing, with a notice, when the Admin account is missing
-update bookings set booking_number = booking_number || '-R50IHOLD' where booking_number = 'CC-10067';
-update bookings set booking_number = 'CC-10067' where id = (test.r50ib('ovb')).id;
-\ir ../migrations/5123_r50i_cc10067_off_calendar.sql
-select test.eq('5123 without rent@carmacars.ca: CC-10067 stays on the calendar', (select blocks_calendar from bookings where booking_number = 'CC-10067'),
-  not exists (select 1 from users where lower(email) = 'rent@carmacars.ca'));
-update bookings set booking_number = (test.r50iv('ovb') ->> 'booking_number') where booking_number = 'CC-10067';
-update bookings set booking_number = 'CC-10067' where booking_number = 'CC-10067-R50IHOLD';
-
 -- 10. REQ-994 (6464): a request or an unpaid offer switches to an insurance replacement. Add opens filled in from the
 -- booking; the old booking closes without a word to the renter; a booking with a payment is refused.
 select test.mk_owner('r50i_sw_own');

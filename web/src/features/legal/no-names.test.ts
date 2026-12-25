@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { BASELINE_SQL } from '../../lib/db/baseline-sql.ts';
 
 // REQ-181 (Nov 29): the owners' names never appear anywhere public. The legal pages are public, so their values never
 // read a person's name from settings (privacy_officer_name and signing_officer_name stay in Admin and signed agreements).
@@ -31,11 +33,11 @@ test('the name check finds a name and passes plain copy', async () => {
   const { privateName } = await import('../../../tests/lint/private-names.mjs');
   assert.equal(privateName('Signed by the CarmaCars team, Toronto'), null);
   assert.equal(privateName('Our team at CarmaCars wrote to you'), null);
-  // the signing officer the first settings migration wrote (so no name is typed here) is found, whole and first name alone
-  const officer = /set signing_officer_name = '([^']+)'/.exec(readFileSync(new URL('../../../../supabase/migrations/0052_owner_settings.sql', import.meta.url), 'utf8'))?.[1] ?? '';
-  assert.ok(officer.includes(' '), 'the officer name is in 0052');
-  assert.ok(privateName(`Signed by ${officer}, Director`));
-  assert.ok(privateName(`${officer.split(' ')[0]} at CarmaCars wrote to you`));
+  // a made-up name, so no real one is typed here: found whole and as a first name alone
+  const words = new Set(['quill', 'marrow'].map((w) => createHash('sha256').update(w).digest('hex')));
+  assert.ok(privateName('Signed by Quill Marrow, Director', words));
+  assert.ok(privateName('Quill at CarmaCars wrote to you', words));
+  assert.equal(privateName(BASELINE_SQL), null, 'the baseline names nobody');
 });
 
 test('REQ-1126: a class or id name an ad blocker hides is found, and the old admin prefix is renamed', async () => {
