@@ -14309,15 +14309,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: in the store build, an insurer card opens with its claims and a note saved from it is on the claim.
 
 ### REQ-1326 Every auto insurer is saved with its claims line (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
 - Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
 - Found: only the 10 companies we had billed were saved. Contacts the site adds to Quo stay hidden in the Quo app until that number has a conversation, so most companies never showed there.
-- Rule: every auto insurer that writes in Ontario is saved with the claims line it publishes, so its calls carry its name. A number staff typed is never replaced. Admin can download all companies and adjusters as a file that Quo imports, which makes them visible in the Quo app.
+- Rule: every auto insurer that writes in Ontario is saved with the claims line it publishes, so its calls carry its name. A number staff typed is never replaced. The site keeps them all in the Quo contacts; no file is imported by hand (Abbas Dec 25: no such steps for him).
 - Proof: supabase/migrations/7522_req1326_every_insurer.sql; web/src/features/insurers/rates.ts
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql
-- Release: Live in 4z89 (Dec 25 2026). Open: the import into Quo.
-- Done when: the Insurance tab lists the companies, and after the one import the Quo app finds them by name.
+- Release: Live in 4z89 (Dec 25 2026). Seen in Quo Dec 25: the companies and adjusters are in its contacts and found by name, so the download button is taken out.
+- Done when: the Insurance tab lists the companies, and the Quo contacts find them by name.
 - Live check: sql select (select count(*) from insurers where is_active and nullif(btrim(claims_phone), '') is not null) >= 25
 
 ### REQ-1327 An unknown caller can be saved as an insurance company or adjuster from the call (Dec 24 2026)

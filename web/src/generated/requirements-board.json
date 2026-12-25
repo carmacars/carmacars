@@ -11713,10 +11713,10 @@
   "id": "REQ-1326",
   "title": "Every auto insurer is saved with its claims line (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
-  "done_when": "the Insurance tab lists the companies, and after the one import the phone service app finds them by name.",
-  "reason": "migrations/7522_req1326_every_insurer.sql; web/src/features/insurers/rates.ts",
+  "done_when": "the Insurance tab lists the companies, and the phone service contacts find them by name.",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
  },
  {
