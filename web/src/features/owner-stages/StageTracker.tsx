@@ -74,7 +74,7 @@ function StageTrackerCar({ t, d, base, refresh, agent }: { t: Track; d: Stages; 
         <h3 className="d5">{t.name}{t.plate ? <span className="small muted"> {t.plate}</span> : null}</h3>
         <span className="badge badge--outline os-route" data-testid="os-route" data-route={t.route}>{t.route_label}</span>
       </div>
-      <p className="small" data-testid="os-progress">{progressLine(t, d.viewer)}{c && t.days_in_stage !== null ? ` In this step ${daysWords(t.days_in_stage)}.` : ''}</p>
+      {!owner && <p className="small" data-testid="os-progress">{progressLine(t, d.viewer)}{c && t.days_in_stage !== null ? ` In this step ${daysWords(t.days_in_stage)}.` : ''}</p>}
       {owner && <OwnerNowCard t={t} finder={d.finder_url} />}
       {c && !owner && <section className="os-now" aria-label={`Now: ${c.label}`} data-testid="os-now" data-guide="os-now" data-step={c.code}>
         <p className="pt-kicker os-kicker">{waitsOn(c.actor, d.viewer)}</p>

@@ -69,7 +69,7 @@ export function ownerNow(t: Track): OwnerNow | null {
   const m = c.actor !== 'owner' ? t.meanwhile ?? null : null;
   const late = c.actor !== 'owner' && t.late ? 'This is taking longer than we said. Our team has been alerted; you do not need to do anything.' : null;
   if (m) return { step: m.code, mine: true, kicker: 'You can do this now', label: m.label, text: `${c.owner_text}`, why: m.why, expected: m.expected, bring: null, where: null, whereUrl: null,
-    action: { label: m.label, href: m.href }, late, after: null, items: [], blockers: [] };
+    action: { label: m.code === 'sign' ? 'Read and sign' : 'Open my profile', href: m.href }, late, after: null, items: [], blockers: [] };
   const mine = c.actor === 'owner';
   return { step: c.code, mine, kicker: waitsOn(c.actor, 'owner'), label: c.owner_label ?? c.label, text: c.owner_text, why: c.owner_why ?? null, expected: c.expected, bring: mine ? c.bring || null : null,
     where: c.where || null, whereUrl: c.where_url, action: actionFor(c, 'owner'), late, after: t.after ?? null, items: mine ? c.items : [], blockers: c.blockers };

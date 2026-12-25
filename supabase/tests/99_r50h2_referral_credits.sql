@@ -261,9 +261,10 @@ values (test.id('vehicle:rfr_step_car'), test.id('owner:rfr_step'), 'F-rfr_step'
 insert into vehicle_onboardings (vehicle_id, status) values (test.id('vehicle:rfr_step_car'), 'intake');
 create function pg_temp.rfr_at(p_days integer, p_hour integer default 11) returns timestamptz language sql as $$
   select ((app.local_date(remind_since) + p_days) + make_interval(hours => p_hour)) at time zone 'America/Toronto' from owner_pipeline where vehicle_id = test.id('vehicle:rfr_step_car') $$;
-select app.owner_stage_refresh(test.id('vehicle:rfr_step_car'));
 create function pg_temp.rfr_next() returns jsonb language sql as $$ select app.owner_next_step(owner_id) from vehicles where id = test.id('vehicle:rfr_step_car') $$;
-select test.eq('step: the owner''s own next step has one car', jsonb_array_length(pg_temp.rfr_next() -> 'cars'), 1);
+delete from owner_pipeline where vehicle_id = test.id('vehicle:rfr_step_car');
+select test.eq('step: the owner''s own next step is there at once, before the tracker''s first run', jsonb_array_length(pg_temp.rfr_next() -> 'cars'), 1);
+select app.owner_stage_refresh(test.id('vehicle:rfr_step_car'));
 select test.ok('step: an application waits on us and is not called the owner''s', pg_temp.rfr_next() #>> '{cars,0,waits_on}' = 'carmacars', pg_temp.rfr_next()::text);
 -- sign first (3800): with the main agreement unsigned, the owner can do that while we set the terms
 insert into owners (id, user_id, owner_type, legal_name, first_name, status, email, phone) values (test.id('owner:rfr_step2'), test.mk_user('rfr_step2', 'owner'), 'individual', 'Stella Step', 'Stella', 'active', 'rfr_step2@example.test', '416-555-0174');

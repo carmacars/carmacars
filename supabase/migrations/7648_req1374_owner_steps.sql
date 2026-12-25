@@ -307,7 +307,7 @@ begin
         order by (app.owner_stage_next(t) ->> 'who' = 'owner') desc, v.created_at)
       from vehicles v cross join lateral app.owner_stage_track(v.id) t
      where v.owner_id = o.id and app.owner_stage_applies(v.id) and t ->> 'stage' is not null
-       and exists (select 1 from owner_pipeline p where p.vehicle_id = v.id and p.finished_at is null)), '[]'::jsonb),
+       and not exists (select 1 from owner_pipeline p where p.vehicle_id = v.id and p.finished_at is not null)), '[]'::jsonb),
     -- applications the tracker does not follow (Turo-only): only that they wait on us
     'waiting_for_terms', coalesce((select jsonb_agg(jsonb_build_object('vehicle_id', v.id, 'car', app.vehicle_name(v.id), 'since', ob.created_at, 'late', app.owner_stage_late(ob.created_at, 'terms')) order by v.created_at)
       from vehicles v join vehicle_onboardings ob on ob.vehicle_id = v.id

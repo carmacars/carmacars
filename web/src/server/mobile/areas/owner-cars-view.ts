@@ -8,7 +8,7 @@ import { amountText, viewOf, type Live, type MonthCar, type MonthStat } from '@/
 import { debitLine, invoiceStatus, invoiceTitle, MODE_LABEL, ONBOARDING_STATUS, type FleetLeaseView, type OwnerBooking, type OwnerInvoiceRow, type OwnerVehicle } from '@/features/owner/types';
 import { basisLine, monthShort, pctOf, totals, type OwnerForecast } from '@/features/owner/forecast';
 import { ownerPath, type SignStatus } from '@/features/owner-path/path';
-import { daysWords, ownerNow, progressLine, type Stages } from '@/features/owner-stages/model';
+import { ownerNow, progressLine, type Stages } from '@/features/owner-stages/model';
 import { baseFor, carSteps, ownerStep, STATE_TEXT, type Overview, type Step } from '@/features/onboarding/steps';
 import { STATUS_LABEL, type OwnerHistory } from '@/features/maintenance/model';
 import { CARS, HOME } from '@/features/app-words/owner-cars';
@@ -37,7 +37,7 @@ export function stagesView(d: Stages | null, title: string, only?: string): Stag
       const a = n?.action ?? null;
       return {
         vehicle_id: t.vehicle_id, name: t.name, plate: t.plate, route: t.route_label,
-        progress: `${progressLine(t, 'owner')}${c && t.days_in_stage !== null ? ` In this step ${daysWords(t.days_in_stage)}.` : ''}`,
+        progress: progressLine(t, 'owner'),
         now: c && n ? {
           kicker: n.kicker, label: n.label, mine: n.mine, blockers: n.blockers, wait: a ? n.why : [n.text, n.late].filter(Boolean).join(' '),
           bring: n.bring, where: n.where, whereUrl: n.whereUrl, expected: n.expected, feesPayer: t.fees_payer, finderUrl: a?.href ?? d.finder_url,

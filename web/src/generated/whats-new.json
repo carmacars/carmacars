@@ -1404,10 +1404,17 @@
      "Coming back to the pay page after a first visit always gives a card form that opens."
     ],
     "admins": [
-     "In Settings > Channel partners a key has a new box: Send cars their visitors want to list with us. It is off until you tick it."
+     "In Settings > Channel partners a key has a new box: Send cars their visitors want to list with us. It is off until you tick it.",
+     "Owners are reminded of their next step by themselves after 2, 5 and 10 days.",
+     "You get an owner To do only when we are late, or when the owner did not act after every reminder."
     ],
     "staff": [
-     "Owner leads can now come from a partner site. The lead's message names the site and the car."
+     "Owner leads can now come from a partner site. The lead's message names the site and the car.",
+     "The site reminds owners and answers their common questions. You get a To do only after the last reminder, with what is already done."
+    ],
+    "owners": [
+     "Home now shows one card with the one thing to do for your car, why, and how long it takes.",
+     "Ask a question in Messages: common ones are answered at once, and a person answers the rest."
     ]
    }
   }
