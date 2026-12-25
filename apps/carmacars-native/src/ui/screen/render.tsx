@@ -1,6 +1,6 @@
 import { useReducedMotion } from '@/ui/motion';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
 import { btn, color, font, radius, space, TOUCH, type } from '@/theme';
@@ -699,6 +699,7 @@ const SORTED_BODY = 'features/admin/SortTable.tsx#SortedBody';
 function TableCards({ n }: { n: SNode }) {
   const ctx = useScreen();
   const tail = useTail();
+  const { width } = useWindow();
   const rows: SNode[][] = []; let head: string[] = [];
   const cells = (tr: SNode) => (tr.t === 'el' ? tr.kids.filter((k) => k.t === 'el' && (k.tag === 'td' || k.tag === 'th')) : []);
   const walkRows = (k: SNode, inHead: boolean) => {
@@ -721,19 +722,37 @@ function TableCards({ n }: { n: SNode }) {
   const labelled = rows.some((cs) => cs.some((c) => c.t === 'el' && c.a?.['data-label'] !== undefined)) && Math.max(head.length, ...rows.map((r) => r.length)) >= 3;
   // a column headed by a letter or two (A, B, #) holds a mark, not words
   const narrow = (j: number) => (/^\S{1,2}$/.test(head[j] ?? '') && rows.every((r) => textOf(r[j]?.t === 'el' ? r[j].kids : []).length <= 3) ? { width: 48 } : null);
-  if (!classes(n).includes('adm-table--cards') && !labelled) return (
-    <ScrollView horizontal style={[s.sheet, { marginBottom: tail }]} contentContainerStyle={{ flexDirection: 'column' }}>
-      {head.length ? <View style={[s.tRow, { borderBottomWidth: 1.5, borderBottomColor: color.ink }]}>{head.map((h, j) => <View key={j} style={[s.tCell, narrow(j)]}><Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{h}</Text></View>)}</View> : null}
-      {rows.map((cs, i) => (
-        <View key={i} style={s.tRow}>
-          {cs.map((cell, j) => <View key={j} style={[s.tCell, narrow(j)]}><Nodes nodes={cell.t === 'el' ? cell.kids : []} /></View>)}
-        </View>
-      ))}
-    </ScrollView>
+  // a plain table wider than the screen is cards too: read sideways, a value loses its row (a table of marks, A and B, or of months keeps its columns)
+  const cols = Math.max(head.length, ...rows.map((r) => r.length));
+  const series = head.slice(1).filter((h) => /\b(19|20)\d\d\b|^\d|^(year|month|week) /i.test(h)).length > 1;
+  const tooWide = cols >= 3 && cols <= 10 && !series && head.length > 0 && cols * 150 > width && !rows.some((r) => r.some((_, j) => j > 0 && narrow(j)));
+  if (!classes(n).includes('adm-table--cards') && !labelled && !tooWide) return (
+    <ColumnTable head={head} rows={rows} narrow={narrow} fixed={cols * 150 > width} style={{ marginBottom: tail }} />
   );
   return (
     <View style={{ marginBottom: tail - space.sm }}>
       {rows.map((cs, i) => <RowCard key={i} cs={cs} head={head} />)}
+    </View>
+  );
+}
+/** A table that keeps its columns: wider than the screen, its first column stays in place while the others scroll. */
+function ColumnTable({ head, rows, narrow, fixed, style }: { head: string[]; rows: SNode[][]; narrow: (j: number) => { width: number } | null; fixed: boolean; style: ViewStyle }) {
+  // a line is as tall as its taller half
+  const [tall, setTall] = useState<Record<number, number>>({});
+  const fit = (i: number) => (e: LayoutChangeEvent) => { const h = Math.ceil(e.nativeEvent.layout.height); setTall((t) => (h > (t[i] ?? 0) ? { ...t, [i]: h } : t)); };
+  const cut = fixed && rows.every((r) => r.length > 1) ? 1 : 0;
+  const part = (from: number, to: number) => (<>
+    {head.length ? <View onLayout={cut ? fit(-1) : undefined} style={[s.tRow, { borderBottomWidth: 1.5, borderBottomColor: color.ink, minHeight: tall[-1] }]}>{head.slice(from, to).map((h, j) => <View key={j} style={[s.tCell, narrow(from + j)]}><Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{h}</Text></View>)}</View> : null}
+    {rows.map((cs, i) => (
+      <View key={i} onLayout={cut ? fit(i) : undefined} style={[s.tRow, { minHeight: tall[i] }]}>
+        {cs.slice(from, to).map((cell, j) => <View key={j} style={[s.tCell, narrow(from + j)]}><Nodes nodes={cell.t === 'el' ? cell.kids : []} /></View>)}
+      </View>
+    ))}
+  </>);
+  return (
+    <View style={[s.sheet, { flexDirection: 'row' }, style]}>
+      {cut ? <View style={{ borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: color.line }}>{part(0, 1)}</View> : null}
+      <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ flexDirection: 'column' }}>{part(cut, Infinity)}</ScrollView>
     </View>
   );
 }
@@ -769,8 +788,8 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
   const seen = (ns: SNode[]): SNode[] => ns.filter((k) => k.t === 'text' || !(hidden(k) || (k.t === 'el' && look(k, scope.chain).hide))).map((k) => (k.t === 'el' ? { ...k, kids: seen(k.kids) } : k));
   const kidsOf = (cell: SNode | undefined) => (cell?.t === 'el' ? cell.kids : []);
   // the card's title: the first cell with words (a table can open with an empty cell or a picture), before the rest
-  // (a cell that is only a badge, "Normal", names nothing)
-    const at = filled.find(({ cell }) => textOf(kidsOf(cell)) && !onlyBadge(kidsOf(cell))) ?? filled.find(({ cell }) => textOf(kidsOf(cell)));
+  // (a cell that is only a badge, "Normal", or a rank, "1", names nothing)
+  const at = filled.find(({ cell }) => /[^\s\d.#]/.test(textOf(kidsOf(cell))) && !onlyBadge(kidsOf(cell))) ?? filled.find(({ cell }) => textOf(kidsOf(cell)));
   if (at && at !== filled[0]) { filled.splice(filled.indexOf(at), 1); filled.unshift(at); }
   const shown = all ? filled : filled.slice(0, ROW_SHOWN);
   const more = filled.length - shown.length;
@@ -793,7 +812,7 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
             <View style={{ flex: 1, minWidth: 0 }}>{href && title ? <><Text style={s.rowTitle}>{keep(title)}</Text>{under ? <Text style={type.small}>{keep(under)}</Text> : null}</> : <ScopeCtx.Provider value={inTitle}><Nodes nodes={kids} text={s.rowTitle} /></ScopeCtx.Provider>}</View>
             {href ? <KitIcon name="next" size={18} tint="#C4C4C7" /> : null}
           </View>);
-        const label = head[j] ?? '';
+        const label = head[j] === '#' ? 'Rank' : head[j] ?? '';
         // a long value (a task's whole text) reads from the left under its label, not as a ragged right column
         const said = textOf(seen(kids));
         if (long(said)) return (

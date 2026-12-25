@@ -68,7 +68,7 @@ export function Btn({ label, onPress, kind = 'primary', busy, disabled, why, tes
   // REQ-1323: beside a red button the others are quiet grey chips on one line, not a wall of outlined ones
   const row = useContext(RowPlace) === 'row', chip = row && (kind === 'ghost' || kind === 'quiet');
   return (
-    <View style={chip ? { alignSelf: 'flex-start' } : row ? { width: '100%' } : undefined}>
+    <View style={chip ? { alignSelf: 'flex-start', maxWidth: '100%' } : row ? { width: '100%' } : undefined}>
       <Button {...(chip ? rowLook('row', false) : null)} label={label} onPress={onPress} busy={busy} disabled={disabled} testID={testID} hint={disabled && why ? why : undefined}
         variant={chip ? 'light' : kind === 'primary' ? 'primary' : kind === 'ghost' ? 'outline' : kind === 'danger' ? 'danger' : 'ghost'} />
       {disabled && why ? <Text style={[type.small, { marginTop: -space.xs, marginBottom: space.sm }]}>{why}</Text> : null}

@@ -387,13 +387,30 @@ function Facts({ rows, dark, title, plain }: { rows: Array<[string, Rich]>; dark
   );
 }
 
-/** A data table as on the site at 375 px: a head row and its rows; a table of three or more columns scrolls sideways. */
+/** A data table: two columns, or three short ones, stand side by side. A wider one is a card per row on a phone (its first
+ *  cell the title, each other cell under its column's name), and keeps its columns on a tablet. */
 function Table({ head, rows, caption }: { head: string[]; rows: Rich[][]; caption?: string }) {
   const n = Math.max(head.length, ...rows.map((r) => r.length));
-  // three short columns fit the phone; more, or long ones, scroll sideways
-  const fits = n === 3 && rows.every((r) => r.every((c) => JSON.stringify(c).length <= 60));
+  const { width } = useWindow();
+  // three short columns, or four very short ones, fit the phone
+  const upTo = (len: number) => rows.every((r) => r.every((c) => JSON.stringify(c).length <= len));
+  const fits = (n === 3 && upTo(60)) || (n === 4 && upTo(16));
   const wide = n > 2 && !fits;
-  const cell = (j: number) => (wide ? { width: rows.every((r) => JSON.stringify(r[j] ?? '').length <= 24) ? 112 : j === 0 ? 140 : 180 } : j === 0 ? { width: fits ? '30%' as const : '34%' as const } : { flex: 1 });
+  if (wide && width < n * 180 + 2 * EDGE) return (
+    <View style={[RAISED, { marginHorizontal: EDGE, marginVertical: GAP, paddingHorizontal: space.lg, paddingVertical: space.xs, overflow: 'hidden' }]} accessibilityLabel={caption}>
+      {caption ? <Text style={[type.label, { marginTop: space.sm }]}>{caption}</Text> : null}
+      {rows.map((r, i) => (
+        <View key={i} style={{ paddingVertical: space.md, gap: space.sm, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: color.line }}>
+          {r.map((c, j) => {
+            const ls = linkList(c);
+            const value = ls ? <LinkPills links={ls} /> : <RichText text={c} style={j === 0 ? type.h3 : [type.body, { color: color.ink }]} />;
+            return j === 0 || !head[j] ? <View key={j}>{value}</View> : <View key={j} style={{ gap: 1 }}><Text style={[type.label, { color: color.muted, fontFamily: font.text }]}>{head[j]}</Text>{value}</View>;
+          })}
+        </View>
+      ))}
+    </View>
+  );
+  const cell = (j: number) => (wide ? { width: rows.every((r) => JSON.stringify(r[j] ?? '').length <= 24) ? 112 : j === 0 ? 140 : 180 } : j === 0 ? { width: n === 4 ? '26%' as const : fits ? '30%' as const : '34%' as const } : { flex: 1 });
   const grid = (
     <View style={wide ? undefined : { width: '100%' }}>
       {head.some(Boolean) ? (
