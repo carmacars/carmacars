@@ -143,13 +143,17 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
     const facts: AwxRisk | null = payer && Object.keys(payer).length ? { ...(risk ?? {}), customer: payer } : risk;
     const body = (rid: string, withRisk = true) => ({ request_id: rid, amount: dollars(amountCents), currency: 'CAD', merchant_order_id: orderId(md, key), descriptor: DESCRIPTOR, metadata: { ...md, description: description.slice(0, 500) },
       ...(customerId ? { customer_id: customerId } : {}), ...(withRisk ? riskParts(facts, customerId) : {}) });
+    const open = (x: AwxIntent) => ['requires_payment_method', 'requires_action'].includes(statusOf(x.status));
     // REQ-1271: a request_id Airwallex refused once stays used (400 duplicate_request ever after). The payment first made under it is
     // handed back when there is one (REQ-1293: a saved card's too, so a lost answer is asked again safely); with none, a payment page (renew) goes on under the next id. A saved-card charge never does.
     const duplicate = (e: unknown) => (e as { code?: string | null }).code === 'duplicate_request';
+    // REQ-1309 (CC-10998): Airwallex gives the client secret when a payment is made or read by its id, never in its list. One found in
+    // the list goes on without it otherwise, and the card form opens empty. A failed read stops nothing: the payment is then renewed.
+    const withSecret = async (x: AwxIntent): Promise<AwxIntent> => (open(x) && !x.client_secret ? await api.intent(x.id).catch(() => x) : x);
     const made = async (rid: string) => {
       for (let n = 0; n < 2; n++) {
         const i = (await api.intents({ merchant_order_id: orderId(md, key), page_size: 100 })).items.find((x) => x.request_id === rid);
-        if (i) return cents(i.amount) === amountCents ? i : null;
+        if (i) return cents(i.amount) === amountCents ? withSecret(i) : null;
         // the same page opened twice at once: the other one's payment can take a moment to be listed
         if (!n) await new Promise((ok) => setTimeout(ok, 700));
       }
@@ -181,12 +185,11 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
       if (renew && md.booking_id && o.onRefused) await Promise.race([o.onRefused(md.booking_id, e).catch(() => undefined), new Promise((ok) => setTimeout(ok, RISK_WAIT_MS))]);
       throw e;
     });
-    const i = await opened(key);
+    const i = await withSecret(await opened(key));
     const old = (x: AwxIntent) => Date.parse(String(x.created_at ?? '')) <= now() - SECRET_LIFE_MS;
-    const open = (x: AwxIntent) => ['requires_payment_method', 'requires_action'].includes(statusOf(x.status));
-    // REQ-1309: finished with is past its life, or already cancelled. Airwallex answers our key with the first intent for ever, so a
+    // REQ-1309: finished with is past its life, without a secret to open its form, or already cancelled. Airwallex answers our key with the first intent for ever, so a
     // cancelled one (renewed on an earlier visit) handed back again was a page that could never be paid
-    const dead = (x: AwxIntent) => statusOf(x.status) === 'canceled' || (open(x) && old(x));
+    const dead = (x: AwxIntent) => statusOf(x.status) === 'canceled' || (open(x) && (old(x) || !x.client_secret));
     if (!renew || !dead(i)) return view(i);
     const retire = async (x: AwxIntent): Promise<AwxIntent | null> => {
       // cancelled first, so a page still open on it can never pay it as well as the new one
@@ -204,12 +207,15 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
     const sameBooking = (x: AwxIntent) => md.purpose === 'booking_total' && x.metadata?.purpose === md.purpose && x.metadata?.booking_id === md.booking_id && x.metadata?.offer_version === md.offer_version;
     const renewals = (await api.intents({ merchant_order_id: orderId(md, key), page_size: 100 })).items
       .filter((x) => x.id !== i.id && cents(x.amount) === amountCents && (x.metadata?.renews === i.id || keys.has(String(x.request_id ?? '')) || sameBooking(x)) && statusOf(x.status) !== 'canceled');
-    const kept = renewals.find((x) => !open(x)) ?? renewals.find((x) => !old(x));
-    if (kept) return view(kept);
+    const listed = renewals.find((x) => !open(x)) ?? renewals.find((x) => !old(x));
+    const kept = listed && await withSecret(listed);
+    if (kept && !dead(kept)) return view(kept);
     for (const x of renewals) { const late = await retire(x); if (late) return view(late); }
     md.renews = i.id;
     let fresh = await opened(`${key}~${slot}`);
-    for (let n = 1; n <= 5 && dead(fresh); n++) fresh = await opened(`${key}~${slot}:${n}`);
+    for (let n = 1; n <= 5 && dead(fresh = await withSecret(fresh)); n++) fresh = await opened(`${key}~${slot}:${n}`);
+    // never an empty form: the page says it plainly, and it is on record
+    if (dead(fresh)) throw new AirwallexError(502, 'no_client_secret', 'Airwallex gave no payment form to open');
     return view(fresh);
   }
   async function must(id: string): Promise<AwxIntent> {

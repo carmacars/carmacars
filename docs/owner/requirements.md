@@ -14427,6 +14427,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a card page opened at any time has one payment that can be paid, and never a second one once it is paid. A card window that stays empty says so. When a client cannot pay on an invoice link, the Admins and Finance get an urgent alert and a To do that closes when it is paid.
 - Proof: built and tested on Dec 24, waiting for its release and a live check: web/src/integrations/payments/airwallex.ts; web/src/lib/card-js.ts; web/src/features/money/CardPayForm.tsx; supabase/migrations/7458_req1309_invoice_pay_trouble.sql
 - Test: web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (step 4: a chauffeur client pays the invoice link by card)
+- Added Dec 25 (a renter's checkout, Dec 24 9:34 pm Toronto): the pay page opened a second time could get a payment without the secret its form needs (Airwallex gives it when a payment is made or read by its id, never in its list), so the card form never opened. The payment is now read by its id, and renewed when it still has none. Test: airwallex.test.ts, whose fake list now leaves the secret out as Airwallex does.
 - Done when: on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.
 - Live check: sql select to_regprocedure('public.server_invoice_pay_trouble(uuid, text)') is not null
 

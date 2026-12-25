@@ -301,6 +301,8 @@ export async function startPayment(number: string): Promise<R<StartedPayment>> {
     if (!f.vehicle_free) return fail(reasonMessage('vehicle_taken'), 'pushed_back');
     const i = await bookingIntent(f);
     const p = await payments();
+    // REQ-1309: a card already held or being checked has no form to open
+    if (p.name === 'airwallex' && !i.clientSecret) return fail('Your last card payment is still being checked. Reload this page in a minute.', 'pending');
     // credit card coverage: the notice and the browser check name the network of the covering card (2610)
     const need = (await rpc('server_coverage_card_network', { p_booking: b.id }, { role: 'service_role' as const }).catch(() => null)) as unknown as { required?: boolean; brand?: string; label?: string } | null;
     const coverageNetwork = need?.required && need.brand && need.label ? { brand: need.brand, label: need.label } : null;
