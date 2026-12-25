@@ -217,7 +217,13 @@ select pg_temp.patch_fn('app.review_verification_upload_pre0071(uuid,uuid,boolea
 select pg_temp.patch_fn(f, $o$'status', u.status, 'uploaded_at', u.uploaded_at,$o$, $n$'status', u.status, 'by_site', u.auto_approved_at is not null, 'uploaded_at', u.uploaded_at,$n$)
   from unnest(array['app.field_licence_read(uuid,jsonb)', 'app.doc_review_read_pre0169(uuid,jsonb)', 'app.sales_licence_read(uuid,jsonb)']::regprocedure[]) f;
 
--- 5. customer service calls the renter
+-- 5. customer service calls the renter, also when the person at the handover may not approve it (7627 made that an Admin's)
+select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedure,
+  $o$'. The renter is at the handover. Decide it: open the booking, Documents.',$o$,
+  $n$'. The renter is at the handover. Call them now: they send a licence that can be used, or add a main driver who has one. The car is not released with this licence.',$n$);
+select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedure,
+  $o$p_queue => 'admin', p_dedupe => 'licence_exception:' || b.id || ':refused'$o$,
+  $n$p_queue => 'cs', p_dedupe => 'licence_exception:' || b.id || ':refused'$n$);
 select pg_temp.patch_fn('app.licence_ask_sweep(timestamptz)'::regprocedure,
   $o$p_title => format('%s: allow this licence or not?', r.booking_number)$o$,
   $n$p_title => format('%s: this licence cannot be used, call the renter', r.booking_number)$n$);

@@ -20766,6 +20766,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1367",
+    "title": "Field staff clear the renter at the door: \"Good to go\" or \"Not yet\", and one ID match step",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 23:55 UTC (Abbas)",
+    "owner_quote": "\"It needs to be cleaner and just simpler for field staff to understand when the customer is good to go or not. And they have to be able to, see if the ID matches and mark it as a match and shit like that, because everything like that should be done by field staff. There's no need for admin to be doing that. Doesn't make sense.\"",
+    "rule": "the check-in job starts with one answer, \"Good to go\" or \"Not yet\", with only what is missing and one button for each. The ID is one step: licence photo and selfie side by side, \"It's a match\" or \"Not a match\". The assigned field person owns the normal ID check; an Admin gets only the exceptions (not a match, G1, expired, under age, main driver without an Ontario licence). Who matched and when is kept on the booking.",
+    "done_when": "on a phone, website and app, the assigned field person sees \"Good to go\" or \"Not yet\" at the top of the check-in, marks the ID as a match or not, and no routine ID To do goes to an Admin for a job with a field person.",
+    "proof": "supabase/migrations/7627_req1367_id_at_the_door.sql, web/src/features/field/ReadyCard.tsx, web/src/features/field/IdMatch.tsx, apps/carmacars-native/src/ui/clients/sfield/IdMatch.tsx",
+    "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1372",
     "title": "A number goes away once the alert or message is opened (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -20912,12 +20925,12 @@
     "title": "The website asks staff for their missing details by itself, until everything is in (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
-    "asked": "Dec 25 2026 03:09 UTC, 03:13 UTC and 03:23 UTC (Abbas)",
+    "asked": "Dec 24 2026, Abbas: \"Do this\" (with a field staff member's message asking for \"a check-in there like on the top\" beside To do, Requests, Messages, Alerts and Menu, so they do not have to look for the booking).",
     "owner_quote": "\"Email staff that you need stuff from.\" ... \"I don't want to be doing this stuff manually anymore. Please make sure that you implement permanent processes that all this stuff can be done automatically from now on.\" ... \"Automate all of these things so I never have to do them again\"",
     "rule": "one email a person with everything missing on their own record (bank account, legal name, SIN, void cheque, birthday, home address, phone, licence number for the agreement, signed agreement), each item a link to the page that takes it. It repeats every 3 days four times, then every 7 days, until nothing is missing. It never asks for a number by email, never goes to someone whose access ended or is locked or whose staff notifications are off, and puts nothing on an Admin.",
-    "done_when": "on the live site the daily job has run and every active staff member with something missing has a sent email for it.",
-    "proof": "supabase/migrations/7685_req1383_staff_details_reminder.sql (app.staff_details_missing, app.job_staff_details, cron carmacars-staff-details), emails/src/emails/staff_details_needed.mjs",
-    "test": "supabase/tests/99_r35c_payroll.sql (REQ-1383 block)",
+    "done_when": "everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.",
+    "proof": "migration 7696, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts",
+    "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts",
     "live_checks": [
       "sql select to_regprocedure('app.job_staff_details(timestamptz)') is not null and exists (select 1 from cron.job where jobname = 'carmacars-staff-details')"
     ]
