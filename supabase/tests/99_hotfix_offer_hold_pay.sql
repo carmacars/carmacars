@@ -87,6 +87,14 @@ select test.eq('reopen with new dates: offered again for one day at the one-day 
                  b.rental_charge_cents = (public.calc_rental_charge(b.pickup_at, 1, b.daily_rate_cents, b.weekend_rate_cents, b.weekly_rate_cents,
                                                                     b.monthly_rate_cents, 'America/Toronto', b.multi_day_rate_cents)).rental_charge_cents)
      from bookings b where b.booking_number = 'HX-5'), 'offered|1|t|t');
+-- a discount given for the four days is not turned into a free day: refused, and the booking is as it was
+update bookings set status = 'expired', staff_discount_cents = (select c from hx_four), staff_discount_reason = 'four days', return_at = pickup_at + interval '4 days',
+       billable_days = 4, km_allowance_total = km_allowance_per_day * 4, rental_charge_cents = (select c from hx_four) where id = test.id('booking:HX-5');
+select test.throws('reopen: a discount as large as the new rental is refused',
+  $$select app.reopen_offer(test.id('booking:HX-5'), test.id('hx_cs'), jsonb_build_object('pickup_at', date_trunc('hour', now()) + interval '25 days',
+     'return_at', date_trunc('hour', now()) + interval '26 days'))$$, 'The discount on this booking');
+select test.eq('refused: still expired, four days', (select status || '|' || billable_days from bookings where booking_number = 'HX-5'), 'expired|4');
+update bookings set staff_discount_cents = 0, staff_discount_reason = null, billable_days = 1, km_allowance_total = km_allowance_per_day, return_at = pickup_at + interval '1 day' where id = test.id('booking:HX-5');
 -- a price typed for the same number of days stays when the rental only moves
 update bookings set status = 'expired', rental_charge_cents = 4321, custom_price_at = now(), custom_price_by = test.id('hx_admin'), custom_price_reason = 'agreed'
  where id = test.id('booking:HX-5');

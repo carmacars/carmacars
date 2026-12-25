@@ -36,14 +36,14 @@ $n$    if b.custom_price_at is not null and calc_billable_days(v_pick, v_ret) = 
                to_char(v_ret at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI')), p_by, 'staff');
     else
       -- 7766: the same path as an edit of a request, so the rental charge follows the dates
-      begin
-        perform app.adjust_booking(p_booking, p_by, jsonb_build_object('pickup_at', v_pick, 'return_at', v_ret),
-          format('New dates to reopen the offer: %s to %s (Toronto)', to_char(v_pick at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'),
-                 to_char(v_ret at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI')));
-      exception when check_violation then
-        if sqlerrm not like '%bookings_discounts_within_rental%' then raise; end if;
-        raise exception 'The discount on this booking is more than the rental for the new dates: make a new offer' using errcode = '23514';
-      end;
+      perform app.adjust_booking(p_booking, p_by, jsonb_build_object('pickup_at', v_pick, 'return_at', v_ret),
+        format('New dates to reopen the offer: %s to %s (Toronto)', to_char(v_pick at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'),
+               to_char(v_ret at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI')));
+      -- a trigger cuts a discount down to the rental: a discount given for more days would send a free rental
+      if coalesce(b.staff_discount_cents, 0) + coalesce(b.promo_discount_cents, 0) > 0
+         and coalesce(b.staff_discount_cents, 0) + coalesce(b.promo_discount_cents, 0) >= (select x.rental_charge_cents from bookings x where x.id = p_booking) then
+        raise exception 'The discount on this booking is as much as the rental for the new dates or more: make a new offer' using errcode = '23514';
+      end if;
     end if;
 $n$);
 
