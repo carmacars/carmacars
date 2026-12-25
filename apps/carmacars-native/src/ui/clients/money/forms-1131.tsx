@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { space, type } from '@/theme';
-import { Button, Check, Field, Notice, Row } from '@/ui/kit';
+import { Button, Check, Field, Notice, Pair, Row } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { INVOICE_VOICE, VoiceFillAs } from '@/ui/speak';
 import { putLines } from '@/shared';
@@ -68,14 +68,14 @@ export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; 
       {lines.map((l, i) => (
         <View key={i} style={{ gap: space.xs }} testID={`gi-line-${i}`}>
           <Field label="Description" value={l.description} onChangeText={(v) => setLine(i, { description: v })} testID={`gi-l${i}-desc`} />
-          <Row><View style={{ flex: 1 }}><Field label="Quantity" value={l.quantity} keyboardType="decimal-pad" onChangeText={(v) => setLine(i, { quantity: v })} /></View>
+          <Row style={{ alignItems: 'flex-start' }}><View style={{ flex: 1 }}><Field label="Quantity" value={l.quantity} keyboardType="decimal-pad" onChangeText={(v) => setLine(i, { quantity: v })} /></View>
             <View style={{ flex: 1 }}><Field label="Price ($)" value={l.unit} keyboardType="decimal-pad" onChangeText={(v) => setLine(i, { unit: v })} testID={`gi-l${i}-price`} /></View></Row>
           <Check label="HST 13%" on={l.hst} onChange={(v) => setLine(i, { hst: v })} />
           {lines.length > 1 ? <Button label="Remove" variant="ghost" size="sm" onPress={() => setLines((ls) => ls.filter((_, j) => j !== i))} /> : null}
         </View>))}
       <Button label="Add a line" variant="outline" size="sm" onPress={() => setLines((ls) => [...ls, blank()])} />
       <Field label="Note on the invoice" value={f.notes} onChangeText={set('notes')} multiline />
-      <Text style={type.body} testID="gi-totals">Before HST {$(t.subtotal)} · HST {$(t.hst)} · <Text style={type.label}>Total {$(t.total)}</Text></Text>
+      <View testID="gi-totals"><Pair k="Before HST" v={$(t.subtotal)} /><Pair k="HST" v={$(t.hst)} /><Pair k="Total" v={$(t.total)} strong /></View>
       <Said m={msg} />
       <Button label={pending ? 'Saving' : 'Save the draft'} variant="outline" disabled={pending || !f.to_name.trim()} onPress={() => save('')} />
       <Button label="Save and get the link" variant="outline" disabled={pending || !f.to_name.trim()} onPress={() => save('link')} testID="gi-link" />

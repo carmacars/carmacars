@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Keyboard, StyleSheet, Text, View } from 'react-native';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, textSize, type } from '@/theme';
 import { Button, Chip, Field, Notice } from '@/ui/kit';
 import type { ClientCtx } from '../types';
 import { dayClockTo } from '../../../../../../web/src/lib/clock.ts';
@@ -84,10 +84,9 @@ export function InsurerBody({ c, portal, ctx }: { c: LiveCall; portal: Portal; c
   return (
     <View style={{ gap: space.md }} testID="insurer-card">
       <View>
-        <Kv k="Company" testID="insurer-name">{portal === 'admin' ? <Text accessibilityRole="link" onPress={page} style={[type.body, link]}>{card.insurer.name}</Text>
-          : <Text style={s.v}>{card.insurer.name}</Text>}</Kv>
-        {adj ? <Kv k="Adjuster" testID="insurer-adjuster"><Text style={s.v}>{adj.name ?? adj.email}{adj.email && adj.name ? `, ${adj.email}` : ''}</Text></Kv> : null}
-        <Kv k="Active claims" testID="insurer-claim-count"><Text style={s.v}>{card.claims.length ? `${card.claims.length}${adj ? `, ${mine.length} with this adjuster` : ''}` : 'None open'}</Text></Kv>
+        <Kv k="Company" icon="shield" testID="insurer-name" onPress={portal === 'admin' ? page : undefined}><Text style={s.v}>{card.insurer.name}</Text></Kv>
+        {adj ? <Kv k="Adjuster" icon="user" testID="insurer-adjuster"><Text style={s.v}>{adj.name ?? adj.email}{adj.email && adj.name ? `, ${adj.email}` : ''}</Text></Kv> : null}
+        <Kv k="Active claims" icon="file" testID="insurer-claim-count"><Text style={s.v}>{card.claims.length ? `${card.claims.length}${adj ? `, ${mine.length} with this adjuster` : ''}` : 'None open'}</Text></Kv>
       </View>
       {list('This adjuster\u2019s claims', mine)}
       {list(mine.length ? 'Other active claims with this company' : 'Active claims with this company', others)}
@@ -149,8 +148,8 @@ export function InsuranceCaller({ threadId, onSaved }: { threadId: string; onSav
 }
 
 const s = StyleSheet.create({
-  claim: { gap: 2, padding: space.md, borderWidth: 1, borderColor: color.line, borderRadius: radius.md },
+  claim: { gap: 4, padding: 14, borderWidth: 1, borderColor: color.line, borderRadius: 16 },
   acts: { flexDirection: 'row', gap: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  v: { ...type.body, color: color.ink }
+  v: { fontFamily: font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink }
 });

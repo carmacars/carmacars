@@ -60,7 +60,7 @@ export const EndedTrips: ClientComp<P> = ({ p, ctx }) => {
           {mark === 'late' ? <DateTime label="Came back at" value={at} onChange={setAt} /> : null}
           {mark !== 'no_show' ? <Pick label="Deposit" value={dep} onChange={(v) => setDep(v as typeof dep)} options={depositChoices()} testID="ended-deposit" /> : null}
           {admin && mark !== 'no_show' ? <Field label="Admin: deposit not taken, waive it because" value={waive} onChangeText={setWaive} maxLength={300} testID="ended-waive" /> : null}
-          <Button label={pending ? 'Closing' : `Close ${picked.length || ''} ticked`} busy={pending} disabled={!!why} hint={why ?? undefined} onPress={() => void close()} testID="ended-close" />
+          <Button label={pending ? 'Closing' : picked.length ? `Close ${picked.length} ticked` : 'Close the ticked trips'} busy={pending} disabled={!!why} hint={why ?? undefined} onPress={() => void close()} testID="ended-close" />
           {why ? <Small>{why}</Small> : null}
         </View> : null}
         {msg ? <Text accessibilityLiveRegion="polite" testID="ended-msg" style={[type.body, { marginTop: space.sm }]}>{msg}</Text> : null}
@@ -70,13 +70,14 @@ export const EndedTrips: ClientComp<P> = ({ p, ctx }) => {
             <Check label="Tick every trip" on={all} onChange={() => setSel(all ? [] : open.map((r) => r.booking_id))} />
             {newestFirst(open, 'return_at').map((r) => (
               <View key={r.booking_id} style={{ borderTopWidth: 1, borderTopColor: color.line, paddingTop: space.sm, marginTop: space.sm }}>
-                <Check label={`Tick ${r.booking_number}`} on={sel.includes(r.booking_id)} onChange={() => toggle(r.booking_id)} testID={`ended-tick-${r.booking_number}`} />
-                <Go label={r.booking_number} href={`${base}/bookings/${encodeURIComponent(r.booking_number)}`} ctx={ctx} />
-                <Small>{r.status === 'confirmed' ? 'Pickup not recorded' : r.status === 'on_rent' ? 'On rent' : 'Returned, not closed'}</Small>
-                <Text style={type.body}>{r.vehicle}{r.plate ? <Text style={type.small}> {'·'} {r.plate}</Text> : null}</Text>
-                {r.renter ? <Text style={type.body}>{r.renter}</Text> : null}
-                <Small>Return due {time(r.return_at)} <Text style={{ color: color.red, fontFamily: font.semi }}>{pastDue(r.hours_past)} ago</Text></Small>
-                <Small>{moneyLine(r.money)}</Small>
+                <Check label={r.vehicle} say={`Tick ${r.booking_number}, ${r.vehicle}`} on={sel.includes(r.booking_id)} onChange={() => toggle(r.booking_id)} testID={`ended-tick-${r.booking_number}`} />
+                {/* the trip's lines stand under its car's name, past the tick box */}
+                <View style={{ marginLeft: 38 }}>
+                  <Small>{[r.renter, r.plate, r.status === 'confirmed' ? 'Pickup not recorded' : r.status === 'on_rent' ? 'On rent' : 'Returned, not closed'].filter(Boolean).join(' · ')}</Small>
+                  <Small>Return due {time(r.return_at)} · <Text style={{ color: color.red, fontFamily: font.semi }}>{pastDue(r.hours_past)} ago</Text></Small>
+                  <Small>{moneyLine(r.money)}</Small>
+                  <Go label={`Open ${r.booking_number}`} href={`${base}/bookings/${encodeURIComponent(r.booking_number)}`} ctx={ctx} />
+                </View>
               </View>))}
           </View>)}
       </Card>

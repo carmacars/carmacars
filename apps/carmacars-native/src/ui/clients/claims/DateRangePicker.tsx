@@ -1,6 +1,7 @@
 // Mirrors web/src/components/DateRangePicker.tsx: one date range field with quick ranges; a bottom sheet on the phone.
 import { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { color, radius, space, type } from '@/theme';
 import { Button, Row, Wrap, Chip } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';

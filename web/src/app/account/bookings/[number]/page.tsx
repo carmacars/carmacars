@@ -66,7 +66,7 @@ import { READING_CHARGE_KEYS } from '@/features/handover/reading';
 import { SecondaryContactForm, type ContactValue } from '@/features/portal/SecondaryContactForm';
 import { MyProtection } from '@/features/protection/MyProtection';
 import type { ProtectionOptions } from '@/features/protection/model';
-import type { CardList } from '@/features/coverage/cards';
+import { cardName, type CardList } from '@/features/coverage/cards';
 import { RequestNotice } from '@/features/booking/RequestNotice';
 import { TipPicker } from '@/features/portal/TipPicker';
 import type { TipOptions } from '@/features/money/tips';
@@ -117,7 +117,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const protection = b.booking_type !== 'owner' && ['pending_payment', 'confirmed', 'on_rent'].includes(b.status)
     ? await rpc('renter_protection_options' as never, { p_booking: b.id, p_by: user.id } as never, { role: 'service_role' }).then((x) => x as unknown as ProtectionOptions).catch(() => null) : null;
   const protectionCards = protection && protection.option !== 4 ? (((await rpc('card_coverage_public', {}).catch(() => null)) as unknown as CardList | null)?.cards ?? [])
-    .filter((c) => c.is_active && c.coverage !== 'none').map((c) => ({ id: c.id, label: `${c.issuer} ${c.card}` })) : [];
+    .filter((c) => c.is_active && c.coverage !== 'none').map((c) => ({ id: c.id, label: cardName(c) })) : [];
   const rideshareOpen = b.booking_type !== 'owner' && ['pending_payment', 'confirmed', 'on_rent'].includes(b.status);
   const readingCharges = (report?.charges ?? []).filter((c) => READING_CHARGE_KEYS.has(c.key) && c.amount_cents !== 0);
   const laterLines = new Set((addons?.items ?? []).filter((a) => a.after_booking).map((a) => a.line_item_id).filter(Boolean));

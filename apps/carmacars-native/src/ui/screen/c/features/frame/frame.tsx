@@ -32,13 +32,13 @@ registerClient('components/AccountMenu.tsx#AccountMenu', ({ kids }) => <View><No
 registerClient('app/frame-strip#ToolLink', ({ p, ctx }) => {
   const mode = useContext(HeadCompact);
   const href = String(p.href ?? '');
-  if (mode !== 'row' || !href) return null;
+  if (!mode || !href) return null;
   const alerts = /alerts/.test(href);
   // the link's own words are not sent with the header (icons only there): named from its page
   const last = href.split('?')[0]!.split('/').filter(Boolean).pop() ?? '';
   const label = alerts ? 'Alerts' : String(p.label || (last ? last[0]!.toUpperCase() + last.slice(1).replace(/-/g, ' ') : 'Guide'));
   const g = alerts ? 'bell' : ({ profile: 'person', academy: 'cap', townhall: 'people', live: 'live' } as const)[last as 'live'] ?? 'book';
-  return <HeadButton g={g} label={label} onPress={() => ctx.open(href)} testID={alerts ? 'frame-alerts' : 'frame-link'} />;
+  return <HeadButton g={g} label={label} onPress={() => ctx.open(href)} count={Number(/\d+/.exec(String(p.label ?? ''))?.[0] ?? 0) || undefined} testID={alerts ? 'frame-alerts' : 'frame-link'} />;
 });
 // What's new of the other portals: the app's own store notes carry it (staff have clients/sframe/WhatsNew.tsx, REQ-1303)
 for (const id of ['features/whats-new/WhatsNewClient.tsx#WhatsNewClient']) registerClient(id, () => null);

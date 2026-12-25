@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { Alert, AppState, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
 import { NativeMap, type CarSpec } from '../ops/MapView';
 import { useApp } from '@/app-state';
-import { color, radius, space, TOUCH, type } from '@/theme';
+import { TOUCH, color, space, textSize, type } from '@/theme';
 import { Button, Notice, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { useCall, usePhotoUrls, type Res } from './parts';
 import { ALERT, STATE, ago, circle, sorted, stateLine, stateOf, when, withDemo, type CarPhoto, type Fleet, type TrackedCar, type TrackerAlert } from './tracking-model';
 import { Icon } from '@/ui/icons';
+import { CarStage, Figures, IconTile, ItemRow, Nothing, Pill, RAISED, SectionHead } from '@/ui/look';
 import { CarList, useCarList } from '../common/car-filter';
 
 // Cars > Fleet tracking, the tracker ingest key and the pound lots' pins (web/src/features/tracking). The web's map is
@@ -92,7 +92,7 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   const carsHref = (q: Record<string, string>) => `${here}?${new URLSearchParams({ tab: 'cars', ...q }).toString()}`;
   const seen = (view?.alerts ?? []).filter((a) => a.ack_at);
   const alertRow = (a: TrackerAlert) => (
-    <View key={a.id} style={[s.alert, { borderLeftColor: a.ack_at ? '#475569' : ALERT[a.kind].tone === 'red' ? '#f87171' : ALERT[a.kind].tone === 'amber' ? '#facc15' : '#94a3b8' }, a.ack_at && { opacity: 0.6 }]} testID="ft-alert">
+    <View key={a.id} style={[s.alert, { borderLeftColor: a.ack_at ? '#C6C6C8' : ALERT[a.kind].tone === 'red' ? color.red : ALERT[a.kind].tone === 'amber' ? color.warn : '#8E8E93' }, a.ack_at && { opacity: 0.6 }]} testID="ft-alert">
       <Text style={s.dim}>{ALERT[a.kind].label}{a.demo ? ' · demo' : ''}</Text>
       <Text style={s.b}>{a.title}</Text>
       <Text style={s.dim}>{a.detail ? `${a.detail} ` : ''}{ago(a.at, now) === 'now' ? 'Just now' : `${ago(a.at, now)} ago`}{a.booking_number ? ' · ' : ''}{a.booking_number ? <Text style={s.link} accessibilityRole="link" onPress={() => ctx.open(bookingHref(a.booking_number!))}>{a.booking_number}</Text> : null}</Text>
@@ -103,6 +103,15 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
       </Row>
     </View>);
   const [seenOpen, setSeenOpen] = useState(false);
+  // a car with a tracker first; the others wait behind one row, or a fleet without trackers was a hundred grey lines
+  const [bareOpen, setBareOpen] = useState(false);
+  const tracked = cars.filter((c) => stateOf(c, now) !== 'none'), bare = cars.filter((c) => stateOf(c, now) === 'none');
+  const carRow = (c: TrackedCar) => {
+    const sNow = stateOf(c, now), low = c.pos?.battery != null && c.pos.battery < (st?.battery_low_pct ?? 20);
+    return <ItemRow key={c.vehicle_id} testID="ft-car" onPress={() => pick(c)} label={`${c.name}, ${stateLine(c, now)}${c.booking?.overdue ? ', late' : ''}${low ? `, tracker battery ${c.pos!.battery}%` : ''}`}
+      lead={<CarStage photo={urls[pathOf(c.photo, 96) ?? ''] || null} style={{ width: 84, height: 56 }} icon={26} />} title={c.name} sub={c.booking ? `${c.booking.renter}` : null}
+      badge={<><Pill label={stateLine(c, now)} tone={sNow === 'moving' ? 'ok' : sNow === 'idle' ? 'warn' : sNow === 'offline' ? 'red' : 'grey'} />{c.booking?.overdue ? <Pill label="Late" tone="red" /> : null}{low ? <Pill label={`Battery ${c.pos!.battery}%`} tone="warn" /> : null}</>} />;
+  };
   const errLine = err ? <Text style={s.err} accessibilityRole="alert">Not refreshed: {err}.</Text> : null;
 
   if (show === 'alerts') return (
@@ -110,7 +119,7 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
       <View accessibilityLabel="Alerts" testID="ft-alerts">
         {alertBar}
         {/* with cars chosen, some alerts are not on screen: they are seen one by one */ !ro && !alertCars && open.filter((a) => !a.demo).length > 1 ? <Button label="Mark all as seen" busy={busy === 'all'} onPress={() => void ack(null)} /> : null}
-        {open.length ? open.map(alertRow) : <Text style={s.dim}>{alertCars ? 'No open alerts for these cars.' : 'No open alerts.'}</Text>}
+        {open.length ? open.map(alertRow) : <Nothing icon="bell" title={alertCars ? 'No open alerts for these cars.' : 'No open alerts.'} />}
         {seen.length ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: seenOpen }} onPress={() => setSeenOpen(!seenOpen)} style={s.tripBtn}><Text style={s.b}>Seen ({seen.length})</Text></Pressable> : null}
         {seenOpen ? seen.map(alertRow) : null}
       </View>
@@ -125,49 +134,38 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
           return (
             <View key={b.booking_id + (b.demo ? 'd' : '')} style={s.trip}>
               <Text style={s.link} accessibilityRole="link" onPress={() => ctx.open(bookingHref(b.number))}>{b.number}{b.demo ? <Text style={s.dim}> demo</Text> : null}</Text>
-              <Text style={s.dim}>{b.vehicle}  ·  {b.km} km  ·  top <Text style={red ? { color: '#f87171' } : undefined}>{b.max_speed ?? 0} km/h</Text></Text>
+              <Text style={s.dim}>{b.vehicle}  ·  {b.km} km  ·  top <Text style={red ? { color: color.red } : undefined}>{b.max_speed ?? 0} km/h</Text></Text>
               <Pressable accessibilityRole="link" accessibilityLabel={`Last trip ${when(t.started_at)}, ${t.km} km`} onPress={() => here && ctx.open(carsHref({ trip: t.id, car: b.vehicle_id }))} style={s.tripBtn}>
                 <Text style={s.link}>Last trip: {when(t.started_at)}, {t.km} km</Text>
               </Pressable>
             </View>);
-        }}</CarList> : <Text style={s.dim}>No trips yet.</Text>}
+        }}</CarList> : <Nothing icon="pin" title="No trips yet." />}
       </View>
       {errLine}
     </View>);
 
   return (
     <View testID="fleet-tracking" style={s.panel}>
-      <View accessibilityLabel="The fleet now" testID="ft-kpis" style={s.kpis}>
-        {([['On rent', k?.on_rent ?? 0, false], ['Moving', k?.moving ?? 0, false], ['Open alerts', open.length, open.length > 0]] as const).map(([l, v, red]) => (
-          <View key={l} style={s.kpi} accessible accessibilityLabel={`${l}: ${v}`}>
-            <Text style={[s.kpiV, red && { color: '#f87171' }]}>{v}</Text><Text style={s.dim}>{l}</Text>
-          </View>))}
+      <View accessibilityLabel="The fleet now" testID="ft-kpis">
+        <Figures items={[{ key: 'rent', icon: 'key', value: k?.on_rent ?? 0, label: 'On rent' }, { key: 'moving', icon: 'speed', value: k?.moving ?? 0, label: 'Moving' }, { key: 'alerts', icon: 'bell', value: open.length, label: 'Open alerts', urgent: open.length > 0, onPress: here ? () => ctx.open(`${here}?tab=alerts`) : undefined },
+          { key: 'trackers', icon: 'pin', value: every.filter((c) => stateOf(c, now) !== 'none').length, label: 'With a tracker' }]} />
       </View>
       {view?.demo ? <Text style={s.demo} testID="ft-demo">Demo mode</Text> : null}
 
-      <FleetMap cars={placed} now={now} sel={sel} trail={trail?.path ?? null} zone={zone} hq={view?.hq ?? null} spot={spot} onCar={(id) => { setSel(id); setSpot(null); }} />
-      {!placed.length ? <Text style={s.dim} testID="ft-no-tracker">No car is reporting yet.</Text> : null}
+      {placed.length || zone || trail ? <FleetMap cars={placed} now={now} sel={sel} trail={trail?.path ?? null} zone={zone} hq={view?.hq ?? null} spot={spot} onCar={(id) => { setSel(id); setSpot(null); }} /> : null}
+      {!placed.length ? <View testID="ft-no-tracker" style={[RAISED, { marginTop: 12 }]}><Nothing icon="pin" title="No car is reporting yet." /></View> : null}
 
       <View accessibilityLabel="Cars" testID="ft-cars" style={{ marginTop: space.md }}>
-        <Text style={s.h} accessibilityRole="header">Cars {cars.length}</Text>
+        <SectionHead title="Cars" count={tracked.length} style={{ marginTop: 8 }} />
         {carBar}
         {chosen ? <CarCard c={chosen} now={now} open={() => chosen.booking && ctx.open(bookingHref(chosen.booking.number))} onClose={() => { setSel(null); setTrail(null); }} /> : null}
-        {cars.map((c) => {
-          const sNow = stateOf(c, now), src = urls[pathOf(c.photo, 96) ?? ''];
-          const on = sel === c.vehicle_id;
-          const low = c.pos?.battery != null && c.pos.battery < (st?.battery_low_pct ?? 20);
-          return (
-            <Pressable key={c.vehicle_id} onPress={() => pick(c)} accessibilityRole="button" accessibilityState={{ selected: on }} testID="ft-car"
-              accessibilityLabel={`${c.name}, ${stateLine(c, now)}${c.booking?.overdue ? ', late' : ''}`} style={[s.row, on && s.rowOn]}>
-              <View style={[s.ph, { borderColor: STATE[sNow].colour }]}>{src ? <Image source={{ uri: src }} style={s.phImg} contentFit="cover" accessible={false} /> : null}</View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={s.b}>{c.name}</Text>
-                <Text style={[s.dim, { color: STATE[sNow].colour }]}>● {stateLine(c, now)}</Text>
-              </View>
-              {c.booking?.overdue ? <Text style={[s.flag, { color: '#f87171', borderColor: '#f87171' }]}>Late</Text>
-                : low ? <Text style={s.flag} accessibilityLabel={`Tracker battery low, ${c.pos!.battery}%`}>{c.pos!.battery}%</Text> : null}
-            </Pressable>);
-        })}
+        {tracked.map(carRow)}
+        {bare.length ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`No tracker yet, ${bare.length} cars`} accessibilityState={{ expanded: bareOpen }} onPress={() => setBareOpen(!bareOpen)} style={({ pressed }) => [RAISED, s.fold, pressed && { backgroundColor: color.field }]} testID="ft-bare">
+            <IconTile icon="pin" /><Text style={[s.b, { flex: 1, fontSize: textSize.body }]}>No tracker yet</Text><Text style={s.b}>{bare.length}</Text>
+            <View style={{ transform: [{ rotate: bareOpen ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint="#C4C4C7" /></View>
+          </Pressable>) : null}
+        {bareOpen ? bare.map(carRow) : null}
         {!cars.length ? <Text style={s.dim}>{every.length ? 'No car matches the filter.' : 'No cars in the fleet.'}</Text> : null}
       </View>
       {errLine}
@@ -271,26 +269,18 @@ export const FindPins: ClientComp<{ count: number; refresh: string[] }> = ({ p, 
 };
 
 const s = StyleSheet.create({
-  panel: { backgroundColor: '#0f172a', borderRadius: radius.md, padding: space.md, gap: space.sm },
-  kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  kpi: { minWidth: 72, flexGrow: 1, backgroundColor: '#1e293b', borderRadius: radius.md, padding: space.sm },
-  kpiV: { color: '#ffffff', fontSize: 24, fontFamily: type.label.fontFamily },
-  dim: { color: '#cbd5e1', fontSize: 14 },
-  b: { color: '#ffffff', fontSize: 15, fontFamily: type.label.fontFamily },
-  h: { color: '#ffffff', fontSize: 18, fontFamily: type.label.fontFamily, marginBottom: space.sm },
-  demo: { color: '#facc15', fontFamily: type.label.fontFamily },
-  map: { height: 320, borderRadius: radius.md, overflow: 'hidden', backgroundColor: '#0b1220', marginTop: space.sm },
-  row: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, borderRadius: radius.md },
-  rowOn: { backgroundColor: '#1e293b' },
-  ph: { width: 48, height: 48, borderRadius: 24, borderWidth: 3, overflow: 'hidden', backgroundColor: '#334155' },
-  phImg: { width: '100%', height: '100%' },
-  late: { color: '#f87171', fontStyle: 'italic' },
-  flag: { color: '#fb923c', fontFamily: type.label.fontFamily },
-  alert: { borderLeftWidth: 4, backgroundColor: '#1e293b', borderRadius: radius.md, padding: space.sm, marginTop: space.sm, gap: 2 },
-  trip: { backgroundColor: '#1e293b', borderRadius: radius.md, padding: space.sm, marginTop: space.sm, gap: 2 },
+  panel: { gap: space.sm },
+  dim: { color: '#6E6E73', fontSize: 14, lineHeight: 19 },
+  b: { color: color.ink, fontSize: 15, fontFamily: type.label.fontFamily },
+  demo: { color: color.warn, fontFamily: type.label.fontFamily },
+  map: { height: 320, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0A0B0E', marginTop: space.sm },
+  late: { color: color.red, fontFamily: type.label.fontFamily },
+  fold: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 10 },
+  alert: { ...RAISED, borderLeftWidth: 4, padding: 14, marginTop: 10, gap: 4 },
+  trip: { ...RAISED, padding: 14, marginTop: 10, gap: 4 },
   tripBtn: { minHeight: TOUCH, justifyContent: 'center' },
-  link: { color: '#7dd3fc', textDecorationLine: 'underline', fontSize: 15 },
-  err: { color: '#f87171' },
-  card: { backgroundColor: '#1e293b', borderRadius: radius.md, padding: space.md, gap: 4, marginBottom: space.sm },
+  link: { color: color.red, fontSize: 15, fontFamily: type.label.fontFamily },
+  err: { color: color.red },
+  card: { ...RAISED, padding: 14, gap: 6, marginBottom: 10 },
   x: { minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' }
 });

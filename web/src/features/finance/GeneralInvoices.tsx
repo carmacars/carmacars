@@ -6,6 +6,8 @@ import { RecordPayment } from '@/features/partner-invoices/RecordPayment';
 import { METHODS, STATE_WORDS } from '@/features/partner-invoices/model';
 import { CopyLink } from '@/features/portal/CopyLink';
 import { siteUrl } from '@/lib/site';
+import { PhoneTop, PhoneWork } from '@/features/phone/Work';
+import { statePill } from '@/features/money/phone-money';
 import { InvoiceBuilder, type GeneralInvoiceIn } from './InvoiceBuilder';
 
 // REQ-978 (Mahad doc 2 edit 25): invoices to anyone on Finance > Invoices (Admin and the Finance role). The list with what
@@ -26,13 +28,17 @@ export async function GeneralInvoices({ userId, aal, base, sp }: { userId: strin
   const refresh = [base.split('?')[0]!];
   const link = (q: string) => `${base}${base.includes('?') ? '&' : '?'}${q}`;
   const about = [['booking', sp.booking], ['claim', sp.claim], ['car', sp.car && (cars.find((c) => c.id === sp.car)?.name ?? 'this car')], ['owner', sp.owner && 'this owner']].filter(([, v]) => v);
+  const forWords = about.map(([k, v]) => (k === 'booking' || k === 'claim' ? `${k} ${v}` : v)).join(', ');
   const keep = ['booking', 'claim', 'car', 'owner'].filter((k) => sp[k]).map((k) => `&${k}=${encodeURIComponent(sp[k]!)}`).join('');
   const payUrl = one?.invoice_number && one.status === 'sent' ? `${siteUrl()}/pay/invoice/${one.view_token}` : null;
   return (
     <div className="stack" data-testid="general-invoices">
-      {!one && !fresh && <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-3)' }}>
-      <p className="small">{about.length ? <>For {about.map(([k, v]) => (k === 'booking' || k === 'claim' ? `${k} ${v}` : v)).join(', ')} (<Link prefetch={false} className="link" href={base}>show all</Link>)</> : 'Invoices to anyone'}: invoiced {$(l.totals.invoiced_cents)} · received {$(l.totals.received_cents)} · <b>outstanding {$(l.totals.outstanding_cents)}</b>{l.totals.overdue ? ` · ${l.totals.overdue} overdue` : ''}</p>
-      <Link prefetch={false} className="btn btn--primary btn--sm" href={link(`new=1${keep}`)} data-testid="gi-new-open">New invoice</Link></div>}
+      {!one && !fresh && <PhoneTop lead={l.totals.outstanding_cents ? `${$(l.totals.outstanding_cents)} owed` : 'Nothing is owed'} day={about.length ? `For ${forWords}` : 'Invoices to anyone'}
+        act={<Link prefetch={false} className="btn btn--primary btn--sm" href={link(`new=1${keep}`)} data-testid="gi-new-open">New invoice</Link>} menu={about.length ? [{ label: 'Show all invoices', href: base, icon: 'list' }] : undefined}
+        figures={[{ key: 'in', icon: 'file', value: $(l.totals.invoiced_cents), label: 'Invoiced' }, { key: 'got', icon: 'wallet', value: $(l.totals.received_cents), label: 'Received' }, ...(l.totals.overdue ? [{ key: 'late', icon: 'clock', value: l.totals.overdue, label: 'Overdue', urgent: true }] : [])]}>
+      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-3)' }}>
+      <p className="small">{about.length ? <>For {forWords} (<Link prefetch={false} className="link" href={base}>show all</Link>)</> : 'Invoices to anyone'}: invoiced {$(l.totals.invoiced_cents)} · received {$(l.totals.received_cents)} · <b>outstanding {$(l.totals.outstanding_cents)}</b>{l.totals.overdue ? ` · ${l.totals.overdue} overdue` : ''}</p>
+      <Link prefetch={false} className="btn btn--primary btn--sm" href={link(`new=1${keep}`)} data-testid="gi-new-open">New invoice</Link></div></PhoneTop>}
       {one ? <Card title={`Invoice ${one.invoice_number ?? '(draft)'} · ${one.to_name ?? ''}`} testId="gi-one">
         <p>{STATE_WORDS[one.state] ?? one.state} · total {$(one.total_cents)} · received {$(one.paid_cents)} · balance <b>{$(one.balance_cents)}</b>{one.sent_to ? ` · emailed to ${one.sent_to} (${one.sends}x)` : ''}</p>
         {payUrl && <p className="small" data-testid="gi-pay-url">Pay link (send by text or email): <a className="link" href={payUrl} target="_blank" rel="noreferrer">{payUrl}</a> <CopyLink url={payUrl} label="Copy the link" testId="gi-copy" resetMs={3000} />{one.cards_on ? '' : ' (card payments are off: the page shows e-Transfer and cheque)'}</p>}
@@ -50,11 +56,13 @@ export async function GeneralInvoices({ userId, aal, base, sp }: { userId: strin
         <p><Link prefetch={false} className="link" href={base}>All invoices</Link></p>
       </Card> : fresh ? <Card title="New invoice" testId="gi-new"><InvoiceBuilder base={base} cars={cars} preset={{ ...(who ?? {}), booking: sp.booking, claim: sp.claim, vehicle_id: sp.car, owner_id: sp.owner }} />
         <p><Link prefetch={false} className="link" href={`${base}${keep}`}>All invoices</Link></p></Card> : null}
-      {!one && !fresh && <Card title="Invoices to anyone"><Table list="general-invoices" rows={l.rows} empty="No invoices yet." cols={[
+      {!one && !fresh && <PhoneWork empty={{ icon: 'file', title: 'No invoices yet' }} rows={l.rows.map((r) => ({ id: String(r.id), icon: 'file', href: link(`invoice=${String(r.id)}`), title: String(r.to_name ?? 'No name yet'), sub: [r.invoice_number ?? 'Draft', r.booking_number, r.claim_number ? `claim ${String(r.claim_number)}` : null].filter(Boolean).join(' \u00b7 '), right: $(Number(r.balance_cents) || r.total_cents), rightSub: Number(r.balance_cents) ? 'owed' : 'total', urgent: r.state === 'overdue',
+        pills: [statePill(r.state, STATE_WORDS[String(r.state)]), ...(r.due_on ? [{ label: `Due ${d(r.due_on)}` }] : [])] }))}>
+      <Card title="Invoices to anyone"><Table list="general-invoices" rows={l.rows} empty="No invoices yet." cols={[
         { key: 'invoice_number', label: 'Invoice', render: (r) => <Link prefetch={false} className="link" href={link(`invoice=${String(r.id)}`)}>{String(r.invoice_number ?? 'Draft')}</Link> },
         { key: 'to_name', label: 'For' }, { key: 'booking_number', label: 'Booking' }, { key: 'claim_number', label: 'Claim' },
         { key: 'state', label: 'Status', render: (r) => STATE_WORDS[String(r.state)] ?? String(r.state) }, { key: 'due_on', label: 'Due', render: (r) => d(r.due_on) },
-        { key: 'total_cents', label: 'Total', num: true, render: (r) => $(r.total_cents) }, { key: 'balance_cents', label: 'Outstanding', num: true, render: (r) => $(r.balance_cents) }]} /></Card>}
+        { key: 'total_cents', label: 'Total', num: true, render: (r) => $(r.total_cents) }, { key: 'balance_cents', label: 'Outstanding', num: true, render: (r) => $(r.balance_cents) }]} /></Card></PhoneWork>}
     </div>
   );
 }

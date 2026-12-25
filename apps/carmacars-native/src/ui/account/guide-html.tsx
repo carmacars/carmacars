@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
 import { textOf, type HtmlNode } from '@/logic/account/html';
@@ -19,7 +19,7 @@ function Inline({ nodes }: { nodes: HtmlNode[] }) {
     const kids = <Inline nodes={n.kids} />;
     if (n.tag === 'b' || n.tag === 'strong') return <Text key={i} style={{ fontFamily: font.semi, color: color.ink }}>{kids}</Text>;
     if (n.tag === 'em') return <Text key={i} style={{ fontStyle: 'italic' }}>{kids}</Text>;
-    if (n.tag === 'a') return <Text key={i} accessibilityRole="link" style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => open(n.attrs.href ?? '/')}>{kids}</Text>;
+    if (n.tag === 'a') return <Text key={i} accessibilityRole="link" style={{ color: color.red }} onPress={() => open(n.attrs.href ?? '/')}>{kids}</Text>;
     if (n.tag === 'span' && has(n, 'gd-url')) return <Text key={i} style={{ fontFamily: font.medium, color: color.ink, backgroundColor: color.field }}>{kids}</Text>;
     if (n.tag === 'br') return '\n';
     return <Text key={i}>{kids}</Text>;
@@ -46,6 +46,8 @@ function Figure({ n, site }: { n: El; site: string }) {
 }
 
 export function GuideBlocks({ nodes, site }: { nodes: HtmlNode[]; site: string }): ReactNode {
+  // REQ-1323: the number circle follows the first line when the phone's text is larger
+  const grow = (Math.min(useWindowDimensions().fontScale, 1.5) - 1) * type.body.lineHeight / 2;
   return <>{nodes.map((n, i) => {
     if (typeof n === 'string') return n.trim() ? <Text key={i} style={type.body}>{n}</Text> : null;
     const k = n.kids;
@@ -54,7 +56,11 @@ export function GuideBlocks({ nodes, site }: { nodes: HtmlNode[]; site: string }
       case 'h2': return <Text key={i} accessibilityRole="header" style={[type.h3, { fontSize: 20, marginBottom: space.sm }]}>{textOf(n)}</Text>;
       case 'h3': return <Text key={i} accessibilityRole="header" style={[type.label, { fontSize: 15, marginTop: space.md, marginBottom: space.xs }]}>{textOf(n)}</Text>;
       case 'p': return <Text key={i} style={[type.body, { marginBottom: space.sm }]}><Inline nodes={k} /></Text>;
-      case 'ul': return <View key={i} style={{ marginBottom: space.sm, gap: 4 }}>{els(k).map((li, j) => <Text key={j} style={type.body}>{'•  '}<Inline nodes={li.kids} /></Text>)}</View>;
+      case 'ul': return <View key={i} style={{ marginBottom: space.sm, gap: 4 }}>{els(k).map((li, j) => (
+        <View key={j} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
+          <Text style={type.body}>{'•'}</Text>
+          <Text style={[type.body, { flex: 1 }]}><Inline nodes={li.kids} /></Text>
+        </View>))}</View>;
       case 'ol':
         if (has(n, 'gd-flow')) return (
           <View key={i} style={{ gap: space.sm, marginBottom: space.md }}>{els(k).map((li, j) => {
@@ -69,7 +75,7 @@ export function GuideBlocks({ nodes, site }: { nodes: HtmlNode[]; site: string }
           const nEl = els(li.kids).find((x) => has(x, 'gd-n')); const t = els(li.kids).find((x) => has(x, 'gd-t'));
           return (
             <View key={j} style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
-              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: color.white, fontFamily: font.semi, fontSize: 13 }}>{nEl ? textOf(nEl) : j + 1}</Text></View>
+              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center', marginTop: grow }}><Text style={{ color: color.white, fontFamily: font.semi, fontSize: 13 }}>{nEl ? textOf(nEl) : j + 1}</Text></View>
               <Text style={[type.body, { flex: 1 }]}><Inline nodes={t ? t.kids : li.kids} /></Text>
             </View>);
         })}</View>;

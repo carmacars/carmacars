@@ -43,6 +43,7 @@ test('robots, lists, bounces and our own address never get an answer', () => {
   assert.equal(robotEmail({ precedence: 'bulk' }, 'a@example.test'), true);
   assert.equal(robotEmail({ 'list-id': '<x>' }, 'a@example.test'), true);
   assert.equal(robotEmail({}, 'No Reply <noreply@example.test>'), true);
+  assert.equal(robotEmail({}, 'Bills <billing-noreply@example.test>'), true);
   assert.equal(robotEmail({}, 'info@carmacars.ca'), true);
   assert.equal(robotEmail({}, 'Ana <ana@example.test>'), false);
 });

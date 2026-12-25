@@ -33,7 +33,7 @@ export default function StatementScreen() {
   const { api } = useApp();
   const pdf = useAct();
   const r = useLoad<StatementPage>(`owner.statementPage:${id}`, () => api.call('owner.statementPage', { params: { id } }) as Promise<{ ok: true; data: StatementPage } | { ok: false; code: string; message: string }>);
-  if (r.loading) return <Busy label="Loading the statement" />;
+  if (r.loading) return <Screen grouped><Busy label="Loading the statement" /></Screen>;
   if (!r.data) return <Failed message={r.error ?? 'This statement could not be loaded.'} onRetry={r.reload} />;
   const s = r.data;
   const st = s.statement;
@@ -42,7 +42,7 @@ export default function StatementScreen() {
   const feeFile = (csv: boolean) => void pdf.act(csv ? 'fees-csv' : 'fees-pdf', () => api.call('owner.fileLink', { body: { kind: 'owner_fee_breakdown', id: st.id } }))
     .then((x) => { if (x.ok) void openSite(`${(x.data as { url: string }).url}${csv ? '&format=csv' : ''}`); });
   return (
-    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="statement">
+    <Screen grouped onRefresh={r.reload} refreshing={r.refreshing} testID="statement">
       <Stack.Screen options={{ title: STATEMENT.title }} />
       <Appear>
         <Text style={[type.label, { marginBottom: space.xs }]}>{STATEMENT.kicker(st.statement_number, st.is_final)}</Text>

@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { vaPage } from '@/server/va';
 import { Act } from '@/features/admin/Act';
-import { Badge, Card, Kv, PageHead, t, label } from '@/features/admin/ui';
+import { Badge, Card, Kv, PageHead, t } from '@/features/admin/ui';
+import { plain, sentence } from '@/features/admin/words';
 import { taskHref, type Task } from '@/features/va/tasks';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +25,7 @@ export default async function TaskSheet({ params }: { params: Promise<{ id: stri
   const R = [`/staff/tasks/${id}`, '/staff'];
   return (
     <>
-      <PageHead kicker={<><Link prefetch={false} className="link" href="/staff">Queue</Link> · {label(x.task_type)}{x.procedure_no ? ` · procedure ${x.procedure_no}` : ''}</>} title={<>{x.title} <Badge s={x.status} /></>}>
+      <PageHead kicker={<><Link prefetch={false} className="link" href="/staff">Queue</Link> · {sentence(x.task_type)}{x.procedure_no ? ` · procedure ${x.procedure_no}` : ''}</>} title={<>{plain(x.title)} <Badge s={x.status} /></>}>
         {open && x.assigned_to !== user.id && <Act action="task_take" payload={{ id }} label="Take it" refresh={R} />}
         {open && <Act action="task_done" payload={{ id }} label="Done" variant="primary" fields={[{ name: 'note', label: 'Note', type: 'text' }]} refresh={R} testId="task-done" />}
         {open && <Act action="task_wait" payload={{ id }} label="Waiting" fields={[{ name: 'reason', label: 'Waiting for', type: 'text', required: true }, { name: 'until', label: 'Back in the queue at', type: 'datetime', required: true, value: inHours(4) }]} refresh={R} />}
@@ -33,8 +34,8 @@ export default async function TaskSheet({ params }: { params: Promise<{ id: stri
       </PageHead>
       <div className="adm-cols adm-cols--2">
         <Card title="The task" tone="next">
-          <Kv rows={[['Due', t(x.due_at)], ['Priority', x.priority], ['Record', x.booking_number ?? x.plate ?? ''], ['Assigned to', x.assigned_to === user.id ? 'me' : (x.assignee_name ?? 'nobody')],
-            ['Detail', x.detail ?? ''], ['Waiting for', x.waiting_reason ?? ''], ['Escalated', x.escalated ? 'yes' : ''], ['Done when', x.rule?.completion_rule ? label(x.rule.completion_rule) : ''], ['Procedure note', x.rule?.description ?? '']]} />
+          <Kv rows={[['Due', t(x.due_at)], ['Priority', sentence(x.priority)], ['Record', x.booking_number ?? x.plate ?? ''], ['Assigned to', x.assigned_to === user.id ? 'Me' : (x.assignee_name ?? 'Nobody')],
+            ['Detail', plain(x.detail)], ['Waiting for', x.waiting_reason ?? ''], ['Escalated', x.escalated ? 'Yes' : ''], ['Done when', x.rule?.completion_rule ? sentence(x.rule.completion_rule) : ''], ['Procedure note', x.rule?.description ?? '']]} />
           {work !== `/staff/tasks/${id}` && <p><Link prefetch={false} className="btn btn--primary btn--sm" href={work} data-testid="task-work">Open the working screen</Link></p>}
         </Card>
         <Card title="Notes">

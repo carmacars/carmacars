@@ -107,7 +107,7 @@ if (want('preview')) {
   await sql`select public.server_verify_accounts(${sql.json(rows)})`;
   const page = await signIn(await person('admin', ['admin']));
   for (const [demo, screen] of [['renter', '/account/rewards'], ['owner', '/owner/rewards'], ['cs', PEOPLE.staff[2]], ['field', PEOPLE.field[2]]]) {
-    await open(page, '/more'); const b = page.getByTestId(`preview-${demo}`).last();
+    await open(page, '/more'); await page.getByTestId('more-preview').last().click({ timeout: 30000 }).catch(() => {}); const b = page.getByTestId(`preview-${demo}`).last();
     await b.waitFor({ timeout: 30000 }).catch(() => {}); await b.click({ timeout: 5000 }).catch(() => {});
     await page.getByTestId('preview-bar').last().waitFor({ timeout: 20000 }).catch(() => {}); await page.waitForTimeout(1500);
     await playOn(page, `preview-${demo}`, screen);

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Button, Card, Field, H2, Small } from '@/ui/kit';
 import { say, Status, useCall, type Say } from './_ui';
+import { space } from '@/theme';
 import type { ClientComp } from '../types';
 
 type LeadType = 'renter' | 'owner' | 'partner';
@@ -25,8 +26,8 @@ export const SalesSettings: ClientComp<{ s: S }> = ({ p, ctx }) => {
   };
   return (
     <Card testID="sales-settings">
-      <H2>Lead claims</H2>
-      <Small>{"Leads are never given out by themselves: they wait here for any onboarded salesperson to claim."}</Small>
+      <H2 style={{ marginTop: 0 }}>Lead claims</H2>
+      <Small style={{ marginBottom: space.md }}>{"Leads are never given out by themselves: they wait here for any onboarded salesperson to claim."}</Small>
       {(['renter', 'owner', 'partner'] as LeadType[]).map((k) => num(`${k}_minutes`, `${TYPE_LABEL[k]} leads: a claim holds (minutes)`, k === 'owner' ? 'A day (1440) by default.' : '15 by default.'))}
       {num('lead_cap_base', 'Open leads every salesperson may hold (not closed: won, lost or handled)', '3 by default. At their cap, they close or unclaim one to take another.')}
       {num('lead_cap_per_wins', 'One more open lead for every (leads won in the last 30 days)', '5 by default. Only won counts.')}

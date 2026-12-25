@@ -32,6 +32,7 @@ interface FieldJob {
   booking: null | { booking_number: string; pickup_at?: string; unattended: boolean; km_allowance_total: number | null; booking_type: string; renter: { name: string } | null;
     drivers: Array<{ name: string; role: string; licence_number: string | null; licence_class: string | null; licence_expiry: string | null }>; card: { last4: string | null } | null; extras: string[];
     addons?: Array<{ name: string; quantity: number }>; prepaid_fuel?: boolean };
+  id_check?: { match: boolean } | null;
   ready: null | { identity: boolean; coverage: boolean; drivers_accepted: boolean; calendar: boolean; deposit: string; signed?: boolean;
     deposit_link?: { texted_at: string | null; emailed_at?: string | null; opened_at: string | null; error: string | null } | null; deposit_auto?: DepositAuto | null };
   tracker: { installed: boolean; reported_at: string | null; reporting: boolean; override?: unknown };
@@ -149,6 +150,9 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
   const has = (seq: number) => onServer.has(seq) || arrived.has(seq);
   const set = (x: Partial<Report>) => setR((s) => ({ ...s, ...x }));
   const ready = j.ready;
+  // REQ-1367: the match at the top of the job answers the two questions about the person here
+  const [matchSeen, setMatchSeen] = useState(false);
+  if (j.id_check?.match && !matchSeen) { setMatchSeen(true); setR((s) => ({ ...s, renter_present: s.renter_present ?? true })); }
   const res = j.resolve ?? null;
   const fieldAct = <T,>(action: string, x: Record<string, unknown>) => fn<T>('booking.fieldAct', { action, p: x });
   const save = (extra: Record<string, unknown> = {}) => fieldAct('save_report', { job: jobId, report: { ...strip(r), ...extra } });

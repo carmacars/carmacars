@@ -352,7 +352,7 @@ export const REWARDS = {
   yourCode: 'Your code',
   copyCode: 'Copy the code',
   copied: 'Copied',
-  making: 'Your code is being made. Reload in a moment.',
+  making: 'Your code is being made. Come back in a minute.',
   downNow: 'One of your cars is out right now, so the code works for today.',
   availableNow: 'Your cars are available right now. The code works on dates one of them is out.',
   findCar: 'Find a car',

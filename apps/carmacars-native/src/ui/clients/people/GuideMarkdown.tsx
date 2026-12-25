@@ -23,7 +23,7 @@ export function Inline({ md, style }: { md: string; style?: object }) {
     if (m[1] !== undefined) out.push(<Text key={k++} style={{ fontFamily: font.semi }}>{strip(m[1])}</Text>);
     else if (m[2] !== undefined) out.push(<Text key={k++} style={{ fontStyle: 'italic' }}>{strip(m[2])}</Text>);
     else if (m[3] !== undefined) out.push(<Text key={k++} style={{ fontFamily: font.semi, color: color.red }}>{strip(m[3])}</Text>);
-    else { const href = unesc(m[4]!); out.push(<Text key={k++} accessibilityRole="link" style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => void Linking.openURL(siteUrl(href))}>{strip(m[5]!)}</Text>); }
+    else { const href = unesc(m[4]!); out.push(<Text key={k++} accessibilityRole="link" style={{ color: color.red }} onPress={() => void Linking.openURL(siteUrl(href))}>{strip(m[5]!)}</Text>); }
     last = re.lastIndex;
   }
   if (last < html.length) out.push(strip(html.slice(last)));
@@ -77,7 +77,12 @@ function BlockView({ b, next }: { b: Block; next?: Block }) {
           <Inline md={b.text} />
         </View>);
     }
-    case 'table': return (
+    // three or more columns are a card per row: side by side they break words on a phone
+    case 'table': return Math.max(b.head.length, ...b.rows.map((r) => r.length)) > 2 ? (
+      <View style={{ marginBottom: space.md, gap: space.sm }}>{b.rows.map((r, i) => (
+        <View key={i} style={{ borderWidth: 1, borderColor: color.line, borderRadius: radius.md, padding: space.md, gap: space.xs }}>
+          {r.map((c, j) => (j === 0 || !b.head[j] ? <Inline key={j} md={c} style={j === 0 ? { fontFamily: font.semi } : undefined} /> : <View key={j}><Text style={type.small}>{b.head[j]}</Text><Inline md={c} /></View>))}
+        </View>))}</View>) : (
       <View style={{ marginBottom: space.md, borderWidth: 1, borderColor: color.line }}>
         {b.head.some((h) => h) ? <View style={{ flexDirection: 'row', backgroundColor: color.field }}>{b.head.map((h, i) => <View key={i} style={{ flex: 1, padding: space.xs }}><Inline md={h} style={{ fontFamily: font.semi }} /></View>)}</View> : null}
         {b.rows.map((r, i) => <View key={i} style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: color.line }}>{r.map((c, j) => <View key={j} style={{ flex: 1, padding: space.xs }}><Inline md={c} /></View>)}</View>)}

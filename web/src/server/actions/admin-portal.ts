@@ -1,4 +1,5 @@
 'use server';
+import { newRowValues } from '@/lib/row-values';
 import { revalidatePath } from 'next/cache';
 import { refusalMessage } from '@/lib/db/refusal';
 import { randomUUID } from 'node:crypto';
@@ -75,7 +76,7 @@ export async function adminAct<T = Record<string, unknown>>(action: string, p: R
 export async function adminSaveRow<T = Record<string, unknown>>(table: string, values: Record<string, unknown>, key?: string | null, extra: Record<string, unknown> = {}): Promise<R<T>> {
   try {
     const admin = await assertAdmin();
-    const data = await door<T>(admin.id, 'admin_save', table, { key: key ?? null, values, ...extra });
+    const data = await door<T>(admin.id, 'admin_save', table, { key: key ?? null, values: newRowValues(table, values, key), ...extra });
     // settings and content reach every public page
     if (['site_settings', 'site_content_blocks', 'program_settings', 'fee_defaults', 'deposit_tiers', 'km_allowance_choices', 'vehicle_classes', 'airports', 'coverage_prices', 'fee_types', 'card_rental_coverage'].includes(table)) revalidatePath('/', 'layout');
     revalidatePath('/admin/settings', 'layout');

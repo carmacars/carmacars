@@ -21,7 +21,7 @@ export function SourceCard({ t }: { t: LeadTraffic | null | undefined }) {
           <p className="muted" style={{ margin: 'var(--s-2) 0 var(--s-1)' }}>Google does not pass the words searched. The top Google searches that bring people to {t.landing ?? 'that page'} (Search Console):</p>
           <ul className="sl-queries">{t.queries.map((q) => <li key={q.query}><b>{q.query}</b> <span className="muted num">{q.clicks} click{q.clicks === 1 ? '' : 's'}, {q.impressions} shown</span></li>)}</ul>
         </div>}
-      </> : <p className="small muted">Not recorded for this lead. The source is kept for forms and requests sent from the website since release 48; calls, chats and leads typed by staff have none.</p>}
+      </> : <p className="small muted">Not recorded for this lead. The source is kept for forms and requests sent from the website; calls, chats and leads typed by staff have none.</p>}
     </Card>
   );
 }

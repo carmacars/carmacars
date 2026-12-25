@@ -1,6 +1,7 @@
 // Shared pieces of the claims counterparts: portal calls, status lines, chips for selects, disclosures, photo picking.
 import { useState, type ReactNode } from 'react';
-import { Alert, Image, Modal, Platform, Pressable, Share, Text, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, Share, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { WhenField } from '@/ui/inputs';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
@@ -158,7 +159,7 @@ export function DateTime({ label, value, onChange, error, testID }: { label: str
   return (
     <View>
       <WhenField label={label} mode="date" value={d ?? ''} error={error} onChange={(x) => onChange(`${x}T${t || '10:00'}`)} testID={testID} />
-      <WhenField label={`${label}: time`} mode="time" value={t ?? ''} onChange={(x) => onChange(`${d || ''}T${x}`)} testID={testID ? `${testID}-time` : undefined} />
+      <WhenField label={`${label.replace(/ \*$/, '')}: time${label.endsWith('*') ? ' *' : ''}`} mode="time" value={t ?? ''} onChange={(x) => onChange(`${d || ''}T${x}`)} testID={testID ? `${testID}-time` : undefined} />
     </View>
   );
 }

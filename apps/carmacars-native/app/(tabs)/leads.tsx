@@ -42,7 +42,7 @@ export default function LeadsTab() {
   const tray = PULL_LISTS['/staff/sales-leads']!.actions.filter((a) => VIEWS.some(([k]) => k === a.key))
     .map((a) => ({ key: a.key, label: a.label, glyph: a.glyph, onPress: () => setView(a.key) }));
   return (
-    <PullActions onRefresh={list.reload} refreshing={list.refreshing} actions={tray} testID="leads">
+    <PullActions onRefresh={list.reload} refreshing={list.refreshing} actions={tray} testID="leads" grouped>
       <Wrap style={{ marginBottom: space.md }}>{VIEWS.map(([k, label]) => <Chip key={k} label={label} on={view === k} onPress={() => setView(k)} />)}</Wrap>
       <SortPick value={sort} options={LEAD_SORTS} onChange={setSort} />
       {refs ? <CarControls refs={refs} facts={facts} value={car} onChange={setCar} /> : null}

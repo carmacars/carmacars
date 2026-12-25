@@ -260,7 +260,7 @@ def build():
         f'Type why, tick {B("Tell the renter what changed")} if you like, and press {B("Restore version")} with its number. The dates, the car, the rental charge and every fee go back exactly as they were in that version.',
         'It is one more change in the history, with your name and the reason. Payments are never touched: a difference is a balance to collect or a credit to settle, as with any edit.',
     ])
-    g.tip('The same checks as Edit: the car must be free for those dates, and customer service and Sales restore only while Program settings let staff change bookings (and fees). A version kept before Release 45 has no fees with it: its dates, car and rental charge go back and the fees stay as they are; the preview says so.', label='Good to know')
+    g.tip('The same checks as Edit: the car must be free for those dates, and customer service and Sales restore only while Program settings let staff change bookings (and fees). An older version may have no fees with it: its dates, car and rental charge go back and the fees stay as they are; the preview says so.', label='Good to know')
 
     g.task('Fees, a forgotten fee and the balance', f'On the booking\'s Money tab, Fees lists each fee. Press {B("Change or add a fee")}.')
     g.steps([
@@ -808,7 +808,7 @@ def build():
     g.bullets([
         f'{B("Record a payment")} on the rental never emails the insurer: no insurer ever gets a payment receipt. An insurer or adjuster gets an email only when you press Send yourself (the invoice or estimate with email on, or Email the adjuster); nothing goes to them by itself.',
         f'The insurer paid before the invoice was sent (it is still a draft): press {B("Paid without the invoice: record it")}. The draft becomes the invoice, marked as sent another way, the payment is recorded, and nothing is emailed.',
-        f'Settings, Insurers, {B("Never email this insurer (invoices go another way; REQ-1009)")}: nothing is ever emailed to it or its adjusters. Sending its invoice by email and Email the adjuster are refused, and any email already queued to it is stopped. CAA is set this way.',
+        f'Settings, Insurers, {B("Never email this insurer (invoices go another way)")}: nothing is ever emailed to it or its adjusters. Sending its invoice by email and Email the adjuster are refused, and any email already queued to it is stopped. CAA is set this way.',
     ])
     g.task('Billing history', f'{P("Money", "Insurer rates")}, then the insurer\'s name.')
     g.steps([
@@ -1308,8 +1308,11 @@ def build():
     ])
     g.task('Unknown callers', f'Press {B("Unknown callers")}. For a number nobody on file has, type the name if you know it and press {B("Create lead")}, or find the renter and press {B("Link to")} the name. The calls and texts so far follow the link. {B("Match automatically again")} undoes a link made by hand.')
     g.task('Unmatched calls, texts and emails', f'Open {P("Renters", "Unmatched")} (customer service has it under Renters too): calls and texts from numbers nobody knows, and emails to rent@ from addresses on no renter or owner, '
-           f'from the last 30 days. Press {B("Tie to a booking")} and type the booking number, {B("Tie to a renter")} with their email or phone, or {B("Not a customer")} with the reason. '
-           'A booking chosen for a number also takes its calls and texts. Emails that name a booking number, or come from a renter\'s or owner\'s email, are tied by themselves. The connector has list_unmatched_comms and link_comms.')
+           f'from the last 30 days. Press {B("Tie to a booking")} and type the booking number, {B("Tie to a renter")} with their email or phone, {B("A supplier")} with the shop\'s name, or {B("Not a customer")} with the reason. '
+           'A booking chosen for a number also takes its calls and texts. The connector has list_unmatched_comms and link_comms.')
+    g.task('Emails that file themselves', 'Every email is filed when it arrives: by the sender\'s address, else by the one booking or claim number it names. A new person becomes a lead, and their next emails stay on that lead. '
+           f'A known supplier\'s receipt waits in {P("Expenses")}, Vendor invoices to sort. A failed or overdue company payment is one Finance To do: check it on the company\'s own website, never through the email. '
+           f'{B("Filed by themselves")}, under the Unmatched lists, shows these. Whatever has no certain match is one customer service To do that closes by itself when the list is empty.')
     g.task('Missed calls', 'A missed call raises the task "Missed call from ..." for the person on duty in customer service (whoever has Live chat or Texts and calls open), otherwise the customer service queue, and the Admins when nobody holds that function. In the quiet hours (11 pm to 7 am) the task is due at 7 am. One open task per number.')
     g.tip('Quo itself texts back missed callers (its own auto-reply). The platform can do it instead (Program settings, "Missed call: text the caller back"), once per number in 12 hours: turn off Quo\'s own auto-reply first, or callers get two texts.')
     g.task('Calls and texts on records', 'A booking\'s History tab, a renter\'s page and an owner\'s page have "Calls and texts": the texts, calls, missed calls, voicemails and summaries with that person. Calls are not recorded on the line for now, so there is no transcript or recording to show.')

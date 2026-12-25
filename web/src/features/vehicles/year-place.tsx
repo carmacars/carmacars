@@ -77,7 +77,7 @@ export async function matrixMeta(p: YearPlacePage, tree: PageTree = CARS_TREE): 
   const where = placeName(p.city), nm = `${p.year} ${p.make.name} ${p.model.name}`, u = use ? `${use} combined, ` : '';
   // each tree words its own description, so a car's /cars, /buy and /t pages in one place never share one
   const desc = tree.base === '/buy'
-    ? [`Buying a ${nm} in ${where}? ${u}fuel and running costs, recalls, what to check and what ours sell for. Rent one for a week first.`, `Buying a ${nm} in ${where}? ${u}recalls and what to check. Rent one for a week first.`]
+    ? [`Buying ${withArticle(nm)} in ${where}? ${u}fuel and running costs, recalls, what to check and what ours sell for. Rent one for a week first.`, `Buying ${withArticle(nm)} in ${where}? ${u}recalls and what to check. Rent one for a week first.`]
     : tree.term
       ? [`${tree.term.name} for the ${nm} in ${where}: ${u}costs, recalls and what to expect, with a rental car while yours is in.`, `${tree.term.name} for the ${nm} in ${where}: costs, recalls and our prices.`]
       : [`The ${nm} in ${where}: ${u}fuel and running costs, tires, oil, recalls, parking, tolls, events, trims and our prices.`, `The ${nm} in ${where}: figures, costs, recalls and our prices.`];

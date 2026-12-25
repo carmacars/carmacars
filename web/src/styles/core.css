@@ -504,6 +504,8 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
 .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-go[aria-current="page"] { background: var(--black); color: var(--white); }
 .adm .adm__who .hd-go .al-bell__n, .adm .adm__who .gd-frame-links:has(.hd-go) .al-bell__n { top: 3px; right: auto; left: calc(50% + 3px); min-width: 1rem; height: 1rem; padding: 0 0.25rem; font-size: 0.625rem; line-height: 1rem; }
 @media (max-width: 22rem) { .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-act, .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { font-size: 0.625rem; letter-spacing: -0.02em; } }
+/* REQ-1390: with Check-in the phone bar holds six, so the words are a size smaller and none is cut */
+@media (max-width: 30rem) { .adm .adm__who .gd-frame-links:has([data-testid="top-checkin"]) > .hd-act, .adm .adm__who .gd-frame-links:has([data-testid="top-checkin"]) > .hd-more > .hd-more__btn { font-size: 0.625rem; letter-spacing: -0.02em; padding-inline: 0; } }
 /* REQ-984 (Dec 12, "There's just too many of them"): a phone keeps five buttons on the bar (the first two links, Messages,
    Alerts, Menu); the other links and Create are in Menu (.hd-narrow, features/top-bar/TopLinks PhoneMore). The header's
    search button goes too: the search field under the bar is the same search. A desktop (the rail) shows them all. */
@@ -1021,6 +1023,7 @@ dialog.pgate--live { position: fixed; inset: auto 0 0 0; margin: 0 auto; z-index
 .cookie--notice .cookie__link, .cookie--compact .cookie__more .cookie__link { font-size: 0.75rem; opacity: 0.85; }
 @media (min-width: 48rem) { .cookie--compact { max-width: 36rem; } }
 body:has(.menu-panel.is-open, .popover[role="dialog"]:not([hidden])) :is(.cookie-chip, .cookie) { display: none; } /* it sat on the menu and on the open calendar; the filters lie over it */
+body:has(.adm__rail, .pt--dock) .cookie-chip { display: none; } /* a portal has Cookie choices in its footer; the chip lay under the call button and on the side menu */
 body:has(.cookie-chip) .site-footer { padding-bottom: 4rem; } /* the last footer line stays clear of it */
 .cookie-chip { position: fixed; z-index: 60; left: var(--s-3); bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); background: var(--black); color: var(--white); border: 0; border-radius: var(--ui-r-pill); padding: 0.35rem 0.8rem; min-height: 32px; font: inherit; font-size: 0.75rem; cursor: pointer; box-shadow: var(--shadow-float); }
 /* above the page's own bottom bar, never on its price or title (REQ-1318: it covered "From $119" on car pages) */

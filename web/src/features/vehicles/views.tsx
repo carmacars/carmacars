@@ -44,11 +44,11 @@ export async function makeMeta(p: MakePage): Promise<Metadata> {
     image: standIn({ path: p.path, group: 'car', vclass: null, model: p.make.name }), imageAlt: `${p.make.name} studio image` });
 }
 
-export async function MakeView({ p }: { p: MakePage }) {
-  const [t, labels, photo] = await Promise.all([getTokens(), labelsOf(), stockPhoto(p.make.slug)]);
+/** What the make page says, for the site and for the app (server/mobile/content-seo-a-vehicles.ts). */
+export async function makeData({ p }: { p: MakePage }) {
+  const t = await getTokens();
   const name = p.make.name;
   const trail: Trail = [['Home', '/'], ['Fleet', '/cars'], [name]];
-  const img = standIn({ path: p.path, group: 'car', vclass: null, model: name });
   const years = p.models.flatMap((m) => [m.first_year, m.last_year]);
   const evs = p.models.filter((m) => m.fuels.includes('electric')), hy = p.models.filter((m) => m.fuels.some((f) => f === 'hybrid' || f === 'plug_in_hybrid'));
   const best = [...p.models].filter((m) => m.l100_min !== null && !m.fuels.includes('electric')).sort((a, b) => Number(a.l100_min) - Number(b.l100_min))[0];
@@ -59,31 +59,39 @@ export async function MakeView({ p }: { p: MakePage }) {
   const lineup = p.models.length
     ? `${p.models.length} ${name} models from ${Math.min(...years)} to ${Math.max(...years)}, ${current.length} of them current. ${evs.length ? `${evs.length} electric, ` : ''}${hy.length ? `${hy.length} with a hybrid, ` : ''}${best ? `the most efficient gas model is the ${best.name} at ${Number(best.l100_min).toFixed(1)} L/100 km.` : ''}`.replace(/, $/, '.')
     : '';
-  const faq = rentalFaq({ name, cars: ours, similar: p.inventory.similar.length, ev: false });
   const F = (x: string) => fill(x, t);
+  const faq = rentalFaq({ name, cars: ours, similar: p.inventory.similar.length, ev: false }).map((q) => ({ question: F(q.question), answer: F(q.answer) }));
+  const facts = ([['Our cars', ours ? String(ours) : ''], ['From', from ? `${from} a day` : ''], ['Models', p.models.length ? String(p.models.length) : '']] as Array<[string, string]>).filter(([, v]) => v);
+  const models = p.models.map((m) => ({ slug: m.slug, path: m.path, name: `${name} ${m.name}`, made: `${m.first_year === m.last_year ? m.first_year : `${m.first_year} to ${m.last_year}`}${m.vclass ? `, ${lower(m.vclass)}` : ''}`,
+    uses: `${m.kwh100_min !== null ? `Electric, from ${Number(m.kwh100_min).toFixed(1)} kWh/100 km` : m.l100_min !== null ? `From ${Number(m.l100_min).toFixed(1)} L/100 km` : 'Figures by trim'}${m.trims ? `, ${m.trims} Canadian trims` : ''}` }));
+  return { t, name, trail, lead: rentLead, lineup, faq, facts, models, h1: `Rent ${withArticle(name)} in ${t.city}` };
+}
+export async function MakeView({ p }: { p: MakePage }) {
+  const [{ t, name, trail, lead, lineup, faq, facts, models, h1 }, labels, photo] = await Promise.all([makeData({ p }), labelsOf(), stockPhoto(p.make.slug)]);
+  const img = standIn({ path: p.path, group: 'car', vclass: null, model: name });
   return (
     <div className="p-vehicle" data-page="vehicle-make">
-      <JsonLd graph={[breadcrumbLd(trail, p.path), faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))),
-        { '@type': 'ItemList', name: `${name} models`, itemListElement: p.models.slice(0, 100).map((m, i) => ({ '@type': 'ListItem', position: i + 1, url: siteUrl() + m.path, name: `${name} ${m.name}` })) }]} />
-      <VehicleHead trail={trail} h1={`Rent ${withArticle(name)} in ${t.city}`} lead={rentLead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
-        facts={[['Our cars', ours ? String(ours) : ''], ['From', from ? `${from} a day` : ''], ['Models', p.models.length ? String(p.models.length) : '']].filter(([, v]) => v) as Array<[string, string]>} />
+      <JsonLd graph={[breadcrumbLd(trail, p.path), faqLd(faq),
+        { '@type': 'ItemList', name: `${name} models`, itemListElement: models.slice(0, 100).map((m, i) => ({ '@type': 'ListItem', position: i + 1, url: siteUrl() + m.path, name: m.name })) }]} />
+      <VehicleHead trail={trail} h1={h1} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
+        facts={facts} />
       <InventoryBlock inv={p.inventory} labels={labels} name={name} exactLabel={`Our ${name} cars`} sameLabel="" first={9} lead={false} />
       <div className="wrap vp-body">
         <section className="vp-sec" aria-labelledby="h-models">
           <h2 className="d3" id="h-models">{name} models</h2>
           {lineup && <p>{lineup}</p>}
           <SectionChart c={modelsChart(p.models)} />
-          {p.models.length ? <ul className="hub-grid" data-testid="vp-models">{p.models.map((m) => (
-            <li key={m.slug}><Link prefetch={false} className="hub-card" href={m.path}><h3>{name} {m.name}</h3>
-              <p>{m.first_year === m.last_year ? m.first_year : `${m.first_year} to ${m.last_year}`}{m.vclass ? `, ${lower(m.vclass)}` : ''}</p>
-              <p>{m.kwh100_min !== null ? `Electric, from ${Number(m.kwh100_min).toFixed(1)} kWh/100 km` : m.l100_min !== null ? `From ${Number(m.l100_min).toFixed(1)} L/100 km` : 'Figures by trim'}{m.trims ? `, ${m.trims} Canadian trims` : ''}</p></Link></li>))}</ul>
+          {models.length ? <ul className="hub-grid" data-testid="vp-models">{models.map((m) => (
+            <li key={m.slug}><Link prefetch={false} className="hub-card" href={m.path}><h3>{m.name}</h3>
+              <p>{m.made}</p>
+              <p>{m.uses}</p></Link></li>))}</ul>
             : <p className="small muted">Our {name} cars and similar cars are below.</p>}
           <p className="xs muted">{EPA_NOTE}</p>
         </section>
         <Kit p={p} sp={[]} t={t} />
       </div>
-      <div className="wrap vp-body"><p className="small" data-testid="vp-buy-link"><Link prefetch={false} className="link" href={`/buy${p.path.slice(5)}`}>Buying a {name}? Specs, recalls and what to check</Link></p></div>
-      <div className="wrap vp-body"><Questions items={faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))} title={`Renting ${withArticle(name)} in ${t.city}`} /></div>
+      <div className="wrap vp-body"><p className="small" data-testid="vp-buy-link"><Link prefetch={false} className="link" href={`/buy${p.path.slice(5)}`}>Buying {withArticle(name)}? Specs, recalls and what to check</Link></p></div>
+      <div className="wrap vp-body"><Questions items={faq} title={`Renting ${withArticle(name)} in ${t.city}`} /></div>
     </div>
   );
 }
@@ -148,7 +156,7 @@ export async function ModelView({ p }: { p: ModelPage }) {
         <SiteReviews look="vehicle" />
         <SimilarModels items={p.similar_models} title={`Similar to the ${name}`} />
       </div>
-      <div className="wrap vp-body"><p className="small" data-testid="vp-buy-link"><Link prefetch={false} className="link" href={`/buy${p.path.slice(5)}`}>Buying a {name}? Specs, recalls and what to check</Link></p></div>
+      <div className="wrap vp-body"><p className="small" data-testid="vp-buy-link"><Link prefetch={false} className="link" href={`/buy${p.path.slice(5)}`}>Buying {withArticle(name)}? Specs, recalls and what to check</Link></p></div>
       <InventoryBlock inv={p.inventory} labels={labels} name={name} exactLabel={`Our ${name} cars`} sameLabel="" />
       <div className="wrap vp-body"><Questions items={faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))} title={`Renting ${withArticle(name)}`} /></div>
     </div>
@@ -229,7 +237,7 @@ export async function YearView({ p }: { p: YearPage }) {
           <YearsTable years={p.other_years} current={inRun ?? p.year} runs={runs} caption={`${p.make.name} ${p.model.name} model years`} />
           <p className="xs muted">{EPA_NOTE}</p>
         </section>
-        <p className="small"><Link prefetch={false} className="link" href={`/buy${p.path.slice(5)}`}>Buying a {name}? Specs, recalls and what to check</Link></p>
+        <p className="small"><Link prefetch={false} className="link" href={`/buy${p.path.slice(5)}`}>Buying {withArticle(name)}? Specs, recalls and what to check</Link></p>
         <SimilarModels items={p.similar_models} title={`Other ${p.year} ${lower(p.vclass) || 'cars'} like it`} />
       </div>
       <InventoryBlock inv={p.inventory} labels={labels} name={name} exactLabel={`Our ${name} cars`} sameLabel={`${p.make.name} ${p.model.name} in other years`} />

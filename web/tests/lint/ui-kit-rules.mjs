@@ -10,6 +10,8 @@
 // Exempt on purpose: the games' art, the dark live map and tracker screens, the portable kit shared with other brands,
 // the academy practice's drawing of a phone, Google's sign-in button, the colour swatch, and the crash screens (they draw
 // without the site's sheets).
+//   - REQ-823: two animations with one name: the sheet loaded last wins everywhere, so the check of every success moment stayed unseen.
+//   - REQ-1343: `:has()` in a selector a script reads: Chrome before 105 and Firefox before 121 throw, and that part of the page is gone.
 //   node tests/lint/ui-kit-rules.mjs
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
@@ -79,6 +81,18 @@ for (const { rel, src } of tsx) {
 // copy inside it (features/bug-report) sat on top of Save. On a phone (motion-kit's sheet) that copy is in the flow, not fixed.
 for (const { rel, css: s } of css) if (rel !== 'styles/motion-kit.css') for (const r of rules(s)) {
   if (/dialog/.test(r.sel) && /\[open\]/.test(r.sel) && /animation\s*:[^;]*\b(both|forwards)\b/.test(r.body)) bad('a pop-up that keeps its opening animation (use backwards)', `${rel}: ${r.sel.slice(0, 80)}`);
+}
+
+// REQ-823 (Dec 25): @keyframes names are shared by every sheet of a page
+const frames = new Map();
+for (const { rel, css: s } of css) for (const m of s.matchAll(/@keyframes\s+([\w-]+)/g)) {
+  if (frames.has(m[1])) bad('an animation name used twice (rename one)', `${m[1]}: ${frames.get(m[1])} and ${rel}`); else frames.set(m[1], rel);
+}
+
+// REQ-1343 (Dec 25): a stylesheet rule an older browser does not know is skipped; a script's selector throws
+for (const f of [...files(SRC, '.ts'), ...files(SRC, '.tsx')]) {
+  if (/\.test\.tsx?$/.test(f)) continue;
+  for (const line of readFileSync(f, 'utf8').split('\n')) if (/:has\(/.test(line) && !/^\s*(\/\/|\*)|\/\/.*:has\(/.test(line)) bad('`:has()` in a script (older browsers throw)', `${relative(SRC, f)}: ${line.trim().slice(0, 80)}`);
 }
 
 if (problems.length) { console.error(problems.join('\n')); console.error(`ui-kit rules: ${problems.length} breaches (docs/style-guide.md, REQ-151)`); process.exit(1); }

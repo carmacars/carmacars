@@ -6,6 +6,8 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { useApp } from '@/app-state';
 import { photoProblem, takePhoto, type Shot } from '@/native';
+import { shotName } from '@/logic/field';
+import { NOT_KEPT, queuePhoto, removePhoto, sendPhoto, useJobPhotos, waitingLine } from '@/photo-queue';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear } from '@/ui/kit';
 import type { ClientCtx } from '../types';
@@ -135,15 +137,28 @@ export function PhotoPick({ file, set, label = 'Take the photo', pdf = false, te
   );
 }
 
-/** A photo to a job's report (/api/field/upload, the app's field.photo route): the key it was stored under. */
+/** A photo to a job's report (/api/field/upload, the app's field.photo route). A photo of a shot is kept on the phone and sent
+ *  by itself (REQ-1321: with no signal too); one whose key the next step needs (raw) answers with it once it has arrived. */
 export function useJobPhoto() {
-  const { api } = useApp();
   return async (job: string, f: { seq: number; shot: string; mode: 'raw' | 'photo'; library?: boolean }): Promise<{ ok: true; key: string } | { ok: false; message: string | null }> => {
     const r = await takePhoto({ library: f.library });
     if (!r.ok) return { ok: false, message: photoProblem(r) };
-    const u = await api.upload('field.photo', { id: job }, r.shot, { shot: f.shot, seq: String(f.seq), mode: f.mode, taken_at: r.shot.takenAt, width: String(r.shot.width), height: String(r.shot.height) });
-    return u.ok ? { ok: true, key: u.data.key } : { ok: false, message: u.code === 'offline' ? 'The photo could not be sent.' : u.message };
+    const p = { job, seq: f.seq, shot: f.shot, fields: { taken_at: r.shot.takenAt, width: String(r.shot.width), height: String(r.shot.height) } };
+    if (f.mode === 'photo') return (await queuePhoto(p, r.shot)) ? { ok: true, key: '' } : { ok: false, message: NOT_KEPT };
+    return sendPhoto(p, r.shot);
   };
+}
+/** The photos of a job still on this phone: how many wait, and each one the server refused with its reason. */
+export function PhotosWaiting({ job, style }: { job?: string; style?: object }) {
+  const { online } = useApp();
+  const q = useJobPhotos(job);
+  if (!q.waiting.length && !q.refused.length) return null;
+  return (
+    <View testID="photos-waiting" accessibilityLiveRegion="polite" style={[{ marginVertical: space.sm }, style]}>
+      {q.waiting.length ? <Text style={[type.small, { color: color.ink }]}>{waitingLine(q.waiting.length, online)}</Text> : null}
+      {q.refused.map((x) => <Text key={x.id} accessibilityRole="alert" style={[type.small, { color: color.red }]}>{shotName(x.shot)}: {x.error} Take it again, or <Text accessibilityRole="button" onPress={() => removePhoto(x.id)} style={{ textDecorationLine: 'underline' }}>remove it</Text>.</Text>)}
+    </View>
+  );
 }
 
 /** The car's plate as on the car (web Plate). */

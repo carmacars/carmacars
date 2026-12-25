@@ -4,6 +4,9 @@ import { Act } from '@/features/admin/Act';
 import { Card } from '@/features/admin/ui';
 import { door } from '@/server/door';
 import { addDays, shortDate, torontoParts, torontoToday } from '@/lib/dates';
+import { PhoneWork } from '@/features/phone/Work';
+import { carRefs } from '@/features/car-picker/model';
+import { bookingPics } from '@/server/car-pics';
 import { clockText, dayText } from '@/features/field-portal/model';
 import { fmtDuration } from './late';
 import { More } from '@/features/portal/Chrome';
@@ -29,6 +32,13 @@ export async function HandoversDue({ userId, aal, base, show, closeHref }: { use
   const ended = rows.length - live.length;
   const groups = groupDue(live, kind, dayOf, today, addDays(today, 1));
   const n = dueCounts(live);
+  const pics = await bookingPics(rows.map((r) => r.booking_number));
+  const at = (r: DueRow) => `${base}/bookings/${encodeURIComponent(r.booking_number)}`;
+  const named = (g: string) => (g === 'Late' || g === 'Today' || g === 'Tomorrow' ? g : shortDate(g));
+  const acts = (r: DueRow) => <>
+    <Act ops action="handover_open" payload={{ booking: r.booking_number, kind: r.kind }} label={r.kind === 'pickup' ? 'Check in' : 'Check out'} variant="primary"
+      go={`${at(r)}/handover/{job}`} testId={`due-open-${r.kind}-${r.booking_number}`} />
+    {r.kind === 'return' && <ReturnedButton booking={r.booking_number} number={r.booking_number} variant="ghost" refresh={[`${base}/handovers`]} testId={`due-returned-${r.booking_number}`} />}</>;
   const chips: Array<[typeof kind, string, number]> = [['all', 'All', n.all], ['pickup', 'Check-ins', n.pickup], ['return', 'Check-outs', n.return]];
   return (
     <div className="stack" data-testid="handovers-due">
@@ -46,24 +56,22 @@ export async function HandoversDue({ userId, aal, base, show, closeHref }: { use
       <CarBar rows={groups.flatMap(([, list]) => list)} />
       {tray && tray.total > 0 && <More summary={`Unsorted photos (${tray.total})`} testId="due-unsorted"><FieldTray tray={tray} bookings={[...new Map(rows.map((r) => [r.booking_number, { number: r.booking_number, label: `${r.booking_number}, ${r.vehicle}` }])).values()]} /></More>}
       {groups.length ? /* order: by day */ groups.map(([g, list]) => (
-        <Card key={g} title={`${g === 'Late' || g === 'Today' || g === 'Tomorrow' ? g : shortDate(g)} (${list.length})`} tone={g === 'Late' ? 'warn' : undefined} testId={`due-group-${g}`}>
+        <PhoneWork key={g} title={named(g)} count={list.length} testId={`due-group-${g}`} cars={carRefs(list)} carBar={false} rows={list.map((r) => ({ id: `${r.kind}-${r.booking_number}`, href: at(r), title: r.vehicle ?? r.booking_number,
+          sub: [r.renter, r.booking_number].filter(Boolean).join(' \u00b7 '), note: [r.late ? `${dayText(r.at)}, ${clockText(r.at)}` : clockText(r.at), r.plate].filter(Boolean).join(' \u00b7 '), pic: pics[r.booking_number] ?? null, act: acts(r), testId: `due-${r.kind}-${r.booking_number}`,
+          pills: [{ label: r.kind === 'pickup' ? 'Check-in' : 'Check-out' }, ...(r.late ? [{ label: `${r.kind === 'pickup' ? 'Late by' : 'Overdue by'} ${fmtDuration(r.minutes_late)}`, tone: 'red' as const }] : []), ...needWords(r).map((label) => ({ label, tone: 'warn' as const }))] }))}>
+        <Card title={`${named(g)} (${list.length})`} tone={g === 'Late' ? 'warn' : undefined} testId={`due-group-${g}`}>
           <ul className="due-list">{/* order: the next handover first */ <CarItems rows={list}>{(r) => {
-            const b = `${base}/bookings/${encodeURIComponent(r.booking_number)}`;
             const needs = needWords(r);
             return (
               <li key={`${r.kind}-${r.booking_number}`} className="due-row" data-testid={`due-${r.kind}-${r.booking_number}`}>
                 <span className="due-row__when"><b>{clockText(r.at)}</b><span className={`due-row__kind is-${r.kind}`}>{r.kind === 'pickup' ? 'Check-in' : 'Check-out'}</span></span>
                 <span className="due-row__what"><b>{r.vehicle}</b>{r.plate ? <span className="muted"> {r.plate}</span> : null}
-                  <span className="due-row__who"><Link prefetch={false} className="link" href={b}>{r.booking_number}</Link> {r.renter ?? ''}</span>
+                  <span className="due-row__who"><Link prefetch={false} className="link" href={at(r)}>{r.booking_number}</Link> {r.renter ?? ''}</span>
                   {(r.late || needs.length > 0) && <span className="due-row__needs" data-testid={`due-needs-${r.booking_number}`}>{[r.late ? `Late by ${fmtDuration(r.minutes_late)}${r.minutes_late >= 1440 ? ` (${dayText(r.at)})` : ''}` : '', ...needs].filter(Boolean).join(' · ')}</span>}</span>
-                <span className="due-row__do">
-                  <Act ops action="handover_open" payload={{ booking: r.booking_number, kind: r.kind }} label={r.kind === 'pickup' ? 'Check in' : 'Check out'} variant="primary"
-                    go={`${b}/handover/{job}`} testId={`due-open-${r.kind}-${r.booking_number}`} />
-                  {r.kind === 'return' && <ReturnedButton booking={r.booking_number} number={r.booking_number} variant="ghost" refresh={[`${base}/handovers`]} testId={`due-returned-${r.booking_number}`} />}
-                </span>
+                <span className="due-row__do">{acts(r)}</span>
               </li>);
           }}</CarItems>}</ul>
-        </Card>)) : <Card title="Nothing due" testId="due-empty"><p className="small muted">No check-in or check-out is late or due in the next 3 days{kind === 'all' ? '' : kind === 'pickup' ? ' (check-ins)' : ' (check-outs)'}.</p></Card>}
+        </Card></PhoneWork>)) : <Card title="Nothing due" testId="due-empty"><p className="small muted">No check-in or check-out is late or due in the next 3 days{kind === 'all' ? '' : kind === 'pickup' ? ' (check-ins)' : ' (check-outs)'}.</p></Card>}
     </div>
   );
 }

@@ -4,11 +4,11 @@ import type { PageBlock, PageDoc } from '@/features/mobile-api/contract';
 import { chooseText, writeKit } from '@/features/kit';
 import { vehicleInput, vehicleKit } from '@/features/kit/pages';
 import type { Trail } from '@/features/seo/meta';
-import { modelPage, yearPage, type MakePage, type ModelPage, type TrimPage, type YearPage } from '@/features/vehicles/data';
+import { makePage, modelPage, yearPage, type MakePage, type ModelPage, type TrimPage, type YearPage } from '@/features/vehicles/data';
 import { dimRows, statRows, type Spec } from '@/features/vehicles/content';
 import { costTable, INVENTORY, requestHref, similarLine, specRows, SPECS_NONE, yearCells, YEARS_HEAD, type Inventory, type SimilarModel } from '@/features/vehicles/parts';
 import { cityKm, cityLead, type City } from '@/features/vehicles/deep';
-import { EPA_NOTE, modelData, yearData } from '@/features/vehicles/views';
+import { EPA_NOTE, makeData, modelData, yearData } from '@/features/vehicles/views';
 import { kindOf, matrixData, matrixPage } from '@/features/vehicles/year-place';
 import { BUY, complaintTop, termRedirect, termTree, twinData, twinPage } from '@/features/vehicles/twin';
 import type { PageTree } from '@/features/vehicles/full-depth';
@@ -70,6 +70,7 @@ export async function vehiclePage(base: 'cars' | 't' | 'buy', seg: string[]): Pr
   }
   if (base === 'cars') {
     const [make, model, year, ...below] = seg;
+    if (seg.length === 1) { const p = await makePage(make!); return p ? make1(p) : null; }
     if (seg.length === 2) return model1(await modelPage(make!, model!));
     if (seg.length === 3) return year1(await yearPage(make!, model!, year!));
     if (seg.length >= 4 && seg.length <= 6) return matrix(await matrixPage({ base: '/cars', term: null }, make!, model!, year!, below));
@@ -92,6 +93,18 @@ async function termIndex(baseHref: string, label: string): Promise<Built> {
   const makes = ((await rpc('vehicle_makes', {})) as unknown as Array<{ slug: string; name: string }> | null) ?? [];
   return { title: label, h1: `${label}: every make, model and year`, lead: `${label} for every car: its own figures from the EPA and NHTSA, by place and colour.`, dark: true, blocks: [
     { t: 'links', title: 'Makes', chips: true, items: makes.map((m) => ({ label: m.name, to: `${baseHref}/${m.slug}` })) }, ...await services(null, baseHref)] };
+}
+
+/** /cars/<make> (views.tsx MakeView): a car's own page is the car screen, never this one. */
+async function make1(p: MakePage): Promise<Built> {
+  const d = await makeData({ p });
+  return doc(d, [
+    ...inventory(p.inventory, d.name, `Our ${d.name} cars`, ''),
+    ...(d.lineup ? [{ t: 'p', text: d.lineup } as PageBlock] : []),
+    ...(d.models.length ? [{ t: 'links', title: `${d.name} models`, items: d.models.map((m) => ({ label: m.name, to: m.path, note: `${m.made}. ${m.uses}` })) } as PageBlock, { t: 'p', text: EPA_NOTE, tone: 'small' } as PageBlock] : []),
+    ...kit(p, [], d.t), ...await reviews(),
+    { t: 'links', items: [{ label: `Buying ${withArticle(d.name)}? Specs, recalls and what to check`, to: `/buy${p.path.slice(5)}` }] },
+    ...await questions(d.faq, `Renting ${withArticle(d.name)} in ${d.t.city}`)]);
 }
 
 async function model1(p: ModelPage): Promise<Built> {

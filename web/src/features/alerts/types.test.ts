@@ -12,10 +12,10 @@ test('a filter from the address, all when unknown', () => {
 });
 
 test('minutes of the day as a clock, and the half hours of the pickers', () => {
-  assert.equal(clock(1260), '21:00');
-  assert.equal(clock(480), '08:00');
-  assert.equal(clock(0), '00:00');
-  assert.equal(clock(1439), '23:59');
+  assert.equal(clock(1260), '9:00 p.m.');
+  assert.equal(clock(480), '8:00 a.m.');
+  assert.equal(clock(0), '12:00 a.m.');
+  assert.equal(clock(1439), '11:59 p.m.');
   assert.equal(HALF_HOURS.length, 48);
   assert.equal(HALF_HOURS[47], 1410);
 });

@@ -8,6 +8,7 @@ import { Availability, CarPicker, InviteLinkMaker, RideshareStaffForm } from './
 import { AgreementActions, AgreementEditAll, AgreementWording, BlindSpotBoxesForm, DisputePack, MarkSignedFromScreenshot, MissingFields, SendSigningLink } from './agreements';
 import { CallExtras, CheckTools, EmailRenter, EvidenceUpload, NoteRemove, RenterEdit, RenterMerge, RenterMerges, StaffDocUpload } from './people';
 import { HandoverOneScreen, LateReturnDecide, SignNow } from './handover';
+import { BookingFiles } from './files';
 import { Checklist } from './checklist';
 
 // REQ-842 slice 2: the native counterparts of the website's client components in this area, by the website's id
@@ -48,6 +49,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/activity/NoteRemove.tsx#NoteRemove': NoteRemove,
   'features/activity/CallExtras.tsx#CallExtras': CallExtras,
   'features/deposit-review/CheckTools.tsx#CheckTools': CheckTools,
+  'features/booking-files/BookingFiles.tsx#BookingFiles': BookingFiles,
   'features/field/Checklist.tsx#Checklist': Checklist,
   'features/handover/SignNow.tsx#SignNow': SignNow,
   'features/kiosk/InPersonList.tsx#InPersonList': InPersonList

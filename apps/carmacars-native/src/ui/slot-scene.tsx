@@ -34,7 +34,7 @@ type Spot = AppScene['spots'][number];
 const carH = (c: Spot['cars'][number], width: number) => width * (c.height / c.width);
 
 /** One spot showing its cars in turn: each fades in, holds, and fades out as the next fades in (heroKeyframes). */
-function Turns({ spot, w, h, step, fade, still }: { spot: Spot; w: number; h: number; step: number; fade: number; still: boolean }) {
+export function Turns({ spot, w, h, step, fade, still }: { spot: Spot; w: number; h: number; step: number; fade: number; still: boolean }) {
   const n = spot.cars.length; const cw = (spot.width / 100) * w;
   const clock = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -64,7 +64,7 @@ function Turns({ spot, w, h, step, fade, still }: { spot: Spot; w: number; h: nu
 
 /** Every car in one line on the spot's ground line, each a spot's length, driving slowly nose first without end (the
  *  site's .slot-cars__parade: the line twice over, moving one line's length per loop). */
-function Parade({ spot, w, h, dir, step, still }: { spot: Spot; w: number; h: number; dir: -1 | 1; step: number; still: boolean }) {
+export function Parade({ spot, w, h, dir, step, still }: { spot: Spot; w: number; h: number; dir: -1 | 1; step: number; still: boolean }) {
   const n = spot.cars.length; const cw = (spot.width / 100) * w; const line = n * cw;
   const x = useRef(new Animated.Value(0)).current;
   useEffect(() => {
