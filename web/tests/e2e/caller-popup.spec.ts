@@ -46,6 +46,7 @@ async function signIn(page: Page, email: string, expectPath: string) {
   await page.locator('input[type="password"]').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((u) => u.pathname.startsWith(expectPath), { timeout: 20_000 });
+  await page.waitForLoadState('networkidle'); // in Safari's engine the sign-in can still be loading the portal; the next goto then failed
 }
 async function ctx(browser: Browser) {
   const c = await browser.newContext({ viewport: isPhone() ? { width: 375, height: 812 } : { width: 1440, height: 900 }, hasTouch: isPhone(), baseURL: test.info().project.use.baseURL });
