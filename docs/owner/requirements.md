@@ -15742,6 +15742,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')
 - Live check: sql select not exists (select 1 from listing_jobs where kind = 'plate_auto' and status in ('queued', 'running') and next_attempt_at < now() - interval '1 hour')
 - Live check: sql select exists (select 1 from vehicle_photos where created_at > '2026-12-25 16:30+00' and original_path like 'partners/%')
+- Live check: sql select pg_get_functiondef('app.worker_claim_listing_jobs_pre5370(text, integer, timestamptz)'::regprocedure) like '%when ''photo_r45'' then 4%'
+- Live check: sql select exists (select 1 from listing_jobs where kind = 'plate_auto' and locked_at > '2026-12-25 19:51+00')
+- Live check: sql select exists (select 1 from listing_jobs where kind = 'plate_auto' and status = 'queued' and next_attempt_at > now())
+- Live check: sql select exists (select 1 from listing_jobs where kind = 'plate_auto' and status = 'queued' and error is not null)
+- Live check: sql select exists (select 1 from listing_jobs where kind = 'plate_auto' and error like '%could not be read%')
+- Live check: sql select exists (select 1 from listing_jobs where kind = 'plate_auto' and error like '%lock time%')
+- Live check: sql select exists (select 1 from listing_jobs where kind = 'plate_auto' and status = 'failed')
+- Live check: sql select exists (select 1 from listing_jobs where kind = 'plate_auto' and status = 'succeeded' and finished_at > '2026-12-25 19:51+00')
+- Live check: sql select exists (select 1 from listing_jobs where kind = 'plate_auto' and status = 'running')
+- Live check: sql select exists (select 1 from app.listing_worker_seen where claimed_at > now() - interval '10 minutes')
+- Live check: sql select exists (select 1 from app.listing_worker_seen where jobs = 4 and r45_jobs = 4)
+- Live check: sql select (select count(*) from listing_jobs where kind not in ('plate_auto','photo_r45') and status = 'queued' and next_attempt_at <= now()) > 8
+- Live check: sql select exists (select 1 from listing_jobs where kind = 'plate_auto' and status = 'queued' and attempts < max_attempts)
+- Live check: sql select exists (select 1 from listing_jobs where kind = 'plate_auto' and status in ('queued','running') and next_attempt_at < now() - interval '1 hour' and status = 'running')
+- Live check: sql select exists (select 1 from vehicle_photos where plate_auto ->> 'at' > '2026-12-25T19:51')
 
 ### REQ-1370 Every photo upload takes many at once and sends in the background (Dec 25 2026)
 - Status: in progress
