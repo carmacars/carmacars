@@ -37,3 +37,12 @@ admin: signed in
 08:33:11 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
 08:33:25 admin 11/12 /s?path=%2Fadmin%2Fhandovers
 08:33:36 admin 12/12 /s?path=%2Fadmin%2Frequests
+cs: signed in
+08:34:16 cs 1/12 /more
+08:34:54 cs 2/12 /s?path=%2Fstaff
+08:35:34 cs 3/12 /s?path=%2Fstaff%2Fmessages
+08:36:02 cs 4/12 /s?path=%2Fstaff%2Fbookings
+  FAIL cs /s?path=%2Fstaff%2Fbookings: a pull at the top refreshes
+08:36:24 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
+08:36:59 cs 6/12 /s?path=%2Fstaff%2Frequests
+08:37:14 cs 7/12 /s?path=%2Fstaff%2Fcalendar
