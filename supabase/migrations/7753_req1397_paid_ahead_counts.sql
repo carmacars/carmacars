@@ -1,6 +1,6 @@
 -- REQ-1397 (Dec 25): a pay link made before the longer rental was saved is "later" money (nothing was open on the booking yet), so the
 -- booking still showed the added days as owed after they were paid. When a staff edit leaves exactly that amount open, the payment
--- pays the booking itself. Only an exact match, only before the return, only a payment of the last 7 days that paid no charge and has no refund.
+-- pays the booking itself (the next edit repairs a booking already in this state; the migration changes none). Only an exact match, only before the return, only a payment of the last 7 days that paid no charge and has no refund.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -36,14 +36,4 @@ grant execute on function app.paid_ahead_counts(uuid) to service_role;
 
 select pg_temp.patch_fn('app.booking_staff_edit_pre1066(uuid, jsonb)'::regprocedure,
   E'  perform set_config(''app.partly_paid_edit'', '''', true);\n  select * into b from bookings where id = b.id;\n',
-  E'  perform set_config(''app.partly_paid_edit'', '''', true);\n  if (select x.total_due_at_booking_cents from bookings x where x.id = b.id) > b0.total_due_at_booking_cents then perform app.paid_ahead_counts(b.id); end if;\n  select * into b from bookings where id = b.id;\n');
-
--- a rental already in this state (nobody is written to: the payment only moves to the booking's own part)
-do $$
-declare r record;
-begin
-  for r in select distinct q.booking_id as id from payment_requests q join bookings b on b.id = q.booking_id
-            where q.kind = 'charge' and q.covers = 'later' and q.status = 'paid' and b.status::text in ('confirmed', 'on_rent') loop
-    if app.paid_ahead_counts(r.id) is not null then perform app.commission_sync(r.id); end if;
-  end loop;
-end $$;
+  E'  perform set_config(''app.partly_paid_edit'', '''', true);\n  perform app.paid_ahead_counts(b.id);\n  select * into b from bookings where id = b.id;\n');

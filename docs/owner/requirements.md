@@ -15681,7 +15681,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 24 2026 21:20 UTC (Abbas; found Dec 25 when a renter paid for a week more and the booking then showed the same amount as owed)
 - Owner: "I just need everything built completely with no fuck-ups whatsoever."
-- Rule: when a staff edit of a confirmed or running rental raises the price and leaves exactly the amount of a later link paid in the last 7 days open, that payment pays the booking, before the renter is told anything. Another amount, a payment that paid a charge, or one with a refund is never moved.
+- Rule: when a staff edit of a confirmed or running rental leaves exactly the amount of a later link paid in the last 7 days open, that payment pays the booking, before the renter is told anything. Another amount, a payment that paid a charge, or one with a refund is never moved.
 - Proof: supabase/migrations/7753_req1397_paid_ahead_counts.sql
 - Test: supabase/tests/99_r35h_extension_all_in.sql (7753 block)
 - Done when: on the live site no running rental shows an open balance equal to a link its renter has paid.
