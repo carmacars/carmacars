@@ -32,10 +32,13 @@ export type DiffRecord = { target?: DiffNode; removedNodes: ArrayLike<DiffNode>;
 export function textShape(s: string): string {
   return s.replace(/\p{Lu}[\p{L}\p{M}]*/gu, 'A').replace(/(?!A)\p{L}[\p{L}\p{M}]*/gu, 'a').replace(/\p{N}/gu, '9').replace(/[^\x20-\x7e]/gu, (c) => `\\u${c.codePointAt(0)!.toString(16)}`).slice(0, 60);
 }
+/** A test id or an id can hold what its row is about (an email, a plate, a name): only the part we wrote is kept. */
+const markShape = (m: string): string => (m.includes('@') ? `${m.slice(0, m.indexOf('-') + 1)}@` : m)
+  .replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, 'uuid').replace(/[^a-z-][^-]*(?=-|$)/g, (w) => textShape(w).replace(/9+/g, '9')).slice(0, 40);
 const nodeLabel = (n: DiffNode): string => {
   if (n.nodeType !== 1) return n.nodeType === 3 ? 'text' : 'comment';
   const mark = n.getAttribute?.('data-testid') || n.id || (typeof n.className === 'string' ? n.className.trim().split(/\s+/)[0] : '');
-  return `${n.nodeName.toLowerCase()}${mark ? `[${mark.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, 'uuid').replace(/\d+/g, '9').slice(0, 40)}]` : ''}`;
+  return `${n.nodeName.toLowerCase()}${mark ? `[${markShape(mark)}]` : ''}`;
 };
 const drawn = (n: DiffNode): DiffNode[] => Array.from(n.childNodes).filter((c) => c.nodeType === 1 || (c.nodeType === 3 && !!c.nodeValue));
 function firstDifference(a: DiffNode, b: DiffNode, path: string[]): string | null {

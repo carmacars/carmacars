@@ -227,6 +227,15 @@ select test.gf_state() as gf_after \gset
 rollback;
 select test.eq('REQ-1303 new texts, lessons, questions and a higher pass mark: still finished', :'gf_after', 'true/true/false');
 delete from academy_practice_runs where code like 'test_gf_%';
+-- a new path's first sections: a person who had no section before has finished nothing, so nothing is skipped for them
+begin;
+create temp table gf_old as select * from academy_path_sections where path_code = 'field';
+delete from academy_grandfathered where user_id = test.id('gf_part');
+delete from academy_path_sections where path_code = 'field';
+insert into academy_path_sections select * from gf_old;
+select (select count(*) from academy_grandfathered where user_id = test.id('gf_part')) as gf_skipped \gset
+rollback;
+select test.eq('REQ-1303 a path filled at once: a person who never passed is not finished', :gf_skipped, 0);
 delete from academy_sections where slug like 'test-gf-_';
 -- Sales opens on the basics: a new basic section does not close it again
 select test.mk_user('gf_sales', 'va', 'sales');

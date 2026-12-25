@@ -25,7 +25,10 @@ export async function GET(req: Request) {
     }
     const fns = roles?.va_functions ?? (roles?.va ? [roles.va] : []);
     if (!fns.some((f) => f === 'cs' || f === 'sales')) return NextResponse.json({ error: 'Admins, customer service and Sales only' }, { status: 403, headers: H });
-    return NextResponse.json(light ? await liveNow(user.id, false, await sessionAal()) : await staffLiveMap(user.id, contact, await sessionAal(), since), { headers: H });
+    // a kept answer is given without asking the database, so its second-factor rule is held here too
+    const aal = await sessionAal();
+    if (roles?.two_step_required && aal !== 'aal2') return NextResponse.json({ error: 'Finish two-step sign-in first' }, { status: 403, headers: H });
+    return NextResponse.json(light ? await liveNow(user.id, false, aal) : await staffLiveMap(user.id, contact, aal, since), { headers: H });
   } catch (e) {
     const msg = e instanceof Error ? e.message : '';
     if (/only|two-step|second|Admin/i.test(msg)) return NextResponse.json({ error: msg.slice(0, 200) }, { status: 403, headers: H });
