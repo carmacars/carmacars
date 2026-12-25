@@ -18,6 +18,9 @@ export function hydrationHints(doc: HintDoc): string {
     + ` font=${doc.querySelectorAll('font').length} tel=${doc.querySelectorAll('a[href^="tel:"]').length}`;
 }
 
+/** REQ-542: what did not match, from the error's own link (its query is not kept with the message): text or HTML (an element). */
+export const hydrationKind = (m: string): string => `kind=${/args(?:\[\]|%5B%5D)=(text|HTML)/.exec(m)?.[1] ?? 'unknown'}`;
+
 /** REQ-1059 (Dec 22): an error from another window (an iframe, or a script an extension or autofill puts in the page) is not
  *  `instanceof Error` here, though it has a name, a message and a stack. Read as the error it is, its stack says whose it is
  *  (foreignError) and its report names it, not "Unknown error". null: not an error. */

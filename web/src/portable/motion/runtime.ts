@@ -11,6 +11,7 @@
 //     "Copied", inline validation ticks, rolling prices, collapsing rows, skeleton fades, sheets dragged closed, haptics.
 // Nothing on screen at first paint is hidden or moved (no layout shift); everything stops under reduced motion.
 import { isSuccessText } from './feedback.ts';
+import { hydrated } from './hydrated.ts';
 import { startFeedback, type FeedbackHooks } from './interact.ts';
 export { moResult, nudge } from './interact.ts';
 
@@ -45,11 +46,8 @@ export const MOTION_PAUSE_SCRIPT = `try{if(localStorage.getItem('${PAUSE_KEY}')=
 // ---------------------------------------------------------------- hydration
 // r48: a part streamed in after the shell (a loading.tsx boundary) sits in the page before React hydrates it, and the
 // observer below sees it at once: a node added to it then (the tab pill, the burst) or a number counted up made React's
-// hydration fail (React #418 on most portal pages, CI 44884254738). React marks each element it owns with a fiber key, so
-// nothing is added or rewritten in an element without one; it is tried again a moment later.
-export function hydrated(el: Element): boolean {
-  return Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
-}
+// hydration fail (React #418 on most portal pages, CI 44884254738). Nothing is added or
+// rewritten in an element React has not finished hydrating (hydrated.ts); it is tried again a moment later.
 let later: (el: Element) => void = () => undefined;
 
 // ---------------------------------------------------------------- tabs

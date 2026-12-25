@@ -2,6 +2,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { motionOK } from '@/lib/motion';
+import { hydrated as owned } from '@/portable/motion/hydrated';
 import { cardPhotos } from '@/lib/card-photos';
 import { CAR_OUTLINE_SVG, PHOTO_SELECTOR, SAMPLE_FALLBACK, fallbackStep, imageBroken } from '@/lib/car-placeholder';
 
@@ -23,8 +24,6 @@ const WAIT_MS = 220; // the longest a View Transition holds the old page while t
 
 type DocVT = Document & { startViewTransition?: (cb: () => Promise<void>) => { finished: Promise<void>; ready: Promise<void> } };
 
-// React marks every element it owns (hydrated or rendered) with a fiber key (as src/portable/motion/runtime.ts hydrated())
-const owned = (el: Element) => Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
 // REQ-1059 (4z): an element React does not own yet is waiting for its hydration only when it sits in a streamed part: the
 // outermost such element under one React owns follows a Suspense marker (comment $, $? or $!) or is still in the hidden
 // holder of a streamed part (div hidden id S:n). One a script put in (a widget, a test) is not React's and is changed at once.

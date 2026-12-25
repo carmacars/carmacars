@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { reportClientError } from './report';
 
-import { HYDRATION, NOISE, asError, foreignError, hydrationHints } from './noise';
+import { HYDRATION, NOISE, asError, foreignError, hydrationHints, hydrationKind } from './noise';
 import { noticeIfStale } from './recover';
 import { keepInputs, restoreInputs } from './keep-input';
 import { toast } from '@/lib/toast';
@@ -16,7 +16,7 @@ export function ClientErrorListener() {
     const onError = (ev: ErrorEvent) => { const err = asError(ev.error); const m = err ? err.message : ev.message; if (!m || NOISE.test(m)) return;
       if (foreignError(o, ev.filename, err?.stack)) return; if (noticeIfStale(ev.error ?? m)) return;
       // REQ-1059: a hydration error carries what changed the page before React (noise.ts hydrationHints)
-      if (HYDRATION.test(m)) { const e = new Error(m); e.stack = `${hydrationHints(document)}\n${err?.stack ?? ''}`; reportClientError(e); return; }
+      if (HYDRATION.test(m)) { const e = new Error(m); e.stack = `${hydrationHints(document)} ${hydrationKind(m)}\n${err?.stack ?? ''}`; reportClientError(e); return; }
       reportClientError(ev.error ?? m); };
     const onRejection = (ev: PromiseRejectionEvent) => { const r = ev.reason; const err = asError(r); const m = err ? err.message : String(r ?? ''); if (!m || NOISE.test(m)) return;
       if (err && foreignError(o, null, err.stack)) return; if (noticeIfStale(r)) return; reportClientError(r); };
