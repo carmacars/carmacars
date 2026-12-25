@@ -376,6 +376,8 @@ begin
   exception when sqlstate 'RB999' then null; end;
   return coalesce(v ->> 'error', 'accepted');
 end $$;
+-- these checks start from the strict setting; the default (any day) has its own lines below
+update program_settings set api_payout_window = 'call';
 create temp table apo_s as select test.apo_state() s;
 
 -- the permission: off for every key, on only by an Admin with two-step sign-in, never for an agent
@@ -506,7 +508,7 @@ select test.eq('7581: staff pay goes to the account as entered; the preview says
 -- the two settings: two-step sign-in, a ceiling, never the connector; any day lifts the call window only
 create function test.apo_set(p_aal text, p jsonb) returns text language sql as $$ select format($s$select public.door(%L, %L, 'admin_save', 'program_settings', jsonb_build_object('key', null, 'values', %L::jsonb)) ->> %L$s$, test.id('apo_a1'), p_aal, p, (select min(k) from jsonb_object_keys(p) k)) $$;
 select test.ok('7581: ' || v.p || ' without two-step sign-in', test.apo_try('', test.apo_set(v.aal, v.p::jsonb)) like 'Sign in with two-step sign-in first%')
-  from (values ('aal1', '{"api_payout_daily_cap_cents": 60000}'), ('', '{"api_payout_daily_cap_cents": 60000}'), ('aal1', '{"api_payout_window": "call"}')) v(aal, p);
+  from (values ('aal1', '{"api_payout_daily_cap_cents": 60000}'), ('', '{"api_payout_daily_cap_cents": 60000}'), ('aal1', '{"api_payout_window": "any_day"}')) v(aal, p);
 select test.eq('7581: another setting needs none', test.apo_try('', test.apo_set('aal1', '{"api_calls_per_minute": 599}')), '599');
 select test.eq('7581: a dated row of a later day is asked too', test.apo_try('', format($$select public.door(%L, 'aal1', 'admin_save', 'program_settings', jsonb_build_object('key', null, 'effective_from', app.today() + 3, 'values', '{"api_payout_window": "any_day"}'::jsonb))::text$$, test.id('apo_a1'))) like 'Sign in with two-step%', true);
 select test.ok('7581: more than $50,000 a day', test.apo_try('', test.apo_set('aal2', '{"api_payout_daily_cap_cents": 5000001}')) like '%api_payout_daily_cap_cents_check%');
@@ -596,5 +598,5 @@ update payouts set status = 'cancelled' where id in (test.id('apo_i0'), test.id(
 update payout_sources set released_at = now() where released_at is null and payout_id in (test.id('apo_i3'), test.id('apo_i4'), test.id('apo_i5'));
 update owner_statements set status = 'void' where id in (test.id('apo_st3'), test.id('apo_st4'));
 update field_pay_runs set status = 'void', void_reason = 'apo' where id in (test.id('apo_run5'), test.id('apo_run6'));
-update program_settings p set api_payout_daily_cap_cents = w.cap, api_calls_per_minute = w.calls from apo_was w;
+update program_settings p set api_payout_daily_cap_cents = w.cap, api_calls_per_minute = w.calls, api_payout_window = 'any_day' from apo_was w;
 set session_replication_role = default;

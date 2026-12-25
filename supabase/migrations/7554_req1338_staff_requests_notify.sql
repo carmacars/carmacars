@@ -170,6 +170,9 @@ select pg_temp.patch_fn('public.server_staff_card_result(uuid, jsonb)', $o$  if 
   end if;
   if p ? 'error' and$n$);
 
+-- an account deletion asked by a staff member or a car owner opened the home page: the To do it made is where it is done (a renter's opens the renter)
+select pg_temp.patch_fn('app.sa_account_deletion()', $o$jsonb_build_object('path_admin', '/admin')$o$,
+  $n$jsonb_build_object('path_admin', coalesce((select '/admin/renters/' || r.id from renters r where r.user_id = new.user_id limit 1), '/admin/tasks?queue=admin'))$n$);
 -- a name change opens where Approve and Decline are, on the first screen, not the Admin's front page
 select pg_temp.patch_fn('app.name_change_alert()', $o$jsonb_build_object('path_admin', '/admin',$o$, $n$jsonb_build_object('path_admin', (select coalesce(
         (select '/admin/settings/staff' from staff_profiles s where s.user_id = n.user_id), (select '/admin/owners/' || o.id from owners o where o.user_id = n.user_id limit 1),

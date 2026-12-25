@@ -14408,7 +14408,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: a missed caller got only the phone line's fixed "Sorry we missed your call" text, also after a voicemail that said what they needed. A renter with a pickup that day who had paid and was stuck got the same text.
 - Rule: every missed call on the main line is read a few minutes later (at the next five-minute run when a pickup or a return is that day), or as soon as its voicemail has words. Plain code picks the answer from the caller's booking and the words of the voicemail; then the FAQ and the live chat's assistant; else a person. A reply states only what our records say, never the caller's word on a payment, a price or a date, and says it is the CarmaCars assistant. Nothing goes out when a person already called or texted them back, twice for the same message, or when the phone line's own text already says all we could. While texts are paused the reply goes by email.
 - Rule: nothing automatic goes to an insurance company, an owner, staff, a machine or a number that opted out. A caller who says they are an insurer or an adjuster goes to a person, and so does every voicemail of somebody who may get no text.
-- Proof: supabase/migrations/7573_req1357_missed_call_replies.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts
+- Rule: a caller who asks for a call (not about a job) is promised one and stays on a person's list, whatever the assistant answered; dates they gave are not asked again; who asks not to be called is not promised a call. A call picked up while nobody on our side spoke is a missed call (CC-10993, twice on Dec 24). What the caller said on it is read as a voicemail is. An answer from the FAQ or the assistant never takes a person off a caller who needs one now.
+- Proof: supabase/migrations/7573_req1357_missed_call_replies.sql; supabase/migrations/7574_req1357_silent_calls.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts
 - Done when: a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.
 - Live check: sql select exists (select 1 from missed_call_replies where status in ('sent', 'person'))
@@ -14417,7 +14418,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 24 2026 20:47 UTC (Abbas), REQ-1357's "then prompted to a human if needed"
 - Owner: "It should be done with code first and then AI and then prompted to a human if needed."
-- Rule: the Admins and customer service on duty get an urgent alert when a missed caller has a pickup or a return that day, an accident or a breakdown, a payment they say is stuck, when they called three times in two hours, or when our reply could not reach them. The call-back task carries the voicemail's words and what we answered.
+- Rule: the Admins and customer service on duty get an urgent alert when a missed caller has a pickup or a return that day, an accident or a breakdown, a payment they say is stuck, a voicemail that says it is urgent, when they called three times in two hours, or when our reply could not reach them. The call-back task carries the voicemail's words and what we answered.
 - Proof: supabase/migrations/7573_req1357_missed_call_replies.sql
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql
 - Done when: a missed call from a renter with a pickup that day alerts a person at the next five-minute run.
@@ -14499,6 +14500,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a card page opened at any time has one payment that can be paid, and never a second one once it is paid. A card window that stays empty says so. When a client cannot pay on an invoice link, the Admins and Finance get an urgent alert and a To do that closes when it is paid.
 - Proof: built and tested on Dec 24, waiting for its release and a live check: web/src/integrations/payments/airwallex.ts; web/src/lib/card-js.ts; web/src/features/money/CardPayForm.tsx; supabase/migrations/7458_req1309_invoice_pay_trouble.sql
 - Test: web/src/integrations/payments/airwallex.test.ts (REQ-1309); supabase/tests/99_r49fin_finance.sql (7458); web/tests/e2e/finance-invoices-record.spec.ts (A chauffeur client pays the invoice link by card)
+- Added Dec 25 (a renter's checkout, Dec 24 9:34 pm Toronto): the pay page opened a second time could get a payment without the secret its form needs (Airwallex gives it when a payment is made or read by its id, never in its list), so the card form never opened. The payment is now read by its id, and renewed when it still has none. Test: airwallex.test.ts, whose fake list now leaves the secret out as Airwallex does.
 - Done when: on the live site an invoice link opened again after an hour shows a card form that takes a payment, and a card payment on an invoice link has been recorded.
 - Live check: sql select to_regprocedure('public.server_invoice_pay_trouble(uuid, text)') is not null
 
@@ -14561,14 +14563,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each role in each business has an agent that takes a real item, and each business has a live site and a working app build.
 
 ### REQ-1335 A changed charge on a booking updates the offer (Dec 24 2026)
-- Status: in progress
-- Reason: built Dec 24, waits for its release and the live check
+- Status: done
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: the offer and the booking never show different amounts.
-- Proof: supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx
+- Proof: supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx; checked live Dec 25 (train4z89): the connector's change_booking_fees preview on a paid booking showed the new total, the credit and that the renter is told
 - Test: supabase/tests/99_req570_offer_edit_fees.sql (sections 7 and 8)
 - Done when: changing a charge makes a new offer version, tells the renter and shows the balance or credit.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_price_told')
+- Live check: sql select exists (select 1 from notification_catalogue where code = 'renter_price_changed' and in_catalogue and position('new_total' in template_html) > 0)
 
 ### REQ-1336 Every list shows newest first and remembers the chosen sort (Dec 24 2026)
 - Status: in progress
@@ -14649,14 +14652,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.
 
 ### REQ-1344 Tell a renter whether their card covers them and for how much (Dec 24 2026)
-- Status: in progress
-- Reason: built Dec 24, waits for its release and the live check
+- Status: done
 - Asked: Dec 4 2026 20:27 UTC (Abbas)
 - Owner: "When somebody submits their card and says they have a protection plan, you could just cross-check it to see if they actually have it or not, and tell them if they have it or not, and tell them how much they're covered for."
 - Rule: the card check answers with the covered amount.
-- Proof: supabase/migrations/7527_req1344_card_cover_amount.sql; web/src/features/coverage/cards.ts (coverAmountLines); web/src/features/booking/RequestWizard.tsx; apps/carmacars-native/src/ui/book/Wizard.tsx; the booking page already did (REQ-761)
+- Proof: supabase/migrations/7527_req1344_card_cover_amount.sql; web/src/features/coverage/cards.ts (coverAmountLines); web/src/features/booking/RequestWizard.tsx; apps/carmacars-native/src/ui/book/Wizard.tsx; the booking page already did (REQ-761); live in train4z89, live check Dec 25
 - Test: web/src/features/coverage/cards.test.ts
 - Done when: after a card is submitted the renter sees whether it includes rental cover and the amount.
+- Live check: sql select exists (select 1 from card_rental_coverage c, lateral (select v.id from vehicles v limit 1) v, lateral public.server_coverage_choice_check(jsonb_build_object('card', c.id, 'vehicle_id', v.id, 'option', 2, 'pickup_at', now() + interval '3 days', 'return_at', now() + interval '6 days')) r where c.max_msrp_cents is not null and r ->> 'has_cover' = c.cdw_included and (r ->> 'max_msrp_cents')::bigint = c.max_msrp_cents)
 
 ### REQ-1345 Upload many car registrations at once (Dec 24 2026)
 - Status: in progress
@@ -14669,24 +14672,25 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Admin drops many registration files and each is matched to its car, with the unmatched ones listed.
 
 ### REQ-1346 Renters can pay what they owe, including separate invoices (Dec 24 2026)
-- Status: in progress
-- Reason: built Dec 24, waits for its release and the live check
+- Status: done
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: anything owed has a way to pay it.
-- Proof: supabase/migrations/7526_req1346_pay_the_balance_and_invoices.sql; web/src/features/portal/owed.ts; web/src/features/portal/OwedList.tsx; web/src/server/actions/balance.ts; web/src/features/booking-page/BookingPage.tsx (Charge with an invoice); web/src/features/api-access/tools.ts (create_invoice); apps/carmacars-native/src/ui/renter/parts.tsx (OwedList)
+- Proof: supabase/migrations/7526_req1346_pay_the_balance_and_invoices.sql; web/src/features/portal/owed.ts; web/src/features/portal/OwedList.tsx; web/src/server/actions/balance.ts; web/src/features/booking-page/BookingPage.tsx (Charge with an invoice); web/src/features/api-access/tools.ts (create_invoice); apps/carmacars-native/src/ui/renter/parts.tsx (OwedList); live in train4z89, live check Dec 25: every past rental with charges still open is on its renter's own list to pay
 - Test: supabase/tests/99_req467_portal_balance.sql (REQ-1346); web/src/features/portal/trip-model.test.ts
 - Done when: a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.
+- Live check: sql select not exists (select 1 from bookings b join renters r on r.id = b.renter_id where b.status in ('returned', 'closed') and b.return_at > now() - interval '90 days' and r.user_id is not null and app.booking_later_payable(b.id) > 0 and not (public.renter_owed(r.user_id) -> 'trips') @> jsonb_build_array(jsonb_build_object('booking_number', b.booking_number)))
+- Live check: sql select to_regprocedure('public.renter_later_payreq(uuid, uuid, text)') is not null and to_regprocedure('app.invoice_quick(uuid, jsonb)') is not null and app.api_action('create_invoice') ->> 'name' = 'invoice_quick'
 
 ### REQ-1347 The message typed on an offer reaches the offer email (Dec 24 2026)
-- Status: in progress
-- Reason: built Dec 24, waits for its release and the live check
+- Status: done
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc notes (card payment work). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: what staff type is what the renter reads.
-- Proof: supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql (has_note); emails/src/emails/renter_offer_ready.mjs
+- Proof: supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql (has_note); emails/src/emails/renter_offer_ready.mjs; live in train4z89, live check Dec 25
 - Test: supabase/tests/99_req570_offer_edit_fees.sql (section 6)
 - Done when: an offer sent with a message shows that message in the email.
+- Live check: sql select exists (select 1 from notification_catalogue where code = 'renter_offer_ready' and position('has_note' in template_html) > 0 and position('has_note' in template_text) > 0) and position('has_note' in pg_get_functiondef('app.ntf_payload_base(text, app_events, jsonb)'::regprocedure)) > 0
 
 ### REQ-1348 Cancel or unassign a field job from the Admin connector (Dec 24 2026)
 - Status: in progress
@@ -14881,7 +14885,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Approve them"
 - Found: approve_owner_car asks for the application's id and no lookup returned it, so the approval could not be done from the connector.
 - Rule: get_owner lists each application still to decide with its id, status, whether it waits for the owner's signature, and its cars.
-- Proof: supabase/migrations/7660_req1376_owner_applications_lookup.sql (app.api_owner_row)
+- Proof: supabase/migrations/7664_req1376_owner_applications_lookup.sql (app.api_owner_row)
 - Test: supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)
 - Done when: on the live site get_owner for an owner with a waiting application returns that application's id.
 - Live check: sql select pg_get_functiondef('app.api_owner_row(uuid)'::regprocedure) like '%waiting_on_owner%'

@@ -536,7 +536,7 @@ create function test.rq6miss(p_id text, p_from text, p_vm text) returns void lan
 end $$;
 create function test.rq6mid(p_id text) returns uuid language sql stable as $$ select id from phone_activity where quo_id = p_id $$;
 select test.rq6miss('ACrq6m1', '+19055550181', 'Hi, I am here for the pickup');
-select test.rq6miss('ACrq6m2', '+19055550182', null);
+select test.rq6miss('ACrq6m2', '+16475558182', null);
 select test.rq6miss('ACrq6m3', (select app.phone_e164(claims_phone) from insurers where name like 'Primmum%'), 'Please call me about the claim');
 create temp table rq6_due as select e from jsonb_array_elements(public.server_missed_call_due(50)) e;
 select test.eq('REQ-1357: a voicemail is due at once, with its words; a call without one waits; an insurer''s is only for a person',
@@ -558,9 +558,9 @@ update missed_call_replies set due_at = now() where activity_id = test.rq6mid('A
 select test.ok('REQ-1358: the phone job runs when a missed call is due', (app.server_jobs_due() ->> 'phone')::boolean);
 select public.server_missed_call_due(50);
 select public.server_missed_call_done(jsonb_build_object('id', test.rq6mid('ACrq6m2'), 'claim', test.rq6claim('ACrq6m2'), 'answer', 'How can we help?', 'how', 'code', 'topic', 'none'));
-select public.server_phone_sent(jsonb_build_object('id', o.id, 'ok', false, 'error', 'try later')) from phone_outbox o where to_number = '+19055550182';
+select public.server_phone_sent(jsonb_build_object('id', o.id, 'ok', false, 'error', 'try later')) from phone_outbox o where to_number = '+16475558182';
 select test.eq('REQ-1358: a text that is tried again is nobody''s yet', (select o.status || '/' || m.status from missed_call_replies m join phone_outbox o on o.id = m.outbox_id where m.activity_id = test.rq6mid('ACrq6m2')), 'queued/sent');
-select public.server_phone_sent(jsonb_build_object('id', o.id, 'ok', false, 'permanent', true, 'error', 'refused')) from phone_outbox o where to_number = '+19055550182';
+select public.server_phone_sent(jsonb_build_object('id', o.id, 'ok', false, 'permanent', true, 'error', 'refused')) from phone_outbox o where to_number = '+16475558182';
 select test.eq('REQ-1358: a reply that could not reach them becomes a person''s', (select status || '/' || coalesce(answer, 'none') from missed_call_replies where activity_id = test.rq6mid('ACrq6m2')), 'person/none');
 -- taken by Quo, not delivered by the phone company: a person's again
 select test.rq6miss('ACrq6m6', '+16475558186', 'Do you have a van');
@@ -580,6 +580,33 @@ select public.server_missed_call_due(50);
 select test.eq('REQ-1357: nothing goes out when a person called them back', (select status || ': ' || reason from missed_call_replies where activity_id = test.rq6mid('ACrq6m4')), 'skipped: a person answered them already');
 insert into phone_activity (thread_id, kind, direction, started_at) select id, 'call', 'out', now() from phone_threads where number = '+19055550181';
 select test.eq('REQ-1357: a reply still waiting is dropped once a person called back', (select app.text_drop_reason(o) from phone_outbox o join missed_call_replies m on m.outbox_id = o.id where m.activity_id = test.rq6mid('ACrq6m1')), 'not sent: a person answered them already');
+-- 7574: picked up, and nobody on our side spoke: a missed call, never one a person answered
+create function test.rq6silent(p_id text, p_from text, p_secs integer, p_transcript jsonb) returns text language plpgsql as $$ begin
+  insert into phone_threads (number, match_kind) values (p_from, 'unknown') on conflict (number) do nothing;
+  insert into phone_activity (thread_id, kind, direction, quo_id, started_at, answered_at, duration_seconds)
+  select id, 'call', 'in', p_id, now() - interval '3 minutes', now() - interval '3 minutes', p_secs from phone_threads where number = p_from;
+  update phone_activity set transcript = p_transcript where quo_id = p_id;
+  return coalesce((select status from missed_call_replies where activity_id = test.rq6mid(p_id)), 'none');
+end $$;
+select test.eq('REQ-1357: a short call where only the caller spoke waits for a reply; not one we talked in, a long one, one whose speaker is unknown or one with no transcript yet',
+  concat_ws('/', test.rq6silent('ACrq6s1', '+16475558191', 5, '[{"who":"them","text":"Hello?"},{"who":"them","text":"Hello?"}]'),
+    test.rq6silent('ACrq6s2', '+16475558192', 5, '[{"who":"them","text":"Hello?"},{"who":"us","text":"Hi, CarmaCars"}]'),
+    test.rq6silent('ACrq6s3', '+16475558193', 90, '[{"who":"them","text":"Hello?"}]'),
+    test.rq6silent('ACrq6s4', '+16475558194', 5, '[{"who":"call","text":"Hello?"}]'),
+    test.rq6silent('ACrq6s5', '+16475558195', 5, null)), 'waiting/none/none/none/none');
+-- the missed call before it is still answered: a silent pick-up is nobody; three tries reach a person
+select test.rq6miss('ACrq6s6', '+16475558191', null);
+select test.rq6silent('ACrq6s7', '+16475558191', 4, '[{"who":"them","text":"Hello?"}]');
+update missed_call_replies set due_at = now() where activity_id in (test.rq6mid('ACrq6s1'), test.rq6mid('ACrq6s6'), test.rq6mid('ACrq6s7'));
+create temp table rq6_s as select e from jsonb_array_elements(public.server_missed_call_due(50)) e;
+select test.eq('REQ-1358: silent pick-ups count as tries, and a burst of calls gets one reply',
+  (select count(*) || '/' || max((e ->> 'calls')::int) from rq6_s where e ->> 'id' in (test.rq6mid('ACrq6s1')::text, test.rq6mid('ACrq6s6')::text, test.rq6mid('ACrq6s7')::text)), '1/3');
+-- what was said on a silent pick-up is read as a voicemail is: an insurer we do not know gets nothing
+select test.rq6silent('ACrq6s8', '+16475558196', 20, '[{"who":"them","text":"This is Jane"},{"who":"them","text":"from Economical about a file"}]');
+update missed_call_replies set due_at = now() where activity_id = test.rq6mid('ACrq6s8');
+select test.eq('REQ-1357: the words of a silent pick-up are handed over, and an insurer they name is written nothing',
+  (select concat_ws('|', e ->> 'heard', e ->> 'hold', e ->> 'voicemail') from jsonb_array_elements(public.server_missed_call_due(50)) e where e ->> 'id' = test.rq6mid('ACrq6s8')::text),
+  'This is Jane from Economical about a file|they name an insurance company');
 select test.ok('REQ-1357: the replies are read by the server only', not has_table_privilege('authenticated', 'missed_call_replies', 'select') and not has_function_privilege('anon', 'public.server_missed_call_due(integer)', 'execute'));
 update program_settings s set auto_reply_sms = x.r, auto_reply_quiet_from_hour = x.f, auto_reply_quiet_until_hour = x.u from rq6_mc x where s.id = x.id;
 update program_settings s set phone_enabled = x.e from rq6_ps2 x where s.id = x.id;

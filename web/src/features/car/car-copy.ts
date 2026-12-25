@@ -27,7 +27,7 @@ export function keySpecs(c: CarPage): Row[] {
   const ev = c.fuel === 'electric';
   return [
     ...(c.seats ? [['Seats', String(c.seats)] as Row] : []),
-    ['Gearbox', /^automatic/i.test(c.transmission ?? '') ? 'Automatic' : c.transmission ?? ''],
+    ...(c.transmission ? [['Gearbox', /^automatic/i.test(c.transmission) ? 'Automatic' : c.transmission] as Row] : []),
     [ev ? 'Power' : 'Fuel', ev ? 'Electric' : FUEL_LABEL[c.fuel] ?? c.fuel],
     ['Km a day', String(c.km_allowance_per_day)]
   ];

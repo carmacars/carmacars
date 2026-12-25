@@ -1156,6 +1156,7 @@ select pg_temp.rq('a job with a problem', $$select app.raise_task(p_type => 'fie
 select pg_temp.rq('onboarding', $$update staff_profiles set onboarding_exempt = false, onboarding_approved_at = null where user_id = test.id('rq1338_f2'); select app.staff_onboarding_ask(test.id('rq1338_f2'))$$, 'rq1338_fleet');
 select pg_temp.rq('bug that blocks work', $$select app.bug_report_create(test.id('rq1338_cs'), '{"happened": "The page did not load when I pressed the save button", "severity": "blocks_work", "page_path": "/staff"}')$$, 'rq1338_admin', '/admin/bug-reports/');
 select pg_temp.rq('account deletion', $$select public.server_request_account_deletion(test.id('rq1338_f2'), 'Leaving')$$, 'rq1338_admin');
+select test.eq('an account deletion a staff member asks for opens the To do, not the home page', (select string_agg(distinct app.alert_path_for(n.user_id, n.url, n.code, n.entity, n.entity_id, n.event_id), ' ') from notifications n where n.entity = 'account_deletion' and n.user_id = test.id('rq1338_admin')), '/admin/tasks?queue=admin');
 select test.eq('nobody is told of their own request', (select count(*)::integer from notifications n join app_events e on e.id = n.event_id
   where e.payload ->> 'rule' = 'staff_request' and e.payload ->> 'by' = n.user_id::text), 0);
 -- a queue with no active member goes to the Admins

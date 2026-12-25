@@ -1518,6 +1518,9 @@
    "seq": 0,
    "summary": "What went live on December 25, 2026.",
    "sections": {
+    "renters": [
+     "Coming back to the pay page after a first visit always gives a card form that opens."
+    ],
     "staff": [
      "Leads filter by whose car, make, model and class, and each card says whose cars fit",
      "Leads with no car we know are under Make, Car not recognized",

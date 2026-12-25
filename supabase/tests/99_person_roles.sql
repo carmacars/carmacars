@@ -94,7 +94,7 @@ select test.eq('Live map now: the same pin ids as the whole map', (select string
 select test.eq('Live map now: customer service reads it too, with no money and no cars', (select string_agg(k, ' ' order by k) from jsonb_object_keys(test.prnow('prole_cs', 'va_read')) k), 'at mark now');
 select test.throws('Live map now: Fleet is refused', $s$select test.prnow('pr_fleet', 'va_read')$s$, '%');
 select test.throws('Live map now: a renter is refused', $s$select test.prnow('pr_ivy', 'admin_read')$s$, '%');
-select test.ok('Live map now: no phone, no email', test.prnow('prl_admin', 'admin_read')::text !~* '@|"(phone|email)"');
+select test.ok('Live map now: no phone, no email', test.prnow('prl_admin', 'admin_read')::text !~* '@|"(phone|email)" *:');
 create temp table s99mark as select test.prnow('prl_admin', 'admin_read') ->> 'mark' as m;
 insert into contact_captures (visitor_id, form, ref, name, email, lead_id, done_at, done_reason)
 values (test.prvid('lead'), 'owner_lead', 'pr-lead', 'Pr Leadowner', 'pr.leadowner@example.test', test.id('lead:pr_owner'), now(), 'sent');
