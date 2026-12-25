@@ -344,4 +344,5 @@ create policy admin_all on agent_undos for select to authenticated using (app.is
 revoke all on agent_undos from anon, authenticated;
 grant select on agent_undos to authenticated;
 grant all on agent_undos to service_role;
+create trigger audit_agent_undos after insert or update or delete on agent_undos for each row execute function app.audit_row();
 create index api_calls_user_time_idx on api_calls (user_id, created_at desc, id desc);

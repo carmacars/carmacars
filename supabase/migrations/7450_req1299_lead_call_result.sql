@@ -22,6 +22,8 @@ create index if not exists lead_follow_ups_by_user_idx on lead_follow_ups (by_us
 alter table lead_follow_ups enable row level security;
 revoke all on table lead_follow_ups from public, anon, authenticated;
 grant all on table lead_follow_ups to service_role;
+create policy admin_all on lead_follow_ups for select to authenticated using (app.is_admin());
+create trigger audit_lead_follow_ups after insert or update or delete on lead_follow_ups for each row execute function app.audit_row();
 comment on table lead_follow_ups is 'REQ-1299: when a salesperson said they call a lead back. One per lead; a reminder, not a claim.';
 
 -- ================================================================ the person's own follow-ups
