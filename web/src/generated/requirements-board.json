@@ -7303,10 +7303,10 @@
   "id": "REQ-726",
   "title": "Record the waiver on every e-Transfer or cash deposit taken below the 2x rule",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 4 10:38 and 10:59",
   "done_when": "the query finds no booking with an unwaived offline deposit shortfall; each listed booking shows the waiver and owes no deposit top-up; a test covers the waiver through the connector.",
-  "reason": "Tooling live: migrations/5575_req575_waive_deposit_any_time.sql (part waiver of an offline deposit shortfall, nothing sent to the renter); connector waive_deposit, preview then confirm (web/src/features/api-access/tools.ts:672). The waivers themselves are production d...",
+  "reason": "",
   "test": "supabase/tests/99_req575_waive_deposit.sql (the connector waiver; section 6: 7596, what it waives and what it leaves)"
  },
  {

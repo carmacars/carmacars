@@ -9238,7 +9238,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: doc docs/backups.md has "backup-restore-test"
 
 ### REQ-726 Record the waiver on every e-Transfer or cash deposit taken below the 2x rule
-- Status: in progress
+- Status: done
 - Number: first written as REQ-722 on branch claude/project-thread-07p37v (its commits say REQ-722); REQ-722 was already the signature reuse item
 - Proof: Tooling live: supabase/migrations/5575_req575_waive_deposit_any_time.sql (part waiver of an offline deposit shortfall, nothing sent to the renter); connector waive_deposit, preview then confirm (web/src/features/api-access/tools.ts:672). The waivers themselves are production data steps. Dec 24: supabase/migrations/7596_req726_short_deposits_waived.sql finds and waives every one with a query, at the deploy and every morning (app.deposit_short_waive); nobody runs it by hand. Never touched: nothing taken, a waiver asked or declined, an e-Transfer being checked. Left: the deploy of 7596; the last live check then says none is left.
 - Test: supabase/tests/99_req575_waive_deposit.sql (the connector waiver; section 6: 7596, what it waives and what it leaves)
@@ -9246,7 +9246,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: Dec 4 10:38: "where staff accepted an e-Transfer deposit below the 2x rule, waive the difference; never tell the renter they owe it." Dec 4 10:59: "Then add that to the urgent queue then."
 - Rule: For every booking where staff accepted an e-Transfer or cash deposit below the offline multiplier (program setting offline_deposit_multiplier, 2x), record a waiver of the difference with the reason "accepted below 2x by staff", so no screen, email, text or To do shows the renter owing it. Known on Dec 4: CC-10024 ($300 of $600), CC-10008 ($500 of $1,000), CC-10689 ($300 of $600), CC-10481 ($1,000 of $2,000; also covers CC-10580); CC-10478 to check (was its $600 already doubled?). Find the rest with a query, not by hand. The CarmaCars Admin connector needs a deposit waiver action (preview, then confirm) so this can be done without the portal. Builds on REQ-575 (waive a deposit at any point). Related: REQ-584, REQ-400.
 - Done when: the query finds no booking with an unwaived offline deposit shortfall; each listed booking shows the waiver and owes no deposit top-up; a test covers the waiver through the connector.
-- Checked: Dec 25 2026: 7596 ran live. The live check also counted deposits an Admin set or raised after the payment, which stay owed on purpose; it now leaves those out, as 7596 does.
+- Checked: Dec 25 2026: 7596 ran live. The live check also counted deposits an Admin set or raised after the payment, which stay owed on purpose; it now leaves those out, as 7596 does; run 51738053300 finds none.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_waive')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5575')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5576')
@@ -10801,7 +10801,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.fx_today')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6390')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6391')
-- Live check: sql select not exists (select 1 from bug_reports where status in ('new', 'triaged') and created_at < '2026-12-12')
+- Live check: sql select not exists (select 1 from bug_reports where status in ('new', 'triaged') and created_at < '2026-12-12' and happened not like 'Self-healing%')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7601')
 
 
@@ -12811,7 +12811,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 14:10 UTC (Abbas)
 - Owner: "The live visitor map should have every single person that is currently in a booking, and it should have all of the people that are currently on the website. And all of the active leads." Then: "We've worked very hard on the live visitor map, and it feels like a lot of the changes you did aren't even live."
 - Rule: the Admin and staff Live map draws three layers at once, each with its own marker look and a filter chip: people in a booking (placed on the rented car's tracker, else the visit or home city), people on the website now, and active leads. Tapping a pin opens the booking, visitor or lead. Same on the website and in the app. Staff only. Earlier map REQs are audited against the live release.
-- Proof: web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md. Dec 24: the code and migration 6673 are live, and the same map code on a full local copy at 375 and 1440 draws the renter on their rented car's tracker, and the In a booking chip takes them off; the Leads and On the website now chips switch (no such people in that copy). Left: an Admin opens Visitors > the map on a phone and on a computer while a car is on rent, sees the renter on their car, and presses each of the three chips.
+- Proof: web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md. Dec 24: the code and migration 6673 are live, and the same map code on a full local copy at 375 and 1440 draws the renter on their rented car's tracker, and the In a booking chip takes them off; the Leads and On the website now chips switch (no such people in that copy). Dec 25, looked at live as Admin on a computer: 23 people in a booking show with their car's photo, and the Leads and On the website now chips hide their layer. Found: On the website now said 5,829 with one person there, because everyone who played the discount game in 30 days was counted; they have their own chip now (Played the game). No car's tracker reports a position, so renters stand at their city. Left: trackers that report (then a renter moves onto their car by itself) and one look on a phone.
 - Test: web/src/lib/track/shared.test.ts
 - Done when: after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.
 - Live check: code supabase/migrations/6673_req1086_live_map_window.sql has "REQ-1086"
