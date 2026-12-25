@@ -40,7 +40,7 @@ on:
         options: [xcode-27, macos-26]
         default: xcode-27
       devices:
-        description: 'screenshots: only these devices, for a trial (iphone ipad duo-closed duo-open)'
+        description: 'screenshots: only these devices, for a trial (iphone ipad duo-closed duo-open); sim-devices: a JSON list out of ["duo","phone","pad"]'
         required: false
         default: ''
       only_cards:
@@ -51,7 +51,7 @@ on:
         description: sim-widgets, sim-devices, sim-video and android-test, the run whose built apps (and kept answers) to use again (one day), so a change to the check itself needs no new build; submit, the screenshots run whose pictures go to the App Store
         default: ''
       who:
-        description: sim-video and web-video, the portals to film (a JSON list)
+        description: sim-video and web-video, the portals to film, sim-devices, the portals to walk (a JSON list)
         default: '["public","renter","owner","investor","sales","cs","fleet","finance","field","admin"]'
 
 # The workflow's token only reads the repository.
@@ -59,7 +59,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: apps-native-${{ github.ref }}-${{ inputs.platform }}-${{ inputs.mac }}
+  group: apps-native-${{ github.ref }}-${{ inputs.platform }}-${{ inputs.mac }}-${{ inputs.devices }}
   cancel-in-progress: false
 
 env:
@@ -816,7 +816,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [duo, phone, pad]
+        kind: ${{ fromJSON(inputs.devices || '["duo","phone","pad"]') }}
     permissions:
       contents: write   # the pictures go to the app-shots branch
       actions: read     # the built app of an earlier run
@@ -837,9 +837,10 @@ jobs:
         run: bash scripts/sim-devices.sh boot ${{ matrix.kind }}
       - name: Every portal, with real touches
         timeout-minutes: ${{ matrix.kind == 'duo' && 85 || 55 }}
+        env: { WHO: "${{ inputs.who }}" }
         run: |
           (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}" || true; done) > /dev/null 2>&1 &
-          node scripts/sim-devices.mjs --kind ${{ matrix.kind }} --udid "$SIM" --max 12 --minutes ${{ matrix.kind == 'duo' && 70 || 40 }}
+          node scripts/sim-devices.mjs --kind ${{ matrix.kind }} --udid "$SIM" --who "$WHO" --max 12 --minutes ${{ matrix.kind == 'duo' && 70 || 40 }}
       - name: Its pictures and result
         if: always()
         run: bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}"

@@ -14,7 +14,7 @@ import { crashSince, reports, sim, sleep } from './sim-app.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const kind = arg('kind', 'duo'); const udid = arg('udid'); const out = arg('out', 'build/tour'); const dir = arg('answers', 'build/answers'); const PORT = 4604;
-const MINUTES = Number(arg('minutes', '34')); const MAX = Number(arg('max', '99')); const only = arg('who')?.split(',');
+const MINUTES = Number(arg('minutes', '34')); const MAX = Number(arg('max', '99')); const only = arg('who')?.replace(/[[\]"\s]/g, '').split(',');
 mkdirSync(out, { recursive: true });
 const people = JSON.parse(readFileSync(`${dir}/screens.json`, 'utf8')).filter((p) => !only || only.includes(p.who));
 const say = (t) => { console.log(t); appendFileSync(`${out}/log.txt`, `${t}\n`); };
@@ -67,7 +67,8 @@ async function look(who, n, s, gestures) {
   const { w, h } = await hand.size(); const x = Math.round((w - (hand.rail && w < 500 ? 84 : 0)) * 0.45); const at = await where();
   const drag = async (a, b) => { const t = Date.now(); await hand.swipe(x, Math.round(h * a), x, Math.round(h * b)); await sleep(1300); return t; };
   // far enough to refresh, not so far that a work list opens its row of actions (web/src/features/pull-refresh/model.ts)
-  const pull = () => drag(0.3, 0.3 + 230 / h);
+  // and each try from a little lower: a finger that lands on a text field moves nothing
+  const pull = (i = 0) => drag(0.3 + (i % 4) * 0.07, 0.3 + (i % 4) * 0.07 + 230 / h);
   await hand.shot(`${out}/${name}-${hand.first}.jpg`);
   check(await hand.seen('page-problem') !== true, `${who} ${s.path}: the page opens, not "This page did not open"`);
   if (gestures && /chat$/.test(s.path)) {
@@ -87,8 +88,8 @@ async function look(who, n, s, gestures) {
     const t = await drag(0.4, 0.55);
     check(!readAgain(page, t), `${who} ${s.path}: a drag down in the middle of the page only scrolls (read again: ${gets(t).filter((k) => page.includes(k)).join(', ')})`);
     check(await where() === at, `${who} ${s.path}: the screen stays after a scroll`);
-    if (s.pull) { let again = false; for (let i = 0; i < 8 && !again; i++) again = readAgain(page, await pull(), true); check(again, `${who} ${s.path}: a pull at the top refreshes`); }
-  } else if (gestures && s.pull && page.length) { let again = false; for (let i = 0; i < 3 && !again; i++) again = readAgain(page, await pull(), true); check(again, `${who} ${s.path}: a pull at the top refreshes`); }
+    if (s.pull) { let again = false; for (let i = 0; i < 8 && !again; i++) again = readAgain(page, await pull(i), true); check(again, `${who} ${s.path}: a pull at the top refreshes`); }
+  } else if (gestures && s.pull && page.length) { let again = false; for (let i = 0; i < 3 && !again; i++) again = readAgain(page, await pull(i), true); check(again, `${who} ${s.path}: a pull at the top refreshes`); }
   // the bar over a page that is not at its top
   if (!gestures && s.more > LONG) { await drag(0.8, 0.3); await hand.shot(`${out}/${name}-down.jpg`); }
   // scrolled part of the way, then turned, opened and folded: the same screen, no new start, no new sign-in
@@ -115,6 +116,14 @@ async function begin(p) {
 }
 // Apple's own Settings on the same device, to hold our bars against
 if (kind !== 'web') { sim('launch', udid, 'com.apple.Preferences'); await sleep(8000); await hand.shot(`${out}/apple-settings.jpg`); sim('terminate', udid, 'com.apple.Preferences'); }
+// first, as a lost Mac took it with the end of the walk: a finger in the chat's box: the keyboard comes and the box stands on it (its code stopped on every phone, unseen, Dec 25)
+const chat = people.find((p) => p.who === 'renter');
+if (chat) try {
+  await begin(chat); await hand.poses[hand.first]();
+  if ((await tell({ path: 'app:/chat' })).note !== 'shown') throw new Error('not shown');
+  const { w, h } = await hand.size(); await hand.tap(Math.round((w - (hand.rail && w < 500 ? 84 : 0)) * 0.4), h - (hand.rail ? 48 : 62)); await sleep(2500);
+  await hand.shot(`${out}/typing.jpg`); await where(); const was = [...new Set(wrong.splice(0))]; check(!was.length, `typing in the chat: nothing went wrong in the app (${was.join(' | ')})`);
+} catch (e) { crashes.push({ who: 'renter', path: '/chat, typing', kind: String(e.message) }); say(`CRASH typing ${e.message}`); }
 const until = Date.now() + MINUTES * 60000;
 /** one person's screens; when the app closes it is recorded and started again at the next screen */
 async function tour1(p, tag, screens, end, pictures) {
@@ -147,14 +156,6 @@ if (kind !== 'web') for (const [tag, ...set] of [['-text', 'content_size', 'acce
   for (const p of some) await tour1(p, tag, p.screens.slice(1, 6), Date.now() + 120000, true);
   sim('ui', udid, set[0], tag === '-dark' ? 'light' : 'large');
 }
-// a finger in the chat's box: the keyboard comes and the box stands on it (its code stopped on every phone, unseen, Dec 25)
-const chat = people.find((p) => p.who === 'renter');
-if (chat) try {
-  await begin(chat); await hand.poses[hand.first]();
-  if ((await tell({ path: 'app:/chat' })).note !== 'shown') throw new Error('not shown');
-  const { w, h } = await hand.size(); await hand.tap(Math.round((w - (hand.rail && w < 500 ? 84 : 0)) * 0.4), h - (hand.rail ? 48 : 62)); await sleep(2500);
-  await hand.shot(`${out}/typing.jpg`); await where(); check(!wrong.length, `typing in the chat: nothing went wrong in the app (${[...new Set(wrong)].join(' | ')})`);
-} catch (e) { crashes.push({ who: 'renter', path: '/chat, typing', kind: String(e.message) }); say(`CRASH typing ${e.message}`); }
 await hand.stop(); tour.close(); tour.closeAllConnections(); site.close(); site.closeAllConnections();
 // a question the kept answers do not hold: the picture may then show an empty part
 const unknown = [...new Set(log.filter((l) => l.status === 404).map((l) => l.ask.replace(/^\S* /, '')))];
