@@ -7,3 +7,15 @@ public: signed out
 13:38:57 public 6/10 /book
 13:39:14 public 7/10 /saved
 13:39:29 public 8/10 /list-your-car/apply
+13:39:46 public 9/10 /info/how-it-works
+13:40:04 public 10/10 /info/faq
+renter: signed in
+13:40:41 renter 1/12 /more
+13:41:25 renter 2/12 /trips
+13:41:43 renter 3/12 /trip/S-00001/chat
+13:42:07 renter 4/12 /chat
+13:42:28 renter 5/12 /trip/S-00001
+13:43:04 renter 6/12 /cars
+13:43:49 renter 7/12 /account/profile
+13:44:28 renter 8/12 /account/rewards
+13:44:44 renter 9/12 /trip/S-00001/pay
