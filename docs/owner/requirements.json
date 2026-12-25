@@ -19815,5 +19815,20 @@
     "proof": "supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts",
     "test": "supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1373",
+    "title": "A bug report is not closed while its problem is still there",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 00:47 UTC (Abbas)",
+    "owner_quote": "\"And fix all bug reports\"",
+    "rule": "self-healing closes by itself only a report about a state it reads directly (a queue, a job, a site check). A report about an error someone must hit again stays open when it only went quiet, and a report closed that way opens again when the problem comes back.",
+    "done_when": "7641 is live and BR-357, BR-480 and BR-489 show as open.",
+    "proof": "supabase/migrations/7641_req1373_heal_reports_stay_open.sql (app.heal_close_reports)",
+    "test": "supabase/tests/99_r50_heal.sql (REQ-1373 lines)",
+    "live_checks": [
+      "sql select pg_get_functiondef('app.heal_close_reports(timestamptz)'::regprocedure) like '%crawler_app_error%'"
+    ]
   }
 ]
