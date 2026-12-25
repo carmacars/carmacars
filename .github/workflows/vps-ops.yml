@@ -492,11 +492,11 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- cancelled since 10:00: time, reason, functions"
-          docker logs -t --since 2026-12-25T10:00:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|canceling statement due to (statement|lock) timeout|PL/pgSQL function [a-z_0-9.]+|SQL function "[a-z_0-9]+"|"public"\."[a-z_]+"' | awk '/^2026/{t=substr($0,12);on=0;next}/^cancel/{printf "\n%s %s ",t,$5;on=1;n=0;next}on&&n++<5{gsub(/PL\/pgSQL function|SQL function/,"");printf "%s ",$0}' | tail -30
+          echo "-- after each cancel: context names"
+          docker logs --since 2026-12-25T10:40:50Z --until 2026-12-25T10:44:45Z supabase-db 2>&1 | grep -A60 'due to statement timeout' | grep -oE 'due to statement timeout|function "?[a-z_0-9.]+|"public"\."[a-z_]+"|(from|join|update|insert into|select) [a-z_]+\.?[a-z_]*' -i | awk '/due to/{printf "\n* ";n=0;next}n++<40{printf "%s; ",$0}' | cut -c1-1400
           echo
-          echo "-- agent calls over 2 s since 10:10"
-          docker logs -t --since 2026-12-25T10:10:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."server_agent[a-z_]*"' | awk '/^2026/{t=substr($0,12);d="";next}/^dur/{d=$2;next}d!=""{print t, int(d), $0;d=""}' | tail -8
+          P "select tool, count(*), min(created_at)::time(0), max(created_at)::time(0) from api_calls where created_at between '2026-12-25 10:40+00' and '2026-12-25 10:46+00' group by 1 order by 3"
+          P "select tool, count(*) from api_calls where created_at > now() - interval '3 days' and tool in (select tool from api_calls where created_at between '2026-12-25 10:40+00' and '2026-12-25 10:46+00') group by 1"
           echo "== done"
           REMOTE
   db-explain:
