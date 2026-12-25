@@ -1,5 +1,5 @@
 // Shapes of public.my_booking(), my_bookings(), my_profile() and friends (migration 0028).
-export type BookingStatus = 'requested' | 'offered' | 'pending_payment' | 'confirmed' | 'on_rent' | 'returned' | 'closed' | 'cancelled' | 'expired' | 'declined';
+export type BookingStatus = 'requested' | 'offered' | 'tentative' | 'pending_payment' | 'confirmed' | 'on_rent' | 'returned' | 'closed' | 'cancelled' | 'expired' | 'declined' | 'no_show';
 
 export interface OfferLine { charge_type: string; description?: string; label?: string; amount_cents: number; hst_cents?: number; quantity?: number }
 export interface Offer {
