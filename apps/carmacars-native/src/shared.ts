@@ -46,7 +46,7 @@ export { DEMOS, previewLine, type Demo, type DemoKey } from '../../../web/src/fe
 // REQ-1047: the licence and selfie photo size and the upload with a progress bar (web/src/features/uploads)
 export { ID_TARGET_BYTES } from '../../../web/src/features/uploads/formats.ts';
 export { putWithProgress } from '../../../web/src/features/uploads/put-progress.ts';
-export { contactLeaks, hasContact } from '../../../web/src/features/contact-guard/contact-leaks.ts';
+export { contactLeaks, hasContact, setCompanyPhones } from '../../../web/src/features/contact-guard/contact-leaks.ts';
 
 
 // the staff car search and the whose filter (REQ-1078)   web/src/features/car-picker/model.ts

@@ -1,4 +1,4 @@
-// REQ-1178: one place for how a floating layer (the call panel with its notes, later the guide card) moves. The layer stays
+// REQ-1178: one place for how a floating layer (the call panel with its notes, the guide card) moves. The layer stays
 // inside the screen, remembers where the person put it, and goes home on a double click. Pure maths here; the hook is in
 // components/useLayerDrag.ts.
 export interface Off { x: number; y: number }
@@ -19,4 +19,9 @@ export function freeCorner(vw: number, call: { right: number; bottom: number } |
 }
 export const readOff = (raw: string | null): Off => {
   try { const j = JSON.parse(raw ?? '') as Partial<Off>; return { x: Number(j.x) || 0, y: Number(j.y) || 0 }; } catch { return { x: 0, y: 0 }; }
+};
+/** The offset a layer is drawn with, from its computed `translate` ("none", "12px", "12px -30px"). */
+export const readPx = (translate: string): Off => {
+  const [x, y] = translate.split(' ').map((v) => parseFloat(v));
+  return { x: x || 0, y: y || 0 };
 };

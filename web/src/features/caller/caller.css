@@ -45,7 +45,8 @@
 .cpop-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
 
 /* minimized: a chip with the caller's name and the call's timer; tap it to open the call again */
-.cpop-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; pointer-events: none; max-width: 100%; }
+/* over the notes, so a waiting call is never covered by notes dragged into its corner (REQ-1178) */
+.cpop-chips { position: relative; z-index: 2; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; pointer-events: none; max-width: 100%; }
 .cpop-chips li { min-width: 0; max-width: 100%; }
 .cpop-chip { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 44px; padding: 0 16px 0 14px; border: 1px solid var(--line);
   border-radius: var(--r-pill); background: var(--bg); color: var(--text); box-shadow: var(--cp-shadow); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }

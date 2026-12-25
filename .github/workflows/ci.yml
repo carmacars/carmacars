@@ -869,6 +869,9 @@ jobs:
       GOOGLE_WALLET_ISSUER_ID: ${{ secrets.GOOGLE_WALLET_ISSUER_ID }}
       GOOGLE_WALLET_SA_EMAIL: ${{ secrets.GOOGLE_WALLET_SA_EMAIL }}
       GOOGLE_WALLET_SA_KEY: ${{ secrets.GOOGLE_WALLET_SA_KEY }}
+      # REQ-112: the site's Google OAuth client (reviews, Search Console, calendar), kept in the vault by supabase.sh secrets the same way
+      GOOGLE_REVIEWS_CLIENT_ID: ${{ secrets.GOOGLE_REVIEWS_CLIENT_ID }}
+      GOOGLE_REVIEWS_CLIENT_SECRET: ${{ secrets.GOOGLE_REVIEWS_CLIENT_SECRET }}
       # r35 (0970): the site's Call button; r44 (2790): calls made and taken in the browser. TWILIO_AUTH_TOKEN is required
       # (every Twilio webhook is signed); TWILIO_TWIML_APP_SID is optional (the site finds or makes its TwiML App); unset: Quo
       TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}

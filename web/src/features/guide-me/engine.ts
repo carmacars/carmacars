@@ -281,12 +281,11 @@ export function place(target: Box | null, card: { w: number; h: number }, view: 
     if (fitsBelow && free(below)) return { x, y: below.y, side: 'below', arrowX };
     if (fitsAbove && free(above)) return { x, y: above.y, side: 'above', arrowX };
   }
-  // the corner: bottom first, then the top; moved off anything it must leave free
+  // the corner: bottom first, then the top, then right above or below something it must leave free. No free place: the one
+  // that covers the least of them (REQ-1178: on a phone the card went behind the call panel)
   const x = view.w - g - w;
-  for (const y of [view.h - g - card.h, g + 56]) {
-    const b = { x, y, w, h: card.h };
-    if (free(b)) return { x, y, side: 'float', arrowX: null };
-  }
-  const lowest = Math.max(...avoid.map((a) => a.y + a.h), 0);
-  return { x, y: Math.min(lowest + 8, view.h - g - card.h), side: 'float', arrowX: null };
+  const ys = [view.h - g - card.h, g + 56, ...avoid.flatMap((a) => [a.y - card.h, a.y + a.h])].filter((y, i) => i < 2 || (y >= g && y + card.h <= view.h - g));
+  const covered = (y: number) => avoid.reduce((n, a) => n + Math.max(0, Math.min(x + w, a.x + a.w) - Math.max(x, a.x)) * Math.max(0, Math.min(y + card.h, a.y + a.h) - Math.max(y, a.y)), 0);
+  const y = ys.reduce((best, y1) => (covered(y1) < covered(best) ? y1 : best));
+  return { x, y, side: 'float', arrowX: null };
 }

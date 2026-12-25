@@ -102,6 +102,20 @@ select test.eq('REQ-309: a light question of a later section carries its own jok
 select test.eq('role pay is stored: customer service 350 a month, Fleet 400, Finance 200',
   (select (a #>> '{va,by_function,cs,rate}') || '/' || (a #>> '{va,by_function,fleet,rate}') || '/' || (a #>> '{va,by_function,finance,rate}') from (select (app.settings()).staff_agreement_defaults as a) x), '350.00/400.00/200.00');
 
+-- ================================================================ REQ-207 (5199, 1154): a click-through quiz is voided, an honest one is graded at the 90% mark, an Admin resets sections
+create temp table rp786_q as select q.section_id, count(*)::int n from academy_questions q join academy_path_sections ps on ps.section_id = q.section_id where ps.path_code = 'cs' group by 1 having count(*) >= 3 order by 1 limit 1;
+grant select on rp786_q to public;
+insert into academy_quiz_starts (user_id, section_id, started_at) select test.id('rp786_done'), section_id, now() - interval '10 minutes' from rp786_q;   -- date-safe: ten minutes on the quiz page
+create temp table rp786_v as select app.academy_quiz_submit(test.id('rp786_done'), jsonb_build_object('section', q.section_id, 'answers', '{}'::jsonb,
+  'integrity', jsonb_build_object('gaps_ms', (select jsonb_agg(200) from generate_series(1, q.n))))) r from rp786_q q;
+select test.eq('REQ-207: a click-through attempt is voided, not passed, and the pass mark is 90%', (select (r ->> 'voided') || '/' || (r ->> 'passed') || '/' || (r ->> 'pass_bps') || '/' || (r -> 'reasons')::text from rp786_v), 'true/false/9000/["too_fast"]');
+select test.eq('REQ-207: it is stored as voided and the quiz must be started again', (select count(*) from academy_attempts where user_id = test.id('rp786_done') and voided and 'too_fast' = any (void_reasons))
+  || '/' || (select count(*) from academy_quiz_starts where user_id = test.id('rp786_done')), '1/0');
+insert into academy_section_opens (user_id, section_id) select test.id('rp786_done'), section_id from rp786_q on conflict do nothing;
+select test.eq('REQ-207: an Admin resets the section', app.academy_reset(test.id('rp786_admin'), (select jsonb_build_object('user_id', test.id('rp786_done'), 'sections', jsonb_build_array(section_id)) from rp786_q)) ->> 'reset', '1');
+select test.eq('REQ-207: the reset is kept with who made it', (select count(*)::int from academy_resets x join rp786_q q using (section_id) where x.user_id = test.id('rp786_done') and x.reset_by = test.id('rp786_admin')), 1);
+select test.throws('REQ-207: staff cannot reset their own', format('select app.academy_reset(%L, %L)', test.id('rp786_done'), jsonb_build_object('user_id', test.id('rp786_done'))), 'Only an Admin');
+
 -- ================================================================ REQ-784 (6634): the Team chat roster, both ways
 update users set phone = '+14165550101' where id = test.id('rp786_cs');
 update users set phone = '+14165550102' where id = test.id('rp786_fin');
