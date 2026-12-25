@@ -105,7 +105,7 @@ function WhichCar({ r, cars, onClose, onDone }: { r: TuroReview; cars: Array<{ i
   const plate = (p: string | null) => (p ? ` · plate ends ${p.toUpperCase()}` : '');
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} />
+      <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: color.scrim }} />
       <View testID="turo-which-car" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '85%', backgroundColor: color.white, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.lg }}>
         <ScrollView keyboardShouldPersistTaps="handled">
           <H2>Which car is this?</H2>

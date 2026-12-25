@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Share, Text, View } from 'react-native';
-import { color, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 import { Appear, Button, Card, Field } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { when } from '@/logic/format';
@@ -223,7 +223,7 @@ export const CheckTools: ClientComp<{ rin: string | null | undefined; tollUrl: s
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginBottom: space.sm }}>
         <Small>Our RIN:</Small>
         {p.rin ? <>
-          <Text testID="check-rin" style={[type.body, { fontFamily: 'Courier', color: color.ink }]} selectable>{p.rin}</Text>
+          <Text testID="check-rin" style={[type.body, { fontFamily: font.mono, color: color.ink }]} selectable>{p.rin}</Text>
           <Button label={copied ? 'Copied' : 'Copy RIN'} variant="outline" onPress={() => { void Share.share({ message: p.rin! }).then(() => setCopied(true)).catch(() => setCopied(false)); }} testID="check-rin-copy" />
         </> : <Small testID="check-rin-missing">Not set yet.{p.settingsHref ? <> Add it in <Text style={{ textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => ctx.open(p.settingsHref!)}>Program settings</Text> (company RIN).</> : ' Ask an Admin to add it in Program settings.'}</Small>}
       </View>
