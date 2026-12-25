@@ -14691,11 +14691,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from vehicle_listings l join vehicles v on v.id = l.vehicle_id where v.price_on_request and l.status in ('published', 'paused'))
 
 ### REQ-1295 Data health lists only real problems (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 08:28 UTC (Abbas)
 - Owner: "Data health is bad and widgets r ugly and not showing useful enough data" (the widgets are REQ-1123's thread)
 - Rule: fix what the records support, look facts up, never guess, fix false alarms at the root, and give him one short list of what only he can settle.
-- Proof: supabase/migrations/7441_req1295_data_health_false_alarms.sql; web/src/features/auto-reply/faq.ts Checked Dec 24: 7441 went live after that day's data health run (08:23 UTC), so its count (171) is from before the fix. Left: read the next daily run on the live card and compare the three false alarm groups.
+- Proof: supabase/migrations/7441_req1295_data_health_false_alarms.sql; web/src/features/auto-reply/faq.ts Checked Dec 24: 7441 went live after that day's data health run (08:23 UTC), so its count (171) is from before the fix. Dec 25: the 08:23 UTC run, the first after 7441, lists 135 (was 171); model names not recognized 1, leads not followed up 20, sample car requests 11. The answered-lead and one-per-person rules are proven by the database test.
 - Test: supabase/tests/99_r50_heal.sql (REQ-1295); web/src/features/auto-reply/faq.test.ts
 - Done when: on the live site the data health card no longer counts answered leads, repeat sample requests or readable model names, and non-customer emails make no lead.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7441')
