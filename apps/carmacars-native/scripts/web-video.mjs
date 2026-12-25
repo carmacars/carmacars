@@ -21,7 +21,7 @@ const event = (e) => appendFileSync(`${out}/events-${who}.jsonl`, `${JSON.string
 const problems = []; const bad = (path, what, label) => { problems.push({ who, size: phone ? 'phone' : 'desktop', path, ...(label ? { label } : {}), what }); };
 
 const { chromium } = createRequire(import.meta.url)('playwright'); const browser = await chromium.launch({ args: ['--disable-3d-apis'] }); // without a graphics card a map needs up to 50 s to be put away: the page shows what it shows without one
-const ctx = await browser.newContext({ viewport: view, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, locale: 'en-CA', timezoneId: 'America/Toronto' });
+const ctx = await browser.newContext({ viewport: view, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, locale: 'en-CA', timezoneId: 'America/Toronto', permissions: ['clipboard-read', 'clipboard-write'] });
 await ctx.addInitScript(() => { window.open = () => null; window.print = () => {}; navigator.share = () => Promise.resolve(); });
 // the car photos of real-photos.mjs are the public ones of the live site
 await ctx.route(/\/(photos|vehicle-public)\/.*vehicles\/[0-9a-f-]{36}\//, async (r) => { const u = new URL(r.request().url()); const a = await fetch(`https://carmacars.ca${u.pathname}${u.search}`).catch(() => null); if (!a?.ok) return r.continue(); await r.fulfill({ contentType: a.headers.get('content-type') ?? 'image/jpeg', body: Buffer.from(await a.arrayBuffer()) }); });
@@ -91,7 +91,7 @@ async function press(label, k, inDialog) {
   return true;
 }
 
-let done = 0; filmOn();
+const shown = new Set(); const exit = page.getByTestId('guide-me-exit'); let done = 0; filmOn();
 while (queue.length && done < MAX && Date.now() < until) {
   const path = queue.shift(); const k = kind(path); if ((seen.get(k) ?? 0) >= roomOf(k)) continue; seen.set(k, (seen.get(k) ?? 0) + 1);
   if (done && done % 25 === 0) { await filmOff(); filmOn(); }
@@ -100,7 +100,8 @@ while (queue.length && done < MAX && Date.now() < until) {
     const t0 = Date.now(); const r = await page.goto(SITE + path); if (Date.now() - t0 > 8000) bad(path, `took ${Math.round((Date.now() - t0) / 1000)} s to open`); await still(700); const url = new URL(page.url()); const to = url.pathname + url.search;
     if (r && r.status() >= 400) { bad(path, `answers ${r.status()}`); continue; }
     if (kind(to) !== k) { if ((seen.get(kind(to)) ?? 0) >= roomOf(kind(to))) continue; seen.set(kind(to), (seen.get(kind(to)) ?? 0) + 1); }
-    await answer(150);
+    if (shown.has(to)) continue; shown.add(to); await answer(150);
+    if (await exit.isVisible()) { await exit.click(); await page.waitForTimeout(400); } // a guide left open follows to every page
     done++; event({ shown: to }); await page.waitForTimeout(1600);
     const was = await state(page); const w = wrong.exec(was.text); if (w) bad(path, `says "${was.text.slice(Math.max(0, w.index - 40), w.index + 60).replace(/\s+/g, ' ')}"`);
     for (const e of errors) bad(path, `error: ${e}`); for (const e of await layout()) bad(path, e);
@@ -115,12 +116,12 @@ while (queue.length && done < MAX && Date.now() < until) {
       const m = wrong.exec(after.text); if (m && !wrong.test(before.text)) bad(path, `says "${after.text.slice(Math.max(0, m.index - 40), m.index + 60).replace(/\s+/g, ' ')}"`, c.label);
       if (after.url.split('?')[0] !== before.url.split('?')[0]) { add(after.url); await page.goto(SITE + path); await still(400); continue; }
       if (after.dialogs > before.dialogs) {
-        const shut = (await controls(page)).find((x) => x.dialog && CLOSE.test(x.label));
+        const ends = (await controls(page)).filter((x) => x.dialog && CLOSE.test(x.label)); const shut = ends.find((x) => !/^back$/i.test(x.label)) ?? ends[0];
         if (shut) await press(shut.label, 'close', true); else await page.keyboard.press('Escape'); await page.waitForTimeout(500);
         if ((await state(page)).dialogs > before.dialogs) { bad(path, shut ? `"${shut.label}" does not close it` : 'opens something with no way to close it', c.label); await page.goto(SITE + path); await still(400); }
       } else if (after.text === before.text && after.look === before.look && after.url === before.url && pic?.equals(await page.screenshot({ animations: 'disabled' }).catch(() => pic))) bad(path, 'does nothing', c.label);
     }
-  } catch (e) { bad(path, `the walk stopped here: ${String(e.message).split('\n')[0].slice(0, 160)}`); }
+  } catch (e) { if (/Download is starting/.test(e.message)) continue; bad(path, `the walk stopped here: ${String(e.message).split('\n')[0].slice(0, 160)}`); }
 }
 await filmOff(); await Promise.all(smaller); writeFileSync(`${out}/problems.json`, JSON.stringify(problems, null, 1)); await browser.close(); await sql.end();
 console.log(`${who} ${phone ? 'phone' : 'desktop'}: ${done} pages, ${problems.length} problem(s), ${queue.filter((p) => (seen.get(kind(p)) ?? 0) < roomOf(kind(p))).length} left`);
