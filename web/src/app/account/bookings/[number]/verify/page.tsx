@@ -75,7 +75,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
               <ol className="pt-steps">{steps.map((x) => <li key={x.key} className={x.done ? 'is-done' : ''}>{x.text}<span className="vh">{x.done ? ', done' : ', to do'}</span></li>)}</ol></>; })()}
         </section>
       )}
-      {b.drivers.filter((d) => !early || d.role === 'renter').map((d) => (
+      {/* order: the renter first, then the other drivers */ b.drivers.filter((d) => !early || d.role === 'renter').map((d) => (
         <section key={d.id} className="stack" aria-labelledby={`pt-drv-${d.id}`}>
           <h2 className="pt-section-title" id={`pt-drv-${d.id}`}>{d.full_name}{d.identity_verified_on ? ' · verified' : ''}</h2>
           <div className="pt-uploads">

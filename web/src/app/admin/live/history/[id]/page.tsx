@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
@@ -58,7 +59,7 @@ export default async function Visit({ params, searchParams }: { params: Promise<
         <Card title="Linked records" testId="vh-linked">
           <ul className="small">
             {v.renter && <li>Renter: <Link prefetch={false} className="link" href={`/admin/renters/${v.renter.id}`}>{v.renter.name}</Link>{v.signed_in ? ' (signed in)' : ''}</li>}
-            {v.bookings.map((b) => <li key={b.number}>Booking <BookingLink n={b.number} />: {b.status.replace(/_/g, ' ')}{b.booked_at ? `, confirmed ${t(b.booked_at)}` : `, requested ${t(b.requested_at)}`}</li>)}
+            {newestFirst(v.bookings, 'requested_at').map((b) => <li key={b.number}>Booking <BookingLink n={b.number} />: {b.status.replace(/_/g, ' ')}{b.booked_at ? `, confirmed ${t(b.booked_at)}` : `, requested ${t(b.requested_at)}`}</li>)}
             {v.forms.some((x) => x.lead_id) && <li>Lead: <Link prefetch={false} className="link" href="/admin/leads">Bookings &gt; Leads</Link></li>}
             {v.chats.map((c) => <li key={c.id}>Chat <Link prefetch={false} className="link" href={`/admin/visitors?view=chat&id=${c.id}`}>{c.number}</Link></li>)}
           </ul>
@@ -68,14 +69,14 @@ export default async function Visit({ params, searchParams }: { params: Promise<
       </>}
       {tab === 'visit' && v.other_visits.recent.length > 0 && (
         <Card title="Other visits from this browser" testId="vh-others">
-          <ul className="small">{v.other_visits.recent.map((o) => <li key={o.id}><Link prefetch={false} className="link" href={`/admin/live/history/${o.id}`}>{t(o.started_at)}</Link>, {o.page_views} {o.page_views === 1 ? 'page' : 'pages'}{o.conversions.length ? `: ${o.conversions.map((c) => CONVERSION_WORDS[c]).join(', ')}` : ''}</li>)}</ul>
+          <ul className="small">{newestFirst(v.other_visits.recent, 'started_at').map((o) => <li key={o.id}><Link prefetch={false} className="link" href={`/admin/live/history/${o.id}`}>{t(o.started_at)}</Link>, {o.page_views} {o.page_views === 1 ? 'page' : 'pages'}{o.conversions.length ? `: ${o.conversions.map((c) => CONVERSION_WORDS[c]).join(', ')}` : ''}</li>)}</ul>
         </Card>)}
       {tab === 'pages' && <>
       <Card title={`Pages and actions${pages.length ? ` (${pages.length} pages)` : ''}`} testId="vh-timeline">
         {!v.pages_kept && <p className="small muted" data-testid="vh-pages-gone">Pages viewed are kept {v.pages_keep_days} days; this visit is older, so only its summary is left.</p>}
         {v.timeline.length > 0 ? (
           <ol className="vh-timeline">
-            {v.timeline.map((x, i) => (
+            {/* order: the visit step by step */ /* cars: one visitor's steps */ v.timeline.map((x, i) => (
               <li key={i} className={x.is_page ? 'is-page' : undefined} data-testid={x.is_page ? 'vh-page' : 'vh-event'}>
                 <time dateTime={x.at}>{clockS(x.at)}</time>
                 <span>{EVENT_WORDS[x.kind] ?? x.kind}{x.is_page && x.page ? ` ${x.page}` : ''}{x.car ? `: ${x.car}` : ''}{x.detail ? `: ${x.detail}` : ''}
@@ -91,21 +92,21 @@ export default async function Visit({ params, searchParams }: { params: Promise<
       {tab === 'activity' && <>
       {v.games.length > 0 && (
         <Card title="Discount games" testId="vh-games">
-          <ul className="small">{v.games.map((g, i) => <li key={i}>{t(g.at)}: {g.game.replace(/_/g, ' ')}{g.prize ? `, ${g.prize}` : ''}{g.revealed_at ? `, revealed ${clockS(g.revealed_at)}` : ', not played to the end'}{g.claimed_at ? `, claimed${g.code ? ` (code ${g.code})` : ''}` : ''}</li>)}</ul>
+          <ul className="small">{newestFirst(v.games, 'at').map((g, i) => <li key={i}>{t(g.at)}: {g.game.replace(/_/g, ' ')}{g.prize ? `, ${g.prize}` : ''}{g.revealed_at ? `, revealed ${clockS(g.revealed_at)}` : ', not played to the end'}{g.claimed_at ? `, claimed${g.code ? ` (code ${g.code})` : ''}` : ''}</li>)}</ul>
         </Card>)}
 
       {v.chats.length > 0 && (
         <Card title="Chats" testId="vh-chats">
-          {v.chats.map((c) => (
+          {newestFirst(v.chats, 'at').map((c) => (
             <div key={c.id}>
               <p className="small"><Link prefetch={false} className="link" href={`/admin/visitors?view=chat&id=${c.id}`}>{c.number}</Link>, {t(c.at)}, {c.messages} {c.messages === 1 ? 'message' : 'messages'}</p>
-              {c.first.map((m, i) => <p key={i} className="vh-chatmsg"><b>{SENDER[m.sender] ?? m.sender}</b> <span className="muted">{clockS(m.at)}</span>: {m.body}</p>)}
+              {/* order: a chat reads oldest first */ c.first.map((m, i) => <p key={i} className="vh-chatmsg"><b>{SENDER[m.sender] ?? m.sender}</b> <span className="muted">{clockS(m.at)}</span>: {m.body}</p>)}
             </div>))}
         </Card>)}
 
       {v.forms.length > 0 && (
         <Card title="Forms" testId="vh-forms">
-          <ul className="small">{v.forms.map((x, i) => <li key={i}>{x.form}: started {clockS(x.first_at)}, {x.sent ? 'sent' : 'not sent'}{[x.name, x.email, x.phone].some(Boolean) ? ` (${[x.name, x.email, x.phone].filter(Boolean).join(', ')})` : ''}</li>)}</ul>
+          <ul className="small">{newestFirst(v.forms, 'last_at').map((x, i) => <li key={i}>{x.form}: started {clockS(x.first_at)}, {x.sent ? 'sent' : 'not sent'}{[x.name, x.email, x.phone].some(Boolean) ? ` (${[x.name, x.email, x.phone].filter(Boolean).join(', ')})` : ''}</li>)}</ul>
         </Card>)}
 
       </>}

@@ -46,7 +46,7 @@ export async function POST(req: Request) {
   // confirmation, once a day), 2. the answer below, 3. the lead above and the 6780 watch. A message seen before gets nothing.
   if (duplicate) return NextResponse.json({ handled: true, status: 'duplicate' });
   // REQ-1374: an owner of ours gets the owner list's answer, or their own next step; never the renters' answer
-  const owner = await ownerEmailAnswer(from, m.subject, m.text, ref);
+  const owner = await ownerEmailAnswer(from, m.subject, m.text, ref, /\b(?:file)?name\*?\s*=/i.test(raw));
   if (owner.answered) return NextResponse.json({ handled: true, status: 'owner answered' });
   const ack = await inboundAck('email', from, displayName(m.from) || null, `${m.subject}\n${m.text.slice(0, 800)}`);
   if ((!answered || (owner.owner && leadKind)) && !ack.answer) return NextResponse.json({ handled: true, status: 'lead' });

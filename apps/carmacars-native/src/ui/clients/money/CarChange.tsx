@@ -5,6 +5,7 @@ import { Field, Notice } from '@/ui/kit';
 import type { ClientComp, ClientCtx } from '../types';
 import { carChangePayload, carLabel, previewLine, typedRental, type CarOptions, type CarPreview, type PriceChoice } from './pure';
 import { Btn, Msg, Pick, Radios, refusal, Sheet, Small, useMoneyAct, useRun, type MsgState } from './parts';
+import { CarPick } from '../common/car-pick';
 
 // REQ-842: web/src/features/booking-page/CarChange.tsx#CarChange: change the car before pickup, keep the same price or adjust
 // it; the preview is the database's own result of the change, rolled back (car_change_preview).
@@ -47,7 +48,7 @@ function Change({ booking, opts, ctx }: Props & { ctx: ClientCtx }) {
       <Btn kind="ghost" label="Change the car" onPress={() => { setMsg(null); setOpen(true); }} testID="car-change" />
       {msg?.ok ? <Text accessibilityLiveRegion="polite" style={type.small} testID="car-change-done">{msg.text}</Text> : null}
       <Sheet open={open} onClose={() => setOpen(false)} title="Change the car before pickup" testID="car-change-form">
-        <Pick label="The new car (free for these dates)" value={f.vehicle} onChange={(v) => setF((s) => ({ ...s, vehicle: v }))} testID="car-change-vehicle"
+        <CarPick label="The new car (free for these dates)" value={f.vehicle} onChange={(v) => setF((s) => ({ ...s, vehicle: v }))} testID="car-change-vehicle"
           placeholder={opts.cars.length ? 'Choose the car' : 'No other car is free for these dates'} options={opts.cars.map((v) => [v.vehicle_id, carLabel(v)] as [string, string])} />
         <Radios label="The price" value={f.price} onChange={(v) => setF((s) => ({ ...s, price: v as PriceChoice }))} testID="car-change"
           options={[['keep', 'Keep the same price (rental, fees and total as booked)'], ['adjust', 'Adjust the price']]} />

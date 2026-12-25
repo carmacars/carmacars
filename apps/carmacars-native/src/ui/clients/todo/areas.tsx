@@ -1,4 +1,4 @@
-import { Fragment, isValidElement, useState, type ReactNode } from 'react';
+import { Fragment, isValidElement, useMemo, useState, type ReactNode } from 'react';
 import { FadeRow } from '@/ui/fade-row';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/ui/icons';
@@ -6,18 +6,26 @@ import { useButtonPlace } from '@/ui/screen/place';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button } from '@/ui/kit';
 import type { ClientComp } from '../types';
+import { CarFilterBar, useCarKeeps } from '../common/car-filter';
 import { CountChip, kitVariant, Sheet } from './parts';
 
 // Admin > To do in areas (REQ-817; web features/admin/todo/TodoAreas.tsx): a filter by urgency with counts, then one
 // folding section per area. The most urgent area starts open; the rest start closed with their counts on the heading.
 // The lines come from the server already drawn, so every button keeps working as on the site.
 type When = 1 | 2 | 3;
-interface AreaSection { area: string; label: string; counts: Record<When, number>; summary: string; open: boolean; lines: Array<{ key: string; when: When; node: ReactNode }> }
+interface AreaSection { area: string; label: string; counts: Record<When, number>; summary: string; open: boolean; lines: Array<{ key: string; when: When; cars?: string[]; node: ReactNode }> }
 const WHEN_LABEL: Array<['all' | When, string]> = [['all', 'All'], [1, 'Now'], [2, 'Today'], [3, 'When you can']];
 const drawn = (n: unknown): ReactNode => (isValidElement(n) || typeof n === 'string' || typeof n === 'number' || Array.isArray(n) ? (n as ReactNode) : null);
 
-export const TodoAreas: ClientComp<{ sections: AreaSection[] }> = ({ p }) => {
-  const sections = p.sections ?? [];
+export const TodoAreas: ClientComp<{ sections: AreaSection[] }> = ({ p, ctx, kids }) => {
+  // REQ-1356: with cars chosen, a line stays when one of its cars passes; the counts follow
+  const refs = useMemo(() => (p.sections ?? []).flatMap((s) => s.lines.flatMap((l) => l.cars ?? [])), [p.sections]);
+  const keeps = useCarKeeps(ctx.path, refs);
+  const sections = useMemo(() => { let n = 0; return (p.sections ?? []).map((s) => {
+    const lines = s.lines.filter((l) => { const from = n, cars = l.cars ?? []; n += cars.length; return cars.length ? cars.some((_, i) => keeps(from + i)) : keeps(-1); });
+    const count = (w: When) => lines.filter((l) => l.when === w).length;
+    return lines.length === s.lines.length ? s : { ...s, lines, counts: { 1: count(1), 2: count(2), 3: count(3) } };
+  }); }, [p.sections, keeps]);
   const [when, setWhen] = useState<'all' | When>('all');
   // REQ-1039 tap test: a lane's head always opens or closes it (filtered by urgency it did nothing)
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -25,6 +33,7 @@ export const TodoAreas: ClientComp<{ sections: AreaSection[] }> = ({ p }) => {
   const shown = sections.map((s) => ({ ...s, lines: s.lines.filter((l) => when === 'all' || l.when === when) })).filter((s) => s.lines.length > 0);
   return (
     <View style={{ gap: space.md }} testID="todo-areas">
+      <CarFilterBar p={{ refs }} ctx={ctx} kids={kids} />
       <FadeRow contentContainerStyle={st.filter} accessibilityRole="radiogroup" accessibilityLabel="Show by urgency" testID="todo-filter">
         {WHEN_LABEL.map(([w, l]) => <CountChip key={String(w)} label={l} n={total(w)} on={when === w} disabled={w !== 'all' && total(w) === 0} onPress={() => setWhen(w)} />)}
       </FadeRow>
@@ -38,8 +47,8 @@ export const TodoAreas: ClientComp<{ sections: AreaSection[] }> = ({ p }) => {
                 <Text style={[type.body, { fontFamily: font.displayHeavy, color: color.ink }]}>{s.label}</Text>
                 <Text style={type.small}>{s.summary}</Text>
               </View>
-              <Text style={[type.body, { color: s.counts[1] ? color.red : '#6E6E73', fontVariant: ['tabular-nums'] }]}>{s.lines.length}</Text>
-              <View style={{ transform: [{ rotate: isOpen ? '90deg' : '0deg' }] }}><Icon name="next" size={16} tint="#C4C4C7" /></View>
+              <Text style={[type.body, { color: s.counts[1] ? color.red : color.groupedText, fontVariant: ['tabular-nums'] }]}>{s.lines.length}</Text>
+              <View style={{ transform: [{ rotate: isOpen ? '90deg' : '0deg' }] }}><Icon name="next" size={16} tint={color.groupedMark} /></View>
             </Pressable>
             {isOpen ? <Appear>{s.lines.map((l) => <Fragment key={l.key}>{drawn(l.node)}</Fragment>)}</Appear> : null}
           </View>

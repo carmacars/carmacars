@@ -44,7 +44,7 @@ import { EDGE_HEADER, FIXED_PAGES, FRONT_PAGES, ORIGIN_WAIT_MS, SITEMAP_BROWSER_
 import { checkPage, deletedPlace, fromEngine, listedPlaceNames, liveTermKeys, longTail, marketOf, marketStored, movedTo, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, removedPageTarget, scraperGuard, unlistedSitemap, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
 import { RATE_LIMITED_BOT, keptToScope, shield, shieldResponse } from '../src/lib/edge/bot-shield.ts';
 import { hostAction } from '../src/lib/edge/canonical-host.ts';
-import { PATH_HEADER, portalPathHeader, portalSignIn } from '../src/lib/edge/portal-gate.ts';
+import { kioskHold, PATH_HEADER, portalPathHeader, portalSignIn } from '../src/lib/edge/portal-gate.ts';
 import { jobsToRun, pushWaiting } from '../src/lib/edge/cron-gate.ts';
 import { kickNow, notifyKick, tickPlan } from '../src/lib/edge/notify-kick.ts';
 import { askApp } from '../src/lib/platform/app-link.ts';
@@ -404,6 +404,9 @@ async function handle(req, res) {
   const copyHeaders = (why) => { const h = { 'content-type': 'text/html; charset=utf-8', [STALE_HEADER]: why, ...secHeaders() }; if (embeddable(pathname)) delete h['x-frame-options']; h[SCHEMA_HEADER] = SCHEMA_MARKER; if (altHost) h['x-robots-tag'] = 'noindex'; return h; };
   // an agent posing as a browser, on a long-tail page, with none of our cookies: the kept copy, else a tiny page that sets
   // a cookie and reloads; never a render (src/lib/edge/scraper-guard.ts; without Cloudflare's network data, the check only)
+  // REQ-1306: a device in customer tablet mode shows only /kiosk, before any kept copy answers (src/lib/edge/portal-gate.ts)
+  { const held = kioskHold(method, url.toString(), { get: (n) => head(n) ?? null });
+    if (held) { req.resume(); res.writeHead(307, { ...secHeaders(), location: held, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }); res.end(); return; } }
   if (guardOn && scraperGuard(method, pathname, undefined, ua, head('cookie'), head('rsc') === '1', head('referer')) === 'check') {
     req.resume();
     const c = sKey ? await copies.get(sKey) : null;

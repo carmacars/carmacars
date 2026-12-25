@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { staffDo, staffRead, uploadSceneReference } from '@/server/actions/staff-tools';
 import { photoUrl } from '@/lib/photo';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // Release 35, part S2 (1053): marketing copies of a car's outside photos in a chosen scene, for Marketplace and social posts.
 // The website keeps its photos (the dark showroom); a marketing set never replaces them. On a listing: choose a scene (or Mix:
@@ -42,11 +43,11 @@ export function MarketingPhotos({ vehicle }: { vehicle: string }) {
       <h3 className="d4" id={`mk-${vehicle}`}>Marketing photos</h3>
       <p className="small muted">Copies of the outside photos in another scene, for Marketplace and social posts. The website keeps its own photos.</p>
       <p className="row">
-        <label className="small">Scene <select value={scene} onChange={(e) => setScene(e.target.value)} data-testid="marketing-scene">
+        <label className="small">Scene <select className="select" style={{ width: 'auto', maxWidth: '100%' }} value={scene} onChange={(e) => setScene(e.target.value)} data-testid="marketing-scene">
           <option value="mix">Mix: a different scene on each photo</option>
           {data.scenes.map((s) => <option key={s.code} value={s.code}>{s.label}{s.made === 'photo' ? ' (image model)' : ''}</option>)}
         </select></label>
-        {data.studio ? <label className="small">Lifestyle shots <select value={life} onChange={(e) => setLife(e.target.value)} data-testid="marketing-lifestyle">
+        {data.studio ? <label className="small">Lifestyle shots <select className="select" style={{ width: 'auto', maxWidth: '100%' }} value={life} onChange={(e) => setLife(e.target.value)} data-testid="marketing-lifestyle">
           <option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label> : null}
         <button className="btn btn--primary btn--sm" type="button" disabled={pending || busy} data-testid="marketing-make" onClick={() => start(async () => {
           const r = await staffDo<{ queued: number }>('marketing_set', { vehicle, scene, ...(data.studio ? { lifestyle: Number(life) } : {}) });
@@ -98,12 +99,12 @@ export function SceneReferences() {
             {s.reference && <button className="btn btn--sm btn--quiet" type="button" disabled={pending} onClick={() => start(async () => done(await staffDo('marketing_scene_reference', { code: s.code, clear: true }), 'Reference taken off.'))}>Take it off</button>}</p>
           {open === s.code && <div className="stack">
             <p className="small">Pick a photo of the place (the shareholders&apos; cars first), or upload one.</p>
-            <ul className="adm-photos" data-testid="scene-photos">{d.photos.map((p) => (
+            <CarBar rows={d.photos} /><ul className="adm-photos" data-testid="scene-photos">{<CarItems rows={d.photos}>{(p) => (
               <li key={p.id}><button type="button" className="btn btn--quiet" disabled={pending} aria-label={`${p.vehicle}, ${p.shot.replace(/_/g, ' ')}`} data-testid="scene-photo"
                 onClick={() => start(async () => done(await staffDo('marketing_scene_reference', { code: s.code, photo: p.id }), `${s.label}: reference photo chosen.`))}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- the photo as taken, through the signed route */}
                 <img src={`/api/listing/cutout?photo=${p.id}&part=original`} alt="" loading="lazy" width={160} height={107} /></button>
-                <p className="small">{p.vehicle}{p.owner ? `, ${p.owner}` : ''}</p></li>))}</ul>
+                <p className="small">{p.vehicle}{p.owner ? `, ${p.owner}` : ''}</p></li>)}</CarItems>}</ul>
             <p className="row"><input ref={file} type="file" accept="image/jpeg,image/png" aria-label="Upload a photo of the place" />
               <button className="btn btn--sm btn--primary" type="button" disabled={pending} onClick={() => start(async () => {
                 const f = file.current?.files?.[0]; if (!f) { setMsg({ ok: false, text: 'Choose the photo.' }); return; }

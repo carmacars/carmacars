@@ -5,7 +5,8 @@ import { CapturedContacts, type CapturedData } from '@/features/capture/Captured
 import { GameLeads, type GameLeadsData } from '@/features/games/GameLeads';
 import { LeadDashboard } from '@/features/leads-dashboard/LeadDashboard';
 import { listDays, rangeOf, type LeadDashboardData } from '@/features/leads-dashboard/model';
-import { NewRenterLeads } from '@/features/sales-leads/LeadList';
+import { leadsWithCars } from '@/server/lead-cars';
+import { NewRenterLeads, SHOWN_BELOW } from '@/features/sales-leads/LeadList';
 import type { LeadList } from '@/features/sales-leads/model';
 
 export const dynamic = 'force-dynamic';
@@ -16,9 +17,9 @@ export const metadata = pageMeta({ title: 'Game leads', path: '/staff/game-leads
 // with no fallback, so a read that failed (the database busy) failed the whole page (React error 441 in client_errors):
 // the page now renders the new leads and the contacts, and says the game leads did not load.
 export default async function GameLeadsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const [{ read }, sp] = await Promise.all([vaPage('/staff/game-leads', ['sales', 'cs']), searchParams]);
+  const [{ read, user }, sp] = await Promise.all([vaPage('/staff/game-leads', ['sales', 'cs']), searchParams]);
   const range = rangeOf(sp.range);
-  const [fresh, d, cap, dash] = await Promise.all([read<LeadList>('sales_leads', { type: 'renter', status: 'open', sort: 'newest', limit: 60 }).catch(() => null), read<GameLeadsData>('game_leads', { q: sp.q, status: sp.status, days: listDays(range) }).catch(() => null),
+  const [fresh, d, cap, dash] = await Promise.all([leadsWithCars((q) => read<LeadList>('sales_leads', q), user.id, { type: 'renter', status: 'open', sort: 'newest', limit: 60 }, sp, SHOWN_BELOW).catch(() => null), read<GameLeadsData>('game_leads', { q: sp.q, status: sp.status, days: listDays(range) }).catch(() => null),
     read<CapturedData>('captured_contacts', { q: sp.q, days: 30 }).catch(() => ({ open: 0, rows: [] })),
     read<LeadDashboardData>('lead_dashboard', { range }).catch(() => null)]);
   return (<><PageHead title="Renter leads" kicker="My work" />

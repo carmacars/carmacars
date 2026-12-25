@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { Info } from '@/features/forms/Info';
 import { lineHelp } from '@/features/offers/help';
 import { useState, useTransition } from 'react';
@@ -73,7 +74,7 @@ export function BookingFees({ x, withBalance = true }: { x: Fees; /** r29: false
       <div className="pt-card__head"><h2 className="d4" id="bf-h">Fees</h2>
         {x.may_edit && !edit && <button className="btn btn--ghost btn--sm" type="button" onClick={() => setEdit(true)} data-testid="bf-edit">Change or add a fee</button>}</div>
       {rows.length === 0 ? <p className="small muted">No fees on this booking.</p> : (
-        <table className="adm-table" data-testid="bf-lines"><caption className="sr-only">Fees</caption>
+        <table className="adm-table" data-testid="bf-lines"><caption className="vh">Fees</caption>
           <thead><tr><th scope="col">Fee</th><th scope="col" className="num">Amount</th>{edit && <th scope="col">New amount ($)</th>}</tr></thead>
           <tbody>{rows.map((l) => (
             <tr key={l.key} data-testid={`bf-line-${l.key}`}>
@@ -102,7 +103,7 @@ export function BookingFees({ x, withBalance = true }: { x: Fees; /** r29: false
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'} data-testid="bf-msg"><span>{msg.text}</span></p>}
       {withBalance && x.parts && <BalanceActions booking={x.booking_number} open={x.parts.balance} rental={x.parts.rental} fees={x.parts.fees} card={x.card} reach={x.renter_reach} why={why} />}
       {x.history.length > 0 && <details data-testid="bf-history"><summary className="link small">Changes to the fees ({x.history.length})</summary>
-        <ul className="stack small">{x.history.map((h, i) => <li key={i}>{when(h.at)}: {h.label} {fmt(h.before_cents)} to {fmt(h.after_cents)}{h.by ? `, by ${h.by}` : ''}{h.reason ? ` (${h.reason})` : ''}, booking {h.status.replace(/_/g, ' ')}</li>)}</ul></details>}
+        <ul className="stack small">{newestFirst(x.history, 'at').map((h, i) => <li key={i}>{when(h.at)}: {h.label} {fmt(h.before_cents)} to {fmt(h.after_cents)}{h.by ? `, by ${h.by}` : ''}{h.reason ? ` (${h.reason})` : ''}, booking {h.status.replace(/_/g, ' ')}</li>)}</ul></details>}
     </section>
   );
 }

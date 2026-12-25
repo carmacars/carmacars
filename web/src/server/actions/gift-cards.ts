@@ -18,7 +18,7 @@ const SR = { role: 'service_role' as const };
 type R<T = null> = ActionResult<T>;
 const fail = (message: string, code = 'refused', fieldErrors?: Record<string, string>): { ok: false; code: string; message: string; fieldErrors?: Record<string, string> } => ({ ok: false, code, message, fieldErrors });
 const dbMessage = (e: unknown) => (e instanceof DbError ? e.message : 'Something went wrong. Please try again or call us.');
-const torontoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const torontoToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 export interface GiftInput {
   kind: 'purchased' | 'gifted_rental'; amount_cents?: number | null; vehicle_id?: string | null; days?: number | null;
@@ -85,8 +85,7 @@ export async function finishGiftPurchase(id: string, intentId: string): Promise<
   try {
     const mineOrder = (await rpc('server_gift_order_of', { p_id: id, p_by: user.id }, SR)) as unknown as { stripe_intent_id: string | null } | null;
     if (!mineOrder) return fail('This payment is not for this gift card.');
-    const r = await settleGiftIntent(intentId);
-    if (r.ok && r.id !== id) return fail('This payment is not for this gift card.');
+    const r = await settleGiftIntent(intentId, id);
     revalidatePath('/account/gift-cards');
     return { ok: true, data: r };
   } catch (e) { return fail(dbMessage(e)); }

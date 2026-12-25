@@ -45,17 +45,17 @@ export async function ProfitExtras({ userId, aal, level, id, sp, base, claimId, 
           <Act ops action="owner_profit_extras_visibility" payload={{ owner: id, on: !x.show_to_owner }} label={x.show_to_owner ? 'Hide from this owner' : 'Show repair costs and kickbacks to this owner'}
             confirm={x.show_to_owner ? undefined : 'The owner will see the kickbacks and repair costs of their own cars in their portal.'} refresh={refresh} testId="px-owner-toggle" /></div>}
       </Card>}
-      {x.by_owner && x.by_owner.length > 0 && <Card title="By owner"><Table<R> rows={x.by_owner as unknown as R[]} cols={[{ key: 'name', label: 'Owner' },
+      {x.by_owner && x.by_owner.length > 0 && <Card title="By owner"><Table<R> order="totals by owner" rows={x.by_owner as unknown as R[]} cols={[{ key: 'name', label: 'Owner' },
         { key: 'kickback_cents', label: 'Kickbacks', num: true, render: (r) => $(r.kickback_cents) }, { key: 'repair_cents', label: 'Repair costs', num: true, render: (r) => $(r.repair_cents) }]} /></Card>}
-      {level !== 'vehicle' && x.by_car.length > 0 && <Card title="By car"><Table<R> rows={x.by_car as unknown as R[]} cols={[
+      {level !== 'vehicle' && x.by_car.length > 0 && <Card title="By car"><Table<R> order="totals by car" rows={x.by_car as unknown as R[]} cols={[
         { key: 'name', label: 'Car', render: (r) => (carLink ? <Link prefetch={false} className="link" href={carLink(String(r.vehicle_id))}>{String(r.name)}</Link> : String(r.name)) },
         { key: 'body_shop_cents', label: 'Body shop kickback', num: true, render: (r) => $(r.body_shop_cents) }, { key: 'tow_cents', label: 'Tow kickback', num: true, render: (r) => $(r.tow_cents) },
         { key: 'storage_cents', label: 'Storage kickback', num: true, render: (r) => $(r.storage_cents) }, { key: 'repair_cents', label: 'Repair costs', num: true, render: (r) => $(r.repair_cents) }]} /></Card>}
-      <Card title={claimId ? 'Kickbacks on this claim' : 'Kickbacks received'}><Table<R> rows={kickbacks as unknown as R[]} empty="No kickback received in this period." cols={[
+      <Card title={claimId ? 'Kickbacks on this claim' : 'Kickbacks received'}><Table<R> list="kickbacks" rows={kickbacks as unknown as R[]} empty="No kickback received in this period." cols={[
         { key: 'on_date', label: 'Received', render: (r) => d(r.on_date) }, { key: 'line', label: 'Line' }, { key: 'car', label: 'Car', render: (r) => String(r.car ?? 'No car yet') },
         { key: 'partner', label: 'Partner' }, { key: 'invoice_number', label: 'Invoice' }, { key: 'cents', label: 'Before HST', num: true, render: (r) => $(r.cents) }]} /></Card>
       <Card title={claimId ? 'Repair costs on this claim' : 'Repair costs'} aside={editable ? <RepairCostForm vehicleId={level === 'vehicle' ? id : null} claimId={claimId} partners={x.partners ?? []} claims={x.claims} cars={x.cars} refresh={refresh} /> : undefined}>
-        <Table<R> rows={repairs as unknown as R[]} empty="No repair cost in this period." testId="px-repairs" cols={[
+        <Table<R> list="repairs" rows={repairs as unknown as R[]} empty="No repair cost in this period." testId="px-repairs" cols={[
           { key: 'on_date', label: 'Date', render: (r) => d(r.on_date) }, ...(level === 'vehicle' ? [] : [{ key: 'car', label: 'Car' }]), { key: 'vendor', label: 'Vendor' }, { key: 'description', label: 'What was done', className: 'wrap' },
           { key: 'cents', label: 'Amount', num: true, render: (r) => $(r.cents) }, { key: 'tax_cents', label: 'Tax', num: true, render: (r) => $(r.tax_cents) },
           { key: 'paid_by', label: 'Paid by', render: (r) => paidByLabel(String(r.paid_by)) }, { key: 'claim_number', label: 'Claim' },

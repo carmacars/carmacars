@@ -2,6 +2,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { NavGroup } from '../GroupNav';
+import { opsRead } from '@/server/actions/ops';
 import { rank, type Item } from './jump';
 
 // Jump to any admin page by typing a few letters (admin portal design, October 25, 2026): Ctrl+K (Cmd+K on a Mac) or
@@ -30,7 +31,21 @@ export function AdminCommand({ groups }: { groups: NavGroup[] }) {
   }, [groups]);
   const found = useMemo(() => rank(items, q).slice(0, 12), [items, q]);
   const search: Item[] = q.trim() ? [{ href: `/admin/search?q=${encodeURIComponent(q.trim())}`, label: `Search records for "${q.trim()}"`, where: 'Everything: bookings, requests, cars, owners, investors, partners, renters, staff, leads, invoices, statements, payouts, claims, receipts, expenses, tolls, messages, documents and To dos' }] : [];
-  const options: Item[] = [...search, ...found];
+  // the records themselves as they type (the same read as the search page): the first ones, then the pages
+  const [hits, setHits] = useState<{ q: string; rows: Item[] }>({ q: '', rows: [] });
+  const typed = q.trim();
+  useEffect(() => {
+    if (typed.length < 3) return;
+    let live = true;
+    const t = setTimeout(() => {
+      void opsRead<{ groups: Array<{ label: string; rows: Array<{ title: string; sub: string; href: string }> }> }>('admin_search', { q: typed }).then((r) => {
+        if (live && r.ok) setHits({ q: typed, rows: r.data.groups.flatMap((g) => g.rows.slice(0, 3).map((x) => ({ href: x.href, label: x.title, where: [g.label, x.sub].filter(Boolean).join(', ') }))).slice(0, 8) });
+      });
+    }, 300);
+    return () => { live = false; clearTimeout(t); };
+  }, [typed]);
+  const records = hits.q === typed ? hits.rows : [];
+  const options: Item[] = [...search, ...records, ...found.filter((f) => !records.some((r) => r.href === f.href))];
 
   const open = () => { setQ(''); setAt(0); dlg.current?.showModal(); requestAnimationFrame(() => input.current?.focus()); };
   const go = (href: string) => { dlg.current?.close(); router.push(href); };
@@ -69,7 +84,7 @@ export function AdminCommand({ groups }: { groups: NavGroup[] }) {
         </div>
         <ul className="adm-cmd__list" id={list} role="listbox" aria-label="Pages">
           {options.map((o, i) => (
-            <li key={o.href} id={`${idp}-o${i}`} role="option" aria-selected={i === at} className={`adm-cmd__opt${i === at ? ' is-on' : ''}`}
+            <li key={`${o.href}-${o.label}`} id={`${idp}-o${i}`} role="option" aria-selected={i === at} className={`adm-cmd__opt${i === at ? ' is-on' : ''}`}
               onMouseEnter={() => setAt(i)} onClick={() => go(o.href)}>
               <span className="adm-cmd__label">{o.label}</span>
               <span className="adm-cmd__where">{o.where}</span>

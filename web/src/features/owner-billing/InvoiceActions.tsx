@@ -19,7 +19,7 @@ export function InvoiceActions({ id, number, status = 'issued', can, paths = [] 
   const [reissue, setReissue] = useState(true);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState<string | null>(null);
-  const [pay, setPay] = useState({ method: 'e_transfer', received_on: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()), reference: '', note: '', amount: '', receipt: false });
+  const [pay, setPay] = useState({ method: 'e_transfer', received_on: new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()), reference: '', note: '', amount: '', receipt: false });
   const all = [...paths, `/admin/invoices/${number}`];
   return (
     <div className="stack" data-testid="invoice-actions">

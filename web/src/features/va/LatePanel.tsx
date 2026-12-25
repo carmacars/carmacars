@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { Act } from '@/features/admin/Act';
 import { Card, Kv, ago, t } from '@/features/admin/ui';
 import { ContactButtons } from '@/features/phone/QuoButtons';
@@ -19,7 +20,7 @@ export function LatePanel({ l, fleet, refresh, returning = false }: { l: Late; f
   return (
     <Card title={<>Late return: <span className="adm-score--low">{ago(l.minutes_late)}</span></>} tone="warn" testId="late-panel"
       aside={l.renter?.mobile ? <ContactButtons phone={l.renter.mobile} name={l.renter.name} testId="late-renter">Call {l.renter.name.split(' ')[0]}</ContactButtons> : null}>
-      <ol className="adm-steps">{l.steps.map((s) => {
+      <ol className="adm-steps">{/* order: the steps in turn */ l.steps.map((s) => {
         const due = !s.done && new Date(s.at).getTime() <= now;
         return <li key={s.label} className={s.done ? 'is-done' : due ? 'is-due' : ''}><span className="small">{t(s.at)}</span><span>{s.done ? '✓ ' : ''}<b>{s.label}</b></span></li>;
       })}</ol>
@@ -27,7 +28,7 @@ export function LatePanel({ l, fleet, refresh, returning = false }: { l: Late; f
         ['Tracker', !l.tracker?.installed ? 'none installed' : l.tracker.reporting ? `reporting (${t(l.tracker.reported_at)})` : `not reporting since ${t(l.tracker.reported_at)}`],
         ['Disable', l.disable ? `${l.disable.status.replace(/_/g, ' ')} (${t(l.disable.created_at)})` : 'not requested'],
         ['Incident', l.incident ? `${l.incident.number}, ${l.incident.status}` : 'none']]} />
-      {l.calls.length > 0 && <ul className="small">{l.calls.map((c) => <li key={c.at}>{t(c.at)}: {c.note}{c.by ? ` (${c.by})` : ''}</li>)}</ul>}
+      {l.calls.length > 0 && <ul className="small">{newestFirst(l.calls, 'at').map((c) => <li key={c.at}>{t(c.at)}: {c.note}{c.by ? ` (${c.by})` : ''}</li>)}</ul>}
       <div className="adm-actions">
         {/* r35 (0970): the renter is on the way back: their overdue reminders stop for this return time */}
         {returning && <Act action="late_returning_now" payload={P} label="Returning now" variant="primary" testId="late-returning-now" refresh={refresh}

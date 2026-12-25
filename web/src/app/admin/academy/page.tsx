@@ -32,23 +32,23 @@ export default async function AdminAcademy() {
       {/* r37 (2301): every lesson as a real video file, made in this browser */}
       <RenderAllVideos />
       <Card title="Progress by staff member">
-        <Table<Staff> rows={p.staff} testId="academy-staff" empty="No staff yet." cols={[
+        <Table<Staff> order="one row a person, no date that orders them" rows={p.staff} testId="academy-staff" empty="No staff yet." cols={[
           { key: 'name', label: 'Name', render: (r) => <Link prefetch={false} className="link" href={`/admin/academy/staff/${r.id}`}>{r.name}</Link> },
           { key: 'paths', label: 'Paths', render: (r) => r.paths.map((x) => PATH[x] ?? x).join(', ') },
           { key: 'passed', label: 'Sections passed', num: true, render: (r) => `${r.passed} of ${r.sections}` },
           { key: 'done', label: 'Status', render: (r) => (r.done ? 'Passed' : r.passed ? 'In progress' : 'Not started') },
-          { key: 'last', label: 'Last quiz', render: (r) => (r.last ? new Date(r.last).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : '') }]} />
+          { key: 'last', label: 'Last quiz', render: (r) => (r.last ? new Date(r.last).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' }) : '') }]} />
       </Card>
       <Card title="Guide me: walkthroughs in the live screens" testId="guide-me-report">
         <p className="small muted">The last 30 days. A staff member turns Guide me on from the header; each workflow it walks them through is counted here: started, completed, and the step people stop at most.</p>
-        <Table<GuideMeReport['staff'][number] & Record<string, unknown>> rows={gm.staff as Array<GuideMeReport['staff'][number] & Record<string, unknown>>} testId="guide-me-staff" empty="Nobody has used Guide me in the last 30 days." cols={[
+        <Table<GuideMeReport['staff'][number] & Record<string, unknown>> order="one row a person, with totals" rows={gm.staff as Array<GuideMeReport['staff'][number] & Record<string, unknown>>} testId="guide-me-staff" empty="Nobody has used Guide me in the last 30 days." cols={[
           { key: 'name', label: 'Name', render: (r) => <Link prefetch={false} className="link" href={`/admin/academy/staff/${r.id}`}>{r.name}</Link> },
           { key: 'started', label: 'Started', num: true },
           { key: 'completed', label: 'Completed', num: true, render: (r) => `${r.completed} of ${r.started}${r.started ? ` (${Math.round((r.completed / r.started) * 100)}%)` : ''}` },
           { key: 'exited', label: 'Stopped', num: true },
           { key: 'flows', label: 'Completed workflows', className: 'wrap', render: (r) => r.flows.map(flowName).join(', ') },
           { key: 'on', label: 'Kept on', render: (r) => (r.on ? 'Yes' : 'No') }]} />
-        {gm.flows.length > 0 && <Table<GuideMeReport['flows'][number] & Record<string, unknown>> rows={gm.flows as Array<GuideMeReport['flows'][number] & Record<string, unknown>>} rowKey={(r) => r.flow} testId="guide-me-flows" cols={[
+        {gm.flows.length > 0 && <Table<GuideMeReport['flows'][number] & Record<string, unknown>> order="totals by guide" rows={gm.flows as Array<GuideMeReport['flows'][number] & Record<string, unknown>>} rowKey={(r) => r.flow} testId="guide-me-flows" cols={[
           { key: 'flow', label: 'Workflow', render: (r) => flowName(r.flow) },
           { key: 'started', label: 'Started', num: true },
           { key: 'completed', label: 'Completed', num: true },

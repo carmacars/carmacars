@@ -8,6 +8,7 @@ import { PREP_ITEMS, clockText } from './model';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 // Fleet and Admin (r35 part X, 0930): each field person's list of the day with its completion and what they left open at clock out,
 // and the onboarding prep of cars joining the fleet: give it to a person for a day they hold a shift, and see each car's progress.
 export interface WorkLists { day: string; people: Array<{ id: string; name: string; shift: { starts_at: string; ends_at: string } | null; clocked_in: boolean; must: number; done: number;
@@ -22,7 +23,7 @@ export function WorkListsPanel({ w }: { w: WorkLists }) {
   return (
     <section className="adm-card stack" aria-labelledby="fwl-h" data-testid="field-work-lists">
       <h2 className="d4" id="fwl-h">Field work today: each person&apos;s list</h2>
-      {w.people.length === 0 ? <p className="small muted">Nobody holds a shift or has work today.</p> : <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>{w.people.map((p) => (
+      {w.people.length === 0 ? <p className="small muted">Nobody holds a shift or has work today.</p> : <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>{/* order: the people by name */ w.people.map((p) => (
         <li key={p.id} className="stack" style={{ borderTop: '1px solid var(--line)', paddingTop: 'var(--s-2)' }}>
           <p><b>{p.name}</b> · {p.shift ? `${clockText(p.shift.starts_at)} to ${clockText(p.shift.ends_at)}` : 'no shift'}{p.clocked_in ? ' · clocked in' : ''} · <b>{p.done} of {p.must} done</b></p>
           {p.cards.length > 0 && <p className="small">{p.cards.map((c) => `${c.done ? 'Done' : 'Open'}: ${WORDS[c.leg ?? c.type] ?? c.type} ${c.at ? clockText(c.at) : ''} ${c.vehicle}${c.booking ? ` ${c.booking}` : ''}`).join(' · ')}</p>}
@@ -36,7 +37,7 @@ export function PrepPanel({ p, vehicle, title = 'Onboarding prep' }: { p: PrepLi
   const router = useRouter();
   const [car, setCar] = useState(vehicle?.id ?? p.cars?.[0]?.id ?? '');
   const [staff, setStaff] = useState(p.people[0]?.id ?? '');
-  const [day, setDay] = useState(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date()));
+  const [day, setDay] = useState(new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date()));
   const [items, setItems] = useState<string[]>(['safety_certificate', 'cleaning', 'listing_photos']);
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -51,10 +52,10 @@ export function PrepPanel({ p, vehicle, title = 'Onboarding prep' }: { p: PrepLi
   return (
     <section className="adm-card stack" aria-labelledby={`prep-h-${vehicle?.id ?? 'all'}`} data-testid="prep-panel">
       <h2 className="d4" id={`prep-h-${vehicle?.id ?? 'all'}`}>{title}</h2>
-      {p.tasks.length > 0 && <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>{p.tasks.map((t) => (
+      {p.tasks.length > 0 && <><CarBar rows={p.tasks} /><ul className="stack" style={{ listStyle: 'none', padding: 0 }}>{<CarItems rows={p.tasks}>{(t) => (
         <li key={t.id} className="small"><b>{t.vehicle_name}</b>: {t.staff_name}, {t.day}, {t.status === 'done' ? 'done' : `${t.done_count} of ${t.total} done`}{t.spent_cents ? `, ${money(t.spent_cents, { cents: true })} spent` : ''}
           <br />{t.items.map((i) => `${i.done ? 'Done' : 'To do'}: ${i.label}`).join(' · ')}
-          {t.status === 'planned' && <> <button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => start(async () => { const r = await prepDo('field_prep_cancel', { id: t.id }); if (r.ok) router.refresh(); else setMsg({ ok: false, text: r.message }); })}>Take it off</button></>}</li>))}</ul>}
+          {t.status === 'planned' && <> <button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => start(async () => { const r = await prepDo('field_prep_cancel', { id: t.id }); if (r.ok) router.refresh(); else setMsg({ ok: false, text: r.message }); })}>Take it off</button></>}</li>)}</CarItems>}</ul></>}
       <details><summary className="btn btn--ghost btn--sm">Give onboarding prep to a field person</summary>
         <div className="stack" style={{ marginTop: 'var(--s-2)' }}>
           {!vehicle && <div className="field"><CarPicker id="prep-car" value={car} onChange={setCar} cars={(p.cars ?? []).map((c) => ({ id: c.id, label: c.name }))} placeholder="Choose the car" /></div>}

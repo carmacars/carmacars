@@ -3,6 +3,7 @@ import { Tabs, useRouter } from 'expo-router';
 import { HOME, INVESTOR_INFO, RAISE, cents, day, investorPlan, monthYear, statementState, type DeckTraction, type InvestorHome, type ReturnRow } from '@/logic/investor';
 import { color, space, type } from '@/theme';
 import { Button, Screen, Small, Wrap } from '@/ui/kit';
+import { newestFirst } from '../../../../web/src/lib/sort.ts';
 import { ActionTiles, Blended, DocRow, Gate, Hero, InvestorMenu, LineChart, More, Panel, Ring, Stat, Term, Timeline, Traction, useInvestor, VisitorPulse, WhatsNew,
   type BlendedPlan, type FeedItem, type Tile } from '@/ui/investor';
 
@@ -103,7 +104,7 @@ export default function InvestorTab() {
       <Traction t={traction} today={today} portal />
       <WhatsNew feed={feed} compact onAll={() => go('/investor/updates')} />
       {h.requests.length > 0 ? (
-        <Panel title={HOME.notices}>{h.requests.map((r, i) => <Small key={i} style={{ color: color.body }}>• {HOME.notice(day(r.created_at), r.title, r.status === 'done')}</Small>)}</Panel>
+        <Panel title={HOME.notices}>{newestFirst(h.requests, 'created_at').map((r, i) => <Small key={i} style={{ color: color.body }}>• {HOME.notice(day(r.created_at), r.title, r.status === 'done')}</Small>)}</Panel>
       ) : null}
       <InvestorMenu deck={deck} />
       <Small style={{ marginTop: space.md }}>{HOME.footer}</Small>

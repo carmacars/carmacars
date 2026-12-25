@@ -1,6 +1,7 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
 import { env } from '@/lib/env';
+import type { PhotoOut, PhotoProcessor } from '@/integrations/photos/types';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { storage, type Bucket } from '@/integrations/storage';
@@ -64,6 +65,30 @@ async function makeMatte(d: CutoutDue, s: Awaited<ReturnType<typeof storage>>): 
   await s.put('vehicle-public', key, png, 'image/png');
   await rpc('site_cutout_save', { p_vehicle: d.vehicle_id, p_shot: d.shot, p: { source: d.source, path: key, width: mt.width, height: mt.height,
     kind: 'matte', plate: plateKey, box: fr.car } as unknown as Json }, SR);
+}
+
+/** REQ-001: the listing steps cut a car's real outside photos out with the same remover, when our server has it, so they stand
+ *  on the studio views' background. A large photo is first made smaller (a working copy: the original is never touched). A
+ *  failed cut-out is retried like the other photo steps, then the photo goes on as taken (features/listing/worker.ts). */
+export function ownCutouts(photos: PhotoProcessor, read: (url: string) => Promise<Uint8Array | null>): PhotoProcessor {
+  const url = env().REMBG_URL;
+  if (!url) return photos;
+  const made = async (source: string, contentType: string, make: (bytes: Uint8Array) => Promise<Uint8Array>): Promise<PhotoOut> => {
+    try {
+      const bytes = await read(source);
+      if (!bytes) throw new Error('the source photo is not in storage');
+      return { ok: true, bytes: await make(bytes), contentType, transformations: 0 };
+    } catch (e) {
+      return { ok: false, reason: 'unavailable', retryable: true, message: e instanceof Error ? e.message.slice(0, 200) : 'failed' };
+    }
+  };
+  return { ...photos, outsideOnly: true,
+    cutout: (source) => made(source, 'image/png', (bytes) => removeBackground(url, bytes)),
+    shrink: ({ sourceUrl, width }) => made(sourceUrl, 'image/jpeg', async (bytes) => {
+      const sharp = await loadSharp();
+      if (!sharp) throw new Error('sharp is not installed');
+      return new Uint8Array(await sharp(Buffer.from(bytes)).rotate().resize({ width, height: width, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 92 }).toBuffer());
+    }) };
 }
 
 /** The cutouts still to make: the side profiles first, then the front three-quarters (the sections whose sample car is shot

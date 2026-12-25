@@ -1,7 +1,8 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import '@/styles/alerts.css';
 import Link from '@/components/Link';
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { markAlertsRead, snoozeAlert } from '@/server/actions/alerts';
 import { ago, FILTERS, TIER_LABEL, type AlertFilter, type AlertItem } from './types';
 import { countsChanged } from './counts';
@@ -14,6 +15,14 @@ const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: 
 
 export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; filter: AlertFilter; base: string }) {
   const [items, setItems] = useState(initial);
+  // REQ-1192: a new alert joins the open page when the page is read again (LiveRefresh); what was read here stays in the list
+  const [from, setFrom] = useState(initial);
+  if (from !== initial) {
+    setFrom(initial);
+    const have = new Set(items.map((x) => x.id));
+    const fresh = initial.filter((x) => !have.has(x.id));
+    if (fresh.length) setItems([...fresh, ...items]);
+  }
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [now] = useState(() => Date.now());
@@ -27,14 +36,14 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
   // REQ-900 (Dec 7): an alert is read once it has been on screen, so the bell clears by looking; it stays in the list
   // (Mark read, which hid it from the unread view, is no longer the only way). A moment's delay, so a flick past does not count.
   // REQ-1372: opening the feed leaves no number behind, also for alerts older than the list shows. The Urgent view reads
-  // only what it shows.
+  // only what it shows. A later refresh of the page reads again only when it brought a new alert.
+  const swept = useRef(false);
   useEffect(() => {
     const ids = initial.filter((x) => !x.read_at).flatMap((x) => x.ids ?? [x.id]).slice(0, 200);
-    if (filter === 'urgent' && !ids.length) return;
-    const t = window.setTimeout(() => read(filter === 'urgent' ? ids : null), 1500);
+    if (!ids.length && (filter === 'urgent' || swept.current)) return;
+    const t = window.setTimeout(() => { swept.current = true; read(filter === 'urgent' ? ids : null); }, 1500);
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [initial, filter]);
   // a joined card snoozes each of its urgent alerts (its newest one may not be the urgent one)
   const snooze = (card: AlertItem) => start(async () => {
     let r: Awaited<ReturnType<typeof snoozeAlert>> = { ok: true, data: null };
@@ -64,7 +73,7 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
         <p className="al__empty" data-testid="alerts-empty">{filter === 'unread' ? 'Nothing unread. You are up to date.' : filter === 'urgent' ? 'No urgent alerts.' : 'No alerts yet. New leads, requests, payments and anything urgent show here.'}</p>
       ) : (
         <ul className="al__list" data-testid="alerts-list">
-          {items.map((x) => (
+          {newestFirst(items, 'created_at').map((x) => (
             <li key={x.id} className={`al__item al__item--${x.tier}${x.read_at ? '' : ' is-unread'}`} data-testid="alert-item" data-tier={x.tier}>
               <span className="al__dot" aria-hidden="true" />
               <div className="al__main">
@@ -76,7 +85,7 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
                 {x.lines && x.lines.length > 1
                   ? (
                     <ol className="al__lines" aria-label={`${x.lines.length} alerts, oldest first`} data-testid="alert-lines">
-                      {x.lines.map((l) => (
+                      {newestFirst(x.lines, 'created_at').map((l) => (
                         <li key={l.id} className={l.read_at ? '' : 'is-unread'}>
                           <time dateTime={l.created_at} suppressHydrationWarning>{hhmm(l.created_at)}</time>
                           <span className="al__kind">{kindWords(l.code)}</span>

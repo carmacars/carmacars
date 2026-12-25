@@ -1,6 +1,8 @@
 import 'server-only';
 import { door } from '@/server/door';
 import type { Board, Car } from '@/features/bookings-now/model';
+import type { OverdueRow, Today } from '@/features/bookings-now/today';
+import type { BookingsTab } from '@/features/bookings-now/BookingsTabs';
 import type { Cards } from '@/features/bookings-now/cards';
 
 // Bookings > Now (migration 0330): one read through the door. ops_read for Admins and office staff (the database lets
@@ -8,6 +10,24 @@ import type { Cards } from '@/features/bookings-now/cards';
 // every load and every 30-second refresh reads afresh.
 export async function bookingsNow(userId: string, opts: { field?: boolean; va?: string | null; aal?: 'aal1' | 'aal2' | null } = {}): Promise<Board> {
   return door<Board>(userId, opts.field ? 'field_read' : 'ops_read', 'bookings_now', opts.va ? { _va: opts.va } : {}, opts.aal);
+}
+
+type Opts = { field?: boolean; va?: string | null; aal?: 'aal1' | 'aal2' | null };
+/** Every car leaving today, booked or still on an offer (7559, REQ-1361). */
+export async function goingOutToday(userId: string, opts: Opts = {}): Promise<Today> {
+  return door<Today>(userId, opts.field ? 'field_read' : 'ops_read', 'going_out_today', opts.va ? { _va: opts.va } : {}, opts.aal);
+}
+/** Every rental with a payment past its date, the oldest first (7559, REQ-1362). */
+export async function overduePayments(userId: string, opts: Opts = {}): Promise<OverdueRow[]> {
+  return (await door<{ rows: OverdueRow[] }>(userId, 'ops_read', 'overdue_payments', opts.va ? { _va: opts.va } : {}, opts.aal)).rows;
+}
+/** How many each of the Bookings tabs holds, for the tabs the person has. A count that cannot be read is left out. */
+export async function bookingsCounts(userId: string, tabs: readonly BookingsTab[], opts: Opts = {}): Promise<Partial<Record<BookingsTab, number>>> {
+  const read: Partial<Record<BookingsTab, () => Promise<number>>> = {
+    today: async () => (await goingOutToday(userId, opts)).rows.filter((r) => !r.gone).length,
+    returns: async () => (await door<{ rows: unknown[] }>(userId, 'ops_read', 'ended_trips', {}, opts.aal)).rows.length,
+    overdue: async () => (await overduePayments(userId, opts)).length };
+  return Object.fromEntries((await Promise.all(tabs.map(async (t) => [t, await read[t]?.().catch(() => 0)] as const))).filter(([, n]) => n));
 }
 
 /** The rows' car photos, renter mobiles, licences and money (0332), for bookings the caller's list already shows. */

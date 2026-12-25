@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { money } from '@/lib/format';
 import { day } from '@/features/owner/Blocks';
 import { FEES } from '@/features/app-words/owner-money';
@@ -44,7 +45,7 @@ function Booking({ r, bookingHref }: { r: FeeRow; bookingHref?: (n: string) => s
           <h4 className="small">{FEES.payments}</h4>
           {r.payments.length ? (
             <ul className="ow-rows">
-              {r.payments.map((p) => (
+              {newestFirst(r.payments, 'at').map((p) => (
                 <li key={p.id}><span>{p.kind === 'refund' ? FEES.refund : (p.method ?? '').replace(/_/g, ' ')}</span><span className="ow-amount">{c(p.amount_cents)}</span>
                   <span className="ow-meta"><span>{day(p.at)}</span>{p.reference && <span>{FEES.ref(p.reference)}</span>}</span></li>
               ))}
@@ -64,7 +65,7 @@ export function FeeBreakdown({ data, csvHref, pdfHref, bookingHref }: { data: Da
       <p className="small muted">{FEES.lead}</p>
       <p className="row"><a className="btn btn--ghost btn--sm" href={csvHref} data-testid="fee-breakdown-csv">{FEES.csv}</a> <a className="btn btn--ghost btn--sm" href={pdfHref} data-testid="fee-breakdown-pdf">{FEES.pdf}</a></p>
       {data.cars.length === 0 && <p className="small muted">{FEES.none}</p>}
-      {data.cars.map((car) => (
+      {/* cars: one owner's cars */ data.cars.map((car) => (
         <div key={car.vehicle_id} className="stack" data-testid={`fee-car-${car.vehicle_id}`}>
           <h3 className="d4">{car.vehicle_name}{car.plate ? ` · ${car.plate}` : ''}</h3>
           <ul className="ow-rows">{car.bookings.map((r) => <Booking key={`${r.booking_id}-${r.vehicle_id}`} r={r} bookingHref={bookingHref} />)}</ul>

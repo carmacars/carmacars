@@ -26,6 +26,8 @@ def build():
         note='Email links work for 24 hours, once. If a link has expired, the page it opens has '
              f'{B("Send me a new link")}.')
 
+    g.para(f'Lists open newest first. Change {B("Sort")} and that list opens your way next time, on every device.')
+
     # ---------------------------------------------------------------- 1
     g.chapter('Apply and get your car listed',
               'You apply online in about ten minutes. We reply within one business day, set your terms, '
@@ -260,6 +262,17 @@ def build():
     g.tip('ON00453 (a company\'s registrant number) is an Adobe form: open it in Adobe Acrobat Reader (free) to see and print it. Other PDF viewers show a blank page, as they do with the form downloaded from ServiceOntario.', label='Good to know')
     g.warn('Official registry forms are never signed on screen. You pay ServiceOntario, the inspection station and the appraiser directly.')
 
+    g.task('Send to sign')
+    g.para(f'{B("Send to sign")} in the menu sends any PDF to be signed.')
+    g.steps([
+        f"Under {B("Upload a PDF")}, choose the PDF (under 10 MB), give it a {B("Title")}, and add each signer's {B("Full name")}, {B("Email")} and {B("Role")}. {B("Add a signer")} adds another. Press {B("Upload and place the fields")}.",
+        f'The site puts a box at each place to sign. Move, resize, add or remove boxes, then press {B("Save and send for signing")}.',
+        f'Each signer gets an email with their own link. {B("Remind who is waiting")} sends a new link. {B("Void it")} stops the links.',
+        f'When the last person signs, everyone gets the signed PDF. {B("Signed copy")} opens it.',
+    ])
+    g.para(f'A title or a name cannot contain a web address. A PDF that runs a script is refused: print it to a new PDF and upload that.')
+    g.para(f'You can send while your account is active.')
+
     # ---------------------------------------------------------------- 6b
     g.chapter('For partner rental companies',
               'A partner rental company uses this same portal. CarmaCars rents out your cars, keeps its commission and '
@@ -267,7 +280,7 @@ def build():
               blurb='The partner portal, the partner agreement, statements and payouts.')
     g.task('Your partner portal')
     g.steps([
-        'Home shows your partner number, our commission and your cars. CarmaCars adds your cars once we agree which ones join.',
+        'Home shows your partner number, our commission and your cars. Add each car on your Partner desk with its plate or VIN and your price a day; we review it and tell you when it is listed.',
         'Vehicles and Bookings show each car and its rentals. There are no program fees, so there is no Invoices page.',
         'Statements and Payouts: a statement for each month and the payment of your share.',
     ])
@@ -279,6 +292,17 @@ def build():
     ])
     g.tip('Your insurance covers your cars. We remind you before it expires: send us the new certificate and we record the new expiry.')
     g.tip('Prefer paper? Ask us for a copy, sign it and send us the scan. We record it and it counts the same.')
+
+    g.task('Send to sign')
+    g.para(f'{B("Send to sign")} in the menu sends any PDF to be signed.')
+    g.steps([
+        f"Under {B("Upload a PDF")}, choose the PDF (under 10 MB), give it a {B("Title")}, and add each signer's {B("Full name")}, {B("Email")} and {B("Role")}. {B("Add a signer")} adds another. Press {B("Upload and place the fields")}.",
+        f'The site puts a box at each place to sign. Move, resize, add or remove boxes, then press {B("Save and send for signing")}.',
+        f'Each signer gets an email with their own link. {B("Remind who is waiting")} sends a new link. {B("Void it")} stops the links.',
+        f'When the last person signs, everyone gets the signed PDF. {B("Signed copy")} opens it.',
+    ])
+    g.para(f'A title or a name cannot contain a web address. A PDF that runs a script is refused: print it to a new PDF and upload that.')
+    g.para(f'You can send while your account is active.')
 
     # ---------------------------------------------------------------- 6
     g.chapter('Notices, profile and leaving',

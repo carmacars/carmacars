@@ -24,7 +24,7 @@ export default async function MyRecruits() {
         : <p className="small muted">Invite links are for in-person salespeople.</p>}
     </Card>
     <Card title="People you invited" testId="recruit-list">
-      <Table<Row> rows={x.rows} rowKey={(r) => r.id} empty="Nobody has applied yet." cols={[
+      <Table<Row> list="recruits" rows={x.rows} rowKey={(r) => r.id} empty="Nobody has applied yet." cols={[
         { key: 'name', label: 'Name' }, { key: 'role', label: 'Role' }, { key: 'applied_at', label: 'Applied', render: (r) => d(r.applied_at) },
         { key: 'words', label: 'Where they are', render: (r) => <Badge s={r.hired ? 'paid' : 'pending'}>{r.words}</Badge> }]} />
     </Card>

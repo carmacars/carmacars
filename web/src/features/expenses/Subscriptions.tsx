@@ -24,7 +24,7 @@ export function Subscriptions({ data, refresh }: { data: SubData; refresh: strin
   return (
     <Card title="Subscriptions" testId="subscriptions" aside={<span className="small muted num">{$(data.monthly_cents)} a month, with HST</span>}>
       <p className="small muted">Each renewal is noted as an expense on its date. Flag one that is not needed: an Admin To do reminds you to cancel it at the provider before it renews.</p>
-      <Table<SubRow & Record<string, unknown>> rows={data.rows as Array<SubRow & Record<string, unknown>>} rowKey={(r) => r.id} testId="subscriptions-table"
+      <Table<SubRow & Record<string, unknown>> order="the next renewal first" rows={data.rows as Array<SubRow & Record<string, unknown>>} rowKey={(r) => r.id} testId="subscriptions-table"
         empty="No subscriptions entered."
         cols={[
           { key: 'name', label: 'Service', className: 'wrap', render: (r) => <><b>{r.name}</b>{r.purpose ? <span className="small muted"><br />{r.purpose}</span> : null}</> },

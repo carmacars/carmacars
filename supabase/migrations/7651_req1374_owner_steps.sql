@@ -156,6 +156,7 @@ begin
     if pl.remind_step is not null then update owner_pipeline set remind_step = null, remind_since = null, reminders = 0 where vehicle_id = p_vehicle; end if;
     return 'not theirs';
   end if;
+  if coalesce(pl.turn_since, pl.stage_since) < st.owner_step_reminders_from then return 'old'; end if;
   if pl.remind_step is distinct from n ->> 'step' then
     update owner_pipeline set remind_step = n ->> 'step', remind_since = p_now, reminders = 0 where vehicle_id = p_vehicle;
     return 'started';
@@ -164,9 +165,15 @@ begin
   if app.local_date(p_now) - app.local_date(pl.remind_since) < st.owner_step_reminder_days[pl.reminders + 1] then return 'not due'; end if;
   -- a visit is booked: nothing to remind them of before its day is over
   if (t ->> 'appointment_at')::timestamptz >= p_now - interval '1 day' then return 'booked'; end if;
-  -- the same signature or profile for several cars is one reminder, on one of them
-  if (pl.remind_step like 'meanwhile:%' or pl.remind_step = 'agreements')
-     and exists (select 1 from owner_pipeline x where x.owner_id = pl.owner_id and x.finished_at is null and x.remind_step = pl.remind_step and x.vehicle_id < pl.vehicle_id) then return 'shared'; end if;
+  -- each reminder keeps its distance from the one before, also when it had to wait: a car's first one from the owner's last, whichever car that was for
+  if app.local_date(p_now) - app.local_date((select max(x.last_reminder_at) from owner_pipeline x where x.owner_id = pl.owner_id and (pl.reminders = 0 or x.vehicle_id = pl.vehicle_id)))
+     < st.owner_step_reminder_days[pl.reminders + 1] - (case when pl.reminders = 0 then 0 else st.owner_step_reminder_days[pl.reminders] end) then return 'not due'; end if;
+  -- one set of reminders for a step, on one of the owner's cars: another car gets its own only when its step began after that set
+  if exists (select 1 from owner_pipeline x where x.owner_id = pl.owner_id and x.vehicle_id <> pl.vehicle_id and x.finished_at is null and x.remind_step = pl.remind_step
+              and case when x.reminders >= cardinality(st.owner_step_reminder_days) then pl.remind_since <= x.last_reminder_at
+                       else x.reminders > pl.reminders or (x.reminders = pl.reminders and x.vehicle_id < pl.vehicle_id) end
+              -- a car whose visit is booked gets none now, so it does not hold up the others
+              and coalesce((app.owner_stage_track(x.vehicle_id) ->> 'appointment_at')::timestamptz, '-infinity') < p_now - interval '1 day') then return 'shared'; end if;
   if extract(hour from p_now at time zone 'America/Toronto') not between 9 and 17 then return 'hours'; end if;
   -- one email a day to an owner, however many cars; and never on top of a person's own nudge
   if exists (select 1 from owner_pipeline x where x.owner_id = pl.owner_id and greatest(x.last_reminder_at, x.last_nudge_at) > p_now - interval '23 hours') then return 'today'; end if;
@@ -227,7 +234,7 @@ begin
       -- theirs: a person steps in only once every reminder went and the stall days passed after the last one
       -- (or, for an owner nothing automatic goes to, after the stall days)
       continue when (t ->> 'appointment_at')::timestamptz >= now() - interval '1 day';
-      continue when not (app.owner_steps_quiet(o) and app.today() - app.local_date(coalesce(r.turn_since, r.stage_since)) >= st.owner_stage_stall_days)
+      continue when not ((app.owner_steps_quiet(o) or coalesce(r.turn_since, r.stage_since) < st.owner_step_reminders_from) and app.today() - app.local_date(coalesce(r.turn_since, r.stage_since)) >= st.owner_stage_stall_days)
         and not (r.reminders >= cardinality(st.owner_step_reminder_days) and app.today() - app.local_date(r.last_reminder_at) >= st.owner_stage_stall_days);
     end if;
     perform app.ntf_emit('staff_owner_stage_stalled', 'owner', o.id, 'stall:' || r.vehicle_id || ':' || r.stage, jsonb_build_object('owner_id', o.id, 'vehicle_id', r.vehicle_id,
@@ -339,6 +346,9 @@ begin
   if exists (select 1 from messages m where m.owner_id = p_owner and m.renter_id is null and m.direction = 'outbound' and m.sent_by is not null and m.occurred_at > now() - interval '2 hours')
      or (select count(*) from messages m where m.owner_id = p_owner and m.direction = 'outbound' and m.channel = 'portal' and m.sent_by is null
           and m.subject = 'An automatic answer from CarmaCars' and m.occurred_at > now() - interval '1 day') >= 5 then return null; end if;
+  -- an earlier message still waits for a person: an answer to this one would take it off the staff's waiting list
+  if (select count(*) > 1 or min(i.at) < now() - interval '10 minutes' from app.msg_items_raw('o:' || p_owner, 60) i
+       where i.dir = 'in' and i.at > coalesce((select max(x.at) from app.msg_items_raw('o:' || p_owner, 60) x where x.dir = 'out'), '-infinity'::timestamptz)) then return null; end if;
   v := case when coalesce((p ->> 'next')::boolean, false) then app.owner_next_words(p_owner) else nullif(btrim(left(p ->> 'answer', 1500)), '') end;
   return v || E'\n\nThis is an automatic answer. If it is not what you need, write back and a person will help you.';
 end $$;
@@ -353,6 +363,13 @@ begin
     and x.user_id is not null order by x.created_at limit 1;
   if o.id is null then return jsonb_build_object('owner', false, 'answered', false); end if;
   if not (coalesce((p ->> 'next')::boolean, false) or nullif(btrim(coalesce(p ->> 'answer', '')), '') is not null) or app.email_suppressed(o.email, false) then
+    return jsonb_build_object('owner', true, 'answered', false);
+  end if;
+  -- a reply: only to one of our onboarding emails, never to what a person wrote or a subject of their own
+  if nullif(btrim(coalesce(p ->> 're', '')), '') is not null and not exists (select 1 from messages m where m.direction = 'outbound' and m.channel = 'email' and m.sent_by is null
+       and m.template_code in ('owner_account_created', 'owner_agreement_ready', 'owner_agreement_signed', 'owner_agreement_to_sign', 'owner_application_approved', 'owner_application_info_requested',
+         'owner_application_received', 'owner_form_approved', 'owner_master_agreement_ready', 'owner_onboarding_steps', 'owner_sign_reminder', 'owner_stage_nudge', 'owner_stage_your_turn')
+       and lower(btrim(m.to_address)) = lower(btrim(o.email)) and lower(btrim(m.subject)) = lower(btrim(p ->> 're'))) then
     return jsonb_build_object('owner', true, 'answered', false);
   end if;
   -- one answer an email: it can reach us by both inboxes

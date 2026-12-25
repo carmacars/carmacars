@@ -125,3 +125,18 @@ test("the signed copy: each field drawn on the partner's own pages", async () =>
   const none = await stampPartner(bytes, [{ id: 'z', kind: 'name', page: 9, x: 0, y: 0, w: 0.2, h: 0.05 }], { facts });
   assert.deepEqual(none.drawn, []);
 });
+
+test('REQ-1301: a partner CSV keeps its good rows and names each bad one; a VIN list says what it left out', async () => {
+  const { parsePartnerCsv, readVinList } = await import('../partner-portal/csv.ts');
+  const r = parsePartnerCsv('plate,vin,year,make,model,daily,weekly\nAAA111,,2022,Kia,Rio,65,\nBBB222,SHORT,2022,Kia,Rio,65,\nCCC333,,2022,Kia,Rio,65,cheap\n');
+  assert.ok('rows' in r);
+  assert.deepEqual(r.rows.map((x) => [x.row, x.plate, x.daily_cents]), [[2, 'AAA111', 6500]]);
+  assert.deepEqual(r.bad.map((x) => x.row), [3, 4]);
+  assert.match(r.bad[0]!.error, /^A VIN has 17/);
+  assert.ok('error' in parsePartnerCsv('make,model\nKia,Rio'), 'a file without the columns is refused whole');
+  const { blockNoteOf, lastBlockedDay } = await import('../partner-portal/rules.ts');
+  assert.equal(lastBlockedDay('2027-02-05T05:00:00Z'), '2027-02-05T04:59:59.999Z', 'the evening of the last day, February 4 in Toronto');
+  assert.equal(blockNoteOf({ note: 'Blocked by the partner' }), '');
+  const v = readVinList('VIN\n1HGCM82633A004352\nBAD\n1HGCM82633A00435\n1HGCM82633A004352, 2HGFC2F59KH500001');
+  assert.deepEqual(v, { vins: ['1HGCM82633A004352', '2HGFC2F59KH500001'], skipped: ['BAD', '1HGCM82633A00435'] });
+});

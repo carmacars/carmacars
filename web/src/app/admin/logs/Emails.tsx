@@ -1,3 +1,4 @@
+import { listOrder } from '@/server/list-sorts';
 import type { AdminPage } from '@/server/admin/api';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { Act } from '@/features/admin/Act';
@@ -22,12 +23,13 @@ const sentBy = (id: unknown) => { const s = typeof id === 'string' ? id : ''; re
 // queued, with resend, cancel and text it instead; and the addresses no email goes to.
 export async function Emails({ ctx: { list, read }, sp, tab }: { ctx: AdminPage; sp: Record<string, string | undefined>; tab: 'emails' | 'blocked' }) {
   if (tab === 'blocked') {
-    const { rows } = await list('email_suppressions', { limit: 300 });
+    const { rows } = await list('email_suppressions', { ...(await listOrder(sp.sort, 'email-suppressions')), limit: 300 });
     return (<><PageHead title="Blocked addresses" purpose="Addresses no email goes to: bounced, complained, unsubscribed, or added by hand."><Act action="suppression_add" label="Suppress an address" fields={[{ name: 'email', label: 'Email', type: 'email', required: true }, { name: 'scope', label: 'Scope', type: 'select', required: true, value: 'all', options: [['all', 'All email'], ['marketing', 'Marketing only']] }, { name: 'detail', label: 'Why' }]} refresh={['/admin/logs']} /></PageHead>
-      <Table<R> testId="suppressions" rows={rows} empty="No suppressed addresses: every email can be delivered." cols={[{ key: 'email', label: 'Email' }, { key: 'scope', label: 'Scope' }, { key: 'reason', label: 'Reason' }, { key: 'detail', label: 'Detail', className: 'wrap' }, { key: 'created_at', label: 'Since', render: (r) => t(r.created_at) },
+      <Table<R> list="email-suppressions" testId="suppressions" rows={rows} empty="No suppressed addresses: every email can be delivered." cols={[{ key: 'email', label: 'Email' }, { key: 'scope', label: 'Scope' }, { key: 'reason', label: 'Reason' }, { key: 'detail', label: 'Detail', className: 'wrap' }, { key: 'created_at', label: 'Since', render: (r) => t(r.created_at) },
         { key: 'act', label: '', render: (r) => r.lifted_at ? `lifted ${t(r.lifted_at)}` : <Act action="suppression_lift" payload={{ id: r.id }} label="Lift" fields={[{ name: 'reason', label: 'Reason', required: true }]} refresh={['/admin/logs']} /> }]} /></>);
   }
-  const [{ rows, count }, u] = await Promise.all([list('notification_outbox', { eq: sp.status ? { status: sp.status } : {}, q: sp.q, limit: 200 }),
+  const outbox = await listOrder(sp.sort, 'email-outbox');
+  const [{ rows, count }, u] = await Promise.all([list('notification_outbox', { eq: sp.status ? { status: sp.status } : {}, q: sp.q, ...outbox, limit: 200 }),
     read<{ total: number; outbox: number; auth: number; cap: number; warn_at: number; held: number; failed_today: number }>('email_usage').catch(() => null)]);
   const lat = await latency();
   return (<><PageHead title="Emails" kicker={`${count} messages`} purpose="Every email sent or waiting to send."><Search action="/admin/logs?tab=emails" value={sp.q} placeholder="Address or email code" /></PageHead>
@@ -37,7 +39,7 @@ export async function Emails({ ctx: { list, read }, sp, tab }: { ctx: AdminPage;
     {u && <p className={`alert ${u.total >= u.warn_at ? 'alert--warn' : 'alert--info'}`} data-testid="email-usage"><span>Today: {u.total} sent ({u.outbox} from this list, {u.auth} sign-in emails.) Daily capacity is on <Link prefetch={false} className="link" href="/admin/settings/usage">Settings &gt; Usage</Link>. Held for the limit: {u.held}. Failed today: {u.failed_today}.</span></p>}
     {lat && <p className="alert alert--info" data-testid="send-latency"><span>Time from queued to sent, last 24 hours. Emails: {latWords(lat.email)}. Texts: {latWords(lat.text)}. Phone alerts: {latWords(lat.push)}.</span></p>}
     <ListFilters id="admin-logs-emails-status" base="/admin/logs?tab=emails" sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['queued', 'Queued'], ['delayed', 'Held'], ['sent', 'Sent'], ['merged', 'Sent combined'], ['suppressed', 'Repeats held back'], ['failed', 'Failed']] }} />
-    <Table<R> testId="outbox" rows={rows} empty="No emails match. Clear a filter, or search by address or booking." cols={[{ key: 'created_at', label: 'Created', render: (r) => t(r.created_at) }, { key: 'code', label: 'Email' }, { key: 'to_address', label: 'To' }, { key: 'booking_number', label: 'Booking', render: (r) => r.booking_number ? <BookingLink n={r.booking_number} /> : null },
+    <Table<R> list="email-outbox" testId="outbox" rows={rows} empty="No emails match. Clear a filter, or search by address or booking." cols={[{ key: 'created_at', label: 'Created', render: (r) => t(r.created_at) }, { key: 'code', label: 'Email' }, { key: 'to_address', label: 'To' }, { key: 'booking_number', label: 'Booking', render: (r) => r.booking_number ? <BookingLink n={r.booking_number} /> : null },
       { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'attempts', label: 'Tries', num: true }, { key: 'sent_at', label: 'Sent', render: (r) => t(r.sent_at) },
       { key: 'send_ms', label: 'Took', num: true, render: (r) => took(r.send_ms) },
       { key: 'provider_id', label: 'Sent by', render: (r) => sentBy(r.provider_id) }, { key: 'last_error', label: 'Error', className: 'wrap' },

@@ -332,7 +332,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
       <Panel title="Security deposit" aside={<Tone label={word} tone={WORD_TONE[word] ?? 'light'} testID="bm-deposit-word" />} testID="bm-deposit-panel">
         <Kv k="Amount" v={fmt(depAmount)} testID="bm-deposit" />
         <Kv k="Method" v={depMethod} />
-        {stateLine ? <Kv k="By the way it is paid" v={stateLine} testID="bm-deposit-state" /> : null}
+        {stateLine ? <Kv k="By method" v={stateLine} testID="bm-deposit-state" /> : null}
         {m.deposit_state?.over_cents ? <Kv k="Over" v={`over, to return ${fmt(m.deposit_state.over_cents)}`} testID="bm-deposit-over" /> : null}
         {m.deposit_state?.owed_cents ? <Kv k="Under" v={`under, still owed ${fmt(m.deposit_state.owed_cents)}`} testID="bm-deposit-under" /> : null}
         {dep?.held_as_charge ? <Kv k="Why charged" v="The card processor's hold lasts 7 days, shorter than this rental, so the deposit was charged. Release refunds it; Capture keeps what is owed and refunds the rest." testID="bm-held-as-charge" /> : null}
@@ -351,8 +351,8 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
             <Btn kind={afterReturn ? 'ghost' : 'primary'} label="Release" onPress={() => toggle('release')} testID="bm-release" />
             {!afterReturn ? <Btn kind="ghost" label="Keep part (damage/fees)" onPress={() => toggle('capture')} testID="bm-capture-open" /> : null}
             {m.card && !cardsOff ? <Btn kind="quiet" label="Re-authorize the hold" disabled={pending} testID="bm-reauth" onPress={() => run(async () => {
-              const r = await fn<{ ok: boolean; message?: string; hold_expires_at?: string }>('money.reauthorizeHold', { booking: m.booking_number });
-              done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? `Re-authorized on the saved card${r.data.hold_expires_at ? `: held until ${when(r.data.hold_expires_at)}` : ''}. The old hold is released.` : r.data.message ?? 'Not re-authorized.') : refusal(r));
+              const r = await fn<{ ok: boolean; message?: string; hold_expires_at?: string; release_waiting?: boolean }>('money.reauthorizeHold', { booking: m.booking_number });
+              done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? `Re-authorized on the saved card${r.data.hold_expires_at ? `: held until ${when(r.data.hold_expires_at)}` : ''}. ${r.data.release_waiting ? 'The bank has not confirmed the release of the old hold yet: it is asked again automatically.' : 'The old hold is released.'}` : r.data.message ?? 'Not re-authorized.') : refusal(r));
             })} /> : null}
           </> : null}
           {next === 'settle' || (['returned', 'closed'].includes(m.status) && !['Released', 'Partly kept', 'Waived', 'No deposit', 'Hold expired'].includes(word)) ? slot(depositSettle) : null}

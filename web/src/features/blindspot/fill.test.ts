@@ -499,3 +499,11 @@ test('a renter-billed booking keeps its own rental (no insurer share)', () => {
   f.extra.insurer = { ...f.extra.insurer!, share: { ...f.extra.insurer!.share!, bill_to: 'split' } };
   assert.notEqual(box(layout(f), '35-amount'), '$2,800.00');
 });
+
+test('REQ-1307 (BR-7): one winter tire line for all the days prints its rate a day, not the total', () => {
+  const f = sampleFacts({ mailing: MAILING, hst_number: null });
+  f.booking.billable_days = 3;
+  f.lines = [{ charge_type: 'winter_tire', description: 'Winter tires, 3 days', quantity: 1, unit_amount_cents: 4500, amount_cents: 4500 }] as unknown as typeof f.lines;
+  const l = layout(f); const by = (b: string) => l.texts.find((t) => t.box === b)?.text;
+  assert.deepEqual([by('44-rate'), by('44-amount')], ['$15.00', '$45.00']);
+});

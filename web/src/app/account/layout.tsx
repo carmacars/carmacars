@@ -1,6 +1,8 @@
 import { AccountMenu } from '@/components/AccountMenu';
 import { GuideMe } from '@/features/guide-me/GuideMe';
 import '@/styles/portal.css';
+import { SortPrefs } from '@/features/admin/SortTable';
+import { mySorts } from '@/server/list-sorts';
 import '@/components/portal-ui/portal-ui.css';
 import '@/styles/portal-revamp.css';
 import '@/styles/ui-kit.css';
@@ -29,14 +31,15 @@ import { VoiceEnhancerLazy as VoiceEnhancer } from '@/features/dictation/VoiceEn
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   if (!user) return <>{children}</>;
-  const [unread, v, roles, live, messages] = await Promise.all([
+  const [unread, v, roles, live, messages, sorts] = await Promise.all([
     rpc('my_unread_count', {}, { role: 'authenticated', userId: user.id }).then(Number).catch(() => 0),
     viewAs(),
     rolesOf(user.id).catch(() => null),
     // r41: live updates (server/live.ts): the renter's own trips (status, payment, agreement) and alerts
     liveTokens(user.id, ['me', 'renter']),
     // REQ-982: the conversations with a message the renter has not read (the Messages link's number)
-    rpc('server_msg_renter' as never, { p_user: user.id, p_call: 'unread', p: {} } as never, { role: 'service_role' }).then((r) => Number((r as { n?: number } | null)?.n) || 0).catch(() => 0)
+    rpc('server_msg_renter' as never, { p_user: user.id, p_call: 'unread', p: {} } as never, { role: 'service_role' }).then((r) => Number((r as { n?: number } | null)?.n) || 0).catch(() => 0),
+    mySorts()
   ]);
   // an Admin account has no renter portal (the owner, November 7): its renter profile and bookings stay on file
   if (roles?.admin && !v) redirect('/admin');
@@ -54,7 +57,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
         <LocationSharer />
         <LivePortal tokens={live} />
       </div>
-      <div className="wrap pt__body">{/* r48 FE (3197) */}{!(await viewAs().catch(() => null)) && <DataCheckModal issues={await dataChecks(user.id, 'renter')} />}<TermsGate userId={user.id} portal="renter">{children}</TermsGate><VoiceEnhancer /></div>
+      <div className="wrap pt__body">{/* r48 FE (3197) */}{!(await viewAs().catch(() => null)) && <DataCheckModal issues={await dataChecks(user.id, 'renter')} />}<TermsGate userId={user.id} portal="renter"><SortPrefs saved={sorts}>{children}</SortPrefs></TermsGate><VoiceEnhancer /></div>
     </div>
   );
 }

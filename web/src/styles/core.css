@@ -16,6 +16,7 @@ h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote, fieldset { margin: 0; pad
 /* REQ-1116: a long name in a heading wraps inside its card instead of running past it (Admin > KPIs) */
 h1, h2, h3, h4 { overflow-wrap: break-word; }
 fieldset { border: 0; min-width: 0; }
+fieldset > legend.label { padding: 0; margin-bottom: var(--s-2); }
 ul[class], ol[class], nav ul, nav ol { list-style: none; }
 /* REQ-1116: a numbered list that only sets its text size (steps on the incident card, settings how-tos) keeps its numbers */
 ol.small { list-style: decimal; padding-left: 1.25rem; }
@@ -32,7 +33,7 @@ table { border-collapse: collapse; width: 100%; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: var(--r-1); }
 .on-dark :focus-visible, .on-red :focus-visible { outline-color: var(--white); }
 ::selection { background: var(--red-600); color: var(--white); }
-.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.vh, .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: var(--s-4); top: -4rem; z-index: 100; background: var(--white); color: var(--black); padding: var(--s-3) var(--s-4); font-weight: 600; border-radius: var(--r-2); }
 .skip:focus { top: var(--s-3); }
 .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum", "ss01", "cv11"; }
@@ -56,6 +57,7 @@ table { border-collapse: collapse; width: 100%; }
 .link { color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; text-decoration-color: var(--red-600); transition: text-decoration-thickness var(--t-1); }
 .link:hover { text-decoration-thickness: 3px; }
 button.link { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.link--tap { display: inline-flex; align-items: center; min-height: 44px; } /* a link that stands alone, not in a sentence (REQ-1307) */
 .link--go { display: inline-flex; align-items: center; gap: 0.5em; font-weight: 600; }
 /* a finger gets about 44px on a text button or an arrow link without moving the words around it */
 @media (pointer: coarse) { button.link, .link--go, .auth a.link, .footer-btn, .motion-pause, .footer-investor { position: relative; } :is(button.link, .link--go, .auth a.link, .footer-btn, .motion-pause, .footer-investor)::after { content: ""; position: absolute; inset: -0.65rem -0.4rem; } }
@@ -73,6 +75,12 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 .grid > * { min-width: 0; }
 @media (min-width: 48rem) { .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-6); } .c-3 { grid-column-end: span 3; } .c-4 { grid-column-end: span 4; } .c-5 { grid-column-end: span 5; } .c-6 { grid-column-end: span 6; } .c-7 { grid-column-end: span 7; } .c-8 { grid-column-end: span 8; } .c-12 { grid-column: 1 / -1; } .s-2 { grid-column-start: 2; } .s-6 { grid-column-start: 6; } .s-7 { grid-column-start: 7; } .s-8 { grid-column-start: 8; } }
 .stack > * + * { margin-top: var(--s-4); }
+/* lines stacked in a table cell or a label: a span is inline, so its lines ran together ("Testshire MutualPat") */
+span.stack { display: flex; flex-direction: column; align-items: flex-start; }
+span.stack > * { max-width: 100%; overflow-wrap: anywhere; }
+span.stack > * + * { margin-top: 4px; }
+/* used by the partner desk and the settings cards; it had no rule at all, so their fields and hints touched (a .pt-card spaces its own parts) */
+.stack-sm:not(.pt-card) > * + * { margin-top: var(--s-3); }
 /* REQ-1318: the page kit's lists and tables set margin 0 in sheets loaded after this one, which cancelled the gap above and left
    them touching the heading or table before them. The gap is set here with one step more weight. */
 .car-sec + p { margin-top: var(--s-4); }
@@ -244,6 +252,7 @@ fieldset > legend:has(+ .info) { float: left; }
 fieldset > legend + .info + * { clear: both; }
 fieldset > legend.label { margin-bottom: var(--s-2); }
 .field-row { display: grid; gap: var(--s-4); }
+.field-row > .field { align-content: start; } /* beside a taller field (a VIN with its scan buttons) the input keeps its height */
 /* one step between fields, in a row of two or one under the other (a phone showed three different gaps in one form) */
 form.stack-lg > :is(.field, .field-row) + :is(.field, .field-row) { margin-top: var(--s-5); }
 form.stack-lg > .field-row { row-gap: var(--s-5); }
@@ -253,6 +262,7 @@ form.stack-lg > .field-row { row-gap: var(--s-5); }
 .check input, .radio input { appearance: none; width: 24px; height: 24px; margin: 0; border: var(--bw) solid var(--grey-600); background: var(--white); display: grid; place-content: center; transition: background var(--t-1), border-color var(--t-1); }
 .check input { border-radius: var(--r-1); }
 .check input[type="radio"] { border-radius: 50%; } /* one choice of several is round everywhere (the tip looked like tick boxes) */
+@media (pointer: coarse) { :is(.check, .radio):has(> input) { min-height: 44px; align-content: center; } } /* the row is the tap target (REQ-1307) */
 .radio input { border-radius: 50%; }
 .check input::after { content: ""; width: 13px; height: 7px; border: solid var(--white); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg) translate(1px, -1px) scale(0); transition: transform var(--t-1) var(--ease); }
 .radio input::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--white); transform: scale(0); transition: transform var(--t-1) var(--ease); }
@@ -261,6 +271,10 @@ form.stack-lg > .field-row { row-gap: var(--s-5); }
 .check input[type="radio"]::after { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--white); transform: scale(0); }
 .check input[type="radio"]:checked::after { transform: scale(1); }
 .radio input:checked::after { transform: scale(1); }
+/* a radio written in a .check row still looks like a radio: one choice, a dot, never a tick (REQ-1307) */
+.check input[type="radio"] { border-radius: 50%; }
+.check input[type="radio"]::after { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--white); transform: scale(0); }
+.check input[type="radio"]:checked::after { transform: scale(1); }
 .check input:focus-visible, .radio input:focus-visible { outline: 3px solid var(--red-600); outline-offset: 3px; }
 
 /* option card: a radio or checkbox with a body */
@@ -366,6 +380,18 @@ form.stack-lg > .field-row { row-gap: var(--s-5); }
 .faq summary:hover { color: var(--accent-text); }
 .faq .faq__a { padding: 0 0 1.35rem; max-width: 44em; color: var(--text-2); }
 .faq .faq__a > * + * { margin-top: 0.75rem; }
+/* REQ-815: the questions of a search page sit small at its foot, in two columns on a wide screen (every page of the p-landing frame) */
+.faq--compact, .p-landing .faq { display: grid; gap: 0 var(--s-5); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 52rem) { .faq--compact, .p-landing .faq { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.faq.faq--compact summary, .p-landing .faq summary { font-size: var(--fs-sm); padding-block: 0.9rem; }
+.faq.faq--compact .faq__a, .p-landing .faq .faq__a { font-size: var(--fs-sm); }
+/* REQ-815: the short answer's facts as tiles, not a table of text (components/AnswerBlock.tsx) */
+.answer__facts { margin: var(--s-4) 0 0; display: grid; grid-auto-flow: row dense; gap: var(--s-2); grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.answer__facts > div { display: grid; gap: var(--s-1); align-content: start; padding: var(--s-3) var(--s-4); border-radius: var(--ui-r-tile); background: var(--grey-50); box-shadow: inset 0 0 0 1px var(--grey-200); min-width: 0; }
+.answer__facts dt { font-size: var(--fs-xs); color: var(--text-2); }
+.answer__facts dd { margin: 0; font: 700 var(--fs-body)/1.3 var(--font-display); letter-spacing: -0.01em; overflow-wrap: break-word; }
+.answer__facts > div[data-long] { grid-column: 1 / -1; }
+.answer__facts > div[data-long] dd { font: 500 var(--fs-sm)/1.45 var(--font-text); letter-spacing: 0; }
 
 /* ---------- calendar ---------- */
 .cal { --cell: 44px; user-select: none; color: var(--black); }
@@ -404,7 +430,8 @@ form.stack-lg > .field-row { row-gap: var(--s-5); }
 /* ---------- popover + modal + sheet ---------- */
 .popover { position: absolute; z-index: 75; top: calc(100% + 8px); left: 0; width: min(92vw, 43rem); background: var(--white); color: var(--black); border: var(--bw) solid var(--black); border-radius: var(--r-3); padding: var(--s-5); box-shadow: var(--shadow-float); }
 .popover__foot { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--grey-200); }
-@media (max-width: 43.99rem) {
+/* a phone on its side is short, not narrow: the calendar is the same sheet there, or its buttons fall off the screen (REQ-1307) */
+@media (max-width: 43.99rem), (max-height: 30rem) {
   .popover { position: fixed; inset: auto 0 0 0; top: auto; width: auto; max-height: 88dvh; overflow-y: auto; border: 0; border-radius: var(--r-3) var(--r-3) 0 0; padding: var(--s-5) var(--gutter) calc(var(--s-5) + env(safe-area-inset-bottom)); animation: sheet-up var(--t-3) var(--ease); }
   .popover-scrim { position: fixed; inset: 0; z-index: 74; background: rgb(0 0 0 / 0.6); }
 }
@@ -459,7 +486,11 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
    with the words shown. The open Account menu takes its own row under them. */
 .adm .adm__who .gd-frame-links:has(.hd-go) { display: flex; flex-wrap: wrap; align-items: stretch; gap: 2px; width: 100%; min-width: 0; }
 .adm .adm__who .gd-frame-links:has(.hd-go) > :is(.hd-act, .hd-more) { flex: 1 1 0; min-width: 0; max-width: none; }
-.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open { flex: 1 0 100%; grid-column: 1 / -1; }
+@media (min-width: 64rem) { .adm .adm__who .hd-act:has(> .al-bell__n) { overflow: visible; } } /* the number is wider than what is left of a 30px icon */
+/* open: the button keeps its place in the row (its box steps aside) and the list takes its own row under the bar */
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open { display: contents; }
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open > .hd-more__btn { flex: 1 1 0; width: auto; }
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open > .hd-more__panel { order: 9; }
 .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-act, .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; min-width: 0; height: auto; min-height: 52px; margin: 0;
   padding: 6px 1px; border: 0; border-radius: var(--ui-r-tile); background: transparent; color: var(--text-2); font-size: 0.6875rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em;
@@ -635,7 +666,7 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .crumbs { font-size: var(--fs-xs); color: var(--text-2); }
 .crumbs ol { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .crumbs li + li::before { content: "/"; margin-right: 0.4rem; color: var(--grey-400); }
-.crumbs a { color: inherit; text-underline-offset: 3px; }
+.crumbs a { color: inherit; text-underline-offset: 3px; padding: 0.85rem 0.35rem; margin-inline: -0.35rem; } /* a full tap target; the line keeps its height */
 .crumbs [aria-current] { color: var(--text); font-weight: 500; }
 
 /* ---------- numbered sequence ---------- */
@@ -646,7 +677,8 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .seq > li::before { content: counter(seq); font: 600 2.25rem/1 var(--font-display); letter-spacing: -0.04em; color: var(--accent-text); font-variant-numeric: tabular-nums; }
 .seq h3 { font: 600 1.1875rem/1.2 var(--font-display); letter-spacing: -0.02em; margin-bottom: 0.4rem; }
 .seq p { color: var(--text-2); max-width: 34em; }
-.seq__who { display: inline-block; margin-top: 0.6rem; font-size: var(--fs-xs); font-weight: 600; color: var(--text); border-bottom: 2px solid var(--red-600); padding-bottom: 1px; }
+.seq .seq__who { display: inline-block; margin-top: 0.6rem; font-size: var(--fs-xs); font-weight: 600; color: var(--text); border-bottom: 2px solid var(--red-600); padding-bottom: 1px; }
+.seq > li > div { min-width: 0; overflow-wrap: anywhere; } /* REQ-822: a long email in a step pushed the sent page wider than a phone */
 @media (min-width: 48rem) { .seq > li { grid-template-columns: 6rem minmax(0, 1fr); padding: var(--s-6) 0; } .seq > li::before { font-size: 3.25rem; } .seq h3 { font-size: 1.5rem; } }
 
 /* ---------- footer ---------- */
@@ -742,7 +774,8 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .cookie__text p { margin-top: var(--s-2); color: var(--grey-300); }
 .cookie .link { color: var(--white); }
 /* Dec 12: a page of an older build (components/NewVersion) */
-.new-version { position: fixed; z-index: 95; left: 50%; top: calc(env(safe-area-inset-top, 0px) + var(--s-2)); transform: translateX(-50%); display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); background: var(--black); color: var(--white); border-radius: var(--ui-r-pill); box-shadow: var(--shadow-float); font-size: var(--fs-sm); white-space: nowrap; }
+.new-version { position: fixed; z-index: 95; left: var(--gutter); right: var(--gutter); top: calc(env(safe-area-inset-top, 0px) + var(--s-2)); width: fit-content; margin-inline: auto; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); background: var(--black); color: var(--white); border: 1px solid var(--grey-600); border-radius: var(--ui-r-pill); box-shadow: var(--shadow-float); font-size: var(--fs-sm); }
+.new-version .btn { flex: none; }
 .cookie__btns { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .cookie__btns .btn { flex: 1 1 auto; }
 .cookie__opt { padding: var(--s-3) 0; border-top: 1px solid var(--grey-200); align-items: start; }
@@ -755,6 +788,7 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .footer-contact li > span:only-child { font-size: var(--fs-sm); color: var(--grey-300); margin-top: 0; }
 /* inside a portal: one short footer line (portal cleanup, October 23, 2026) */
 .site-footer--portal { padding-block: var(--s-5); }
+html:has(.footer-portal) { background: var(--black); } /* a short page on an iPad: the footer runs to the bottom of the screen, no white band under it */
 .footer-portal { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-4); font-size: var(--fs-xs); color: var(--grey-400); }
 .footer-portal a, .footer-portal .footer-btn { color: var(--white); font-size: var(--fs-xs); text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
 .footer-portal a:hover, .footer-portal .footer-btn:hover { text-decoration: underline; text-decoration-color: var(--red-600); text-underline-offset: 4px; }
@@ -782,7 +816,7 @@ a[href^="tel:"] { white-space: nowrap; }
 .cookie--compact .cookie__line { margin: 0; color: var(--grey-300); }
 .cookie--compact .cookie__accept { width: 100%; min-height: 48px; font-size: 1rem; }
 .cookie--compact .cookie__more { margin: 0; text-align: center; color: var(--grey-300); }
-.cookie__link { background: none; border: 0; padding: 0.35rem 0.25rem; min-height: 32px; color: var(--grey-300); font: inherit; font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.cookie__link { background: none; border: 0; padding: 0.35rem 0.5rem; min-height: 44px; color: var(--grey-300); font: inherit; font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .cookie__link:hover { color: var(--white); }
 .cookie__link:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 @media (min-width: 48rem) { .cookie--compact { left: auto; right: var(--s-5); margin: 0; grid-template-columns: 1fr auto; align-items: center; } .cookie--compact .cookie__accept { width: auto; padding-inline: var(--s-6); } .cookie--compact .cookie__more { grid-column: 1 / -1; text-align: left; } }
@@ -896,6 +930,8 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 .adm-inline { min-width: min(15rem, 100%); }
 .check > span, .radio > span, .option__body { min-width: 0; overflow-wrap: break-word; }
 .table-scroll { max-width: 100%; }
+/* REQ-1086: a person on rent sits on their car's tracker: their photo pin stays above the car's own marker, so it can be read and tapped */
+.lm-map .lm-ph { z-index: 1; }
 @media (max-width: 600px) {
   .lm .lm-kpis li { min-width: 0; padding: 0 .8em; }
   .lm .lm-kpis li:first-child { padding-left: 0; }
@@ -910,6 +946,18 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 @media (max-width: 47.99rem) { .adm .adm-table--cards td, .adm-table--cards td { min-width: 0; overflow-wrap: anywhere; } } /* (phone cards only: on a wide dense table min-width 0 crushed td.wrap to 80px) a flex column cell: break-word would not lower the text's minimum width, so a long email ran off the card */
 /* a text column of a wide table keeps room for a few words; the table scrolls inside its wrapper instead of crushing the column */
 .table-scroll :is(td, th):not(.num):not(:has(> input[type="checkbox"]:only-child)) { min-width: 8rem; }
+/* REQ-1307: a car's photo and name need 14.5rem: in an 8rem column the name was written over the next one (Damage, Incidents) */
+@media (min-width: 48rem) {
+  .table-scroll td:has(> .rv-car):not(#\#) { min-width: 15rem; }
+  /* a cell of sentences: the 8rem floor above was stronger than its own 14rem, so a task stood ten lines tall on an iPad */
+  .table-scroll :is(td, th).wrap:not(#\#) { min-width: 16rem; }
+  /* a table wider than its box: the row's buttons stay in view at its right edge, and a shade there says there is more */
+  .adm-scroll:not(#\#) { background: linear-gradient(to right, var(--white) 40%, transparent) left / 3rem 100% no-repeat local, linear-gradient(to left, var(--white) 40%, transparent) right / 3rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.22), transparent) left / 0.75rem 100% no-repeat, radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.22), transparent) right / 0.75rem 100% no-repeat, var(--white); }
+  .adm-scroll .adm-table--cards tbody td:last-child:is(:has(> .btn:only-child), :has(> .adm-actions:only-child)) { position: sticky; right: 0; z-index: 1; background: var(--white); box-shadow: -10px 0 10px -10px rgb(0 0 0 / 0.18); }
+  .adm-scroll .adm-table--cards tbody tr:hover > td:last-child:is(:has(> .btn:only-child), :has(> .adm-actions:only-child)) { background: var(--grey-50); }
+  .adm-scroll .adm-table--cards tbody td:last-child:has(details[open]) { z-index: 3; }
+}
 @media (max-width: 22rem) { .adm .adm__who .hd-act .hd-lbl { font-size: 0.625rem; } }
 .pu-stat, .pu-stat__value { min-width: 0; }
 /* places that hold a person's email, a long name or a code in a flex row or a list: anywhere keeps them inside the box (break-word would not lower their minimum width) */
@@ -932,15 +980,21 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
   :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text, .p-legal) .table-scroll:not(#\#) td { overflow-wrap: anywhere; } /* a value cell may hold a web address or a code (live: the photo note) */
   :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text, .p-legal) .table-scroll:not(#\#) table { width: 100%; min-width: 0; font-size: var(--fs-sm); }
   /* a table of three or more columns whose cells carry their column name (data-label) stacks: one small card per row, its
-     first cell the title, every other cell "Column: value" */
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) { overflow: visible; }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) :is(table, tbody, tr) { display: block; width: 100%; min-width: 0; border: 0; border-radius: 0; }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) caption:not(.vh) { display: block; width: 100%; }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) tr { padding: var(--s-3) 0; border-bottom: var(--bw) solid var(--grey-200); }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) :is(th, td) { display: block; min-width: 0; padding: 0.15rem 0; border: 0; background: none; text-align: start; }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--text); }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td:is([data-label=""], :not([data-label]))::before { content: none; }
+     first cell the title, every other cell "Column: value" (the portal tables .adm-table--cards and .pu-table have their own card rows) */
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) { overflow: visible; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) :is(table, tbody, tr) { display: block; width: 100%; min-width: 0; border: 0; border-radius: 0; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) caption:not(.vh) { display: block; width: 100%; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) tr { padding: var(--s-3) 0; border-bottom: var(--bw) solid var(--grey-200); background: none; box-shadow: none; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) tr:last-child { border-bottom: 0; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) :is(th, td) { display: block; min-width: 0; padding: 0.15rem 0; border: 0; background: none; text-align: start; white-space: normal; overflow-wrap: break-word; }
+  /* REQ-1307: a portal list that stands on the grey page (Staff tasks, Vehicles, Owner forms) is one white card with room at its
+     sides; its words touched the edge of a square white block. Inside a card the rows stand on that card. */
+  .adm-scroll.table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) { background: var(--white); border: 1px solid var(--grey-200); border-radius: var(--ui-r-card); box-shadow: none; padding-inline: var(--s-4); }
+  .pt-card .adm-scroll.table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) { background: none; border: 0; border-radius: 0; padding-inline: 0; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--text); }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) td:is([data-label=""], :not([data-label]))::before { content: none; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) td:empty { display: none; } /* REQ-1298: no "Reimbursed:" with nothing after it */
 }
 h1, h2, h3, h4, .lead { text-wrap: balance; }
 p, li, dd, figcaption, .muted { text-wrap: pretty; }
@@ -972,7 +1026,7 @@ dialog.pgate--live { position: fixed; inset: auto 0 0 0; margin: 0 auto; z-index
 .cookie--compact .cookie__line { -webkit-line-clamp: 2; font-size: 0.8125rem; line-height: 1.35; }
 .cookie--compact .cookie__accept { min-height: 40px; font-size: 0.9375rem; }
 .cookie--compact .cookie__more { text-align: left; }
-.cookie--notice .btn--sm { min-height: 36px; padding-inline: var(--s-5); }
+.cookie--notice .btn--sm { min-height: 44px; min-width: 7rem; padding-inline: var(--s-5); }
 .cookie--notice .cookie__link, .cookie--compact .cookie__more .cookie__link { font-size: 0.75rem; opacity: 0.85; }
 @media (min-width: 48rem) { .cookie--compact { max-width: 36rem; } }
 body:has(.menu-panel.is-open, .popover[role="dialog"]:not([hidden])) :is(.cookie-chip, .cookie) { display: none; } /* it sat on the menu and on the open calendar; the filters lie over it */

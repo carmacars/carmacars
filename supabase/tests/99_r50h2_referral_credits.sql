@@ -285,18 +285,46 @@ select test.eq('reminders: an owner who asked us to stop gets none', app.owner_s
 delete from leads where email = 'rfr_step2@example.test';
 select test.eq('reminders: day 5 and day 10, then no more', concat_ws('/', app.owner_step_remind(test.id('vehicle:rfr_step_car'), pg_temp.rfr_at(5)), app.owner_step_remind(test.id('vehicle:rfr_step_car'), pg_temp.rfr_at(10)),
   app.owner_step_remind(test.id('vehicle:rfr_step_car'), pg_temp.rfr_at(20))), 'sent/sent/done');
+-- a second car at the same step: no set of its own next to or after the first car's, one when its step begins later, and never on two days in a row
+insert into vehicles (id, owner_id, fleet_number, year, make, model, vin, class, status, management_mode, onboarding_method, on_fleet_policy)
+select test.id('vehicle:rfr_step_car2'), owner_id, 'F-rfr_step2', year, make, model, upper(substr(md5('rfr_step_car2'), 1, 17)), class, status, management_mode, onboarding_method, false from vehicles where id = test.id('vehicle:rfr_step_car');
+insert into vehicle_onboardings (vehicle_id, status) values (test.id('vehicle:rfr_step_car2'), 'intake');
+select app.owner_stage_refresh(test.id('vehicle:rfr_step_car2'));
+select app.owner_step_remind(test.id('vehicle:rfr_step_car2'));
+update owner_pipeline b set remind_since = a.remind_since from owner_pipeline a where a.vehicle_id = test.id('vehicle:rfr_step_car') and b.vehicle_id = test.id('vehicle:rfr_step_car2');
+select test.eq('reminders: another car at the same step sends nothing more', (select string_agg(app.owner_step_remind(test.id('vehicle:rfr_step_car2'), pg_temp.rfr_at(d)), '/' order by d) from generate_series(11, 14) d), 'not due/shared/shared/shared');
+update owner_pipeline set remind_since = pg_temp.rfr_at(11) where vehicle_id = test.id('vehicle:rfr_step_car2');
+select test.eq('reminders: a car whose step began after that set gets its own', concat_ws('/', app.owner_step_remind(test.id('vehicle:rfr_step_car2'), pg_temp.rfr_at(12)), app.owner_step_remind(test.id('vehicle:rfr_step_car2'), pg_temp.rfr_at(22)),
+  app.owner_step_remind(test.id('vehicle:rfr_step_car2'), pg_temp.rfr_at(23)), app.owner_step_remind(test.id('vehicle:rfr_step_car2'), pg_temp.rfr_at(25))), 'not due/sent/not due/sent');
+-- the first car moves on: the other one takes over 2 days after the owner's last reminder, not the next morning
+update owner_pipeline set remind_since = pg_temp.rfr_at(0), reminders = 0, last_reminder_at = null where vehicle_id = test.id('vehicle:rfr_step_car2');
+create temp table rfr_keep as select * from owner_pipeline where vehicle_id = test.id('vehicle:rfr_step_car');
+update owner_pipeline set remind_step = 'elsewhere' where vehicle_id = test.id('vehicle:rfr_step_car');
+select test.eq('reminders: the next car starts 2 days after the last one', concat_ws('/', app.owner_step_remind(test.id('vehicle:rfr_step_car2'), pg_temp.rfr_at(11)), app.owner_step_remind(test.id('vehicle:rfr_step_car2'), pg_temp.rfr_at(12)), app.owner_step_remind(test.id('vehicle:rfr_step_car2'), pg_temp.rfr_at(13))), 'not due/sent/not due');
+update owner_pipeline p set remind_step = k.remind_step from rfr_keep k where p.vehicle_id = k.vehicle_id;
+delete from tasks where vehicle_id = test.id('vehicle:rfr_step_car2');
+delete from owner_pipeline where vehicle_id = test.id('vehicle:rfr_step_car2');
+delete from vehicle_onboardings where vehicle_id = test.id('vehicle:rfr_step_car2');
+delete from vehicles where id = test.id('vehicle:rfr_step_car2');
 -- whose turn it is has its own clock: a step that waited long on the owner is not late the moment it comes to us
 update owner_pipeline set stage = 'terms', actor = 'owner', stage_since = now() - interval '20 days', turn_since = now() - interval '20 days', stalled_stage = 'terms' where vehicle_id = test.id('vehicle:rfr_step_car');
 select app.owner_stage_refresh(test.id('vehicle:rfr_step_car'));
 select test.eq('late: counted from our turn, and the alert can go again', (select (t ->> 'late') || '/' || (p.stage_since < now() - interval '19 days') || '/' || (p.stalled_stage is null)
   from owner_pipeline p, app.owner_stage_track(p.vehicle_id) t where p.vehicle_id = test.id('vehicle:rfr_step_car')), 'false/true/true');
+update owner_pipeline set turn_since = (app.settings()).owner_step_reminders_from - interval '1 day' where vehicle_id = test.id('vehicle:rfr_step_car');
+select test.eq('reminders: a step that waited before this went live is not reminded by itself', app.owner_step_remind(test.id('vehicle:rfr_step_car'), pg_temp.rfr_at(2)), 'old');
 -- answers by themselves: to the owner only, and never over a person who is already talking to them
 select test.ok('answers: what is next is answered in Messages', (public.server_msg_owner(test.id('rfr_step2'), 'auto_answer', '{"next":true}') ->> 'answered')::boolean);
 select test.eq('answers: by email only to the address on file', public.server_owner_email_answer('{"email":"stranger@example.test","next":true}'), '{"owner": false, "answered": false}'::jsonb);
 select test.eq('answers: no answer in the list goes to a person', public.server_owner_email_answer('{"email":"rfr_step2@example.test","subject":"Hm"}'), '{"owner": true, "answered": false}'::jsonb);
+select test.eq('answers: a reply to a subject we never sent goes to a person', public.server_owner_email_answer('{"email":"rfr_step2@example.test","subject":"Accident with my car","re":"Accident with my car","ref":"rfr-0","next":true}'), '{"owner": true, "answered": false}'::jsonb);
+insert into messages (direction, channel, template_code, subject, body, to_address, owner_id, status, occurred_at) values ('outbound', 'email', 'owner_stage_nudge', 'Reminder: Your documents for your C 300', 'x', 'rfr_step2@example.test', test.id('owner:rfr_step2'), 'sent', now() - interval '3 days');
+select test.eq('answers: a reply to our own reminder is not held back by its subject', app.owner_email_answer('{"email":"rfr_step2@example.test","re":"reminder: your documents for your C 300","ref":"rfr-0b","subject":"x","next":true}'), '{"owner": true, "answered": true}'::jsonb);
 select test.eq('answers: by email the owner''s own', public.server_owner_email_answer('{"email":"RFR_step2@example.test","subject":"Hi","ref":"rfr-1","next":true}'), '{"owner": true, "answered": true}'::jsonb);
 select public.server_owner_email_answer('{"email":"rfr_step2@example.test","subject":"Hi","ref":"rfr-1","next":true}');
-select test.eq('answers: the same email by two inboxes is answered once', (select count(*) from messages where owner_id = test.id('owner:rfr_step2') and subject = 'An automatic answer from CarmaCars'), 2::bigint);
+select test.eq('answers: the same email by two inboxes is answered once', (select count(*) from messages where owner_id = test.id('owner:rfr_step2') and subject = 'An automatic answer from CarmaCars'), 3::bigint);
+insert into messages (direction, channel, body, owner_id, user_id, status, occurred_at) values ('inbound', 'portal', 'My lender refused. What now?', test.id('owner:rfr_step2'), test.id('rfr_step2'), 'delivered', clock_timestamp()), ('inbound', 'portal', 'What are the fees?', test.id('owner:rfr_step2'), test.id('rfr_step2'), 'delivered', clock_timestamp() + interval '1 second');
+select test.eq('answers: none while an earlier message waits for a person', public.server_msg_owner(test.id('rfr_step2'), 'auto_answer', '{"next":true}'), '{"answered": false}'::jsonb);
 insert into messages (direction, channel, body, owner_id, user_id, sent_by, status) values ('outbound', 'portal', 'A person here', test.id('owner:rfr_step2'), test.id('rfr_step2'), test.id('rfr_admin'), 'delivered');
 select test.eq('answers: none within 2 hours of a person''s reply', public.server_msg_owner(test.id('rfr_step2'), 'auto_answer', '{"next":true}'), '{"answered": false}'::jsonb);
 select test.ok('marketing: someone who only lists a car gets no rental emails', app.owner_only_email('rfr_step2@example.test') and not app.marketing_can_email('rfr_step2@example.test'));

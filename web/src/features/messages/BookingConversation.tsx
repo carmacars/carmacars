@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { SentBy } from '@/features/sent-by/SentBy';
 import { Badge, Card, t } from '@/features/admin/ui';
 import { EmailRenter } from './EmailRenter';
@@ -23,7 +24,7 @@ export function BookingConversation({ c, refresh, initialTo = 'renter', composeO
         </Card>
         <Card title="Emails of this booking" testId="booking-emails">
           {c.emails.length ? (
-            <ul className="adm-list">{c.emails.map((e) => (
+            <ul className="adm-list">{newestFirst(c.emails, 'at').map((e) => (
               <li key={e.id}>
                 <span><b>{e.subject}</b> <span className="adm-sub">{emailKind(e.code)}{e.to ? ` to ${e.to}` : ''}{e.from ? `, from ${e.from.replace(/\s*<.*$/, '')}` : ''}, {t(e.sent_at ?? e.at)}</span></span>
                 <Badge s={e.status}>{e.status === 'delayed' && e.reason ? `Waiting: ${e.reason}` : undefined}</Badge>
@@ -33,7 +34,7 @@ export function BookingConversation({ c, refresh, initialTo = 'renter', composeO
       </div>
       <Card title="Messages" testId="conversation">
         {c.messages.length ? (
-          <ol className="adm-timeline" data-testid="messages">{c.messages.map((m) => (
+          <ol className="adm-timeline" data-testid="messages">{/* order: a chat reads oldest first */ c.messages.map((m) => (
             <li key={m.id}><time>{t(m.at)}</time>
               <span><b>{m.direction === 'inbound' ? m.by : `${(m.by ?? '').split(', ')[0]}${m.adjuster ? ' to the adjuster' : ''}`}</b>{m.direction !== 'inbound' && <> <SentBy kind="message" by={m.by} /></>}{m.from?.startsWith('Blind Spot') ? <span className="adm-sub">as Blind Spot Car Rental</span> : null}
                 {m.subject ? <> <b>{m.subject}</b></> : null} <span className="wrap">{m.body ?? ''}</span></span></li>))}</ol>

@@ -136,7 +136,7 @@ function DepthCard({ x, go }: { x: Sec; go: (to: string) => void }) {
       </> : null}
       {rest.length || (x.table && x.table.head.length !== 2) ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} style={{ minHeight: 44, justifyContent: 'center' }}>
         <Text style={[type.label, { color: color.red }]}>{more ? 'Show less' : rest.length ? 'Read more' : 'See the full table'}</Text></Pressable> : null}
-      {x.links?.length ? <Wrap style={{ marginTop: space.sm }}>{x.links.map((l, i) => <Pressable key={i} accessibilityRole="link" onPress={() => go(l.href)} style={s.chip}><Text style={type.label}>{l.label}</Text></Pressable>)}</Wrap> : null}
+      {x.links?.length ? <Wrap style={{ marginTop: space.sm }}>{x.links.map((l, i) => <Pressable key={i} hitSlop={4} accessibilityRole="link" onPress={() => go(l.href)} style={s.chip}><Text style={type.label}>{l.label}</Text></Pressable>)}</Wrap> : null}
     </Card>
   );
 }

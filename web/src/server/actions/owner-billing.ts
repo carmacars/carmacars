@@ -109,7 +109,7 @@ export async function issueInvoice(id: string, paths: string[] = [], email = tru
 // "Already paid outside the platform" (0780): a draft is issued without the email, then the payment is recorded; the owner gets no
 // receipt email unless asked (receipt true). One call; the invoice stays issued if the payment is refused, so it can be retried.
 export async function payInvoiceOutside(id: string, input: { method: string; received_on: string; reference: string; note: string; amount: string; receipt: boolean }, status: string, paths: string[] = []): Promise<R<{ invoice_status: string | null; balance_cents: number | null }>> {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const v = outsidePayment(input, today);
   if (!v.ok) return invalid(v.errors);
   try {

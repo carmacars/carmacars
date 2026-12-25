@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AI_LABEL, closest, isQuestion, labelled, pickAnswer, replyMime, robotEmail, worthAnswering, words, type FaqEntry } from './faq.ts';
-import { OWNER_ANSWERS, ownerReply } from '../owner-help/help.ts';
+import { OWNER_ANSWERS, ownerEmailReply, ownerReply } from '../owner-help/help.ts';
 
 const FAQ: FaqEntry[] = [
   { key: 'f1', q: 'How old do I have to be to rent?', a: 'You must be 21 or older. Drivers aged 18 to 20 can rent selected cars.' },
@@ -81,9 +81,17 @@ test('REQ-1295: government, marketing and hiring emails make no lead; a renter d
 
 test('REQ-1374: owners get the list or their next step; money owed, problems and unclear messages go to a person', () => {
   const k = (t: string) => { const r = ownerReply(t); return r ? (r.kind === 'next' ? 'next' : r.key) : null; };
-  assert.deepEqual(['hi', 'what do I do now?', 'Is my application approved yet?'].map(k), ['next', 'next', 'next']);
+  assert.deepEqual(['hi', 'what do I do now?', 'Is my application approved yet?', 'Hi team, any updates?', 'Hello! What is next?'].map(k), ['next', 'next', 'next', 'next', 'next']);
   assert.deepEqual(['When do I get paid?', 'Do I lose ownership of my car?', 'can I stop my insurance now', 'What are the monthly fees?'].map(k), ['payday', 'do-i-lose-my-car', 'my-insurance', 'fees']);
-  for (const t of ['I did not get paid', 'where is my payout', 'The renter damaged my car', 'stop emailing me', 'Hello, please call me', 'My lender refused. What now?', 'I never got paid, when will I get paid?', 'Can you call me tomorrow at 5?', 'thanks', 'When do I get paid? And what are the fees?']) assert.equal(k(t), null, t);
+  for (const x of OWNER_ANSWERS) assert.equal(k(`Hello, ${x.q.toLowerCase()}`), x.key, x.q);
+  for (const t of ['My car broke down, what do I do now?', 'My plate was seized. What should I do now?', 'you still owe me, when will I be paid', 'The bank says no, any update?', 'I did not get paid', 'where is my payout', 'The renter damaged my car', 'stop emailing me', 'Hello, please call me', 'My lender refused. What now?', 'I never got paid, when will I get paid?', 'Can you call me tomorrow at 5?', 'thanks', 'When do I get paid? And what are the fees?', 'my payment is not in my bank', 'payout bounced bank', 'my insurance cancelled my policy', 'The car was in a collision, who insures it?',
+    'who pays for repairs? my brakes failed on the highway', 'the lender is repossessing my leased car', 'who pays for maintenance and repairs? the engine died', 'Can I still drive my own car? It was stolen']) assert.equal(k(t), null, t);
+  // by email the subject counts too, and a file is for a person
+  const m = (subject: string, text = 'what do I do now?', files = false) => { const r = ownerEmailReply(subject, text, files); return r ? r.re ?? r.reply.kind : null; };
+  assert.deepEqual([m(''), m('Question'), m('When do I get paid?'), m('Re: Your next step'), m('Hi', 'When do I get paid?\n\nSent from my iPhone'), m('Hi', 'what do I do now?\n\nOn Thu, Dec 24, 2026 at 5:12 PM CarmaCars <x@y.test> wrote:\n> Hello')], ['next', 'next', 'next', 'Your next step', 'answer', 'next']);
+  assert.deepEqual([m('Accident with my car'), m('Fwd: Your next step'), m('Hi', 'my car was hit'), m('Hi', 'what do I do now?', true), m('Hi', 'what now?\n> can you say when?\nThe renter wrecked it'), m('Hi', 'what now?\nSent from my iPhone\nMy car was hit'),
+    m('Hi', 'what now?\n\nOn Monday my car was hit and the police wrote:\nat fault'), m('Hi', 'what now?\n\nSent from my car after someone smashed into it')], Array(8).fill(null));
+  assert.deepEqual([m('Re: Hi'), m('Re: Hi', 'what now?\n\nOn Thu, Dec 24, 2026 at 5:12 PM CarmaCars <x@y.test>\nwrote:\n\n> Hello')], ['next', 'next']);
   // no amount, phone number or email address in an answer (REQ-613 and the owner's rule on amounts)
   for (const x of OWNER_ANSWERS) assert.doesNotMatch(x.a, /\$|@|\d{3}[- ]\d{3,4}|\u2014/, x.key);
 });

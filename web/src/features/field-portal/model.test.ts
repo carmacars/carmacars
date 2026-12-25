@@ -2,7 +2,8 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activeTab, cardSteps, clockText, dayText, shiftText, cardTitle, fieldTabs, isLate, jobsText, nextStep, safeToday, sinShown, toCents, validSin, type Card } from './model.ts';
+import { nextToSend, sendOf, type Item } from '../field/queue.ts';
+import { lateDay, officeNote, activeTab, cardSteps, clockText, dayText, shiftText, cardTitle, fieldTabs, isLate, jobsText, nextStep, safeToday, sinShown, toCents, validSin, type Card } from './model.ts';
 
 test('safeToday: a failed or partial read of Today still renders (r40, React error 441)', () => {
   const a = safeToday(null, '2026-11-12');
@@ -81,4 +82,32 @@ test('r46: times and days are written the same by every ICU (no Intl words: Reac
   assert.equal(dayText('2026-11-14T14:05:00Z'), 'Sat, Nov 14');
   assert.doesNotMatch(shiftText('2026-11-14T14:00:00Z', '2026-11-14T22:00:00Z'), /[  ]/);
   assert.equal(clockText('not a date'), '');
+});
+
+test('REQ-1300: a job of an earlier day says it is late; the line every job carries is not a note', () => {
+  const now = Date.parse('2026-12-22T15:00:00Z');
+  const c = { type: 'job' as const, done: false, at: '2026-12-21T19:00:00Z' };
+  assert.equal(lateDay(c, now), 'Late, was Mon, Dec 21');
+  assert.equal(lateDay({ ...c, done: true }, now), null);
+  assert.equal(lateDay({ ...c, at: '2026-12-22T13:00:00Z' }, now), null);
+  assert.equal(officeNote('Made from the booking. Fleet can change the time, the place or who does it.'), null);
+  assert.equal(officeNote('Bring the spare key'), 'Bring the spare key');
+});
+
+test('REQ-953: the photo queue: camera shots go up only as the person who took them, a failed one once a run, a sent one never again', () => {
+  const shot = (id: string, x: Partial<Item> = {}): Item => ({ id, job: 'camera', seq: 1, shot: 'front', mode: 'photo', blob: new Blob(['x']), taken_at: '2026-12-24T15:00:00Z', state: 'waiting',
+    camera: { by: 'ann', booking: null, number: null, kind: 'pickup' }, ...x });
+  const none = new Set<string>();
+  assert.equal(nextToSend([shot('a')], 'bob', none), undefined);
+  assert.equal(nextToSend([shot('a')], null, none), undefined);
+  assert.equal(nextToSend([shot('a')], 'ann', none)?.id, 'a');
+  assert.equal(nextToSend([shot('a', { sent: { bucket: 'condition-photos', path: 'p' } })], 'ann', none), undefined);
+  const down = shot('a', { state: 'failed', error: 'Server problem: it will be sent again.' });
+  assert.equal(nextToSend([down], 'ann', none)?.id, 'a');
+  assert.equal(nextToSend([down], 'ann', new Set(['a'])), undefined);
+  assert.equal(nextToSend([shot('a', { state: 'failed', error: 'Not permitted.' })], 'ann', none), undefined);
+  // no booking: the tray, by the shot's own key; a booking: that booking; a checklist photo keeps its own address
+  assert.deepEqual([...sendOf(shot('a')).fd].filter(([k]) => k === 'scope' || k === 'id'), [['scope', 'field-tray'], ['id', 'a']]);
+  assert.deepEqual([...sendOf(shot('a', { camera: { by: 'ann', booking: 'b1', number: 'CC-1', kind: 'return' } })).fd].filter(([k]) => k === 'scope' || k === 'id'), [['scope', 'one-screen'], ['id', 'b1']]);
+  assert.equal(sendOf(shot('a', { camera: undefined })).url, '/api/field/upload');
 });

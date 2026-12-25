@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import './marketplace.css';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
@@ -12,6 +13,7 @@ import { TEAM_LABEL, freeVariant, takenCovers, teamPlan, type TeamAction, type T
 import { variantKit, variantPhotos } from './variants';
 import { bestPhotos } from './kit';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export type MarketingData = MarketplaceData & { me: string; team: TeamClaim[]; ext?: OwnExt | null };
 
@@ -118,7 +120,7 @@ export function MarketingView({ data, car, academyHref, scenes }: { data: Market
 
     <Card title="Today" testId="mk-today" tone={plan.today.length ? 'next' : undefined}>
       {plan.today.length === 0 ? <p className="small muted">Nothing due today. {plan.full_cars ? `${plan.full_cars} cars already have all their listings up.` : ''}</p> : (
-        <ol className="mp-list">{plan.today.map((it) => (
+        <><CarBar rows={plan.today} /><ol className="mp-list">{<CarItems rows={plan.today}>{(it) => (
           <li key={`${it.action}-${it.vehicle_id}`} className="mp-item" data-testid="mk-due" data-guide="mk-due">
             <div className="mp-item__main">
               <Badge s={tone(it.action)}>{TEAM_LABEL[it.action]}</Badge>
@@ -130,8 +132,8 @@ export function MarketingView({ data, car, academyHref, scenes }: { data: Market
               <Link prefetch={false} className="btn btn--ghost btn--sm" href={self(it.vehicle_id)}>Kit</Link>
               {buttons(it)}
             </div>
-          </li>))}
-        </ol>)}
+          </li>)}</CarItems>}
+        </ol></>)}
     </Card>
 
     {kitPart}
@@ -151,13 +153,13 @@ export function MarketingView({ data, car, academyHref, scenes }: { data: Market
     </Card>
 
     <Card title="My listings and log" testId="mk-log">
-      {mine.length > 0 && <ul className="mp-log small" data-testid="mk-mine" data-guide="mk-mine">{mine.map((t) => (
-        <li key={t.id}><b>{t.car}</b> variant {t.variant}: {t.status === 'live' ? `live since ${d(t.posted_on!)}, ends ${d(t.expires_at)}` : 'claimed, not posted yet'}{t.url ? <> <a className="link" href={t.url} target="_blank" rel="noopener noreferrer">Open</a></> : null}</li>))}
-      </ul>}
+      {mine.length > 0 && <><CarBar rows={mine} /><ul className="mp-log small" data-testid="mk-mine" data-guide="mk-mine">{<CarItems rows={newestFirst(mine, 'claimed_at')}>{(t) => (
+        <li key={t.id}><b>{t.car}</b> variant {t.variant}: {t.status === 'live' ? `live since ${d(t.posted_on!)}, ends ${d(t.expires_at)}` : 'claimed, not posted yet'}{t.url ? <> <a className="link" href={t.url} target="_blank" rel="noopener noreferrer">Open</a></> : null}</li>)}</CarItems>}
+      </ul></>}
       {data.log.length === 0 ? <p className="small muted">Nothing logged yet.</p> : (
-        <ul className="mp-log small">{data.log.slice(0, 15).map((x) => (
-          <li key={x.id}><span className="muted">{d(x.at)}</span> <b>{KIND[x.kind] ?? x.kind}</b> {x.kind === 'inbox' ? `${x.conversations ?? 0} chats, ${x.numbers ?? 0} numbers` : `${x.car ?? ''}${(x as { variant?: number | null }).variant ? `, variant ${(x as { variant?: number | null }).variant}` : ''}`}{x.note ? `: ${x.note}` : ''}</li>))}
-        </ul>)}
+        <><CarBar rows={data.log} /><ul className="mp-log small">{<CarItems rows={newestFirst(data.log, 'at')} max={15}>{(x) => (
+          <li key={x.id}><span className="muted">{d(x.at)}</span> <b>{KIND[x.kind] ?? x.kind}</b> {x.kind === 'inbox' ? `${x.conversations ?? 0} chats, ${x.numbers ?? 0} numbers` : `${x.car ?? ''}${(x as { variant?: number | null }).variant ? `, variant ${(x as { variant?: number | null }).variant}` : ''}`}{x.note ? `: ${x.note}` : ''}</li>)}</CarItems>}
+        </ul></>)}
     </Card>
   </>);
 }

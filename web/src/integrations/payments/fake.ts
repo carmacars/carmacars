@@ -150,6 +150,7 @@ export function fakePayments(): FakePayments {
         return i;
       });
     },
+    async findOffSession(r) { const id = ledger().keys.get(r.idempotencyKey); return id ? { ...get(id) } : null; },
     async refund(r) {
       // a refund of a known intent checks the amount; an intent this process never saw (seeded data) is accepted
       const l = ledger();

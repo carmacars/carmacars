@@ -16,3 +16,7 @@ export { mergeAnswers, prefill, sourceHint, stillNeeded, type HandoverDefaults, 
 export { SKIP_REASON, skipPayload, skipProblem } from '../../../../../../web/src/features/handover/skip.ts';
 export { reuseFuel, reuseNote } from '../../../../../../web/src/features/handover/reuse.ts';
 export { depositAutoText, type DepositAuto } from '../../../../../../web/src/features/money/deposit-auto-text.ts';
+
+// REQ-1300: the odometer checks come from the website's own rules (build once)
+export { odometerDoubt } from '../../../../../../web/src/features/field/one-screen.ts';
+export { isOdometerDoubt } from '../../../../../../web/src/features/handover/skip.ts';

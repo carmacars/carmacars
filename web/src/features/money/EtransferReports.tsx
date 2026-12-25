@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useId, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
@@ -121,7 +122,7 @@ export function EtransferReports({ v, docBase }: { v: EtransferView; /** where a
 
       {past.length > 0 && (
         <details className="et-past" data-testid="etransfer-history"><summary className="small">Earlier e-Transfer reports ({past.length})</summary>
-          <ul className="stack et-list">{past.map((r) => (
+          <ul className="stack et-list">{newestFirst(past, 'reported_at').map((r) => (
             <li key={r.id} className="small">
               <span className={`adm-b ${statusTone(r.status)}`}>{statusWords(r.status)}</span>{' '}
               <b>{fmt(r.amount_cents)}</b> for {coversWords(r.covers)}, {r.report_number}, reported {when(r.reported_at)}{r.reported_by_name ? ` by ${r.reported_by_name}` : ''}

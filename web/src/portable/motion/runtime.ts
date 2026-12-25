@@ -47,13 +47,23 @@ export const MOTION_PAUSE_SCRIPT = `try{if(localStorage.getItem('${PAUSE_KEY}')=
 // observer below sees it at once: a node added to it then (the tab pill, the burst) or a number counted up made React's
 // hydration fail (React #418 on most portal pages, CI 44884254738). React marks each element it owns with a fiber key, so
 // nothing is added or rewritten in an element without one; it is tried again a moment later.
-export function hydrated(el: Element): boolean {
-  return Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
+// REQ-1302: the key alone is too early. React hydrates a part in pieces, and starts it again from the top when a script of
+// the part is still on its way: its elements have their keys for as long as that takes (1.5 s with one slow script), and a
+// number counted up or a node added meanwhile fails the second try. React's own mark for "not finished yet" is the
+// Hydrating flag (4096) on a fiber above the element; it is taken off when the part is done.
+const HYDRATING = 4096;
+type Fiber = { flags?: number; return?: Fiber | null };
+export function hydrated(el: object): boolean {
+  const k = Object.keys(el).find((x) => x.startsWith('__reactFiber$'));
+  if (!k) return false;
+  for (let f = (el as Record<string, Fiber | null | undefined>)[k]; f; f = f.return) if ((f.flags ?? 0) & HYDRATING) return false;
+  return true;
 }
 let later: (el: Element) => void = () => undefined;
 
 // ---------------------------------------------------------------- tabs
 const CURRENT = ':scope > :is([aria-current="page"],[aria-current="true"],[aria-selected="true"],[aria-pressed="true"],.is-on,.is-active)';
+let tabSizes: ResizeObserver | null = null;
 function placeTabs(bar: HTMLElement, target?: HTMLElement | null) {
   const cur = target ?? bar.querySelector<HTMLElement>(CURRENT);
   if (bar.dataset.moTabs === 'none') return;
@@ -69,12 +79,16 @@ function placeTabs(bar: HTMLElement, target?: HTMLElement | null) {
     bar.style.setProperty('--mo-tab-fill', fill);
   }
   const b = bar.getBoundingClientRect(), r = cur.getBoundingClientRect();
+  // a bar measured while its part of the page is still hidden has no size: the pill came out empty and the current tab
+  // stayed white on grey (Dec 25). It keeps its own fill until it shows; its size change then places the pill (barSize).
+  if (!r.width) { delete bar.dataset.moTabs; return; }
   const x = r.left - b.left + bar.scrollLeft, y = r.top - b.top;
   const first = bar.dataset.moTabs !== 'on' || !motionAllowed();
   if (first) bar.dataset.moTabsStill = '1';
   bar.style.setProperty('--mo-tab-x', `${x}px`); bar.style.setProperty('--mo-tab-y', `${y}px`);
   bar.style.setProperty('--mo-tab-w', `${r.width}px`); bar.style.setProperty('--mo-tab-h', `${r.height}px`);
   bar.dataset.moTabs = 'on';
+  for (const t of bar.children) tabSizes?.observe(t); // observing one again does nothing
   if (first) { void bar.offsetWidth; delete bar.dataset.moTabsStill; }
 }
 
@@ -127,7 +141,9 @@ export function startMotion(hooks: MotionHooks = {}): () => void {
   try { if (localStorage.getItem(PAUSE_KEY) === 'reduced') document.documentElement.dataset.motion = 'reduced'; } catch { /* private mode */ }
 
   // tabs: placed now, on resize, and slid on a click before the next page or panel shows
-  const scanTabs = () => document.querySelectorAll<HTMLElement>(tabSel).forEach((b) => placeTabs(b));
+  const barSize = 'ResizeObserver' in window ? new ResizeObserver((es) => es.forEach((e) => { if (e.target.isConnected) placeTabs(e.target as HTMLElement); })) : null;
+  off.push(() => barSize?.disconnect());
+  const scanTabs = () => document.querySelectorAll<HTMLElement>(tabSel).forEach((b) => { placeTabs(b); barSize?.observe(b); }); // observing twice is a no-op
   const onTabClick = (e: Event) => {
     const t = (e.target as Element | null)?.closest<HTMLElement>('a, button, [role="tab"]');
     const bar = t?.parentElement; if (!t || !bar || !bar.matches(tabSel) || bar.dataset.moTabs !== 'on') return;
@@ -139,6 +155,10 @@ export function startMotion(hooks: MotionHooks = {}): () => void {
   document.addEventListener('click', onTabClick, true); off.push(() => document.removeEventListener('click', onTabClick, true));
   const onResize = () => scanTabs();
   window.addEventListener('resize', onResize, { passive: true }); off.push(() => window.removeEventListener('resize', onResize));
+  // REQ-1307: a tab that changes width by itself (the brand's font arrives after the pill was placed, a count badge comes in)
+  // moves the tabs after it: the pill stayed where the tab had been and the current tab was white words on white
+  tabSizes = 'ResizeObserver' in window ? new ResizeObserver((es) => new Set(es.map((e) => e.target.parentElement)).forEach((b) => { if (b?.dataset.moTabs === 'on') placeTabs(b); })) : null;
+  off.push(() => { tabSizes?.disconnect(); tabSizes = null; });
 
   // counters: once, when in view
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => {
@@ -235,7 +255,8 @@ export function startMotion(hooks: MotionHooks = {}): () => void {
     const step = el.getAttribute('step');
     if (t === 'number' && !el.hasAttribute('inputmode')) el.setAttribute('inputmode', step && step !== '1' ? 'decimal' : 'numeric');
     if (/(otp|one-time-code|sign-?in[-_ ]?code|sms[-_ ]?code|verify[-_ ]?code)/.test(name) && t !== 'hidden' && !el.hasAttribute('inputmode')) { el.setAttribute('inputmode', 'numeric'); if (!el.hasAttribute('autocomplete')) el.setAttribute('autocomplete', 'one-time-code'); }
-    if (el.closest('[data-chat], .ccw-panel, .chat, [aria-label*="message" i]') && !el.hasAttribute('enterkeyhint')) el.setAttribute('enterkeyhint', 'send');
+    // REQ-823: a message box only; a form with an email or phone field is filled in field by field (the contact page showed Send on every field)
+    if (el.closest('[data-chat], .ccw-panel, .chat, [aria-label*="message" i]') && !el.form?.querySelector('input[type=email], input[type=tel]') && !el.hasAttribute('enterkeyhint')) el.setAttribute('enterkeyhint', 'send');
     // the phone keyboard's key: Next from field to field, Done on the last one (REQ-243); a textarea keeps Return
     if (!el.hasAttribute('enterkeyhint') && el instanceof HTMLInputElement && /^(text|email|tel|url|number|password)$/.test(t)) {
       const form = el.form;

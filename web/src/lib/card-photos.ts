@@ -3,9 +3,10 @@ import type { Photo } from '@/lib/types';
 import { photoSrc, photoSrcSet, photoUrl } from '@/lib/photo';
 import { publicRead } from '@/lib/browser-rpc';
 import { motionOK } from '@/lib/motion';
+import { hydrated } from '@/portable/motion/runtime';
 import { carFitOf } from '@/lib/car-fit';
 import { loopTarget } from './carousel-loop.ts';
-import { DRIVE_MS, DRIVE_NAV_MS, DRIVE_RESET_MS, INTENT_MS, OPEN_FALLBACK_MS, READY_WAIT_MS, parseBox, plainClick, rearPivot, segmentAt, slidePhotos, snapIndex, stepIndex } from './card-photos-model.ts';
+import { DRIVE_MS, DRIVE_NAV_MS, DRIVE_RESET_MS, AUTO_MS, INTENT_MS, OPEN_FALLBACK_MS, READY_WAIT_MS, parseBox, plainClick, rearPivot, segmentAt, slidePhotos, snapIndex, stepIndex } from './card-photos-model.ts';
 
 // The car card's photos and drive-off (release 50, 5030; docs/changes/2026-11-25-r50-car-cards.md). One delegated listener
 // set for every card on the page, no hydration per card (Effects starts it once). With CarCard.tsx and styles/car-card.css.
@@ -14,12 +15,13 @@ import { DRIVE_MS, DRIVE_NAV_MS, DRIVE_RESET_MS, INTENT_MS, OPEN_FALLBACK_MS, RE
 //   send none after a swipe) opens the car. The dots follow the track. The photos after the first are filled when the card
 //   comes near the screen (the next one ahead, the rest lazy).
 // - Mouse: the photo is cut into N segments; where the pointer is picks the photo (a 180 ms crossfade, the dots follow), the
-//   photos read and loaded after 60 ms of rest on the card. Leaving the card goes back to the cover.
+//   photos read and loaded after 60 ms of rest on the card. A pointer left still on the card: the photos go on by themselves,
+//   one every 1.2 s, round to the cover (REQ-420). Leaving the card goes back to the cover.
 // - Keyboard: the arrow keys on the focused card (its link) move through the photos.
 // - The drive-off: a click or tap on a car whose side render has its matte (data-matte) plays the drive-off on the cover and
 //   starts the car page 140 ms later (the page loads while the car pulls away). Hover only scrubs photos, so the two never
 //   fight. The layers are made on first intent (hover, focus or touch).
-// - Reduced motion, or the pause control: no drive-off and no crossfade; the swipe and the arrow keys still change the photo.
+// - Reduced motion, or the pause control: no drive-off, no crossfade and no photos by themselves; the swipe and the arrow keys still change the photo.
 // The slides are React's empty elements (dangerouslySetInnerHTML ''), so React never diffs what is added here.
 
 type Card = {
@@ -38,8 +40,8 @@ function photosOf(slug: string): Promise<Photo[]> {
   return p;
 }
 const srcSetOf = (p: Photo) => photoSrcSet(p) ?? '';
-// React marks every element it owns with a fiber key: nothing is added to a card before React has hydrated it
-const owned = (el: Element) => Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
+// nothing is added to a card before React has hydrated it
+const owned = hydrated;
 const coverOf = (c: Card) => c.slides[0]?.querySelector('img') ?? null;
 
 /** prefetch: the router's prefetch, so the car page is ready by the time the car has driven off (Dec 11). */
@@ -48,6 +50,7 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
   const state = new WeakMap<HTMLElement, Card>();
   let hovered: Card | null = null;
   let intent = 0;
+  let auto = 0;
   let passing = false;
 
   const cardOf = (t: EventTarget | null): Card | null => {
@@ -110,6 +113,20 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
   };
 
   // ---- mouse: the photo under the pointer
+  /** The photos by themselves while the pointer stays still on the card's photo; every move starts the wait again. */
+  const play = (c: Card) => {
+    window.clearTimeout(auto);
+    if (c.n <= 1 || !motionOK()) return;
+    auto = window.setTimeout(() => {
+      // the card's link covers the photo with a mouse (core.css ::after), so the card is hovered, never the photo box itself: the
+      // pointer's last place says whether it is still on the photo
+      const r = c.media.getBoundingClientRect();
+      if (hovered !== c || !c.list || document.hidden || c.el.classList.contains('is-driving') || !c.el.matches(':hover')
+        || !last || last.x < r.left || last.x > r.right || last.y < r.top || last.y > r.bottom) return;
+      show(c, (c.want + 1) % (Math.min(c.list.length, c.slides.length - 1) + 1));
+      play(c);
+    }, AUTO_MS);
+  };
   const onOver = (e: PointerEvent) => {
     if (e.pointerType === 'touch') return;
     const c = cardOf(e.target);
@@ -117,15 +134,17 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
     if (hovered) { show(hovered, 0); }
     hovered = c;
     window.clearTimeout(intent);
+    window.clearTimeout(auto);
     if (!c) return;
     // the photo list read once the mouse rests; then the photo under the pointer at once (it may not move again)
-    intent = window.setTimeout(() => { if (hovered === c) { void load(c).then(() => { if (hovered !== c) return; for (let i = 1; i < c.slides.length; i++) fill(c, i, true); if (last) scrub(c, last.x, last.y); }); prepareDrive(c); fetchPage(c); } }, INTENT_MS);
+    intent = window.setTimeout(() => { if (hovered === c) { void load(c).then(() => { if (hovered !== c) return; for (let i = 1; i < c.slides.length; i++) fill(c, i, true); if (last) scrub(c, last.x, last.y); play(c); }); prepareDrive(c); fetchPage(c); } }, INTENT_MS);
   };
   const onOut = (e: PointerEvent) => {
     if (!hovered || e.pointerType === 'touch') return;
     const to = e.relatedTarget as Node | null;
     if (to && hovered.el.contains(to)) return;
     window.clearTimeout(intent);
+    window.clearTimeout(auto);
     show(hovered, 0); hovered = null;
   };
   let last: { x: number; y: number } | null = null;
@@ -141,7 +160,7 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
     last = { x: e.clientX, y: e.clientY };
     // a pointer already over a card when React hydrated it had no pointerover to start from (cardOf said no): the first move picks it up
     if (!hovered && (e.target as Element | null)?.closest?.('.car-card')) onOver(e);
-    if (hovered) scrub(hovered, e.clientX, e.clientY);
+    if (hovered) { scrub(hovered, e.clientX, e.clientY); play(hovered); }
   };
 
   // ---- phone: the track's dots, and the photos filled as the card comes near
@@ -181,15 +200,17 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
   const onDown = (e: PointerEvent) => { if (e.pointerType !== 'touch') return; const c = cardOf(e.target); if (c) { void load(c); prepareDrive(c); fetchPage(c); } };
 
   // the car page fetched ahead (hover intent, a touch, focus, the click), once a card, so it opens at once after the drive-off
+  // REQ-1306: on the customer tablet a card chooses the car on the same page: no drive-off, no page fetched
+  const stays = (c: Card) => !!c.el.closest('[data-kiosk]');
   const fetchPage = (c: Card) => {
-    if (c.fetched || !opts.prefetch) return;
+    if (c.fetched || !opts.prefetch || stays(c)) return;
     const a = c.el.querySelector<HTMLAnchorElement>('.car-card__name a'); if (!a) return;
     c.fetched = true;
     try { const u = new URL(a.href, location.href); if (u.origin === location.origin) opts.prefetch(u.pathname + u.search); } catch { /* the link opens as it is */ }
   };
   // ---- the drive-off
   function prepareDrive(c: Card) {
-    if (c.drive || !motionOK()) return;
+    if (c.drive || !motionOK() || stays(c)) return;
     if (!c.el.dataset.matte || !c.el.dataset.plate) { if (c.el.dataset.drivePhoto) preparePhotoDrive(c); return; }
     const box = parseBox(c.el.dataset.box), cover = coverOf(c);
     if (!box || !cover) return;
@@ -235,6 +256,7 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
   }
   const drive = (c: Card) => {
     window.clearTimeout(c.reset);
+    window.clearTimeout(auto);
     c.el.classList.add('is-snap'); show(c, 0); if (c.track.scrollLeft) c.track.scrollLeft = 0;
     c.el.classList.remove('is-back'); void c.drive!.offsetWidth;
     c.drive!.style.setProperty('--drive-ms', `${DRIVE_MS}ms`);
@@ -353,5 +375,6 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
     document.removeEventListener('focusout', onFocusOut);
     window.removeEventListener('click', onClick, true);
     window.removeEventListener('pageshow', onShow);
+    window.clearTimeout(auto);
   };
 }

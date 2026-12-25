@@ -551,6 +551,7 @@ async function showroomRoomUrl(d: WorkerDeps): Promise<string | null> {
  *  window seen, or no cut-out: null out, and the photo is edited as before. */
 async function windows(d: WorkerDeps, j: JobContext, src: string, roomUrl: string | null = null): Promise<{ out: PhotoOut | null; n: number; plan: WindowPlan | null }> {
   const p = j.photo!;
+  if (d.photos.outsideOnly) return { out: null, n: 0, plan: null };
   const cut = await d.photos.cutout(src);
   if (!cut.ok) return { out: null, n: 0, plan: null };
   const plan = windowPlan(await readAlpha(cut.bytes));

@@ -80,6 +80,15 @@ const JOB_WORDS: Record<string, string> = {
   handover: 'Pickup', delivery: 'Delivery to the renter', return_check_in: 'Return', pickup_from_renter: 'Collection from the renter', detail: 'Cleaning',
   photo_shoot: 'Listing photos', tracker_install: 'Tracker install', tracker_removal: 'Tracker removal', registry_run: 'Registry run', recovery: 'Recovery', other: 'Job'
 };
+/** REQ-1300: the office's own note on a job; null for the line every job made from a booking carries, which says nothing. */
+export const officeNote = (s: string | null | undefined): string | null => (!s || /^Made from the booking\./.test(s) ? null : s);
+/** REQ-1300: a job of an earlier day still to do (7452 keeps it on Today for a week): "Late, was Mon, Dec 21". */
+export function lateDay(c: Pick<Card, 'type' | 'at' | 'done'>, now: number): string | null {
+  if (c.type !== 'job' || c.done || !c.at) return null;
+  const day = (ms: number) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date(ms));
+  return day(Date.parse(c.at)) < day(now) ? `Late, was ${dayText(c.at)}` : null;
+}
+
 /** The heading of a card in plain words. */
 export function cardTitle(c: Pick<Card, 'type' | 'kind'>): string {
   if (c.type === 'job') return JOB_WORDS[c.kind ?? ''] ?? 'Job';

@@ -7,6 +7,7 @@ import { tabOf } from '@/features/admin/hubs';
 import { Incidents } from './Incidents';
 import { CarCell } from '@/features/admin/revamp/CarCell';
 import { carPhotos } from '@/server/car-photos';
+import { carScope } from '@/server/car-scope';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Damage and claims', path: '/admin/damages', noindex: true, description: 'Damage found after a rental, incidents and insurance claims.' });
@@ -18,7 +19,7 @@ type R = Record<string, unknown>;
 export default async function Damages({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [ctx, sp] = await Promise.all([page('/admin/damages'), searchParams]);
   const tab = tabOf(['damage', 'incidents', 'claims'] as const, sp.tab);
-  if (tab !== 'damage') return <Incidents ctx={ctx} tab={tab} />;
+  if (tab !== 'damage') return <Incidents ctx={ctx} tab={tab} sort={sp.sort} cars={await carScope(ctx.user.id, sp)} />;
   const { read, list } = ctx;
   const [rows, vehicles] = await Promise.all([read<R[]>('damages'), list<{ id: string; make: string; model: string; plate: string | null }>('vehicles', { order: 'make', asc: true, limit: 500 })]);
   const photos = await carPhotos(rows);
@@ -35,7 +36,7 @@ export default async function Damages({ searchParams }: { searchParams: Promise<
     <Tiles items={[{ k: 'In the queue', v: String(rows.length), sub: rows.length ? 'to cost, match or charge' : 'nothing waiting' },
       ...[...new Set(rows.map((r) => String(r.bucket)))].slice(0, 4).map((b) => ({ k: label(b).replace(/^./, (c) => c.toUpperCase()), v: String(rows.filter((r) => r.bucket === b).length) })),
       { k: 'Older than 7 days', v: String(rows.filter((r) => Number(r.age_days) > 7).length), warn: rows.some((r) => Number(r.age_days) > 7) }]} />
-    <Card title="Work queue"><Table<R> testId="damages" rows={rows} empty="No damage waiting." cols={[{ key: 'intake_number', label: 'Intake', render: (r) => <Link prefetch={false} className="link" href={`/admin/damages/${String(r.id)}`}>{String(r.intake_number)}</Link> },
+    <Card title="Work queue"><Table<R> list="damages" testId="damages" rows={rows} empty="No damage waiting." cols={[{ key: 'intake_number', label: 'Intake', render: (r) => <Link prefetch={false} className="link" href={`/admin/damages/${String(r.id)}`}>{String(r.intake_number)}</Link> },
       { key: 'bucket', label: 'Queue', render: (r) => <Badge s="open">{label(r.bucket)}</Badge> }, { key: 'vehicle_name', label: 'Vehicle', render: (r) => <CarCell name={r.vehicle_name} photo={photos[String(r.vehicle_id)]} /> }, { key: 'found_at', label: 'Found', render: (r) => t(r.found_at) }, { key: 'location', label: 'Where' },
       { key: 'cost_cents', label: 'Cost', num: true, render: (r) => $(r.cost_cents) }, { key: 'matched', label: 'Matched', render: (r) => <>{label(r.matched_to)} {r.booking_number ? <BookingLink n={r.booking_number} /> : null}</> }, { key: 'age_days', label: 'Age (days)', num: true }]} /></Card>
   </>);
