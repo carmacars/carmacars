@@ -24,7 +24,7 @@ import { sortItems, type SortValues } from '@/ui/clients/common/rules';
 import { useSortOf, type SortOf } from './sorts';
 import { rowLook, useButtonPlace, useOnDark } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
-import { formQuery, formStart, tickKey } from '@/logic/get-form';
+import { formQuery, formStart, tickKey, withValue } from '@/logic/get-form';
 import { AnchorCtx, useAnchor } from './anchors';
 import { Icon as KitIcon } from '@/ui/icons';
 import { useRoute } from 'expo-router';
@@ -1017,7 +1017,7 @@ function GetForm({ n }: { n: SNode }) {
   if (method !== 'get') return <View style={[...boxStyle(classes(n)), tail ? null : s.noGap]}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View>;
   const hasDate = (k: SNode): boolean => (k.t === 'c' && /DateInput/.test(k.c)) || (k.t !== 'text' && !!k.kids?.some(hasDate));
   const dates = hasDate(n);
-  const set = (k: string, v: string) => setValues((o) => ({ ...o, [k]: v }));
+  const set = (k: string, v: string) => setValues((o) => withValue(o, k, v));
   // the Admin slices' fields (DateInput, QuickRange) give their values to the same form
   return <FormCtx.Provider value={{ dates, values, set, submit }}><AreaForm.Provider value={{ set, submit }}><View style={[s.form, ...boxStyle(classes(n)), tail ? null : s.noGap]}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View></AreaForm.Provider></FormCtx.Provider>;
 }

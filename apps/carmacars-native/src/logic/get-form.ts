@@ -29,6 +29,9 @@ export function formStart(form: SNode): Record<string, string> {
   return v;
 }
 
+/** One field's new value. The same value gives the same form back: a date field tells the form its value each time the form
+ *  is drawn, and a form that was new each time drew itself without end (Find a car stood still, Dec 25). */
+export const withValue = (values: Record<string, string>, k: string, v: string): Record<string, string> => (values[k] === v ? values : { ...values, [k]: v });
 /** The query the form opens; an empty field is left out. */
 export const formQuery = (values: Record<string, string>): string => Object.entries(values).filter(([, v]) => v !== '')
   .map(([k, v]) => `${encodeURIComponent(k.split('\n')[0]!)}=${encodeURIComponent(v)}`).join('&');
