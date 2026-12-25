@@ -261,8 +261,8 @@ create table test.es7676_ar as select role, user_id from agent_roles where role 
 update agent_roles set user_id = test.id('es7676_agent') where role = 'growth';
 select test.throws('7676: an agent cannot send one', $$select app.staff_admin_message(test.id('es7676_agent'), test.es7676_a())$$, 'Only an Admin');
 select test.throws('7676: an agent has no inbox to write to', $$select app.staff_admin_message(test.id('st7042_admin'), test.es7676_a(jsonb_build_object('user_id', test.id('es7676_agent'))))$$, 'staff list');
+select test.throws('7676: the words are needed', $$select app.staff_admin_message(test.id('st7042_admin'), test.es7676_a('{"body": " "}'))$$, 'Write a message');
 insert into email_suppressions (email, scope, reason) select lower(email), 'all', 'bounce' from users where id = test.id('es7676_cs');
 select test.throws('7676: a blocked address is said, not silently dropped', $$select app.staff_admin_message(test.id('st7042_admin'), test.es7676_a())$$, 'blocked');
-select test.throws('7676: the words are needed', $$select app.staff_admin_message(test.id('st7042_admin'), test.es7676_a('{"body": " "}'))$$, 'Write a message');
 update agent_roles a set user_id = x.user_id from test.es7676_ar x where x.role = a.role;
 update program_settings p set api_calls_per_minute = x.n from test.es7676_ps x where x.id = p.id;
