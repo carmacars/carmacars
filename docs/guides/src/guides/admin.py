@@ -203,6 +203,15 @@ def build():
     g.tip('It makes the same request and offer the website makes: the renter approves, signs and pays (or you record the payment), and only then is the car on the calendar. '
           'No "request received" email goes to the renter for an offer you send. Staff commissions and statements count it like any other booking.', label='Good to know')
 
+    g.task('Customers in the shop: the customer tablet', f'{P("Bookings", "Requests")}, the {B("In person")} tab. A customer picks a car and sends the request on your tablet, and it shows on this page at once.')
+    g.steps([
+        f'On the tablet, press {B("Start customer tablet")} twice. On the website this signs you out on that device; in the app it hides everything of yours. Hand the tablet over.',
+        'The customer taps the first screen, picks a car, fills in the form and sends it. The screen goes back to the start and nothing they typed stays. It also clears after two quiet minutes, asking "Still there?" first.',
+        f'On your own screen, {B("In person")} lists each request with its next step: {B("Make the offer")}, then, once the customer has accepted from their email or text, {B("Sign on this device")} and {B("Take the payment")}. A customer who left before sending is under Started, not sent, with {B("Send an offer")} filled in.',
+        f'To leave: tap {B("Staff")} on the tablet\'s first screen. The website asks for your sign-in, then press {B("Leave customer tablet")}; the app asks for Face ID or the device passcode.',
+    ])
+    g.tip('On an iPad, turn AutoFill off (Settings, General, AutoFill and Passwords), so one customer\'s details are never offered to the next, and turn on Guided Access (Settings, Accessibility) to hold the iPad on this screen.')
+
     g.task('Change an offer that is out', f'The renter has the offer (Offered), or approved it and has not paid (Signing and payment). Open {B("More actions")} on the booking and press {B("Edit the offer")}.')
     g.steps([
         'Change anything: the car, the dates, the places, the price, fees, the deposit, add-ons, how it is paid. Each changed field is highlighted and the before and after are listed. Amounts I type (Before tax or After tax) and the Total the renter pays (after tax) work as on Send an offer.',

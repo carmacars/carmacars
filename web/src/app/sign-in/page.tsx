@@ -4,6 +4,7 @@ import { AuthShell, AuthTabs } from '@/features/forms/AuthShell';
 import { ProviderButtons } from '@/features/forms/ProviderButtons';
 import { SignInForm } from '@/features/forms/AuthForms';
 import { AUTH } from '@/features/forms/auth-words';
+import { TabletSignIn } from '@/features/kiosk/TabletSignIn';
 import { LockedNotice } from '@/features/access/LockedNotice';
 import { seoMeta } from '@/features/seo/meta';
 import { fill, getTokensLite } from '@/lib/site';
@@ -19,6 +20,7 @@ export default function SignIn() {
       <AuthShell side={AUTH.promise} sideText="Renters see bookings, agreements and statements. Owners see their cars, calendar and payouts.">
         <h1 className="d2">{AUTH.signIn}</h1>
         <Suspense fallback={null}><LockedNotice /></Suspense>
+        <Suspense fallback={null}><TabletSignIn /></Suspense>
         <AuthTabs current="in" />
         <Suspense fallback={null}><ProviderButtons intent="signin" /></Suspense>
         <Suspense fallback={null}><SignInForm /></Suspense>

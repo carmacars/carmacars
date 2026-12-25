@@ -1269,7 +1269,11 @@
    "sections": {
     "owners": [
      "Booking your own car: sign the agreement and it is confirmed. No card is asked for.",
-     "The phone widget now shows what you earned this month, how many cars are out and what is booked next."
+     "The phone widget now shows what you earned this month, how many cars are out and what is booked next.",
+     "Home shows first what you earned, when you are paid and what is due, then what you must do",
+     "Money shows the invoices to pay first, what is left on a partly paid one, and folds the older lines",
+     "The next payout says if it waits on you, is late on our side, or goes on a date",
+     "A request to book your own car shows in your bookings while you wait for us"
     ],
     "staff": [
      "Customer service: an owner's own booking is confirmed when they sign. You get a To do only when it could not be.",
@@ -1284,6 +1288,35 @@
      "Field: at the check-in the renter presses one button to hold the deposit on their saved card.",
      "Finance: a refused deposit hold is tried again by itself until the pickup.",
      "Partner cars with no daily price are off the public site until their rates are set.",
+     "An alert now shows what it is, with an Open button",
+     "A booking shows the step to do now first; press Show all to see every step",
+     "A pickup or return time you type is always Toronto time, wherever you are",
+     "Finance: New invoice at the top of a booking or a car opens the form with the renter and the car filled in",
+     "Finance: Owner money, the Open and Partly paid filters and the Open count work; statement and invoice numbers open the PDF",
+     "Finance: Unmatched payments shows Match first; Set aside is under Not a renter's payment, and on a phone each payment reads normally (its text was one letter wide)",
+     "Our claims opens again, and each invoice of a claim is a link",
+     "Reading a toll file names a row whose date could not be read, instead of dropping it",
+     "Lists on a phone no longer show a label with nothing after it",
+     "Leads: Claim and call is one tap, and Call result keeps how it went, your note and when to call back",
+     "Save and next lead opens the next lead; the leads you must call back come first",
+     "Send an offer from a lead opens with the name, email and mobile filled in",
+     "Turn into offer opens at the offer form, and Call the renter is the first button of a request",
+     "The renter's email on a request opens our email form, not your own mail app",
+     "Next up shows the renter who has waited longest",
+     "Customer service: \"Entered for CarmaCars\" is chosen for you already",
+     "To do lists your 20 most urgent tasks; Show all opens the rest",
+     "Fleet: Cars > Missing details fills in a car's value, seats and plate on one list",
+     "Check-in and check-out photos: the camera stays open, one tap a photo",
+     "A check-in nobody recorded stays on Today for a week, marked Late",
+     "An odometer that cannot be right asks you to check the dash before it is saved",
+     "Check-ins and check-outs says what each car still needs, for today and tomorrow",
+     "A deposit in cash or by e-Transfer now shows the amount that is recorded",
+     "An insurance rental opens in tabs, with the next step at the top",
+     "Tap an adjuster's or renter's number to call it, extension included",
+     "Leads and Calendar no longer break when they open, wherever you work",
+     "Calendar days are Toronto days in every time zone",
+     "Customer tablet: press Start customer tablet on In person or Send an offer, hand the tablet over, and the customer sends the request by themselves. It works in the app too.",
+     "In person shows each request from the tablet at once, with the next step beside it: Make the offer, Sign on this device, Take the payment.",
      "In the app, pull a list down further and hold: shortcuts such as Now, Messages and New message appear."
     ],
     "admins": [
@@ -1294,12 +1327,42 @@
      "Deposit holds on the saved card are tried again by themselves until the pickup.",
      "Data health now lists only leads nobody has answered, and each sample car request once per person",
      "Emails from government offices and marketing desks no longer show up as leads",
-     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced"
+     "To dos about payouts close by themselves once the payout is sent, cancelled or replaced",
+     "Press a name in Staff and roles, Staff tasks or a booking's sales credit to open that person's page: open tasks, pay and commissions, documents and expenses",
+     "An alert now shows what it is, with an Open button",
+     "Ctrl K lists matching bookings, cars and people as you type",
+     "Booking, calendar, Vehicles, Staff tasks, Field jobs and To do pages are much shorter",
+     "Offers and rentals made by staff abroad keep the pickup hour they typed",
+     "Finance overview: Other invoices is its own figure, their HST is in what is owed, and free cash leaves out payouts waiting for staff and partners",
+     "An invoice with a payment recorded on it is not voided until that payment is voided",
+     "An invoice that could not be sent stays open with the reason; pressing again does not make a second one",
+     "This run: owners with nothing this month are folded under the list",
+     "Staff commissions: Approve and Reverse are no longer cut off",
+     "Cars > Vehicles > Missing details fills in a car's value, seats and plate on one list",
+     "Check-ins and check-outs shows how many cars go out and come back today and tomorrow, and what each one still needs",
+     "A mistyped odometer no longer makes an extra km charge",
+     "An owner's Money tab shows the same three numbers and the same words as the owner sees",
+     "When an owner picked to have invoices taken off the payout, the rest of a partly paid invoice is taken off too",
+     "People, Partners and investors shows the partner list first; invites and profit fold under it",
+     "A partner's page has the tabs Overview, Cars, Money, and Files and insurance; decisions to make are first",
+     "An insurance rental opens in tabs, with the next step at the top",
+     "The insurance list marks a rental whose return has passed, and shows status and balance beside the claim",
+     "Requests and offers has a new tab, In person: what customers sent from the shop's tablet in the last 24 hours, and what they started and did not send."
     ],
     "renters": [
      "The phone widget now shows your car, when it is due and a countdown.",
      "When we ask for a new licence photo close to your pickup, the message now shows the right time to send it by.",
      "Your deposit hold goes on your saved card in one tap. No need to type it again."
+    ],
+    "partners": [
+     "Forms keep what you typed and show which field to fix",
+     "A spreadsheet with a mistake adds the good cars and names the line to fix",
+     "The tabs of your Partner desk are Cars, Days off, To sign, Files and Rules"
+    ],
+    "investors": [
+     "Your name and amounts fit on a phone",
+     "Statements say when a return is still to be paid",
+     "Updates opens on the newest releases, with a button for the rest"
     ]
    }
   }

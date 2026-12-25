@@ -258,4 +258,20 @@ select test.ok('the game figures agree with themselves: the games add up by game
      from (select test.ldash('all') -> 'games' g) q));
 select test.ok('the dashboard is for signed-in staff only', not has_function_privilege('anon', 'app.lead_dashboard(uuid, jsonb)', 'execute') and not has_function_privilege('authenticated', 'app.lead_dashboard(uuid, jsonb)', 'execute'));
 select test.ok('the cookie jar is a discount game, on by default', 'jar' = any (app.game_kinds()) and (select (game_weights ->> 'jar')::numeric from program_settings limit 1) = 1);
+-- ================================================================ REQ-1306: customers in the shop (7457), the customer tablet's requests and unfinished drafts
+select test.mk_user('cap-shop-cs', 'va', 'cs');
+select test.mk_user('cap-shop-fleet', 'va', 'fleet');
+insert into form_drafts (form_code, device_label, data, token_hashes, expires_at) values
+  ('booking_request', 'Customer tablet', '{"first": "Shop", "last": "Sam", "phone": "416-555-0188", "from": "2031-05-02", "tf": "10:00", "to": "2031-05-05", "tt": "10:00"}', array['cap-shop-1'], now() + interval '1 day'),
+  ('booking_request', 'Customer tablet', '{"car": "looked-and-left"}', array['cap-shop-2'], now() + interval '1 day'),
+  ('booking_request', 'web', '{"first": "Home", "last": "Hal", "phone": "416-555-0189"}', array['cap-shop-3'], now() + interval '1 day');
+create temp table cap_shop as select id, requested_at, request_details from bookings where status in ('requested', 'offered', 'pending_payment', 'confirmed') order by created_at, id limit 1;
+update bookings b set requested_at = now(), request_details = coalesce(b.request_details, '{}'::jsonb) || '{"kiosk": {}}' from cap_shop c where c.id = b.id;
+select test.eq('customer service sees the tablet''s request, and the draft with a name: not the car looked at and left, not a draft from home',
+  (select jsonb_array_length(b -> 'sent') || '|' || (b -> 'sent' -> 0 ->> 'number' = (select booking_number from bookings where id = (select id from cap_shop))) || '|' || (select string_agg(x ->> 'name' || ' ' || (x ->> 'from'), ',') from jsonb_array_elements(b -> 'started') x)
+     from public.server_in_person_board(test.id('cap-shop-cs')) b), '1|true|Shop Sam 2031-05-02T10:00');
+select test.throws('fleet staff do not read it', format('select public.server_in_person_board(%L)', test.id('cap-shop-fleet')), '%Not permitted%');
+select test.ok('the server''s call only', not has_function_privilege('anon', 'public.server_in_person_board(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.server_in_person_board(uuid)', 'execute'));
+update bookings b set requested_at = c.requested_at, request_details = c.request_details from cap_shop c where c.id = b.id;
+delete from form_drafts where token_hashes && array['cap-shop-1', 'cap-shop-2', 'cap-shop-3'];
 update program_settings set recovery_send_from_hour = 9, recovery_send_until_hour = 21, uptime_quiet_from_hour = 23, uptime_quiet_until_hour = 7;
