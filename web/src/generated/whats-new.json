@@ -1366,6 +1366,19 @@
      "The two investment options now say when returns start, the smallest amount, and that the profit share is not open yet."
     ]
    }
+  },
+  "u20261225": {
+   "date": "2026-12-25",
+   "seq": 0,
+   "summary": "What went live on December 25, 2026.",
+   "sections": {
+    "renters": [
+     "Pick a make, such as Chevrolet, and you see our cars and the lowest daily price first."
+    ],
+    "admins": [
+     "Each make's page, and its Google title, now lead with our cars and the lowest daily price."
+    ]
+   }
   }
  }
 }
