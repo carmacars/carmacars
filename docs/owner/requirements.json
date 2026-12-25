@@ -18749,7 +18749,7 @@
     "owner_quote": "\"And that finance is actually actively checking 407, all jurisdictions for tickets and downloading statements, paying the fines, disputing them sometimes, and then billing them against customer's deposits and if there's no deposit then charging them. And make sure that km overage automatically does the same as well and same with gas as well.\"",
     "rule": "changes REQ-1040 (\"dispute every single one\" becomes \"disputing them sometimes\"). A notice is disputed only with grounds (the plate is not one of our cars, or the same charge is on another notice); Finance may still dispute any notice. Every other notice gets an Admin To do to pay the issuer (money out is only prepared; one To do per 407 statement) and the renter is charged at once. Every hour from 8 am to 9 pm Toronto the system charges each confirmed renter match and, a day after a return, the km overage, fuel and other return charges: the deposit first, the rest stays owed and the deposit guard emails the pay link. It never releases a deposit. A return is confirmed by itself when nothing new is damaged and both readings are there; otherwise Fleet gets a To do. A return older than the automatic limit (14 days) gets a Finance To do to bill or waive. Missing odometer or fuel readings make a Fleet To do. The Finance role agent gets the deposit check sweep (407 account statement download and upload, every ticket place), each notice with grounds and each charge that did not go through as its own work.",
     "done_when": "on the live site the 38 renter 407 tolls stuck at \"dispute it first\" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.",
-    "proof": "supabase/migrations/7431_req1219_stored_407_file_and_return_readings.sql; supabase/migrations/7436_req1219_tolls_reach_a_statement.sql; .github/workflows/vps-ops.yml (charges-check)",
+    "proof": "supabase/migrations/7630_req1219_readings_after_the_return.sql (app.booking_readings_write, booking_readings_set, the one screen after a return); web/src/features/handover/HandoverReport.tsx (Correct the readings); web/src/features/api-access/tools.ts (correct_readings)",
     "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7296')",
@@ -20834,6 +20834,21 @@
     "test": "supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)",
     "live_checks": [
       "sql select pg_get_functiondef('app.api_owner_row(uuid)'::regprocedure) like '%waiting_on_owner%'"
+    ]
+  },
+  {
+    "id": "REQ-1381",
+    "title": "Missing pickup and return records are chased by the system, with no step for an Admin (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 03:23 UTC (Abbas)",
+    "owner_quote": "\"Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself. You have access to my email, you have access to everything, just figure it out. Make sure that you never have to ask me stuff again, just automate it.\"",
+    "rule": "the person who did the handover is told once a day for two days (alert and text, all of theirs in one), then Fleet once a day, never an Admin. After 7 days with a reading still missing the To do closes and nothing is charged for that reading; it can still be added. It stays open while only photos are missing, while the deposit is still held, or when the pickup or return was never recorded at all (the car still counts as out). Odometer and fuel stay optional when staff save (Dec 24 2026).",
+    "done_when": "on the live site a missing record has alerted the person who did the handover and then Fleet, no Admin got one of these alerts, and a To do with no reading after 7 days closed with no charge.",
+    "proof": "supabase/migrations/7683_req1381_handover_records_chased.sql (built, not live yet: it ships with the next release; app.handover_person, app.job_handover_chase, pg_cron carmacars-handover-chase)",
+    "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1381 block)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7683')"
     ]
   },
   {

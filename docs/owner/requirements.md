@@ -13898,7 +13898,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7431_req1219_stored_407_file_and_return_readings.sql; supabase/migrations/7436_req1219_tolls_reach_a_statement.sql; .github/workflows/vps-ops.yml (charges-check)
 - Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)
 - Checked: Dec 24 2026 01:57 UTC live (train 4z73): 33 of 34 renter tolls charged at the first run (the last one's car is still out). CC-10012 paid from its deposit and was emailed. CC-10004, CC-10022 and CC-10139 got the toll lines and no bill: their return had no statement. 7436 issues it and says so when it cannot. 14 returns with a missing reading have a To do.
+- Checked: Dec 24 2026 13:55 UTC live (train 4z76): the 8:40 am run issued the three missing statements. CC-10004 ($243.62) and CC-10022 ($254.69) had no deposit left and got the pay link; CC-10139 ($77.97) was tried on the saved card first, then got the pay link. Each got the charge email. Still open for Done when: a return with both readings that is over its km or short on fuel, billed by itself on the live site (10 returns wait for readings).
 - Decided: Dec 24 2026 01:20 UTC (Abbas, decision card "Require odometer and fuel before staff can save a pickup or return?"): "Keep it optional". A pickup or return is saved without them; its To do stays open and km and gas are not billed until they are in. Never make them required.
+- Checked: Dec 25 2026: two separate reviews of 7630 found six ways a late reading could overcharge (a stale charge on a reviewed return, a car changed before the pickup, a closed booking, km added by hand, twice after another caller). The rules now sit in app.set_assessed_line and app.booking_km_driven, for every caller, each with a test in 99_r50h2_tolls_407.sql.
+- Checked: Dec 24 2026 (photos of the 9 past returns with a missing reading, opened one by one): one is proven at both ends (351 km on a 200 km day, the trip meter agrees), one has only a guess at who drove, seven have no reading at one end. Nothing was billed from a guess. The site had no way to put a reading on the booking after the return: the one screen was refused and the connector had no tool. 7630 adds it.
+- Proof: supabase/migrations/7630_req1219_readings_after_the_return.sql (app.booking_readings_write, booking_readings_set, the one screen after a return); web/src/features/handover/HandoverReport.tsx (Correct the readings); web/src/features/api-access/tools.ts (correct_readings)
 - Done when: on the live site the 38 renter 407 tolls stuck at "dispute it first" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7296')
 - Live check: sql select not exists (select 1 from toll_tickets where kind = 'toll_invoice' and document_id is null and created_at < '2026-12-13')
@@ -13935,6 +13939,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Stage 1 (this release): a parking or traffic ticket (not a 407 trip) that matches no booking an hour after it was logged gets grounds ("No booking matches this notice") and goes to dispute instead of being paid; it gets no pay To do. A person still pays the pay To dos and records them (record_ticket_paid on the connector or Paid the authority); the pay To do closes by itself once every notice of it is recorded; an agent key may not record a payment, and a notice already recorded is refused. Stage 2 (next train, coordinator Dec 21 23:07 UTC): the Finance agent pays with the company card only behind hard checks in code: the card is released for one named unpaid ticket_pay To do, for its exact amount and pay site, at most $1,000 each, under a daily total, never twice on the same To do; anything else goes to an Admin To do; a test for each refusal. The card is saved on the 407 account rather than kept in GitHub secrets where an issuer allows it.
 - Proof: supabase/migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (record_ticket_paid, ticket_pay_close, ticket_dispute_grounds no booking, ticket_regrade, job_recover_charges); web/src/features/api-access/tools.ts; office-agent/briefs/finance.md
 - Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1232 block)
+- Recommended for the 407 part (Dec 24 2026): 407 ETR takes the balance itself from a card saved on the account (its pre-authorized credit card agreement), so no agent pays and no card is kept by us. It needs the owner's sign-in once.
 - Done when: on the live site an unmatched ticket on a car not on rent is filed as a dispute without a person, and (stage 2) a pay To do is paid by the Finance agent within the hard limits and recorded, with every refusal tested.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7342')
 
@@ -15397,6 +15402,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)
 - Done when: on the live site get_owner for an owner with a waiting application returns that application's id.
 - Live check: sql select pg_get_functiondef('app.api_owner_row(uuid)'::regprocedure) like '%waiting_on_owner%'
+
+### REQ-1381 Missing pickup and return records are chased by the system, with no step for an Admin (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 03:23 UTC (Abbas)
+- Owner: "Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself. You have access to my email, you have access to everything, just figure it out. Make sure that you never have to ask me stuff again, just automate it."
+- Scope: this item is the pickups and returns that miss their record, photos, odometer or fuel. REQ-1377 moves the approvals and the Admin To dos.
+- Found: 28 open Fleet To dos asked for a record or a reading and none was given to a person. The person who did the handover was told once at most, and nothing ended the wait when nobody knew the reading.
+- Rule: the person who did the handover is told once a day for two days (alert and text, all of theirs in one), then Fleet once a day, never an Admin. After 7 days with a reading still missing the To do closes and nothing is charged for that reading; it can still be added. It stays open while only photos are missing, while the deposit is still held, or when the pickup or return was never recorded at all (the car still counts as out). Odometer and fuel stay optional when staff save (Dec 24 2026).
+- Proof: supabase/migrations/7683_req1381_handover_records_chased.sql (built, not live yet: it ships with the next release; app.handover_person, app.job_handover_chase, pg_cron carmacars-handover-chase)
+- Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1381 block)
+- Done when: on the live site a missing record has alerted the person who did the handover and then Fleet, no Admin got one of these alerts, and a To do with no reading after 7 days closed with no charge.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7683')
 
 ### REQ-1379 The Admin connector emails a staff member from their staff record (Dec 25 2026)
 - Status: in progress

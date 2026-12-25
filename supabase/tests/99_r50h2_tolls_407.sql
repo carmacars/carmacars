@@ -337,7 +337,246 @@ select test.eq('toll billed with km: one email, the notice is on the statement a
   (select string_agg(regexp_replace(app.ntf_payload_base('renter_extra_charge', e, '{}'::jsonb) ->> 'charge_payment_note', '[$][0-9.,]+', '$N', 'g'), '|') from app_events e
     where e.code = 'renter_extra_charge' and e.payload ->> 'booking_id' = test.dgb('DG-MX')::text),
   'true/true/$N will be charged to your card on file. If the card is declined, we send you a secure link to pay it.');
+update program_settings set booking_return_auto_charges = true, statement_fuel_cents_per_eighth = 1000;
+-- REQ-1219 (7630): readings entered after the return reach the booking and are billed; a wrong digit, a billed reading and other staff are refused
+select test.mk_vehicle('DGLT', 'dgx_o');
+select test.mk_booking('DG-LT', 'DGLT', 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2));
+insert into condition_reports (vehicle_id, booking_id, kind, performed_at, completed_at)
+values (test.id('vehicle:DGLT'), test.dgb('DG-LT'), 'return', test.dgl(-2)::timestamp at time zone 'America/Toronto', test.dgl(-2)::timestamp at time zone 'America/Toronto');
+create function test.dgset(p_user text, p jsonb) returns text language plpgsql as $$
+declare r jsonb; begin
+  r := public.door(test.id(p_user), 'aal2', 'ops_do', 'booking_readings_set', jsonb_build_object('booking', 'DG-LT', 'reason', 'Dashboard photo') || p);
+  return coalesce(r ->> 'km_driven', 'none') || '/' || jsonb_array_length(r -> 'charges');
+exception when others then return left(sqlerrm, 40); end $$;
+select test.eq('late readings: a person who runs neither Fleet nor Finance is refused', test.dgset('dgx_r', '{"odometer_out_km": 1000}'), 'An Admin, Fleet or Finance corrects the ');
+select test.eq('late readings: one reading alone charges nothing', test.dgset('rt7_fin', '{"odometer_out_km": 1000, "fuel_out_pct": 100}'), 'none/0');
+select test.eq('late readings: a mistyped return is refused', test.dgset('rt7_fin', '{"odometer_in_km": 900}') || '|' || test.dgset('rt7_fin', '{"odometer_in_km": 101000}'),
+  'The odometer at the return (900) is lowe|100000 km in 4 day(s) is not possible: c');
+select test.eq('late readings: 100 km over is one charge', test.dgset('rt7_fin', jsonb_build_object('odometer_in_km', (select 1100 + km_allowance_total from bookings where id = test.dgb('DG-LT')), 'fuel_in_pct', 100)),
+  (select km_allowance_total + 100 from bookings where id = test.dgb('DG-LT')) || '/1');
+select test.eq('late readings: at the booking''s price', (select li.amount_cents from booking_line_items li where li.booking_id = test.dgb('DG-LT') and li.assessment_key = 'mileage_overage' and li.voided_at is null),
+  (select 100 * overage_cents_per_km from bookings where id = test.dgb('DG-LT'))::bigint);
+update booking_line_items set evidence_status = 'overridden' where booking_id = test.dgb('DG-LT') and assessment_key = 'mileage_overage';
+select test.dgk_job('20:00');
+select test.eq('late readings: the job bills them, and a billed reading is not changed',
+  (select (statement_id is not null)::text from booking_line_items where booking_id = test.dgb('DG-LT') and assessment_key = 'mileage_overage' and voided_at is null) || '/' || test.dgset('rt7_fin', '{"odometer_out_km": 1050}'),
+  'true/Booking DG-LT was already billed from th');
+-- a person priced a key: their price stays (only km and fuel are worked out again); the pickup reading never empties the return report
+select test.mk_vehicle('DGHP', 'dgx_o');
+select test.mk_booking('DG-HP', 'DGHP', 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2));
+insert into condition_reports (vehicle_id, booking_id, kind, performed_at, completed_at, odometer_km, fuel_pct)
+values (test.id('vehicle:DGHP'), test.dgb('DG-HP'), 'return', now(), now(), 9000, 80);
+insert into booking_line_items (booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, assessment_key, created_by)
+select test.dgb('DG-HP'), f.code, 'Key', 1, 25000, 25000, false, 0, f.revenue_class, f.stage, 'lost_key_cost', test.id('rt7_fin') from fee_types f where f.code = 'lost_key_cost';
+select app.booking_readings_set(test.id('rt7_adm'), '{"booking": "DG-HP", "odometer_out_km": 1000, "fuel_out_pct": 100, "reason": "Dashboard photo"}');
+select test.eq('late readings: a price a person entered stays, the return report keeps its reading, and no km or fuel To do is needed',
+  (select count(*) from booking_line_items where booking_id = test.dgb('DG-HP') and assessment_key = 'lost_key_cost' and voided_at is null) || '/' ||
+  (select odometer_km || '/' || fuel_pct from condition_reports where booking_id = test.dgb('DG-HP') and kind = 'return') || '/' ||
+  (select count(*) from tasks where dedupe_key = 'readings_review:' || test.dgb('DG-HP') and status = 'open'), '1/9000/80/0');
+-- the review of Dec 25: a reviewed return follows a corrected reading down, a hand charge is never doubled, a closed booking gets
+-- nothing new from any caller, and a car changed on the trip without its readings charges no kilometres
+create function test.dgkm(p_no text, p_out integer, p_in integer) returns text language plpgsql as $$
+declare r jsonb; begin
+  r := app.booking_readings_set(test.id('rt7_adm'), jsonb_build_object('booking', p_no, 'odometer_out_km', p_out, 'odometer_in_km', p_in, 'reason', 'Dashboard photo'));
+  return coalesce((select sum(li.quantity)::integer::text from booking_line_items li where li.booking_id = test.dgb(p_no) and li.voided_at is null and li.charge_type = 'mileage_overage'), 'none')
+    || '/' || (select count(*) from tasks where dedupe_key = 'readings_review:' || test.dgb(p_no) and status = 'open');
+exception when others then return left(sqlerrm, 40); end $$;
+select test.mk_vehicle(v, 'dgx_o') from unnest(array['DGR1', 'DGR2', 'DGR3', 'DGR4', 'DGR5']) v;
+select test.mk_booking('DG-R' || n, 'DGR' || n, 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2)) from generate_series(1, 5) n;
+select test.eq('late readings: 200 km over', test.dgkm('DG-R1', 1000, 2000), '200/0');
+insert into condition_reports (vehicle_id, booking_id, kind, performed_at, completed_at, reviewed_at, reviewed_by)
+select test.id('vehicle:DGR1'), test.dgb('DG-R1'), 'return', now(), now(), now(), test.id('rt7_adm');
+select test.eq('late readings: on a reviewed return the waiting charge follows the corrected reading', test.dgkm('DG-R1', 1000, 1900) || '|' || test.dgkm('DG-R1', 1000, 1700), '100/0|none/0');
+insert into booking_line_items (booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, assessment_key, created_by)
+select test.dgb('DG-R2'), f.code, 'By hand', 50, 100, 5000, false, 0, f.revenue_class, f.stage, 'fee:mileage_overage:x', test.id('rt7_fin') from fee_types f where f.code = 'mileage_overage';
+select test.eq('late readings: km charged by hand stay the only km charge', test.dgkm('DG-R2', 1000, 2200), '50/1');
+select app.handover_time_correct(test.id('rt7_adm'), jsonb_build_object('booking', test.dgb('DG-R2'), 'which', 'in', 'at', (select checked_in_at - interval '1 hour' from bookings where booking_number = 'DG-R2'), 'reason', 'Wrong hour'));
+select test.eq('late readings: a time corrected later does not add them either',
+  (select sum(quantity)::integer || '/' || count(*) from booking_line_items where booking_id = test.dgb('DG-R2') and charge_type = 'mileage_overage' and voided_at is null), '50/1');
+update bookings set status = 'closed' where booking_number = 'DG-R3';
+select test.eq('late readings: a closed booking is not charged', test.dgkm('DG-R3', 1000, 2200), 'none/0');
+select app.handover_time_correct(test.id('rt7_adm'), jsonb_build_object('booking', test.dgb('DG-R3'), 'which', 'in', 'at', (select checked_in_at - interval '1 hour' from bookings where booking_number = 'DG-R3'), 'reason', 'Wrong hour'));
+select test.eq('late readings: nor after a time correction', (select count(*) from booking_line_items where booking_id = test.dgb('DG-R3') and charge_type = 'mileage_overage' and voided_at is null), 0::bigint);
+insert into booking_vehicle_swaps (booking_id, from_vehicle_id, to_vehicle_id, swapped_at, reason)
+select b.id, test.id('vehicle:DGR1'), b.vehicle_id, b.pickup_at + interval '1 day', case b.booking_number when 'DG-R4' then 'Breakdown' else 'Car changed before pickup: asked' end from bookings b where b.booking_number in ('DG-R4', 'DG-R5');
+-- reviewed first, readings after: no caller adds the charge by itself; a hand charge replaces the waiting automatic one
+select test.mk_vehicle(v, 'dgx_o') from unnest(array['DGR6', 'DGR7']) v;
+select test.mk_booking('DG-R' || n, 'DGR' || n, 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2)) from generate_series(6, 7) n;
+insert into condition_reports (vehicle_id, booking_id, kind, performed_at, completed_at, reviewed_at, reviewed_by)
+select test.id('vehicle:DGR6'), test.dgb('DG-R6'), 'return', now(), now(), now(), test.id('rt7_adm');
+select test.eq('late readings: a reviewed return gets no new charge, Finance has the To do', test.dgkm('DG-R6', 1000, 2200), 'none/1');
+select app.return_auto_charges(test.dgb('DG-R6'));
+select test.eq('late readings: nor from another caller', (select count(*) from booking_line_items where booking_id = test.dgb('DG-R6') and charge_type = 'mileage_overage' and voided_at is null), 0::bigint);
+select test.eq('late readings: 400 km over', test.dgkm('DG-R7', 1000, 2200), '400/0');
+select app.booking_named_fee_add(test.id('rt7_adm'), b, '{"fee": "km", "amount_cents": 5000, "note": "Agreed with the renter"}', 'Agreed') from bookings b where b.booking_number = 'DG-R7';
+select test.eq('late readings: km added by hand replaces the charge worked out by itself',
+  (select count(*) || '/' || sum(amount_cents) from booking_line_items where booking_id = test.dgb('DG-R7') and charge_type = 'mileage_overage' and voided_at is null), '1/5000');
+-- the third review of Dec 25: the renter is never charged twice, and nothing waits on a bill that a later charge would sweep up
+select test.mk_vehicle(v, 'dgx_o') from unnest(array['DGW1', 'DGW2', 'DGW3', 'DGW4', 'DGW5']) v;
+select test.mk_booking('DG-W' || n, 'DGW' || n, 'dgx_r', test.dgl(-6 - d), test.dgl(-2 - d), 'returned', null, 'standard', null, null, test.dgl(-2 - d)) from (values (1, 0), (2, 0), (3, 0), (4, 18), (5, 0)) x(n, d);
+create function test.dgfee(p_no text, p_note text) returns text language plpgsql as $$
+begin
+  perform app.booking_named_fee_add(test.id('rt7_adm'), b, jsonb_build_object('fee', 'km', 'amount_cents', 14000, 'note', p_note), 'Km') from bookings b where b.booking_number = p_no;
+  return (select count(*) || '/' || sum(amount_cents) from booking_line_items where booking_id = test.dgb(p_no) and charge_type = 'mileage_overage' and voided_at is null);
+exception when others then return left(sqlerrm, 44); end $$;
+select test.dgkm('DG-W1', 1000, 1900);
+insert into condition_reports (vehicle_id, booking_id, kind, performed_at, completed_at, reviewed_at, reviewed_by)
+select test.id('vehicle:DGW' || n), test.dgb('DG-W' || n), 'return', now(), now(), now(), test.id('rt7_adm') from generate_series(1, 2) n;
+select test.eq('late readings: a waiting charge that rose with the reading leaves nothing for Finance to add', test.dgkm('DG-W1', 1000, 2200), '400/0');
+update booking_line_items set evidence_status = 'overridden' where booking_id = test.dgb('DG-W1') and voided_at is null;
+select app.issue_booking_statement(test.dgb('DG-W1'), test.id('rt7_adm'), now());
+select test.eq('late readings: once billed, the same km added by hand are refused, and only "In addition" goes on top',
+  test.dgfee('DG-W1', 'Extra km of the trip') || '|' || test.dgfee('DG-W1', 'In addition: agreed with the renter'), 'Mileage overage: $140.00 is already on this |2/28000');
+select app.issue_booking_statement(test.dgb('DG-W2'), test.id('rt7_adm'), now());
+select test.eq('late readings: km after a reviewed and billed return are a To do that names the amounts', test.dgkm('DG-W2', 1000, 2200), 'none/1');
+select test.eq('late readings: the To do says what is owed and what is on the booking',
+  (select (detail like 'Kilometres: the readings come to $140.00, $0.00 is already on the booking, so $140.00 is not charged.%')::text from tasks where dedupe_key = 'readings_review:' || test.dgb('DG-W2') and status = 'open'), 'true');
+do $$ declare v_doc uuid; v_di uuid; begin
+  insert into documents (kind, storage_bucket, storage_path, booking_id) values ('repair_estimate', 'documents', 'test/' || gen_random_uuid(), test.dgb('DG-W2')) returning id into v_doc;
+  insert into damage_intakes (vehicle_id, found_at, location, description, matched_to, status, booking_id, cost_cents, cost_document_id, cost_kind, shop_name)
+  values (test.id('vehicle:DGW2'), now(), 'Rear bumper', 'Scrape found later', 'renter', 'matched', test.dgb('DG-W2'), 20000, v_doc, 'repair_estimate', 'Shop') returning id into v_di;
+  perform app.bill_damage(v_di, test.id('rt7_adm'), now());
+end $$;
+select test.eq('late readings: damage billed after that bills the damage only',
+  (select count(*) filter (where charge_type = 'damage_at_cost') || '/' || count(*) filter (where charge_type = 'mileage_overage') from booking_line_items where booking_id = test.dgb('DG-W2') and voided_at is null), '1/0');
+select test.eq('late readings: the To do is done once Finance adds what it says, and the same amount is not taken twice',
+  test.dgfee('DG-W2', 'Extra km of the trip') || '|' || test.dgfee('DG-W2', 'Extra km of the trip'), '1/14000|Mileage overage: $140.00 is already on this ');
+select test.eq('late readings: that To do closed by itself', (select count(*) from tasks where dedupe_key = 'readings_review:' || test.dgb('DG-W2') and status = 'open'), 0::bigint);
+insert into booking_vehicle_swaps (booking_id, from_vehicle_id, to_vehicle_id, swapped_at, reason)
+select b.id, test.id('vehicle:DGW1'), b.vehicle_id, b.pickup_at + interval '1 day', 'Breakdown' from bookings b where b.booking_number = 'DG-W3';
+select app.booking_readings_set(test.id('rt7_adm'), '{"booking": "DG-W3", "fuel_out_pct": 100, "fuel_in_pct": 50, "reason": "Dashboard photo"}');
+select test.eq('late readings: the fuel of two cars is never compared: no charge, one To do',
+  (select count(*) from booking_line_items where booking_id = test.dgb('DG-W3') and voided_at is null and charge_type in ('fuel', 'fuel_service_fee')) || '/' ||
+  (select count(*) from tasks where dedupe_key = 'readings_review:' || test.dgb('DG-W3') and status = 'open'), '0/1');
+select app.assess_check_in(test.dgb('DG-W3'), '{"pump_cost_cents": 9000}'::jsonb, test.id('rt7_fin'));
+select app.assess_check_in(test.dgb('DG-W3'), '{}'::jsonb, null);
+select test.eq('late readings: the pump price Finance entered after a car change is not dropped by the next automatic pass, nor its fee',
+  (select string_agg(charge_type, '/' order by charge_type) from booking_line_items where booking_id = test.dgb('DG-W3') and voided_at is null and charge_type in ('fuel', 'fuel_service_fee')), 'fuel/fuel_service_fee');
+select test.eq('late readings: on a return over 14 days old nothing waits that a later toll would bill', test.dgkm('DG-W4', 1000, 2200), 'none/1');
+select app.return_auto_charges(test.dgb('DG-W4'));
+do $$ begin
+  perform set_config('app.readings_by_itself', 'on', true);
+  perform app.assess_check_in(test.dgb('DG-W4'), '{}'::jsonb, test.id('rt7_adm'));
+  perform set_config('app.readings_by_itself', '', true);
+end $$;
+select test.eq('late readings: nor from another caller on the old return', (select count(*) from booking_line_items where booking_id = test.dgb('DG-W4') and voided_at is null and charge_type = 'mileage_overage'), 0::bigint);
+select test.dgkm('DG-W4', 1000, 1900);
+select test.eq('late readings: a charge on top never replaces the one from the readings, and the To do keeps asking for that one',
+  test.dgfee('DG-W4', 'In addition: off-road use') || '/' || (select detail like '%$0.00 is already on the booking, so $35.00%' from tasks where dedupe_key = 'readings_review:' || test.dgb('DG-W4') and status = 'open'), '1/14000/true');
+insert into booking_line_items (booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, assessment_key, created_by)
+select test.dgb('DG-W5'), f.code, 'By hand', 1, 5000, 5000, false, 0, f.revenue_class, f.stage, 'fee:fuel:x', test.id('rt7_fin') from fee_types f where f.code = 'fuel';
+select test.eq('late readings: fuel charged by hand and km charged by themselves: Finance is not asked to bill them again', test.dgkm('DG-W5', 1000, 2200), '400/0');
+-- a hand charge made from a wrong reading; a waived hand charge; both never leave the renter with more than the readings come to
+select test.mk_vehicle(v, 'dgx_o') from unnest(array['DGX1', 'DGX2']) v;
+select test.mk_booking('DG-X' || n, 'DGX' || n, 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2)) from generate_series(1, 2) n;
+select test.dgkm('DG-X1', 1000, 2200);
+select test.eq('late readings: a hand charge above the readings is refused', test.dgfee('DG-X1', 'Extra km') || '|' ||
+  (select left(app.booking_readings_set(test.id('rt7_adm'), '{"booking": "DG-X1", "odometer_in_km": 2201, "reason": "Dashboard photo"}') ->> 'km_driven', 4)) || '|' || test.dgkm('DG-X1', 1000, 1900),
+  '1/14000|1201|A km charge of $140.00 was set by a pers');
+-- the same for a price an Admin changed or Finance took from the pump: lowered or waived first, then the reading is accepted
+select test.mk_vehicle('DGX3', 'dgx_o');
+select test.mk_booking('DG-X3', 'DGX3', 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2));
+select test.dgkm('DG-X3', 1000, 2200);
+select app.booking_readings_set(test.id('rt7_adm'), '{"booking": "DG-X3", "fuel_out_pct": 100, "fuel_in_pct": 50, "reason": "Dashboard photo"}');
+select app.assess_check_in(test.dgb('DG-X3'), '{"pump_cost_cents": 9000}'::jsonb, test.id('rt7_fin'));
+update booking_line_items set override_by = test.id('rt7_adm'), override_reason = 'Goodwill', amount_cents = 10000 where booking_id = test.dgb('DG-X3') and assessment_key = 'mileage_overage' and voided_at is null;
+create function test.dgfuel(p_in integer) returns text language plpgsql as $$
+begin return app.booking_readings_set(test.id('rt7_adm'), jsonb_build_object('booking', 'DG-X3', 'fuel_in_pct', p_in, 'reason', 'Dashboard photo')) ->> 'fuel_in_pct';
+exception when others then return left(sqlerrm, 13); end $$;
+select test.eq('late readings: a price a person set does not stay above corrected readings', test.dgkm('DG-X3', 1000, 1800) || '|' || test.dgfuel(100) || '|' || test.dgfuel(90), 'A km charge of $100.00 was set by a pers|A fuel charge|A fuel charge');
+update booking_line_items set amount_cents = 1000, override_by = test.id('rt7_adm'), override_reason = 'Lower' where booking_id = test.dgb('DG-X3') and assessment_key = 'fuel' and voided_at is null;
+select test.eq('late readings: the refuelling fee counts with the fuel price a person set', (select sum(amount_cents)::text from booking_line_items where booking_id = test.dgb('DG-X3') and voided_at is null and charge_type in ('fuel', 'fuel_service_fee'))
+  || '|' || test.dgfuel(98), (1000 + (app.settings()).refuel_fee_cents)::text || '|A fuel charge');
+update booking_line_items set voided_at = now(), void_reason = 'Waived by an Admin: wrong reading' where booking_id = test.dgb('DG-X3') and voided_at is null;
+select test.eq('late readings: once it is waived the reading is accepted and nothing is charged', test.dgfuel(100) || '|' || test.dgkm('DG-X3', 1000, 1800), '100|none/0');
+select test.dgkm('DG-X2', 1000, 2200);
+select test.dgfee('DG-X2', 'Extra km');
+update booking_line_items set voided_at = now(), void_reason = 'Waived by an Admin: goodwill' where booking_id = test.dgb('DG-X2') and assessment_key like 'fee:%' and voided_at is null;
+select app.return_auto_charges(test.dgb('DG-X2'));
+select test.eq('late readings: a waived hand charge is not replaced by one worked out by itself, and Finance is not asked for it',
+  (select count(*) from booking_line_items where booking_id = test.dgb('DG-X2') and charge_type = 'mileage_overage' and voided_at is null) || '/' ||
+  (select count(*) from tasks where dedupe_key = 'readings_review:' || test.dgb('DG-X2') and status = 'open'), '0/0');
+select test.eq('late readings: a car changed on the trip without its readings charges no km, Finance is told', test.dgkm('DG-R4', 1000, 70000), 'none/1');
+select test.eq('late readings: a car changed before the pickup keeps the mistyped digit check', test.dgkm('DG-R5', 10000, 100500), '90500 km in 4 day(s) is not possible: ch');
+-- a return undone: the To do is cancelled, not done, also when a charge is voided on the way, so the next return can raise it again
+select test.mk_vehicle('DGX5', 'dgx_o');
+select test.mk_booking('DG-X5', 'DGX5', 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2));
+insert into booking_vehicle_swaps (booking_id, from_vehicle_id, to_vehicle_id, swapped_at, reason)
+select b.id, test.id('vehicle:DGW1'), b.vehicle_id, b.pickup_at + interval '1 day', 'Breakdown' from bookings b where b.booking_number = 'DG-X5';
+select app.booking_readings_set(test.id('rt7_adm'), '{"booking": "DG-X5", "fuel_out_pct": 100, "fuel_in_pct": 50, "reason": "Dashboard photo"}');
+select test.dgfee('DG-X5', 'In addition: off-road use');
+select app.booking_undo_return(test.id('rt7_adm'), '{"booking": "DG-X5", "reason": "Recorded by mistake", "confirm": true}');
+select test.eq('late readings: undoing a return cancels its To do, so the next return can raise it',
+  (select string_agg(t.status::text, ',') || '/' || (select status from bookings where id = test.dgb('DG-X5')) || '/' || (select count(*) from booking_line_items where booking_id = test.dgb('DG-X5') and voided_at is not null)
+     from tasks t where t.dedupe_key = 'readings_review:' || test.dgb('DG-X5')), 'cancelled/on_rent/1');
+-- the one screen on a return already recorded: it was refused, or never reached the booking
+select test.mk_vehicle('DGOS', 'dgx_o');
+select test.mk_booking('DG-OS', 'DGOS', 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2));
+select app.handover_one_screen(test.id('rt7_adm'), jsonb_build_object('booking', 'DG-OS', 'kind', 'return', 'odometer_km', 5000, 'fuel_pct', 50));
+select app.handover_one_screen(test.id('rt7_adm'), jsonb_build_object('booking', 'DG-OS', 'kind', 'return', 'odometer_km', 6000));
+select test.mk_user('rt7_fld', 'field', null, 'driver');
+do $$ begin
+  perform app.handover_one_screen(test.id('rt7_fld'), jsonb_build_object('booking', 'DG-OS', 'kind', 'return', 'odometer_km', 7000));
+  perform test.eq('one screen after the return: a field person with no job on it is refused', 'accepted', 'refused');
+exception when insufficient_privilege then perform test.eq('one screen after the return: a field person with no job on it is refused', 'refused', 'refused'); end $$;
+select test.mk_user('rt7_sls', 'va', 'sales');
+do $$ begin
+  perform app.handover_one_screen(test.id('rt7_sls'), jsonb_build_object('booking', 'DG-OS', 'kind', 'pickup', 'odometer_km', 4000));
+  perform test.eq('one screen after the return: Sales cannot add a reading that is billed', 'accepted', 'refused');
+exception when insufficient_privilege then perform test.eq('one screen after the return: Sales cannot add a reading that is billed', 'refused', 'refused'); end $$;
+insert into self_handovers (booking_id, kind, submitted_by, at, photos, status)
+select id, 'pickup', test.id('dgx_r'), now(), jsonb_build_array(jsonb_build_object('bucket', 'condition-photos', 'path', 'bookings/' || id || '/self-pickup/' || gen_random_uuid() || '.jpg')), 'review' from bookings where id = test.dgb('DG-OS');
+select app.handover_one_screen(test.id('rt7_adm'), jsonb_build_object('booking', 'DG-OS', 'kind', 'pickup', 'odometer_km', 4900, 'fuel_pct', 50));
+select test.eq('one screen after the return: the renter''s waiting pickup photos join, and the pickup report is done',
+  (select (c.completed_at is not null) || '/' || (select count(*) from condition_report_photos p where p.condition_report_id = c.id) || '/' || (select status from self_handovers where booking_id = c.booking_id)
+     from condition_reports c where c.booking_id = test.dgb('DG-OS') and c.kind = 'pickup'), 'true/1/applied');
+select test.eq('one screen after the return: the readings are on the booking and its report, and a second entry never overwrites them',
+  (select b.odometer_in_km || '/' || b.fuel_in_pct || '/' || c.odometer_km || '/' || b.status from bookings b join condition_reports c on c.booking_id = b.id and c.kind = 'return' where b.id = test.dgb('DG-OS')), '5000/50/5000/returned');
+update program_settings set booking_return_auto_charges = false, statement_fuel_cents_per_eighth = null;
 select test.eq('charge emails: every kind of event has its payment line (the sender refuses a missing one)',
   (select count(*) from app_events e where e.code = 'renter_extra_charge' and nullif(app.ntf_payload_base('renter_extra_charge', e, '{}'::jsonb) ->> 'charge_payment_note', '') is null), 0::bigint);
 
 update program_settings p set toll_dispute_first = r.d from test.rt7_df r where r.id = p.id;
+
+-- REQ-1381: a missing reading is chased: the person who did the return for two days, then Fleet, never an Admin; then it ends with no charge
+update users set phone = '+14165550187' where id = test.id('rt7_fld');
+select test.mk_vehicle('DGCH', 'dgx_o');
+select test.mk_booking('A0-CH', 'DGCH', 'dgx_r', test.dgl(-3), test.dgl(0), 'returned', null, 'standard', null, null, test.dgl(0));
+insert into condition_reports (id, vehicle_id, booking_id, kind, performed_at, performed_by, details_pending)
+values (test.id('rep:A0-CH'), test.id('vehicle:DGCH'), test.dgb('A0-CH'), 'return', now(), test.id('rt7_fld'), true);
+select app.raise_task(p_type => 'handover_details', p_title => 'A0-CH', p_booking => test.dgb('A0-CH'), p_related_table => 'condition_reports',
+  p_related_id => test.id('rep:A0-CH'), p_dedupe => 'handover_details:' || test.id('rep:A0-CH'));
+-- alerts to the person / texts to them / Fleet alerts that name the booking / the To do
+create function test.chase(p_day integer, p_hour text) returns text language plpgsql as $$
+begin
+  perform app.job_handover_chase(test.dgl(p_day, p_hour)::timestamp at time zone 'America/Toronto');
+  return (select count(*) from app_events where payload ->> 'rule' = 'handover_unfinished' and payload ->> 'assigned_to' = test.id('rt7_fld')::text)
+    || '/' || (select count(*) from phone_outbox where dedupe_key like 'handover_unfinished:' || test.id('rt7_fld') || ':%')
+    || '/' || (select count(*) from app_events where payload ->> 'rule' = 'handover_unfinished_fleet' and payload ->> 'alert_body' like '%A0-CH return%')
+    || '/' || (select status from tasks where dedupe_key = 'handover_details:' || test.id('rep:A0-CH'));
+end $$;
+select test.eq('chase: nobody is told at night', test.chase(1, '07:00'), '0/0/0/open');
+select test.eq('chase: the person who did the return first, once a day', test.chase(1, '10:00') || '|' || test.chase(1, '11:00'), '1/1/0/open|1/1/0/open');
+select test.eq('chase: then Fleet, once a day', test.chase(2, '10:00') || '|' || test.chase(2, '12:00') || '|' || test.chase(3, '10:00'), '1/1/1/open|1/1/1/open|1/1/2/open');
+select test.eq('chase: no Admin hears of it', (select count(*) from staff_alert_rules r, lateral app.staff_alert_users(r.rule, '{}'::jsonb) x
+  where r.rule like 'handover_unfinished%' and x.audience = 'staff_admin'), 0::bigint);
+update condition_reports set performed_by = test.id('rt7_adm') where id = test.id('rep:A0-CH');
+select test.eq('chase: an Admin who recorded it is not chased, Fleet is', app.handover_person(test.dgb('A0-CH'), 'return'), null::uuid);
+-- the same age, but the readings are in (only photos are missing), or a deposit is still held: those stay open
+select test.mk_vehicle('DGC' || n, 'dgx_o') from generate_series(2, 3) n;
+select test.mk_booking('A0-C' || n, 'DGC' || n, 'dgx_r', test.dgl(-3), test.dgl(0), 'returned', null, 'standard', null, null, test.dgl(0)) from generate_series(2, 3) n;
+update bookings set odometer_out_km = 1000, odometer_in_km = 1100, fuel_out_pct = 100, fuel_in_pct = 100 where booking_number = 'A0-C2';
+select test.dg_hold('A0-C3', now() + interval '20 days');
+insert into condition_reports (id, vehicle_id, booking_id, kind, performed_at, details_pending)
+select test.id('rep:A0-C' || n), test.id('vehicle:DGC' || n), test.dgb('A0-C' || n), 'return', now(), true from generate_series(2, 3) n;
+select app.raise_task(p_type => 'handover_details', p_title => 'A0-C' || n, p_booking => test.dgb('A0-C' || n), p_related_table => 'condition_reports',
+  p_related_id => test.id('rep:A0-C' || n), p_dedupe => 'handover_details:' || test.id('rep:A0-C' || n)) from generate_series(2, 3) n;
+select test.eq('chase: after 7 days it ends', test.chase(8, '10:00'), '1/1/2/cancelled');
+select test.eq('chase: not while only photos are missing or the deposit is held',
+  (select string_agg(status, '/' order by title) from tasks where title in ('A0-C2', 'A0-C3') and task_type = 'handover_details'), 'open/open');
+select test.eq('chase: a long list fits the alert and says how many more', (select bool_and(length(payload ->> 'alert_body') < 240 and payload ->> 'alert_body' ~ ' and [0-9]+ more$')
+  from app_events where payload ->> 'rule' = 'handover_unfinished_fleet' and split_part(payload ->> 'alert_title', ' ', 1)::integer > 8), true);
+select app.job_recover_charges(test.dgl(8, '10:40')::timestamp at time zone 'America/Toronto');
+select test.eq('chase: and it is not asked again and nothing is charged',
+  (select count(*) from tasks where booking_id = test.dgb('A0-CH') and task_type = 'return_reading_missing') || '/' ||
+  (select count(*) from booking_line_items where booking_id = test.dgb('A0-CH') and charge_type in ('mileage_overage', 'fuel') and voided_at is null), '0/0');
