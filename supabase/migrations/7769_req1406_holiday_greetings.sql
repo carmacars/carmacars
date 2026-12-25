@@ -365,3 +365,8 @@ alter table marketing_campaigns
   add constraint marketing_campaigns_greeting check ((kind = 'greeting') = (greeting_code is not null and greeting_on is not null));
 create unique index marketing_campaigns_greeting_key on marketing_campaigns (greeting_code, greeting_on) where kind = 'greeting';
 create unique index marketing_campaigns_greeting_day_key on marketing_campaigns (greeting_on) where kind = 'greeting';
+
+-- every change of the words, the days and the gift is in the audit log (after the rows above, so they are not logged one by one)
+create trigger audit_holiday_greetings after insert or update or delete on holiday_greetings for each row execute function app.audit_row();
+create trigger audit_holiday_greeting_dates after insert or update or delete on holiday_greeting_dates for each row execute function app.audit_row();
+create trigger audit_holiday_greeting_settings after insert or update or delete on holiday_greeting_settings for each row execute function app.audit_row();
