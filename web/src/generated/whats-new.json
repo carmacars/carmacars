@@ -1590,6 +1590,7 @@
     "renters": [
      "The What's new note no longer opens on top of your offer, signing or payment page. It waits for your next page.",
      "Pick a make, such as Chevrolet, and you see our cars and the lowest daily price first.",
+     "Your booking page opens faster.",
      "Paying with a debit card has no processing fee. The deposit is higher than on a credit card, and you get it back after the return.",
      "Extending a rental and the incident card are clearer on a phone.",
      "Coming back to the pay page after a first visit always gives a card form that opens.",
@@ -1672,6 +1673,18 @@
      "Agent desk: field jobs with nobody on shift go to your field staff instead of back to you.",
      "A car keeps all its real photos on its page when its studio pictures go live."
     ],
+    "owners": [
+     "Your statements open faster.",
+     "Account > Banking says so when bank debit is not available. Your fees then come off your next payout, or you pay by card.",
+     "On a phone, the car table of an agreement shows the whole VIN",
+     "On a phone and a tablet, Cars, Money and Messages are in one bar at the bottom, and nothing covers your amounts",
+     "Your terms and your statements list your cars in the same order as the Cars page",
+     "Messages uses the full width of your screen.",
+     "Paying an invoice or saving a card says when the last card payment is still being checked, instead of showing a card form that does not open.",
+     "Pick several pages at once; they send while you carry on.",
+     "Home now shows one card with the one thing to do for your car, why, and how long it takes.",
+     "Ask a question in Messages: common ones are answered at once, and a person answers the rest."
+    ],
     "staff": [
      "Missed call tasks stay open until you call or text back; unanswered ones of the last two days are back on your list",
      "The live map's On the website now chip shows only the people there at this moment.",
@@ -1734,17 +1747,6 @@
      "Messages: an unfinished form or a prize claimed no longer shows as waiting. Those leads stay on your Leads page.",
      "An alert you snoozed for a few days now comes back when you asked for it.",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
-    ],
-    "owners": [
-     "Account > Banking says so when bank debit is not available. Your fees then come off your next payout, or you pay by card.",
-     "On a phone, the car table of an agreement shows the whole VIN",
-     "On a phone and a tablet, Cars, Money and Messages are in one bar at the bottom, and nothing covers your amounts",
-     "Your terms and your statements list your cars in the same order as the Cars page",
-     "Messages uses the full width of your screen.",
-     "Paying an invoice or saving a card says when the last card payment is still being checked, instead of showing a card form that does not open.",
-     "Pick several pages at once; they send while you carry on.",
-     "Home now shows one card with the one thing to do for your car, why, and how long it takes.",
-     "Ask a question in Messages: common ones are answered at once, and a person answers the rest."
     ],
     "investors": [
      "On a phone and a tablet, your pages are in one bar at the bottom, and nothing covers your amounts",
