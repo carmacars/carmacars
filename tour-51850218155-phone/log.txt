@@ -39,3 +39,17 @@ admin: signed in
 22:26:18 admin 12/12 /s?path=%2Fadmin%2Frequests
 owner: signed in
 22:27:01 owner 1/12 /more
+22:27:44 owner 2/12 /owner
+22:28:00 owner 3/12 /owner/bookings
+22:28:15 owner 4/12 /owner/money
+22:28:30 owner 5/12 /chat
+22:28:49 owner 6/12 /owner/vehicles
+22:29:20 owner 7/12 /owner/statements
+22:29:35 owner 8/12 /owner/invoices
+22:29:47 owner 9/12 /owner/documents
+22:29:58 owner 10/12 /owner/payouts
+22:30:10 owner 11/12 /owner/vehicles/add
+22:30:22 owner 12/12 /owner/guide
+field: signed in
+22:31:19 field 1/12 /more
+22:31:55 field 2/12 /s?path=%2Fstaff%2Ffield
