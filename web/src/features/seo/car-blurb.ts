@@ -14,7 +14,7 @@ export const seatsWord = (n: unknown) => (typeof n === 'number' && n >= 0 && n <
 /** The kind of car the words are for. */
 export function blurbKind(c: BlurbCar): Kind {
   const b = (c.body_style ?? '').toLowerCase(), seats = c.seats ?? 0, lux = LUXURY_MAKE.test(c.make ?? '');
-  if (/convertible|cabrio|roadster|spyder|spider/.test(`${b} ${(c.trim ?? '').toLowerCase()}`)) return 'open';
+  if (/convertible|cabrio|roadster|spyder|spider|volante|drophead/.test(`${b} ${(c.trim ?? '').toLowerCase()}`)) return 'open';
   if (/electric/i.test(c.fuel ?? '')) return 'electric';
   if (/suv|sport utility|crossover/.test(b)) return seats >= 7 ? 'suv7' : lux ? 'suvlux' : 'suv';
   if (/pick.?up|truck/.test(b)) return 'pickup';
@@ -98,20 +98,26 @@ function lead(c: BlurbCar): string {
   return `The ${name}${colour && !name.toLowerCase().split(' ').includes(colour) ? ` in ${colour}` : ''}.`;
 }
 
+/** The three lists of a car. A coupe with no seat count may be a two-seater: nothing is said about its seats. */
+const NO_SEATS = ['There is space for light bags.', 'The trunk takes a weekend bag each.', 'Pack light and it all fits.', 'Soft bags fit best.'];
+const listsOf = (c: BlurbCar): [string[], string[], string[]] => {
+  const kind = blurbKind(c), [a, b, d] = LISTS[kind];
+  return [a, c.seats ? b : kind === 'coupe' ? NO_SEATS : b.filter((x) => !x.includes('{S}')), d];
+};
+const shown = (f: BlurbCar): BlurbCar => carShown({ ...f, make: f.make ?? '', model: f.model ?? '' });
+
 /** How many different texts a car has. */
-export const blurbCount = (c: BlurbCar): number => { const l = LISTS[blurbKind(c)]; return l[0].length * l[1].length * l[2].length; };
-/** The n-th text of a car. The first ones share no sentence, so cars of one model read differently. */
+export const blurbCount = (f: BlurbCar): number => listsOf(shown(f)).reduce((n, l) => n * l.length, 1);
+/** The n-th text of a car, each n below blurbCount another one. The first ones share no sentence, so cars of one model read differently. */
 export function carBlurb(facts: BlurbCar, n = 0, withLead = true): string {
-  const c = carShown({ ...facts, make: facts.make ?? '', model: facts.model ?? '' });
-  const [a, b, d] = LISTS[blurbKind(c)];
+  const c = shown(facts);
+  const [a, b, d] = listsOf(c);
   const s = c.seats ? seatsWord(c.seats) : 'everyone';
-  const seated = c.seats ? b : b.filter((x) => !x.includes('{S}'));
   // each car starts at its own place in the lists
   let h = 0;
   for (const ch of `${c.make} ${c.model} ${c.trim ?? ''} ${c.colour ?? ''}`) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const i = h % a.length, j = (h >>> 5) % seated.length, k = (h >>> 10) % d.length;
-  const turn = Math.floor(n / a.length), deep = Math.floor(turn / seated.length);
-  const text = [a[(i + n) % a.length]!, seated[(j + n + turn) % seated.length]!, d[(k + n + turn + deep) % d.length]!]
+  const i = n % a.length, turn = Math.floor(n / a.length), t = turn % b.length, deep = Math.floor(turn / b.length);
+  const text = [a[(h + i) % a.length]!, b[((h >>> 5) + i + t) % b.length]!, d[((h >>> 10) + i + t + deep) % d.length]!]
     .join(' ').replace(/\{s\}/g, s).replace(/\{S\}/g, s.charAt(0).toUpperCase() + s.slice(1));
   return withLead ? `${lead(c)} ${text}` : text;
 }

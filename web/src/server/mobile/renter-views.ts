@@ -9,6 +9,7 @@ import { AWAITING_SIGNATURE, STATUS, awaitingSignature, bookingPath, group, next
 import { ourPlace } from '@/features/portal/our-place';
 import { nextAction, splitActions, stageSummary, stages, todos } from '@/features/portal/next-action';
 import { stageMilestones } from '@/features/portal/stage-hints';
+import { newestCopies } from '@/features/portal/document-copies';
 import { quickLinks } from '@/features/portal/quick-links';
 import { showNeeds, stillNeededOf } from '@/features/portal/still-needed';
 import { depositOnly, signPayOf, signPayOpen, signPayWords } from '@/features/portal/sign-pay';
@@ -281,9 +282,9 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     extensions: b.extensions.map((e) => ({ id: e.id, approved: e.status === 'approved', text: `Extension to ${when(e.new_return_at)}: ${e.status}${e.total_cents ? `, ${c$(e.total_cents)}` : ''}` })),
     more: second || rideshareOpen ? { secondary: second ? (second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}). Change it for this trip below.` : 'Someone we may call if we cannot reach you during the trip. Optional.') : null, rideshare: rideshareOpen } : null,
     messages: thread.length, thread: thread as BookingView['thread'],
-    documents: [...b.documents.filter((d) => !d.purged).map((d) => ({ key: d.id, title: (d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title) ?? 'Document', meta: when(d.created_at, false), href: `/account/documents/${d.id}`, badge: BADGE[d.kind] ?? 'PDF' })),
+    documents: [...newestCopies(b.documents.filter((d) => !d.purged)).map((d) => ({ key: d.id, title: (d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title) ?? 'Document', meta: when(d.created_at, false), href: `/account/documents/${d.id}`, badge: BADGE[d.kind] ?? 'PDF' })),
       ...files.map((f) => ({ key: `${f.kind}:${f.key}`, title: f.title, meta: when(f.at, false), href: `/files/${f.kind}/${f.key}`, badge: 'PDF' }))],
-    money: { paid_cents: m.paidCents, owing_cents: m.owingCents + (asked.link_due ? 0 : balanceDue) + owed.reduce((k, r) => k + r.cents, 0), parts,
+    money: { none: open(['requested', 'offered']) ? 'Not yet' : 'Nothing', paid_cents: m.paidCents, owing_cents: m.owingCents + (asked.link_due ? 0 : balanceDue) + owed.reduce((k, r) => k + r.cents, 0), parts,
       pay: firstOwing?.sub ? { href: bookingPath(n, firstOwing.sub), label: `${firstOwing.key === 'owe-booking' && !signed ? 'Sign and pay' : 'Pay'} ${c$(firstOwing.cents)}` } : null,
       price_title: b.status === 'requested' ? 'Estimated price (not final)' : 'Price details', price_open: open(['offered', 'pending_payment', 'requested']),
       price: priceOf(b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id)), b.hst_at_booking_cents, b.renter_due_at_booking_cents,

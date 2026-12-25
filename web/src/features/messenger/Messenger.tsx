@@ -110,7 +110,7 @@ function RowItem({ r, on, now, onOpen }: { r: Row; on: boolean; now: number; onO
         <span className={`msg__avatar msg__avatar--${r.kind}`} aria-hidden="true">{r.kind === 'g' ? '#' : initial(r.title)}</span>
         <span className="msg__rowmain">
           <span className="msg__name">{r.pinned && <span aria-label="Pinned" title="Pinned">📌</span>}<span>{r.title}</span>{r.muted && <span aria-label="Muted" title="Muted">🔕</span>}</span>
-          <span className={`msg__last${r.typing ? ' msg__last--typing' : ''}`}>{r.typing ? 'typing' : `${r.last_dir === 'out' ? 'You: ' : ''}${r.last_body ?? (r.sub ?? '')}`}</span>
+          <span className={`msg__last${r.typing ? ' msg__last--typing' : ''}`}>{r.typing ? 'typing' : `${r.last_dir === 'out' ? 'You: ' : ''}${r.last_body ?? 'No messages yet'}`}</span>
           <span className="msg__last">{[r.sub ?? KIND_WORDS[r.kind], r.ref, r.assigned_name ? `With ${r.assigned_name}` : null].filter(Boolean).join(' · ')}</span>
         </span>
         <span className="msg__side">

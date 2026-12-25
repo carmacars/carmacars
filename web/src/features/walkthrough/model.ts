@@ -20,6 +20,7 @@ export interface Facts {
   number: string; status: string; pickupWhen: string; returnWhen: string; pickupPlace: string | null; returnPlace: string | null;
   delivery: boolean; depositText: string | null; cardLast4: string | null; kmTotal: number | null; overageText: string | null;
   prepaidFuel: boolean; phone: string | null; roadside: string | null; mapsPickup: string | null; mapsReturn: string | null; handedOver: boolean; checkedIn: boolean;
+  /** the photos are sent and our team is checking them */ licenceInReview?: boolean;
 }
 export interface View {
   key: StepKey; stage: Stage; title: string; body: string; points: string[]; state: 'done' | 'now' | 'todo';
@@ -32,7 +33,8 @@ const path = (n: string, sub = '') => `/account/bookings/${encodeURIComponent(n)
 function copy(k: StepKey, f: Facts, s: DbStep): Omit<View, 'key' | 'stage' | 'state' | 'read'> {
   const pending = ['requested', 'offered'].includes(f.status);
   switch (k) {
-    case 'licence': return { icon: 'id', title: 'Upload your licence', body: 'A photo of the front and back of each driver\'s licence, and a selfie. We check it before pickup: the car is released only to a verified driver.',
+    case 'licence': if (!s.done && f.licenceInReview) return { icon: 'id', title: 'Your licence is being checked', body: 'You sent everything we need. We check it before pickup; nothing more to do for now.', points: [] };
+      return { icon: 'id', title: 'Upload your licence', body: 'A photo of the front and back of each driver\'s licence, and a selfie. We check it before pickup: the car is released only to a verified driver.',
       points: [], cta: s.done ? undefined : { href: path(f.number, 'verify'), label: 'Add your licence' } };
     case 'sign': return { icon: 'doc', title: 'Sign the rental agreement', body: 'Read it on your phone and sign with your finger. Every driver signs their own part.',
       points: [], cta: s.done || pending ? undefined : { href: path(f.number, 'sign'), label: 'Sign the agreement' } };
@@ -76,7 +78,8 @@ export function walkView(w: Walk, f: Facts): { views: View[]; now: View | null; 
   const views: View[] = steps.map((s) => {
     const due = STAGES.findIndex((x) => x.key === s.stage) <= upTo;
     let state: View['state'] = s.done ? 'done' : 'todo';
-    if (!s.done && due && !nowSet) { state = 'now'; nowSet = true; }
+    // a licence we are checking is not the renter's next step
+    if (!s.done && due && !nowSet && !(s.key === 'licence' && f.licenceInReview)) { state = 'now'; nowSet = true; }
     return { key: s.key, stage: s.stage, state, read: s.kind === 'read', ...copy(s.key, f, s) };
   });
   // nothing due is open: the next step still to come is the one to read now

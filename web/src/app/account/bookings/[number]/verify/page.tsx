@@ -1,4 +1,4 @@
-import { acceptMissing, verifySteps } from '@/features/portal/verify-steps';
+import { acceptMissing, idConsentWords, verifySteps } from '@/features/portal/verify-steps';
 import { ChecklistProgress } from '@/features/motion/Progress';
 import { redirect } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
@@ -57,7 +57,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
         <p className="lead">{early ? 'Needed before you accept the offer: the front and back of your licence and a selfie holding it. A licence already on file from an earlier rental is used again while it is valid. You can pay with a credit or a debit card: choose debit when you pay.'
           : `Needed by ${when(new Date(new Date(b.pickup_at).getTime() - 24 * 3600e3).toISOString())}, 24 hours before pickup.`}</p>
       </header>
-      <p className="pt-note">You agreed to identity verification when you signed. Our staff who verify drivers, and our insurer where required, see these images. We delete licence and face photos 90 days after your rental ends.</p>
+      <p className="pt-note">{idConsentWords(b.agreement?.status)} Our staff who verify drivers, and our insurer where required, see these images. We delete licence and face photos 90 days after your rental ends.</p>
       {asks.map((d) => <p key={d.driver_id} className="alert alert--warn" role="status" data-testid="licence-ask"><span className="alert__title">Please send this{d.driver_id === me?.driver_id ? '' : ` for ${d.name}`}</span><span>{d.ask}</span></p>)}
       {toConfirm.map((d) => <LicenceReadConfirm key={d.driver_id} number={b.booking_number} d={d} onChange={d.driver_id === me?.driver_id ? `${here}?change=1#pt-licd` : undefined} />)}
       {me && (!me.licence.expiry_ok || q.change) && (

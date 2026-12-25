@@ -33,6 +33,8 @@ export interface SeoDeps {
 }
 export interface SeoSummary { cars: number; pages: number; articles: number; published: string[]; failed: string[]; indexnow: number; changed: string[]; errors: string[] }
 
+const modelOf = (x: SeoClaim['cars'][number]) => { const c = (x.facts?.car ?? {}) as Record<string, unknown>; return `${c.make} ${c.model}`.toLowerCase(); };
+
 /** Runs one claim: the items it holds, then IndexNow. */
 export async function runSeoJob(d: SeoDeps, o: { limit?: number; deadlineMs?: number } = {}): Promise<SeoSummary> {
   const now = d.now ?? (() => Date.now());
@@ -50,6 +52,12 @@ export async function runSeoJob(d: SeoDeps, o: { limit?: number; deadlineMs?: nu
     const r = await writeCar(d.text, car, { tries, banned, maxSimilarity: (c.similarity_max_bps ?? 5000) / 10000 });
     await d.report({ kind: 'car', id: car.vehicle_id, ...r });
     (r.ok ? sum.published : sum.failed).push(`car:${car.vehicle_id}`);
+    // the next cars of this claim must read differently from the one just written
+    const intro = (r.copy as CarCopy | undefined)?.intro;
+    if (r.ok && intro) for (const next of c.cars.slice(c.cars.indexOf(car) + 1)) {
+      (next.all_intros ??= []).push(intro);
+      if (modelOf(next) === modelOf(car)) (next.others ??= []).push(intro);
+    }
     if (r.ok && car.slug) sum.changed.push(`/cars/${car.slug}`);
   }
   for (const pg of c.pages) {
@@ -124,7 +132,7 @@ export async function writeCar(t: TextGenerator, car: SeoClaim['cars'][number], 
     for (const k of locked) if (k in (car.current ?? {})) (plain as unknown as Record<string, unknown>)[k] = (car.current as Record<string, unknown>)[k];
     const problems = checks(plain);
     if (!problems.length) return { ok: true, copy: plain, problems, model: 'code', prompt_version: CAR_PROMPT_VERSION, neurons: 0, ms: 0, provider: 'code' };
-    if (!problems.some((x) => /repeats another|machine-written|positively/.test(x))) break; // another text would not help
+    if (!problems.some((x) => /repeats another|machine-written|positively|the intro must be/.test(x))) break; // another text would not help
   }
   const r = await attempt(t, o.tries,
     (problems, strict) => ({ task: 'car_copy', system: carSystemPrompt(), prompt: carUserPrompt(car.facts, { locked, avoid: car.others, problems, strict }), schema: CAR_COPY_SCHEMA as unknown as Record<string, unknown>, max: 1800 }),

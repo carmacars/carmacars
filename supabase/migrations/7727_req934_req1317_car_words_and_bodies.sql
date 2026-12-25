@@ -14,10 +14,12 @@ end $$;
 create or replace function app.car_body_known(p_make text, p_model text, p_trim text) returns text
 language sql immutable set search_path = public, app, pg_temp as $$
   select case
-    when mt ~ '\m(convertible|cabriolet|cabrio|roadster|spyder|spider)\M' then 'Convertible'
+    when mt ~ '\m(convertible|cabriolet|cabrio|roadster|spyder|spider|volante|cielo|drophead)\M' or (mk = 'ferrari' and mt ~ '\mgts\M') then 'Convertible'
     when m ~ '^(escalade|navigator|aviator|corsair|nautilus|suburban|tahoe|yukon|expedition|explorer|escape|edge|bronco|equinox|traverse|trax|blazer|acadia|terrain|cr-v|hr-v|pilot|tucson|santa fe|palisade|kona|venue|sportage|sorento|telluride|seltos|rav4|highlander|4runner|corolla cross|tiguan|atlas|taos|model y|model x|cx-|outlander|rvr|eclipse cross|grand cherokee|cherokee|compass|patriot|durango|qx[0-9]|levante|grecale|bentayga|cullinan|rogue|pathfinder|murano|kicks|mdx|rdx|gv[0-9]|xc[0-9]|outback|forester|crosstrek|f-pace|e-pace|dbx|countryman|enclave|encore|cayenne|macan|urus|q[3578]\M|x[1-7]\M|xm\M|gl[abces]\M|g-class|range rover|defender|discovery)' then 'SUV'
     when m ~ '^(f-150|maverick|silverado|sierra|tacoma|tundra|ranger|cybertruck)' or (mk = 'ram' and m ~ '^(1500|2500|3500)') then 'Pickup truck'
     when m ~ '^(sienna|odyssey|carnival|pacifica|grand caravan)' then 'Minivan'
+    -- a wagon or a small hatchback of a model that is mostly sold as a sedan: not known from the name
+    when mt ~ '\m(wagon|sportwagen|shooting brake|allroad|touring|avant|sportback|hatchback|elantra gt|forte ?5|koup)\M' then null
     when mt ~ '\m(gran coupe|4-door coupe|sedan)\M' then 'Sedan'
     when mt ~ '\mcoupe\M' then 'Coupe'
     when m ~ '^(challenger|r8|911|gt3|570s|600lt|720s|750s|artura|huracan|huracon|aventador|revuelto|corvette|wraith|spectre|488|f8|roma|296|812|sf90|mc20|vantage|db11|continental gt|q60|718 cayman|cayman|4 series|m4)\M' then 'Coupe'
@@ -50,7 +52,7 @@ language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare n integer;
 begin
   update car_copy set status = 'pending', attempts = 0, next_attempt_at = now()
-   where status = 'published' and prompt_version is distinct from 'car-copy-v3' and not ('intro' = any (locked))
+   where status = 'published' and prompt_version is distinct from 'car-copy-v3' and app.car_copy_eligible(vehicle_id) and not ('intro' = any (locked))
      and greatest(updated_at, '2026-12-25 12:00+00'::timestamptz) < now() - interval '3 hours'
      and copy ->> 'intro' ~ '(A comfortable .* sedan with room|a big boot|A Audi|A Infiniti|A Acura|the days when the drive is the point|carpools that need\.|Easy to park downtown and quiet on the highway\.|Simple to drive and simple to park\.|A calm, easy|Comfortable on long drives and light in traffic|, with nothing to learn\.|Smooth on the highway and easy in tight spots|Quiet inside, with a soft ride over the potholes|Relaxed to drive, whatever the traffic|The trunk takes a weekend of bags|room behind them for the stroller)';
   get diagnostics n = row_count;
@@ -85,8 +87,19 @@ end $$;
 
 -- ---------------------------------------------------------------- 3. a model page draws the body our car has
 -- (the GLE, the GLB and the RVR were written and drawn as low cars: the catalog has no class for them)
+create or replace function app.vpage_body_of(p_make text, p_model text) returns text
+language sql stable set search_path = public, app, pg_temp as $$
+  select coalesce(
+    (select l.body_style from app.vpage_cars() c join vehicle_listings l on l.vehicle_id = c.vehicle_id
+      where c.make_slug = p_make and c.model_slug = p_model and l.body_style is not null order by l.vehicle_id limit 1),
+    app.car_body_known(p_make, replace(p_model, '-', ' '), null), app.car_body_known(p_make, p_model, null))
+$$;
 select pg_temp.patch_fn('app.vehicle_model_page_pre2402(text,text)'::regprocedure, 'app.vpage_body_group(coalesce(ly.vclass, m.vclass))',
-  'app.vpage_body_group(coalesce(ly.vclass, m.vclass), coalesce((select l.body_style from app.vpage_cars() c join vehicle_listings l on l.vehicle_id = c.vehicle_id where c.make_slug = v_make and c.model_slug = v_model and l.body_style is not null limit 1), app.car_body_known(v_make, replace(v_model, ''-'', '' ''), null), app.car_body_known(v_make, v_model, null)))');
+  'app.vpage_body_group(coalesce(ly.vclass, m.vclass), app.vpage_body_of(v_make, v_model))');
+select pg_temp.patch_fn('app.vehicle_year_page_pre2402(text,text,integer)'::regprocedure, 'app.vpage_body_group(coalesce(y.vclass, m.vclass))',
+  'app.vpage_body_group(coalesce(y.vclass, m.vclass), app.vpage_body_of(y.make_slug, y.model_slug))');
+select pg_temp.patch_fn('app.vehicle_trim_page_pre2402(text,text,integer,text)'::regprocedure, 'app.vpage_body_group(coalesce(y.vclass, m.vclass))',
+  'app.vpage_body_group(coalesce(y.vclass, m.vclass), app.vpage_body_of(t.make_slug, t.model_slug))');
 
 -- ---------------------------------------------------------------- 4. a Santa Fe typed as the model "Santa" with the trim "Fe"
 -- (not while a booking of the car is open: its agreement names the car as it is)
@@ -103,17 +116,5 @@ update articles set
   updated_at = now()
  where slug = 'monthly-vs-weekly-car-rental';
 
--- ---------------------------------------------------------------- 6. REQ-1107: a debit deposit has no fee now (Program settings at 0)
--- the guides and the landing pages still promised one (7577); the checkout shows any fee an Admin sets
-create function pg_temp.no_debit_fee(p text) returns text language sql immutable as $$
-  select replace(replace(replace(replace(replace(p, 'with a higher deposit and a fee, both shown before you pay', 'with a higher deposit, shown before you pay'),
-    'with a higher deposit and a fee', 'with a higher deposit'), 'the deposit is higher and a fee is added, both shown before you pay', 'the deposit is higher, shown before you pay'),
-    ', and a fee is added. You see both before you pay', '. You see it before you pay'), ', and a fee is added', '')
-$$;
-update seo_pages set copy = pg_temp.no_debit_fee(copy::text)::jsonb where copy::text <> pg_temp.no_debit_fee(copy::text);
-update articles set body_md = pg_temp.no_debit_fee(body_md), faq = pg_temp.no_debit_fee(faq::text)::jsonb, updated_at = now()
- where body_md <> pg_temp.no_debit_fee(body_md) or faq::text <> pg_temp.no_debit_fee(faq::text);
-update vehicle_listings set faq = pg_temp.no_debit_fee(faq::text)::jsonb where faq is not null and faq::text <> pg_temp.no_debit_fee(faq::text);
-
-revoke all on function app.car_body_known(text, text, text), app.listing_body_fill(), app.car_copy_retire_old() from public, anon, authenticated;
-grant execute on function app.car_body_known(text, text, text), app.listing_body_fill(), app.car_copy_retire_old() to service_role;
+revoke all on function app.car_body_known(text, text, text), app.listing_body_fill(), app.car_copy_retire_old(), app.vpage_body_of(text, text) from public, anon, authenticated;
+grant execute on function app.car_body_known(text, text, text), app.listing_body_fill(), app.car_copy_retire_old(), app.vpage_body_of(text, text) to service_role;

@@ -110,7 +110,7 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
               <Small>Until {at(x.new_return_at)}</Small>
               {x.available ? (<Row style={{ flexWrap: 'wrap', gap: space.xs }}>
                 <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{x.total_cents ? $(x.total_cents) : 'Call us for the price'}</Text>
-                {data.per_day_cents && x.days > 0 && x.pricing !== 'short' ? <Small>{x.days} x {$(data.per_day_cents)}</Small> : null}
+                {data.per_day_cents && x.days > 0 && x.days * data.per_day_cents === x.total_cents ? <Small>{x.days} x {$(data.per_day_cents)}</Small> : null}
                 {save ? <Text style={[type.small, { textDecorationLine: 'line-through', color: color.muted }]} accessibilityLabel={`Regular price ${$(x.regular_total_cents)}`}>{$(x.regular_total_cents)}</Text> : null}
               </Row>) : <Small>{x.reason}</Small>}
               {save ? <Text style={[type.small, { color: color.red, fontFamily: font.semi }]}>You save {x.save_pct}%</Text> : null}

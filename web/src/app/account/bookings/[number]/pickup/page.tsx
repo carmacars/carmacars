@@ -4,7 +4,7 @@ import { bookingPath } from '@/features/portal/status';
 import { Back } from '@/features/portal/Blocks';
 import { HandoverOneScreen } from '@/features/handover/HandoverOneScreen';
 import Link from '@/components/Link';
-import { pickupNotRecorded } from '@/features/returns/claim';
+import { pickupNotRecorded, selfPickupOffered } from '@/features/returns/claim';
 import { stepsOf } from '@/features/handover/steps';
 import { rpc } from '@/lib/db/repo';
 
@@ -15,6 +15,14 @@ export const metadata = pageMeta({ title: 'Check in', path: '/account/bookings',
 // the time. Recorded at once when the booking is ready to go out; otherwise a team member confirms it.
 export default async function SelfPickup({ params }: { params: Promise<{ number: string }> }) {
   const { b } = await myBooking((await params).number, 'pickup');
+  // before the offer is approved, and once the car is back or the booking has ended, there is nothing to check in
+  if (!selfPickupOffered(b.status)) return (
+    <div className="stack" data-testid="self-pickup-closed">
+      <p><Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back></p>
+      <h1 className="d2">Check in your car</h1>
+      <p className="alert alert--info" role="note"><span>{['requested', 'offered'].includes(b.status) ? 'Check-in opens once you approve your offer.' : 'Check-in is closed for this booking.'} <Link prefetch={false} className="link" href={bookingPath(b.booking_number)}>Back to your booking</Link></span></p>
+    </div>
+  );
   // 7591 (REQ-955): the Admin's guided steps, or the standard list
   const steps = stepsOf(await rpc('server_guided_steps' as never, {} as never, { role: 'service_role', skipViewAs: true }).catch(() => null));
   const signed = b.agreement?.status === 'signed' || b.agreement?.status === 'completed';

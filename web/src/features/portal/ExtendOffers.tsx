@@ -68,7 +68,7 @@ export function ExtendOffers({ data, children }: { data: ExtOffers; children?: R
                 {x.available ? (
                   <span className="ext__price">
                     <b>{$(x.total_cents)}</b>
-                    {data.per_day_cents && x.days > 0 && x.pricing !== 'short' ? <span className="ext__note" data-testid={`extend-opt-${x.code}-perday`}>{x.days} x {$(data.per_day_cents)}</span> : null}
+                    {data.per_day_cents && x.days > 0 && x.days * data.per_day_cents === x.total_cents ? <span className="ext__note" data-testid={`extend-opt-${x.code}-perday`}>{x.days} x {$(data.per_day_cents)}</span> : null}
                     {save && <s aria-label={`Regular price ${$(x.regular_total_cents)}`}>{$(x.regular_total_cents)}</s>}
                   </span>
                 ) : <span className="ext__reason">{x.reason}</span>}

@@ -9,7 +9,7 @@ import { signPayOf, signPayOpen, signPayWords, type SignPay } from './sign-pay';
 export const STATUS: Record<BookingStatus, { label: string; badge: string; blurb: string }> = {
   requested: { label: 'Requested', badge: 'badge--outline', blurb: 'We are checking the car and dates and will send you an offer.' },
   offered: { label: 'Offer ready', badge: 'badge--red', blurb: 'Your offer is ready. It holds the car once you approve it.' },
-  pending_payment: { label: 'Booked', badge: 'badge--red', blurb: 'You approved the offer: the car is booked for you. Sign the agreement and pay before pickup.' },
+  pending_payment: { label: 'Booked, payment due', badge: 'badge--red', blurb: 'You approved the offer: the car is booked for you. Sign the agreement and pay before pickup.' },
   confirmed: { label: 'Confirmed', badge: '', blurb: 'Your booking is confirmed and the car is reserved for you.' },
   on_rent: { label: 'On rent', badge: '', blurb: 'You have the car. Drive safely.' },
   returned: { label: 'Returned', badge: 'badge--grey', blurb: 'The car is back. Your final statement follows within a few days.' },
@@ -43,7 +43,7 @@ export function nextStep(b: BookingSummary | MyBooking, now = Date.now()): NextS
       return { title: 'Offer on its way', note: 'Your offer arrives by email and here.', href: path(), cta: 'View request' };
     }
     case 'offered': return { title: 'Approve your offer', note: b.offer_expires_at ? sentence(`Offer open until ${when(b.offer_expires_at)}`) : 'Review the price and terms.', href: path('offer'), cta: 'Review offer', urgent: true };
-    case 'pending_payment': return signPayStep(b, path) ?? { title: 'Booked', note: STATUS.pending_payment.blurb, href: path(), cta: 'View booking' };
+    case 'pending_payment': return signPayStep(b, path) ?? { title: STATUS.pending_payment.label, note: STATUS.pending_payment.blurb, href: path(), cta: 'View booking' };
     case 'confirmed': {
       // a rental staff added by hand (0046): confirmed before the agreement is signed
       // 0185: paid another way before signing, the same

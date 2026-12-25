@@ -24,7 +24,7 @@ import { READING_CHARGE_KEYS, pickDash } from '@/features/handover/reading';
 import type { ConditionSide, HandoverReportData } from '@/features/handover/types';
 import { dayWords, nextLine, slotsByDay, timeWords } from '@/features/checkins/model';
 import { cardOn, type RenterEtransfer } from '@/features/money/card-pay';
-import { depositChoiceText, type DepositState } from '@/features/money/deposit-state';
+import { depositPayLine, type DepositState } from '@/features/money/deposit-state';
 import { debitFeeLine, payOptions, type PayChoiceState } from '@/features/money/pay-choice';
 import { carWords, RIDESHARE_WAIT_NOTE, type LetterKind, type RideshareFacts } from '@/features/rideshare/model';
 import type { Facts, Walk } from '@/features/walkthrough/model';
@@ -32,7 +32,7 @@ import type { TipOptions } from '@/features/money/tips';
 import type { MyBooking } from '@/features/portal/types';
 import type { GiftState, VerifyView } from '@/features/mobile-api/renter-views';
 import type { CardList } from '@/features/coverage/cards';
-import { acceptMissing, verifySteps } from '@/features/portal/verify-steps';
+import { acceptMissing, idConsentWords, verifySteps } from '@/features/portal/verify-steps';
 import { licenceReadState } from '@/features/portal/LicenceNotice';
 import { myCoverage, myTripPhotos } from '@/server/portal/data';
 import { renterDetails, renterSignStop } from '@/server/portal/renter-details';
@@ -163,11 +163,10 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   const payChoice = paying ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;
   const et = cardOff || etAll?.request || payChoice?.choice === 'e_transfer' ? etAll : null;
   const due = c$(s.due_cents || b.renter_due_at_booking_cents);
-  const choice = depositChoiceText(depState, c$);
   // REQ-1043: a deposit taken, waived, or set to e-Transfer or cash says so, never "held on your card"
   const depositLine = (await depositOwnLine(b.id)) ?? (cardOff
     ? `The refundable deposit of ${money(et?.deposit_cents || depState?.offline_cents || b.deposit_cents)} is paid by e-Transfer (or in cash at pickup) and given back the same way after the trip.`
-    : `The refundable deposit of ${money(b.deposit_cents)} is held on your card on the day of pickup${debitDeposit ? ` (${money(debitDeposit)} on a debit or prepaid card)` : ''}.` + (choice ? ` ${choice}` : ''));
+    : depositPayLine(depState, b.deposit_cents, debitDeposit, c$));
   const payOffline = !!offline && offline.rental_pay_method !== 'card' && b.status === 'pending_payment' && !live;
   const o = payOffline && offline ? offline : null;
   const l = renterMissing(lic);
@@ -235,7 +234,7 @@ export async function verifyView(user: SessionUser, b: MyBooking): Promise<Verif
   const fmtDay = (d: string) => when(`${d.slice(0, 10)}T12:00:00Z`, false);
   const sw = cov?.last_switch;
   return {
-    number: b.booking_number, early, swap: rd?.swap?.state === 'needed' && !rd.swap.to_driver_id,
+    number: b.booking_number, consent: idConsentWords(b.agreement?.status), early, swap: rd?.swap?.state === 'needed' && !rd.swap.to_driver_id,
     head,
     asks: (rd?.drivers ?? []).filter((d) => d.ask).map((d) => ({ title: d.driver_id === me?.driver_id ? 'Please send this' : `Please send this for ${d.name}`, text: d.ask! })),
     confirm: (rd?.drivers ?? []).filter((d) => d.read && !d.confirmed_at).map((d) => ({ driver_id: d.driver_id, mine: d.driver_id === me?.driver_id,
@@ -305,7 +304,8 @@ export async function walkView(user: SessionUser, b: MyBooking): Promise<WalkVie
     depositText: b.deposit_cents > 0 ? money(b.deposit_cents) : null, cardLast4: card, kmTotal: b.km_allowance_total,
     overageText: b.overage_cents_per_km ? c$(b.overage_cents_per_km) : null,
     prepaidFuel: (addons?.items ?? []).some((a) => a.prepaid_fuel), phone: s.phone_display ?? s.phone ?? null, roadside: s.roadside_phone_display ?? s.roadside_phone ?? null,
-    mapsPickup: mapLink(b.pickup_place), mapsReturn: mapLink(b.return_place), handedOver: !!b.handed_over_at, checkedIn: !!b.checked_in_at
+    mapsPickup: mapLink(b.pickup_place), mapsReturn: mapLink(b.return_place), handedOver: !!b.handed_over_at, checkedIn: !!b.checked_in_at,
+    licenceInReview: b.readiness?.identity_state === 'in_review'
   };
   return { number: b.booking_number, walk: w, facts, car: carName(b), dates: `${when(b.pickup_at)} to ${when(b.return_at)}` };
 }

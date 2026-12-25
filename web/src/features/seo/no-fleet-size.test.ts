@@ -11,7 +11,7 @@ test('the about page does not print how many cars are listed', () => {
 });
 
 // REQ-934 (Dec 12): car pages written by plain code first; the model only when the code's page fails the checks.
-import { plainCarCopy, carCopyProblems } from './copy.ts';
+import { plainCarCopy, plainCopies, carCopyProblems } from './copy.ts';
 import { writeCar } from './worker.ts';
 const carFacts = {
   brand: 'CarmaCars', car: { year: 2021, make: 'Hyundai', model: 'Tucson', trim: 'Preferred', colour: 'White', seats: 5, transmission: 'Automatic', fuel: 'Gas',
@@ -39,6 +39,10 @@ test('REQ-934: a car like another one gets another text by code, and never the w
   assert.equal(new Set(seen).size, 12);
   const words = (car: Record<string, unknown>) => Array.from({ length: 40 }, (_, n) => plainCarCopy({ ...carFacts, car }, n).intro).join(' ');
   assert.ok(!/sedan|stroller|family|groceries|trunk/i.test(words({ make: 'McLaren', model: '600LT', seats: 2 })));
+  // every n is another text, and a two-door car with no seat count says nothing about its seats
+  const m4 = Array.from({ length: plainCopies({ ...carFacts, car: { make: 'BMW', model: 'M4', body_style: 'Coupe' } }) }, (_, n) => plainCarCopy({ ...carFacts, car: { make: 'BMW', model: 'M4', body_style: 'Coupe' } }, n).intro);
+  assert.equal(new Set(m4).size, m4.length);
+  assert.ok(!/back seats|best seats|front pair|everyone/i.test(m4.join(' ')));
   assert.ok(!/sedan/i.test(words({ make: 'Volkswagen', model: 'Atlas', seats: 7 })));
 });
 

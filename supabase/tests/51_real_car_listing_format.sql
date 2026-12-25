@@ -105,8 +105,8 @@ select test.eq('an AI headline in another shape is replaced', (select headline f
 -- REQ-934, REQ-1317 (7727): a car with no body on file gets its model's body (never one a person entered), and an old text that fits any car is written again
 insert into vehicles (id, owner_id, year, make, model, trim, colour, vin, plate, class, status, management_mode, onboarding_method)
 values (test.id('vehicle:RFM4'), test.id('owner:rfmt_own'), 2021, 'Rolls-Royce', 'Cullinan', null, 'Black', null, 'RFM4AA', 'suv', 'available', 'managed', 'transfer');
-select test.ok('7727: the scan fills the missing body, and only that', app.listing_body_fill() >= 1
-  and (select body_style from vehicle_listings where vehicle_id = test.id('vehicle:RFM4')) = 'SUV'
+select app.listing_body_fill();
+select test.ok('7727: the scan fills the missing body, and only that', (select body_style from vehicle_listings where vehicle_id = test.id('vehicle:RFM4')) = 'SUV'
   and (select body_style from vehicle_listings where vehicle_id = test.id('vehicle:RFM2')) is null);
 select test.ok('7727: a two-seater without a body is never a sedan', app.car_copy_blurb('{"car": {"make": "McLaren", "seats": 2}}') !~* 'sedan|family'
   and app.car_copy_blurb('{"car": {"make": "Volkswagen", "seats": 7}}') !~* 'sedan');

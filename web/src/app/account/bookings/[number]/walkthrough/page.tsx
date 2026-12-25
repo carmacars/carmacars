@@ -30,7 +30,8 @@ export default async function RentalWalkthrough({ params }: { params: Promise<{ 
     depositText: b.deposit_cents > 0 ? money(b.deposit_cents) : null, cardLast4: card, kmTotal: b.km_allowance_total,
     overageText: b.overage_cents_per_km ? money(b.overage_cents_per_km, { cents: true }) : null,
     prepaidFuel: (addons?.items ?? []).some((a) => a.prepaid_fuel), phone: s.phone_display ?? s.phone ?? null, roadside: s.roadside_phone_display ?? s.roadside_phone ?? null,
-    mapsPickup: mapLink(b.pickup_place), mapsReturn: mapLink(b.return_place), handedOver: !!b.handed_over_at, checkedIn: !!b.checked_in_at
+    mapsPickup: mapLink(b.pickup_place), mapsReturn: mapLink(b.return_place), handedOver: !!b.handed_over_at, checkedIn: !!b.checked_in_at,
+    licenceInReview: b.readiness?.identity_state === 'in_review'
   };
   return (<>
     <Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back>

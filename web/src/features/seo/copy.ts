@@ -4,7 +4,7 @@
 // support and no number that is not in the facts. A car's copy must also read differently from every other car's.
 // Pure functions: no server imports, so the unit tests run them directly (copy.test.ts).
 import { withArticle } from '../../lib/article.ts';
-import { blurbCount, carBlurb, type BlurbCar } from './car-blurb.ts';
+import { blurbCount, blurbKind, carBlurb, type BlurbCar } from './car-blurb.ts';
 import { negativeHits } from './copy-lint.ts';
 import { AI_FAIL, scoreText } from './ai-text.ts';
 
@@ -504,7 +504,7 @@ export function plainCarCopy(facts: Record<string, unknown>, n = 0): CarCopy {
   const intro = carBlurb(blurbCar(car), n);
   const good_for = /van|mpv/.test(b) && !/suv/.test(b) ? ['Airport runs with luggage', 'Family trips', 'Group outings']
     : /pick.?up|truck/.test(b) ? ['Moving day', 'Hardware and garden runs', 'Weekend projects']
-    : /convertible|cabriolet|roadster|coupe/.test(b) ? ['Summer drives', 'Special occasions', 'Weekend escapes']
+    : ['sports', 'open', 'coupe'].includes(blurbKind(blurbCar(car))) ? ['Summer drives', 'Special occasions', 'Weekend escapes']
     : /suv|sport utility|crossover/.test(b) ? ['Family trips', 'Weekends out of the city', 'Winter driving']
     : ['City driving', 'Commuting', 'Weekend trips'];
   const faq = [
