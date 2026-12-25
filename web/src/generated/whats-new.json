@@ -1374,6 +1374,9 @@
    "seq": 0,
    "summary": "What went live on December 25, 2026.",
    "sections": {
+    "admins": [
+     "Agent desk: a car owner's message always goes to the Customer service agent, whatever words it uses."
+    ],
     "staff": [
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
     ]

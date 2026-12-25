@@ -703,10 +703,16 @@ select test.eq('REQ-1330: one item per person: the newest lead, and the email wi
   (select string_agg(w.convo, ',' order by w.convo) from app.agent_waits(test.id('ag1217_admin'), now()) w
     where w.convo in ('l:' || test.id('ag1330_l1'), 'l:' || test.id('ag1330_l2'), 'l:' || test.id('ag1330_l3')) or w.convo like 'e:%' and w.said like 'ag1330%'),
   (select string_agg(k, ',' order by k) from unnest(array['l:' || test.id('ag1330_l2'), 'l:' || test.id('ag1330_l3'), 'e:' || test.id('ag1330_e1')]) k));
+select test.mk_owner('ag7567_owner');
+update owners set phone = '416-555-7567' where id = test.id('owner:ag7567_owner');   -- fixtures share one phone, and one phone is one person
+insert into messages (direction, channel, body, owner_id, occurred_at, status) values
+  ('inbound', 'portal', 'ag7567 what rate and price do you offer for my car?', test.id('owner:ag7567_owner'), now() - interval '1 hour', 'received');   -- date-safe: inside the 14-day window
 select app.agent_sweep();
 select test.eq('REQ-1330: the sweep gives the person once to Sales and the email to customer service',
   (select string_agg(role || '/' || split_part(source_ref, ':', 1), ',' order by role) from agent_escalations
     where source_ref like any (array['l:' || test.id('ag1330_l1') || '@%', 'l:' || test.id('ag1330_l2') || '@%', 'e:' || test.id('ag1330_e1') || '@%'])), 'cs/e,sales/l');
+select test.eq('7567: an owner who asks about a rate goes to customer service, not Sales',
+  (select string_agg(role, ',') from agent_escalations where source_ref like 'o:' || test.id('owner:ag7567_owner') || '@%'), 'cs');
 -- the answer to an email with no lead goes by email, once; nothing goes to a dismissed, automatic or bulk sender
 create function test.ag1330_reply(p_key text, p_body text) returns text language plpgsql as $$
 declare a jsonb := jsonb_build_object('convo', p_key, 'body', p_body); r jsonb;
