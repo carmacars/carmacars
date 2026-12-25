@@ -36,8 +36,9 @@ jobs:
           PW_BROWSER: webkit
         run: |
           set +e
-          npx playwright test caller-popup.spec.ts --project ${{ matrix.project }} --retries=0 --repeat-each=3 > /tmp/e2e.log 2>&1
-          grep -E 'PROBE|passed|failed|Error:|✓|✘' /tmp/e2e.log
-          grep -E 'PROBE' /tmp/e2e.log | head -n 10 | while read -r l; do echo "::notice title=probe ${{ matrix.project }}::$l"; done
-          echo "::notice title=webkit ${{ matrix.project }}::$(grep -E '^ +[0-9]+ (passed|failed|did not run)|Error:' /tmp/e2e.log | paste -sd ';' -)"
+          for spec in caller-popup r50h2-call-screen; do
+            ../.github/ci-run.sh "webkit ${{ matrix.project }} $spec" npx playwright test "$spec.spec.ts" --project ${{ matrix.project }} --retries=0 $([ "$spec" = caller-popup ] && echo --repeat-each=3) | tee /tmp/e2e.log; s=${PIPESTATUS[0]}
+            sum="$(sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' /tmp/e2e.log | grep -E '^ +[0-9]+ (passed|failed|flaky|skipped|did not run)' | sed -E 's/^ +//' | paste -sd ';' -)"
+            [ "$s" = 0 ] && echo "::notice title=webkit ${{ matrix.project }} $spec::PASSED: $sum" || echo "::warning title=webkit ${{ matrix.project }} $spec::FAILED (exit $s): $sum"
+          done
           exit 0

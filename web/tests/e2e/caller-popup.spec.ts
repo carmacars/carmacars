@@ -150,25 +150,7 @@ test('Customer service: a renter calls, the pop-up shows who it is, a note from 
   await card.getByTestId('call-faq-search').fill('');
   // the device in dark mode: the panel turns dark and still passes the contrast checks
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-  // DIAGNOSIS (throwaway branch): the colours axe saw, at once, a second later, and on a page opened in dark mode
-  const probe = async (when: string) => {
-    const css = await page.evaluate(() => ['.cpop-card', '.cpop-head', '.cpop-state', '.cpop-state > span:nth-child(2)', '.cpop-timer', '.cpop-title', '.cpop-name'].map((q) => { const e = document.querySelector(q)!; const c = getComputedStyle(e); return `${q} ${c.color} on ${c.backgroundColor}`; }).join(' | '));
-    const r = await new AxeBuilder({ page: page as never }).withRules(['color-contrast']).analyze();
-    const bad = r.violations.flatMap((v) => v.nodes.map((n) => { const d = n.any[0]?.data as { fgColor?: string; bgColor?: string; contrastRatio?: number }; return `${n.target.join(' ')} fg ${d?.fgColor} bg ${d?.bgColor} ratio ${d?.contrastRatio}`; }));
-    return `PROBE ${when}: scroll ${await page.locator('.cpop-panel').evaluate((e) => e.scrollTop)} AXE ${JSON.stringify(bad)} CSS ${css}`;
-  };
-  const probes = [await probe('at once')];
-  await page.waitForTimeout(1500);
-  probes.push(await probe('after 1.5 s'));
-  await page.locator('.cpop-panel').evaluate((e) => { e.scrollTop = 0; });
-  probes.push(await probe('scrolled to the top'));
-  await page.reload({ waitUntil: 'networkidle' });
-  await expect(card).toBeVisible({ timeout: 25_000 });
-  probes.push(await probe('page opened in dark mode'));
-  await card.getByTestId('call-faq-search').focus();
-  await card.getByTestId('call-faq-search').scrollIntoViewIfNeeded();
-  probes.push(await probe('opened in dark mode, scrolled'));
-  console.log(probes.join('\n'));
+  await check(page, 'staff caller pop-up, dark');
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   // Hide puts the helper away (remembered in the browser), Show brings it back
   await card.getByTestId('call-helper-toggle').click();
