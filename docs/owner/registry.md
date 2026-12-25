@@ -46,7 +46,7 @@ when the train merges, which is the point: the release thread resolves it before
 - connector lock and job minutes (REQ-1059, 561, 1071): migration 7626 (not 7594)
 - field check-in simplification: REQ-1367, migrations 7627..7629
 - zvypsa (REQ-1219 late readings): migration 7630
-- live through 4z85
+- live through 4z87 (00:47Z Dec 25, schema 7580)
 
 opt8ry: REQ-1368, REQ-1369, migrations 7631 to 7633 (7470 is free again). Multi-photo upload thread (session_01A4pzL9TKzrf5AyXC9vcUMb): REQ-1370 (all upload places, several at once, in the background), REQ-1371 (check-in and check-out photos sorted into angles, side by side), migrations 7634 and 7635. Next free migration: 7636. Next free REQ: 1372.
 
