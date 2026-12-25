@@ -1577,10 +1577,12 @@
      "When a card payment is still being checked, the add-ons, gift card and pay link pages say so instead of showing a card form that does not open.",
      "A gift card you started to buy earlier can be paid for when you come back to it.",
      "A pay link that stopped working after a refused card gives a new card form.",
+     "The chat button now also shows in older phone browsers.",
      "The site opens in older Android browsers again.",
      "The site no longer refreshes itself while you are looking at it.",
      "The cars on the home, fleet and delivery pages change without a flash and never cover the words.",
-     "A wrong or old link shows the page not found at once, with links to the cars, never a white page."
+     "A wrong or old link shows the page not found at once, with links to the cars, never a white page.",
+     "A red check now confirms each finished step: booked, signed, paid."
     ],
     "admins": [
      "Each make's page, and its Google title, now lead with our cars and the lowest daily price.",
@@ -1612,7 +1614,8 @@
      "The email is in Settings > Logs > Emails.",
      "Missing photos, odometer or fuel are chased for you: first the person who did the handover, then Fleet. A reading that never comes is not charged to the customer.",
      "The website now emails staff about their own missing details (bank account, SIN, birthday and so on) until they are in. You do not need to chase anyone.",
-     "Overdue payments: unpaid rent stays on the list when the renter only paid a charge added after the return."
+     "Overdue payments: unpaid rent stays on the list when the renter only paid a charge added after the return.",
+     "Agent desk: the agents pick up new messages and To dos again. The check that finds their work had stopped overnight."
     ],
     "staff": [
      "Missed call tasks stay open until you call or text back; unanswered ones of the last two days are back on your list",
