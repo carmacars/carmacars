@@ -140,10 +140,10 @@ insert into test.ot select 'cn', test.ot_do('ot_admin', 'owner_invoice_credit_no
 select test.eq('invoice: a credit note for a paid invoice: its own number, negative, issued, linked',
   (test.oti(test.otv('cn') ->> 'invoice_number')).kind || '/' || (test.oti(test.otv('cn') ->> 'invoice_number')).total_cents || '/' || (test.oti(test.otv('cn') ->> 'invoice_number')).status
   || '/' || ((test.oti(test.otv('cn') ->> 'invoice_number')).credit_for_invoice_id = (test.ot_inv('first_last')).id), 'credit_note/-5650/issued/true');
-select test.eq('7754: an owner no monthly run pays gets an Admin To do instead of a credit',
+select test.eq('7757: an owner no monthly run pays gets an Admin To do instead of a credit',
   (select count(*) from owner_credits where credit_note_id = (test.otv('cn') ->> 'id')::uuid) || '/'
   || (select count(*) from tasks where dedupe_key = 'owner_credit_by_hand:' || (test.otv('cn') ->> 'id')), '0/1');
-select test.throws('7754: an upfront month that is still held is not credited as well',
+select test.throws('7757: an upfront month that is still held is not credited as well',
   format($$select test.ot_do('ot_admin', 'owner_invoice_credit_note', %L)$$, jsonb_build_object('id', (test.ot_inv('first_last')).id, 'amount_cents', (test.ot_inv('first_last')).fees_cents - 5000, 'reason', 'x')), 'prepaid month');
 select test.ot_do('ot_admin', 'owner_invoice_void', jsonb_build_object('id', (test.ot_inv('custom')).id, 'reason', 'Not needed'));
 select test.eq('invoice: voiding a draft tells nobody', (select count(*) from app_events where entity_id = (test.ot_inv('custom')).id), 0::bigint);
@@ -267,7 +267,7 @@ select test.eq('privileges: owner_terms has row-level security and an audit trig
 select test.throws('privileges: a browser session cannot sign for an owner', $$set local role authenticated; select public.server_schedule_change_sign(gen_random_uuid(), '{}')$$, 'permission denied');
 select test.throws('privileges: nor read the terms', $$set local role authenticated; select app.owner_terms_resolve(gen_random_uuid())$$, 'permission denied');
 
--- ================================================================ 7754 (REQ-1398): a credit note on a paid invoice reaches the next payout, once
+-- ================================================================ 7757 (REQ-1398): a credit note on a paid invoice reaches the next payout, once
 select test.mk_owner('ot_cn');
 select test.mk_vehicle('OTC', 'ot_cn', 'managed', 28400, 0, 3000, date '2026-01-01');
 create function test.otc_inv() returns owner_invoices language sql stable as $$ select * from owner_invoices where vehicle_id = test.id('vehicle:OTC') and kind = 'monthly' and status <> 'void' order by created_at limit 1 $$;
@@ -281,24 +281,24 @@ update owners set hst_number = '123456789 RT0001' where id = test.id('owner:ot_c
 insert into test.ot select 'otc_off', test.otc_note(1000, 'Entered by mistake');
 insert into test.ot select 'otc_held', to_jsonb(app.build_owner_statement(test.id('owner:ot_cn'), date_trunc('month', app.today())::date, test.id('ot_admin')));
 update owner_statements set held_at = now() where id = (test.otv('otc_held') #>> '{}')::uuid;
-select test.throws('7754: a credit note on a held statement is not voided', format($$select test.ot_do('ot_admin', 'owner_invoice_void', %L)$$, jsonb_build_object('id', test.otv('otc_off') ->> 'id', 'reason', 'x')), 'held or approved');
+select test.throws('7757: a credit note on a held statement is not voided', format($$select test.ot_do('ot_admin', 'owner_invoice_void', %L)$$, jsonb_build_object('id', test.otv('otc_off') ->> 'id', 'reason', 'x')), 'held or approved');
 update owner_statements set held_at = null where id = (test.otv('otc_held') #>> '{}')::uuid;
 select test.ot_do('ot_admin', 'owner_invoice_void', jsonb_build_object('id', test.otv('otc_off') ->> 'id', 'reason', 'Entered by mistake'));
-select test.eq('7754: a voided credit note takes its credit off again', (test.otc_credit('otc_off')).status, 'waived');
+select test.eq('7757: a voided credit note takes its credit off again', (test.otc_credit('otc_off')).status, 'waived');
 insert into test.ot select 'otc_cn', test.otc_note((test.otc_inv()).fees_cents, 'December insurance taken off');
-select test.throws('7754: the credits of one invoice are never more than was paid on it', $$select test.otc_note(100, 'Again')$$, 'more than was paid');
+select test.throws('7757: the credits of one invoice are never more than was paid on it', $$select test.otc_note(100, 'Again')$$, 'more than was paid');
 insert into test.ot select 'otc_st', to_jsonb(app.build_owner_statement(test.id('owner:ot_cn'), date_trunc('month', app.today())::date, test.id('ot_admin')));
-select test.eq('7754: the next statement pays exactly the credited invoice, on one line, with no HST added on top, and passes the payout checks',
+select test.eq('7757: the next statement pays exactly the credited invoice, on one line, with no HST added on top, and passes the payout checks',
   (select count(*) || '/' || (sum(l.amount_cents) = (test.otc_inv()).total_cents) || '/' || min(l.description) from owner_statement_lines l
     where l.owner_statement_id = (test.otv('otc_st') #>> '{}')::uuid and l.owner_credit_id is not null)
   || '/' || (select payout_cents = (test.otc_inv()).total_cents from owner_statements where id = (test.otv('otc_st') #>> '{}')::uuid)
   || '/' || app.owner_statement_problems((test.otv('otc_st') #>> '{}')::uuid)::text,
   '1/true/Credit note ' || (test.otv('otc_cn') ->> 'invoice_number') || ' for invoice ' || (test.otc_inv()).invoice_number || ': December insurance taken off/true/[]');
 select app.approve_owner_statement((test.otv('otc_st') #>> '{}')::uuid, test.id('ot_admin'));
-select test.eq('7754: approved, the credit is used up', (test.otc_credit('otc_cn')).status, 'credited');
-select test.throws('7754: a credit note already paid out is not voided',
+select test.eq('7757: approved, the credit is used up', (test.otc_credit('otc_cn')).status, 'credited');
+select test.throws('7757: a credit note already paid out is not voided',
   format($$select test.ot_do('ot_admin', 'owner_invoice_void', %L)$$, jsonb_build_object('id', test.otv('otc_cn') ->> 'id', 'reason', 'x')), 'already paid out');
 select app.generate_owner_invoice(test.id('vehicle:OTC'), date_trunc('month', app.today())::date);
-select test.eq('7754: the credited month is not billed again',
+select test.eq('7757: the credited month is not billed again',
   (select count(*) from owner_invoices where vehicle_id = test.id('vehicle:OTC') and kind = 'monthly' and period_month = date_trunc('month', app.today())::date), 1::bigint);
-select test.eq('7754: the connector credits an owner invoice through the same action', app.api_action('credit_owner_invoice') ->> 'name', 'owner_invoice_credit_note');
+select test.eq('7757: the connector credits an owner invoice through the same action', app.api_action('credit_owner_invoice') ->> 'name', 'owner_invoice_credit_note');

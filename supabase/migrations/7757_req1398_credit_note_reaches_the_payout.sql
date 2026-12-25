@@ -1,4 +1,4 @@
--- 7754 (REQ-1398, owner Dec 25 2026: "Just remove the invoice for December for each thing"): a credit note on an invoice that was
+-- 7757 (REQ-1398, owner Dec 25 2026: "Just remove the invoice for December for each thing"): a credit note on an invoice that was
 -- already paid or deducted now gives the owner the money. Before, it was only a paper: owner_invoice_credit_note wrote a
 -- negative invoice and emailed the owner, and no statement ever read it. An invoice that was deducted cannot be voided, so
 -- there was no way to take one back.
@@ -11,20 +11,20 @@
 --   5. app.build_owner_statement_0025   the credit already carries the HST that was billed: no HST is added on top
 --   4. connector tool credit_owner_invoice (preview, then confirm), refused for an agent
 -- The invoice itself stays: a month that was billed is not billed again. Credit notes issued before this are not touched.
--- SCHEMA_MARKER 7754. No applied migration is edited.
+-- SCHEMA_MARKER 7757. No applied migration is edited.
 set local check_function_bodies = off;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig); n integer := position(p_old in d);
 begin
-  if n = 0 then raise exception '7754: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
+  if n = 0 then raise exception '7757: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
   execute overlay(d placing p_new from n for length(p_old));
 end $$;
 
 -- ================================================================ 1. the link
 alter table owner_credits add column credit_note_id uuid references owner_invoices(id);
-comment on column owner_credits.credit_note_id is 'The credit note this credit pays out (REQ-1398, 7754)';
+comment on column owner_credits.credit_note_id is 'The credit note this credit pays out (REQ-1398, 7757)';
 create unique index owner_credits_credit_note_once on owner_credits (credit_note_id) where credit_note_id is not null;
 
 -- ================================================================ 2. issued: on the next statement; voided: off again

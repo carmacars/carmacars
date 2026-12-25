@@ -12906,8 +12906,8 @@
   "status": "in progress",
   "asked": "Dec 25 2026 18:11 UTC (Abbas, about two owners' December insurance bills that were already deducted from their payouts)",
   "done_when": "on the live site both December invoices are credited, each owner's January statement shows the credit once, and neither month is billed again.",
-  "reason": "migrations/7754_req1398_credit_note_reaches_the_payout.sql; web/src/features/api-access/tools.ts (credit_owner_invoice)",
-  "test": "supabase/tests/46_owner_terms_invoices.sql (7754 block); web/src/features/api-access/tools.test.ts"
+  "reason": "migrations/7757_req1398_credit_note_reaches_the_payout.sql; web/src/features/api-access/tools.ts (credit_owner_invoice)",
+  "test": "supabase/tests/46_owner_terms_invoices.sql (7757 block); web/src/features/api-access/tools.test.ts"
  },
  {
   "id": "REQ-1396",

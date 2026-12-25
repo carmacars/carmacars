@@ -15691,8 +15691,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Just remove the invoice for December for each thing"
 - Found: an invoice that was paid or deducted cannot be voided, and its credit note was only a paper: the owner was emailed a credit that no statement ever paid.
 - Rule: a credit note puts its amount on the owner's next statement, once. All credits on one invoice are never more than was paid on it. An unused prepaid month is not credited as well, and no HST is added on top of the HST already in the credit. An owner who gets no more statements has an Admin To do to pay it by hand. The month that was billed is not billed again. Voiding the note takes the credit off, unless a statement already paid it.
-- Proof: supabase/migrations/7754_req1398_credit_note_reaches_the_payout.sql; web/src/features/api-access/tools.ts (credit_owner_invoice)
-- Test: supabase/tests/46_owner_terms_invoices.sql (7754 block); web/src/features/api-access/tools.test.ts
+- Proof: supabase/migrations/7757_req1398_credit_note_reaches_the_payout.sql; web/src/features/api-access/tools.ts (credit_owner_invoice)
+- Test: supabase/tests/46_owner_terms_invoices.sql (7757 block); web/src/features/api-access/tools.test.ts
 - Done when: on the live site both December invoices are credited, each owner's January statement shows the credit once, and neither month is billed again.
 - Live check: sql select exists (select 1 from owner_credits where credit_note_id is not null)
 

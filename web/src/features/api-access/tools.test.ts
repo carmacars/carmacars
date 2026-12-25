@@ -53,8 +53,8 @@ const SQL = BASELINE_SQL
   + readFileSync(new URL('../../../../supabase/migrations/7422_req1289_request_to_offer.sql', import.meta.url), 'utf8')
   // REQ-1379 (7676): email_staff
   + readFileSync(new URL('../../../../supabase/migrations/7676_req1379_email_staff.sql', import.meta.url), 'utf8')
-  // REQ-1398 (7754): credit_owner_invoice
-  + readFileSync(new URL('../../../../supabase/migrations/7754_req1398_credit_note_reaches_the_payout.sql', import.meta.url), 'utf8');
+  // REQ-1398 (7757): credit_owner_invoice
+  + readFileSync(new URL('../../../../supabase/migrations/7757_req1398_credit_note_reaches_the_payout.sql', import.meta.url), 'utf8');
 
 test('every Admin write is two-step: confirm and preview_id in its input, and the database knows it', () => {
   const inDb = [...SQL.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]).sort();
