@@ -3187,6 +3187,11 @@ export type Database = {
           handled_set_by: string | null;
           handled_set_at: string | null;
           handled_reason: string | null;
+          rental_part_cents: number | null;
+          kept_return_at: string | null;
+          kept_days: number | null;
+          sold_lines: Json | null;
+          given_back: string[];
         };
         Insert: {
           id?: string;
@@ -3227,6 +3232,11 @@ export type Database = {
           handled_set_by?: string | null;
           handled_set_at?: string | null;
           handled_reason?: string | null;
+          rental_part_cents?: number | null;
+          kept_return_at?: string | null;
+          kept_days?: number | null;
+          sold_lines?: Json | null;
+          given_back?: string[];
         };
         Update: {
           id?: string;
@@ -3267,6 +3277,11 @@ export type Database = {
           handled_set_by?: string | null;
           handled_set_at?: string | null;
           handled_reason?: string | null;
+          rental_part_cents?: number | null;
+          kept_return_at?: string | null;
+          kept_days?: number | null;
+          sold_lines?: Json | null;
+          given_back?: string[];
         };
         Relationships: [];
       };
@@ -10449,6 +10464,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      email_senders: {
+        Row: {
+          id: string;
+          pattern: string;
+          name: string;
+          kind: string;
+          category: string | null;
+          is_active: boolean;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          pattern: string;
+          name: string;
+          kind: string;
+          category?: string | null;
+          is_active?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          pattern?: string;
+          name?: string;
+          kind?: string;
+          category?: string | null;
+          is_active?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       email_suppressions: {
         Row: {
           id: string;
@@ -14528,6 +14576,9 @@ export type Database = {
           created_at: string;
           insurer_id: string | null;
           adjuster_id: string | null;
+          filed_as: string | null;
+          lead_id: string | null;
+          vendor_invoice_id: string | null;
         };
         Insert: {
           id?: string;
@@ -14548,6 +14599,9 @@ export type Database = {
           created_at?: string;
           insurer_id?: string | null;
           adjuster_id?: string | null;
+          filed_as?: string | null;
+          lead_id?: string | null;
+          vendor_invoice_id?: string | null;
         };
         Update: {
           id?: string;
@@ -14568,6 +14622,9 @@ export type Database = {
           created_at?: string;
           insurer_id?: string | null;
           adjuster_id?: string | null;
+          filed_as?: string | null;
+          lead_id?: string | null;
+          vendor_invoice_id?: string | null;
         };
         Relationships: [];
       };
@@ -41986,7 +42043,7 @@ export type Database = {
         Row: {
           id: string;
           source: string;
-          submitted_by: string;
+          submitted_by: string | null;
           vendor: string | null;
           invoice_number: string | null;
           invoice_on: string;
@@ -42017,7 +42074,7 @@ export type Database = {
         Insert: {
           id?: string;
           source: string;
-          submitted_by: string;
+          submitted_by?: string | null;
           vendor?: string | null;
           invoice_number?: string | null;
           invoice_on: string;
@@ -42048,7 +42105,7 @@ export type Database = {
         Update: {
           id?: string;
           source?: string;
-          submitted_by?: string;
+          submitted_by?: string | null;
           vendor?: string | null;
           invoice_number?: string | null;
           invoice_on?: string;
@@ -44638,6 +44695,7 @@ export type Database = {
       server_email_capped: { Args: never; Returns: Json };
       server_email_lead: { Args: { p: Json }; Returns: Json };
       server_email_lead_inbox: { Args: { p_inbox: string }; Returns: string };
+      server_email_vendor_invoice: { Args: { p: Json }; Returns: Json };
       server_error_log: { Args: { p: Json }; Returns: string };
       server_esign_certificate: { Args: { p_context: string; p_refs: string[] }; Returns: Json };
       server_esign_certificate_for_booking: { Args: { p_booking: string }; Returns: Json };
