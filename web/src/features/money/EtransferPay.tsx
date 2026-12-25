@@ -3,9 +3,12 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 import { useId, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
+import { orLost } from '@/lib/client-error/network';
+import { copyText } from '@/lib/copy-text';
 import { Icon } from '@/components/Icon';
 import { IconSwap } from '@/portable/motion/react';
 import { when } from '@/features/agreement/model';
+import { sentence } from '@/features/portal/now';
 import { renterReportEtransfer } from '@/server/actions/etransfer-renter';
 import { coversWords } from './etransfer';
 import { amountFor, coversFor, etransferParts, withTip, type RenterEtransfer } from './card-pay';
@@ -21,7 +24,7 @@ function EtransferPayCopy({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
   return (
     <button type="button" className="btn btn--quiet btn--sm etp-copy" aria-label={`Copy ${label}`} data-testid={`etp-copy-${label.replace(/\W+/g, '-').toLowerCase()}`}
-      onClick={() => { navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1600); }).catch(() => undefined); }}>
+      onClick={() => { void copyText(text).then((ok) => { if (!ok) return; setDone(true); setTimeout(() => setDone(false), 1600); }); }}>
       <IconSwap on={done} first={<Icon name="copy" />} second={<Icon name="check" />} />{done ? 'Copied' : 'Copy'}
     </button>
   );
@@ -52,8 +55,8 @@ export function EtransferPay({ s, title = 'Pay by e-Transfer', upload = true, si
     const form = new FormData();
     form.set('booking_number', s.booking_number); form.set('amount', amount); form.set('covers', coversFor(parts, choice)); form.set('sender_name', sender);
     if (file) form.set('proof', file);
-    const r = await renterReportEtransfer(form);
-    if (!r.ok) { setMsg({ ok: false, text: r.fieldErrors ? Object.values(r.fieldErrors).join(' ') : r.message }); return; }
+    const r = await orLost(renterReportEtransfer(form));
+    if (!r.ok) { setMsg({ ok: false, text: 'fieldErrors' in r && r.fieldErrors ? Object.values(r.fieldErrors).join(' ') : r.message }); return; }
     setMsg({ ok: true, text: `Thank you. We have your screenshot (${r.data.report_number}) and confirm it as soon as it is in the bank. You will get an email.` });
     setFile(null); if (fileRef.current) fileRef.current.value = '';
     router.refresh();
@@ -66,12 +69,12 @@ export function EtransferPay({ s, title = 'Pay by e-Transfer', upload = true, si
       {s.card && !s.card.on && <p className="small muted" data-testid="etp-paused">Card payments are paused for a short while. Paying by e-Transfer confirms your booking the same way.</p>}
 
       {s.open ? (
-        <p className="alert alert--ok" role="status" data-testid="etp-waiting" data-guide="etp-waiting"><span><b>We have your screenshot ({s.open.report_number}).</b> {fmt(s.open.amount_cents)} for {coversWords(s.open.covers)}, sent {when(s.open.reported_at)}. We confirm it as soon as it is in the bank and email you.</span></p>
+        <p className="alert alert--ok" role="status" data-testid="etp-waiting" data-guide="etp-waiting"><span><b>We have your screenshot ({s.open.report_number}).</b> {sentence(`${fmt(s.open.amount_cents)} for ${coversWords(s.open.covers)}, sent ${when(s.open.reported_at)}`)} We confirm it as soon as it is in the bank and email you.</span></p>
       ) : (
         <>
           {s.declined && <p className="alert alert--warn" role="alert" data-testid="etp-declined"><span><b>We could not find your e-Transfer of {fmt(s.declined.amount_cents)} yet.</b> {s.declined.reason}. Send it again, or upload a clearer screenshot below.</span></p>}
           {parts.total > 0 && <>
-            {s.request && <p className="small" data-testid="etp-request-sent">We emailed you these details {when(s.request.sent_at)}. Your booking is held while the e-Transfer arrives.</p>}
+            {s.request && <p className="small" data-testid="etp-request-sent">{sentence(`We emailed you these details ${when(s.request.sent_at)}`)} Your booking is held while the e-Transfer arrives.</p>}
             <ol className="etp__steps">
               <li><b>Send an Interac e-Transfer</b> from your bank&apos;s app.</li>
               <li><b>Upload the screenshot</b> of the confirmation below.</li>

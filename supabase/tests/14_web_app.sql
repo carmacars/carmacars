@@ -20,6 +20,9 @@ select test.eq('facts: the weekly rate starts at 7 days, read back from calc_ren
   (public.site_facts() ->> 'weekly_from_days')::int, 7);
 select test.eq('facts: the deposit tiers are the editable table',
   public.site_facts() -> 'deposit_tiers_cents', '[50000, 100000, 250000, 500000]'::jsonb);
+select test.eq('REQ-1317: facts carry how a renter can pay and when the deposit is taken, from the settings',
+  (select string_agg(k || ' ' || (public.site_facts() ->> k is not null), ', ' order by k) from unnest(array['deposit_timing', 'deposit_auto_hour', 'card_payments', 'debit_deposit_multiplier', 'offline_deposit_multiplier', 'debit_deposit_fee_bps']) k),
+  'card_payments true, debit_deposit_fee_bps true, debit_deposit_multiplier true, deposit_auto_hour true, deposit_timing true, offline_deposit_multiplier true');
 select test.eq('facts: the kilometre choices, largest first', public.site_facts() -> 'km_choices', '[400, 300, 200, 150]'::jsonb);
 select test.eq('facts: the young driver bands are read from the fee codes',
   (select string_agg((b ->> 'from_age') || '-' || (b ->> 'to_age'), ',') from jsonb_array_elements(public.site_facts() -> 'young_driver_bands') b),
@@ -38,6 +41,8 @@ select test.eq('facts: the receiving aliases are public, keyed by desk',
 select test.ok('facts: the payload holds neither the numbered company name nor "Canada Inc"',
   public.site_facts()::text !~* '18122211|canada inc');
 reset role;
+select test.ok('REQ-1317, REQ-412: no public page copy says credit card only, or a hold one hour before pickup',
+  not exists (select 1 from site_content_blocks where coalesce(body, '') || data::text ~* 'credit card in (your own|the renter.s own|your) name|\{\{depLead\}\} before pickup|1 hour before pickup'));
 
 -- ---------------------------------------------------------------- 2. handover places
 set role anon;

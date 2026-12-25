@@ -24,7 +24,7 @@ export default async function ChauffeurRequest({ searchParams }: { searchParams:
     <div className="p-chauffeur-request">
       <JsonLd graph={[breadcrumbLd(trail, '/chauffeur/request')]} />
       <SitePageHead trail={trail} h1={CHAUFFEUR.requestH1} lead={CHAUFFEUR.requestLead} />
-      <section className="section"><div className="wrap grid"><div className="c-7 s-8">
+      <section className="section"><div className="wrap grid"><div className="c-7">
         <Suspense fallback={null}><ChauffeurForm vehicles={c.vehicles} initial={typeof sp.vehicle === 'string' ? sp.vehicle : null} today={torontoToday()} hstBps={c.hst_bps} /></Suspense>
       </div></div></section>
     </div>

@@ -6,7 +6,7 @@
 
 **Monthly report (7545).** On the 1st: links made and lost, listings live, the websites that sent visitors (from visitor_sessions, without search engines, AI engines, sign-in and payment pages) and Google Images.
 
-**Image search (7544).** The small WebP copies of the photos were under /api/, which robots.txt closes, so Google Images could read only the full JPEG (up to 560 KB) and a partner's photo had a hash for a name. Every stored photo now has one public address, `/photos/<width>/<photo>/<what it shows>.webp`, under 200 KB, the same in the page, the structured data and the car sitemap. The older /api/photo-fit addresses still answer. A nightly check on the live site (audits.yml, web/tests/lint/image-seo.mjs) fails on a picture without alt text, over 200 KB, not WebP, or without a real name. Google's image results are stored by day.
+**Image search (7544).** The small WebP copies of the photos were under /api/, which robots.txt closes, so Google Images could read only the full JPEG (up to 560 KB) and a partner's photo had a hash for a name. Every stored photo now has one public address, `/photos/<width>/<photo>/<what it shows>.webp`, under 200 KB, the same in the page, the structured data and the car sitemap. The older /api/photo-fit addresses still answer. A nightly check on the live site (audits.yml, web/tests/lint/image-seo.mjs) fails on a picture without alt text, over 200 KB, not WebP, or without a real name. Google's image results are stored by day. Dec 25: a photo with stored copies but no width on file also uses that address.
 
 ## Guides
 `admin/search-car-pages-landing-pages-and-guides`: "Search engines and business listings" now points to Marketing > Web presence, with a new part on the page.

@@ -27,7 +27,7 @@ export const getDepthFacts = cache(async (): Promise<DepthFacts> => {
     coverOptions: cover.map((o) => o.title).filter(Boolean), airports: f.airports.map((a) => a.name),
     fees: Object.values(f.fees).filter((x) => x.amount_cents !== null && x.amount_cents > 0).map((x) => ({ label: x.label, unit: x.unit, amountCents: x.amount_cents!, capCents: x.cap_cents })),
     addOns: ['winter_tire', 'baby_seat', 'additional_driver'].map((c) => fee(c)).filter((x) => !!x && x.amount_cents !== null && x.amount_cents > 0).map((x) => ({ label: x!.label, unit: x!.unit, amountCents: x!.amount_cents!, capCents: x!.cap_cents })),
-    payments: cards ? ['Interac e-Transfer', 'credit card'] : ['Interac e-Transfer'],
+    payments: cards ? ['credit card', 'debit card', 'Interac e-Transfer'] : ['Interac e-Transfer'],
     noticeHours: f.booking_min_notice_minutes ? Math.round(f.booking_min_notice_minutes / 60) || null : null,
     cancellation: f.cancellation ? { graceHours: f.cancellation.grace_hours, graceBps: f.cancellation.grace_bps, earlyHours: f.cancellation.early_hours, earlyBps: f.cancellation.early_bps,
       lateHours: f.cancellation.late_hours, midBps: f.cancellation.mid_bps } : null,

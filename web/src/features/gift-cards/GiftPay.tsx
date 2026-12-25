@@ -3,6 +3,7 @@ import { useState, useTransition } from 'react';
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
+import { orLost } from '@/lib/client-error/network';
 import { applyGiftCard, claimGiftCard, payWithGiftCards, removeGiftCard } from '@/server/actions/gift-cards';
 import { playMoment } from '@/features/motion/moment';
 import { PayForm } from '@/features/portal/PayForm';
@@ -28,19 +29,19 @@ export function GiftPay({ number, state, depositCents, coverageOption, debitOk }
     setS(r.data); setMsg(ok ? { kind: 'ok', text: ok } : null);
     start(() => router.refresh());
   };
-  const apply = async (id: string) => { setBusy(id); setMsg(null); after(await applyGiftCard(number, id), 'Applied. Your card pays only what is left.'); };
-  const remove = async (id: string) => { setBusy(id); setMsg(null); after(await removeGiftCard(number, id), 'Removed. The balance is back on your gift card.'); };
+  const apply = async (id: string) => { setBusy(id); setMsg(null); after(await orLost(applyGiftCard(number, id)), 'Applied. Your card pays only what is left.'); };
+  const remove = async (id: string) => { setBusy(id); setMsg(null); after(await orLost(removeGiftCard(number, id)), 'Removed. The balance is back on your gift card.'); };
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy('add'); setMsg(null);
-    const r = await claimGiftCard(code);
+    const r = await orLost(claimGiftCard(code));
     if (!r.ok) { setBusy(null); setMsg({ kind: 'error', text: r.message }); return; }
     setCode(''); setAdding(false);
-    after(await applyGiftCard(number, r.data.card.id), 'Added and applied.');
+    after(await orLost(applyGiftCard(number, r.data.card.id)), 'Added and applied.');
   };
   const payAll = async () => {
     setBusy('pay'); setMsg(null);
-    const r = await payWithGiftCards(number);
+    const r = await orLost(payWithGiftCards(number));
     if (r.ok && r.data.ok) { playMoment('confirmed'); router.push(`/account/bookings/${encodeURIComponent(number)}?paid=1`); return; }
     setBusy(null);
     setMsg({ kind: 'error', text: r.ok ? r.data.message ?? 'Not confirmed. Please try again or call us.' : r.message });

@@ -13,7 +13,7 @@ import { stageMilestones, type Stage } from './stage-hints';
  *  children: a to-do done in place (the agreement's details form on the booking page). */
 export function StepTracker({ number, stages, todos = [], testId = 'step-tracker', children }: { number: string; stages: Stage[]; todos?: Todo[]; testId?: string; children?: ReactNode }) {
   return (
-    <Milestones steps={stageMilestones(stages)} storageKey={`booking-${number}`} testId={testId} label={`Steps for booking ${number}`} finish="Trip complete"
+    <Milestones steps={stageMilestones(stages)} storageKey={`booking-${number}`} testId={testId} label={`Steps for booking ${number}`} finish="Trip complete" titled
       finishNote="Thanks for driving with CarmaCars.">
       {(todos.length > 0 || children) && <>
         <p className="pu-eyebrow" id={`${testId}-todo-h`}>To do</p>

@@ -35,7 +35,7 @@ export function SoftwareLeadForm() {
           </select></div>
         {input('website', 'Your website', true, 'url', 'url')}
       </div>
-      <Field float id="sw-msg" label="What you want the software to do" optional error={e.message}>
+      <Field float id="sw-msg" label="What you want it to do" optional error={e.message}>
         <textarea className="textarea" placeholder=" " id="sw-msg" name="message" aria-invalid={!!e.message || undefined} aria-describedby={describedBy('sw-msg', e.message)} onInput={() => clear('message')} />
       </Field>
       <Turnstile action="software_request" />

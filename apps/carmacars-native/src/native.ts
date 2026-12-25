@@ -17,6 +17,8 @@ import { cancelled, createRequest, getRequest, none } from './logic/passkey.ts';
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiUrl?: string; siteHosts?: string[] };
 export const API_URL = (extra.apiUrl ?? 'https://carmacars.ca').replace(/\/$/, '');
 export const SITE_HOSTS = extra.siteHosts ?? ['carmacars.ca', 'www.carmacars.ca'];
+/** false on a Simulator or an emulator: our own test and picture runs, which never raise an alert on the live site (Dec 24). */
+export const REAL_PHONE = Device.isDevice;
 export const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 export const PLATFORM: 'ios' | 'android' = Platform.OS === 'ios' ? 'ios' : 'android';
 export const deviceLabel = () => `CarmaCars app on ${Device.modelName ?? (PLATFORM === 'ios' ? 'iPhone' : 'Android')}`.slice(0, 60);

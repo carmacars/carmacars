@@ -105,7 +105,7 @@ export function VizTimeline({ items }: { items: DepthWhen[] }) {
 /** Label and value pairs as spec tiles (a two-column table of a section). */
 export function VizSpecs({ rows }: { rows: string[][] }) {
   if (!rows.length) return null;
-  return <dl className="vz-specs" data-testid="viz-specs">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
+  return <dl className="vz-specs" data-testid="viz-specs">{rows.map(([k, v]) => <div key={`${k}|${v}`}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
 /** Links as chips. */
