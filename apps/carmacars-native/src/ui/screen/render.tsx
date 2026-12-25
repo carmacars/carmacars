@@ -130,7 +130,7 @@ export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; tex
       const say = () => { if (words.some((n) => n.t !== 'text' || n.v.trim())) parts.push(para(words, `w${parts.length}`)); words = []; };
       for (const n of r) { if (pill(n)) { say(); parts.push(<Pill key={`p${parts.length}`} n={n as Extract<SNode, { t: 'el' }>} />); } else words.push(n); }
       say();
-      return <View key={key} style={[s.pillRow, (text ?? scope.text)?.textAlign === 'right' && { justifyContent: 'flex-end' }, scope.row ? s.shrink : null]}>{parts}</View>;
+      return <View key={key} style={[s.pillRow, (text ?? scope.text)?.textAlign === 'right' && { justifyContent: 'flex-end' }, scope.row && !(parts.length === 1 && textOf(r).trim().length <= 12) ? s.shrink : null]}>{parts}</View>;
     }
     const links = e.filter(isLink);
     if (links.length > 1 && e.every((n) => isLink(n) || (n.t === 'text' && !/[\p{L}\p{N}]/u.test(n.v)))) {
