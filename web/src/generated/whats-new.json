@@ -1455,6 +1455,7 @@
      "The list of site errors opens fast for any number of days.",
      "Missed call tasks stay open until a person calls or texts back; unanswered ones of the last two days are back on the list",
      "If Airwallex refuses bank debit for owners, you get one To do with its reason and the option hides itself. Finish the To do once Airwallex turns bank debit on.",
+     "Neighbourhood pages that people already found on Google stay in Google and Bing, even when the neighbourhood is small.",
      "The Quo warning now shows when the site first noticed texts had stopped, not the time of the last retry.",
      "Agent desk: a car owner's message always goes to the Customer service agent, whatever words it uses.",
      "The Field dispatch agent works for field staff: it gives field jobs to a person on shift and closes the ones that are done. It never records a pickup or a return.",
@@ -1466,6 +1467,7 @@
     "staff": [
      "Missed call tasks stay open until you call or text back; unanswered ones of the last two days are back on your list",
      "A debit deposit has no processing fee. The guides and the lessons say so.",
+     "Changing a fee after a paid extension no longer charges the extra days twice.",
      "Changing one fee on a booking no longer changes the Protection Plan's price.",
      "After an update, your page stays put and a bar offers Refresh when you are ready.",
      "Owner leads can now come from a partner site. The lead's message names the site and the car.",
