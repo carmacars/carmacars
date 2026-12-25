@@ -19426,12 +19426,12 @@
     "id": "REQ-1332",
     "title": "Borrowed authority posts for renter search questions (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 24 2026, found by the REQ-1223 sweep",
     "owner_quote": "no direct quote; recorded from the queue doc section 246. Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "20 renter search questions each get an honest article, deck and answer on large sites.",
     "done_when": "the 20 pieces are written and posted, or ready to post with the account named.",
-    "proof": "supabase/migrations/7546_req1332_renter_posts.sql (20 searches, each with a LinkedIn article, a Gamma deck and a Reddit answer that says it is from CarmaCars); Marketing > Web presence > Posts (text to copy, the account needed, Google position, ChatGPT and Google AI answers). Nothing is posted: that waits for the owner's go-ahead and accounts.",
+    "proof": "supabase/migrations/7546_req1332_renter_posts.sql (20 searches, each with a LinkedIn article, a Gamma deck and a Reddit answer that says it is from CarmaCars); Marketing > Web presence > Posts (text to copy, the account needed, Google position, ChatGPT and Google AI answers). Nothing is posted: that waits for the owner's go-ahead and accounts. Live Dec 25 2026 (4z87, 00:46Z): req-live-audit run 51697297814 passed.",
     "test": "supabase/tests/99_req785_crawler_errors.sql (section 14)",
     "live_checks": [
       "sql select count(*) = 60 from web_presence_targets where kind = 'post'"
@@ -19446,7 +19446,7 @@
     "owner_quote": "\"implement later\" (queue doc section 244). Dec 24 2026 20:14 UTC (Abbas): \"do all of the ideas that I've previously noted, implement them all right now.\"",
     "rule": "public images have keyword file names, are WebP under 200 KB and have alt text.",
     "done_when": "a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.",
-    "proof": "web/src/lib/photo-fit.ts, web/src/server/photo-copy.ts and web/src/app/photos/[w]/[...p]/route.ts (every stored photo as WebP under 200 KB at an address named by its alt text; the copies used to sit under /api/, which robots.txt closes); the same address in the page, the structured data and the sitemap; web/src/lib/cutout-sizes.ts; web/src/features/seo/image-audit.ts with web/tests/lint/image-seo.mjs every night (audits.yml); supabase/migrations/7544_req1333_image_search.sql with gsc.yml (Google's image results by day). Before, Dec 24 2026 on the live site: 0 of 190 pictures without an alt attribute, 52 over 200 KB.",
+    "proof": "web/src/lib/photo-fit.ts, web/src/server/photo-copy.ts and web/src/app/photos/[w]/[...p]/route.ts (every stored photo as WebP under 200 KB at an address named by its alt text; the copies used to sit under /api/, which robots.txt closes); the same address in the page, the structured data and the sitemap; web/src/lib/cutout-sizes.ts; web/src/features/seo/image-audit.ts with web/tests/lint/image-seo.mjs every night (audits.yml); supabase/migrations/7544_req1333_image_search.sql with gsc.yml (Google's image results by day). Before, Dec 24 2026 on the live site: 0 of 190 pictures without an alt attribute, 52 over 200 KB. Live Dec 25 2026 (4z87): image-seo.mjs on carmacars.ca went from 221 problems to 4, all photos with stored copies but no width on file; pageSrcSet (web/src/lib/photo-fit.ts) fixes those in the next release.",
     "test": "web/src/lib/car-fit.test.ts; web/src/features/listing/cutout-edit.test.ts; web/tests/lint/image-seo.mjs",
     "live_checks": [
       "sql select exists (select 1 from app.gsc_image_daily)"
