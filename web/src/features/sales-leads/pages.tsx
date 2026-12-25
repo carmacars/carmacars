@@ -84,5 +84,5 @@ export async function SalesLeadPage({ ctx, id, base, chatBase }: { ctx: PageCtx;
   if (!d) notFound();
   // 3230: a lead that was merged opens the lead it was merged into (an alert's link, a bookmark)
   if (d.moved && d.merged_into) redirect(`${base}/${d.merged_into}`);
-  return <><IntentCard intent={intent} /><LeadPage d={d} base={base} chatHref={d.chat_id ? `${chatBase}?view=chat&id=${d.chat_id}` : null} context={context} renterLink={canOpenRenter(ctx)} /></>;
+  return <LeadPage intent={<IntentCard intent={intent} />} d={d} base={base} chatHref={d.chat_id ? `${chatBase}?view=chat&id=${d.chat_id}` : null} context={context} renterLink={canOpenRenter(ctx)} />;
 }

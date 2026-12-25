@@ -77,7 +77,12 @@ function BlockView({ b, next }: { b: Block; next?: Block }) {
           <Inline md={b.text} />
         </View>);
     }
-    case 'table': return (
+    // three or more columns are a card per row: side by side they break words on a phone
+    case 'table': return Math.max(b.head.length, ...b.rows.map((r) => r.length)) > 2 ? (
+      <View style={{ marginBottom: space.md, gap: space.sm }}>{b.rows.map((r, i) => (
+        <View key={i} style={{ borderWidth: 1, borderColor: color.line, borderRadius: radius.md, padding: space.md, gap: space.xs }}>
+          {r.map((c, j) => (j === 0 || !b.head[j] ? <Inline key={j} md={c} style={j === 0 ? { fontFamily: font.semi } : undefined} /> : <View key={j}><Text style={type.small}>{b.head[j]}</Text><Inline md={c} /></View>))}
+        </View>))}</View>) : (
       <View style={{ marginBottom: space.md, borderWidth: 1, borderColor: color.line }}>
         {b.head.some((h) => h) ? <View style={{ flexDirection: 'row', backgroundColor: color.field }}>{b.head.map((h, i) => <View key={i} style={{ flex: 1, padding: space.xs }}><Inline md={h} style={{ fontFamily: font.semi }} /></View>)}</View> : null}
         {b.rows.map((r, i) => <View key={i} style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: color.line }}>{r.map((c, j) => <View key={j} style={{ flex: 1, padding: space.xs }}><Inline md={c} /></View>)}</View>)}

@@ -81,7 +81,7 @@ export default async function Candidate({ params, searchParams }: { params: Prom
     if (i >= 0) { prev = calls[i - 1] ?? null; next = calls[i + 1] ?? null; }
   }
   return (<>
-    <PageHead title={a.full_name} kicker={<><Link prefetch={false} className="link" href={base}>Hiring</Link> · {x.role.title}</>}
+    <PageHead record title={a.full_name} kicker={<><Link prefetch={false} className="link" href={base}>Hiring</Link> · {x.role.title}</>}
       purpose={<span data-testid="cand-status"><Badge s={['hired', 'interviewed', 'booked'].includes(a.status) ? 'published' : 'draft'}>{STATUS_WORDS[a.status] ?? a.status}</Badge>
         {a.status === 'referred' && a.referred_role ? ` to ${a.referred_role}` : ''}{a.rank ? ` · Rank ${a.rank} in ${x.role.short_title}` : ''}</span>}>
       <span className="adm-actions">

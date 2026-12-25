@@ -67,7 +67,7 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [] }
   const sentInvoice = i && ['sent', 'part_paid'].includes(i.status);
   const money = x.may_invoices !== false;
   return (<>
-    <PageHead title={`${x.claim.insurer}: claim ${x.claim.claim_number ?? 'not given'}`}
+    <PageHead record title={`${x.claim.insurer}: claim ${x.claim.claim_number ?? 'not given'}`}
       kicker={<Link prefetch={false} className="link" href={`${base}/insurance-replacements`}>Insurance replacements</Link>}
       purpose={<span>{x.renter.name}, {x.car.name}. <span data-testid="ins-detail-stage"><Badge s={x.stage}>{stageLabel(x.stage)}</Badge></span></span>}>
       <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/bookings/${encodeURIComponent(n)}`}>Booking {n}</Link>

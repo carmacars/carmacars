@@ -60,7 +60,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
   const qs = new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) }).toString();
   const status = (r: Rate) => r.current ? 'Current' : r.replaced ? 'Replaced the same day' : r.effective_from > x.today ? 'Upcoming' : 'Ended';
   return (<>
-    <PageHead title={x.insurer.name} kicker={<Link prefetch={false} className="link" href="/admin/insurers">Insurer rates</Link>}
+    <PageHead record title={x.insurer.name} kicker={<Link prefetch={false} className="link" href="/admin/insurers">Insurer rates</Link>}
       purpose={`${x.insurer.is_active ? 'Active' : 'Inactive'} insurer. Invoices go to each booking's adjuster${x.insurer.billing_email ? `, else ${x.insurer.billing_email}` : ''}.`}>
       <a className="btn btn--ghost btn--sm" href={`${base}/export${qs ? `?${qs}` : ''}`} data-testid="ir-csv" download>Download CSV</a>
       <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/settings/insurers">Contacts</Link>

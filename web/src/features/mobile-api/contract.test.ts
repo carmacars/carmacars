@@ -4,6 +4,7 @@ import { ROUTES, ROUTE_IDS, bearerOf, compareVersions, matchRoute, routePath, ty
 import { oldSkin } from './screen.ts';
 import { screenStyle } from './screen-style.ts';
 import { parse } from './shape.ts';
+import { doorOf } from './portal-door.ts';
 import { answerOf, answerOfError } from './respond.ts';
 
 const def = (id: (typeof ROUTE_IDS)[number]) => ROUTES[id] as RouteDef<unknown>;
@@ -252,4 +253,12 @@ test('REQ-1322: a page style reaches the app only as the plain values it draws',
   assert.equal(screenStyle({ ['--p']: '0.4', flex: '1 1 100%' }), '--p:0.4;flexGrow:1;flexShrink:1;flexBasis:100%');
   // no picture, no script, no value of another shape
   assert.equal(screenStyle({ background: 'url(https://x.invalid/a.png)', width: 'calc(100% - 1px)', position: 'fixed', color: 'red', ['--x']: 'url(a);b:c' }), undefined);
+});
+
+test('REQ-1323: staff on a shared screen use the assistant door, and nobody else is moved off the Admin check', () => {
+  for (const kind of ['admin', 'preview']) {
+    assert.equal(doorOf(kind, { admin: false, va: 'sales' }), 'va');
+    for (const r of [{ admin: true, va: 'sales' }, { admin: true, va: null }, { admin: false, va: null }, null]) assert.equal(doorOf(kind, r), 'admin');
+  }
+  for (const kind of ['save', 'ops', 'fn']) assert.equal(doorOf(kind, { admin: false, va: 'sales' }), 'admin');
 });

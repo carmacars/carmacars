@@ -244,9 +244,9 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
     <View testID="booking-money" accessibilityLabel="Money">
       {/* bm-strip */}
       <View style={s.strip} testID="bm-strip">
-        <View style={[s.stripCell, { flexBasis: Math.round(100 * fontScale) }]}><Text style={s.stripK}>Rental due</Text><Text style={s.stripV} testID="bm-strip-rental">{fmt(due)}</Text>{later > 0 ? <Text style={type.small}>+ {fmt(later)} later charges</Text> : null}</View>
+        <View style={[s.stripCell, { flexBasis: Math.round(100 * fontScale) }]}><Text style={s.stripK}>Rental due</Text><Text style={[s.stripV, fmt(due).length > 8 && { fontSize: 15, lineHeight: 22 }]} testID="bm-strip-rental">{fmt(due)}</Text>{later > 0 ? <Text style={type.small}>+ {fmt(later)} later charges</Text> : null}</View>
         <View style={[s.stripCell, { flexBasis: Math.round(100 * fontScale) }]}><Text style={s.stripK}>Deposit</Text><Text style={s.stripV} testID="bm-strip-deposit">{word}</Text>{word !== 'No deposit' ? <Text style={type.small}>{fmt(depAmount)}</Text> : null}</View>
-        <View style={[s.stripCell, { flexBasis: Math.round(100 * fontScale) }]}><Text style={s.stripK}>Total paid</Text><Text style={s.stripV} testID="bm-strip-paid">{fmt(paid.total_cents)}</Text></View>
+        <View style={[s.stripCell, { flexBasis: Math.round(100 * fontScale) }]}><Text style={s.stripK}>Total paid</Text><Text style={[s.stripV, fmt(paid.total_cents).length > 8 && { fontSize: 15, lineHeight: 22 }]} testID="bm-strip-paid">{fmt(paid.total_cents)}</Text></View>
       </View>
       {m.can_confirm && may.confirm ? <Notice tone="warn">
         <Text style={[type.body, { color: color.warn, marginBottom: space.sm }]}>Approved by the renter, paid by {(METHOD[m.rental_pay_method] ?? '').toLowerCase()}. Record the payment, then confirm.</Text>
@@ -333,7 +333,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
       </Panel>
 
       {/* ================================================================ Security deposit */}
-      <Panel title="Security deposit" aside={<Tone label={word} tone={WORD_TONE[word] ?? 'light'} testID="bm-deposit-word" />} testID="bm-deposit-panel">
+      <Panel id="bm-deposit-h" title="Security deposit" aside={<Tone label={word} tone={WORD_TONE[word] ?? 'light'} testID="bm-deposit-word" />} testID="bm-deposit-panel">
         <Kv k="Amount" v={fmt(depAmount)} testID="bm-deposit" />
         <Kv k="Method" v={depMethod} />
         {stateLine ? <Kv k="By the way it is paid" v={stateLine} testID="bm-deposit-state" /> : null}
@@ -424,7 +424,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
 
 const s = StyleSheet.create({
   strip: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: space.md },
-  stripCell: { ...RAISED, flexGrow: 1, flexBasis: 100, padding: 12 },
+  stripCell: { ...RAISED, flexGrow: 1, flexShrink: 1, flexBasis: 100, paddingVertical: 12, paddingHorizontal: 10 },
   stripK: { ...type.small, color: color.muted },
   stripV: { fontFamily: font.displayHeavy, fontSize: 18, color: color.ink, fontVariant: ['tabular-nums'] },
   acts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },

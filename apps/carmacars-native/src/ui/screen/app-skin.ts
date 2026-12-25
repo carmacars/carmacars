@@ -32,7 +32,8 @@ export const appSkin = (w: number): CssRule[] => [
   // the title bar already names the page: the page's own title and its purpose line go
   [['.adm-today__title'], none, {}], [['.adm-today__lead'], none, {}],
   [['.bk-head__title'], none, {}], [['.bk-head__lead'], none, {}],
-  [['.adm-head', 'h1'], none, {}], [['.adm-head__purpose'], none, {}],
+  // (a record's name stays: the bar says "Renter", "Lead" or "Vehicle", and the page is about one of them)
+  [['.adm-head', 'h1'], none, {}], [['.adm-head--record', 'h1'], { display: 'flex', marginBottom: 4 }, { fontSize: 24 }], [['.adm-head__purpose'], none, {}],
   // the Visitors tabs keep each name on one line ("Live now" broke in two), and a board of figures stands off what follows it
   [['.vs-tab'], { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', paddingLeft: 8, paddingRight: 8 }, { $nowrap: true }],
   // a booking's facts two a row: in three the car's name stood one word per line
@@ -89,7 +90,12 @@ export const appSkin = (w: number): CssRule[] => [
   // a guide's pins and frames sit on the picture; its step strip reads down, the number over the step
   [['.gd-pin'], { position: 'absolute', borderRadius: 999 }, {}], [['.gd-hl'], { position: 'absolute' }, {}],
   [['.gd-flow', 'li'], { $cols: 1, $tracks: null, rowGap: 2 }, {}], [['.gd-flow', 'em'], {}, { fontStyle: 'normal', color: GREY }],
+  [['.app-title', '.small'], {}, { fontFamily: 'inter-400' }], [['.app-title', 'small'], {}, { fontFamily: 'inter-400' }],
   [['.adm-pill'], { alignSelf: 'flex-start' }, {}], [['.app-value', '.adm-pill'], { alignSelf: 'flex-end' }, {}],
+  // a past booking to add photos to: its number, car and times at the left, its photo count at the right (they stood in the middle)
+  [['.op-row'], { $grid: false, $cols: 0, $tracks: null, $flex: true, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 6, borderWidth: 0, borderColor: 'transparent', borderRadius: 16 }, {}],
+  [['.op-row', '.op-plate.is-none'], none, {}], [['.op-row__main'], { flexGrow: 1, flexShrink: 1, flexBasis: 200 }, {}],
+  [['.op-row__count'], { alignItems: 'flex-end' }, { fontSize: 17 }],
   [['.bk-row__no'], {}, { textDecorationLine: 'none' }],
   [['.ow-meta'], { alignItems: 'center', marginBottom: 8 }, {}],
   [['.va-find'], { alignItems: 'stretch' }, {}],

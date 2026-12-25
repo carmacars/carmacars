@@ -137,7 +137,7 @@ export const GuideMe: ClientComp<{ portal: GuidePortal; admin?: boolean; functio
       {onPageToo && view && step ? <Coach view={view} step={step} base={view.run.base} path={ctx.path} onAct={act} onExit={() => finish('exited')} onOpen={ctx.open} portal={portal} /> : null}
       {onPageToo && offer ? (
         <Appear><View style={s.card} testID="guide-me-offer" accessibilityLabel="Guide me">
-          <Text style={[type.body, { fontFamily: font.semi, color: color.white }]}>Guide me through {offer.title.charAt(0).toLowerCase() + offer.title.slice(1)}?</Text>
+          <Text style={[type.body, { fontFamily: font.semi, color: color.white }]}>Guide me: {offer.title.charAt(0).toLowerCase() + offer.title.slice(1)}?</Text>
           <View style={s.acts}>
             <Button label="Start" onPress={() => start(offer.id)} testID="guide-me-offer-start" style={s.btn} />
             <DarkButton label="Not now" onPress={() => { store.offered.add(offer.id); changed(); }} testID="guide-me-offer-no" />

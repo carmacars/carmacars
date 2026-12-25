@@ -159,7 +159,7 @@ export function DateTime({ label, value, onChange, error, testID }: { label: str
   return (
     <View>
       <WhenField label={label} mode="date" value={d ?? ''} error={error} onChange={(x) => onChange(`${x}T${t || '10:00'}`)} testID={testID} />
-      <WhenField label={`${label}: time`} mode="time" value={t ?? ''} onChange={(x) => onChange(`${d || ''}T${x}`)} testID={testID ? `${testID}-time` : undefined} />
+      <WhenField label={`${label.replace(/ \*$/, '')}: time${label.endsWith('*') ? ' *' : ''}`} mode="time" value={t ?? ''} onChange={(x) => onChange(`${d || ''}T${x}`)} testID={testID ? `${testID}-time` : undefined} />
     </View>
   );
 }

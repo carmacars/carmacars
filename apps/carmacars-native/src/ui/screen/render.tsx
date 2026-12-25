@@ -1,6 +1,6 @@
 import { useReducedMotion } from '@/ui/motion';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
 import { btn, color, font, radius, space, TOUCH, type } from '@/theme';
@@ -124,12 +124,13 @@ export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; tex
     const e = r0.filter((n) => n.t !== 'text' || n.v.trim());
     // the blanks the page leaves around a line are not drawn (a link's own line began with one)
     const r = r0.slice(r0.indexOf(e[0]!), r0.lastIndexOf(e[e.length - 1]!) + 1);
+    if (!inText && r[0]?.t === 'text' && /^\s/.test(r[0].v)) r[0] = { ...r[0], v: r[0].v.trimStart() };
     if (!inText && (pill(e[0]!) || pill(e[e.length - 1]!))) {
       const parts: ReactNode[] = []; let words: SNode[] = [];
       const say = () => { if (words.some((n) => n.t !== 'text' || n.v.trim())) parts.push(para(words, `w${parts.length}`)); words = []; };
       for (const n of r) { if (pill(n)) { say(); parts.push(<Pill key={`p${parts.length}`} n={n as Extract<SNode, { t: 'el' }>} />); } else words.push(n); }
       say();
-      return <View key={key} style={[s.pillRow, scope.row ? s.shrink : null]}>{parts}</View>;
+      return <View key={key} style={[s.pillRow, (text ?? scope.text)?.textAlign === 'right' && { justifyContent: 'flex-end' }, scope.row && !(parts.length === 1 && textOf(r).trim().length <= 12) ? s.shrink : null]}>{parts}</View>;
     }
     const links = e.filter(isLink);
     if (links.length > 1 && e.every((n) => isLink(n) || (n.t === 'text' && !/[\p{L}\p{N}]/u.test(n.v)))) {
@@ -146,7 +147,7 @@ export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; tex
     const said = textOf(r);
     // a short word beside other parts of a row keeps its width ("Paid" broke into "Pai" and "d"); a figure of a tile
     // stays on one line, a little smaller when it has to be
-    const word = said.length <= 12 && !/\s/.test(said);
+    const word = stays(said);
     const figure = said.length <= 16 && isFigure(e, scope.chain);
     const txt = <Text key={a ? undefined : key} style={[lone(r), a ? s.plain : null, scope.row && !word ? s.shrink : null]} {...(figure ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 } : {})}><Inlines nodes={r} /></Text>;
     return a ? <Pressable key={key} accessibilityRole="link" onPress={() => ctx.open(hrefOf(a)!)} hitSlop={scope.tight ? 12 : undefined} style={[scope.tight ? s.tightLink : s.loneLink, scope.row ? s.shrink : null]}>{txt}</Pressable> : txt;
@@ -290,10 +291,12 @@ function Block({ n }: { n: SNode }) {
     if (gap && typeof v.marginTop === 'number' && v.marginTop > 0) v.marginTop = Math.max(0, v.marginTop - gap);
     // a card's title stands closer to what it names than two parts of the card do
     if (gap && cls.includes('pt-card__head')) v.marginBottom = -4;
+    // a pill in the middle of words is as wide as its words, as on the site (it filled the card: "Request to book", "Lead")
+    if (el && INLINE.has(el.tag) && !parent.container && Number(v.borderRadius) >= 50 && v.alignSelf === undefined && v.width === undefined) v.alignSelf = 'flex-start';
     // a share of a row counts only in a row (in a column it would be a height)
     if (m0.own?.flexBasis !== undefined && !parent.row) { delete v.flexBasis; delete v.flexGrow; delete v.flexShrink; }
     return { ...m0, v, t: r ? { ...m0.t, ...r.t } : m0.t };
-  }, [m0, vars, parent.gap, parent.row]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [m0, vars, parent.gap, parent.row, parent.container]); // eslint-disable-line react-hooks/exhaustive-deps
   const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...passText(parent.text, m.t), ...(el.tag === 'a' ? s.plain : {}) }, tight: parent.tight || cls.some((c) => TIGHT.includes(c)), parentText: parent.text, row: m.v.flexDirection === 'row', mid: m.v.flexDirection === 'row' && m.v.alignItems === 'center', fixedH: typeof m.v.height === 'number', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol), cell: !!(parent.cell && m.h.grid && (m.h.cols ?? 1) <= 1 && !m.h.tracks && el.kids.filter((k) => k.t !== 'text' || k.v.trim()).length === 1), gap: m0?.gap, inSpaced: !!parent.gap } : parent.gap ? { ...parent, gap: undefined, inSpaced: true } : parent), [parent, el, m, m0, vars]);
   const counted = useMemo(() => (el && el.a?.['data-count'] !== undefined ? { node: null as SNode | null } : null), [el]);
   const ctx = useScreen();
@@ -365,13 +368,13 @@ function BlockInner({ n, m, inRow, mid, even, cell }: { mid?: boolean; n: SNode;
   // a flex item shrinks to its row as CSS's flex-shrink: 1 does, class or no class (Dec 12: the Bookings head's
   // unclassed <div> took its lead's full width and ran the words off the screen)
   // (an empty part of a set width, a swatch or a dot, keeps it)
-  const fit = [inRow && !(n.kids.length === 0 && typeof m?.v.width === 'number') ? s.shrink : null, even ? s.even : null, cell ? s.gridCell : null];
+  const fit = [inRow && !(n.kids.length === 0 && typeof m?.v.width === 'number') && !stays(textOf(n.kids).trim(), true) ? s.shrink : null, even ? s.even : null, cell ? s.gridCell : null];
   const css = m && m.any ? [m.v, ...fit] : m?.own ? [...boxStyle(c), scope.inSpaced ? s.noGap : null, m.v, ...fit] : null;
   const tick = tag === 'label' ? n.kids.find((k) => k.t === 'el' && k.tag === 'input' && (k.a?.type === 'checkbox' || k.a?.type === 'radio')) : undefined;
   if (tick) return <Tick input={tick} label={textOf(n.kids).trim()} />;
   if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} mid={mid} even={even} />;
   if (c.includes('adm-b')) return <Badge label={textOf(n.kids)} tone={c.includes('adm-b--red') ? 'red' : c.includes('adm-b--light') || c.includes('adm-b--grey') || c.includes('adm-b--wait') ? 'muted' : 'dark'} mid={mid} />;
-  if (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('lf__chips') || c.includes('pt-tabs') || c.includes('ui-tabs')) return <Chips n={n} />;
+  if (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('lf__chips') || c.includes('pt-tabs') || c.includes('ui-tabs') || c.includes('vs-tabs--top')) return <Chips n={n} />;
   if (tag === 'table') return <TableCards n={n} />;
   if (c.includes('pu-ring')) return <Ring n={n} />;
   // a list or term list the site lays out itself (a grid, a row, no bullets) is drawn as those boxes, as on the site
@@ -696,6 +699,7 @@ const SORTED_BODY = 'features/admin/SortTable.tsx#SortedBody';
 function TableCards({ n }: { n: SNode }) {
   const ctx = useScreen();
   const tail = useTail();
+  const { width } = useWindow();
   const rows: SNode[][] = []; let head: string[] = [];
   const cells = (tr: SNode) => (tr.t === 'el' ? tr.kids.filter((k) => k.t === 'el' && (k.tag === 'td' || k.tag === 'th')) : []);
   const walkRows = (k: SNode, inHead: boolean) => {
@@ -718,19 +722,39 @@ function TableCards({ n }: { n: SNode }) {
   const labelled = rows.some((cs) => cs.some((c) => c.t === 'el' && c.a?.['data-label'] !== undefined)) && Math.max(head.length, ...rows.map((r) => r.length)) >= 3;
   // a column headed by a letter or two (A, B, #) holds a mark, not words
   const narrow = (j: number) => (/^\S{1,2}$/.test(head[j] ?? '') && rows.every((r) => textOf(r[j]?.t === 'el' ? r[j].kids : []).length <= 3) ? { width: 48 } : null);
-  if (!classes(n).includes('adm-table--cards') && !labelled) return (
-    <ScrollView horizontal style={[s.sheet, { marginBottom: tail }]} contentContainerStyle={{ flexDirection: 'column' }}>
-      {head.length ? <View style={[s.tRow, { borderBottomWidth: 1.5, borderBottomColor: color.ink }]}>{head.map((h, j) => <View key={j} style={[s.tCell, narrow(j)]}><Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{h}</Text></View>)}</View> : null}
-      {rows.map((cs, i) => (
-        <View key={i} style={s.tRow}>
-          {cs.map((cell, j) => <View key={j} style={[s.tCell, narrow(j)]}><Nodes nodes={cell.t === 'el' ? cell.kids : []} /></View>)}
-        </View>
-      ))}
-    </ScrollView>
+  // a plain table wider than the screen is cards too: read sideways, a value loses its row (a table of marks, A and B, or of months keeps its columns)
+  const cols = Math.max(head.length, ...rows.map((r) => r.length));
+  const series = head.slice(1).filter((h) => /\b(19|20)\d\d\b|^\d|^(year|month|week) /i.test(h)).length > 1;
+  const tooWide = cols >= 3 && cols <= 10 && !series && head.length > 0 && cols * 150 > width && !rows.some((r) => r.some((_, j) => j > 0 && narrow(j)));
+  if (!classes(n).includes('adm-table--cards') && !labelled && !tooWide) return (
+    <ColumnTable head={head} rows={rows} narrow={narrow} fixed={cols * 150 > width} style={{ marginBottom: tail }} />
   );
   return (
     <View style={{ marginBottom: tail - space.sm }}>
       {rows.map((cs, i) => <RowCard key={i} cs={cs} head={head} />)}
+    </View>
+  );
+}
+/** Words that keep their width beside other parts of a row: one short word, a status ("To do"), a count ("9 of 11"). */
+const stays = (t: string, box = false) => (t.length <= 12 && !/\s/.test(t) && (!box || t.length > 0)) || /^(\S+ \S+)$/.test(t) && t.length <= 7 || /^\d+ of \d+$/.test(t);
+/** A table that keeps its columns: wider than the screen, its first column stays in place while the others scroll. */
+function ColumnTable({ head, rows, narrow, fixed, style }: { head: string[]; rows: SNode[][]; narrow: (j: number) => { width: number } | null; fixed: boolean; style: ViewStyle }) {
+  // a line is as tall as its taller half
+  const [tall, setTall] = useState<Record<number, number>>({});
+  const fit = (i: number) => (e: LayoutChangeEvent) => { const h = Math.ceil(e.nativeEvent.layout.height); setTall((t) => (h > (t[i] ?? 0) ? { ...t, [i]: h } : t)); };
+  const cut = fixed && rows.every((r) => r.length > 1) ? 1 : 0;
+  const part = (from: number, to: number) => (<>
+    {head.length ? <View onLayout={cut ? fit(-1) : undefined} style={[s.tRow, { borderBottomWidth: 1.5, borderBottomColor: color.ink, minHeight: tall[-1] }]}>{head.slice(from, to).map((h, j) => <View key={j} style={[s.tCell, narrow(from + j)]}><Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{h}</Text></View>)}</View> : null}
+    {rows.map((cs, i) => (
+      <View key={i} onLayout={cut ? fit(i) : undefined} style={[s.tRow, { minHeight: tall[i] }]}>
+        {cs.slice(from, to).map((cell, j) => <View key={j} style={[s.tCell, narrow(from + j)]}><Nodes nodes={cell.t === 'el' ? cell.kids : []} /></View>)}
+      </View>
+    ))}
+  </>);
+  return (
+    <View style={[s.sheet, { flexDirection: 'row' }, style]}>
+      {cut ? <View style={{ borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: color.line }}>{part(0, 1)}</View> : null}
+      <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ flexDirection: 'column' }}>{part(cut, Infinity)}</ScrollView>
     </View>
   );
 }
@@ -745,7 +769,18 @@ const firstHref = (nodes: SNode[]): string | null => {
   }
   return null;
 };
-const linkWords = (ns: SNode[]): string => { for (const k of ns) { const h = asHost(k); if (h.t === 'el' && h.tag === 'a') return textOf(h.kids); if (h.t !== 'text') { const t = linkWords(h.kids ?? []); if (t) return t; } } return ''; };
+/** Words of a link: its parts apart (a car's name and its plate stood as one word). */
+const partsOf = (ns: SNode[]): string => {
+  let said = '', last: SNode[] | null = null;
+  const walk = (list: SNode[]) => list.forEach((k) => {
+    if (k.t !== 'text') { walk(k.kids ?? []); return; }
+    if (last && last !== list && said.trim() && !/\s$/.test(said) && /^[^\s,.:;·)]/.test(k.v)) said += ' · ';
+    said += k.v; if (k.v) last = list;
+  });
+  walk(ns);
+  return said.replace(/\s+/g, ' ').trim();
+};
+const linkWords = (ns: SNode[]): string => { for (const k of ns) { const h = asHost(k); if (h.t === 'el' && h.tag === 'a') return partsOf(h.kids); if (h.t !== 'text') { const t = linkWords(h.kids ?? []); if (t) return t; } } return ''; };
 /** The nodes with the first link's words left out, a space between the parts. */
 const noLink = (n: SNode): SNode => { const h = asHost(n); return h.t === 'text' ? h : h.t === 'el' && h.tag === 'a' ? { t: 'text', v: ' ' } : h.t === 'el' ? { ...h, kids: [...h.kids.map(noLink), { t: 'text', v: ' ' }] } : h; };
 /** REQ-1253 (Abbas, Dec 16: "the admin car tab and bookings tab look like shit"): a row of a table is an iOS list card: its
@@ -759,14 +794,15 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
   const scope = useScope();
   const inCard = useMemo(() => ({ ...scope, tight: true }), [scope]);
   // a value at the right of its line (app-skin: a pill there stands right too)
+  // (the small line under the name reads as a line of text, not as part of the bold name)
+  const inTitle = useMemo(() => ({ ...inCard, chain: [...scope.chain, { tag: 'td', cls: ['app-title'] }] }), [inCard, scope]);
   const inValue = useMemo(() => ({ ...inCard, chain: [...scope.chain, { tag: 'td', cls: ['app-value'] }] }), [inCard, scope]);
   // what is drawn of a cell: not the parts the app leaves out
   const seen = (ns: SNode[]): SNode[] => ns.filter((k) => k.t === 'text' || !(hidden(k) || (k.t === 'el' && look(k, scope.chain).hide))).map((k) => (k.t === 'el' ? { ...k, kids: seen(k.kids) } : k));
   const kidsOf = (cell: SNode | undefined) => (cell?.t === 'el' ? cell.kids : []);
   // the card's title: the first cell with words (a table can open with an empty cell or a picture), before the rest
-  // (a cell that is only a badge, "Normal", names nothing)
-  const badge = (ns: SNode[]) => { const e = ns.filter((k) => k.t !== 'text' || k.v.trim()); return e.length === 1 && classes(e[0]!).some((x) => x === 'adm-b' || x === 'badge' || x === 'adm-pill'); };
-  const at = filled.find(({ cell }) => textOf(kidsOf(cell)) && !badge(kidsOf(cell))) ?? filled.find(({ cell }) => textOf(kidsOf(cell)));
+  // (a cell that is only a badge, "Normal", or a rank, "1", names nothing)
+  const at = filled.find(({ cell }) => /[^\s\d.#]/.test(textOf(kidsOf(cell))) && !onlyBadge(kidsOf(cell))) ?? filled.find(({ cell }) => textOf(kidsOf(cell)));
   if (at && at !== filled[0]) { filled.splice(filled.indexOf(at), 1); filled.unshift(at); }
   const shown = all ? filled : filled.slice(0, ROW_SHOWN);
   const more = filled.length - shown.length;
@@ -786,10 +822,10 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
         const kids = cell.t === 'el' ? cell.kids : [];
         if (cell === at?.cell) return (
           <View key={j} style={s.rowHead}>
-            <View style={{ flex: 1, minWidth: 0 }}>{href && title ? <><Text style={s.rowTitle}>{keep(title)}</Text>{under ? <Text style={type.small}>{keep(under)}</Text> : null}</> : <Nodes nodes={kids} text={s.rowTitle} />}</View>
+            <View style={{ flex: 1, minWidth: 0 }}>{href && title ? <><Text style={s.rowTitle}>{keep(title)}</Text>{under ? <Text style={type.small}>{keep(under)}</Text> : null}</> : <ScopeCtx.Provider value={inTitle}><Nodes nodes={kids} text={s.rowTitle} /></ScopeCtx.Provider>}</View>
             {href ? <KitIcon name="next" size={18} tint="#C4C4C7" /> : null}
           </View>);
-        const label = head[j] ?? '';
+        const label = head[j] === '#' ? 'Rank' : head[j] ?? '';
         // a long value (a task's whole text) reads from the left under its label, not as a ragged right column
         const said = textOf(seen(kids));
         if (long(said)) return (
@@ -817,6 +853,8 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
 
 /** Nothing but terms and their values, so no button beside a value is lost. */
 const pairsOnly = (n: SNode): boolean => n.t === 'el' && n.kids.every((k) => (k.t === 'text' ? !k.v.trim() : k.t === 'el' && (k.tag === 'dt' || k.tag === 'dd' || (k.tag === 'div' && pairsOnly(k)))));
+/** One badge and nothing else: it stands at the right of its line, as the words of the lines around it do. */
+const onlyBadge = (ns: SNode[]) => { const e = ns.filter((k) => k.t !== 'text' || k.v.trim()); return e.length === 1 && classes(e[0]!).some((x) => x === 'adm-b' || x === 'badge' || x === 'adm-pill'); };
 function Kv({ n }: { n: SNode }) {
   const tail = useTail();
   const pairs: Array<[SNode[], SNode[]]> = [];
@@ -830,21 +868,24 @@ function Kv({ n }: { n: SNode }) {
   if (n.t === 'el') n.kids.forEach(visit);
   // an email or an address does not fit beside its label: it goes under it
   const { fontScale } = useWindow();
+  // the words of a value are one line, not the parts of the list's own grid ("Today", "0", "of 320" stood under each other)
+  const outer = useScope();
+  const scope = useMemo(() => ({ ...outer, container: false, row: false }), [outer]);
   const long = (ns: SNode[]) => { const t = textOf(ns); return t.length > 40 || t.split(/\s+/).some((x) => x.length * Math.max(1, fontScale) > 20); };
   return (
-    <View style={{ marginBottom: tail }}>
+    <ScopeCtx.Provider value={scope}><View style={{ marginBottom: tail }}>
       {pairs.map(([dt, dd], i) => long(dd) ? (
         <View key={i} style={{ paddingVertical: 4 }}>
           <Text style={type.small}><Nodes nodes={dt} inText /></Text>
           <Nodes nodes={dd} text={{ fontFamily: font.medium, color: color.ink }} />
         </View>
       ) : (
-        <View key={i} style={s.cell}>
+        <View key={i} style={[s.cell, textOf(dd).length <= 24 && { alignItems: 'center' }]}>
           <Text style={[type.body, { color: color.muted, flexShrink: 1 }]}><Nodes nodes={dt} /></Text>
-          <View style={{ flexGrow: 1, flexShrink: textOf(dd).length > 14 ? 1 : 0, alignItems: 'flex-end' }}><Nodes nodes={dd} text={{ textAlign: 'right', fontFamily: font.medium, color: color.ink }} /></View>
+          <View style={{ ...(onlyBadge(dd) ? { flexDirection: 'row', justifyContent: 'flex-end' } as const : {}), flexGrow: 1, flexShrink: textOf(dd).length > 14 ? 1 : 0, alignItems: 'flex-end' }}><Nodes nodes={dd} text={{ textAlign: 'right', fontFamily: font.medium, color: color.ink }} /></View>
         </View>
       ))}
-    </View>
+    </View></ScopeCtx.Provider>
   );
 }
 

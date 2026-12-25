@@ -33,6 +33,7 @@ export function PortalPage({ path, pull: given, tab = false, onPath }: { path: s
   // REQ-845: a list opened as a staff tab or from a link has the same search and shortcuts as the Admin tab
   const pull: PullConfig | undefined = given ?? pullListFor(base) ?? undefined;
   const jump = useRef<((id: string) => boolean) | null>(null);
+  const wait = useRef<string | null>(null);
   const ctx = useMemo<ScreenCtx>(() => ({
     path,
     reload: doc.reload,
@@ -43,11 +44,19 @@ export function PortalPage({ path, pull: given, tab = false, onPath }: { path: s
       if (!here) { const full = sitePath(href); if (full) open(full); return; }
       // REQ-864 (BR-478): a #id on the page shown ("Send the offer" on the review tab) scrolls to that part
       if (here.hash && (here.to === path || here.to === base) && jump.current?.(here.hash)) return;
+      // Edit on a booking (?edit=1#booking-edit): the page is read again, then that part comes into view
+      wait.current = here.hash;
       if (onPath) onPath(here.to); else router.setParams({ path: here.to });
     }
   }), [path, base, doc.reload, open, router, config?.site_url, onPath]);
   const [q, setQ] = useState(() => new URLSearchParams(path.split('?')[1] ?? '').get(pull?.search?.param ?? 'q') ?? '');
   const d = doc.data;
+  useEffect(() => {
+    if (!d || !wait.current) return;
+    // a part that opens as it is drawn is measured once it has its height
+    const t = setTimeout(() => { if (wait.current && jump.current?.(wait.current)) wait.current = null; }, 350);
+    return () => clearTimeout(t);
+  }, [d]);
   const drawn = useMemo<ScreenCtx>(() => ({ ...ctx, title: d?.title }), [ctx, d?.title]);
   // a page that sends the person elsewhere: followed once, after the draw (never during it: a render loop)
   const redirect = d?.status === 307 ? d.redirect ?? null : null;
