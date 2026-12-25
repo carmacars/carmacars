@@ -147,7 +147,7 @@ export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; tex
     const said = textOf(r);
     // a short word beside other parts of a row keeps its width ("Paid" broke into "Pai" and "d"); a figure of a tile
     // stays on one line, a little smaller when it has to be
-    const word = said.length <= 12 && !/\s/.test(said);
+    const word = stays(said);
     const figure = said.length <= 16 && isFigure(e, scope.chain);
     const txt = <Text key={a ? undefined : key} style={[lone(r), a ? s.plain : null, scope.row && !word ? s.shrink : null]} {...(figure ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 } : {})}><Inlines nodes={r} /></Text>;
     return a ? <Pressable key={key} accessibilityRole="link" onPress={() => ctx.open(hrefOf(a)!)} hitSlop={scope.tight ? 12 : undefined} style={[scope.tight ? s.tightLink : s.loneLink, scope.row ? s.shrink : null]}>{txt}</Pressable> : txt;
@@ -368,7 +368,7 @@ function BlockInner({ n, m, inRow, mid, even, cell }: { mid?: boolean; n: SNode;
   // a flex item shrinks to its row as CSS's flex-shrink: 1 does, class or no class (Dec 12: the Bookings head's
   // unclassed <div> took its lead's full width and ran the words off the screen)
   // (an empty part of a set width, a swatch or a dot, keeps it)
-  const fit = [inRow && !(n.kids.length === 0 && typeof m?.v.width === 'number') ? s.shrink : null, even ? s.even : null, cell ? s.gridCell : null];
+  const fit = [inRow && !(n.kids.length === 0 && typeof m?.v.width === 'number') && !stays(textOf(n.kids).trim(), true) ? s.shrink : null, even ? s.even : null, cell ? s.gridCell : null];
   const css = m && m.any ? [m.v, ...fit] : m?.own ? [...boxStyle(c), scope.inSpaced ? s.noGap : null, m.v, ...fit] : null;
   const tick = tag === 'label' ? n.kids.find((k) => k.t === 'el' && k.tag === 'input' && (k.a?.type === 'checkbox' || k.a?.type === 'radio')) : undefined;
   if (tick) return <Tick input={tick} label={textOf(n.kids).trim()} />;
@@ -735,6 +735,8 @@ function TableCards({ n }: { n: SNode }) {
     </View>
   );
 }
+/** Words that keep their width beside other parts of a row: one short word, a status ("To do"), a count ("9 of 11"). */
+const stays = (t: string, box = false) => (t.length <= 12 && !/\s/.test(t) && (!box || t.length > 0)) || /^(\S+ \S+)$/.test(t) && t.length <= 7 || /^\d+ of \d+$/.test(t);
 /** A table that keeps its columns: wider than the screen, its first column stays in place while the others scroll. */
 function ColumnTable({ head, rows, narrow, fixed, style }: { head: string[]; rows: SNode[][]; narrow: (j: number) => { width: number } | null; fixed: boolean; style: ViewStyle }) {
   // a line is as tall as its taller half

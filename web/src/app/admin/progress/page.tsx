@@ -36,7 +36,7 @@ export default async function Progress({ searchParams }: { searchParams: Promise
           <li key={a.area}>
             <div className="row" style={{ gap: 12, justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'nowrap' }}>
               <Link prefetch={false} className="link" href={`${base}?area=${encodeURIComponent(a.area)}`} style={{ flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere' }}>{a.area}</Link>
-              <span className="small muted" style={{ flex: 'none' }}>{a.done} of {a.total}</span>
+              <span className="small muted" style={{ flex: 'none', minWidth: '4.5rem', textAlign: 'right' }}>{a.done} of {a.total}</span>
             </div>
             <progress value={a.done} max={a.total} aria-label={`${a.area}: ${a.done} of ${a.total} done`} style={{ width: '100%' }} />
           </li>))}
