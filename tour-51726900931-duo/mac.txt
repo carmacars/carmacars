@@ -362,3 +362,55 @@ PID    COMMAND          %CPU MEM
 12638  MobileCal        0.0  35M 
 21235  ExpoWidgetsTarge 0.0  33M 
 2015   sirittsd         0.0  32M 
+Fri Dec 25 06:27:37 UTC 2026
+ 6:27  up 1 hr, 1 user, load averages: 65.52 71.41 76.50
+Load Avg: 65.52, 71.41, 76.50 
+CPU usage: 27.27% user, 60.0% sys, 12.72% idle 
+SharedLibs: 144M resident, 40M data, 55M linkedit.
+MemRegions: 93378 total, 1013M resident, 251M private, 674M shared.
+PhysMem: 6959M used (2350M wired, 1482M compressor), 199M unused.
+VM: 426T vsize, 57G framework vsize, 55062(0) swapins, 73568(0) swapouts.
+Networks: packets: 6921515/8993M in, 548994/129M out.
+Disks: 1424577/98G read, 408158/26G written.
+
+PID    COMMAND          %CPU MEM 
+1745   SimRenderServer  0.0  380M
+1748   SimMetalHost     0.0  287M
+81505  CarmaCars        0.0  163M
+1758   SpringBoard      0.0  104M
+1078   Runner.Worker    0.0  93M 
+1066   Runner.Listener  0.0  84M 
+168    WindowServer     0.0  58M 
+1750   SimMetalHost     0.0  57M 
+1779   backboardd       0.0  56M 
+412    Siri AI          0.0  53M 
+227    syspolicyd       0.0  53M 
+1989   amsengagementd   0.0  45M 
+12638  MobileCal        0.0  37M 
+21235  ExpoWidgetsTarge 0.0  33M 
+Fri Dec 25 06:27:45 UTC 2026
+ 6:27  up 1 hr, 1 user, load averages: 60.52 70.27 76.07
+Load Avg: 60.52, 70.27, 76.07 
+CPU usage: 16.66% user, 31.81% sys, 51.51% idle 
+SharedLibs: 145M resident, 40M data, 55M linkedit.
+MemRegions: 93326 total, 1030M resident, 254M private, 679M shared.
+PhysMem: 6956M used (2207M wired, 1479M compressor), 201M unused.
+VM: 426T vsize, 57G framework vsize, 55066(0) swapins, 73568(0) swapouts.
+Networks: packets: 6922079/8994M in, 549482/129M out.
+Disks: 1424868/98G read, 408343/26G written.
+
+PID    COMMAND          %CPU MEM 
+1745   SimRenderServer  0.0  357M
+1748   SimMetalHost     0.0  287M
+81505  CarmaCars        0.0  163M
+1758   SpringBoard      0.0  104M
+1078   Runner.Worker    0.0  96M 
+1066   Runner.Listener  0.0  84M 
+168    WindowServer     0.0  58M 
+1779   backboardd       0.0  56M 
+412    Siri AI          0.0  53M 
+227    syspolicyd       0.0  53M 
+1989   amsengagementd   0.0  45M 
+1750   SimMetalHost     0.0  45M 
+12638  MobileCal        0.0  37M 
+21235  ExpoWidgetsTarge 0.0  33M 
