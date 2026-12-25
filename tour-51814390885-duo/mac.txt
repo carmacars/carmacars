@@ -1,0 +1,52 @@
+Fri Dec 25 17:20:57 UTC 2026
+17:20  up 20 mins, 1 user, load averages: 388.54 436.78 309.76
+Load Avg: 388.54, 436.78, 309.76 
+CPU usage: 56.13% user, 43.86% sys, 0.0% idle 
+SharedLibs: 245M resident, 74M data, 90M linkedit.
+MemRegions: 82850 total, 702M resident, 144M private, 720M shared.
+PhysMem: 7036M used (2039M wired, 1548M compressor), 121M unused.
+VM: 367T vsize, 57G framework vsize, 5014(0) swapins, 15572(0) swapouts.
+Networks: packets: 748174/967M in, 104256/22M out.
+Disks: 756280/58G read, 268138/7892M written.
+
+PID    COMMAND          %CPU MEM 
+1798   SimRenderServer  0.0  307M
+1803   SimMetalHost     0.0  138M
+17457  CarmaCars        0.0  105M
+1812   SpringBoard      0.0  100M
+1104   Runner.Worker    0.0  95M 
+1094   Runner.Listener  0.0  79M 
+15223  BackgroundShortc 0.0  74M 
+1804   SimMetalHost     0.0  63M 
+166    WindowServer     0.0  58M 
+443    Siri AI          0.0  52M 
+1833   backboardd       0.0  40M 
+1886   apsd             0.0  37M 
+17729  ExpoWidgetsTarge 0.0  34M 
+223    syspolicyd       0.0  31M 
+Fri Dec 25 17:25:14 UTC 2026
+17:25  up 24 mins, 1 user, load averages: 305.80 371.63 314.91
+Load Avg: 305.80, 371.63, 314.91 
+CPU usage: 51.1% user, 48.98% sys, 0.0% idle 
+SharedLibs: 260M resident, 52M data, 56M linkedit.
+MemRegions: 86151 total, 1031M resident, 198M private, 765M shared.
+PhysMem: 7040M used (2083M wired, 1545M compressor), 117M unused.
+VM: 372T vsize, 57G framework vsize, 5327(0) swapins, 15572(0) swapouts.
+Networks: packets: 1695013/2240M in, 148742/31M out.
+Disks: 910045/68G read, 283172/11G written.
+
+PID    COMMAND          %CPU MEM 
+1798   SimRenderServer  0.0  329M
+1803   SimMetalHost     0.0  291M
+17457  CarmaCars        0.0  244M
+1104   Runner.Worker    0.0  95M 
+1812   SpringBoard      0.0  92M 
+1094   Runner.Listener  0.0  80M 
+1804   SimMetalHost     0.0  76M 
+166    WindowServer     0.0  58M 
+443    Siri AI          0.0  52M 
+1833   backboardd       0.0  50M 
+17729  ExpoWidgetsTarge 0.0  34M 
+21005  MobileCal        0.0  33M 
+123    mds              0.0  32M 
+2591   NewsToday2       0.0  32M 
