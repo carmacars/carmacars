@@ -52,7 +52,8 @@ language sql stable security definer set search_path = public, app, pg_temp as $
       when b.booking_number is not null then '/admin/bookings/' || b.booking_number
       when t.vehicle_id is not null then '/admin/vehicles/' || t.vehicle_id
       else '/admin/tasks' end
-    when sp.staff_type = 'field' then case when t.task_type = 'name_change_approve' then '/staff/field/profile' else '/staff/field' end
+    when sp.staff_type = 'field' then case when t.task_type = 'name_change_approve' then '/staff/field/profile'
+      when t.related_table = 'field_spends' then '/staff/field/shifts?tab=money#spending' else '/staff/field' end
     when t.task_type = 'name_change_approve' then '/staff/profile'
     when t.task_type = 'commission_request' then '/staff/team/commission'
     when t.task_type = 'owner_recruit_request' then '/staff/owners#commission'
