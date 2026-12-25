@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { minutesToClock, moneyOf, shortDate, torontoParts, whenTo as when, type ExtendOutcome, type ExtOffers } from '@/logic/renter/shared';
@@ -66,7 +66,7 @@ function PayApproved({ number, approved, hasCard, onDone }: { number: string; ap
 }
 
 function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => void; children: React.ReactNode }) {
-  const { api } = useApp();
+  const { api, config } = useApp();
   const go = useGo();
   const router = useRouter();
   const shown = data.options.filter((o) => !o.fallback_to);
@@ -128,7 +128,10 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
           <Button label={a.busy === 'link' ? 'Opening' : `Pay ${$(done.totalCents)} with another card`} busy={a.busy === 'link'} onPress={() => void link()} testID="extend-pay-link" />
         </View>
       ) : null}
-      {o?.available && !done && !(o.total_cents ?? 0) ? <Notice tone="warn">This option has no price yet. Call us and we extend it for you.</Notice> : null}
+      {o?.available && !done && !(o.total_cents ?? 0) ? <>
+        <Notice tone="warn">This option has no price yet. Call us and we extend it for you.</Notice>
+        {config?.phone ? <Button label="Call us" onPress={() => void Linking.openURL(`tel:${config.phone}`).catch(() => undefined)} testID="extend-call" /> : null}
+      </> : null}
       {o?.available && !done && (o.total_cents ?? 0) > 0 ? (
         <View>
           <Button label={a.busy ? 'Working' : data.card ? `Pay ${$(o.total_cents)} with ${brand(data.card.brand)} ending ${data.card.last4}` : `Pay ${$(o.total_cents)} by card`} busy={!!a.busy} onPress={() => void run()} testID="extend-pay" />
