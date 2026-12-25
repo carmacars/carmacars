@@ -3,7 +3,7 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { draftReview, hasInput, LIKED, tidySentence, unhappy, type DraftAnswers, type DraftFacts, type Liked } from './draft.ts';
+import { draftReview, hasInput, LIKED, seedOf, tidySentence, unhappy, type DraftAnswers, type DraftFacts, type Liked } from './draft.ts';
 import { holdLine, holdSummary, inWindow, nextWindow, planSequence, torontoAt, DEFAULT_SETTINGS } from './sequence.ts';
 import { matchReviews, nameScore } from './match.ts';
 
@@ -89,6 +89,13 @@ test('draft: the phrasing varies with the seed, the same seed gives the same dra
   assert.ok(seen.size >= 3, `only ${seen.size} variants`);
   // short: a few sentences
   assert.ok(draftReview(facts(), answers({ liked: [...LIKED], staff: ['Sam'], sentence: 'Would recommend to friends.' }), 4).length < 400);
+});
+
+test('draft: each booking starts from its own phrasing (REQ-228)', () => {
+  const a = answers({ liked: ['car', 'cleanliness'] });
+  const texts = new Set(Array.from({ length: 30 }, (_, i) => draftReview(facts(), a, seedOf(`review-link-${i}`))));
+  assert.ok(texts.size >= 10, `only ${texts.size} texts across 30 bookings`);
+  assert.equal(seedOf('review-link-1'), seedOf('review-link-1'));
 });
 
 // ---------------------------------------------------------------- the timing

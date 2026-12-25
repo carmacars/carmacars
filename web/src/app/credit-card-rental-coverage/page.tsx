@@ -78,7 +78,7 @@ export default async function CardCoverage() {
       <section className="section on-grey" aria-labelledby="cc-faq">
         <div className="wrap grid">
           <div className="c-4"><h2 className="d2" id="cc-faq">{W.faqH}</h2></div>
-          <div className="c-8"><Faq items={faq} /></div>
+          <div className="c-8"><Faq items={faq} compact /></div>
         </div>
       </section>
       <CtaBand h={W.ctaH} p={W.ctaP} />

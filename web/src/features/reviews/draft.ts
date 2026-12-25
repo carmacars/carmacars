@@ -50,6 +50,10 @@ function hash(s: string): number {
 }
 const pick = <T,>(xs: readonly T[], n: number): T => xs[n % xs.length]!;
 
+/** REQ-228: each booking starts from its own phrasing (from its review link's token), so the same taps on two bookings do
+ *  not suggest the same words. Only the number leaves this function. */
+export const seedOf = (token: string): number => hash(token) % 1_000_000;
+
 /** The sentence as written: spaces tidied, a full stop added when it has no end mark, long dashes made commas. */
 export function tidySentence(s: string): string {
   let t = String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, SENTENCE_MAX);

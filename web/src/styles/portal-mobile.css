@@ -6,7 +6,7 @@
 @media (max-width: 47.99rem) {
   /* the grouped page */
   html .pt, html .adm, html .adm__main { background: var(--grey-100); border-top: 0; }
-  html .pt-card, html .adm-card, html .va-lane, html .adm-board__tile { background: var(--white); border: 0; border-radius: var(--ui-r-tile); box-shadow: none; }
+  html .pt-card, html .adm-card, html .va-lane:not(.va-lane--h3), html .adm-board__tile { background: var(--white); border: 0; border-radius: var(--ui-r-tile); box-shadow: none; }
   html .adm-board { gap: var(--s-2); background: transparent; border: 0; }
   html .adm-board__count, html .va-lane__top { font-size: 1.5rem; }
   /* Dec 12 (Abbas: "Why does this look like this"): the To do tiles are white here, so their words are dark (a count that
@@ -35,6 +35,7 @@
   html .va-next__kicker, html .va-next--clear .va-next__kicker, html .va-next__meta, html .va-next__flag { color: rgb(255 255 255 / 0.85); }
   html .va-next__actions .btn { color: var(--white); border-color: rgb(255 255 255 / 0.7); background: transparent; }
   html .va-next__actions .btn--primary { background: var(--white); border-color: var(--white); color: var(--black); }
+  html .va-next .pu-timer__clock, html .va-next .pu-timer--late .pu-timer__clock { color: var(--white); }
 
   /* the trip's "Do this next": every button readable on the black panel (Pay and Extend were black on black) */
   html .now__actions .btn:not(.btn--primary) { color: var(--white); background: transparent; border: 1px solid rgb(255 255 255 / 0.5); }

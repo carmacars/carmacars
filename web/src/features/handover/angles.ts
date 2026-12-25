@@ -15,8 +15,10 @@ export interface PickedPhoto { bucket: string; path: string; angle: string | nul
 
 /** Where an uploaded photo is kept, by what it is for (the database accepts only these shapes). */
 /** r50 (4000): 'checkin', a monthly check-in visit's photos, kept under the booking */
-export type PhotoScope = 'return-claim' | 'self-pickup' | 'one-screen' | 'owner-handoff' | 'checkin';
+/** 7591 (REQ-953): 'field-tray', a photo with no booking yet: under no booking and no person; `id` is the shot's own key */
+export type PhotoScope = 'return-claim' | 'self-pickup' | 'one-screen' | 'owner-handoff' | 'checkin' | 'field-tray';
 export function photoKey(scope: PhotoScope, id: string, uuid: string, png: boolean): string {
+  if (scope === 'field-tray') return `field-tray/${uuid}.${png ? 'png' : 'jpg'}`;
   return `${scope === 'owner-handoff' ? 'vehicles' : 'bookings'}/${id}/${scope}/${uuid}.${png ? 'png' : 'jpg'}`;
 }
 

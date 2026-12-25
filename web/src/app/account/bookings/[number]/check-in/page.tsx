@@ -1,7 +1,7 @@
-import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { myBooking } from '@/server/portal/data';
 import { bookingPath } from '@/features/portal/status';
+import { Back } from '@/features/portal/Blocks';
 import { renterCheckin } from '@/server/checkins';
 import { PickTime } from '@/features/checkins/PickTime';
 import { nextLine } from '@/features/checkins/model';
@@ -16,8 +16,8 @@ export default async function CheckinPage({ params }: { params: Promise<{ number
   const open = !!s.visit && ['due', 'booked'].includes(s.visit.status);
   return (
     <div className="stack" data-testid="renter-checkin">
-      <p><Link prefetch={false} className="link" href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Link></p>
-      <h1 className="d3">Check-in visit</h1>
+      <p><Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back></p>
+      <h1 className="d2">Check-in visit</h1>
       {!s.on ? <p className="muted" data-testid="checkin-off">This rental has no check-in visits. They are for rentals of about a month or longer.</p> : <>
         <section className="pt-card stack">
           <p className="d4" data-testid="checkin-line">{nextLine(s)}</p>
