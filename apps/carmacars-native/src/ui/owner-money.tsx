@@ -275,8 +275,8 @@ export function BankingTab({ d, onSaved }: { d: OwnerMoney; onSaved: () => void 
             [BANKING.nextDebit, ad.next_debit_on ? BANKING.nextDebitOn(cash(ad.next_debit_cents), day(ad.next_debit_on)) : BANKING.noneScheduled(day(ad.next_notice_on), day(ad.next_cycle_on))],
             ...(ad.processing_cents > 0 ? [[BANKING.processing, cash(ad.processing_cents)] as [string, string]] : []),
             ...(ad.paused ? [[BANKING.status, BANKING.paused] as [string, string]] : [])]} /> : null}
-          {!ad.mandate ? <Text style={[type.small, { color: color.body, marginBottom: space.sm }]} testID="debit-missing">{BANKING.missing}</Text> : null}
-          <DebitSetupForm kind={kind} mandate={d.view.mandate} replace={ad.mandate} holderName={holder} onSaved={onSaved} />
+          {ad.setup_refused || !ad.mandate ? <Text style={[type.small, { color: color.body, marginBottom: space.sm }]} testID={ad.setup_refused ? 'debit-refused' : 'debit-missing'}>{ad.setup_refused ? BANKING.refused : BANKING.missing}</Text> : null}
+          {ad.setup_refused ? null : <DebitSetupForm kind={kind} mandate={d.view.mandate} replace={ad.mandate} holderName={holder} onSaved={onSaved} />}
           {ad.mandate ? <More summary={BANKING.inForce} testID="pad-in-force"><Mandate kind={kind} m={d.view.mandate} /><Small>{BANKING.emailed}</Small></More> : null}
         </View>
       </Appear>
@@ -352,7 +352,8 @@ function DebitSetupForm({ kind, mandate, replace, holderName, onSaved }: { kind:
     if (!agree) { setMsg({ kind: 'error', text: DEBIT_FORM.agreeFirst }); return; }
     setMsg(null);
     const r = await a.act('debit', () => api.call('owner.debitSetup', { body: { ...bank, institution: bank.institution.trim(), transit: bank.transit.trim(), account: bank.account.replace(/\s/g, '') } }));
-    if (!r.ok) { setMsg({ kind: 'error', text: r.message }); return; }
+    // refused because bank debit is not offered: the page is read again and shows the reason in place of this form (REQ-1152)
+    if (!r.ok) { setMsg({ kind: 'error', text: r.message }); if (r.message === BANKING.refused) onSaved(); return; }
     setMsg({ kind: 'ok', text: (r.data as { message: string }).message });
     setBank({ holder: holderName, institution: '', transit: '', account: '' }); setAgree(false); setOpen(false); onSaved();
   };

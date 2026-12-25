@@ -16,8 +16,10 @@ import { PrepareAgreement } from '@/features/portal/PrepareAgreement';
 import { ReceiptEmail } from '@/features/portal/ReceiptEmail';
 import { CompleteDetails } from '@/features/portal/CompleteDetails';
 import { StepHeader } from '@/features/portal/trip';
-import { payBoxPlan, signPayOf, signPaySteps, signPayWords } from '@/features/portal/sign-pay';
-import { myBooking, myCoverage, myTripPhotos } from '@/server/portal/data';
+import { sentence } from '@/features/portal/now';
+import { DEPOSIT_TITLE, depositBox, depositOnly, depositWords, etransferSent, payBoxPlan, signPayOf, signPaySteps, signPayWords } from '@/features/portal/sign-pay';
+import { onPlan } from '@/features/portal/after-trip';
+import { afterTrip, myBooking, myCoverage, myTripPhotos } from '@/server/portal/data';
 import { blocksFor, openAgreement, unsignedBundle } from '@/server/portal/agreement';
 import { keyTerms, loadBundle } from '@/server/agreements/bundle';
 import { viewAs } from '@/server/view-as';
@@ -53,7 +55,10 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   const { user, b } = await myBooking((await params).number, 'checkout');
   const sp0 = await searchParams;
   if (b.status === 'offered') redirect(bookingPath(b.booking_number, 'offer'));
-  let s = signPayOf(b);
+  // REQ-1314: a rental on a payment plan is only signed here; the part due now is asked for on the booking's page, never the whole rental
+  const plan = b.link_due && b.booking_type !== 'owner' ? (await afterTrip(user, b.id))?.plan ?? null : null;
+  const asked = onPlan(b, plan);
+  let s = signPayOf(asked);
   const va = await viewAs();
   // nothing left to sign or pay: the booking
   if (s.step === 'none' || s.step === 'offer') redirect(`${bookingPath(b.booking_number)}${sp0.signed ? '?signed=1' : ''}`);
@@ -75,23 +80,26 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   const partnerMissing = b.agreement?.status === 'open' ? await partnersMissing(b.id).catch(() => [] as string[]) : [];
   const signing = s.step === 'sign' && b.agreement?.status === 'open';
   const paying = s.step === 'pay' && s.pay_after;
+  // REQ-1313: nothing due for the rental: the deposit alone may still go by e-Transfer
+  const sends = paying || depositOnly(s);
   // hotfix 3420 (the owner, Nov 23: "make paying and booking easier, never harder"): the licence and the insurance pages
   // are checked before pickup, never before paying. What is still to send is a short list beside the card.
-  const beforePickup = paying && !va ? await docsBeforePickup(b.id, user) : [];
+  const beforePickup = s.step === 'pay' && !va ? await docsBeforePickup(b.id, user) : [];
   // hotfix 3650: card payments paused (the setting, or the processor stopped taking charges): the payment box is the
   // e-Transfer box (the email, the booking number as the message, the exact amounts, the screenshot upload); a deposit
   // still to take by card becomes an e-Transfer deposit first
   const card = await cardPayments();
   const cardOff = !cardOn(card);
-  if (cardOff && paying && !va) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
+  if (cardOff && sends && !va) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
   // 5350 (REQ-127): paying by e-Transfer emails the renter the request (the exact amount, the e-Transfer email, the booking
   // number as the message) once per amount; the booking waits for it
-  if (cardOff && paying && !va) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
-  const etAll = s.pay_after ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as RenterEtransfer | null) : null;
+  if (cardOff && sends && !va) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
+  const etAll = s.pay_after || sends ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as RenterEtransfer | null) : null;
   // REQ-1107: the renter's choice of credit card, debit card or e-Transfer; the box below follows it
   const choice = paying && !va ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;
   // card payments on: the e-Transfer box once the renter chose it (or staff set e-Transfer), else the card form
   const et = cardOff || etAll?.request || choice?.choice === 'e_transfer' ? etAll : null;
+  const deposit = depositBox(s, et);
   const [bundle, photos, rd, gate, debitOk, debitDeposit, offline, depState, tips] = await Promise.all([
     signing ? loadBundle(b.id, user.id) : Promise.resolve(null), myTripPhotos(user), renterDetails(b, user.id),
     paying ? accountGate(user.id, 'pay') : Promise.resolve(null),
@@ -109,9 +117,9 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   const detailsMissing = rd.missing;
   // 5921: staff or an Admin let this renter sign without the blanks (a reason on the booking): the form stays, the signature is not stopped
   const signStop = detailsMissing.length > 0 && !va ? await renterSignStop(b, user.id) : detailsMissing;
-  s = signPayOf(b);
+  s = signPayOf(asked);
   const { notices } = payBoxPlan({ detailsMissing: detailsMissing.length, gate });
-  const words = signPayWords(s);
+  const words = deposit ? depositWords(deposit) : etransferSent(s, etAll) ?? signPayWords(s);
   const steps = signPaySteps(s);
   const facts = bundle?.f;
   const r = facts?.renter;
@@ -123,12 +131,12 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   // a rental staff added with the saved card (0053): charged on "Accept and sign", never before; the note says so in the
   // reviewed words of the email (0053 legal review), with the amount and the card
   const charge = added && signing ? ((await rpc('server_manual_rental_sign_charge', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { amount_cents: number; brand: string | null; last4: string | null } | null) : null;
-  const live = !!b.link_due;
+  const live = !!asked.link_due;
   const payOffline = !!offline && offline.rental_pay_method !== 'card' && b.status === 'pending_payment' && !live;
   const due = money(s.due_cents || b.renter_due_at_booking_cents, { cents: true });
   // REQ-1043: a deposit taken, waived, or set to e-Transfer or cash says so, never "held on your card"
   const ownDeposit = await depositOwnLine(b.id);
-  const depositLine = ownDeposit ?? (cardOff
+  const depositLine = ownDeposit ?? (cardOff || et
     ? `The refundable deposit of ${money(et?.deposit_cents || depState?.offline_cents || b.deposit_cents)} is paid by e-Transfer (or in cash at pickup) and given back the same way after the trip.`
     : `The refundable deposit of ${money(b.deposit_cents)} is held on your card on the day of pickup${debitDeposit ? ` (${money(debitDeposit)} on a debit or prepaid card)` : ''}.`
     + (depositChoiceText(depState, (c) => money(c, { cents: true })) ? ` ${depositChoiceText(depState, (c) => money(c, { cents: true }))}` : ''));
@@ -137,7 +145,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   return (
     <>
       <Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back>
-      <StepHeader b={b} photo={photos[b.vehicle_id] ?? null} kicker={noPay ? 'Your rental agreement' : 'Sign and pay'} title={noPay ? 'Sign your rental agreement' : live ? 'Sign and pay for your rental' : 'Sign and pay for your booking'} />
+      <StepHeader b={b} photo={photos[b.vehicle_id] ?? null} kicker={noPay ? 'Your rental agreement' : 'Sign and pay'} title={noPay && s.step === 'pay' ? 'Your agreement is signed' : noPay ? 'Sign your rental agreement' : live ? 'Sign and pay for your rental' : 'Sign and pay for your booking'} />
       {words && (
         <section className="sp-left" aria-labelledby="sp-left-h" data-testid="sign-pay-left" data-step={s.step}>
           <h2 className="sp-left__title" id="sp-left-h">{words.title}</h2>
@@ -147,16 +155,16 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
         </section>
       )}
       {sp0.signed && paying && <p className="alert alert--ok" role="status" data-testid="sign-pay-signed" data-guide="sign-pay-signed"><span>Signed. Now pay {due} below to confirm your booking.</span></p>}
-      {paying && beforePickup.length > 0 && (
+      {beforePickup.length > 0 && (
         <p className="alert alert--warn" role="note" data-testid="sign-pay-before-pickup"><span className="alert__title">Upload before pickup</span>
-          <span>{beforePickup.join(', ')}. You can pay now; we check them before handing over the car. <Link prefetch={false} className="link" href={bookingPath(b.booking_number, 'verify')} data-testid="sign-pay-upload-now">Upload now</Link></span></p>)}
+          <span>{beforePickup.join(', ')}. {paying ? 'You can pay now; we' : 'We'} check them before handing over the car. <Link prefetch={false} className="link" href={bookingPath(b.booking_number, 'verify')} data-testid="sign-pay-upload-now">Upload now</Link></span></p>)}
 
       {/* ---------------------------------------------------------------- 1. sign */}
       <section className="stack sp-section" id="sign" aria-labelledby="sp-sign-h" data-testid="sign-pay-sign" data-guide="sign-pay-sign">
         <h2 className="d3" id="sp-sign-h">{steps.length > 1 ? '1. Sign' : 'Sign'}</h2>
         {s.step !== 'sign' ? (
           <div className="pt-card" data-testid="sign-pay-signed-card">
-            <p><b>Signed{s.signed_at ? ` ${when(s.signed_at)}` : ''}.</b> {b.agreement && <a className="link" href={`/account/documents/${b.agreement.document_id}`}>Your agreement (PDF)</a>}</p>
+            <p><b>{sentence(`Signed${s.signed_at ? ` ${when(s.signed_at)}` : ''}`)}</b> {b.agreement && <a className="link" href={`/account/documents/${b.agreement.document_id}`}>Your agreement (PDF)</a>}</p>
             {s.step === 'drivers' && <p data-testid="sign-pay-drivers">Waiting for {s.waiting.join(', ')} to sign: each has a signing link by email. <Link prefetch={false} className="link" href={`${bookingPath(b.booking_number)}#drivers`}>Send a new link</Link></p>}
           </div>
         ) : (
@@ -204,7 +212,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                   {partnerMissing.length > 0 ? <p className="alert alert--warn" role="alert" data-testid="sign-partner-missing"><span>The car owner&apos;s own agreement ({partnerMissing.join(', ')}) is not ready yet, so you cannot sign right now. We have been told and are fixing it. Reload this page in a few minutes.</span></p> : (
                   <SignForm number={b.booking_number} sha={b.agreement.document_sha256} companionSha={companion?.status === 'open' ? companion.document_sha256 : null} partnerShas={partners.map((p) => p.document_sha256)} consents={consents()} legalName={legal} fixNameHref="#pt-details" terms={bundle ? keyTerms(bundle) : []}
                       button={charge ? 'Accept and sign' : noPay ? 'Sign the agreement' : `Sign, then pay ${due} below`} />)}
-                  <p className="xs muted">We record the time, your IP address and device with your signature. CarmaCars countersigns {noPay ? 'as soon as you sign' : 'when you pay'}. <Link prefetch={false} className="link" href="/privacy">Privacy</Link></p>
+                  <p className="xs muted">We record the time, your IP address and device with your signature. CarmaCars countersigns {!noPay ? 'when you pay' : b.status === 'pending_payment' ? 'when the booking is confirmed' : 'as soon as you sign'}. <Link prefetch={false} className="link" href="/privacy">Privacy</Link></p>
                 </section>
               </>
             )}
@@ -248,7 +256,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                 </div>
                 <aside className="pt-split__aside pt-first">
                   <section className="pt-card" aria-labelledby="pt-sum"><h3 className="d4" id="pt-sum">What you pay now</h3>
-                    <PriceBreakdown lines={b.lines.filter((l) => l.stage === 'booking')} hst={b.hst_at_booking_cents} total={b.renter_due_at_booking_cents} insurer={b.insurer_pays_cents || undefined} deposit={b.deposit_cents} depositNote={ownDeposit ?? undefined} />
+                    <PriceBreakdown lines={b.lines.filter((l) => l.stage === 'booking')} hst={b.hst_at_booking_cents} total={b.renter_due_at_booking_cents} insurer={b.insurer_pays_cents || undefined} deposit={choice?.choice === 'debit' ? choice.deposit_debit_cents : b.deposit_cents} depositNote={ownDeposit ?? (et ? depositLine : undefined)} />
                     {gift && gift.applied_cents > 0 && (
                       <dl className="pt-dl pt-dl--money" data-testid="sum-gift">
                         <div><dt>Gift cards</dt><dd>−{money(gift.applied_cents, { cents: true })}</dd></div>
@@ -258,6 +266,11 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                 </aside>
               </div>
             )}
+        </section>
+      )}
+      {deposit && (
+        <section className="stack sp-section" id="pay" aria-label="The deposit" data-testid="sign-pay-deposit">
+          <EtransferPay s={deposit} title={DEPOSIT_TITLE} />
         </section>
       )}
       {tips && <TipPicker number={b.booking_number} options={tips} source="checkout" />}

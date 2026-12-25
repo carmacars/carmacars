@@ -7,7 +7,8 @@ import { bookingPath } from '@/features/portal/status';
 import { Back, Dl } from '@/features/portal/Blocks';
 import { CancelForm } from '@/features/portal/SelfService';
 import { PortalWithdraw } from '@/features/portal/Withdraw';
-import { cancellationPreview, myBooking } from '@/server/portal/data';
+import { depositView } from '@/features/portal/after-trip';
+import { afterTrip, cancellationPreview, myBooking } from '@/server/portal/data';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Cancel booking', path: '/account/bookings', noindex: true, description: 'See the refund that applies and cancel your booking.' });
@@ -29,12 +30,14 @@ export default async function CancelPage({ params }: { params: Promise<{ number:
     <>
       <Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back>
       <div className="pt-ok" role="status"><h1 className="d3">Booking cancelled</h1>
-        <p>{b.cancellation?.refund_cents ? `Your refund of ${money(b.cancellation.refund_cents, { cents: true })} is sent to your card within 10 business days.` : 'No refund applies to this cancellation.'}</p>
+        <p>{b.cancellation?.refund_cents ? `Your refund of ${money(b.cancellation.refund_cents, { cents: true })} goes back the way you paid, within 10 business days.` : 'No refund applies to this cancellation.'}</p>
         <p><Link prefetch={false} className="btn btn--primary" href="/account">Your trips</Link></p></div>
     </>
   );
   if (b.status !== 'confirmed') redirect(bookingPath(b.booking_number));
-  const p = await cancellationPreview(user, b.id);
+  const [p, after] = await Promise.all([cancellationPreview(user, b.id), afterTrip(user, b.id)]);
+  // REQ-1314: a deposit already paid (e-Transfer or cash before the pickup) is said as it is
+  const dep = depositView(after?.deposit, b.status);
   return (
     <>
       <Back href={bookingPath(b.booking_number)}>Booking {b.booking_number}</Back>
@@ -51,9 +54,9 @@ export default async function CancelPage({ params }: { params: Promise<{ number:
             ['Paid', money(p.total_paid_cents, { cents: true })],
             ['Refund', <b key="r" data-testid="cancel-refund">{money(p.refund_cents, { cents: true })}</b>],
             ['Kept by CarmaCars', money(p.retained_cents, { cents: true })],
-            ['Refund sent by', p.refund_cents && p.refund_due_by ? when(`${p.refund_due_by}T12:00:00Z`, false) : '']
+            ['Refund sent by', p.refund_due_by && p.refund_cents > 0 ? when(`${p.refund_due_by}T12:00:00Z`, false) : '']
           ]} />
-          <p className="small muted">The deposit is a hold on the day of pickup, so none is held now. <Link prefetch={false} className="link" href="/cancellation-policy">Cancellation policy</Link></p>
+          <p className="small muted">{dep && dep.state !== 'to_come' && dep.state !== 'waived' ? `Your deposit of ${money(dep.amount_cents, { cents: true })} is separate and also comes back to you.` : 'No deposit has been taken yet.'} <Link prefetch={false} className="link" href="/cancellation-policy">Cancellation policy</Link></p>
         </section>
         <aside className="pt-split__aside"><section className="pt-card" aria-labelledby="pt-confirm"><h2 className="d4" id="pt-confirm">Confirm</h2>
           {p.can_cancel ? <CancelForm number={b.booking_number} /> : <p>{p.message ?? 'This booking cannot be cancelled online. Call us.'}</p>}

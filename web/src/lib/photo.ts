@@ -2,7 +2,10 @@ import { publicEnv } from './public-env';
 // Address of a file in the public photo bucket (NEXT_PUBLIC_VEHICLE_PHOTOS_URL).
 // A built-in sample photo (migration 0054) is a static asset of the site itself: /sample-photos/<body type>.jpg; so is an
 // add-on's studio illustration (0079): /addon-photos/<code>.svg.
-export const photoUrl = (path: string) => (/^https?:\/\//.test(path) || path.startsWith('/sample-photos/') || path.startsWith('/addon-photos/') || path.startsWith('/studio/') ? path : `${publicEnv.photosUrl}/${path.replace(/^\//, '')}`);
+// REQ-1320: a section photo still on its drawing (site/<slot>-wide.svg, -tall.svg) comes with the site too: the copy in storage carries a
+// placeholder label in its corner (scripts/slot-plates.mjs copies the clean ones).
+const SECTION_DRAWING = /^\/?site\/((?:home|how|delivery|owners|contact|fleet|requirements)-[a-z]+-(?:wide|tall)\.svg)$/;
+export const photoUrl = (path: string): string => SECTION_DRAWING.test(path) ? path.replace(SECTION_DRAWING, '/site-plates/$1') : (/^https?:\/\//.test(path) || path.startsWith('/sample-photos/') || path.startsWith('/addon-photos/') || path.startsWith('/studio/') ? path : `${publicEnv.photosUrl}/${path.replace(/^\//, '')}`);
 
 import { photoSrcSetWith } from './photo-sizes';
 import { fitSrc, pageSrcSet } from './photo-fit';

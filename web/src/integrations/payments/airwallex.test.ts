@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { airwallexApi, requestId, signAirwallexWebhook, verifyAirwallexWebhook, type AwxIntent } from './airwallex-api.ts';
-import { payRefusal } from '../../server/portal/intent-key.ts';
+import { cardStarted, payLinkSpent, payRefusal, renewPayLink } from '../../server/portal/intent-key.ts';
 import { renterCustomer } from './renter-customer.ts';
 import { dropInLapsed } from './airwallex-token.ts';
 import { airwallexAdapter, cardOf, consentOf, readDropInToken, refundOf, riskParts, statusOf, toIntent } from './airwallex.ts';
@@ -311,6 +311,42 @@ test('REQ-1309: an invoice link opened again and again always has a payment that
   now += 5 * 3600_000;
   const again = await open();
   assert.equal(again.id + again.status, `${last.id}succeeded`);
+  // every card page: a paid, held or processing payment has no form, so it is said, never opened empty, and never replaced
+  assert.ok(cardStarted('airwallex', last).ok);
+  for (const status of ['SUCCEEDED', 'REQUIRES_CAPTURE', 'PENDING']) {
+    fake.intents.get(last.id)!.status = status;
+    const i = await open(), s = cardStarted('airwallex', i);
+    assert.deepEqual([i.id, s.ok, !s.ok && s.code, payLinkSpent(i)], [last.id, false, 'pending', false], status);
+  }
+  fake.intents.get(last.id)!.status = 'SUCCEEDED';
+  // a pay link's own payment, timed out, left at the bank check or cancelled, can never be paid: replaced
+  for (const status of ['REQUIRES_PAYMENT_METHOD', 'REQUIRES_CUSTOMER_ACTION', 'CANCELLED']) assert.ok(payLinkSpent(toIntent({ ...fake.intents.get(last.id)!, status }, 'demo', now)), status);
+  assert.equal(payLinkSpent(last), false, 'one that can still be paid is kept');
+  // two tabs on a pay link that timed out: one payment to pay, whoever is first; and never one beside a payment that just went through
+  for (const slow of ['cancel', 'create']) {
+    const w = setup(), old = await w.a.createStaffIntent({ amountCents: 5000, customerId: 'cus_1', capture: 'manual', description: 'x', metadata: { purpose: 'staff_request', payment_request_id: 'q1' }, idempotencyKey: 'payreq:q1' });
+    let attached = old.id, busy = false, go = () => {}, there = () => {};
+    const gate = new Promise<void>((r) => { go = r; }), at = new Promise<void>((r) => { there = r; });
+    const f = { id: 'q1', kind: 'charge' };
+    const db = { facts: async () => ({ status: 'open', intent_id: attached }), saved: async () => ({ busy }), wait: async () => {}, attach: async (id: string) => { attached = id; } };
+    const first = { cancelIntent: async (...x: Parameters<typeof w.a.cancelIntent>) => { const r = await w.a.cancelIntent(...x); if (slow === 'cancel') { there(); await gate; } return r; },
+      createStaffIntent: async (r: Parameters<typeof w.a.createStaffIntent>[0]) => { there(); await gate; return w.a.createStaffIntent(r); } };
+    const one = renewPayLink(first, f, old, db); await at;
+    const two = await renewPayLink(w.a, f, await w.a.retrieveIntent(old.id), db); go();
+    const o = await one, open = [...w.fake.intents.values()].filter((x) => x.status === 'REQUIRES_PAYMENT_METHOD').map((x) => x.id);
+    assert.ok(typeof two === 'object' && (o === 'used' || (typeof o === 'object' && o.id === two.id)), slow);
+    assert.deepEqual(open, [attached], `${slow}: one payment to pay, the attached one`);
+    // the renter's card goes through after the page read it as open: kept, nothing new
+    const read = await w.a.retrieveIntent(attached); renterPays(w.fake, attached, true);
+    assert.equal(await renewPayLink(w.a, f, read, db), 'used');
+    assert.equal(w.fake.intents.get(attached)!.status, 'REQUIRES_CAPTURE');
+    // a hold on the saved card started since: no form beside it
+    await w.a.cancelIntent(attached, 'x'); busy = true;
+    assert.equal(await renewPayLink(w.a, { id: 'q1', kind: 'hold' }, await w.a.retrieveIntent(attached), db), 'saved_card');
+    assert.equal(w.fake.intents.size, 2);
+  }
+  const actions = fileURLToPath(new URL('../../server/actions/', import.meta.url));
+  assert.deepEqual(readdirSync(actions).filter((f) => /clientSecret: i\.clientSecret/.test(readFileSync(`${actions}${f}`, 'utf8'))), [], 'a card page starts its form with cardStarted (server/portal/intent-key.ts)');
   assert.equal(usable(), 0);
   assert.equal((fake.calls.find((c) => c.path.endsWith('/payment_intents/create'))!.body!.customer as { email: string }).email, 'x@example.test');
 });
@@ -509,14 +545,17 @@ test('REQ-812: the booking facts go with the intent (no customer object with a s
 
 test('REQ-792: the owner debit: consent verified by small deposits, then a debit against it, never twice', async () => {
   const { a, fake } = setup();
-  const c = await a.createDebitConsent({ ownerId: 'o1', customerId: 'cus_o1', accountHolder: 'Olga', ownerEmail: 'o@example.com', business: false, institution: '003', transit: '12345', account: '1234567', idempotencyKey: 'owner-debit-setup:o1:4567:1' });
+  const c = await a.createDebitConsent({ ownerId: 'o1', customerId: 'cus_o1', accountHolder: 'Olga', ownerEmail: 'o@example.com', business: false, institution: '003', transit: '12345', account: '1234567', returnUrl: 'https://carmacars.ca/owner/banking', idempotencyKey: 'owner-debit-setup:o1:4567:1' });
   assert.deepEqual([c.status, c.bank, c.next?.includes('2 small deposits')], ['pending', { name: 'Test Bank', last4: '4567' }, true]);
   const sent = fake.calls.filter((x) => x.path.includes('/payment_consents/'));
   assert.deepEqual(sent.map((x) => x.path.split('/').pop()), ['create', 'verify']);
   assert.deepEqual([sent[0]!.body!.next_triggered_by, sent[0]!.body!.merchant_trigger_reason], ['merchant', 'unscheduled']);
   assert.deepEqual((sent[1]!.body!.verification_options as { eft_direct_debit: { method: string } }).eft_direct_debit.method, 'micro_deposit');
+  // REQ-1152: what Airwallex's own example of this call carries: the agreement's version, the name on the statement, the way back
+  const pm = sent[1]!.body!.payment_method as { eft_direct_debit: Record<string, unknown> };
+  assert.deepEqual([pm.eft_direct_debit.mandate_version, sent[1]!.body!.descriptor, sent[1]!.body!.return_url], ['1.0', 'CARMACARS', 'https://carmacars.ca/owner/banking']);
   assert.equal(JSON.stringify(fake.calls.map((x) => x.path)).includes('1234567'), false, 'the account number is only in the body');
-  const bad = await a.createDebitConsent({ ownerId: 'o2', customerId: 'cus_o2', accountHolder: 'Ned', ownerEmail: '', business: true, institution: '003', transit: '12345', account: '1230002', idempotencyKey: 'owner-debit-setup:o2:0002:1' });
+  const bad = await a.createDebitConsent({ ownerId: 'o2', customerId: 'cus_o2', accountHolder: 'Ned', ownerEmail: '', business: true, institution: '003', transit: '12345', account: '1230002', returnUrl: 'https://carmacars.ca/owner/banking', idempotencyKey: 'owner-debit-setup:o2:0002:1' });
   assert.deepEqual([bad.status, bad.lastError], ['failed', 'The bank account was refused']);
   assert.equal((await a.retrieveDebitConsent(c.id)).status, 'verified');
   assert.equal(consentOf({ id: 'x', status: 'DISABLED' }).status, 'disabled');
@@ -576,6 +615,15 @@ test('REQ-1152: a failed debit set-up logs the real reason without bank numbers 
   assert.match(bad.owner, /refused the bank details/);
   assert.doesNotMatch(`${bad.log} ${bad.owner}`, /1234567/, 'no bank number is kept or shown');
   assert.match(debitSetupRefusal(new Error('boom')).log, /boom/);
+  // bank debit not open on our account hides the option; the owner's details, a wrong key and an outage never do
+  const no = (s: number, code: string, m: string) => debitSetupRefusal(new AirwallexError(s, code, m)).notOffered;
+  for (const m of ['The payment method eft_direct_debit is not enabled for this account', 'Payment method type is unsupported', 'EFT direct debit is not activated for your merchant account', 'payment_method_not_activated', 'Please activate eft_direct_debit',
+    'Your account does not have access to this payment method', 'eft_direct_debit is not supported (field: payment_method.type)']) assert.equal(no(400, 'validation_error', m), true, m);
+  assert.equal(perm.notOffered, true);
+  assert.doesNotMatch(debitSetupRefusal(new AirwallexError(400, 'x', 'eft_direct_debit is not enabled for this account')).owner, /refused the bank details/);
+  for (const [s, m] of [[400, 'account_number 1234567 is invalid'], [400, 'eft_direct_debit.institution_number is not supported'], [400, 'The bank account is not active'],
+    [400, 'The bank account is not supported for direct debit'], [400, 'Institution 999 is not supported for eft_direct_debit'], [400, 'This bank account is inactive (field: payment_method.eft_direct_debit)'],
+    [400, 'Business accounts are not supported (field: payment_method.eft_direct_debit.business_account)'], [400, 'mandate_version is not supported'], [401, 'payment method not enabled'], [500, 'payment method unavailable'], [429, 'too many']] as const) assert.equal(no(s, 'x', m), false, m);
 });
 
 // REQ-1129 (6760): field staff expense cards. The card is frozen with INACTIVE and unfrozen with ACTIVE plus a limit; a purchase

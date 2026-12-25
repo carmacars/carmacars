@@ -2,7 +2,6 @@
 // app.insurer_rate_amount), whether a rate typed on a booking matches the insurer's sheet, how a sheet row reads, and the
 // billing history as CSV. Pure functions: the Admin pages, Add a rental and the review screen share them.
 
-import type { DeskInsurer } from '../caller/desk';
 
 export interface SheetRate {
   insurer_id?: string; insurer_name?: string; rate_id?: string; id?: string; class_code: string; class_label?: string; effective_from?: string;
@@ -80,22 +79,6 @@ export function billingCsv(insurer: string, rows: BillingRow[]): string {
     dollars(r.sheet_rate_cents), r.rate_reason, dollars(r.share_cents), dollars(r.billed_cents), dollars(r.paid_cents), dollars(r.outstanding_cents), dollars(r.written_off_cents),
     r.days_to_pay, r.invoices.map((i) => `${i.invoice_number} (${i.status.replace(/_/g, ' ')})`).join('; ')].map(cell).join(','));
   return [head.map(cell).join(','), ...lines].join('\r\n') + '\r\n';
-}
-
-/** The insurance companies and adjusters as the contacts file Quo imports (REQ-1326): one row a company's claims line and one an
- *  adjuster with a phone, the same person on the same number once. */
-export function quoContactsCsv(insurers: DeskInsurer[]): string {
-  const rows = insurers.flatMap((i) => [[i.name, 'Claims', i.name, 'Insurance company', i.phone, i.email],
-    ...i.adjusters.flatMap((a) => { const [first, ...rest] = a.name.trim().split(/\s+/); return [a.phone, a.phone2 ?? null].map((n) => [first, rest.join(' '), i.name, 'Insurance adjuster', n, a.email]); })]);
-  const seen = new Set<string>();
-  const lines = rows.flatMap(([first, last, company, role, phone, email]) => {
-    const key = `${phone}|${first} ${last}`.toLowerCase();
-    // E.164 only: written as it is (cell() would put a ' before the +, and Quo would refuse the number)
-    if (!phone || !/^\+\d{8,15}$/.test(phone) || seen.has(key)) return [];
-    seen.add(key);
-    return [[cell(first), cell(last), cell(company), cell(role), phone, cell(email)].join(',')];
-  });
-  return ['First Name,Last Name,Company,Role,Phone Number,Email', ...lines].join('\r\n') + '\r\n';
 }
 
 /** A file name for the export: carmacars-insurer-allstate-2026-10-25.csv */

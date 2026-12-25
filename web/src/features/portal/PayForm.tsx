@@ -99,6 +99,8 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
         if (r.error?.code === 'lapsed') {
           const again = await open(() => true).catch((err) => { notLoaded(err); return null; });
           if (!again) { setBusy(false); return; }
+          // the price changed while the page was open: the button shows the new amount first
+          if (again.amountCents !== p.amountCents) { setMsg({ kind: 'error', text: `The amount is now ${money(again.amountCents)}. Nothing was charged. Press Pay to go on.` }); setBusy(false); return; }
           at = again; r = await ask();
         }
         if (r.error) { setMsg({ kind: 'error', text: r.error.message ?? 'Your card was declined.' }); setBusy(false); return; }

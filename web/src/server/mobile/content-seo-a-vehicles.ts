@@ -99,10 +99,11 @@ async function termIndex(baseHref: string, label: string): Promise<Built> {
 async function make1(p: MakePage): Promise<Built> {
   const d = await makeData({ p });
   return doc(d, [
+    ...inventory(p.inventory, d.name, `Our ${d.name} cars`, ''),
+    ...(d.lineup ? [{ t: 'p', text: d.lineup } as PageBlock] : []),
     ...(d.models.length ? [{ t: 'links', title: `${d.name} models`, items: d.models.map((m) => ({ label: m.name, to: m.path, note: `${m.made}. ${m.uses}` })) } as PageBlock, { t: 'p', text: EPA_NOTE, tone: 'small' } as PageBlock] : []),
     ...kit(p, [], d.t), ...await reviews(),
     { t: 'links', items: [{ label: `Buying ${withArticle(d.name)}? Specs, recalls and what to check`, to: `/buy${p.path.slice(5)}` }] },
-    ...inventory(p.inventory, d.name, `Our ${d.name} cars`, ''),
     ...await questions(d.faq, `Renting ${withArticle(d.name)} in ${d.t.city}`)]);
 }
 

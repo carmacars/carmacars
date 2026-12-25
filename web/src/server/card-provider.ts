@@ -1,5 +1,7 @@
 import 'server-only';
-import { rpc } from '@/lib/db/repo';
+import { DbError, rpc } from '@/lib/db/repo';
+import { onRequestError } from '@/instrumentation';
+import { payRefusal } from '@/server/portal/intent-key';
 import { cardOn, type CardPayments } from '@/features/money/card-pay';
 
 // Hotfix 3650: the one seam between the site and the card processor. Card payments are on only when Program settings
@@ -50,6 +52,12 @@ export async function checkCardProcessor(force = false): Promise<{ checked: bool
     }
     return { checked: false, on: cardOn(s), error: msg.slice(0, 200) };
   }
+}
+
+/** A card payment that could not start (REQ-1271, REQ-1309): the person reads a plain sentence, the processor's own reason goes to the server's error log. */
+export async function cardStartFailed(e: unknown, path: string, action: string, fallback = 'Something went wrong. Please try again or call us.'): Promise<string> {
+  await onRequestError({ message: payRefusal(e) }, { path, method: 'POST', headers: {} }, { routeType: 'action', routePath: action });
+  return e instanceof DbError ? e.message : fallback;
 }
 
 /** null while cards work; else the renter's sentence for a card step that is paused (add-ons, extensions, tips, gift cards). */

@@ -59,7 +59,7 @@ export function chauffeurForm(c: ChauffeurServices, initial: string | null): BFo
       f('hours', 'Hours', 'select', { options: Array.from({ length: 23 }, (_, i): [string, string] => [String(i + 2), `${i + 2} hours`]), value: '3' }),
       f('pickup_address', 'Pickup address', 'text', { auto: 'street-address' }), f('dropoff_address', 'Drop-off address', 'text', { optional: true }),
       f('passengers', 'Passengers', 'number', { value: '2' }), f('occasion', 'Occasion', 'select', { optional: true, options: [['', 'Choose one'], ...OCCASIONS.map((o): [string, string] => [o, o])], value: '' }),
-      f('notes', 'Notes: stops, flight number, anything we should know', 'para', { optional: true }),
+      f('notes', 'Stops, flight number, notes', 'para', { optional: true }),
       f('name', 'Your name', 'text', { auto: 'name' }), f('email', 'Email', 'email', { auto: 'email' }), f('phone', 'Mobile', 'tel', { auto: 'tel' })] };
 }
 export const chauffeurDone = (ref: string): BFormDone => ({ title: `Request ${ref} sent.`,
@@ -98,7 +98,7 @@ export const referralDone: BFormDone = { title: 'Thank you. We have your details
 export const softwareForm: BForm = { id: 'software', title: 'Ask for pricing and a walkthrough', submit: 'Send the request', fine: 'Nothing is charged to ask. We reply with pricing for your fleet.',
   fields: [f('name', 'Your name', 'text', { auto: 'name' }), f('email', 'Work email', 'email', { auto: 'email' }), f('company', 'Company', 'text', { auto: 'organization' }), f('phone', 'Phone', 'tel', { optional: true }),
     f('fleet', 'Fleet size', 'select', { optional: true, options: [['', 'Choose'], ['1-10', '1 to 10 cars'], ['11-50', '11 to 50 cars'], ['51-200', '51 to 200 cars'], ['200+', 'More than 200 cars']], value: '' }),
-    f('website', 'Your website', 'url', { optional: true }), f('message', 'What you want the software to do', 'para', { optional: true })] };
+    f('website', 'Your website', 'url', { optional: true }), f('message', 'What you want it to do', 'para', { optional: true })] };
 export const softwareDone: BFormDone = { title: 'Thank you. We have your request.', body: ['A person replies by email within one business day with pricing for your fleet and a time for a walkthrough.'], links: [] };
 
 /** features/trackers/WaitlistForm.tsx */

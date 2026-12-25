@@ -90,7 +90,7 @@ export function InsurerBody({ c, portal, ctx }: { c: LiveCall; portal: Portal; c
       </View>
       {list('This adjuster\u2019s claims', mine)}
       {list(mine.length ? 'Other active claims with this company' : 'Active claims with this company', others)}
-      <NoteBox call={c} insurer={card} onSaved={(b) => setExtra((e) => [b, ...e])} label={adj ? `Note on ${adj.name ?? 'this adjuster'}` : `Note on ${card.insurer.name}`} />
+      <NoteBox call={c} insurer={card} onSaved={(b) => setExtra((e) => [b, ...e])} label={adj ? 'Note on this adjuster' : 'Note on this company'} />
       {extra.map((b, i) => <Text key={i} style={type.small}>Just now: {b}</Text>)}
       <Rates title={adj ? `Rates ${adj.name ?? 'this adjuster'} authorized before` : 'Rates authorized before'} rows={card.rates.adjuster} />
       <Rates title={`Rates ${card.insurer.name} authorized before`} rows={card.rates.insurer} />

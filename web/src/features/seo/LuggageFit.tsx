@@ -9,11 +9,13 @@ export function LuggageFit({ litres, name }: { litres: number; name: string }) {
   const id = useId();
   const [bags, setBags] = useState<Bag[]>([{ ...BAG_PRESETS[1]!, n: 2 }, { ...BAG_PRESETS[0]!, n: 1 }]);
   const [own, setOwn] = useState({ l: '', w: '', h: '' });
+  const [ask, setAsk] = useState(false);
   const r = bagsFit(bags, litres);
   const set = (i: number, n: number) => setBags((xs) => xs.map((b, k) => (k === i ? { ...b, n: Math.max(0, Math.min(20, n)) } : b)));
   const addOwn = () => {
     const [l, w, h] = [Number(own.l), Number(own.w), Number(own.h)];
-    if (![l, w, h].every((v) => Number.isFinite(v) && v > 0 && v <= 200)) return;
+    if (![l, w, h].every((v) => Number.isFinite(v) && v > 0 && v <= 200)) { setAsk(true); return; }
+    setAsk(false);
     setBags((xs) => [...xs, { label: L.ownLabel(l, w, h), l, w, h, n: 1, source: null }]);
     setOwn({ l: '', w: '', h: '' });
   };
@@ -38,7 +40,8 @@ export function LuggageFit({ litres, name }: { litres: number; name: string }) {
             <input id={`${id}-${k}`} className="input" inputMode="numeric" value={own[k]} onChange={(e) => setOwn((o) => ({ ...o, [k]: e.target.value.replace(/[^\d.]/g, '') }))} />
           </label>
         ))}
-        <button type="button" className="btn btn--sm" onClick={addOwn}>{L.add}</button>
+        <button type="button" className="btn btn--sm" onClick={addOwn} aria-describedby={ask ? `${id}-ask` : undefined}>{L.add}</button>
+        {ask && <p className="error" id={`${id}-ask`} role="alert">{L.ask}</p>}
       </fieldset>
       <p className="sk-fit__result" role="status" data-fits={r.fits ? 'yes' : 'no'}>
         <b>{L.fits(r.fits)}</b>{L.takes(r.litres, name, litres, r.share)}{L.tip(r.fits)}

@@ -1,5 +1,5 @@
 // Mirrors web/src/features/alerts/AlertsFeed.tsx
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Chip, Notice, Wrap } from '@/ui/kit';
 import { Icon, type IconName } from '@/ui/icons';
@@ -35,6 +35,14 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
     setItems((xs) => xs.map((x) => (ids === null || ids.includes(x.id) || x.ids?.some((i) => ids.includes(i)) ? { ...x, read_at: x.read_at ?? at } : x)));
     const r = await fn('settings.markAlertsRead', { ids }); if (!r.ok) setMsg(r.message);
   };
+  // REQ-1372: opening the feed leaves no number behind, as on the website (the Urgent view reads only what it shows)
+  useEffect(() => {
+    const ids = p.initial.filter((x) => !x.read_at).flatMap((x) => x.ids ?? [x.id]).slice(0, 200);
+    if (p.filter === 'urgent' && !ids.length) return;
+    const t = setTimeout(() => void read(p.filter === 'urgent' ? ids : null), 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const snooze = async (id: string) => {
     const r = await fn<string>('settings.snoozeAlert', { id, minutes: 30 });
     if (!r.ok) { setMsg(r.message); return; }
