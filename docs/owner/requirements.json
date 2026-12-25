@@ -19360,7 +19360,7 @@
     "id": "REQ-1327",
     "title": "An unknown caller can be saved as an insurance company or adjuster from the call (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
     "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
     "rule": "an unknown caller's card has Insurance company: pick the company and the adjuster, or type a new adjuster. The number is saved and the claims open in the same card.",

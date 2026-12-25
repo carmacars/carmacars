@@ -11703,10 +11703,10 @@
   "id": "REQ-1327",
   "title": "An unknown caller can be saved as an insurance company or adjuster from the call (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
   "done_when": "an unknown call saved as an adjuster shows that company and its claims at once, and the next call from the number does too.",
-  "reason": "migrations/7521_req1324_insurance_calls.sql (app.insurer_caller_save)",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
  },
  {
