@@ -12513,10 +12513,10 @@
   "id": "REQ-1348",
   "title": "Cancel or unassign a field job from the Admin connector (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "the connector can cancel and unassign a field job with a preview first.",
-  "reason": "migrations/7553_req1348_field_job_connector.sql (app.field_job_fix over app.cancel_field_job and app.assign_field_job; the preview names the job, booking, time, who holds it and who is told); web/src/features/api-access/tools.ts FIELD_JOB_TOOLS; the Fleet agent may us...",
+  "reason": "",
   "test": "supabase/tests/99_req785_crawler_errors.sql section 14; web/src/features/api-access/tools.test.ts (7553)"
  },
  {
