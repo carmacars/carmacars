@@ -1589,6 +1589,7 @@
      "Each make's page, and its Google title, now lead with our cars and the lowest daily price.",
      "The list of site errors opens fast for any number of days.",
      "Missed call tasks stay open until a person calls or texts back; unanswered ones of the last two days are back on the list",
+     "Visitors, live map: On the website now shows only the people there at this moment. Game players of the last 30 days have their own chip, Played the game.",
      "If Airwallex refuses bank debit for owners, you get one To do with its reason and the option hides itself. Finish the To do once Airwallex turns bank debit on.",
      "Neighbourhood pages that people already found on Google stay in Google and Bing, even when the neighbourhood is small.",
      "Odometer or fuel missing after a return? Open the photo report and press Correct the readings. The extra km and fuel are billed by themselves.",
@@ -1613,10 +1614,13 @@
      "Ask Claude to email a staff member through the CarmaCars connector. You see the address and the words first, then you confirm.",
      "The email is in Settings > Logs > Emails.",
      "Missing photos, odometer or fuel are chased for you: first the person who did the handover, then Fleet. A reading that never comes is not charged to the customer.",
-     "The website now emails staff about their own missing details (bank account, SIN, birthday and so on) until they are in. You do not need to chase anyone."
+     "The website now emails staff about their own missing details (bank account, SIN, birthday and so on) until they are in. You do not need to chase anyone.",
+     "Overdue payments: unpaid rent stays on the list when the renter only paid a charge added after the return.",
+     "Agent desk: the agents pick up new messages and To dos again. The check that finds their work had stopped overnight."
     ],
     "staff": [
      "Missed call tasks stay open until you call or text back; unanswered ones of the last two days are back on your list",
+     "The live map's On the website now chip shows only the people there at this moment.",
      "A debit deposit has no processing fee. The guides and the lessons say so.",
      "Fleet and Finance: add a missing odometer or fuel after the return with Correct the readings on the photo report. Adding photos and readings on one screen now works after the return too.",
      "Finance: km or fuel that is already billed is not added a second time. To charge more on top, start the note with \"In addition\".",
@@ -1644,6 +1648,7 @@
      "If something is missing on your record, you get an email with a link to each page where you add it. The emails stop once everything is in.",
      "A text or call that mentions damage now holds the deposit until Fleet checks it: open Deposit reviews.",
      "Returned cars whose deposit is due back show the day on the To do.",
+     "Overdue payments: unpaid rent stays on the list when the renter only paid a charge added after the return.",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
     ],
     "owners": [

@@ -144,15 +144,18 @@ export const TYPES: Array<{ type: LeadType; label: string; short: string; colour
   { type: 'session', label: 'On the site now', short: 'On site', colour: '#38bdf8' }
 ];
 export const TYPE: Record<LeadType, { label: string; short: string; colour: string }> = Object.fromEntries(TYPES.map((t) => [t.type, t])) as unknown as Record<LeadType, { label: string; short: string; colour: string }>;
-/** Four stages for the wall: one hue each (green booked, amber in progress, cyan on the site, grey past). */
-export type Stage = 'booked' | 'progress' | 'site' | 'past';
+/** Five stages for the wall: one hue each (green booked, amber in progress, cyan on the site, pink played, grey past). REQ-1086
+ * (Dec 25): 30 days of game players were counted as on the website now, 5,829 with one person there. */
+export type Stage = 'booked' | 'progress' | 'site' | 'played' | 'past';
 export const STAGES: Array<{ stage: Stage; label: string; colour: string; types: LeadType[] }> = [
   { stage: 'booked', label: 'In a booking', colour: '#34d399', types: ['on_rent', 'booking'] },
   { stage: 'progress', label: 'Leads', colour: '#fbbf24', types: ['request', 'lead', 'draft'] },
-  { stage: 'site', label: 'On the website now', colour: '#22d3ee', types: ['session', 'game'] },
+  { stage: 'site', label: 'On the website now', colour: '#22d3ee', types: ['session'] },
+  { stage: 'played', label: 'Played the game', colour: '#f0abfc', types: ['game'] },
   { stage: 'past', label: 'Past renters', colour: '#94a3b8', types: ['previous'] }
 ];
-export const stageOf = (t: LeadType): Stage => STAGES.find((s) => s.types.includes(t))?.stage ?? 'site';
+/** A person's stage; a game player who is on the site at this moment is on the website now. */
+export const stageOf = (p: { type: LeadType; online: boolean }): Stage => p.type === 'game' && p.online ? 'site' : STAGES.find((s) => s.types.includes(p.type))?.stage ?? 'site';
 export const STAGE: Record<Stage, { label: string; colour: string; types: LeadType[] }> = Object.fromEntries(STAGES.map((s) => [s.stage, s])) as unknown as Record<Stage, { label: string; colour: string; types: LeadType[] }>;
 
 /** What happened, for the feed: "started a booking", "sent a request". */
@@ -357,6 +360,8 @@ export function tally(v: MapView, inArea: (lng: number, lat: number) => boolean)
   }
   const byType = Object.fromEntries(TYPES.map((t) => [t.type, Number(v.totals[t.type] ?? v.pins.filter((p) => p.type === t.type).length)])) as Record<LeadType, number>;
   const byStage = Object.fromEntries(STAGES.map((s) => [s.stage, s.types.reduce((n, t) => n + byType[t], 0)])) as Record<Stage, number>;
+  const playing = v.pins.filter((p) => p.type === 'game' && p.online).length;
+  byStage.site += playing; byStage.played -= playing;
   return { byType, byStage, none, outside, shown: v.pins.length - none - outside };
 }
 

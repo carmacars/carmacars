@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { reportClientError } from './report';
 
-import { HYDRATION, NOISE, asError, cutOff, foreignError, hydrationDiff, hydrationHints, type DiffRecord } from './noise';
+import { HYDRATION, NOISE, asError, cutOff, foreignError, hydrationDiff, hydrationHints, hydrationKind, type DiffRecord } from './noise';
 import { noticeIfStale } from './recover';
 import { keepInputs, restoreInputs } from './keep-input';
 import { toast } from '@/lib/toast';
@@ -19,7 +19,7 @@ export function ClientErrorListener() {
       let where: string | null = null;
       try { where = hydrationDiff(r); } catch { /* the report goes without it */ }
       const e = new Error(where ? `${m.replace(/;.*$/, '')} at ${where}` : m);
-      e.stack = `${hydrationHints(document, { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, age: Math.round(performance.now() / 1000) })}\n${stack ?? ''}`;
+      e.stack = `${hydrationHints(document, { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, age: Math.round(performance.now() / 1000) })} ${hydrationKind(m)}\n${stack ?? ''}`;
       reportClientError(e);
     };
     const onCut = () => reportClientError(new Error('Connection closed before the page was complete (React #419): its last part was drawn in the browser'));
