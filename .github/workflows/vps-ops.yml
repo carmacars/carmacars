@@ -492,11 +492,8 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- slow and cancelled 09:46:30 to 09:49:30: end time, ms, names"
-          docker logs -t --since 2026-12-25T09:46:30Z --until 2026-12-25T09:49:30Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|canceling statement due to [a-z ]+|still waiting for [A-Za-z]+Lock|"public"\."[a-z_]+"|function [a-z_0-9.]+|(create|alter|drop|update|insert into|refresh|select|do) [a-z_$.]+|checkpoint (starting|complete)' -i | awk '/^2026/{t=substr($0,12);n=0;next}/^duration|^cancel|^still|^checkpoint/{printf "\n%s %s ",t,$0;n=0;on=1;next}on&&n++<3{printf "| %s ",$0}' | tail -50
-          echo
-          echo "-- jobs then"
-          P "select j.jobname, d.start_time::time(0), round(extract(epoch from d.end_time-d.start_time)::numeric,1) from cron.job_run_details d join cron.job j using (jobid) where d.start_time between '2026-12-25 09:45+00' and '2026-12-25 09:49+00' and d.end_time-d.start_time > interval '2 seconds' order by 2"
+          echo "-- hydration reports of the last 3 hours: element and attribute names, kind, page age (no text, no person)"
+          P "select created_at::time(0), kind, substring(stack from ' kind=([a-zA-Z]+)') as what, substring(stack from ' age=([0-9]+)s') as page_age_s, substring(stack from 'html\\[([a-z -]*)\\]') as html, substring(stack from 'body\\[([a-z -]*)\\]') as body, substring(stack from 'foreign\\[([a-z -]*)[^\\]]*\\]') as foreign_tags, substring(stack from ' font=([0-9]+)') as font from client_errors where message ~ '#418' and created_at > now() - interval '3 hours'"
           echo "== done"
           REMOTE
   db-explain:
