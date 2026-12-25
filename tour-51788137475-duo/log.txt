@@ -47,3 +47,9 @@ cs: signed in
 14:07:13 cs 10/12 /s?path=%2Fstaff%2Foffers%2Fnew
 14:08:08 cs 11/12 /s?path=%2Fstaff%2Fcars
 14:09:13 cs 12/12 /s?path=%2Fstaff%2Fscorecard
+owner: signed in
+14:10:41 owner 1/12 /more
+14:12:00 owner 2/12 /owner
+14:12:51 owner 3/12 /owner/bookings
+14:13:43 owner 4/12 /owner/money
+14:15:13 owner 5/12 /chat
