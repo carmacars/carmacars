@@ -122,3 +122,18 @@ select app.booking_addon_remove(test.id('q5_admin'), (select id from booking_add
 select test.eq('the add-on has its refund', (select count(*) || ' ' || min(reason::text) from refunds where booking_id = test.id('booking:Q5-5')), '1 addon_removed');
 select app.booking_custom_fee(test.id('q5_admin'), '{"booking": "Q5-5", "label": "Map", "amount_cents": 1000, "hst": false}');
 select test.eq('a fee after it makes no second refund', (select count(*) from refunds where booking_id = test.id('booking:Q5-5') and status <> 'rejected'), 1::bigint);
+
+-- 9. REQ-1335 (7529): a fee change on a paid booking leaves the Protection Plan at the price the renter agreed to
+select test.mk_booking('Q5-6', 'Q5V', 'q5_r', to_char(app.today() + 50, 'YYYY-MM-DD') || ' 10:00', to_char(app.today() + 52, 'YYYY-MM-DD') || ' 10:00', 'confirmed', 20000);
+update bookings set coverage_option = 3, request_details = coalesce(request_details, '{}'::jsonb) where booking_number = 'Q5-6';
+select app.sync_booking_price(test.id('booking:Q5-6'));
+create function test.q5_plan() returns bigint language sql stable as $$ select app.booking_line_key_cents(test.id('booking:Q5-6'), 'coverage_sold') $$;
+create temp table q5_plan_was as select test.q5_plan() as cents;
+select test.eq('the booking has a plan with a price', (select cents > 0 from q5_plan_was), true);
+insert into coverage_prices (vehicle_id, amount_cents, per_day, effective_from) values (test.id('Q5V'), 9900, true, app.today());
+select test.eq('the price table asks more today', (app.coverage_plan_line(test.id('booking:Q5-6')) ->> 'amount_cents')::bigint > (select cents from q5_plan_was), true);
+select app.booking_custom_fee(test.id('q5_admin'), '{"booking": "Q5-6", "label": "Map", "amount_cents": 1000, "hst": false}');
+select app.booking_fees_change(test.id('q5_admin'), '{"booking": "Q5-6", "lines": {"custom_fee": 0}, "reason": "Not needed", "tell_renter": false}');
+select test.eq('another fee changed: the plan keeps its price', test.q5_plan(), (select cents from q5_plan_was));
+select app.booking_fees_change(test.id('q5_admin'), '{"booking": "Q5-6", "lines": {"coverage_sold": null}, "reason": "Back to the table", "tell_renter": false}');
+select test.eq('asked for: the plan goes to the price table', test.q5_plan(), 19800::bigint);
