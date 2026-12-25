@@ -21,12 +21,12 @@ const PER = 8; // presses on one screen; a button that stands on every screen is
 const problems = [];
 
 /** the buttons of the screen in front, in page order; links are opened by their address instead */
-const controls = (page) => page.evaluate(() => [...document.querySelectorAll('[role=button],button,[role=switch],[role=tab],[role=radio],[role=checkbox]')].filter((e) => {
+const controls = (page) => page.evaluate(() => { for (const e of document.querySelectorAll('[data-walk]')) e.removeAttribute('data-walk'); return [...document.querySelectorAll('[role=button],button,[role=switch],[role=tab],[role=radio],[role=checkbox]')].filter((e) => {
   const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0) || r.left < 0 || r.left >= innerWidth || e.closest('a[href]') || !e.checkVisibility()) return false;
   for (let x = e; x; x = x.parentElement) if (x.getAttribute('aria-hidden') === 'true' || getComputedStyle(x).pointerEvents === 'none') return false;
   e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
   return !!hit && (e === hit || e.contains(hit) || hit.contains(e));
-}).map((e) => ({ label: (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 80), id: e.getAttribute('data-testid'), on: ['aria-selected', 'aria-checked', 'aria-pressed'].some((k) => e.getAttribute(k) === 'true') && e.getAttribute('role') !== 'switch', off: e.getAttribute('aria-disabled') === 'true', dialog: !!e.closest('[role=dialog],[aria-modal=true]') })).filter((c) => c.label && !c.off));
+}).map((e, i) => ({ at: (e.setAttribute('data-walk', String(i)), i), label: (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 80), id: e.getAttribute('data-testid'), on: ['aria-selected', 'aria-checked', 'aria-pressed'].some((k) => e.getAttribute(k) === 'true') && e.getAttribute('role') !== 'switch', off: e.getAttribute('aria-disabled') === 'true', dialog: !!e.closest('[role=dialog],[aria-modal=true]') })).filter((c) => c.label && !c.off); });
 const state = (page) => page.evaluate(() => ({ url: location.pathname + location.search, dialogs: document.querySelectorAll('[role=dialog],[aria-modal=true]').length, text: document.body.innerText, look: [...document.querySelectorAll('[aria-selected],[aria-checked],[aria-expanded]')].map((e) => ['aria-selected', 'aria-checked', 'aria-expanded'].map((k) => e.getAttribute(k)).join()).join(';') }));
 const wrong = /something went wrong|try again in a|page could not|not found|undefined|\bNaN\b|\[object/i;
 
@@ -38,15 +38,18 @@ async function walk(browser, who) {
   let errors = []; let refused = []; let calls = 0;
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 200))); page.on('dialog', (d) => void d.dismiss());
   page.on('response', (r) => { if (/\/api\//.test(r.url())) { calls++; if (r.status() >= 500) refused.push(`${r.status()} ${new URL(r.url()).pathname}`); } });
-  const quiet = async (ms = 400) => { await page.waitForTimeout(ms); await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {}); };
+  // still: nothing asked of the site is on its way for half a second (live updates excepted), 25 s at most
+  const open = new Set(); page.on('request', (r) => { if (/\/api\//.test(r.url()) && !/live|poll|socket|activity|beat/.test(r.url())) open.add(r); }); for (const e of ['requestfinished', 'requestfailed']) page.on(e, (r) => open.delete(r));
+  const quiet = async (ms = 400) => { await page.waitForTimeout(ms); for (let still = 0, i = 0; still < 4 && i < 200; i++) { await page.waitForTimeout(125); still = open.size ? 0 : still + 1; } };
   if (email) {
     await page.goto(`${APP}/sign-in`); await page.locator('input[type=email]').first().fill(email, { timeout: 60000 }); await page.locator('input[type=password]').first().fill(PW); await page.getByTestId('submit').click();
     await page.waitForFunction(() => !location.pathname.includes('sign-in'), null, { timeout: 60000 }).catch(async (e) => { if (shots) await page.screenshot({ path: `${shots}/${who}-sign-in.jpg` }); throw e; });
   } else await page.goto(`${APP}/`);
   await quiet(2500);
   const go = async (to) => { await page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, to); await quiet(900); };
+  const tabs = () => page.evaluate(() => [...document.querySelectorAll('[role=tablist] a[href], a[role=tab][href]')].map((a) => a.getAttribute('href')).filter((h) => h !== '/'));
   const start = PEOPLE[who].start; const pressed = new Map(); const seen = new Set(); const screens = [];
-  const queue = ['/', '/more', ...(who === 'public' ? ['/cars', '/saved'] : [`/s?path=${encodeURIComponent(start)}`]), ...(await ownScreens(who)).map((p) => p.replace(/^app:/, '')), '/chat'];
+  const queue = [...(who === 'public' ? ['/', '/more', '/cars', '/saved'] : ['/more', `/s?path=${encodeURIComponent(start)}`]), ...(await tabs()), ...(await ownScreens(who)).map((p) => p.replace(/^app:/, '')), '/chat'];
   // the same page with another id or filter is one kind of page; the portal's own pages, not the public site again
   const mine = (h) => (who === 'public' ? !/^\/(s\?path=%2F(admin|staff|owner|investor|account)|owner|investor|account|trip|field|sales|settings)/.test(h) : !/^\/(info|p|deal|car|book)\//.test(h)) && !/sign-?in|sign-?out|logout|auth\//.test(h);
   const kind = (h) => pattern(decodeURIComponent(h)).replace(/^\/(car|info|deal|p)\/.*/, (m, k) => (k === 'info' ? m : `/${k}/:x`));
@@ -67,9 +70,9 @@ async function walk(browser, who) {
       for (const c of list) {
         if (s.presses.length >= PER || Date.now() > until) break;
         if (here.has(c.label) || (pressed.get(c.label) ?? 0) >= 2) continue; here.add(c.label);
-        const find = () => (c.id ? page.getByTestId(c.id) : page.getByRole('button', { name: c.label }).or(page.getByLabel(c.label, { exact: true })).or(page.getByText(c.label, { exact: true }))).filter({ visible: true }).first();
+        const tapOn = async (is) => { const x = (await controls(page)).findLast(is); if (!x) throw new Error('gone'); await page.locator(`[data-walk="${x.at}"]`).tap({ timeout: 2500 }); };
         const before = await state(page); const pic = await page.screenshot(); errors = []; refused = []; calls = 0; const out = await page.evaluate(() => window.__out);
-        try { await find().tap({ timeout: 2500 }); } catch { continue; }
+        try { await tapOn((x) => x.label === c.label); } catch { continue; }
         pressed.set(c.label, (pressed.get(c.label) ?? 0) + 1); await quiet(500); const after = await state(page);
         if (errors.length) { bad(`error: ${errors[0]}`, c.label); await go('/more'); await go(path); continue; }
         if (refused.length) bad(`answered ${refused[0]}`, c.label);
@@ -78,7 +81,7 @@ async function walk(browser, who) {
         if (after.dialogs > before.dialogs || after.text.length - before.text.length > 40) {
           const shut = (await controls(page)).find((x) => CLOSE.test(x.label) && (after.dialogs > before.dialogs ? x.dialog : true));
           for (const h of await page.evaluate(() => [...document.querySelectorAll('[role=dialog] a[href]')].map((a) => a.getAttribute('href')))) add(h);
-          if (shut) { await page.getByLabel(shut.label, { exact: true }).or(page.getByText(shut.label, { exact: true })).filter({ visible: true }).last().tap({ timeout: 2500 }).catch(() => {}); await quiet(300); s.presses.push({ label: c.label, close: shut.label }); } else if (after.dialogs > before.dialogs) { await page.keyboard.press('Escape'); await quiet(300); if ((await state(page)).dialogs > before.dialogs) { bad('opens something with no way to close it', c.label); await page.reload(); await quiet(2500); await go(path); } } else s.presses.push({ label: c.label });
+          if (shut) { await tapOn((x) => x.label === shut.label).catch(() => {}); await quiet(300); s.presses.push({ label: c.label, close: shut.label }); } else if (after.dialogs > before.dialogs) { await page.keyboard.press('Escape'); await quiet(300); if ((await state(page)).dialogs > before.dialogs) { bad('opens something with no way to close it', c.label); await page.reload(); await quiet(2500); await go(path); } } else s.presses.push({ label: c.label });
         } else if (after.text !== before.text || after.look !== before.look || calls || await page.evaluate(() => window.__out) > out) s.presses.push({ label: c.label });
         else if (!pic.equals(await page.screenshot())) s.presses.push({ label: c.label });
         else bad('does nothing', c.label);
