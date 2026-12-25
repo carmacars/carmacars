@@ -17225,16 +17225,19 @@ export type Database = {
           upload_id: string;
           tries: number;
           tried_at: string;
+          again: boolean;
         };
         Insert: {
           upload_id: string;
           tries?: number;
           tried_at?: string;
+          again?: boolean;
         };
         Update: {
           upload_id?: string;
           tries?: number;
           tried_at?: string;
+          again?: boolean;
         };
         Relationships: [];
       };
