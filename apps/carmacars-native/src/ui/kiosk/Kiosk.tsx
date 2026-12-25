@@ -87,8 +87,9 @@ function Tablet({ token }: { token: string }) {
     token, answers,
     pick: (slug, dates) => { setParams({ slug, ...dates }); go('form'); },
     read: setReading, hold: (on) => { held.current = on; }, touch: () => { touched.current = Date.now(); },
-    sent: (r) => { clear(); setSent(r); go('sent'); }
-  }), [token, clear]);
+    sent: (r) => { clear(); setSent(r); go('sent'); },
+    again: next
+  }), [token, clear, next]);
   const touch = () => { touched.current = Date.now(); if (left !== null) setLeft(null); return false; };
 
   return (

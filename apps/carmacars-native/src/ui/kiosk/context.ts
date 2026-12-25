@@ -13,6 +13,8 @@ export interface KioskValue {
   /** something is on its way or waits for the connection: the quiet time does not clear it */
   hold(on: boolean): void;
   touch(): void;
+  /** clear this customer and go back to the welcome screen */
+  again(): void;
   /** this customer's answers, in memory only: never on the device's storage */
   answers: MutableRefObject<(StoredRequest & { token?: string | null; draftId?: string | null }) | null>;
 }
