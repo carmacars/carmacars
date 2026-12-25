@@ -150,6 +150,8 @@ export interface DebitSetupRequest {
   institution: string;
   transit: string;
   account: string;
+  /** Where Airwallex sends the owner back to: Account > Banking. */
+  returnUrl: string;
   idempotencyKey: string;
 }
 export interface DebitConsent {

@@ -12857,12 +12857,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-1152 A failed bank debit set-up shows its real reason (Dec 14 2026)
 - Status: in progress
 - Asked: Dec 14 2026 03:17 UTC (coordinator, from live chat LC-1732: an owner saving bank details in Account > Banking got "The bank account could not be sent to Airwallex" and nobody could see why)
-- Rule: when Banking > Set up pre-authorized debit fails at Airwallex, Airwallex's status, code and message go to the site's errors (Admin > site errors, path /owner/account) with every run of 4+ digits masked. The owner reads Airwallex's reason when the bank details were refused, and "not available right now, our team has been told" for any problem of ours (key, permission, outage), never a request to retype.
-- Proof: web/src/features/owner/debit-rules.ts (debitSetupRefusal), web/src/server/actions/owner.ts (setUpDebit). Dec 24: Left: the owner of LC-1732 opens Account > Banking and presses Set up pre-authorized debit again; site errors then show Airwallex's reason if it fails.
-- Test: web/src/integrations/payments/airwallex.test.ts (REQ-1152)
-- Done when: the owner of LC-1732 tries again and either the debit is set up or site errors show Airwallex's reason, and that cause is fixed.
-- Dec 19 2026 (REQ-1223): site errors for /owner/account over 30 days show no Airwallex refusal (only a React 418 hydration notice), so the owner of LC-1732 has not tried again since the fix. Waits on that owner retrying Banking > Set up pre-authorized debit.
-- Live check: owner ask the owner of LC-1732 to open Account > Banking and press Set up pre-authorized debit again
+- Rule: when Banking > Set up pre-authorized debit fails at Airwallex, Airwallex's status, code and message go to the site's errors (Admin > site errors, path /owner/account) with every run of 4+ digits masked. The owner reads Airwallex's reason when the bank details were refused, and "not available right now, our team has been told" for any problem of ours (key, permission, outage), never a request to retype. When the refusal says bank debit is not open on our Airwallex account, the option hides itself for every owner (website and app) with the reason, one Admin To do holds Airwallex's words, and finishing that To do brings it back (7675).
+- Proof: web/src/features/owner/debit-rules.ts (debitSetupRefusal, debitNotOffered), web/src/server/actions/owner.ts (setUpDebit), web/src/integrations/payments/airwallex.ts (createDebitConsent), supabase/migrations/7675_req1152_debit_not_offered.sql
+- Test: web/src/integrations/payments/airwallex.test.ts (REQ-1152); supabase/tests/99_req792_owner_debit_airwallex.sql (REQ-1152)
+- Done when: an owner's set-up either succeeds at Airwallex or shows Airwallex's reason, and the option is hidden while Airwallex does not offer bank debit on our account.
+- Dec 25 2026: the owner of LC-1732 chose to have the fees deducted from payouts right after the Dec 13 error, so no retry is needed. No owner's set-up has been seen to succeed yet.
+- Live check: sql select to_regprocedure('public.server_owner_debit_refused(text)') is not null
+- Live check: sql select position('setup_refused' in pg_get_functiondef('app.owner_debit_summary(uuid)'::regprocedure)) > 0
 
 ### REQ-1153 Win back Google indexing after the core and spam updates (Dec 14 2026)
 - Status: in progress
@@ -12968,14 +12969,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select count(*) >= 5 from tasks where completion_note like 'The booking is over (%'
 
 ### REQ-1083 A callback To do closes when the customer is called or texted back
-- Status: done
+- Status: in progress
 - Asked: Dec 12 2026 13:57 UTC
 - Owner: "A task relating to a callback or a message back of some sort should automatically be marked as handled if the customer is called back or messaged."
-- Rule: a missed call, renter message or chat contact closes once staff called or texted that customer afterwards (not the automatic missed-call text) or replied in the chat.
+- Rule: a missed call, renter message or chat contact closes once staff called or texted that customer afterwards (not the automatic missed-call text, ours or Quo's own fixed texts) or replied in the chat.
 - Proof: Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; supabase/migrations/7307_req1083_todo_auto_close_restored.sql (guarded: no change where 6662 was already applied) wraps app.dh_resolved_tasks
-- Test: supabase/tests/99_offer_claims.sql (7307/7308 blocks)
+- Release: Dec 25 2026: Quo's own "Sorry we missed your call" text counted as staff texting back, so nearly every missed call To do closed by itself from Dec 19. Fixed in supabase/migrations/7524_req1083_missed_call_todo_stays.sql, which opens the unanswered ones of the last two days again.
+- Test: supabase/tests/99_offer_claims.sql (7307/7308 and 7524 blocks)
 - Done when: after the deploy the backlog of handled callbacks closes.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'dh_resolved_tasks_pre6662')
+- Live check: sql select position('quo_fixed_text' in pg_get_functiondef('app.dh_resolved_tasks()'::regprocedure)) > 0
 
 ### REQ-1091 Every To do type closes by itself, and a type without a rule cannot be added
 - Status: done
@@ -14292,6 +14295,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the site's and the app's phone has an Insurance tab: companies with open claims first, then the rest, each with its adjusters. Call places the call and opens the claims card at once. Claims opens the card with no call, for a call on any other phone. The keypad's contact search finds companies and adjusters. Admins, Finance and customer service.
 - Proof: supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_desk, app.voice_contacts); web/src/features/phone/InsuranceTab.tsx; web/src/features/caller/CallerPopup.tsx
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Release: Live on the website in 4z89 (Dec 25 2026), used on the released build as Admin, customer service and Sales. Open: the store build of the app.
 - Done when: on the live site and in the app, Phone > Insurance lists the companies, and Claims on one opens its active claims with a note box on each.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_desk')
 
@@ -14306,18 +14310,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: in the store build, an insurer card opens with its claims and a note saved from it is on the claim.
 
 ### REQ-1326 Every auto insurer is saved with its claims line (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
 - Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
 - Found: only the 10 companies we had billed were saved. Contacts the site adds to Quo stay hidden in the Quo app until that number has a conversation, so most companies never showed there.
-- Rule: every auto insurer that writes in Ontario is saved with the claims line it publishes, so its calls carry its name. A number staff typed is never replaced. Admin can download all companies and adjusters as a file that Quo imports, which makes them visible in the Quo app.
+- Rule: every auto insurer that writes in Ontario is saved with the claims line it publishes, so its calls carry its name. A number staff typed is never replaced. The site keeps them all in the Quo contacts; no file is imported by hand (Abbas Dec 25: no such steps for him).
 - Proof: supabase/migrations/7522_req1326_every_insurer.sql; web/src/features/insurers/rates.ts
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql
-- Done when: the Insurance tab lists the companies, and after the one import the Quo app finds them by name.
+- Release: Live in 4z89 (Dec 25 2026). Seen in Quo Dec 25: the companies and adjusters are in its contacts and found by name, so the download button is taken out.
+- Done when: the Insurance tab lists the companies, and the Quo contacts find them by name.
 - Live check: sql select (select count(*) from insurers where is_active and nullif(btrim(claims_phone), '') is not null) >= 25
 
 ### REQ-1327 An unknown caller can be saved as an insurance company or adjuster from the call (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
 - Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
 - Found: adjusters call from lines nobody saved, and the card offered only Create lead.
@@ -14335,6 +14340,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: when a call with an insurance company starts, in or out, the person on it gets one notification, On the phone with (company), that opens the claims card. When Quo's person is not linked to a staff member, the Admins get it. One notification a call; nothing is sent to the insurer.
 - Proof: supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_call_alert)
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Release: Live in 4z89 (Dec 25 2026). Open: the first real call.
 - Done when: during a live call with an insurer the notification arrives and opens its claims.
 - Live check: sql select exists (select 1 from staff_alert_rules where rule = 'insurer_on_call' and enabled)
 
@@ -14345,9 +14351,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: a missed caller got only the phone line's fixed "Sorry we missed your call" text, also after a voicemail that said what they needed. A renter with a pickup that day who had paid and was stuck got the same text.
 - Rule: every missed call on the main line is read a few minutes later (at the next five-minute run when a pickup or a return is that day), or as soon as its voicemail has words. Plain code picks the answer from the caller's booking and the words of the voicemail; then the FAQ and the live chat's assistant; else a person. A reply states only what our records say, never the caller's word on a payment, a price or a date, and says it is the CarmaCars assistant. Nothing goes out when a person already called or texted them back, twice for the same message, or when the phone line's own text already says all we could. While texts are paused the reply goes by email.
 - Rule: nothing automatic goes to an insurance company, an owner, staff, a machine or a number that opted out. A caller who says they are an insurer or an adjuster goes to a person, and so does every voicemail of somebody who may get no text.
-- Rule: a caller who asks for a call (not about a job) is promised one and stays on a person's list, whatever the assistant answered; dates they gave are not asked again; who asks not to be called is not promised a call. A call picked up while nobody on our side spoke is a missed call (CC-10993, twice on Dec 24). What the caller said on it is read as a voicemail is. An answer from the FAQ or the assistant never takes a person off a caller who needs one now.
-- Proof: supabase/migrations/7573_req1357_missed_call_replies.sql; supabase/migrations/7574_req1357_silent_calls.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts
+- Rule: a caller who asks for a call (not about a job) is promised one and stays on a person's list, whatever the assistant answered; dates they gave are not asked again; who asks not to be called is not promised a call. A call picked up while nobody on our side spoke is a missed call (CC-10993, twice on Dec 24). What the caller said on it is read as a voicemail is. An answer from the FAQ or the assistant never takes a person off a caller who needs one now. The call-back To do stays open after a call picked up while nobody spoke, and the phone line's own fixed texts are never a person's reply (7575).
+- Proof: supabase/migrations/7573_req1357_missed_call_replies.sql; supabase/migrations/7574_req1357_silent_calls.sql; supabase/migrations/7575_req1357_silent_calls_todo.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts
+- Release: Live in 4z89 (Dec 25 2026): the first voicemail went to a person because texts are paused. Open: the first reply that reaches a caller.
 - Done when: a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.
 - Live check: sql select exists (select 1 from missed_call_replies where status in ('sent', 'person'))
 
@@ -14358,6 +14365,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the Admins and customer service on duty get an urgent alert when a missed caller has a pickup or a return that day, an accident or a breakdown, a payment they say is stuck, a voicemail that says it is urgent, when they called three times in two hours, or when our reply could not reach them. The call-back task carries the voicemail's words and what we answered.
 - Proof: supabase/migrations/7573_req1357_missed_call_replies.sql
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Release: Live in 4z89 (Dec 25 2026). Open: the first real case.
 - Done when: a missed call from a renter with a pickup that day alerts a person at the next five-minute run.
 - Live check: sql select exists (select 1 from staff_alert_rules where rule = 'missed_call_person' and tier = 'urgent')
 
@@ -14579,11 +14587,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select count(*) = 60 from web_presence_targets where kind = 'post'
 
 ### REQ-1333 Image search: file names, small WebP, alt text and a baseline (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: "implement later" (queue doc section 244). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: public images have keyword file names, are WebP under 200 KB and have alt text.
-- Proof: web/src/lib/photo-fit.ts, web/src/server/photo-copy.ts and web/src/app/photos/[w]/[...p]/route.ts (every stored photo as WebP under 200 KB at an address named by its alt text; the copies used to sit under /api/, which robots.txt closes); the same address in the page, the structured data and the sitemap; web/src/lib/cutout-sizes.ts; web/src/features/seo/image-audit.ts with web/tests/lint/image-seo.mjs every night (audits.yml); supabase/migrations/7544_req1333_image_search.sql with gsc.yml (Google's image results by day). Before, Dec 24 2026 on the live site: 0 of 190 pictures without an alt attribute, 52 over 200 KB. Live Dec 25 2026 (4z87): image-seo.mjs on carmacars.ca went from 221 problems to 4, all photos with stored copies but no width on file; pageSrcSet (web/src/lib/photo-fit.ts) fixes those in the next release.
+- Proof: web/src/lib/photo-fit.ts, web/src/server/photo-copy.ts and web/src/app/photos/[w]/[...p]/route.ts (every stored photo as WebP under 200 KB at an address named by its alt text; the copies used to sit under /api/, which robots.txt closes); the same address in the page, the structured data and the sitemap; web/src/lib/cutout-sizes.ts; web/src/features/seo/image-audit.ts with web/tests/lint/image-seo.mjs every night (audits.yml); supabase/migrations/7544_req1333_image_search.sql with gsc.yml (Google's image results by day). Before, Dec 24 2026 on the live site: 0 of 190 pictures without an alt attribute, 52 over 200 KB. Live Dec 25 2026 (4z87): image-seo.mjs on carmacars.ca went from 221 problems to 4, all photos with stored copies but no width on file; pageSrcSet (web/src/lib/photo-fit.ts) fixes those in the next release. Dec 25 2026 (4z90): 27 pages, 217 pictures, 0 problems; gsc run 51697300403 stored 66 days of image results.
 - Test: web/src/lib/car-fit.test.ts; web/src/features/listing/cutout-edit.test.ts; web/tests/lint/image-seo.mjs
 - Done when: a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.
 - Live check: sql select exists (select 1 from app.gsc_image_daily)
@@ -14621,8 +14629,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 23 (screenshot). Dec 24 2026 20:14 UTC (Abbas): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: the offer and the booking never show different amounts.
-- Proof: supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx; checked live Dec 25 (train4z89): the connector's change_booking_fees preview on a paid booking showed the new total, the credit and that the renter is told
-- Test: supabase/tests/99_req570_offer_edit_fees.sql (sections 7 and 8)
+- Rule: adding, changing or taking off one charge on a confirmed booking never moves the Protection Plan's price by itself (found Dec 24 2026 on a preview: taking off a fee put the plan back to the price table and the renter would have owed more).
+- Proof: supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; supabase/migrations/7529_req1335_fee_change_keeps_the_plan_price.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx; checked live Dec 25 (train4z89): the connector's change_booking_fees preview on a paid booking showed the new total, the credit and that the renter is told
+- Test: supabase/tests/99_req570_offer_edit_fees.sql (sections 7, 8 and 9)
 - Done when: changing a charge makes a new offer version, tells the renter and shows the balance or credit.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_price_told')
 - Live check: sql select exists (select 1 from notification_catalogue where code = 'renter_price_changed' and in_catalogue and position('new_total' in template_html) > 0)
@@ -14787,7 +14796,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.
 
 ### REQ-1373 A bug report is not closed while its problem is still there
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 00:47 UTC (Abbas)
 - Owner: "And fix all bug reports"
 - Rule: self-healing closes by itself only a report about a state it reads directly (a queue, a job, a site check). A report about an error someone must hit again stays open when it only went quiet, and a report closed that way opens again when the problem comes back.
@@ -14796,12 +14805,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: 7641 is live and BR-357, BR-480 and BR-489 show as open.
 - Live check: sql select pg_get_functiondef('app.heal_close_reports(timestamptz)'::regprocedure) like '%crawler_app_error%'
 ### REQ-1375 The To do lists stay clean for every role: no repeats (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 00:40 UTC (Abbas)
 - Owner: "Do this and also fix the alerts shit. If it's opened then it shouldn't be numbered there anymore. And if anyone opens a message, it shouldn't show as a number to ANYONE anymore. And the to dos need cleaning up on your end for every kind of staff and admin and shit. And fix all bug reports"
 - Scope: this item is the To do sentence. The alert numbers and the bug reports are separate work.
 - Rule: one new follow-up per person and one new "Answer Email" per person (one somebody holds or assigned, or one about a booking, is left alone); a follow-up closes once they book; a past "not acknowledged" job alarm is not raised beside the booking's own pickup or return To do.
-- Proof: supabase/migrations/7654_req1375_todo_repeats.sql (built, not live yet: it ships with the next release)
+- Proof: supabase/migrations/7654_req1375_todo_repeats.sql (live Dec 25 2026 03:03 UTC, To do lists read on the live site)
 - Test: supabase/tests/99_offer_claims.sql (7654 block)
 - Done when: on the live site no person has two new, unassigned follow-ups or "Answer Email" To dos outside a booking, and no past "not acknowledged" job alarm sits beside its booking's pickup or return To do.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7654')
