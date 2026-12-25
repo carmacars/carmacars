@@ -94,6 +94,7 @@ select test.lives('past trip: an Admin declines', format($$select test.rk_do('rk
 select test.eq('past trip: declined, nothing moved, the To do closed',
   (select status from booking_overrides where id = (select (r ->> 'id')::uuid from rk_q2)) || '/' || test.st('rkB')
   || '/' || (select status from tasks where task_type = 'override_approve' and related_id = (select (r ->> 'id')::uuid from rk_q2)), 'declined/confirmed/done');
+create temp table rk_q3 as select test.rk_do('rk_cs', 'handover_override', jsonb_build_object('booking', test.b('rkB'), 'kind', 'pickup', 'reason', 'Renter took the car', 'at', now() - interval '7 days')) r;
 -- 5195: a car in cleaning is no longer stopped from a handover, so the car that needs the override is out of service
 update vehicles set status = 'out_of_service' where id = test.id('vehicle:RKW');
 create temp table rk_p1 as select test.rk_do('rk_admin', 'handover_override', jsonb_build_object('booking', test.b('rkB'), 'kind', 'past_trip', 'reason', 'Trip Oct 31 to Nov 3 never recorded',
@@ -103,6 +104,9 @@ select test.eq('past trip: one step: returned with both times and the km; the ca
   || '/' || (select status::text from vehicles where id = test.id('vehicle:RKW'))
   || '/' || (select checks @> array['vehicle_status', 'deposit'] from booking_overrides where booking_id = test.b('rkB') and status = 'used'),
   'returned/true:true:30000:30600/out_of_service/true');
+select test.eq('recorded another way (7733): the waiting request is cancelled and its To do leaves the Admin list by itself; the used one stays used',
+  (select o.status || '/' || t.status || '/' || (t.completion_note like 'Nothing left to approve%') from booking_overrides o join tasks t on t.task_type = 'override_approve' and t.related_id = o.id
+    where o.id = (select (r ->> 'id')::uuid from rk_q3)) || '/' || (select count(*) from booking_overrides where booking_id = test.b('rkB') and status = 'used'), 'cancelled/done/true/1');
 select test.eq('past trip: the "rental started" email of a trip long over is not sent',
   (select count(*) from notification_outbox where booking_id = test.b('rkB') and code = 'renter_rental_started' and status in ('queued', 'delayed')), 0::bigint);
 

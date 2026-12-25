@@ -222,7 +222,7 @@
   .rw-posts > li:nth-child(n + 4) { animation: none; }
 }
 @keyframes rw-sheet-in { from { opacity: 0; transform: scale(0.97) translateY(-6px); } }
-@keyframes rw-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes rw-rise { from { transform: translateY(8px); } }
 
 /* ---------------------------------------------------------------- r48: the content calendar
    The month as a 7-column grid from 48rem (a phone reads the list under it); each post a card with its picture. */

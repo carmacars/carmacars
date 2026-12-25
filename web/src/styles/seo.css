@@ -6,6 +6,9 @@
 .landing__sec p + p { margin-top: 0; }
 .landing__cols { display: grid; gap: var(--s-5); grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 48rem) { .landing__cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* one list alone uses the whole width */
+.landing__cols > nav:only-child { grid-column: 1 / -1; }
+.landing__cols > nav:only-child .linklist { grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); }
 .linklist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .linklist li { min-width: 0; overflow-wrap: break-word; }
 .alert--info { border: 1px solid var(--line); background: var(--grey-100); }
@@ -27,6 +30,9 @@
 .art__body .gd-h3 { font: 700 1.15rem/1.2 var(--font-display); margin: var(--s-5) 0 var(--s-2); }
 .art__body .gd-p { margin: 0 0 var(--s-4); line-height: 1.6; }
 .art__body .gd-ul, .art__body .gd-stepblock ol { list-style: disc; margin: 0 0 var(--s-4); padding-left: 1.25rem; display: grid; gap: var(--s-2); line-height: 1.55; }
+.art__body .gd-ol { list-style: none; margin: 0 0 var(--s-4); padding: 0; display: grid; gap: var(--s-2); line-height: 1.55; }
+.art__body .gd-ol > li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); }
+.art__body .gd-n { font-weight: 700; color: var(--accent-text); }
 .art__body .gd-a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .art__aside { display: grid; gap: var(--s-5); align-content: start; min-width: 0; }
 .art__aside > section { border-top: var(--bw) solid var(--black); padding-top: var(--s-3); }

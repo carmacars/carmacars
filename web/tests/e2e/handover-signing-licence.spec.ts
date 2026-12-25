@@ -163,11 +163,8 @@ test('check-out by Sales from the booking, a late check-in by an Admin from Toda
   await page.getByTestId('fuel').fill('7');
   await page.getByTestId('fuel').fill('8');
   await page.getByTestId('keys-more').click();
-  await expect(page.getByText('front plate readable').first()).toBeVisible();
-  const shots = await page.locator('[data-testid^="shot-"]').count();
-  expect(shots).toBe(19);
-  for (let i = 1; i <= shots; i++) await page.getByTestId(`shot-${i}`).setInputFiles({ name: `${i}.png`, mimeType: 'image/png', buffer: PNG });
-  await expect(page.getByTestId('upload-count')).toContainText('19 of 19 photos taken · all uploaded', { timeout: 60_000 });
+  await page.getByTestId('add-photos').setInputFiles([1, 2, 3].map((i) => ({ name: `${i}.png`, mimeType: 'image/png', buffer: PNG })));
+  await expect(page.getByTestId('upload-count')).toContainText('3 photos added · all uploaded', { timeout: 60_000 });
   await page.screenshot({ path: `${SHOTS}/${w}-checkout-photos.png`, fullPage: true });
   await draw(page, 'sign-renter'); await page.getByTestId('use-renter').click(); await expect(page.getByTestId('signed-renter')).toBeVisible({ timeout: 15_000 });
   await draw(page, 'sign-staff'); await page.getByTestId('use-staff').click(); await expect(page.getByTestId('signed-staff')).toBeVisible({ timeout: 15_000 });
@@ -196,8 +193,8 @@ test('check-out by Sales from the booking, a late check-in by an Admin from Toda
   await ap.getByTestId('fuel').fill('6');
   await ap.getByTestId('keys-more').click();
   await ap.getByLabel('Standard').check();
-  for (let i = 1; i <= 19; i++) await ap.getByTestId(`shot-${i}`).setInputFiles({ name: `r${i}.png`, mimeType: 'image/png', buffer: PNG });
-  await expect(ap.getByTestId('upload-count')).toContainText('19 of 19 photos taken · all uploaded', { timeout: 60_000 });
+  await ap.getByTestId('add-photos').setInputFiles([1, 2, 3].map((i) => ({ name: `r${i}.png`, mimeType: 'image/png', buffer: PNG })));
+  await expect(ap.getByTestId('upload-count')).toContainText('3 photos added · all uploaded', { timeout: 60_000 });
   await draw(ap, 'sign-renter'); await ap.getByTestId('use-renter').click(); await expect(ap.getByTestId('signed-renter')).toBeVisible({ timeout: 15_000 });
   await draw(ap, 'sign-staff'); await ap.getByTestId('use-staff').click(); await expect(ap.getByTestId('signed-staff')).toBeVisible({ timeout: 15_000 });
   await complete(ap, 'Checked out');
@@ -217,7 +214,7 @@ test('check-out by Sales from the booking, a late check-in by an Admin from Toda
   await expect(ap.getByTestId('report-facts')).toContainText('350 km over');
   await expect(ap.getByTestId('report-facts')).toContainText('25% lower');
   await expect(ap.getByTestId('report-charges')).toContainText('Mileage overage');
-  await expect(ap.getByTestId('report-pickup').locator('.hr-photos li')).toHaveCount(19);
+  await expect(ap.getByTestId('report-pickup').locator('.hr-photos li')).toHaveCount(3);
   await check(ap, 'admin photo report');
   await ap.screenshot({ path: `${SHOTS}/${w}-admin-report.png`, fullPage: true });
   await ap.getByTestId('waive-late_return_fee').click();
@@ -236,7 +233,7 @@ test('check-out by Sales from the booking, a late check-in by an Admin from Toda
   await rp.getByTestId('photo-reports').getByRole('link', { name: 'View' }).first().click();
   await rp.waitForURL(/\/condition-report$/);
   await expect(rp.getByTestId('report-facts')).toContainText('Late by 3 h');
-  await expect(rp.getByTestId('report-return').locator('.hr-photos li')).toHaveCount(19);
+  await expect(rp.getByTestId('report-return').locator('.hr-photos li')).toHaveCount(3);
   await expect(rp.getByTestId('waive-mileage_overage')).toHaveCount(0);
   await check(rp, 'renter photo report');
   await rp.screenshot({ path: `${SHOTS}/${w}-renter-report.png`, fullPage: true });

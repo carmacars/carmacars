@@ -108,8 +108,8 @@ select test.eq('field: the job shows the ready check, the deposit status and the
      from public.door(test.id('sp_field'), null, 'field_read', 'job', jsonb_build_object('id', (select id from sp_job))) j), 'true/not_taken/19/pickup');
 select public.door(test.id('sp_field'), null, 'field_do', 'acknowledge', jsonb_build_object('job', (select id from sp_job)));
 select public.door(test.id('sp_field'), null, 'field_do', 'start', jsonb_build_object('job', (select id from sp_job)));
-select test.eq('field: saving the photos reports what is still missing',
-  (select jsonb_array_length(r -> 'problems') > 0 from public.door(test.id('sp_field'), null, 'field_do', 'save_report', jsonb_build_object('job', (select id from sp_job),
+select test.eq('field: a few photos are enough, no numbered set is asked for (REQ-1371)',
+  (select jsonb_array_length(r -> 'problems') = 0 from public.door(test.id('sp_field'), null, 'field_do', 'save_report', jsonb_build_object('job', (select id from sp_job),
      'report', jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'photos', (select jsonb_agg(x) from jsonb_array_elements(test.op_photos('pickup')) x where (x ->> 'seq')::int < 5)))) r), true);
 select test.throws('field: the handover is refused while the Deposit is not taken',
   format($$select public.door(%L, null, 'field_do', 'complete_handover', jsonb_build_object('job', %L, 'report', jsonb_build_object('photos', test.op_photos('pickup'))))$$,

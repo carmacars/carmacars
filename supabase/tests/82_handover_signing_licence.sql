@@ -205,9 +205,17 @@ select test.throws('check-out: another assistant cannot work Sales'' job',
 create temp table ho_sv as select public.door(test.id('ho_sales'), null, 'field_do', 'save_report', jsonb_build_object('job', (select id from ho_job),
      'report', jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'photos', jsonb_build_array(jsonb_build_object('seq', 1, 'shot', 'front', 'storage_path', 'bookings/ho/pickup/1-front.jpg',
        'latitude', 43.6453, 'longitude', -79.3806, 'device_taken_at', now()))))) r;
-select test.eq('check-out: a photo is saved with the place it was taken, and what is still missing is said',
-  (select jsonb_array_length(r -> 'problems') > 0 from ho_sv)
+select test.eq('check-out: a photo is saved with the place it was taken; one photo of the car is enough (REQ-1371)',
+  (select jsonb_array_length(r -> 'problems') = 0 from ho_sv)
   and exists (select 1 from condition_report_photos p join condition_reports c on c.id = p.condition_report_id where c.booking_id = test.b('hoA') and p.latitude = 43.6453), true);
+-- 7737: the photos sent in one go (7634) are a step of the same job, for the same person only
+create temp table ho_add as select public.door(test.id('ho_sales'), null, 'field_do', 'add_photo', jsonb_build_object('job', (select id from ho_job),
+     'photo', jsonb_build_object('shot', 'other', 'storage_path', 'bookings/ho/pickup/add-one.jpg', 'device_taken_at', now()))) r;
+select test.eq('check-out: Sales adds one more photo to their own job (REQ-1370)',
+  (select count(*) from ho_add) || '/' || (select count(*) from condition_report_photos p join condition_reports c on c.id = p.condition_report_id
+     where c.booking_id = test.b('hoA') and p.storage_path = 'bookings/ho/pickup/add-one.jpg'), '1/1');
+select test.throws('check-out: another assistant cannot add a photo to Sales'' job',
+  format($$select public.door(%L, null, 'field_do', 'add_photo', jsonb_build_object('job', %L, 'photo', jsonb_build_object('shot', 'other', 'storage_path', 'x.jpg')))$$, test.id('ho_cs'), (select id from ho_job)), 'Only field staff');
 create temp table ho_ho as select public.door(test.id('ho_sales'), null, 'field_do', 'complete_handover', jsonb_build_object('job', (select id from ho_job), 'report', jsonb_build_object(
   'odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', true, 'renter_present', true,
   'renter_signature_ref', 'sig/r', 'staff_signature_ref', 'sig/s', 'photos', test.op_photos('pickup')))) r;
@@ -240,7 +248,7 @@ select test.eq('check-in: no receipt yet: the fuel shortfall formula, with its w
 select test.eq('check-in: the photo report has both sets, the times, late by, km over and fuel short',
   (select jsonb_array_length(r -> 'reports') || '/' || (r ->> 'km_over') || '/' || (r ->> 'fuel_short_pct') || '/' || ((r ->> 'minutes_late')::int between 179 and 181)
           || '/' || jsonb_array_length(r -> 'reports' -> 0 -> 'photos') || '/' || (r -> 'reports' -> 0 ->> 'odometer_km') || ':' || (r -> 'reports' -> 1 ->> 'odometer_km')
-     from public.door(test.id('ho_cs'), null, 'ops_read', 'handover_report', jsonb_build_object('booking', test.b('hoA'))) r), '2/50/25/true/19/20000:20450');
+     from public.door(test.id('ho_cs'), null, 'ops_read', 'handover_report', jsonb_build_object('booking', test.b('hoA'))) r), '2/50/25/true/20/20000:20450');
 select test.eq('check-in: the renter reads it too, and the email says the lateness, km and fuel',
   (select jsonb_array_length(public.server_renter_handover_report(test.b('hoA'), (select user_id from renters where id = test.id('renter:ho_r'))) -> 'reports'))::text
   || '/' || (app.notification_payload('renter_return_complete', (select e from app_events e where e.code = 'renter_return_complete' and e.entity_id = test.b('hoA') limit 1), '{}'::jsonb) ->> 'return_findings'),

@@ -65,7 +65,12 @@ export function hydrationDiff(records: ArrayLike<DiffRecord>): string | null {
     if (d) return d.slice(0, 300);
   }
   // an element with no counterpart: the server had one that React did not draw, or the other way round
-  if (!alone && !added.length) return null;
+  if (!alone && !added.length) {
+    // REQ-542 (Dec 25): a part that draws nothing (Next's metadata) held an element nobody sees, put there by another script: named
+    // here, or the report says nothing. What moves in the head and <body> itself is Next's own.
+    const r = Array.from(records).reverse().find((x) => x.target && !/^(head|html|body|#document)$/i.test(x.target.nodeName) && Array.from(x.removedNodes).some((n) => n.nodeType === 1));
+    return r ? `${nodeLabel(r.target!)}: only on the server ${nodeLabel(Array.from(r.removedNodes).find((n) => n.nodeType === 1)!)} (unseen)`.slice(0, 300) : null;
+  }
   const home = Array.from(records).find((r) => Array.from(r[alone ? 'removedNodes' : 'addedNodes']).includes((alone ?? added[0])!))?.target;
   return `${home ? `${nodeLabel(home)}: ` : ''}only ${alone ? 'on the server' : 'in the browser'} ${nodeLabel((alone ?? added[0])!)}`.slice(0, 300);
 }

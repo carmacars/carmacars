@@ -4836,7 +4836,7 @@
   "status": "in progress",
   "asked": "Nov 29 15:50",
   "done_when": "each open bug report is fixed (status fixed, with a reply), already fixed, or marked as needing the owner; each error group of the last 14 days has a cause and a fix commit or a named next step; each fix has a test that fails before it.",
-  "reason": "Dec 25 2026: a connector link to a file that is not in storage threw a server error; 70 in an hour made self-healing restart the website at 05:54 UTC. It answers 404 now (web/src/app/api/connector/file/route.ts). The one open report (BR-489) and the /api/agent timeouts are fix...",
+  "reason": "Dec 25 2026, 4z99 live: BR-489 and BR-505 closed, no connector file, agent or connector timeouts after the release. One React #418 on the home page at 10:12 UTC, cause unknown: replays of the live page show it comes from an element nobody sees inside Next's title part or at th...",
   "test": "supabase/tests/99_req785_crawler_errors.sql (9d, 9e); web/src/lib/caught-read.test.ts; web/src/lib/client-error/noise.test.ts"
  },
  {
@@ -7873,10 +7873,10 @@
   "id": "REQ-823",
   "title": "Every animation the owner sent is on the live site and works",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 6 2026 06:49 UTC",
   "done_when": "on carmacars.ca every car card with more than one photo scrolls its photos on hover (1440) and swipes (375), a click drives the car off, and each other item in the status list is checked live and marked.",
-  "reason": "migrations/6145_req823_card_photo_count.sql, web/src/components/CarCard.tsx:18-22, web/src/lib/card-photos.ts, web/src/portable/motion/runtime.ts; status list docs/changes/2026-12-06-req823-animations-live.md. Dec 24 on the release build: hover scroll, swipe, drive-of...",
+  "reason": "",
   "test": "supabase/tests/99_req624_listing_key_read_only.sql (REQ-823 section)"
  },
  {
@@ -12003,10 +12003,10 @@
   "id": "REQ-1360",
   "title": "Every field job goes to one default field person (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 21:18 UTC (Abbas); Dec 22 2026 17:55 UTC (\"Assign all field staff tasks to\" the same person)",
   "done_when": "on the live site the person is set, and a job made or moved after that is theirs without anybody assigning it.",
-  "reason": "migrations/7578_req1360_default_field_person.sql; migrations/7617_req1360_guide.sql; web/src/app/admin/settings/[section]/page.tsx (field-default-card). Dec 25, live in 4z95: the person is set (Dec 25 06:28 UTC) and every open job from that day on is theirs; ...",
+  "reason": "",
   "test": "supabase/tests/99_r35t_field_assign_gate.sql (section 9, REQ-1360)"
  },
  {
@@ -12073,20 +12073,20 @@
   "id": "REQ-1324",
   "title": "The phone lists every insurance company to call and opens its active claims (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
   "done_when": "on the live site and in the app, Phone > Insurance lists the companies, and Claims on one opens its active claims with a note box on each.",
-  "reason": "migrations/7521_req1324_insurance_calls.sql (app.insurer_desk, app.voice_contacts); web/src/features/phone/InsuranceTab.tsx; web/src/features/caller/CallerPopup.tsx",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
  },
  {
   "id": "REQ-1325",
   "title": "The phone app shows the insurance claims card (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
   "done_when": "in the store build, an insurer card opens with its claims and a note saved from it is on the claim.",
-  "reason": "apps/carmacars-native/src/ui/clients/sphone/InsurerCall.tsx",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (the read behind it)"
  },
  {
@@ -12287,7 +12287,7 @@
   "asked": "Dec 24 2026 20:14 UTC (Abbas)",
   "done_when": "no public page on the live site says the deposit is taken an hour before pickup.",
   "reason": "built and tested on Dec 24, waiting for its release and a live check: migrations/7608_req1317_public_payment_words.sql; migrations/7614_req1317_deposit_day_guides.sql; web/src/lib/pay-words.ts; web/src/features/fleet/car-search.ts",
-  "test": "web/src/features/fleet/quiz.test.ts; web/src/features/vin/car-identity.test.ts; supabase/tests/14_web_app.sql"
+  "test": "web/src/features/fleet/quiz.test.ts; web/src/features/vin/car-identity.test.ts; supabase/tests/14_web_app.sql; web/src/features/seo/no-fleet-size.test.ts; supabase/tests/51_real_car_listing_format.sql"
  },
  {
   "id": "REQ-1318",
@@ -12386,17 +12386,17 @@
   "status": "in progress",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
-  "reason": "migrations/7703_req1335_extension_changed_later.sql (waiting for its deploy); migrations/7684_req1335_extension_not_billed_twice.sql; migrations/7525_req1335_1347_price_changes_and_offer_message.sql; migrations/7529_req1335_fee_change_keeps_...",
+  "reason": "migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql (waiting for its deploy); migrations/7703_req1335_extension_changed_later.sql; migrations/7684_req1335_extension_not_billed_twice.sql; migrations/7525_req1335_1347_price_ch...",
   "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7 to 11)"
  },
  {
   "id": "REQ-1336",
   "title": "Every list shows newest first and remembers the chosen sort (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "each list in every portal opens newest first, keeps a Sort control and remembers it.",
-  "reason": "every list with its order before and now is in docs/lists-order.md; the shared order in web/src/lib/sort.ts and web/src/lib/lists.ts, the Sort control in web/src/features/admin/SortTable.tsx and web/src/components/portal-ui/SortedList.tsx; the choice per person in web/src/serv...",
+  "reason": "",
   "test": "web/src/features/sales-leads/model.test.ts (every list id opens newest first; lists of work open in their own order; the lint rule), web/tests/lint/component-rules.mjs (list-order), supabase/tests/04_rls.sql (list sorts)"
  },
  {
@@ -12443,10 +12443,10 @@
   "id": "REQ-1341",
   "title": "Agent activity view with undo (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "Admin sees each agent action, escalation and failure, and can undo those that can be undone.",
-  "reason": "migrations/7560_req1341_agent_activity_undo.sql, web/src/app/admin/agents/page.tsx (Activity tab), web/src/features/agents/AgentActivity.tsx, web/src/features/agents/UndoAction.tsx, web/src/features/agents/activity.ts, web/src/server/agents.ts, apps/carmacars-native/s...",
+  "reason": "",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (99 req1341), web/src/features/agents/model.test.ts"
  },
  {
@@ -12483,10 +12483,10 @@
   "id": "REQ-1345",
   "title": "Upload many car registrations at once (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 18 2026 10:21 UTC (Abbas)",
   "done_when": "Admin drops many registration files and each is matched to its car, with the unmatched ones listed.",
-  "reason": "web/src/features/vehicles/PermitBulk.tsx (drop area, a result for each file, the unmatched list with a car picker) at /admin/ownership-documents and /staff/ownership-documents, called Registrations; linked from the cars list and a car's documents; apps/carmacars-native/src/ui/...",
+  "reason": "",
   "test": "supabase/tests/99_r51_plate_later.sql section 5b; web/src/features/vehicles/permit-read.test.ts (permitOutcome)"
  },
  {
@@ -12546,17 +12546,17 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:48 UTC (Abbas)",
   "done_when": "on the live site and in the app, Bookings > Going out today lists every car leaving today with the late ones first, for Admin and each staff role.",
-  "reason": "migrations/7559_req1361_going_out_today.sql (app.going_out_today); web/src/features/bookings-now/OutToday.tsx; apps/carmacars-native/src/ui/clients/trips/OutToday.tsx",
+  "reason": "migrations/7559_req1361_going_out_today.sql (app.going_out_today); web/src/features/bookings-now/OutToday.tsx; apps/carmacars-native/src/ui/clients/trips/OutToday.tsx. Live Dec 25 2026 (release 4z99): live check passes and the Admin list opens with the late cars first...",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1361); web/src/features/bookings-now/model.test.ts (REQ-1361)"
  },
  {
   "id": "REQ-1362",
   "title": "Unfinished check-outs and overdue payments as their own lists (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:48 UTC (Abbas)",
   "done_when": "on the live site Bookings has both tabs with their counts, and every rental with a payment past its date is on the overdue list.",
-  "reason": "migrations/7559_req1361_going_out_today.sql (app.overdue_payments); web/src/features/bookings-now/OverduePayments.tsx; web/src/app/admin/bookings/past-trips",
+  "reason": "",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1362); web/src/features/bookings-now/model.test.ts (REQ-1362)"
  },
  {
@@ -12583,90 +12583,90 @@
   "id": "REQ-1297",
   "title": "Admin pages are shorter, and times typed are Toronto times (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 (Abbas)",
   "done_when": "every Admin screen opens on the thing to do now, a person has one page, and a time typed anywhere is saved as Toronto time.",
-  "reason": "web/src/app/admin/staff/[id]; web/src/features/admin; docs/changes/2026-12-24-req1297-shorter-admin-pages.md, 2026-12-24-req1297-toronto-time-everywhere.md",
+  "reason": "",
   "test": "web/src/lib/clock.test.ts"
  },
  {
   "id": "REQ-1298",
   "title": "Money pages: right totals, invoices in one tap (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 (Abbas)",
   "done_when": "the Finance overview counts each dollar once, a new invoice opens filled in from a booking, a car or a claim, and every money page can be used on a phone.",
-  "reason": "migrations/7448_req1298_finance_totals_and_invoices.sql; docs/changes/2026-12-24-req1298-money-pages.md",
+  "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql"
  },
  {
   "id": "REQ-1299",
   "title": "A sales call is noted and followed up in one step (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 (Abbas)",
   "done_when": "Claim and call, Call result, the next lead and an offer from a lead work without retyping, and the call-back date is kept.",
-  "reason": "migrations/7450_req1299_lead_call_result.sql; 7451_req1299_offer_from_lead.sql; docs/changes/2026-12-24-req1299-lead-call-result.md",
+  "reason": "",
   "test": "supabase/tests/99_r46_lead_phone_unlock.sql"
  },
  {
   "id": "REQ-1300",
   "title": "The handover day: photos in one tap each, no wrong odometer bill, no missed check-in (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 (Abbas)",
   "done_when": "the camera stays open between photos, an odometer that cannot be right asks for a tick, a check-in nobody recorded stays on Today for a week, and cars with missing details are on one list.",
-  "reason": "migrations/7452_req1300_handover_day.sql; 7453_req1300_car_gaps.sql; docs/changes/2026-12-24-req1300-handover-day.md",
+  "reason": "",
   "test": "supabase/tests/99_overdue_returns.sql"
  },
  {
   "id": "REQ-1301",
   "title": "Owner money first, and the partner desk keeps what is typed (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 (Abbas)",
   "done_when": "the owner home says what was earned, when it is paid and what to do; the rest of a partly paid invoice comes off a payout the owner chose to deduct from; partner forms keep what was typed.",
-  "reason": "migrations/7454_req1301_partly_paid_invoice_off_payout.sql; 7455_req1301_partner_home_pay_basis.sql; docs/changes/2026-12-24-req1301-owner-money-first.md",
+  "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql"
  },
  {
   "id": "REQ-1302",
   "title": "Insurance rentals in tabs, investor portal on a phone, pages that broke on opening (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 (Abbas)",
   "done_when": "an insurance rental shows its next step first, Sales read no insurer amounts, and no portal page redraws itself on opening because of the clock.",
-  "reason": "migrations/7456_req1302_sales_rental_history.sql; web/tests/lint/clock-render.mjs; docs/changes/2026-12-24-req1302-insurance-rental-tabs.md",
+  "reason": "",
   "test": "supabase/tests/99_r50i_insurance_replacements.sql"
  },
  {
   "id": "REQ-1303",
   "title": "Staff scroll What's new to the end, and an Academy update never makes anyone redo it (part of REQ-1365) (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 (Abbas)",
   "done_when": "staff cannot press Got it before the end of the list is on screen, on the website and in the app, and a person who finished the Academy stays finished after any update.",
-  "reason": "migrations/7447_req1303_academy_update_keeps_finished.sql; web/src/features/whats-new/gate.ts; apps/carmacars-native/src/ui/clients/sframe/WhatsNew.tsx",
+  "reason": "",
   "test": "web/src/features/investor/updates.test.ts; supabase/tests/99_r50_heal.sql"
  },
  {
   "id": "REQ-1304",
   "title": "Rental started and return messages say only what was recorded (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 (Abbas)",
   "done_when": "the messages name a report, photos, odometer or fuel only when they exist.",
-  "reason": "migrations/7446_req1304_only_what_was_recorded.sql",
+  "reason": "",
   "test": "supabase/tests/82_handover_signing_licence.sql"
  },
  {
   "id": "REQ-1305",
   "title": "The live map works very well (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 (Abbas)",
   "done_when": "a visitor's step shows on the open map within about 5 seconds, the map is never an empty box, one tap opens the chat or the visitor, and the thread for the other businesses has the list of files to carry over.",
-  "reason": "migrations/7449_req1305_live_map_now.sql; web/src/features/live-map; web/src/features/tracking",
+  "reason": "",
   "test": "supabase/tests/99_person_roles.sql; web/src/lib/track/shared.test.ts"
  },
  {
@@ -12777,17 +12777,27 @@
   "asked": "Dec 25 2026 03:13 UTC and 03:23 UTC (Abbas)",
   "done_when": "on the live site a clear Ontario licence is approved with no person, no open Admin To do is of a kind without a reason, an unpaid booking within a day of its pickup has a handover job, and the daily check of the website list has run once.",
   "reason": "migrations/7669_req1377_site_approves_clear_licence.sql, migrations/7671_req1377_todos_reach_who_does_them.sql, migrations/7672_req1377_unpaid_close_to_pickup.sql, migrations/7674_req1377_money_closes_insurer_days.sql, migrations/76...",
-  "test": "supabase/tests/99_licence_reader.sql (REQ-1377)"
+  "test": "supabase/tests/99_licence_reader.sql (REQ-1377); web/src/features/licence/barcode.test.ts; web/src/integrations/ai/chain.test.ts"
  },
  {
   "id": "REQ-1374",
   "title": "Car owners get through onboarding without a salesperson (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 01:02 UTC and 01:24 UTC (Abbas)",
   "done_when": "on the live site an owner in onboarding sees one card with their next step, a step that waits on them is reminded without a person, and \"what is next\" in Messages is answered at once.",
-  "reason": "migrations/7651_req1374_owner_steps.sql; migrations/7649_req1374_owner_emails.sql; web/src/features/owner-help/help.ts; web/src/features/owner-stages/StageTracker.tsx (built Dec 25, not live yet: it ships with the next release; the two approvals waited for th...",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_referral_credits.sql (REQ-1374 block); web/src/features/owner-stages/model.test.ts; web/src/features/auto-reply/faq.test.ts"
+ },
+ {
+  "id": "REQ-1385",
+  "title": "An owner's normal application settles by itself (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 01:02 UTC and 03:23 UTC (Abbas)",
+  "done_when": "on the live site a new application on standard terms is approved without a person within 15 minutes, one with other terms waits with the reason, and none of the six sign-up To do kinds is raised for an Admin when the website or Sales can settle it.",
+  "reason": "migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts",
+  "test": "supabase/tests/99_r50h2_referral_credits.sql (REQ-1385 block)"
  },
  {
   "id": "REQ-1381",
@@ -12816,7 +12826,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 03:23 UTC (Abbas)",
   "done_when": "on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.",
-  "reason": "migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy",
+  "reason": "migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy",
   "test": "supabase/tests/99_r35r_deposit_review.sql (section 9b)"
  },
  {
@@ -12843,10 +12853,10 @@
   "id": "REQ-1386",
   "title": "A paid charge after a return never hides unpaid rent in Overdue payments (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 04:44 UTC (the coordinator, for the Dec 24 ask of REQ-1362)",
   "done_when": "on the live site a rental with unpaid rent and a paid later charge is on Overdue payments with its full unpaid rent.",
-  "reason": "migrations/7694_req1386_later_payments_not_rent.sql (app.booking_rental_paid_cents)",
+  "reason": "",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1386 lines)"
  },
  {
@@ -12856,8 +12866,18 @@
   "status": "in progress",
   "asked": "Dec 24 2026 21:20 UTC (Abbas; found by the live check of REQ-1330)",
   "done_when": "on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on; a lead with a prize code gets a full answer from an agent.",
-  "reason": "migrations/7712_req1391_find_promo_code.sql; migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in the same order)",
-  "test": "supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 block); office-agent/agent.test.mjs"
+  "reason": "migrations/7730_req1391_agents_real_waits.sql; migrations/7712_req1391_find_promo_code.sql; migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in...",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 and 7730 blocks); office-agent/agent.test.mjs"
+ },
+ {
+  "id": "REQ-1394",
+  "title": "Real photos stay when a studio view goes live (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026, found while publishing the side pictures",
+  "done_when": "every car with a live studio view shows all its real photos on the live site.",
+  "reason": "migrations/7732_req1394_real_photos_stay.sql",
+  "test": "supabase/tests/99_r48_plates_present.sql (7732 block)"
  },
  {
   "id": "REQ-1392",
@@ -12868,5 +12888,25 @@
   "done_when": "everyone with field work has a Check-in button in the top bar (website) and tab bar (app) that lists their check-ins and check-outs to do, late ones first, searchable by name, plate or booking number, each one tap from the check-in screen; its number counts only what is due today or late.",
   "reason": "migration 7696, web/src/app/staff/field/check-in/page.tsx, web/src/features/top-bar/links.ts",
   "test": "supabase/tests/99_r48ops_checkin_id.sql, web/src/features/field/one-screen.test.ts, web/src/features/access/roles.test.ts, apps/carmacars-native/src/logic/staff.test.ts"
+ },
+ {
+  "id": "REQ-1370",
+  "title": "Every photo upload takes many at once and sends in the background (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 00:39 UTC (Abbas)",
+  "done_when": "every photo upload on the website, the app and the Almash brands takes several files where more than one makes sense, and the next step never waits for an upload.",
+  "reason": "web/src/features/uploads (outbox), migrations/7634_req1370_photos_in_one_go.sql",
+  "test": "web/src/features/uploads/formats.test.ts"
+ },
+ {
+  "id": "REQ-1371",
+  "title": "Check-in and check-out photos in one go, sorted into angles by the site (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 00:42 UTC (Abbas), with a field staff complaint about the 19 numbered photo boxes",
+  "done_when": "field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.",
+  "reason": "web/src/features/field/Checklist.tsx AddPhotos, migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql",
+  "test": "web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql"
  }
 ]

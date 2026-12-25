@@ -1,7 +1,7 @@
 import type { NextStep, Progress } from './status.ts';
 import type { BookingSummary } from './types.ts';
 import { renterNow, sentence, type RenterNow } from './now.ts';
-import { NEED_STATUS, needHref, orderNeeds, type StillNeeded } from './still-needed.ts';
+import { NEED_STATUS, needHref, needWord, orderNeeds, type StillNeeded } from './still-needed.ts';
 import type { QuickLink } from './quick-links.ts';
 import { span } from '../../components/portal-ui/time.ts';
 
@@ -167,7 +167,7 @@ export interface Todo { key: string; label: string; state: string; tone: 'todo' 
  */
 export function todos(number: string, needs: StillNeeded | null, quick: QuickLink[] = []): Todo[] {
   const out: Todo[] = (needs ? orderNeeds(needs.items) : []).map((i) => ({
-    key: i.key, label: i.label, state: NEED_STATUS[i.status].word, tone: NEED_STATUS[i.status].tone, reason: i.reason,
+    key: i.key, label: i.label, state: needWord(i), tone: NEED_STATUS[i.status].tone, reason: i.reason,
     href: i.action && i.status !== 'done' ? needHref(number, i.action.path) : null, cta: i.action && i.status !== 'done' ? i.action.label : null
   }));
   const hrefs = new Set(out.map((t) => t.href));

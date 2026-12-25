@@ -11,7 +11,7 @@ test('the about page does not print how many cars are listed', () => {
 });
 
 // REQ-934 (Dec 12): car pages written by plain code first; the model only when the code's page fails the checks.
-import { plainCarCopy, carCopyProblems } from './copy.ts';
+import { plainCarCopy, plainCopies, carCopyProblems } from './copy.ts';
 import { writeCar } from './worker.ts';
 const carFacts = {
   brand: 'CarmaCars', car: { year: 2021, make: 'Hyundai', model: 'Tucson', trim: 'Preferred', colour: 'White', seats: 5, transmission: 'Automatic', fuel: 'Gas',
@@ -29,12 +29,21 @@ test('REQ-934: a car page by plain code passes every check and never calls the m
   assert.equal(r.model, 'code');
   assert.equal(r.neurons, 0);
 });
-test('REQ-934: when the code page repeats another car, the model still writes it (fallback)', async () => {
-  let called = 0;
-  const model = { name: 'api', model: 'm', generate: async () => { called++; return { ok: false, reason: 'unavailable', message: 'down' }; } } as never;
-  const twin = plainCarCopy(carFacts).intro;
-  await writeCar(model, { vehicle_id: 'v1', facts: carFacts, locked: [], current: {}, others: [twin], all_intros: [twin] }, { tries: 1, banned: [], maxSimilarity: 0.5 });
-  assert.equal(called, 1);
+test('REQ-934: a car like another one gets another text by code, and never the words of another kind of car', async () => {
+  const seen: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    const r = await writeCar(noModel, { vehicle_id: `v${i}`, facts: carFacts, locked: [], current: {}, others: seen, all_intros: seen }, { tries: 1, banned: [], maxSimilarity: 0.5 });
+    assert.equal(r.model, 'code');
+    seen.push((r.copy as { intro: string }).intro);
+  }
+  assert.equal(new Set(seen).size, 12);
+  const words = (car: Record<string, unknown>) => Array.from({ length: 40 }, (_, n) => plainCarCopy({ ...carFacts, car }, n).intro).join(' ');
+  assert.ok(!/sedan|stroller|family|groceries|trunk/i.test(words({ make: 'McLaren', model: '600LT', seats: 2 })));
+  // every n is another text, and a two-door car with no seat count says nothing about its seats
+  const m4 = Array.from({ length: plainCopies({ ...carFacts, car: { make: 'BMW', model: 'M4', body_style: 'Coupe' } }) }, (_, n) => plainCarCopy({ ...carFacts, car: { make: 'BMW', model: 'M4', body_style: 'Coupe' } }, n).intro);
+  assert.equal(new Set(m4).size, m4.length);
+  assert.ok(!/back seats|best seats|front pair|everyone/i.test(m4.join(' ')));
+  assert.ok(!/sedan/i.test(words({ make: 'Volkswagen', model: 'Atlas', seats: 7 })));
 });
 
 // REQ-1093 (Google rater guidelines, Dec 10 2026): honest "Updated" dates and no exaggerated claims.

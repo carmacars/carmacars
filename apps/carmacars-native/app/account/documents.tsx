@@ -13,7 +13,7 @@ import { SortedList } from '@/ui/sorted-list';
 // Your documents (/account/documents): the photo report of each rental checked in, then every agreement, receipt,
 // statement and upload. A file opens from a short-lived signed link the server makes after the database checks it is yours.
 const KIND: Record<string, string> = { rental_agreement: 'Rental agreement', receipt: 'Receipt', renter_statement: 'Statement', condition_report: 'Condition Report', coverage_proof: 'Proof of coverage', id_front: 'Licence, front', id_back: 'Licence, back', face: 'Selfie' };
-const ID = ['id_front', 'id_back', 'face'];
+const ID = ['id_front', 'id_back', 'face', 'face_photo'];
 
 export default function Documents() {
   const { api, config, open: go } = useApp();

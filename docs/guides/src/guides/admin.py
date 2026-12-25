@@ -321,6 +321,8 @@ def build():
     g.tip('Fleet, Sales and Customer service check cars out and in the same way from their own booking page.')
 
     g.task('The photo report, late returns and the return charges', f'Under Check-in, check-out and signing, press {B("Photo report")}.')
+    g.tip('Compare by angle shows check-in beside check-out for each angle. A photo filed wrong: pick its angle under Move. '
+          'Look for new damage only suggests: look yourself before recording or charging anything.')
     g.steps([
         'The report shows the due-back time, the actual check-out and check-in, Late by (or Overdue by while the car is out), the odometer and kilometres over the allowance, the fuel or charge out and in, every photo with its time and place, and the damage.',
         'At check-out the late return (after the grace period of the fee defaults), the mileage overage and the fuel or recharging are written to the return charges at once. A gas car with no pump receipt is priced at the refill price per eighth (Program settings) plus the markup until the receipt is entered.',
@@ -845,7 +847,7 @@ def build():
 
     # ---------------------------------------------------------------- 6
     g.chapter('Owners and onboarding',
-              'Owners apply on the site with List your car. Every application waits for you in one place, Applications: '
+              'Owners apply on the site with List your car. An application on exactly the standard terms is approved by the website within 15 minutes. The rest wait for you in one place, Applications: '
               'approve it, ask the owner for something, or decline it. Approved owners sign and pay in their portal.',
               blurb='Applications, the terms and first invoice, adding a car for an owner, an owner\'s terms and invoices, paid and signed, and Forms C and D.')
     g.task('Applications', f'{P("People", "Applications")}. Every owner application, newest first.')
@@ -873,7 +875,7 @@ def build():
         'Who sourced the owner: Entered for CarmaCars, or I sourced this owner (only then are you recorded as the one who brought the owner). How the owner signs: by email, or on paper.',
         f'Press {B("Add the car and set it up")}. The owner gets one email: review the details, correct anything, and sign. An owner with no sign-in gets the link to choose a password in that same email.',
     ])
-    g.para(f'Customer service and fleet assistants add cars the same way from their portal; theirs wait in Applications for you, with the terms and invoices they proposed already filled in. On an approved application staff entered, {B("Send the set-up email again")} sends the owner the email with a fresh link.')
+    g.para(f'Customer service and fleet assistants add cars the same way from their portal; on the standard terms, with the first invoice on Send now, theirs are approved at once; with other terms or another choice for the invoice they wait in Applications for you, with the terms and invoices they proposed already filled in. On an approved application staff entered, {B("Send the set-up email again")} sends the owner the email with a fresh link.')
     g.task('Owners', f'{P("People", "Owners")}. Every owner, with their cars and where onboarding stands.')
     g.steps([
         'Each owner shows their application, how many cars, and where onboarding stands.',
