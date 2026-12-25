@@ -25,8 +25,8 @@ export function torontoDay(now = new Date()) {
 
 export class Ledger {
   /** REQ-1276: dailyUsd caps one Toronto day (0 = no daily cap); near (nearPercent of it) only urgent customer work runs. */
-  constructor(file, { creditUsd = 200, warnPercent = 75, pausePercent = 90, resetDay = 1, dailyUsd = 0, nearPercent = 75, minRunUsd = 0.1 } = {}) {
-    Object.assign(this, { file, creditUsd, warnPercent, pausePercent, resetDay, dailyUsd, nearPercent, minRunUsd });
+  constructor(file, { creditUsd = 200, warnPercent = 75, pausePercent = 90, resetDay = 1, dailyUsd = 0, dayUsd = {}, nearPercent = 75, minRunUsd = 0.1 } = {}) {
+    Object.assign(this, { file, creditUsd, warnPercent, pausePercent, resetDay, dailyUsd, dayUsd, nearPercent, minRunUsd });
   }
   load(now = new Date()) {
     const start = periodStart(now, this.resetDay).toISOString().slice(0, 10);
@@ -55,9 +55,10 @@ export class Ledger {
     const j = this.load(now);
     const limit = (this.creditUsd * this.pausePercent) / 100;
     const today = j.days[torontoDay(now)]?.usd ?? 0;
-    const cap = this.dailyUsd > 0 ? this.dailyUsd : Infinity;
+    const daily = this.dayUsd[torontoDay(now)] ?? this.dailyUsd;   // dayUsd: another cap for one Toronto day, { '2026-12-25': 6.5 }
+    const cap = daily > 0 ? daily : Infinity;
     return { spent: j.usd, runs: j.runs, period: j.period, limit, credit: this.creditUsd, left: Math.max(0, Math.min(this.creditUsd - j.usd, cap - today)), warn: j.usd >= (this.creditUsd * this.warnPercent) / 100, paused: j.usd >= limit, resumes: nextPeriodStart(now, this.resetDay),
-      today, roles: j.days[torontoDay(now)]?.roles ?? {}, dailyCap: this.dailyUsd, dayNear: today >= (cap * this.nearPercent) / 100,
+      today, roles: j.days[torontoDay(now)]?.roles ?? {}, dailyCap: daily, dayNear: today >= (cap * this.nearPercent) / 100,
       // no run starts with less than minRunUsd left today: it would be cut off and fail
       dayOver: today >= cap - this.minRunUsd };
   }

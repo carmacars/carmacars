@@ -1659,7 +1659,11 @@
      "New To do before every return: ask whether the renter keeps the car. The Customer service agent takes it first.",
      "A car confirmed coming back with nothing after it gets a To do to line up the next rental. The Sales agent takes it first.",
      "Search lists your last pages, and messages show the moment you press Send.",
+     "Ask the assistant in your own words: \"Who is picking up tomorrow?\", \"Which cars are overdue?\", a booking number, or \"How do I extend a rental?\". The steps come from your guide.",
+     "It gets work done with a card to confirm: a note on a renter, a finished task and, for customer service and Sales, a new return date or an answer to a renter.",
+     "Ask the assistant \"What is coming back today?\", \"What are my shifts?\" or how to do something on a job.",
      "When you reopen an expired offer with new dates, the price now follows the new dates. A price you typed stays only when the number of days is the same. The offer goes out at once, so check its price on the booking.",
+     "Finished and duplicate To dos now close by themselves within the hour. Anything about money, a claim or a car that is not back stays until you close it.",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
     ],
     "admins": [
@@ -1738,6 +1742,10 @@
      "Bookings: extra days paid by link before you change the return date no longer show as owed.",
      "Owner invoices: a credit note on a paid invoice is now added to the owner's next payout by itself. Do not send the money by hand as well.",
      "Pin to the top, on a car's page in Admin, now also puts the car first on the home page and its make's page.",
+     "Ask the assistant in your own words: \"Who is picking up tomorrow?\", \"CC-10991\", \"Which black SUV is free this weekend?\", \"Who owes us money?\". It answers in words with the facts under it.",
+     "Ask it \"What could you not answer?\" to see what staff asked in the last 30 days without an answer.",
+     "It gets everyday work done, each with a card to confirm: \"Extend CC-10991 to Jan 5\", \"Tell the renter of CC-10991 the car is ready\", \"Note on CC-10991: wants a child seat\", \"Close the task about the keys\".",
+     "Confirm works again for publishing a car, setting rates, sending a payment link and confirming a toll.",
      "Fewer false alarms: coverage proof To do's for renters with the Protection Plan close by themselves."
     ],
     "renters": [
