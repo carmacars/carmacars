@@ -41,7 +41,7 @@ select test.eq('the job knows the file, the smaller size to show the model, the 
 select test.eq('an inside shot is queued as one', (test.rpa_job((select dash from rpap))).input #>> '{plate,inside}', 'true');
 select test.ok('a shot never published (the odometer) is not', (test.rpa_job((select odo from rpap))).id is null);
 select test.eq('queuing again adds nothing (one open job a photo)', app.plate_auto_queue(null, test.id('vehicle:rpa_car')), 0);
--- 7754 (REQ-1393): the claim of production (4) with more studio steps due than a run takes, all of them due for longer: live, no
+-- 7756 (REQ-1393): the claim of production (4) with more studio steps due than a run takes, all of them due for longer: live, no
 -- plate check was ever handed out
 begin;
 insert into listing_jobs (intake_id, vehicle_id, vehicle_photo_id, kind, status, max_attempts, next_attempt_at)
