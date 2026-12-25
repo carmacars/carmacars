@@ -21,6 +21,7 @@ export default function Cancel() {
   const a = useAct();
   const [typed, setTyped] = useState('');
   const [done, setDone] = useState(false);
+  const [wrong, setWrong] = useState(false);
   if (v.loading) return <Screen grouped><Busy label="Loading" /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   const c = v.data;
@@ -52,9 +53,9 @@ export default function Cancel() {
       </Section>
       <Section title="Confirm">
         {c.can_cancel ? (<>
-          <Field label={`Type ${number} to confirm`} value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} autoComplete="off" error={a.fieldErrors.confirm ?? a.error} />
+          <Field label={`Type ${number} to confirm`} value={typed} onChangeText={(t) => { setTyped(t); setWrong(false); }} autoCapitalize="characters" autoCorrect={false} autoComplete="off" error={wrong ? `Type ${number} here first.` : a.fieldErrors.confirm ?? a.error} />
           <Button label={a.busy ? 'Cancelling' : 'Cancel booking'} busy={!!a.busy} testID="cancel-go"
-            onPress={() => void a.act('cancel', () => api.call('trip.cancel', { params: { number }, body: { typed } })).then((r) => { if (r.ok) { forgetTrip(); setDone(true); } })} />
+            onPress={() => typed.trim().toUpperCase() !== number.toUpperCase() ? setWrong(true) : void a.act('cancel', () => api.call('trip.cancel', { params: { number }, body: { typed } })).then((r) => { if (r.ok) { forgetTrip(); setDone(true); } })} />
         </>) : <Text style={[type.body, { fontFamily: font.text }]}>{c.message ?? 'This booking cannot be cancelled online. Call us.'}</Text>}
       </Section>
     </Screen>
