@@ -103,11 +103,17 @@ const Glance = (props: GlanceProps, env: WidgetEnvironment<Config>) => {
       <Image systemName="arrow.clockwise" size={9} color={C.dim} />
       <Text date={new Date(props.at)} dateStyle={old ? 'date' : 'time'} modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(C.dim), lineLimit(1), minimumScaleFactor(0.8)]} />
     </HStack>) : null);
+  // beside a time the small widget has room for about 12 letters: the model, without its make and trim
+  const tiny = (name: string) => {
+    const words = (name.length > 12 ? name.replace(/^(Land Rover|Alfa Romeo|Aston Martin|(?!Range |Ram )\S+) (?=\S)/, '') : name).split(' ');
+    while (words.length > 1 && words.join(' ').length > 12) words.pop();
+    return words.join(' ');
+  };
   // the car and its time under the stage; a long time stands alone on the small widget, and figures a day old say their date there
   const Caption = ({ small }: { small: boolean }) => (small && old && b ? <Asof /> : (
     <HStack spacing={5}>
       {c.time || c.note ? <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(c.late ? C.red : C.ink), lineLimit(1), layoutPriority(1)]}>{c.time || c.note}</Text> : null}
-      {small && c.time.length > 10 ? null : <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(C.dim), lineLimit(1), minimumScaleFactor(0.85)]}>{c.name}</Text>}
+      {small && c.time.length > 10 ? null : <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(C.dim), lineLimit(1), minimumScaleFactor(0.85)]}>{small && c.time ? tiny(c.name) : c.name}</Text>}
       <Spacer minLength={0} />
     </HStack>));
   const shell = [widgetURL(link(f.path)), containerBackground(down(C.stage), 'widget')];
