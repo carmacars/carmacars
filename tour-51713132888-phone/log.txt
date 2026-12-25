@@ -13,3 +13,15 @@ public: signed out
 renter: signed in
 03:44:07 renter 1/12 /more
 03:44:44 renter 2/12 /trips
+03:44:56 renter 3/12 /trip/S-00001/chat
+03:45:10 renter 4/12 /chat
+03:45:25 renter 5/12 /trip/S-00001
+03:45:39 renter 6/12 /cars
+  FAIL renter /cars: a pull at the top refreshes
+03:46:17 renter 7/12 /account/profile
+  FAIL renter /account/profile: a pull at the top refreshes
+03:46:51 renter 8/12 /account/rewards
+03:47:00 renter 9/12 /trip/S-00001/pay
+03:47:06 renter 10/12 /trip/S-00001/sign
+03:47:12 renter 11/12 /trip/S-00001/check-in
+03:47:18 renter 12/12 /account/documents
