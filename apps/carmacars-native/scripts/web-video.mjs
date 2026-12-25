@@ -20,12 +20,14 @@ const view = phone ? { width: 402, height: 874 } : { width: 1440, height: 900 };
 const event = (e) => appendFileSync(`${out}/events-${who}.jsonl`, `${JSON.stringify({ at: Date.now(), ...e })}\n`);
 const problems = []; const bad = (path, what, label) => { problems.push({ who, size: phone ? 'phone' : 'desktop', path, ...(label ? { label } : {}), what }); };
 
-const { chromium } = createRequire(import.meta.url)('playwright'); const browser = await chromium.launch();
+const { chromium } = createRequire(import.meta.url)('playwright'); const browser = await chromium.launch({ args: ['--disable-3d-apis'] }); // without a graphics card a map needs up to 50 s to be put away: the page shows what it shows without one
 const ctx = await browser.newContext({ viewport: view, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, locale: 'en-CA', timezoneId: 'America/Toronto' });
 await ctx.addInitScript(() => { window.open = () => null; window.print = () => {}; navigator.share = () => Promise.resolve(); });
+// the car photos of real-photos.mjs are the public ones of the live site
+await ctx.route(/\/(photos|vehicle-public)\/.*vehicles\/[0-9a-f-]{36}\//, async (r) => { const u = new URL(r.request().url()); const a = await fetch(`https://carmacars.ca${u.pathname}${u.search}`).catch(() => null); if (!a?.ok) return r.continue(); await r.fulfill({ contentType: a.headers.get('content-type') ?? 'image/jpeg', body: Buffer.from(await a.arrayBuffer()) }); });
 const page = await ctx.newPage(); page.setDefaultTimeout(6000); page.setDefaultNavigationTimeout(90000);
 let errors = [];
-page.on('pageerror', (e) => errors.push(e.message.slice(0, 200))); page.on('dialog', (d) => void d.dismiss());
+page.on('pageerror', (e) => errors.push(e.message.slice(0, 200))); page.on('dialog', (d) => void (d.type() === 'beforeunload' ? d.accept() : d.dismiss()));
 page.on('response', (r) => { if (r.status() >= 500 && r.url().startsWith(SITE)) errors.push(`answered ${r.status()} ${new URL(r.url()).pathname}`); });
 const still = async (ms) => { await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(ms); };
 
@@ -43,7 +45,7 @@ function filmOn() {
 const smaller = []; // the pictures as they came are 100 MB a minute
 async function filmOff() {
   if (!film) return; const { p, tick, file } = film; film = null; clearInterval(tick); p.stdin.end(); await new Promise((r) => p.on('exit', r));
-  smaller.push(new Promise((r) => { spawn('nice', ['ffmpeg', '-v', 'error', '-y', '-i', `${out}/raw-${file}`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', `${out}/${file}`], { stdio: 'inherit' }).on('exit', () => { rmSync(`${out}/raw-${file}`); r(); }); }));
+  smaller.push(new Promise((r) => { spawn('nice', ['ffmpeg', '-v', 'error', '-y', '-i', `${out}/raw-${file}`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', `${out}/${file}`], { stdio: 'inherit' }).on('exit', () => { rmSync(`${out}/raw-${file}`, { force: true }); r(); }); }));
 }
 
 // signed in before the film starts
