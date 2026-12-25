@@ -99,6 +99,11 @@
   .cpop-card { padding: var(--s-3); }
 }
 
+/* the claims card opened by hand (REQ-1324): the person asked for it, so it takes the height a note box needs */
+.cpop-panel--claims { max-height: 80vh; max-height: 80dvh; }
+/* on a phone the round Phone button sat on the open panel's own buttons (Save, Create lead) */
+@media (max-width: 37.49rem) { body:has(.cpop-panel) .vc-launch { display: none; } }
+
 .rn { display: grid; gap: 10px; }
 .rn-form { display: grid; gap: 6px; margin: 0; }
 .rn-body { width: 100%; resize: vertical; font-size: 16px; }

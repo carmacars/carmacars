@@ -7,7 +7,7 @@ import type { FieldJob } from './types';
 export function ReadyCard({ j, id }: { j: FieldJob; id: string }) {
   const b = j.booking!;
   const match = j.id_check?.match === true;
-  const missing = missingAtDoor(j.ready!, { match, stopped: j.id_stopped === true, unattended: b.unattended }, j.money);
+  const missing = missingAtDoor(j.ready!, { match, stopped: j.id_stopped === true, unattended: b.unattended, tracker: Boolean(j.tracker.reporting || j.tracker.override) }, j.money);
   const money = moneyLines(j.money, j.ready!.deposit);
   const go = missing.length === 0;
   const href = { sign: `/staff/field/jobs/${id}/sign-now`, help: `/staff/field/help/${b.booking_number}` };

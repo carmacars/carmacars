@@ -20,6 +20,11 @@ language sql stable security definer set search_path = public, app, pg_temp as $
                     and j.assigned_to is not null and app.user_is_field(j.assigned_to) and b.handed_over_at is null and not b.unattended_handover)
 $$;
 
+select pg_temp.patch_fn('app.field_licence_can(uuid,uuid)'::regprocedure,
+  $o$and app.local_date(j.scheduled_at) between app.today() and app.today() + 7)$o$,
+  $n$and (app.local_date(j.scheduled_at) between app.today() and app.today() + 7   -- 7627: or the handover is running late
+                         or (app.local_date(j.scheduled_at) < app.today() and j.kind in ('handover', 'delivery') and j.status <> 'done' and app.id_at_door(p_booking))))$n$);
+
 -- ================================================================ 1. the office is not asked
 create function app.verify_task_at_door() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -33,6 +38,22 @@ begin
   return new;
 end $$;
 create trigger tasks_verify_at_door before insert on tasks for each row execute function app.verify_task_at_door();
+
+-- and a job that loses its field person (unassigned, cancelled, given to someone else) gives it back
+create function app.field_job_gives_id_back() returns trigger
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  if not app.id_at_door(new.booking_id) and not app.licence_clear(new.booking_id)
+     and exists (select 1 from bookings b where b.id = new.booking_id and b.handed_over_at is null and b.status::text in ('pending_payment', 'confirmed')) then
+    update tasks t set status = 'open', completed_at = null, completion_note = null
+     where t.id = (select c.id from tasks c where c.booking_id = new.booking_id and c.task_type = 'verify_renter' and c.status = 'done'
+                      and c.completion_note = 'The ID is checked at the door by the field staff member on the handover.' order by c.completed_at desc limit 1)
+       and not exists (select 1 from tasks o where o.dedupe_key = t.dedupe_key and o.status in ('open', 'in_progress', 'waiting'));
+  end if;
+  return null;
+end $$;
+create trigger field_jobs_zz_gives_id_back after update of assigned_to, status on field_jobs
+  for each row when (new.booking_id is not null) execute function app.field_job_gives_id_back();
 
 -- a job given to a field person after the To do was made takes it with it
 create function app.field_job_takes_id() returns trigger
@@ -74,9 +95,17 @@ select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedur
   $n$  if p ->> 'face' = 'unsure' then   -- 7428
     select * into b from bookings where id = j.booking_id;
     perform app.log_door_id(j.booking_id, p_user, 'no');   -- 7627$n$);
+-- no office To do is behind this any more, so a licence still being read waits (a few minutes at most: then a person decides)
+select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedure,
+  $o$  for u in select x.id, x.kind from app.doc_review_pending($o$,
+  $n$  if p ->> 'face' = 'match' and exists (select 1 from verification_uploads w where w.booking_id = j.booking_id and w.status = 'submitted'
+        and w.uploaded_at > now() - interval '5 minutes' and app.licence_issue(w.booking_id, w.driver_id) ->> 'code' = 'waiting') then
+    raise exception 'The licence is still being read. Try again in a minute' using errcode = '23514';
+  end if;   -- 7627
+  for u in select x.id, x.kind from app.doc_review_pending($n$);
 select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedure,
   $o$  return jsonb_build_object('approved', v_ok, 'refused', v_refused,$o$,
-  $n$  if p ->> 'face' = 'match' then perform app.log_door_id(j.booking_id, p_user, 'match'); end if;   -- 7627
+  $n$  if p ->> 'face' = 'match' and jsonb_array_length(v_refused) = 0 then perform app.log_door_id(j.booking_id, p_user, 'match'); end if;   -- 7627
   return jsonb_build_object('approved', v_ok, 'refused', v_refused,$n$);
 select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedure,
   $o$Allow it: open the booking, Documents, and press Approve all. Do nothing and the car is not released.$o$,
@@ -103,6 +132,7 @@ begin
     $n$'money', case when b.id is null then null else jsonb_build_object(
         'open_cents', app.booking_part_open(b.id, 'rental') + app.booking_part_open(b.id, 'fees'), 'deposit_cents', b.deposit_cents,
         'pay_later', b.pay_later_at is not null, 'insurer', coalesce(b.rental_pay_method = 'insurer', false),
+        'plan', app.booking_plan_first_paid(b.id),
         'reported', (select e.covers from etransfer_reports e where e.booking_id = b.id and e.status = 'open' order by e.reported_at desc limit 1)) end,
       'id_check', case when b.id is null then null else app.id_at_door_last(b.id) end, 'id_stopped', coalesce(app.id_stopped(b.id), false),
       'tracker', app.tracker_reading(j.vehicle_id),$n$);
@@ -129,7 +159,7 @@ create trigger bookings_id_not_matched before update of handed_over_at on bookin
 do $$
 declare f text;
 begin
-  foreach f in array array['app.id_at_door(uuid)', 'app.log_door_id(uuid,uuid,text)', 'app.verify_task_at_door()', 'app.field_job_takes_id()', 'app.handover_stopped_by_id()', 'app.id_at_door_last(uuid)', 'app.id_stopped(uuid)'] loop
+  foreach f in array array['app.id_at_door(uuid)', 'app.log_door_id(uuid,uuid,text)', 'app.verify_task_at_door()', 'app.field_job_takes_id()', 'app.field_job_gives_id_back()', 'app.handover_stopped_by_id()', 'app.id_at_door_last(uuid)', 'app.id_stopped(uuid)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;

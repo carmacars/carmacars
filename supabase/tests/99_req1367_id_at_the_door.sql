@@ -39,6 +39,9 @@ select test.dr_up(k) from unnest(array['licence_front', 'licence_back', 'selfie'
 create function test.dr_door(p_call text, p_name text, p jsonb default '{}') returns jsonb language sql volatile as $$
   select app.door(test.id('dr_field'), 'aal2', p_call, p_name, jsonb_build_object('job', (select id from test.drj where n = 'DR-1'), 'id', (select id from test.drj where n = 'DR-1')) || p) $$;
 
+select test.throws('a licence uploaded a moment ago is not matched before it is read',
+  format($$select test.dr_door('field_do', 'licence_approve_all', '{"face": "match"}')$$), 'still being read');
+update verification_uploads set uploaded_at = now() - interval '10 minutes' where booking_id = test.id('booking:DR-1');
 select test.eq('not a match: nothing is approved and the job shows it stopped',
   (test.dr_door('field_do', 'licence_approve_all', '{"face": "unsure"}') ->> 'told') || ' ' || (select (x ->> 'id_stopped') || ' ' || (x #>> '{id_check,match}') from test.dr_door('field_read', 'job') x), 'true true false');
 select test.throws('not a match: the car cannot be handed over', format($$update bookings set handed_over_at = now() where id = %L$$, test.id('booking:DR-1')), 'not a match');
@@ -51,3 +54,6 @@ select test.eq('match: who and when are kept',
 select test.eq('the job says where the money stands',
   (select (x -> 'money') ?& array['open_cents', 'deposit_cents', 'pay_later', 'insurer', 'reported'] from test.dr_door('field_read', 'job') x)::text, 'true');
 select test.ok('the new functions are the server''s only', not has_function_privilege('authenticated', 'app.id_at_door(uuid)', 'execute') and not has_function_privilege('anon', 'app.log_door_id(uuid,uuid,text)', 'execute'));
+update field_jobs set assigned_to = null where booking_id = test.id('booking:DR-2') and kind in ('handover', 'delivery');
+select test.eq('a job that loses its field person gives the ID To do back',
+  (select status::text from tasks where dedupe_key = 'dr:DR-2'), case when exists (select 1 from field_jobs where booking_id = test.id('booking:DR-2') and kind in ('handover', 'delivery')) then 'open' else 'done' end);

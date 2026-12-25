@@ -26,6 +26,9 @@ test('REQ-1367: unpaid money is listed with its amount; reported, pay later and 
   const m = { open_cents: 87950, deposit_cents: 100000, pay_later: false, insurer: false, reported: null };
   const k = (over: object) => missingAtDoor(all, door, { ...m, ...over }).map((x) => x.text);
   assert.deepEqual(k({}), ['Rental not paid: $879.50']);
-  for (const over of [{ reported: 'rental' }, { pay_later: true }, { insurer: true }, { open_cents: 0 }]) assert.deepEqual(k(over), []);
+  for (const over of [{ reported: 'rental' }, { pay_later: true }, { insurer: true }, { plan: true }, { open_cents: 0 }]) assert.deepEqual(k(over), []);
   assert.deepEqual(moneyLines({ ...m, open_cents: 0 }, 'taken'), ['Rental: paid', 'Deposit: $1,000.00 received']);
+});
+test('REQ-1367: a silent tracker is not good to go', () => {
+  assert.deepEqual(missingAtDoor(all, { ...door, tracker: false }).map((x) => x.key), ['tracker']);
 });
