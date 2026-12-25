@@ -1618,6 +1618,8 @@
     "staff": [
      "Missed call tasks stay open until you call or text back; unanswered ones of the last two days are back on your list",
      "The live map's On the website now chip shows only the people there at this moment.",
+     "The reminder about a pickup or return missing its photos or readings opens that booking.",
+     "Finance: on an old return a new toll is billed alone. Km and fuel waiting there are yours to bill or waive.",
      "Fleet and Finance: add a missing odometer or fuel after the return with Correct the readings on the photo report. Adding photos and readings on one screen now works after the return too.",
      "Finance: km or fuel that is already billed is not added a second time. To charge more on top, start the note with \"In addition\".",
      "A page that loses its connection while it opens loads itself again",
