@@ -15714,3 +15714,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql
 - Test: web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql
 - Done when: field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.
+
+### REQ-1388 Listing photos for every car made by Claude from our real photos, compared with Gemini (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 05:03 UTC (Abbas)
+- Owner: "Rather than using Gemini, since we have all this usage right now, can you do all of the listing photos right now for all of the cars through Claude? Give it a shot and see if it's comparable to Gemini."
+- Rule: edit real photos with code (free background removal, plate removal, the site's own showroom). Never invent an angle, part or colour, never hide damage, keep every original, never replace a better live photo. Results are drafts until approved.
+- Proof: GAP
+- Test: GAP
+- Done when: he has seen the side by side picture, and every car has a draft set with a count of done, needs a better photo, and missing angles.
