@@ -429,6 +429,12 @@ update tasks set status = 'done', completed_at = now() where status = 'open' and
 select app.owner_apps_settle();
 select test.eq('own approval: a fee a person changed counts as agreed for the next car, asked once', (select a.status || '/' || app.owner_app_hold(a.id) || '/' ||
   (select count(*) from tasks t where t.detail like '%because terms were agreed with this owner%' and (t.related_id = a.id or t.vehicle_id = pg_temp.rfa_car('cheap2'))) from owner_applications a where a.id = pg_temp.rfa_app('cheap2')), 'new/terms were agreed with this owner/1');
+insert into rfa select 'form', pg_temp.rfa('form');
+update owners o set user_id = test.id('rfa_' || k) from rfa where o.id = (j ->> 'owner_id')::uuid and o.user_id is null;
+select app.owner_apps_settle();
+select app.admin_set_vehicle_terms(pg_temp.rfa_car('form'), test.id('rfa_admin'), '{"insurance_fee_cents": 20000}');
+insert into rfa select 'form2', pg_temp.rfa('form', jsonb_build_object('vin', upper(substr(md5('rfaform2'), 1, 17))));
+select test.eq('own approval: so does a fee changed on the Terms form', app.owner_app_hold(pg_temp.rfa_app('form2')), 'another car of this owner is on other terms');
 update owner_applications set status = 'waiting_on_owner' where id = pg_temp.rfa_app('asked');
 select app.application_owner_reply(test.id('rfa_asked'), jsonb_build_object('id', pg_temp.rfa_app('asked'), 'reply', 'My lender said yes'));
 select test.ok('own approval: an answer is added to the open To do', (select count(*) = 1 and bool_and(detail like '%My lender said yes%') from tasks where task_type in ('owner_application_staff', 'owner_application_reply') and related_id = pg_temp.rfa_app('asked')));

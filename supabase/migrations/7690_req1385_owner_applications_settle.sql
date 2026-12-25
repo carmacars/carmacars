@@ -117,7 +117,7 @@ begin
       -- another car of the owner on other fees (one the website approved was on the price list of its day)
       if exists (select 1 from vehicle_schedules x join vehicles c on c.id = x.vehicle_id
                   where c.owner_id = o.id and c.id <> r.id and x.superseded_by is null and x.management_mode::text = t ->> 'management_mode'
-                    and c.status not in ('declined', 'exited', 'total_loss') and not exists (select 1 from owner_terms y where y.vehicle_id = c.id and y.effective_to is null and app.owner_terms_from_list(y))
+                    and c.status not in ('declined', 'exited', 'total_loss') and not exists (select 1 from owner_terms y where y.vehicle_id = c.id and y.effective_to is null and app.owner_terms_from_list(y) and to_jsonb(x) @> y.list_terms)
                     and (to_jsonb(x) ->> k)::bigint not in ((e ->> k)::bigint, (s ->> k)::bigint)) then
         return 'another car of this owner is on other terms';
       end if;
