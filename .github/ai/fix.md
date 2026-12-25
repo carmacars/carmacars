@@ -25,7 +25,7 @@ How to work:
 
 Never (the push job refuses all of your commits if one breaks a rule, scripts/ai-guard.sh): edit anything under
 .github/, scripts/ (scripts/notification-map.json is data and allowed), infra/, web/scripts/, the package and config files
-(web/package*.json, playwright, tsconfig, eslint, next, wrangler), supabase/tests/helpers.sql, summary.sql, timings.json,
+(web/package*.json, playwright, tsconfig, eslint, next, wrangler), supabase/tests/helpers.sql, summary.sql,
 CLAUDE.md, docs/engineering-rules.md, docs/testing.md or docs/owner/; change or delete an existing migration (add a new
 one only if the fix needs SQL, with a number no file in supabase/migrations uses); delete, skip, `.only` or weaken a
 test; push (you cannot: the job's token is read-only, and the workflow pushes after its own checks). Every commit you

@@ -137,7 +137,7 @@ One run of ci.yml with deploy=true does it all; nobody starts the website by han
 | Minute (estimate until the first real run) | What runs |
 | --- | --- |
 | 0 | `fast`, `db-fresh` (every migration, then a database dump), `site` (one build, as the server runs it) and the AI review, side by side |
-| 2 | `db-base` and the 6 `db` slices, each on the dump |
+| 1 | `db-base` and `db` side by side, each on the dump; in `db` every release file runs on its own copy of it |
 | 5 | 6 browser jobs and the page speed job, each starting the one build with its database |
 | 11 | the database deploy, then deploy-vps.yml starts by itself (`tested=<commit>`: that build was just tested; it stops when the branch has moved on) |
 | 17 | live and checked; then guides.yml and gsc.yml |
@@ -146,5 +146,4 @@ One run of ci.yml with deploy=true does it all; nobody starts the website by han
   Better: the test makes its own data and stays off the list. The list only shrinks.
 - A browser test never fails because another company's address is down (`watch` in web/tests/e2e/helpers.ts).
 - `web=false` on ci.yml deploys the database alone. deploy-vps.yml by hand still tests its own build first.
-- The reverse-order database pass runs in the nightly full run, not on the way to live.
 - App builds and films (apps-native.yml) wait in one line, so they never take the runners of a release.
