@@ -391,12 +391,18 @@ select pg_temp.patch_fn('app.marketing_can_email(text)'::regprocedure,
      and not app.owner_only_email(p_email)$n$);
 
 -- ================================================================ 7. the connector's read
-select pg_temp.patch_fn('app.api_call(text, text, jsonb, text)'::regprocedure,
-  $o$p_tool not in ('ai_answers', 'web_presence')$o$, $n$p_tool not in ('ai_answers', 'web_presence', 'owner_next_step')$n$);
-select pg_temp.patch_fn('app.api_call(text, text, jsonb, text)'::regprocedure,
-  $o$    v_result := case when p_tool = 'web_presence'$o$,
-  $n$    v_result := case when p_tool = 'owner_next_step' then app.owner_next_step(nullif(regexp_replace(btrim(coalesce(a ->> 'owner', '')), '^o:', ''), '')::uuid)
+-- api_call is wrapped by later migrations (api_call_pre7564): the change goes to the one that names the tools
+do $$
+declare f regprocedure;
+begin
+  select p.oid::regprocedure into f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'app' and p.proname like 'api\_call%' and p.prosrc like '%p_tool not in (''ai_answers'', ''web\_presence'')%';
+  if f is null then raise exception '7651: no api_call names web_presence'; end if;
+  perform pg_temp.patch_fn(f, $o$p_tool not in ('ai_answers', 'web_presence')$o$, $n$p_tool not in ('ai_answers', 'web_presence', 'owner_next_step')$n$);
+  perform pg_temp.patch_fn(f, $o$    v_result := case when p_tool = 'web_presence'$o$,
+    $n$    v_result := case when p_tool = 'owner_next_step' then app.owner_next_step(nullif(regexp_replace(btrim(coalesce(a ->> 'owner', '')), '^o:', ''), '')::uuid)
                      when p_tool = 'web_presence'$n$);
+end $$;
 
 -- ================================================================ 8. no tracker line in an email when the car has no tracker fee
 do $$
