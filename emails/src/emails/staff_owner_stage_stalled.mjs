@@ -23,5 +23,5 @@ export default {
     small('The Owner pipeline board has the call script of each stage and the one-tap nudge.'),
   ],
   sample: { owner_name: 'Pat Example', owner_id: 'o-1b2c3d', vehicle_name: '2021 Hyundai Sonata', stage_label: 'Ownership transfer', days: '4', waits_on: 'the owner',
-    next_step: 'Help the owner book the ServiceOntario visit', salesperson: 'Darren' },
+    next_step: 'Help the owner book the ServiceOntario visit', salesperson: 'Sam' },
 };

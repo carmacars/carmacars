@@ -8,20 +8,21 @@
 #   CARMACARS_TEST_PGURL=postgres://user:pass@host:5432/postgres
 # and the script creates and drops the database "carmacars_test" there.
 #
-# CI runs the suite in two steps (.github/workflows/ci.yml, db-base and db). The base files run once; the release
-# files are spread over parallel slices that each restore the database the base files left.
+# CI runs the suite side by side (.github/workflows/ci.yml, db-fresh, db-base and db; REQ-1387). The migrations run once;
+# the base files and the slices of release files each restore that database, so none waits for another.
 #   base files      00_ to 98_: each builds on the data the earlier ones left (04_rls needs 03_flows' statements, 07 the
 #                   staff of 03 to 06), so they run in one job, in order.
-#   release files   99_*: one suite a change, written against the data the base files left. A 99_ file never needs the
-#                   data or the settings another 99_ file leaves.
-#   CARMACARS_TEST_PHASE=base     fresh database, every migration, the base files; with CARMACARS_TEST_DUMP=file it
-#                                 then writes the database (pg_dump -Fc) and its roles (file.roles.sql) for the slices.
+#   release files   99_*: one suite a change, on the database the migrations left. A 99_ file never needs the data or the
+#                   settings another 99_ file leaves. The few in needs-base.txt lean on the base files and run after them.
+#   CARMACARS_TEST_PHASE=fresh    every migration and 00_owner_settings.sql, then the database is written to
+#                                 CARMACARS_TEST_DUMP (pg_dump -Fc) and its roles to file.roles.sql.
+#   CARMACARS_TEST_PHASE=base     restores CARMACARS_TEST_DUMP and runs the base files, then those of needs-base.txt.
 #   CARMACARS_TEST_PHASE=release  restores CARMACARS_TEST_DUMP and runs only this slice's release files.
 #   CARMACARS_TEST_SLICE=2/3      slice 2 of 3 of the release files. Unset: every file, as before. With
 #                                 CARMACARS_TEST_TIMINGS=file.json (scripts/test-slices.mjs) the slices are balanced by
 #                                 the seconds each file took in the last run; without it, by the checksum of the name.
-#   CARMACARS_TEST_ONLY="99_a.sql 99_b.sql"  with PHASE=release: only these release files (a helper's local check of the
-#                                 files its change touches, on the base database a base run left in CARMACARS_TEST_DUMP).
+#   CARMACARS_TEST_ONLY="99_a.sql 99_b.sql"  only these release files (a helper's local check of the files its change
+#                                 touches); with PHASE=base: only these of needs-base.txt ("none" for none).
 #   CARMACARS_TEST_RESULTS=dir    also writes dir/files.txt (the files this run answers for), dir/results.tsv (their
 #                                 assertions) and dir/timings.tsv (seconds a file), which scripts/test-merge.sh turns
 #                                 into the one summary of all slices. A run fails on its own failed assertions.
@@ -88,18 +89,34 @@ SLICE_I="${BASH_REMATCH[1]}"; SLICE_N="${BASH_REMATCH[2]}"
 # base files run in every slice; a release file's slice is the POSIX checksum of its name (the same on every machine)
 is_base() { case "$1" in 99_*) return 1 ;; *) return 0 ;; esac; }
 PHASE="${CARMACARS_TEST_PHASE:-all}"
-case "$PHASE" in all|base|release) ;; *) echo "CARMACARS_TEST_PHASE must be all, base or release" >&2; exit 2 ;; esac
+case "$PHASE" in all|fresh|base|release) ;; *) echo "CARMACARS_TEST_PHASE must be all, fresh, base or release" >&2; exit 2 ;; esac
 DUMP="${CARMACARS_TEST_DUMP:-}"
-[ "$PHASE" != release ] || [ -f "$DUMP" ] || { echo "CARMACARS_TEST_PHASE=release needs CARMACARS_TEST_DUMP (a file)" >&2; exit 2; }
+[ "$PHASE" = all ] || [ "$PHASE" = fresh ] || [ -f "$DUMP" ] || { echo "CARMACARS_TEST_PHASE=$PHASE needs CARMACARS_TEST_DUMP (the file a fresh run wrote)" >&2; exit 2; }
+# the owner's settings as the migrations leave them: checked, and the holiday prices put at zero, before the dump is taken
+FIRST=00_owner_settings.sql
+needs_base() { grep -qxF "$1" "$TESTS/needs-base.txt"; }
+if [ -n "${CARMACARS_TEST_ONLY:-}" ] && [ "$PHASE" = release ]; then
+  here=0
+  for f in $CARMACARS_TEST_ONLY; do
+    if needs_base "$f"; then echo "not run here: $f (supabase/tests/needs-base.txt: CARMACARS_TEST_PHASE=base runs it)"; else here=1; fi
+  done
+  [ "$here" = 1 ] || { echo "no file left for this phase" >&2; exit 2; }
+fi
 # the release files of this slice: balanced by recorded timings when given, else by the checksum of the name
 SLICE_LIST=""
 TIMINGS="${CARMACARS_TEST_TIMINGS:-}"; [ -z "$TIMINGS" ] || [ "${TIMINGS#/}" != "$TIMINGS" ] || TIMINGS="$PWD/$TIMINGS"   # the list is made in the tests folder
 if [ "$SLICE_N" != 1 ] && [ -n "$TIMINGS" ] && [ -f "$TIMINGS" ]; then
-  SLICE_LIST="$(cd "$TESTS" && ls 99_*.sql | node "$ROOT/scripts/test-slices.mjs" "$TIMINGS" "$SLICE_I" "$SLICE_N")"
+  SLICE_LIST="$(cd "$TESTS" && ls 99_*.sql | grep -vxFf needs-base.txt | node "$ROOT/scripts/test-slices.mjs" "$TIMINGS" "$SLICE_I" "$SLICE_N")"
 fi
 in_slice() {
-  if [ "$PHASE" = base ]; then is_base "$1"; return; fi
-  if [ "$PHASE" = release ] && is_base "$1"; then return 1; fi
+  if [ "$PHASE" = fresh ]; then [ "$1" = "$FIRST" ]; return; fi
+  if [ "$PHASE" = base ]; then
+    [ "$1" != "$FIRST" ] || return 1
+    if is_base "$1"; then return 0; fi
+    needs_base "$1" || return 1
+    [ -z "${CARMACARS_TEST_ONLY:-}" ] || [[ " $CARMACARS_TEST_ONLY " == *" $1 "* ]]; return
+  fi
+  if [ "$PHASE" = release ] && { is_base "$1" || needs_base "$1"; }; then return 1; fi
   if [ -n "${CARMACARS_TEST_ONLY:-}" ]; then [[ " $CARMACARS_TEST_ONLY " == *" $1 "* ]]; return; fi
   [ "$SLICE_N" = 1 ] || is_base "$1" && return 0
   if [ -n "$SLICE_LIST" ]; then grep -qxF "$1" <<< "$SLICE_LIST"; return; fi
@@ -110,8 +127,8 @@ FROM_ID=0; BASE_DONE=0
 RESULTS="${CARMACARS_TEST_RESULTS:-}"
 if [ -n "$RESULTS" ]; then mkdir -p "$RESULTS"; : > "$RESULTS/files.txt"; : > "$RESULTS/timings.tsv"; fi
 
-if [ "$PHASE" = release ]; then
-  echo "== the base database (restored from $DUMP)"
+if [ "$PHASE" = release ] || [ "$PHASE" = base ]; then
+  echo "== the fresh database (restored from $DUMP)"
   run "$ADMIN_URL" -c "drop database if exists $DB"
   "$PSQL" -X -q "$ADMIN_URL" -f "$DUMP.roles.sql" >/dev/null 2>&1 || true   # anon, authenticated, service_role and their settings
   PG_RESTORE="$(find_bin pg_restore)"
@@ -119,7 +136,7 @@ if [ "$PHASE" = release ]; then
   "$PG_RESTORE" --create --exit-on-error -j 4 -d "$ADMIN_URL" "$DUMP"
   [ "$("$PSQL" -X -q -At "$ADMIN_URL" -c "select datname from pg_database where datname = '$DB'")" = "$DB" ] \
     || { echo "the dump holds another database than $DB" >&2; exit 2; }
-  FROM_ID="$("$PSQL" -X -q -At "$DB_URL" -c "select coalesce(max(id), 0) from test.results")"; BASE_DONE=1
+  FROM_ID="$("$PSQL" -X -q -At "$DB_URL" -c "select coalesce(max(id), 0) from test.results")"; [ "$PHASE" = base ] || BASE_DONE=1
 else
 echo "== fresh database"
 run "$ADMIN_URL" -c "drop database if exists $DB" -c "create database $DB"
@@ -172,7 +189,7 @@ for f in "${FILES[@]}"; do
 done
 # REQ-1059 (Dec 12): every pg_cron job of the migrations runs once on this database (each in its own subtransaction, all
 # rolled back), so a job that fails on every run fails here and never reaches production. Slice 1 and local runs only.
-if [ "$PHASE" != release ] && [ "$SLICE_I" = 1 ]; then
+if { [ "$PHASE" = all ] || [ "$PHASE" = base ]; } && [ "$SLICE_I" = 1 ]; then
   echo "== every scheduled job once (scripts/cron-jobs.mjs)"
   CRON_OUT="$(node "$ROOT/scripts/cron-jobs.mjs" --sql | "$PSQL" -X -q "$DB_URL" 2>&1)" || { echo "$CRON_OUT"; exit 1; }
   echo "$CRON_OUT" | grep -o 'CRON-JOB.*' | sed 's/^/   /'
@@ -188,16 +205,16 @@ if [ -n "$RESULTS" ]; then
     -c "copy (select suite, passed, name, coalesce(detail, '') from test.results where id > $FROM_ID order by id) to stdout" > "$RESULTS/results.tsv"
 fi
 
-if [ "$PHASE" = base ] && [ -n "$DUMP" ]; then
-  echo "== the base database for the slices: $DUMP"
+if [ "$PHASE" = fresh ] && [ -n "$DUMP" ]; then
+  echo "== the fresh database for the other jobs: $DUMP"
   PG_DUMP="$(find_bin pg_dump)"; PG_DUMPALL="$(find_bin pg_dumpall)"
   "$PG_DUMP" -Fc -Z 1 -f "$DUMP" "$DB_URL"
   "$PG_DUMPALL" -r --no-role-passwords -d "$ADMIN_URL" > "$DUMP.roles.sql"
 fi
 
 echo "== summary"
-if [ "$PHASE" = release ]; then
-  # the base rows were reported (and failed, if any failed) by the base run
+if [ "$PHASE" = release ] || [ "$PHASE" = base ]; then
+  # the rows of the fresh run were reported (and failed, if any failed) there
   "$PSQL" -X -q -At "$DB_URL" -c "delete from test.results where id <= $FROM_ID"
 fi
 "$PSQL" -X -q -At "$DB_URL" -f "$TESTS/summary.sql"

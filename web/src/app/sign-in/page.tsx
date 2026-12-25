@@ -22,8 +22,8 @@ export default function SignIn() {
         <Suspense fallback={null}><LockedNotice /></Suspense>
         <Suspense fallback={null}><TabletSignIn /></Suspense>
         <AuthTabs current="in" />
-        <Suspense fallback={null}><ProviderButtons intent="signin" /></Suspense>
-        <Suspense fallback={null}><SignInForm /></Suspense>
+        <Suspense fallback={<div className="auth__hold" aria-hidden="true" />}><ProviderButtons intent="signin" /></Suspense>
+        <Suspense fallback={<div className="auth__hold auth__hold--in" aria-hidden="true" />}><SignInForm /></Suspense>
         <p className="small muted">{AUTH.noAccount} <Link className="link" href="/cars">{AUTH.noAccountLink}</Link>.</p>
       </AuthShell>
     </div>

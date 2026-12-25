@@ -1,12 +1,12 @@
 # The staff To do without stale and duplicate tasks; view as shows the person's own portal (0325)
 
-Seen live in a Sales assistant's portal (Darren) on November 1, 2026.
+Seen live in a Sales assistant's portal ([person 68]) on November 1, 2026.
 
 ## 1. The staff To do
 
 - **Causes (sure, from the code):**
   - Each visit of a known visitor raises its own follow-up (one per visitor signal, 0060), so a person who started the
-    same booking request twice had "Call or message Yunu: started a booking request for the 2021 Kia Forte and stopped"
+    same booking request twice had "Call or message [person 34]: started a booking request for the 2021 Kia Forte and stopped"
     twice.
   - "Booking CC-10024: the offer expires soon" (chase_offer) closed only when the booking expired or was declined, never
     when the renter accepted and paid.

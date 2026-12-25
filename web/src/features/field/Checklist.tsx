@@ -26,6 +26,7 @@ import { NO_CHOICE, afterReturnText, choicePayload, choiceProblem, decisionText,
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { PickupIdentityStep } from '@/features/pickup-identity/PickupIdentityStep';
+import { dayClockTo } from '@/lib/clock';
 // The handover and return checklists (06-field.md sections 4 and 5) on one screen (release 42, migration 2710): every
 // part of the handover is on the page in the order it is done, with a tick once it is complete; what can be known is
 // filled in already (the odometer and fuel from the Tracker or the last report, the keys, the cleanliness); what is
@@ -277,9 +278,9 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
           {ready && !ready.calendar && <p className="fd-office small">The office turns the calendar on for this booking. Call CarmaCars.</p>}</Row>
         <Row ok={depositOk} text={`Deposit: ${ready?.deposit === 'taken' ? 'taken' : ready?.deposit === 'waived' ? 'waived by an Admin' : ready?.deposit === 'declined' ? 'declined' : ready?.deposit === 'none' ? 'none on this booking' : ready?.deposit === 'pending' ? `still owed${res ? ` (${money(res.deposit_cents)})` : ''}: the car may go, the renter is asked for it each morning` : 'not taken yet'}`}>
           {ready && !depositOk && <strong className="small" data-testid="ready-deposit-missing">{' '}No deposit yet: take it now.</strong>}
-          {ready && ready.deposit_auto && depositAutoText(ready.deposit_auto, linkWhen, (c) => money(c)) && <span className="small muted" data-testid="ready-deposit-auto">{' '}{depositAutoText(ready.deposit_auto, linkWhen, (c) => money(c))}</span>}
+          {ready && ready.deposit_auto && depositAutoText(ready.deposit_auto, dayClockTo, (c) => money(c)) && <span className="small muted" data-testid="ready-deposit-auto">{' '}{depositAutoText(ready.deposit_auto, dayClockTo, (c) => money(c))}</span>}
           {ready && !depositOk && ready.deposit_link && <span className="small muted" data-testid="ready-deposit-link">{' '}{(ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)
-            ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${linkWhen((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${linkWhen(ready.deposit_link.opened_at)}` : ', not opened yet'}.`
+            ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${dayClockTo((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${dayClockTo(ready.deposit_link.opened_at)}` : ', not opened yet'}.`
             : ready.deposit_link.error ? `The deposit link was not sent: ${ready.deposit_link.error}.` : ''}</span>}
           {ready && !depositOk && res && j.job.status === 'in_progress' && <ResolveDeposit j={j} r={res} back={at.self} />}</Row>
         <li><button className="btn btn--ghost fd-wide" type="button" onClick={() => router.refresh()} data-testid="ready-refresh"><FdIcon name="retry" />Check again</button></li>
@@ -607,9 +608,4 @@ function Sign({ who, label, done, sign }: { who: 'renter' | 'staff'; label: stri
       {err && <p className="error" role="alert">{err}</p>}
     </div>
   );
-}
-
-// 0213: when the deposit link was texted or opened, in Toronto time
-function linkWhen(iso: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 }

@@ -4,6 +4,8 @@
 #
 #   scripts/local-db.sh up      start the server; build the database on first run (up --no-seed: schema only)
 #   scripts/local-db.sh reset   drop and rebuild the database, then seed it
+#   scripts/local-db.sh save <file.tgz>   the seeded database and the local file storage, for another machine of the same CI run
+#   scripts/local-db.sh load <file.tgz>   the stack from such a file (REQ-1387: a site built once shows the rows it was built on)
 #   scripts/local-db.sh down    stop the server
 set -euo pipefail
 WEB="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -93,6 +95,20 @@ case "${1:-up}" in
     fi
     echo "DATABASE_URL=$URL" ;;
   reset) start; build; seed; forms; places ;;
+  save)
+    out="$(mktemp -d)"
+    "$(find_bin pg_dump)" -Fc -Z 1 -f "$out/db.dump" "$URL"
+    "$(find_bin pg_dumpall)" -r --no-role-passwords -d "$ADMIN" > "$out/roles.sql"
+    mkdir -p "${LOCAL_STORAGE_DIR:-$WEB/.local-storage}"; cp -r "${LOCAL_STORAGE_DIR:-$WEB/.local-storage}" "$out/storage"
+    tar -C "$out" -czf "${2:?file}" db.dump roles.sql storage; rm -rf "$out" ;;
+  load)
+    start
+    in="$(mktemp -d)"; tar -C "$in" -xzf "${2:?file}"
+    "$PSQL" -X -q "$ADMIN" -f "$in/roles.sql" >/dev/null 2>&1 || true
+    run "$ADMIN" -c "drop database if exists $DB with (force)"
+    "$(find_bin pg_restore)" --create --exit-on-error -j 4 -d "$ADMIN" "$in/db.dump"
+    mkdir -p "${LOCAL_STORAGE_DIR:-$WEB/.local-storage}"; cp -r "$in/storage/." "${LOCAL_STORAGE_DIR:-$WEB/.local-storage}/"
+    rm -rf "$in"; echo "DATABASE_URL=$URL" ;;
   down) ${AS_PG[@]+"${AS_PG[@]}"} "$PG_CTL" -D "$DIR/data" -m fast stop ;;
-  *) echo "usage: $0 up|reset|down" >&2; exit 2 ;;
+  *) echo "usage: $0 up|reset|save <file>|load <file>|down" >&2; exit 2 ;;
 esac

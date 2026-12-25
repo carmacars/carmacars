@@ -29,14 +29,14 @@ The owner's nine Sales requests of Nov 27, in one branch (`r50-hotfix2-sales`). 
    `referred_by`: a salesperson is credited with the sale (`sales_source` referral, sourced) when nobody is yet, field
    staff and partners get their referral code. The booking history says who was named; they are told (`referral_named`).
 4. **Every salesperson in the lists** (5133). Root cause: `app.sales_staff_options` gave each person one function word
-   (va_function, else 'field'), and the extension's "Give to" list keeps only 'sales'. Jamal is field staff who added
+   (va_function, else 'field'), and the extension's "Give to" list keeps only 'sales'. [person 67] is field staff who added
    Sales (0931: staff_type field, functions {field, sales}), so he was listed as Field and missing from Give to. The word
    is now 'sales' for everyone with the Sales function (`app.user_va_has_sales`), with `sales` and `functions` on each
    option; the booking page filters on `sales`. Onboarding and the inactivity lock never removed anyone from the list.
 5. **Commission on extensions** (5133). A new extension is handled by whoever started it (`requested_by`, else the
    session's user): a salesperson earns on it; the renter's own, the weekly job's or an Admin's goes to Admin (no
    commission). Extensions defaulted to the booking's salesperson who did not start them move to Admin unless that
-   commission is approved or paid (the Tibirica case, CC-10131); each move is audited and the commission synced.
+   commission is approved or paid (the [person 8] case, CC-10131); each move is audited and the commission synced.
    `99_r48_money_rules` now starts its extension as the salesperson (the old default it tested is the rule this replaces).
    Every new extension records who started it (the caller, else the signed-in session). The backfill
    (`app.extension_credit_backfill`) leaves an extension with no recorded starter as it is.

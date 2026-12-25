@@ -18,6 +18,9 @@ arch="$(uname -m)"; case "$arch" in x86_64) a=x64;; aarch64) a=arm64;; *) echo "
 sudo -u ghrunner bash -c "cd $DIR && curl -fsSL -o r.tgz https://github.com/actions/runner/releases/download/v$ver/actions-runner-linux-$a-$ver.tar.gz && tar xzf r.tgz && rm r.tgz"
 "$DIR/bin/installdependencies.sh"
 sudo -u ghrunner bash -c "cd $DIR && ./config.sh --unattended --replace --url '$REPO_URL' --token '$TOKEN' --name carma-ci-1 --labels "${LABELS:-carma-ci}" --work _work"
+# The guard refuses any job that a pull request or a fork started. Root owns it, outside the runner's folder.
+install -o root -g root -m 0755 "$(dirname "$0")/ci-runner-job-guard.sh" /usr/local/lib/ci-runner-job-guard.sh
+grep -q '^ACTIONS_RUNNER_HOOK_JOB_STARTED=' "$DIR/.env" 2>/dev/null || echo 'ACTIONS_RUNNER_HOOK_JOB_STARTED=/usr/local/lib/ci-runner-job-guard.sh' >> "$DIR/.env"
 (cd "$DIR" && ./svc.sh install ghrunner && ./svc.sh start)
 echo "Runner carma-ci-1 is online. Next, in the repo: Settings > Secrets and variables > Actions > Variables > New: CI_RUNNER = carma-ci"
 echo "To go back to GitHub's runners, delete the variable CI_RUNNER."

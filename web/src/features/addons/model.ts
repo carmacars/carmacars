@@ -1,6 +1,6 @@
 // Add-ons (migration 0066): what the catalogue returns for a car, what a booking holds, and the words for a price.
 // Money is integer cents from the database; nothing here prices a booking (the quote and the booking do).
-import { money } from '@/lib/format';
+import { money } from '../../lib/format.ts';
 
 export interface AddonOption {
   id: string; code: string; name: string; description: string | null; photo_path: string | null;
@@ -43,7 +43,7 @@ export const choiceOf = (list: AddonChoice[], code: string) => list.find((c) => 
 
 /** For a quote or a request: the choices as the database takes them. */
 /** The add-ons as the quote and the request take them (one rule with the app: booking/request-options.ts). */
-export { addonsPayload } from '../booking/request-options';
+export { addonsPayload } from '../booking/request-options.ts';
 
 /** A choice the renter may make now: offered, in stock, with the notice it needs. */
 export const selectable = (o: AddonOption, staff = false) => (staff || o.notice_ok) && (o.available === null || o.available === undefined || o.available > 0);

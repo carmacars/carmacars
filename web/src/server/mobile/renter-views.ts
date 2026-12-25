@@ -39,7 +39,7 @@ import { stampsOf, tierMember } from '@/features/loyalty/stamps';
 import type { SavedDiscount } from '@/features/rewards/discounts';
 import { cardName, type CardList } from '@/features/coverage/cards';
 import { bookingDriverLinks } from '@/server/portal/driver-links';
-import { askNow, onPlan } from '@/features/portal/after-trip';
+import { askNow, depositView, onPlan, type DepositView } from '@/features/portal/after-trip';
 import { afterTrip, askedNow, myBookings, myTripPhotos, reviewState } from '@/server/portal/data';
 import { renterCheckin } from '@/server/checkins';
 import { renterDetails } from '@/server/portal/renter-details';
@@ -64,7 +64,7 @@ export function statusOf(b: Pick<BookingSummary, 'status'> & { readiness?: unkno
 }
 const photoOf = (p: Photo | null, alt: string) => (p ? { url: photoUrl(p.path), alt } : null);
 
-export function heroOf(b: BookingSummary | MyBooking, photo: Photo | null, settings: SiteSettings | null, o: { kmDriven?: number | null; prepaidFuel?: boolean } = {}): Hero {
+export function heroOf(b: BookingSummary | MyBooking, photo: Photo | null, settings: SiteSettings | null, o: { kmDriven?: number | null; prepaidFuel?: boolean; /** as TripHero (trip.tsx): undefined when it was not read */ deposit?: DepositView | null } = {}): Hero {
   const clock = tripClock(b);
   const addr = ourAddress(settings);
   const live = ['confirmed', 'on_rent'].includes(b.status);
@@ -75,7 +75,7 @@ export function heroOf(b: BookingSummary | MyBooking, photo: Photo | null, setti
     { key: 'km', label: 'Kilometres', value: b.km_allowance_total ? `${b.km_allowance_total.toLocaleString('en-CA')} km` : 'Unlimited',
       sub: o.kmDriven !== null && o.kmDriven !== undefined ? `${o.kmDriven.toLocaleString('en-CA')} km driven` : b.km_allowance_total && b.overage_cents_per_km ? `included, then ${c$(b.overage_cents_per_km)} per km` : 'included', href: null },
     { key: 'fuel', label: 'Fuel', value: o.prepaidFuel ? 'Prepaid' : 'Same as pickup', sub: o.prepaidFuel ? 'return it at any level' : 'return it with the same fuel or charge', href: null },
-    ...(live && b.deposit_cents > 0 ? [{ key: 'deposit', label: 'Deposit', value: money(b.deposit_cents), sub: 'refundable', href: null }] : []),
+    ...(live && (o.deposit === undefined ? b.deposit_cents > 0 : !!o.deposit) ? [{ key: 'deposit', label: 'Deposit', value: money(o.deposit?.amount_cents ?? b.deposit_cents), sub: o.deposit?.tile ?? 'refundable', href: null }] : []),
     { key: 'length', label: 'Length', value: `${b.billable_days} ${b.billable_days === 1 ? 'day' : 'days'}`, sub: `${when(b.pickup_at, false)} to ${when(b.return_at, false)}`, href: null }
   ];
   return { number: b.booking_number, car: carTitle(b), subtitle: [b.vehicle_colour, b.car_code ? `car code ${b.car_code}` : null].filter(Boolean).join(' · ') || `${b.billable_days} days`,
@@ -109,7 +109,8 @@ export async function homeView(user: SessionUser): Promise<HomeView> {
   const { current, upcoming, past, nearest } = group(list);
   const raw = nearest ? await findBooking(user, nearest.booking_number) : null;
   // REQ-1314: a payment plan asks only for what is due by now (the site's own rule)
-  const plan = raw && raw.booking_type !== 'owner' && ['confirmed', 'on_rent', 'returned'].includes(raw.status) ? (await afterTrip(user, raw.id))?.plan ?? null : null;
+  const trip = raw && raw.booking_type !== 'owner' && ['confirmed', 'on_rent', 'returned'].includes(raw.status) ? await afterTrip(user, raw.id) : null;
+  const plan = trip?.plan ?? null;
   const full = raw ? onPlan(raw, plan) : null;
   const step = full ? await renterStep(full, user.id) : null;
   const balance = askNow(full && ['confirmed', 'on_rent', 'returned'].includes(full.status) && !full.link_due
@@ -146,7 +147,7 @@ export async function homeView(user: SessionUser): Promise<HomeView> {
     incident: full?.status === 'on_rent' ? incidentHref(full.booking_number) : null,
     track: full && ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent'].includes(full.status) ? trackOf(full, (renterMissing(lic)?.length ?? 0) > 0) : null,
     checkin: checkin?.on ? nextLine(checkin) : null, sign_pay: signPay, owed: homeOweRows(owed),
-    hero: full ? heroOf(full, photo(full), settings) : null,
+    hero: full ? heroOf(full, photo(full), settings, { deposit: trip ? depositView(trip.deposit, full.status) : undefined }) : null,
     others_title: current.length + upcoming.length > 1 && current.some((b) => b.id !== nearest?.id) ? 'Current and upcoming' : 'Upcoming',
     others: others.map((b) => row(b, false)), past: past.map((b) => row(b, true)), past_folded: current.length + upcoming.length > 0,
     driver_trips: (links?.driver_trips ?? []).map((d) => ({ number: d.booking_number, car: d.vehicle_name, dates: `${when(d.pickup_at)} to ${when(d.return_at)} · booking ${d.booking_number}`,
@@ -187,7 +188,8 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const readingCharges = (report?.charges ?? []).filter((c) => READING_CHARGE_KEYS.has(c.key) && c.amount_cents !== 0);
   const laterLines = new Set((addons?.items ?? []).filter((a) => a.after_booking).map((a) => a.line_item_id).filter(Boolean));
   // REQ-1314: on a payment plan only what is due by now is asked for, never the whole rental (asked: the booking without that ask)
-  const plan = b.booking_type !== 'owner' && open(['confirmed', 'on_rent', 'returned']) ? (await afterTrip(user, b.id))?.plan ?? null : null;
+  const trip = b.booking_type !== 'owner' && open(['confirmed', 'on_rent', 'returned']) ? await afterTrip(user, b.id) : null;
+  const plan = trip?.plan ?? null;
   const asked = onPlan(b, plan);
   const step = await renterStep(asked, user.id);
   const balance = open(OWED_STATUSES) ? ((await rpc('renter_balance', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as RenterBalance | null) : null;
@@ -253,7 +255,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const sum = (c: { amount_cents: number; hst_cents: number }) => c.amount_cents + c.hst_cents;
   return {
     number: n, status: b.status,
-    hero: (() => { const h = heroOf(b, photo, s, { kmDriven: report?.km_driven ?? null, prepaidFuel: (addons?.items ?? []).some((a) => a.prepaid_fuel) });
+    hero: (() => { const h = heroOf(b, photo, s, { kmDriven: report?.km_driven ?? null, prepaidFuel: (addons?.items ?? []).some((a) => a.prepaid_fuel), deposit: trip ? depositView(trip.deposit, b.status) : undefined });
       return { ...h, status: { ...h.status, blurb: h.status.blurb + (b.status === 'confirmed' ? ` Bring your original licence${card ? ` and the card ending ${card.card_last4}` : ' and the card you paid with'}.` : '') } }; })(),
     next: nextOf(act, true), wallet: { apple: live && walletReady(), google: live && googleWalletReady() }, phone: phone ? { display: phone, tel: tel ?? phone } : null,
     pickup_countdown: countdownOn ? { on: b.status === 'confirmed', until: b.pickup_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true),

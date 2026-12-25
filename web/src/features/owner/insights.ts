@@ -118,7 +118,7 @@ export function monthStats(home: Pick<OwnerHome, 'vehicles' | 'invoices' | 'stat
 
 /** The next payout: the approved statement not paid yet (its amount and date), else the next payout date alone. */
 export function nextPayout(home: Pick<OwnerHome, 'statements' | 'next_payout_date'>, today = torontoDay(new Date())): { date: string; cents: number | null; statement_id: string | null; overdue?: boolean } {
-  // an approved statement is one not paid yet: its date can have passed (the Dec 10 payout showed as Jan 10 on Salah's screen)
+  // an approved statement is one not paid yet: its date can have passed (the Dec 10 payout showed as Jan 10 on [person 56]'s screen)
   const open = home.statements.filter((s) => s.status === 'approved' && !s.merged_into).sort((a, b) => a.payout_date.localeCompare(b.payout_date));
   const late = open.find((s) => s.payout_date < today);
   const due = late ?? open[0];

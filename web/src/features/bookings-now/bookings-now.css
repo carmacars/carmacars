@@ -313,7 +313,8 @@
 
 /* r48: the field portal shows these lists inside its phone-width frame on a wide screen: the wide layouts squeezed a car's name to a few letters a line */
 .fd__frame .bn-grid { grid-template-columns: minmax(0, 1fr); }
-.fd__frame .bn-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fd__frame .bn-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* REQ-1307: five tiles in three columns left a black gap */
+.fd__frame .bn-sum > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 /* REQ-1116: two cars a row only where a card gets 15rem (at 375 the names stood a word a line and ran out of their cards) */
 .fd__frame .bn-cars { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
 /* ---------------------------------------------------------------- Going out today: one car a row, what is left in chips */

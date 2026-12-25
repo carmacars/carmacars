@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanLabel, enterKeyFor, fieldsNamedIn, humanName, problemLine, problemSig, summaryTitle, validityMessage } from './guard.ts';
+import { cleanLabel, enterKeyFor, fieldsNamedIn, humanName, problemLine, problemSig, problemToFocus, summaryTitle, validityMessage } from './guard.ts';
 
 test('an empty required field says what to do for its kind', () => {
   assert.equal(validityMessage({ valueMissing: true }, { kind: 'text' }), 'Fill this in.');
@@ -56,4 +56,12 @@ test('REQ-599: the phone keyboard shows Next before the last typed field and Don
   assert.equal(enterKeyFor('text', 0, 1), 'done');
   assert.equal(enterKeyFor('search', 0, 3), null);
   assert.equal(enterKeyFor('checkbox', 0, 3), null);
+});
+
+test('a problem takes the focus after an attempt, and never while the person is typing', () => {
+  const name = { id: 'name', stale: false }, phone = { id: 'phone', stale: false };
+  assert.equal(problemToFocus([name, phone], [name, phone], { focusPending: true, editing: false }), name);
+  assert.equal(problemToFocus([name, phone], [phone], { focusPending: false, editing: false }), phone);
+  assert.equal(problemToFocus([phone], [phone], { focusPending: false, editing: true }), undefined);
+  assert.equal(problemToFocus([phone], [phone], { focusPending: true, editing: true }), undefined);
 });

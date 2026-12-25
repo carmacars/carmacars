@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { CA_AREA_CODES, NANP_NOT_US, checkSignInPhone, cleanCode, formatPhone, isCanadianAreaCode, phoneCountry, toE164 } from './phone.ts';
+import { BASELINE_SQL } from '../../lib/db/baseline-sql.ts';
 
 // Sign-in by phone (migration 0091): numbers to E.164, Canadian area codes, who may get a code.
 
@@ -53,9 +53,9 @@ test('display and codes', () => {
 });
 
 test('the area code lists are the same as the database migration', () => {
-  const sql = readFileSync(new URL('../../../../supabase/migrations/0091_phone_sign_in.sql', import.meta.url), 'utf8');
+  const sql = BASELINE_SQL;
   const list = (fn: string) => {
-    const m = new RegExp(`function app\\.${fn}\\(\\)[\\s\\S]*?select array\\[([\\s\\S]*?)\\]`).exec(sql);
+    const m = new RegExp(`FUNCTION app\\.${fn}\\(\\)[\\s\\S]*?select array\\[([\\s\\S]*?)\\]`).exec(sql);
     assert.ok(m, fn);
     return [...m[1]!.matchAll(/'(\d{3})'/g)].map((x) => x[1]);
   };

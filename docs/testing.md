@@ -104,9 +104,9 @@ Optional repository variables AI_REVIEW_MODEL and AI_FIX_MODEL choose the model 
 
 1. A thread runs scripts/preflight.sh (REQ-783) on its branch merged with the train.
 2. Push to the train: fast (about 6 min), the database suite and the AI review run.
-3. Run workflow deploy=true: fast, database, 4 browser jobs, AI review; if red, AI fix and the run starts again; when
+3. Run workflow deploy=true: fast, database, 6 browser jobs on one build, AI review; if red, AI fix and the run starts again; when
    green, deploy.
-4. Every night: nightly.yml runs the full suite; audits.yml crawls every page as every role and runs the link, copy and
+4. Every night: nightly.yml runs the full suite; audits.yml crawls a third of the pages (each one twice a week, by role) and runs the link, copy and
    SEO audits as a report.
 
 ## 5. Proof

@@ -139,8 +139,6 @@ select test.ok('KPIs: the team board carries it for customer service',
            where p ->> 'user_id' = test.id('ncs_cs')::text and k ->> 'key' = 'helped'));
 select test.ok('KPIs: the scorecard carries it', exists (select 1 from jsonb_array_elements(app.staff_scorecard(test.id('ncs_cs'), 1) #> '{kpis,0,items}') k where k ->> 'key' = 'helped'));
 select test.ok('KPIs: field staff have no Helped line', not exists (select 1 from jsonb_array_elements(app.role_kpis(test.id('ncs_field'), date_trunc('week', app.today()::timestamp)::date)) k where k ->> 'key' = 'helped'));
--- the credit on file was reported
-select test.ok('the migration reported what was on file', exists (select 1 from audit_log where action = 'credit_rule_2330_report'));
 select test.ok('the helpers are server only', not has_function_privilege('anon', 'app.credit_blocked(uuid)', 'execute') and not has_function_privilege('authenticated', 'app.helped_by(uuid, uuid)', 'execute'));
 
 -- ================================================================ REQ-924 (6442): the approval decides the salesperson's commission
