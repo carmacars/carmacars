@@ -330,7 +330,7 @@ export default function CarScreen() {
           <Button label={instant ? W.instant : W.request} onPress={book} testID="book" />
         </View>) : null}
 
-      <Modal visible={full !== null} animationType="fade" onRequestClose={() => setFull(null)} supportedOrientations={['portrait', 'landscape']}>
+      <Modal visible={full !== null} animationType="fade" onRequestClose={() => setFull(null)}>
         <View style={{ flex: 1, backgroundColor: color.black, justifyContent: 'center' }}>
           <FlatList ref={fullList} data={photos} horizontal pagingEnabled onScrollEndDrag={onLoopDrag(photos.length, (i) => fullList.current?.scrollToIndex({ index: i }))} initialScrollIndex={full ?? 0} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} keyExtractor={(ph, i) => `f${i}-${ph.url}`}
             showsHorizontalScrollIndicator={false} renderItem={({ item, index }) => <Image source={{ uri: img(item.url) }} style={{ width, height: '100%' }} contentFit="contain" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`} />} />
