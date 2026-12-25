@@ -1660,7 +1660,8 @@
      "Agent desk: the agents pick up new messages and To dos again. The check that finds their work had stopped overnight.",
      "Agents answer questions about a discount or prize code by themselves. No To do for a person is needed.",
      "Messages: an unfinished form or a prize claimed no longer shows as a customer waiting for an answer.",
-     "Agent desk: field jobs with nobody on shift go to your field staff instead of back to you."
+     "Agent desk: field jobs with nobody on shift go to your field staff instead of back to you.",
+     "A car keeps all its real photos on its page when its studio pictures go live."
     ],
     "staff": [
      "Missed call tasks stay open until you call or text back; unanswered ones of the last two days are back on your list",
@@ -1685,6 +1686,7 @@
      "Watch a visitor from your phone: the picture is readable and two people can watch at once.",
      "My shifts shows only what you can do now, and says so when the office plans the week.",
      "Check-in and check-out dates are written in words, and the page uses the full width of a tablet.",
+     "A deposit now waits while the e-Transfer for it is not confirmed: the deposit screen shows which one.",
      "Changing a fee after a paid extension no longer charges the extra days twice.",
      "Shortening an extended rental now shows the right credit for the days taken off.",
      "Changing one fee on a booking no longer changes the Protection Plan's price.",

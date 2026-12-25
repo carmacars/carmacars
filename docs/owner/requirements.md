@@ -15126,7 +15126,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: adding, changing or taking off one charge on a confirmed booking never moves the Protection Plan's price by itself (found Dec 24 2026 on a preview: taking off a fee put the plan back to the price table and the renter would have owed more).
 - Rule: a paid extension is billed once: a later change of a fee, the car or the dates never charges its days again, and the next extension keeps the booked price a day (found Dec 25 2026 while testing).
 - Rule: when a paid extension's days are taken off, a new daily rate is set, or its plan or daily charge comes off later, only the part no longer used is owed back, once.
-- Proof: supabase/migrations/7703_req1335_extension_changed_later.sql (waiting for its deploy); supabase/migrations/7684_req1335_extension_not_billed_twice.sql; supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; supabase/migrations/7529_req1335_fee_change_keeps_the_plan_price.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx; checked live Dec 25 (train4z89): the connector's change_booking_fees preview on a paid booking showed the new total, the credit and that the renter is told
+- Rule: days taken off and put back later are billed again only when their money was given back, charged back or moved. A declined refund means they are still paid (found Dec 25 2026 in the release review).
+- Proof: supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql (waiting for its deploy); supabase/migrations/7703_req1335_extension_changed_later.sql; supabase/migrations/7684_req1335_extension_not_billed_twice.sql; supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; supabase/migrations/7529_req1335_fee_change_keeps_the_plan_price.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx; checked live Dec 25 (train4z89): the connector's change_booking_fees preview on a paid booking showed the new total, the credit and that the renter is told
 - Test: supabase/tests/99_req570_offer_edit_fees.sql (sections 7 to 11)
 - Done when: changing a charge makes a new offer version, tells the renter and shows the balance or credit.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_price_told')
@@ -15563,7 +15564,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a release waits while a message of the renter or our staff since the pickup mentions damage. Fleet or an Admin sees the exact words and clears them with a reason, or opens an incident.
 - Rule: Fleet, not an Admin, is reminded of an unsigned deposit review before the deposit is due back, and every day once it is late.
 - Rule: a prepared release comes off the list when no money is held, less is left than it asks, or damage came up. This never releases, charges or messages anyone.
-- Proof: supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy
+- Rule: a deposit is held while an e-Transfer reported for it is not confirmed or declined. A card hold it replaces is released by an Admin with the reason, once the money is in the bank (found Dec 25 2026).
+- Proof: supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy
 - Test: supabase/tests/99_r35r_deposit_review.sql (section 9b)
 - Done when: on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.
 ### REQ-1389 A quiet edit stays quiet, and one week's pay link at a time (Dec 25 2026)
@@ -15612,6 +15614,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 and 7730 blocks); office-agent/agent.test.mjs
 - Done when: on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on; a lead with a prize code gets a full answer from an agent.
 - Live check: sql select exists (select 1 from agent_roles where role = 'field' and enabled) and exists (select 1 from agent_escalations where created_at > now() - interval '24 hours')
+
+### REQ-1394 Real photos stay when a studio view goes live (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026, found while publishing the side pictures
+- Owner (Dec 25, about the listing pictures): "implement it ASAP for every single thing right now. Make sure that you complete this to 100%"
+- Rule: a studio view is added to a car's page; it never takes a real photo off it.
+- Proof: supabase/migrations/7732_req1394_real_photos_stay.sql
+- Test: supabase/tests/99_r48_plates_present.sql (7732 block)
+- Done when: every car with a live studio view shows all its real photos on the live site.
 
 
 ### REQ-1392 Alerts on a shared phone (Dec 25 2026)

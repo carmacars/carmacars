@@ -12386,7 +12386,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
-  "reason": "migrations/7703_req1335_extension_changed_later.sql (waiting for its deploy); migrations/7684_req1335_extension_not_billed_twice.sql; migrations/7525_req1335_1347_price_changes_and_offer_message.sql; migrations/7529_req1335_fee_change_keeps_...",
+  "reason": "migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql (waiting for its deploy); migrations/7703_req1335_extension_changed_later.sql; migrations/7684_req1335_extension_not_billed_twice.sql; migrations/7525_req1335_1347_price_ch...",
   "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7 to 11)"
  },
  {
@@ -12816,7 +12816,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 03:23 UTC (Abbas)",
   "done_when": "on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.",
-  "reason": "migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy",
+  "reason": "migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy",
   "test": "supabase/tests/99_r35r_deposit_review.sql (section 9b)"
  },
  {
@@ -12858,6 +12858,16 @@
   "done_when": "on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on; a lead with a prize code gets a full answer from an agent.",
   "reason": "migrations/7730_req1391_agents_real_waits.sql; migrations/7712_req1391_find_promo_code.sql; migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in...",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 and 7730 blocks); office-agent/agent.test.mjs"
+ },
+ {
+  "id": "REQ-1394",
+  "title": "Real photos stay when a studio view goes live (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026, found while publishing the side pictures",
+  "done_when": "every car with a live studio view shows all its real photos on the live site.",
+  "reason": "migrations/7732_req1394_real_photos_stay.sql",
+  "test": "supabase/tests/99_r48_plates_present.sql (7732 block)"
  },
  {
   "id": "REQ-1392",
