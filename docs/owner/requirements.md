@@ -15742,20 +15742,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')
 - Live check: sql select not exists (select 1 from listing_jobs where kind = 'plate_auto' and status in ('queued', 'running') and next_attempt_at < now() - interval '1 hour')
 - Live check: sql select exists (select 1 from vehicle_photos where created_at > '2026-12-25 16:30+00' and original_path like 'partners/%')
-- Live check: sql select exists (select 1 from listing_jobs j where j.kind = 'plate_auto' and j.status = 'succeeded' and j.finished_at > '2026-12-25 19:51+00' and j.output -> 'plate_auto' ->> 'applied' = 'false')
-- Live check: sql select exists (select 1 from listing_jobs j where j.kind = 'plate_auto' and j.status = 'succeeded' and j.finished_at > '2026-12-25 19:51+00' and j.output -> 'plate_auto' ->> 'applied' = 'true')
-- Live check: sql select exists (select 1 from listing_jobs j where j.kind = 'plate_auto' and j.status = 'succeeded' and j.finished_at > '2026-12-25 19:51+00' and j.output -> 'plate_auto' ->> 'decision' = 'cover')
-- Live check: sql select exists (select 1 from listing_jobs j where j.kind = 'plate_auto' and j.status = 'succeeded' and j.finished_at > '2026-12-25 19:51+00' and j.output -> 'plate_auto' ->> 'decision' = 'no_plate')
-- Live check: sql select exists (select 1 from listing_jobs j where j.kind = 'plate_auto' and j.status = 'succeeded' and j.finished_at > '2026-12-25 19:51+00' and j.output -> 'plate_auto' ->> 'decision' = 'unsure')
-- Live check: sql select exists (select 1 from listing_jobs j where j.kind = 'plate_auto' and j.status = 'succeeded' and j.finished_at > '2026-12-25 19:51+00' and j.output -> 'plate_auto' ->> 'decision' = 'deferred')
-- Live check: sql select (select count(*) from listing_jobs j where j.kind = 'plate_auto' and j.status in ('queued', 'running')) > 10
-- Live check: sql select (select count(*) from listing_jobs j where j.kind = 'plate_auto' and j.status in ('queued', 'running')) > 50
-- Live check: sql select (select count(*) from listing_jobs j where j.kind = 'plate_auto' and j.status in ('queued', 'running')) > 150
-- Live check: sql select exists (select 1 from listing_jobs j join vehicle_photos ph on ph.id = j.vehicle_photo_id where j.kind = 'plate_auto' and j.status in ('queued', 'running') and app.plate_auto_due(ph))
-- Live check: sql select exists (select 1 from listing_jobs j join vehicle_photos ph on ph.id = j.vehicle_photo_id where j.kind = 'plate_auto' and j.status in ('queued', 'running') and app.plate_auto_due(ph) and j.input #>> '{plate,source}' = ph.processed_path)
-- Live check: sql select exists (select 1 from listing_jobs j join vehicle_photos ph on ph.id = j.vehicle_photo_id where j.kind = 'plate_auto' and j.status in ('queued', 'running') and ph.plate_status = 'covered')
-- Live check: sql select exists (select 1 from listing_jobs j join vehicle_photos ph on ph.id = j.vehicle_photo_id where j.kind = 'plate_auto' and j.status in ('queued', 'running') and ph.replaced_at is not null)
-- Live check: sql select exists (select 1 from vehicle_photos ph where app.plate_auto_due(ph) and not exists (select 1 from listing_jobs j where j.vehicle_photo_id = ph.id and j.kind = 'plate_auto' and j.status in ('queued', 'running')))
+- Live check: sql select 'applied no' <> '' and exists (select 1 from listing_jobs j where j.kind = 'plate_auto' and j.finished_at > '2026-12-25 19:51+00' and j.output -> 'plate_auto' ->> 'applied' = 'false')
+- Live check: sql select 'applied yes' <> '' and exists (select 1 from listing_jobs j where j.kind = 'plate_auto' and j.finished_at > '2026-12-25 19:51+00' and j.output -> 'plate_auto' ->> 'applied' = 'true')
+- Live check: sql select 'decision cover' <> '' and exists (select 1 from listing_jobs j where j.kind = 'plate_auto' and j.finished_at > '2026-12-25 19:51+00' and j.output -> 'plate_auto' ->> 'decision' = 'cover')
+- Live check: sql select 'decision no_plate' <> '' and exists (select 1 from listing_jobs j where j.kind = 'plate_auto' and j.finished_at > '2026-12-25 19:51+00' and j.output -> 'plate_auto' ->> 'decision' = 'no_plate')
+- Live check: sql select 'decision unsure' <> '' and exists (select 1 from listing_jobs j where j.kind = 'plate_auto' and j.finished_at > '2026-12-25 19:51+00' and j.output -> 'plate_auto' ->> 'decision' = 'unsure')
+- Live check: sql select 'decision deferred' <> '' and exists (select 1 from listing_jobs j where j.kind = 'plate_auto' and j.finished_at > '2026-12-25 19:51+00' and j.output -> 'plate_auto' ->> 'decision' = 'deferred')
+- Live check: sql select 'covered now' <> '' and exists (select 1 from vehicle_photos ph where ph.plate_auto ->> 'model' = 'own plate finder' and ph.plate_status = 'covered')
+- Live check: sql select 'covered and public' <> '' and exists (select 1 from vehicle_photos ph where ph.plate_auto ->> 'model' = 'own plate finder' and ph.plate_status = 'covered' and ph.is_public)
+- Live check: sql select 'none and public' <> '' and exists (select 1 from vehicle_photos ph where ph.plate_auto ->> 'model' = 'own plate finder' and ph.plate_status = 'not_visible' and ph.is_public)
+- Live check: sql select 'audi' <> '' and exists (select 1 from vehicle_photos ph where ph.plate_auto ->> 'model' = 'own plate finder' and ph.id::text like 'f9df90f8%')
+- Live check: sql select 'left over 200' <> '' and (select count(*) from listing_jobs where kind = 'plate_auto' and status in ('queued', 'running')) > 200
+- Live check: sql select 'left over 400' <> '' and (select count(*) from listing_jobs where kind = 'plate_auto' and status in ('queued', 'running')) > 400
+- Live check: sql select 'done over 10' <> '' and (select count(*) from listing_jobs where kind = 'plate_auto' and finished_at > '2026-12-25 19:51+00') > 10
+- Live check: sql select 'done over 25' <> '' and (select count(*) from listing_jobs where kind = 'plate_auto' and finished_at > '2026-12-25 19:51+00') > 25
+- Live check: sql select 'error since' <> '' and exists (select 1 from listing_jobs where kind = 'plate_auto' and error is not null and updated_at > '2026-12-25 19:51+00')
+- Live check: sql select 'studio cars' <> '' and exists (select 1 from vehicle_photos ph where ph.plate_auto ->> 'model' = 'own plate finder' and ph.ai_generated)
 
 ### REQ-1370 Every photo upload takes many at once and sends in the background (Dec 25 2026)
 - Status: in progress
