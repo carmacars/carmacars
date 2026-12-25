@@ -268,8 +268,9 @@ begin
   return v_id;
 end $$;
 
-grant usage on schema test to authenticated, anon;
-grant execute on all functions in schema test to authenticated, anon;
+grant usage on schema test to authenticated, anon, service_role;
+grant execute on all functions in schema test to authenticated, anon, service_role;
+alter default privileges in schema test grant execute on functions to authenticated, anon, service_role;
 
 -- The plate check before publishing (0042, on by default) is off for the earlier suites: they test the publish rules
 -- of 0022 to 0041 with photos that carry no plate decision. 26_tolls_plates_forms.sql switches it on and tests it.

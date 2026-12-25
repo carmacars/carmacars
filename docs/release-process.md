@@ -142,7 +142,8 @@ One run of ci.yml with deploy=true does it all; nobody starts the website by han
 | 11 | the database deploy, then deploy-vps.yml starts by itself (`tested=<commit>`: that build was just tested; it stops when the branch has moved on) |
 | 17 | live and checked; then guides.yml and gsc.yml |
 
-- A release file (99_) that needs data the base files leave is listed in `supabase/tests/needs-base.txt` and runs after them.
+- Base files 01 to 11 run in order; 12 to 98 each on their own copy of that database. A release file (99_) that needs data of files 01 to 11
+  is listed in `supabase/tests/needs-base.txt`. A file that uses what a later file makes names it near its top: `-- needs: 82_handover_signing_licence.sql`.
   Better: the test makes its own data and stays off the list. The list only shrinks.
 - A browser test never fails because another company's address is down (`watch` in web/tests/e2e/helpers.ts).
 - `web=false` on ci.yml deploys the database alone. deploy-vps.yml by hand still tests its own build first.

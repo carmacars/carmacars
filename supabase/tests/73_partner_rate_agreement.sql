@@ -1,6 +1,7 @@
 -- 73: the partner agreement's facts on the partner's own rates (migration 0105). 01 Motors (0093, partner_rate basis)
 -- gets its basis, its discount (0361; 0093's markup before) and each car's listed rates with the car's discount and kickback; a partner on the renter_price
 -- basis (0046) keeps the facts it had. No fixtures of its own.
+-- needs: 30_supply_manual_rentals.sql
 select test.suite('73 partner rate agreement');
 
 -- REQ-997 (6434) moved 01 Motors to the purchase basis; the partner-rate agreement facts are tested on it put back on that basis

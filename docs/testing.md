@@ -15,7 +15,7 @@ Measured on train 2 (release/train2, Dec 5 03:36 to Dec 6 03:04 UTC) and its dep
 | In the browser jobs, the page crawls, link check, copy lint and SEO audit took 5 to 30 minutes each, more than the browser tests themselves. | step times of run 47597212231 (crawl va_cs 30 min, anon 24, va_finance 23, va_fleet 21) |
 | The failures that kept the train red were mostly in specs that guard no money, access or data: SEO coverage (30 failures across runs), vehicle pages (29), view-as (18), local SEO (15), pull to refresh (10), ads, portal design, motion. | project files train2/e2e-failures-run*.txt |
 | The suite had grown to 597 browser tests in 206 specs, 21,429 database checks in 610 files and 3,035 unit tests in 529 files. A test was added for every feature, including games, academy, townhall, marketing, SEO pages and page design, and nothing ever removed one. | counts on a72cf429 |
-| Many database base files (00_ to 98_) leave data that later files silently depend on (for example, 48_discount_games cleared events left by 43_rates_form_sample_delete). Removing an unrelated test could break an unrelated suite. | local base run, Dec 6 |
+| Many database base files (00_ to 98_) leave data that later files silently depend on (for example, 48_discount_games cleared events left by 43_rates_form_sample_delete). Removing an unrelated test could break an unrelated suite. Since Dec 25 (REQ-1387) only files 01 to 11 share a database; every other file has its own copy. | local base run, Dec 6 |
 | When a run went red, a person or a thread read the logs, fixed, pushed and started the 50-minute run again. Nobody fixed reds automatically. | train 2 history |
 
 ## 2. What is tested now
