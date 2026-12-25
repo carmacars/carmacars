@@ -66,6 +66,7 @@ async function look(who, n, s, gestures) {
   const { w, h } = await hand.size(); const x = Math.round((w - (hand.rail && w < 500 ? 84 : 0)) * 0.45); const at = await where();
   const drag = async (a, b) => { const t = Date.now(); await hand.swipe(x, Math.round(h * a), x, Math.round(h * b)); await sleep(1300); return t; };
   await hand.shot(`${out}/${name}-${hand.first}.jpg`);
+  check(await hand.seen('page-problem') !== true, `${who} ${s.path}: the page opens, not "This page did not open"`);
   if (gestures && /chat$/.test(s.path)) {
     for (let i = 0; i < 3; i++) await drag(0.3, 0.7);
     check(await where() === at, `${who} ${s.path}: a conversation stays open when it is read back up`);
