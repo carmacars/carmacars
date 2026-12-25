@@ -12036,7 +12036,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:43, 21:01 and 21:07 UTC (Abbas)",
   "done_when": "a fresh install and an update both open with no lock screen, approving a payout asks for Face ID, and the picture round of every role shows no words over words, cut words or blank parts.",
-  "reason": "apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; migrations/7713_req1323_guides_plain_words.sql",
+  "reason": "apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; migrations/7708_req1323_guides_plain_words.sql",
   "test": "apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts"
  },
  {
@@ -12808,5 +12808,15 @@
   "done_when": "on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on.",
   "reason": "migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in the same order)",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs)"
+ },
+ {
+  "id": "REQ-1392",
+  "title": "An alert waiting for a phone never reaches the next person who signs in on it (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 (found while the iPhone features went into the other business apps, and checked here)",
+  "done_when": "on the live site no waiting alert belongs to a person other than the phone's.",
+  "reason": "migrations/7717_req1392_alerts_stay_with_their_person.sql",
+  "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1392 block)"
  }
 ]

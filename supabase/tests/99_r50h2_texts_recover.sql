@@ -130,6 +130,21 @@ select test.ok('alerts: the person turns them on again themselves', test.zrh2_pu
 select app.push_unsubscribe(test.zrh2_uid(), jsonb_build_object('endpoint', 'https://push.example.test/zrh2-one', 'signout', true));
 select test.zrh2_push('one', true);
 select test.ok('alerts: signing out and in again on the same phone turns them back on by itself (5103)', test.zrh2_push_on('one'));
+
+-- REQ-1392 (7717): what waits for a phone never goes to the next person who signs in on it, and is stale by the time it was due
+select test.mk_renter('zrh2_sam');
+create or replace function test.zrh2_wait(p_title text, p_after timestamptz, p_made timestamptz default now()) returns void language sql as $$
+  insert into push_outbox (subscription_id, user_id, code, title, send_after, created_at)
+  select id, user_id, 'zrh2_push', p_title, p_after, p_made from push_subscriptions where endpoint = 'https://push.example.test/zrh2-one' $$;
+select test.zrh2_wait('ZRH2 snoozed long', now() + interval '1 hour', now() - interval '4 days');
+select test.zrh2_wait('ZRH2 long due', now() - interval '4 days', now() - interval '5 days');
+select app.server_push_due(1, array['none']);
+select test.eq('alerts: one held for later waits for its time; one due 4 days ago is stale',
+  (select string_agg(title || ' ' || status, ', ' order by title) from push_outbox where title like 'ZRH2 %long%'), 'ZRH2 long due failed, ZRH2 snoozed long queued');
+select app.push_subscribe((select user_id from renters where id = test.id('renter:zrh2_sam')), jsonb_build_object('endpoint', 'https://push.example.test/zrh2-one',
+  'p256dh', repeat('B', 87), 'auth', repeat('a', 22), 'portal', 'renter', 'device', 'Phone'));
+select test.ok('alerts: the next person on the phone gets nothing that waited for the one before',
+  not test.zrh2_push_on('one') and not exists (select 1 from push_outbox where title like 'ZRH2 %' and status in ('queued', 'sending')));
 delete from push_subscriptions where endpoint like 'https://push.example.test/zrh2-%';
 -- ================================================================ REQ-1228 (7336): staff texts are never sent late; the pause is named
 select test.mk_user('zrh2_rep', 'admin');

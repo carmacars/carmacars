@@ -14747,7 +14747,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner, Dec 25 01:05 to 01:11 UTC: "They look even less good now with the headers", "Use apple design rules for the headers", "I think it's missing buttons on there or something", "Well I assume many different pages will require different kinds of buttons on the headers", "Call button should live on header shouldn’t it?"
 - Found: the lock was a phone setting that iPhones keep after an app is deleted, so one early test switched it on for good. Automatic layout checks had passed screens that a look showed broken.
 - Rule: the app opens straight in. The lock is off until a person turns it on in Account; then Face ID comes up by itself after 5 minutes away, and cars can be looked at without it. Money that leaves and a change of bank details ask for Face ID at that moment. Every portal screen is looked at in pictures on a small iPhone, a large iPhone, an iPad and with larger text before a layout is called fixed. Headers follow Apple's design rules: on an iPhone and iPad every screen has the system's own navigation bar (large title on the tabs that shrinks on scroll, small title on opened pages, the system's back button, search field, buttons and menus), never a drawn copy; Android has its own bar with the same buttons. Each screen has the buttons its person uses most, from one list (src/logic/bar-map.ts), at most three in sight and the rest in a menu; nothing a page could do before may go missing. Call is always in sight, never in the menu: on a booking, a person, a lead or a job it calls that person through the CarmaCars line (a hidden number stays hidden), on other staff screens it opens the dialer, for renters and owners it calls CarmaCars. A check fails when a screen has no entry in the list. This replaces every older line that asks for a black title bar in the app.
-- Proof: apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; supabase/migrations/7713_req1323_guides_plain_words.sql
+- Proof: apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; supabase/migrations/7708_req1323_guides_plain_words.sql
 - Test: apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts
 - Done when: a fresh install and an update both open with no lock screen, approving a payout asks for Face ID, and the picture round of every role shows no words over words, cut words or blank parts.
 
@@ -15535,3 +15535,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs)
 - Done when: on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on.
 - Live check: sql select exists (select 1 from agent_roles where role = 'field' and enabled) and exists (select 1 from agent_escalations where created_at > now() - interval '24 hours')
+
+### REQ-1392 An alert waiting for a phone never reaches the next person who signs in on it (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 (found while the iPhone features went into the other business apps, and checked here)
+- Owner (Dec 24, as in REQ-1323's testing order): "they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working"
+- Found: a phone keeps one row; signing in as someone else moves the row, and alerts still waiting on it (quiet hours, a retry) went to the new person.
+- Rule: when a phone changes person, its waiting alerts are deleted. An alert is stale three days after it was due, not after it was made.
+- Proof: supabase/migrations/7717_req1392_alerts_stay_with_their_person.sql
+- Test: supabase/tests/99_r50h2_texts_recover.sql (REQ-1392 block)
+- Done when: on the live site no waiting alert belongs to a person other than the phone's.
+- Live check: sql select not exists (select 1 from push_outbox o join push_subscriptions s on s.id = o.subscription_id where o.user_id <> s.user_id and o.status in ('queued', 'sending'))
