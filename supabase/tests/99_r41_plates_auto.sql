@@ -122,7 +122,8 @@ select test.throws('another style is still refused',
 
 -- ---------------------------------------------------------------- REQ-1393 (7722): a partner's new photo: public at once, covered right after
 select test.mk_vehicle('rpa_pcar', 'rpa_olive');
-update vehicles set supply_type = 'partner' where id = test.id('vehicle:rpa_pcar');
+insert into partners (owner_id, business_name, status) values (test.id('owner:rpa_olive'), 'Zzrpa Partner', 'active');
+update vehicles set supply_type = 'partner', partner_id = (select id from partners where business_name = 'Zzrpa Partner') where id = test.id('vehicle:rpa_pcar');
 select public.server_partner_crm_photo(jsonb_build_object('vehicle_id', test.id('vehicle:rpa_pcar'), 'url', 'https://example.test/rpa/' || n || '.jpg', 'path', 'partners/rpa/' || n || '.jpg', 'mime', 'image/jpeg', 'bytes', 1000)) from unnest(array['a', 'b']) n;
 create temp table rpa_pp as select id, original_path as path from vehicle_photos where vehicle_id = test.id('vehicle:rpa_pcar');
 -- a partner photo stored before 7722 has no mark
