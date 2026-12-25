@@ -71,7 +71,7 @@ export function SocialPictures({ vehicle }: { vehicle: string }) {
       {kit.photos.length === 0 ? <p className="small">Approve a photo of the car first.</p> : (
         <div className="row" style={{ gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <label className="small">Photo{' '}
-            <select value={photo} onChange={(e) => setPhoto(Number(e.target.value))} disabled={busy}>
+            <select className="select" style={{ width: 'auto', maxWidth: '100%' }} value={photo} onChange={(e) => setPhoto(Number(e.target.value))} disabled={busy}>
               {kit.photos.map((_, i) => <option key={i} value={i}>{i === 0 ? 'Cover photo' : `Photo ${i + 1}`}</option>)}
             </select>
           </label>

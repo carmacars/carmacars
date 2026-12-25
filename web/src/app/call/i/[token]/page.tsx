@@ -32,6 +32,7 @@ export default async function GuestCall({ params, searchParams }: { params: Prom
                 <h1 className="d2">{peek?.first_name ? CAREER.callTitleName(peek.first_name) : CAREER.callTitle}</h1>
                 {peek?.starts_at && <p data-testid="guest-when">{peek.role_title}: {at(peek.starts_at)}.</p>}
                 {sp.e && <p className="alert alert--error" role="alert" data-testid="guest-error"><span>{WORDS[sp.e] ?? WORDS.not_found}</span></p>}
+                {!sp.e && !ok && <p className="alert alert--error" role="alert"><span>{WORDS.not_found}</span></p>}
                 {!sp.e && peek && peek.state !== 'open' && <p className="alert alert--warn" role="status" data-testid="guest-state"><span>{WORDS[peek.state]}{peek.state === 'early' && peek.opens_at ? CAREER.opensAt(at(peek.opens_at)) : ''}</span></p>}
                 {!media && <p className="alert alert--warn" role="status"><span>{CAREER.noMedia}</span></p>}
                 {peek?.state === 'open' && media && <form method="post" action="/api/calls/guest" className="stack">

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { reviewHelperAct } from '@/server/actions/review-helper';
-import { draftReview, hasInput, LIKED, LIKED_LABEL, SENTENCE_MAX, unhappy, type DraftFacts, type Liked } from './draft';
+import { draftReview, hasInput, LIKED, LIKED_LABEL, seedOf, SENTENCE_MAX, unhappy, type DraftFacts, type Liked } from './draft';
 import './review-helper.css';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -29,7 +29,7 @@ export function ReviewHelper(p: HelperProps) {
   const [staff, setStaff] = useState<string[]>([]);
   const [stars, setStars] = useState<number | null>(null);
   const [sentence, setSentence] = useState('');
-  const [seed, setSeed] = useState(0);
+  const [seed, setSeed] = useState(() => seedOf(p.token));
   const [text, setText] = useState('');
   const [edited, setEdited] = useState(false);
   const [copied, setCopied] = useState<'' | 'copied' | 'failed'>('');

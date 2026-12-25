@@ -42,7 +42,7 @@ export function StudioGrid() {
       <p className="small muted">Each car&apos;s nine views side by side (standard {d.spec}). Every row should look the same: the same room, floor, car size and angle in each column. Only views marked Live are on the site.</p>
       <div className="adm-table-wrap" tabIndex={0} role="region" aria-label="The studio views of every car (scrolls sideways)">
         <table className="adm-table studio-grid" data-testid="studio-grid-table">
-          <caption className="sr-only">Every car&apos;s nine studio views</caption>
+          <caption className="vh">Every car&apos;s nine studio views</caption>
           <thead><tr><th scope="col">Car</th>{d.order.map((s) => <th scope="col" key={s}>{LABEL[s] ?? s}</th>)}</tr></thead>
           <tbody>
             {d.cars.map((c) => (

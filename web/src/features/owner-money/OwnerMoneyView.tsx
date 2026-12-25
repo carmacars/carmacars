@@ -24,7 +24,7 @@ export function OwnerMoneyView({ home, mtd, links, base, show, nofees = false, c
           sub={n.earned.cents !== null && !n.earned.final ? LEDGER.provisional : undefined} />
         {!nofees && <StatCard card label={LEDGER.billed} value={n.billed.cents} format="cents" testId="money-billed" sub={LEDGER.open(n.billed.count)} />}
         <StatCard card label={LEDGER.receive} value={n.receive.cents ?? day(n.receive.date)} format="cents" testId="money-receive"
-          sub={n.receive.overdue ? LEDGER.overdue : n.receive.cents !== null ? LEDGER.receiveOn(day(n.receive.date)) : LEDGER.onStatement} />
+          sub={n.receive.overdue ? LEDGER.overdue(day(n.receive.date)) : n.receive.cents !== null ? LEDGER.receiveOn(day(n.receive.date)) : LEDGER.onStatement} />
       </div>
       {children}
       <PortalTabs label={LEDGER.listLabel} testId="money-show" current={show}

@@ -392,11 +392,11 @@ def build():
               blurb='Field jobs, daily checks, photo reviews, similar cars and listings.')
     g.para('Your rail: Queue, Today, Field jobs, Field hours, Daily checks, Photo reviews, Calendar, Listings, Similar cars, Find a renter '
            'and Scorecard.')
-    g.task('Schedule field jobs', 'Every confirmed booking gets its handover (or delivery) and return (or pickup) jobs by itself, at the booking\'s times and place, given to the field staff member with the fewest jobs that day. You check and change them.')
+    g.task('Schedule field jobs', 'Every confirmed booking gets its handover (or delivery) and return (or pickup) jobs by itself, at the booking\'s times and place, given to the field person an Admin chose for every job, or to the one with the fewest jobs that day. You check and change them.')
     g.steps([
         'Jobs, next three days: each with its place, its field staff and whether they acknowledged it. "Made from the booking" marks the ones made by themselves; when the booking moves, they move too, unless you changed them.',
         f'Change a job with {B("Assign")}, {B("Reassign")}, {B("Move")} (time and place) or {B("Cancel")}.',
-        f'Handovers and returns without a job (when the automatic jobs are off, or one was cancelled) are listed first: press {B("Schedule")}, the place filled in from the booking.',
+        f'Handovers and returns without a job (when the automatic jobs are off, or one was cancelled) are listed first: press {B("Schedule")}, the place filled in from the booking. On {B("Check-ins and check-outs")}, {B("Unsorted photos")} holds the photos taken with no booking chosen: tap them, choose the booking and press {B("Put on the booking")}.',
         'An Admin turns the automatic jobs or the assignment off in Settings > Program.',
         'Shifts for field staff to claim are published by themselves every hour, up to 14 days ahead, from the shift template in Settings > Program (Field jobs and handovers: one shift of 10:00 to 17:00 for one person, every second day). They only extend forward from the latest shift already published. A handover or return no shift covers gets a shift of its own (90 minutes either side). You can still publish or cancel a shift by hand; a cancelled one is not published again.',
         'A shift nobody has claimed 48 hours before it starts alerts you and the Admins with the people to ask.',

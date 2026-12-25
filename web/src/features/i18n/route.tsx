@@ -8,6 +8,8 @@ import { getSeoPage, getSeoPages } from '@/features/seo/data';
 import { getEvent, getEvents } from '@/features/events/data';
 import { getAirport, getAirports } from '@/features/airports/data';
 import { requestHref } from '@/features/vehicles/parts';
+import { GlanceBand } from '@/features/seo/Depth';
+import { factStat } from '@/features/seo/board';
 import { pickSimilar } from '@/features/seo/steer';
 import { faqLd } from '@/features/seo/meta';
 import { ServicePromo } from '@/features/services/ServicePromo';
@@ -39,6 +41,9 @@ export async function localizedBuild(code: string, kind: Kind, slug: string): Pr
   const brand = s.brand_name;
   const real = fleet.filter((c) => !c.is_sample && c.daily_rate_cents > 0);
   const lo = real.length ? Math.min(...real.map((c) => c.daily_rate_cents)) : null;
+  // REQ-815: the weekly price beside the daily one, only where its words are translated (a page with a missing string is not indexed)
+  const week = (cents: number | null) => (cents && strings['facts.week'] ? [[t('facts.week'), money(cents)] as [string, string]] : []);
+  const weekLo = real.length ? Math.min(...real.map((c) => c.weekly_rate_cents)) : null;
   const deps = f.deposit_tiers_cents ?? [];
   const req = [t('req.age', { age: f.min_renter_age }), ...(deps.length ? [t('req.deposit', { min: money(Math.min(...deps)), max: money(Math.max(...deps)) })] : []), t('req.bring')];
   const faq = [{ question: t('faq.pay_q'), answer: t('faq.pay_a') }, { question: t('faq.deliver_q'), answer: t('faq.deliver_a') }];
@@ -51,7 +56,7 @@ export async function localizedBuild(code: string, kind: Kind, slug: string): Pr
     const h1 = p.kind === 'location' ? t('landing.h1_location', { place }) : t('landing.h1', { name: p.name, brand });
     const lead = [t('landing.lead', { brand }), ...(p.min_daily_cents !== null ? [t('landing.prices', { count: p.car_count, price: money(p.min_daily_cents), week: money(p.min_weekly_cents ?? p.min_daily_cents * 7) })] : []), ...req];
     out = { ...base, english: `/car-rental/${slug}`, title: `${h1} | ${brand}`, description: lead[0]!, h1, lead, cars: p.cars.length ? p.cars : fleet, want: place,
-      facts: [...(p.min_daily_cents !== null ? [[t('facts.from'), money(p.min_daily_cents)] as [string, string]] : []), ...(p.min_delivery_cents ? [[t('facts.delivery'), money(p.min_delivery_cents)] as [string, string]] : [])],
+      facts: [...(p.min_daily_cents !== null ? [[t('facts.from'), money(p.min_daily_cents)] as [string, string]] : []), ...week(p.min_weekly_cents), ...(p.min_delivery_cents ? [[t('facts.delivery'), money(p.min_delivery_cents)] as [string, string]] : [])],
       links: [], linksTitle: '', missing: 0 };
   } else if (kind === 'event') {
     const e = await getEvent(slug);
@@ -60,14 +65,14 @@ export async function localizedBuild(code: string, kind: Kind, slug: string): Pr
     const h1 = t('event.h1', { event: e.name });
     out = { ...base, english: `/events/${slug}`, title: `${h1} | ${brand}`, description: t('event.lead', { event: e.name, when, venue: e.venue, brand }), h1,
       lead: [t('event.lead', { event: e.name, when, venue: e.venue, brand }), ...req], cars: fleet, want: e.name,
-      facts: [[t('facts.when'), when], [t('facts.venue'), e.venue], ...(lo ? [[t('facts.from'), money(lo)] as [string, string]] : [])], links: [], linksTitle: '', missing: 0 };
+      facts: [[t('facts.when'), when], [t('facts.venue'), e.venue], ...(lo ? [[t('facts.from'), money(lo)] as [string, string]] : []), ...week(weekLo)], links: [], linksTitle: '', missing: 0 };
   } else if (kind === 'airport') {
     const a = await getAirport(slug);
     if (!a) return null;
     const h1 = t('airport.h1', { airport: `${a.name} (${a.code})` });
     out = { ...base, english: `/airport-car-rental/${slug}`, title: `${h1} | ${brand}`.slice(0, 90), description: t('airport.lead', { brand }), h1,
       lead: [t('airport.lead', { brand }), ...(a.delivery_from_cents ? [t('airport.fee', { price: money(a.delivery_from_cents) })] : []), ...req], cars: fleet, want: a.code,
-      facts: [...(a.delivery_from_cents ? [[t('facts.delivery'), money(a.delivery_from_cents)] as [string, string]] : []), ...(lo ? [[t('facts.from'), money(lo)] as [string, string]] : [])], links: [], linksTitle: '', missing: 0 };
+      facts: [...(a.delivery_from_cents ? [[t('facts.delivery'), money(a.delivery_from_cents)] as [string, string]] : []), ...(lo ? [[t('facts.from'), money(lo)] as [string, string]] : []), ...week(weekLo)], links: [], linksTitle: '', missing: 0 };
   } else if (kind === 'vehicle') {
     // r37 (2302), REQ-678 (5992): slug is the English path (/cars/<make>/<model>/<year>[/<place>] or /t/<term>/<make>/<model>/<year>);
     // only a path a real car backs has a language version (public.vehicle_language_ok); an old trim address redirects to its year
@@ -93,12 +98,12 @@ export async function localizedBuild(code: string, kind: Kind, slug: string): Pr
     const from = own.length ? Math.min(...own.map((c) => c.daily_rate_cents).filter((x) => x > 0)) : null;
     const lead = [service ? t('vehicle.lead_service', { service: service.name, car, brand }) : t('vehicle.lead', { brand, car }), ...(service ? [] : req)];
     out = { ...base, english: slug, title: `${h1} | ${brand}`.slice(0, 90), description: lead[0]!, h1, lead, cars: own.length ? own : fleet, want: car,
-      facts: [...(from && Number.isFinite(from) ? [[t('facts.from'), money(from)] as [string, string]] : [])], links: [], linksTitle: '', missing: 0 };
+      facts: [...(from && Number.isFinite(from) ? [[t('facts.from'), money(from)] as [string, string]] : []), ...week(from ? Math.min(...own.map((c) => c.weekly_rate_cents)) : null)], links: [], linksTitle: '', missing: 0 };
   } else {
     const [pages, events, airports] = await Promise.all([getSeoPages().catch(() => []), getEvents(), getAirports()]);
     const h1 = t('hub.h1', { language: lang.native_name });
     out = { ...base, english: '/', title: `${h1} | ${brand}`, description: t('hub.lead', { brand, language: lang.native_name }), h1, lead: [t('hub.lead', { brand, language: lang.native_name })],
-      cars: fleet, want: '', facts: lo ? [[t('facts.from'), money(lo)]] : [],
+      cars: fleet, want: '', facts: lo ? [[t('facts.from'), money(lo)], ...week(weekLo)] : [],
       links: [...pages.filter((p) => p.indexable).map((p) => ({ href: `/${code}/car-rental/${p.slug}`, label: p.kind === 'location' ? t('landing.h1_location', { place: p.name.replace(/ \(.*\)$/, '') }) : p.name })),
         ...events.map((e) => ({ href: `/${code}/events/${e.slug}`, label: t('event.h1', { event: e.name }) })),
         ...airports.map((a) => ({ href: `/${code}/airport-car-rental/${a.code.toLowerCase()}`, label: t('airport.h1', { airport: a.code }) }))], linksTitle: t('hub.pages'), missing: 0 };
@@ -135,7 +140,7 @@ export async function LocalizedPage({ code, kind, slug = '' }: { code: string; k
             <Link prefetch={false} className="btn btn--ghost btn--lg" href={b.english} hrefLang="en-CA" lang="en-CA">{t('common.read_english')}</Link></p>
         </div>
       </section>
-      {b.facts.length > 0 && <section className="facts on-dark" aria-label={b.h1}><div className="wrap"><dl className="facts__list">{b.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div></section>}
+      <GlanceBand stats={b.facts.map(factStat)} name={b.h1} />
       <section className="section--tight" id="cars" aria-labelledby="h-cars">
         <div className="wrap">
           <div className="section-head"><h2 className="d2" id="h-cars">{t('common.cars_ready')}</h2></div>

@@ -8,13 +8,13 @@ export type CardSettleFail = { ok: false; reason: string; message: string };
 type Recorded = { ok: boolean; reason?: string; message?: string };
 
 export async function settleCardIntent<R extends Recorded>(o: {
-  intentId: string; purpose: string; idKey: string; notMine: CardSettleFail; allowPending?: boolean;
+  intentId: string; purpose: string; idKey: string; /** the page's own thing: a payment for another one is not touched */ only?: string; notMine: CardSettleFail; allowPending?: boolean;
   record: (i: Intent, id: string, card: string | null) => Promise<R>; refundOn: readonly string[]; refundPurpose: string;
 }): Promise<CardSettleFail | { ok: true; pending: true; message: string } | { ok: true; pending: false; id: string; r: R }> {
   const p = await payments();
   const i = await p.retrieveIntent(o.intentId);
   const id = i.metadata[o.idKey];
-  if (!id || i.metadata.purpose !== o.purpose) return o.notMine;
+  if (!id || i.metadata.purpose !== o.purpose || (o.only && id !== o.only)) return o.notMine;
   if (o.allowPending && i.status === 'processing') return { ok: true, pending: true, message: 'Your payment is being processed. This page will update in a moment.' };
   if (i.status !== 'succeeded') return { ok: false, reason: 'not_paid', message: i.lastError ?? 'The card was not approved. Nothing was charged.' };
   const card = i.card ? `${i.card.brand.charAt(0).toUpperCase()}${i.card.brand.slice(1)} ending ${i.card.last4}` : null;

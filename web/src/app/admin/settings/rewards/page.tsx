@@ -150,7 +150,7 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
     </Card>
     <Card title="A renter's points" testId="rw-renter">
       <GetForm action="/admin/settings/rewards" className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <div className="field"><label htmlFor="rw-q">Name, email or phone</label><input id="rw-q" name="q" defaultValue={sp.q ?? ''} /></div>
+        <div className="field"><label htmlFor="rw-q">Name, email or phone</label><input className="input" id="rw-q" name="q" defaultValue={sp.q ?? ''} /></div>
         <button className="btn btn--ghost btn--sm" type="submit">Find</button>
       </GetForm>
       {a.matches && <ul className="linklist">{a.matches.length ? a.matches.map((m) => <li key={m.id}><Link prefetch={false} className="link" href={`/admin/settings/rewards?renter=${m.id}`}>{m.name}</Link> {m.email} ({m.balance} points)</li>) : <li>No renter found.</li>}</ul>}

@@ -36,5 +36,5 @@ export function RenterTop() {
 const st = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: space.xs, backgroundColor: color.white, borderRadius: 12, paddingVertical: space.sm, paddingLeft: space.md, paddingRight: space.xs, marginBottom: space.md },
   title: { fontFamily: font.semi, fontSize: 15, color: color.ink },
-  sub: { fontFamily: font.text, fontSize: 13, color: '#6E6E73' }
+  sub: { fontFamily: font.text, fontSize: 13, color: color.groupedText }
 });

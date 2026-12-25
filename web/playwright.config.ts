@@ -8,6 +8,9 @@ import { defineConfig } from '@playwright/test';
 if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync('/opt/pw-browsers')) process.env.PLAYWRIGHT_BROWSERS_PATH = '/opt/pw-browsers';
 const base = process.env.BASE_URL ?? 'http://localhost:3000';
 
+// PW_BROWSER=webkit runs a spec in Safari's engine (default Chromium); the launch arguments are Chromium's own
+const engine = process.env.PW_BROWSER === 'webkit' ? 'webkit' as const : 'chromium' as const;
+
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
@@ -23,7 +26,7 @@ export default defineConfig({
   reporter: [['list'], ['json', { outputFile: 'reports/e2e.json' }], ...(process.env.PW_BLOB ? [['blob', { fileName: `report-${process.env.PW_BLOB}.zip` }] as const] : [])],
   // test mode: prefers-reduced-motion, so the site's motion (src/styles/motion.css) never moves under a test or axe.
   // The What's new pop-up does not open by itself on a test server.
-  use: { baseURL: base, trace: 'retain-on-failure', contextOptions: { reducedMotion: 'reduce' }, launchOptions: { args: ['--no-proxy-server', '--force-prefers-reduced-motion'] } },
+  use: { baseURL: base, trace: 'retain-on-failure', contextOptions: { reducedMotion: 'reduce' }, browserName: engine, launchOptions: { args: engine === 'webkit' ? [] : ['--no-proxy-server', '--force-prefers-reduced-motion'] } },
   projects: [
     { name: 'phone-375', use: { viewport: { width: 375, height: 812 }, isMobile: false, hasTouch: true } },
     { name: 'desktop-1440', use: { viewport: { width: 1440, height: 900 } } }

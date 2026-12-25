@@ -107,16 +107,16 @@ export default function More() {
     </>
   );
 }
-const GROUPED = '#F2F2F7', QUIET = '#C4C4C7';
+const GROUPED = color.grouped, QUIET = color.groupedMark;
 const s = StyleSheet.create({
   group: { marginBottom: space.lg },
-  groupH: { fontFamily: font.medium, fontSize: 13, color: '#6E6E73', textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 6, marginLeft: space.md },
+  groupH: { fontFamily: font.medium, fontSize: 13, color: color.groupedText, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 6, marginLeft: space.md },
   box: { backgroundColor: color.white, borderRadius: 12, overflow: 'hidden' },
   boxPad: { paddingHorizontal: space.md },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: space.md, gap: space.sm },
-  sepB: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#C6C6C8' },
-  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#C6C6C8' },
+  sepB: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.groupedLine },
+  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.groupedLine },
   rowT: { fontFamily: font.text, fontSize: 17, color: color.ink, flex: 1 },
-  rowH: { fontFamily: font.text, fontSize: 13, color: '#6E6E73', marginTop: 1 },
+  rowH: { fontFamily: font.text, fontSize: 13, color: color.groupedText, marginTop: 1 },
   err: { fontFamily: font.text, fontSize: 13, color: color.red, marginTop: 6, marginLeft: space.md }
 });
