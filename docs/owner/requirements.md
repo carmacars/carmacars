@@ -1731,8 +1731,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-084 Widgets and native app
 - Status: in progress
-- Proof: apps/carmacars-native (Expo app), app.config.ts expo-widgets Glance (home and lock screen, one card per role, src/widgets/glance.*.tsx), trip Live Activity (trip.ios.tsx), fastlane; Control Centre control not built (expo-widgets 58 offers no control hook to check here)
-- Test: apps/carmacars-native/src/logic/staff.test.ts
+- Proof: apps/carmacars-native (Expo app), app.config.ts expo-widgets Glance (home and lock screen, one card per role, src/widgets/glance.*.tsx), trip Live Activity (trip.ios.tsx), fastlane; Control Center button (plugins/ControlCenter.swift, iOS 18) and Android Quick Settings tile (plugins/QuickTile.kt), added by plugins/with-carmacars.js, built Dec 24, in app 1.0.38
+- Test: apps/carmacars-native/src/logic/staff.test.ts; apps/carmacars-native/src/logic/app.test.ts (REQ-084)
 - Asked: Nov 26 06:58, Nov 20
 - Owner, Nov 28 21:33: "Don't forget that we want to launch apps for everything."
 - Rule: iOS and Android home, lock screen, control centre widgets per role; a real native app.
@@ -13170,9 +13170,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Five pass kinds from one pass builder, each updating when its source changes (extends REQ-351, 780); needs the Wallet certificate click. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Each of the five adds on an iPhone and updates after a change.
 - Dec 19 2026 (REQ-1223): built Dec 18 (commit c96c3990d): web/src/server/wallet-kinds.ts (sales, admin, incident passes and who may hold each), web/src/features/wallet/pkpass.ts (booking pass in the Rewards tier colour with the points, owner pass), Apple web service updates. Nothing is signed until the Pass Type ID certificate is in place.
+- Dec 24 2026 (Abbas, card "Make the Apple Wallet certificate from here?": "Yes, make it and store it"): apps-native.yml platform wallet-cert makes the key, has Apple sign it through the App Store Connect API (scripts/deploy/wallet-cert.mjs) and keeps the five values in the vault. The server's settings file no longer drops a certificate of several lines (scripts/deploy/web-vps.sh). Guides: 7551.
 - Proof: web/src/server/wallet-kinds.ts, web/src/features/wallet/pkpass.ts, web/src/server/wallet.ts (walletReady), web/src/app/api/wallet/pass/[token]/route.ts
-- Test: web/src/features/wallet/pkpass.test.ts
-- Live check: owner developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > Pass Type IDs > the CarmaCars pass > Create Certificate, then add the five WALLET_* GitHub secrets (WALLET_PASS_CERT, WALLET_PASS_KEY, WALLET_WWDR_CERT, WALLET_PASS_TYPE_ID, WALLET_TEAM_ID) and add each pass on an iPhone
+- Test: web/src/features/wallet/pkpass.test.ts, web/src/lib/deploy-scripts.test.ts (a key of several lines reaches the server)
+- Live check: owner (device) once the certificate is on the server, add each pass on an iPhone and see it change
 
 ### REQ-1180 Sign-in, view, rewards, referrals, widgets and Wallet for tracker-only customers
 - Status: in progress
@@ -13181,7 +13182,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: A tracker_client role with web and app view of devices, trips and alerts, rewards, referrals, widget and Wallet pass, using the shared modules. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: A tracker-only test user signs up, sees the device, earns points, gets a pass.
 - Proof: supabase/migrations/7232_req1180_tracker_customers.sql and 7233 (tracker customers, trips, alerts, referral points, Admin list), web/src/app/account/trackers/page.tsx, apps/carmacars-native/app/trackers.tsx, Wallet kind tracker (web/src/server/wallet-kinds.ts); Dec 20: web/src/features/trackers/TrackerPage.tsx links a visitor with a tracker to sign in or create an account at /account/trackers
-- Test: web/src/features/mobile-api/contract.test.ts
+- Test: supabase/tests/99_req351_wallet.sql (tracker customers), web/src/features/mobile-api/contract.test.ts
+- Dec 24 2026: guide chapters (7551); the tracker alert email no longer shows our phone number in its help line (REQ-613, emails/src/layout.mjs).
 - Live check: code web/src/app/account/trackers/page.tsx has "server_tracker_customer_view"
 - Live check: owner (device) on a phone: a new account adds a tracker by serial number and the last 6 digits of its IMEI, sees it, earns 100 points a month and adds the tracker pass to Apple Wallet once the Pass Type certificate is on the server
 
@@ -13284,6 +13286,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-1190 Voice input on every long text field
 - Test: web/src/features/mobile-api/contract.test.ts (REQ-1190); apps/carmacars-native/src/ui/speak-core.test.ts
 - Proof: web: web/src/features/dictation/VoiceEnhancer.tsx mounted in the admin, staff, account (renter) and owner layouts; VoiceFill.tsx and extract.ts fill the offer form from a spoken quote (OfferComposer.tsx); POST /api/bug-report/transcribe takes any signed-in person (60 clips a day), the clip is dropped after use. App (Dec 19): apps/carmacars-native/src/ui/speak.tsx under every multiline Field of src/ui/kit.tsx, mobile route msg.voice (web/src/server/mobile/areas/messages.ts). Dec 23: Fill by voice on the app's offer form (a spoken quote filled the form on the local site). Open: a spoken clip on a real phone
+- Dec 24 2026: Fill by voice was only on the offer form. Now also on a rental added by hand, a toll or ticket, the three invoice builders and the expense form, website and app (web/src/features/dictation/extract-forms.ts, VoiceFillAs). Fixed: in Chrome only the words after the last pause were read. Test: web/src/features/glance/model.test.ts (spoken ticket, invoice, expense). Guides: 7551.
 - Status: in progress
 - Asked: Dec 15 2026 08:08 UTC (Abbas)
 - Owner: "When submitting invoices or tickets and tools, or inputting a booking, or adding in notes about a customer, or practically like any really like notes based field, or submission of a long or a lot of content, then you should be able to do the text-to-speech stuff, which gets transcribed and intelligently pulls information from it. Even like when quoting a booking, for example."
@@ -13299,9 +13302,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: apps/carmacars-native/src/widgets/trip.ios.tsx and work.ios.tsx (trip and work Live Activities), src/widgets/sync.ts (starts, updates, ends them; posts each activity's push token), web/src/features/glance/model.ts (liveProps), web/src/server/live-activity-push.ts (APNs liveactivity update while the app is closed, migration 7234); docs/changes/2026-12-18-req1179-1180-1190-1191-wallet-tracker-voice-island.md
 - Test: web/src/features/glance/model.test.ts
 - Live check: code apps/carmacars-native/src/widgets/work.ios.tsx has "work"
-- Live check: owner on an iPhone with build 1.0.32 or newer (and the APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID values on the server), start a rental: the return clock shows in the Dynamic Island and on the Lock Screen and updates with the app closed
+- Live check: owner on an iPhone with build 1.0.32 or newer, start a rental: the return clock shows in the Dynamic Island and on the Lock Screen and updates with the app closed
 - Dec 21: roadside help activity (a renter's open accident or breakdown with its report clock; migration 7347 server_renter_open_incident, glance.ts, model.ts workOf kind help, work.ios.tsx) and the call timer activity (apps/carmacars-native/src/widgets/call.ios.tsx, callProps in props.ts, useCallActivity in sync.ts, from the staff phone state in sphone/voice.ts) are built. Push-to-start (iOS 17.2): the app posts its start token to live.start (sync.ts addPushToStartTokenListener, routes.ts), 7347 live_activity_starts, live-activity-push.ts starts a trip or work activity by APNs (livePushStart), once per change.
 - Test (Dec 21): web/src/features/glance/model.test.ts (roadside help, push-to-start), apps/carmacars-native/src/widgets/call-props.test.ts, supabase/tests/99_req351_wallet.sql (7347)
+- Dec 24 2026: the server sends the updates through Firebase, which already holds Apple's push key (REQ-1364): no owner step is left.
 
 ### REQ-1192 Desktop alert sounds but no popup, while the phone shows it
 - Status: in progress
@@ -14248,6 +14252,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)
 - Done when: on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.
 - Live check: sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')
+
+### REQ-1364 Dynamic Island cards for everyone, and every app alert mapped to its page (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:43 UTC (Abbas)
+- Owner: "You never built out the dynamic island stuff and did all the notification mapping for the app. Make sure you do that ASAP. And make sure the app builds for each of the businesses is thoroughly done, including the widgets, the lock screen widget as well, the notifications, the dynamic island, and any other iPhone touches."
+- Found: the cards only covered a trip, a staff handover, an accident report and an owner's car, and none updated with the app closed (Apple's push key was never on the server). 24 alerts opened an empty screen in the app because only the website knew where the page had moved; about 30 more opened a portal's home page. The server would have started cards on app builds that cannot draw them (the black box of REQ-1123).
+- Rule: one card per person, the most pressing clock first. Admin: a car late back, or a check-in or check-out within the hour, never all day. Staff: a claimed lead not contacted, their next job, the next check-in or check-out, their shift. Renter: the trip (a late return too), an accident report, an offer or a payment due within a day. Owner: a car that is out, with its return on the last day. A booking number, a car and a time only. Every alert opens the page it is about; CI fails when one opens no page. The other businesses' apps are their own thread's.
+- Open: the Admin card is held back (ADMIN_CARDS in model.ts) until Abbas has seen the black box gone on app 1.0.36 or newer; then set it true, and add the line back to the Admin guide chapter and the change note.
+- Proof: web/src/features/glance/model.ts (workOf); web/src/server/live-activity-push.ts; web/src/lib/push/fcm.ts (sendFcmLive); web/src/lib/moved-paths.ts; supabase/migrations/7583_req1364_live_cards_and_alert_pages.sql; scripts/check-notification-map.mjs
+- Test: web/src/features/glance/model.test.ts; web/src/lib/push/fcm.test.ts; web/src/lib/redirects.test.ts; supabase/tests/99_req351_wallet.sql (REQ-1364); supabase/tests/99_req707_quo_webhook_alert.sql (REQ-1364)
+- Done when: on the live site the job that updates the cards reports a card sent through Firebase, and a tap on every alert opens a page in the app for the renter, owner, staff, field and Admin.
 
 ### REQ-1324 The phone lists every insurance company to call and opens its active claims (Dec 24 2026)
 - Status: in progress

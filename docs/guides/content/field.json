@@ -98,6 +98,13 @@
   },
   {
    "kind": "chapter",
+   "slug": "your-next-job-on-the-lock-screen",
+   "title": "Your next job on the Lock Screen",
+   "blurb": "The countdown to your next job and to the end of your shift.",
+   "body_md": "The app counts down to your next job on the Lock Screen, and at the top of the screen on newer iPhones.\n\n1. From 6 hours before a job, the Lock Screen shows what it is, the car and the time left. Tap it to open the job.\n2. With no job soon, it shows the jobs left today and when your shift ends. After that it says \"Clock out\" until you do.\n\nThe CarmaCars button for Control Center on an iPhone (iOS 18 or newer), or the CarmaCars tile in Quick Settings on Android, opens what needs you now. Add it once from the edit screen there.\n"
+  },
+  {
+   "kind": "chapter",
    "slug": "messages",
    "title": "Messages",
    "blurb": "Read and answer every conversation, staff notes, hand over, quick replies, team and direct chats.",

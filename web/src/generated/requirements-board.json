@@ -1336,8 +1336,8 @@
   "status": "in progress",
   "asked": "Nov 26 06:58, Nov 20",
   "done_when": "widgets and app ship to the stores.",
-  "reason": "apps/carmacars-native (Expo app), app.config.ts expo-widgets Glance (home and lock screen, one card per role, src/widgets/glance.*.tsx), trip Live Activity (trip.ios.tsx), fastlane; Control Centre control not built (expo-widgets 58 offers no control hook to check here)",
-  "test": "apps/carmacars-native/src/logic/staff.test.ts"
+  "reason": "apps/carmacars-native (Expo app), app.config.ts expo-widgets Glance (home and lock screen, one card per role, src/widgets/glance.*.tsx), trip Live Activity (trip.ios.tsx), fastlane; Control Center button (plugins/ControlCenter.swift, iOS 18) and Android Quick Settings tile (pl...",
+  "test": "apps/carmacars-native/src/logic/staff.test.ts; apps/carmacars-native/src/logic/app.test.ts (REQ-084)"
  },
  {
   "id": "REQ-085",
@@ -10677,7 +10677,7 @@
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "Each of the five adds on an iPhone and updates after a change.",
   "reason": "web/src/server/wallet-kinds.ts, web/src/features/wallet/pkpass.ts, web/src/server/wallet.ts (walletReady), web/src/app/api/wallet/pass/[token]/route.ts",
-  "test": "web/src/features/wallet/pkpass.test.ts"
+  "test": "web/src/features/wallet/pkpass.test.ts, web/src/lib/deploy-scripts.test.ts (a key of several lines reaches the server)"
  },
  {
   "id": "REQ-1180",
@@ -10687,7 +10687,7 @@
   "asked": "Dec 15 2026 08:08 UTC (Abbas)",
   "done_when": "A tracker-only test user signs up, sees the device, earns points, gets a pass.",
   "reason": "migrations/7232_req1180_tracker_customers.sql and 7233 (tracker customers, trips, alerts, referral points, Admin list), web/src/app/account/trackers/page.tsx, apps/carmacars-native/app/trackers.tsx, Wallet kind tracker (web/src/server/wallet-kinds.ts); Dec 20: web/src...",
-  "test": "web/src/features/mobile-api/contract.test.ts"
+  "test": "supabase/tests/99_req351_wallet.sql (tracker customers), web/src/features/mobile-api/contract.test.ts"
  },
  {
   "id": "REQ-1181",
@@ -11668,6 +11668,16 @@
   "done_when": "on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.",
   "reason": "",
   "test": "supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)"
+ },
+ {
+  "id": "REQ-1364",
+  "title": "Dynamic Island cards for everyone, and every app alert mapped to its page (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 21:43 UTC (Abbas)",
+  "done_when": "on the live site the job that updates the cards reports a card sent through Firebase, and a tap on every alert opens a page in the app for the renter, owner, staff, field and Admin.",
+  "reason": "web/src/features/glance/model.ts (workOf); web/src/server/live-activity-push.ts; web/src/lib/push/fcm.ts (sendFcmLive); web/src/lib/moved-paths.ts; migrations/7583_req1364_live_cards_and_alert_pages.sql; scripts/check-notification-map.mjs",
+  "test": "web/src/features/glance/model.test.ts; web/src/lib/push/fcm.test.ts; web/src/lib/redirects.test.ts; supabase/tests/99_req351_wallet.sql (REQ-1364); supabase/tests/99_req707_quo_webhook_alert.sql (REQ-1364)"
  },
  {
   "id": "REQ-1324",

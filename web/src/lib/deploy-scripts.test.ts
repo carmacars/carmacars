@@ -112,6 +112,16 @@ test('owner setup guide: every GitHub secret it asks for is read by a workflow, 
   assert.match(sh, /google_reviews_client_id:GOOGLE_REVIEWS_CLIENT_ID google_reviews_client_secret:GOOGLE_REVIEWS_CLIENT_SECRET; do/);
 });
 
+test('REQ-1179, REQ-1191: a certificate or key of several lines reaches the server on one line, never left out', async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const f = join(mkdtempSync(join(tmpdir(), 'env-')), 'web.env');
+  const pem = '-----BEGIN PRIVATE KEY-----\nab\ncd\n-----END PRIVATE KEY-----\n';
+  const out = execFileSync('bash', [join(ROOT, 'scripts/deploy/web-vps.sh'), 'envfile', f], { encoding: 'utf8', env: { ...process.env, CALLS_PROVIDER: 'off', QUO_API_KEY: '', WALLET_PASS_KEY: pem } });
+  assert.doesNotMatch(out, /left out/);
+  for (const n of ['WALLET_PASS_KEY']) assert.ok(readFileSync(f, 'utf8').includes(`${n}='${pem.trim().replace(/\n/g, '\\n')}'\n`), n);
+});
+
 test('REQ-661, REQ-732: no deploy gives the website the Gemini key, so the site cannot spend on Google AI', () => {
   for (const f of ['scripts/deploy/web-vps.sh', '.github/workflows/deploy-vps.yml', '.github/workflows/ci.yml']) {
     const text = readFileSync(join(ROOT, f), 'utf8').split('\n').filter((l) => !l.trim().startsWith('#')).join('\n');
