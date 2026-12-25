@@ -19,6 +19,7 @@ No guide change: no button or path named in a guide changed.
 
 ## For renters
 - The site opens in older Android browsers again.
+- On an older iPhone, the dates you pick stay with you to the next page.
 - The site no longer refreshes itself while you are looking at it.
 - The cars on the home, fleet and delivery pages change without a flash and never cover the words.
 
