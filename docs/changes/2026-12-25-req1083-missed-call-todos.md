@@ -3,7 +3,7 @@
 The "Missed call" To do closed itself as soon as Quo sent its own fixed "Sorry we missed your call" text, because that text was taken for a staff text. It no longer counts. The missed calls of the last two days that nobody answered are open again, one for each caller.
 
 ## Guides
-none: the guides already say the To do closes once you call or text back.
+No guide change: the guides already say the To do closes once you call or text back.
 
 ## For admins
 - **Missed call** tasks stay open until a person calls or texts back; unanswered ones of the last two days are back on the list
