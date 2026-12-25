@@ -26,3 +26,6 @@ cs: signed in
 04:05:34 cs 4/12 /s?path=%2Fstaff%2Fbookings
   FAIL cs /s?path=%2Fstaff%2Fbookings: a pull at the top refreshes
 04:06:50 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
+owner: signed in
+04:08:53 owner 1/12 /more
+04:10:17 owner 2/12 /owner
