@@ -47,10 +47,15 @@ export interface TipOptionsView {
 }
 export interface CoverageView { title: string; lead: string; rows: Array<[string, string]>; waiting: boolean }
 
-export interface TripRow { number: string; car: string; status: StatusView; meta: string; photo: { url: string; alt: string } | null; total: string; slug: string | null; past: boolean }
+export interface TripRow { number: string; car: string; status: StatusView; meta: string; photo: { url: string; alt: string } | null; total: string; slug: string | null; past: boolean; /** REQ-1336: the date the past trips sort by */ pickup_at: string }
+/** One thing still to pay beside the booking's price (7526, REQ-1346). href null: renter.laterPay makes the pay link. */
+export interface OweRow { key: string; title: string; note: string; cents: number; href: string | null; pay: string }
+
 export interface HomeView {
   empty: boolean; next: NextActionView | null; phone: { display: string; tel: string } | null; incident: string | null;
   track: TrackView | null; checkin: string | null; sign_pay: Array<{ number: string; label: string; title: string; left: string; href: string; cta: string }>;
+  /** 7526 (REQ-1346): what is still to pay after a trip (undefined from an older server) */
+  owed?: OweRow[];
   hero: Hero | null; others_title: string; others: TripRow[]; past: TripRow[]; past_folded: boolean;
   driver_trips: Array<{ number: string; car: string; dates: string; note: string }>;
   linked: { bookings: string[]; drivers: number } | null;
@@ -68,6 +73,7 @@ export interface BookingView {
   pickup_countdown: { on: boolean; until: string; place: string; calendar: { car: string; pickup: string; ret: string; place: string } } | null;
   track: TrackView | null; still_needed: TodoView[] | null; request_notice: boolean; checkin: string | null;
   etransfer: Etransfer | null; deposit_owed: string | null; balance: { cents: number; card_off: boolean; e_transfer_email: string | null } | null;
+  owed?: { rows: OweRow[]; card_off: boolean; e_transfer_email: string | null }; credit?: string | null;
   change_waiting: { title: string; note: string } | null; questions: Array<{ id: string; question: string; reply_by: string | null }>;
   walk: { done: number; total: number; stage: string; started: boolean } | null;
   actions: QuickTile[]; can_withdraw: boolean; request_notes: Array<{ id: string; at: string; body: string }> | null; tips: TipOptionsView | null;

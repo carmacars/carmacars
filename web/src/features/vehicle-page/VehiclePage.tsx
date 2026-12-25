@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { Act } from '@/features/admin/Act';
 import { GeminiRedoCar } from '@/features/listing/Showroom';
+import { PhotoViews } from '@/features/listing/PhotoViews';
 import { MoreActions } from '@/features/admin/NextStep';
 import { TiresForm } from '@/features/vehicles/TiresForm';
 import { Registration, type RegistrationData } from '@/features/vehicles/Registration';
@@ -241,7 +242,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
             </>}
             <DeleteCar vehicleId={id} name={v.name} plate={v.plate} blockers={v.delete_blockers} removes={delPreview?.removes ?? []} />
           </Card>
-          <Card title="Bookings"><Table rows={v.bookings} empty="No bookings in the last 120 days." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'pickup_at', label: 'Pickup', render: (r) => t(r.pickup_at) }, { key: 'return_at', label: 'Return', render: (r) => t(r.return_at) }, { key: 'renter', label: 'Renter' }, { key: 'total_cents', label: 'Total', num: true, render: (r) => $(r.total_cents) }]} /></Card>
+          <Card title="Bookings"><Table list="car-bookings" rows={v.bookings} empty="No bookings in the last 120 days." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'pickup_at', label: 'Pickup', render: (r) => t(r.pickup_at) }, { key: 'return_at', label: 'Return', render: (r) => t(r.return_at) }, { key: 'renter', label: 'Renter' }, { key: 'total_cents', label: 'Total', num: true, render: (r) => $(r.total_cents) }]} /></Card>
           <Card title="Interest on the site" testId="vehicle-interest"><CarInterest i={interest} /></Card>
           <OwnerHandoffs vehicleId={id} userId={user.id} refresh={[`/admin/vehicles/${id}`]} />
         </div>
@@ -266,7 +267,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
           <Card title="Lead-time pricing for this car" testId="vehicle-lead-time">
             <CarLeadTime vehicleId={id} mode={(v.lead_time_mode as 'program' | 'off' | 'own' | undefined) ?? 'program'} tiers={(v.lead_time_tiers as Tier[] | null) ?? null}
               programTiers={((v.lead_time_program as { tiers?: Tier[] } | undefined)?.tiers) ?? []} programOn={(v.lead_time_program as { enabled?: boolean } | undefined)?.enabled !== false} /></Card>
-          <Card title="Rate history"><Table rows={v.rate_history} cols={[{ key: 'effective_from', label: 'From', render: (r) => t(r.effective_from) }, { key: 'effective_to', label: 'To', render: (r) => t(r.effective_to) },
+          <Card title="Rate history"><Table list="car-rates" rows={v.rate_history} cols={[{ key: 'effective_from', label: 'From', render: (r) => t(r.effective_from) }, { key: 'effective_to', label: 'To', render: (r) => t(r.effective_to) },
             { key: 'daily_rate_cents', label: 'Daily (a day)', num: true, render: (r) => $(r.daily_rate_cents) }, { key: 'weekend_rate_cents', label: 'Weekend (a day)', num: true, render: (r) => $(r.weekend_rate_cents) }, { key: 'weekly_rate_cents', label: 'Weekly (7 days)', num: true, render: (r) => $(r.weekly_rate_cents) },
             { key: 'monthly_rate_cents', label: 'Monthly (30 days)', num: true, render: (r) => $(r.monthly_rate_cents) }, { key: 'km_allowance_per_day', label: 'Km a day', num: true }, { key: 'overage_cents_per_km', label: 'Extra km', num: true, render: (r) => $(r.overage_cents_per_km) }, { key: 'deposit_cents', label: 'Deposit', num: true, render: (r) => $(r.deposit_cents) }, { key: 'set_by_name', label: 'Set by' }]} /></Card>
         </div>
@@ -274,13 +275,13 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
       {tab === 'rates' && (
         <div className="stack">
           <Card title="Fees for this car" aside={<Act action="vehicle_deposit" payload={P} label="Deposit tier" fields={[{ name: 'amount_cents', label: 'Deposit', type: 'money', required: true, value: rc.deposit_cents }]} refresh={refresh} />}>
-            <Table rows={v.fee_types} rowKey={(r) => r.code} cols={[{ key: 'label', label: 'Fee' }, { key: 'unit', label: 'Per' },
+            <Table order="rate table of fees" rows={v.fee_types} rowKey={(r) => r.code} cols={[{ key: 'label', label: 'Fee' }, { key: 'unit', label: 'Per' },
               { key: 'default', label: 'In force', num: true, render: (r) => r.default ? (r.default.amount_cents !== null ? $(r.default.amount_cents) : `${(r.default.percent_bps ?? 0) / 100}%`) : null },
               { key: 'source', label: 'From', render: (r) => r.default?.source ?? '' },
               { key: 'act', label: 'Change', render: (r) => <span className="adm-actions"><Act action="fee_override" payload={{ ...P, fee: r.code }} label="Set for this car" title={`${r.label} for this car`} refresh={refresh} fields={[{ name: 'amount_cents', label: 'Amount', type: 'money' }, { name: 'percent_bps', label: 'or percentage', type: 'percent' }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} />
                 {r.default?.source === 'vehicle' && <Act action="fee_override_end" payload={{ ...P, fee: r.code }} label="Back to default" refresh={refresh} />}</span> }]} />
           </Card>
-          <Card title="Protection Plan prices (this car or its class)"><Table rows={v.coverage_prices} empty="The class table applies; set prices in Settings, Protection Plan prices." cols={[{ key: 'age_band', label: 'Age band' }, { key: 'amount_cents', label: 'Price', num: true, render: (r) => $(r.amount_cents) }, { key: 'per_day', label: 'Per day' }, { key: 'class_code', label: 'Class' }, { key: 'effective_from', label: 'From' }]} />
+          <Card title="Protection Plan prices (this car or its class)"><Table order="price table by age" rows={v.coverage_prices} empty="The class table applies; set prices in Settings, Protection Plan prices." cols={[{ key: 'age_band', label: 'Age band' }, { key: 'amount_cents', label: 'Price', num: true, render: (r) => $(r.amount_cents) }, { key: 'per_day', label: 'Per day' }, { key: 'class_code', label: 'Class' }, { key: 'effective_from', label: 'From' }]} />
             <p className="small"><Link prefetch={false} className="link" href="/admin/settings/coverage">Edit the Protection Plan price table</Link></p></Card>
         </div>
       )}
@@ -304,6 +305,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
           </Card>
           <ListingWarnings w={ls} vehicleId={id} name={v.name} ownerId={v.owner?.id ?? null} intakeId={v.intake ? String(v.intake.id) : null} refresh={refresh} />
           <CarCopyPanel d={await ops<CarCopyData>('car_copy', { vehicle: id }).catch(() => null)} slug={slug} />
+          <div className="adm-span-2"><PhotoViews vehicle={id} /></div>
         </div>
       )}
       {/* 0237: the registration and the car's documents */}
@@ -327,7 +329,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
             ['Speed', v.tracker.status ? `${String(v.tracker.status.speed_kmh)} km/h` : ''], ['Ignition', v.tracker.status ? (v.tracker.status.ignition_on ? 'on' : 'off') : ''],
             ['Tracker battery', v.tracker.status?.battery_pct != null ? `${String(v.tracker.status.battery_pct)}%` : ''], ['Odometer', v.tracker.status?.odometer_km != null ? `${String(v.tracker.status.odometer_km)} km` : '']]} /> : <p className="small muted">No tracker installed.</p>}
             <p className="small" data-testid="tracker-link"><Link prefetch={false} className="link" href="/admin/vehicles/tracking">Fleet tracking</Link>: the map, trips, alerts, and pairing a tracker with this car.</p></Card>
-          <Card title="Documents"><Table rows={v.documents} empty="No documents." cols={[{ key: 'title', label: 'Title' }, { key: 'kind', label: 'Kind' }, { key: 'created_at', label: 'Added', render: (r) => t(r.created_at) }]} /></Card>
+          <Card title="Documents"><Table list="car-documents" rows={v.documents} empty="No documents." cols={[{ key: 'title', label: 'Title' }, { key: 'kind', label: 'Kind' }, { key: 'created_at', label: 'Added', render: (r) => t(r.created_at) }]} /></Card>
         </div>
       )}
     </>
@@ -437,10 +439,11 @@ async function StaffVehicle({ ctx, id, sp }: { ctx: PageCtx; id: string; sp: Rec
         {!ls.missing.length && !ls.checklist.length && <p className="small muted">Nothing open.</p>}
         {can.publish && ls.can_publish && ls.can_act && <Act ops action="listing_publish_now" payload={{ vehicle_id: id }} label="Publish now" variant="primary" refresh={[base]} testId="va-publish" done="Published." />}
       </Card>}
+      {tab === 'listing' && can.publish && <PhotoViews vehicle={id} />}
       {tab === 'maintenance' && maint && <CarMaintenancePanel m={maint} base="/staff" autoRecord={sp.record === '1'} />}
       {tab === 'profit' && <ProfitExtras userId={user.id} aal={aal} level="vehicle" id={id} sp={sp} base={`${base}?tab=profit`} />}
       {tab === 'records' && (c.supply_type ?? 'program_owner') === 'program_owner' && <GovernmentForms data={await own<GovData>('government_forms', { vehicle_id: id }).catch(() => null)} viewer="staff" refresh={[base]} only={id} />}
-      {tab === 'records' && <Card title="Documents"><Table rows={c.documents ?? []} empty="No documents." cols={[{ key: 'title', label: 'Title' }, { key: 'kind', label: 'Kind', render: (r) => label(r.kind) }, { key: 'created_at', label: 'Added', render: (r) => t(r.created_at) }]} /></Card>}
+      {tab === 'records' && <Card title="Documents"><Table list="car-files" rows={c.documents ?? []} empty="No documents." cols={[{ key: 'title', label: 'Title' }, { key: 'kind', label: 'Kind', render: (r) => label(r.kind) }, { key: 'created_at', label: 'Added', render: (r) => t(r.created_at) }]} /></Card>}
     </>
   );
 }

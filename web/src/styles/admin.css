@@ -671,11 +671,6 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .rv-change { margin-top: var(--s-3); }
 .rv-change > summary { min-height: 44px; font-size: var(--fs-base, 1rem); color: var(--text); }
 
-/* r43: the sort control above a list */
-.adm-sortbar { display: flex; justify-content: flex-end; margin-block: var(--s-2, 8px); }
-.adm-sort { display: inline-flex; align-items: center; gap: var(--s-2, 8px); }
-.adm-sort .select { min-height: 44px; }
-
 /* r44: on a phone the open menu covers the page under the header with its Close button kept at the top, so a long menu
    can be scrolled and still closed (the inline list used to push the button off screen). */
 @media (max-width: 63.99rem) {
@@ -700,9 +695,10 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 /* R50 hotfix 2 (5144): the permits uploaded in bulk, one line each, the long file name wraps */
 .pb-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
 .pb-rows li { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-2); align-items: baseline; padding: var(--s-1) 0; border-bottom: 1px solid rgb(0 0 0 / 0.08); }
-.pb-rows li[data-state="failed"] .small, .pb-rows li[data-state="waiting"] .small { color: var(--red-700); }
+.pb-rows li[data-state="failed"] .small { color: var(--red-700); }
 .pb-name { overflow-wrap: anywhere; min-width: 0; }
 .pb-wait { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.pb-wait .adm-fields { align-items: end; }
 .pb-wait > li { padding-bottom: var(--s-3); border-bottom: 1px solid rgb(0 0 0 / 0.08); }
 .rc-link { overflow-wrap: anywhere; word-break: break-all; }
 

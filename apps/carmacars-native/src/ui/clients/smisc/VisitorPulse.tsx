@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useApp } from '@/app-state';
@@ -182,7 +183,7 @@ export const VisitorPulse: ClientComp = () => {
         <View>
           <View testID="vp-events" style={{ marginTop: space.lg }}>
             <Text style={s.eyebrow}>Just in</Text>
-            {d.events.length ? d.events.slice(0, 8).map((x) => {
+            {d.events.length ? newestFirst(d.events, 'at').slice(0, 8).map((x) => {
               const row = (
                 <View style={s.li}>
                   <View style={[s.sw, { backgroundColor: KIND[x.kind].colour }]} />

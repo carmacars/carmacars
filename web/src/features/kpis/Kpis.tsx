@@ -10,7 +10,7 @@ export function KpiWeeks({ weeks, title = 'KPIs' }: { weeks: Array<{ week_start:
     <Card title={title} testId="kpis">
       <div className="adm-scroll" tabIndex={0} role="region" aria-label="KPIs by week">
         <table className="adm-table adm-table--dense">
-          <thead><tr><th scope="col">KPI</th><th scope="col" className="wrap">Target</th>{weeks.map((w) => <th key={w.week_start} scope="col" className="num">Week of {d(w.week_start)}</th>)}</tr></thead>
+          <thead><tr><th scope="col">KPI</th><th scope="col" className="wrap">Target</th>{/* order: weeks across, a chart */ weeks.map((w) => <th key={w.week_start} scope="col" className="num">Week of {d(w.week_start)}</th>)}</tr></thead>
           <tbody>{first.items.map((k) => (
             <tr key={k.key}><th scope="row" className="wrap">{k.label}</th><td className="wrap">{kpiTarget(k)}</td>
               {weeks.map((w) => { const x = w.items.find((y) => y.key === k.key); return (

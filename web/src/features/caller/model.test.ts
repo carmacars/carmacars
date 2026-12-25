@@ -97,11 +97,15 @@ test('call panel and phone are above the guide card', () => {
 });
 
 test('the guide offer leaves the call corner while a call panel is open', () => {
+  // a phone, the call panel over the lower half and a button near the top: the card stands right above the call, not behind it
+  const at = place({ x: 14, y: 354, w: 347, h: 120 }, { w: 343, h: 160 }, { w: 375, h: 812 }, [{ x: 4, y: 394, w: 368, h: 414 }, { x: 26, y: 157, w: 146, h: 56 }]);
+  assert.deepEqual([at.y, at.side], [234, 'float']);
   assert.match(read('../guide-me/guide-me.css'), /body:has\(\.cpop, \.vc\) \.gm-card--offer \{[^}]*top:/);
 });
 
 // REQ-1178: a dragged layer stays on the screen. node --test
-import { clampOffset, readOff } from '../../lib/layer-drag.ts';
+import { clampOffset, readOff, readPx } from '../../lib/layer-drag.ts';
+import { place } from '../guide-me/engine.ts';
 
 const box = { left: 900, top: 400, width: 400, height: 300 }; // at its home place plus the offset below
 test('a layer dragged off the right or bottom comes back to 8px from the edge', () => {
@@ -117,6 +121,7 @@ test('a layer dragged off the left or top comes back to 8px from the edge', () =
 test('an unreadable saved place is home', () => {
   assert.deepEqual(readOff('nope'), { x: 0, y: 0 });
   assert.deepEqual(readOff('{"x":-30,"y":12}'), { x: -30, y: 12 });
+  assert.deepEqual([readPx('none'), readPx('12px'), readPx('12px -30.5px')], [{ x: 0, y: 0 }, { x: 12, y: 0 }, { x: 12, y: -30.5 }]);
 });
 
 // REQ-1192: a new lead, visitor, chat or notification shows a line on screen even when its sound cannot play. node --test

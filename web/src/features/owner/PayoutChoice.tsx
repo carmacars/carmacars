@@ -18,7 +18,7 @@ export function PayoutChoiceCard({ c, needed }: { c: PayoutChoice; needed: boole
     <section className="pt-card stack" aria-labelledby="ow-payout-choice" data-testid="payout-choice">
       <h2 className="d4" id="ow-payout-choice">{INVOICES.choiceTitle(c.open_count, money(c.open_cents, { cents: true }))}</h2>
       <div className="row" role="radiogroup" aria-labelledby="ow-payout-choice" style={{ flexWrap: 'wrap' }}>
-        {(['deduct', 'pay_first'] as const).map((k) => (
+        {/* order: the two choices */ (['deduct', 'pay_first'] as const).map((k) => (
           <button key={k} type="button" role="radio" aria-checked={!!c.chosen_at && c.choice === k} disabled={a.pending}
             className={`btn btn--sm ${c.chosen_at && c.choice === k ? 'btn--primary' : 'btn--ghost'}`} onClick={() => pick(k)} data-testid={`payout-choice-${k}`}>
             {k === 'deduct' ? INVOICES.choiceDeduct : INVOICES.choicePayFirst}

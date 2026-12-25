@@ -1,8 +1,9 @@
 import './data-health.css';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { door } from '@/server/door';
-import { checkedWords, fixedWords, splitChecks, staffLink, type DataHealth } from './model';
+import { carOfItem, checkedWords, fixedWords, splitChecks, staffLink, type DataHealth } from './model';
 
 // Data health on Admin > To do (migration 0441; the owner: "i shouldnt be spotting this myself, u should be telling me this
 // and fixing it urself"). The nightly self-check: one line per problem with its count, opened for the records, each with
@@ -58,14 +59,15 @@ export function DataHealthView({ d, now, staff = false }: { d: DataHealth; now?:
                   <span className="dh__more" aria-hidden="true" />
                 </summary>
                 {(c.key === 'car_gaps' || c.key === 'car_value_missing') && <p className="small"><Link prefetch={false} className="link" href={staff ? '/staff/car-gaps' : `/admin/car-gaps${c.key === 'car_value_missing' ? '?show=value' : ''}`} data-testid={`data-health-fill-${c.key}`}>Fill them in on one list</Link></p>}
+                <CarBar rows={c.items.map(carOfItem)} />
                 <ul className="dh__items">
-                  {c.items.map((i, n) => (
+                  <CarItems rows={c.items.map(carOfItem)}>{(i, n) => (
                     <li key={i.id ?? `${c.key}-${n}`} className="dh__item">
                       {i.href ? <Link prefetch={false} className="link" href={i.href}>{i.text}</Link> : <span>{i.text}</span>}
                       {i.fix && i.id && <Act ops action="data_health_fix" payload={{ action: i.fix.action, id: i.id }} label={FIX[i.fix.action] ?? i.fix.label} done="Fixed."
                         confirm={i.fix.action === 'close_booking' || i.fix.action === 'mark_picked_up' ? 'This records the pickup (and the return for Close) at the booked times, as Bookings > Now does.' : undefined}
                         testId={`data-health-fix-${c.key}-${n}`} />}
-                    </li>))}
+                    </li>)}</CarItems>
                 </ul>
                 {c.count > c.items.length && <p className="dh__rest small muted">The first {c.items.length} of {c.count}.{c.href && <> <Link prefetch={false} className="link" href={c.href}>See them all</Link></>}</p>}
               </details>

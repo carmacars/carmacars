@@ -1,15 +1,20 @@
 // The Sales lead list (migration 0950): what the database gives (sales_leads, sales_lead, sales_dashboard) and what a
 // screen makes of it. Pure, so the unit tests cover it; the screens are LeadList.tsx, LeadPage.tsx and SalesDashboard.tsx.
 
+import type { SortKey } from '../../lib/sort.ts';
+
 export type LeadType = 'renter' | 'owner' | 'partner';
 export type Outcome = 'contacted' | 'call_booked' | 'applied' | 'won' | 'lost';
 export interface LeadClaim { by: string; name: string; since: string; until: string; cap: string; mine: boolean }
 /** 2320: a customer service or fleet person handling the lead on a call, for a while; `locked` is true for the person who may not work it meanwhile (Sales) */
 export interface LeadHold { by: string; name: string; first_name: string; role: 'cs' | 'fleet'; role_label: string; since: string; until: string; mine: boolean; locked: boolean }
+/** 7556: one reason a lead is hot; `since` is set when the words hold a time */
+export interface HeatReason { code: string; label: string; since?: string }
 export interface LeadRow {
   id: string; type: LeadType; source: string; source_key: string; kind: string; name: string | null; phone: string | null; email: string | null;
   excerpt: string; vehicle: string | null; created_at: string; status: string; outcome: Outcome | null; outcome_reason: string | null;
-  assigned_to: string | null; assigned_name: string | null; claim: LeadClaim | null; /** 2320 */ hold?: LeadHold | null; priority: number; hot: boolean; value_cents: number | null;
+  assigned_to: string | null; assigned_name: string | null; claim: LeadClaim | null; /** 2320 */ hold?: LeadHold | null; /** 7556 (REQ-1337): app.lead_heat, the order of Hottest first */ priority: number; hot: boolean;
+  /** 7556: on the site or in the chat right now */ live?: boolean; /** 7556: why it is hot, the strongest first */ reasons?: HeatReason[]; value_cents: number | null;
   first_contact_at: string | null; handled_at: string | null; new: boolean;
   /** 2411: the assignment is an Admin's (bulk Assign to): it does not run out and nobody else claims it */ admin_assigned?: boolean;
   /** 5770 (REQ-562): the viewer must claim the lead before Call, Text and Email */ claim_first?: boolean;
@@ -76,7 +81,7 @@ export type CallTeam = Array<{ user_id: string; name: string | null; month: numb
 export interface FollowUp { lead: string; name: string; due_at: string; due: boolean; note: string | null }
 export interface Dashboard { today: Figures; week: Figures; month: Figures; period: 'today' | 'week' | 'month'; team: TeamRow[] | null; active: number; max_active: number; open_pool: number;
   /** 7450 */ follow_ups?: FollowUp[]; /** 7450: false until onboarding and the academy are done: no lead shows */ leads_open?: boolean }
-export interface LeadSettings { claim_minutes: Record<LeadType, number>; extend_max_minutes: number; max_active: number; hot_hours: number; updated_at: string; updated_by: string | null; /** 1152 */ claim_cooldown_minutes?: number; /** 2320: empty is the Sales claim window */ lead_cs_hold_minutes?: number | null; lead_cap_base?: number; lead_cap_per_wins?: number; lead_cap_max?: number }
+export interface LeadSettings { claim_minutes: Record<LeadType, number>; extend_max_minutes: number; max_active: number; hot_hours: number; /** 7556 */ hot_recent_minutes?: number; hot_alert_minutes?: number; updated_at: string; updated_by: string | null; /** 1152 */ claim_cooldown_minutes?: number; /** 2320: empty is the Sales claim window */ lead_cs_hold_minutes?: number | null; lead_cap_base?: number; lead_cap_per_wins?: number; lead_cap_max?: number }
 
 export const TYPE_LABEL: Record<LeadType, string> = { renter: 'Renter', owner: 'Owner', partner: 'Partner' };
 export const OUTCOME_LABEL: Record<Outcome, string> = { contacted: 'Contacted', call_booked: 'Call booked', applied: 'Applied', won: 'Won', lost: 'Lost' };
@@ -95,6 +100,17 @@ export function age(iso: string, now: number = Date.now()): string {
   const h = Math.round(m / 60);
   if (h < 48) return `${h} h ago`;
   return `${Math.round(h / 24)} days ago`;
+}
+
+/** 7556 (REQ-1337): why a lead is hot, at most three reasons. The database wrote the words (app.lead_heat); with `now` their time moves on
+ *  between two reads, by the same steps (app.heat_span). A cold lead's own age is on the card already. */
+export function heatWords(r: { hot: boolean; reasons?: HeatReason[] }, now?: number): string {
+  const span = (since: string) => {
+    const m = Math.max(1, Math.floor((now! - new Date(since).getTime()) / 60000));
+    return m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} days`;
+  };
+  return (r.reasons ?? []).filter((x) => r.hot || x.code !== 'came_in').slice(0, 3)
+    .map((x) => (now && x.since ? x.label.replace(/\d+ (min|h|days)\b/, span(x.since)) : x.label)).join(' · ');
 }
 
 /** What the claim line says to this person, and whether they may act on the lead now. */
@@ -152,6 +168,9 @@ export function contactLinks(r: Pick<LeadRow, 'phone' | 'email'>): { call: strin
   const digits = (r.phone ?? '').replace(/[^\d+]/g, '');
   return { call: digits ? `tel:${digits}` : null, text: digits ? `sms:${digits}` : null, email: r.email ? `mailto:${r.email}` : null };
 }
+
+/** The sorts of the lead list (ordered in SQL), newest first by default (REQ-1336). */
+export const LEAD_SORTS: SortKey[] = ['newest', 'priority', 'oldest'];
 
 /** The list's query for the database from the page's search parameters (only known values pass). */
 export function listQuery(sp: Record<string, string | undefined>, fixedType?: LeadType): Record<string, unknown> {

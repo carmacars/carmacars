@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { WIZ } from '@/features/booking/wizard-copy';
 import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
 import { signPayOf, signPayOpen } from '@/features/portal/sign-pay';
@@ -34,6 +35,8 @@ import { DriverLink } from '@/features/portal/DriverLink';
 import { PushInvite } from '@/features/push/PushAlerts';
 import { PortalAddons, type MyAddons } from '@/features/addons/PortalAddons';
 import { renterPayBalance } from '@/server/actions/balance';
+import { OwedList } from '@/features/portal/OwedList';
+import { creditWords, OWED_STATUSES, oweRows, type RenterBalance } from '@/features/portal/owed';
 import { EtransferPay } from '@/features/money/EtransferPay';
 import { cardOn, type RenterEtransfer } from '@/features/money/card-pay';
 import { cardPayments } from '@/server/card-provider';
@@ -117,14 +120,18 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const laterLines = new Set((addons?.items ?? []).filter((a) => a.after_booking).map((a) => a.line_item_id).filter(Boolean));
   const step = nextStep(b);
   // what is still owing after a change by our team (0132): the balance, with Pay
-  const balance = ['confirmed', 'on_rent', 'returned'].includes(b.status)
-    ? ((await rpc('renter_balance', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as { balance_cents: number } | null) : null;
+  const balance = OWED_STATUSES.includes(b.status)
+    ? ((await rpc('renter_balance', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as RenterBalance | null) : null;
   const balanceDue = balance && balance.balance_cents > 0 ? balance.balance_cents : 0;
+  // 7526 (REQ-1346): charges after the return and invoices of their own, each with its Pay; 7525: the credit that waits
+  const owed = oweRows(balance);
+  const owedCents = owed.reduce((n, r) => n + r.cents, 0);
+  const credit = creditWords(balance?.credit_cents ?? 0);
   // r48 (2970): the car went out with the deposit still owed: say what is owed and how it is asked for
   const depOwed = b.status === 'on_rent' && b.booking_type !== 'owner'
     ? ((await rpc('server_my_deposit_pending', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as { pending: boolean; amount_cents?: number } | null) : null;
   // hotfix 3650: card payments paused: a deposit still owed is sent by e-Transfer from here (the payment box always shows)
-  const cardState = ['confirmed', 'on_rent', 'returned'].includes(b.status) && b.booking_type !== 'owner' ? await cardPayments() : null;
+  const cardState = (['confirmed', 'on_rent', 'returned'].includes(b.status) || owed.length > 0) && b.booking_type !== 'owner' ? await cardPayments() : null;
   const cardOff = !!cardState && !cardOn(cardState);
   const etDep = cardOff && ['confirmed', 'on_rent'].includes(b.status) && (b.deposit_cents ?? 0) > 0 ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as RenterEtransfer | null) : null;
   const showEtDep = !!etDep && ((etDep.deposit_method === 'e_transfer' && etDep.deposit_cents > 0) || !!etDep.open);
@@ -173,7 +180,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     href: p.sub ? bookingPath(b.booking_number, p.sub) : undefined, cta: p.state === 'owing' || p.state === 'info' ? p.cta : undefined, testId: `money-${p.key}` }));
   // a rental with a payment link already shows its whole amount as owing
   if (balanceDue && !b.link_due) parts.push({ key: 'owe-balance', label: 'Balance due', amount: money(balanceDue, { cents: true }), state: 'owing', note: 'after a change or a charge added', testId: 'money-owe-balance' });
-  const owingCents = m.owingCents + (b.link_due ? 0 : balanceDue);
+  for (const r of owed) parts.push({ key: `owe-${r.key}`, label: r.title, amount: money(r.cents, { cents: true }), state: 'owing', testId: `money-owe-${r.key}` });
+  const owingCents = m.owingCents + (b.link_due ? 0 : balanceDue) + owedCents;
   const firstOwing = m.parts.find((p) => p.state === 'owing');
   const receipts = [...b.documents.filter((d) => !d.purged && ['receipt', 'renter_statement'].includes(d.kind)).map((d) => ({ key: d.id, kind: d.kind, title: KIND[d.kind] ?? d.title ?? 'Receipt', at: d.created_at, href: `/account/documents/${d.id}` })),
     ...files.filter((f) => ['receipt', 'renter_statement', 'statement'].includes(f.kind)).map((f) => ({ key: `${f.kind}:${f.key}`, kind: f.kind, title: f.title, at: f.at, href: `/files/${f.kind}/${f.key}` }))];
@@ -230,6 +238,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <p>Your booking changed, or a charge was added: this is what is still owing. Pay it by card now (the price lines are below), or pay our team by e-Transfer or cash.</p>
           <form action={renterPayBalance}><input type="hidden" name="booking" value={b.id} /><button className="btn btn--primary" type="submit" data-testid="renter-pay-balance">Pay {money(balanceDue, { cents: true })}</button></form></>}</section>
       )}
+      <OwedList rows={owed} bookingId={b.id} number={b.booking_number} etransfer={cardOff ? cardState?.e_transfer_email ?? 'our e-Transfer email' : null} />
+      {credit && <p className="alert alert--ok" role="status" data-testid="renter-credit"><span>{credit}</span></p>}
       {/* the licence is on the to-do list above while the steps show */}
       {['cancelled', 'declined', 'expired', 'closed'].includes(b.status) && <LicenceNotice number={b.booking_number} missing={licMissing} when={b.status === 'requested' ? 'request' : b.status === 'offered' ? 'offer' : 'pay'} />}
       {waiting && (
@@ -240,7 +250,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       )}
       {openQ.length > 0 && (
         <section className="pu-panel pu-panel--next" id="questions" aria-labelledby="pt-q"><h2 className="pu-title" id="pt-q">A question from our team</h2>
-          {openQ.map((q) => <div key={q.id} className="stack"><p className="pt-note">{q.question}</p>{q.reply_by && <p className="small muted">Please answer by {when(q.reply_by)}.</p>}<InfoReply number={b.booking_number} requestId={q.id} /></div>)}
+          {/* order: the questions in the order asked */ openQ.map((q) => <div key={q.id} className="stack"><p className="pt-note">{q.question}</p>{q.reply_by && <p className="small muted">Please answer by {when(q.reply_by)}.</p>}<InfoReply number={b.booking_number} requestId={q.id} /></div>)}
         </section>
       )}
 
@@ -312,7 +322,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             </PortalCard>
           )}
           {b.drivers.length > 0 && <PortalCard id="pt-drivers" title="Drivers">
-            <ul className="pt-list">{b.drivers.map((d) => (
+            <ul className="pt-list">{/* order: the renter first, then the other drivers */ b.drivers.map((d) => (
               <li key={d.id} className="stack" style={{ gap: 'var(--s-2)' }}>
                 <div className="pt-card__head"><b>{d.full_name}</b><span className="small muted">{d.role === 'renter' ? 'Renter' : 'Additional driver'}</span></div>
                 <p className="small">{d.identity_verified_on ? 'Verified' : 'Not verified yet'}{d.role === 'additional' ? `. ${d.accepted_at ? 'Accepted the agreement' : `Waiting for ${d.full_name} to accept`}` : ''}</p>
@@ -325,7 +335,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           {(b.change_requests.length > 0 || b.extensions.length > 0) && (
             <PortalCard id="pt-changes" title="Changes and extensions">
               {b.change_requests.map((c) => <div key={c.id} className="pt-msg"><p><b>Change:</b> {CHANGE[c.status] ?? c.status.replace(/_/g, ' ')}{c.decline_reason ? `. ${c.decline_reason}` : ''}</p><ChangeRequestActions number={b.booking_number} id={c.id} status={c.status} /></div>)}
-              {b.extensions.map((e) => <div key={e.id} className="pt-msg"><p><b>Extension to {when(e.new_return_at)}:</b> {e.status}{e.total_cents ? `, ${money(e.total_cents, { cents: true })}` : ''}</p>{e.status === 'approved' && <Link prefetch={false} className="btn btn--primary btn--sm" href={bookingPath(b.booking_number, 'extend')}>Pay for the extension</Link>}</div>)}
+              {newestFirst(b.extensions, 'requested_at').map((e) => <div key={e.id} className="pt-msg"><p><b>Extension to {when(e.new_return_at)}:</b> {e.status}{e.total_cents ? `, ${money(e.total_cents, { cents: true })}` : ''}</p>{e.status === 'approved' && <Link prefetch={false} className="btn btn--primary btn--sm" href={bookingPath(b.booking_number, 'extend')}>Pay for the extension</Link>}</div>)}
             </PortalCard>
           )}
           {/* r35a: the less-used things, folded: a secondary contact (1302) and rideshare documents (1303) */}
@@ -349,10 +359,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </PortalCard>}
           <Messages key={sp.ask ?? 'none'} number={b.booking_number} thread={thread} prefill={sp.ask ? ASK[sp.ask] : undefined} />
           <PortalCard id="documents" title="Documents" testId="booking-documents">
-            {b.documents.length ? <DocumentList plain>{b.documents.filter((d) => !d.purged).map((d) => (
+            {b.documents.length ? <DocumentList plain>{newestFirst(b.documents.filter((d) => !d.purged), 'created_at').map((d) => (
               <DocumentRow key={d.id} badge={BADGE[d.kind] ?? 'PDF'} external title={d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title} meta={when(d.created_at, false)} href={`/account/documents/${d.id}`} linkTestId={`doc-${d.kind}`} />
             ))}</DocumentList> : files.length ? null : <p className="muted small">Your agreement, receipts and statements appear here.</p>}
-            {files.length > 0 && <DocumentList plain testId="generated-files">{files.map((f) => (
+            {files.length > 0 && <DocumentList plain testId="generated-files">{newestFirst(files, 'at').map((f) => (
               <DocumentRow key={`${f.kind}:${f.key}`} external title={f.title} meta={when(f.at, false)} href={`/files/${f.kind}/${f.key}`} linkTestId={`file-${f.kind}`} />
             ))}</DocumentList>}
           </PortalCard>
@@ -367,7 +377,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <Disclosure summary={b.status === 'requested' ? 'Estimated price (not final)' : 'Price details'} testId="price-details" open={['offered', 'pending_payment', 'requested'].includes(b.status)}>
               <PriceBreakdown lines={b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id))} hst={b.hst_at_booking_cents} total={b.renter_due_at_booking_cents} totalLabel={b.link_due ? 'Due now' : b.status === 'confirmed' || b.status === 'on_rent' || b.status === 'returned' || b.status === 'closed' ? 'Paid at booking' : 'Due at booking'} insurer={b.insurer_pays_cents || undefined} deposit={b.deposit_cents} />
             </Disclosure>}
-            {receipts.length > 0 && <div className="stack" data-testid="money-receipts"><p className="pu-eyebrow">Receipts</p><DocumentList plain>{receipts.map((r) => <DocumentRow key={r.key} external accent title={r.title} meta={when(r.at, false)} href={r.href} />)}</DocumentList></div>}
+            {receipts.length > 0 && <div className="stack" data-testid="money-receipts"><p className="pu-eyebrow">Receipts</p><DocumentList plain>{newestFirst(receipts, 'at').map((r) => <DocumentRow key={r.key} external accent title={r.title} meta={when(r.at, false)} href={r.href} />)}</DocumentList></div>}
           </MoneyCard>
         </aside>
       </div>

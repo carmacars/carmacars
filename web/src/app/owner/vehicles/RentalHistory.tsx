@@ -1,14 +1,17 @@
 import Link from '@/components/Link';
 import type { SessionUser } from '@/lib/auth';
 import { money } from '@/lib/format';
+import { SortSelect } from '@/features/admin/SortTable';
+import { listSort } from '@/server/list-sorts';
 import { ownerRentalHistory } from '@/server/owner/data';
 import { carText, earnedText, historyHref, pageCount, stateLabel, summaryText, torontoWhen, type HistoryQuery } from '@/features/owner/history';
 
-// Cars > Bookings > Rental history (r44, 2830): every rental your cars have been on, oldest first (or newest first), one
+// Cars > Bookings > Rental history (r44, 2830): every rental your cars have been on, newest first (REQ-1336), one
 // car or all, 50 a page. Only what an owner may see: no renter, payment, deposit or insurer details, and your earnings as
 // your approved statements carried them.
 export async function RentalHistory({ user, q }: { user: SessionUser; q: HistoryQuery }) {
-  const h = await ownerRentalHistory(user, q).catch((e) => { console.error('owner rental history', e instanceof Error ? e.message : e); return null; });
+  const newest = (await listSort(q.sort ?? undefined, 'owner-rental-history', ['newest', 'oldest'])) === 'newest';
+  const h = await ownerRentalHistory(user, q, newest).catch((e) => { console.error('owner rental history', e instanceof Error ? e.message : e); return null; });
   if (!h) return <section className="stack" id="rental-history" aria-labelledby="ow-rh"><h2 className="pt-section-title" id="ow-rh">Rental history</h2><p className="pt-empty muted">Your rental history could not be loaded just now. Try again in a moment.</p></section>;
   const pages = pageCount(h.count);
   const page = Math.min(q.page, pages);
@@ -27,21 +30,21 @@ export async function RentalHistory({ user, q }: { user: SessionUser; q: History
       <p className="vh">{summaryText(h)}</p>
       <form method="get" action="/owner/vehicles#rental-history" className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'end' }}>
         <input type="hidden" name="tab" value="bookings" />
-        {q.newest && <input type="hidden" name="order" value="newest" />}
+        {q.sort && <input type="hidden" name="sort" value={q.sort} />}
         <div className="field"><label className="label" htmlFor="ow-rh-car">Car</label>
           <select className="select" id="ow-rh-car" name="car" defaultValue={q.car ?? ''}>
             <option value="">All cars</option>
             {h.cars.map((c) => <option key={c.vehicle_id} value={c.vehicle_id}>{carText({ car: c.name, plate: c.plate })}</option>)}
           </select></div>
         <button className="btn btn--ghost btn--sm" type="submit">Show</button>
-        <Link prefetch={false} className="btn btn--ghost btn--sm" href={historyHref(q, { newest: !q.newest, page: 1 })} data-testid="owner-rental-history-order">{q.newest ? 'Oldest first' : 'Newest first'}</Link>
       </form>
+      <div className="adm-sortbar"><SortSelect list="owner-rental-history" options={['newest', 'oldest']} def="newest" /></div>
       {h.rows.length ? <>
-        <p className="small muted" aria-live="polite">Showing {first} to {last} of {h.count}, {q.newest ? 'newest' : 'oldest'} first.</p>
+        <p className="small muted" aria-live="polite">Showing {first} to {last} of {h.count}, {newest ? 'newest' : 'oldest'} first.</p>
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Rental history">
           <table className="adm-table adm-table--dense">
             <thead><tr><th scope="col">Booking</th><th scope="col">Car</th><th scope="col">Pickup</th><th scope="col">Return</th><th scope="col">Days</th><th scope="col">Status</th><th scope="col">Your earnings</th></tr></thead>
-            <tbody>{h.rows.map((r) => (
+            <tbody>{/* order: paged and sorted in SQL by the chosen sort (owner-rental-history) */ h.rows.map((r) => (
               <tr key={`${r.booking_id}-${r.vehicle_id}`} data-testid="owner-rental-history-row" data-state={r.state}>
                 <td>{r.booking_number ?? ''}</td>
                 <td>{carText(r)}</td>

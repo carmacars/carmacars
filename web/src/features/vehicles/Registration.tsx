@@ -1,6 +1,8 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from '@/components/Link';
 import { saveRegistration, uploadVehicleDocument } from '@/server/actions/vehicle-registration';
 import { VinScan } from '@/features/vin/VinScan';
 import { PermitScan } from './PermitScan';
@@ -14,7 +16,7 @@ import { DateInput, TypedInput } from '@/components/DateInput';
 export type RegistrationData = { vehicle_id: string; vin: string | null; year: number | null; body_type: string | null; trim: string | null;
   permit_number: string | null; sticker_expires_on: string | null;
   ssc?: { number: string | null; issued_on: string | null; expires_on: string | null }; documents: Array<{ id: string; kind: string; title: string; created_at: string; by: string | null }> };
-const KINDS: Array<[string, string]> = [['ownership_permit', 'Ownership permit'], ['safety_certificate', 'Safety Standards Certificate'], ['owner_insurance_proof', 'Owner’s insurance'], ['other', 'Other document']];
+const KINDS: Array<[string, string]> = [['ownership_permit', 'Registration (ownership permit)'], ['safety_certificate', 'Safety Standards Certificate'], ['owner_insurance_proof', 'Owner’s insurance'], ['other', 'Other document']];
 
 export function Registration({ d }: { d: RegistrationData }) {
   const router = useRouter();
@@ -69,7 +71,7 @@ export function Registration({ d }: { d: RegistrationData }) {
       {msg && <p className={`small${msg.ok ? '' : ' form-error'}`} role="status" data-testid="reg-msg">{msg.text}</p>}
 
       <h3 className="d4">Documents</h3>
-      {d.documents.length ? <ul className="small" data-testid="reg-docs">{d.documents.map((x) => <li key={x.id}><a className="link" href={`/admin/documents/${x.id}`}>{x.title}</a> ({new Date(x.created_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })}{x.by ? `, ${x.by}` : ''})</li>)}</ul>
+      {d.documents.length ? <ul className="small" data-testid="reg-docs">{newestFirst(d.documents, 'created_at').map((x) => <li key={x.id}><a className="link" href={`/admin/documents/${x.id}`}>{x.title}</a> ({new Date(x.created_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })}{x.by ? `, ${x.by}` : ''})</li>)}</ul>
         : <p className="small muted">No document on the car yet.</p>}
       <div className="adm-fields">
         <div className="field adm-field"><label className="label" htmlFor="reg-doc-kind">Document</label>
@@ -96,7 +98,8 @@ export function Registration({ d }: { d: RegistrationData }) {
         const r = await uploadVehicleDocument(form);
         setUp(r.ok ? { ok: true, text: 'Uploaded.' } : { ok: false, text: r.message });
         if (r.ok) { setFile(null); router.refresh(); }
-      })}>Upload</button></div>
+      })}>Upload</button>
+        <Link prefetch={false} className="link small" href="/admin/ownership-documents" data-testid="reg-many-link">Upload registrations for many cars</Link></div>
       {up && <p className={`small${up.ok ? '' : ' form-error'}`} role="status" data-testid="reg-doc-msg">{up.text}</p>}
     </section>
   );

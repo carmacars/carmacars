@@ -140,5 +140,22 @@ select test.eq('once looked at it waits 10 minutes', jsonb_array_length(public.s
 select test.eq('and keeps the state it started', (select trip_hash from live_activity_starts), 'h-trip');
 select public.server_live_activity_start_register(test.id('w351_renter'), repeat('cd', 32));
 select test.eq('the same token for another person moves to them', (select user_id from live_activity_starts), test.id('w351_renter'));
+-- REQ-1364 (7583): the phone's app version and Firebase address come with it, and a notice makes the card due at once
+select public.server_live_activity_start_register(test.id('w351_renter'), repeat('cd', 32), '1.0.38 ios');
+insert into push_subscriptions (user_id, endpoint, kind, platform) values (test.id('w351_renter'), 'fcm:w351-phone-token-0123456789', 'fcm', 'ios');
+select public.server_live_activity_start_done((select id from live_activity_starts limit 1), 'h', '', false);
+select test.eq('REQ-1364: looked at just now, it waits', jsonb_array_length(public.server_live_activity_start_due(10)), 0);
+insert into notifications (user_id, code, title, dedupe_key) values (test.id('w351_renter'), 'renter_offer_ready', 'Your offer', 'w351:offer');
+select test.eq('REQ-1364: a notice makes it due, with the app version and the phone', (select concat_ws(' ', x ->> 'app', x ->> 'fcm') from jsonb_array_elements(public.server_live_activity_start_due(10)) x), '1.0.38 ios w351-phone-token-0123456789');
 select public.server_live_activity_start_done((select id from live_activity_starts limit 1), '', '', true);
 select test.eq('a refused token is dropped', (select count(*) from live_activity_starts), 0::bigint);
+delete from push_subscriptions where endpoint = 'fcm:w351-phone-token-0123456789';
+
+-- REQ-1364 (7583): what the cards count down to: no name, phone number, address or amount in it
+select test.eq('REQ-1364: a person with nothing on has no facts', app.live_facts(gen_random_uuid()) - 'roles' - 'handovers', '{"job": null, "pay": null, "claim": null, "offer": null, "shift": null}'::jsonb);
+insert into field_jobs (id, kind, vehicle_id, assigned_to, scheduled_at, place, instructions) values (test.id('job:w351'), 'tracker_install', test.id('vehicle:w351V'), test.id('w351_renter'), now() + interval '2 hours', '1 Private Road', 'Call Ann');
+select test.ok('REQ-1364: a job shows its kind, car and time, never its place or words',
+  app.live_facts(test.id('w351_renter')) -> 'job' ->> 'kind' = 'tracker_install' and app.live_facts(test.id('w351_renter'))::text !~ 'Private|Ann');
+delete from field_jobs where id = test.id('job:w351');
+select test.eq('REQ-1364: a renter is no staff member and gets no handover list', (select concat_ws(' ', x -> 'roles' ->> 'renter', x -> 'roles' ->> 'staff', x -> 'handovers') from app.live_facts(test.id('w351_renter')) x), 'true false []');
+select test.ok('REQ-1364: only the server reads the facts', not has_function_privilege('authenticated', 'public.server_live_facts(uuid)', 'execute') and not has_function_privilege('anon', 'app.live_facts(uuid)', 'execute'));

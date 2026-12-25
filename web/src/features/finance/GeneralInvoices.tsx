@@ -43,14 +43,14 @@ export async function GeneralInvoices({ userId, aal, base, sp }: { userId: strin
           {one.status === 'sent' && <RecordPayment id={one.id} balanceCents={one.balance_cents} refresh={refresh} />}
           {one.status !== 'void' && <Act ops action="partner_invoice_void" payload={{ id: one.id }} label="Void" variant="danger" refresh={refresh} done="Void." fields={[{ name: 'reason', label: 'Why', required: true }]} />}
         </div>
-        {one.payments.length > 0 && <Table rows={one.payments as unknown as Array<Record<string, unknown>>} cols={[{ key: 'received_on', label: 'Received', render: (r) => d(r.received_on) },
+        {one.payments.length > 0 && <Table list="general-invoice-payments" rows={one.payments as unknown as Array<Record<string, unknown>>} cols={[{ key: 'received_on', label: 'Received', render: (r) => d(r.received_on) },
           { key: 'method', label: 'How', render: (r) => (r.method === 'card' ? 'Card' : METHODS.find(([k]) => k === r.method)?.[1] ?? String(r.method)) }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) },
           { key: 'reference', label: 'Reference' }, { key: 'voided_at', label: '', render: (r) => (r.voided_at ? 'Voided' : r.method === 'card' ? '' : <Act ops action="partner_invoice_pay" payload={{ id: one.id, void_payment: r.id }} label="Void" confirm="Void this payment?" refresh={refresh} />) }]} />}
         {one.status === 'draft' && <InvoiceBuilder inv={one} base={base} cars={cars} />}
         <p><Link prefetch={false} className="link" href={base}>All invoices</Link></p>
       </Card> : fresh ? <Card title="New invoice" testId="gi-new"><InvoiceBuilder base={base} cars={cars} preset={{ ...(who ?? {}), booking: sp.booking, claim: sp.claim, vehicle_id: sp.car, owner_id: sp.owner }} />
         <p><Link prefetch={false} className="link" href={`${base}${keep}`}>All invoices</Link></p></Card> : null}
-      {!one && !fresh && <Card title="Invoices to anyone"><Table rows={l.rows} empty="No invoices yet." cols={[
+      {!one && !fresh && <Card title="Invoices to anyone"><Table list="general-invoices" rows={l.rows} empty="No invoices yet." cols={[
         { key: 'invoice_number', label: 'Invoice', render: (r) => <Link prefetch={false} className="link" href={link(`invoice=${String(r.id)}`)}>{String(r.invoice_number ?? 'Draft')}</Link> },
         { key: 'to_name', label: 'For' }, { key: 'booking_number', label: 'Booking' }, { key: 'claim_number', label: 'Claim' },
         { key: 'state', label: 'Status', render: (r) => STATE_WORDS[String(r.state)] ?? String(r.state) }, { key: 'due_on', label: 'Due', render: (r) => d(r.due_on) },

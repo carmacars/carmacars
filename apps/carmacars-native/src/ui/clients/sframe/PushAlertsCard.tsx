@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -167,7 +168,7 @@ export const PushAlertsCard: ClientComp<{ publicKey: string | null; portal: Push
       {others.length ? (
         <View style={{ marginTop: space.md }} testID="push-devices">
           <Text style={[type.label, { marginBottom: space.xs }]}>{on ? 'Your other devices' : 'Your devices with alerts on'}</Text>
-          {others.map((x) => (
+          {newestFirst(others, 'created_at').map((x) => (
             <View key={x.id} style={s.opt}>
               <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
                 <Text style={[type.body, { fontFamily: font.semi }]}>{x.device}</Text>

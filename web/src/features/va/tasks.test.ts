@@ -34,6 +34,12 @@ test('the Admin: each task opens where its work is done', () => {
   assert.equal(adminTaskHref({ ...t, task_type: 'live_chat_waiting', related_table: 'chat_conversations', related_id: chat }), `/admin/visitors?view=chat&id=${chat}`);
   assert.equal(adminTaskHref({ ...t, task_type: 'verify_renter', booking_number: 'CC-1042' }), '/admin/bookings/CC-1042?tab=documents');
   assert.equal(adminTaskHref({ ...t, task_type: 'staff_offboarding', related_table: 'staff_resignations', related_id: chat }), '/admin/settings/staff');
+  // REQ-1338: what staff ask for opens where Approve and Decline are
+  assert.equal(adminTaskHref({ ...t, task_type: 'name_change_approve', related_table: 'name_change_requests', related_id: chat }), '/admin');
+  assert.equal(adminTaskHref({ ...t, task_type: 'commission_request', related_table: 'commission_requests', related_id: chat }), '/admin/commission-requests');
+  assert.equal(adminTaskHref({ ...t, task_type: 'owner_recruit_request', owner_id: 'o1' }), '/admin/money/commissions?tab=owners');
+  assert.equal(adminTaskHref({ ...t, task_type: 'owner_application_staff', owner_id: 'o1', related_table: 'owner_applications', related_id: chat }), `/admin/applications/${chat}`);
+  assert.equal(adminTaskHref({ ...t, task_type: 'approve_refund', booking_number: 'CC-1042' }), '/admin/bookings/CC-1042?tab=money');
   assert.equal(adminTaskHref({ ...t, task_type: 'referral_partner_past', related_table: 'referral_partners', related_id: chat }), `/admin/referral-partners/${chat}`);
   assert.equal(adminTaskHref({ ...t, task_type: 'booking_request', booking_number: 'CC-1042' }), '/admin/bookings/CC-1042?tab=review');
   assert.equal(adminTaskHref({ ...t, task_type: 'collect_upfront', invoice_number: 'INV-1052' }), '/admin/invoices/INV-1052');

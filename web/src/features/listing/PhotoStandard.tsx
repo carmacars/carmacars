@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, useTransition } from 'react';
 import { staffDo, staffRead } from '@/server/actions/staff-tools';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import { StudioGrid } from './StudioGrid';
 
 // Release 45 (2842): the photo standard of every car (Admin and fleet, the Listings page): per car its photos made to the
@@ -17,6 +18,7 @@ export type R45Fleet = { spec: string; auto: boolean; daily: number; reserve: nu
   r48_fleet?: R48Fleet; scene?: string; r48_cost?: R48Cost;
   /** REQ-001 (5812): the photos still carrying an old Cloudflare edit, made again from their originals by the queue */
   cf_redo?: { on: boolean; left: number; queued: number; flagged: number } };
+const byCar = (cars: R45Car[]) => cars.map((c) => ({ ...c, vehicle_id: c.id }));
 /** 5080: the studio's last 24 hours: image calls paid, views passed, the spend, and the cost guard's pause. */
 export type R48Cost = { calls: number; passed: number; spend_microusd: number; max_per_pass: number; daily_tries: number; paused_at: string | null; why: string | null };
 export function costLine(c: R48Cost | undefined): string {
@@ -112,12 +114,13 @@ export function PhotoStandard() {
         <button className="btn btn--primary btn--sm" type="button" disabled={pending} aria-busy={pending} data-testid="render-backfill" onClick={backfill}>{pending ? 'Starting' : 'Render every published car'}</button>
       </p>
       {note && <p className="alert alert--ok" role="status"><span>{note}</span></p>}
+      <CarBar rows={byCar(f.cars)} />
       <div className="adm-table-wrap" tabIndex={0} role="region" aria-label="The photo standard of each car (scrolls sideways)">
         <table className="adm-table" data-testid="photo-standard-cars">
           <caption className="sr-only">The photo standard of each car</caption>
           <thead><tr><th scope="col">Car</th><th scope="col">Generated set</th><th scope="col">At standard</th><th scope="col">AI angles</th><th scope="col">Flagged</th><th scope="col">Last run</th><th scope="col"><span className="sr-only">Redo</span></th></tr></thead>
           <tbody>
-            {f.cars.map((c) => (
+            {/* order: the cars by name */ <CarItems rows={byCar(f.cars)}>{(c) => (
               <tr key={c.id} data-testid={`r45-car-${c.id}`}>
                 <td>{c.name}{c.fleet_number ? ` (${c.fleet_number})` : ''}{c.primary === 'not_exterior' ? <span className="adm-b adm-b--amber"> Inside photo first</span> : null}</td>
                 <td data-testid={`r48-car-${c.id}`}>{r48Cell(c.r48)}{c.r48_done ? <span className="adm-b adm-b--light"> Done</span> : null}{c.r48?.handover_refs ? <span className="small muted"> (from check-in photos)</span> : null}</td>
@@ -127,7 +130,7 @@ export function PhotoStandard() {
                 <td>{when(c.last_run)}</td>
                 <td><button className="btn btn--ghost btn--sm" type="button" disabled={pending} data-testid={`r45-redo-${c.id}`}
                   onClick={() => redo({ vehicle: c.id }, (d) => `${c.name}: ${d.r48 ?? 0} views generated again now, ${d.queued ?? 0} photos made again.`)}>Redo this car now</button></td>
-              </tr>))}
+              </tr>)}</CarItems>}
           </tbody>
         </table>
       </div>

@@ -260,6 +260,8 @@ select test.throws('an ordered part keeps its quote', $$select test.x49p('x49m_f
 select test.throws('an ordered part keeps its details', $$select test.x49p('x49m_fleet', jsonb_build_object('_va', 'fleet', 'op', 'edit', 'part', test.x49part('X49 clip'), 'name', 'X49 other', 'quantity', 6))$$, 'already ordered');
 select test.eq('the list of every claim counts it', (select (r ->> 'to_find') || '/' || (r ->> 'parts') || '/' || (r ->> 'chosen_cents') from jsonb_array_elements(test.x49pr('x49_admin', '{}') -> 'rows') r
   where r ->> 'claim' = (select v ->> 'claim_number' from x49m_k where k = 'claim')), '1/2/2200');
+select test.ok('and says which car, for the car filter (7570)', (select app.vehicle_name((r ->> 'vehicle_id')::uuid) = r ->> 'vehicle_name' from jsonb_array_elements(test.x49pr('x49_admin', '{}') -> 'rows') r
+  where r ->> 'claim' = (select v ->> 'claim_number' from x49m_k where k = 'claim')));
 select test.eq('only the server runs the part finder', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname in ('claim_parts_of', 'claim_parts_read', 'claim_part_do')
   and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 0::bigint);
 

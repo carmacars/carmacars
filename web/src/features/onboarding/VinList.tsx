@@ -66,7 +66,7 @@ export function VinList({ ownerId, viewer, refresh, done, fleet = false }: { own
         <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="The VINs read">
           <table className="adm-table adm-table--dense adm-table--cards ob-vins" role="table" data-testid="vin-list-table">
             <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">VIN</th><th role="columnheader" scope="col">Car</th><th role="columnheader" scope="col">{fleet ? 'Tier and plate' : 'It is'}</th><th role="columnheader" scope="col">Kilometres</th><th role="columnheader" scope="col">Tires</th><th role="columnheader" scope="col">Result</th></tr></thead>
-            <tbody role="rowgroup">{rows.map((r, i) => (
+            <tbody role="rowgroup">{/* cars: one owner's cars */ rows.map((r, i) => (
               <tr key={`${r.vin}-${i}`} role="row" data-testid="vin-list-row" data-ok={r.ok ? 'yes' : 'no'}>
                 <th role="rowheader" scope="row"><code>{r.vin}</code></th>
                 <td role="cell" data-label="Car">{r.year ? `${r.year} ${r.make ?? ''} ${r.model ?? ''}${r.trim ? ` ${r.trim}` : ''}` : <span className="muted">Not read</span>}</td>

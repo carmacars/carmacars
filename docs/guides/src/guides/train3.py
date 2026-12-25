@@ -74,13 +74,20 @@ def _agents(g, admin):
                   'Agents answer chat escalations and auto-reply hand-offs for the role their words name, and take jobs staff send them. They are off until you switch them on.',
                   blurb='Switch an agent on, give it instructions, and read what it did.')
         g.steps([
-            f'Open {P("Settings", "Portals", "Agents")}. The cards are {B("Ask an agent")}, {B("The agents")} and {B("Every request")}.',
+            f'Open {P("Settings", "Site health", "Agent desk")}. It has two tabs, {B("Desk")} and {B("Activity")}. On Desk the cards are {B("Tell an agent")}, {B("The agents")}, {B("WhatsApp with the owners")} and {B("Agent desk")}.',
             f'The first time, press {B("Set up all agents")}. It makes an account and a key for every agent, then shows {B("Copy the keys")}: press it once and run the key script on the office PC. The keys are shown only once.',
             f'To talk to an agent, use {B("Talk to this agent")} on its card: type a message and press {B("Send")}. Its answer appears under your message.',
             f'Each agent shows On or Off. Check its {B("Agent account (an Admin account with its own API key)")}, add {B("Extra instructions for this agent")} and set {B("Runs an hour at most")}.',
             f'Tick {B("Switched on")} and press {B("Save")}. The box stays disabled until the agent has passed its academy: the quiz of its role\'s path, up to 3 tries a section.',
-            f'Under {B("Every request")} open {B("What the agent did")}. Press {B("Cancel")}, {B("Try again")} or {B("Undo its changes")} as needed. A request that Needs a person waits for you.',
+            f'On the {B("Agent desk")} card open {B("What the agent did")}. Press {B("Cancel")}, {B("Try again")} or {B("Undo its changes")} as needed. A request that Needs a person waits for you.',
         ])
+        g.task('Activity')
+        g.para(f'The {B("Activity")} tab lists everything the agents did, handed to a person or failed at, newest first. Filter by {B("Everything")}, {B("Did")}, {B("Handed to a person")} or {B("Failed")}, and by agent ({B("Every agent")}). {B("Details")} shows the values before and after.')
+        g.steps([
+            f'Press {B("Undo")}. It shows what will change.',
+            f'Press {B("Undo it")}. The change is put back in your name.',
+        ])
+        g.para('Messages and money cannot be undone. Nor can a record that changed since.')
         g.warn('Money, settings, staff and accepting an offer are in no agent\'s role. Each agent runs on its own Admin account and key, so keep the key private.')
     else:
         g.chapter('Ask an agent',
@@ -93,6 +100,76 @@ def _agents(g, admin):
             'When it answers you get the notice "An agent answered: ...".',
         ])
         g.warn('An agent never moves money, changes settings or staff, or accepts an offer. If it needs one of those it hands the job back to a person.')
+
+
+QUICK = 'The CarmaCars button for Control Center on an iPhone (iOS 18 or newer), or the CarmaCars tile in Quick Settings on Android, opens what needs you now. Add it once from the edit screen there.'
+
+
+def phone_extras(g, who):
+    """Wallet passes, the Lock Screen, Fill by voice and customers' own trackers (REQ-1179, 1180, 1190, 1191)."""
+    if who == 'renter':
+        g.chapter('Wallet, Lock Screen and your own tracker',
+                  'Keep your booking in Apple Wallet, see your trip clock on the Lock Screen, and follow a CarmaCars tracker you own.',
+                  blurb='Passes for your iPhone, the trip clock, and your own trackers.')
+        g.task('Apple Wallet on an iPhone')
+        g.steps([
+            f'Open your booking and press {B("Add to Apple Wallet")}. The pass shows the car, the times and the place, in your Rewards colour with your points. It changes by itself when the booking changes.',
+            f'In the app, open {B("Account")}. Under {B("Apple Wallet")}, press "Add Incident card": what to do in an accident or a breakdown, on hand without a signal.',
+        ])
+        g.task('The trip clock on the Lock Screen')
+        g.para('While a rental is on, the app shows the car and the time left to the return on the Lock Screen and at the top of the screen on newer iPhones. The clock starts a day before your pickup and stays if you are late. An offer or a payment that is due within a day counts down there too. After an accident or a breakdown it shows when your report is due. Tap it to open the page.')
+        g.para(QUICK)
+        g.task('Your own tracker')
+        g.steps([
+            f'A CarmaCars tracker in your own car works without renting. Open {B("My trackers")} in the account menu.',
+            f'Under {B("Add a tracker")}, type the {B("Serial number")} and the {B("Last 6 digits of the IMEI")}, both printed on the box, and press {B("Add this tracker")}. A friend\'s referral code is optional.',
+            'The page then shows the last signal, the battery, your trips and your alerts. We also email you an alert: over the speed level, unplugged, low battery or no signal.',
+            'Each tracker earns 100 Rewards points for a month of service.',
+        ])
+    elif who == 'owner':
+        g.chapter('Your car on your iPhone',
+                  'Your earnings in Apple Wallet, and the Lock Screen while your car is out.',
+                  blurb='The earnings pass and the Lock Screen.')
+        g.steps([
+            f'In the app, open {B("Earnings")} and press "Add my earnings to Apple Wallet". The pass changes by itself when your earnings change.',
+            'While your car is on rent, the Lock Screen says your car is out. On its last day it counts down to the return. Tap it to open your cars.',
+        ])
+        g.para(QUICK)
+    elif who == 'field':
+        g.chapter('Your next job on the Lock Screen',
+                  'The app counts down to your next job on the Lock Screen, and at the top of the screen on newer iPhones.',
+                  blurb='The countdown to your next job and to the end of your shift.')
+        g.steps([
+            'From 6 hours before a job, the Lock Screen shows what it is, the car and the time left. Tap it to open the job.',
+            'With no job soon, it shows the jobs left today and when your shift ends. After that it says "Clock out" until you do.',
+        ])
+        g.para(QUICK)
+    else:
+        g.chapter('Fill a form by voice, and passes for your phone',
+                  'Say a quote, a rental, a ticket, an invoice or an expense and let the form fill itself. Your numbers can sit in Apple Wallet and on the Lock Screen.',
+                  blurb='Fill by voice, Speak instead of typing, Wallet passes and the Lock Screen.')
+        g.task('Fill by voice')
+        g.steps([
+            f'Press {B("Fill by voice")} at the top of an offer, a rental added by hand, a toll or ticket, an invoice or an expense.',
+            'Talk normally. For an invoice: "Invoice Blue Water Towing, three days of storage at 80 dollars a day and a tow for 250 dollars, due January 5th". For a ticket: "Parking ticket from the City of Toronto, plate ABCD 123, December 3rd at 3 pm, 75 dollars".',
+            f'Press {B("Stop and read it")}. A list shows what was found. Check it, then press {B("Fill the form")} or {B("Discard")}.',
+            'Read the form before you save or send: nothing is saved by speaking.',
+        ])
+        g.tip('Long note boxes have their own button, "Speak instead of typing". The recording is thrown away once it is text, and a card number said out loud is removed.')
+        g.task('Your iPhone')
+        if who == 'admin':
+            g.para(f'In the app, open {B("Account")}. Under {B("Apple Wallet")}: "Add Admin pulse" shows cars out and visitors now, "Add My commissions" shows your sales.')
+        else:
+            g.para(f'Sales: in the app, open {B("Account")}. Under {B("Apple Wallet")}, "Add My commissions" shows your days booked, your tier and what you earned this month.')
+        if who == 'admin':
+            g.para('A call you are on shows its timer on the Lock Screen and at the top of newer iPhones.')
+            g.para(QUICK)
+        else:
+            g.para('The Lock Screen counts down to what is next for you: a lead you claimed and have not contacted, your next check-in or check-out, then the end of your shift. A call you are on shows its timer. Tap it to open the page.')
+        g.para(QUICK)
+        if who == 'admin':
+            g.task('People who only use our trackers')
+            g.para(f'Open {P("Cars", "Fleet tracking", "Customers")}: each person, their trackers, points and alerts. {B("Free it")} gives a tracker added by mistake back to stock.')
 
 
 def _photos(g, who):
@@ -143,6 +220,7 @@ def admin(g):
     _agents(g, True)
     _payouts(g, True)
     _staff_cards(g, True)
+    phone_extras(g, 'admin')
 
     g.chapter('Practice runs in the academy',
               'Before their portal opens, staff do the real jobs of their role on a copy of the real screens, with a sample customer and car. Nothing is saved or sent.',
@@ -242,6 +320,7 @@ def owner(g):
         'Your statement is approved. Admins approve each payout in the Sunday call, and the transfer arrives by bank transfer shortly after.',
         'No bank account yet? You get an email asking for it. We never ask for bank details by email or text, so use the page only.',
     ])
+    phone_extras(g, 'owner')
 
 
 def va(g):
@@ -251,6 +330,7 @@ def va(g):
     _checkout(g)
     _agents(g, False)
     _payouts(g, False)
+    phone_extras(g, 'va')
     _practice(g, 'Customer service, Sales, Fleet, Finance and Growth')
 
 
@@ -258,6 +338,7 @@ def field(g):
     _meetings(g, False)
     _staff_cards(g, False)
     _photos(g, 'field')
+    phone_extras(g, 'field')
     _practice(g, 'Field work')
 
 

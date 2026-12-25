@@ -17,6 +17,8 @@ export const OWNER_MORE_LINKS: MenuEntry[] = [
   // REQ-989 (6433): a partner rental company's desk: cars and prices, availability, rules and insurance, agreements (partners only)
   { href: '/owner/partner', label: 'Partner desk', icon: 'chart', partner: true, also: ['/owner/partner/add'] },
   { href: '/owner/documents', label: 'Documents', icon: 'doc', also: ['/owner/sign', '/owner/review', '/owner/partner-agreement'] },
+  // REQ-1339 (7552): any PDF sent for signature (a partner's own agreement, a bill of sale)
+  { href: '/owner/send-to-sign', label: 'Send to sign', icon: 'edit' },
   // r48 (3262): the owner's rewards (not for a partner rental company: OwnerNav leaves it out)
   { href: '/owner/rewards', label: 'Rewards', icon: 'star' },
   { href: '/owner/account', label: 'Account', icon: 'user', count: 'unread', also: ['/owner/profile', '/owner/banking', '/owner/notifications'] }
@@ -29,6 +31,7 @@ export const OWNER_APP_MENU: Array<{ label: string; href: string; items: Array<{
   { label: 'Cars', href: '/owner/vehicles', items: [{ label: CARS_TAB_LABELS.cars, href: '/owner/vehicles' }, { label: CARS_TAB_LABELS.bookings, href: '/owner/bookings' }, { label: 'Add cars', href: '/owner/vehicles/add' }] },
   { label: 'Money', href: '/owner/money', items: [] },
   { label: 'Documents', href: '/owner/documents', items: [{ label: 'Sign', href: '/owner/sign' }, { label: 'Review your details', href: '/owner/review' }, { label: 'Partner agreement', href: '/owner/partner-agreement' }] },
+  { label: 'Send to sign', href: '/owner/send-to-sign', items: [] },
   { label: 'Partner desk', href: '/owner/partner', items: [{ label: 'Cars and prices', href: '/owner/partner' }, { label: 'Add cars', href: '/owner/partner/add' }] },
   { label: 'Rewards', href: '/owner/rewards', items: [] },
   { label: 'Account', href: '/owner/account', items: [{ label: ACCOUNT_TAB_LABELS.profile, href: '/owner/profile' }, { label: ACCOUNT_TAB_LABELS.banking, href: '/owner/banking' }, { label: ACCOUNT_TAB_LABELS.notifications, href: '/owner/notifications' }] },

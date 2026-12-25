@@ -1,4 +1,5 @@
 // Mirrors features/admin/ApplicationActions.tsx: the owner application's decision, checks and notes (migration 0054).
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Button, Field, Notice, Row, Small } from '@/ui/kit';
@@ -96,7 +97,7 @@ export const ApplicationNotes: ClientComp<{ id: string; notes: Array<{ id: strin
   const KIND: Record<string, string> = { note: 'Note', request: 'Asked the owner', reply: 'Owner answered', decision: 'Decision' };
   return (
     <View>
-      {p.notes.length ? p.notes.map((n) => (
+      {p.notes.length ? newestFirst(p.notes, 'at').map((n) => (
         <View key={n.id} style={{ marginBottom: space.sm }}><Text style={type.body}><Text style={{ fontFamily: 'inter-600' }}>{KIND[n.kind] ?? n.kind}</Text> {n.body}</Text><Small>{when(n.at)}{n.by ? ` · ${n.by}` : ''}</Small></View>
       )) : <Small style={{ marginBottom: space.sm }}>No notes yet.</Small>}
       <Field label="Add a note (staff only)" value={body} onChangeText={setBody} multiline error={res && !res.ok ? res.fieldErrors?.body ?? null : null} testID="app-note" />

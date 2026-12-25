@@ -57,7 +57,7 @@ export const PARTNER_PORTAL = {
   csvHelp: 'A spreadsheet (CSV) with the columns plate, vin, year, make, model, colour, daily, three_day, weekly (prices in dollars a day). Up to 200 cars at a time.',
 };
 
-// Read by the server page and the form alike, so it cannot live in the form file.
+// How a partner keeps track of which cars are free (REQ-1236): here, not in PartnerForms, because the server page reads it too.
 export const AVAILABILITY_WAYS: Array<[string, string, string]> = [
   ['calendar', 'An online calendar', 'Send us the calendar link'],
   ['spreadsheet', 'A spreadsheet', 'Send us the sheet link'],

@@ -1,3 +1,4 @@
+from guides import train3
 from lib import Guide, S, B, P, U
 
 
@@ -23,6 +24,8 @@ def build():
         shot=S('public/10-create-account-phone', 0, 595, 390, 1275, pins=[(2, 372, 1253)]),
         note='Sent a request before you had an account? Once your email is confirmed, those requests are added to your '
              'account and My bookings says "We found earlier requests made with your email".')
+
+    g.para(f'Lists open newest first. Change {B("Sort")} and that list opens your way next time, on every device.')
 
     # ---------------------------------------------------------------- 1
     g.chapter('Find a car and send a request',
@@ -323,7 +326,7 @@ def build():
         f'Do not want our texts? Turn off the Texts from CarmaCars switch at the top of {B("Messages")}, or reply STOP to any text.',
         'Tolls and tickets are yours to pay, including Highway 407 ETR. If one reaches us, we pay it and charge the amount '
         'plus our fee to your Card on File, and email you a copy of the notice.',
-        f'Running late? Ask to extend before your return time, or call us at 289-312-5991.',
+        'Running late? Ask to extend before your return time, or call us at {{support_phone}}.',
         f'Something wrong with the car? While you have it, press {B("Report a problem")} on your booking: it calls roadside help, or opens a message to us.',
         f'Someone else will drive too? Press {B("Add a driver")}: write their name in the message and we add them; they sign with their own link.',
     ])
@@ -338,7 +341,7 @@ def build():
         'At the return we check the odometer, fuel or charge, keys and cleanliness, take photos and compare with pickup. You sign on our screen.',
         f'When staff record one, the photo report of the pickup and the return is in your email, in Documents and on your booking ({B("Photo report")}): the times, the kilometres, the fuel, every photo and any damage. A late return, kilometres over the allowance or less fuel than at pickup are charged from these readings.',
         'We release the deposit balance after you return the car. If a toll, ticket or claim is still open, we may hold back what we expect it to cost for a while.',
-        'Your statement appears under Documents.',
+        f'Your statement appears under Documents. A charge after the return, or an invoice we sent you, shows under {B("Still to pay")} on Your trips and on the booking, each with its Pay button.',
     ])
 
     g.task('Review your trip', 'After the return we send you a link by email or text. It takes about a minute, and we help you write it.')
@@ -386,6 +389,7 @@ def build():
     ])
     g.tip('You can also choose in the booking request (How should we reach you?) and when you sign up with your phone number, where Text is chosen for you.')
 
+    train3.phone_extras(g, 'renter')
     g.reference(
         nav_rows=[('Search cars', 'Every car, its price and its calendar'),
                   ('My bookings', 'Your next trip with its photo and next step (sign, pay, upload, check in), then upcoming and past trips'),

@@ -1,3 +1,4 @@
+import { listOrder } from '@/server/list-sorts';
 import type { AdminPage } from '@/server/admin/api';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { Act } from '@/features/admin/Act';
@@ -10,7 +11,7 @@ const days = (iso: unknown) => typeof iso === 'string' ? Math.floor((Date.now() 
 // Money > Insurers > Invoices (03-admin.md section 7.4; r27: a tab of Insurers, /admin/insurer-invoices redirects): drafted
 // from a booking, sent, paid or written off.
 export async function InsurerInvoices({ ctx: { list }, sp }: { ctx: AdminPage; sp: Record<string, string | undefined> }) {
-  const { rows } = await list('insurer_invoices', { eq: sp.status ? { status: sp.status } : {}, limit: 200 });
+  const { rows } = await list('insurer_invoices', { eq: sp.status ? { status: sp.status } : {}, ...(await listOrder(sp.sort, 'insurer-invoices')), limit: 200 });
   const R = ['/admin/insurers'];
   return (<>
     <PageHead title="Insurer invoices" purpose="Draft one from a booking billed to an insurer: the booking page, Draft insurer invoice." />
@@ -19,7 +20,7 @@ export async function InsurerInvoices({ ctx: { list }, sp }: { ctx: AdminPage; s
       { k: 'Out over 30 days', v: String(rows.filter((r) => ['sent', 'part_paid'].includes(String(r.status)) && (days(r.sent_at) ?? 0) > 30).length), warn: rows.some((r) => ['sent', 'part_paid'].includes(String(r.status)) && (days(r.sent_at) ?? 0) > 30) },
       { k: 'Paid', v: String(rows.filter((r) => r.status === 'paid').length) }]} />
     <ListFilters id="admin-insurers-invoices-status" base="/admin/insurers?tab=invoices" sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['draft', 'Draft'], ['sent', 'Sent'], ['part_paid', 'Part paid'], ['paid', 'Paid']] }} />
-    <Table<R> testId="insurer-invoices" rows={rows} empty="No insurer invoices yet." cols={[{ key: 'invoice_number', label: 'Invoice' }, { key: 'insurer_name', label: 'Insurer' }, { key: 'claim_number', label: 'Claim' }, { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> },
+    <Table<R> list="insurer-invoices" testId="insurer-invoices" rows={rows} empty="No insurer invoices yet." cols={[{ key: 'invoice_number', label: 'Invoice' }, { key: 'insurer_name', label: 'Insurer' }, { key: 'claim_number', label: 'Claim' }, { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> },
       { key: 'period', label: 'Period', render: (r) => `${d(r.period_start)} to ${d(r.period_end)}` }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'hst_cents', label: 'HST', num: true, render: (r) => $(r.hst_cents) }, { key: 'total_cents', label: 'Total', num: true, render: (r) => $(r.total_cents) },
       { key: 'paid_cents', label: 'Paid', num: true, render: (r) => $(r.paid_cents) }, { key: 'balance_cents', label: 'Balance', num: true, render: (r) => $(r.balance_cents) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
       { key: 'sent_at', label: 'Sent', render: (r) => t(r.sent_at) }, { key: 'out', label: 'Days out', num: true, render: (r) => ['sent', 'part_paid'].includes(String(r.status)) ? days(r.sent_at) : null },

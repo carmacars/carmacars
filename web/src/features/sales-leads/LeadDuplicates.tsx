@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
@@ -27,7 +28,7 @@ export function LeadDuplicates({ lead, rows, base, now: drawnAt }: { /** the ser
     <div className="stack sl-dups" data-testid="lead-duplicates" style={{ gap: 'var(--s-3)' }}>
       <p className="small">The same person wrote more than once. Merge keeps the oldest lead and moves everything from the other onto it: the message, calls, texts, chats and notes. Nothing is deleted.</p>
       <ul className="sl-dups__list">
-        {rows.map((d) => (
+        {newestFirst(rows, 'created_at').map((d) => (
           <li key={d.id} className="sl-dups__row" data-testid="lead-duplicate" data-merged={done === d.id ? 'yes' : undefined}>
             <div className="sl-dups__who">
               <Link prefetch={false} className="link" href={`${base}/${d.id}`}><b>{d.name ?? d.phone ?? d.email ?? 'Lead'}</b></Link>

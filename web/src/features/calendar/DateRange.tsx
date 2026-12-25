@@ -55,7 +55,7 @@ export function DateRange({ id, from, to, min, today, maxDays, blocks, onChange 
   return (
     <div className="daterange" ref={wrap}>
       <div className="daterange__btns">
-        {(['from', 'to'] as const).map((k, i) => {
+        {/* order: from, then to */ (['from', 'to'] as const).map((k, i) => {
           const v = k === 'from' ? from : to;
           return (
             <div key={k}>

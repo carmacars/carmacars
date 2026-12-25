@@ -33,7 +33,7 @@ export default async function OwnerEarningsPage({ searchParams }: { searchParams
         {car && <Link prefetch={false} className="link small" href={q({ car: null })}>All your cars</Link>}
       </div>
       {x.cars.length === 0 && <p className="muted">No car to show for this month.</p>}
-      {x.cars.map((c) => (
+      {/* order: the cars in the order of the owner's list */ x.cars.map((c) => (
         <section key={c.vehicle_id} className="pu-panel" aria-labelledby={`oe-${c.vehicle_id}`} data-testid="oe-car">
           <div className="pu-panel__head"><h2 className="pu-title" id={`oe-${c.vehicle_id}`}>{c.name}{c.plate ? ` (${c.plate})` : ''}</h2>
             {!car && <Link prefetch={false} className="link small" href={q({ car: c.vehicle_id })}>Only this car</Link>}</div>
@@ -53,7 +53,7 @@ export default async function OwnerEarningsPage({ searchParams }: { searchParams
             <div className="ow-months__table" role="region" aria-label={`Bookings of ${c.name}`}>
               <table className="pu-table">
                 <thead><tr><th scope="col">Booking</th><th scope="col">Charges</th>{x.shareholder && <th scope="col" className="num">Paid</th>}<th scope="col" className="num">Your revenue</th><th scope="col" className="num">Fee</th><th scope="col" className="num">Your share</th></tr></thead>
-                <tbody>{c.bookings.map((b) => (
+                <tbody>{/* order: one month's bookings, as on the statement */ c.bookings.map((b) => (
                   <tr key={b.booking_id} data-testid="oe-booking">
                     <th scope="row" data-label="Booking">{b.booking_number}
                       <span className="small muted"> {when(b.pickup_at, false)} to {when(b.return_at, false)}{b.in_progress ? ', not ended yet' : ''}{b.statement_number ? `, statement ${b.statement_number}` : ''}</span></th>

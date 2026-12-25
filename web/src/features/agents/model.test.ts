@@ -2,12 +2,20 @@
 //   node --test --experimental-strip-types src/features/agents/model.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, canUndo, type AgentItem, type AgentRole } from './model.ts';
+import { readFileSync } from 'node:fs';
+import { activityBadge, activityWords, changeLines, type ActivityRow } from './activity.ts';
+import { AGENT_ROLES, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, canUndo, type AgentItem, type AgentRole } from './model.ts';
 
 const role = (o: Partial<AgentRole> = {}): AgentRole => ({ role: 'cs', label: 'Customer service', enabled: true, user_id: 'u', agent: 'Agent CS', note: null, max_per_hour: 12, academy: { path: 'cs', sections: 30, passed: 30 }, queued: 1, running: 0, done_7d: 0, handed_back_7d: 0, failed_7d: 0, last_seen: null, ...o });
 const item = (tools: Array<[string, boolean]>): AgentItem => ({ id: 'i', number: 'AG-1', role: 'cs', source: 'staff', title: 't', detail: null, status: 'done', priority: 3, attempts: 1, outcome: null, created_at: '', claimed_at: null, finished_at: null, asked_by: null, task_id: null, action_count: tools.length,
   actions: tools.map(([tool, ok]) => ({ at: '', tool, target: null, ok, error: null, before: null, after: null })) });
 
+test('REQ-1330: every kind of staff has an agent in the site and in the runner, and the field agent has only its three writes', () => {
+  const runner = JSON.parse(readFileSync(new URL('../../../../office-agent/roles.json', import.meta.url), 'utf8')) as Record<string, { browser: boolean; write: string[] }>;
+  assert.deepEqual(Object.keys(runner).sort(), [...AGENT_ROLES].sort(), 'the keys made in Admin and the runner name the same roles');
+  for (const fn of ['cs', 'sales', 'fleet', 'finance', 'growth', 'field', 'admin'] as const) assert.ok(AGENT_ROLES.includes(fn), fn);
+  assert.deepEqual([runner.field!.browser, runner.field!.write], [false, ['assign_field_job', 'schedule_detail', 'complete_todo']]);
+});
 test('every status has a label and a badge', () => {
   for (const s of Object.keys(STATUS_LABEL) as Array<keyof typeof STATUS_LABEL>) { assert.ok(STATUS_LABEL[s]); assert.ok(STATUS_TONE[s]); }
 });
@@ -52,4 +60,20 @@ test('REQ-1173: a channel is off, not connected, has customers waiting, failed i
   assert.equal(channelState(ch({ probe: { ok: false, by: null, ms: 0, note: 'x', at: '' } })), 'check_failed');
   assert.equal(channelState(ch({ probe: { ok: true, by: 'code', ms: 3, note: null, at: '' } })), 'ok');
   assert.equal(needsPerson([ch(), ch({ unanswered: 1 }), ch({ connected: false })]), 1);
+});
+
+test('REQ-1341: an activity row says what happened in plain words, and a new tool needs no words of its own', () => {
+  const title = (n: string) => ({ set_car_status: "Change a car's status", new_tool: 'Wash a car' })[n];
+  assert.equal(activityWords({ kind: 'did', tool: 'set_car_status' }, title), "Changed a car's status");
+  assert.equal(activityWords({ kind: 'failed', tool: 'set_car_status' }, title), "Could not change a car's status");
+  assert.equal(activityWords({ kind: 'did', tool: 'gone_tool' }, title), 'gone tool');
+  assert.equal(activityWords({ kind: 'person', number: 'AG-12' }, title), 'Handed over AG-12');
+  const row = (o: Partial<ActivityRow>): ActivityRow => ({ key: 'k', at: '', kind: 'person', role: 'cs', agent: 'A', what: '', ...o });
+  assert.equal(activityBadge(row({ todo: 'open' }))[1], 'Needs a person');
+  assert.equal(activityBadge(row({ todo: 'done' }))[1], 'Handled');
+  assert.equal(activityBadge(row({ kind: 'did', undone: { by: 'A', at: '' } }))[1], 'Undone');
+});
+test('REQ-1341: what an undo changes, one line a field, without ids', () => {
+  assert.deepEqual(changeLines({ status: { before: 'out_of_service', after: 'available' }, assigned_to: { before: null, after: '0960e22e-8947-92b0-4cb3-71f8823d36fc' }, notes: { before: null, after: 'x' }, at: { before: '2026-03-10T14:00:00+00:00', after: null } }, () => 'Mar 10'),
+    ['Status: out of service to available', 'Notes: empty to x', 'At: Mar 10 to empty']);
 });

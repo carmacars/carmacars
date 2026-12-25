@@ -13,7 +13,7 @@ export function PhoneTimeline({ t, inbox }: { t: PhoneTimelineData | null; inbox
   if (!t.items.length) return <p className="small muted" data-testid="phone-timeline-empty">No calls or texts with {t.threads.length ? t.threads.map((x) => x.display).join(', ') : 'this person'} yet.</p>;
   return (
     <div className="stack" data-testid="phone-timeline">
-      <ol className="ph-tl">{t.items.map((m) => (
+      <ol className="ph-tl">{/* order: a conversation reads oldest first */ t.items.map((m) => (
         <li key={m.id} className={m.missed ? 'is-missed' : undefined}>
           <p className="small"><b>{m.kind === 'call' ? (m.missed ? 'Missed call' : m.direction === 'in' ? 'Call in' : 'Call out') : m.direction === 'in' ? 'Text in' : 'Text out'}</b>{' '}
             <span className="muted">{when(m.at)} · {m.number}{m.booking_number ? ` · ${m.booking_number}` : ''}</span>{m.direction === 'out' && m.by && <> · <SentBy kind={m.kind === 'call' ? 'call' : 'message'} by={m.by} /></>}</p>

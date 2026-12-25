@@ -33,10 +33,10 @@ export function CarsToBuy({ data, base }: { data: CarsToBuyData; base: '/admin' 
       ]} />
       <p className="small" data-testid="cars-to-buy-days">Window: {DAYS.map((d, i) => <span key={d}>{i ? ' · ' : ''}{d === data.days ? <b>{d} days</b> : <Link prefetch={false} className="link" href={href(d)}>{d} days</Link>}</span>)}</p>
       <Card title="By class" testId="cars-to-buy-classes">
-        <Table<Ranked> rows={classes} rowKey={(r) => r.class} empty="No cars in the fleet yet." cols={cols('Class', (r) => words(r.class))} />
+        <Table<Ranked> order="a ranking, most wanted first" rows={classes} rowKey={(r) => r.class} empty="No cars in the fleet yet." cols={cols('Class', (r) => words(r.class))} />
       </Card>
       <Card title="By make and model" aside={<span className="small muted">best demand per car first</span>} testId="cars-to-buy-types">
-        <Table<Ranked> rows={types} rowKey={(r) => `${r.make}|${r.model}`} empty="No cars in the fleet yet." cols={cols('Car', (r) => `${r.make} ${r.model}`)} />
+        <Table<Ranked> order="a ranking, most wanted first" rows={types} rowKey={(r) => `${r.make}|${r.model}`} empty="No cars in the fleet yet." cols={cols('Car', (r) => `${r.make} ${r.model}`)} />
         <p className="small muted">Demand adds views (1 point), requests (8), offers (10), bookings (15), calls (6), messages (4), emails (4) and leads (8) about cars of that type, then divides by the cars we hold.</p>
       </Card>
     </div>

@@ -6,10 +6,12 @@ import { $ } from '@/features/admin/ui';
 import { LeadActions, NextLead } from './LeadActions';
 import { PhoneValue } from './LeadPhone';
 import { ClaimPace } from './ClaimPace';
-import { age, BULK_FORM, bulkFilter, holdWords, leadHref, stateOf, TYPE_LABEL, STATUS_CHIPS, type LeadList as Data, type LeadRow, type LeadType } from './model';
+import { LEAD_SORTS, age, BULK_FORM, bulkFilter, holdWords, leadHref, stateOf, TYPE_LABEL, STATUS_CHIPS, type LeadList as Data, type LeadRow, type LeadType } from './model';
 import { BulkAssign } from './BulkAssign';
 import { RenterToggle } from './RenterToggle';
 import { SourceBadge } from './LeadSource';
+import { LeadHeat } from './LeadHeat';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 /** The lead cards (phone-friendly: one column at 375, two or three on wider screens). */
 export function LeadCards({ rows, base, admin, people, testId = 'lead-cards', pick = false, renterLink = true }: { renterLink?: boolean; rows: LeadRow[]; base: string; admin: boolean; people: Data['people']; testId?: string; /** 2411: a tick box for the bulk bar */ pick?: boolean }) {
@@ -17,8 +19,8 @@ export function LeadCards({ rows, base, admin, people, testId = 'lead-cards', pi
   const now = new Date().getTime();
   if (!rows.length) return <p className="small muted" data-testid={`${testId}-empty`}>No leads here.</p>;
   return (
-    <ul className="sl-cards" data-testid={testId}>
-      {rows.map((r) => (
+    <><CarBar rows={rows} /><ul className="sl-cards" data-testid={testId}>
+      {/* order: sorted in SQL by the chosen sort (leads) */ <CarItems rows={rows}>{(r) => (
         <li key={r.id} className={`sl-card pu-panel${r.hot ? ' sl-card--hot' : ''}`} data-testid="lead-card" data-lead={r.id}>
           <div className="sl-card__head">
             <span className="row" style={{ gap: 'var(--s-1)', minWidth: 0 }}>
@@ -28,9 +30,9 @@ export function LeadCards({ rows, base, admin, people, testId = 'lead-cards', pi
             <span className="row" style={{ gap: 'var(--s-1)', flexWrap: 'wrap' }}>
               <span className="badge badge--outline">{TYPE_LABEL[r.type]}</span>
               <span className={`badge ${r.new ? 'badge--red' : 'badge--outline'}`}>{stateOf(r)}</span>
-              {r.hot && <span className="badge badge--outline" title="New and not answered yet">Hot</span>}
             </span>
           </div>
+          <LeadHeat hot={r.hot} live={r.live ?? false} reasons={r.reasons ?? []} />
           <p className="small sl-card__src"><b data-testid="lead-source">{r.source}</b> · {age(r.created_at)}{r.vehicle ? ` · ${r.vehicle}` : ''}{r.value_cents ? ` · ${$(r.value_cents)}` : ''}</p>
           {/* 3230: where they came from (ChatGPT, Google search and its terms ...) and a duplicate to merge */}
           {(r.traffic || (r.dups ?? 0) > 0) && <p className="small sl-card__src row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap' }}><SourceBadge t={r.traffic} />{r.traffic?.landing && <span className="muted sl-card__landing" data-testid="lead-landing">First page {r.traffic.landing}</span>}
@@ -41,8 +43,8 @@ export function LeadCards({ rows, base, admin, people, testId = 'lead-cards', pi
           {r.assigned_name && <p className="small" data-testid="lead-assigned">Assigned to {r.assigned_name}{r.admin_assigned ? ' by an Admin' : ''}</p>}
           <LeadActions lead={r} admin={admin} people={people} compact base={base} now={now} />
           <RenterToggle lead={r.id} portal={portal} renterLink={renterLink} />
-        </li>))}
-    </ul>
+        </li>)}</CarItems>}
+    </ul></>
   );
 }
 
@@ -63,7 +65,7 @@ export function LeadList({ d, base, listBase, sp, type, renterLink = true }: { d
         <Link prefetch={false} scroll={false} key={v || 'all'} href={chipHref(listBase, sp, 'type', v)} aria-current={(sp.type ?? '') === v ? 'page' : undefined}>{l}</Link>)}</nav>}
       <ListFilters id={`sales-leads${type ? `-${type}` : ''}`} base={listBase} sp={sp} search={{ placeholder: 'Name, phone, email or words' }}
         chips={{ name: 'status', label: 'Status', options: STATUS_CHIPS }}
-        sort={{ name: 'sort', label: 'Sort', options: [['', 'Newest first'], ['priority', 'Hottest first'], ['oldest', 'Oldest first']] }} kept={['type', 'source', 'age', 'assigned', 'mine']} />
+        sort={{ list: 'leads', options: LEAD_SORTS }} kept={['type', 'source', 'age', 'assigned', 'mine']} />
       {d.admin && <BulkAssign people={d.assignees ?? []} filter={bulkFilter(sp, type)} count={d.count} />}
       <LeadCards rows={d.rows} base={base} admin={d.admin} people={d.people} pick={d.admin} renterLink={renterLink} />
       {pages > 1 && <nav className="row small" style={{ gap: 'var(--s-2)' }} aria-label="Pages">

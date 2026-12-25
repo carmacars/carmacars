@@ -31,6 +31,8 @@ test('links: pages the app has open as screens', () => {
 });
 test('links: every other portal page is the page itself as a native screen, with its query (REQ-844)', () => {
   assert.deepEqual(targetFor('https://carmacars.ca/admin/bookings?status=on_rent'), { kind: 'screen', href: '/s?path=%2Fadmin%2Fbookings%3Fstatus%3Don_rent' });
+  // REQ-1328: the "On the phone with" alert keeps the company it opens
+  assert.deepEqual(targetFor('/staff/insurance-replacements?insurer_call=1a.2b'), { kind: 'screen', href: '/s?path=%2Fstaff%2Finsurance-replacements%3Finsurer_call%3D1a.2b' });
   assert.deepEqual(targetFor('/staff/tolls#x'), { kind: 'screen', href: '/s?path=%2Fstaff%2Ftolls' });
   assert.deepEqual(targetFor('/staffing'), { kind: 'web', path: '/staffing' });
   assert.deepEqual(targetFor('/pay/abc123'), { kind: 'web', path: '/pay/abc123' });
@@ -162,11 +164,17 @@ test('REQ-1123: the app and its widget share one keychain group, and the sign-in
   const { createRequire } = await import('node:module');
   const lib = mkdtempSync(join(tmpdir(), 'expo-widgets-'));
   cpSync(join(root, 'node_modules/expo-widgets/ios'), lib, { recursive: true });
-  const { neverEmpty } = createRequire(import.meta.url)('../../plugins/with-carmacars.js') as { neverEmpty(lib: string): void };
+  const { neverEmpty, withControl } = createRequire(import.meta.url)('../../plugins/with-carmacars.js') as { neverEmpty(lib: string): void; withControl(index: string): string };
   neverEmpty(lib); neverEmpty(lib);
   const factory = readFileSync(join(lib, 'LiveActivityFactory.swift'), 'utf8');
   assert.equal(factory.split('Self.clearEnded()').length - 1, 2, 'an activity iOS ended is taken away when the app starts and each time it looks');
   assert.match(factory, /where activity\.activityState == \.ended \{\n\s+Task \{ await activity\.end\(nil, dismissalPolicy: \.immediate\) \}/);
+  // REQ-084: the Control Center button is in the extension once, is told of new figures, and never says an amount
+  const control = withControl(withControl('struct X: WidgetBundle {\n    WidgetLiveActivity()\n}'));
+  assert.equal(control.split('struct CarmaCarsControl').length, 2);
+  assert.match(control, /if #available\(iOS 18\.0, \*\) \{\n\s+CarmaCarsControl\(\)/);
+  assert.match(control, /value\.contains\("\$"\) \? "Your earnings"/);
+  assert.match(readFileSync(join(lib, 'WidgetObject.swift'), 'utf8'), /reloadControls\(ofKind: "CarmaCarsControl"\)/);
 });
 
 test('REQ-1039: a #part or ?tab link belongs to the page it is on', async () => {

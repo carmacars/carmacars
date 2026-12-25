@@ -1,3 +1,4 @@
+import { listOrder } from '@/server/list-sorts';
 import { pageMeta } from '@/features/seo/meta';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { page } from '@/server/admin/api';
@@ -53,11 +54,11 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
   }
   if (tab === 'reconciliation') return <Reconciliation read={read} userId={user.id} month={sp.month} base="/admin/money" purpose="Each processor payout against the payments it holds. Match what is left over to a payment." />;
   if (tab === 'refunds') {
-    const { rows } = await list('refunds', { eq: sp.status ? { status: sp.status } : {}, limit: 200 });
+    const { rows } = await list('refunds', { eq: sp.status ? { status: sp.status } : {}, ...(await listOrder(sp.sort, 'refunds')), limit: 200 });
     return (<><PageHead title="Refunds" />
       <ListFilters id="admin-money-status" base="/admin/money?tab=refunds" sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['pending_approval', 'Waiting for approval'], ['approved', 'Approved'], ['paid', 'Paid'], ['failed', 'Failed']] }} />
       <p className="small muted">Approval is checked against your limit and the second-approver rule. <Link prefetch={false} className="link" href="/admin/money?tab=day">By day</Link> lists the refunds with the policy maths.</p>
-      <Table<R> testId="refunds" rows={rows} empty="No refunds waiting for approval." cols={[{ key: 'created_at', label: 'Requested', render: (r) => t(r.created_at) }, { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'reason', label: 'Reason', render: (r) => friendly(REFUND_REASON, r.reason) },
+      <Table<R> list="refunds" testId="refunds" rows={rows} empty="No refunds waiting for approval." cols={[{ key: 'created_at', label: 'Requested', render: (r) => t(r.created_at) }, { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'reason', label: 'Reason', render: (r) => friendly(REFUND_REASON, r.reason) },
         { key: 'refund_bps', label: '%', num: true, render: (r) => r.refund_bps !== null ? `${Number(r.refund_bps) / 100}%` : '' }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
         { key: 'due_by', label: 'Due by', render: (r) => d(r.due_by) }, { key: 'paid_at', label: 'Paid', render: (r) => t(r.paid_at) }, { key: 'note', label: 'Note', className: 'wrap' },
         { key: 'act', label: 'Decide', render: (r) => r.status === 'pending_approval' ? <span className="adm-actions"><Act action="refund_approve" payload={{ id: r.id }} label="Approve" variant="primary" refresh={['/admin/money']} /><Act action="refund_reject" payload={{ id: r.id }} label="Reject" fields={[{ name: 'reason', label: 'Reason', required: true }]} refresh={['/admin/money']} /></span>
@@ -65,23 +66,23 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
               confirm={`Send ${$(r.amount_cents)} back to the card it was paid with. It is sent once, even if you press twice.`} refresh={['/admin/money']} done="Refund sent." /> : null }]} /></>);
   }
   if (tab === 'deposits') {
-    const { rows } = await list('deposits', { limit: 200 });
+    const { rows } = await list('deposits', { ...(await listOrder(sp.sort, 'deposits')), limit: 200 });
     return (<><PageHead title="Deposits" />
-      <Table<R> testId="deposits" rows={rows} empty="No deposits held or due." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'method', label: 'Method', render: (r) => friendly(METHOD_LABEL, r.paid_method ?? r.method) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
+      <Table<R> list="deposits" testId="deposits" rows={rows} empty="No deposits held or due." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'method', label: 'Method', render: (r) => friendly(METHOD_LABEL, r.paid_method ?? r.method) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
         { key: 'hold_expires_at', label: 'Hold expires', render: (r) => t(r.hold_expires_at) }, { key: 'applied_cents', label: 'Applied', num: true, render: (r) => $(r.applied_cents) }, { key: 'held_back_cents', label: 'Held back', num: true, render: (r) => $(r.held_back_cents) }, { key: 'held_back_until', label: 'Until', render: (r) => d(r.held_back_until) },
         { key: 'release_due_on', label: 'Release due', render: (r) => d(r.release_due_on) }, { key: 'released_cents', label: 'Released', num: true, render: (r) => $(r.released_cents) }]} /></>);
   }
   if (tab === 'disputes') {
-    const { rows } = await list('disputes', { limit: 200 });
+    const { rows } = await list('disputes', { ...(await listOrder(sp.sort, 'disputes')), limit: 200 });
     return (<><PageHead title="Disputes" />
-      <Table<R> testId="disputes" rows={rows} empty="No disputes. A chargeback the bank opens shows up here with its deadline." cols={[{ key: 'opened_at', label: 'Opened', render: (r) => t(r.opened_at) }, { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'reason', label: 'Reason' },
+      <Table<R> list="disputes" testId="disputes" rows={rows} empty="No disputes. A chargeback the bank opens shows up here with its deadline." cols={[{ key: 'opened_at', label: 'Opened', render: (r) => t(r.opened_at) }, { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'reason', label: 'Reason' },
         { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'evidence_due_at', label: 'Evidence due', render: (r) => t(r.evidence_due_at) }, { key: 'owner_revenue_withheld_cents', label: 'Owner Revenue withheld', num: true, render: (r) => $(r.owner_revenue_withheld_cents) },
         { key: 'act', label: '', render: (r) => r.evidence_submitted_at ? `submitted ${t(r.evidence_submitted_at)}` : <Act action="dispute_submitted" payload={{ id: r.id }} label="Mark evidence submitted" refresh={['/admin/money']} /> }]} /></>);
   }
-  const { rows, count } = await list('payments', { eq: { ...(sp.status ? { status: sp.status } : {}), ...(sp.purpose ? { purpose: sp.purpose } : {}) }, limit: 200 });
+  const { rows, count } = await list('payments', { eq: { ...(sp.status ? { status: sp.status } : {}), ...(sp.purpose ? { purpose: sp.purpose } : {}) }, ...(await listOrder(sp.sort, 'payments')), limit: 200 });
   return (<><PageHead title="All payments" kicker={`${count} payments`} purpose="Every payment, newest first. By day has the totals by method and the cash drawer." />
     <ListFilters id="admin-money-status" base="/admin/money?tab=payments" sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['succeeded', 'Succeeded'], ['pending', 'Pending'], ['authorized', 'Authorized'], ['failed', 'Failed']] }} />
-    <Table<R> testId="payments" rows={rows} empty="No payments." cols={[{ key: 'created_at', label: 'Date', render: (r) => t(r.created_at) }, { key: 'who', label: 'Booking or owner', render: (r) => r.booking_number ? <BookingLink n={r.booking_number} /> : String(r.owner_name ?? '') },
+    <Table<R> list="payments" testId="payments" rows={rows} empty="No payments." cols={[{ key: 'created_at', label: 'Date', render: (r) => t(r.created_at) }, { key: 'who', label: 'Booking or owner', render: (r) => r.booking_number ? <BookingLink n={r.booking_number} /> : String(r.owner_name ?? '') },
       { key: 'purpose', label: 'For', render: (r) => friendly(PURPOSE_LABEL, r.purpose) }, { key: 'kind', label: 'Kind', render: (r) => friendly(KIND_LABEL, r.kind) }, { key: 'method', label: 'Method', render: (r) => friendly(METHOD_LABEL, r.method) },
       { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
       { key: 'card_last4', label: 'Card', render: (r) => cardLabel(r.card_brand, r.card_last4) }, { key: 'decline_count', label: 'Declines', num: true }, { key: 'next_retry_at', label: 'Next retry', render: (r) => t(r.next_retry_at) }, { key: 'dispute_status', label: 'Dispute' }]} /></>);

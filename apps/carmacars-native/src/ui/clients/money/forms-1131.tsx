@@ -3,10 +3,12 @@ import { Text, View } from 'react-native';
 import { space, type } from '@/theme';
 import { Button, Check, Field, Notice, Row } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
+import { INVOICE_VOICE, VoiceFillAs } from '@/ui/speak';
+import { putLines } from '@/shared';
 import type { ClientComp } from '../types';
 import { Select, useCall, useRun } from '../booking/parts';
 import { FilePick, wire, type Picked } from '../common/pick';
-import { linePayload, totals, type DraftLine } from '../../../../../../web/src/features/partner-invoices/model.ts';
+import { billTo, linePayload, totals, type DraftLine } from '../../../../../../web/src/features/partner-invoices/model.ts';
 import { cents as centsOf } from '../../../../../../web/src/features/offers/model.ts';
 
 // REQ-1131 (Abbas Dec 13: "Every single feature of the website needs to be on the app"): the native counterparts of four
@@ -33,7 +35,7 @@ export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; 
   // the draft of the first press: pressing again after a refusal to send changes it, never makes another invoice
   const [id, setId] = useState(inv?.id);
   const [msg, setMsg] = useState<Msg>(null);
-  const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
+  const set = (k: keyof typeof f) => (v: string) => setF((s) => (k === 'to_name' ? billTo(s, preset, v) : { ...s, [k]: v }));
   const setLine = (i: number, x: Partial<DraftLine>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...x } : l)));
   const t = totals(lines);
   const save = (send: '' | 'email' | 'link') => run(async () => {
@@ -49,6 +51,10 @@ export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; 
   });
   return (
     <View style={{ gap: space.sm }} testID="gi-builder">
+      <VoiceFillAs testID="gi-voice" as={INVOICE_VOICE} onApply={(v) => {
+        setF((s) => ({ ...s, to_name: v.name ?? s.to_name, to_email: v.email ?? s.to_email, to_phone: v.phone ?? s.to_phone, booking: v.booking ?? s.booking, claim: v.claim ?? s.claim, due_on: v.due_on ?? s.due_on }));
+        setLines((ls) => putLines(ls, v.lines, (l) => ({ ...blank(), ...l })));
+      }} />
       <Field label="Who it is for (name or company)" value={f.to_name} onChangeText={set('to_name')} testID="gi-to_name" />
       <Field label="Email (to send it)" value={f.to_email} onChangeText={set('to_email')} keyboardType="email-address" autoCapitalize="none" testID="gi-to_email" />
       <Field label="Phone (optional)" value={f.to_phone} onChangeText={set('to_phone')} keyboardType="phone-pad" />

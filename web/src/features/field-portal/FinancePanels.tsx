@@ -1,8 +1,10 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
 import { payIdentityReveal, spendDo } from '@/server/actions/field-work';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // Finance and Admin (r35 part X; 0930, 0931): money field staff spent, to approve or refuse and to pay back, and who has not entered
 // their pay details. The SIN and the void cheque open only with a reason, and the database logs each view first.
@@ -58,12 +60,12 @@ export function SpendingPanel({ rows }: { rows: SpendRow[] }) {
   return (
     <section className="adm-card stack" aria-labelledby="fs-h" data-testid="field-spending" data-guide="field-spending">
       <h2 className="d4" id="fs-h">Field spending to approve or pay back</h2>
-      {rows.length === 0 ? <p className="small muted">Nothing waiting.</p> : <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Table"><table className="adm-table adm-table--dense"><thead><tr><th>Who</th><th>What</th><th>Amount</th><th>Receipt</th><th>Status</th><th /></tr></thead>
-        <tbody>{rows.map((r) => <tr key={r.id}><td>{r.staff}<br /><span className="small muted">{r.spent_on}</span></td>
+      {rows.length === 0 ? <p className="small muted">Nothing waiting.</p> : <><CarBar rows={rows} /><div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Table"><table className="adm-table adm-table--dense"><thead><tr><th>Who</th><th>What</th><th>Amount</th><th>Receipt</th><th>Status</th><th /></tr></thead>
+        <tbody>{<CarItems rows={newestFirst(rows, 'spent_on')}>{(r) => <tr key={r.id}><td>{r.staff}<br /><span className="small muted">{r.spent_on}</span></td>
           <td>{r.description}{r.vehicle ? <><br /><span className="small muted">{r.vehicle}{r.booking ? `, ${r.booking}` : ''}</span></> : null}{r.service ? <><br /><span className="small">Service: already on the car</span></> : null}</td>
           <td>{money(r.amount_cents + r.hst_cents, { cents: true })}<br /><span className="small muted">{r.paid_with === 'own' ? 'Their own money: pay back' : 'Company card/cash'}</span>{r.charge_to ? <><br /><span className="small" data-testid={`spend-tag-${r.id}`}>{FOR[r.charge_to]}{r.charge_to === 'renter' && r.charge_booking ? ` ${r.charge_booking}` : ''}{r.charge_to === 'staff' && r.charge_driver ? `: ${r.charge_driver}` : ''}{r.plate ? `, ${r.plate}` : ''}</span></> : null}</td>
           <td>{r.receipt_url ? <a className="link" href={r.receipt_url} target="_blank" rel="noreferrer">Open</a> : <span className="small">Missing</span>}</td>
-          <td>{STATUS[r.status] ?? r.status}{r.note ? <><br /><span className="small muted">{r.note}</span></> : null}</td><td><SpendActions r={r} /></td></tr>)}</tbody></table></div>}
+          <td>{STATUS[r.status] ?? r.status}{r.note ? <><br /><span className="small muted">{r.note}</span></> : null}</td><td><SpendActions r={r} /></td></tr>}</CarItems>}</tbody></table></div></>}
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { Act } from '@/features/admin/Act';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
@@ -75,7 +76,7 @@ export async function HandoverReport({ r, staff, canWaive, canCorrect, refresh =
                 fields={[{ name: 'reason', label: 'Why it is waived', type: 'text', required: true }]} done="Waived." /></>}</dt><dd>{money(c.amount_cents + c.hst_cents, { cents: true })}</dd></div>
             ))}
           </dl>
-          {staff && (r.waivers ?? []).map((w) => <p key={w.key} className="small" data-testid={`waived-${w.key}`}>Waived: {w.key.replace(/_/g, ' ')}, by {w.by ?? 'staff'} on {when(w.at)}. {w.reason}</p>)}
+          {staff && newestFirst(r.waivers ?? [], 'at').map((w) => <p key={w.key} className="small" data-testid={`waived-${w.key}`}>Waived: {w.key.replace(/_/g, ' ')}, by {w.by ?? 'staff'} on {when(w.at)}. {w.reason}</p>)}
         </section>
       )}
       {signed.length === 0 && <p className="pt-empty">Nothing is recorded yet. The photo report appears here once staff save one.</p>}
@@ -102,7 +103,7 @@ function Side({ side, photos, electric }: { side: ConditionSide; photos: Array<C
       {side.damages.length ? <ul className="small">{side.damages.map((d) => <li key={d.label}><b>{d.label}</b> {d.location}{d.kind ? `, ${d.kind}` : ''}{d.size_cm ? `, ${d.size_cm} cm` : ''}: {d.description}{d.is_new ? ' (new)' : ' (recorded before)'}{d.status_vs_pickup === 'worse' ? ' (worse than at pickup)' : ''}</li>)}</ul> : <p className="small muted">None recorded.</p>}
       <h3 className="pt-kicker">Photos ({photos.length})</h3>
       <ul className="hr-photos">
-        {photos.map((p) => (
+        {/* order: the photos in the order taken */ photos.map((p) => (
           <li key={p.seq}>
             {/* eslint-disable-next-line @next/next/no-img-element -- signed private photo */}
             {p.src ? <a href={p.src} target="_blank" rel="noreferrer"><img src={p.src} alt={`${shotName(p.shot)}${p.damage_label ? ` ${p.damage_label}` : ''}`} loading="lazy" decoding="async" width={240} height={160} /></a> : <span className="small muted">Not available</span>}

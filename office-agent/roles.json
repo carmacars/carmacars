@@ -38,6 +38,8 @@
       "set_car_status",
       "set_car_plate",
       "assign_field_job",
+      "unassign_field_job",
+      "cancel_field_job",
       "upload_booking_photo",
       "update_claim",
       "attach_claim_photo",
@@ -81,6 +83,15 @@
       "update_renter",
       "complete_todo",
       "match_toll"
+    ]
+  },
+  "field": {
+    "title": "Field dispatch",
+    "browser": false,
+    "write": [
+      "assign_field_job",
+      "schedule_detail",
+      "complete_todo"
     ]
   }
 }

@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { GuideMeLink } from '@/features/guide-me/GuideMeLink';
 import { useState, useTransition } from 'react';
 import Link from '@/components/Link';
@@ -158,7 +159,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
     w.document.close();
   };
   const history = (rows: Money['payments'], id: string, caption: string, empty: string) => (
-    <Table testId={id} caption={caption} empty={empty} rows={rows as unknown as Array<Record<string, unknown>>} cols={[
+    <Table list="booking-money" testId={id} caption={caption} empty={empty} rows={rows as unknown as Array<Record<string, unknown>>} cols={[
       { key: 'when', label: 'When', render: (r) => when(String(r.processed_at ?? r.created_at)) },
       { key: 'covers', label: 'For', render: (r) => `${PART[String(r.covers ?? '')] ?? words(PURPOSE, r.purpose)}${splitWords(r.parts as Money['payments'][number]['parts'])}${r.kind !== 'charge' ? ` (${words(KIND, r.kind)})` : ''}${reasonOf(String(r.id)) ? `: ${reasonOf(String(r.id))}` : ''}${feeOf(String(r.id)) ? ` (includes a non-refundable card processing fee for a debit deposit of ${fmt(feeOf(String(r.id)))})` : ''}` },
       { key: 'method', label: 'By', render: (r) => `${METHOD[String(r.method)] ?? String(r.method)}${r.card_last4 ? ` ${String(r.card_last4)}` : ''}` },
@@ -348,7 +349,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
           <CardTools only="rental" booking={m.booking_number} parts={m.parts} deposit_cents={m.deposit_cents} depositTaken={!!dep && !['pending', 'failed'].includes(dep.status)}
             rule={m.card_rule ?? null} isAdmin={!!m.is_admin} mayRecord={may.record} mayCollect={may.collect} />
           {note('rental')}
-          {m.requests.filter((q) => q.status === 'open' && q.covers !== 'deposit' && q.kind !== 'hold').map((q) => (
+          {newestFirst(m.requests.filter((q) => q.status === 'open' && q.covers !== 'deposit' && q.kind !== 'hold'), 'created_at').map((q) => (
             <p key={q.id} className="small" data-testid="bm-request">Card {q.kind === 'setup' ? 'save' : 'payment'} of {fmt(q.amount_cents)} waiting ({q.channel === 'device' ? 'on a device' : `sent by ${q.channel}`}, until {when(q.expires_at)}).{' '}
               <button className="btn btn--quiet btn--sm" type="button" disabled={pending} onClick={() => run(async () => { const r = await offersDo('payreq_cancel', { id: q.id }); done('rental', r.ok, r.ok ? 'Cancelled.' : r.message); })}>Cancel</button></p>))}
           {rentalExtras}
@@ -443,7 +444,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
               </form>))}
           </div>}
           {note('deposit')}
-          {m.requests.filter((q) => q.status === 'open' && (q.covers === 'deposit' || q.kind === 'hold')).map((q) => (
+          {newestFirst(m.requests.filter((q) => q.status === 'open' && (q.covers === 'deposit' || q.kind === 'hold')), 'created_at').map((q) => (
             <p key={q.id} className="small" data-testid="bm-deposit-request">Deposit hold of {fmt(q.amount_cents)} waiting ({q.channel === 'device' ? 'on a device' : `sent by ${q.channel}`}, until {when(q.expires_at)}).{' '}
               <button className="btn btn--quiet btn--sm" type="button" disabled={pending} onClick={() => run(async () => { const r = await offersDo('payreq_cancel', { id: q.id }); done('deposit', r.ok, r.ok ? 'Cancelled.' : r.message); })}>Cancel</button></p>))}
           {depositAutoText(m.deposit_auto, when, fmt) && <p className={`small${m.deposit_auto?.status === 'failed' ? ' alert alert--warn' : ''}`} data-testid="bm-deposit-auto">{depositAutoText(m.deposit_auto, when, fmt)}</p>}

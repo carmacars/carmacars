@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { PuIcon } from '@/components/portal-ui/icons';
 import { STATE_WORDS, CAR_STATES, countStates, torontoDay, type CarRow, type CarState } from './carboard';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // Fleet's day (October 25, 2026): today's handovers, returns and moves as one timeline by the clock, and every car's
 // state now as a board. Styles in styles/va.css.
@@ -24,7 +25,7 @@ export function DayTimeline({ jobs, now, testId = 'va-day', title = 'Today: hand
       <div className="va-section__head"><h2 className="va-section__title" id={`${testId}-h`}>{title}</h2>
         <p className="va-section__note">{rows.length ? `${rows.length} job${rows.length === 1 ? '' : 's'} left today` : 'Nothing left today'}</p></div>
       {rows.length ? (
-        <ol className="va-day">{rows.map((j) => {
+        <><CarBar rows={rows} /><ol className="va-day">{/* order: the day's work by time */ <CarItems rows={rows}>{(j) => {
           const at = Date.parse(String(j.scheduled_at));
           const late = at < now;
           const nobody = !j.assigned_to;
@@ -43,7 +44,7 @@ export function DayTimeline({ jobs, now, testId = 'va-day', title = 'Today: hand
                 </span>
               </span>
             </li>);
-        })}</ol>
+        }}</CarItems>}</ol></>
       ) : <p className="va-empty-line"><PuIcon name="check" /> No handover, return or move left today.</p>}
     </section>
   );
@@ -71,9 +72,9 @@ export function CarBoard({ rows, now, testId = 'va-cars', compact = false, carHr
         {CAR_STATES.map((s) => <li key={s} className={`va-carstate va-carstate--${s}`} data-state={s}><b>{n[s]}</b><span>{STATE_WORDS[s]}</span></li>)}
       </ul>
       {shown.length ? (
-        <ul className="va-cars">{shown.map(line)}</ul>
+        <><CarBar rows={shown} /><ul className="va-cars">{/* order: the cars by name */ <CarItems rows={shown}>{line}</CarItems>}</ul></>
       ) : compact ? <p className="va-empty-line"><PuIcon name="check" /> No car goes out or comes back today.</p> : !idle.length ? <p className="va-empty-line">No cars.</p> : null}
-      {idle.length > 0 && <details data-testid={`${testId}-idle`}><summary className="small link">{idle.length} available</summary><ul className="va-cars">{idle.map(line)}</ul></details>}
+      {idle.length > 0 && <details data-testid={`${testId}-idle`}><summary className="small link">{idle.length} available</summary><CarBar rows={idle} /><ul className="va-cars">{/* order: the cars by name */ <CarItems rows={idle}>{line}</CarItems>}</ul></details>}
     </section>
   );
 }

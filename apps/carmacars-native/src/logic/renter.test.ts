@@ -114,4 +114,5 @@ test('links: the booking pages open their native screens, messages with the ask 
   assert.deepEqual(at('/account/bookings/CC-1042?ask=driver#messages'), { kind: 'screen', href: '/trip/CC-1042/chat?ask=driver' });
   assert.deepEqual(at('/account/bookings/CC-1042#documents'), { kind: 'screen', href: '/trip/CC-1042' });
   assert.deepEqual(at('/account'), { kind: 'screen', href: '/trips' });
+  assert.deepEqual(at('/account/trackers'), { kind: 'screen', href: '/trackers' });
 });

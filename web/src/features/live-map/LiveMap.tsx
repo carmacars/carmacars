@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { intentLine } from '@/features/intent/model';
 import './live-map.css';
 import Link from '@/components/Link';
@@ -17,6 +18,7 @@ import { roleLabel } from './roles';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 import { behind, mergeNow, visitorHref, type LiveNow, CAR_HOW, CAR_SILHOUETTE, FLEET_STATUS, adminHref, staffHref, carLabel, timeLine, withoutContact, compactMoney, onTheRoad, photoPins, PRECISION_WORDS, STAGE, STAGES, TYPE, isNew, reasonOf, shortAgo, spotlight, isLead, spread, stageOf, tally, verbOf,
   type CarPhoto, type Kpi, type MapView, type Pin, type Stage, failedNote, celebrationText, type Celebration } from './model';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // Today > Live map (migration 0242). The map is the hero: the site's own dark basemap with a glowing dot per lead (four
 // stages, four colours), clustered where they crowd. Four numbers above it. On a TV (?tv=1): the map edge to edge on
@@ -387,7 +389,7 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
           <section className="lm-feed" aria-label="Live feed">
             <h2 className="lm-h">Live</h2>
             <ol className="lm-feed__list" data-testid="lm-cards">
-              {feed.map((p) => (
+              {newestFirst(feed, 'at').map((p) => (
                 <li key={`${p.id}:${p.at}`} style={{ ['--c' as string]: colourOf(p) }} data-testid="lm-feed-row">
                   <button type="button" className="lm-feed__btn" onClick={() => openCard(p.id)}>
                     <span className="lm-dot" aria-hidden="true" />
@@ -454,7 +456,7 @@ function TeamNow({ v }: { v: MapView | null | undefined }) {
   return (
     <div className="lm-team" data-testid="lm-team">
       {v.working.length > 0 && <section aria-label="Working now"><p className="lm-kpi__k">Working now ({v.working.length})</p>
-        <ul>{v.working.map((w) => <li key={`${w.name}-${w.since}`}>{w.name} <span className="lm-quiet">{w.role}, since {since(w.since)}</span></li>)}</ul></section>}
+        <ul>{/* order: the people on shift */ v.working.map((w) => <li key={`${w.name}-${w.since}`}>{w.name} <span className="lm-quiet">{w.role}, since {since(w.since)}</span></li>)}</ul></section>}
       {v.leaderboard.length > 0 && <section aria-label="Sales this week"><p className="lm-kpi__k">Sales this week</p>
         <ol>{v.leaderboard.map((l) => <li key={l.name}>{l.name} <span className="lm-quiet">{l.bookings} booking{l.bookings === 1 ? '' : 's'}</span></li>)}</ol></section>}
     </div>
@@ -608,12 +610,12 @@ function LeadTable({ pins, now, cap, onLocate }: { pins: Pin[]; now: number; cap
   );
   if (!pins.length) return <p className="lm-quiet">No leads in the last 30 days yet. Visitors on the site, games, forms, requests and bookings show here as they happen.</p>;
   return (
-    <div className="lm-table-wrap">
+    <><CarBar rows={rows} /><div className="lm-table-wrap">
       <table className="lm-table" data-testid="lm-table">
         <caption>Leads: {pins.length}{cap ? `, the newest ${cap}` : ''}, the last 30 days and everything current. Press a row for its signals.</caption>
         <thead><tr>{head('stage', 'Stage')}{head('who', 'Name')}{head('city', 'City', 'lm-hide-s')}{head('score', 'Score', 'num')}{head('reason', 'Top reason', 'lm-hide-m')}{head('car', 'Car', 'lm-hide-m')}{head('at', 'Last seen', 'num')}</tr></thead>
         <tbody>
-          {rows.map((p) => {
+          {/* order: the column the person sorts by */ <CarItems rows={rows}>{(p) => {
             const isOpen = open === p.id, href = p.booking_number ? `/admin/bookings/${encodeURIComponent(p.booking_number)}` : p.owner_id && p.roles.includes('owner') && !p.roles.includes('renter') ? `/admin/owners/${p.owner_id}` : p.renter_id ? `/admin/renters/${p.renter_id}` : null;
             return (
               <Fragment key={p.id}>
@@ -641,10 +643,10 @@ function LeadTable({ pins, now, cap, onLocate }: { pins: Pin[]; now: number; cap
                 )}
               </Fragment>
             );
-          })}
+          }}</CarItems>}
         </tbody>
       </table>
-    </div>
+    </div></>
   );
 }
 

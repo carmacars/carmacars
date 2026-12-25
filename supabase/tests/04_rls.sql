@@ -90,6 +90,9 @@ select test.eq('S every table has the admin policy and nothing is granted to the
   (select count(*) filter (where not exists (select 1 from pg_policies p where p.tablename = t.tablename and p.policyname = 'admin_all'))
        || '/' || (select count(*) from pg_policies where schemaname = 'public' and (roles && array['anon', 'public']::name[]))
      from pg_tables t where schemaname = 'public'), '0/0');
+select test.eq('S a browser session writes to no table directly: it writes through functions (REQ-1359)',
+  (select string_agg(distinct table_name || ':' || privilege_type, ', ') from information_schema.column_privileges
+    where table_schema = 'public' and grantee in ('authenticated', 'anon', 'PUBLIC') and privilege_type in ('INSERT', 'UPDATE')), null::text);
 select test.eq('S no browser session can delete or truncate from any table',
   (select count(*) from information_schema.role_table_grants
     where table_schema = 'public' and grantee in ('authenticated', 'anon') and privilege_type in ('DELETE', 'TRUNCATE')), 0::bigint);
@@ -102,6 +105,39 @@ select test.eq('S money-moving functions are not executable from a browser sessi
       and p.proname in ('approve_owner_statement', 'build_owner_statement', 'compute_booking_split', 'generate_owner_invoices',
                         'generate_owner_invoice', 'issue_upfront_invoice', 'settle_claim', 'record_total_loss_settlement',
                         'accrue_investment_return', 'accrue_investment_returns', 'allocate_refund', 'open_claim', 'attach_audit')), null::text);
+
+select test.login(test.id('va_flo'));
+select test.throws('S a fleet session changes no booking directly',
+  format('update bookings set daily_rate_cents = 1 where id = %L', test.id('booking:RB5')), 'permission denied');
+select test.eq('S a fleet session reads no Program settings', test.visible('select * from program_settings'), 0::bigint);
+select test.logout();
+-- REQ-1359: the write rights are gone, so the row rules are the second line. From here on the test database hands the rights
+-- back on the tables that had them, so this file and the ones after it keep testing that line.
+grant insert, update on
+  airports, booking_cancellations, booking_drivers, booking_extensions, booking_fee_terms, booking_line_items,
+  booking_renewals, booking_splits, booking_statements, booking_vehicle_swaps, bookings, bug_reports,
+  claim_ledger_entries, claims, company_expense_categories, company_expenses, condition_report_damages,
+  condition_report_photos, condition_reports, consents, coverage_prices, coverage_proofs, daily_checks,
+  deposit_events, deposit_tiers, deposits, disputes, documents, drivers, email_aliases, email_reply_to,
+  email_suppressions, fee_defaults, fee_types, field_jobs, fleet_counts, fleet_insurance_policies,
+  fleet_report_vehicles, fleet_reports, gl_account_map, gl_accounts, government_form_fields, holidays,
+  identity_verifications, incident_costs, incident_events, incidents, insurers, investment_agreements,
+  investment_elections, investment_redemptions, investment_returns, investment_transfers, investments,
+  investor_bank_accounts, investors, km_allowance_choices, listing_redirects, listing_shot_types, marketing_sends,
+  message_templates, messages, name_change_requests, notification_catalogue, notification_link_paths,
+  notification_outbox, onboarding_checklist_items, onboarding_method_info, onboarding_situations,
+  owner_agreement_forms, owner_agreements, owner_deductions, owner_fee_grid, owner_fee_waivers, owner_invoice_lines,
+  owner_invoices, owner_payment_methods, owner_payout_accounts, owner_statement_lines, owner_statement_vehicles,
+  owner_statements, owners, payment_attempts, payment_methods, payments, payouts, pdf_templates, photo_jobs,
+  program_settings, promo_codes, quick_replies, rate_cards, referral_kickbacks, refund_allocations, refunds, renters,
+  required_shots, signature_records, signature_requests, site_content_blocks, site_settings, staff_digest_items,
+  staff_profiles, task_rules, tasks, toll_import_profiles, toll_tickets, tracker_access_blocks, tracker_commands,
+  tracker_devices, tracker_status, turo_listings, turo_trips, user_roles, users, vehicle_buyouts,
+  vehicle_calendar_blocks, vehicle_class_rules, vehicle_classes, vehicle_exits, vehicle_fee_history,
+  vehicle_fee_overrides, vehicle_listings, vehicle_moves, vehicle_onboardings, vehicle_photos, vehicle_plate_history,
+  vehicle_prepaids, vehicle_registrations, vehicle_schedules, vehicle_transponders, vehicles
+  to authenticated;
+grant update on finance_model_settings, incident_steps, insurer_invoices, leads, reviews, staff_alert_rules to authenticated;
 
 -- ------------------------------------------------------------------ RENTER
 select test.login(test.id('rita'));
@@ -405,3 +441,30 @@ update staff_profiles set is_active = false where user_id = test.id('field_frank
 select test.login(test.id('field_frank'));
 select test.eq('a field worker whose profile is ended sees no jobs', test.visible('select * from field_jobs') + test.visible('select * from field_job_details'), 0::bigint);
 select test.logout();
+
+-- ------------------------------------------------------------------ REQ-1336 (7558): the sort a person chose for a list
+insert into referral_partners (id, kind, business_name, contact_name, email, referral_code) values (test.id('ls_partner'), 'body_shop', 'Sorted Collision', 'Pat Sorted', 'ls.partner@example.test', 'LSPART1');
+select public.list_sort_save(test.id('va_flo'), 'payments', 'oldest');
+select public.list_sort_save(test.id('va_flo'), 'payments', 'az');
+select public.list_sort_save(test.id('va_sal'), 'leads', 'priority');
+select public.list_sort_save(null, 'referral-portal-earnings', 'oldest', test.id('ls_partner'));
+select test.eq('list sorts: the last choice stands, one row a person and list', public.my_list_sorts(test.id('va_flo')), '{"payments": "az"}'::jsonb);
+select test.eq('list sorts: another person''s choice is not mine', public.my_list_sorts(test.id('va_sal')), '{"leads": "priority"}'::jsonb);
+select test.eq('list sorts: a partner reads only the partner''s own', public.my_list_sorts(null, test.id('ls_partner')), '{"referral-portal-earnings": "oldest"}'::jsonb);
+select test.eq('list sorts: nobody and two people at once read nothing', public.my_list_sorts(null)::text || public.my_list_sorts(test.id('va_flo'), test.id('ls_partner'))::text, '{}{}');
+select test.throws('list sorts: only the sorts a list can have', format($$select public.list_sort_save(%L, 'payments', 'random')$$, test.id('va_flo')), 'Not a list or a sort');
+select test.throws('list sorts: a list id is a short word', format($$select public.list_sort_save(%L, 'x; drop table users', 'oldest')$$, test.id('va_flo')), 'Not a list or a sort');
+select test.throws('list sorts: a choice is somebody''s', $$select public.list_sort_save(null, 'payments', 'oldest')$$, 'Not a list or a sort');
+select test.throws('list sorts: a choice is not two people''s', format($$select public.list_sort_save(%L, 'payments', 'oldest', %L)$$, test.id('va_flo'), test.id('ls_partner')), 'Not a list or a sort');
+select test.login(test.id('va_flo'));
+select test.throws('list sorts: the browser cannot read the table, not even one''s own', 'select * from list_sorts', 'permission denied');
+select test.throws('list sorts: the browser cannot write it', format($$insert into list_sorts (user_id, list, sort) values (%L, 'tolls', 'oldest')$$, test.id('va_flo')), 'permission denied');
+select test.throws('list sorts: the browser cannot ask for a person''s', format('select public.my_list_sorts(%L)', test.id('va_sal')), 'permission denied');
+select test.throws('list sorts: the browser cannot save for a person', format($$select public.list_sort_save(%L, 'leads', 'oldest')$$, test.id('va_sal')), 'permission denied');
+select test.logout();
+set role anon;
+select test.throws('list sorts: a visitor cannot read them', 'select public.my_list_sorts(null)', 'permission denied');
+reset role;
+delete from referral_partners where id = test.id('ls_partner');
+select test.eq('list sorts: a partner''s choices go with the partner', (select count(*) from list_sorts where partner_id is not null), 0::bigint);
+delete from list_sorts;

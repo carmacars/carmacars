@@ -7,6 +7,8 @@ import { CombineStep, DocRow, PayoutChoiceBlock, PayoutWaitingBlock, useOwnerMon
 import { EXTRAS, FLEET_LEASE, INVOICES, LEDGER, MONEY, MTD, MTD_LINE } from '../../../../web/src/features/app-words/owner-money.ts';
 import { foldLines, leftOf, moneyLines, moneyNumbers, OWNER_LINKS, showOf, type MoneyKind, type MoneyLine } from '../../../../web/src/features/owner-money/ledger.ts';
 import { invoiceStatus, invoiceTitle } from '../../../../web/src/features/owner/types.ts';
+import { SortedList } from '@/ui/sorted-list';
+import { newestFirst } from '../../../../web/src/lib/sort.ts';
 
 // Money (web app/owner/money/page.tsx, REQ-1175): three numbers (earned this month, billed and still open, what you receive
 // next) and one list of every statement, invoice and payout, from the same pure module as the web page and Admin. A partner
@@ -27,6 +29,7 @@ export default function MoneyScreen() {
   const show = showOf({ show: asked, tab });
   const n = moneyNumbers(home, d.month_to_date as never);
   const { first, older } = foldLines(moneyLines(home, OWNER_LINKS, show).filter((l) => !(nofees && l.kind === 'billed')));
+  const lines = [...first, ...older];
   const kinds = (['all', 'earned', 'billed', 'paid'] as Array<MoneyKind | 'all'>).filter((k) => !(nofees && k === 'billed')).map((key) => ({ key, label: LEDGER.show[key] }));
   const can = home.combinable ?? 0;
   const openInvoice = (num: string) => router.push(`/owner/invoices/${encodeURIComponent(num)}` as never);
@@ -59,15 +62,14 @@ export default function MoneyScreen() {
           <Card testID="owner-profit-extras">
             <Text style={[type.h3, { marginBottom: space.sm }]}>{EXTRAS.title(day(d.extras.from), day(d.extras.to))}</Text>
             {d.extras.lines.length ? d.extras.lines.map((l) => <Pair key={l.line} k={l.line} v={cash(l.cents)} />) : <Small>{EXTRAS.nothing}</Small>}
-            {d.extras.repairs.map((r) => <Small key={r.id}>{`${day(r.on_date)} · ${r.car} · ${r.description} · ${cash(r.cents)} · ${EXTRAS.paidBy} ${r.paid_by_label.toLowerCase()}`}</Small>)}
+            {newestFirst(d.extras.repairs, 'on_date').map((r) => <Small key={r.id}>{`${day(r.on_date)} · ${r.car} · ${r.description} · ${cash(r.cents)} · ${EXTRAS.paidBy} ${r.paid_by_label.toLowerCase()}`}</Small>)}
           </Card>
         ) : null}
       </More>
       <Tabs tabs={kinds} current={show} onChange={(k) => router.setParams({ show: k, tab: undefined } as never)} />
-      {first.length ? (
+      {lines.length ? (
         <View testID="owner-money-lines" accessibilityLabel={LEDGER.listLabel}>
-          {first.map(row)}
-          {older.length ? <More summary={LEDGER.older(older.length)} testID="owner-money-older">{older.map(row)}</More> : null}
+          <SortedList list="owner-ledger" order rows={lines} fold={first.length} foldId="owner-money-older">{row}</SortedList>
         </View>
       ) : <Small style={{ marginVertical: space.lg }}>{LEDGER.empty}</Small>}
     </Screen>

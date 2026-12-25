@@ -107,7 +107,7 @@ export function ReplyBoard({ items, now, target, more }: { items: WaitingItem[];
         <p className="va-section__note">{items.length ? `${items.length} waiting${late ? `, ${late} past ${target} minutes` : ''}. Oldest first.` : `Every renter has a reply. Target: ${target} minutes.`}</p>
       </div>
       {items.length ? (
-        <ul className="va-replies">{items.map((i) => (
+        <ul className="va-replies">{/* order: the longest waiting first (REQ-109) */ items.map((i) => (
           <li key={i.key} className="va-reply" data-testid={i.testId}>
             <WaitTimer since={i.since} targetMin={target} now={now} bar />
             <span className="va-reply__text"><span className="va-reply__what">{i.what}</span><span className="va-reply__who">{i.who}{i.detail ? <span className="va-reply__detail">{i.detail}</span> : null}</span></span>

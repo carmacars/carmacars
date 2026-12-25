@@ -28,7 +28,7 @@ export async function PartnersView({ userId, base, month }: { userId: string; ba
       <PageHead title="Partners" kicker={`${rows.length} partner rental compan${rows.length === 1 ? 'y' : 'ies'}`}>
         <Act ops action="partner_save" label="Add a partner" variant="primary" testId="partner-add" go={`${base}/partners/{id}`} fields={PARTNER_FIELDS({})} />
       </PageHead>
-      <Table<P> testId="partners" defaultSort="newest" rows={rows} rowKey={(r) => r.id} empty="No partners yet." cols={[
+      <Table<P> list="partners" testId="partners" rows={rows} rowKey={(r) => r.id} empty="No partners yet." cols={[
         { key: 'business_name', label: 'Partner', render: (r) => <Link prefetch={false} className="link" href={`${base}/partners/${r.id}`}>{r.business_name}</Link> },
         { key: 'partner_number', label: 'No.' }, { key: 'contact_name', label: 'Contact' },
         { key: 'vehicles', label: 'Cars', num: true },
@@ -40,7 +40,7 @@ export async function PartnersView({ userId, base, month }: { userId: string; ba
       {profit && <More summary={`Profit on partner cars we re-rent: ${$(profit.profit_cents)} in ${m}`} open={!!month} testId="partner-profit-report">
         <Tabs label="Month" current={`${base}/partners?month=${m}`} items={months.map((x) => [`${base}/partners?month=${x}`, x])} />
         <Kv rows={[['Charged to renters', $(profit.charge_cents)], ['Paid to partners', $(profit.cost_cents)], ['Profit', $(profit.profit_cents)], ['Cost not written yet', `${profit.cost_missing} booking${profit.cost_missing === 1 ? '' : 's'}`]]} />
-        <Table rows={profit.rows} empty="No bookings of these cars this month." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> },
+        <Table order="totals by booking, no date" rows={profit.rows} empty="No bookings of these cars this month." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> },
           { key: 'partner', label: 'Partner' }, { key: 'vehicle', label: 'Car' }, { key: 'charge_cents', label: 'Charged', num: true, render: (r) => $(r.charge_cents) },
           { key: 'cost_cents', label: 'Paid to partner', num: true, render: (r) => (r.cost_cents == null ? 'Not written' : $(r.cost_cents)) },
           { key: 'profit_cents', label: 'Profit', num: true, render: (r) => (r.cost_cents == null ? '' : $(r.profit_cents)) }]} />

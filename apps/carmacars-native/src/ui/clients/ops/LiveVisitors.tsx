@@ -1,4 +1,5 @@
 // Mirrors web/src/features/live/LiveVisitors.tsx (LiveVisitors): who is on the site now, the buying signals, the most viewed cars.
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Appear, Badge, Busy, Button, Card, Check, Field, H3, Notice, Pair, Row, Small, Wrap } from '@/ui/kit';
@@ -8,6 +9,7 @@ import { ACTION_WORDS, agoWords, clock, EVENT_WORDS, GROUP_WORDS, STRENGTH_WORDS
 import { Bold, Lnk, Pick, Tag, useOps, usePoll, sentence } from './_kit';
 import { showOnMap, useContact } from './_live';
 import { WatchPage } from './Lens';
+import { CarList } from '../common/car-filter';
 
 // Admin > Today > Live visitors and the assistants' My work > Live visitors (migration 0060). Refreshed every 15 seconds
 // while the app is in front, and at once when it is shown again. 0086: each visit has a booking likelihood (0 to 100) with its
@@ -137,7 +139,7 @@ export const LiveVisitors: ClientComp<{ initial: LiveData; portal: 'admin' | 'va
       </Card>
       <Card testID="live-signals">
         <H3>Signals in the last 24 hours</H3>
-        {!data.signals.length ? <Small>No signals yet.</Small> : data.signals.map((s, i) => (
+        {!data.signals.length ? <Small>No signals yet.</Small> : newestFirst(data.signals, 'at').map((s, i) => (
           <View key={`${s.kind}-${i}`} style={{ paddingVertical: space.xs }}>
             <Row style={{ flexWrap: 'wrap' }}><SignalBadge s={s} /><Text style={type.small}>{s.who}</Text><Small>{agoWords(s.at)}</Small></Row>
             {s.why && s.why !== s.label ? <Small>{s.why}</Small> : null}
@@ -146,12 +148,12 @@ export const LiveVisitors: ClientComp<{ initial: LiveData; portal: 'admin' | 'va
       </Card>
       <Card testID="most-viewed">
         <H3>Most viewed cars (7 days)</H3>
-        {!data.most_viewed.length ? <Small>No car views yet.</Small> : data.most_viewed.map((c) => (
+        {!data.most_viewed.length ? <Small>No car views yet.</Small> : <CarList rows={data.most_viewed}>{(c) => (
           <View key={c.vehicle_id} style={{ paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: color.line }}>
             {portal === 'admin' ? <Lnk label={c.car} onPress={() => ctx.open(`/admin/vehicles/${c.vehicle_id}`)} /> : <Text style={[type.body, { color: color.ink }]}>{c.car}</Text>}
             <Pair k="Today" v={String(c.views_today)} /><Pair k="7 days" v={String(c.views_7d)} /><Pair k="Looking now" v={String(c.looking_now)} />
             <Pair k="Prices shown" v={String(c.quotes_7d ?? 0)} /><Pair k="Requests" v={String(c.requests_7d)} />{c.compared?.car ? <Pair k="Most compared with" v={c.compared.car} /> : null}
-          </View>))}
+          </View>)}</CarList>}
       </Card>
     </View>
   );

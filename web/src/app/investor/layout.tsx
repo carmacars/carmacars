@@ -1,6 +1,8 @@
 import { GuideMe } from '@/features/guide-me/GuideMe';
 import { AccountMenu } from '@/components/AccountMenu';
 import '@/styles/portal.css';
+import { SortPrefs } from '@/features/admin/SortTable';
+import { mySorts } from '@/server/list-sorts';
 import '@/components/portal-ui/portal-ui.css';
 import '@/styles/portal-revamp.css';
 import '@/styles/investor.css';
@@ -41,7 +43,7 @@ export default async function InvestorLayout({ children }: { children: React.Rea
             {investor && <PushInvite portal="investor" home="/investor" />}
           </div>
         )}
-        <div className="iv-body">{user && investor ? <TermsGate userId={user.id} portal="investor">{children}</TermsGate> : children}</div>
+        <div className="iv-body">{user && investor ? <TermsGate userId={user.id} portal="investor"><SortPrefs saved={await mySorts()}>{children}</SortPrefs></TermsGate> : children}</div>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useEffect, useRef, useState } from 'react';
 import { HOME_BOUNDS, REFRESH_MS, frameBounds } from '@/features/live-map/config';
 import type { EngineEvents, MapEngine, PinSpec } from '@/features/live-map/engine';
@@ -144,7 +145,7 @@ export function VisitorPulse() {
           <div data-testid="vp-events">
             <p className="vp__eyebrow">Just in</p>
             {d.events.length ? (
-              <ul className="vp__feed">{d.events.slice(0, 8).map((x) => (
+              <ul className="vp__feed">{newestFirst(d.events, 'at').slice(0, 8).map((x) => (
                 <li key={evKey(x)} className={fresh.has(evKey(x)) ? 'is-new' : undefined}>
                   <span className="vp__sw" style={{ background: KIND[x.kind].colour }} aria-hidden="true" />
                   <span className="vp__feed__t"><b>{KIND[x.kind].label}</b>{x.city ? ` from ${x.city}` : ''}</span>

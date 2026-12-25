@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import './activity.css';
 import Link from '@/components/Link';
 import type { ReactNode } from 'react';
@@ -64,10 +65,10 @@ export function ActivityLog({ data, base, sp, emailHref, chatBase, inbox, phone,
       </>}
       {!data ? <p className="small muted">The activity could not be read. Reload the page.</p>
         : data.items.length === 0 ? <p className="small muted" data-testid="activity-empty">{q.type || q.q ? 'Nothing matches. Choose All or clear the search.' : 'Nothing yet.'}</p>
-        : byDay(data.items).map((g) => (
+        : newestFirst(byDay(data.items), 'day').map((g) => (
           <div key={g.day}>
             <p className="al-day">{g.day}</p>
-            <ol className="al-list">{g.items.map((i) => {
+            <ol className="al-list">{newestFirst(g.items, 'at').map((i) => {
               const meta = itemMeta(i);
               return (
                 <li key={i.k} className={`al-item${i.dir === 'in' ? ' is-in' : ''}`} data-testid="activity-item" data-type={i.type}>

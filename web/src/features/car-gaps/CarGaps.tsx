@@ -3,6 +3,7 @@ import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import type { Field } from '@/features/admin/Act';
 import { Card } from '@/features/admin/ui';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import { door } from '@/server/door';
 import { gapCounts, gapsOf, linkWords, type GapRow, type GapKey } from './model';
 
@@ -23,7 +24,7 @@ export async function CarGaps({ userId, aal, base, show }: { userId: string; aal
         {gapCounts(rows).map(([k, label, n]) => <Link key={k} prefetch={false} className={`btn btn--sm ${k === kind ? 'btn--primary' : 'btn--ghost'}`} href={k === 'all' ? here : `${here}?show=${k}`} aria-current={k === kind ? 'page' : undefined} data-testid={`gap-chip-${k}`}>{label} ({n})</Link>)}
       </nav>
       <Card title={list.length ? `${list.length} car${list.length === 1 ? '' : 's'}` : 'Nothing missing'} testId="car-gaps-list">
-        {list.length ? <ul className="gaps">{list.map((r) => {
+        {list.length ? <><CarBar rows={list} /><ul className="gaps"><CarItems rows={list}>{(r) => {
           const f = fields(r);
           const links = r.gaps.filter((g): g is Exclude<GapKey, 'value' | 'seats' | 'plate'> => g in linkWords);
           return (
@@ -32,7 +33,7 @@ export async function CarGaps({ userId, aal, base, show }: { userId: string; aal
               {links.length > 0 && <p className="small gaps__links">No {links.map((g) => linkWords[g]).join(', no ')}: <Link prefetch={false} className="link" href={`${base}/vehicles/${r.vehicle_id}`}>open the car</Link></p>}
               {f.length > 0 && <Act ops inline action="car_gaps_fill" payload={{ vehicle_id: r.vehicle_id }} label="Save" fields={f} refresh={[here]} testId={`gap-save-${r.vehicle_id}`} />}
             </li>);
-        })}</ul> : <p className="small muted">Every car has its value, and every car on the site has its seats, plate, photos, rate and owner terms.</p>}
+        }}</CarItems></ul></> : <p className="small muted">Every car has its value, and every car on the site has its seats, plate, photos, rate and owner terms.</p>}
       </Card>
     </div>
   );

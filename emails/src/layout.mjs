@@ -209,6 +209,7 @@ function helpLine(email) {
   if (email.help) return email.help;
   if (STAFF(email.audience)) return 'If this notice looks wrong, tell an admin.';
   if (email.audience === 'applicant') return '**Questions about your application?** Reply to this email.';
+  if (email.noContact) return '**Help:** reply to this email. We reply {{reply_time}}, day or night.';
   if (email.audience === 'investor') return '**Help:** reply to this email or call {{support_phone}}. We reply {{reply_time}}.';
   return '**Help:** reply to this email or call {{support_phone}}. We reply {{reply_time}}, day or night.';
 }
@@ -217,7 +218,7 @@ function helpLine(email) {
 const companyLine = (email) => (isBS(email) ? BS_NAME : email.audience === 'owner' && /<billing@/.test(email.from) ? '{{payee_name}}' : 'CarmaCars');
 const BS_CONTACT = 'Questions about this rental or invoice: reply to this email.';
 // Public contact and social lines for renters, owners and investors (not on internal staff notices). An email with
-// noContact: true (REQ-613: no email address or phone number sent to a customer) leaves the contact line out; its help line is its own.
+// noContact: true (REQ-613: no email address or phone number sent to a customer) leaves the contact line out and the phone number out of its help line.
 const CONTACT_LINE = 'Questions: {{contact_email}} or {{support_phone}}. {{opening_hours}}. We reply {{reply_time}}.';
 function reason(email) {
   if (email.footer) return email.footer;

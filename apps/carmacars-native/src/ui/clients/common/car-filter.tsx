@@ -1,0 +1,109 @@
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Text, View } from 'react-native';
+import { usePortalAct } from '@/api/portal';
+import { CAR_FILTER_ROWS, CAR_PARAMS, carChosen, carFacets, carPasses, carRefs, NO_CAR_CHOICE, readCarChoice, withCarChoice, type CarChoice, type CarFacts } from '@/shared';
+import { space, type } from '@/theme';
+import { Button } from '@/ui/kit';
+import type { ClientComp } from '../types';
+import { Picker } from './parts';
+import { splitPath, withQuery } from './rules';
+
+// REQ-1356: the website's one car filter (web/src/features/car-picker/CarFilter.tsx) on the phone: whose car, make, model and
+// class, by the same rules (car-picker/model.ts). A page drawn from the website's tree keeps the choice in its address, as the
+// website does; one of the app's own lists (CarList) keeps it on the screen. Staff and Admin only.
+type Act = ReturnType<typeof usePortalAct>;
+type Refs = ReadonlyArray<string | null> | null;
+let loaded: Promise<Map<string, CarFacts>> | null = null;
+export function loadIndex(act: Act): Promise<Map<string, CarFacts>> {
+  loaded ??= act<{ status: number; body: { cars?: CarFacts[] } }>('fn', 'common.carIndex', {})
+    .then((r) => new Map(((r.ok ? r.data.body.cars : null) ?? []).map((c) => [c.id, c] as const))).catch(() => { loaded = null; return new Map<string, CarFacts>(); });
+  return loaded;
+}
+// the car of a record already asked for (a booking number, a payment, a claim), or null when it names none
+const known = new Map<string, string | null>();
+
+/** The facts of the car of each row, in the rows' order; null until they are read. */
+export function useCarFacts(refs: Refs): Array<CarFacts | undefined> | null {
+  const act = usePortalAct();
+  const key = refs ? refs.join() : '';
+  const [read, setRead] = useState<{ key: string; index: ReadonlyMap<string, CarFacts> } | null>(null);
+  useEffect(() => {
+    if (!key.replace(/,/g, '')) return;
+    let on = true;
+    void loadIndex(act).then(async (index) => {
+      const open = [...new Set(key.split(','))].filter((r) => r && !index.has(r) && !known.has(r));
+      for (let i = 0; index.size && i < open.length; i += 100) {
+        const part = open.slice(i, i + 100);
+        const r = await act<{ status: number; body: { cars?: Record<string, string> } }>('fn', 'common.carRefs', { refs: part }).catch(() => null);
+        if (r?.ok && r.data.body.cars) for (const x of part) known.set(x, r.data.body.cars[x] ?? null);
+      }
+      if (on) setRead({ key, index });
+    });
+    return () => { on = false; };
+  }, [key, act]);
+  return useMemo(() => (read && read.key === key ? key.split(',').map((r) => read.index.get(r) ?? read.index.get(known.get(r) ?? '')) : null), [read, key]);
+}
+
+const FIELDS: ReadonlyArray<[keyof CarChoice, string, string]> = [['whose', 'Whose car', 'All cars'], ['make', 'Make', 'Any make'], ['model', 'Model', 'Any model'], ['cls', 'Class', 'Any class']];
+/** The fields themselves, two to a line. A field with nothing to choose between is left out. */
+export function CarFilterFields({ facts, value, onChange, testID = 'car-filter' }: { facts: ReadonlyArray<CarFacts | undefined>; value: CarChoice; onChange: (c: CarChoice) => void; testID?: string }) {
+  const facets = useMemo(() => carFacets(facts, value), [facts, value]);
+  const shown = FIELDS.filter(([k]) => facets[k].length > 1 || value[k]);
+  return shown.length ? (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.sm }}>
+      {shown.map(([k, label, all]) => <View key={k} style={{ flexGrow: 1, flexBasis: '46%' }}>
+        <Picker label={label} value={value[k]} options={[['', all], ...facets[k].map((o): [string, string] => [o.key, o.label])]} onChange={(v) => onChange(withCarChoice(value, k, v))} testID={`${testID}-${k}`} compact /></View>)}
+    </View>) : null;
+}
+
+const keepsOf = (facts: Array<CarFacts | undefined> | null, value: CarChoice) => { const on = !!facts && facts.some(Boolean) && carChosen(value); return (i: number) => !on || carPasses(facts![i], value); };
+
+function Controls({ refs, facts, value, onChange }: { refs: NonNullable<Refs>; facts: Array<CarFacts | undefined> | null; value: CarChoice; onChange: (c: CarChoice) => void }) {
+  const chosen = carChosen(value);
+  const cars = new Set((facts ?? []).map((f) => f?.id).filter(Boolean)).size;
+  // a list the filter left empty still offers the way back
+  if (refs.length ? !cars || (!chosen && (refs.length < CAR_FILTER_ROWS || cars < 2)) : !chosen) return null;
+  const keeps = keepsOf(facts, value);
+  return (
+    <View style={{ marginBottom: space.md }} testID="car-filter" accessibilityLabel="Filter the cars">
+      {refs.length >= CAR_FILTER_ROWS ? <CarFilterFields facts={facts ?? []} value={value} onChange={onChange} /> : null}
+      {chosen ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={type.small} accessibilityLiveRegion="polite" testID="car-filter-count">{refs.length ? `${refs.filter((_, i) => keeps(i)).length} of ${refs.length}` : ''}</Text>
+        <Button label="Clear cars" variant="ghost" size="sm" onPress={() => onChange(NO_CAR_CHOICE)} testID="car-filter-clear" /></View> : null}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- a page drawn from the website's tree
+export const isStaffPath = (path: string) => /^\/(admin|staff)([/?]|$)/.test(path);
+/** Which of a list's rows the choice in the address keeps. */
+export function useCarKeeps(path: string, refs: Refs): (i: number) => boolean {
+  const facts = useCarFacts(isStaffPath(path) ? refs : null);
+  return useMemo(() => { const { q } = splitPath(path); return keepsOf(facts, isStaffPath(path) ? readCarChoice((n) => q.get(n)) : NO_CAR_CHOICE); }, [facts, path]);
+}
+export const CarFilterBar: ClientComp<{ refs: Refs }> = ({ p, ctx }) => (p.refs && isStaffPath(ctx.path) ? <PathBar refs={p.refs} path={ctx.path} open={ctx.open} /> : null);
+function PathBar({ refs, path, open }: { refs: NonNullable<Refs>; path: string; open: (href: string) => void }) {
+  const facts = useCarFacts(refs);
+  const { path: base, q } = splitPath(path);
+  const go = (c: CarChoice) => {
+    for (const [k, name] of Object.entries(CAR_PARAMS)) { const v = c[k as keyof CarChoice]; if (v) q.set(name, v); else q.delete(name); }
+    q.delete('page');
+    open(withQuery(base, q));
+  };
+  return <Controls refs={refs} facts={facts} value={readCarChoice((n) => q.get(n))} onChange={go} />;
+}
+
+// ---------------------------------------------------------------- the app's own lists
+/** The filter and the rows it leaves, for a list the app draws itself. */
+export function useCarList<T extends object>(rows: readonly T[]): { bar: ReactNode; rows: T[]; chosen: boolean; clear: () => void } {
+  const refs = useMemo(() => carRefs(rows), [rows]);
+  const facts = useCarFacts(refs);
+  const [value, setValue] = useState(NO_CAR_CHOICE);
+  const keeps = useCallback((i: number) => keepsOf(facts, value)(i), [facts, value]);
+  const shown = useMemo(() => rows.filter((_, i) => keeps(i)), [rows, keeps]);
+  return { bar: refs ? <Controls refs={refs} facts={facts} value={value} onChange={setValue} /> : null, rows: shown, chosen: carChosen(value), clear: () => setValue(NO_CAR_CHOICE) };
+}
+export function CarList<T extends object>({ rows, children }: { rows: readonly T[]; children: (r: T, i: number) => ReactNode }) {
+  const list = useCarList(rows);
+  return <>{list.bar}{list.rows.map((r, i) => children(r, i))}</>;
+}

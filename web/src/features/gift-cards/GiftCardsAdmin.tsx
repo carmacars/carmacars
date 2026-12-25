@@ -52,13 +52,13 @@ export function GiftCardsAdmin({ data, base, history, sp }: { data: GiftAdminDat
         <section className="pt-card stack" aria-labelledby="gift-hist-h" data-testid="gift-history">
           <h2 className="d4" id="gift-hist-h">{history.kind_label} ending {history.code_last4}: {$(history.balance_cents)} of {$(history.initial_cents)}</h2>
           <p className="small muted">{history.code} for {history.recipient_name}{history.recipient_email ? ` (${history.recipient_email})` : ''}. {history.buyer_name ? `From ${history.buyer_name}${history.buyer_email ? ` (${history.buyer_email})` : ''}` : ''}{history.card_text ? `, paid with ${history.card_text}` : ''}{history.issue_reason ? `. Why: ${history.issue_reason}` : ''}{history.void_reason ? `. Voided by ${history.voided_by_name ?? 'an Admin'}: ${history.void_reason}` : ''}</p>
-          <Table<R & { at: string }> testId="gift-history-rows" sort={false} rows={history.history as unknown as Array<R & { at: string }>} empty="No balance changes yet."
+          <Table<R & { at: string }> list="gift-card-history" testId="gift-history-rows" rows={history.history as unknown as Array<R & { at: string }>} empty="No balance changes yet."
             cols={[{ key: 'at', label: 'When', render: (r) => t(r.at) }, { key: 'kind', label: 'What', render: (r) => ledgerText(r as never, (c) => $(c)).label },
               { key: 'amount_cents', label: 'Amount', num: true, render: (r) => ledgerText(r as never, (c) => $(c)).amount }, { key: 'balance_after_cents', label: 'Balance', num: true, render: (r) => $(r.balance_after_cents) },
               { key: 'by_name', label: 'By' }, { key: 'reason', label: 'Note', className: 'wrap' }]} />
           <p><Link prefetch={false} className="link" href={base}>Close</Link></p>
         </section>)}
-      <Table<R> testId="gift-cards" rows={data.rows as R[]} empty="No gift cards yet."
+      <Table<R> list="gift-cards" testId="gift-cards" rows={data.rows as R[]} empty="No gift cards yet."
         cols={[{ key: 'created_at', label: 'Made', render: (r) => t(r.paid_at ?? r.created_at) },
           { key: 'code_last4', label: 'Card', render: (r) => <Link prefetch={false} className="link" href={`${base}${base.includes('?') ? '&' : '?'}card=${r.id}`} data-testid="gift-open" data-guide="gift-open">{r.kind_label} {r.code_last4}</Link> },
           { key: 'recipient_name', label: 'For', className: 'wrap', render: (r) => <>{r.recipient_name}{r.recipient_email ? <><br /><span className="small muted">{r.recipient_email}</span></> : null}</> },

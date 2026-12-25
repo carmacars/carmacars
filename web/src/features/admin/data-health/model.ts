@@ -46,3 +46,7 @@ export function staffLink(href: string | null | undefined): string | null {
     '/admin/reconciliation': '/staff/money?tab=reconciliation', '/admin/requests': '/staff/requests', '/admin/tasks': '/staff', '/admin/leads': '/staff/game-leads', '/admin/calendar': '/staff/calendar' };
   return map[path] ? keep(map[path]!) : null;
 }
+
+/** REQ-1356: the car a line is about, from its link (a car's page or a booking's), for the car filter. */
+export const carOfItem = (i: DataHealthItem): DataHealthItem & { car: string | null; booking: string | null } => ({ ...i,
+  car: /\/vehicles\/([0-9a-f-]{36})/.exec(i.href ?? '')?.[1] ?? null, booking: /\/bookings\/(CC-\d+)/.exec(i.href ?? '')?.[1] ?? null });

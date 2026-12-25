@@ -37,10 +37,10 @@ export function PayoutRunChart({ data, admin, statementHref }: { data: PayoutRun
       <Act action="payout_run_approve" label="Approve this run" variant="primary" refresh={R} testId="payout-run-approve"
         confirm={`Every held statement is approved and ${$(data.total_cents)} goes out to each payee once their bank account is on file.`} done="Approved." />
     </div>}
-    <Table<RunOwner & Record<string, unknown>> testId="payout-run-owners" rows={data.owners.filter((o) => !idle(o)) as Array<RunOwner & Record<string, unknown>>} empty="No owner is paid this month."
+    <Table<RunOwner & Record<string, unknown>> order="one row an owner in the run" testId="payout-run-owners" rows={data.owners.filter((o) => !idle(o)) as Array<RunOwner & Record<string, unknown>>} empty="No owner is paid this month."
       cols={[{ key: 'name', label: 'Owner', render: (r) => <>{r.name}{r.shareholder ? <span className="muted small"> shareholder</span> : null}
           {(r.cars ?? []).length > 0 && <More summary="Cars and months">
-            <ul className="small" data-testid="payout-run-cars">{(r.cars ?? []).map((c) => <li key={c.vehicle_id}>{c.name}: {c.no_date ? <b>no onboarding date on file</b> : <>onboarded {c.onboarded_on ?? 'not set'}{c.first_month_set ? `, first month set to ${monthName(c.first_month_set)}` : ''}, first month {monthName(c.batch_month)}</>}
+            <ul className="small" data-testid="payout-run-cars">{/* order: the cars of one payout */ (r.cars ?? []).map((c) => <li key={c.vehicle_id}>{c.name}: {c.no_date ? <b>no onboarding date on file</b> : <>onboarded {c.onboarded_on ?? 'not set'}{c.first_month_set ? `, first month set to ${monthName(c.first_month_set)}` : ''}, first month {monthName(c.batch_month)}</>}
               {c.shareholder ? ', shareholder car ($0)' : c.months.length ? `; billed ${c.months.map((m) => `${monthName(m.month)} ${$(m.insurance_cents)}`).join(', ')}` : '; nothing billed'}</li>)}</ul></More>}</> },
         { key: 'statement_number', label: 'Statement', render: (r) => r.statement_id ? <Link prefetch={false} className="link" href={statementHref(r.statement_id)}>{r.statement_number}</Link> : <span className="muted">none</span> },
         { key: 'earned_cents', label: 'Earned', num: true, render: (r) => $(r.earned_cents) },
@@ -52,25 +52,25 @@ export function PayoutRunChart({ data, admin, statementHref }: { data: PayoutRun
         { key: 'to_pay_cents', label: 'To pay', num: true, render: (r) => <b>{$(r.to_pay_cents)}</b> },
         { key: 'statement_status', label: 'Status', render: (r) => <><Badge s={r.payout_status ?? r.statement_status} />{r.waiting_on.length ? <span className="small muted"> waits on {r.waiting_on.map((w) => WAIT[w] ?? w).join(', ')}</span> : null}</> }]} />
     {quiet.length > 0 && <More summary={`Nothing this month: ${quiet.length} ${quiet.length === 1 ? 'owner' : 'owners'}`} testId="payout-run-quiet">
-      <Table<RunOwner & Record<string, unknown>> rows={quiet as Array<RunOwner & Record<string, unknown>>} sort={false} cols={[{ key: 'name', label: 'Owner' },
+      <Table<RunOwner & Record<string, unknown>> order="the owners with nothing in the run, by name" rows={quiet as Array<RunOwner & Record<string, unknown>>} cols={[{ key: 'name', label: 'Owner' },
         { key: 'statement_number', label: 'Statement', render: (r) => r.statement_id ? <Link prefetch={false} className="link" href={statementHref(r.statement_id)}>{r.statement_number}</Link> : <span className="muted">none</span> },
         { key: 'waiting_on', label: 'Missing for a payout', render: (r) => r.waiting_on.map((w) => WAIT[w] ?? w).join(', ') || 'nothing' }]} /></More>}
-    {data.staff.length > 0 && <Table<RunStaff & Record<string, unknown>> testId="payout-run-staff" rows={data.staff as Array<RunStaff & Record<string, unknown>>}
+    {data.staff.length > 0 && <Table<RunStaff & Record<string, unknown>> order="one row a person in the run" testId="payout-run-staff" rows={data.staff as Array<RunStaff & Record<string, unknown>>}
       cols={[{ key: 'name', label: 'Staff' }, { key: 'pay_cents', label: 'Gross', num: true, render: (r) => $(r.pay_cents) },
         { key: 'deductions_cents', label: 'Deductions', num: true, render: (r) => $(r.deductions_cents) },
         { key: 'reimbursement_cents', label: 'Reimbursed', num: true, render: (r) => r.reimbursement_cents ? $(r.reimbursement_cents) : '' },
         { key: 'net_cents', label: 'Net', num: true, render: (r) => <b>{$(r.net_cents)}</b> },
         { key: 'payout_status', label: 'Status', className: 'wrap', render: (r) => <><Badge s={r.held ? 'held' : r.payout_status ?? 'waiting'} />{r.waiting_on ? <span className="small muted"> waits on {r.waiting_on.replace(/_/g, ' ')}</span> : null}
-          {(r.expense_checks ?? []).map((e) => <div key={e.id} className="small" data-testid="payout-run-expense-check">{e.description}, {e.spent_on}: HST typed {$(e.hst_entered_cents)} on {$(e.amount_cents)}
+          {/* order: the lines to check of one payout */ (r.expense_checks ?? []).map((e) => <div key={e.id} className="small" data-testid="payout-run-expense-check">{e.description}, {e.spent_on}: HST typed {$(e.hst_entered_cents)} on {$(e.amount_cents)}
             {admin && <span className="adm-actions">
               <Act action="staff_expense_settle" payload={{ id: e.id, corrected: true }} label={`Pay ${$(e.corrected_cents)}`} refresh={R} done="Settled." />
               <Act action="staff_expense_settle" payload={{ id: e.id, corrected: false }} label={`Pay ${$(e.owed_now_cents)} as entered`} refresh={R} done="Settled." />
             </span>}</div>)}</> }]} />}
     {(data.staff_later ?? []).length > 0 && <More summary={`Paid later (before CPP, EI and tax): ${(data.staff_later ?? []).length} staff`} testId="payout-run-later">
-      <Table<StaffLater & Record<string, unknown>> rows={(data.staff_later ?? []) as Array<StaffLater & Record<string, unknown>>}
+      <Table<StaffLater & Record<string, unknown>> order="one row a person in the run" rows={(data.staff_later ?? []) as Array<StaffLater & Record<string, unknown>>}
         cols={[{ key: 'name', label: 'Staff' }, { key: 'due_next_cents', label: 'Next pay', num: true, render: (r) => $(r.due_next_cents) },
           { key: 'next_pay_on', label: 'On', render: (r) => r.next_pay_on ?? '' }, { key: 'total_cents', label: 'All owed', num: true, render: (r) => $(r.total_cents) },
-          { key: 'items', label: 'What', render: (r) => <ul className="small">{r.items.map((i, n) => <li key={n}>{i.item}: {$(i.amount_cents)} {i.pay_on ? `paid ${i.pay_on}` : <span className="muted">not earned yet{i.why ? `: ${i.why}` : ''}</span>}</li>)}</ul> }]} />
+          { key: 'items', label: 'What', render: (r) => <ul className="small">{/* order: the payments of one run by date */ r.items.map((i, n) => <li key={n}>{i.item}: {$(i.amount_cents)} {i.pay_on ? `paid ${i.pay_on}` : <span className="muted">not earned yet{i.why ? `: ${i.why}` : ''}</span>}</li>)}</ul> }]} />
     </More>}
   </>);
 }

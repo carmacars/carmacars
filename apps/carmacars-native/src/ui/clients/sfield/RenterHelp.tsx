@@ -7,6 +7,7 @@ import { Appear, Button, Card, Field, Notice, Small } from '@/ui/kit';
 import type { ClientComp, ClientCtx } from '../types';
 import { toCents } from './model';
 import { failed, Msg, useField } from './parts';
+import { CarList } from '../common/car-filter';
 
 // web/src/features/field-portal/RenterHelp.tsx: renter help on the spot. A payment or the deposit hold by a pay link (text or
 // email), a QR the renter scans with their own phone, or the renter typing on this phone. Field staff never type a card
@@ -162,13 +163,13 @@ export const HelpSearch: ClientComp<Record<string, never>> = ({ ctx }) => {
       {rows && !rows.ok ? <Notice tone="bad">{rows.message}</Notice> : null}
       {rows?.ok ? (rows.data.length ? (
         <View testID="help-results" style={{ marginTop: space.sm }}>
-          {rows.data.map((r) => (
+          {<CarList rows={rows.data}>{(r) => (
             <Pressable key={r.id} accessibilityRole="link" onPress={() => ctx.open(`/staff/field/help/${r.number}`)} style={({ pressed }) => [s.result, pressed && { backgroundColor: color.field }]}>
               <View style={{ flex: 1 }}>
                 <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{r.number}: {r.renter ?? 'Renter'}</Text>
                 <Small>{r.vehicle}, {r.status.replace(/_/g, ' ')}{r.mine ? ', on your list' : ''}</Small>
               </View>
-            </Pressable>))}
+            </Pressable>)}</CarList>}
         </View>) : <Small>No booking found. Try the booking number.</Small>) : null}
     </View>
   );

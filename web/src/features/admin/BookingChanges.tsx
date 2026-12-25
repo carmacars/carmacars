@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { staffResendDriverLink } from '@/server/actions/ops40';
@@ -107,7 +108,7 @@ export function DriverLinks({ rows, refresh }: { rows: DriverLinkRow[]; refresh:
   if (!rows.length) return <p className="small muted">No additional driver on this booking.</p>;
   return (
     <ul className="adm-list" data-testid="driver-links">
-      {rows.map((r) => (
+      {newestFirst(rows, 'sent_at').map((r) => (
         <li key={r.signer_id} className="stack" style={{ gap: 'var(--s-2)' }}>
           <span><b>{r.name}</b> {r.email ? <span className="muted small">{r.email}</span> : <span className="muted small">no email on file</span>}</span>
           <span className="small">{r.signed_at ? `Accepted ${at(r.signed_at)}` : r.expired ? 'Link expired' : `Link valid until ${at(r.expires_at)}`}{r.sent_at ? `. Emailed ${r.sent_count} time${r.sent_count === 1 ? '' : 's'}, last ${at(r.sent_at)}` : ''}</span>

@@ -1,8 +1,8 @@
 // The website's own pure rule files for leads, renter notes and the caller's mobile (no imports in them), read as they are.
 // The integrator moves these lines into src/shared.ts and adds the folders to metro.config.js (sales-leads, caller, phone).
 import { when } from '@/logic/format';
-export { BEFORE_TODAY_FILTER, CALL_RESULTS, DEPOSIT_WORDS, FOLLOW_UPS, followUpAt, followUpFor, OUTCOME_LABEL, OUTCOMES, TRANSFER_METHODS, age, bulkWords, claimPaceWords, claimWords, contactLinks, contextLine, holdWords, owedWords,
-  phoneMasked, phoneOwner, signalGroup, type BulkResult, type CallResult, type FollowUpKey, type LeadContext, type LeadDuplicate, type LeadRow, type Outcome, type OwnerSteps, type Person, type Signal } from '../../../../../../web/src/features/sales-leads/model.ts';
+export { BEFORE_TODAY_FILTER, CALL_RESULTS, DEPOSIT_WORDS, FOLLOW_UPS, followUpAt, followUpFor, OUTCOME_LABEL, OUTCOMES, TRANSFER_METHODS, age, bulkWords, claimPaceWords, claimWords, contactLinks, contextLine, heatWords, holdWords, owedWords,
+  phoneMasked, phoneOwner, signalGroup, type BulkResult, type CallResult, type FollowUpKey, type HeatReason, type LeadContext, type LeadDuplicate, type LeadRow, type Outcome, type OwnerSteps, type Person, type Signal } from '../../../../../../web/src/features/sales-leads/model.ts';
 export { noteProblem, ROLE_WORDS, type CallerNote } from '../../../../../../web/src/features/caller/model.ts';
 export { callView, checkMyNumber, type CallAnswer, type CallView } from '../../../../../../web/src/features/phone/my-number.ts';
 

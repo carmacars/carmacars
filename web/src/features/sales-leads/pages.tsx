@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { IntentCard } from '@/features/intent/IntentCard';
 import type { Intent } from '@/features/intent/model';
 import { notFound, redirect } from 'next/navigation';
@@ -10,7 +11,9 @@ import { RefreshIn } from '@/features/live/realtime/LiveRefresh';
 import { LeadList } from './LeadList';
 import { LeadPage } from './LeadPage';
 import { LeadFollowUps, LeadsNotOpen, SalesDashboard, SalesTeam } from './SalesDashboard';
-import { listQuery, type CallTeam, type Dashboard, type LeadContext, type LeadDetail, type LeadList as Data, type LeadType } from './model';
+import { listSort } from '@/server/list-sorts';
+import { LEAD_SORTS, listQuery, type CallTeam, type Dashboard, type LeadContext, type LeadDetail, type LeadList as Data, type LeadType } from './model';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // REQ-993: the renter profile is open to an Admin and to every staff role that sells or serves (app/staff/renters), inside the same window rule
 const canOpenRenter = (ctx: PageCtx) => ctx.viewer.role === 'admin' || (ctx.viewer.role === 'staff' && ['cs', 'finance', 'fleet', 'sales'].includes(ctx.viewer.fn));
@@ -26,11 +29,11 @@ export function RequestFailuresCard({ d }: { d: RequestFailures | null }) {
     <details className="panel" data-testid="request-failures">
       <summary><b>Requests that did not go through: <span className="num" data-testid="request-failures-count">{d.count}</span></b> <span className="small muted">last 14 days, not sent since. Each one is a Sales To-do.</span></summary>
       <ul className="small" style={{ margin: 'var(--s-2) 0' }}>{d.reasons.map((r) => <li key={r.code}><b className="num">{r.n}</b> {r.reason}</li>)}</ul>
-      <div className="table-wrap"><table className="table small"><thead><tr><th>Who</th><th>Car and dates</th><th>Reason shown to them</th><th>Tries</th><th>Last try</th></tr></thead><tbody>
-        {d.rows.map((r) => (
+      <CarBar rows={d.rows} /><div className="table-wrap"><table className="table small"><thead><tr><th>Who</th><th>Car and dates</th><th>Reason shown to them</th><th>Tries</th><th>Last try</th></tr></thead><tbody>
+        {<CarItems rows={newestFirst(d.rows, 'last_at')}>{(r) => (
           <tr key={r.id}><td><b>{r.name ?? 'No name'}</b><br />{r.email}{r.email && r.phone ? ' ' : ''}{r.phone && <a className="link num" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a>}</td>
             <td>{r.car || 'No car chosen'}<br /><span className="muted">{when(r.pickup_at)} to {when(r.return_at)}</span></td>
-            <td>{r.reason}{r.unexpected && r.raw ? <><br /><span className="muted">The system said: {r.raw}</span></> : null}</td><td className="num">{r.tries}</td><td>{when(r.last_at)}</td></tr>))}
+            <td>{r.reason}{r.unexpected && r.raw ? <><br /><span className="muted">The system said: {r.raw}</span></> : null}</td><td className="num">{r.tries}</td><td>{when(r.last_at)}</td></tr>)}</CarItems>}
       </tbody></table></div>
     </details>
   );
@@ -50,7 +53,7 @@ export async function SalesLeadsPage({ ctx, sp, base, listBase, type, title, pur
       ctx.read<{ team: CallTeam | null }>('my_call_minutes').then((c) => c.team ?? []).catch(() => undefined)]);
     return <><PageHead title="Sales team" purpose="Each person's leads claimed and won, best first." /><SalesTeam d={d} base={`${base}?tab=team`} sp={sp} calls={calls} /></>;
   }
-  const q = listQuery(sp, type);
+  const q = { ...listQuery(sp, type), sort: await listSort(sp.sort, 'leads', LEAD_SORTS) };
   const [list, dash, failures] = await Promise.all([leadsRead(`${ctx.user?.id ?? ''}:${JSON.stringify(q)}`, () => ctx.read<Data>('sales_leads', q)).catch((e: unknown) => ({ e })), admin || type ? Promise.resolve(null) : ctx.read<Dashboard>('sales_dashboard').catch(() => null),
     // 2670: the Admin's count of requests to book that did not go through, with the reasons
     admin && !type && ctx.user ? (rpc('server_request_failures', { p_by: ctx.user.id }, { role: 'service_role' }) as unknown as Promise<RequestFailures>).catch(() => null) : Promise.resolve(null)]);

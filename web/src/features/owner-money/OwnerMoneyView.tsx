@@ -1,3 +1,4 @@
+import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
 import type { ReactNode } from 'react';
 import Link from '@/components/Link';
 import { money } from '@/lib/format';
@@ -5,10 +6,10 @@ import { day, monthOf } from '@/features/owner/Blocks';
 import { DocumentList, DocumentRow, StatCard } from '@/components/portal-ui';
 import { PortalTabs } from '@/features/portal-nav/PortalTabs';
 import { LEDGER } from '@/features/app-words/owner-money';
-import { More } from '@/features/portal/Chrome';
 import { foldLines, leftOf, moneyLines, moneyNumbers, type MoneyLine, type LedgerHome, type MoneyKind, type MoneyLinks } from './ledger';
 import { invoiceStatus, invoiceTitle, type OwnerMonthToDate } from '@/features/owner/types';
 
+const PAY_FIRST = 'invoices to pay first, then the newest';
 // REQ-1175: the one owner money view. The owner's Money page and Admin's owner page (tab Money) both render it, so the two
 // always show the same three numbers and the same lines.
 export function OwnerMoneyView({ home, mtd, links, base, show, nofees = false, children }: {
@@ -16,6 +17,7 @@ export function OwnerMoneyView({ home, mtd, links, base, show, nofees = false, c
 }) {
   const n = moneyNumbers(home, mtd);
   const { first, older } = foldLines(moneyLines(home, links, show).filter((l) => !(nofees && l.kind === 'billed')));
+  const lines = [...first, ...older];
   const sep = base.includes('?') ? '&' : '?';
   const kinds = (['all', 'earned', 'billed', 'paid'] as const).filter((k) => !(nofees && k === 'billed'));
   return (
@@ -30,10 +32,10 @@ export function OwnerMoneyView({ home, mtd, links, base, show, nofees = false, c
       {children}
       <PortalTabs label={LEDGER.listLabel} testId="money-show" current={show}
         tabs={kinds.map((k) => ({ key: k, href: k === 'all' ? base : `${base}${sep}show=${k}`, label: LEDGER.show[k] }))} />
-      {first.length ? (
-        <DocumentList testId="owner-money-lines" label={LEDGER.listLabel}>{first.map((l) => <MoneyLineRow key={l.key} l={l} />)}</DocumentList>
+      {lines.length ? (
+        <><SortBar list="owner-ledger" order={PAY_FIRST} rows={lines} /><DocumentList testId="owner-money-lines" label={LEDGER.listLabel}>
+          <SortedItems list="owner-ledger" order={PAY_FIRST} rows={lines} fold={first.length} foldId="owner-money-older">{(l) => <MoneyLineRow key={l.key} l={l} />}</SortedItems></DocumentList></>
       ) : <p className="pt-empty muted">{LEDGER.empty}</p>}
-      {older.length > 0 && <More summary={LEDGER.older(older.length)} testId="owner-money-older"><DocumentList label={LEDGER.older(older.length)}>{older.map((l) => <MoneyLineRow key={l.key} l={l} />)}</DocumentList></More>}
     </>
   );
 }

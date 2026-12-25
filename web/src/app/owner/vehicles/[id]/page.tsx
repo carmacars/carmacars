@@ -133,7 +133,7 @@ export default async function OwnerVehicle({ params, searchParams }: { params: P
           {cap && <ListingCapture initial={cap} refresh={[`/owner/vehicles/${id}`]} />}
           {enrolled && <OwnerMonths months={view.months} only={id} testId="vehicle-months" />}
           {soon.length > 0 && <section className="pu-panel" aria-labelledby="ow-soon" data-testid="vehicle-coming-up"><h2 className="pu-title" id="ow-soon">Coming up</h2>
-            <Timeline label={`Bookings coming up for the ${v.name}`}>{soon.map((b) => (
+            <Timeline label={`Bookings coming up for the ${v.name}`}>{/* order: the next booking first */ soon.map((b) => (
               <TimelineItem key={b.booking_id} date={b.pickup_at} dateLabel={when(b.pickup_at, false)} state={b.status === 'on_rent' ? 'now' : 'future'} title={b.booking_type === 'owner' ? 'Your booking' : b.booking_number ?? 'Booked'}
                 amount={b.booking_type === 'owner' ? undefined : amountText(b, (c) => money(c))} meta={<><span>{viewOf(b) === 'unavailable' ? 'Booked' : b.status === 'on_rent' ? 'On rent now' : 'Confirmed'}</span><span>{when(b.pickup_at)} to {when(b.return_at)}</span></>} />))}
             </Timeline></section>}

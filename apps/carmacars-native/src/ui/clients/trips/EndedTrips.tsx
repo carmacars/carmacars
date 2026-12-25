@@ -1,9 +1,11 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { color, font, space, type } from '@/theme';
 import { Button, Card, Check, Field, H2, Small } from '@/ui/kit';
 import { usePortalAct } from '@/api/portal';
 import type { ClientComp } from '../types';
+import { useCarList } from '../common/car-filter';
 import { DateTime, Go, Pick } from './parts';
 import { DEPOSIT_WORDS, depositChoices, moneyLine, pastDue, type EndedRow } from './pure/ended';
 import { instantOfTorontoInput } from './pure/format';
@@ -23,7 +25,7 @@ export const EndedTrips: ClientComp<P> = ({ p, ctx }) => {
   const [waive, setWaive] = useState('');
   const [msg, setMsg] = useState('');
   const [pending, setPending] = useState(false);
-  const open = rows.filter((r) => !r.decision);
+  const { bar, rows: open, chosen } = useCarList(useMemo(() => rows.filter((r) => !r.decision), [rows])); // REQ-1356: a tick counts only while its trip is on screen
   const waiting = rows.filter((r) => r.decision);
   const picked = useMemo(() => open.filter((r) => sel.includes(r.booking_id)), [open, sel]);
   const all = picked.length === open.length && open.length > 0;
@@ -62,10 +64,11 @@ export const EndedTrips: ClientComp<P> = ({ p, ctx }) => {
           {why ? <Small>{why}</Small> : null}
         </View> : null}
         {msg ? <Text accessibilityLiveRegion="polite" testID="ended-msg" style={[type.body, { marginTop: space.sm }]}>{msg}</Text> : null}
-        {open.length === 0 ? <Small style={{ marginTop: space.sm }}>Every ended trip is closed.</Small> : (
+        {bar}
+        {open.length === 0 ? <Small style={{ marginTop: space.sm }}>{chosen ? 'No ended trip for these cars.' : 'Every ended trip is closed.'}</Small> : (
           <View testID="ended-table" style={{ marginTop: space.md }}>
             <Check label="Tick every trip" on={all} onChange={() => setSel(all ? [] : open.map((r) => r.booking_id))} />
-            {open.map((r) => (
+            {newestFirst(open, 'return_at').map((r) => (
               <View key={r.booking_id} style={{ borderTopWidth: 1, borderTopColor: color.line, paddingTop: space.sm, marginTop: space.sm }}>
                 <Check label={`Tick ${r.booking_number}`} on={sel.includes(r.booking_id)} onChange={() => toggle(r.booking_id)} testID={`ended-tick-${r.booking_number}`} />
                 <Go label={r.booking_number} href={`${base}/bookings/${encodeURIComponent(r.booking_number)}`} ctx={ctx} />

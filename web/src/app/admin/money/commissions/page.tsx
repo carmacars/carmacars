@@ -39,7 +39,7 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
     return (<><PageHead title="Owner commission requests" />{tabs}
       <p className="small muted">Approve each request as asked, approve other terms, or decline it. Nothing accrues before it is approved.</p>
       <ListFilters id="admin-money-commissions-status" base={`${base}?tab=owners`} sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['pending', 'Waiting'], ['approved', 'Approved'], ['declined', 'Declined']] }} />
-      <Table<OwnerReq & R> testId="owner-requests" rows={o.requests as Array<OwnerReq & R>} rowKey={(r) => r.id} empty="No requests." cols={[
+      <Table<OwnerReq & R> list="owner-commission-requests" order="the ones waiting for an answer first" testId="owner-requests" rows={o.requests as Array<OwnerReq & R>} rowKey={(r) => r.id} empty="No requests." cols={[
         { key: 'owner', label: 'Owner', className: 'wrap', render: (r) => <><Link prefetch={false} className="link" href={`/admin/owners/${r.owner_id}`}>{r.owner}</Link><span className="adm-sub">{STAGE[r.stage] ?? r.stage}, {r.cars} car{r.cars === 1 ? '' : 's'}</span></> },
         { key: 'staff', label: 'Salesperson', render: (r) => <>{r.staff}{r.mode ? <span className="adm-sub">{r.mode === 'remote' ? 'remote' : 'in person'}</span> : null}</> },
         { key: 'asked', label: 'Asked', className: 'wrap', render: (r) => <>{r.asked}{r.note ? <span className="adm-sub">{r.note}</span> : null}</> },
@@ -65,7 +65,7 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
     const rv = await read<Reviews>('commission_reviews');
     if (tab === 'prices') return (<><PageHead title="Prices to review" />{tabs}
       <p className="small muted">Prices staff typed by hand. A price under the floor or more than the discount limit under the rate sheet is flagged; nothing is blocked. Mark each one reviewed.</p>
-      <Table<R> testId="prices" rows={rv.prices} rowKey={(r) => String(r.booking_number)} empty="No prices typed by hand to review." cols={[
+      <Table<R> list="price-reviews" testId="prices" rows={rv.prices} rowKey={(r) => String(r.booking_number)} empty="No prices typed by hand to review." cols={[
         { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'vehicle', label: 'Car', className: 'wrap' },
         { key: 'rental_cents', label: 'Price', num: true, render: (r) => r.tax === 'included' ? `${$(r.with_tax_cents)} tax included` : `${$(r.rental_cents)} plus tax` }, { key: 'rate_sheet_cents', label: 'Rate sheet', num: true, render: (r) => $(r.rate_sheet_cents) },
         { key: 'days', label: 'Days', num: true }, { key: 'by', label: 'Typed by' }, { key: 'reason', label: 'Reason', className: 'wrap' },
@@ -73,7 +73,7 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
         { key: 'act', label: '', render: (r) => r.reviewed_at ? `reviewed ${t(r.reviewed_at)}` : <span className="small muted">clears by itself after 7 days</span> }]} /></>);
     return (<><PageHead title="Sourcing claims" />{tabs}
       <p className="small muted">A staff member said &quot;I sourced this client&quot; on the offer of a request that came in from the website. Website requests earn no commission unless you credit someone.</p>
-      <Table<R> testId="claims" rows={rv.claims} rowKey={(r) => String(r.booking_number)} empty="No claims to decide." cols={[
+      <Table<R> list="commission-claims" order="To do: the longest waiting first" testId="claims" rows={rv.claims} rowKey={(r) => String(r.booking_number)} empty="No claims to decide." cols={[
         { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'claim_by', label: 'Claimed by' }, { key: 'claim_at', label: 'When', render: (r) => t(r.claim_at) },
         { key: 'vehicle', label: 'Car', className: 'wrap' }, { key: 'status', label: 'Status', render: (r) => label(r.status) },
         { key: 'act', label: 'Decide', render: (r) => <span className="adm-actions">
@@ -82,7 +82,7 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
   }
   const data = await read<Data>('commissions', { status: sp.status ?? '', staff: sp.staff ?? '', month: sp.month ?? '' });
   if (tab === 'payments') return (<><PageHead title="Commission payments" />{tabs}
-    <Table<R> testId="commission-payments" rows={data.payouts as unknown as R[]} rowKey={(r) => String(r.id)} empty="No commission paid yet." cols={[
+    <Table<R> list="commission-payments" testId="commission-payments" rows={data.payouts as unknown as R[]} rowKey={(r) => String(r.id)} empty="No commission paid yet." cols={[
       { key: 'paid_on', label: 'Paid', render: (r) => d(r.paid_on) }, { key: 'name', label: 'Staff member' }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) },
       { key: 'method', label: 'How', render: (r) => METHODS.find((m) => m[0] === r.method)?.[1] ?? String(r.method) }, { key: 'reference', label: 'Reference', render: (r) => String(r.reference ?? (r.pay_period ? `pay statement ${d(r.pay_period)}` : '')) },
       { key: 'note', label: 'Note', className: 'wrap' }]} /></>);
@@ -90,7 +90,7 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
   return (<><PageHead title="Staff commissions" kicker={`Staff outside Sales ${pctBps(s.staff_commission_bps ?? 1000)}; Sales ${pctBps(s.sales_tier_low_bps ?? 1000)}, ${pctBps(s.sales_tier_mid_bps ?? 1500)} from ${s.sales_tier_mid_days} days, ${pctBps(s.sales_tier_high_bps ?? 2000)} from ${s.sales_tier_high_days} days a month`} />{tabs}
     <p className="small muted">Nothing is paid automatically. Approve each commission, then record how you paid it. Rates and tiers: <Link prefetch={false} className="link" href="/admin/settings/program">Program settings</Link>.</p>
     <Card title="By person" testId="commission-people">
-      <Table<Person & R> rows={data.people as Array<Person & R>} rowKey={(r) => r.staff_id} empty="No commissions yet." cols={[
+      <Table<Person & R> order="one row a person, with totals" rows={data.people as Array<Person & R>} rowKey={(r) => r.staff_id} empty="No commissions yet." cols={[
         { key: 'name', label: 'Staff member', render: (r) => <Link prefetch={false} className="link" href={`/admin/staff/${r.staff_id}/sales`}>{r.name}</Link> },
         { key: 'function', label: 'Function', render: (r) => label(r.function) },
         { key: 'month', label: 'This month', className: 'wrap', render: (r) => r.scheme === 'sales_tier' ? `${r.month.days} of ${r.month.target_days} days, ${pctBps(r.month.rate_bps)}` : `${pctBps(r.month.rate_bps)}${r.scheme === 'override' ? ' (own rate)' : ''}` },
@@ -107,7 +107,7 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
         </span> }]} />
     </Card>
     <ListFilters id="admin-money-commissions-status" base={base} sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['pending_approval', 'Pending approval'], ['approved', 'Approved'], ['accruing', 'Not earned yet'], ['paid', 'Paid']] }} />
-    <Table<Row & R> testId="commission-list" rows={data.rows as Array<Row & R>} rowKey={(r) => r.id} empty="No commissions with this status." cols={[
+    <Table<Row & R> list="commissions" testId="commission-list" rows={data.rows as Array<Row & R>} rowKey={(r) => r.id} empty="No commissions with this status." cols={[
       { key: 'name', label: 'Staff member' }, { key: 'booking_number', label: 'Booking', className: 'wrap', render: (r) => <><BookingLink n={r.booking_number} />{r.what ? <span className="adm-sub">{r.what}</span> : null}</> },
       { key: 'month_label', label: 'Month', render: (r) => <>{r.month_label}{r.kind === 'commission' && r.rental_days != null ? <span className="adm-sub">{r.rental_days} day{Number(r.rental_days) === 1 ? '' : 's'}</span> : null}</> },
       { key: 'base_cents', label: 'Rental and add-ons', num: true, render: (r) => (r.scheme === 'recruit_flat' ? '' : <>{$(r.base_cents)}{Number(r.addon_base_cents ?? 0) > 0 ? <span className="adm-sub" data-testid="commission-addons">incl. {$(r.addon_base_cents)} add-ons</span> : null}</>) },

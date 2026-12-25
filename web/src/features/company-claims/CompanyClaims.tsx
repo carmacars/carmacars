@@ -37,7 +37,7 @@ export async function CompanyClaims({ userId, aal, base, sp, financeBase }: { us
           <p>{one.description}</p>
           <p data-testid="cc-totals">Estimated {$(one.estimated_cents)} · <b>we paid {$(one.paid_cents)}</b> · expect to recover {$(one.expected_recovery_cents ?? 0)} · <b>recovered {$(one.recovered_cents)}</b>
             {' '}(renter {$(one.by_party.renter ?? 0)}, insurer {$(one.by_party.insurer ?? 0)}, owner {$(one.by_party.owner ?? 0)}) · net cost {$(one.paid_cents - one.recovered_cents)}</p>
-          <Table rows={one.items} empty="Nothing on this claim yet." cols={[{ key: 'on_date', label: 'Date', render: (r) => d(r.on_date) }, { key: 'kind', label: 'What', render: (r) => ITEM[String(r.kind)] ?? String(r.kind) },
+          <Table list="company-claim-items" rows={one.items} empty="Nothing on this claim yet." cols={[{ key: 'on_date', label: 'Date', render: (r) => d(r.on_date) }, { key: 'kind', label: 'What', render: (r) => ITEM[String(r.kind)] ?? String(r.kind) },
             { key: 'amount_cents', label: 'Amount', num: true, render: (r) => (r.amount_cents != null ? $(r.amount_cents) : '') }, { key: 'description', label: 'Details', render: (r) => [r.vendor, r.from_party ? `from ${String(r.from_party)}` : null, r.description].filter(Boolean).join(' · ') },
             { key: 'document_id', label: 'File', render: (r) => (r.document_id ? <a className="link" href={`${docs}/documents/${String(r.document_id)}`} target="_blank" rel="noopener">Open</a> : '') },
             { key: 'voided_at', label: '', render: (r) => (r.voided_at ? `Void: ${String(r.void_reason ?? '')}` : '') }]} />
@@ -49,7 +49,7 @@ export async function CompanyClaims({ userId, aal, base, sp, financeBase }: { us
         </Card>
         <PartsCard userId={userId} aal={aal} claim={one.claim_number} refresh={base} />
         <Card title="Change the claim"><ClaimForm c={{ ...one, handler_id: one.handler_id }} cars={l.cars} staff={l.staff} base={base} /></Card>
-      </>) : <Card title={`${status === 'open' ? 'Open' : status === 'closed' ? 'Closed' : 'All'} claims`}><Table rows={l.rows} empty="No claims." cols={[
+      </>) : <Card title={`${status === 'open' ? 'Open' : status === 'closed' ? 'Closed' : 'All'} claims`}><Table list="company-claims" rows={l.rows} empty="No claims." cols={[
         { key: 'claim_number', label: 'Claim', render: (r) => <Link prefetch={false} className="link" href={`${base}?claim=${String(r.claim_number)}`}>{String(r.claim_number)}</Link> },
         { key: 'vehicle_name', label: 'Car', className: 'wrap' }, { key: 'occurred_on', label: 'What', render: (r) => <>{word(KINDS, String(r.kind))}<span className="adm-sub">{d(r.occurred_on)}</span></> },
         { key: 'status', label: 'Status', render: (r) => word(STATUSES, String(r.status)) }, { key: 'handler', label: 'Handler' },

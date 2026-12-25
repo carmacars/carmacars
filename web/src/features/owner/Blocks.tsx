@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { money, pct } from '@/lib/format';
 import { when } from '@/features/agreement/model';
@@ -23,7 +24,7 @@ export function BlocksChecklist({ items: all, trackers = true, intake = false }:
   const firstOpen = items.findIndex((c) => c.status === 'open');
   return (
     <ol className="pt-steps" aria-label="Onboarding checklist">
-      {items.map((c, i) => (
+      {/* order: the steps to join */ items.map((c, i) => (
         <li key={c.code} className={c.status === 'done' ? 'is-done' : c.status === 'not_applicable' ? 'is-na' : ''}>
           <span>{c.label}{i === firstOpen && c.waits_on && <small>{WAITS[c.waits_on] ?? c.waits_on}</small>}{c.status === 'not_applicable' && <span className="vh"> (not needed)</span>}
             {c.code === 'signatures' && c.status === 'open' && <small><Link prefetch={false} className="link" href="/owner/sign" data-testid="checklist-agreements">{intake ? 'Read them now, filled in' : 'Check and sign'}</Link></small>}</span>
@@ -84,7 +85,7 @@ export function InvoiceRows({ items, empty = 'No invoices yet.' }: { items: Owne
   if (!items.length) return <p className="pt-empty muted">{empty}</p>;
   return (
     <DocumentList testId="invoice-rows" label={INVOICES.listLabel}>
-      {items.map((i) => {
+      {newestFirst(items, 'billing_date').map((i) => {
         const s = invoiceStatus(i);
         const debit = debitLine(i.debit, day, (c) => money(c, { cents: true }));
         return (

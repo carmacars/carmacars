@@ -3,8 +3,8 @@
 # Run by the deploy-vps job (install) and by .github/workflows/agents.yml. Nothing here needs the owner's laptop.
 #   agents.sh install    the runner's files to the server, its image built, the container started once the Anthropic key is there
 #                        (idempotent). CARMA_ANTHROPIC_KEY (the repository secret) is written to the server when set; when it is
-#                        not set the key already on the server is kept. The agents' own site keys are made ON the server the
-#                        first time (see keys) and never leave it.
+#                        not set the key already on the server is kept. A role with no site key yet gets one, made ON the server
+#                        (it never leaves it); the keys of the other roles stay as they are.
 #   agents.sh keys       new site keys for every agent account (Admin > Agents "Set up all agents", done on the server): the
 #                        earlier "office agent" keys are revoked, so an old office PC runner stops at once
 #   agents.sh status     container state, the month's spend ledger, which keys are set (never their values), the last log lines
@@ -75,7 +75,10 @@ done
 for kv in CARMA_CREDIT_USD=200 CARMA_PAUSE_PERCENT=95 CARMA_DAILY_USD=6; do
   grep -qxF "\$kv" $APP/agents.env || { { grep -v "^\${kv%%=*}=" $APP/agents.env || true; echo "\$kv"; } > $APP/agents.env.new; install -m 600 $APP/agents.env.new $APP/agents.env; rm -f $APP/agents.env.new; changed=1; }
 done
-grep -q '^CARMA_KEY_' $APP/agents.env || { APP=$APP ROLES="\$ROLES" $APP/make-keys.sh; changed=1; }
+# REQ-1330: a role that has no key yet (all of them the first time, a new role later) gets one; the other roles keep theirs
+missing=""
+for r in \$ROLES; do grep -q "^CARMA_KEY_\${r^^}=." $APP/agents.env || missing="\$missing \$r"; done
+if [ -n "\$missing" ]; then APP=$APP ROLES="\${missing# }" $APP/make-keys.sh; changed=1; fi
 if [ -f $t/browser-secrets.env ]; then
   cmp -s $t/browser-secrets.env $ST/browser-secrets.env || { install -m 600 -o 1000 -g 1000 $t/browser-secrets.env $ST/browser-secrets.env; changed=1; }
 fi

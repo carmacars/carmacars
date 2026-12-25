@@ -415,12 +415,12 @@ export const HANDLERS: Handlers = {
     return ok(v ? { customer: true, ...v } : { customer: false, devices: [], points: null, trips: [], alerts: [] });
   },
   'live.token': async (c) => {
-    try { await rpc('server_live_activity_register', { p_user: me(c).id, p_kind: c.body.kind, p_activity: c.body.activity, p_token: c.body.token }, SR); return ok({ ok: true as const }); }
+    try { await rpc('server_live_activity_register', { p_user: me(c).id, p_kind: c.body.kind, p_activity: c.body.activity, p_token: c.body.token, p_app: c.req.headers.get(APP_HEADER) ?? undefined }, SR); return ok({ ok: true as const }); }
     catch { return fail('invalid', 'The activity could not be registered.', 400); }
   },
   // REQ-1191: the phone's push-to-start token
   'live.start': async (c) => {
-    try { await rpc('server_live_activity_start_register', { p_user: me(c).id, p_token: c.body.token }, SR); return ok({ ok: true as const }); }
+    try { await rpc('server_live_activity_start_register', { p_user: me(c).id, p_token: c.body.token, p_app: c.req.headers.get(APP_HEADER) ?? undefined }, SR); return ok({ ok: true as const }); }
     catch { return fail('invalid', 'The phone could not be registered.', 400); }
   },
   'tracker.join': async (c) => {
@@ -475,10 +475,12 @@ export const HANDLERS: Handlers = {
   // ---------------------------------------------------------------- sales (src/server/actions/sales-leads.ts, /api/staff/phone)
   'sales.leads': async (c) => {
     const s = await staff(c, 'sales');
-    const { listQuery } = await import('@/features/sales-leads/model');
-    const q = listQuery(Object.fromEntries(c.query) as Record<string, string | undefined>);
-    const [leads, dashboard] = await Promise.all([s.read('sales_leads', q), s.roles.admin ? null : s.read('sales_dashboard').catch(() => null)]);
-    return ok({ leads, dashboard });
+    const { listQuery, LEAD_SORTS } = await import('@/features/sales-leads/model');
+    const { listSort } = await import('@/server/list-sorts');
+    const q = { ...listQuery(Object.fromEntries(c.query) as Record<string, string | undefined>), sort: await listSort(c.query.get('sort') ?? undefined, 'leads', LEAD_SORTS) };
+    const { liveTokens } = await import('@/server/live');
+    const [leads, dashboard, live] = await Promise.all([s.read('sales_leads', q), s.roles.admin ? null : s.read('sales_dashboard').catch(() => null), liveTokens(s.u.id, ['leads'])]);
+    return ok({ leads, dashboard, live: live.leads ?? null });
   },
   'sales.lead': async (c) => {
     const s = await staff(c, 'sales');

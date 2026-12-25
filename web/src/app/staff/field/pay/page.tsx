@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { pageMeta } from '@/features/seo/meta';
 import { redirect } from 'next/navigation';
 import { door, requireStaff, rolesOf } from '@/server/door';
@@ -48,13 +49,13 @@ export default async function MyPay() {
         <p className="small muted">{h.period.pay_day_note}.</p>
       </section>
       <section className="fd-card" aria-labelledby="hrs-st"><h2 className="fd-section-h" id="hrs-st">Pay statements</h2>
-        {h.statements.length ? <ul className="fd-shots" data-testid="pay-statements" data-guide="pay-statements">{h.statements.map((x) => (
+        {h.statements.length ? <ul className="fd-shots" data-testid="pay-statements" data-guide="pay-statements">{/* order: the newest pay period first, as SQL gives them */ h.statements.map((x) => (
           <li key={x.id}><span>{x.period_label} · {x.hours}</span>
             <span>{dollarsText(x.net_cents)} net, {x.status === 'paid' ? `paid ${x.paid_on ? day(x.paid_on) : ''}${x.method ? ` by ${methodWords(x.method)}` : ''}` : 'to be paid'} · <a className="link" href={`/files/pay_statement/${x.id}`} data-testid={`statement-${x.id}`}>PDF</a></span></li>))}</ul>
           : <p className="small muted">Your first statement appears once an Admin approves the pay run for a finished period.</p>}
       </section>
       <section className="fd-card" aria-labelledby="hrs-recent"><h2 className="fd-section-h" id="hrs-recent">Recent hours</h2>
-        {h.recent.length ? <ul className="fd-shots" data-testid="recent-shifts">{h.recent.map((x) => (
+        {h.recent.length ? <ul className="fd-shots" data-testid="recent-shifts">{newestFirst(h.recent, 'started_at').map((x) => (
           <li key={x.id}><span>{day(x.day)}, {clock(x.started_at)} to {x.ended_at ? clock(x.ended_at) : 'now'}{x.source === 'manual' ? ' · entered by the office' : ''}{x.edits > 0 ? ' · changed by the office' : ''}</span>
             <span>{hoursText(x.minutes)}</span></li>))}</ul>
           : <p className="small muted">No hours in the last three weeks. Clock in on Today when you start.</p>}

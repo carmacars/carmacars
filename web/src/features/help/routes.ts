@@ -30,7 +30,7 @@ const ADMIN: Record<string, Spec> = {
   payments: ['owner-money', 'finance/finance-deposits-refunds'], payouts: ['owner-money', 'finance/finance-tolls-owners'], portals: ['people-and-access'],
   reconciliation: ['owner-money', 'finance/finance-deposits-refunds'], 'referral-partners': ['referral-partners-and-rentalcoverage'], renters: ['requests-offers-and-bookings', 'cs/cs-requests'],
   reports: ['owner-money'], requests: ['requests-offers-and-bookings', 'cs/cs-requests'], reviews: ['requests-offers-and-bookings', 'cs/cs-requests'], search: ['getting-around-admin'],
-  settings: ['settings', 'admin/admin-decisions'], 'settings/usage': ['usage-and-paid-usage'], 'settings/guides': ['settings'], 'similar-cars': ['fleet-and-listings', 'fleet/fleet-cars'],
+  'send-to-sign': ['settings', 'admin/admin-decisions'], settings: ['settings', 'admin/admin-decisions'], 'settings/usage': ['usage-and-paid-usage'], 'settings/guides': ['settings'], 'similar-cars': ['fleet-and-listings', 'fleet/fleet-cars'],
   staff: ['people-and-access', 'admin/admin-team'], statements: ['owner-money', 'finance/finance-tolls-owners'], tasks: ['getting-around-admin'], tolls: ['tolls-and-tickets', 'finance/finance-tolls-owners'],
   vehicles: ['fleet-and-listings', 'fleet/fleet-cars'], visitors: ['live-visitors-and-live-chat', undefined, { history: ['live-visitors-and-live-chat'] }]
 };
@@ -48,7 +48,7 @@ const STAFF: Record<string, Spec> = {
   'owner-pipeline': ['sales', 'sales_remote/owner-recruitment'], owners: ['sales', 'sales_remote/owner-recruitment'], payments: ['finance', 'finance/finance-deposits-refunds'],
   profile: ['start-here'], quotes: ['sales', 'sales_remote/sales-requests-and-quotes'], reconciliation: ['finance', 'finance/finance-deposits-refunds'], renters: ['customer-service', 'cs/cs-requests'],
   requests: ['customer-service', 'cs/cs-requests'], review: ['customer-service', 'cs/documents-and-signing'],
-  'review-requests': ['customer-service', 'cs/cs-requests'], reviews: ['fleet', 'fleet/fleet-cars'], scorecard: ['your-workday'], sign: 'signing', 'similar-cars': ['shared-tools'],
+  'review-requests': ['customer-service', 'cs/cs-requests'], reviews: ['fleet', 'fleet/fleet-cars'], scorecard: ['your-workday'], 'send-to-sign': ['shared-tools'], sign: 'signing', 'similar-cars': ['shared-tools'],
   switch: ['your-workday'], tasks: ['your-workday'], today: ['your-workday'], tolls: ['finance', 'finance/finance-tolls-owners'], turo: ['finance', 'finance/finance-deposits-refunds'],
   vehicles: ['fleet', 'fleet/fleet-cars'], verify: ['customer-service', 'cs/documents-and-signing'], visitors: ['live-visitors-and-live-chat']
 };
@@ -62,7 +62,7 @@ const FIELD: Record<string, Spec> = {
 const OWNER: Record<string, Spec> = {
   '': ['home-and-your-vehicles'], account: ['notices-profile-and-leaving'], banking: ['fees-payments-and-payouts'], bookings: ['bookings-and-your-own-use'], documents: ['documents-and-forms'],
   guide: 'guide', invoices: ['fees-payments-and-payouts'], money: ['fees-payments-and-payouts'], 'not-an-owner': ['apply-and-get-your-car-listed'], notifications: ['notices-profile-and-leaving'],
-  'partner-agreement': 'signing', partner: ['for-partner-rental-companies'], payouts: ['fees-payments-and-payouts'], profile: ['notices-profile-and-leaving'], review: ['apply-and-get-your-car-listed'], sign: 'signing',
+  'partner-agreement': 'signing', partner: ['for-partner-rental-companies'], payouts: ['fees-payments-and-payouts'], profile: ['notices-profile-and-leaving'], review: ['apply-and-get-your-car-listed'], 'send-to-sign': ['documents-and-forms'], sign: 'signing',
   statements: ['fees-payments-and-payouts'], vehicles: ['home-and-your-vehicles']
 };
 const RENTER: Record<string, Spec> = {

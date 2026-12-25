@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { addRequestNote, type RequestNote } from '@/server/actions/portal';
@@ -18,7 +19,7 @@ export function RequestNotes({ number, notes: first }: { number: string; notes: 
   const why = !text.trim() ? 'Write your note first' : null;
   return (
     <div className="stack" data-testid="request-notes-card">
-      {notes.length > 0 && <ul className="pt-notes" aria-label="Your notes">{notes.map((n) => <li key={n.id}><span className="small muted">{at(n.at)}</span><p>{n.body}</p></li>)}</ul>}
+      {notes.length > 0 && <ul className="pt-notes" aria-label="Your notes">{newestFirst(notes, 'at').map((n) => <li key={n.id}><span className="small muted">{at(n.at)}</span><p>{n.body}</p></li>)}</ul>}
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (why) return; a.run(() => addRequestNote(number, text), (r) => { if (r.ok) { setNotes(r.data); setText(''); router.refresh(); } }); }}>
         <div className="field"><label className="label" htmlFor={`${id}-note`}>Add a note to your request</label>
           <textarea className="input" id={`${id}-note`} rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} data-testid="request-note-input" aria-describedby={`${id}-hint`} />

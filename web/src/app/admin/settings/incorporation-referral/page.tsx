@@ -35,7 +35,7 @@ export default async function IncorporationReferral() {
     <Tiles items={[{ k: 'Owners referred', v: a.totals.referred }, { k: 'Incorporated', v: a.totals.incorporated }, { k: 'Commission received', v: $(a.totals.received_cents) }, { k: 'Waiting on Incorporate now', v: a.totals.waiting, sub: 'cars in that step' }]} />
     <Card title="Who was referred" testId="ir-referrals">
       <p className="small muted">One row an owner. Mark Incorporated when you see it in the provider&apos;s report, then Commission received when it is paid.</p>
-      <Table<R> rows={a.referrals} rowKey={(x) => String(x.id)} empty="Nobody referred yet." cols={[{ key: 'owner', label: 'Owner', render: (x) => <Link prefetch={false} className="link" href={`/admin/owners/${String(x.owner_id)}`}>{String(x.owner)}</Link> },
+      <Table<R> list="incorporation-referrals" rows={a.referrals} rowKey={(x) => String(x.id)} empty="Nobody referred yet." cols={[{ key: 'owner', label: 'Owner', render: (x) => <Link prefetch={false} className="link" href={`/admin/owners/${String(x.owner_id)}`}>{String(x.owner)}</Link> },
         { key: 'car', label: 'Car' }, { key: 'ref_code', label: 'Code' }, { key: 'first_clicked_at', label: 'First opened', render: (x) => t(x.first_clicked_at) }, { key: 'clicks', label: 'Opens', num: true },
         { key: 'status', label: 'Status', render: (x) => <Badge s={x.status === 'commission_received' ? 'published' : x.status === 'void' ? 'closed' : 'draft'}>{STATUS[String(x.status)] ?? String(x.status)}</Badge> },
         { key: 'commission_cents', label: 'Commission', num: true, render: (x) => $(x.commission_cents) }, { key: 'commission_on', label: 'Received', render: (x) => d(x.commission_on) },

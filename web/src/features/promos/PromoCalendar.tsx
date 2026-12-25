@@ -37,7 +37,7 @@ export function PromoCalendar({ d: data, refresh }: { d: PromoData; refresh: str
         fields={[{ name: 'name', label: 'Sale name', required: true, placeholder: 'Spring sale' }]} /> : undefined}>
       <p className="small muted">A holiday or event promo goes {data.lead_days ?? 'the reward notice'} days before it starts; a sale goes on its start date. Nothing goes until the discount, the reward and the end date are filled in.</p>
       {waiting > 0 && <p className="alert alert--warn" role="note" data-testid="promo-waiting"><span>{waiting} {waiting === 1 ? 'promo needs' : 'promos need'} your settings before {waiting === 1 ? 'it' : 'they'} can go.</span></p>}
-      <Table<PromoRow> testId="promo-list" rows={data.rows} rowKey={(r) => r.id} sort={false} empty="No promos yet. Holidays and events are added by themselves."
+      <Table<PromoRow> order="the promo calendar, the next first" testId="promo-list" rows={data.rows} rowKey={(r) => r.id} empty="No promos yet. Holidays and events are added by themselves."
         cols={[
           { key: 'name', label: 'Promo', render: (r) => <span>{r.name}<br /><span className="xs muted">{KIND[r.kind]}{r.state.starts_on ? `, ${d(r.state.starts_on)}${r.state.until && r.state.until !== r.state.starts_on ? ` to ${d(r.state.until)}` : ''}` : ''}</span></span> },
           { key: 'status', label: 'Status', render: (r) => <span><Badge s={STATUS[r.state.status][0]}>{STATUS[r.state.status][1]}</Badge>{r.state.missing.length > 0 && <><br /><span className="xs muted" data-testid={`promo-missing-${r.slug}`}>Missing: {r.state.missing.join(', ')}</span></>}</span> },

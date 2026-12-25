@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import type { ReactNode } from 'react';
 import { FaxVersion } from './FaxVersion';
 import './insurance.css';
@@ -138,7 +139,7 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [], 
         fields={[{ name: 'year', label: 'Year', type: 'number', value: x.car.year, required: true }, { name: 'make', label: 'Make', value: x.car.make, required: true },
           { name: 'model', label: 'Model', value: x.car.model, required: true }, { name: 'plate', label: 'Plate', value: x.car.plate }]} />}</span>}>
       <Kv rows={[x.cars_driven && x.cars_driven.length > 1
-        ? ['Cars driven', <span key="cd" className="stack" data-testid="ins-cars-driven">{x.cars_driven.map((c) => <span key={c.from}>{c.car}, from {d(c.from)}: {c.days} day{c.days === 1 ? '' : 's'}</span>)}</span>] as [string, ReactNode]
+        ? ['Cars driven', <span key="cd" className="stack" data-testid="ins-cars-driven">{/* order: the cars of one rental in turn */ /* cars: one rental */ x.cars_driven.map((c) => <span key={c.from}>{c.car}, from {d(c.from)}: {c.days} day{c.days === 1 ? '' : 's'}</span>)}</span>] as [string, ReactNode]
         : ['Car driven', `${x.car.name}${x.car.plate ? `, ${x.car.plate}` : ''}${x.car.outside_fleet ? ' (not in the fleet)' : ''}`] as [string, ReactNode],
         ['The insurer authorized', <span key="a" data-testid="ins-authorized-vehicle">{b.authorized_vehicle || b.authorized_class_label ? [b.authorized_vehicle, b.authorized_class_label ? `${b.authorized_class_label} class` : null].filter(Boolean).join(', ') : 'the car driven'}</span>],
         ['Pickup', t(b.pickup_at)], ['Return', <span key="r" data-testid="ins-return">{t(b.return_at)}</span>], ['Booking', <Badge key="s" s={b.status} />],
@@ -162,7 +163,7 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [], 
     </Card>
 
     <Card title="Versions sent" testId="ins-versions">
-      {x.versions.length ? <ol className="ins-versions">{[...x.versions].reverse().map((v) => {
+      {x.versions.length ? <ol className="ins-versions">{/* order: the newest version first (reversed here) */ [...x.versions].reverse().map((v) => {
         const prev = x.versions.filter((p) => p.version < v.version).pop() ?? null;
         const changes = diffVersions(prev?.snapshot ?? null, v.snapshot);
         return (<li key={v.id} data-testid="ins-version">
@@ -194,7 +195,7 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [], 
       {i && <div className="ins-actions"><Act ops action="insurer_invoice_number_sync" payload={{ booking: n }} label="Match invoice numbers" variant="quiet" title="Match the invoice number to the booking" testId="ins-match-number" refresh={R}
         done="The invoice number matches the booking." fields={[{ name: 'invoice_number', label: 'Invoice number on the booking', required: true, value: x.booking_invoice_number ?? i.invoice_number,
           hint: 'The invoice and every copy of it take this number. A number another invoice has is refused.' }]} /></div>}
-      {x.payments.length > 0 && <ul className="ins-history" data-testid="ins-payments">{x.payments.map((p, k) => <li key={k}><time>{d(p.at)}</time>{$(p.amount_cents)} by {METHOD[p.method] ?? p.method}</li>)}</ul>}
+      {x.payments.length > 0 && <ul className="ins-history" data-testid="ins-payments">{newestFirst(x.payments, 'at').map((p, k) => <li key={k}><time>{d(p.at)}</time>{$(p.amount_cents)} by {METHOD[p.method] ?? p.method}</li>)}</ul>}
       {x.may_money && i?.status === 'written_off' ? <div className="ins-actions">
         <p className="small" data-testid="ins-written-off">This invoice is written off{i.written_off_reason ? `: ${i.written_off_reason}` : ''}.</p>
         <Act ops action="insurer_money" payload={{ booking: n, action: 'undo_write_off' }} label="Undo the write-off" variant="primary" title={`Owed again: ${$(i.balance_cents)}`} testId="ins-undo-write-off" refresh={R} done="The invoice is open again."
@@ -237,18 +238,18 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [], 
     <div className="ins-part" hidden={tab !== 'notes'} data-testid="ins-part-notes">
     {/* REQ-1207: what the adjuster and the insurer wrote (rent@ inbox) */}
     <Card title="Emails with the adjuster" testId="ins-adjuster-emails">
-      {x.adjuster_emails?.length ? <ul className="ins-history">{x.adjuster_emails.map((e) => <li key={e.id}><time>{t(e.at)}</time><b>{e.subject || '(no subject)'}</b>
+      {x.adjuster_emails?.length ? <ul className="ins-history">{newestFirst(x.adjuster_emails, 'at').map((e) => <li key={e.id}><time>{t(e.at)}</time><b>{e.subject || '(no subject)'}</b>
         <span className="muted">, {e.from}</span><details><summary className="small">Read</summary><p className="small">{e.excerpt}</p></details></li>)}</ul>
         : <p className="small muted">No email from {x.claim.adjuster_email ?? 'the adjuster'} yet.</p>}
     </Card>
 
     <Card title="Notes" testId="ins-notes" aside={<Act ops action="insurer_rental_update" payload={{ booking: n }} label="Add a note" title="A note on this rental" testId="ins-add-note" refresh={R} done="Note added."
       fields={[{ name: 'add_note', label: 'Note', type: 'textarea', required: true }]} />}>
-      {x.notes?.length ? <ul className="ins-history" data-testid="ins-note-list">{x.notes.map((o) => <li key={o.id}><time>{t(o.at)}</time>{o.body}{o.by ? <span className="muted">, {o.by}</span> : null}</li>)}</ul> : <p className="small muted">No notes yet.</p>}
+      {x.notes?.length ? <ul className="ins-history" data-testid="ins-note-list">{newestFirst(x.notes, 'at').map((o) => <li key={o.id}><time>{t(o.at)}</time>{o.body}{o.by ? <span className="muted">, {o.by}</span> : null}</li>)}</ul> : <p className="small muted">No notes yet.</p>}
     </Card>
 
     <Card title="History" testId="ins-history">
-      {x.history.length ? <ul className="ins-history">{x.history.map((h, k) => <li key={k}><time>{t(h.at)}</time>{h.note}{h.by ? <span className="muted">, {h.by}</span> : null}</li>)}</ul> : <p className="small muted">Nothing yet.</p>}
+      {x.history.length ? <ul className="ins-history">{newestFirst(x.history, 'at').map((h, k) => <li key={k}><time>{t(h.at)}</time>{h.note}{h.by ? <span className="muted">, {h.by}</span> : null}</li>)}</ul> : <p className="small muted">Nothing yet.</p>}
     </Card>
     </div>
   </>);
@@ -296,7 +297,7 @@ function RatesCard({ r, n, refresh, classes }: { r: NonNullable<InsRental['rates
           <Kv rows={rows.map((x) => [x.k === 'Total (rate x days)' ? 'Total' : x.k, <span key={x.k} className={x.above ? 'ins-late' : undefined}>{x.gap || 'a side is not given'}</span>] as [string, ReactNode])} /></section>
       </div>
       <h3 className="small"><b>Authorizations</b></h3>
-      {r.history.length ? <ul className="ins-history" data-testid="ins-auth-history">{r.history.map((h) => <li key={h.id}><time>{td(h.authorized_on)}</time>
+      {r.history.length ? <ul className="ins-history" data-testid="ins-auth-history">{/* cars: one rental */ newestFirst(r.history, 'at').map((h) => <li key={h.id}><time>{td(h.authorized_on)}</time>
         {AUTH_KIND[h.kind]}: {h.vehicle ? `${h.vehicle}, ` : ''}{h.daily_rate_cents == null ? 'no rate' : `${$(h.daily_rate_cents)} a day`}, {h.days == null ? 'days not given' : `${h.days} day${h.days === 1 ? '' : 's'}`}
         {h.total_cents == null ? '' : ` (${$(h.total_cents)})`}{h.return_at ? `, return ${t(h.return_at)}` : ''}{h.reference ? `, reference ${h.reference}` : ''}{h.note ? `: ${h.note}` : ''}
         {h.by ? <span className="muted">, {h.by}</span> : null}</li>)}</ul> : <p className="small muted">No authorization recorded yet.</p>}

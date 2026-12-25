@@ -33,7 +33,7 @@ export function LeadFollowUps({ rows, base }: { rows: FollowUp[] | undefined; ba
   return (
     <section className="va-section pu-panel" aria-labelledby="sl-fu-h" data-testid="lead-follow-ups">
       <div className="va-section__head"><h2 className="va-section__title" id="sl-fu-h">Leads to call back</h2><p className="va-section__note">{due ? `${due} due now` : 'None due yet'}</p></div>
-      <ul className="sl-fu">{rows.map((r) => (
+      <ul className="sl-fu">{/* order: To do: the first to call back first */ rows.map((r) => (
         <li key={r.lead} data-testid={`follow-up-${r.lead}`}><span className="sl-fu__who small"><b>{r.name}</b> <span className={r.due ? 'adm-late' : 'muted'}>{t(r.due_at)}</span>{r.note && <><br />{r.note}</>}</span>
           <Link prefetch={false} className={`btn btn--sm ${r.due ? 'btn--primary' : 'btn--ghost'}`} href={`${base}/${r.lead}`}>Open</Link></li>))}</ul>
     </section>

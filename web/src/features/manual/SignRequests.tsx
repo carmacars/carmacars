@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAct } from '@/features/portal/useAct';
@@ -49,7 +50,7 @@ export function SignRequestList({ rows, refresh }: { rows: SignRequestRow[]; ref
   if (!rows.length) return null;
   return (
     <ul className="mr-list" data-testid="sign-requests">
-      {rows.map((r) => (
+      {newestFirst(rows, 'sent_at').map((r) => (
         <li key={r.id} className={r.status === 'voided' ? 'is-void' : undefined}>
           <span><b>{r.title}</b>: {r.status === 'signed' ? `signed ${r.method === 'paper' ? 'on paper' : 'in the portal'} ${when(r.signed_at)}` : r.status === 'sent' ? `sent ${when(r.sent_at)}, waiting for ${r.signer_name}` : `withdrawn${r.void_reason ? `: ${r.void_reason}` : ''}`}</span>
           {(r.signed_document_id ?? r.document_id) && <a className="link small" href={`/admin/documents/${r.signed_document_id ?? r.document_id}`} target="_blank" rel="noreferrer">{r.signed_document_id ? 'Signed copy' : 'Document'}</a>}

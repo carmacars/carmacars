@@ -6,6 +6,7 @@ export * from '../../../../../../web/src/features/live/staff.ts';
 export * from '../../../../../../web/src/features/live/contact.ts';
 export { DEVICE_WORDS, duration, groupByDay, outcomeOf, place, shortSource, sourceWords, type HistoryRow } from '../../../../../../web/src/features/visitors/history.ts';
 export { SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, canUndo, type AgentContact, type AgentItem, type AgentOverview, type AgentRole } from '../../../../../../web/src/features/agents/model.ts';
+export { changeLines, type Changes } from '../../../../../../web/src/features/agents/activity.ts';
 export { DEMO_BOOKING, DEMO_STATEMENT, OWNER_STAGES, RENTER_STAGES, ownerTrack, renterTrack } from '../../../../../../web/src/features/demo/model.ts';
 export { roleLabel, personPages } from '../../../../../../web/src/features/live-map/roles.ts';
 export { arc, behind, mergeNow, separate, CAR_HOW, FLEET_STATUS, PRECISION_WORDS, STAGES, STAGE, TYPE, spread, isNew, photoPins, adminHref, staffHref, carLabel, celebrationText, compactMoney, failedNote, isLead, onTheRoad, reasonOf, shortAgo, spotlight, stageOf, tally, timeLine, verbOf, withoutContact,

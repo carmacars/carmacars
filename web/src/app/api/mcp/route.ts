@@ -1,7 +1,7 @@
 import { rpc } from '@/lib/db/repo';
 import { Lane, RpcError } from '@/lib/db/postgrest';
 import { siteUrl } from '@/lib/site';
-import { MAX_CLAIM_FILE_BYTES, MAX_VENDOR_FILE_BYTES, TOOLS, bearer, claimFileKind, normalizeToolArgs, sha256Hex } from '@/features/api-access/tools';
+import { MAX_CLAIM_FILE_BYTES, MAX_VENDOR_FILE_BYTES, TOOLS, bearer, claimFileKind, asksConfirm, normalizeToolArgs, sha256Hex } from '@/features/api-access/tools';
 import { oneStepHire } from '@/server/hire';
 import { bookNowAgreement } from '@/server/book-now';
 import { storage } from '@/integrations/storage';
@@ -76,6 +76,9 @@ export async function POST(req: Request) {
       return json(fail(null, -32002, `Too many calls at once from this key (at most ${KEY_CALLS}): wait for the answers, then try again`), 429, { 'retry-after': '5' });
     }
     throw e;
+  } finally {
+    // an idle key leaves no lane behind (REQ-1359)
+    if (!lane.inUse && !lane.waiting && keyLanes.get(hash) === lane) keyLanes.delete(hash);
   }
 }
 async function handle(req: Request, hash: string): Promise<Response> {
@@ -97,7 +100,7 @@ async function handle(req: Request, hash: string): Promise<Response> {
         protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[1],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'carmacars', title: 'CarmaCars', version: '1.0.0' },
-        instructions: 'CarmaCars car rental, as its Admin: bookings, offers, payments, refunds, returns, cars, rates, listings, owners, statements, invoices, payouts, claims, tolls, expenses, leads, chats, To do\'s, field jobs, staff, onboarding, hiring, staff bug reports (with their pictures and logs), company documents (Admins only; a text to sign is signed by its signers in Admin) and insurance replacements (list_insurer_rentals, get_insurer_rental; add, change, extend, edit and send the invoice or estimate as versions, record approvals, payments and write-offs; nothing sent to an insurer names CarmaCars). Every write is two calls: first without confirm, which previews what will change and changes nothing; show the preview to the person, and only when they agree call again with the same arguments plus confirm: true and the preview_id. The database checks each action exactly as the Admin screens do. Lists page with next_cursor (up to 200 a page) and hide test records unless include_test. Money out (refunds, deposit releases, payouts, charges) is only prepared as an Admin To do: never done here, except payout_run_release_once, which works once, for one run the owner approved. Every call is logged with the values before and after, as the person whose key it is.'
+        instructions: 'CarmaCars car rental, as its Admin: bookings, offers, payments, refunds, returns, cars, rates, listings, owners, statements, invoices, payouts, claims, tolls, expenses, leads, chats, To do\'s, field jobs, staff, onboarding, hiring, supplier quotes, staff bug reports (with their pictures and logs), company documents (Admins only; a text to sign is signed by its signers in Admin) and insurance replacements (list_insurer_rentals, get_insurer_rental; add, change, extend, edit and send the invoice or estimate as versions, record approvals, payments and write-offs; nothing sent to an insurer names CarmaCars). Every write is two calls: first without confirm, which previews what will change and changes nothing; show the preview to the person, and only when they agree call again with the same arguments plus confirm: true and the preview_id. The database checks each action exactly as the Admin screens do. Lists page with next_cursor (up to 200 a page) and hide test records unless include_test. Money out (refunds, deposit releases, payouts, charges) is only prepared as an Admin To do: never done here, except payout_run_release_once, which works once, for one run the owner approved, and issue_payout, one payout at a time, for a key an Admin allowed to send payouts. Every call is logged with the values before and after, as the person whose key it is.'
       }));
     }
     case 'notifications/initialized': case 'notifications/cancelled':
@@ -114,7 +117,7 @@ async function handle(req: Request, hash: string): Promise<Response> {
       if (!TOOLS.some((t) => t.name === name)) return json(fail(msg.id, -32602, `Unknown tool: ${name}`));
       // r50 (3740): add_car reads the VIN's year, make, model and trim from the decode the site records; decoded here first (vPIC)
       // REQ-1071 (6343): an agent's key is held to the agent limits by the database: tools no agent may use, and previews only for the General Admin agent
-      const refused = name === 'whoami' ? null : ((await rpc('server_agent_guard', { p_hash: hash, p_tool: name, p_confirm: (msg.params?.arguments as { confirm?: unknown } | undefined)?.confirm === true }, SR)) as unknown as string | null);
+      const refused = name === 'whoami' ? null : ((await rpc('server_agent_guard', { p_hash: hash, p_tool: name, p_confirm: asksConfirm(msg.params?.arguments) }, SR)) as unknown as string | null);
       if (refused) return json(fail(msg.id, -32001, refused), 403);
       if (name === 'add_car') await decodeForConnector((msg.params?.arguments as { vin?: unknown } | undefined)?.vin);
       let r = name === 'whoami' ? who : await callTool(hash, name, msg.params?.arguments ?? {}, client);
