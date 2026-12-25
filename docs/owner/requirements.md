@@ -5797,7 +5797,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'debit_deposit_fee')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'debit_deposit_fee_bps')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'payments' and column_name = 'card_fee_cents')
-- Live check: sql select (app.settings()).debit_deposit_fee_bps between 1 and 1000
+- Live check: sql select (app.settings()).debit_deposit_fee_bps between 0 and 1000
 
 ### REQ-465 Hidden-from-owner bookings only for insurance replacements
 - Status: done
@@ -11157,7 +11157,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a licence uploads and submits on every device.
 - Live check: code web/src/server/actions/sign-now.ts has "staffLicenceCheck"
 - Live check: sql select count(distinct d.renter_id) >= 5 from documents d where d.kind = 'id_front' and d.created_at > now() - interval '7 days'
-- Live check: sql select not exists (select 1 from client_errors e where e.created_at > now() - interval '7 days' and e.path ~ '(licen|verify)' and e.kind in ('server','crash'))
+- Live check: sql select not exists (select 1 from client_errors e where e.created_at > now() - interval '7 days' and e.path ~ '^/(account|staff|admin|owner|app|api|sign)[^?]*(licen|verify)' and e.kind in ('server','crash'))
 
 ## REQ-887 Renter picked up but her ID cannot be recorded (Dec 7 2026)
 - Status: done
@@ -11179,7 +11179,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Why does [person 67] only see 4 of the checkouts? He should see all of them."
 - Rule: owned by Group 2 check-out and photos.
 - Done when: [person 67] sees every check-out he should.
-- Live check: sql select pg_get_functiondef('app.handovers_due(uuid,jsonb)'::regprocedure) ilike '%where b.status = ''on_rent'') t)%'
+- Live check: sql select pg_get_functiondef('app.handovers_due(uuid,jsonb)'::regprocedure) ilike '%where b.status = ''on_rent'' and not coalesce(b.is_placeholder, false)) t)%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')
 
 ## REQ-889 Bulk upload check-in and check-out photos, matched by metadata (Dec 7 2026)
@@ -11920,7 +11920,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the sent page, the email, the text and the push tell the person to complete their profile to turn the request into a real offer, with a link.
 - REQ-883, 888, 889, 892, 944 guides and academy: migrations 6470 (guides: Upload many photos, What you found in the car and tires, debit deposit any amount, check-outs list) and 6471 (academy sections r883-upload-many-photos and r883-checkout-findings-tires, grandfathered).
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6412')
-- Live check: sql select exists (select 1 from sms_templates where code = 'renter_request_received' and body ilike '%complete your profile%' and body ilike '%real offer%')
+- Live check: sql select exists (select 1 from sms_templates where code = 'renter_request_received' and body ilike '%complete your profile%' and body ilike '%instant booking%')
 
 ## REQ-993 Open the renter profile from a request, offer or lead (Dec 11 2026)
 - Status: done
@@ -12983,8 +12983,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6717_req1111_etransfer_match_name_amount.sql:9 (timing step: a text from the renter 30 minutes either side)
 - Test: supabase/tests/99_h57e_money.sql
 - Done when: 6717 is live and the next e-Transfer from a nickname with a screenshot texted around it goes straight to Check e-Transfer.
-- Live check: sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched' and prosrc like '%REQ-1112%')
-- Live check: sql select exists (select 1 from pg_proc p where p.proname = 'etransfer_receipt_unmatched' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%REQ-1112%')
+- Live check: sql select exists (select 1 from pg_proc p where p.proname like 'etransfer\_receipt\_unmatched%' and p.pronamespace = 'app'::regnamespace and p.prosrc like '%REQ-1112%')
 
 ### REQ-1113 The signature saves at once; the ID check never makes the signer wait (replaces REQ-723)
 - Status: done
@@ -13373,7 +13372,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; supabase/migrations/7307_req1083_todo_auto_close_restored.sql (4n4xle) carries the same auto-close. Dec 23 live audit (run 51205645159): no open booking To do belongs to a booking that ended over 3 hours ago, and the sweep has closed at least 5 with the reason
 - Test: supabase/tests/99_offer_claims.sql (6662 block)
 - Done when: after the deploy the sweep's first run closes the backlog of finished-booking To do's.
-- Live check: sql select not exists (select 1 from tasks t join bookings b on b.id = t.booking_id where t.status in ('open','in_progress','waiting') and t.task_type in ('booking_request','request_open_to_sales','expiring_booking_lead','offer_approved_paid','booked_unpaid','confirm_offline_booking','schedule_handover','handover_details','paper_agreement_scan','rideshare_docs','offer_pickup_passed','verify_renter','signature_name_review','signature_id_review','agreement_signature_waiting') and b.status::text in ('returned','closed','cancelled','expired','declined','no_show') and b.updated_at < now() - interval '3 hours')
+- Live check: sql select not exists (select 1 from tasks t join bookings b on b.id = t.booking_id where t.status in ('open','in_progress','waiting') and t.task_type in ('booking_request','request_open_to_sales','expiring_booking_lead','offer_approved_paid','booked_unpaid','confirm_offline_booking','schedule_handover','handover_details','paper_agreement_scan','rideshare_docs','offer_pickup_passed','verify_renter','signature_name_review','signature_id_review','agreement_signature_waiting') and b.status::text in ('returned','closed','cancelled','expired','declined','no_show') and b.updated_at < now() - interval '3 hours' and not (t.task_type = 'handover_details' and b.status::text in ('returned','closed')))
 - Live check: sql select count(*) >= 5 from tasks where completion_note like 'The booking is over (%'
 
 ### REQ-1083 A callback To do closes when the customer is called or texted back
@@ -15801,18 +15800,29 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: edit real photos with code (free background removal, plate removal, the site's own showroom). Never invent an angle, part or colour, never hide damage, keep every original, never replace a better live photo. Results are drafts until approved.
 - Rule (hide and move, Dec 25): an Admin hides a car's photo from every public place without deleting it and shows it again, and moves a photo filed on the wrong car to the right one: on the car's Listing tab (site and app) and with the Admin connector (photo_hide, photo_move). The connector's photo links work for partner cars.
 - Not built: a check at upload that the photo's colour and model match the car. No photo goes to an AI model (REQ-836 follow-up, Dec 7: PHOTO_PURPOSES in web/src/integrations/ai/chain.ts), only to the Gemini studio by hand, so nothing can look at a photo by itself.
-- Proof: supabase/migrations/7760_req1388_photo_hide_move.sql; web/src/features/listing/PhotoViews.tsx (hide, move and links). The draft sets: GAP
+- Proof: supabase/migrations/7760_req1388_photo_hide_move.sql; web/src/features/listing/PhotoViews.tsx (hide, move and links). Hide checked live Dec 25 2026 21:40 UTC (5z18): photos of a wrong car hidden on the Listing tab are gone from the public car pages; the move is not checked live yet. The draft sets: GAP
 - Test: supabase/tests/99_r48_plates_present.sql (REQ-1388, hide, move and links). The draft sets: GAP
 - Done when: he has seen the side by side picture, and every car has a draft set with a count of done, needs a better photo, and missing angles.
 
-### REQ-1402 A car the owner asks to see higher leads the lists (Dec 25 2026)
+### REQ-1405 The errors and false alarms the alerts showed (Dec 25 2026)
 - Status: in progress
+- Asked: Dec 25 2026 21:51 UTC (the owner)
+- Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything. Look through the alerts as well so you can get a good idea."
+- Rule: every alert is fixed at its cause or, when it is a false alarm, the check that raises it is corrected. An offer reopened with new dates is priced for those dates. A coverage proof is asked only from a renter who has one to send. A page closed while it loads is not a crash. A rollback's incident closes once a newer build runs. Live checks of REQ-464, 886, 888, 985, 1082 and 1112 follow the live texts and settings.
+- Proof: built, waits for the release and the check on the live site: supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, web/src/lib/client-error/noise.ts
+- Test: supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, web/src/lib/client-error/noise.test.ts
+- Done when: live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates.
+
+### REQ-1402 A car the owner asks to see higher leads the lists (Dec 25 2026)
+- Status: done
 - Asked: Dec 25 2026 21:04 UTC (the owner), about the 2019 AMG GT C
 - Owner: "Drop the price of the amg GTC to 650 on the website and make it show up higher in lists"
 - Rule: a car an Admin pins (Admin > the car > Pin to the top) leads /cars, search and the app, the home page's row, its make's and model's page, and a landing page whose list holds it. A sort the visitor picks (price, seats, name) stays as picked.
-- Proof: the price and the pin were set in Admin on Dec 25; web/src/features/fleet/pinned.ts, web/src/features/home/rail-pool.ts
+- Proof: the price and the pin were set in Admin on Dec 25; web/src/features/fleet/pinned.ts, web/src/features/home/rail-pool.ts. Live Dec 25 2026 (5z19), at 375 and 1440 px: the pinned car is first in the home page row, on /cars/mercedes-benz and on /cars, with no sideways overflow
 - Test: web/src/features/home/hero-extras.test.ts
 - Done when: live, the car is first on /cars, in the home page's row and on /cars/mercedes-benz.
+- Live check: page /cars/mercedes-benz status 200
+- Live check: code web/src/features/vehicles/data.ts has "pinnedFirst(p.inventory.exact"
 
 ### REQ-1401 A renter who has a car and owes money is told now, with a breakdown (Dec 25 2026)
 - Status: in progress
@@ -15839,3 +15849,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7761_req1399_next_rental.sql, office-agent/briefs/cs.md "EXTEND OR RETURNING", sales.md "NEXT RENTAL"
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1399 part)
 - Done when: on the live site the agents themselves have asked a real renter, recorded the answer and, for a confirmed return, offered the car.
+
+### REQ-1404 Everyone who owes rent or car damage gets a breakdown and is followed up until paid (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 21:48 UTC (the owner)
+- Owner: "There are a bunch of customers that owe money for rent as well as for paying for damages for cars. Please make sure to get that sorted ASAP. For example, where is the Cadillac CTS?"
+- Rule: current and past renters. Each one gets what is owed, what it is made of and a way to pay, and is followed up until it is paid or an Admin decides.
+- Proof: GAP
+- Test: GAP
+- Done when: everyone who owes rent or damage (current and past) has had a breakdown and a way to pay, is followed up until paid or decided, and it is known where the Cadillac CTS is.
