@@ -1,0 +1,17 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-25 05:21:31.929 E  CarmaCars[69233:2a132] [com.apple.app_launch_measurement:General] <compose failure [shared UUID]>
+2026-12-25 05:21:31.959 E  CarmaCars[69233:2a126] [com.apple.app_launch_measurement:General] <compose failure [shared UUID]>
+2026-12-25 05:21:32.759 E  CarmaCars[69233:29f78] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 05:21:32.781 E  CarmaCars[69233:29f78] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 05:21:32.929 E  CarmaCars[69233:29f78] [com.apple.UIKit:Assert] <compose failure [shared UUID]>
+2026-12-25 05:21:33.441 E  CarmaCars[69233:2a126] [com.google.firebase:[FirebaseCore]] 13.1.1 - [FirebaseCore][I-COR000003] The default Firebase app has not yet been configured. Add `FirebaseApp.configure()` to your application initialization. This can be done in in the App Delegate's application(_:didFinishLaunchingWithOptions:)` (or the `@main` struct's initializer in SwiftUI). Read more: https://firebase.google.com/docs/ios/setup#initialize_firebase_in_your_app
+2026-12-25 05:21:33.461 E  CarmaCars[69233:2a125] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 05:21:33.462 F  CarmaCars[69233:2a125] [com.apple.coreui:framework] <compose failure [shared UUID]>
+2026-12-25 05:21:33.609 E  CarmaCars[69233:29f78] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 05:21:33.839 E  CarmaCars[69233:29f78] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
+2026-12-25 05:21:33.845 E  CarmaCars[69233:2a132] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2026-12-25 05:21:34.560 E  CarmaCars[69233:29f78] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
+2026-12-25 05:21:34.863 E  CarmaCars[69233:2a17b] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 05:21:34.864 E  CarmaCars[69233:2a17b] [com.apple.network:connection] <compose failure [shared UUID]>
+2026-12-25 05:21:34.891 E  CarmaCars[69233:29f78] [com.apple.UIKit:UIFocus] <compose failure [shared UUID]>
