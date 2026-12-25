@@ -1,5 +1,6 @@
 'use server';
-import { cardOffMessage } from '@/server/card-provider';
+import { cardOffMessage, cardStartFailed } from '@/server/card-provider';
+import { cardStarted } from '@/server/portal/intent-key';
 import { revalidatePath } from 'next/cache';
 import { DbError } from '@/lib/db/repo';
 import { payments, fakeOnly } from '@/integrations/payments';
@@ -11,7 +12,7 @@ import { addonIntent, settleAddonIntent, unpaidAddons, type AddonSettle } from '
 // The renter's add-on pay page (migration 0079): start the card form, the fake card in tests, and finalize.
 type R<T = null> = ActionResult<T>;
 const fail = (message: string, code = 'refused'): { ok: false; code: string; message: string } => ({ ok: false, code, message });
-const dbMessage = (e: unknown) => (e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong. Please try again or call us.');
+const dbMessage = (e: unknown) => (e instanceof DbError ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong. Please try again or call us.');
 
 async function mine(number: string) {
   const user = await requireUser(bookingPath(number, 'addons/pay'));
@@ -31,8 +32,8 @@ export async function startAddonPayment(number: string): Promise<R<StartedAddonP
     const off = await cardOffMessage('the add-ons'); if (off) return fail(off, 'card_off');
     const i = await addonIntent(u, userId);
     const p = await payments();
-    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents } };
-  } catch (e) { return fail(dbMessage(e)); }
+    return cardStarted(p.name, i);
+  } catch (e) { return fail(await cardStartFailed(e, bookingPath(number, 'addons/pay'), 'startAddonPayment')); }
 }
 
 /** Fake adapter only: what Stripe's frame does in the browser. */

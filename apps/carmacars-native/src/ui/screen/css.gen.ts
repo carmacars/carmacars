@@ -3664,7 +3664,7 @@ const RAW: string[] = [
 '[[".vc-num"],{"width":"100%","borderWidth":0,"borderBottomWidth":1,"borderBottomColor":"#C9C9C9","backgroundColor":"transparent","$raw":{"color":"var(--vc-fg)"},"paddingTop":6,"paddingRight":0,"paddingBottom":6,"paddingLeft":0,"borderRadius":0},{"textAlign":"center","fontSize":28,"fontVariant":["tabular-nums"]}]',
 '[[".vc-hint"],{"marginTop":0,"marginRight":0,"marginBottom":0,"marginLeft":0},{"textAlign":"center"}]',
 '[[".vc-tabs"],{"$grid":true,"$autocol":true,"$swipe":null,"rowGap":4,"columnGap":4,"paddingTop":4,"paddingRight":4,"paddingBottom":4,"paddingLeft":4,"borderRadius":999,"$raw":{"background":"var(--vc-btn)"}},{}]',
-'[[".vc-tab"],{"minHeight":44,"borderWidth":0,"borderRadius":999,"backgroundColor":"transparent","$raw":{"color":"var(--vc-muted)"}},{"fontFamily":"inter-600"}]',
+'[[".vc-tab"],{"minHeight":44,"minWidth":0,"paddingTop":0,"paddingRight":0,"paddingBottom":0,"paddingLeft":0,"borderWidth":0,"borderRadius":999,"backgroundColor":"transparent","$raw":{"color":"var(--vc-muted)"}},{"fontSize":15,"fontFamily":"inter-600"}]',
 '[[".vc-contacts"],{"$grid":true,"rowGap":8,"columnGap":8,"minHeight":0},{}]',
 '[[".vc-find"],{"width":"100%","minWidth":0},{"fontSize":16}]',
 '[[".vc-list"],{"$nolist":true,"marginTop":0,"marginRight":0,"marginBottom":0,"marginLeft":0,"paddingTop":0,"paddingRight":0,"paddingBottom":0,"paddingLeft":0,"$grid":true,"rowGap":2,"columnGap":2,"maxHeight":360},{}]',

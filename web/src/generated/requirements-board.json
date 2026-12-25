@@ -10355,9 +10355,9 @@
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 14 2026 03:17 UTC (coordinator, from live chat LC-1732: an owner saving bank details in Account > Banking got \"The bank account could not be sent to the payment account provider\" and nobody could see why)",
-  "done_when": "the owner of LC-1732 tries again and either the debit is set up or site errors show payment account provider's reason, and that cause is fixed.",
-  "reason": "web/src/features/owner/debit-rules.ts (debitSetupRefusal), web/src/server/actions/owner.ts (setUpDebit). Dec 24: Left: the owner of LC-1732 opens Account > Banking and presses Set up pre-authorized debit again; site errors then show payment account provider's reason if it fails.",
-  "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1152)"
+  "done_when": "an owner's set-up either succeeds at the payment account provider or shows payment account provider's reason, and the option is hidden while payment account provider does not offer bank debit on our account.",
+  "reason": "web/src/features/owner/debit-rules.ts (debitSetupRefusal, debitNotOffered), web/src/server/actions/owner.ts (setUpDebit), web/src/integrations/payments/payment-account-provider.ts (createDebitConsent), migrations/7675_req1152_debit_not_offered.sql",
+  "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1152); supabase/tests/99_req792_owner_debit_airwallex.sql (REQ-1152)"
  },
  {
   "id": "REQ-1153",
@@ -10473,11 +10473,11 @@
   "id": "REQ-1083",
   "title": "A callback To do closes when the customer is called or texted back",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 12 2026 13:57 UTC",
   "done_when": "after the deploy the backlog of handled callbacks closes.",
-  "reason": "",
-  "test": "supabase/tests/99_offer_claims.sql (7307/7308 blocks)"
+  "reason": "Restored Dec 19 (REQ-1223): 6662 was reverted from the live train on Dec 14; migrations/7307_req1083_todo_auto_close_restored.sql (guarded: no change where 6662 was already applied) wraps app.dh_resolved_tasks",
+  "test": "supabase/tests/99_offer_claims.sql (7307/7308 and 7524 blocks)"
  },
  {
   "id": "REQ-1091",
@@ -11713,20 +11713,20 @@
   "id": "REQ-1326",
   "title": "Every auto insurer is saved with its claims line (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
-  "done_when": "the Insurance tab lists the companies, and after the one import the phone service app finds them by name.",
-  "reason": "migrations/7522_req1326_every_insurer.sql; web/src/features/insurers/rates.ts",
+  "done_when": "the Insurance tab lists the companies, and the phone service contacts find them by name.",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
  },
  {
   "id": "REQ-1327",
   "title": "An unknown caller can be saved as an insurance company or adjuster from the call (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
   "done_when": "an unknown call saved as an adjuster shows that company and its claims at once, and the next call from the number does too.",
-  "reason": "migrations/7521_req1324_insurance_calls.sql (app.insurer_caller_save)",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
  },
  {
@@ -11746,7 +11746,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:47 UTC (Abbas)",
   "done_when": "a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.",
-  "reason": "migrations/7573_req1357_missed_call_replies.sql; migrations/7574_req1357_silent_calls.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
+  "reason": "migrations/7573_req1357_missed_call_replies.sql; migrations/7574_req1357_silent_calls.sql; migrations/7575_req1357_silent_calls_todo.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts"
  },
  {
@@ -11963,10 +11963,10 @@
   "id": "REQ-1333",
   "title": "Image search: file names, small WebP, alt text and a baseline (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "a check finds no public image without alt text or over 200 KB, and the Search Console image figures are recorded.",
-  "reason": "web/src/lib/photo-fit.ts, web/src/server/photo-copy.ts and web/src/app/photos/[w]/[...p]/route.ts (every stored photo as WebP under 200 KB at an address named by its alt text; the copies used to sit under /api/, which robots.txt closes); the same address in the page, the struc...",
+  "reason": "",
   "test": "web/src/lib/car-fit.test.ts; web/src/features/listing/cutout-edit.test.ts; web/tests/lint/image-seo.mjs"
  },
  {
@@ -12007,7 +12007,7 @@
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
   "reason": "",
-  "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7 and 8)"
+  "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7, 8 and 9)"
  },
  {
   "id": "REQ-1336",
@@ -12183,20 +12183,20 @@
   "id": "REQ-1373",
   "title": "A bug report is not closed while its problem is still there",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 00:47 UTC (Abbas)",
   "done_when": "7641 is live and BR-357, BR-480 and BR-489 show as open.",
-  "reason": "migrations/7641_req1373_heal_reports_stay_open.sql (app.heal_close_reports)",
+  "reason": "",
   "test": "supabase/tests/99_r50_heal.sql (REQ-1373 lines)"
  },
  {
   "id": "REQ-1375",
   "title": "The To do lists stay clean for every role: no repeats (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 00:40 UTC (Abbas)",
   "done_when": "on the live site no person has two new, unassigned follow-ups or \"Answer Email\" To dos outside a booking, and no past \"not acknowledged\" job alarm sits beside its booking's pickup or return To do.",
-  "reason": "migrations/7654_req1375_todo_repeats.sql (built, not live yet: it ships with the next release)",
+  "reason": "",
   "test": "supabase/tests/99_offer_claims.sql (7654 block)"
  },
  {

@@ -163,8 +163,9 @@ set session_replication_role = replica;
 insert into field_shift_slots (id, starts_at, ends_at, published_at) select id, now() - interval '5 hours', now() + interval '3 hours', now() - interval '1 day' from r35t_over;
 insert into field_shift_plans (slot_id, staff_id, starts_at, ends_at) select id, test.id('r35t_ok'), now() - interval '5 hours', now() + interval '3 hours' from r35t_over;
 set session_replication_role = default;
-create temp table r35t_kept as select app.create_field_job('detail', test.id('vehicle:R35TA'), now() + interval '1 hour', test.id('r35t_fleet')) as id;
-create temp table r35t_moves as select app.create_field_job('detail', test.id('vehicle:R35TA'), now() + interval '1 hour', test.id('r35t_fleet')) as id;
+-- a minute from now, not an hour: an hour from now is the next day after 11 pm in Toronto, when the person is on no shift
+create temp table r35t_kept as select app.create_field_job('detail', test.id('vehicle:R35TA'), now() + interval '1 minute', test.id('r35t_fleet')) as id;
+create temp table r35t_moves as select app.create_field_job('detail', test.id('vehicle:R35TA'), now() + interval '1 minute', test.id('r35t_fleet')) as id;
 update field_jobs set assigned_to = test.id('r35t_ok'), shift_slot_id = (select id from r35t_over), shift_pinned = true where id = (select id from r35t_moves);
 select test.r35t_ops('r35t_fleet', 'field_job_assign', jsonb_build_object('id', (select id from r35t_kept), 'to', test.id('r35t_ok')));
 set session_replication_role = replica;
