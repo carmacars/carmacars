@@ -42,3 +42,9 @@ admin: signed in
 11:33:57 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
 11:34:36 admin 6/12 /bookings
 11:35:17 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
+11:36:34 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+11:37:14 admin 9/12 /fleet
+11:37:54 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
+11:38:29 admin 11/12 /s?path=%2Fadmin%2Fhandovers
+11:39:05 admin 12/12 /s?path=%2Fadmin%2Frequests
+cs: signed in
