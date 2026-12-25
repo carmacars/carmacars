@@ -50,7 +50,7 @@ const REPLY: Record<string, { what: string; cta: string }> = {
 const QUICK: Record<Fn, Array<[string, string]>> = {
   cs: [['/staff/offers/new', 'Send an offer'], ['/staff/bookings/new', 'Add a rental'], ['/staff/renters', 'Find a renter']],
   sales: [['/staff/sales-leads', 'Leads'], ['/staff/quotes/new', 'New quote'], ['/staff/offers/new', 'Send an offer'], ['/staff/my-sales', 'My sales']],
-  finance: [['/staff/money?tab=day', 'Payments by day'], ['/staff/money', 'Money to handle'], ['/staff/owner-money?tab=invoices', 'Owner money'], ['/staff/past-trips', 'Close ended trips']],
+  finance: [['/staff/money?tab=day', 'Payments by day'], ['/staff/money', 'Money to handle'], ['/staff/owner-money?tab=invoices', 'Owner money'], ['/staff/past-trips', 'Unfinished check-outs']],
   fleet: [['/staff/fleet', 'Field jobs'], ['/staff/checks', 'Daily checks'], ['/staff/calendar', 'Calendar']],
   growth: [['/staff/growth', 'Growth'], ['/staff/marketing', 'Marketing'], ['/staff/owner-pipeline', 'Owner pipeline']]
 };

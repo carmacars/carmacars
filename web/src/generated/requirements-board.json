@@ -12030,6 +12030,26 @@
   "test": "web/src/features/partner/supply.test.ts; web/src/features/sales-leads/model.test.ts (the lint rule); supabase/tests/99_req556_manager_invite_door.sql (car_refs, who may read it)"
  },
  {
+  "id": "REQ-1361",
+  "title": "Every car going out today on one list (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:48 UTC (Abbas)",
+  "done_when": "on the live site and in the app, Bookings > Going out today lists every car leaving today with the late ones first, for Admin and each staff role.",
+  "reason": "migrations/7559_req1361_going_out_today.sql (app.going_out_today); web/src/features/bookings-now/OutToday.tsx; apps/carmacars-native/src/ui/clients/trips/OutToday.tsx",
+  "test": "supabase/tests/99_overdue_returns.sql (REQ-1361); web/src/features/bookings-now/model.test.ts (REQ-1361)"
+ },
+ {
+  "id": "REQ-1362",
+  "title": "Unfinished check-outs and overdue payments as their own lists (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 20:48 UTC (Abbas)",
+  "done_when": "on the live site Bookings has both tabs with their counts, and every rental with a payment past its date is on the overdue list.",
+  "reason": "migrations/7559_req1361_going_out_today.sql (app.overdue_payments); web/src/features/bookings-now/OverduePayments.tsx; web/src/app/admin/bookings/past-trips",
+  "test": "supabase/tests/99_overdue_returns.sql (REQ-1362); web/src/features/bookings-now/model.test.ts (REQ-1362)"
+ },
+ {
   "id": "REQ-1363",
   "title": "A partner's API key does everything an Admin does, payouts included (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

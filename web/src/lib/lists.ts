@@ -103,6 +103,7 @@ export const LISTS = {
   'my-tips': 'paid_at',
   'odometer-readings': 'read_at',
   'outside-reviews': 'received_on',
+  'overdue-payments': 'since',
   'owner-applications': 'created_at',
   'owner-commission-requests': 'created_at',
   'owner-forms': 'uploaded_at',

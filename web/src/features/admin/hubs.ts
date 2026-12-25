@@ -151,7 +151,7 @@ export const STAFF_HUBS: Hub[] = [
     // r50 hotfix 2 (5134): the owners a lead generator found
     { href: '/staff/my-owner-leads', label: 'Owners I found', fns: 'sales' }] },
   // REQ-152: the fleet map is the field jobs' map (it was a menu link and a section page too)
-  { key: 'field-jobs', label: 'Field jobs', tabs: [{ href: '/staff/fleet', label: 'Jobs', fns: 'fleet' }, { href: '/staff/fleet/map', label: 'Fleet map', fns: 'fleet' }, { href: '/staff/field-hours', label: 'Field hours', fns: 'fleet' }, { href: '/staff/past-trips', label: 'Close ended trips', fns: 'fleet' }, { href: '/staff/fleet/calls', label: 'Calls and texts', fns: 'fleet' },
+  { key: 'field-jobs', label: 'Field jobs', tabs: [{ href: '/staff/fleet', label: 'Jobs', fns: 'fleet' }, { href: '/staff/fleet/map', label: 'Fleet map', fns: 'fleet' }, { href: '/staff/field-hours', label: 'Field hours', fns: 'fleet' }, { href: '/staff/past-trips', label: 'Unfinished check-outs', fns: 'fleet' }, { href: '/staff/fleet/calls', label: 'Calls and texts', fns: 'fleet' },
     // REQ-1187 (Abbas card Dec 18 2026, Fleet "5 links"): Checks and Check-in visits are tabs of Field jobs
     { href: '/staff/checks', label: 'Daily checks', fns: 'fleet' }, { href: '/staff/reviews', label: 'Photo reviews', fns: 'fleet' }, { href: '/staff/deposit-reviews?view=fleet', label: 'Deposit reviews', fns: 'fleet' },
     { href: '/staff/check-ins', label: 'Check-in visits', fns: 'fleet' }, { href: '/staff/old-photos', label: 'Add old photos', fns: 'fleet' }] },

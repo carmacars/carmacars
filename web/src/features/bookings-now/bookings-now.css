@@ -180,6 +180,7 @@
 .bk-tabs a[aria-current="page"] { background: var(--black); color: var(--white); box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
 .bk-tabs a:focus-visible { outline: 3px solid var(--red-600); outline-offset: 1px; }
 .bk-tabs__n { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.35rem; border-radius: var(--ui-r-pill); background: var(--red-600); color: var(--white); font-size: 0.6875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bk-tabs__n.is-quiet { background: var(--grey-300); color: var(--text); }
 @media (min-width: 48rem) { .bk-tabs { display: inline-flex; justify-self: start; } .bk-tabs a { flex: 0 0 auto; } }
 
 /* the Bill to filter and the live line */
@@ -314,4 +315,18 @@
   .fd__frame .bn-out__pay { grid-area: pay; } .fd__frame .bn-out__dep { grid-area: dep; } .fd__frame .bn-out__at { grid-area: at; }
   .fd__frame .bn-out .bn-k { display: block; }
   .fd__frame .bn-out.is-overdue { border-color: var(--red-600); }
+}
+
+/* ---------------------------------------------------------------- Going out today: one car a row, what is left in chips */
+.bn-rows--today .bn-row > .bn-sub, .bn-row__acts { grid-column: 2; }
+.bn-rows--today .bn-row .bn-time { grid-row: span 5; }
+.bn-row__acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.bn-row__acts:empty { display: none; }
+@media (min-width: 64rem) {
+  .bn-rows--today .bn-row { grid-template-columns: 7rem minmax(12rem, 1.1fr) minmax(12rem, 1fr) minmax(14rem, 1.6fr) auto; }
+  .bn-rows--today .bn-row > * { grid-column: auto; }
+  .bn-rows--today .bn-row .bn-time { grid-row: span 2; }
+  .bn-rows--today .bn-row > .bn-ready { grid-column: 4; grid-row: 1 / span 2; align-content: center; }
+  .bn-rows--today .bn-row > .bn-row__acts { grid-column: 5; grid-row: 1 / span 2; }
+  .bn-rows--today .bn-row > .bn-sub { grid-column: 2 / span 2; grid-row: 2; }
 }

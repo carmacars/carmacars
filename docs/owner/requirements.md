@@ -14646,6 +14646,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regprocedure('public.car_refs(uuid,text[])') is not null
 - Done when: on the live site every Admin and staff list that shows cars has the filter, and choosing a partner, a make, a model or a class leaves only those cars, in the app too.
 
+### REQ-1361 Every car going out today on one list (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:48 UTC (Abbas)
+- Owner: "Make it easier to look at bookings or offers going out today"
+- Rule: a tab of Bookings on Admin and the staff portals, Cars now for field staff, and the app: every car leaving today, booked, waiting for payment or still on an offer or a request; the time, the place, the renter with Call and Text, who hands it over, and what is left. Late and unfinished ones first. Sales and field staff see no money.
+- Proof: supabase/migrations/7559_req1361_going_out_today.sql (app.going_out_today); web/src/features/bookings-now/OutToday.tsx; apps/carmacars-native/src/ui/clients/trips/OutToday.tsx
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1361); web/src/features/bookings-now/model.test.ts (REQ-1361)
+- Live check: sql select to_regprocedure('app.going_out_today(uuid,jsonb)') is not null
+- Done when: on the live site and in the app, Bookings > Going out today lists every car leaving today with the late ones first, for Admin and each staff role.
+
+### REQ-1362 Unfinished check-outs and overdue payments as their own lists (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:48 UTC (Abbas)
+- Owner: "Filter out unfinished check outs and over due payments on admin portal"
+- Rule: read as two quick filters, each its own list with a count: trips past their return and not closed (a check-out is the car coming back), and every payment past its date. Nothing overdue is hidden anywhere; the overdue list has no cut-off.
+- Proof: supabase/migrations/7559_req1361_going_out_today.sql (app.overdue_payments); web/src/features/bookings-now/OverduePayments.tsx; web/src/app/admin/bookings/past-trips
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1362); web/src/features/bookings-now/model.test.ts (REQ-1362)
+- Live check: sql select to_regprocedure('app.overdue_payments(uuid,jsonb)') is not null
+- Done when: on the live site Bookings has both tabs with their counts, and every rental with a payment past its date is on the overdue list.
+
 ### REQ-1363 A partner's API key does everything an Admin does, payouts included (Dec 24 2026)
 - Status: in progress
 - Asked: Dec 24 2026 21:33 UTC (Abbas)

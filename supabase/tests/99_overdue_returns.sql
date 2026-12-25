@@ -323,3 +323,39 @@ create function test.or_last() returns text language sql as $$
 select test.eq('check-out: compared with the check-in''s reading of the same car', test.or_last(), '80000');
 update field_jobs set vehicle_id = test.id('vehicle:ORW') where id = test.id('or18:job');  -- what app.swap_vehicle does
 select test.eq('check-out after a swap: no reading of the other car', test.or_last(), 'none');
+-- ---------------------------------------------------------------- 7559 (REQ-1361, REQ-1362): cars going out today, and payments past their date
+select test.mk_user('or_sales', 'va', 'sales');
+select test.mk_vehicle('ORK', 'or_o');
+select test.mk_vehicle('ORL', 'or_o');
+select test.mk_vehicle('ORM', 'or_o');
+select test.mk_vehicle('ORN', 'or_o');
+create function test.or_tonight() returns text language sql stable as $$ select to_char(app.today(), 'YYYY-MM-DD') || ' 23:59' $$;
+select test.mk_booking('OR-20', 'ORK', 'or_r', test.or_t(- interval '26 hours'), test.or_t(interval '3 days'), 'confirmed');
+select test.mk_booking('OR-21', 'ORL', 'or_r', test.or_tonight(), test.or_t(interval '4 days'), 'confirmed');
+select test.mk_booking('OR-22', 'ORM', 'or_r', test.or_tonight(), test.or_t(interval '4 days'), 'offered');
+select test.mk_booking('OR-23', 'ORN', 'or_r', test.or_t(- interval '1 minute'), test.or_t(interval '4 days'), 'on_rent');
+update bookings set handed_over_at = now() where booking_number = 'OR-23';
+select test.mk_booking('OR-24', 'ORN', 'or_r', test.or_t(interval '5 days'), test.or_t(interval '6 days'), 'confirmed');
+insert into field_jobs (id, booking_id, vehicle_id, kind, scheduled_at, work_day, assigned_to, status)
+values (test.id('or21:job'), test.id('booking:OR-21'), test.id('vehicle:ORL'), 'handover', now() + interval '1 minute', app.today(), test.id('or_field'), 'scheduled');
+create function test.or_go(p_user text, p_call text default 'ops_read') returns jsonb language sql as $$
+  select jsonb_object_agg(x ->> 'number', x || jsonb_build_object('n', o)) from jsonb_array_elements(public.door(test.id(p_user), 'aal2', p_call, 'going_out_today', '{}') -> 'rows') with ordinality e(x, o) where x ->> 'number' like 'OR-2_' $$;
+select test.eq('going out: today''s bookings and offers, a late one of an earlier day and what is gone; not next week''s',
+  (select string_agg(k, ',' order by k) from jsonb_object_keys(test.or_go('or_admin')) k), 'OR-20,OR-21,OR-22,OR-23');
+select test.ok('going out: the late one is first and the gone one last',
+  (select (g #>> '{OR-20,late}')::boolean and (g #>> '{OR-23,gone}')::boolean and (g #>> '{OR-20,n}')::int < least((g #>> '{OR-21,n}')::int, (g #>> '{OR-22,n}')::int)
+      and (g #>> '{OR-23,n}')::int > greatest((g #>> '{OR-21,n}')::int, (g #>> '{OR-22,n}')::int) from test.or_go('or_admin') g));
+select test.ok('going out: what each still needs, who has the job, and an offer waits for its yes',
+  (select (g #> '{OR-20,needs}') @> '["signature", "nobody"]' and not (g #> '{OR-21,needs}') ? 'nobody' and g #>> '{OR-21,assigned}' is not null
+      and g #> '{OR-22,needs}' = '["offer"]' and g #> '{OR-23,needs}' = '[]' from test.or_go('or_fleet') g));
+select test.ok('going out: the office sees money and the phone; Sales neither; field staff the phone on their own job only',
+  (select f #> '{OR-21,pay}' is not null and (f #> '{OR-21,renter}') ? 'phone' and not (s -> 'OR-21') ? 'pay' and not (s #> '{OR-21,renter}') ? 'phone' and not (s #> '{OR-20,needs}') ? 'deposit'
+      and (d #> '{OR-21,renter}') ? 'phone' and not (d #> '{OR-20,renter}') ? 'phone' and not (d -> 'OR-21') ? 'pay'
+     from test.or_go('or_fin') f, test.or_go('or_sales') s, test.or_go('or_field', 'field_read') d));
+create function test.or_owes(p_user text) returns jsonb language sql as $$
+  select coalesce(jsonb_object_agg(x ->> 'number', x), '{}') from jsonb_array_elements(public.door(test.id(p_user), 'aal2', 'ops_read', 'overdue_payments', '{}') -> 'rows') x $$;
+select test.ok('overdue: an unpaid rental past its payment date, however old, and not one still ahead',
+  (select o ? 'OR-20' and o ? 'OR-17' and not o ? 'OR-24' and (o #>> '{OR-20,due_cents}')::bigint > 0 from test.or_owes('or_fin') o));
+insert into payments (booking_id, kind, method, status, amount_cents, currency) select id, 'charge', 'e_transfer', 'succeeded', renter_due_at_booking_cents, 'CAD' from bookings where booking_number = 'OR-20';
+select test.ok('overdue: paid, it leaves the list', not test.or_owes('or_fin') ? 'OR-20');
+select test.throws('overdue: Sales does not read it', $$select test.or_owes('or_sales')$$, 'Admin, Finance');

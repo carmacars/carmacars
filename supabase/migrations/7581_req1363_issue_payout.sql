@@ -319,8 +319,8 @@ begin
   perform pg_temp.patch_fn('app.api_call(text, text, jsonb, text)', $o$  if p_tool in ('list_supplier_quotes',$o$,
     $n$  if p_tool = 'issue_payout' then return app.payout_issue_api(p_hash, p_args, p_client); end if;
   if p_tool in ('list_supplier_quotes',$n$);
-  -- no agent key, not even for the preview
-  perform pg_temp.patch_fn('app.agent_guard(text, text, boolean)', $o$if p_tool = 'chauffeur_booking' and$o$, $n$if p_tool in ('chauffeur_booking', 'issue_payout') and$n$);
+  -- no agent key, not even for the preview: the rule sits in agent_guard, or in the body 7562 wrapped
+  perform pg_temp.patch_fn(coalesce(to_regprocedure('app.agent_guard_pre7562(text, text, boolean)'), 'app.agent_guard(text, text, boolean)'::regprocedure), $o$if p_tool = 'chauffeur_booking' and$o$, $n$if p_tool in ('chauffeur_booking', 'issue_payout') and$n$);
   perform pg_temp.patch_fn('app.api_row(text, uuid)', $o$  return app.api_row_pre6560(p_tool, p_id);$o$,
     $n$  if p_tool = 'list_payouts' then
     return app.api_row_pre6560(p_tool, p_id) || coalesce((select jsonb_build_object('failure_reason', p.failure_reason, 'replaced_by', app.payout_replaced_by(p.id)) from payouts p where p.id = p_id and p.status = 'failed'), '{}'::jsonb);

@@ -1,47 +1,28 @@
 import { newestFirst } from '@/ui/clients/common/rules';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { color, font, radius, space, type } from '@/theme';
 import { Card, Chip, Wrap } from '@/ui/kit';
-import { usePortalAct } from '@/api/portal';
 import { Act } from '../common/act';
 import type { ClientComp, ClientCtx } from '../types';
 import { CarFilterBar, useCarKeeps } from '../common/car-filter';
-import { CarPhoto, Contact, Go, Head, Other } from './parts';
+import { CarLine, LiveLine, MarkPickedUp, None, Time, useLive, Who } from './live';
+import { CarPhoto, Go, Head, Other } from './parts';
 import {
   BILL_WORDS, KIND, billed, countdown, day, depositWords, filterOut, fuel, km, money, nextPay, planWords, when,
-  type BillFilter, type Board, type Car, type FreeCar, type OutFilter, type Renter, type Rental
+  type BillFilter, type Board, type FreeCar, type OutFilter, type Rental
 } from './pure/now-model';
 
 // Bookings > Now (web/src/features/bookings-now/BookingsNow.tsx): the numbers at the top, the cars out, coming back,
 // going out in 72 hours with what is ready, the money due in 7 days and the free cars. Fresh data every 30 seconds while
 // the app is open (the website's route, through trips.bookingsNow); the countdowns move every 30 seconds. Toronto time.
-const REFRESH_MS = 30_000;
 type P = { initial: Board | null; at: number; src: string; base: string | null };
 
 export const BookingsNow: ClientComp<P> = ({ p, ctx, kids }) => {
   const { initial: first, at, src, base } = p;
-  const act = usePortalAct();
-  const [b, setB] = useState<Board | null>(first);
-  const [now, setNow] = useState(at);
-  const [err, setErr] = useState('');
+  const { data: b, now, err } = useLive(src, first, at);
   const [filter, setFilter] = useState<OutFilter>('all');
   const [bill, setBill] = useState<BillFilter>('all');
-  const [seen, setSeen] = useState(first);
-  if (first !== seen) { setSeen(first); if (first) setB(first); }
-
-  const refresh = useCallback(async () => {
-    const q = Object.fromEntries(new URLSearchParams(src.split('?')[1] ?? ''));
-    const r = await act<Board>('fn', 'trips.bookingsNow', q).catch(() => ({ ok: false as const, code: 'net', message: 'Could not refresh' }));
-    if (r.ok) { setB(r.data); setErr(''); setNow(Date.now()); } else setErr(r.message || 'Could not refresh');
-  }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    const k = first ? null : setTimeout(() => void refresh(), 0);
-    const t = setInterval(() => { if (AppState.currentState === 'active') void refresh(); }, REFRESH_MS);
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void refresh(); });
-    return () => { if (k) clearTimeout(k); clearInterval(t); sub.remove(); };
-  }, [refresh, first]);
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), REFRESH_MS); return () => clearInterval(t); }, []);
 
   // REQ-1356: one car filter for the whole board: every section and figure follows it
   const everyCar = useMemo(() => [...new Set(b ? [...b.out, ...b.back, ...b.going, ...(b.money ?? []), ...(b.stale ?? [])].map((r) => r.car.id).concat(b.cars.map((c) => c.id)) : [])], [b]);
@@ -80,10 +61,7 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx, kids }) => {
           {([['all', 'All'], ['renter', 'Renter'], ['insurer', 'Insurer']] as Array<[BillFilter, string]>).map(([k, l]) => <Chip key={k} label={l} on={bill === k} onPress={() => setBill(k)} testID={`bn-bill-${k}`} />)}
         </Wrap>
       </View>
-      <View accessibilityLiveRegion="polite" testID="bn-live" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm }}>
-        <View style={[st.dot, err ? { backgroundColor: color.quiet } : null]} />
-        <Text style={[type.small, { flexShrink: 1 }]}>{err ? `Not refreshed: ${err}` : `Live, Toronto time. Updated ${when(new Date(now).toISOString(), now).replace('Today ', '')}`}</Text>
-      </View>
+      <LiveLine err={err} now={now} />
 
       <CarFilterBar p={{ refs: everyCar }} ctx={ctx} kids={kids} />
       <View testID="bn-out">
@@ -181,31 +159,8 @@ function Tile({ label, n, note, urgent }: { label: string; n: number; note: stri
     </View>
   );
 }
-const None = ({ children }: { children: string }) => <Text style={[type.body, { color: color.muted, marginBottom: space.md }]}>{children}</Text>;
-function Time({ big, small, late }: { big: string; small: string; late: boolean }) {
-  return <View style={{ marginBottom: space.xs }}><Text style={[type.h3, late && { color: color.red }]}>{big}</Text><Text style={[type.small, late && { color: color.red }]}>{small}</Text></View>;
-}
 function Tag({ label, dark, hint }: { label: string; dark?: boolean; hint?: string }) {
   return <View accessible accessibilityLabel={hint ? `${label}: ${hint}` : label} style={[st.tag, dark && { backgroundColor: color.black }]}><Text style={{ fontFamily: font.semi, fontSize: 12, color: dark ? color.white : color.ink }}>{label}</Text></View>;
-}
-function CarLine({ car, number, href, compact, ctx }: { car: Car; number: string; href: string | null; compact?: boolean; ctx: ClientCtx }) {
-  const id = [car.code, car.plate].filter(Boolean).join(' · ');
-  return (
-    <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center', marginVertical: space.xs }}>
-      {!compact ? <CarPhoto car={car} size={56} /> : null}
-      <View style={{ flex: 1 }}>
-        <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{car.name}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-          <Text style={type.small}>{id}{id && number ? ' · ' : ''}</Text>
-          {number ? href ? <Go label={number} href={href} ctx={ctx} /> : <Text style={type.small}>{number}</Text> : null}
-        </View>
-      </View>
-    </View>
-  );
-}
-function Who({ r, booking, ctx }: { r: Renter | null; booking?: string | null; ctx: ClientCtx }) {
-  if (!r) return <Text style={[type.body, { color: color.muted }]}>No renter</Text>;
-  return <View style={{ gap: space.xs, marginVertical: space.xs }}><Text style={[type.body, { color: color.ink }]}>{r.name}</Text><Contact phone={r.phone} name={r.name} booking={booking} ctx={ctx} /></View>;
 }
 function Returned({ booking, number, refresh, testId, ctx }: { booking: string; number: string; refresh: string[]; testId: string; ctx: ClientCtx }) {
   return <Other id="features/handover/ReturnedButton.tsx#ReturnedButton" ctx={ctx} p={{ booking, number, refresh, testId }}
@@ -239,14 +194,6 @@ const closeFields = [
   { name: 'reason', label: 'What happened', type: 'text' as const, required: true, wide: true, value: 'Ended, never closed: the rental took place' },
   { name: 'deposit_waiver_reason', label: 'Admin: deposit not taken, waive it because', type: 'text' as const, wide: true, hint: 'Only when the deposit is not taken. An Admin only.' },
   { name: 'signature_override_reason', label: 'Admin: no renter signature on the check-in report, because', type: 'text' as const, wide: true, hint: 'An Admin only. Recorded on the booking.' }];
-const markFields = (at: string) => [
-  { name: 'at', label: 'Picked up at', type: 'datetime' as const, value: at, required: true, hint: 'The booked pickup time. Change it if the car left at another time.' },
-  { name: 'odometer_km', label: 'Odometer (km), if known', type: 'number' as const },
-  { name: 'fuel_pct', label: 'Fuel or charge (%), if known', type: 'number' as const },
-  { name: 'reason', label: 'Why it was not recorded', type: 'text' as const, required: true, wide: true, value: 'Picked up; not recorded at the time' },
-  { name: 'deposit_pending_reason', label: 'Deposit not taken yet: the car went owing it, because', type: 'text' as const, wide: true, hint: 'Leave empty when the deposit is taken. The renter is asked for it each morning.' },
-  { name: 'deposit_waiver_reason', label: 'Admin: deposit not taken, waive it because', type: 'text' as const, wide: true, hint: 'Only when the deposit is not taken. An Admin only.' },
-  { name: 'signature_override_reason', label: 'Admin: no renter signature on the check-in report, because', type: 'text' as const, wide: true, hint: 'An Admin only. Recorded on the booking.' }];
 
 function OutRow({ r, now, href, full, mark, refresh, ctx }: { r: Rental; now: number; href: string | null; full: boolean; mark: boolean; refresh: string[]; ctx: ClientCtx }) {
   const c = countdown(r.return_at, now);
@@ -259,8 +206,7 @@ function OutRow({ r, now, href, full, mark, refresh, ctx }: { r: Rental; now: nu
       {r.unrecorded ? (
         <View style={{ gap: space.sm }}>
           <Text testID={`bn-unrecorded-${r.number}`} style={[type.small, st.flag]}>Out (pickup not recorded) since {when(r.booked_pickup_at, now)}</Text>
-          {mark ? <Act ops action="handover_record_now" payload={{ booking: r.booking_id, kind: 'pickup' }} label="Mark picked up" variant="primary" title={`Mark ${r.number} picked up`}
-            fields={markFields(r.booked_pickup_at)} refresh={refresh} done="Marked picked up. Fleet has a task to add the photos and readings." testId={`bn-mark-${r.number}`} /> : null}
+          {mark ? <MarkPickedUp booking={r.booking_id} number={r.number} at={r.booked_pickup_at} refresh={refresh} /> : null}
         </View>)
         : <Text style={type.small}>Out {when(r.pickup_at, now)}{r.backdated ? ' · entered after pickup' : ''}</Text>}
       <View style={st.cell}>
@@ -311,7 +257,6 @@ const st = StyleSheet.create({
   urgent: { borderTopWidth: 3, borderTopColor: color.red, backgroundColor: '#2A1214' },
   tileK: { fontFamily: font.semi, fontSize: 13, color: '#A1A1A6' },
   tileN: { fontFamily: font.display, fontSize: 32, lineHeight: 36, color: color.white, fontVariant: ['tabular-nums'] },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.ok },
   late: { borderColor: color.red, borderWidth: 1.5 },
   tag: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: color.track, marginTop: space.xs },
   tick: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 8, paddingVertical: 2 },

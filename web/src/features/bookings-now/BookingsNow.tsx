@@ -2,10 +2,12 @@
 import { newestFirst } from '@/lib/sort';
 import './bookings-now.css';
 import Link from '@/components/Link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CarFilterBar, useCarFilter } from '@/features/car-picker/CarFilter';
 import { CarLine, Tile, Time, Who, PartsPhoto } from './parts';
 import { Act, type Field } from '@/features/admin/Act';
+import { LiveLine, useLive } from './live';
+import { MarkPickedUp } from './MarkPickedUp';
 import { ReturnedButton } from '@/features/handover/ReturnedButton';
 import {
   BILL_WORDS, KIND, billed, countdown, day, depositWords, filterOut, fuel, km, money, nextPay, planWords, when,
@@ -17,34 +19,10 @@ import {
 // pickup), coming back today and tomorrow, going out in 72 hours with what is ready, the money due in 7 days and the free
 // cars. Fresh data every 30 seconds while the page is visible (the Live map's pattern); the countdowns move every 30
 // seconds. Every time is Toronto time. Field staff get the cars without the money (the database leaves it out).
-const REFRESH_MS = 30_000;
-
 export function BookingsNow({ initial: first, at, src, base }: { initial: Board | null; at: number; src: string; base: string | null }) {
-  const [b, setB] = useState<Board | null>(first);
-  const [now, setNow] = useState(at);
-  const [err, setErr] = useState('');
+  const { data: b, now, err } = useLive(src, first, at);
   const [filter, setFilter] = useState<OutFilter>('all');
   const [bill, setBill] = useState<BillFilter>('all');
-  // the page drawn again after an action (Mark picked up refreshes it): its fresh data replaces what the poll had
-  const [seen, setSeen] = useState(first);
-  if (first !== seen) { setSeen(first); if (first) setB(first); }
-
-  const refresh = useCallback(async () => {
-    try {
-      const r = await fetch(src, { cache: 'no-store', credentials: 'same-origin' });
-      const j = (await r.json()) as Board & { error?: string };
-      if (!r.ok) throw new Error(j.error ?? 'Could not refresh');
-      setB(j); setErr(''); setNow(Date.now());
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Could not refresh'); }
-  }, [src]);
-  useEffect(() => {
-    const k = first ? null : setTimeout(() => void refresh(), 0);
-    const t = setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, REFRESH_MS);
-    const shown = () => { if (document.visibilityState === 'visible') void refresh(); };
-    document.addEventListener('visibilitychange', shown);
-    return () => { if (k) clearTimeout(k); clearInterval(t); document.removeEventListener('visibilitychange', shown); };
-  }, [refresh, first]);
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), REFRESH_MS); return () => clearInterval(t); }, []);
 
   // REQ-1356: one car filter for the whole board: every section and figure follows it
   const everyCar = useMemo(() => [...new Set(b ? [...b.out, ...b.back, ...b.going, ...(b.money ?? []), ...(b.stale ?? [])].map((r) => r.car.id).concat(b.cars.map((c) => c.id)) : [])], [b]);
@@ -81,9 +59,7 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
           {([['all', 'All'], ['renter', 'Renter'], ['insurer', 'Insurer']] as Array<[BillFilter, string]>).map(([k, l]) => (
             <button key={k} type="button" className="bn-chip" aria-pressed={bill === k} onClick={() => setBill(k)} data-testid={`bn-bill-${k}`}>{l}</button>))}
         </div>
-      <p className="bn-live" aria-live="polite" data-testid="bn-live">
-        <span className="bn-live__dot" aria-hidden="true" />{err ? `Not refreshed: ${err}` : `Live, Toronto time. Updated ${when(new Date(now).toISOString(), now).replace('Today ', '')}`}
-      </p>
+        <LiveLine err={err} now={now} />
       </div>
       <CarFilterBar refs={everyCar} local />
 
@@ -204,19 +180,8 @@ function Readiness({ r }: { r: Rental }) {
   );
 }
 
-// Mark picked up: the record-now path of 0195 at the booked pickup time (photos, km and fuel later; Fleet gets the task).
-// Its guards stay: the deposit taken or waived by an Admin, the renter's signature or an Admin's override, the agreement's
-// claim check, every driver verified and the coverage confirmed. A refusal is shown as the database words it.
 const closeFields: Field[] = [
   { name: 'reason', label: 'What happened', type: 'text', required: true, wide: true, value: 'Ended, never closed: the rental took place' },
-  { name: 'deposit_waiver_reason', label: 'Admin: deposit not taken, waive it because', type: 'text', wide: true, hint: 'Only when the deposit is not taken. An Admin only.' },
-  { name: 'signature_override_reason', label: 'Admin: no renter signature on the check-in report, because', type: 'text', wide: true, hint: 'An Admin only. Recorded on the booking.' }];
-const markFields = (at: string): Field[] => [
-  { name: 'at', label: 'Picked up at', type: 'datetime', value: at, required: true, hint: 'The booked pickup time. Change it if the car left at another time.' },
-  { name: 'odometer_km', label: 'Odometer (km), if known', type: 'number' },
-  { name: 'fuel_pct', label: 'Fuel or charge (%), if known', type: 'number' },
-  { name: 'reason', label: 'Why it was not recorded', type: 'text', required: true, wide: true, value: 'Picked up; not recorded at the time' },
-  { name: 'deposit_pending_reason', label: 'Deposit not taken yet: the car went owing it, because', type: 'text', wide: true, hint: 'Leave empty when the deposit is taken. The renter is asked for it each morning.' },
   { name: 'deposit_waiver_reason', label: 'Admin: deposit not taken, waive it because', type: 'text', wide: true, hint: 'Only when the deposit is not taken. An Admin only.' },
   { name: 'signature_override_reason', label: 'Admin: no renter signature on the check-in report, because', type: 'text', wide: true, hint: 'An Admin only. Recorded on the booking.' }];
 
@@ -231,8 +196,7 @@ function OutRow({ r, now, href, full, mark, refresh }: { r: Rental; now: number;
       <div className="bn-out__who"><Who r={r.renter} booking={r.number} />
         {r.unrecorded
           ? <span className="bn-unrec"><span className="bn-flag" data-testid={`bn-unrecorded-${r.number}`}>Out (pickup not recorded) since {when(r.booked_pickup_at, now)}</span>
-              {mark && <Act ops action="handover_record_now" payload={{ booking: r.booking_id, kind: 'pickup' }} label="Mark picked up" variant="primary" title={`Mark ${r.number} picked up`}
-                fields={markFields(r.booked_pickup_at)} refresh={refresh} done="Marked picked up. Fleet has a task to add the photos and readings." testId={`bn-mark-${r.number}`} />}</span>
+              {mark && <MarkPickedUp booking={r.booking_id} number={r.number} at={r.booked_pickup_at} refresh={refresh} />}</span>
           : <span className="bn-sub">Out {when(r.pickup_at, now)}{r.backdated ? ' · entered after pickup' : ''}</span>}</div>
       <div className="bn-out__due">
         <span className="bn-k">Due back</span>
