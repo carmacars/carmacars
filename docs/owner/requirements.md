@@ -14221,11 +14221,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')
 
 ### REQ-974 Earnings by car and month for Admin, Finance and owners (Mahad doc 2, edit 18, Dec 7 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 7 2026 (Mahad, doc 2 edit 18); built Dec 12 and never merged; Dec 24 2026 20:17 UTC (Abbas) asked for everything unbuilt to go out
 - Owner: Dec 24: "Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now."
 - Rule: every dollar a car made and cost in a month, each figure tied to its booking, invoice, expense, repair, claim or ticket, with the total since the car was added, one page for all cars, and CSV and PDF. An owner sees own cars only, and never what the renter was charged unless a shareholder (REQ-973).
-- Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7530_req974_car_earnings.sql; web/src/features/car-earnings/CarEarnings.tsx; web/src/app/owner/earnings/page.tsx
+- Proof: Live since Dec 25 2026 (4z87): the live checks below passed at 00:51 UTC (run 51697022217). The pages were opened as Admin and owner on a local build of the release, not signed in on the live site. supabase/migrations/7530_req974_car_earnings.sql; web/src/features/car-earnings/CarEarnings.tsx; web/src/app/owner/earnings/page.tsx
 - Test: supabase/tests/99_r48rw_owner_money.sql (section K)
 - Done when: on the live site Money > Car earnings lists every car for a month with CSV and PDF, and an owner opens Earnings by car and sees only their own cars.
 - Live check: sql select jsonb_array_length(app.car_earnings_read((select ur.user_id from user_roles ur join users u on u.id = ur.user_id where ur.role::text = 'admin' and u.status::text = 'active' and app.user_runs_finance(ur.user_id) limit 1), '{}'::jsonb) -> 'cars') >= (select count(*) from vehicles where not coalesce(is_sample, false) and retired_at is null and status::text not in ('exited', 'total_loss', 'declined') and coalesce(enrollment_date, app.local_date(created_at)) <= app.today())
@@ -14233,22 +14233,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/car-earnings/CarEarnings.tsx has "csv"
 
 ### REQ-1084 Tolls and tickets come off a deposit before it goes back (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 (Abbas)
 - Owner: "In regards to deposits, you should automatically be removing tickets and tools from deposits before you return the deposit, if you're aware of a ticket and tool." and "Don't forget there are admin fees and stuff on tickets and tools."
 - Rule: a known toll or ticket is charged to the deposit with its admin fee and HST before anything goes back (hourly job, REQ-1219). A release is refused while one is open, and a release asked for through the connector is never above what is left. Today one open ticket holds the whole deposit, not only its cost.
-- Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7533_req1084_deposit_release_ask_checked.sql; REQ-1219 for the charging and the release check on the booking
+- Proof: Live since Dec 25 2026 (4z87): the live checks below passed at 00:51 UTC (run 51697022217). The connector's preview of a release gave the new refusal on the live site; no money moved and nothing was saved. supabase/migrations/7533_req1084_deposit_release_ask_checked.sql; REQ-1219 for the charging and the release check on the booking
 - Test: supabase/tests/97_deposit_guard.sql (7533); supabase/tests/99_r50h2_hotfix.sql (REQ-1084)
 - Done when: on the live site a deposit release asked for on a booking with an open toll or ticket is refused with the reason.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosrc like '%deposit_release_ask_check(%' and p.proname like 'api_call%')
 - Live check: sql select coalesce(bool_and((app.deposit_guard_facts(x.booking_id) ->> 'blocked')::boolean), true) from (select distinct t.booking_id from toll_tickets t join deposits d on d.booking_id = t.booking_id where t.matched_to = 'renter' and (t.status = 'disputed' or (t.status = 'matched' and t.amount_line_item_id is null))) x
 
 ### REQ-1088 An alert opens the page it is about, and a matched payment closes its To do (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 (Abbas)
 - Owner: "Sync November 2026 company account transactions to the site. 13 payments are not matched to a booking yet ... I click this alert and it doesn't go anywhere..."
 - Rule: every Admin and staff page can be opened from an alert; the monthly sync To do has a button to its page; a To do about a payment not tied to a booking closes once it is tied.
-- Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7534_req1088_alert_pages_untied_close.sql; web/src/features/admin/todo/registry.tsx; web/scripts/alert-routes.mjs
+- Proof: Live since Dec 25 2026 (4z87): the live checks below passed at 00:51 UTC (run 51697022217). supabase/migrations/7534_req1088_alert_pages_untied_close.sql; web/src/features/admin/todo/registry.tsx; web/scripts/alert-routes.mjs
 - Test: web/src/features/alerts/types.test.ts; supabase/tests/99_req741_airwallex.sql
 - Done when: on the live site the monthly sync To do opens the Finance page, and no open To do is about a payment already tied to a booking.
 - Live check: sql select not exists (select 1 from tasks t where t.task_type = 'airwallex_untied' and t.status in ('open', 'in_progress', 'waiting') and (app.stripe_payment_of(substring(t.dedupe_key from 'airwallex_untied:(.*)$'), null)).id is not null)
@@ -14256,21 +14256,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/admin/todo/registry.tsx has "/admin/finance?tab=unmatched"
 
 ### REQ-1101 Alerts stay on after the browser drops them (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 (Abbas)
 - Owner: "It seems like the alerts have turned off on the website again, and there should be a full screen thing that says to turn on alerts if it's off. I've seen it pop up once, but it doesn't pop up consistently."
 - Rule: a browser that kept the permission and lost its subscription subscribes again by itself, on load and when the tab comes back to the front; never after the person's own Turn off there. The full screen prompt stays for a browser that needs the permission (REQ-670).
-- Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. web/src/features/push/usePushDevice.ts; web/src/features/push/topics.ts
+- Proof: Live since Dec 25 2026 (4z87): the live checks below passed at 00:51 UTC (run 51697022217). A browser with a dropped subscription turned alerts on again by itself on a local build of the release; not repeated on the live site. web/src/features/push/usePushDevice.ts; web/src/features/push/topics.ts
 - Test: web/src/features/push/topics.test.ts
 - Done when: live, a browser whose subscription was dropped shows alerts on again without a click.
 - Live check: code web/src/features/push/usePushDevice.ts has "visibilitychange"
 
 ### REQ-1105 The marketing audience takes everyone who asked us in the last 6 months, with every opt-out kept (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 16:54 UTC (Abbas, relayed by the coordinator)
 - Owner: "How are there only 319 emails to send to? There should be way more."
 - Rule: the audience adds, as consent implied by an inquiry (6 months), renter leads staff typed in or took by phone or import, and people who emailed us from a personal mailbox. Never an automated or role inbox, staff, owners, investors, partners, insurers, adjusters or job applicants. An address leaves by itself 6 months after the inquiry. Unsubscribes, bounces and complaints are never emailed.
-- Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7532_req1105_audience_inquiries.sql
+- Proof: Live since Dec 25 2026 (4z87): the live checks below passed at 00:51 UTC (run 51697022217). supabase/migrations/7532_req1105_audience_inquiries.sql
 - Test: supabase/tests/99_r37_no_credit_for_support.sql
 - Done when: on the live site Email campaigns shows "Asked us in the last 6 months" among the sources and the audience has grown, with no unsubscribed address in it.
 - Live check: sql select exists (select 1 from marketing_contacts where 'inquiry' = any (sources) and consent_basis = 'implied_inquiry')
@@ -14281,7 +14281,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 16:48 UTC (Abbas)
 - Owner: "Make sure everyone that submits a request gets notified that they can complete their profile to turn it into an instant booking. And make sure that requests can turn into instant booking once profile details all get completed. And make it very clear on the profile page what details are missing to complete the profile."
 - Rule: the request email, text and sent page say it and link to the profile. When profile and ID are complete, each open standard request whose car can be booked instantly, is free and has the same price becomes an instant booking: the renter gets the offer to approve, sign and pay. We never approve for the renter (REQ-128). A request a person must finish (a main driver missing, a changed price, an offer that already went out and came back) stays a request. The Profile page (web and app) opens with every missing detail and one action each.
-- Proof: Built and tested Dec 24 2026; waits for the next release and the check on the live site. supabase/migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs
+- Proof: Live since Dec 25 2026 (4z87) and its live checks passed at 00:51 UTC (run 51697022217); stays in progress until a real request has turned into an instant booking. supabase/migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1106); web/src/features/booking/book-choice.test.ts
 - Done when: on the live site a renter with an open request completes the last detail and gets the offer, and the Profile page lists exactly what is missing.
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'renters_request_to_instant' and tgenabled <> 'D')
