@@ -188,3 +188,22 @@ select test.ok('At handover (the old way): nothing placed by the job', not test.
 select test.ok('and the link before pickup goes as before', test.dpd_link_due('CC-DPD5'));
 select test.eq('the Money tab says off', app.deposit_auto_state((test.dpd_b('CC-DPD5')).id) ->> 'status', 'off');
 update program_settings set deposit_timing = 'pickup_day', deposit_auto_hour = 8 where id = (app.settings()).id;
+
+-- ================================================================ REQ-1293 (7739): one deposit amount, for the card on file
+update bookings set renter_pay_choice = 'debit' where booking_number = 'CC-DPD2';
+select test.dpd_soon('CC-DPD2');
+insert into pd select 'debit', public.server_deposit_link_payreq((test.dpd_b('CC-DPD2')).id, test.dpd_tok());
+select test.eq('a debit card on file: the link asks the debit amount', (select v ->> 'amount_cents' from pd where k = 'debit'), '100000');
+select test.ok('the link stays, no second one', app.deposit_link_live(test.dpd_b('CC-DPD2')) and not test.dpd_link_due('CC-DPD2'));
+select test.eq('the link offers the saved debit card', public.server_payreq_saved_card((select (v ->> 'id')::uuid from pd where k = 'debit')) ->> 'method_id', 'pm_dpd_d');
+create function test.dpd_mail(p_code text, p_number text) returns jsonb language sql as $$
+  select app.notification_payload(p_code, jsonb_populate_record(null::app_events, jsonb_build_object('id', 1, 'code', p_code, 'entity', 'booking', 'entity_id', (test.dpd_b(p_number)).id,
+    'payload', jsonb_build_object('booking_id', (test.dpd_b(p_number)).id))), '{}'::jsonb) $$;
+select test.ok('the confirmation, the reminder and the pickup details say the debit amount', test.dpd_mail('renter_booking_confirmed', 'CC-DPD2') ->> 'deposit_line' like '$1,000.00, a hold%'
+  and test.dpd_mail('renter_booking_reminder', 'CC-DPD2') ->> 'deposit_amount' = '$1,000.00' and test.dpd_mail('renter_pickup_details', 'CC-DPD2') ->> 'deposit_amount' = '$1,000.00');
+select test.ok('the staff list at the handover too', array_to_string(app.pickup_outstanding((test.dpd_b('CC-DPD2')).id), ' ') like '%($1,000.00)%' );
+select public.server_payreq_hold_reset((select (v ->> 'id')::uuid from pd where k = 'debit'), 'pi_dpd_other', 50000);
+select test.ok('the renter typed a credit card on it: the same link goes on, not replaced', app.deposit_link_live(test.dpd_b('CC-DPD2')));
+select test.eq('a credit card on file: the deposit as before', app.deposit_amount_said(test.dpd_b('CC-DPD5')), 50000::bigint);
+update bookings set status = 'offered' where booking_number = 'CC-DPD2';
+select test.eq('an offer keeps its own amount', app.deposit_amount_said(test.dpd_b('CC-DPD2')), 50000::bigint);
