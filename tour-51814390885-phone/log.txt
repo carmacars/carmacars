@@ -70,3 +70,33 @@ field: signed in
 17:46:02 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
   FAIL field /s?path=%2Fstaff%2Ffield%2Fold-photos: a pull at the top refreshes
 17:46:22 field 7/12 /s?path=%2Fstaff%2Ffield%2Fnow
+17:46:38 field 8/12 /s?path=%2Fstaff%2Ffield%2Fhelp
+17:46:48 field 9/12 /s?path=%2Fstaff%2Ffield%2Fguide
+17:47:14 field 10/12 /s?path=%2Fstaff%2Ffield%2Ftraining
+17:47:25 field 11/12 /s?path=%2Fstaff%2Ffield%2Fprofile
+17:47:41 field 12/12 /s?path=%2Fstaff%2Ffield%2Frewards
+renter: signed in
+17:48:17 renter-text 1/5 /trips
+17:48:20 renter-text 2/5 /trip/S-00001/chat
+17:48:22 renter-text 3/5 /chat
+17:48:25 renter-text 4/5 /trip/S-00001
+17:48:27 renter-text 5/5 /cars
+admin: signed in
+17:48:41 admin-text 1/5 /todo
+17:48:43 admin-text 2/5 /s?path=%2Fadmin%2Fmessages
+17:48:46 admin-text 3/5 /s?path=%2Fadmin%2Fsettings
+17:48:49 admin-text 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+17:48:51 admin-text 5/5 /bookings
+renter: signed in
+17:49:08 renter-dark 1/5 /trips
+17:49:10 renter-dark 2/5 /trip/S-00001/chat
+17:49:13 renter-dark 3/5 /chat
+17:49:16 renter-dark 4/5 /trip/S-00001
+17:49:18 renter-dark 5/5 /cars
+admin: signed in
+17:49:29 admin-dark 1/5 /todo
+17:49:31 admin-dark 2/5 /s?path=%2Fadmin%2Fmessages
+17:49:34 admin-dark 3/5 /s?path=%2Fadmin%2Fsettings
+17:49:36 admin-dark 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+17:49:39 admin-dark 5/5 /bookings
+phone: 298 checks, 1 failed, 0 close(s), 0 screen(s) not reached
