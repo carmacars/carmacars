@@ -71,7 +71,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, server-backup-copy, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
+        options: [backup-report, server-backup-copy, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit, staff-mail]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -590,6 +590,25 @@ jobs:
           echo "== owner WhatsApp: contacts active, outbox last 24 h by status"
           P "select count(*) from agent_wa_contacts where active"
           P "select case when sent_at is not null then 'sent' when failed_at is not null then 'failed' else 'waiting' end, count(*), max(tries) from agent_wa_outbox where created_at > now() - interval '24 hours' group by 1"
+          REMOTE
+
+  staff-mail:
+    # REQ-523: did the emails an Admin wrote to staff (staff_admin_message) leave? Status and times only (public logs).
+    if: inputs.action == 'staff-mail'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Staff emails (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 40; }
+          echo "== staff_admin_message (created, status, send_after, hold_until, sent_at, attempts, priority, merged, reason code)"
+          P "select created_at::text, status, send_after::text, hold_until::text, sent_at::text, attempts, priority, merged_into is not null, case when status_reason is null and last_error is null then '' when coalesce(status_reason, last_error) ilike '%limit%' then 'limit' when coalesce(status_reason, last_error) ilike '%quiet%' then 'quiet' when coalesce(status_reason, last_error) ilike '%app%' then 'app' else 'other' end from notification_outbox where code = 'staff_admin_message' order by created_at desc limit 20"
+          echo "== whole outbox, last 24 h (status, n, waiting past send_after, newest sent)"
+          P "select status, count(*), count(*) filter (where sent_at is null and send_after < now()), max(sent_at)::text from notification_outbox where created_at > now() - interval '24 hours' group by 1 order by 2 desc"
           REMOTE
 
   offer-audit:
