@@ -33,7 +33,7 @@ function duo(udid) {
     async press() { return false; },
     async seen() { return null; }, // its inner screen cannot be read; the page behind and the picture tell
     // App Store Connect and the picture branch take a JPEG: the inner screen's picture has an alpha channel
-    async shot(file) { const png = `${file}.png`; ctl('screenshot', png); execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '70', '-Z', '1500', png, '--out', file], { stdio: 'ignore' }); rmSync(png); },
+    async shot(file) { const png = `${file}.png`; for (let i = 0; ; i++) try { ctl('screenshot', png); break; } catch (e) { if (i > 3) throw e; await sleep(4000); } execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '70', '-Z', '1500', png, '--out', file], { stdio: 'ignore' }); rmSync(png); },
     async stop() {}
   };
 }
