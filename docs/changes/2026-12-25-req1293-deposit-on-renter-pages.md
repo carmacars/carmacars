@@ -15,4 +15,3 @@ No guide change: no button, menu or screen changed.
 
 ## For renters
 - Your booking and rental walkthrough now show the exact deposit for the card you use, credit or debit.
-- The card window no longer says it did not open when it is only slow.

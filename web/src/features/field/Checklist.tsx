@@ -2,6 +2,7 @@
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import Link from '@/components/Link';
+import { dayClockTo } from '@/lib/clock';
 import { useRouter } from 'next/navigation';
 import { SignaturePad } from '@/features/portal/SignaturePad';
 import { fieldAct } from '@/server/actions/field';
@@ -26,7 +27,6 @@ import { NO_CHOICE, afterReturnText, choicePayload, choiceProblem, decisionText,
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { PickupIdentityStep } from '@/features/pickup-identity/PickupIdentityStep';
-import { dayClockTo } from '@/lib/clock';
 // The handover and return checklists (06-field.md sections 4 and 5) on one screen (release 42, migration 2710): every
 // part of the handover is on the page in the order it is done, with a tick once it is complete; what can be known is
 // filled in already (the odometer and fuel from the Tracker or the last report, the keys, the cleanliness); what is
