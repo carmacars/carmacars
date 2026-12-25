@@ -282,12 +282,13 @@ jobs:
           # the user guides' images live outside web/ (docs/guides): copied into web/public here, where the image build finds them
           node web/scripts/guide-assets.mjs
           $RUN "Image build" docker build -f infra/vps/web/Dockerfile --build-arg DEPLOY_VERSION="$tag" --secret id=buildenv,src="$RUNNER_TEMP/web.env" -t "carmacars-web:$tag" web
-          docker save "carmacars-web:$tag" | pigz > "$RUNNER_TEMP/web-image.tgz"
+          # REQ-1387: zstd finds the text every page folder repeats: about a tenth of the gzip file, so the upload takes seconds
+          docker save "carmacars-web:$tag" | zstd -T0 -3 --long=23 -q -o "$RUNNER_TEMP/web-image.tar.zst"
           echo "WEB_IMAGE_TAG=$tag" >> "$GITHUB_ENV"
-          echo "::notice title=deploy-vps::image carmacars-web:$tag, $(du -h "$RUNNER_TEMP/web-image.tgz" | cut -f1) compressed"
+          echo "::notice title=deploy-vps::image carmacars-web:$tag, $(du -h "$RUNNER_TEMP/web-image.tar.zst" | cut -f1) compressed"
       - name: To the server (start, health, Caddy's site file), then /api/health from outside
         if: inputs.action == 'deploy'
-        run: $RUN "Server" scripts/deploy/web-vps.sh ship "$RUNNER_TEMP/web-image.tgz" "$RUNNER_TEMP/web.env"
+        run: $RUN "Server" scripts/deploy/web-vps.sh ship "$RUNNER_TEMP/web-image.tar.zst" "$RUNNER_TEMP/web.env"
       # Inbound email without Workers Paid: the forwarder is deployed on every deploy (it receives nothing until the rules
       # point at it); a failure only fails the job when the rules are being pointed at it in this run
       - name: Inbound email forwarder (a Worker on Cloudflare's free plan)
@@ -355,4 +356,4 @@ jobs:
           echo "::notice title=gsc::started the gsc workflow: the first 3,000 priority addresses fetched once, the sitemaps submitted, IndexNow batches sent"
       - name: Remove the settings file
         if: always()
-        run: rm -f "$RUNNER_TEMP/web.env" "$RUNNER_TEMP/web-image.tgz" web/.env.production
+        run: rm -f "$RUNNER_TEMP/web.env" "$RUNNER_TEMP/web-image.tar.zst" web/.env.production
