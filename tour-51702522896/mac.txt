@@ -1,0 +1,26 @@
+Fri Dec 25 02:14:56 UTC 2026
+ 2:14  up 4 mins, 1 user, load averages: 259.68 98.84 40.99
+Load Avg: 259.68, 98.84, 40.99 
+CPU usage: 59.20% user, 40.79% sys, 0.0% idle 
+SharedLibs: 96M resident, 26M data, 15M linkedit.
+MemRegions: 70606 total, 775M resident, 367M private, 456M shared.
+PhysMem: 7004M used (1786M wired, 1815M compressor), 149M unused.
+VM: 290T vsize, 6144M framework vsize, 0(0) swapins, 0(0) swapouts.
+Networks: packets: 511215/726M in, 15084/2403K out.
+Disks: 360239/9687M read, 124339/4288M written.
+
+PID   COMMAND          %CPU MEM 
+2075  SimMetalHost     0.0  191M
+2070  SimRenderServer  0.0  151M
+1035  Runner.Worker    0.0  96M 
+2083  SpringBoard      0.0  91M 
+455   Spotlight        0.0  77M 
+1014  Runner.Listener  0.0  75M 
+155   WindowServer     0.0  61M 
+2076  SimMetalHost     0.0  48M 
+2042  diskimagesiod    0.0  48M 
+3078  MercuryPosterExt 0.0  45M 
+2104  backboardd       0.0  37M 
+2765  healthappd       0.0  34M 
+3021  Spotlight        0.0  32M 
+2078  launchd_sim      0.0  31M 
