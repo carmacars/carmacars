@@ -15590,6 +15590,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; checked live Dec 25: releases are refused for an open claim, a missing return check and an unconfirmed e-Transfer, each with its reason, and the review To do has its due day
 - Test: supabase/tests/99_r35r_deposit_review.sql (section 9b)
 - Done when: on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.
+- Live check: sql select to_regprocedure('app.deposit_message_blockers(uuid)') is not null and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_blockers' and p.prosrc like '%etransfer_reports%')
+
 ### REQ-1389 A quiet edit stays quiet, and one week's pay link at a time (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 04:46 UTC (Abbas); the three faults were seen live the same night
