@@ -587,5 +587,5 @@ update program_settings s set phone_enabled = x.e from rq6_ps2 x where s.id = x.
 -- leave nothing for the files that run after this one: its insurers would claim every @example.test sender, and its calls
 -- would crowd the caller pop-up, which lists only the newest
 update insurers set is_active = false where name like 'Rq6%';
-update phone_activity a set started_at = a.started_at - interval '3 days' from phone_threads t
- where t.id = a.thread_id and (t.number like '+190555501%' or t.number like '+1647555818%' or t.number = '+18005550187');
+update phone_activity set started_at = started_at - interval '3 days', ended_at = coalesce(ended_at, started_at) - interval '3 days'
+ where kind = 'call' and started_at > now() - interval '1 day';
