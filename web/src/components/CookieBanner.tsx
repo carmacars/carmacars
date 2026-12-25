@@ -52,7 +52,7 @@ function CookieChoice({ w }: { w: CookieWording | null }) {
   const chipBox = useRef<HTMLButtonElement>(null);
   const path = usePathname();
   // the chip moves up off a button or a field it would cover, as the chat button does
-  useEffect(() => (chip && !show && chipBox.current ? keepClear(chipBox.current) : undefined), [chip, show, path]);
+  useEffect(() => (chip && !show && chipBox.current ? keepClear(chipBox.current, ', main :is(h1, h2, h3, legend, label)') : undefined), [chip, show, path]);
   const firstPath = useRef(path);
 
   useEffect(() => {
