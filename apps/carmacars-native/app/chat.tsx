@@ -7,6 +7,7 @@ import { PullActions } from '@/ui/screen/pull-actions';
 import { Stack, useIsFocused } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { useApp } from '@/app-state';
+import { AI_NO, mayUseAi } from '@/ai-permission';
 import { getFlag, setFlag } from '@/native';
 import { aiWriting, CHAT, chatStatus, contactAsk, type ChatConv, type ChatMsg } from '@/shared';
 import { color, font, space, textSize, type } from '@/theme';
@@ -88,7 +89,9 @@ export default function ChatScreen() {
   const send = async (ask?: string) => {
     const body = (ask ?? text).trim();
     if (!body || busy) return;
-    setBusy(true); setError('');
+    setError('');
+    if (!(await mayUseAi('chat'))) { setError(AI_NO.chat); return; }
+    setBusy(true);
     try {
       const c = conv && conv.status !== 'closed' ? conv : await start();
       if (!c) return;

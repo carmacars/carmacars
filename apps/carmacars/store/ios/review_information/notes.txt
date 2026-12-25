@@ -4,6 +4,8 @@ Phone features: the camera for the licence, selfie and car condition photos; Fac
 
 Calls: staff who answer our customer line receive those calls in the app, shown by the phone's own call screen (CallKit, with VoIP pushes used only for a real incoming call). Renters and car owners never get such calls.
 
+AI: before a licence photo, a live chat message or a voice note is read by the AI service we use (Cloudflare), the app says so and asks; Not now sends nothing. The Rewards game is free, needs no purchase, and its points only lower a rental charge; they are never cash.
+
 The layout is made for iPhone, iPad and iPhone Duo, folded and open.
 
 Demo account: a renter. Car search, car pages, the request form, Trips, Rewards and Account all work with it.

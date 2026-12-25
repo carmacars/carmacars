@@ -196,3 +196,5 @@ select test.eq('the rules are public (no personal data)', has_function_privilege
 select test.ok('the privacy policy says we text sign-in codes to the number you give',
   (select body like '%we text a one-time sign-in code to the phone number you give%' from site_content_blocks where block_key = 'legal.privacy')
   or not exists (select 1 from site_content_blocks where block_key = 'legal.privacy' and body like '%Calls and texts are kept with your rental records%'));
+select test.ok('privacy: names the AI service where the site has its policy (7775)',
+  not exists (select 1 from site_content_blocks where block_key = 'legal.privacy' and body like '%- **Service providers.** Hosting,%' and body not like '%- **AI reading.** Cloudflare,%'));
