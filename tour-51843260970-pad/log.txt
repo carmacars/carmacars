@@ -7,3 +7,15 @@ public: signed out
 21:02:54 public 4/10 /car/bmw-x4
   FAIL public /car/bmw-x4: a pull at the top refreshes
 21:03:21 public 5/10 /chat
+21:03:43 public 6/10 /book
+21:03:59 public 7/10 /saved
+21:04:14 public 8/10 /list-your-car/apply
+21:04:26 public 9/10 /info/how-it-works
+21:04:39 public 10/10 /info/faq
+renter: signed in
+21:05:04 renter 1/12 /more
+21:05:51 renter 2/12 /trips
+21:06:07 renter 3/12 /trip/S-00001/chat
+21:06:30 renter 4/12 /chat
+21:06:53 renter 5/12 /trip/S-00001
+21:07:12 renter 6/12 /cars

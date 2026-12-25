@@ -24,3 +24,29 @@ PID    COMMAND          %CPU MEM
 3177   Family           0.0  60M 
 2197   backboardd       0.0  59M 
 3170   WidgetRenderer_D 0.0  56M 
+Fri Dec 25 21:05:30 UTC 2026
+21:05  up 20 mins, 1 user, load averages: 41.20 76.39 75.19
+Load Avg: 41.20, 76.39, 75.19 
+CPU usage: 52.80% user, 47.19% sys, 0.0% idle 
+SharedLibs: 92M resident, 26M data, 36M linkedit.
+MemRegions: 93945 total, 807M resident, 83M private, 1097M shared.
+PhysMem: 6993M used (2050M wired, 2582M compressor), 159M unused.
+VM: 310T vsize, 6144M framework vsize, 30622(0) swapins, 61816(0) swapouts.
+Networks: packets: 1806966/2403M in, 131507/28M out.
+Disks: 1252215/33G read, 301231/11G written.
+
+PID    COMMAND         %CPU MEM 
+44672  CarmaCars       0.0  397M
+2160   SimRenderServer 0.0  288M
+2165   SimMetalHost    0.0  273M
+2176   SpringBoard     0.0  183M
+28288  xcodebuild      0.0  100M
+29051  Gestures-Runner 0.0  97M 
+2197   backboardd      0.0  92M 
+1006   Runner.Worker   0.0  89M 
+2166   SimMetalHost    0.0  76M 
+994    Runner.Listener 0.0  75M 
+435    Spotlight       0.0  74M 
+7745   MobileCal       0.0  71M 
+2347   PosterBoard     0.0  70M 
+2350   amsengagementd  0.0  60M 
