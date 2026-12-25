@@ -128,7 +128,7 @@ def build():
     ])
     g.phones([
         (H('28-handover-08-keys-phone', 1330), f'Keys: how many keys and fobs you hand over. Use {B("+")} and {B("−")}.'),
-        (H('29-handover-09-photos-phone', 1500), f'Photo set: 19 photos in order. Press {B("Take this photo")} for the next one; every photo is also in the list below, with {B("Retake")} if needed.'),
+        (H('29-handover-09-photos-phone', 1500), f'Photos: press {B("Take or choose photos")}. Pick many at once or take them one after another: all sides, inside, the dashboard and any damage. They send while you carry on, and the site sorts them into angles.'),
         (H('30-handover-10-damage-phone', 1700), f'Damage: tap the car diagram where it is, choose Where and Type, then {B("Add the damage")}.'),
         (H('31-handover-11-tracker-phone', 1390), f'Tracker: it should say in place and reporting. {B("Check again")} if not. The car has to go anyway? Open {B("The car has to go anyway?")}, say why and press {B("Release without the tracker")}: an Admin is told at once.'),
         (H('32-handover-12-summary-phone', 1460), 'Renter reviews: the renter reads the summary of odometer, fuel, keys, photos and damage.'),
@@ -168,7 +168,7 @@ def build():
         'A chauffeur on the booking: Fleet tells you who drives and when.',
     ])
     g.tip('An item missing? Write it in the note for Fleet on the Car ready step and call the office before the handover.')
-    g.tip('The photo count shows "19 of 19 photos taken · all uploaded" when the set is complete. The first photo must show the plate. '
+    g.tip('Under the button it says how many photos were added and whether all are uploaded. Take one with the plate in it. Press the last button even if some are still uploading: it completes by itself when they arrive. '
           'Open circles on the damage diagram were recorded before; add only what is new.')
 
     # ---------------------------------------------------------------- 3

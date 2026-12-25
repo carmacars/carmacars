@@ -303,6 +303,8 @@ def build():
     g.tip('Fleet, Sales and Customer service check cars out and in the same way from their own booking page.')
 
     g.task('The photo report, late returns and the return charges', f'Under Check-in, check-out and signing, press {B("Photo report")}.')
+    g.tip('Compare by angle shows check-in beside check-out for each angle. A photo filed wrong: pick its angle under Move. '
+          'Look for new damage only suggests: look yourself before recording or charging anything.')
     g.steps([
         'The report shows the due-back time, the actual check-out and check-in, Late by (or Overdue by while the car is out), the odometer and kilometres over the allowance, the fuel or charge out and in, every photo with its time and place, and the damage.',
         'At check-out the late return (after the grace period of the fee defaults), the mileage overage and the fuel or recharging are written to the return charges at once. A gas car with no pump receipt is priced at the refill price per eighth (Program settings) plus the markup until the receipt is entered.',
