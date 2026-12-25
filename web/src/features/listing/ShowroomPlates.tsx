@@ -25,7 +25,7 @@ export function ShowroomPlates() {
   if (!plates || !data) return <p className="small muted">Loading the background plates.</p>;
   return (
     <div className="stack" data-testid="r48-plates">
-      {data.scenes?.length ? <p className="row"><label className="small">Scene <select value={scene} onChange={(e) => setScene(e.target.value)} data-testid="r48-plate-scene">
+      {data.scenes?.length ? <p className="row"><label className="small">Scene <select className="select" style={{ width: 'auto', maxWidth: '100%' }} value={scene} onChange={(e) => setScene(e.target.value)} data-testid="r48-plate-scene">
         {data.scenes.map((x) => <option key={x.code} value={x.code}>{x.label}{x.code === data.fleet_scene ? ' (every car)' : ''}</option>)}</select></label></p> : null}
       <p className="small">The room every generated outside view of a car stands in. Gemini made these once and a second check confirmed each looks like a real photo.</p>
       <ul className="adm-photos">{(['front', 'side', 'rear'] as const).map((f) => { const p = plates.find((x) => x.family === f); return (
@@ -38,7 +38,7 @@ export function ShowroomPlates() {
           {p && <button className="btn btn--sm btn--quiet" type="button" disabled={pending} onClick={() => start(async () => done(await staffDo('photo_r48_plate', { family: f, clear: true, scene }), 'Taken off: Gemini makes a new one with the next view.'))}>Make a new one</button>}
         </li>); })}</ul>
       <p className="row" style={{ flexWrap: 'wrap' }}>
-        <label className="small">For <select value={family} onChange={(e) => setFamily(e.target.value)} aria-label="Which views the photo is for">
+        <label className="small">For <select className="select" style={{ width: 'auto', maxWidth: '100%' }} value={family} onChange={(e) => setFamily(e.target.value)} aria-label="Which views the photo is for">
           <option value="all">every outside view</option><option value="front">front three-quarter and front</option><option value="side">side profile</option><option value="rear">rear three-quarter and rear</option></select></label>
         <input ref={file} type="file" accept="image/jpeg,image/png" aria-label="A real photo of a showroom" style={{ maxWidth: '100%', minWidth: 0 }} />
         <button className="btn btn--sm btn--primary" type="button" disabled={pending} data-testid="r48-plate-upload" onClick={() => start(async () => {

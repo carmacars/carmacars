@@ -262,6 +262,11 @@ test('photo: interiors are normalized (no backdrop); the odometer is never publi
   // as taken (normalized), never blurred and never the studio
   const dash = await runJob(deps({}, f), job('process_photo', { photo: { ...job('process_photo').photo!, rebackground: false, shot_type: 'dashboard', angle: 'dashboard' } }), budget);
   assert.deepEqual([(dash.output as Record<string, unknown>).width, (dash.output as Record<string, unknown>).preset_version, (dash.output as Record<string, unknown>).flags], [1600, 'normalize_v1', []]);
+  // REQ-001: our own remover cuts outside photos only: an inside photo is never sent to it, so it keeps every pixel
+  let cuts = 0;
+  const own = { ...fakePhotos(getter(f)), outsideOnly: true, cutout: async () => { cuts++; return { ok: false as const, reason: 'unavailable' as const, retryable: true, message: 'x' }; } };
+  const seats = await runJob(deps({ photos: own }, f), job('process_photo', { photo: { ...job('process_photo').photo!, rebackground: false, shot_type: 'dashboard', angle: 'dashboard' } }), budget);
+  assert.deepEqual([seats.ok, (seats.output as Record<string, unknown>).preset_version, cuts], [true, 'normalize_v1', 0]);
   const odo = await runJob(deps({}, f), job('process_photo', { photo: { ...job('process_photo').photo!, is_public: false, shot_type: 'odometer' } }), budget);
   assert.deepEqual([odo.ok, (odo.output as Record<string, unknown>).used_original, (odo.output as Record<string, unknown>).processed_path], [true, true, undefined]);
 });
