@@ -126,7 +126,8 @@ async function type(p) {
     for (const [n, [at, label, id]] of boxes.entries()) for (const pose of [hand.first, ...(kind === 'duo' ? ['open'] : [])]) {
       await hand.poses[pose](); if ((await tell({ path: `app:${at}` })).note !== 'shown') throw new Error('not shown');
       const { w, h } = await hand.size(); const name = `typing-${p.who}-${n + 1}-${pose}`;
-      if (p.who === 'admin' && kind === 'phone') { await hand.press({ id: 'msg-row' }); await sleep(2500); }
+      const row = p.screens.find((x) => x.path === at)?.row;
+      if (row) { if (!await hand.press({ id: 'msg-row' })) await hand.tap(row.x, row.y); await sleep(2500); }
       let box = await hand.place?.(label, id);
       // a field of a form: brought to the lower part of the screen, where the keyboard will come
       if (n === 2) { if (!box) continue; for (let i = 0; i < 5 && box.ok && box.y > h - 120; i++) { await hand.swipe(w * 0.45, h * 0.7, w * 0.45, h * 0.5); await sleep(1200); box = await hand.place(label); } }
