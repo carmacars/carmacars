@@ -19,8 +19,8 @@ const STORE = 'https://carmacars.ca/api/inbound/store';
 const TOKEN = 'PASTE_TOKEN_HERE';
 const MAILBOX = 'rent@carmacars.ca';
 // REQ-1380 (Dec 25): not only the inbox. Gmail filters move Google, Apple, Cloudflare and AWS emails straight to a label, so
-// "in:inbox" never saw them. Left out: our own alert digests and job applicants.
-const EVERY_MAIL = '-in:sent -in:drafts -in:chats -subject:"CarmaCars alerts" -from:(indeed.com OR indeedemail.com)';
+// "in:inbox" never saw them. Left out: our own alert digests, job applicants and TestFlight notices.
+const EVERY_MAIL = '-in:sent -in:drafts -in:chats -subject:"CarmaCars alerts" -from:(indeed.com OR indeedemail.com OR email.apple.com)';
 
 function setup() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'syncTuro') ScriptApp.deleteTrigger(t); });
