@@ -1,6 +1,6 @@
 # REQ-1293, REQ-1309: the deposit on the renter's pages, and no false "did not open" in the card window
 
-- 7747: the renter's booking page, trips page and app, the rental walkthrough, "Deposit still owed" (the car is out) and the To do and
+- 7747: the renter's booking page, trips page, signing summary and app, the handover job, the rental walkthrough, "Deposit still owed" (the car is out) and the To do and
   alert staff get after 48 hours of it said the credit card amount on a booking with a debit card. They now read the same amount as
   the hold, the deposit link and the emails.
 - REQ-1309: the card window said "The card form did not open. Nothing was charged." after 15 seconds, also to people whose form was

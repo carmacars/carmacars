@@ -192,25 +192,28 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
     tips: tips?.on ? tips : null,
     gift: !cardOff && !o ? gift : null, deposit_cents: b.deposit_cents,
     sign, head: await stepHead(user, b),
-    summary: s.step === 'sign' ? sign?.rows ?? summaryRows(b, noPay, live, due, null) : null,
+    summary: s.step === 'sign' ? sign?.rows ?? summaryRows(b, noPay, live, due, null, await depositSaid(b)) : null,
     details: s.step === 'sign' && stop.length ? { missing: rd.missing, known: rd.known } : null,
     pay_choice: payChoice?.may_choose ? { state: payChoice, options: payOptions(payChoice, c$), fee: debitFeeLine(payChoice, c$) } : null
   };
 }
 
+/** REQ-1293 (7747): the deposit for the card on file, cash or e-Transfer, as the emails say it. */
+const depositSaid = async (b: MyBooking): Promise<number> => (await rpc('server_deposit_amount', { p_booking: b.id }, SR).catch(() => null)) ?? b.deposit_cents;
+
 /** The summary strip above the signature (checkout/page.tsx sign-summary), shown while the step is Sign. */
-function summaryRows(b: MyBooking, noPay: boolean, live: boolean, due: string, charge: number | null): Array<[string, string]> {
+function summaryRows(b: MyBooking, noPay: boolean, live: boolean, due: string, charge: number | null, deposit: number): Array<[string, string]> {
   return [['Car', carName(b)], ['Dates', `${when(b.pickup_at)} to ${when(b.return_at)}`],
     ...(!noPay ? [[live ? 'Paid online after you sign' : 'Due now', due] as [string, string]] : []),
     ...(charge !== null ? [['Charged when you sign', c$(charge)] as [string, string]] : []),
-    ['Deposit (on the day of pickup)', money(b.deposit_cents)], ['Deductible', money(b.deductible_cents)], ['Cancellation', b.booking_type === 'non_refundable' ? 'Non-refundable' : 'Standard tiers']];
+    ['Deposit (on the day of pickup)', money(deposit)], ['Deductible', money(b.deductible_cents)], ['Cancellation', b.booking_type === 'non_refundable' ? 'Non-refundable' : 'Standard tiers']];
 }
 
 /** The signing part of Sign and pay (checkout/page.tsx #sign): the summary strip and the words around the signature. */
 async function signWords(user: SessionUser, b: MyBooking, noPay: boolean, live: boolean, due: string): Promise<NonNullable<CheckoutView['sign']>> {
   const charge = addedLive(b) ? ((await rpc('server_manual_rental_sign_charge', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { amount_cents: number; last4: string | null } | null) : null;
   const companion = await companionOf(b.id).catch(() => null);
-  const rows = summaryRows(b, noPay, live, due, charge?.amount_cents ?? null);
+  const rows = summaryRows(b, noPay, live, due, charge?.amount_cents ?? null, await depositSaid(b));
   return { rows, button: charge ? 'Accept and sign' : noPay ? 'Sign the agreement' : `Sign, then pay ${due} below`,
     charge_note: charge ? `Read and sign your rental agreement; your card is charged when you sign. We charge ${c$(charge.amount_cents)} to the card ending ${charge.last4 ?? 'on file'} when you press Accept and sign.` : null,
     countersign: `We record the time, your IP address and device with your signature. CarmaCars countersigns ${noPay ? 'as soon as you sign' : 'when you pay'}.`,
@@ -297,7 +300,7 @@ export async function walkView(user: SessionUser, b: MyBooking): Promise<WalkVie
   const [w, s, addons, deposit] = await Promise.all([
     rpc('server_my_walkthrough', { p_booking: b.id, p_by: user.id }, SR).then((x) => x as unknown as Walk | null).catch(() => null), getSettings(),
     rpc('server_my_booking_addons', { p_booking: b.id, p_by: user.id }, SR).then((x) => x as unknown as { items?: Array<{ prepaid_fuel?: boolean }> } | null).catch(() => null),
-    rpc('server_deposit_amount', { p_booking: b.id }, SR).catch(() => null)]);
+    rpc('server_deposit_amount', { p_booking: b.id, p_hold: true }, SR).catch(() => null)]);
   if (!w?.enabled) return null;
   const card = b.payments.find((p) => p.card_last4)?.card_last4 ?? null;
   const facts: Facts = {

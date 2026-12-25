@@ -201,7 +201,8 @@ create function test.dpd_mail(p_code text, p_number text) returns jsonb language
     'payload', jsonb_build_object('booking_id', (test.dpd_b(p_number)).id))), '{}'::jsonb) $$;
 select test.ok('the confirmation, the reminder and the pickup details say the debit amount', test.dpd_mail('renter_booking_confirmed', 'CC-DPD2') ->> 'deposit_line' like '$1,000.00, a hold%'
   and test.dpd_mail('renter_booking_reminder', 'CC-DPD2') ->> 'deposit_amount' = '$1,000.00' and test.dpd_mail('renter_pickup_details', 'CC-DPD2') ->> 'deposit_amount' = '$1,000.00');
-select test.eq('the renter''s walkthrough reads the same amount', public.server_deposit_amount((test.dpd_b('CC-DPD2')).id), 100000::bigint);
+select test.eq('the signing summary too', public.server_deposit_amount((test.dpd_b('CC-DPD2')).id), 100000::bigint);
+select test.eq('the renter''s walkthrough reads the same amount', public.server_deposit_amount((test.dpd_b('CC-DPD2')).id, true), 100000::bigint);
 select test.ok('the staff list at the handover too', array_to_string(app.pickup_outstanding((test.dpd_b('CC-DPD2')).id), ' ') like '%($1,000.00)%' );
 select public.server_payreq_hold_reset((select (v ->> 'id')::uuid from pd where k = 'debit'), 'pi_dpd_other', 50000);
 select test.ok('the renter typed a credit card on it: the same link goes on, not replaced', app.deposit_link_live(test.dpd_b('CC-DPD2')));
@@ -223,4 +224,4 @@ select test.eq('a credit card on file: the deposit as before', app.deposit_amoun
 select test.eq('an offer keeps its own amount', app.deposit_amount_said(jsonb_populate_record(test.dpd_b('CC-DPD2'), '{"status": "offered"}')), 50000::bigint);
 update bookings set deposit_pay_method = 'e_transfer' where booking_number = 'CC-DPD5';
 select test.eq('an e-Transfer deposit: said at its own amount, a card hold asks the card amount', app.deposit_amount_said(test.dpd_b('CC-DPD5')) || '/' || app.deposit_card_amount(test.dpd_b('CC-DPD5')), '100000/50000');
-select test.eq('its booking page says its own amount, the hold in the walkthrough the card amount', test.dpd_need('CC-DPD5') || '/' || public.server_deposit_amount((test.dpd_b('CC-DPD5')).id), '100000/50000');
+select test.eq('its booking page says its own amount, the hold in the walkthrough the card amount', test.dpd_need('CC-DPD5') || '/' || public.server_deposit_amount((test.dpd_b('CC-DPD5')).id, true), '100000/50000');

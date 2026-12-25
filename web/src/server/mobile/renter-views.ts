@@ -189,6 +189,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const laterLines = new Set((addons?.items ?? []).filter((a) => a.after_booking).map((a) => a.line_item_id).filter(Boolean));
   // REQ-1314: on a payment plan only what is due by now is asked for, never the whole rental (asked: the booking without that ask)
   const trip = b.booking_type !== 'owner' && open(['confirmed', 'on_rent', 'returned']) ? await afterTrip(user, b.id) : null;
+  const dep = trip ? depositView(trip.deposit, b.status) : undefined;
   const plan = trip?.plan ?? null;
   const asked = onPlan(b, plan);
   const step = await renterStep(asked, user.id);
@@ -255,7 +256,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const sum = (c: { amount_cents: number; hst_cents: number }) => c.amount_cents + c.hst_cents;
   return {
     number: n, status: b.status,
-    hero: (() => { const h = heroOf(b, photo, s, { kmDriven: report?.km_driven ?? null, prepaidFuel: (addons?.items ?? []).some((a) => a.prepaid_fuel), deposit: trip ? depositView(trip.deposit, b.status) : undefined });
+    hero: (() => { const h = heroOf(b, photo, s, { kmDriven: report?.km_driven ?? null, prepaidFuel: (addons?.items ?? []).some((a) => a.prepaid_fuel), deposit: dep });
       return { ...h, status: { ...h.status, blurb: h.status.blurb + (b.status === 'confirmed' ? ` Bring your original licence${card ? ` and the card ending ${card.card_last4}` : ' and the card you paid with'}.` : '') } }; })(),
     next: nextOf(act, true), wallet: { apple: live && walletReady(), google: live && googleWalletReady() }, phone: phone ? { display: phone, tel: tel ?? phone } : null,
     pickup_countdown: countdownOn ? { on: b.status === 'confirmed', until: b.pickup_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true),
@@ -290,7 +291,9 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
       pay: firstOwing?.sub ? { href: bookingPath(n, firstOwing.sub), label: `${firstOwing.key === 'owe-booking' && !signed ? 'Sign and pay' : 'Pay'} ${c$(firstOwing.cents)}` } : null,
       price_title: b.status === 'requested' ? 'Estimated price (not final)' : 'Price details', price_open: open(['offered', 'pending_payment', 'requested']),
       price: priceOf(b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id)), b.hst_at_booking_cents, b.renter_due_at_booking_cents,
-        plan ? 'Rental total' : b.link_due ? 'Due now' : open(['confirmed', 'on_rent', 'returned', 'closed']) ? 'Paid at booking' : 'Due at booking', b.insurer_pays_cents, b.deposit_cents),
+        plan ? 'Rental total' : b.link_due ? 'Due now' : open(['confirmed', 'on_rent', 'returned', 'closed']) ? 'Paid at booking' : 'Due at booking', b.insurer_pays_cents,
+        // the app's sentence is about a card hold to come: a deposit taken, or by cash or e-Transfer, is on the tile above
+        dep === undefined ? b.deposit_cents : b.status === 'confirmed' && dep?.state === 'to_come' && !['cash', 'e_transfer'].includes(trip?.deposit.pay_method ?? '') ? dep.amount_cents : null),
       // REQ-1171: an insurance replacement request shows no price (the insurer sets the rate), as the website's booking page
       price_note: b.status === 'requested' && b.insurance_replacement ? WIZ.insPrice : null,
       receipts },
