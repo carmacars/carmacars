@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getSettings, photoUrl, siteUrl } from '@/lib/site';
+import { photoSrc } from '@/lib/photo';
 
 // Titles and descriptions come from the page's data (docs/blueprint/14-seo.md section 5). Every
 // indexable page has a canonical address without query strings; filtered fleet views point to /cars.
@@ -34,6 +35,9 @@ export async function seoMeta(o: Parameters<typeof pageMeta>[0]): Promise<Metada
 }
 /** An absolute address for a photo path (the public bucket or a file of the site). */
 export const absUrl = (p: string) => (/^https?:/.test(photoUrl(p)) ? photoUrl(p) : siteUrl() + photoUrl(p));
+
+/** REQ-1333: the absolute address a page gives a photo in its src, so the structured data and the sitemap name the same one. */
+export const absPhoto = (p: Parameters<typeof photoSrc>[0]) => { const u = photoSrc(p); return /^https?:/.test(u) ? u : siteUrl() + u; };
 
 export type Trail = [string, string?][];
 export function breadcrumbLd(trail: Trail, path: string) {

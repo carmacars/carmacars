@@ -176,8 +176,7 @@ export function rentalFaq(o: { name: string; cars: number; carsPath?: string; si
     ? { question: `Can I rent a ${o.name} in {{city}}?`, answer: `Yes. We have ${o.cars === 1 ? 'one' : o.cars} on the site now, each with its own calendar and price. Choose your dates on the car's page and send a request; nothing is charged until we confirm and you approve.` }
     : { question: `Can I rent a ${o.name} in {{city}}?`, answer: `Yes, on request: send a request for this exact car and we look for one for your dates. ${o.similar > 0 ? `Meanwhile ${o.similar === 1 ? 'a similar car is' : `${o.similar} similar cars are`} ready to book below.` : ''}`.trim() });
   if (o.cost100) q.push({ question: `How much does fuel cost to drive the ${o.name} 100 km?`, answer: `About ${o.cost100} for ${o.ev ? 'electricity' : 'fuel'}, from the EPA combined rating of ${o.cheapestUse} at ${o.basis}.` });
-  // the rules are the same for every car: one answer here, the full text on /requirements (REQ-1045)
-  q.push({ question: `What do I need to rent a ${o.name}?`, answer: '{{minAge}} or older, an Ontario {{licence}} licence, a card in your name and one coverage option. The deposit is {{depMin}} to {{depMax}}, depending on the car. Every rule and fee is on our requirements page.' });
+  // the rules are the same for every car: the "Licence, age and card" part says them once (REQ-1045)
   return q;
 }
 

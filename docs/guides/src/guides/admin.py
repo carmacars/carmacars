@@ -1100,6 +1100,7 @@ def build():
         'Each claim has the car, the date, the type, what happened, the status and the handler. A booking, renter or owner is optional.',
         f'Add estimates, photos, invoices, receipts, costs and notes with {B("Add to the claim")}. Money recovered is recorded with who paid it back: the renter, the insurer or the owner.',
         f'The claim totals what we paid, what we expect back and what was recovered. {B("New invoice for this claim")} bills the person who owes it.',
+        f'Parts: every claim has a parts list, and {B("Parts to find")} lists every open claim. Press {B("Add parts")}, use the searches on each part, {B("Add a quote")} for each price and {B("Choose")} one. Only an Admin presses {B("Mark ordered")}; nothing is ordered or paid by the site.',
     ])
     g.task('Receipts, the month and the monthly sync')
     g.steps([
@@ -1590,10 +1591,19 @@ def build():
     g.steps([
         'Search engines: paste the Google Search Console value (HTML tag) or the file name (HTML file), and the Bing value. The steps are on the card.',
         'Business name, address and phone: the exact text for every listing, and the description and categories.',
-        f'Business listings: press {B("Copy")} beside each line and paste it into Google Business Profile, Bing Places, Apple Business Connect, Yelp, Yellow Pages and Facebook. Tick each one when it is done.',
+        f'Business listings: the sites themselves, and this text ready to copy, are in {P("Marketing", "Web presence")}.',
     ])
     g.tip('Changed pages are sent to IndexNow (Bing and the other engines that use it) by themselves. Google reads the sitemap: submit '
           'carmacars.ca/sitemap.xml once in Search Console.', label='Good to know')
+    g.task('Business listings, posts and links to us', f'{P("Marketing", "Web presence")}.')
+    g.steps([
+        f'{B("Listings")} shows every site that should carry our details: which are live, which need your account, and what the weekly check found. Open the site, do its steps, then press {B("Record")} with the address of the live page.',
+        f'{B("Text to paste")} has the exact name, address, phone, hours and description. Use it word for word everywhere: search engines compare them.',
+        f'{B("Posts")} has 20 searches renters type. Open one for its LinkedIn article, Gamma deck and Reddit answer, with the place to post each. It also shows our position in Google and whether ChatGPT and Google name us.',
+        f'{B("Links")} has the partners to ask for a link, and what was made each week.',
+        f'{B("Report")} has one line a month: links made and lost, the websites that sent visitors, and Google Images. A To do tells you when a new one is there.',
+    ])
+    g.tip('A listing that is wrong or gone becomes a To do by itself, and closes when a later check finds it right.', label='Good to know')
     g.task('Place pages',
            'Every place we have, from a country down to a neighbourhood, gets a page for every term people search with: renting (car hire, '
            'SUV rental, monthly car rental ...), buying help (used cars, car financing ...), detailing (ceramic coating, window tint ...) and '

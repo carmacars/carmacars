@@ -76,7 +76,7 @@
     },
     {
       "title": "You approve, sign and pay",
-      "body": "Sign the rental agreement online and pay through our checkout with a credit card in your name. The car is booked once the payment goes through, and not before. If someone else pays for the same car and dates first, we tell you and offer another car or other dates.",
+      "body": "Sign the rental agreement online and pay through our checkout with a card in your name. The car is booked once the payment goes through, and not before. If someone else pays for the same car and dates first, we tell you and offer another car or other dates.",
       "who": "You"
     },
     {
@@ -101,7 +101,7 @@
     },
     {
       "label": "Card",
-      "text": "A credit card in your own name. It pays for the booking and stays on file for the rental."
+      "text": "A credit card in your own name, or a debit card with a higher deposit. It pays for the booking and stays on file for the rental."
     },
     {
       "label": "Coverage",
@@ -247,7 +247,7 @@
       "items": [
         {
           "question": "How do I pay?",
-          "answer": "Through our online checkout, with a credit card in the renter’s own name. That card stays on file for the rental."
+          "answer": "Through our online checkout, with a credit card in the renter’s own name. A debit card or an e-Transfer works too, with a higher deposit. That card stays on file for the rental."
         },
         {
           "question": "How much is the deposit?",
