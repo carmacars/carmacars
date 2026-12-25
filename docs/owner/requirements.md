@@ -15753,7 +15753,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 25 2026 00:39 UTC (Abbas)
 - Owner: "Make sure every single place where photos can be uploaded, like checkin and anywhere else, that multiple photos can be uploaded at once from the camera roll and that the uploading can happen in the background rather than having to wait for it all to upload before needing to do the next step"
 - Rule: a pick returns at once; the person goes on; a save waits for its photos and is never recorded with a photo that did not arrive; a lost connection retries by itself; a refused file is said clearly. A live selfie and a reading that must be checked keep their rule. Website, app and the Almash brands.
-- Proof: web/src/features/uploads (outbox), supabase/migrations/7634_req1370_photos_in_one_go.sql
+- Proof: web/src/features/uploads (outbox), supabase/migrations/7634_req1370_photos_in_one_go.sql, supabase/migrations/7754_req1370_photo_and_answers_at_once.sql (a photo and the answers that arrive together never refuse each other)
 - Test: web/src/features/uploads/formats.test.ts
 - Done when: every photo upload on the website, the app and the Almash brands takes several files where more than one makes sense, and the next step never waits for an upload.
 
