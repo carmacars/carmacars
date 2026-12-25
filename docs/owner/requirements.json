@@ -21004,14 +21004,14 @@
   },
   {
     "id": "REQ-1392",
-    "title": "An alert waiting for a phone never reaches the next person who signs in on it (Dec 25 2026)",
+    "title": "Alerts on a shared phone (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
     "asked": "Dec 25 2026 (found while the iPhone features went into the other business apps, and checked here)",
     "owner_quote": null,
-    "rule": "when a phone changes person, its waiting alerts are deleted. An alert is stale three days after it was due, not after it was made.",
-    "done_when": "on the live site no waiting alert belongs to a person other than the phone's.",
-    "proof": "supabase/migrations/7717_req1392_alerts_stay_with_their_person.sql",
+    "rule": "alerts on a shared phone follow the person signed in. An alert is stale three days after it was due, not after it was made.",
+    "done_when": "the live check below passes on the live site.",
+    "proof": "supabase/migrations/7718_req1392_alerts_on_a_shared_phone.sql",
     "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1392 block)",
     "live_checks": [
       "sql select not exists (select 1 from push_outbox o join push_subscriptions s on s.id = o.subscription_id where o.user_id <> s.user_id and o.status in ('queued', 'sending'))"

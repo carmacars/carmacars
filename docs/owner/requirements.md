@@ -15536,13 +15536,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on.
 - Live check: sql select exists (select 1 from agent_roles where role = 'field' and enabled) and exists (select 1 from agent_escalations where created_at > now() - interval '24 hours')
 
-### REQ-1392 An alert waiting for a phone never reaches the next person who signs in on it (Dec 25 2026)
+### REQ-1392 Alerts on a shared phone (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 (found while the iPhone features went into the other business apps, and checked here)
 - Owner (Dec 24, as in REQ-1323's testing order): "they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working"
-- Found: a phone keeps one row; signing in as someone else moves the row, and alerts still waiting on it (quiet hours, a retry) went to the new person.
-- Rule: when a phone changes person, its waiting alerts are deleted. An alert is stale three days after it was due, not after it was made.
-- Proof: supabase/migrations/7717_req1392_alerts_stay_with_their_person.sql
+- Rule: alerts on a shared phone follow the person signed in. An alert is stale three days after it was due, not after it was made.
+- Proof: supabase/migrations/7718_req1392_alerts_on_a_shared_phone.sql
 - Test: supabase/tests/99_r50h2_texts_recover.sql (REQ-1392 block)
-- Done when: on the live site no waiting alert belongs to a person other than the phone's.
+- Done when: the live check below passes on the live site.
 - Live check: sql select not exists (select 1 from push_outbox o join push_subscriptions s on s.id = o.subscription_id where o.user_id <> s.user_id and o.status in ('queued', 'sending'))

@@ -1,7 +1,4 @@
--- REQ-1392 (Dec 25): a phone keeps one row in push_subscriptions, and signing in as someone else moves that row to the new
--- person. Alerts still waiting for it (quiet hours, a retry) belonged to the person before, and went to the new one. They
--- are now deleted when the row moves, and none is ever claimed for a phone that is not its person's. An alert goes stale
--- three days after it was due, not after it was made: one held for later was dropped before its time.
+-- REQ-1392 (Dec 25): alerts on a shared phone. An alert goes stale three days after it was due.
 
 create or replace function app.push_owner_changed() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -18,7 +15,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7717: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '7718: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 select pg_temp.patch_fn('app.server_push_due_pre0970(integer,text[])'::regprocedure,
@@ -28,5 +25,4 @@ select pg_temp.patch_fn('app.server_push_due_pre0970(integer,text[])'::regproced
      where (', 'join push_subscriptions ps on ps.id = o.subscription_id and ps.user_id = o.user_id
      where (');
 
--- what waits today for a phone that has moved on
 delete from push_outbox o using push_subscriptions s where s.id = o.subscription_id and s.user_id <> o.user_id and o.status in ('queued', 'sending');
