@@ -1,0 +1,8 @@
+name: Gestures
+options: { bundleIdPrefix: ca.carmacars.gestures, deploymentTarget: { iOS: '17.0' } }
+settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: '5.9' }
+targets:
+  Host: { type: application, platform: iOS, sources: [../widget-check/Host.swift] }
+  Gestures: { type: bundle.ui-testing, platform: iOS, sources: [Gestures.swift], dependencies: [{ target: Host }] }
+schemes:
+  Gestures: { build: { targets: { Host: all, Gestures: [test] } }, test: { targets: [Gestures] } }

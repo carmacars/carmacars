@@ -48,10 +48,10 @@ export function filterOf(v: unknown): AlertFilter {
   return v === 'all' || v === 'urgent' ? v : 'unread';
 }
 
-/** Minutes of the day as 21:00. */
+/** Minutes of the day as 9:00 p.m. */
 export function clock(min: number): string {
-  const m = ((Math.round(min) % 1440) + 1440) % 1440;
-  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const h = Math.floor(min / 60) % 24;
+  return `${h % 12 || 12}:${String(min % 60).padStart(2, '0')} ${h < 12 ? 'a.m.' : 'p.m.'}`;
 }
 
 /** The half hours of a day, for the quiet hours pickers. */

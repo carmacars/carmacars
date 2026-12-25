@@ -14800,6 +14800,7 @@ export type Database = {
           created_at: string;
           updated_at: string;
           last_contact_at: string | null;
+          phone2: string | null;
         };
         Insert: {
           id?: string;
@@ -14813,6 +14814,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           last_contact_at?: string | null;
+          phone2?: string | null;
         };
         Update: {
           id?: string;
@@ -14826,6 +14828,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           last_contact_at?: string | null;
+          phone2?: string | null;
         };
         Relationships: [];
       };
@@ -18393,6 +18396,60 @@ export type Database = {
           last_error?: string | null;
           updated_by?: string | null;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      missed_call_replies: {
+        Row: {
+          activity_id: string;
+          thread_id: string;
+          due_at: string;
+          status: string;
+          attempts: number;
+          claimed_at: string | null;
+          how: string | null;
+          topic: string | null;
+          answer: string | null;
+          reason: string | null;
+          hold: string | null;
+          booking_id: string | null;
+          outbox_id: string | null;
+          created_at: string;
+          done_at: string | null;
+        };
+        Insert: {
+          activity_id: string;
+          thread_id: string;
+          due_at: string;
+          status?: string;
+          attempts?: number;
+          claimed_at?: string | null;
+          how?: string | null;
+          topic?: string | null;
+          answer?: string | null;
+          reason?: string | null;
+          hold?: string | null;
+          booking_id?: string | null;
+          outbox_id?: string | null;
+          created_at?: string;
+          done_at?: string | null;
+        };
+        Update: {
+          activity_id?: string;
+          thread_id?: string;
+          due_at?: string;
+          status?: string;
+          attempts?: number;
+          claimed_at?: string | null;
+          how?: string | null;
+          topic?: string | null;
+          answer?: string | null;
+          reason?: string | null;
+          hold?: string | null;
+          booking_id?: string | null;
+          outbox_id?: string | null;
+          created_at?: string;
+          done_at?: string | null;
         };
         Relationships: [];
       };
@@ -44036,6 +44093,8 @@ export type Database = {
       server_meeting_link_cancel: { Args: { p_token: string; p_reason: string }; Returns: Json };
       server_meeting_link_peek: { Args: { p_token: string }; Returns: Json };
       server_meta_messaging: { Args: never; Returns: Json };
+      server_missed_call_done: { Args: { p: Json }; Returns: Json };
+      server_missed_call_due: { Args: { p_limit?: number }; Returns: Json };
       server_money_action: { Args: { p_payment: string }; Returns: Json };
       server_money_action_finish: { Args: { p_payment: string; p: Json }; Returns: Json };
       server_msg: { Args: { p_user: string; p_call: string; p?: Json }; Returns: Json };
@@ -44446,6 +44505,7 @@ export type Database = {
       server_webhook_event_finish: { Args: { p_provider: string; p_event_id: string; p_result?: Json; p_error?: string }; Returns: undefined };
       server_whatsapp_call_claim: { Args: { p_call: string }; Returns: boolean };
       server_whatsapp_vendor_invoice: { Args: { p: Json }; Returns: Json };
+      server_widget_cars: { Args: { p_bookings: string[]; p_vehicles: string[] }; Returns: Json };
       server_withdraw_account_deletion: { Args: { p_user: string }; Returns: Json };
       server_witnessed_form_facts: { Args: { p_by: string; p_code: string; p_vehicle?: string }; Returns: Json };
       service_facts: { Args: never; Returns: Json };

@@ -55,12 +55,12 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
 
       <Card title="Held for others" testId="finance-held">
         <Tiles items={[
-          { k: 'Deposits held as cash', v: $(x.deposits.cash_cents), sub: `${x.deposits.count} deposit(s); owed back unless applied`, href: links.deposits, warn: x.deposits.release_late > 0 },
+          { k: 'Deposits held as cash', v: $(x.deposits.cash_cents), sub: `${x.deposits.count} deposit${x.deposits.count === 1 ? '' : 's'}; owed back unless applied`, href: links.deposits, warn: x.deposits.release_late > 0 },
           { k: 'Deposit holds on cards', v: $(x.deposits.holds_cents), sub: 'not money in the bank' },
           { k: 'Kept back for claims and tolls', v: $(x.deposits.held_back_cents) },
           { k: 'Refunds owed', v: $(o.refunds.owed_cents), sub: `${o.refunds.owed_count} waiting or not sent`, href: links.refunds, warn: o.refunds.owed_count > 0 }
         ]} />
-        {x.deposits.release_late ? <p className="small adm-late">{x.deposits.release_late} deposit(s) are past their release date.</p> : null}
+        {x.deposits.release_late ? <p className="small adm-late">{x.deposits.release_late === 1 ? '1 deposit is past its release date.' : `${x.deposits.release_late} deposits are past their release date.`}</p> : null}
       </Card>
 
       <Card title={`Money out, ${monthName(x.month)}`} testId="finance-out">

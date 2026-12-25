@@ -4,7 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Check, Failed, Field, H2, Notice, Pair, Row, Screen, Small } from '@/ui/kit';
-import { AddressLookup, CardTitle, NoticeList, NotifyPrefs, OffersCard, Said } from '@/ui/owner-account';
+import { AccountTabs, AddressLookup, CardTitle, NoticeList, NotifyPrefs, OffersCard, Said } from '@/ui/owner-account';
 // build once (REQ-791): the same parts the Admin and staff screens draw for these website components
 import { SelfProfile } from '@/ui/clients/settings/SelfProfile';
 import { SignInSettings } from '@/ui/clients/settings/SignInSettings';
@@ -12,7 +12,6 @@ import { NotifyChannelCard } from '@/ui/clients/smisc/NotifyChannel';
 import type { OwnerProfile } from '../../../../web/src/features/owner/types.ts';
 import type { Notice as SiteNotice } from '../../../../web/src/features/portal/types.ts';
 import type { Reach } from '../../../../web/src/features/phone/alerts.ts';
-import { OWNER_ACCOUNT_TABS } from '../../../../web/src/features/owner/menu.ts';
 import { ACCOUNT, ADDRESS, NOTICES, OWNER_PROFILE as W, PHONE_CARDS } from '../../../../web/src/features/app-words/owner-account.ts';
 
 // Account (web app/owner/account/page.tsx): the Profile and Notifications tabs, with the website's words and its server
@@ -33,27 +32,15 @@ export function OwnerAccountScreen({ initial }: { initial?: Tab }) {
   const notes = useLoad<SiteNotice[]>(tab === 'notifications' ? 'notices' : null, () => api.call('notices') as Load<SiteNotice[]>);
   const reload = () => { acc.reload(); if (tab === 'notifications') { notes.reload(); setVersion((v) => v + 1); } };
   const title = <Stack.Screen options={{ title: ACCOUNT.title }} />;
-  if (acc.loading) return <>{title}<Busy label={ACCOUNT.title} /></>;
+  if (acc.loading) return <>{title}<Screen grouped><Busy label={ACCOUNT.title} /></Screen></>;
   if (!acc.data) return <>{title}<Failed message={acc.error ?? 'Your account could not be loaded.'} onRetry={acc.reload} /></>;
   const d = acc.data;
   const counts: Record<string, number> = { notifications: d.unread, banking: d.banking };
   return (
-    <Screen onRefresh={reload} refreshing={acc.refreshing} testID="owner-account">
+    <Screen grouped onRefresh={reload} refreshing={acc.refreshing} testID="owner-account">
       {title}
-      <Text accessibilityRole="header" style={type.h1}>{ACCOUNT.title}</Text>
       {tab !== 'notifications' ? <Text style={[type.lead, { marginBottom: space.md }]}>{tab === 'banking' ? ACCOUNT.purposeBanking : ACCOUNT.purposeProfile}</Text> : null}
-      <Row style={{ marginBottom: space.lg, flexWrap: 'wrap' }} >
-        {OWNER_ACCOUNT_TABS.map((t) => {
-          const on = tab === t.key;
-          const n = counts[t.key] ?? 0;
-          return (
-            <View key={t.key}>
-              <Button label={n ? `${t.label} ${n}` : t.label} variant={on ? 'dark' : 'outline'} style={{ minHeight: 40, paddingHorizontal: space.md }} testID={`account-tab-${t.key}`}
-                onPress={() => { if (t.key === 'banking') open('/owner/banking'); else setTab(t.key as Tab); }} />
-            </View>
-          );
-        })}
-      </Row>
+      <AccountTabs current={tab} counts={counts} onPick={(k) => { if (k === 'banking') open('/owner/banking'); else setTab(k as Tab); }} />
       {tab === 'notifications' ? (
         <Appear>
           <Text style={[type.body, { marginBottom: space.md }]}>{ACCOUNT.purposeNotifications}</Text>

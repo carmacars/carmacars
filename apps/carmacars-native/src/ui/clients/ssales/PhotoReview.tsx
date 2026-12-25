@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { Image } from 'expo-image';
 import { color, radius, space, type } from '@/theme';
 import { Button, Check, H2, Notice, useReducedMotion } from '@/ui/kit';

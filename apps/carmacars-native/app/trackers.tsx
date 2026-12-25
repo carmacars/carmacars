@@ -24,7 +24,7 @@ export default function Trackers() {
   };
   const d = view.data;
   return (
-    <Screen onRefresh={view.reload} refreshing={view.refreshing} testID="trackers">
+    <Screen grouped onRefresh={view.reload} refreshing={view.refreshing} testID="trackers">
       <Stack.Screen options={{ title: 'My trackers' }} />
       {view.loading ? <Busy /> : !d ? <Failed message={view.error ?? 'Not loaded.'} onRetry={view.reload} /> : (
         <>

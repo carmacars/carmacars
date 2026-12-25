@@ -5,7 +5,8 @@ import { Appear, Button, Card, Field, Notice, Small, useReducedMotion } from '@/
 import { Nodes } from '@/ui/screen/render';
 import { nodesOf } from '@/ui/screen/registry';
 import type { ClientComp } from '../types';
-import { FdIcon, failed, useField, useJobPhoto } from './parts';
+import { useJobPhotos } from '@/photo-queue';
+import { FdIcon, failed, PhotosWaiting, useField, useJobPhoto } from './parts';
 
 // web/src/features/field/JobChecklist.tsx: the checklist of a detail, photo shoot, tracker install or removal, registry run,
 // recovery, other job, or a re-shoot. One card per step, each answer saved to the server as it is given (a phone that dies
@@ -22,16 +23,21 @@ export const JobChecklist: ClientComp<{ j: Job; listing?: unknown }> = ({ p: { j
   const jobId = j.job.id;
   const { act } = useField();
   const shoot = useJobPhoto();
+  const q = useJobPhotos(jobId);
   const reduce = useReducedMotion();
-  const [a, setA] = useState<Record<string, Answer>>(c.answers ?? {});
+  const [a, show] = useState<Record<string, Answer>>(c.answers ?? {});
+  // the newest answers, also for a photo that took a while to arrive
+  const latest = useRef(a);
+  const setA = (next: Record<string, Answer>) => { latest.current = next; show(next); };
+  const fromServer = JSON.stringify(c.answers ?? {});
+  useEffect(() => { setA({ ...latest.current, ...(JSON.parse(fromServer) as Record<string, Answer>) }); }, [fromServer]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [arrived, setArrived] = useState<number[]>([]);
   const [pending, setPending] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
   const save = async (key: string, v: Answer) => {
-    const next = { ...a, [key]: { ...a[key], ...v } };
+    const next = { ...latest.current, [key]: { ...latest.current[key], ...v } };
     setA(next);
     const r = await act('checklist_save', { job: jobId, answers: { [key]: next[key] } });
     if (!r.ok) setMsg({ ok: false, text: failed(r) });
@@ -41,7 +47,7 @@ export const JobChecklist: ClientComp<{ j: Job; listing?: unknown }> = ({ p: { j
     const r = await shoot(jobId, { seq: 500, shot: s.key, mode: 'raw' });
     setBusy(null);
     if (!r.ok) { if (r.message) setMsg({ ok: false, text: r.message }); return; }
-    await save(s.key, { photos: [...(a[s.key]?.photos ?? []), r.key] });
+    await save(s.key, { photos: [...(latest.current[s.key]?.photos ?? []), r.key] });
   };
   const shot = async (seq: number, name: string, reshoot: boolean) => {
     setBusy(name);
@@ -52,11 +58,12 @@ export const JobChecklist: ClientComp<{ j: Job; listing?: unknown }> = ({ p: { j
       setBusy(null);
       if (!x.ok) { setMsg({ ok: false, text: failed(x) }); return; }
       ctx.reload();
-    } else { setBusy(null); setArrived((l) => [...l, seq]); }
+    } else setBusy(null);
   };
   const done = async () => {
     setMsg(null);
-    if (busy) { setMsg({ ok: false, text: 'Wait for the photos to finish sending (1 left).' }); return; }
+    const left = q.waiting.length;
+    if (busy || left) { setMsg({ ok: false, text: `Wait for the photos to finish sending (${left || 1} left).` }); return; }
     setPending(true);
     const r = await act<{ problems: number }>('complete_job', { job: jobId });
     setPending(false);
@@ -105,7 +112,7 @@ export const JobChecklist: ClientComp<{ j: Job; listing?: unknown }> = ({ p: { j
           <Button label={busy === s.key ? 'Sending' : 'Take a photo'} variant="outline" busy={busy === s.key} onPress={() => void addPhoto(s)} testID={`ck-${s.key}-photo`} />
         </>);
       case 'shots':
-        return <View>{j.shots.map((x) => shotRow(x.shot, nice(x.shot), (j.report?.photos ?? []).some((ph) => ph.shot === x.shot) || arrived.includes(x.seq), null, () => void shot(x.seq, x.shot, false), `ck-shot-${x.shot}`, busy === x.shot))}</View>;
+        return <View>{j.shots.map((x) => shotRow(x.shot, nice(x.shot), (j.report?.photos ?? []).some((ph) => ph.shot === x.shot) || q.has(x.shot, x.seq), null, () => void shot(x.seq, x.shot, false), `ck-shot-${x.shot}`, busy === x.shot))}</View>;
       case 'reshoot':
         return <View>{(c.reshoot?.shots ?? []).map((x) => shotRow(x.shot, nice(x.shot), x.done, x.guide, () => void shot(x.seq, x.shot, true), `ck-reshoot-${x.shot}`, busy === x.shot))}</View>;
       case 'listing':
@@ -129,7 +136,7 @@ export const JobChecklist: ClientComp<{ j: Job; listing?: unknown }> = ({ p: { j
           {s.help ? <Small style={{ marginBottom: space.sm }}>{s.help}</Small> : null}
           {body(s)}
         </Card>))}
-      {busy ? <Small>1 photo(s) waiting to send.</Small> : null}
+      <PhotosWaiting job={jobId} />
       {c.missing.length > 0 ? <Small>Still to do: {c.missing.join('; ')}.</Small> : null}
       {msg ? <Appear><Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice></Appear> : null}
       <Button label={pending ? 'Finishing' : 'Done: complete the job'} busy={pending} onPress={() => void done()} testID="job-complete" />

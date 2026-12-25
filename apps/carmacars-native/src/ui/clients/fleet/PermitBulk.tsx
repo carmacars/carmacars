@@ -80,14 +80,14 @@ export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: 
   return (
     <View testID="permit-bulk">
       <Card style={{ marginBottom: space.md }}>
-        <H2>Upload ownership documents</H2>
-        <Small>Choose as many permit photos or PDFs as you have. Each is read for its VIN and plate and filed on the car with that VIN; the owner sees it in their portal.</Small>
+        <H2 style={{ marginTop: 0 }}>Upload ownership documents</H2>
+        <Small style={{ marginBottom: space.md }}>Choose as many permit photos or PDFs as you have. Each is read for its VIN and plate and filed on the car with that VIN; the owner sees it in their portal.</Small>
         <Button label={busy ? 'Working' : 'Choose the files'} busy={busy} onPress={() => void run()} testID="permit-pick-label" />
         {rows.length > 0 ? <View testID="permit-rows">{rows.map((r) => <Text key={r.key} style={[type.small, { marginBottom: space.xs }]}><Text style={{ fontWeight: '700' }}>{r.name}</Text> {r.text}</Text>)}</View> : null}
       </Card>
 
       <Card style={{ marginBottom: space.md }}>
-        <Row style={{ justifyContent: 'space-between' }}><H2>Waiting for a car</H2><Badge label={String(waiting.length)} tone={waiting.length ? 'red' : 'muted'} /></Row>
+        <Row style={{ justifyContent: 'space-between' }}><H2 style={{ marginTop: 0, flexShrink: 1 }}>Waiting for a car</H2><Badge label={String(waiting.length)} tone={waiting.length ? 'red' : 'muted'} /></Row>
         {waiting.length === 0 ? <Small>Every uploaded permit is on its car.</Small> : <View testID="permit-waiting">{waiting.map((w) => {
           const car = pick[w.id] ?? w.suggested_vehicle_id ?? '';
           const reason = (why[w.id] ?? '').trim();
@@ -99,7 +99,7 @@ export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: 
               <CarPick label="Car" testID="permit-wait-car" value={car} placeholder="Choose the car" onChange={(v) => setPick((x) => ({ ...x, [w.id]: v }))} options={cars.map((c) => [c.id, [c.name, c.plate, c.owner_name].filter(Boolean).join(', ')])} />
               <Field label="Or set it aside: why" value={why[w.id] ?? ''} onChangeText={(v) => setWhy((x) => ({ ...x, [w.id]: v }))} />
               <Button label="File it on this car" disabled={pending || !car} onPress={() => void go(w.id, 'permit_assign')} testID="permit-wait-file" />
-              {!car ? <Small>Choose the car first</Small> : null}
+              {!car ? <Small style={{ marginBottom: space.md }}>Choose the car first</Small> : null}
               <Button label="Set aside" variant="outline" disabled={pending || !reason} onPress={() => void go(w.id, 'permit_discard')} />
               {!reason ? <Small>Say why first</Small> : null}
               {err[w.id] ? <Small style={{ color: color.red }}>{err[w.id]}</Small> : null}
@@ -108,7 +108,7 @@ export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: 
       </Card>
 
       <Card>
-        <H2>Filed lately</H2>
+        <H2 style={{ marginTop: 0 }}>Filed lately</H2>
         {filed.length === 0 ? <Small>The permits you file show here with their car.</Small> : <View testID="permit-filed">{filed.map((x) => (
           <View key={x.id} style={{ marginBottom: space.sm }}>
             <Text style={type.small}><Text style={{ fontWeight: '700' }}>{x.vehicle_name}</Text> {[x.file_name, x.matched_by ? HOW[x.matched_by] : null].filter(Boolean).join(', ')}{x.note ? `. ${x.note}` : ''}</Text>

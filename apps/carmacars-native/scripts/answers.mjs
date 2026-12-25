@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+// REQ-1323: the local site's answers, kept in a folder, so a check on a Mac needs no site and no database (these Macs did not
+// get through a Simulator's first start with both beside it, Dec 23). Seeded local people only: never the live site.
+//   node scripts/answers.mjs record --dir build/answers --up http://localhost:3000 --port 4610 [--web dist]   passes on and keeps
+//   node scripts/answers.mjs replay --dir build/answers --port 3000 [--web dist]                              answers from the folder
+// An answer belongs to a person (their sign-in), an address and what was sent with it.
+import { createHash } from 'node:crypto';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import path from 'node:path';
+
+const API = '/api/m/v1'; const LOCAL = '/_local/vehicle-public/'; const SITE = '@@SITE@@';
+const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.ico': 'image/x-icon' };
+const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 24);
+const bodyOf = (req) => new Promise((done) => { const all = []; req.on('data', (d) => all.push(d)); req.on('end', () => done(Buffer.concat(all))); });
+const json = (b) => { try { return JSON.parse(b.toString('utf8')); } catch { return null; } };
+const isText = (t) => /json|text|xml|javascript/.test(t);
+
+/** what a request asks: the exact question, and the looser one that a changed clock or a phone's own size still matches */
+function question(req, body, person) {
+  const u = new URL(req.url, 'http://x'); u.searchParams.sort();
+  const j = json(body); const what = ['path', 'url', 'href', 'tab', 'number', 'id', 'slug'].filter((k) => u.searchParams.has(k)).map((k) => `${k}=${u.searchParams.get(k)}`);
+  const who = req.headers.authorization ? person ?? '?' : '';
+  return {
+    exact: `${who} ${req.method} ${u.pathname}${u.search}${body.length ? ` ${sha(body)}` : ''}`,
+    loose: `${who} ${req.method} ${u.pathname} ${what.join('&')}${j?.action ? ` ${j.kind} ${j.action}` : ''}`
+  };
+}
+/** the app's web export, for a browser on the same port */
+function page(web, req, res) {
+  const u = decodeURIComponent(req.url.split('?')[0]); const at = path.join(web, path.normalize(u));
+  const f = [at, `${at}.html`].find((x) => existsSync(x) && statSync(x).isFile()) ?? path.join(web, 'index.html');
+  res.writeHead(200, { 'content-type': TYPE[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); res.end(readFileSync(f));
+}
+const ofSite = (u) => /^\/(api|_local|sample-photos|site-plates|cutout|_next\/image|brand|media)\b/.test(u);
+const listen = (server, port) => new Promise((done) => { server.listen(port, () => done(server)); });
+
+export function record({ dir, up, port, web }) {
+  mkdirSync(path.join(dir, 'files'), { recursive: true });
+  const people = new Map(); // access token to email
+  return listen(createServer(async (req, res) => {
+    if (web && !ofSite(req.url)) return page(web, req, res);
+    const body = await bodyOf(req); const token = req.headers.authorization?.replace(/^Bearer /, '');
+    const { host, connection, 'content-length': _n, 'accept-encoding': _e, ...headers } = req.headers;
+    // the answers are for the iPhone app, though a browser asks
+    if (headers['x-carmacars-app']) headers['x-carmacars-app'] = headers['x-carmacars-app'].replace('android', 'ios');
+    let r; try { r = await fetch(up + req.url, { method: req.method, headers, body: body.length ? body : undefined, redirect: 'manual' });
+      // a photo real-photos.mjs gave a sample car: the public one
+      if (r.status === 404 && req.url.startsWith(LOCAL)) r = await fetch(`https://carmacars.ca/storage/v1/object/public/vehicle-public/${req.url.slice(LOCAL.length)}`);
+    } catch { res.writeHead(502); res.end(); return undefined; }
+    const type = r.headers.get('content-type') ?? ''; let out = Buffer.from(await r.arrayBuffer());
+    res.writeHead(r.status, { 'content-type': type, 'cache-control': 'no-store', ...(r.headers.get('location') ? { location: r.headers.get('location') } : {}) }); res.end(out);
+    const said = isText(type) ? json(out) : null; const email = /\/auth\/(sign-in|refresh)$/.test(req.url) ? json(body)?.email ?? people.get(json(body)?.refresh_token) : null;
+    if (email && said?.data?.access_token) { people.set(said.data.access_token, email); people.set(said.data.refresh_token, email); }
+    if (r.status >= 500 || r.status === 429) return undefined;
+    if (isText(type)) out = Buffer.from(out.toString('utf8').replaceAll(up, SITE).replaceAll(`http://localhost:${port}`, SITE));
+    const file = sha(out); writeFileSync(path.join(dir, 'files', file), out);
+    const q = question(req, body, people.get(token));
+    if (email) q.exact = q.loose = `sign-in ${email}`;
+    appendFileSync(path.join(dir, 'index.jsonl'), `${JSON.stringify({ ...q, status: r.status, type, file, location: r.headers.get('location') ?? undefined })}\n`);
+    return undefined;
+  }), port);
+}
+
+/** a conversation long enough to scroll, whatever the seed holds */
+function longer(o) {
+  if (!o || typeof o !== 'object') return;
+  for (const k of ['items', 'messages']) if (Array.isArray(o[k]) && o[k].length && o[k].every((m) => m && typeof m.body === 'string')) {
+    const at = o[k]; o[k] = Array.from({ length: 40 }, (_, i) => ({ ...at[i % at.length], id: `long-${i}`, body: `Message ${i + 1}: some words long enough for a line or two of text.` }));
+    return;
+  }
+  Object.values(o).forEach(longer);
+}
+
+/** Answers from the folder. `log` holds every question of the app with its time, in order: { t, ask, status }. */
+export async function replay({ dir, port, web }) {
+  const exact = new Map(); const loose = new Map(); const people = new Map(); const log = [];
+  for (const l of readFileSync(path.join(dir, 'index.jsonl'), 'utf8').split('\n').filter(Boolean)) {
+    const a = JSON.parse(l); exact.set(a.exact, a); loose.set(a.loose, a);
+    if (a.exact.startsWith('sign-in ')) { const s = json(readFileSync(path.join(dir, 'files', a.file)))?.data; if (s) for (const t of [s.access_token, s.refresh_token]) people.set(t, a.exact.slice(8)); }
+  }
+  const server = await listen(createServer(async (req, res) => {
+    if (web && !ofSite(req.url)) return page(web, req, res);
+    const body = await bodyOf(req); const signIn = /\/auth\/(sign-in|refresh)$/.test(req.url);
+    const q = question(req, body, people.get(req.headers.authorization?.replace(/^Bearer /, '')));
+    if (signIn) q.exact = q.loose = `sign-in ${json(body)?.email ?? people.get(json(body)?.refresh_token)}`;
+    const a = exact.get(q.exact) ?? loose.get(q.loose);
+    log.push({ t: Date.now(), ask: q.exact, status: a?.status ?? 404 });
+    if (!a) { res.writeHead(404, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, code: 'not_found', message: 'Not in this check.' })); return undefined; }
+    let out = readFileSync(path.join(dir, 'files', a.file)); const here = `http://localhost:${port}`;
+    if (isText(a.type)) {
+      const s = out.toString('utf8').replaceAll(SITE, here); const j = json(Buffer.from(s));
+      // the kept sign-in lasts for the whole check
+      if (signIn && j?.data?.expires_at) j.data.expires_at = Math.round(Date.now() / 1000) + 30 * 86400;
+      if (j && /chat|thread|message/i.test(a.loose)) longer(j);
+      out = j ? JSON.stringify(j) : s;
+    }
+    res.writeHead(a.status, { 'content-type': a.type, 'cache-control': 'no-store', ...(a.location ? { location: a.location.replaceAll(SITE, here) } : {}) }); res.end(out);
+    return undefined;
+  }), port);
+  return { log, server, api: API };
+}
+
+if (process.argv[1]?.endsWith('/answers.mjs')) {
+  const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
+  const o = { dir: arg('dir', 'build/answers'), up: arg('up', 'http://localhost:3000'), port: Number(arg('port', '3000')), web: arg('web') };
+  await (process.argv[2] === 'record' ? record(o) : replay(o)); console.log(`${process.argv[2]} on ${o.port}`);
+}

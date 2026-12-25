@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useApp } from '@/app-state';
 import { CHANNEL_HINT, CHANNEL_LABEL, cleanCode, formatPhone, identityMode, nowWords, quietWords, REACH_CHANNELS, whyNotWords, type AccReach, type AccSelf, type AccSignIn, type ReachChannel } from '@/logic/account/shared';
+import { dateOnly } from '@/logic/account/words';
 import { openSite } from '@/native';
 import { color, font, space, type } from '@/theme';
 import { Badge, Button, Field, Small } from '@/ui/kit';
@@ -51,15 +52,15 @@ export function SelfProfileCard({ data, onSaved, delay }: { data: AccSelf; onSav
   };
   const err = (w: string) => (msg && !msg.ok && msg.where === w ? msg.text : null);
   return (
-    <Section title="Your name and password" testID="self-profile" delay={delay}>
+    <Section title="Your name and password" icon="lock" testID="self-profile" delay={delay}>
       <Field label="Display name" help="How you are greeted in your portal. Not used on agreements." error={err('display')} value={display} maxLength={80} onChangeText={setDisplay} testID="sp-display" />
-      <Button label={busy === 'display' ? 'Saving' : 'Save my display name'} busy={busy === 'display'} onPress={() => void saveDisplay()} testID="sp-display-save" />
+      <Button variant="outline" label={busy === 'display' ? 'Saving' : 'Save my display name'} busy={busy === 'display'} onPress={() => void saveDisplay()} testID="sp-display-save" />
       {msg?.ok && msg.where === 'display' ? <Line m={msg} /> : null}
       <Dl rows={[['Legal name', data.legal_name]]} />
       {data.renter ? <RenterIdentity d={{ legal_name: data.legal_name, date_of_birth: data.date_of_birth ?? null, identity_locked: !!data.identity_locked, pending: data.pending }} onSaved={onSaved} />
         : data.pending ? <View testID="sp-pending"><Small>Name change waiting for an Admin: {data.pending.requested_name}.</Small></View>
         : !asking ? (<>
-          <Small>The name on your signed agreements is changed by an Admin.</Small>
+          <Small style={{ marginBottom: space.sm }}>The name on your signed agreements is changed by an Admin.</Small>
           <Button variant="outline" label="Request a name change" onPress={() => { setAsking(true); setMsg(null); }} testID="sp-name-open" />
         </>) : (<>
           <Field label="Full legal name" help="As it should appear on your agreements." error={err('name')} value={name} onChangeText={setName} autoComplete="name" testID="sp-name" />
@@ -93,8 +94,8 @@ function RenterIdentity({ d, onSaved }: { d: { legal_name: string; date_of_birth
   };
   return (
     <View testID="renter-identity">
-      <Dl rows={[['Date of birth', d.date_of_birth ?? 'Not given yet']]} />
-      {mode === 'pending' ? <View testID="ri-pending"><Small>Correction waiting to be checked against your licence: {d.pending!.requested_name}{d.pending!.requested_dob ? `, born ${d.pending!.requested_dob}` : ''}.</Small></View> : null}
+      <Dl rows={[['Date of birth', dateOnly(d.date_of_birth) || 'Not given yet']]} />
+      {mode === 'pending' ? <View testID="ri-pending"><Small>Correction waiting to be checked against your licence: {d.pending!.requested_name}{d.pending!.requested_dob ? `, born ${dateOnly(d.pending!.requested_dob)}` : ''}.</Small></View> : null}
       {mode !== 'pending' && !open ? (<>
         <Small>{mode === 'edit' ? 'You can change your name and date of birth until your licence is verified.' : 'Your licence is verified: a change is checked against it by our team.'}</Small>
         <Button variant="outline" label={mode === 'edit' ? 'Edit my name and date of birth' : 'Ask for a correction'} onPress={() => { setOpen(true); setMsg(null); }} testID="ri-open" />
@@ -165,7 +166,7 @@ export function SignInCard({ state, onSaved, delay }: { state: AccSignIn; onSave
   const err = (f: string) => (msg && !msg.ok && msg.where === f ? msg.text : null);
 
   return (
-    <Section title="Sign-in" testID="signin-settings" delay={delay}>
+    <Section title="Sign-in" icon="key" testID="signin-settings" delay={delay}>
       <Dl rows={[
         ['Email', state.email ? `${state.email}${state.email_verified ? '' : ' (not confirmed yet: open the link we emailed)'}` : 'None yet'],
         ['Phone', state.phone_verified && state.phone
@@ -239,7 +240,7 @@ export function ChannelCard({ reach, onSaved, delay }: { reach: AccReach; onSave
   };
   const why = whyNotWords(state.why_not, state.our_number);
   return (
-    <Section title="Messages" testID="notify-channel" delay={delay}>
+    <Section title="Messages" icon="chat" testID="notify-channel" delay={delay}>
       <View accessibilityRole="radiogroup" accessibilityLabel="How should we reach you?" testID="channel">
         <Text style={[type.label, { marginBottom: space.xs }]}>How should we reach you?</Text>
         {REACH_CHANNELS.map((c) => <Radio key={c} label={CHANNEL_LABEL[c]} body={CHANNEL_HINT[c]} on={value === c} disabled={pending} onPress={() => void choose(c)} testID={`channel-${c}`} />)}

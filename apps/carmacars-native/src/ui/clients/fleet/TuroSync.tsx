@@ -1,6 +1,7 @@
 // Mirrors web/src/features/calendar/TuroSync.tsx: Turo by email on Calendar sync (TuroPanel, TripForm, WhichCar, TuroCar).
 import { useState } from 'react';
-import { Alert, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { useAct } from './act';
 import { color, radius, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Field, H2, H3, Row } from '@/ui/kit';
@@ -142,8 +143,8 @@ export function TuroPanel({ turo, cars, reload, path = '' }: { turo: TuroData; c
   const whichR = turo.review.find((r) => r.id === whichId);
   return (
     <Card testID="turo-panel" style={{ marginBottom: space.md }}>
-      <H2>Turo by email</H2>
-      <Small>Turo has no calendar link. Turo emails rent@carmacars.ca for every trip booked, changed, extended or cancelled; those emails reach us from rent@&apos;s Gmail (or forwarded to {turo.address}) and each one blocks its car here within a minute (the turnaround included). The car is found by itself: nothing to set up per car.{turo.enabled ? '' : ' Turo by email is turned off in Program settings.'}</Small>
+      <H2 style={{ marginTop: 0 }}>Turo by email</H2>
+      <Small style={{ marginBottom: space.sm }}>Turo has no calendar link. Turo emails rent@carmacars.ca for every trip booked, changed, extended or cancelled; those emails reach us from rent@&apos;s Gmail (or forwarded to {turo.address}) and each one blocks its car here within a minute (the turnaround included). The car is found by itself: nothing to set up per car.{turo.enabled ? '' : ' Turo by email is turned off in Program settings.'}</Small>
       <Small testID="turo-last">{turo.last_email_at ? `Last Turo email ${at(turo.last_email_at)} · ${turo.emails_7d} in 7 days` : 'No Turo email received yet. Set up the Gmail forwarding (Guide, Calendar sync).'}{turo.learned ? ` · ${turo.learned} Turo names and car numbers learned` : ''}</Small>
       {turo.guest_note ? <Small testID="turo-guest-note">{turo.guest_note}</Small> : null}
       {turo.confirmation ? (
@@ -153,13 +154,14 @@ export function TuroPanel({ turo, cars, reload, path = '' }: { turo: TuroData; c
           <Button label="Done, hide this" variant="ghost" disabled={pending} onPress={() => void run('turo_confirmation_dismiss', { id: turo.confirmation!.id }, 'Hidden')} />
         </View>) : null}
       <View testID="turo-review">
-        <H3>Turo emails to check ({turo.review.length})</H3>
+        <H3 style={{ marginTop: space.md, marginBottom: space.sm }}>Turo emails to check ({turo.review.length})</H3>
         {turo.review.length ? turo.review.map((r) => (
           <Card key={r.id} testID="turo-review-item" style={{ marginBottom: space.sm }}>
             <Row style={{ flexWrap: 'wrap' }}><Text style={[type.body, { fontWeight: '700' }]}>{r.subject ?? 'No subject'}</Text><Badge label={r.pick ? 'Which car?' : 'To check'} tone="red" /></Row>
             <Small>{at(r.received_at)}</Small>
             <Small>{r.reason}. Read: {[r.kind, r.trip_id && `trip ${r.trip_id}`, r.vehicle ?? (r.vehicle_hint && `"${r.vehicle_hint}"`), r.starts_at && `${at(r.starts_at)} to ${at(r.ends_at)}`, r.guest_name ?? r.guest_first_name].filter(Boolean).join(', ')}</Small>
             {r.excerpt ? <Small>{r.excerpt}</Small> : null}
+            <View style={{ height: space.sm }} />
             {r.pick ? <Button label="Which car is this?" testID="turo-which-open" onPress={() => setWhich(r.id)} /> : null}
             <Button label="Add as a Turo trip" variant={r.pick ? 'outline' : 'primary'} onPress={() => setOpen(open === r.id ? null : r.id)} />
             <Button label="Dismiss" variant="outline" disabled={pending} onPress={() => void run('turo_review_dismiss', { id: r.id }, 'Dismissed')} />
@@ -192,8 +194,8 @@ export function TuroCar({ car, enabled, bookingBase, onDone, open: openHref }: {
   const bookingLink = (n: string) => <Text style={{ color: color.red }} onPress={() => openHref(`${bookingBase}/${encodeURIComponent(n)}`)}>{n}</Text>;
   return (
     <View testID={`turo-car-${car.id}`}>
-      <H3>Turo</H3>
-      <View testID="turo-learned">
+      <H3 style={{ marginBottom: space.xs }}>Turo</H3>
+      <View testID="turo-learned" style={{ marginBottom: space.sm }}>
         {ids.length ? (
           <View>
             <Small>Turo&apos;s emails call it {ids.map((i) => (i.kind === 'turo_car_id' ? `Turo car ${i.value}` : i.value)).join(', ')}. Learned from its emails.</Small>
@@ -231,8 +233,8 @@ export function TuroCar({ car, enabled, bookingBase, onDone, open: openHref }: {
       {onTuro ? <Disclose title="Add a Turo trip"><TripForm carId={car.id} onDone={onDone} /></Disclose> : null}
       {(link || ids.length > 0 || car.turo.trips.length > 0) && (car.turo.block.length > 0 || car.turo.free.length > 0) ? (
         <View testID="turo-block">
-          <H3>Block on Turo</H3>
-          <Small>Turo cannot read our calendar. Block these dates on the car&apos;s Turo calendar, then tick Done on Turo.</Small>
+          <H3 style={{ marginTop: space.md, marginBottom: space.xs }}>Block on Turo</H3>
+          <Small style={{ marginBottom: space.sm }}>Turo cannot read our calendar. Block these dates on the car&apos;s Turo calendar, then tick Done on Turo.</Small>
           {car.turo.block.map((b) => (
             <View key={b.booking_id} testID="turo-block-item" style={{ marginBottom: space.sm }}>
               <Text style={type.small}>{bookingLink(b.booking_number)}: block {at(b.starts_at)} to {at(b.ends_at)}{b.was ? <Text style={{ color: color.red }}> (dates changed: free {at(b.was.starts_at)} to {at(b.was.ends_at)} first)</Text> : ''}</Text>

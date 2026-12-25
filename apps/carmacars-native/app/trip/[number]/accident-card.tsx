@@ -1,6 +1,6 @@
 import { Linking, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, type, TITLE } from '@/theme';
 import { Busy, Failed, P, Pair, Screen, Small } from '@/ui/kit';
 import { Section } from '@/ui/renter/parts';
 import { useView } from '@/ui/renter/load';
@@ -10,13 +10,13 @@ import { useView } from '@/ui/renter/load';
 export default function AccidentCard() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.accident', number);
-  if (v.loading) return <Busy />;
+  if (v.loading) return <Screen grouped><Busy /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   const d = v.data;
   return (
-    <Screen testID="renter-accident-card">
+    <Screen grouped testID="renter-accident-card">
       <Stack.Screen options={{ title: `Booking ${number}` }} />
-      <Text accessibilityRole="header" style={type.h1}>Accident card</Text>
+      <Text accessibilityRole="header" style={TITLE}>Accident card</Text>
       <P>Keep it in the glovebox or on your phone. Print it on Letter paper and cut along the corner marks.</P>
       <View style={{ borderRadius: radius.lg, borderWidth: 2, borderColor: color.ink, overflow: 'hidden', marginBottom: space.lg }} testID="accident-card">
         <View style={{ backgroundColor: color.black, padding: space.md }}>
@@ -34,7 +34,7 @@ export default function AccidentCard() {
         {d.coverage.rows.map(([k, val]) => /^https:\/\//.test(val)
           ? <Pair key={k} k={k} v={val.replace(/^https:\/\/(www\.)?/, '')} />
           : <Pair key={k} k={k} v={val} />)}
-        {d.coverage.rows.filter(([, val]) => /^https:\/\//.test(val)).map(([k, val]) => <Text key={`${k}-l`} accessibilityRole="link" onPress={() => void Linking.openURL(val)} style={[type.body, { color: color.red, textDecorationLine: 'underline' }]}>Open the claim page</Text>)}
+        {d.coverage.rows.filter(([, val]) => /^https:\/\//.test(val)).map(([k, val]) => <Text key={`${k}-l`} accessibilityRole="link" onPress={() => void Linking.openURL(val)} style={[type.body, { color: color.red }]}>Open the claim page</Text>)}
         {d.renter ? <Small style={{ marginTop: space.sm }}>Renter: {d.renter}. VIN {d.vin ?? 'n/a'}</Small> : null}
       </Section>
     </Screen>

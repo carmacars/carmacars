@@ -395,7 +395,7 @@ function StudioGrid() {
           <Text style={type.label}>{c.name}{c.fleet_number ? ` (${c.fleet_number})` : ''}</Text>
           <Line muted>{c.live} of {d.order.length} live</Line>
           <Wrap>{c.views.map((v) => (
-            <View key={v.shot} style={{ width: 96 }}>
+            <View key={v.shot} style={{ width: '31%' }}>
               {v.path && urls[v.path] ? <Image source={{ uri: urls[v.path] }} style={s.thumb} contentFit="cover" accessibilityLabel={`${c.name}, ${VIEW_LABEL[v.shot] ?? v.shot}`} /> : <View style={[s.thumb, { backgroundColor: color.field }]} />}
               <Text style={[type.small, { fontSize: 11 }, v.live && { color: color.ink }]} numberOfLines={3}>{VIEW_LABEL[v.shot] ?? v.shot}: {viewWords(v)}</Text>
             </View>))}</Wrap>
@@ -683,7 +683,7 @@ const s = StyleSheet.create({
   n: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: color.line, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   problem: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, paddingTop: space.sm, marginTop: space.sm },
   carRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, paddingTop: space.md, marginTop: space.md },
-  thumb: { width: 96, height: 64, borderRadius: radius.sm, marginBottom: 2 },
+  thumb: { width: '100%', height: 64, borderRadius: radius.sm, marginBottom: 2 },
   photo: { borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginBottom: space.md },
   photoImg: { width: '100%', aspectRatio: 3 / 2, borderRadius: radius.sm, marginBottom: space.sm },
   drop: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.line, borderRadius: radius.md, padding: space.md },

@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, CHIP, Notice, Small, useReducedMotion } from '@/ui/kit';
+import { RowPlace } from '@/ui/screen/place';
 import { LongPick, MANY } from '../money/parts';
 
 // The parts the To do pop-ups share (REQ-842): the web <dialog> as a bottom sheet, the radio, the select as chips,
@@ -50,7 +52,7 @@ export function Sheet({ open, onClose, title, children, testID }: { open: boolea
               </Pressable>
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, paddingTop: space.sm }}>
-              {open ? <Appear>{children}</Appear> : null}
+              {open ? <RowPlace.Provider value={null}><Appear>{children}</Appear></RowPlace.Provider> : null}
             </ScrollView>
           </SafeAreaView>
         </KeyboardAvoidingView>

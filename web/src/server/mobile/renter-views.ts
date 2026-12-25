@@ -34,7 +34,7 @@ import { addonNotes, addonPrice, selectable } from '@/features/addons/model';
 import { ladderView, type RewardsState } from '@/features/rewards/types';
 import { stampsOf } from '@/features/loyalty/stamps';
 import type { SavedDiscount } from '@/features/rewards/discounts';
-import type { CardList } from '@/features/coverage/cards';
+import { cardName, type CardList } from '@/features/coverage/cards';
 import { bookingDriverLinks } from '@/server/portal/driver-links';
 import { myBookings, myTripPhotos, reviewState } from '@/server/portal/data';
 import { renterCheckin } from '@/server/checkins';
@@ -173,7 +173,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const protection = b.booking_type !== 'owner' && open(['pending_payment', 'confirmed', 'on_rent'])
     ? await rpc('renter_protection_options' as never, { p_booking: b.id, p_by: user.id } as never, SR).then((x) => x as unknown as ProtectionOptions).catch(() => null) : null;
   const protectionCards = protection && protection.option !== 4 ? (((await rpc('card_coverage_public', {}).catch(() => null)) as unknown as CardList | null)?.cards ?? [])
-    .filter((c) => c.is_active && c.coverage !== 'none').map((c) => ({ id: c.id, label: `${c.issuer} ${c.card}` })) : [];
+    .filter((c) => c.is_active && c.coverage !== 'none').map((c) => ({ id: c.id, label: cardName(c) })) : [];
   const links = b.agreement && b.drivers.some((d) => d.role === 'additional') ? await bookingDriverLinks(b.id, user.id) : [];
   const readingCharges = (report?.charges ?? []).filter((c) => READING_CHARGE_KEYS.has(c.key) && c.amount_cents !== 0);
   const laterLines = new Set((addons?.items ?? []).filter((a) => a.after_booking).map((a) => a.line_item_id).filter(Boolean));

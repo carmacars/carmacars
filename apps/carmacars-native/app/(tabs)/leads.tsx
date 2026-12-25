@@ -30,7 +30,7 @@ export default function LeadsTab() {
   const tray = PULL_LISTS['/staff/sales-leads']!.actions.filter((a) => VIEWS.some(([k]) => k === a.key))
     .map((a) => ({ key: a.key, label: a.label, glyph: a.glyph, onPress: () => setView(a.key) }));
   return (
-    <PullActions onRefresh={list.reload} refreshing={list.refreshing} actions={tray} testID="leads">
+    <PullActions onRefresh={list.reload} refreshing={list.refreshing} actions={tray} testID="leads" grouped>
       <Wrap style={{ marginBottom: space.md }}>{VIEWS.map(([k, label]) => <Chip key={k} label={label} on={view === k} onPress={() => setView(k)} />)}</Wrap>
       <Small style={{ marginBottom: space.md }}>You hold {d.mine_active} of {d.max_active} leads{list.data.dashboard ? ` · ${list.data.dashboard.open_pool} in the pool · ${list.data.dashboard.today.won} won today` : ''}</Small>
       {error ? <Notice tone="bad">{error}</Notice> : null}

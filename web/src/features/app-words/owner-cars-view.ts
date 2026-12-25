@@ -27,7 +27,7 @@ export interface CarCard {
   km: string[]; step: { mine: boolean; title: string; action: string | null; waits: string } | null; everyStep: boolean;
 }
 export interface InvoiceView { number: string; title: string; meta: string[]; amount: string; status: string; tone: 'red' | 'muted' | 'dark'; payable: boolean; href: string }
-export interface ComingView { id: string; date: string; title: string; amount: string | null; now: boolean; status: string; range: string }
+export interface ComingView { id: string; date: string; title: string; amount: string | null; now: boolean; status: string; range: string; /** the car booked */ photo?: PhotoView | null }
 export interface MonthCarView { vehicle_id: string; name: string; bookings: number; days: number; rental_cents: number; fees_cents: number }
 export interface MonthView { key: string; label: string; short: string; current: boolean; rental_cents: number; days: number; bookings: number; fees_cents: number; held: number;
   payout_cents: number | null; statement_id: string | null; cars: MonthCarView[] }

@@ -4,11 +4,17 @@ import { page } from '@/server/admin/api';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { adminTaskHref } from '@/features/va/tasks';
-import { Badge, BookingLink, PageHead, Table, t, label } from '@/features/admin/ui';
+import { Badge, BookingLink, PageHead, Table, t } from '@/features/admin/ui';
+import { fnWord, plain, sentence } from '@/features/admin/words';
+import { PhoneOrder, PhoneSlot, PhoneTop, PhoneWork } from '@/features/phone/Work';
+import { bookingPics, carPics } from '@/server/car-pics';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Staff tasks', path: '/admin/tasks', noindex: true, description: 'Every queue.' });
 type R = Record<string, unknown>;
+/** A long detail (a list of every car) opens on a tap: the list stays a list. */
+const Detail = ({ text }: { text: string }) => (text.length <= 240 ? <span className="adm-sub muted small"> {text}</span>
+  : <details className="small"><summary className="link">{text.slice(0, 80).trimEnd()}...</summary>{text}</details>);
 const inADay = () => new Date(Date.now() + 86_400_000).toISOString();
 
 // Tasks in every queue: assign, snooze, complete, escalate, and each one's link to where its work is done (0078).
@@ -20,21 +26,35 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Re
   const { rows, count } = await list('tasks', { eq, order: 'due_at', asc: true, limit: 300 });
   const R = ['/admin/tasks'];
   const tomorrow = inADay();
-  return (<>
-    <PageHead title="Staff tasks" kicker={`${count} shown`} purpose="Every open task in every queue. Your own list is To do." />
-    <ListFilters id="admin-tasks-queue" base="/admin/tasks" sp={sp} chips={{ name: 'queue', label: 'Queue', value: sp.queue ?? '', options: [['', 'All queues'], ['admin', 'Admin'], ['cs', 'Customer service'], ['sales', 'Sales'], ['fleet', 'Fleet']] }} />
+  const [byCar, byBooking] = await Promise.all([carPics(rows), bookingPics(rows.map((r) => r.booking_number as string | null))]);
+  const where = (r: R) => { const href = adminTaskHref({ task_type: String(r.task_type ?? ''), booking_number: (r.booking_number as string | null) ?? null, vehicle_id: (r.vehicle_id as string | null) ?? null,
+    related_table: (r.related_table as string | null) ?? null, related_id: (r.related_id as string | null) ?? null, owner_id: (r.owner_id as string | null) ?? null });
+    return href === '/admin/tasks' ? null : href; };
+  const lateOf = (r: R) => typeof r.due_at === 'string' && new Date(r.due_at) < new Date();
+  const overdue = rows.filter(lateOf).length;
+  const act = {
+    mine: (r: R) => <Act action="task_assign" payload={{ id: r.id }} label="Mine" refresh={R} />,
+    snooze: (r: R) => <Act action="task_snooze" payload={{ id: r.id }} label="Snooze" fields={[{ name: 'until', label: 'Until', type: 'datetime', required: true, value: tomorrow }, { name: 'reason', label: 'Reason' }]} refresh={R} />,
+    done: (r: R) => <Act action="task_complete" payload={{ id: r.id }} label="Done" variant="primary" fields={[{ name: 'note', label: 'Note' }]} refresh={R} />,
+    escalate: (r: R) => (r.escalated ? null : <Act action="task_escalate" payload={{ id: r.id }} label="Escalate" fields={[{ name: 'reason', label: 'Reason', required: true }]} refresh={R} />)
+  };
+  return (<PhoneOrder>
+    <PhoneSlot at={1}><PhoneTop testId="tasks-top" lead={sp.status === 'done' ? `${count} done` : count ? `${count} open ${count === 1 ? 'task' : 'tasks'}` : 'No open tasks'} day={sp.status === 'done' ? 'Done and cancelled' : overdue ? `${overdue} overdue` : 'None overdue'}
+      menu={[{ href: '/admin/tasks?queue=finance', label: 'Finance tasks', icon: 'money' }, sp.status === 'done' ? { href: '/admin/tasks', label: 'Open tasks', icon: 'list' } : { href: '/admin/tasks?status=done', label: 'Done tasks', icon: 'tick' }]}>
+    <PageHead title="Staff tasks" kicker={`${count} shown`} purpose="Every open task in every queue. Your own list is To do." /></PhoneTop></PhoneSlot>
+    <PhoneSlot at={2}><ListFilters id="admin-tasks-queue" base="/admin/tasks" sp={sp} chips={{ name: 'queue', label: 'Queue', value: sp.queue ?? '', options: [['', 'All queues'], ['admin', 'Admin'], ['cs', 'Customer service'], ['sales', 'Sales'], ['fleet', 'Fleet']] }} /></PhoneSlot>
     {/* r32: five chips; Finance's tasks and the done ones are links (the old ?queue= and ?status= still work) */}
     <p className="small"><Link prefetch={false} className="link" href="/admin/tasks?queue=finance">Finance tasks</Link> · <Link prefetch={false} className="link" href="/admin/tasks?status=done">Done tasks</Link></p>
-    <Table<R> testId="tasks" rows={rows} empty="No open tasks." cols={[{ key: 'due_at', label: 'Due', render: (r) => <span className={typeof r.due_at === 'string' && new Date(r.due_at) < new Date() ? 'adm-late' : undefined}>{t(r.due_at)}</span> },
-      { key: 'priority', label: 'Priority', render: (r) => <Badge s={r.priority === 'urgent' ? 'failed' : 'open'}>{String(r.priority)}</Badge> }, { key: 'queue', label: 'Queue' }, { key: 'title', label: 'Task', className: 'wrap', render: (r) => <>{String(r.title)}{r.escalated ? <span className="adm-flag adm-flag--red">escalated</span> : null}{r.detail ? <span className="adm-sub muted small"> {String(r.detail)}</span> : null}</> },
+    <PhoneSlot at={3}><PhoneWork testId="tasks" empty={{ icon: 'tick', title: 'No open tasks' }} rows={rows.map((r) => { const done = ['done', 'cancelled'].includes(String(r.status)); const href = where(r); return {
+      id: String(r.id), title: plain(r.title), sub: [r.booking_number, r.assignee_name, r.due_at ? `Due ${t(r.due_at)}` : null].filter(Boolean).join(' · ') || null, quote: r.detail ? plain(r.detail) : null, icon: 'check', href,
+      pic: byCar[String(r.vehicle_id ?? '')] ?? byBooking[String(r.booking_number ?? '')] ?? (r.booking_number ? null : undefined),
+      pills: [...(r.escalated ? [{ label: 'Escalated', tone: 'red' as const }] : []), ...(!done && lateOf(r) ? [{ label: 'Overdue', tone: 'red' as const }] : []), { label: sentence(r.priority), tone: r.priority === 'urgent' ? 'red' as const : 'grey' as const }, { label: fnWord(r.queue) }, ...(r.status === 'open' ? [] : [{ label: sentence(r.status) }])],
+      act: done ? null : <>{href ? <Link prefetch={false} className="btn btn--ghost btn--sm" href={href} data-testid="task-go">Open</Link> : null}{act.done(r)}</>, more: done ? null : <>{act.mine(r)}{act.snooze(r)}{act.escalate(r)}</> }; })}>
+    <Table<R> testId="tasks" rows={rows} empty="No open tasks." cols={[{ key: 'title', label: 'Task', className: 'wrap', render: (r) => <>{plain(r.title)}{r.escalated ? <span className="adm-flag adm-flag--red">escalated</span> : null}{r.detail ? <Detail text={plain(r.detail)} /> : null}</> },
+      { key: 'due_at', label: 'Due', render: (r) => <span className={typeof r.due_at === 'string' && new Date(r.due_at) < new Date() ? 'adm-late' : undefined}>{t(r.due_at)}</span> },
+      { key: 'priority', label: 'Priority', render: (r) => <Badge s={r.priority === 'urgent' ? 'failed' : 'open'}>{sentence(r.priority)}</Badge> }, { key: 'queue', label: 'Queue', render: (r) => fnWord(r.queue) },
       { key: 'booking_number', label: 'Booking', render: (r) => r.booking_number ? <BookingLink n={r.booking_number} /> : null },
-      { key: 'go', label: 'Where', render: (r) => { const href = adminTaskHref({ task_type: String(r.task_type ?? ''), booking_number: (r.booking_number as string | null) ?? null, vehicle_id: (r.vehicle_id as string | null) ?? null,
-          related_table: (r.related_table as string | null) ?? null, related_id: (r.related_id as string | null) ?? null, owner_id: (r.owner_id as string | null) ?? null });
-        return href === '/admin/tasks' ? null : <Link prefetch={false} className="link" href={href} data-testid="task-go">Open</Link>; } }, { key: 'assignee_name', label: 'Assigned' }, { key: 'status', label: 'Status', render: (r) => label(r.status) },
-      { key: 'act', label: 'Actions', render: (r) => ['done', 'cancelled'].includes(String(r.status)) ? null : <span className="adm-actions">
-        <Act action="task_assign" payload={{ id: r.id }} label="Mine" refresh={R} />
-        <Act action="task_snooze" payload={{ id: r.id }} label="Snooze" fields={[{ name: 'until', label: 'Until', type: 'datetime', required: true, value: tomorrow }, { name: 'reason', label: 'Reason' }]} refresh={R} />
-        <Act action="task_complete" payload={{ id: r.id }} label="Done" variant="primary" fields={[{ name: 'note', label: 'Note' }]} refresh={R} />
-        {!r.escalated && <Act action="task_escalate" payload={{ id: r.id }} label="Escalate" fields={[{ name: 'reason', label: 'Reason', required: true }]} refresh={R} />}</span> }]} />
-  </>);
+      { key: 'go', label: 'Where', render: (r) => { const href = where(r); return href && <Link prefetch={false} className="link" href={href} data-testid="task-go">Open</Link>; } }, { key: 'assignee_name', label: 'Assigned' }, { key: 'status', label: 'Status', render: (r) => sentence(r.status) },
+      { key: 'act', label: 'Actions', render: (r) => ['done', 'cancelled'].includes(String(r.status)) ? null : <span className="adm-actions">{act.mine(r)}{act.snooze(r)}{act.done(r)}{act.escalate(r)}</span> }]} /></PhoneWork></PhoneSlot>
+  </PhoneOrder>);
 }

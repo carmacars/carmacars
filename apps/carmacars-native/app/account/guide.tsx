@@ -84,8 +84,8 @@ export default function Guide() {
             {pdfErr ? <Small style={{ color: color.red }}>{pdfErr}</Small> : null}
             <Text style={[type.small, { marginBottom: space.md }]} testID="guide-pdf-note">
               {g.pdf ? <>PDF updated <Text style={{ fontFamily: font.semi }}>{day(g.pdf.generated_at)}</Text>{g.pdf.stale ? <>; the web guide has newer edits (updated {day(g.published_at)}).</> : '.'}</>
-                : 'No PDF is stored yet.'}
-              {edition && !g.pdf?.stale ? ` Web guide updated ${edition}.` : ''}
+                : null}
+              {edition && !g.pdf?.stale ? `${g.pdf ? ' ' : ''}Web guide updated ${edition}.` : ''}
             </Text>
             <Field label="Search this guide" placeholder="Search this guide" value={q} onChangeText={setQ} autoCorrect={false} autoCapitalize="none" returnKeyType="search" clearButtonMode="while-editing" testID="guide-search" />
             {note ? <Text accessibilityLiveRegion="polite" style={[type.small, { marginBottom: space.md }]} testID="guide-search-note">{note}</Text> : null}

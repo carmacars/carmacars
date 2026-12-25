@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Animated, Switch, Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
 import { Field as KitField, Notice, Row, Small } from '@/ui/kit';
@@ -9,6 +9,8 @@ import { doneWord, infoText, instantOfTorontoInput, torontoInputOf } from './rul
 import { MorphButton, Picker, Sheet, useMorph, useProps, useShake, type Look } from './parts';
 import { DateBox } from './date-input';
 import { Tip } from './info-tip';
+import { lookOf } from '@/logic/bar-look';
+import { useBarAct, type BarItem } from '@/ui/head';
 import { CarPick } from './car-pick';
 
 // features/admin/Act.tsx: the portal's action controls. One button or one form per database action: fields are typed
@@ -99,7 +101,7 @@ export function ActField({ f, value, set, err }: { f: Field; value: Val; set: (v
   const keyboard = t === 'money' || t === 'percent' ? 'decimal-pad' : t === 'number' ? 'numeric' : t === 'email' ? 'email-address' : t === 'tel' ? 'phone-pad' : 'default';
   return (
     <View>
-      <KitField label={label} error={err} help={f.hint} value={String(value)} placeholder={f.placeholder} keyboardType={keyboard} testID={f.name}
+      <KitField label={label} labelStyle={tip ? { paddingRight: 32 } : undefined} error={err} help={f.hint} value={String(value)} placeholder={f.placeholder} keyboardType={keyboard} testID={f.name}
         multiline={t === 'textarea' || t === 'json'} style={t === 'json' ? { fontFamily: 'Courier', minHeight: 140 } : undefined}
         autoCapitalize={t === 'email' || t === 'json' || t === 'vin' ? (t === 'vin' ? 'characters' : 'none') : undefined} autoCorrect={t === 'vin' || t === 'json' || t === 'email' ? false : undefined}
         maxLength={t === 'vin' ? 24 : undefined} textContentType={t === 'address' ? 'fullStreetAddress' : t === 'email' ? 'emailAddress' : t === 'tel' ? 'telephoneNumber' : undefined}
@@ -133,6 +135,8 @@ function Fields({ fields, form }: { fields: Field[]; form: ReturnType<typeof use
   return <>{fields.map((x) => <ActField key={x.name} f={x} value={form.vals[x.name] ?? ''} set={(v) => form.setVals((s) => ({ ...s, [x.name]: v }))} err={form.errs[x.name]} />)}</>;
 }
 
+/** A page head's action stands in the screen's bar (REQ-1323): as its main button, or in its menu; null: a button on the page. */
+export const InBar = createContext<'primary' | 'page' | null>(null);
 type ActP = { action: string; payload?: Record<string, unknown>; fields?: Field[]; label: string; confirm?: string; variant?: Look; title?: string; go?: string; done?: string;
   refresh?: string[]; nest?: string; testId?: string; disabled?: boolean; disabledWhy?: string; inline?: boolean; submitLabel?: string; ops?: boolean };
 
@@ -143,6 +147,8 @@ export function Act(props: (ActP & { ctx?: ClientCtx }) | ClientProps<ActP>) {
   const { action, payload = {}, fields = [], label, confirm, variant = 'ghost', title, go, done = 'Done.', nest, testId, disabled, disabledWhy, inline, submitLabel, ops } = p;
   const run$ = useDoorAct(ctx, ops);
   const place = useButtonPlace();
+  // one that waits for something says why, so it stays on the page
+  const head = useContext(InBar); const inBar = inline || (disabled && disabledWhy) ? null : head;
   const [pending, setPending] = useState(false);
   const [res, setRes] = useState<ActResult | null>(null);
   const [open, setOpen] = useState(false);
@@ -179,11 +185,13 @@ export function Act(props: (ActP & { ctx?: ClientCtx }) | ClientProps<ActP>) {
       {needsDialog ? <MorphButton label="Cancel" look="ghost" onPress={() => setOpen(false)} morph={null} /> : null}
     </View>
   );
+  // REQ-1323: a page head's action is a button of the screen's bar; its sheet and its answer stay here
+  const press = () => { setRes(null); if (needsDialog) setOpen(true); else void run(); };
+  useBarAct(inBar || 'page', inBar ? { label, ...lookOf(label), onPress: press, disabled: !!disabled || pending, danger: variant === 'danger' } as BarItem : null);
   if (inline) return <View>{body}{res?.ok && done ? <Text accessibilityLiveRegion="polite" style={type.small}>{done}</Text> : null}</View>;
   return (
-    <View>
-      <MorphButton label={label} look={variant} busy={pending && !needsDialog} disabled={disabled} why={why} morph={trig.morph} testID={testId} place={place}
-        onPress={() => { setRes(null); if (needsDialog) setOpen(true); else void run(); }} />
+    <View style={{ maxWidth: '100%' }}>
+      {inBar ? null : <MorphButton label={label} look={variant} busy={pending && !needsDialog} disabled={disabled} why={why} morph={trig.morph} testID={testId} place={place} onPress={press} />}
       {!needsDialog && res && !res.ok ? <Text accessibilityRole="alert" style={[type.small, { color: color.red }]}>{res.message}</Text> : null}
       {toast ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.ok }]}>{toast}</Text> : null}
       {needsDialog ? <Sheet open={open} title={title ?? label} onClose={() => { setOpen(false); setRes(null); }}>{body}</Sheet> : null}

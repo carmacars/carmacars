@@ -6,7 +6,7 @@ import { useApp, useAct } from '@/app-state';
 import { AUTH } from '@/logic/auth/shared-auth';
 import { qrSvg } from '@/logic/auth/qr';
 import { color, font, space, type } from '@/theme';
-import { Appear, Button, Card, Field, H1, Notice, Screen } from '@/ui/kit';
+import { Appear, Button, Card, Field, Notice, Screen } from '@/ui/kit';
 import { useAfterSignIn } from '@/ui/auth/after';
 import { InlineLink } from '@/ui/auth/parts';
 
@@ -31,7 +31,6 @@ export default function TwoStepSetup() {
     <Screen testID="two-step-setup">
       <Stack.Screen options={{ title: AUTH.setupTitle }} />
       <Appear>
-        <H1>{AUTH.setupTitle}</H1>
         <Text style={[type.body, { color: color.muted, marginBottom: space.lg }]}>{has ? AUTH.setupOn : AUTH.setupOff}</Text>
         {!f ? (
           <View>

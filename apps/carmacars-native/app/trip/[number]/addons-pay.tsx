@@ -16,11 +16,11 @@ export default function AddonPay() {
   const { config } = useApp();
   const router = useRouter();
   const v = useView('renter.addonPay', number);
-  if (v.loading) return <Busy />;
+  if (v.loading) return <Screen grouped><Busy /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   const u = v.data;
   return (
-    <Screen testID="renter-addon-pay" onRefresh={v.reload} refreshing={v.refreshing}>
+    <Screen grouped testID="renter-addon-pay" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <Text style={[type.eyebrow, { color: color.red }]}>Your add-ons</Text>
       <Text accessibilityRole="header" style={[type.h1, { marginTop: space.xs }]}>Pay for your add-ons</Text>

@@ -17,6 +17,8 @@ import { Busy, Button, Check, Failed, Field, Notice, useReducedMotion, Wrap } fr
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
 import { AddonList, BookChoice, Calendar, Chevron, Choice, Estimate, RequestNotice, Sheet, TimeSelect, Tween } from './parts';
 import { img } from './img';
+import { EDGE, GAP, IconTile, RAISED } from '@/ui/look';
+import { Icon, type IconName } from '@/ui/icons';
 import { AddressField } from './AddressField';
 import { clearDraft, readDraft, writeDraft } from './draft';
 import { keepLast } from './last';
@@ -32,6 +34,7 @@ type Quote = BookResponses['book.quote'];
 type Prefill = NonNullable<BookResponses['book.prefill']>;
 type Errors = Record<string, string>;
 const LAST = STEPS.length;
+const REVIEW_ICON: Record<string, IconName> = { [WIZ.rows.car]: 'car', [WIZ.rows.pickup]: 'pin', [WIZ.rows.ret]: 'calendar', [WIZ.rows.driver]: 'user', [WIZ.rows.contact]: 'phone', [WIZ.rows.messages]: 'chat', [WIZ.rows.drivers]: 'user', [WIZ.rows.licence]: 'file', [WIZ.rows.coverage]: 'shield', [WIZ.rows.card]: 'wallet', [WIZ.rows.type]: 'tag', [WIZ.rows.addons]: 'plus' };
 export type WizardParams = { slug?: string; from?: string; to?: string; tf?: string; tt?: string; how?: string; deliver?: string; collect?: string; addons?: string; promo?: string; cover?: string };
 
 export function RequestWizard({ params }: { params: WizardParams }) {
@@ -239,7 +242,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
     const addrKey = kind === 'pickup' ? 'pickupAddress' : 'returnAddress'; const apKey = kind === 'pickup' ? 'pickupAirport' : 'returnAirport';
     const val = d[k];
     return (
-      <View style={s.group}>
+      <View style={s.box}>
         <Text style={s.legend}>{kind === 'pickup' ? WIZ.whereGet : WIZ.whereReturn}</Text>
         <Choice label={`${WIZ.ours}  ${WIZ.noCharge}`} body={w.ourAddress ?? WIZ.oursBody} on={val === 'ours'} onPress={() => set(k, 'ours')} />
         {car?.ownerLocation ? <Choice label={`${WIZ.owner}  ${WIZ.noCharge}`} body={WIZ.ownerBody} on={val === 'owner'} onPress={() => set(k, 'owner')} /> : null}
@@ -275,7 +278,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   );
   const nav = (back: number | null, label: string, onNext: () => void, testID?: string) => (
     <View style={s.nav}>
-      {back ? <Button label={WIZ.back} variant="ghost" onPress={() => show(back)} /> : <View />}
+      {back ? <Button label={WIZ.back} variant="ghost" onPress={() => show(back)} /> : null}
       <Button label={label} onPress={onNext} busy={checking || sending} testID={testID} style={{ flex: 1 }} />
     </View>
   );
@@ -320,50 +323,61 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.white }} testID="request">
-      {/* the page's own big title says it; the bar keeps only the back arrow */}
-      <Stack.Screen options={{ title: '' }} />
+    <View style={{ flex: 1, backgroundColor: '#F2F2F7' }} testID="request">
+      <Stack.Screen options={{ title: WIZ.title }} />
       {bot.sheet}
       {game.popup}
-      <PullActions onRefresh={reloadAllLoaded} refreshing={wiz.refreshing} list={(pl) => (
-      <ScrollView {...pl} ref={scroll} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
-        <Text style={type.small}><Text style={s.link} onPress={() => router.push('/cars' as never)}>{WIZ.crumb}</Text> / {WIZ.title}</Text>
-        <Text accessibilityRole="header" style={[type.h1, { marginTop: space.xs }]}>{WIZ.title}</Text>
-        {!instant ? <RequestNotice /> : null}
+      <PullActions grouped flush onRefresh={reloadAllLoaded} refreshing={wiz.refreshing} list={(pl) => (
+      <ScrollView {...pl} ref={scroll} contentContainerStyle={{ padding: EDGE, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
+        {/* REQ-1323: where they are in one line over five bars; a done bar goes back to its step */}
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, flexWrap: 'wrap' }}>
+          <Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{WIZ.stepOf(step, LAST)}</Text>
+          {saved ? <Text style={type.small}>{WIZ.saved}</Text> : null}
+          <View style={{ marginLeft: 'auto', flexDirection: 'row' }}>
+          <Text accessibilityRole="link" style={[type.small, s.link]} onPress={() => router.push('/cars' as never)}>{WIZ.crumb}</Text>
+          <Text accessibilityRole="button" style={[type.small, s.link, { marginLeft: space.sm }]} onPress={startOver}>{WIZ.startOver}</Text>
+          </View>
+        </View>
         <View style={s.steps} accessibilityLabel="Progress">
           {STEPS.map(([b, rest], i) => {
             const n = i + 1; const cur = n === step; const done = n < step;
             return (
-              <Pressable key={b} disabled={!done} onPress={() => show(n)} accessibilityRole={done ? 'button' : undefined} accessibilityState={{ selected: cur }} accessibilityLabel={`${b}${rest}${done ? WIZ.done : ''}`} style={s.step}>
+              <Pressable key={b} disabled={!done} onPress={() => show(n)} hitSlop={{ top: 8, bottom: 8 }} accessibilityRole={done ? 'button' : undefined} accessibilityState={{ selected: cur }} accessibilityLabel={`${b}${rest}${done ? WIZ.done : ''}`} style={s.step}>
                 <View style={[s.stepBar, (cur || done) && { backgroundColor: done ? color.black : color.red }]} />
-                <Text style={[s.stepT, cur && { color: color.black, fontFamily: font.semi }, done && { textDecorationLine: 'underline' }]}>{`${n}. ${b}`}{cur ? rest : ''}</Text>
               </Pressable>);
           })}
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }}>
-          <Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{WIZ.stepOf(step, LAST)}</Text>
-          {saved ? <Text style={type.small}>{WIZ.saved}</Text> : null}
-          <Pressable accessibilityRole="button" onPress={startOver} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={[type.small, s.link]}>{WIZ.startOver}</Text></Pressable>
         </View>
         {restored ? <Notice tone="ok" title={WIZ.kept}>{WIZ.keptBody}</Notice> : null}
         {failure ? <Notice tone="bad" title={WIZ.notSent}>{failure}</Notice> : null}
 
-        <Animated.View style={{ transform: [{ translateX: slide }], marginTop: space.md }}>
+        <Animated.View style={{ transform: [{ translateX: slide }], marginTop: space.xs }}>
           {step === 1 ? (<>
             <Text accessibilityRole="header" style={s.h2}>{WIZ.s1}</Text>
-            <Select label={WIZ.car} value={option?.label ?? WIZ.chooseCar} onPress={() => setSheet('car')} error={err('car')} testID="request-car" />
-            {option && !option.yearConfirmed ? <Text style={[type.small, { marginTop: -space.sm, marginBottom: space.sm }]}>{WIZ.yearLater}</Text> : null}
+            <Pressable accessibilityRole="button" accessibilityLabel={`${WIZ.car}: ${option?.label ?? WIZ.chooseCar}`} accessibilityHint={err('car')} onPress={() => setSheet('car')} testID="request-car"
+              style={({ pressed }) => [RAISED, s.car, !!err('car') && { borderWidth: 1.5, borderColor: color.red }, pressed && { backgroundColor: color.field }]}>
+              {car?.cover ? <Image source={{ uri: img(car.cover) }} style={s.carPic} contentFit="cover" /> : <IconTile icon="car" size={44} />}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[type.h3, { color: color.ink }]}>{carName || WIZ.chooseCar}</Text>
+                {car ? <Text style={type.small}>{fromDay(car.from)}</Text> : option ? <Text style={type.small}>{fromDay(option.from)}</Text> : null}
+                {option && !option.yearConfirmed ? <Text style={type.small}>{WIZ.yearLater}</Text> : null}
+              </View>
+              <Icon name="down" size={18} tint="#A1A1A8" />
+            </Pressable>
+            {err('car') ? <ErrorText text={err('car')!} /> : null}
+            {!instant ? <RequestNotice /> : null}
             <Sheet open={sheet === 'car'} onClose={() => setSheet('')} title={WIZ.car}>
               {w.options.map((o) => <Choice key={o.slug} label={o.label} on={d.car === o.slug} onPress={() => { set('car', o.slug); setSheet(''); }} />)}
             </Sheet>
             {car?.isSample && q?.match ? (
               <Notice tone="ok" title={q.match.title}><Text style={type.body}>{q.match.body} <Text style={s.link} onPress={() => set('car', q.match!.slug)}>{q.match.name}</Text></Text></Notice>) : null}
+            <View style={s.box}>
             <Text style={s.legend}>{WIZ.dates}</Text>
             <Text style={[type.small, { marginBottom: space.sm }]}>{WIZ.datesHint(T.maxDays ?? String(rules.maxDays))}</Text>
             <Calendar months={2} min={today} days={car ? w.days : {}} maxDays={rules.maxDays} from={d.from} to={d.to} onChange={(v) => { set('from', v.from); set('to', v.to); }} />
             {err('dates') ? <ErrorText text={err('dates')!} /> : null}
             <View style={{ flexDirection: 'row', gap: space.sm }}><TimeSelect label={WIZ.pickupTime} value={d.tf} onChange={(v) => set('tf', v)} /><TimeSelect label={WIZ.returnTime} value={d.tt} onChange={(v) => set('tt', v)} /></View>
-            <Text style={[type.small, { marginBottom: space.md }]}>{WIZ.timesHint(T.notice ?? '', T.turnaround ?? '')}</Text>
+            <Text style={type.small}>{WIZ.timesHint(T.notice ?? '', T.turnaround ?? '')}</Text>
+            </View>
             {place('pickup')}
             {place('return')}
             {nav(null, WIZ.toDriver, () => void go(1), 'rq-next-1')}
@@ -376,18 +390,22 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                 <Text style={type.body}>{WIZ.fromProfileBody} <Text style={s.link} onPress={() => open('/account/profile')}>{WIZ.yourProfile}</Text></Text>
                 {pre.notes.map((n) => <Text key={n.key} style={type.small}><Text style={{ fontFamily: font.semi }}>{WIZ.toUpdate}</Text> {n.message}</Text>)}
               </Notice>) : null}
+            <View style={s.box}>
             <Field label={WIZ.first} value={d.first} onChangeText={(v) => set('first', v)} error={err('first')} autoCapitalize="words" autoComplete="given-name" textContentType="givenName" testID="rq-first" />
             <Field label={WIZ.last} value={d.last} onChangeText={(v) => set('last', v)} error={err('last')} autoCapitalize="words" autoComplete="family-name" textContentType="familyName" testID="rq-last" />
             <Field label={emailOptional ? `${WIZ.email} (${WIZ.optional})` : WIZ.email} value={d.email} onChangeText={(v) => set('email', v)} error={err('email')} help={WIZ.emailHint(emailOptional)} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" testID="rq-email" />
             <Field label={WIZ.mobile} value={d.phone} onChangeText={(v) => set('phone', v)} error={err('phone')} help={WIZ.mobileHint} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" testID="rq-phone" />
-            <View style={s.group}>
+            </View>
+            <View style={s.box}>
               <Text style={s.legend}>{WIZ.reach}</Text>
               {CHANNELS.map((c) => <Choice key={c} label={CHANNEL_LABEL[c]} body={CHANNEL_HINT[c]} on={channel === c} onPress={() => set('notifyChannel', c)} testID={`rq-channel-${c}`} />)}
               {channel !== 'email' ? <Text style={type.small}>{pre?.channelHint ?? w.textLater}</Text> : null}
             </View>
+            <View style={s.box}>
             {dob('dobM', d, 'dob', (part, v) => set(part, v))}
-            <Text style={[type.small, { marginTop: -space.sm, marginBottom: space.md }]}>{WIZ.ageHint(T.minAge ?? '')}</Text>
-            <View style={s.group}>
+            <Text style={[type.small, { marginTop: -space.sm }]}>{WIZ.ageHint(T.minAge ?? '')}</Text>
+            </View>
+            <View style={s.box}>
               <Text style={s.legend}>{WIZ.drivers}</Text>
               <Text style={type.small}>{WIZ.driversHint(T.addDrvPct ?? '', T.licence ?? '')}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginVertical: space.sm }}>
@@ -410,6 +428,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                 <Field label={WIZ.email} value={x.email} onChangeText={(v) => updDriver(i, 'email', v)} error={err(`drivers.${i}.email`)} keyboardType="email-address" autoCapitalize="none" />
                 {dob(`d${i}`, x, `drivers.${i}.dob`, (part, v) => updDriver(i, part, v))}
               </View>))}
+            <View style={s.box}>
             <Select label={`${WIZ.heard} (${WIZ.optional})`} value={w.heard.find(([v]) => v === d.heardAbout)?.[1] ?? WIZ.chooseOne} onPress={() => setSheet('heard')} testID="rq-heard" />
             <Sheet open={sheet === 'heard'} onClose={() => setSheet('')} title={WIZ.heard}>
               {w.heard.map(([v, l]) => <Choice key={v} label={l} on={d.heardAbout === v} onPress={() => { set('heardAbout', v); setSheet(''); }} />)}
@@ -419,6 +438,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
               <Pressable key={o.key} accessibilityRole="button" onPress={() => { refSeq.current++; set('referrer', o.label); set('referrerKey', o.key); setRefs([]); }} style={s.listItem}>
                 <Text style={type.body}><Text style={{ fontFamily: font.semi }}>{o.label}</Text> <Text style={type.small}>{o.note}</Text></Text>
               </Pressable>))}</View> : null}
+            </View>
             {nav(1, WIZ.toLicence, () => void go(2), 'rq-next-2')}
           </>) : null}
 
@@ -429,7 +449,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                 {pre.licence ? <>{WIZ.licenceOnFile(pre.licence)}{pre.notes.some((n) => n.key === 'licence') ? <Text style={{ fontFamily: font.semi }}>{WIZ.updateBefore}</Text> : null} </> : null}
                 {pre.address ? WIZ.home(pre.address) : null}
               </Text>) : null}
-            <View style={s.group}>
+            <View style={s.box}>
               <Text style={s.legend}>{WIZ.licClass}</Text>
               <Wrap>
                 {[...rules.licenceClasses].sort().map((c) => <Pill key={c} label={WIZ.ontario(c)} on={d.licClass === c} onPress={() => set('licClass', c)} />)}
@@ -442,8 +462,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
             {car?.insuranceIncluded ? (<>
               <Notice tone="ok" title={WIZ.included}>{WIZ.includedBody(!!car.noCreditCard)}</Notice>
               <Check label={WIZ.insIncluded} on={d.coverage === '5'} onChange={(v) => set('coverage', v ? '5' : '')} testID="coverage-ins-included" />
-              {insurerFields}</>) : (
-              <View style={s.group}>
+              {insurerFields ? <View style={s.box}>{insurerFields}</View> : null}</>) : (
+              <View style={s.box}>
                 <Text style={s.legend}>{WIZ.covered}</Text>
                 <Text style={[type.small, { marginBottom: space.sm }]}>{WIZ.coveredHint}</Text>
                 {(car?.planOffered === false ? ['1', '2', '5'] : ['1', '2', '3', '5']).map((v) => (
@@ -465,13 +485,13 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                 {insurerFields}
                 {d.coverage === '1' ? <Check label={w.acks.opcf} on={d.opcfAck} onChange={(v) => set('opcfAck', v)} error={err('opcfAck')} testID="coverage-opcf-ack" /> : null}
               </View>)}
-            <View style={s.group}>
+            <View style={s.box}>
               <Text style={s.legend}>{WIZ.type}</Text>
               <Choice label={WIZ.standard} body={WIZ.standardBody(T.cEarly ?? '', T.c2 ?? '')} on={bookingType === 'standard'} onPress={() => set('bookingType', 'standard')} />
               <Text style={[type.small, s.link, { marginTop: -space.xs, marginBottom: space.sm }]} accessibilityRole="link" onPress={() => open('/cancellation-policy')}>{WIZ.tiers}</Text>
               <Choice label={WIZ.nonRef(T.nonRef ?? '')} body={nonRefOk ? WIZ.nonRefBody : WIZ.nonRefLater(rules.nonRefMinDays)} on={bookingType === 'non_refundable'} disabled={!nonRefOk} onPress={() => set('bookingType', 'non_refundable')} />
             </View>
-            <Field label={`${WIZ.notes} (${WIZ.optional})`} value={d.notes} onChangeText={(v) => set('notes', v)} placeholder={WIZ.notesPh} help={WIZ.notesHint} error={err('notes')} multiline maxLength={rules.noteMax} />
+            <View style={s.box}><Field label={`${WIZ.notes} (${WIZ.optional})`} value={d.notes} onChangeText={(v) => set('notes', v)} placeholder={WIZ.notesPh} help={WIZ.notesHint} error={err('notes')} multiline maxLength={rules.noteMax} /></View>
             {nav(2, WIZ.toAddons, () => void go(3), 'rq-next-3')}
           </>) : null}
 
@@ -486,13 +506,14 @@ export function RequestWizard({ params }: { params: WizardParams }) {
 
           {step === 5 ? (<>
             <Text accessibilityRole="header" style={s.h2}>{WIZ.s5}</Text>
-            {reviewRows.map(([k, v, n]) => (
-              <View key={k} style={s.row}>
+            <View style={[s.box, { paddingVertical: 4 }]}>{reviewRows.map(([k, v, n], i) => (
+              <View key={k} style={[s.row, i > 0 && s.hair]}>
+                <IconTile icon={REVIEW_ICON[k] ?? 'file'} size={32} />
                 <View style={{ flex: 1 }}><Text style={[type.small, { fontFamily: font.semi }]}>{k}</Text><Text style={[type.body, { color: color.ink }]}>{v}</Text></View>
                 <Text style={[type.small, s.link]} accessibilityRole="button" accessibilityLabel={`${WIZ.edit} ${k}`} onPress={() => show(n)}>{WIZ.edit}</Text>
-              </View>))}
+              </View>))}</View>
             {game.card(5)}
-            <View style={{ marginTop: space.lg }}>
+            <View style={s.box}>
               <Field label={`${WIZ.promo} (${WIZ.optional})`} value={d.promo} onChangeText={(v) => set('promo', v.toUpperCase().replace(/\s+/g, ''))} autoCapitalize="characters" autoCorrect={false} maxLength={40}
                 help={!d.promo ? WIZ.promoHint : promoLine} error={err('promo')} testID="promo-code" />
               {pre?.discounts.length ? (
@@ -571,14 +592,15 @@ function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 }
 
 const s = StyleSheet.create({
-  h2: { ...type.h1, marginBottom: space.md },
-  legend: { ...type.label, marginBottom: space.sm },
+  h2: { ...type.h1, fontSize: 28, lineHeight: 34, marginBottom: GAP },
+  legend: { ...type.h3, fontSize: 18, lineHeight: 23, color: color.ink, marginBottom: space.sm },
   group: { marginBottom: space.md },
-  link: { color: color.red, textDecorationLine: 'underline', fontFamily: font.semi },
-  steps: { flexDirection: 'row', gap: 6, marginVertical: space.md },
-  step: { flex: 1, paddingTop: 12 },
-  stepBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, backgroundColor: COLOR['grey-300'] },
-  stepT: { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: color.muted },
+  link: { color: color.red, fontFamily: font.semi },
+  box: { ...RAISED, padding: space.lg, marginBottom: GAP },
+  car: { flexDirection: 'row', alignItems: 'center', gap: GAP, padding: 12, marginBottom: GAP }, carPic: { width: 112, height: 75, borderRadius: 10, backgroundColor: color.black },
+  steps: { flexDirection: 'row', gap: 6, marginTop: space.sm },
+  step: { flex: 1, height: 24, justifyContent: 'center' },
+  stepBar: { height: 5, borderRadius: 3, backgroundColor: COLOR['grey-300'] },
   nav: { flexDirection: 'row', gap: space.sm, alignItems: 'center', marginTop: space.lg },
   select: { minHeight: 50, borderRadius: radius.sm, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   qty: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
@@ -586,9 +608,9 @@ const s = StyleSheet.create({
   driver: { borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginBottom: space.md },
   list: { borderWidth: 1, borderColor: color.line, borderRadius: radius.sm, marginTop: -space.sm, marginBottom: space.md, overflow: 'hidden' },
   listItem: { padding: space.md, minHeight: 48, borderBottomWidth: 1, borderBottomColor: color.line, backgroundColor: color.white },
-  row: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
+  row: { flexDirection: 'row', gap: space.md, alignItems: 'center', paddingVertical: 12 }, hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   pill: { borderWidth: 1.5, borderColor: color.line, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 10, minHeight: 44, justifyContent: 'center' },
   stuck: { borderWidth: 1.5, borderColor: color.ink, borderRadius: radius.md, padding: space.md, marginTop: space.lg, backgroundColor: color.white, gap: space.xs },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white, boxShadow: '0px -4px 16px rgba(0,0,0,0.06)' },
   thumb: { width: 56, height: 38, borderRadius: radius.sm }
 });

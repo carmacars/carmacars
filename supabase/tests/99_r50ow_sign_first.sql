@@ -167,6 +167,8 @@ select test.eq('owner_agreements: the status, the cars and the links', (select (
 update owner_agreement_sends set sent_at = sent_at - interval '1 hour' where owner_id = test.s50o();
 insert into test.s50 select 'pv', app.api_call(test.s50h('cc_live_s50_full'), 'send_owner_agreement_reminder', jsonb_build_object('owner_id', test.s50o()), 'test');
 select test.eq('send_owner_agreement_reminder previews first and sends nothing', (test.s50v('pv') #>> '{result,preview}') || ':' || test.s50events('owner_sign_reminder', test.s50o()), 'true:1');
+-- the reminder event is keyed by the second: a fast run must not send both inside one second
+select pg_sleep(1.1);
 insert into test.s50 select 'cf', app.api_call(test.s50h('cc_live_s50_full'), 'send_owner_agreement_reminder', jsonb_build_object('owner_id', test.s50o(), 'confirm', true,
   'preview_id', test.s50v('pv') #>> '{result,preview_id}'), 'test');
 select test.eq('then sends on confirm', (test.s50v('cf') #>> '{result,sent}') || ':' || test.s50events('owner_sign_reminder', test.s50o()), 'true:2');

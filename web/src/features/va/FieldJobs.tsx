@@ -1,8 +1,11 @@
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Badge, Card, PageHead, Table, t, label } from '@/features/admin/ui';
+import { sentence } from '@/features/admin/words';
 import { CarBoard, DayTimeline } from '@/features/va/FleetDay';
 import { carBoard, type CalVehicle } from '@/features/va/carboard';
+import { PhoneFold, type CarPic } from '@/features/phone/Phone';
+import { PhoneTop, PhoneWork } from '@/features/phone/Work';
 import { CarCell } from '@/features/admin/revamp/CarCell';
 import { jobsText, type ShiftJobs } from '@/features/field-portal/model';
 import { AvailabilityMini } from '@/features/field-portal/AvailabilityMini';
@@ -30,7 +33,7 @@ export interface Board {
 const KIND: Record<string, string> = { handover: 'Handover', return_check_in: 'Return check-out' };
 const dayWord = (d: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(`${d.slice(0, 10)}T12:00:00Z`));
 
-export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board; cal: CalVehicle[]; now: number; photos: Record<string, string | undefined>; base: '/staff' | '/admin';
+export function FieldJobsBoard({ b, cal, now, photos, base, focus, bookPics = {} }: { /** the app's pictures, by booking number */ bookPics?: Record<string, CarPic>; b: Board; cal: CalVehicle[]; now: number; photos: Record<string, string | undefined>; base: '/staff' | '/admin';
   /** r48 (2960): the job or shift an alert opened (?job=, ?slot=) */
   focus?: { job?: string | null; slot?: string | null } }) {
   const page = base === '/staff' ? '/staff/fleet' : '/admin/field-jobs';
@@ -45,23 +48,26 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board;
   const under = crew.filter((s) => s.under_min);
   const late = (j: R) => !j.acknowledged_at && j.status === 'scheduled' && new Date(String(j.scheduled_at)).getTime() - now < 2 * 3600_000;
   const bookingHref = (n: unknown) => `${base}/bookings/${encodeURIComponent(String(n))}`;
+  const pics = Object.fromEntries(Object.entries(photos).filter(([, v]) => v).map(([k, v]) => [k, { cut: null, photo: v! }]));
   return (
     <div className="fj-board">
+      <PhoneTop testId="field-jobs-top" lead={b.unscheduled.length ? `${b.unscheduled.length} without a job` : 'Every handover has a job'} day={`${b.jobs.filter((j) => !j.assigned_to).length} unassigned`} menu={[{ href: base === '/staff' ? '/staff/fleet/plan' : '/admin/field-jobs/plan', label: "Plan next week's shifts", icon: 'calendar' }, ...(base === '/admin' ? [{ href: '/staff/field', label: 'Your own field jobs', icon: 'key' }] : [])]}>
       <PageHead title="Field jobs" kicker={`${b.unscheduled.length} without a job · ${b.jobs.filter((j) => !j.assigned_to).length} unassigned`} purpose="Today's handovers, returns and moves, then the next three days." />
       <p className="small muted" data-testid="fleet-auto-note">Handover and return jobs are made from each confirmed booking, at its times and place.</p>
       {base === '/admin' && <p className="small" data-testid="admin-field-portal">Jobs given to you open on the <Link prefetch={false} className="link" href="/staff/field">field portal</Link>. You do not need a Fleet role: an Admin has every action here.</p>}
+      </PhoneTop>
       {b.no_shift_days.length > 0 && (
-        <div className="alert alert--warn" role="status" data-testid="no-shift-days">
+        <PhoneWork fold urgent title="On a day with no shifts" icon="alert" hint="Cover them or move the booking" count={b.no_shift_days.length} rows={b.no_shift_days.map((w) => ({ id: `${w.booking_id}-${w.leg}`, title: w.vehicle_name, sub: `${w.leg === 'handover' ? 'Handover' : 'Return'} · ${w.booking_number}`, note: `${t(w.at)}${w.work_day ? `, planned for ${dayWord(w.work_day)}` : ', no day with shifts to move it to'}`, pic: bookPics[w.booking_number] ?? null, href: bookingHref(w.booking_number) }))}><div className="alert alert--warn" role="status" data-testid="no-shift-days">
           <p><b>{b.no_shift_days.length === 1 ? 'One handover or return falls' : `${b.no_shift_days.length} handovers and returns fall`} on a day with no shifts.</b> Someone must cover {b.no_shift_days.length === 1 ? 'it' : 'them'}, or the booking time must move.</p>
           <ul>{b.no_shift_days.map((w) => <li key={`${w.booking_id}-${w.leg}`}>{w.leg === 'handover' ? 'Handover' : 'Return'} <Link prefetch={false} className="link" href={bookingHref(w.booking_number)}>{w.booking_number}</Link>, {w.vehicle_name}, {t(w.at)}{w.work_day ? `: planned for ${dayWord(w.work_day)}` : ': no day with shifts to move it to'}</li>)}</ul>
-        </div>
+        </div></PhoneWork>
       )}
       <div className="va-cols">
-        <DayTimeline jobs={b.jobs} now={now} />
-        <CarBoard rows={carBoard(cal, now)} now={now} carHref={(id) => `${base}/vehicles/${id}`} />
+        <DayTimeline jobs={b.jobs} now={now} pics={pics} />
+        <CarBoard rows={carBoard(cal, now)} now={now} pics={pics} carHref={(id) => `${base}/vehicles/${id}`} />
       </div>
       <div className="stack">
-        <Card title="Shifts, next seven days" testId="shifts">
+        <PhoneFold title="Shifts, next seven days" icon="calendar" count={b.slots.length} hint={under.length ? `${under.length} under the minimum` : null} urgent={under.length > 0}><Card title="Shifts, next seven days" testId="shifts">
           <ul className="fj-days" data-testid="coverage">{b.coverage.map((c) => (
             <li key={c.day} className={c.people === 0 ? 'is-empty' : undefined}><b>{dayWord(c.day)}</b><span>{c.people === 0 ? 'Nobody on a shift' : `${c.people} ${c.people === 1 ? 'person' : 'people'} on a shift`}</span><span className="small">{c.slots} open {c.slots === 1 ? 'slot' : 'slots'}</span></li>))}</ul>
           {b.availability_grid && <div data-testid="availability-grid"><p className="small"><b>Who is free when</b>: of {b.availability_grid.eligible} field {b.availability_grid.eligible === 1 ? 'person' : 'people'} who can take shifts, how many ticked each time. Publish where people are free.</p>
@@ -86,8 +92,8 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board;
             { key: 'act', label: '', render: (r) => <span className="adm-actions">
               <Act ops action="field_shift_plan_add" payload={{ slot: r.id }} label="Add a person" fields={[{ name: 'staff', label: 'Field staff', type: 'select', required: true, options: crewOptions }]} refresh={R} />
               <Act ops action="field_slot_cancel" payload={{ id: r.id }} label="Cancel shift" variant="quiet" confirm="Cancel this shift for everyone on it?" refresh={R} /></span> }]} />
-        </Card>
-        <Card title="Field staff" testId="field-people">
+        </Card></PhoneFold>
+        <PhoneFold title="Field staff" icon="users" count={b.staff.length}><Card title="Field staff" testId="field-people">
           <Table rows={b.staff as unknown as R[]} empty="No field staff yet." cols={[
             { key: 'name', label: 'Name', render: (r) => <>{String(r.name)}{r.admin ? <span className="muted small"> · Admin</span> : null}</> },
             { key: 'locked', label: 'Academy', render: (r) => r.admin ? <span className="muted">not needed</span> : r.locked ? <span className="adm-flag adm-flag--red">not passed yet</span> : <span>passed or not required</span> },
@@ -100,8 +106,8 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board;
               {p.eligible && <Act ops action="field_standing_add" payload={{ staff: p.id }} label="Add standing" variant="quiet" testId={`standing-add-${p.id}`} refresh={R} done="Set. Matching shifts are claimed for them." fields={[
                 { name: 'weekday', label: 'Every', type: 'select', required: true, value: '6', options: WEEKDAYS.map((w, i) => [String(i + 1), w] as [string, string]) },
                 { name: 'start', label: 'From', type: 'select', required: true, value: '10:00', options: halfHours() }, { name: 'end', label: 'To', type: 'select', required: true, value: '18:00', options: halfHours() }]} />}</span>; } }]} />
-        </Card>
-        <Card title="Handovers and returns without a job" testId="unscheduled">
+        </Card></PhoneFold>
+        <PhoneFold title="Handovers and returns without a job" icon="alert" count={b.unscheduled.length} urgent={b.unscheduled.length > 0}><Card title="Handovers and returns without a job" testId="unscheduled">
           <Table rows={b.unscheduled} rowKey={(r) => `${r.booking_id}-${r.leg}`} empty="Every handover and return has a job." cols={[
             { key: 'at', label: 'When', render: (r) => t(r.at) }, { key: 'leg', label: 'Job', render: (r) => KIND[String(r.leg)] ?? label(r.leg) },
             { key: 'booking_number', label: 'Booking', render: (r) => <Link prefetch={false} className="link" href={bookingHref(r.booking_number)}>{String(r.booking_number)}</Link> },
@@ -109,11 +115,11 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board;
             { key: 'act', label: '', render: (r) => <Act action="field_job_create" payload={{ booking: r.booking_id, vehicle: r.vehicle_id, kind: r.leg }} label="Schedule" variant="primary" testId={`schedule-${String(r.booking_number)}-${String(r.leg)}`} fields={[
               { name: 'assigned_to', label: 'Assigned to', type: 'select', options }, { name: 'scheduled_at', label: 'When', type: 'datetime', required: true, value: r.at },
               { name: 'place', label: 'Place', type: 'address', required: true, value: r.place ?? 'Our location' }, { name: 'instructions', label: 'Instructions', type: 'textarea' }]} refresh={R} done="Scheduled." /> }]} />
-        </Card>
-        <Card title="Jobs, next three days" testId="jobs">
+        </Card></PhoneFold>
+        <PhoneFold title="Jobs, next three days" icon="key" count={b.jobs.length}><Card title="Jobs, next three days" testId="jobs">
           <Table rows={b.jobs} focus={focus?.job} empty="No jobs." cols={[
             { key: 'scheduled_at', label: 'When', className: 'fj-when', render: (r) => <><span className={late(r) ? 'adm-late' : undefined}>{t(r.scheduled_at)}</span>{r.work_day ? <span className="muted small" data-testid="work-day"><br />planned for {dayWord(String(r.work_day))}</span> : null}{r.place ? <span className="muted small"><br />{String(r.place)}</span> : null}</> },
-            { key: 'kind', label: 'Kind', render: (r) => <>{label(r.kind)}{r.auto_created ? <span className="muted small"> · made from the booking</span> : null}</> },
+            { key: 'kind', label: 'Kind', render: (r) => <>{sentence(r.kind)}{r.auto_created ? <span className="muted small"> · made from the booking</span> : null}</> },
             { key: 'vehicle_name', label: 'Car', render: (r) => <CarCell name={r.vehicle_name} sub={r.booking_number} photo={photos[String(r.vehicle_id)]} /> },
             { key: 'shift_slot_id', label: 'Shift', className: 'wrap', render: (r) => { const s = slotOf(r.shift_slot_id); return s ? <span data-testid="job-shift">{t(s.starts_at)}</span> : <span className="muted">no shift</span>; } },
             { key: 'assignee_name', label: 'Field staff', render: (r) => r.assignee_name ? <>{String(r.assignee_name)} {r.acknowledged_at ? <span className="muted small">acknowledged</span> : <span className="adm-flag adm-flag--red">not acknowledged</span>}</> : <span className="adm-flag adm-flag--red">nobody</span> },
@@ -124,11 +130,11 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board;
               {slotOptions.length ? <Act ops action="field_job_shift" payload={{ id: r.id }} label="To a shift" testId={`to-shift-${String(r.id)}`} fields={[{ name: 'slot', label: 'Shift', type: 'select', required: true, options: slotOptions }]} refresh={R} done="Moved to the shift." /> : null}
               <Act ops action="field_job_reschedule" payload={{ id: r.id }} label="Move" fields={[{ name: 'scheduled_at', label: 'When', type: 'datetime', required: true, value: r.scheduled_at }, { name: 'place', label: 'Place', type: 'address', value: r.place ?? '' }]} refresh={R} />
               <Act ops action="field_job_cancel" payload={{ id: r.id }} label="Cancel" fields={[{ name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={R} /></span> }]} />
-        </Card>
-        <Card title="Expiry watch" id="expiry"><Table rows={b.expiry} empty="Nothing expiring." cols={[{ key: 'due_at', label: 'Due', render: (r) => t(r.due_at) }, { key: 'title', label: 'What', className: 'wrap' }, { key: 'vehicle_name', label: 'Car', render: (r) => <CarCell name={r.vehicle_name} photo={photos[String(r.vehicle_id)]} /> },
-          { key: 'act', label: '', render: (r) => <Link prefetch={false} className="link" href={`${base}/tasks/${String(r.id)}`}>Open</Link> }]} /></Card>
-        <Card title="Vehicle documents"><Table rows={b.documents} empty="No vehicle documents." cols={[{ key: 'created_at', label: 'Added', render: (r) => t(r.created_at) }, { key: 'kind', label: 'Kind', render: (r) => label(r.kind) }, { key: 'title', label: 'Title', className: 'wrap' },
-          { key: 'vehicle_name', label: 'Car', render: (r) => <Link prefetch={false} className="link" href={`${base}/vehicles/${String(r.vehicle_id)}`}>{String(r.vehicle_name)}</Link> }]} /></Card>
+        </Card></PhoneFold>
+        <PhoneFold title="Expiry watch" icon="clock" count={b.expiry.length}><Card title="Expiry watch" id="expiry"><Table rows={b.expiry} empty="Nothing expiring." cols={[{ key: 'due_at', label: 'Due', render: (r) => t(r.due_at) }, { key: 'title', label: 'What', className: 'wrap' }, { key: 'vehicle_name', label: 'Car', render: (r) => <CarCell name={r.vehicle_name} photo={photos[String(r.vehicle_id)]} /> },
+          { key: 'act', label: '', render: (r) => <Link prefetch={false} className="link" href={`${base}/tasks/${String(r.id)}`}>Open</Link> }]} /></Card></PhoneFold>
+        <PhoneFold title="Vehicle documents" icon="file" count={b.documents.length}><Card title="Vehicle documents"><Table rows={b.documents} empty="No vehicle documents." cols={[{ key: 'created_at', label: 'Added', render: (r) => t(r.created_at) }, { key: 'kind', label: 'Kind', render: (r) => label(r.kind) }, { key: 'title', label: 'Title', className: 'wrap' },
+          { key: 'vehicle_name', label: 'Car', render: (r) => <Link prefetch={false} className="link" href={`${base}/vehicles/${String(r.vehicle_id)}`}>{String(r.vehicle_name)}</Link> }]} /></Card></PhoneFold>
       </div>
     </div>
   );

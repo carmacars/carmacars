@@ -10100,7 +10100,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-998 The app looks and works like an app, not the website inside it (Dec 11 2026)
 - Status: in progress
-- Proof: apps/carmacars-native/app/(tabs)/_layout.tsx (line icons from src/ui/icons.tsx, no emoji; the work tabs get the app's own black title bar), src/ui/site.tsx (public header: logo, search, account; no site menu; footer keeps only help, contact and legal, no SEO link lists), app/(tabs)/more.tsx (staff and Admin see no public page groups), src/ui/screen/frame-strip.tsx and src/ui/clients/sframe/parts.tsx (the portal strip's Alerts, Assistant, Guide and Report a bug become icons in the header bar; the "Admin, name" line and the site search are gone), src/ui/screen/render.tsx and css.ts (CSS grid cells stretch to the row, gap counted once, line height inherited as a factor), assets/icon.png and icon-background.png (red icon), web/src/features/usage/model.ts and UsageCards.tsx (usage line says the free allowance is used up and what the extra costs)
+- Proof: apps/carmacars-native/app/(tabs)/_layout.tsx (line icons from src/ui/icons.tsx, no emoji; the work tabs get the app's own title bar, whose look REQ-1323 sets), src/ui/site.tsx (public header: logo, search, account; no site menu; footer keeps only help, contact and legal, no SEO link lists), app/(tabs)/more.tsx (staff and Admin see no public page groups), src/ui/screen/frame-strip.tsx and src/ui/clients/sframe/parts.tsx (the portal strip's Alerts, Assistant, Guide and Report a bug become icons in the header bar; the "Admin, name" line and the site search are gone), src/ui/screen/render.tsx and css.ts (CSS grid cells stretch to the row, gap counted once, line height inherited as a factor), assets/icon.png and icon-background.png (red icon), web/src/features/usage/model.ts and UsageCards.tsx (usage line says the free allowance is used up and what the extra costs)
 - Test: web/src/features/usage/usage.test.ts (usage line); the rest is layout (GAP), checked by the app type check, css-native --check and side-by-side screenshots
 - Asked: Dec 11 2026 21:00 to 21:17 UTC
 - Owner: "The app still looks like shit. better, but clearly you haven't worked hard enough on it, and a lot of the design stuff that we've discussed and the design kit that we've created isn't even implemented fully." "The app icon should be the one with the red background, not the black background." "How is it at 332% used but under the $5 a month… And why does the app look like u just loaded the website inside of it? All the SEO pages are in it… and there's literally a menu button inside of the website… this is unacceptable"
@@ -11779,14 +11779,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: done
 - Asked: Dec 12 2026 19:02 UTC
 - Owner: "Rushaan needs access so he can get paid out. Make resigned staff with money owed a restricted portal so they can get paid" and "His access needs to be restricted tho"
-- Rule: a staff member whose access ended (resigned or ended by an Admin) and who is still owed money (an unpaid pay line, an earned commission, an unpaid reimbursement or own-money spend, or a last day after the last approved pay run) can sign in, and only My pay opens (/staff/my-pay): their pay details, their pay statements and where each payment is. They hold no staff role, so no booking, customer or staff page opens. It closes by itself once nothing is owed.
+- Rule: a staff member whose access ended (resigned or ended by an Admin) and who is still owed money (an unpaid pay line, an earned commission, an unpaid reimbursement or own-money spend, or a last day after the last approved pay run) can sign in, and only My pay opens (/staff/my-pay): their pay details, their pay statements and where each payment is. They hold no staff role, so no booking, customer or staff page opens. Once nothing is owed it shows only their pay statements, for a year after the last payment (REQ-1283, 7572), then it closes by itself.
 - Proof: supabase/migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor, web/src/app/staff/no-access/page.tsx, web/src/server/actions/staff-pay.ts.
-- Test: supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)
+- Test: supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, statements only for a year once paid, then closed); web/src/features/staff/pay-details.test.ts (payeeState)
 - Also (6685, Dec 13): someone whose access ended is never held by the academy pay hold (they can never finish it), and a VA with the Field function is paid the field hours they clocked (Rushaan's 8 h 53 min were left out of November).
-- Done when: Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.
+- Done when: Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and once the final pay is paid sees only the pay statements.
 - Live check: code supabase/migrations/6684_req1098_payee_portal.sql has "REQ-1114"
-- Live check: sql select exists (select 1 from auth.users where id = '0e87ac9d-c040-43d6-bcb4-d9090a0305a9' and last_sign_in_at > timestamptz '2026-12-12 19:02+00')
-- Live check: sql select app.staff_payee_only('0e87ac9d-c040-43d6-bcb4-d9090a0305a9')
+- Live check: sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where not sp.is_active and u.status <> 'closed' and not app.staff_is_test(sp.user_id) and not app.user_is_admin(sp.user_id) and exists (select 1 from user_roles r where r.user_id = sp.user_id and r.role in ('va', 'field')) and (app.staff_payee_owed(sp.user_id) or app.staff_payee_statements_open(sp.user_id)) and not app.staff_payee_only(sp.user_id))
 - Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 ### REQ-1130 No salary without a signed staff agreement and clocked time (Dec 13 2026)
@@ -13690,12 +13689,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7365')
 
 ### REQ-1237 Mahad's Airwallex setup is checked against ours; card payments, staff cards and expenses work
-- Status: not started
+- Status: in progress
 - Asked: Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)
 - Owner: "Mahad got his Claude to do a bunch of Airwallex setup stuff, and I know you did it as well. So he gave me this list to explain everything he did. So please just review it and make sure it doesn't counteract anything that you've done, and make sure everything has been set up properly for the stuff that you've done on the website for Airwallex. I haven't seen any credit card payments go through, so just please make sure everything's working properly, and make sure that the card spend stuff for staff is working properly as well, and all expenses are being tracked easily. (list: https://claude.ai/artifact/NTDP1z7qkxL6YXC3gVqrRd)"
 - Rule: each item on Mahad's list is checked against our Airwallex code and settings; conflicts are fixed; a card payment and a staff card spend each show in Admin with the expense recorded.
-- Proof: none yet
-- Test: GAP
+- Proof: docs/changes/2026-12-21-req1237-airwallex-check.md; web/src/features/api-access/airwallex-inspect.ts (not_paid, issuing in airwallex_account, live Dec 24). Live Dec 10 to 24: 19 card payments succeeded and 4 holds. Open: Mahad's list is unreadable to Claude (text needed), and the Airwallex key lacks the Issuing permission, so no staff card is issued.
+- Test: web/src/integrations/payments/airwallex.test.ts (REQ-1237); staff card spend live: GAP
 - Done when: a written check of the list exists, a test card payment succeeds live, and a staff card spend shows as an expense.
 
 ### REQ-1238 A staff member's Academy progress was reset: fix it
@@ -14117,8 +14116,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 22 2026 20:58 UTC, Abbas
 - Owner: "make sure that owners and employees have all of their statements."
-- Rule: every staff member sees each of their pay statements in their own portal once the run is approved, with a PDF that shows the pay, what was taken off and the net pay: field staff on My pay, customer service, Fleet and Finance on My hours, Sales and Growth on Profile, a person who left on My pay while money is owed. The email goes out when the pay is sent, and its button opens that person's own page. Owner statements are the payout page thread's (REQ-1273).
-- Proof: supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx
+- Rule: every staff member sees each of their pay statements in their own portal once the run is approved, with a PDF that shows the pay, what was taken off and the net pay: field staff on My pay, customer service, Fleet and Finance on My hours, Sales and Growth on Profile, a person who left on My pay while money is owed and for a year after the last payment (7572). The email goes out when the pay is sent, and its button opens that person's own page. Owner statements are the payout page thread's (REQ-1273).
+- Proof: supabase/migrations/7572_req1283_leavers_keep_their_pay_statements.sql; supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx
 - Test: supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)
 - Done when: on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.
 
@@ -14217,6 +14216,131 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_airwallex_payouts.sql (REQ-1296); supabase/tests/09_operations.sql (REQ-1021 live checks); web/src/lib/vendor-names.test.ts (live audit)
 - Done when: on the live site no open payout To do is about a payout that was sent, cancelled or replaced, and a live check with an error prints its code only.
 - Live check: sql select not exists (select 1 from tasks t join payouts p on p.id = t.related_id where t.task_type = 'payout_problem' and t.related_table = 'payouts' and t.status not in ('done', 'cancelled') and p.status in ('cancelled', 'merged') and t.title not like 'Payout returned%' and t.created_at < now() - interval '1 hour')
+
+### REQ-1321 The app keeps working with no signal (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+- Rule: a trip, a field job or a page that was opened before opens again with no signal and says how old it is. Photos of a check-in or a check-out taken with no signal wait on the phone and send by themselves. A copy belongs to one person and goes when they sign out. A job is never completed while a photo waits or was refused.
+- Proof: apps/carmacars-native/src/saved.ts; apps/carmacars-native/src/photo-queue.ts; apps/carmacars-native/scripts/offline-test.mjs
+- Test: apps/carmacars-native/src/logic/staff.test.ts (REQ-1321)
+- Done when: on a phone in flight mode the last opened trip and field job open with their age shown, and a photo taken then is on the job once the signal is back.
+
+### REQ-1322 Renter extras: licence scan, directions, parked car, rating (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (Abbas)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+- Rule: the barcode on the back of a licence fills in the renter's details, which they check before saving. A trip has directions to the pickup, a saved parking place and, after a good trip only, Apple's own rating question.
+- Proof: apps/carmacars-native/src/ui/licence-scan.tsx; apps/carmacars-native/src/ui/renter/on-the-road.tsx; apps/carmacars-native/src/ui/renter/rate-app.ts; web/src/features/licence/aamva.ts
+- Test: web/src/features/licence/aamva.test.ts (REQ-1322)
+- Done when: on an iPhone build a renter scans an Ontario licence and sees the right name, birth date and expiry, opens directions, and finds the parked car again.
+
+### REQ-1323 The app opens without a lock, and no screen looks broken (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:43, 21:01 and 21:07 UTC (Abbas)
+- Owner: "When I open the Karma Cars app, why does it say that Karma Cars is locked and makes me unlock it? It should be a better flow than that, because what if I want to get into the app as an unlocked individual?" and "There's a lot of stuff that still looks like it's buggy and has text overlapping." and "very thoroughly audited in terms of every single button, click, everything working, no text overlapping, just looking like they're 100% complete, and everything functioning"
+- Owner, Dec 25 00:32 UTC: "The headers still look ugly and not app like"
+- Owner, Dec 25 01:05 to 01:11 UTC: "They look even less good now with the headers", "Use apple design rules for the headers", "I think it's missing buttons on there or something", "Well I assume many different pages will require different kinds of buttons on the headers", "Call button should live on header shouldn’t it?"
+- Found: the lock was a phone setting that iPhones keep after an app is deleted, so one early test switched it on for good. Automatic layout checks had passed screens that a look showed broken.
+- Rule: the app opens straight in. The lock is off until a person turns it on in Account; then Face ID comes up by itself after 5 minutes away, and cars can be looked at without it. Money that leaves and a change of bank details ask for Face ID at that moment. Every portal screen is looked at in pictures on a small iPhone, a large iPhone, an iPad and with larger text before a layout is called fixed. Headers follow Apple's design rules: on an iPhone and iPad every screen has the system's own navigation bar (large title on the tabs that shrinks on scroll, small title on opened pages, the system's back button, search field, buttons and menus), never a drawn copy; Android has its own bar with the same buttons. Each screen has the buttons its person uses most, from one list (src/logic/bar-map.ts), at most three in sight and the rest in a menu; nothing a page could do before may go missing. Call is always in sight, never in the menu: on a booking, a person, a lead or a job it calls that person through the CarmaCars line (a hidden number stays hidden), on other staff screens it opens the dialer, for renters and owners it calls CarmaCars. A check fails when a screen has no entry in the list. This replaces every older line that asks for a black title bar in the app.
+- Proof: apps/carmacars-native/src/logic/lock.ts; apps/carmacars-native/src/ui/shell.tsx; apps/carmacars-native/src/rn.js; apps/carmacars-native/scripts/look.mjs; supabase/migrations/7633_req1323_guides_plain_words.sql
+- Test: apps/carmacars-native/src/logic/app.test.ts (REQ-1323); apps/carmacars-native/src/logic/staff.test.ts (REQ-1323); web/src/features/mobile-api/contract.test.ts
+- Done when: a fresh install and an update both open with no lock screen, approving a payout asks for Face ID, and the picture round of every role shows no words over words, cut words or blank parts.
+
+### REQ-1368 "Rented now" is one count, the same everywhere (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 22:00 UTC (Abbas)
+- Owner: "The widget doesn't show accurate information. It says there's 13 cars rented right now, but there's obviously way more than 13 rented."
+- Found: the widget counted cars by the car's own status, so it missed insurance replacements and a car outside the fleet. The live map counted bookings and added confirmed ones past their pickup. The Overview showed no count.
+- Rule: rented now is the number of bookings on rent: insurance replacements, cars outside the fleet and cars past their return count; test bookings, placeholders and an owner's own trips do not. One database function (app.rented_now) gives it to the widget, the Overview and the live map. Bookings past pickup with no check-in recorded are a second figure in their own words, never added in.
+- Proof: supabase/migrations/7631_req1368_rented_now_one_count.sql; web/src/features/glance/model.ts; web/src/app/admin/overview/page.tsx; web/src/features/live-map/LiveMap.tsx
+- Test: supabase/tests/99_r35k_rates_location.sql (REQ-1368); web/src/features/glance/model.test.ts (REQ-1368)
+- Done when: on the live site the widget, Overview and the live map show the same number, and it equals the bookings list filtered to On rent.
+
+### REQ-1369 The widgets are 3D, with the real cars, and each person picks what they show (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 22:00 and 22:01 UTC (Abbas)
+- Owner: "It's just not showing the best type of data, and there's no way for me to adjust the type of data that's on the widget." "So the widgets should look way better. It shouldn't just be like text with like graphs and stuff. It should be 3D with the same design kit as our website, along with the actual images when relevant. Maybe the cutouts or something, I don't know, just be creative and use our design kit for reference. Make it look very appealing. And do some research as to what a good widget looks like and what it does."
+- Rule: one large figure, the real car on a round stage in front of it and one raised chip for what needs attention; the large size adds three figures and the next cars; no charts. A car with no cutout gets a raised icon, never another car's picture. The person picks what a widget shows: hold it, Edit Widget, Show (iPhone), or Settings > Widget in the app (both phones). The list is their own and is cleared at sign-out. The Lock Screen and StandBy show no money and no car. The website words every choice and is released before the app build that reads it. REQ-1123 stays.
+- Proof: web/src/features/glance/model.ts (facesOf); web/src/server/mobile/glance.ts; supabase/migrations/7632_req1369_widget_cars.sql; apps/carmacars-native/src/widgets/glance.ios.tsx; apps/carmacars-native/src/widgets/glance.android.tsx; apps/carmacars-native/src/widgets/pictures.ts; apps/carmacars-native/app/settings/widget.tsx
+- Test: web/src/features/mobile-api/contract.test.ts (REQ-1369); supabase/tests/99_r48_plates_present.sql (7632); apps/carmacars-native/src/logic/app.test.ts (REQ-1369)
+- Done when: every size and kind of person is seen by eye on the iPhone Simulator (light, dark, tinted, StandBy, Lock Screen) and the Android emulator with right figures, both ways to choose work, and the build that has them is out.
+
+### REQ-1324 The phone lists every insurance company to call and opens its active claims (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
+- Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
+- Found: the call screen's contacts searched leads and renters only, so typing TD or Intact found nobody; the claims card opened only by itself, when the phone system reported a call from a saved number, and there was no way to open it by hand.
+- Rule: the site's and the app's phone has an Insurance tab: companies with open claims first, then the rest, each with its adjusters. Call places the call and opens the claims card at once. Claims opens the card with no call, for a call on any other phone. The keypad's contact search finds companies and adjusters. Admins, Finance and customer service.
+- Proof: supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_desk, app.voice_contacts); web/src/features/phone/InsuranceTab.tsx; web/src/features/caller/CallerPopup.tsx
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Done when: on the live site and in the app, Phone > Insurance lists the companies, and Claims on one opens its active claims with a note box on each.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_desk')
+
+### REQ-1325 The phone app shows the insurance claims card (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
+- Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
+- Found: the CarmaCars app had the caller card for renters and unknown numbers only: an insurer showed a name and no claims.
+- Rule: the app's caller card shows the same as the website's for an insurer: the active claims with a note box on each, the rates authorized before and the profile.
+- Proof: apps/carmacars-native/src/ui/clients/sphone/InsurerCall.tsx
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (the read behind it)
+- Done when: in the store build, an insurer card opens with its claims and a note saved from it is on the claim.
+
+### REQ-1326 Every auto insurer is saved with its claims line (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
+- Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
+- Found: only the 10 companies we had billed were saved. Contacts the site adds to Quo stay hidden in the Quo app until that number has a conversation, so most companies never showed there.
+- Rule: every auto insurer that writes in Ontario is saved with the claims line it publishes, so its calls carry its name. A number staff typed is never replaced. Admin can download all companies and adjusters as a file that Quo imports, which makes them visible in the Quo app.
+- Proof: supabase/migrations/7522_req1326_every_insurer.sql; web/src/features/insurers/rates.ts
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Done when: the Insurance tab lists the companies, and after the one import the Quo app finds them by name.
+- Live check: sql select (select count(*) from insurers where is_active and nullif(btrim(claims_phone), '') is not null) >= 25
+
+### REQ-1327 An unknown caller can be saved as an insurance company or adjuster from the call (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
+- Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
+- Found: adjusters call from lines nobody saved, and the card offered only Create lead.
+- Rule: an unknown caller's card has Insurance company: pick the company and the adjuster, or type a new adjuster. The number is saved and the claims open in the same card.
+- Proof: supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_caller_save)
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Done when: an unknown call saved as an adjuster shows that company and its claims at once, and the next call from the number does too.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_caller_save')
+
+### REQ-1328 A call with an insurer on the Quo app sends the claims card to your phone (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
+- Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
+- Found: on a call in the Quo app the CarmaCars site or app is usually not on screen, so the card opened where nobody was looking.
+- Rule: when a call with an insurance company starts, in or out, the person on it gets one notification, On the phone with (company), that opens the claims card. When Quo's person is not linked to a staff member, the Admins get it. One notification a call; nothing is sent to the insurer.
+- Proof: supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_call_alert)
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Done when: during a live call with an insurer the notification arrives and opens its claims.
+- Live check: sql select exists (select 1 from staff_alert_rules where rule = 'insurer_on_call' and enabled)
+
+### REQ-1357 Missed calls and voicemails get a reply that fits, by code first, then AI, then a person (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:47 UTC (Abbas)
+- Owner: "We should have a system that responds like human-like to missed calls, and it also looks through voicemail transcripts and it gives relevant messages back to them. It should be done with code first and then AI and then prompted to a human if needed."
+- Found: a missed caller got only the phone line's fixed "Sorry we missed your call" text, also after a voicemail that said what they needed. A renter with a pickup that day who had paid and was stuck got the same text.
+- Rule: every missed call on the main line is read a few minutes later (at the next five-minute run when a pickup or a return is that day), or as soon as its voicemail has words. Plain code picks the answer from the caller's booking and the words of the voicemail; then the FAQ and the live chat's assistant; else a person. A reply states only what our records say, never the caller's word on a payment, a price or a date, and says it is the CarmaCars assistant. Nothing goes out when a person already called or texted them back, twice for the same message, or when the phone line's own text already says all we could. While texts are paused the reply goes by email.
+- Rule: nothing automatic goes to an insurance company, an owner, staff, a machine or a number that opted out. A caller who says they are an insurer or an adjuster goes to a person, and so does every voicemail of somebody who may get no text.
+- Proof: supabase/migrations/7573_req1357_missed_call_replies.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts
+- Done when: a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.
+- Live check: sql select exists (select 1 from missed_call_replies where status in ('sent', 'person'))
+
+### REQ-1358 A missed caller who needs somebody now reaches a person at once (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:47 UTC (Abbas), REQ-1357's "then prompted to a human if needed"
+- Owner: "It should be done with code first and then AI and then prompted to a human if needed."
+- Rule: the Admins and customer service on duty get an urgent alert when a missed caller has a pickup or a return that day, an accident or a breakdown, a payment they say is stuck, when they called three times in two hours, or when our reply could not reach them. The call-back task carries the voicemail's words and what we answered.
+- Proof: supabase/migrations/7573_req1357_missed_call_replies.sql
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Done when: a missed call from a renter with a pickup that day alerts a person at the next five-minute run.
+- Live check: sql select exists (select 1 from staff_alert_rules where rule = 'missed_call_person' and tier = 'urgent')
 
 ### REQ-974 Earnings by car and month for Admin, Finance and owners (Mahad doc 2, edit 18, Dec 7 2026)
 - Status: in progress
@@ -14471,3 +14595,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Watch it in the Chrome that is signed in to Instagram, record here what it says, then build it. It is not watched yet (Dec 24): the Chrome extension is not connected and Instagram refuses a fetch. Do not build from a guess.
 - Done when: What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.
 - Proof: not built: the reel has not been watched yet (mockups thread)
+
+### REQ-1359 Bring every site and app to full, tested quality: server upkeep (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 21:07 UTC (Abbas)
+- Owner: "they should all be 100% tested, pen tested as well, and very thoroughly audited in terms of every single button, click, everything working"
+- Rule: the server's settings follow the repository on every deploy, and a change that stops the site's own sign-in goes back by itself.
+- Proof: scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy
+- Test: scripts/deploy/cf-site.test.mjs (caddyfile_sync)
+- Done when: a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.

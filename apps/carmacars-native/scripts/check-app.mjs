@@ -34,6 +34,7 @@ ok(!blocked.some((p) => p.endsWith('RECORD_AUDIO')) && (cfg.android?.permissions
 ok(/call/i.test(plist.NSMicrophoneUsageDescription ?? ''), 'NSMicrophoneUsageDescription says it is for calls');
 ok(!(cfg.android?.permissions ?? []).some((p) => /READ_CONTACTS|READ_SMS/.test(p)), 'no permission the app does not use');
 // r48 (3350) the live map: background location (staff on shift or on a job) says why, runs as a location foreground service, never off duty
+ok(plist.UIViewControllerBasedStatusBarAppearance === true, 'the status bar takes the app\'s colour (iOS 27 SDK): the clock is white on the black header');
 ok((plist.UIBackgroundModes ?? []).includes('location'), 'iOS background mode: location (the live map)');
 ok(/never taken off duty/i.test(plist.NSLocationAlwaysAndWhenInUseUsageDescription ?? ''), 'the Always location text says it is never taken off duty');
 for (const p of ['ACCESS_BACKGROUND_LOCATION', 'FOREGROUND_SERVICE_LOCATION']) ok((cfg.android?.permissions ?? []).some((x) => x.endsWith(p)), `Android ${p} (the live map)`);
@@ -184,6 +185,15 @@ const shared = (file, from) => {
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []));
 for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]) {
   for (const m of readFileSync(f, 'utf8').matchAll(/^(?:import|export)(?!\s+type\b)[^;'"]*?from\s+'(\.[^']*web\/src\/[^']+)'/gm)) shared(path.resolve(path.dirname(f), m[1]), path.relative(APP, f));
+}
+
+// REQ-1323: a sheet or dialog comes from ui/modal.tsx: it holds the page behind it still (a drag in it refreshed that page and
+// closed it) and keeps out of the iPhone Duo's side strip. The page's width comes from ui/layout.tsx useWindow, less that strip.
+for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]) {
+  const rel = path.relative(APP, f); const src = readFileSync(f, 'utf8');
+  const rn = [...src.matchAll(/^import \{([^}]*)\} from 'react-native';/gm)].map((m) => m[1]).join(',');
+  ok(rel === 'src/ui/modal.tsx' || !/(^|[\s,])Modal\b/.test(rn), `${rel} takes Modal from react-native: use @/ui/modal`);
+  ok(['src/ui/layout.tsx', 'src/ui/loader.tsx'].includes(rel) || !/\{[^}]*\bwidth\b[^}]*\} = useWindowDimensions\(|useWindowDimensions\(\)\.width|Dimensions\.get\('window'\)\.width/.test(src), `${rel} reads the window's width from react-native: use useWindow of @/ui/layout`);
 }
 
 // REQ-844: the app's portal pages wear the site's CSS (scripts/css-native.mjs); a changed style sheet needs the table made again

@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useWindow } from '@/ui/layout';
 import { Stack, useRouter } from 'expo-router';
-import { ABOUT, BUSINESS_LINES, COMPETITORS, COVER, DECK_PAGE, DEMAND, DIFFERENCE, FOOTNOTES, PER_CAR, PITCH_MODEL, PLATFORM, RAISE, SLIDES, dollars, monthlyInterest, perCarRevenue,
+import { ABOUT, BUSINESS_LINES, COMPETITORS, COVER, DECK_PAGE, DEMAND, DIFFERENCE, FOOTNOTES, PER_CAR, PITCH_MODEL, PLATFORM, PLATFORM_TODAY, RAISE, SLIDES, dollars, monthlyInterest, perCarRevenue,
   type DeckSearch, type DeckTraction, type PitchSlide } from '@/logic/investor';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Button, Chip, Row, Screen } from '@/ui/kit';
@@ -23,7 +24,7 @@ export default function InvestorDeck() {
   if (!l.data) return <><Stack.Screen options={{ title: DECK_PAGE.title }} /><Gate l={l} label="Loading the deck" failed="The deck could not be loaded." /></>;
   const d = l.data;
   return (
-    <Screen testID="investor-deck" onRefresh={l.reload} refreshing={l.refreshing}>
+    <Screen grouped testID="investor-deck" onRefresh={l.reload} refreshing={l.refreshing}>
       <Stack.Screen options={{ title: DECK_PAGE.title }} />
       {!d.shown ? (
         <Panel testID="deck-closed">
@@ -50,7 +51,7 @@ function DeckVideo({ uri }: { uri: string }) {
 
 // ---------------------------------------------------------------- the pager (features/deck/DeckFrame.tsx)
 function Pitch({ multiplier }: { multiplier: number }) {
-  const { width } = useWindowDimensions();
+  const { width } = useWindow();
   const w = width;
   const list = useRef<FlatList<number>>(null);
   const [cur, setCur] = useState(0);
@@ -119,7 +120,7 @@ function DkCard({ t, accent, title, big, text, children, testID, delay = 0 }: { 
 const Bullets = ({ t, items }: { t: Tone; items: readonly ReactNode[] }) => <View style={{ gap: 4, marginTop: space.xs }}>{items.map((x, i) => <Text key={i} style={[type.body, { color: sub(t) }]}>• {x}</Text>)}</View>;
 
 function pitchSlides(multiplier: number): ReactNode[] {
-  const [cover, model, lines, competitors, difference, platform, demand, perCar, ask, about] = SLIDES as [PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide];
+  const [cover, model, lines, competitors, difference, platform, today, demand, perCar, ask, about] = SLIDES as [PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide, PitchSlide];
   const mult = `${+multiplier.toFixed(2)}x`;
   return [
     <View key="cover" style={{ gap: space.lg, paddingVertical: space.xl }}>
@@ -158,6 +159,13 @@ function pitchSlides(multiplier: number): ReactNode[] {
       <Lead t={platform.tone} testID="deck-programmatic">{PLATFORM.programmatic}</Lead>
       <View testID="deck-ai" style={{ gap: space.md }}>{PLATFORM.ai.map((x) => <DkCard key={x} t={platform.tone} accent text={x} />)}</View>
       <Note t={platform.tone}>{DECK_PAGE.searchFollows}</Note>
+    </View>,
+
+    <View key="platform-today" style={{ gap: space.md }}>
+      <Head s={today} />
+      <DkCard t={today.tone} accent title={DECK_PAGE.live} testID="deck-live"><Bullets t={today.tone} items={PLATFORM_TODAY.live} /></DkCard>
+      <DkCard t={today.tone} title={DECK_PAGE.building} testID="deck-building"><Bullets t={today.tone} items={PLATFORM_TODAY.next} /></DkCard>
+      <Note t={today.tone}>{DECK_PAGE.buildingNote}</Note>
     </View>,
 
     <View key="demand" style={{ gap: space.md }} testID="deck-demand">

@@ -3,6 +3,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
 import { $, Badge, Card, d, Kv, PageHead, Table, Tiles } from '@/features/admin/ui';
+import { fnWord } from '@/features/admin/words';
 import { pct } from '@/features/staff-rewards/model';
 
 export const dynamic = 'force-dynamic';
@@ -42,7 +43,7 @@ export default async function StaffRewardsAdmin() {
     </Card>
     <Card title="Staff" testId="sr-staff">
       <Table<R> rows={a.staff as unknown as R[]} rowKey={(x) => String(x.user_id)} empty="No active staff yet." cols={[
-        { key: 'name', label: 'Person', className: 'wrap', render: (x) => <><b>{String(x.name)}</b><br /><span className="small muted">{(x.functions as string[]).join(', ')}</span></> },
+        { key: 'name', label: 'Person', className: 'wrap', render: (x) => <><b>{String(x.name)}</b><br /><span className="small muted">{(x.functions as string[]).map(fnWord).join(', ')}</span></> },
         { key: 'eligible', label: 'Rental perks', className: 'wrap', render: (x) => (x.eligible ? <Badge s="published">On</Badge> : <><Badge s={x.frozen ? 'closed' : 'draft'}>{x.frozen ? 'Frozen' : 'None'}</Badge><br /><span className="small muted">{String(x.why_not ?? '')}</span></>) },
         { key: 'tier', label: 'Tier', render: (x) => (x.eligible ? TIER[String(x.tier)] ?? String(x.tier) : '') },
         { key: 'month_days', label: 'Days booked this month', num: true }, { key: 'total_days', label: 'Days counted', num: true }, { key: 'handovers', label: 'Handovers', num: true },

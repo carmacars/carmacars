@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { RAISED } from '@/ui/look';
 import { useApp } from '@/app-state';
 import { bookingIneligible, claimWait, GAME_OFFER as O, savedWords, type GameCfg } from '@/logic/book/web';
 import { color, font, radius, space, type } from '@/theme';
@@ -72,8 +73,8 @@ export function useBookingGame(a: BookingGameArgs): { card: (step: number) => Re
         <Text style={s.title}>{saved ? savedWords({ label: saved }) : O.title}</Text>
         <Text style={type.small}>{saved ? O.savedBody : O.body}</Text>
         <View style={s.row}>
-          <Button label={saved ? O.useIt : O.play} onPress={() => setOpen(true)} testID="booking-game-play" />
-          <Button label={O.no} variant="outline" onPress={() => done('closed')} testID="booking-game-no" />
+          <Button label={saved ? O.useIt : O.play} variant="outline" onPress={() => setOpen(true)} testID="booking-game-play" />
+          <Button label={O.no} variant="ghost" onPress={() => done('closed')} testID="booking-game-no" />
         </View>
       </View></Appear>);
   };
@@ -82,7 +83,7 @@ export function useBookingGame(a: BookingGameArgs): { card: (step: number) => Re
 }
 
 const s = StyleSheet.create({
-  offer: { borderWidth: 1.5, borderColor: color.ink, borderRadius: radius.md, padding: space.md, gap: space.xs, marginTop: space.md, backgroundColor: color.white },
+  offer: { ...RAISED, padding: space.lg, gap: space.xs, marginBottom: 12 },
   title: { ...type.body, fontFamily: font.semi, color: color.ink },
   row: { flexDirection: 'row', gap: space.sm, alignItems: 'center', marginTop: space.xs, flexWrap: 'wrap' }
 });

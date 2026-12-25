@@ -311,7 +311,7 @@ export const StaffDocUpload: ClientComp<{ bookingId: string; drivers: Array<{ dr
       <Select label="Document" value={kind} options={DOC_KINDS} onChange={setKind} testID="sdu-kind" />
       {licence ? <Select label="Driver" value={driver} options={p.drivers.map((d) => [d.driver_id, d.full_name] as [string, string])} onChange={setDriver} testID="sdu-driver" /> : null}
       {kind === 'coverage_proof' ? <>
-        <Select label="Which page (1401)" value={f.page_kind} onChange={(v) => setF((s) => ({ ...s, page_kind: v }))} testID="sdu-page"
+        <Select label="Which page" value={f.page_kind} onChange={(v) => setF((s) => ({ ...s, page_kind: v }))} testID="sdu-page"
           options={[['', 'The whole policy'], ['pink_slip', 'Pink slip'], ['endorsement', 'OPCF 27 endorsement page'], ['card_benefit', 'Card benefit document']]} />
         <Field label="Insurer (optional)" value={f.insurer_name} onChangeText={(v) => setF((s) => ({ ...s, insurer_name: v }))} testID="sdu-ins" />
         <Field label="Policy number (optional)" value={f.policy_number} onChangeText={(v) => setF((s) => ({ ...s, policy_number: v }))} />

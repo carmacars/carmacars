@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { font, type } from '@/theme';
+import { font, type, TITLE } from '@/theme';
 import { Busy, Button, Failed, Field, Notice, P, Screen, Small } from '@/ui/kit';
 import { Dl, Section, useGo } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
@@ -21,34 +21,34 @@ export default function Cancel() {
   const a = useAct();
   const [typed, setTyped] = useState('');
   const [done, setDone] = useState(false);
-  if (v.loading) return <Busy label="Loading" />;
+  if (v.loading) return <Screen grouped><Busy label="Loading" /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   const c = v.data;
   const toTrip = () => router.replace(`/trip/${number}` as never);
   if (c.mode === 'withdraw') return (
-    <Screen testID="cancel-withdraw"><Stack.Screen options={{ title: `Booking ${number}` }} />
-      <Text accessibilityRole="header" style={type.h1}>Withdraw your request</Text>
+    <Screen grouped testID="cancel-withdraw"><Stack.Screen options={{ title: `Booking ${number}` }} />
+      <Text accessibilityRole="header" style={TITLE}>Withdraw your request</Text>
       <Section><P>This booking is not confirmed yet and no money has moved.</P><Withdraw number={number} onDone={toTrip} /></Section>
     </Screen>
   );
   if (c.mode === 'cancelled' || done) return (
-    <Screen testID="cancelled"><Stack.Screen options={{ title: `Booking ${number}` }} />
+    <Screen grouped testID="cancelled"><Stack.Screen options={{ title: `Booking ${number}` }} />
       <Notice tone="ok" title="Booking cancelled">{done ? 'We have your cancellation. Any refund is sent to your card within 10 business days.' : c.cancelled_text ?? ''}</Notice>
       {done ? <Button label="Back to the booking" onPress={toTrip} /> : <Button label="Your trips" onPress={() => router.replace('/trips' as never)} />}
     </Screen>
   );
-  if (c.mode === 'none') return <Screen><Stack.Screen options={{ title: `Booking ${number}` }} /><Button label="Back to the booking" onPress={toTrip} /></Screen>;
+  if (c.mode === 'none') return <Screen grouped><Stack.Screen options={{ title: `Booking ${number}` }} /><Button label="Back to the booking" onPress={toTrip} /></Screen>;
   return (
-    <Screen testID="cancel" onRefresh={v.reload} refreshing={v.refreshing}>
+    <Screen grouped testID="cancel" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <RenterTop />
-      <Text accessibilityRole="header" style={type.h1}>Cancel booking</Text>
+      <Text accessibilityRole="header" style={TITLE}>Cancel booking</Text>
       <Section title="What you get back" testID="cancel-preview">
         {c.non_refundable ? <Notice tone="warn">This booking is non-refundable.</Notice> : null}
         {c.no_refund ? <Notice tone="warn">No refund applies.</Notice> : null}
         <Dl rows={c.rows} />
         <Small>The deposit is a hold on the day of pickup, so none is held now.</Small>
-        <Button label="Cancellation policy" variant="ghost" onPress={() => go('/cancellation-policy')} />
+        <Button label="Cancellation policy" variant="text" onPress={() => go('/cancellation-policy')} />
       </Section>
       <Section title="Confirm">
         {c.can_cancel ? (<>

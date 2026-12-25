@@ -15,7 +15,7 @@ const num = (s: string) => Number(String(s).replace(/[$,%\s]/g, ''));
 
 /** A link inside a sentence (the website's link class). */
 export function TextLink({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
-  return <Text accessibilityRole="link" onPress={onPress} suppressHighlighting={false} style={{ color: color.red, fontFamily: font.semi, textDecorationLine: 'underline' }} testID={testID}>{label}</Text>;
+  return <Text accessibilityRole="link" onPress={onPress} suppressHighlighting={false} style={{ color: color.red, fontFamily: font.semi }} testID={testID}>{label}</Text>;
 }
 /** A row of two or more choices (the website's segmented buttons). */
 export function Seg({ children, label }: { children: ReactNode; label: string }) {

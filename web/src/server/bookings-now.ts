@@ -1,4 +1,6 @@
 import 'server-only';
+import type { CarPic } from '@/features/phone/Phone';
+import { carPics } from './car-pics';
 import { door } from '@/server/door';
 import type { Board, Car } from '@/features/bookings-now/model';
 import type { Cards } from '@/features/bookings-now/cards';
@@ -21,3 +23,6 @@ export async function carThumbs(userId: string, ids: string[], opts: { va?: stri
   if (!ids.length) return {};
   return door<Record<string, Car>>(userId, 'ops_read', 'car_thumbs', { ids: ids.slice(0, 500), ...(opts.va ? { _va: opts.va } : {}) }, opts.aal).catch(() => ({}));
 }
+
+/** The app's pictures of the cars on Now (out, going out, owed and free; REQ-1323). */
+export const boardPics = async (b: Board | null): Promise<Record<string, CarPic>> => (b ? carPics([...b.out, ...b.going, ...(b.stale ?? []), ...(b.money ?? [])].map((r) => r.car).concat(b.cars), 'id') : {});

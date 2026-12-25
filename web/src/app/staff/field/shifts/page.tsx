@@ -8,6 +8,8 @@ import { hoursText } from '@/features/field-pay/model';
 import { cardTitle, clockText, isLate, jobsText, shiftText, type ShiftJobs } from '@/features/field-portal/model';
 import { SpendReceipt } from '@/features/field-portal/SpendReceipt';
 import Link from '@/components/Link';
+import { PhoneFold } from '@/features/phone/Phone';
+import { PhoneTop, PhoneWork } from '@/features/phone/Work';
 import { Tabs } from '@/features/admin/ui';
 import { ShiftWeek, type CalItem } from '@/features/field-portal/ShiftWeek';
 import { StandingShifts } from '@/features/field-portal/StandingShifts';
@@ -60,7 +62,7 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
   const min = minimumWords(s.rules);
   return (
     <>
-      <header className="fp-hello"><h1>My shifts</h1><p>{s.mine.length} coming up</p></header>
+      <PhoneTop lead={`${s.mine.length || 'No'} ${s.mine.length === 1 ? 'shift' : 'shifts'} coming up`} day={min.off ? undefined : min.text}><header className="fp-hello"><h1>My shifts</h1><p>{s.mine.length} coming up</p></header></PhoneTop>
       {s.locked && <p className="alert alert--warn" role="status"><span>Pass the academy (Training) to claim shifts.</span></p>}
       <Tabs label="My shifts" current={`/staff/field/shifts?tab=${tab}`} items={[['/staff/field/shifts?tab=shifts', 'Shifts'], ['/staff/field/shifts?tab=money', 'Money'], ['/staff/field/shifts?tab=past', 'Past']]} />
       {tab === 'shifts' && <>
@@ -71,8 +73,8 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
           <span className="small">{c.status === 'pending' ? 'Waiting for an Admin to approve' : c.status === 'approved' ? 'Approved: the shift is yours' : c.status === 'denied' ? `Denied${c.note ? `: ${c.note}` : ''}` : 'Not decided before it started'}</span>
         </li>)}</ul>
       </section>}
-      {!min.off && <div className={`sp-min${min.met ? ' is-met' : ''}`} data-testid="shift-minimum"><p className="sp-min__n">{min.text}</p>
-        <p className="small">{min.met ? 'You hold the minimum. Claim more any time.' : 'Claim shifts below or set a standing weekly shift. Until then you get a reminder each day.'}</p></div>}
+      {!min.off && <PhoneWork grouped rows={min.met ? [] : [{ id: 'min', icon: 'alert', urgent: true, title: 'Claim your minimum', sub: 'Claim shifts below or set a standing weekly shift. Until then you get a reminder each day.' }]}><div className={`sp-min${min.met ? ' is-met' : ''}`} data-testid="shift-minimum"><p className="sp-min__n">{min.text}</p>
+        <p className="small">{min.met ? 'You hold the minimum. Claim more any time.' : 'Claim shifts below or set a standing weekly shift. Until then you get a reminder each day.'}</p></div></PhoneWork>}
       <nav className="sp-tabs" aria-label="View"><Link prefetch={false} href="/staff/field/shifts" aria-current={list ? undefined : 'page'} data-testid="view-week">Week</Link>
         <Link prefetch={false} href="/staff/field/shifts?view=list" aria-current={list ? 'page' : undefined} data-testid="view-list">List</Link></nav>
       {!list && <ShiftWeek items={cal} now={now} week={week} />}
@@ -85,7 +87,7 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
         <FieldButton action="swap_answer" payload={{ id: x.id, accept: false }} label="Decline" testId={`swap-decline-${x.id}`} />
       </section>)}
       {(s.offers.length > 0 || openSlots.length > 0) && <>
-        <h2 className="fp-group-h">Free to claim<span className="small">{s.offers.length + openSlots.length}</span></h2>
+        <h2 className="fp-group-h">Free to claim{' '}<span className="small">{s.offers.length + openSlots.length}</span></h2>
         <div className="fp-stack">
           {s.offers.map((o) => <section key={o.id} className="fp-shiftcard is-offer" data-testid="offer">
             <p className="fp-shiftcard__when">{shiftText(o.starts_at, o.ends_at)}</p>
@@ -120,7 +122,7 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
       })}</div> : <p className="small fp-stack">You have no shifts yet. Jobs are put on shifts: claim one above and its jobs are yours.</p>}
       {s.late_cancels > 0 && <p className="small">Late give-ups in the last 90 days: {s.late_cancels}.</p>}
       </>}
-      <StandingShifts list={s.standing ?? []} locked={s.locked} />
+      <PhoneFold title="Standing weekly shifts" icon="calendar" hint={s.standing?.length ? null : 'The same shift every week'} count={s.standing?.length || null}><StandingShifts list={s.standing ?? []} locked={s.locked} /></PhoneFold>
       <details className="fp-shiftcard fp-more" style={{ marginTop: 'var(--s-3)' }} data-testid="shifts-availability" data-guide="shifts-availability"><summary>When you can work: {availabilityWords(s.availability?.slots)}</summary>
         <AvailabilityGrid value={s.availability ?? null} testId="shifts-availability-grid" /></details>
       </>}

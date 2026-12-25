@@ -6,8 +6,8 @@ import { Stack } from 'expo-router';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { guideBlocks, guideSearch, type GBlock } from '@/logic/owner-account';
 import { openSite } from '@/native';
-import { color, font, radius, space, type } from '@/theme';
-import { Appear, Busy, Button, Card, Failed, Field, Notice, Small } from '@/ui/kit';
+import { color, font, radius, space, type, TITLE } from '@/theme';
+import { Appear, Busy, Button, Card, Failed, Field, Notice, Small, Screen } from '@/ui/kit';
 import { GuideBlock, Rich } from '@/ui/owner-account';
 import { GuideTools } from '@/ui/clients/people/GuideClient';
 import { GUIDE as W } from '../../../../web/src/features/app-words/owner-account.ts';
@@ -38,7 +38,7 @@ export default function OwnerGuide() {
   }, [g.data]);
   const found = useMemo(() => guideSearch(sections, q), [sections, q]);
   const title = <Stack.Screen options={{ title: W.title }} />;
-  if (g.loading) return <>{title}<Busy label={W.title} /></>;
+  if (g.loading) return <>{title}<Screen grouped><Busy label={W.title} /></Screen></>;
   if (!g.data) return <>{title}<Failed message={g.error ?? 'The guide could not be loaded.'} onRetry={g.reload} /></>;
   const { guide, contact } = g.data;
   const site = contact.site_url || config?.site_url || '';
@@ -53,7 +53,7 @@ export default function OwnerGuide() {
       <ScrollView ref={scroll} {...pl} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
         <Appear style={{ marginBottom: space.md }}>
           <Text style={[type.eyebrow, { color: color.red }]}>{W.kicker}</Text>
-          <Text accessibilityRole="header" style={type.h1}>{guide.title}</Text>
+          <Text accessibilityRole="header" style={TITLE}>{guide.title}</Text>
           {guide.promise ? <Text style={type.lead}>{guide.promise}</Text> : null}
         </Appear>
         {guide.version === 0 ? (

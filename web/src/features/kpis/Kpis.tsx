@@ -12,13 +12,13 @@ export function KpiWeeks({ weeks, title = 'KPIs' }: { weeks: Array<{ week_start:
         <table className="adm-table adm-table--dense">
           <thead><tr><th scope="col">KPI</th><th scope="col" className="wrap">Target</th>{weeks.map((w) => <th key={w.week_start} scope="col" className="num">Week of {d(w.week_start)}</th>)}</tr></thead>
           <tbody>{first.items.map((k) => (
-            <tr key={k.key}><th scope="row" className="wrap">{k.label}</th><td className="wrap">{kpiTarget(k)}</td>
+            <tr key={k.key}><th scope="row" className="wrap">{k.label}</th><td className="wrap" data-label="Target">{kpiTarget(k)}</td>
               {weeks.map((w) => { const x = w.items.find((y) => y.key === k.key); return (
-                <td key={w.week_start} className={`num adm-score${x && kpiState(x) === 'missed' ? ' adm-score--low' : ''}`} data-testid={`kpi-${k.key}-${w.week_start}`} title={x?.detail ?? undefined}>
+                <td key={w.week_start} data-label={`Week of ${d(w.week_start)}`} className={`num adm-score${x && kpiState(x) === 'missed' ? ' adm-score--low' : ''}`} data-testid={`kpi-${k.key}-${w.week_start}`} title={x?.detail ?? undefined}>
                   {x ? kpiValue(x) : ''}</td>); })}</tr>))}</tbody>
         </table>
       </div>
-      <p className="small muted">This week counts up to now. A rate with no cases yet is neither met nor missed. Hover a figure for its detail.</p>
+      <p className="small muted">This week counts up to now. A rate with no cases yet is neither met nor missed.</p>
     </Card>
   );
 }

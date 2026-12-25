@@ -41,7 +41,7 @@ export default function Verify() {
   const v = useView('renter.verify', number);
   const [filled, setFilled] = useState(false);
   if (v.data?.licence && !filled) { setFilled(true); setLic({ licence_number: v.data.licence.number, licence_class: v.data.licence.class, licence_issuer: v.data.licence.issuer, licence_expiry: v.data.licence.expiry }); }
-  if (trip.loading) return <Busy />;
+  if (trip.loading) return <Screen grouped><Busy /></Screen>;
   if (!trip.data) return <Failed message={trip.error ?? 'Not loaded.'} onRetry={trip.reload} />;
   const b = trip.data.booking;
   // before the offer is accepted only the renter's licence is asked for; after, every driver's (the site's verify page)
@@ -86,7 +86,7 @@ export default function Verify() {
   };
 
   return (
-    <Screen testID="verify" onRefresh={trip.reload} refreshing={trip.refreshing}>
+    <Screen grouped testID="verify" onRefresh={trip.reload} refreshing={trip.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <RenterTop />
       <StepHead title={early ? 'Your driver\'s licence' : 'Licence, selfie and coverage'} meta={v.data?.head.meta} photo={v.data?.head.photo} />

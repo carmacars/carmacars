@@ -3,12 +3,15 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import * as Crypto from 'expo-crypto';
 import { color, radius, space, TOUCH, type } from '@/theme';
+import { useButtonPlace } from '@/ui/screen/place';
 import { Button, Field, Notice, Small, Words, Wrap } from '@/ui/kit';
 import { usePortalAct } from '@/api/portal';
 import type { ClientComp, ClientCtx } from '../types';
 import { placeCall } from '../sphone/voice';
 import { callView, checkMyNumber, e164, prettyNumber, QUO_WEB, quoDial, quoMessage, sendProblem, type CallAnswer, type CallView } from './rules';
 import { Sheet } from './parts';
+import { useBarAct } from '@/ui/head';
+import { portalPlan } from '@/logic/bar-map';
 
 // features/phone/QuoButtons.tsx ContactButtons: Call and Text for one person, through the same staff phone handler the
 // website's buttons call (/api/staff/phone, here through portal fns common.phoneRead and common.phonePost).
@@ -57,8 +60,11 @@ export interface ContactProps { phone: string | null | undefined; name?: string 
 
 /** A Call or Text control in the website's three looks: a pill with its icon, a round icon, or the number as a link. */
 function Control({ kind, look, label, onPress, testID, children, quiet }: { kind: 'call' | 'text'; look: 'buttons' | 'icons' | 'link'; label: string; onPress: () => void; testID: string; children?: ReactNode; quiet?: boolean }) {
-  const icon = kind === 'call' ? <PhoneIcon /> : <BubbleIcon />;
-  if (look === 'icons' || (look === 'link' && kind === 'text')) return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} style={s.icon}>{icon}</Pressable>;
+  const place = useButtonPlace();
+  const inRow = place === 'row' ? s.inRow : place === 'hero' ? s.inHero : null;
+  const tint = place === 'hero' ? color.white : color.ink;
+  const icon = kind === 'call' ? <PhoneIcon c={tint} /> : <BubbleIcon c={tint} />;
+  if (look === 'icons' || (look === 'link' && kind === 'text')) return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} hitSlop={2} style={[s.icon, inRow]}>{icon}</Pressable>;
   if (look === 'link') return <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} testID={testID} style={s.link}><Words style={[type.body, { color: color.ink, textDecorationLine: 'underline' }]}>{children}</Words></Pressable>;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} style={({ pressed }) => [s.pill, quiet ? null : s.ghost, pressed && { backgroundColor: color.field }]}>
@@ -86,6 +92,12 @@ export const ContactButtons: ClientComp<ContactProps> = ({ p, kids, ctx }) => {
   const cfg = useCfg(act);
   return isMasked(p.phone) ? <Masked p={p} kids={kids} ctx={ctx} act={act} cfg={cfg} /> : <Plain p={p} kids={kids} ctx={ctx} act={act} cfg={cfg} />;
 };
+/** On a page about one person their Call and Text are in the screen's bar too, for the first person the page names. */
+function useBarContact(ctx: ClientCtx, who: string | null, only: 'call' | 'text' | undefined, onCall: () => void, onText: () => void) {
+  const on = !!who && !!portalPlan(ctx.path)?.main.includes('callthem');
+  useBarAct('callthem', on && only !== 'text' ? { label: `Call ${who}`, onPress: onCall } : null);
+  useBarAct('message', on && only !== 'call' ? { label: `Text ${who}`, onPress: onText } : null);
+}
 type Inner = { p: ContactProps; kids?: ReactNode; ctx: ClientCtx; act: Act; cfg: Cfg | null };
 
 /** Sales: the masked number; Call and Text through the platform only. */
@@ -101,10 +113,12 @@ function Masked({ p, kids, ctx, act, cfg }: Inner) {
     const r = await phone(act, 'common.phoneRead', { what: 'phone_reveal', masked: m, ...(booking ? { booking } : {}), ...(name ? { name } : {}) });
     setShown(typeof r.body.display === 'string' ? r.body.display : r.body.error ?? 'Not revealed');
   };
+  const onCall = () => { if (inBrowser(cfg)) { void placeCall({ number: m, booking, name, lead, renter }); return; } setSheet('call'); call.start(); };
+  useBarContact(ctx, who, only, onCall, () => setSheet('text'));
   return (
     <Wrap style={{ alignItems: 'center' }}>
       {shownText ? <Text testID={`${testId}-masked`} style={[type.body, { color: color.ink }]} accessibilityHint="Hidden for Sales: call or text from here">{shownText}</Text> : null}
-      {only !== 'text' ? <Control kind="call" look={look === 'link' ? 'icons' : look} label={`Call ${who}`} onPress={() => { if (inBrowser(cfg)) { void placeCall({ number: m, booking, name, lead, renter }); return; } setSheet('call'); call.start(); }} testID={`${testId}-call`}>{kids ?? 'Call'}</Control> : null}
+      {only !== 'text' ? <Control kind="call" look={look === 'link' ? 'icons' : look} label={`Call ${who}`} onPress={onCall} testID={`${testId}-call`}>{kids ?? 'Call'}</Control> : null}
       {only !== 'call' ? <Control kind="text" look={look} quiet label={`Text ${who}`} onPress={() => setSheet('text')} testID={`${testId}-text`}>Text</Control> : null}
       {cfg?.can_reveal && !shown ? <Button label="Reveal" variant="outline" onPress={() => void reveal()} testID={`${testId}-reveal`} /> : null}
       <Composer open={sheet === 'text'} act={act} ctx={ctx} n={m} who={who} booking={booking} from={cfg?.from ?? null} inbox={inbox} onClose={() => setSheet(null)} testId={testId} ref_={{ lead, renter }} name={name} />
@@ -118,19 +132,20 @@ function Plain({ p, kids, ctx, act, cfg }: Inner) {
   const n = e164(raw);
   const [sheet, setSheet] = useState<null | 'text' | 'call' | 'twilio'>(null);
   const tw = usePlatformCall(act, n ?? '', booking, name, false);
-  if (!n) return raw ? <Text style={type.body}>{raw}</Text> : null;
-  const who = name?.trim() || prettyNumber(n);
-  const log = () => void post(act, 'phone_call_log', { number: n, ...(booking ? { booking_number: booking } : {}) }).catch(() => undefined);
+  const who = name?.trim() || (n ? prettyNumber(n) : '');
+  const log = () => void post(act, 'phone_call_log', { number: n!, ...(booking ? { booking_number: booking } : {}) }).catch(() => undefined);
   const onCall = async () => {
     // r44: in the app itself when calls from the site are set up (the default), as the website's browser call
-    if (inBrowser(cfg)) { void placeCall({ number: n, booking, name }); return; }
+    if (inBrowser(cfg)) { void placeCall({ number: n!, booking, name }); return; }
     // through Twilio, the staff member's own mobile first (only when Program settings turn that way on)
     if (cfg?.twilio) { setSheet('twilio'); tw.start(); return; }
     // the Quo app; a phone without it gets the sheet: the Quo web app or this phone
-    if (cfg?.quo) { log(); if (!(await openUrl(quoDial(n, cfg.from)))) setSheet('call'); return; }
+    if (cfg?.quo) { log(); if (!(await openUrl(quoDial(n!, cfg.from)))) setSheet('call'); return; }
     void openUrl(`tel:${n}`);
   };
   const onText = () => { if (cfg?.quo) setSheet('text'); else void openUrl(`sms:${n}`); };
+  useBarContact(ctx, n ? who : null, only, () => void onCall(), onText);
+  if (!n) return raw ? <Text style={type.body}>{raw}</Text> : null;
   return (
     <Wrap style={{ alignItems: 'center' }}>
       {only !== 'text' ? <Control kind="call" look={look} label={`Call ${who}`} onPress={() => void onCall()} testID={look === 'link' ? testId : `${testId}-call`}>{kids ?? (look === 'link' ? prettyNumber(n) : 'Call')}</Control> : null}
@@ -240,5 +255,7 @@ const s = StyleSheet.create({
   pill: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.pill, flexShrink: 1 },
   ghost: { borderWidth: 1.5, borderColor: color.ink },
   icon: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
-  link: { minHeight: TOUCH, justifyContent: 'center', flexShrink: 1 }
+  link: { minHeight: TOUCH, justifyContent: 'center', flexShrink: 1 },
+  // among a row's own buttons (screen/place.ts): the same quiet chip as they are
+  inRow: { width: 40, height: 40, borderWidth: 0, backgroundColor: '#EFEFF3' }, inHero: { width: 40, height: 40, borderWidth: 0, backgroundColor: 'rgba(255,255,255,0.16)' }
 });

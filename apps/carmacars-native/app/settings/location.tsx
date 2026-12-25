@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, Switch, Text, View } from 'react-native';
+import { AppState, Linking, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { stateLine, type MyLocation } from '@/shared';
 import { canSwitchOff, needsPolicy, permissionLine, policyAccepted, policyBody, prefsBody, switchLine, type Perms } from '@/logic/location';
 import { ask, perms, sync } from '@/location';
 import * as Haptics from 'expo-haptics';
-import { color, space, type } from '@/theme';
-import { Busy, Button, Card, Failed, Notice, P, Screen, Small } from '@/ui/kit';
+import { color, font, space, type } from '@/theme';
+import { Busy, Button, Card, Empty, Failed, Notice, Screen, Small } from '@/ui/kit';
+import { ListGroup, ListRow } from '@/ui/list';
+import { IconTile } from '@/ui/look';
 
 // Profile > Location on the live map: the site's settings card (web/src/features/location/LocationCard.tsx) on the phone.
 // Whether it is shared now and why, the switch (on by default; staff cannot turn it off during an active job), the
@@ -26,8 +28,8 @@ export default function LocationSettings() {
   // the person may come back from the phone's settings with another answer
   useEffect(() => { readPerms(); const sub = AppState.addEventListener('change', (st) => { if (st === 'active') readPerms(); }); return () => sub.remove(); }, [readPerms]);
 
-  if (!s) return load.error ? <Screen><Failed message={load.error} onRetry={load.reload} /></Screen> : <Screen><Busy /></Screen>;
-  if (!s.kind) return <Screen testID="location"><Stack.Screen options={{ title: 'Location on the live map' }} /><P>Nothing is shared from this account.</P></Screen>;
+  if (!s) return load.error ? <Screen grouped><Failed message={load.error} onRetry={load.reload} /></Screen> : <Screen grouped><Busy rows={2} /></Screen>;
+  if (!s.kind) return <Screen testID="location" grouped><Stack.Screen options={{ title: 'Location on the live map' }} /><Empty icon="map" title="Nothing is shared from this account." /></Screen>;
   const staff = s.kind === 'staff';
   const on = s.sharing_on !== false;
   const offLocked = on && !canSwitchOff(s);
@@ -54,10 +56,13 @@ export default function LocationSettings() {
   const permLine = permissionLine(s, p);
 
   return (
-    <Screen onRefresh={() => { load.reload(); readPerms(); }} refreshing={load.refreshing} testID="location">
+    <Screen onRefresh={() => { load.reload(); readPerms(); }} refreshing={load.refreshing} testID="location" grouped>
       <Stack.Screen options={{ title: 'Location on the live map' }} />
       <Card>
-        <Text accessibilityRole="text" accessibilityLiveRegion="polite" style={[type.body, { marginBottom: space.sm }]} testID="location-state">{stateLine(s)}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: staff ? space.sm : 0 }}>
+          <IconTile icon="map" size={44} tone={on ? 'ink' : 'light'} />
+          <Text accessibilityRole="text" accessibilityLiveRegion="polite" style={[type.body, { flex: 1, color: color.ink, fontFamily: font.medium }]} testID="location-state">{stateLine(s)}</Text>
+        </View>
         {staff && needsPolicy(s) ? (
           <View testID="location-policy">
             <Notice tone="info" title="Electronic monitoring policy">{s.policy!.text}</Notice>
@@ -68,28 +73,21 @@ export default function LocationSettings() {
         {staff && policyAccepted(s) ? <Small>Electronic monitoring policy accepted on {when(s.policy!.accepted_at!)}. Your copy was emailed to you and is always sent (it cannot be turned off).</Small> : null}
       </Card>
 
-      <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <View style={{ flex: 1 }}>
-            <Text style={type.h3}>Share my location</Text>
-            <Small>{switchLine(s)}</Small>
-          </View>
-          <Switch value={on} disabled={!!busy || offLocked} testID="location-switch" accessibilityLabel="Share my location"
-            trackColor={{ false: color.line, true: color.red }} thumbColor={color.white} ios_backgroundColor={color.line}
-            onValueChange={(v) => void run('switch', prefsBody(v), v ? 'On.' : 'Off. Nothing is shared.')} />
-        </View>
+      <ListGroup foot={permLine ? undefined : 'We keep only where you are now, plus the points of each job, pickup or return for 30 days. No history.'}>
+        <ListRow icon="pin" label="Share my location" hint={switchLine(s)} on={on} busy={!!busy || offLocked} still testID="location-switch"
+          onToggle={(v) => void run('switch', prefsBody(v), v ? 'On.' : 'Off. Nothing is shared.')} />
+      </ListGroup>
         {permLine ? (
-          <View style={{ marginTop: space.md }}>
-            <Small>{permLine}</Small>
+          <Card>
+            <Text style={[type.body, { color: color.ink, marginBottom: space.md }]}>{permLine}</Text>
             {p.foreground === 'denied' || (p.foreground === 'granted' && p.background === 'denied')
               ? <Button label="Open the phone's settings" variant="outline" onPress={() => void Linking.openSettings()} testID="location-settings" />
               : <Button label={p.foreground === 'granted' ? 'Allow with the app closed' : 'Allow on this phone'} variant="outline" busy={busy === 'allow'} disabled={!!busy && busy !== 'allow'}
                   onPress={() => void allow()} testID="location-allow" />}
-          </View>
+          </Card>
         ) : null}
-      </Card>
       {msg ? <Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice> : null}
-      <Small>We keep only where you are now, plus the points of each job, pickup or return for 30 days. No history.</Small>
+      {permLine ? <Small style={{ marginHorizontal: space.md }}>We keep only where you are now, plus the points of each job, pickup or return for 30 days. No history.</Small> : null}
     </Screen>
   );
 }

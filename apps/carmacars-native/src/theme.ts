@@ -34,6 +34,8 @@ export const type = {
   eyebrow: { ...cls('eyebrow', 'text'), textTransform: 'uppercase' as const, color: color.redOnInk },
   button: { fontFamily: font.semi, fontSize: FS.body, lineHeight: 20 }
 } as const;
+/** A page's title over its first card: a card has no space above it, and the title's tails (g, y) touched it (REQ-1323). */
+export const TITLE = { ...type.h1, marginBottom: 12 } as const;
 /** Every move 300 ms or less, like the site; with Reduce Motion on in the phone's settings nothing moves (src/ui/kit.tsx). */
 export const motion = { fast: MOTION_MS[1], base: MOTION_MS[2], slow: MOTION_MS[4], rise: 8 } as const;
 /** The site's card shadow (--shadow-1) as the phone draws it. */

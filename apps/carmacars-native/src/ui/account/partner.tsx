@@ -46,7 +46,7 @@ export function RpRow({ title, amount, meta, onPress }: { title: string; amount:
   return (
     <View style={s.row}>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={[s.rowTitle, onPress && { color: color.red, textDecorationLine: 'underline' }]} onPress={onPress} accessibilityRole={onPress ? 'link' : undefined}>{title}</Text>
+        <Text style={[s.rowTitle, onPress && { color: color.red }]} onPress={onPress} accessibilityRole={onPress ? 'link' : undefined}>{title}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>{meta}</View>
       </View>
       <Text style={s.amt}>{amount}</Text>

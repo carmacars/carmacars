@@ -112,7 +112,7 @@ export default async function Rewards({ searchParams }: { searchParams: Promise<
           <RewardsGame userId={user.id} portal="renter" />
           <section className="pt-card" aria-labelledby="rw-earn" data-testid="rewards-earn">
             <h2 className="d4" id="rw-earn">Ways to earn</h2>
-            <ul className="linklist">{r.actions.map((a) => (
+            <ul className="linklist">{r.actions.filter((a) => a.points > 0).map((a) => (
               <li key={a.code}><b>{a.label}</b>: {a.code === 'rental' ? `${a.points} point${a.points === 1 ? '' : 's'} a dollar` : `${a.points} points`} <span className="small muted">({a.limit})</span>{a.detail && <span className="small muted"> {a.detail}</span>}</li>))}</ul>
             <h3 className="d4">Refer a friend</h3>
             <p className="small">Share your link. When a friend books with it and completes their first rental, you both get points.</p>

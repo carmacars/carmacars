@@ -7,6 +7,9 @@ import { carThumbs } from '@/server/bookings-now';
 import { rangeFrom } from '@/features/admin/range';
 import { AvailabilityView, type AvailData } from '@/features/admin/AvailabilityView';
 import { availQuery, availRange } from '@/features/admin/availability';
+import { PhoneHide } from '@/features/phone/Only';
+import { PhoneOrder, PhoneSlot } from '@/features/phone/Work';
+import { carPics } from '@/server/car-pics';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Calendar', path: '/admin/calendar', noindex: true, description: 'Every vehicle by day.' });
@@ -20,11 +23,12 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
   const [data, avail] = await Promise.all([read<CalData>('calendar', { from: from.toISOString(), to: to.toISOString() }),
     read<AvailData>('fleet_availability', availQuery(sp)).then((d) => ({ d, e: null }), (e: unknown) => ({ d: null, e: e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '').slice(0, 200) : 'The availability could not be read' }))]);
   const cars = await carThumbs(user.id, data.vehicles.map((v) => v.id));
+  const pics = await carPics(avail.d?.cars ?? [], 'id'); // the app's rows (REQ-1323)
   return (
-    <>
-      <PageHead title="Calendar" kicker="Drag a booking to move it or its right edge to resize; double-click a row for a new block. Tap a bar for its details." />
-      <Suspense><AvailabilityView data={avail.d} error={avail.e} from={av.af} to={av.at} base="/admin" canOffer /></Suspense>
-      <Suspense><MasterCalendar initial={data} cars={cars} /></Suspense>
-    </>
+    <PhoneOrder>
+      <PhoneHide><PageHead title="Calendar" kicker="Tap a bar for its details." /></PhoneHide>
+      <PhoneSlot at={1}><Suspense><AvailabilityView pics={pics} data={avail.d} error={avail.e} from={av.af} to={av.at} base="/admin" canOffer /></Suspense></PhoneSlot>
+      <PhoneSlot at={2}><Suspense><MasterCalendar initial={data} cars={cars} /></Suspense></PhoneSlot>
+    </PhoneOrder>
   );
 }

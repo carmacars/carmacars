@@ -1,6 +1,6 @@
 import { Text } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import { color, space, type } from '@/theme';
+import { color, space, type, TITLE } from '@/theme';
 import { Button, Card, Failed, H2, Notice, P, Screen, Small } from '@/ui/kit';
 import { AgreementBlocks, COMMON, Fold, forgetSigned, Kicker, LoadFailed, Loading, PackageSign, Prepare, SIGN, SignProgress, SignSummary, useOwnerApi, useOwnerLoad,
   type DocBlock, type ProgressItem, type SignBox, type SummaryRow } from '@/ui/owner-docs';
@@ -21,9 +21,9 @@ export default function OwnerSign() {
   if (q.loading) return <Loading label="Getting your documents ready" />;
   if (!q.data) {
     if (q.code === 'trouble') return (
-      <Screen testID="sign-trouble">
+      <Screen grouped testID="sign-trouble">
         <Stack.Screen options={{ title: SIGN.pageTitle }} />
-        <Text accessibilityRole="header" style={type.h1}>{SIGN.troubleTitle}</Text>
+        <Text accessibilityRole="header" style={TITLE}>{SIGN.troubleTitle}</Text>
         <P>{SIGN.troubleBody}</P>
         <Button label={SIGN.troubleRetry} onPress={q.reload} />
         <Button label={SIGN.troubleBack} variant="ghost" onPress={() => router.replace('/owner' as never)} />
@@ -33,10 +33,10 @@ export default function OwnerSign() {
   }
   const d = q.data;
   if (d.mode === 'preview') return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="owner-sign-preview">
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID="owner-sign-preview">
       <Stack.Screen options={{ title: SIGN.pageTitle }} />
       <Kicker>{SIGN.previewKicker}</Kicker>
-      <Text accessibilityRole="header" style={type.h1}>{SIGN.previewTitle}</Text>
+      <Text accessibilityRole="header" style={TITLE}>{SIGN.previewTitle}</Text>
       <P>{SIGN.previewLead}</P>
       <Notice tone="warn" title={SIGN.previewAlert}>{d.notice}</Notice>
       <SignProgress items={d.items} />
@@ -55,10 +55,9 @@ export default function OwnerSign() {
   );
   const n = d.docs.length;
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="owner-sign">
-      <Stack.Screen options={{ title: SIGN.pageTitle }} />
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID="owner-sign">
+      <Stack.Screen options={{ title: n ? SIGN.titleSome : SIGN.titleNone }} />
       <Kicker>{n ? SIGN.kickerSome(n) : SIGN.kickerNone}</Kicker>
-      <Text accessibilityRole="header" style={type.h1}>{n ? SIGN.titleSome : SIGN.titleNone}</Text>
       {n ? <P>{SIGN.lead}</P> : null}
       <SignProgress items={d.items} />
       {d.waiting ? (
@@ -74,7 +73,7 @@ export default function OwnerSign() {
       </>) : (<>
         <SignSummary rows={d.rows} />
         <H2>{SIGN.docsTitle(n)}</H2>
-        <Small>{SIGN.docsLead}</Small>
+        <Small style={{ marginBottom: space.sm }}>{SIGN.docsLead}</Small>
         {d.docs.map((x) => <Fold key={x.key} title={x.title}><AgreementBlocks blocks={x.blocks} /></Fold>)}
         <Card style={{ marginTop: space.lg }}>
           <Text style={[type.h3, { marginBottom: space.sm }]}>{SIGN.signTitle}</Text>

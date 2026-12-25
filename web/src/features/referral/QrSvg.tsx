@@ -1,9 +1,4 @@
-import qrcode from 'qrcode-generator';
+import { Qr } from '@/components/Qr';
 
-/** A QR code as inline SVG (server-rendered; the link is the partner's short address). */
-export function QrSvg({ text, label }: { text: string; label: string }) {
-  const qr = qrcode(0, 'M');
-  qr.addData(text);
-  qr.make();
-  return <div className="fd-qr" role="img" aria-label={label} style={{ maxWidth: 220 }} dangerouslySetInnerHTML={{ __html: qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }) }} />;
-}
+/** The partner's short address as a QR code: the one QR part (components/Qr.tsx) at the size of these pages. */
+export const QrSvg = ({ text, label }: { text: string; label: string }) => <div style={{ maxWidth: 220 }}><Qr text={text} label={label} className="fd-qr" /></div>;

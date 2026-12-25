@@ -3,9 +3,10 @@ import { Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Busy, Button, Card, Chip, Empty, Failed, H2, Notice, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { Appear, Busy, Button, Card, Chip, Empty, Failed, Notice, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { FoldCard } from '@/ui/look';
 import { FadeRow } from '@/ui/fade-row';
-import { as, BOOKINGS, CARS, CARS_TAB_LABELS, HISTORY, OwnBookingForm, PillBadge, Timeline, type BookingCard, type OwnerBookingsPage } from '@/ui/owner-cars';
+import { as, BOOKINGS, CARS, CARS_TAB_LABELS, HISTORY, OwnBookingForm, PillBadge, Tiles, Timeline, type BookingCard, type OwnerBookingsPage } from '@/ui/owner-cars';
 
 // Cars > Bookings (/owner/bookings; on the site /owner/vehicles?tab=bookings, web app/owner/vehicles/BookingsTab.tsx and
 // RentalHistory.tsx): the next and last six weeks, what is out now, booked ahead and finished, the rental history, the
@@ -23,9 +24,9 @@ function Booking({ b }: { b: BookingCard }) {
           <Text style={type.body}>{b.to.d} {b.to.m}</Text>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flex: 1 }]}>{b.car ?? b.number ?? ''}</Text><PillBadge pill={b.pill} /></Row>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', rowGap: 4 }}><Text style={[type.h3, { flexGrow: 1, flexShrink: 1, flexBasis: 150 }]}>{b.car ?? b.number ?? ''}</Text><PillBadge pill={b.pill} /></Row>
           {b.number && b.car ? <Small>{b.number}</Small> : null}
-          <Small>{b.range} · {b.days}</Small>
+          <Small>{b.range.replace(/,? 20\d\d/g, '')} · {b.days}</Small>
           {b.lines.map((l) => <Small key={l}>{l}</Small>)}
           <Pair k={b.moneyLabel} v={b.amount} strong={b.kind === 'amount'} />
           {b.note ? <Small>{b.note}</Small> : null}
@@ -41,45 +42,47 @@ export default function OwnerBookings() {
   const [hq, setHq] = useState<{ hcar: string | null; newest: boolean; page: number }>({ hcar: null, newest: false, page: 1 });
   const [bucket, setBucket] = useState<Bucket | null>(null);
   const [book, setBook] = useState(false);
+  const [all, setAll] = useState(false);
   const query = { car: car ?? undefined, hcar: hq.hcar ?? undefined, order: hq.newest ? 'newest' : undefined, page: hq.page > 1 ? hq.page : undefined };
   const p = useLoad<OwnerBookingsPage>(`owner.bookingsPage:${car}:${hq.hcar}:${hq.newest}:${hq.page}`, () => as<OwnerBookingsPage>(api.call('owner.bookingsPage', { query })));
-  if (p.loading) return <><Stack.Screen options={{ title: CARS_TAB_LABELS.bookings }} /><Busy label="Loading bookings" shape="cards" /></>;
+  if (p.loading) return <><Stack.Screen options={{ title: CARS_TAB_LABELS.bookings }} /><Screen grouped><Busy label="Loading bookings" shape="cards" /></Screen></>;
   if (!p.data) return <><Stack.Screen options={{ title: CARS_TAB_LABELS.bookings }} /><Failed message={p.error ?? 'The bookings could not be loaded.'} onRetry={p.reload} /></>;
   const d = p.data;
   const on = bucket ?? d.first;
   const b = d.buckets.find((x) => x.key === on)!;
   const h = d.history;
   return (
-    <Screen onRefresh={p.reload} refreshing={p.refreshing} testID="owner-bookings">
+    <Screen grouped onRefresh={p.reload} refreshing={p.refreshing} testID="owner-bookings">
       <Stack.Screen options={{ title: CARS_TAB_LABELS.bookings }} />
       <Small style={{ marginBottom: space.md }}>{CARS.purposeBookings}</Small>
       {d.cars.length > 1 ? (
-        <FadeRow tint={color.white} contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.md }}>
+        <FadeRow tint="#F2F2F7" contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.md }}>
           <Chip label={BOOKINGS.allCars} on={!car} onPress={() => setCar(null)} testID="bookings-car-all" />
           {d.cars.map((c) => <Chip key={c.vehicle_id} label={c.name} on={car === c.vehicle_id} onPress={() => setCar(c.vehicle_id)} />)}
         </FadeRow>
       ) : null}
-      <Button label={BOOKINGS.bookOwn} variant={book ? 'ghost' : 'outline'} onPress={() => setBook((x) => !x)} testID="owner-book-own" />
-      {book ? <Card><OwnBookingForm cars={d.bookable} initial={car ?? undefined} /></Card> : null}
-
-      {d.ahead ? <Timeline t={d.ahead} /> : null}
-      {d.back ? <Timeline t={d.back} /> : null}
-
       <Wrap style={{ marginTop: space.md, marginBottom: space.md }}>
-        {d.buckets.map((x) => <Chip key={x.key} label={`${x.label} (${x.count})`} on={x.key === on} onPress={() => setBucket(x.key)} testID={`bookings-bucket-${x.key}`} />)}
+        {d.buckets.map((x) => <Chip key={x.key} label={`${x.label} (${x.count})`} on={x.key === on} onPress={() => { setBucket(x.key); setAll(false); }} testID={`bookings-bucket-${x.key}`} />)}
       </Wrap>
-      {b.totals ? <Card>{b.totals.map(([k, v]) => <Pair key={k} k={k} v={v} />)}</Card> : null}
-      {b.cards.length ? b.cards.map((c, i) => <Appear key={c.id} delay={Math.min(i, 6) * 30}><Booking b={c} /></Appear>) : <Empty title={BOOKINGS.empty[on][0]} body={BOOKINGS.empty[on][1]} />}
+      {b.totals ? <Card><Tiles rows={b.totals} /></Card> : null}
+      {b.cards.length ? (all ? b.cards : b.cards.slice(0, 8)).map((c, i) => <Appear key={c.id} delay={Math.min(i, 6) * 30}><Booking b={c} /></Appear>) : <Empty title={BOOKINGS.empty[on][0]} body={BOOKINGS.empty[on][1]} />}
+      {!all && b.cards.length > 8 ? <Button label={`Show all ${b.cards.length}`} variant="outline" onPress={() => setAll(true)} testID="bookings-all" /> : null}
       {b.older ? <Small>{b.older}</Small> : null}
       <Small style={{ marginTop: space.sm }}>{BOOKINGS.explain}</Small>
 
-      <H2>{HISTORY.title}</H2>
+      <Button label={BOOKINGS.bookOwn} variant={book ? 'ghost' : 'outline'} onPress={() => setBook((x) => !x)} testID="owner-book-own" />
+      {book ? <Card><OwnBookingForm cars={d.bookable} initial={car ?? undefined} /></Card> : null}
+
+      <View style={{ height: space.md }} />
+      {d.ahead ? <FoldCard icon="calendar" title={d.ahead.title}><Timeline t={d.ahead} bare /></FoldCard> : null}
+      {d.back ? <FoldCard icon="calendar" title={d.back.title}><Timeline t={d.back} bare /></FoldCard> : null}
+      <FoldCard icon="clock" title={HISTORY.title} testID="bookings-history">
       <Small style={{ marginBottom: space.sm }}>{HISTORY.lead}</Small>
       {h.failed ? <Notice tone="warn">{HISTORY.failed}</Notice> : (
         <View testID="rental-history">
-          <Card>{h.totals.map(([k, v]) => <Pair key={k} k={k} v={v} />)}</Card>
+          <Tiles rows={h.totals} />
           {h.cars.length > 1 ? (
-            <FadeRow tint={color.white} contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.sm }}>
+            <FadeRow tint="#F2F2F7" contentContainerStyle={{ gap: space.sm }} style={{ marginBottom: space.sm }}>
               <Chip label={HISTORY.allCars} on={!h.car} onPress={() => setHq({ ...hq, hcar: null, page: 1 })} />
               {h.cars.map((c) => <Chip key={c.vehicle_id} label={c.label} on={h.car === c.vehicle_id} onPress={() => setHq({ ...hq, hcar: c.vehicle_id, page: 1 })} />)}
             </FadeRow>
@@ -91,13 +94,13 @@ export default function OwnerBookings() {
           {h.showing ? <Small>{h.showing}</Small> : null}
           {h.empty ? <Small>{h.empty}</Small> : null}
           {h.rows.map((r) => (
-            <Card key={r.id} testID="history-row">
+            <View key={r.id} testID="history-row" style={{ paddingVertical: space.md, borderTopWidth: 1, borderTopColor: color.line }}>
               <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flex: 1 }]}>{r.booking}</Text><Text style={type.h3}>{r.earned}</Text></Row>
               <Small>{r.car}</Small>
               <Small>{HISTORY.cols.pickup}: {r.pickup}</Small>
               <Small>{HISTORY.cols.ret}: {r.ret}</Small>
               <Small>{BOOKINGS.days(r.days)} · {r.status}</Small>
-            </Card>
+            </View>
           ))}
           {h.pages > 1 ? (
             <Row>
@@ -109,10 +112,11 @@ export default function OwnerBookings() {
           <Small>{HISTORY.foot}</Small>
         </View>
       )}
+      </FoldCard>
 
-      <H2>{BOOKINGS.calendar}</H2>
+      <FoldCard icon="grid" title={BOOKINGS.calendar} testID="bookings-calendar">
       {d.calendar.map((m) => (
-        <Card key={m.title} testID="owner-calendar">
+        <View key={m.title} testID="owner-calendar" style={{ marginBottom: space.lg }}>
           <Text style={type.h3}>{m.title}</Text>
           <Small style={{ marginBottom: space.sm }}>{m.summary}</Small>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -126,8 +130,9 @@ export default function OwnerBookings() {
               </View>
             ))}
           </View>
-        </Card>
+        </View>
       ))}
+      </FoldCard>
     </Screen>
   );
 }

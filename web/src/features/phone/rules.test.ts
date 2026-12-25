@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { draftReply, summarizeCall } from './rules.ts';
+import { dress, planReply, topicOf, type MissedCall } from './missed-reply.ts';
 
 // REQ-835: staff-facing call summaries and reply drafts come from plain rules, never invent a price or promise.
 test('a call summary names the topic and what we promised', () => {
@@ -13,4 +14,55 @@ test('a draft answers the kind of message, with no price and no promise', () => 
   assert.match(d!, /^Hi Maya, thanks for letting us know \(booking CC-10001\)/);
   assert.ok(d!.endsWith('CarmaCars') && !/\$|insurance|coverage/i.test(d!));
   assert.equal(draftReply({ who: 'x', booking: null, messages: [{ from: 'us', text: 'hi' }] }), null);
+});
+
+// REQ-1357, REQ-1358: the reply to a missed call or voicemail
+const missed = (voicemail: string | null, over: Partial<MissedCall> = {}): MissedCall => ({ id: 'x', claim: '1', hold: null, calls: 1, name: 'Sample', voicemail, texted: false, booking: null, ...over });
+const bk = { number: 'CC-10001', status: 'confirmed', car: '2024 Toyota RAV4', pickup: 'Thu Dec 24 at 3:00 pm', return: 'Mon Dec 28 at 3:00 pm', pickup_today: true, return_today: false };
+test('missed call: a renter with a pickup today who says they paid gets their booking, no word on the payment, and a person now', () => {
+  const p = planReply(missed('Hi, I sent the e-transfer of 400 dollars this morning and I am still stuck, can someone call me', { booking: bk }));
+  assert.equal(p.topic, 'payment');
+  assert.ok(p.person && p.urgent && !p.ask);
+  assert.match(p.answer!, /^Hi Sample, this is the CarmaCars assistant\. We got your voicemail\. Your booking CC-10001 \(2024 Toyota RAV4\) has its pickup Thu Dec 24 at 3:00 pm\./);
+  assert.doesNotMatch(p.answer!, /400|received|you paid/i);
+  const n = planReply(missed(null, { booking: bk, texted: true }));
+  assert.ok(n.person && n.urgent && /CC-10001/.test(n.answer!), 'no voicemail: the pickup today is enough');
+});
+test('missed call: an insurance company and a sales call get no message; the insurer goes to a person', () => {
+  for (const v of ['Hi this is Jane, an adjuster with Example Mutual', 'My name is Sam calling from Example Insurance about a claim', 'This is the claims department']) {
+    const p = planReply(missed(v)); assert.deepEqual([p.answer, p.person, p.ask], [null, true, false], v);
+  }
+  const s = planReply(missed('Your Google business listing is about to expire, press one')); assert.deepEqual([s.answer, s.person], [null, false]);
+});
+test('missed call: an accident says 911 first and alerts a person; a new renter is asked nothing we know, and may get the assistant', () => {
+  const a = planReply(missed('I was in an accident with the car')); assert.ok(a.urgent && a.person && /call 911/.test(a.answer!));
+  const r = planReply(missed('Hi, do you have an SUV available this weekend')); assert.ok(r.ask && !r.person && /carmacars\.ca\/cars/.test(r.answer!));
+  assert.equal(planReply(missed(null, { texted: true })).answer, null, 'the phone line texted them: nothing more to say');
+  const o = planReply(missed('Hey it is me again, thanks')); assert.ok(o.ask && o.person, 'unsure: the assistant, then a person');
+  assert.equal(topicOf('I want to keep it another week'), 'change');
+  assert.ok(dress({ name: 'ACME LTD 22', voicemail: null }, 'word '.repeat(200)).length <= 480);
+  assert.match(dress({ name: 'ACME LTD 22', voicemail: null }, 'x'), /^Hi, this is/);
+});
+test('REQ-1358: who needs a person now is never hidden by another word, and nothing is written to who may not get it', () => {
+  const now = (v: string, o: Partial<MissedCall> = {}) => { const p = planReply(missed(v, o)); return [p.topic, p.urgent]; };
+  assert.deepEqual(now('I just crashed your car, should I call my insurance company', { booking: { ...bk, status: 'on_rent', pickup_today: false } }), ['accident', true]);
+  const unknown = planReply(missed('Someone hit me, there was an accident, my insurance company said to call you')); assert.deepEqual([unknown.answer, unknown.urgent], [null, true]);
+  assert.deepEqual(now('I just listed my car with you, my car owner account', { booking: bk }), ['other', true]);
+  assert.deepEqual(now('I do my payment, but I didn\'t go on next step'), ['payment', true]);
+  assert.deepEqual(now('I was in an accident last week and need a rental'), ['rent', false]);
+  assert.equal(topicOf("I'm from State Farm insurance"), 'insurer');
+  assert.match(planReply(missed('Please cancel my booking', { booking: { ...bk, pickup_today: false } })).answer!, /about cancelling/);
+  for (const hold of ['opted out of texts', 'an owner', 'an insurance company']) {
+    const p = planReply(missed('The car is on fire, there was an accident', { hold })); assert.deepEqual([p.answer, p.person, p.ask, p.urgent], [null, true, false, hold !== 'an insurance company'], hold);
+  }
+  const again = planReply(missed(null, { calls: 3, hold: 'answered in the last two hours' })); assert.deepEqual([again.answer, again.person, again.urgent], [null, true, true]);
+  const rent = { ...bk, status: 'on_rent', pickup_today: false };
+  for (const v of ["The car does not start and I'm stuck at the mall", 'The battery is dead, I need help', 'There is a warning light on the dashboard', 'I got a flat, the tire blew out', "Somebody hit me, I'm on the side of the road", 'I hit a pole and the bumper is damaged']) assert.deepEqual(now(v, { booking: rent }), ['accident', true], v);
+  assert.equal(planReply(missed('Hey it is me again, thanks', { booking: rent })).ask, false, 'a renter is never answered by the assistant');
+  assert.deepEqual(now("I'm outside and nobody is here, the key box won't open", { booking: rent }), ['handover', true]);
+  const topics: Array<[string, string]> = [['I was just returning your call', 'other'], ['I got a parking ticket from when I had your car, it says final notice', 'payment'], ['Karen here, I want to set up a rental for a client', 'insurer'],
+    ['Do you take debit card', 'other'], ['How much do you pay owners', 'owner'], ["I have a Tesla I'd like to rent out with you", 'owner'], ['Do you have it in fire engine red', 'other']];
+  for (const [v, t] of topics) assert.equal(topicOf(v), t, v);
+  assert.equal(planReply(missed('Please do not text me, call me')).answer, null);
+  assert.deepEqual([planReply(missed(null, { calls: 3 })).urgent, planReply(missed(null, { calls: 2 })).urgent], [true, false]);
 });

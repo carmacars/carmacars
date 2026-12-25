@@ -51,7 +51,7 @@ export const RenterNotes: ClientComp<Props> = ({ p: { renterId, initial, total, 
             <Text style={[type.body, { color: color.ink }]}>{n.body}</Text>
             <Text style={type.small}>{dayClock(n.at)} · {n.author} ({ROLE_WORDS[n.role] ?? n.role}){n.booking_number ? ` · ${n.booking_number}` : ''}{n.from_call ? ' · during a call' : ''}</Text>
             {canRemove ? <Pressable accessibilityRole="button" accessibilityLabel="Remove this note" onPress={() => setRemoving(n)} style={{ minHeight: TOUCH, justifyContent: 'center', alignSelf: 'flex-start' }} testID="renter-note-remove">
-              <Text style={[type.small, { color: color.red, textDecorationLine: 'underline' }]}>Remove</Text>
+              <Text style={[type.small, { color: color.red }]}>Remove</Text>
             </Pressable> : null}
           </View></Appear>))}</View>)}
       {compact && older > 0 ? <Text style={type.small}>{older} older on the renter&apos;s page.</Text> : null}

@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import * as LocalAuthentication from 'expo-local-authentication';
+import { SURE_MS } from '@/logic/lock';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as Location from 'expo-location';
@@ -17,6 +18,8 @@ import { cancelled, createRequest, getRequest, none } from './logic/passkey.ts';
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiUrl?: string; siteHosts?: string[] };
 export const API_URL = (extra.apiUrl ?? 'https://carmacars.ca').replace(/\/$/, '');
 export const SITE_HOSTS = extra.siteHosts ?? ['carmacars.ca', 'www.carmacars.ca'];
+/** false on a Simulator or an emulator: our own test and picture runs, which never raise an alert on the live site (Dec 24). */
+export const REAL_PHONE = Device.isDevice;
 export const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 export const PLATFORM: 'ios' | 'android' = Platform.OS === 'ios' ? 'ios' : 'android';
 export const deviceLabel = () => `CarmaCars app on ${Device.modelName ?? (PLATFORM === 'ios' ? 'iPhone' : 'Android')}`.slice(0, 60);
@@ -54,6 +57,16 @@ export async function unlockWithDevice(reason = 'Unlock CarmaCars'): Promise<boo
   try { return (await LocalAuthentication.authenticateAsync({ promptMessage: reason, cancelLabel: 'Cancel', disableDeviceFallback: false })).success; } catch { return false; }
 }
 
+let sureAt = 0;
+/** Before money leaves or a bank account changes: is it still the phone's own person? A phone with no Face ID, fingerprint
+ *  or passcode is not asked (the server's own checks stand either way). */
+export async function sureItIsYou(reason: string): Promise<boolean> {
+  if (Date.now() - sureAt < SURE_MS || !(await canLock())) return true;
+  const ok = await unlockWithDevice(reason);
+  if (ok) sureAt = Date.now();
+  return ok;
+}
+
 // ---------------------------------------------------------------- the camera
 export type Shot = UploadFile & { takenAt: string; width: number; height: number };
 export type ShotResult = { ok: true; shot: Shot } | { ok: false; reason: 'cancelled' | 'denied' | 'failed' };
@@ -84,11 +97,15 @@ export async function fileBlob(uri: string): Promise<Blob> { return (await fetch
 
 // ---------------------------------------------------------------- where the phone is
 export interface Fix { lat: number; lng: number; accuracy: number; located_at: string }
-export async function locate(): Promise<Fix | null> {
+/** `ms`: the longest it may take. In a garage the phone may never get a fix (REQ-1321: a field photo waited for it and was lost):
+ *  after that, where it was in the last two minutes, or null. */
+export async function locate(ms = 12_000): Promise<Fix | null> {
   try {
     const p = await Location.requestForegroundPermissionsAsync();
     if (!p.granted) return null;
-    const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    const pos = await Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null), new Promise<null>((r) => { setTimeout(() => r(null), ms); })])
+      ?? await Location.getLastKnownPositionAsync({ maxAge: 120_000 }).catch(() => null);
+    if (!pos) return null;
     return { lat: Math.round(pos.coords.latitude * 1e6) / 1e6, lng: Math.round(pos.coords.longitude * 1e6) / 1e6, accuracy: Math.round(pos.coords.accuracy ?? 0), located_at: new Date(pos.timestamp).toISOString() };
   } catch { return null; }
 }
