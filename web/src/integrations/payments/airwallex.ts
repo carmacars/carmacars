@@ -195,7 +195,8 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
       // cancelled first, so a page still open on it can never pay it as well as the new one
       try { await api.cancel(x.id, { request_id: await requestId(`cancel:renew:${x.id}`), cancellation_reason: 'Renewed: the payment window expired' }); return null; } catch {
         const again = await api.intent(x.id);
-        return open(again) || statusOf(again.status) === 'canceled' ? null : again;
+        // still good (only the calls before failed): it is the payment, never a second one beside it
+        return dead(again) ? null : again;
       }
     };
     const paid = open(i) ? await retire(i) : null;
