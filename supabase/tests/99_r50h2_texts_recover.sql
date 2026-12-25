@@ -204,6 +204,7 @@ select test.eq('switch off: a rewards notice is emailed as before', test.zrh2_ma
 select test.eq('switched on from the page', (public.server_notify_prefs_save((select uid from zrh2_appy), '{"app_instead": true}'::jsonb) -> 'profile' ->> 'app_instead'), 'true');
 select test.eq('on: the app alert carries a rewards notice, no email', test.zrh2_mail('renter_rewards_points'), 'suppressed');
 select test.eq('on: a sign-in link (locked) is still emailed', test.zrh2_mail('account_sign_in_link'), 'queued');
+select test.eq('on: an Admin''s own message is still emailed, the app alert comes with it (7676, REQ-1379)', test.zrh2_mail('staff_admin_message'), 'queued');
 select test.ok('on: a notice with no push topic is never covered (summaries, codes)', not app.notify_app_covers((select uid from zrh2_appy), 'notify_summary'));
 delete from push_subscriptions where endpoint = 'fcm:zrh2-appy-token-0123456789';
 select test.eq('no app on a phone: the email goes even with the switch on', test.zrh2_mail('renter_rewards_points'), 'queued');

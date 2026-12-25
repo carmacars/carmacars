@@ -145,3 +145,102 @@ select test.eq('new dates price the plan afresh',
      jsonb_build_object('return_at', (select return_at + interval '2 days' from bookings where booking_number = 'Q5-6')))) -> 'lines') l where l ->> 'charge_type' = 'coverage_sold'), '39600');
 select app.booking_fees_change(test.id('q5_admin'), '{"booking": "Q5-6", "lines": {"coverage_sold": null}, "reason": "Back to the table", "tell_renter": false}');
 select test.eq('asked for: the plan goes to the price table', test.q5_plan(), 19800::bigint);
+update coverage_prices set amount_cents = 12000 where amount_cents = 9900 and vehicle_id = (select vehicle_id from bookings where booking_number = 'Q5-6');
+select test.eq('7684: the price table goes up again', app.coverage_plan_line(test.id('booking:Q5-6')) ->> 'amount_cents', '24000');
+update bookings set lead_time_bps = 1000 where booking_number = 'Q5-6';
+select app.short_notice_waive(test.id('q5_admin'), '{"booking": "Q5-6", "waive": true, "reason": "Our mistake", "tell_renter": false}');
+select test.eq('7684: the short-notice charge waived: the plan keeps its price', test.q5_plan(), 19800::bigint);
+select app.booking_insurer_fees_set(test.id('q5_admin'), test.id('booking:Q5-6'), '{"vlf": 0}');
+select test.eq('7684: insurer charges saved: the plan keeps its price', test.q5_plan(), 19800::bigint);
+
+-- 10. REQ-1335 (7684): a paid extension is not billed again by a later fee change
+create function test.q5_own(p text) returns text language sql stable as $$
+  select b.total_due_at_booking_cents || '|' || app.booking_part_open(b.id, 'balance') || '|' || app.booking_credit_cents(b.id) from bookings b where b.booking_number = p $$;
+create function test.q5_line(p text, p_code text) returns bigint language sql stable as $$ select app.booking_line_key_cents(test.id('booking:' || p), p_code) $$;
+select test.mk_booking('Q5-7', 'Q5V', 'q5_r', to_char(app.today() + 60, 'YYYY-MM-DD') || ' 10:00', to_char(app.today() + 64, 'YYYY-MM-DD') || ' 10:00', 'confirmed', 40000);
+update bookings set coverage_option = 3, request_details = coalesce(request_details, '{}'::jsonb) where booking_number = 'Q5-7';
+select app.sync_booking_price(test.id('booking:Q5-7'));
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
+select id, renter_id, 'booking_total', 'charge', 'card', app.booking_part_open(id, 'balance'), 'succeeded', now() from bookings where booking_number = 'Q5-7' and app.booking_part_open(id, 'balance') > 0;
+create temp table q5_ext as select total_due_at_booking_cents as total, test.q5_line('Q5-7', 'coverage_sold') as plan, test.q5_own('Q5-7') as own from bookings where booking_number = 'Q5-7';
+select app.request_extension(test.id('booking:Q5-7'), test.id('q5_admin'), (select return_at + interval '3 days' from bookings where booking_number = 'Q5-7'));
+select app.approve_extension(id, test.id('q5_admin')) from booking_extensions where booking_id = test.id('booking:Q5-7') and status = 'requested';
+select app.confirm_extension_payment(id, '{"processor": "airwallex", "payment_id": "pi_test_q57"}'::jsonb, total_cents, now(), test.id('q5_admin'))
+  from booking_extensions where booking_id = test.id('booking:Q5-7') and status = 'approved';
+select test.eq('the extension is paid and on its own line', (select count(*) || '|' || (sum(amount_cents) > 0) from booking_line_items where booking_id = test.id('booking:Q5-7') and stage = 'extension' and voided_at is null), '1|true');
+select app.booking_custom_fee(test.id('q5_admin'), '{"booking": "Q5-7", "label": "Map", "amount_cents": 1000, "hst": false}');
+select test.eq('a $10 fee after a paid extension: the renter owes $10', test.q5_own('Q5-7'), (select total + 1000 || '|1000|0' from q5_ext));
+select app.booking_fees_change(test.id('q5_admin'), '{"booking": "Q5-7", "lines": {"custom_fee": 0}, "reason": "Not needed", "tell_renter": false}');
+select test.eq('and taken off: the booking as it was', test.q5_own('Q5-7'), (select own from q5_ext));
+select app.sync_booking_price(test.id('booking:Q5-7'));
+select test.eq('priced again with nothing changed: the same, the plan for its 4 days', test.q5_own('Q5-7') || '|' || test.q5_line('Q5-7', 'coverage_sold'), (select own || '|' || plan from q5_ext));
+select app.door(test.id('q5_admin'), 'aal2', 'ops_do', 'winter_tire_set', jsonb_build_object('booking', 'Q5-7', 'rate_cents', 1000, 'reason', 'Asked for them'));
+select test.eq('a charge a day put on after the extension covers all 7 days',
+  (select sum(amount_cents) from booking_line_items where booking_id = test.id('booking:Q5-7') and charge_type in ('winter_tire', 'addon') and stage = 'booking' and voided_at is null), 7000::bigint);
+select app.request_extension(test.id('booking:Q5-7'), test.id('q5_admin'), (select return_at + interval '3 days' from bookings where booking_number = 'Q5-7'));
+select app.approve_extension(id, test.id('q5_admin')) from booking_extensions where booking_id = test.id('booking:Q5-7') and status = 'requested';
+select test.eq('a second extension: 3 days of the plan, the rental and the tires at their price a day',
+  (select total_cents from booking_extensions where booking_id = test.id('booking:Q5-7') and status = 'approved'), (select round((total + 4000 * 1.13) * 3 / 4) from q5_ext)::bigint);
+select app.confirm_extension_payment(id, '{"processor": "airwallex", "payment_id": "pi_test_q57b"}'::jsonb, total_cents, now(), test.id('q5_admin'))
+  from booking_extensions where booking_id = test.id('booking:Q5-7') and status = 'approved';
+select app.booking_custom_fee(test.id('q5_admin'), '{"booking": "Q5-7", "label": "Map", "amount_cents": 1000, "hst": false}');
+select test.eq('a fee after both: the tires stay at the 7 days they were charged for', test.q5_own('Q5-7'), (select total + 7910 + 1000 || '|' || 7910 + 1000 || '|0' from q5_ext));
+
+-- a non-refundable booking: the paid extension is confirmed (it was refused after the money was taken)
+select test.mk_booking('Q5-9', 'Q5V', 'q5_r', to_char(app.today() + 100, 'YYYY-MM-DD') || ' 10:00', to_char(app.today() + 104, 'YYYY-MM-DD') || ' 10:00', 'confirmed', 40000);
+update bookings set booking_type = 'non_refundable', discount_cents = 4000 where booking_number = 'Q5-9';
+select app.sync_booking_price(test.id('booking:Q5-9'));
+create temp table q5_nr as select total_due_at_booking_cents as total from bookings where booking_number = 'Q5-9';
+select app.request_extension(test.id('booking:Q5-9'), test.id('q5_admin'), (select return_at + interval '3 days' from bookings where booking_number = 'Q5-9'));
+select app.approve_extension(id, test.id('q5_admin')) from booking_extensions where booking_id = test.id('booking:Q5-9') and status = 'requested';
+select test.eq('non-refundable: the paid extension is confirmed', (select app.confirm_extension_payment(id, '{"processor": "airwallex", "payment_id": "pi_test_q59"}'::jsonb, total_cents, now(), test.id('q5_admin')) ->> 'ok'
+  from booking_extensions where booking_id = test.id('booking:Q5-9') and status = 'approved'), 'true');
+select app.booking_custom_fee(test.id('q5_admin'), '{"booking": "Q5-9", "label": "Map", "amount_cents": 1000, "hst": false}');
+select test.eq('and a fee after it adds only the fee', (select total_due_at_booking_cents from bookings where booking_number = 'Q5-9'), (select total + 1000 from q5_nr)::bigint);
+select test.eq('its discount is that of its own rental, not of the extension sold with the discount already in it', (select discount_cents from bookings where booking_number = 'Q5-9'), 4000::bigint);
+-- a daily charge put on between the approval and the payment is not in the price paid: it covers all the days itself
+select test.mk_booking('Q5-10', 'Q5V', 'q5_r', to_char(app.today() + 120, 'YYYY-MM-DD') || ' 10:00', to_char(app.today() + 124, 'YYYY-MM-DD') || ' 10:00', 'confirmed', 40000);
+select app.sync_booking_price(test.id('booking:Q5-10'));
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
+select id, renter_id, 'booking_total', 'charge', 'card', app.booking_part_open(id, 'balance'), 'succeeded', now() from bookings where booking_number = 'Q5-10' and app.booking_part_open(id, 'balance') > 0;
+select app.request_extension(test.id('booking:Q5-10'), test.id('q5_admin'), (select return_at + interval '3 days' from bookings where booking_number = 'Q5-10'));
+select app.approve_extension(id, test.id('q5_admin')) from booking_extensions where booking_id = test.id('booking:Q5-10') and status = 'requested';
+select pg_sleep(0.05);
+select app.door(test.id('q5_admin'), 'aal2', 'ops_do', 'winter_tire_set', jsonb_build_object('booking', 'Q5-10', 'rate_cents', 1000, 'reason', 'Asked for them'));
+select app.confirm_extension_payment(id, '{"processor": "airwallex", "payment_id": "pi_test_q510"}'::jsonb, total_cents, now(), test.id('q5_admin'))
+  from booking_extensions where booking_id = test.id('booking:Q5-10') and status = 'approved';
+select app.booking_custom_fee(test.id('q5_admin'), '{"booking": "Q5-10", "label": "Map", "amount_cents": 1000, "hst": false}');
+select test.eq('tires put on before the extension was paid: 7 days of them are owed', test.q5_own('Q5-10') , (select 45200 + 7910 + 1000 || '|' || 7910 + 1000 || '|0'));
+-- the insurer's extension line holds the rental alone: the daily fees keep all days
+select test.mk_booking('Q5-8', 'Q5V', 'q5_r', to_char(app.today() + 80, 'YYYY-MM-DD') || ' 10:00', to_char(app.today() + 84, 'YYYY-MM-DD') || ' 10:00', 'confirmed', 40000);
+insert into insurers (id, name, billing_email) values (test.id('insurer:q5'), 'Example Insurance Q5', 'claims-q5@example.test');
+update bookings set bill_to = 'insurer', insurer_id = test.id('insurer:q5'), insurer_claim_number = 'CLM-Q5-1', request_details = coalesce(request_details, '{}'::jsonb) where booking_number = 'Q5-8';
+select app.booking_insurer_fees_set(test.id('q5_admin'), test.id('booking:Q5-8'), '{"vlf": 400}');
+create temp table q5_ins as select rental_charge_cents as rental, test.q5_line('Q5-8', 'rental_charge') as line from bookings where booking_number = 'Q5-8';
+select app.insurer_rental_extend(test.id('q5_admin'), jsonb_build_object('booking', 'Q5-8', 'return_at', (select return_at + interval '3 days' from bookings where booking_number = 'Q5-8'), 'reason', 'Repair runs late'));
+select app.booking_insurer_fees_set(test.id('q5_admin'), test.id('booking:Q5-8'), '{"vlf": 500}');
+select test.eq('insurer: the rental is billed once, the daily fee for 7 days',
+  (select (rental_charge_cents > (select rental from q5_ins)) || '|' || (test.q5_line('Q5-8', 'rental_charge') = (select line from q5_ins)) || '|' || test.q5_line('Q5-8', 'vlf') from bookings where booking_number = 'Q5-8'), 'true|true|3500');
+-- an insurer's rental made longer through a paid extension: it is sold charge by charge, without the add-ons, so a child seat covers all days
+select test.mk_booking('Q5-11', 'Q5V', 'q5_r', to_char(app.today() + 140, 'YYYY-MM-DD') || ' 10:00', to_char(app.today() + 144, 'YYYY-MM-DD') || ' 10:00', 'confirmed', 40000);
+insert into booking_addons (booking_id, addon_id, quantity, name, fee_type_code, pricing_unit, unit_price_cents, hst_applies, status, added_via, added_by, confirmed_at)
+select test.id('booking:Q5-11'), id, 1, name, fee_type_code, pricing_unit, price_cents, true, 'confirmed', 'offer', test.id('q5_admin'), now() from addons where code = 'child_seat';
+update bookings set bill_to = 'insurer', insurer_id = test.id('insurer:q5'), insurer_claim_number = 'CLM-Q5-2', request_details = coalesce(request_details, '{}'::jsonb) where booking_number = 'Q5-11';
+select app.sync_booking_price(test.id('booking:Q5-11'));
+select app.door(test.id('q5_admin'), 'aal2', 'ops_do', 'winter_tire_set', jsonb_build_object('booking', 'Q5-11', 'rate_cents', 1000, 'reason', 'Asked for them'));
+create function test.q5_part(p text, p_code text, p_stage text) returns bigint language sql stable as $$
+  select coalesce(sum(amount_cents), 0)::bigint from booking_line_items where booking_id = test.id('booking:' || p) and charge_type = p_code and stage::text = p_stage and voided_at is null $$;
+select app.request_extension(test.id('booking:Q5-11'), test.id('q5_admin'), (select return_at + interval '3 days' from bookings where booking_number = 'Q5-11'));
+select app.approve_extension(id, test.id('q5_admin')) from booking_extensions where booking_id = test.id('booking:Q5-11') and status = 'requested';
+select app.confirm_extension_payment(id, '{"processor": "airwallex", "payment_id": "pi_test_q511"}'::jsonb, total_cents, now(), test.id('q5_admin'))
+  from booking_extensions where booking_id = test.id('booking:Q5-11') and status = 'approved';
+select app.sync_booking_price(test.id('booking:Q5-11'));
+select test.eq('insurer: the seat was not in the extension, so it covers 7 days', test.q5_part('Q5-11', 'addon', 'booking') || '|' || test.q5_part('Q5-11', 'addon', 'extension'), 7 * (select price_cents from addons where code = 'child_seat') || '|0');
+-- the next extension costs the same a day as the first one
+select test.eq('insurer: a second extension keeps the booked rate', (app.preview_extension(b.id, b.return_at + interval '3 days') ->> 'rental_difference_cents')::bigint,
+  test.q5_part('Q5-11', 'rental_charge', 'extension')) from bookings b where booking_number = 'Q5-11';
+-- a daily charge taken off and put back after an extension that held it: the next extension keeps its price a day
+create temp table q5_day as select app.booking_all_in(test.id('booking:Q5-7')) ->> 'per_day_cents' as cents;
+select app.booking_addon_remove(test.id('q5_admin'), (select id from booking_addons where booking_id = test.id('booking:Q5-7') and status = 'confirmed'), 'Taken off');
+select app.door(test.id('q5_admin'), 'aal2', 'ops_do', 'winter_tire_set', jsonb_build_object('booking', 'Q5-7', 'rate_cents', 1000, 'reason', 'Put back'));
+select test.eq('tires off and on again: the price a day of the next extension stays', app.booking_all_in(test.id('booking:Q5-7')) ->> 'per_day_cents', (select cents from q5_day));
