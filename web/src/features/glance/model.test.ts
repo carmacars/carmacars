@@ -29,7 +29,7 @@ test('REQ-1364: the Dynamic Island card of every kind of person, and none all da
   const job = { id: 'j1', kind: 'tracker_install', at: '2026-12-18T16:00:00Z', started: false, vehicle: 'Ram 1500', booking_number: null };
   const shift = { ends_at: '2026-12-18T22:00:00Z', jobs_left: 2 };
   assert.deepEqual(as('staff', { live: { ...none, job, shift, claim: { id: 'l1', until: '2026-12-18T15:12:00Z', owner: false } } }),
-    { kind: 'lead', title: 'Contact your renter lead', detail: 'It opens to everyone when the time is up', until: '2026-12-18T15:12:00Z', path: '/staff/sales-leads/l1' });
+    { kind: 'lead', title: 'Your renter lead', detail: 'Contact them in time', until: '2026-12-18T15:12:00Z', path: '/staff/sales-leads/l1' });
   assert.deepEqual([as('staff', { live: { ...none, job, shift } })?.title, as('staff', { live: { ...none, shift } })?.detail, as('staff', { live: { ...none, shift: { ends_at: '2026-12-18T14:50:00Z', jobs_left: 0 } } })?.title], ['Tracker install', '2 jobs left today', 'Clock out']);
   const offer = { number: 'CC-5', vehicle: 'Kia Soul', until: '2026-12-18T20:00:00Z' };
   assert.equal(as('renter', { live: { ...none, offer, pay: offer } })?.path, '/account/bookings/CC-5/offer');

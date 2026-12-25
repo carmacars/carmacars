@@ -15,6 +15,8 @@ const Work = (p: WorkProps, env: LiveActivityEnvironment) => {
   // a clock takes only its own width: without a frame it asks for half the row and cuts the title
   const clock = p.until !== '';
   const due = clock ? new Date(p.until) : new Date();
+  const left = due.getTime() - Date.now();
+  const wide = left < 3_600_000 ? 66 : left < 36_000_000 ? 88 : 104;
   // past its time there is nothing to count down: it says so instead of an empty space
   const late = clock && (env.isStale || due.getTime() <= Date.now());
   const icon = p.kind === 'job' ? 'checkmark.circle.fill' : p.kind === 'help' || p.kind === 'late' ? 'exclamationmark.triangle.fill' : p.kind === 'lead' ? 'phone.fill'
@@ -33,7 +35,7 @@ const Work = (p: WorkProps, env: LiveActivityEnvironment) => {
           <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3'), lineLimit(1)]}>{p.detail}</Text>
         </VStack>
         <Spacer />
-        {late ? <Text modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit()]}>{past}</Text> : clock ? <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit(), multilineTextAlignment('trailing'), frame({ width: 104, alignment: 'trailing' })]} /> : <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3')]}>{none}</Text>}
+        {late ? <Text modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit()]}>{past}</Text> : clock ? <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle('#FFFFFF'), monospacedDigit(), multilineTextAlignment('trailing'), frame({ width: wide, alignment: 'trailing' })]} /> : <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3')]}>{none}</Text>}
       </HStack>),
     compactLeading: <Image systemName={icon} color={tint} modifiers={[open]} />,
     compactTrailing: late ? <Text modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' })]}>{past}</Text> : clock ? <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[monospacedDigit(), font({ size: 14, weight: 'semibold' }), multilineTextAlignment('trailing'), frame({ width: 62, alignment: 'trailing' })]} /> : <Text modifiers={[font({ size: 12 })]}>{none}</Text>,

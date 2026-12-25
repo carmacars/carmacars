@@ -205,6 +205,7 @@ const JOB: Record<string, string> = { handover: 'Check-in', delivery: 'Delivery'
  *  Admin: a car late back or a handover within the hour, never all day (Abbas, Dec 24, about the black box). Staff: a lead they
  *  claimed and have not contacted, their own next job, the next check-in or check-out, then their shift. Renter: an incident
  *  report, an offer about to expire, a payment to finish. Owner: a car that is out and when it is back. */
+// Titles stay under 19 letters: a long clock beside them cut "Contact your renter lead" (Simulator, Dec 24).
 function workOf(g: GlanceInput, rows: Row[]): GlanceWork | null {
   const now = Date.parse(g.now);
   const within = (iso: string, before: number, after: number) => Date.parse(iso) >= now - before && Date.parse(iso) <= now + after;
@@ -219,8 +220,8 @@ function workOf(g: GlanceInput, rows: Row[]): GlanceWork | null {
     return next ? handover(next, `/admin/bookings/${encodeURIComponent(next.booking_number)}`) : null;
   }
   if (g.roles.staff) {
-    if (f?.claim && within(f.claim.until, 0, 24 * HOUR)) return { kind: 'lead', title: `Contact your ${f.claim.owner ? 'owner' : 'renter'} lead`, detail: 'It opens to everyone when the time is up', until: f.claim.until, path: `/staff/sales-leads/${f.claim.id}` };
-    if (f?.job) return { kind: 'job', title: `${JOB[f.job.kind] ?? 'Job'}${f.job.booking_number ? ` ${f.job.booking_number}` : ''}`, detail: `${f.job.vehicle}${f.job.started ? ' · started' : ''}`, until: f.job.at, path: `/staff/field/jobs/${f.job.id}` };
+    if (f?.claim && within(f.claim.until, 0, 24 * HOUR)) return { kind: 'lead', title: `Your ${f.claim.owner ? 'owner' : 'renter'} lead`, detail: 'Contact them in time', until: f.claim.until, path: `/staff/sales-leads/${f.claim.id}` };
+    if (f?.job) return { kind: 'job', title: JOB[f.job.kind] ?? 'Job', detail: `${f.job.booking_number ? `${f.job.booking_number} · ` : ''}${f.job.vehicle}${f.job.started ? ' · started' : ''}`, until: f.job.at, path: `/staff/field/jobs/${f.job.id}` };
     const next = rows.find((r) => within(r.at, 30 * MIN, 6 * HOUR));
     if (next) return handover(next, '/staff/today');
     if (f?.shift) {
@@ -236,14 +237,14 @@ function workOf(g: GlanceInput, rows: Row[]): GlanceWork | null {
       return { kind: 'help', title: `${g.incident.kind === 'breakdown' ? 'Breakdown' : 'Accident'} ${g.incident.number}`, detail: open ? 'Report and photos due' : 'Report overdue', until: open ? g.incident.due_at : null, path: '/account/incident' };
     }
     const book = (n: string, page: string) => `/account/bookings/${encodeURIComponent(n)}/${page}`;
-    if (f?.offer && within(f.offer.until, 0, 24 * HOUR)) return { kind: 'offer', title: `Your offer ${f.offer.number}`, detail: `${f.offer.vehicle} · accept in time`, until: f.offer.until, path: book(f.offer.number, 'offer') };
-    if (f?.pay && within(f.pay.until, 0, 24 * HOUR)) return { kind: 'pay', title: `Finish your payment ${f.pay.number}`, detail: `${f.pay.vehicle} · before pickup`, until: f.pay.until, path: book(f.pay.number, 'pay') };
+    if (f?.offer && within(f.offer.until, 0, 24 * HOUR)) return { kind: 'offer', title: `Offer ${f.offer.number}`, detail: f.offer.vehicle, until: f.offer.until, path: book(f.offer.number, 'offer') };
+    if (f?.pay && within(f.pay.until, 0, 24 * HOUR)) return { kind: 'pay', title: `Payment ${f.pay.number}`, detail: f.pay.vehicle, until: f.pay.until, path: book(f.pay.number, 'pay') };
   }
   const out = g.carsOut ?? [];
   if (g.roles.owner && out.length) {
     // the clock is the return, on its last day only: a rental can be weeks long
     const back = (g.ownerTrips ?? []).filter((t) => t.status === 'on_rent').map((t) => t.return_at).filter((x) => within(x, 0, LIVE_WINDOW_MS)).sort()[0] ?? null;
-    return { kind: 'owner', title: back ? (out.length === 1 ? 'Your car is back soon' : 'A car is back soon') : out.length === 1 ? 'Your car is out' : `${out.length} of your cars are out`, detail: out.slice(0, 2).join(', '), until: back, path: '/owner' };
+    return { kind: 'owner', title: back ? 'Car back soon' : out.length === 1 ? 'Your car is out' : `${out.length} of your cars are out`, detail: out.slice(0, 2).join(', '), until: back, path: '/owner' };
   }
   return null;
 }
