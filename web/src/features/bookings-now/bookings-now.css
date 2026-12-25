@@ -82,17 +82,20 @@
 .bn-icon:hover { background: var(--black); color: var(--white); border-color: var(--black); }
 .bn-icon:focus-visible { outline: 3px solid var(--red-600); outline-offset: 2px; }
 
-/* ---------------------------------------------------------------- Out now: cards on a phone, a table from 64rem */
+/* ---------------------------------------------------------------- Out now: cards, and a table where its card is wide enough for every
+   column. The width of the card decides, not of the screen: at 1032 to 1180 px the menu leaves it too little (Dec 25: Returned was cut off) */
+.bn-sec--out, .bn-sec:has(> .bn-rows--today) { container-type: inline-size; }
 .bn-table { display: grid; gap: var(--s-2); }
 .bn-thead { display: none; }
 .bn-out { position: relative; display: grid; gap: var(--s-3) var(--s-3); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: "car car" "who who" "due pay" "dep at"; padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); background: var(--white); }
+  grid-template-areas: "car car" "who who" "due pay" "dep at"; align-content: start; padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); background: var(--white); }
 .bn-out__car { grid-area: car; min-width: 0; }
 .bn-out__who { grid-area: who; display: grid; gap: 2px; min-width: 0; }
 .bn-out__due { grid-area: due; display: grid; gap: 4px; align-content: start; min-width: 0; }
 .bn-out__pay { grid-area: pay; display: grid; gap: 2px; align-content: start; min-width: 0; }
 .bn-out__dep { grid-area: dep; font-size: var(--fs-sm); min-width: 0; }
-.bn-out__at { grid-area: at; font-size: var(--fs-sm); min-width: 0; font-variant-numeric: tabular-nums; }
+.bn-out__at { grid-area: at; display: grid; align-content: start; justify-items: start; font-size: var(--fs-sm); min-width: 0; font-variant-numeric: tabular-nums; }
+.bn-out__at .btn { margin-top: var(--s-1); }
 .bn-out__when { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .bn-out__payline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2); }
 .bn-out__payline b { font-family: var(--font-display); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
@@ -100,8 +103,9 @@
 .bn-out.is-today { box-shadow: inset 4px 0 0 var(--black); }
 .bn-out__pay.is-red .bn-out__payline b { color: var(--red-700); }
 .bn-out:not(:has(.bn-out__pay)) { grid-template-areas: "car car" "who who" "due at"; }
-@media (min-width: 64rem) {
-  .bn-table { gap: 0; border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); overflow: hidden; }
+@container (min-width: 44rem) { .bn-table { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 66rem) {
+  .bn-table { grid-template-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); overflow: hidden; }
   .bn-thead, .bn-out { grid-template-columns: minmax(15rem, 2.1fr) minmax(10rem, 1.3fr) minmax(9rem, 1.15fr) minmax(11rem, 1.4fr) minmax(7rem, 0.9fr) minmax(7rem, 0.9fr); grid-template-areas: none; }
   .bn-out:not(:has(.bn-out__pay)), .bn-thead:not(:has(span:nth-child(6))) { grid-template-columns: minmax(15rem, 2.1fr) minmax(10rem, 1.3fr) minmax(9rem, 1.15fr) minmax(7rem, 0.9fr); grid-template-areas: none; }
   .bn-thead { display: grid; gap: var(--s-3); padding: var(--s-2) var(--s-4); background: var(--grey-50); border-bottom: 1px solid var(--grey-200); font-size: var(--fs-2xs); font-weight: 650; color: var(--text-2); }
@@ -304,26 +308,13 @@
 .fd__frame .bn-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* REQ-1116: two cars a row only where a card gets 15rem (at 375 the names stood a word a line and ran out of their cards) */
 .fd__frame .bn-cars { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
-/* REQ-1116: the frame stays phone width on a wide screen, so "Out now" keeps its phone cards there (the six wide columns cut the names) */
-@media (min-width: 64rem) {
-  .fd__frame .bn-table { gap: var(--s-2); border: 0; border-radius: 0; overflow: visible; }
-  .fd__frame .bn-thead { display: none; }
-  .fd__frame .bn-out { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "car car" "who who" "due pay" "dep at"; align-items: start;
-    padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); }
-  .fd__frame .bn-out:not(:has(.bn-out__pay)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "car car" "who who" "due at"; }
-  .fd__frame .bn-out__car { grid-area: car; } .fd__frame .bn-out__who { grid-area: who; } .fd__frame .bn-out__due { grid-area: due; }
-  .fd__frame .bn-out__pay { grid-area: pay; } .fd__frame .bn-out__dep { grid-area: dep; } .fd__frame .bn-out__at { grid-area: at; }
-  .fd__frame .bn-out .bn-k { display: block; }
-  .fd__frame .bn-out.is-overdue { border-color: var(--red-600); }
-}
-
 /* ---------------------------------------------------------------- Going out today: one car a row, what is left in chips */
 .bn-rows--today .bn-row > .bn-sub, .bn-row__acts { grid-column: 2; }
 .bn-rows--today .bn-row .bn-time { grid-row: span 5; }
 .bn-row__acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .bn-row__acts:empty { display: none; }
 .bn-rows--today .bn-row.is-late:last-child { padding-bottom: var(--s-3); }
-@media (min-width: 64rem) {
+@container (min-width: 56rem) {
   .bn-rows--today .bn-row { grid-template-columns: 7rem minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.7fr); }
   .bn:has(.bn-row__acts) .bn-rows--today .bn-row { grid-template-columns: 7rem minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.5fr) 14rem; }
   .bn-rows--today .bn-row > * { grid-column: auto; }
