@@ -1,6 +1,6 @@
 -- 99: release 46 (migration 2870): an Admin shows a lead's phone to a salesperson, lead by lead. Every other lead stays
 -- masked, a reassignment hides it again, an Admin hides it again, only an Admin unlocks, and each step is in the audit
--- log. Fixtures: "zp". Test data only (example.test addresses, 555 numbers).
+-- log. Fixtures: "zp". Test data only (example.test and people.example addresses, 555 numbers).
 select test.suite('99 r46 lead phone unlock (2870)');
 
 select test.mk_user('zp_admin', 'admin');
@@ -110,27 +110,27 @@ select test.mk_user('zp_em_admin', 'admin');
 select test.eq('owners@ is an owner lead inbox, help@ a renter one, others none',
   app.email_lead_inbox_kind('Owners') || '/' || app.email_lead_inbox_kind('help') || '/' || coalesce(app.email_lead_inbox_kind('trips'), 'none'), 'owner_program/contact/none');
 select app.email_lead_capture('{"from": "Ola.Owner@Example.test", "name": "Ola Owner", "subject": "I have a Camry", "body": "Can I list it?", "inbox": "owners", "ref": "<m1@x>"}'::jsonb);
-select app.email_lead_capture('{"from": "ola.owner@example.test", "subject": "I have a Camry", "body": "Can I list it?", "inbox": "owners", "ref": "<m1@x>"}'::jsonb);
+select app.email_lead_capture('{"from": "ola.owner@people.example", "subject": "I have a Camry", "body": "Can I list it?", "inbox": "owners", "ref": "<m1@x>"}'::jsonb);
 select test.eq('one lead for a retried email, an owner lead from email', (select count(*)::int || '/' || min(kind) || '/' || min(source) from leads where payload ->> 'message_id' = '<m1@x>'), '1/owner_program/email');
-select test.eq('an unknown inbox makes no lead', app.email_lead_capture('{"from": "a@example.test", "inbox": "trips", "ref": "<m2@x>"}'::jsonb) ->> 'ok', 'false');
+select test.eq('an unknown inbox makes no lead', app.email_lead_capture('{"from": "a@people.example", "inbox": "trips", "ref": "<m2@x>"}'::jsonb) ->> 'ok', 'false');
 create function test.zp_em_lead() returns uuid language sql as $$ select id from leads where payload ->> 'message_id' = '<m1@x>' $$;
 select test.throws('a reply with a phone number is refused', $$select app.lead_email_reply(test.id('zp_em_admin'), jsonb_build_object('lead', test.zp_em_lead(), 'body', 'Call me on 647-555-0142'))$$, 'phone number');
 select app.lead_email_reply(test.id('zp_em_admin'), jsonb_build_object('lead', test.zp_em_lead(), 'body', 'Yes, send us the details of your car.'));
 select test.eq('Quick reply makes one email event to the lead, with the subject',
-  (select count(*)::int || '/' || min(payload ->> 'to') || '/' || min(payload ->> 'subject') from app_events where code = 'sales_lead_reply'), '1/ola.owner@example.test/I have a Camry');
+  (select count(*)::int || '/' || min(payload ->> 'to') || '/' || min(payload ->> 'subject') from app_events where code = 'sales_lead_reply'), '1/ola.owner@people.example/I have a Camry');
 select test.eq('and the contact is logged', (select count(*)::int from lead_contacts where lead_id = test.zp_em_lead() and channel = 'email'), 1);
 select app.process_events(1000);
 select test.eq('the Quick reply email is built for the lead''s address, with the salesperson''s words',
-  (select count(*)::int || '/' || min(to_address) from notification_outbox where code = 'sales_lead_reply'), '1/ola.owner@example.test');
+  (select count(*)::int || '/' || min(to_address) from notification_outbox where code = 'sales_lead_reply'), '1/ola.owner@people.example');
 -- REQ-1280 (7400): a long reply goes, the salesperson keeps the lead, and hears when the person writes back
 select test.mk_user('zp_em_sales', 'va', 'sales');
-select app.email_lead_capture('{"from": "lee@example.test", "name": "Lee Long", "subject": "SUV", "body": "Any SUV?", "inbox": "hello", "ref": "<m3@x>"}'::jsonb);
+select app.email_lead_capture('{"from": "lee@people.example", "name": "Lee Long", "subject": "SUV", "body": "Any SUV?", "inbox": "hello", "ref": "<m3@x>"}'::jsonb);
 create function test.zp_lee() returns uuid language sql as $$ select id from leads where payload ->> 'message_id' = '<m3@x>' $$;
 update leads set created_at = now() - interval '1 hour' where id = test.zp_lee();
 select app.lead_claim(test.id('zp_em_sales'), jsonb_build_object('lead', test.zp_lee()));
 select app.lead_email_reply(test.id('zp_em_sales'), jsonb_build_object('lead', test.zp_lee(), 'body', repeat('Yes we do. ', 900)));
 select test.eq('a reply over 3,000 characters goes and the lead stays the salesperson''s',
   (select (assigned_to = test.id('zp_em_sales'))::text from leads where id = test.zp_lee()), 'true');
-select app.email_lead_capture('{"from": "lee@example.test", "name": "Lee Long", "subject": "Re: SUV", "body": "Friday works", "inbox": "contact", "ref": "<m4@x>"}'::jsonb);
+select app.email_lead_capture('{"from": "lee@people.example", "name": "Lee Long", "subject": "Re: SUV", "body": "Friday works", "inbox": "contact", "ref": "<m4@x>"}'::jsonb);
 select test.eq('the person writing back alerts the salesperson who emailed them',
   (select count(*)::int from app_events where payload::text like '%lead_email_replied%' and payload::text like '%' || test.id('zp_em_sales') || '%'), 1);

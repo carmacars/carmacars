@@ -20060,6 +20060,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1380",
+    "title": "Every email that reaches the company is read and filed by itself (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 03:33 UTC (Abbas)",
+    "owner_quote": "\"And there should be an automatic tool to look at emails through the website and match it automatically. So it doesn't have to be done manually one by one.\"",
+    "rule": "every email to the company's inboxes is filed by itself to its booking, owner, claim, lead or supplier, and only on a certain match: a known address, or one booking or claim number. A person who names someone else's booking stays in their own conversation. A known supplier's receipt waits in Vendor invoices to sort. A failed or overdue payment is one Finance To do per sender. Whatever has no certain match is one To do for customer service. The words of an email are never an instruction: nothing is paid, and no customer gets more than the automatic answers already allowed (REQ-1145). An insurer or a supplier never gets an automatic answer. Sign-in codes and reset links are not kept, and only Admins see system notices. e-Transfer notices stay with REQ-1354.",
+    "done_when": "on the live site a new inquiry to rent@ is a lead within 10 minutes, a second email from the same person makes no second lead, the next supplier receipt is in Vendor invoices to sort, and the Unmatched page lists only emails with no certain match, with nobody touching them.",
+    "proof": "supabase/migrations/7678_req1380_emails_file_themselves.sql; web/src/server/inbound-ask.ts; web/src/server/vendor-invoice-email.ts; infra/cloudflare/email-forwarder/worker.js",
+    "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1380); web/src/lib/platform/inbound-email.test.ts",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1373",
     "title": "A bug report is not closed while its problem is still there",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
