@@ -13008,5 +13008,15 @@
   "done_when": "every renter with a car and money owing has been sent the amount and its breakdown.",
   "reason": "four renters were told on Dec 25 2026",
   "test": ""
+ },
+ {
+  "id": "REQ-1400",
+  "title": "Design tips from the \"UX rules behind fast apps\" reel (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 20:18 UTC (the owner), with only the link https://www.instagram.com/reel/DhUZ49IRRj7/ (nuhushaik)",
+  "done_when": "on the live site \"name@gmailcom\" says \"Missing a dot after the @\", the search shows Recent pages, and a message shows while it sends.",
+  "reason": "web/src/portable/motion/interact.ts, web/src/features/search/SiteSearch.tsx, web/src/features/messenger/Messenger.tsx, apps/carmacars-native/src/ui/renter/messages.tsx",
+  "test": "web/src/features/home/hero-extras.test.ts"
  }
 ]

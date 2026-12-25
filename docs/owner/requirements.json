@@ -21341,5 +21341,20 @@
     "proof": "four renters were told on Dec 25 2026",
     "test": "GAP",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1400",
+    "title": "Design tips from the \"UX rules behind fast apps\" reel (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 20:18 UTC (the owner), with only the link https://www.instagram.com/reel/DhUZ49IRRj7/ (nuhushaik)",
+    "owner_quote": "link only; read as \"apply the useful tips\", as with earlier reels.",
+    "rule": "nine tips. Already in place: phone numbers formatted when the field is left (REQ-1003), work shown during a wait (REQ-1003), less used actions closed by default, skeletons, pressed and busy states. Added: a mistyped email says what is wrong under the field; the header search lists the last five pages picked (pages only, never records); a sent message shows at once, marked Sending, and comes back to the box if it fails. Not taken: a \"Most popular\" badge (no such claim without real figures, REQ-1093) and a preselected paid option. Almash: REQ-131, built in the kit.",
+    "done_when": "on the live site \"name@gmailcom\" says \"Missing a dot after the @\", the search shows Recent pages, and a message shows while it sends.",
+    "proof": "web/src/portable/motion/interact.ts, web/src/features/search/SiteSearch.tsx, web/src/features/messenger/Messenger.tsx, apps/carmacars-native/src/ui/renter/messages.tsx",
+    "test": "web/src/features/home/hero-extras.test.ts",
+    "live_checks": [
+      "code web/src/portable/motion/feedback.ts has \"Missing a dot after the @\""
+    ]
   }
 ]
