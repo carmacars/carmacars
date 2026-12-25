@@ -24,3 +24,8 @@ renter: signed in
 11:22:28 renter 4/12 /chat
 11:23:19 renter 5/12 /trip/S-00001
 11:24:29 renter 6/12 /cars
+11:25:54 renter 7/12 /account/profile
+11:26:50 renter 8/12 /account/rewards
+11:27:28 renter 9/12 /trip/S-00001/pay
+11:28:00 renter 10/12 /trip/S-00001/sign
+11:28:36 renter 11/12 /trip/S-00001/check-in
