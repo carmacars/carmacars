@@ -1,2 +1,15 @@
 public: signed out
 03:41:27 public 1/10 /more
+  FAIL public: the tab "More" opens /more (/cars)
+03:42:09 public 2/10 /
+03:42:21 public 3/10 /cars
+03:42:32 public 4/10 /car/bmw-x4
+03:42:45 public 5/10 /chat
+03:43:01 public 6/10 /book
+03:43:13 public 7/10 /saved
+03:43:22 public 8/10 /list-your-car/apply
+03:43:34 public 9/10 /info/how-it-works
+03:43:41 public 10/10 /info/faq
+renter: signed in
+03:44:07 renter 1/12 /more
+03:44:44 renter 2/12 /trips
