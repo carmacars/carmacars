@@ -69,3 +69,40 @@ test("What's new for investors: nothing on the deny list, from the committed wha
   const kept = investorFeed([{ items: ['A new screen', 'Paid $5 more to Almash'], summary: 'x' }, { items: [], summary: 'Turo trips import' }]);
   assert.deepEqual(kept.map((f) => f.items), [['A new screen']]);
 });
+
+// REQ-1303: What's new on the website and in the app shares one set of rules (features/whats-new/gate.ts)
+test('staff read What\'s new to the end; the others close it at any time', async () => {
+  const { endReached, mayDismiss, mustRead } = await import('../whats-new/gate.ts');
+  assert.deepEqual(['staff', 'admin', 'owner', 'partner', 'investor', 'renter'].map(mustRead), [true, false, false, false, false, false]);
+  assert.equal(endReached(0, 300, 300), true, 'a short list is on at once');
+  assert.equal(endReached(0, 300, 900), false);
+  assert.equal(endReached(599.4, 300, 900), true, 'a rounded pixel short of the end');
+  assert.equal(endReached(0, 0, 0), false, 'closed: no size, not read');
+  assert.equal(mayDismiss({ must: true, own: false, seenEnd: false }), false);
+  for (const o of [{ must: false, own: false, seenEnd: false }, { must: true, own: true, seenEnd: false }, { must: true, own: false, seenEnd: true }]) assert.equal(mayDismiss(o), true);
+});
+
+test('What\'s new waits for a call, a check-in, a signature, the kiosk and the Academy', async () => {
+  const { mustWait } = await import('../whats-new/gate.ts');
+  for (const p of ['/staff', '/staff/field', '/staff/bookings/CC-1', '/staff/field/check-ins', '/staff/tasks/1?x=/sign']) assert.equal(mustWait(p), false, p);
+  for (const p of ['/kiosk', '/staff/bookings/CC-1/handover/j1', '/staff/bookings/CC-1/sign-now', '/staff/field/jobs/j1', '/staff/field/jobs/j1/sign-now', '/staff/field/help/CC-1/sign',
+    '/staff/check-ins/1', '/staff/sign/1', '/staff/welcome', '/staff/academy/cs/x?y=1', '/staff/no-access', '/staff/meetings/1']) assert.equal(mustWait(p), true, p);
+  for (const ph of ['dialing', 'starting', 'calling', 'ringing_in', 'in_call']) assert.equal(mustWait('/staff', ph), true, ph);
+  assert.equal(mustWait('/staff', 'problem'), false);
+});
+
+test('Got it covers other tabs and older releases, never a newer one', async () => {
+  const { covers, seenMark } = await import('../whats-new/gate.ts');
+  const m = seenMark('2026-12-23', 'u20261223');
+  assert.deepEqual([covers(m, '2026-12-23', 'u20261223'), covers(m, '2026-12-22', 'u20261222'), covers(m, '2026-12-24', 'u20261224'), covers(null, '2026-12-22', 'u20261222')], [true, true, false, false]);
+});
+
+test('staff who missed several releases get every line in one list; a first day keeps the short one', async () => {
+  const { pickPopup, MAX_POPUP_ITEMS } = await import('../../lib/whats-new.ts');
+  const rel = (d: string, n: number) => ({ date: d, seq: 0, summary: d, sections: { staff: Array.from({ length: n }, (_, i) => `${d} ${i}`), admins: Array.from({ length: n }, (_, i) => `${d} ${i}`) } });
+  const d = { releases: { u1: rel('2026-12-01', 5), u2: rel('2026-12-02', 9), u3: rel('2026-12-03', 9) } };
+  assert.equal(pickPopup(d, 'staff', ['u1'])!.items.length, 18);
+  assert.equal(pickPopup(d, 'staff', [])!.items.length, MAX_POPUP_ITEMS);
+  assert.equal(pickPopup(d, 'admin', ['u1'])!.items.length, MAX_POPUP_ITEMS);
+  assert.equal(pickPopup(d, 'staff', ['u3']), null);
+});

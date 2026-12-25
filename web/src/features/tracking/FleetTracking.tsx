@@ -5,10 +5,12 @@ import Link from '@/components/Link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { photoUrl } from '@/lib/photo';
 import { HOME_BOUNDS, MAX_BOUNDS, inBounds, type Bounds } from '@/features/live-map/config';
-import { MapEngine, type CarSpec } from '@/features/live-map/engine';
+import type { CarSpec } from '@/features/live-map/engine';
+import { mountMap, type LiveEngine } from '@/features/live-map/canvas';
 import { CAR_SILHOUETTE } from '@/features/live-map/model';
 import { usePeople } from '@/features/live-map/usePeople';
 import { opsAct } from '@/server/actions/ops';
+import { directionsLink } from './location';
 import { ALERT, STATE, ago, circle, sorted, stateLine, stateOf, when, withDemo, type CarPhoto, type Fleet, type TrackedCar, type TrackerAlert } from './model';
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import { CarFilterBar, useCarFilter } from '@/features/car-picker/CarFilter';
@@ -38,23 +40,29 @@ export function FleetTracking({ initial, at, staff = false, show = 'cars', focus
   const [mode, setMode] = useState<'loading' | 'map' | 'nogl'>('loading');
   const [busy, setBusy] = useState('');
   const boxRef = useRef<HTMLDivElement>(null);
-  const engine = useRef<MapEngine | null>(null);
+  const engine = useRef<LiveEngine | null>(null);
+  /** counts the maps started: a new one (the graphics were lost) is handed everything again */
+  const [drawn, setDrawn] = useState(0);
   const framed = useRef(false);
   const base = staff ? '/staff' : '/admin';
 
   const refresh = useCallback(async () => {
     try {
-      const r = await fetch('/api/staff/tracking', { cache: 'no-store', credentials: 'same-origin' });
+      const r = await fetch('/api/staff/tracking', { cache: 'no-store', credentials: 'same-origin' }).catch(() => null);
+      if (!r) throw new Error('no connection. The cars are where they were last seen');
       const j = (await r.json()) as Fleet & { error?: string };
-      if (!r.ok) throw new Error(j.error ?? 'Could not refresh');
+      if (!r.ok) throw new Error(r.status === 401 ? 'you are signed out. Reload the page' : j.error ?? 'Could not refresh');
       setRaw(j); setErr('');
     } catch (e) { setErr(e instanceof Error ? e.message : 'Could not refresh'); }
   }, []);
   useEffect(() => {
     // no first data with the page (it could not be read): ask at once, then every 15 seconds
     const first = initial ? null : setTimeout(() => void refresh(), 0);
-    const t = setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, REFRESH_MS);
-    return () => { clearInterval(t); if (first) clearTimeout(first); };
+    const now = () => { if (document.visibilityState === 'visible') void refresh(); };
+    const t = setInterval(now, REFRESH_MS);
+    // REQ-1305: a phone taken out of a pocket reads at once, not up to 15 seconds later
+    document.addEventListener('visibilitychange', now); window.addEventListener('online', now);
+    return () => { clearInterval(t); if (first) clearTimeout(first); document.removeEventListener('visibilitychange', now); window.removeEventListener('online', now); };
   }, [refresh, initial]);
   // the clock: every 2 seconds in demo mode (the simulated cars move), else every 15
   useEffect(() => {
@@ -74,13 +82,13 @@ export function FleetTracking({ initial, at, staff = false, show = 'cars', focus
   // ---------------------------------------------------------------- the map
   useEffect(() => {
     if (show !== 'cars' || !boxRef.current) return;
-    const e = new MapEngine(boxRef.current, { select: () => undefined, hover: () => undefined, moved: () => undefined, car: (id) => setSel(id) }, { tv: false, scale: 1 });
-    engine.current = e;
-    void e.start().then((m) => setMode(m));
+    // REQ-1305: with no WebGL this page had no map at all: the same Canvas 2D map as the Live map (mountMap)
+    const stop = mountMap(boxRef.current, { select: () => undefined, hover: () => undefined, moved: () => undefined, car: (id) => setSel(id) }, { tv: false, scale: 1 },
+      (e) => { engine.current = e; framed.current = false; setMode(e ? 'map' : 'nogl'); setDrawn((n) => n + 1); });
     // the panel's grid settles after the map starts (and changes with the window): keep the map the size of its box
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => e.resize());
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => engine.current?.resize());
     ro?.observe(boxRef.current);
-    return () => { ro?.disconnect(); e.destroy(); engine.current = null; };
+    return () => { ro?.disconnect(); stop(); engine.current = null; };
   }, [show]);
   useEffect(() => {
     const e = engine.current;
@@ -96,17 +104,17 @@ export function FleetTracking({ initial, at, staff = false, show = 'cars', focus
       for (const c of placed) { b[0] = Math.min(b[0], c.pos!.lng - 0.05); b[1] = Math.min(b[1], c.pos!.lat - 0.05); b[2] = Math.max(b[2], c.pos!.lng + 0.05); b[3] = Math.max(b[3], c.pos!.lat + 0.05); }
       e.frame(HOME_BOUNDS, b, { top: 24, right: 24, bottom: 24, left: 24 });
     }
-  }, [placed, now, mode]);
-  useEffect(() => { if (mode === 'map') engine.current?.setHq(view?.hq ?? null); }, [view?.hq, mode]);
+  }, [placed, now, mode, drawn]);
+  useEffect(() => { if (mode === 'map') engine.current?.setHq(view?.hq ?? null); }, [view?.hq, mode, drawn]);
   const st = view?.settings;
   useEffect(() => {
     if (mode !== 'map') return;
     engine.current?.setZone(st?.zone_lat != null && st.zone_lng != null && st.zone_radius_km ? circle(Number(st.zone_lat), Number(st.zone_lng), Number(st.zone_radius_km)) : null);
-  }, [st?.zone_lat, st?.zone_lng, st?.zone_radius_km, mode]);
-  useEffect(() => { if (mode === 'map') engine.current?.setTrail(trail?.path ?? null); }, [trail, mode]);
-  useEffect(() => { engine.current?.selectCar(sel); }, [sel, mode]);
+  }, [st?.zone_lat, st?.zone_lng, st?.zone_radius_km, mode, drawn]);
+  useEffect(() => { if (mode === 'map') engine.current?.setTrail(trail?.path ?? null); }, [trail, mode, drawn]);
+  useEffect(() => { engine.current?.selectCar(sel); }, [sel, mode, drawn]);
   // 3350 (release 48 part MAP): the people layer (Admin and Fleet see everyone; field staff's map shows cars only)
-  const { chips: peopleChips } = usePeople(engine, mode === 'map', REFRESH_MS, staff !== 'field');
+  const { chips: peopleChips } = usePeople(engine, mode === 'map', REFRESH_MS, staff !== 'field', drawn);
 
   const pick = (c: TrackedCar) => {
     setSel(c.vehicle_id);
@@ -250,6 +258,7 @@ function FleetTrackingCarCard({ c, now, bookingHref, onClose }: { c: TrackedCar;
     <div className="ft-card" data-testid="ft-card">
       <div className="ft-card__h"><span><b>{c.name}</b>{c.code && <span className="ft-sub"> · {c.code}</span>}</span><button type="button" className="ft-x" onClick={onClose} aria-label="Close">×</button></div>
       {c.booking && <p className="ft-sub"><Link prefetch={false} href={bookingHref(c.booking.number)}>{c.booking.number}</Link> · {c.booking.renter} · {c.booking.status === 'on_rent' ? `due back ${when(c.booking.return_at)}` : `pickup ${when(c.booking.pickup_at)}`}{c.booking.overdue && <em className="ft-late"> late</em>}</p>}
+      {p && <p><a className="btn btn--primary btn--sm" href={directionsLink(p)} target="_blank" rel="noopener noreferrer" data-testid="ft-directions">Directions</a></p>}
       <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {c.demo && <p className="ft-sub">Simulated (demo mode).</p>}
     </div>

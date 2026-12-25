@@ -10,16 +10,13 @@ import { FOCUS_EVENT, openInVisitors, type FocusAsk } from './focus';
 import { money } from '@/lib/format';
 import { poller } from '@/lib/poll/poll';
 import { photoUrl } from '@/lib/photo';
-import { HOME_BOUNDS, MAX_BOUNDS, NEW_MS, REFRESH_MS, SPOTLIGHT_MS, frameBounds, inBounds } from './config';
-import { MapEngine, type CarSpec, type EngineEvents, type Pad, type PinSpec, type Spot } from './engine';
+import { HOME_BOUNDS, MAX_BOUNDS, NEW_MS, NOW_IDLE_MS, NOW_MS, REFRESH_MS, SPOTLIGHT_MS, frameBounds, inBounds } from './config';
+import type { CarSpec, EngineEvents, Pad, PinSpec, Spot } from './engine';
 import { usePeople } from './usePeople';
-import { CanvasMap, hasWebGL } from './canvas';
-
-/** What LiveMap asks of a renderer: MapLibre (engine.ts) or Canvas 2D (canvas.ts). */
-type Engine = Pick<MapEngine, 'start' | 'destroy' | 'setPins' | 'setCars' | 'setPeople' | 'setHq' | 'frame' | 'reframe' | 'focus' | 'screenOf'>;
+import { mountMap, type Drawn, type LiveEngine } from './canvas';
 import { roleLabel } from './roles';
 import { ContactButtons } from '@/features/phone/QuoButtons';
-import { CAR_HOW, CAR_SILHOUETTE, FLEET_STATUS, adminHref, staffHref, carLabel, timeLine, withoutContact, compactMoney, onTheRoad, photoPins, PRECISION_WORDS, STAGE, STAGES, TYPE, isNew, reasonOf, shortAgo, spotlight, isLead, spread, stageOf, tally, verbOf,
+import { behind, mergeNow, visitorHref, type LiveNow, CAR_HOW, CAR_SILHOUETTE, FLEET_STATUS, adminHref, staffHref, carLabel, timeLine, withoutContact, compactMoney, onTheRoad, photoPins, PRECISION_WORDS, STAGE, STAGES, TYPE, isNew, reasonOf, shortAgo, spotlight, isLead, spread, stageOf, tally, verbOf,
   type CarPhoto, type Kpi, type MapView, type Pin, type Stage, failedNote, celebrationText, type Celebration } from './model';
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
@@ -34,6 +31,17 @@ const inArea = (lng: number, lat: number) => inBounds(lng, lat, MAX_BOUNDS);
 const CARD_MS = 20_000;
 /** Scrolling to the map: smooth, or at once for someone who asked for less motion. */
 const scrollMotion = (): ScrollBehavior => (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+
+/** REQ-1305: why the last read failed, in what the person can do about it. */
+type Trouble = 'signed-out' | 'offline' | 'server';
+class Refused extends Error { constructor(readonly status: number) { super(`The map answered ${status}`); } }
+const troubleOf = (e: unknown): Trouble => (e instanceof Refused ? (e.status === 401 ? 'signed-out' : 'server') : 'offline');
+async function read<T>(query: string): Promise<T> {
+  // a read that hangs (a laptop that slept, a train tunnel) is given up, so the next one can run
+  const r = await fetch(`/api/staff/live-map${query}`, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(20_000) });
+  if (!r.ok) throw new Refused(r.status);
+  return (await r.json()) as T;
+}
 
 const HOVER_MS = 150;
 const GRACE_MS = 300;
@@ -64,7 +72,7 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
   /** Release 26: on the Visitors page, which has its own list (Live now and History) under the map: no table of leads here */
   embedded?: boolean }) {
   const [view, setView] = useState<MapView | null>(initial);
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState<Trouble | null>(null);
   // Release 26: "Show contact" (phones and emails), hidden by default and remembered on this device
   const contact = useContact();
   const showContact = (on: boolean) => {
@@ -75,42 +83,68 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
   const [hidden, setHidden] = useState<Set<Stage>>(new Set());
   const [layers, setLayers] = useState({ leads: true, fleet: true });
   // the open detail card: at a pin's spot, or docked (from a list) when `at` is null
-  const [float, setFloat] = useState<{ id: string; at: Spot | null; pinned: boolean } | null>(null);
+  const [float, setFloat] = useState<{ id: string; at: Spot | null; pinned: boolean; /** the person as they were when the card opened: it stays readable when they leave */ was?: Pin } | null>(null);
   const [now, setNow] = useState(() => at ?? Date.now());
   const [spot, setSpot] = useState(0);
   const [mode, setMode] = useState<'loading' | 'map' | 'nogl'>('loading');
-  const [renderer, setRenderer] = useState<'webgl' | 'canvas' | null>(null);
+  const [renderer, setRenderer] = useState<Drawn>(null);
+  const [full, setFull] = useState(false);
+  /** A new map took over (the graphics were lost): everything is handed to it again. */
+  const [drawn, setDrawn] = useState(0);
   const [idle, setIdle] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLElement>(null);
   const footRef = useRef<HTMLElement>(null);
   const [size, setSize] = useState(0);
-  const engine = useRef<Engine | null>(null);
+  const engine = useRef<LiveEngine | null>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  const floatRef = useRef(float);
+  const byIdRef = useRef<Map<string, Pin>>(new Map());
   const hoverT = useRef<{ show?: ReturnType<typeof setTimeout>; hide?: ReturnType<typeof setTimeout> }>({});
   useEffect(() => () => { clearTimeout(hoverT.current.show); clearTimeout(hoverT.current.hide); }, []);
   const first = useRef(true);
 
-  // ---------------------------------------------------------------- data: every 30 seconds while the page is visible
-  const refresh = useCallback(async () => {
+  // ---------------------------------------------------------------- data, while the page is visible: the whole map every 30
+  // seconds, and who is on the site every 5 (REQ-1305: a visitor's step showed up to a minute later). A new lead, form or
+  // booking moves the light read's `mark`, and the whole map is read at once.
+  const lastNow = useRef<LiveNow | null>(null), busy = useRef(false), out = useRef(false), failed = useRef(false);
+  /** When the picture was true, on this device's clock. */
+  const [good, setGood] = useState(() => now - (initial?.age_ms ?? 0));
+  const refresh = useCallback(async (since?: string) => {
     try {
-      const r = await fetch(`/api/staff/live-map${contact ? '?contact=1' : ''}`, { cache: 'no-store', credentials: 'same-origin' });
-      const j = (await r.json()) as MapView & { error?: string };
-      if (!r.ok) throw new Error(j.error ?? 'Could not refresh');
+      const q = new URLSearchParams({ ...(contact ? { contact: '1' } : {}), ...(since ? { since } : {}) });
+      const j = await read<MapView>(q.size ? `?${q}` : '');
+      const v = lastNow.current ? mergeNow(j, lastNow.current) : j;
       // an answer that left after the switch went off is not used with its contact details
-      setView(readContact() ? j : withoutContact(j)); setErr('');
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Could not refresh'); }
+      setView(readContact() ? v : withoutContact(v)); setErr(null); setGood(Date.now() - (j.age_ms ?? 0)); out.current = false; failed.current = false;
+    } catch (e) { const t = troubleOf(e); out.current = t === 'signed-out'; failed.current = t === 'server'; setErr(t); }
   }, [contact]);
+  const mark = useRef<string | null | undefined>(undefined);
+  const pulse = useCallback(async () => {
+    if (busy.current || out.current) return;
+    busy.current = true;
+    try {
+      const n = await read<LiveNow>('?now=1');
+      lastNow.current = n;
+      setView((v) => (v ? mergeNow(v, n) : v));
+      setGood(Date.now()); setErr((e) => (e === 'offline' ? null : e));
+      // something new came in, or the whole map failed and the site answers again: read it all now
+      if ((mark.current !== undefined && n.mark !== mark.current) || failed.current) void refresh(n.at);
+      mark.current = n.mark;
+    } catch (e) { const t = troubleOf(e); if (t !== 'server') { out.current = t === 'signed-out'; setErr(t); } } finally { busy.current = false; }
+  }, [refresh]);
   useEffect(() => {
     // the first data came with the page; a later run (Show contact turned on or off) asks at once
     if (!first.current || !initial) void refresh();
     first.current = false;
-    // 0320: a wall screen nobody touches asks once a minute (lib/poll); someone using it, every REFRESH_MS
-    const due = poller(REFRESH_MS);
-    const t = setInterval(() => { if (due()) void refresh(); }, REFRESH_MS);
-    const shown = () => { if (document.visibilityState === 'visible') void refresh(); };
+    // 0320: a wall screen nobody touches asks for the whole map once a minute (lib/poll); someone using it, every REFRESH_MS
+    const due = poller(REFRESH_MS), dueNow = poller(NOW_MS, NOW_IDLE_MS);
+    const t = setInterval(() => { if (due()) void refresh(); }, REFRESH_MS), tn = setInterval(() => { if (dueNow()) void pulse(); }, NOW_MS);
+    const shown = () => { if (document.visibilityState === 'visible') { void refresh(); void pulse(); } };
     document.addEventListener('visibilitychange', shown);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', shown); };
-  }, [refresh, initial]);
+    window.addEventListener('online', shown);
+    return () => { clearInterval(t); clearInterval(tn); document.removeEventListener('visibilitychange', shown); window.removeEventListener('online', shown); };
+  }, [refresh, pulse, initial]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 10_000); return () => clearInterval(t); }, []);
 
   // ---------------------------------------------------------------- the detail card: Escape closes it; on a TV it closes by itself after 20 seconds
@@ -136,38 +170,39 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
   }, [tv]);
 
   // ---------------------------------------------------------------- the map
+  const follow = useCallback(() => {
+    const f = floatRef.current, el = popRef.current;
+    const at = f?.pinned && f.at && el ? engine.current?.spotOf(f.id) : null;
+    if (!at || !el) return;
+    const c = floatAt(at, el.offsetHeight, el.offsetWidth);
+    for (const k of ['left', 'right', 'top', 'bottom'] as const) { const v = c[k]; el.style[k] = v === undefined ? '' : `${v}px`; }
+  }, []);
+  useEffect(() => {
+    floatRef.current = float;
+    follow();
+    // on a phone the card takes the map's foot: the person it is about moves up, into what is left
+    const el = popRef.current;
+    if (float?.pinned && float.at && el && float.at.bw < NARROW) engine.current?.peek(float.id, Math.max(24, (float.at.bh - el.offsetHeight - 16) / 2));
+  }, [float, follow]);
   useEffect(() => {
     if (!boxRef.current) return;
     const scale = tv ? Math.max(1, window.innerHeight / 1080) : 1;
     const box = boxRef.current, events: EngineEvents = {
-      select: (id, at) => setFloat(id && at ? { id, at, pinned: true } : null),
+      select: (id, at) => setFloat(id && at ? { id, at, pinned: true, was: byIdRef.current.get(id) } : null),
       // Release 26: hovering (or focusing) a lead previews its card after 150 ms; leaving hides it after a short grace, so
       // the pointer can move onto the card; a click pins it
       hover: (id, at) => {
         clearTimeout(hoverT.current.show); clearTimeout(hoverT.current.hide);
-        if (id && at) hoverT.current.show = setTimeout(() => setFloat((f) => (f?.pinned ? f : { id, at, pinned: false })), HOVER_MS);
+        if (id && at) hoverT.current.show = setTimeout(() => setFloat((f) => (f?.pinned ? f : { id, at, pinned: false, was: byIdRef.current.get(id) })), HOVER_MS);
         else hoverT.current.hide = setTimeout(() => setFloat((f) => (f?.pinned ? f : null)), GRACE_MS);
       },
-      moved: () => setFloat((f) => (f?.pinned ? null : f))
+      // a card that is open goes with its pin (it closed whenever the map moved by itself); a preview goes away
+      moved: () => { follow(); setFloat((f) => (f?.pinned ? f : null)); }
     };
-    // Release 26: WebGL (MapLibre) when the browser has it; otherwise, or when MapLibre cannot start, the same map in
-    // Canvas 2D (canvas.ts), so the map always draws
-    let dead = false, e: Engine = new MapEngine(box, events, { tv, scale });
-    engine.current = e;
-    void (async () => {
-      let m = hasWebGL() ? await e.start() : 'nogl';
-      if (dead) return;
-      if (m === 'map') { setRenderer('webgl'); setMode('map'); return; }
-      e.destroy();
-      e = new CanvasMap(box, events, { tv, scale });
-      engine.current = e;
-      m = await e.start();
-      if (dead) return;
-      setRenderer(m === 'map' ? 'canvas' : null);
-      setMode(m);
-    })();
-    return () => { dead = true; e.destroy(); engine.current = null; };
-  }, [tv]);
+    // Release 26: MapLibre, or the same map in Canvas 2D when there is no WebGL (mountMap), so the map always draws
+    const stop = mountMap(box, events, { tv, scale }, (e, how) => { engine.current = e; setRenderer(how); setMode(e ? 'map' : 'nogl'); setDrawn((n) => n + 1); });
+    return () => { stop(); engine.current = null; };
+  }, [tv, follow]);
 
   // 1068: a booking just confirmed: confetti and a pulse at the renter's place (the map's middle when not placed) and a
   // toast with the car and the Sales credit; each plays once on this screen; less motion: the toast only
@@ -190,6 +225,7 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
   useEffect(() => { if (!party) return; const t = setTimeout(() => setParty(null), 7000); return () => clearTimeout(t); }, [party]);
 
   const pins = useMemo(() => view?.pins ?? [], [view]);
+  const old = behind(now - good);
   const counts = useMemo(() => (view ? tally(view, inArea) : null), [view]);
   const placed = useMemo(() => {
     const on = pins.filter((p) => p.lat !== null && p.lng !== null && inArea(p.lng, p.lat) && !hidden.has(stageOf(p.type)));
@@ -197,19 +233,21 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
     return on.map((p) => ({ p, at: at.get(p.id)! }));
   }, [pins, hidden]);
 
+  const withPhoto = useMemo(() => photoPins(placed.map(({ p }) => p)), [placed]);
+  const onPhoto = useMemo(() => new Set(layers.leads ? placed.filter(({ p }) => p.precision === 'tracker' && withPhoto.has(p.id)).map(({ p }) => p.car?.id) : []), [placed, withPhoto, layers.leads]);
   useEffect(() => {
     const e = engine.current;
     if (!e || mode !== 'map') return;
-    const withPhoto = photoPins(placed.map(({ p }) => p));
     e.setPins(layers.leads ? placed.map(({ p, at }): PinSpec => ({
-      id: p.id, lng: at.lng, lat: at.lat, colour: colourOf(p), stage: stageOf(p.type), hot: p.band === 'hot' && isLead(p), live: p.online,
+      id: p.id, lng: at.lng, lat: at.lat, colour: colourOf(p), stage: stageOf(p.type), hot: p.band === 'hot' && isLead(p), live: p.online && !old,
       fresh: isNew(p.at, NEW_MS, now), label: `${TYPE[p.type].label}: ${p.who}${p.car ? `, ${p.car.name}` : ''}`, who: p.who, known: !p.anonymous, lead: isLead(p), score: p.score,
       photo: withPhoto.has(p.id) ? { src: imgOf(p.car?.photo, 96), initial: carLabel(p.car).initial ?? '', route: p.type === 'on_rent' || p.type === 'booking' } : undefined
     })) : []);
     // Release 26: Hamilton at the bottom, Barrie at the top, Toronto in the middle; wider only for a pin outside it, and
     // always inside the room the header and the filmstrip leave
     e.frame(HOME_BOUNDS, frameBounds(placed.map(({ at }) => at)), padOf(boxRef.current, tv ? topRef.current : null, tv ? footRef.current : null, tv));
-  }, [placed, layers.leads, now, mode, tv, size]);
+    follow();
+  }, [placed, withPhoto, layers.leads, now, mode, tv, size, old, drawn, follow]);
   // a new screen size frames again (a TV switched from 1080p to 4K, a window resized)
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;
@@ -218,19 +256,36 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
     return () => { window.removeEventListener('resize', on); clearTimeout(t); };
   }, []);
 
-  useEffect(() => { if (mode === 'map') engine.current?.setHq(view?.hq ?? null); }, [view?.hq, mode]);
+  useEffect(() => { if (mode === 'map') engine.current?.setHq(view?.hq ?? null); }, [view?.hq, mode, drawn]);
 
   useEffect(() => {
     const e = engine.current;
     if (!e || mode !== 'map') return;
-    e.setCars(layers.fleet ? (view?.fleet ?? []).filter((c) => inArea(c.lng, c.lat)).map((c): CarSpec => ({
+    // a rented car whose renter is drawn on it is not drawn a second time under them
+    e.setCars(layers.fleet ? (view?.fleet ?? []).filter((c) => inArea(c.lng, c.lat) && !onPhoto.has(c.vehicle_id)).map((c): CarSpec => ({
       id: c.vehicle_id, lng: c.lng, lat: c.lat, heading: c.heading, colour: FLEET_STATUS[c.status].colour, photo: imgOf(c.photo, 160),
       label: `${c.name}${c.code ? ` (${c.code})` : ''}: ${FLEET_STATUS[c.status].label}${c.speed ? `, ${Math.round(c.speed)} km/h` : ''}`
     })) : []);
-  }, [view, layers.fleet, mode]);
+  }, [view, layers.fleet, mode, drawn, onPhoto]);
+
+  // REQ-1305: full screen, where one finger moves the map; Escape or the phone's back button leaves it
+  useEffect(() => {
+    engine.current?.setOwnTouch(full);
+    if (!full) return;
+    const back = () => setFull(false), key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !floatRef.current?.pinned) history.back(); };
+    window.addEventListener('popstate', back); window.addEventListener('keydown', key);
+    return () => { window.removeEventListener('popstate', back); window.removeEventListener('keydown', key); };
+  }, [full, drawn]);
+  useEffect(() => {
+    if (!full) return;
+    document.documentElement.classList.add('lm-full-root');
+    history.pushState(null, '');
+    return () => document.documentElement.classList.remove('lm-full-root');
+  }, [full]);
+  const leaveFull = useCallback(() => { if (document.documentElement.classList.contains('lm-full-root')) history.back(); }, []);
 
   // 3350 (release 48 part MAP): staff on shift or on a job, renters and owners at a pickup or return, with role filters
-  const { chips: peopleChips } = usePeople(engine, mode === 'map', REFRESH_MS);
+  const { chips: peopleChips } = usePeople(engine, mode === 'map', REFRESH_MS, true, drawn);
 
   // ---------------------------------------------------------------- the spotlight (TV): the hottest leads, one every 10 seconds
   const spots = useMemo(() => (view ? spotlight(view, 6) : []), [view]);
@@ -241,6 +296,7 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
   }, [tv, spots.length]);
 
   const byId = useMemo(() => new Map(pins.map((p) => [p.id, p])), [pins]);
+  useEffect(() => { byIdRef.current = byId; }, [byId]);
   // Release 26: a row of the Visitors page's list asks the map for its lead (by the visit or the renter); the map
   // brings it to the middle and opens its card, and says so (detail.found) so the row knows
   useEffect(() => {
@@ -255,7 +311,11 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
     window.addEventListener(FOCUS_EVENT, on);
     return () => window.removeEventListener(FOCUS_EVENT, on);
   }, [pins, hidden]);
-  const card = float ? byId.get(float.id) ?? null : null;
+  // the person of the open card: by the pin, by their visit (they sent a form and are a renter now), else as they were
+  const was = float?.was;
+  const card = useMemo(() => (float ? byId.get(float.id) ?? (was?.session_id ? pins.find((p) => p.session_id === was.session_id) : undefined) ?? (was ? { ...was, online: false } : null) : null), [float, byId, pins, was]);
+  // the card grows as they do more: it is placed again
+  useEffect(() => { follow(); }, [card, follow]);
   const toggleStage = (s: Stage) => setHidden((h) => { const n = new Set(h); if (n.has(s)) n.delete(s); else n.add(s); return n; });
   const fleetCount = view?.fleet.length ?? 0;
   // 1080: a layer that could not be read says so, instead of zeros
@@ -275,22 +335,31 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
     <div className="lm-map" ref={boxRef} role="region" aria-label="Map of the Greater Toronto Area with a dot per lead" data-testid="lm-map" data-mode={mode} data-renderer={renderer ?? undefined}>
       {party && <Party c={party.c} x={party.x} y={party.y} />}
       {renderer === 'canvas' && <p className="lm-map__slow" data-testid="lm-slow">Faster with hardware acceleration on (Chrome Settings &gt; System)</p>}
-      {mode === 'nogl' && <p className="lm-map__note">The map needs WebGL, which this browser has turned off. The leads are listed {tv ? 'on the right' : 'below'}.</p>}
+      {mode === 'loading' && <p className="lm-map__mid lm-map__load" role="status">Drawing the map</p>}
+      {mode === 'nogl' && <p className="lm-map__mid" role="status">This browser could not draw the map. {view ? `${view.kpi.active_now} on the site now, listed ${tv ? 'on the right' : 'below'}.` : ''}</p>}
+      {mode === 'map' && view && !view.failed?.includes('pins') && !placed.length && (
+        <p className="lm-map__mid" role="status" data-testid="lm-empty">{!pins.some((p) => p.online) ? 'Nobody on the site right now. New visitors appear here by themselves.'
+          : hidden.size ? 'Nobody to show with these filters.' : `${pins.length} ${pins.length === 1 ? 'person has' : 'people have'} no place on this map. ${embedded ? 'The list below has everyone on the site.' : ''}`}</p>)}
     </div>
   );
   // closing a card: a TV goes back to its frame; on the page the map stays where the user put it
   const close = useCallback(() => { setFloat(null); if (tv) engine.current?.reframe(); }, [tv]);
   const popup = card && float ? (
-    <div className={`lm-float${float.at ? '' : ' lm-float--dock'}`} style={float.at ? floatAt(float.at) : undefined} data-testid="lm-popup" data-pinned={float.pinned ? '1' : '0'}
+    <div ref={popRef} className={`lm-float${float.at ? '' : ' lm-float--dock'}`} style={float.at ? floatAt(float.at) : undefined} data-testid="lm-popup" data-pinned={float.pinned ? '1' : '0'}
       onMouseEnter={() => clearTimeout(hoverT.current.hide)}
       onMouseLeave={() => { if (!float.pinned) hoverT.current.hide = setTimeout(() => setFloat((f) => (f?.pinned ? f : null)), GRACE_MS); }}>
-      <PinCard p={card} now={now} contact={!!view?.contact} onClose={float.pinned ? close : undefined} tv={tv} portal={portal} />
+      <PinCard p={card} now={now} contact={!!view?.contact} onClose={float.pinned ? close : undefined} tv={tv} portal={portal} onLeave={leaveFull} />
     </div>) : null;
   const contactSwitch = (
     <button type="button" role="switch" aria-checked={contact} className={`lm-switch${contact ? ' is-on' : ''}`} onClick={() => showContact(!contact)} data-testid="lm-contact">
       <span className="lm-switch__track" aria-hidden="true"><span className="lm-switch__knob" /></span>Show contact
     </button>);
-  const openCard = (id: string) => setFloat({ id, at: null, pinned: true });
+  const openCard = (id: string) => setFloat({ id, at: null, pinned: true, was: byId.get(id) });
+  const trouble = err || old ? (
+    <p className="lm-err" role="status" data-testid="lm-trouble">
+      {err === 'signed-out' ? <>You are signed out. <a href={`/sign-in?next=${encodeURIComponent(portal === 'admin' ? '/admin/visitors' : '/staff/visitors')}`}>Sign in again</a></>
+        : err === 'offline' ? 'No connection. The map catches up by itself when it is back.' : err ? 'The map could not be refreshed. Trying again in 30 seconds.' : 'The site is busy.'}
+      {old ? ` Shown as it was ${old} ago.` : ''}</p>) : null;
 
   if (tv) {
     const feed = [...pins].sort((a, b) => (b.at > a.at ? 1 : b.at < a.at ? -1 : 0)).slice(0, 6);
@@ -331,7 +400,7 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
             </ol>
           </section>
         </aside>
-        {err ? <p className="lm-err" role="status">Not refreshed: {err}. Trying again in 30 seconds.</p>
+        {trouble ? trouble
           : partNote ? <p className="lm-err lm-err--part" role="status" data-testid="lm-failed">{partNote}</p> : null}
       </div>
     );
@@ -347,9 +416,13 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
           {portal === 'admin' && <Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/live-map?tv=1" target="_blank" rel="noopener">Open TV mode</Link>}
         </div>
       </div>
-      <div className="lm-hero">
+      {trouble}
+      <div className={`lm-hero${full ? ' lm-hero--full' : ''}`} data-testid="lm-hero">
+        <div className="lm-hero__map">
         {map}
+        <button type="button" className="lm-full" onClick={() => { if (full) history.back(); else setFull(true); }} data-testid="lm-full">{full ? 'Close map' : 'Full screen'}</button>
         {popup}
+        </div>
         <div className="lm-layers" role="group" aria-label="Layers">
           <label><input type="checkbox" role="switch" className="switch" checked={layers.leads} onChange={(e) => setLayers((l) => ({ ...l, leads: e.target.checked }))} /> Leads</label>
           <label title={fleetCount ? undefined : 'Each car shows once its tracker reports'}><input type="checkbox" role="switch" className="switch" checked={layers.fleet && fleetCount > 0} disabled={!fleetCount} onChange={(e) => setLayers((l) => ({ ...l, fleet: e.target.checked }))} /> Fleet{fleetCount ? ` (${fleetCount}${view?.fleet_demo ? ', demo' : ''})` : ': waiting for trackers'}</label>
@@ -357,8 +430,7 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
         </div>
       </div>
       {legend}
-      {err && <p className="lm-err" role="status">Not refreshed: {err}. Trying again in 30 seconds.</p>}
-      {!err && partNote && <p className="lm-err lm-err--part" role="status" data-testid="lm-failed">{partNote}</p>}
+      {!trouble && partNote && <p className="lm-err lm-err--part" role="status" data-testid="lm-failed">{partNote}</p>}
       {!embedded && <LeadTable pins={pins.filter((p) => !hidden.has(stageOf(p.type)))} now={now} cap={view && view.pins.length >= view.cap ? view.cap : null}
         onLocate={(id) => { boxRef.current?.scrollIntoView({ behavior: scrollMotion(), block: 'center' }); engine.current?.focus(id); }} />}
       <p className="lm-foot">Score: the points of the signals added up, at most 100 (60 or more is hot).</p>
@@ -366,11 +438,14 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
   );
 }
 
-function floatAt(s: Spot): React.CSSProperties {
+/** a map this narrow: a phone's */
+const NARROW = 560;
+function floatAt(s: Spot, /** the card's size, once it is drawn: it never leaves the map */ h = 0, w = 0): React.CSSProperties {
   // a card at a pin: beside it, on whichever side has room
   // a narrow map (a phone): along the map's foot, the full width
-  if (s.bw < 560) return { left: 8, right: 8, bottom: 8, width: 'auto' };
-  const x = s.x + s.w / 2, right = x > s.bw * 0.6, below = s.y < s.bh * 0.45;
+  if (s.bw < NARROW) return { left: 8, right: 8, bottom: 8, width: 'auto' };
+  const x = s.x + s.w / 2, right = x > s.bw * 0.6, below = s.y < s.bh * 0.45, top = below ? s.y : s.y + s.h - h;
+  if (h) return { left: Math.max(8, Math.min(right ? x - 16 - w : x + 16, s.bw - w - 8)), top: Math.max(8, Math.min(top, s.bh - h - 8)) };
   return { left: right ? undefined : Math.max(8, x + 16), right: right ? Math.max(8, s.bw - x + 16) : undefined, top: below ? Math.max(8, s.y) : undefined, bottom: below ? undefined : Math.max(8, s.bh - s.y - s.h) };
 }
 
@@ -473,7 +548,7 @@ function Spotlight({ p, on }: { p: Pin; on: boolean }) {
 
 /** The detail card (Release 26): who (the full name), what they did, the score and every signal, the car with its photo,
  * the city and the time, the phone and email when "Show contact" is on, and a link into Admin. */
-function PinCard({ p, now, contact, onClose, tv, portal = 'admin' }: { p: Pin; now: number; contact: boolean; onClose?: () => void; tv: boolean; portal?: 'admin' | 'staff' }) {
+function PinCard({ p, now, contact, onClose, tv, portal = 'admin', onLeave }: { p: Pin; now: number; contact: boolean; onClose?: () => void; tv: boolean; portal?: 'admin' | 'staff'; /** leaves full screen first, so the list is there */ onLeave: () => void }) {
   const src = imgOf(p.car?.photo, 320), go = portal === 'staff' ? staffHref(p) : adminHref(p);
   return (
     <article className="lm-pop" style={{ ['--c' as string]: colourOf(p) }} aria-label={`${p.name ?? p.who}, ${TYPE[p.type].label}`} data-testid="lm-detail">
@@ -496,9 +571,14 @@ function PinCard({ p, now, contact, onClose, tv, portal = 'admin' }: { p: Pin; n
         <p className="lm-pop__contact" data-testid="lm-detail-contact">
           {p.phone && (tv ? <span>{p.phone}</span> : <ContactButtons phone={p.phone} name={p.name ?? p.who} booking={p.booking_number} look="link" testId="lm-contact">{p.phone}</ContactButtons>)}{p.phone && p.email ? ' · ' : ''}{p.email && <a href={`mailto:${p.email}`}>{p.email}</a>}
         </p>) : !p.anonymous && <p className="lm-pop__hint lm-quiet">Phone and email hidden. Turn on Show contact to see them.</p>}
-      {!tv && go && (
-        <p className="lm-pop__acts"><Link prefetch={false} href={go.href} data-testid="lm-detail-link"
-          onClick={(e) => { if (p.session_id && go.label === 'Open in Visitors' && openInVisitors(p.session_id)) e.preventDefault(); }}>{go.label}</Link></p>)}
+      {!tv && (p.online || go) && (
+        // REQ-1305: what to do next, one press each: write to someone who is here, open their lead
+        <p className="lm-pop__acts">
+          {p.online && p.session_id && <Link prefetch={false} className="btn btn--primary btn--sm" href={`${visitorHref(portal, p.session_id)}&chat=1`} data-testid="lm-chat"
+            onClick={(e) => { if (openInVisitors(p.session_id!, true)) { e.preventDefault(); onLeave(); } }}>Chat</Link>}
+          {go && <Link prefetch={false} className="btn btn--ghost btn--sm" href={go.href} data-testid="lm-detail-link"
+            onClick={(e) => { if (p.session_id && go.label === 'Open in Visitors' && openInVisitors(p.session_id)) { e.preventDefault(); onLeave(); } }}>{go.label}</Link>}
+        </p>)}
       {tv && go && <p className="lm-pop__acts lm-quiet">{go.label.replace(/^Open /, 'In Admin: ')}</p>}
     </article>
   );

@@ -225,7 +225,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     ...(phone ? [tile('call', `Call us ${phone}`, s.opening_hours_text ?? 'We answer day and night', `tel:${tel}`)] : []),
     ...(open(['offered', 'pending_payment', 'confirmed', 'on_rent']) ? [tile('add-driver', 'Add a driver', 'Tell us who; they sign with their own link', `${bookingPath(n)}?ask=driver#messages`)] : []),
     ...(b.status === 'on_rent' ? [tile('problem', 'Report a problem', roadside ? `Roadside help ${s.roadside_phone_display ?? roadside}` : 'A breakdown, damage or anything wrong', roadside ? `tel:${roadside}` : `${bookingPath(n)}?ask=problem#messages`, 'warn')] : []),
-    ...(open(['on_rent', 'returned', 'closed']) ? [tile('report', 'Photo report', 'Check-in and check-out, every photo', bookingPath(n, 'condition-report'))] : []),
+    ...(open(['on_rent', 'returned', 'closed']) ? [tile('report', 'Photo report', 'What was recorded at check-in and check-out', bookingPath(n, 'condition-report'))] : []),
     tile('documents', 'Documents', 'Agreements, receipts, statements', `${bookingPath(n)}#documents`),
     ...(['returned', 'closed'].includes(b.status) && b.booking_type !== 'owner' ? [tile('review', 'Review your rental', 'Stars and a few words', bookingPath(n, 'review'))] : []),
     ...(b.status === 'confirmed' ? [tile('cancel', 'Cancel booking', 'See what you get back first', bookingPath(n, 'cancel'))] : []),

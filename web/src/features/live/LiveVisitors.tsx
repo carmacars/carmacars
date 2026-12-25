@@ -35,11 +35,11 @@ export function liveKind(v: Visitor): { key: 'chat' | 'form' | 'draft' | 'known'
 }
 const sourceOf = (v: Visitor) => v.utm_source || v.referrer || (v.from_ad ? 'an ad' : 'direct');
 
-export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { initial: LiveData; portal: 'admin' | 'va';
+export function LiveVisitors({ initial, portal, inVisitors = false, openId, openChat = false }: { initial: LiveData; portal: 'admin' | 'va';
   /** Release 26: on the Visitors page, under the map: Show contact decides the phones and emails, rows find their lead on the map, filters */
   inVisitors?: boolean;
   /** r48 (2960): the visit an alert named (?id=): opened and scrolled into view */
-  openId?: string }) {
+  openId?: string; /** REQ-1305: ... and start writing to them */ openChat?: boolean }) {
   const contactOn = useContact();
   // off the Visitors page (the assistants' Live visitors) nothing changes: contact details as before
   const contact = inVisitors ? contactOn : true;
@@ -49,6 +49,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
   const [source, setSource] = useState('');
   const [err, setErr] = useState('');
   const [open, setOpen] = useState<string | null>(openId ?? null);
+  const [writeTo, setWriteTo] = useState<{ id: string; n: number } | null>(openId && openChat ? { id: openId, n: 0 } : null);
   useEffect(() => { if (openId) document.getElementById(`lv-${openId}`)?.scrollIntoView({ block: 'start' }); }, [openId]);
   const [sort, setSort] = useState<'score' | 'recent'>('score');
   const [only, setOnly] = useState(false);
@@ -61,7 +62,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
       const d = (e as CustomEvent<OpenVisitorAsk>).detail;
       if (!d?.session_id || !live.current.now.some((v) => v.id === d.session_id)) return;
       d.found = true;
-      setOpen(d.session_id);
+      if (d.chat) setWriteTo((w) => ({ id: d.session_id, n: (w?.n ?? 0) + 1 })); else setOpen(d.session_id);
       setKind(''); setCity(''); setSource(''); setOnly(false);
       // a filter may have hidden the row: look for it after the list is drawn again
       setTimeout(() => {
@@ -185,7 +186,7 @@ export function LiveVisitors({ initial, portal, inVisitors = false, openId }: { 
           </div></div>
         {!rows.length ? <p className="small muted">{data.now.length ? (only && !kind && !city && !source ? 'No hot or warm visitor right now.' : 'Nobody matches these filters right now.') : 'Nobody right now. Visitors who accepted analytics, known customers on their booking pages and anyone in a chat appear here.'}</p> : (
           <ul className="lv-list">
-            {rows.map((v) => <VisitorRow key={v.id} v={v} cfg={cfg} portal={portal} open={open === v.id} onToggle={() => setOpen(open === v.id ? null : v.id)} onChat={refresh}
+            {rows.map((v) => <VisitorRow key={writeTo?.id === v.id ? `${v.id}:${writeTo.n}` : v.id} write={writeTo?.id === v.id} v={v} cfg={cfg} portal={portal} open={open === v.id} onToggle={() => setOpen(open === v.id ? null : v.id)} onChat={refresh}
               inVisitors={inVisitors} contact={contact} />)}
           </ul>)}
       </section>
@@ -271,13 +272,13 @@ function SignalBadge({ s }: { s: Signal }) {
   );
 }
 
-function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false, contact = true }: { v: Visitor; cfg: LiveCfg; portal: 'admin' | 'va'; open: boolean; onToggle: () => void; onChat: () => void;
-  inVisitors?: boolean; contact?: boolean }) {
+function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false, contact = true, write = false }: { v: Visitor; cfg: LiveCfg; portal: 'admin' | 'va'; open: boolean; onToggle: () => void; onChat: () => void;
+  inVisitors?: boolean; contact?: boolean; /** opens with the message box */ write?: boolean }) {
   const [detail, setDetail] = useState<SessionDetail | null>(null);
-  const [composing, setComposing] = useState(false);
+  const [composing, setComposing] = useState(write && !v.chat);
   const [naming, setNaming] = useState(false);
   const [watching, setWatching] = useState(false);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => (write ? (v.suggested?.message ?? '').replaceAll('{staff}', cfg.me ?? '') : ''));
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {

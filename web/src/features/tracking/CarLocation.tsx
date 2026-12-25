@@ -2,7 +2,7 @@ import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import './tracking.css';
 import { when } from './model';
-import { locationLine, mapLink, type CarLoc, type OwnerLoc } from './location';
+import { directionsLink, locationLine, mapLink, type CarLoc, type OwnerLoc } from './location';
 import { eventLabel, mapUrl, type OwnerEvent } from './events';
 
 // Release 48 (3041): where one car is. Staff (every role) on the car and booking pages, with a link to the car map; the
@@ -13,7 +13,7 @@ export function CarLocation({ d, at, mapHref }: { d: CarLoc | null; at: number; 
     <div data-testid="car-location" data-tracker={d.tracker ? 'yes' : 'no'}>
       <p className={d.tracker ? '' : 'muted'}>{locationLine(d, at)}</p>
       {d.pos && <p className="small">{when(d.pos.at)} · <a className="link" href={mapLink(d.pos)} target="_blank" rel="noopener noreferrer" data-testid="car-location-map">Open on the map</a>
-        {mapHref && <> · <Link prefetch={false} className="link" href={mapHref}>Car map</Link></>}</p>}
+        {mapHref && <> · <a className="link" href={directionsLink(d.pos)} target="_blank" rel="noopener noreferrer" data-testid="car-location-directions">Directions</a> · <Link prefetch={false} className="link" href={mapHref}>Car map</Link></>}</p>}
     </div>
   );
 }

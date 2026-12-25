@@ -1,8 +1,11 @@
 /* Today > Live map (migration 0242). A wallboard: the map is the hero, few big numbers, one accent for motion (cyan),
    four stage colours, near-black navy. TV type comes in three sizes only, set by one font size that follows the screen
    height (18px at 1080 lines, 36px at 2160): small 1em, medium 1.55em, large 3.2em. */
-.lm {
+/* the map's own colours, wherever it is drawn (the visitor pulse draws it outside .lm) */
+.lm, .vp__map {
   --bg: #0b0f17; --bg2: #0f1522; --line: #1a2334; --text: #e8eef8; --quiet: #8b98ae; --accent: #22d3ee; --hot: #fb7185; --warm: #fbbf24;
+}
+.lm {
   color: var(--text); background: var(--bg); color-scheme: dark; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
   font-family: Inter, var(--font-sans, system-ui), -apple-system, 'Segoe UI', sans-serif;
 }
@@ -19,21 +22,40 @@
 
 /* ---------------------------------------------------------------- the map */
 .lm-map { position: relative; background: #0f131a; overflow: hidden; }
+.lm-map__mid { position: absolute; z-index: 2; left: 50%; top: 50%; translate: -50% -50%; margin: 0; width: max-content; max-width: min(22rem, calc(100% - 32px)); padding: 10px 14px; text-align: center;
+  background: rgba(11, 15, 23, .86); border: 1px solid var(--line); border-radius: var(--ui-r-tile); color: var(--text); font-size: .9rem; pointer-events: none; }
 .lm-map__note { position: absolute; inset: auto 1em 1em 1em; margin: 0; color: var(--quiet); }
 /* the Canvas 2D map (canvas.ts, Release 26): the canvas under its page elements, which sit at the top left and move by transform */
 .lm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.lm-canvas__layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.lm-canvas__layer { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none; overflow: hidden; }
 .lm-canvas__layer > * { pointer-events: auto; position: absolute; left: 0; top: 0; }
 .lm-hq--abs, .lm-car--abs { pointer-events: none; }
-.lm-map__slow { position: absolute; z-index: 2; right: 12px; bottom: 8px; margin: 0; padding: 3px 8px; border-radius: 6px; background: rgba(11, 15, 23, .72); color: #7d8aa3; font-size: 11px; pointer-events: none; }
+.lm-car--abs.lm-car--pick { pointer-events: auto; }
+.lm-map__slow { position: absolute; z-index: 2; left: 12px; right: 140px; bottom: 8px; width: fit-content; margin: 0; padding: 3px 8px; border-radius: 6px; background: rgba(11, 15, 23, .72); color: #7d8aa3; font-size: 11px; pointer-events: none; }
 /* on a TV, in the bottom corner of the side panel, clear of the numbers and On the road */
-.lm--tv .lm-map__slow { position: fixed; top: auto; bottom: .8em; right: 1.6em; font-size: .7em; z-index: 3; background: none; }
-.lm .maplibregl-ctrl-attrib { background: rgba(11, 15, 23, .7) !important; color: #6b7891; font-size: 11px; }
+.lm--tv .lm-map__slow { position: fixed; top: auto; left: auto; bottom: .8em; right: 1.6em; font-size: .7em; z-index: 3; background: none; }
+.lm .maplibregl-ctrl-attrib { background: rgba(11, 15, 23, .86) !important; color: #8b98ae !important; font-size: 11px; }
 .lm .maplibregl-ctrl-attrib a { color: #8b98ae !important; }
 .lm .maplibregl-ctrl-attrib-button { filter: invert(1) opacity(.5); }
 .lm .maplibregl-ctrl-group { background: var(--bg2); border: 1px solid var(--line); box-shadow: none; }
 .lm .maplibregl-ctrl-group button + button { border-top-color: var(--line); }
 .lm .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1) opacity(.75); }
+
+/* REQ-1305: plus and minus on the Canvas 2D map (MapLibre has its own) */
+.lm-zoom { position: absolute; z-index: 2; right: 10px; top: 10px; display: grid; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg2); }
+.lm-zoom button { width: 36px; height: 36px; border: 0; background: none; color: var(--text); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.lm-zoom button + button { border-top: 1px solid var(--line); }
+@media (pointer: coarse) { .lm-zoom button, .lm .maplibregl-ctrl-group button { width: 44px; height: 44px; } }
+/* cars standing on each other: one count, a press parts them */
+.lm-yard { --s: 2.4em; width: var(--s); height: var(--s); display: grid; place-items: center; border-radius: 10px; background: var(--bg2); border: 2px solid var(--quiet); color: var(--text); font-weight: 700; cursor: pointer; }
+/* the credits at the left, clear of the Full screen button */
+.lm-hero .maplibregl-ctrl-bottom-right { right: auto; left: 0; max-width: calc(100% - 140px); }
+/* full screen: the map is the whole screen and one finger moves it */
+.lm-full { position: absolute; z-index: 2; right: 10px; bottom: 10px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: rgba(11, 15, 23, .86); color: var(--text); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+html.lm-full-root, html.lm-full-root body { overflow: hidden; }
+.lm-hero.lm-hero--full { position: fixed; inset: 0; z-index: 2147483000; background: var(--bg); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.lm-hero--full .lm-hero__map, .lm--page .lm-hero--full .lm-map { height: 100%; min-height: 0; }
+@media (pointer: coarse) { .lm-full, .lm-layers label { min-height: 44px; } }
 
 /* 3350 (release 48 part MAP): people on the map, a round badge with their initials in a ring of their role's colour
    (office staff violet, field staff yellow, renters teal, owners orange); a field job adds a small dot. Smaller than a car. */
@@ -75,7 +97,7 @@
   font-size: calc(var(--h, 44px) * .22) !important; font-weight: 600 !important; line-height: 1.1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   background: linear-gradient(transparent, rgba(7, 9, 14, .88) 55%); pointer-events: none; }
 /* home base: the brand mark with a soft pulse */
-.lm-hq { width: var(--s, 30px); height: var(--s, 30px); }
+.lm-hq { pointer-events: none; width: var(--s, 30px); height: var(--s, 30px); }
 .lm-hq__mark { position: absolute; inset: 0; border-radius: 9px; background: linear-gradient(135deg, #22d3ee, #a855f7); color: #0b0f17; font-weight: 800;
   display: grid; place-items: center; font-size: calc(var(--s, 30px) * .55); box-shadow: 0 0 0 2px rgba(10, 12, 18, .9), 0 0 1.2em rgba(34, 211, 238, .55); }
 .lm-hq__pulse { position: absolute; inset: -20%; border-radius: 14px; border: 2px solid rgba(34, 211, 238, .6); animation: lm-hq 3.2s ease-out infinite; } /* design-allow: a live status indicator (a spinner: something is running now) */
@@ -194,9 +216,9 @@ html.lm-tv-root .adm__rail, html.lm-tv-root [data-testid='guide-banner'] { displ
 .lm-head__acts { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .lm-check { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
 .lm-check input, .lm-layers input { accent-color: var(--accent); width: 1.1em; height: 1.1em; }
-.lm-hero { position: relative; }
+.lm-hero, .lm-hero__map { position: relative; }
 .lm--page .lm-map { height: min(64vh, 680px); min-height: 340px; }
-.lm-layers { position: absolute; top: 12px; left: 12px; z-index: 2; display: flex; gap: 8px; flex-wrap: wrap; }
+.lm-layers { position: absolute; top: 12px; left: 12px; right: 64px; z-index: 2; display: flex; gap: 8px; flex-wrap: wrap; }
 .lm-layers label { display: inline-flex; gap: 6px; align-items: center; background: rgba(11, 15, 23, .82); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: .85rem; min-height: 36px; }
 .lm--page > .lm-legend { padding: 8px 24px; border-bottom: 1px solid var(--line); }
 .lm--page > .lm-err { padding: 8px 24px; }
@@ -215,7 +237,9 @@ html.lm-tv-root .adm__rail, html.lm-tv-root [data-testid='guide-banner'] { displ
 .lm-pop__noph { width: 72px; height: 48px; border-radius: 6px; background: #1b2130; display: grid; place-items: center; --c: var(--quiet); }
 .lm-pop__contact { margin: 0; font-size: .9em; overflow-wrap: break-word; }
 .lm-pop__hint { margin: 0; font-size: .8em; }
-.lm-pop__acts { margin: 0; font-size: .85em; }
+.lm-pop__acts { margin: 0; font-size: .85em; display: flex; flex-wrap: wrap; gap: 8px; }
+.lm-pop__acts .btn--ghost { --btn-fg: var(--text); --btn-bd: var(--k-border-on-dark, #64748b); }
+@media (pointer: coarse) { .lm-pop__acts .btn { min-height: 44px; } .lm-pop__x { min-width: 44px; min-height: 44px; } }
 /* Show contact: a switch (Release 26) */
 .lm-switch { display: inline-flex; align-items: center; gap: .55em; min-height: 44px; padding: 0 .2em; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
 .lm-switch__track { position: relative; width: 2.4em; height: 1.35em; border-radius: 999px; background: rgba(255, 255, 255, .14); transition: background .2s ease; flex: none; }
@@ -272,6 +296,8 @@ html.lm-tv-root .adm__rail, html.lm-tv-root [data-testid='guide-banner'] { displ
   .lm-kpis li { border-left: 0; padding: 0; }
   .lm-kpi__v { font-size: 1.8rem; }
   .lm--page .lm-map { height: 56vh; }
+  /* REQ-1305: on a phone the layer switches sit under the map, not over the people on it (Fleet tracking's already did) */
+  .lm-hero:not(.lm-hero--full) > .lm-layers { position: static; padding: 10px 14px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lm-live, .lm-feed__list li, .lm-spot__card.is-on .lm-spot__media img { animation: none; }

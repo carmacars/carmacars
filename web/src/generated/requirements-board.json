@@ -5777,7 +5777,7 @@
   "asked": "Dec 3 14:36",
   "done_when": "A walk-in customer gets a request and offer in one session.",
   "reason": "",
-  "test": ""
+  "test": "web/tests/e2e/handover-signing-licence.spec.ts"
  },
  {
   "id": "REQ-575",
@@ -11143,10 +11143,10 @@
   "id": "REQ-1234",
   "title": "Every UI component has one owner and an adaptive layout, guarded by lint rules",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (Abbas, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "the lint rule exists in npm run lint, its baseline only shrinks, and the duplicate component count is lower than on Dec 16.",
-  "reason": "",
+  "reason": "web/tests/lint/component-rules.mjs (the owner and fixed-width rules, in npm run lint), web/tests/lint/component-rules.baseline.json; one owner now: web/src/components/PrintButton.tsx, web/src/features/portal/CopyLink.tsx, web/src/features/money/Reconciliation.tsx (56 component...",
   "test": "web/tests/lint/component-rules.mjs"
  },
  {
@@ -11978,5 +11978,115 @@
   "done_when": "a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.",
   "reason": "scripts/deploy/web-vps-remote.sh caddyfile_sync; waiting for its deploy",
   "test": "scripts/deploy/cf-site.test.mjs (caddyfile_sync)"
+ },
+ {
+  "id": "REQ-1297",
+  "title": "Admin pages are shorter, and times typed are Toronto times (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "every Admin screen opens on the thing to do now, a person has one page, and a time typed anywhere is saved as Toronto time.",
+  "reason": "web/src/app/admin/staff/[id]; web/src/features/admin; docs/changes/2026-12-24-req1297-shorter-admin-pages.md, 2026-12-24-req1297-toronto-time-everywhere.md",
+  "test": "web/src/lib/clock.test.ts"
+ },
+ {
+  "id": "REQ-1298",
+  "title": "Money pages: right totals, invoices in one tap (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "the Finance overview counts each dollar once, a new invoice opens filled in from a booking, a car or a claim, and every money page can be used on a phone.",
+  "reason": "migrations/7448_req1298_finance_totals_and_invoices.sql; docs/changes/2026-12-24-req1298-money-pages.md",
+  "test": "supabase/tests/99_r48rw_owner_money.sql"
+ },
+ {
+  "id": "REQ-1299",
+  "title": "A sales call is noted and followed up in one step (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "Claim and call, Call result, the next lead and an offer from a lead work without retyping, and the call-back date is kept.",
+  "reason": "migrations/7450_req1299_lead_call_result.sql; 7451_req1299_offer_from_lead.sql; docs/changes/2026-12-24-req1299-lead-call-result.md",
+  "test": "supabase/tests/99_r46_lead_phone_unlock.sql"
+ },
+ {
+  "id": "REQ-1300",
+  "title": "The handover day: photos in one tap each, no wrong odometer bill, no missed check-in (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "the camera stays open between photos, an odometer that cannot be right asks for a tick, a check-in nobody recorded stays on Today for a week, and cars with missing details are on one list.",
+  "reason": "migrations/7452_req1300_handover_day.sql; 7453_req1300_car_gaps.sql; docs/changes/2026-12-24-req1300-handover-day.md",
+  "test": "supabase/tests/99_overdue_returns.sql"
+ },
+ {
+  "id": "REQ-1301",
+  "title": "Owner money first, and the partner desk keeps what is typed (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "the owner home says what was earned, when it is paid and what to do; the rest of a partly paid invoice comes off a payout the owner chose to deduct from; partner forms keep what was typed.",
+  "reason": "migrations/7454_req1301_partly_paid_invoice_off_payout.sql; 7455_req1301_partner_home_pay_basis.sql; docs/changes/2026-12-24-req1301-owner-money-first.md",
+  "test": "supabase/tests/99_r48rw_owner_money.sql"
+ },
+ {
+  "id": "REQ-1302",
+  "title": "Insurance rentals in tabs, investor portal on a phone, pages that broke on opening (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "an insurance rental shows its next step first, Sales read no insurer amounts, and no portal page redraws itself on opening because of the clock.",
+  "reason": "migrations/7456_req1302_sales_rental_history.sql; web/tests/lint/clock-render.mjs; docs/changes/2026-12-24-req1302-insurance-rental-tabs.md",
+  "test": "supabase/tests/99_r50i_insurance_replacements.sql"
+ },
+ {
+  "id": "REQ-1303",
+  "title": "Staff scroll What's new to the end, and an Academy update never makes anyone redo it (part of REQ-1365) (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "staff cannot press Got it before the end of the list is on screen, on the website and in the app, and a person who finished the Academy stays finished after any update.",
+  "reason": "migrations/7447_req1303_academy_update_keeps_finished.sql; web/src/features/whats-new/gate.ts; apps/carmacars-native/src/ui/clients/sframe/WhatsNew.tsx",
+  "test": "web/src/features/investor/updates.test.ts; supabase/tests/99_r50_heal.sql"
+ },
+ {
+  "id": "REQ-1304",
+  "title": "Rental started and return messages say only what was recorded (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "the messages name a report, photos, odometer or fuel only when they exist.",
+  "reason": "migrations/7446_req1304_only_what_was_recorded.sql",
+  "test": "supabase/tests/82_handover_signing_licence.sql"
+ },
+ {
+  "id": "REQ-1305",
+  "title": "The live map works very well (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "a visitor's step shows on the open map within about 5 seconds, the map is never an empty box, one tap opens the chat or the visitor, and the thread for the other businesses has the list of files to carry over.",
+  "reason": "migrations/7449_req1305_live_map_now.sql; web/src/features/live-map; web/src/features/tracking",
+  "test": "supabase/tests/99_person_roles.sql; web/src/lib/track/shared.test.ts"
+ },
+ {
+  "id": "REQ-1306",
+  "title": "The customer tablet (kiosk) works on the website and in the app (follows REQ-574) (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "a customer in the shop sends a request on the tablet by themselves, staff see it at once and make the offer, the next customer sees nothing of the last one, on the website and in the app, checked on the live site.",
+  "reason": "migrations/7457_req1306_in_person_board.sql; web/src/app/kiosk; web/src/features/booking; docs/changes/2026-12-24-req1306-customer-tablet.md",
+  "test": "web/tests/e2e/handover-signing-licence.spec.ts"
+ },
+ {
+  "id": "REQ-1307",
+  "title": "Every portal looked at on iPhone, iPhone Duo and iPad, both directions (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "every page of every portal has been opened at each of those sizes and looked at, nothing overlaps, is cut off or cannot be reached, and touch scrolling works.",
+  "reason": "docs/changes/2026-12-24-req1307-every-screen-size.md",
+  "test": "web/tests/lint/component-rules.mjs"
  }
 ]

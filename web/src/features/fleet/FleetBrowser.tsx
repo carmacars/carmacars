@@ -21,7 +21,8 @@ import { carIdentity, carMake, familyGroups } from '@/features/vin/car-identity'
 import { FLEET as W, SEATS, SORTS, TRANS } from './fleet-copy';
 import { fleetRows, priceRange, type Avail } from './fleet-filter';
 
-type Props = { cars: ListCar[]; labels: Record<string, string>; classes: string[]; maxDays: number; gate?: GateRules | null };
+type Props = { cars: ListCar[]; labels: Record<string, string>; classes: string[]; maxDays: number; gate?: GateRules | null;
+  /** REQ-1306: the list inside the customer tablet: it never writes the address and offers no way out */ inside?: boolean };
 
 // The server renders every car with the default filters (useSearchParams would leave only a skeleton in the
 // static HTML, and crawlers would see no car links). After hydration the address's filters and dates are
@@ -30,8 +31,8 @@ export function FleetBrowser(props: Props) {
   const [qs, setQs] = useState<string | null>(null);
   // the address is browser-only state, read once after hydration (the server has no query on a static page)
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { setQs(window.location.search); }, []);
-  return <Browser key={qs ?? ''} {...props} p={new URLSearchParams(qs ?? '')} sync={qs !== null} />;
+  useEffect(() => { setQs(props.inside ? '' : window.location.search); }, [props.inside]);
+  return <Browser key={qs ?? ''} {...props} p={new URLSearchParams(qs ?? '')} sync={qs !== null && !props.inside} />;
 }
 
 // REQ-318 (Dec 23): with about 180 cars, React took every card's photo and buttons in one go and the page did not answer a tap for
@@ -57,7 +58,7 @@ function FleetCards({ rows, labels, photosMax }: { rows: Row[]; labels: Record<s
   ));
 }
 
-function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p: URLSearchParams; sync: boolean }) {
+function Browser({ cars, labels, classes, maxDays, gate, inside, p, sync }: Props & { p: URLSearchParams; sync: boolean }) {
   const router = useRouter();
   const today = torontoToday();
   const { minP, maxP } = priceRange(cars);
@@ -325,7 +326,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
                 <div className="row">
                   <button type="button" className="btn" onClick={clearAll}>{W.clearFilters}</button>
                   <button type="button" className="btn btn--ghost" onClick={() => setDates({ from: '', to: '' })}>{W.clearDates}</button>
-                  {hasDates && <button type="button" className="btn btn--ghost" onClick={() => router.push('/contact?topic=dates')}>{W.askUs}</button>}
+                  {hasDates && !inside && <button type="button" className="btn btn--ghost" onClick={() => router.push('/contact?topic=dates')}>{W.askUs}</button>}
                 </div>
               </div>
             )}

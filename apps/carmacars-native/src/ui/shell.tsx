@@ -11,7 +11,7 @@ import { Button, Small } from '@/ui/kit';
 export function PreviewBar() {
   const { preview, endPreview } = useApp();
   const insets = useSafeAreaInsets();
-  if (!preview) return null;
+  if (!preview || preview.kind === 'kiosk') return null;
   return (
     <View pointerEvents="box-none" style={[s.pvWrap, { bottom: insets.bottom + 58 }]}>
       <View style={s.pv} accessibilityRole="alert" testID="preview-bar">

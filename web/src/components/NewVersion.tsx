@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { CHECK_EVERY_MS, decide } from '@/lib/new-version';
 
 const MINE = process.env.NEXT_PUBLIC_BUILD ?? '';
@@ -10,8 +11,10 @@ const dialog = () => !!document.querySelector('dialog[open], [role="dialog"][ari
  *  bar says a new version is ready and the next tapped link opens as a full page load, so no button is ever dead. */
 export function NewVersion() {
   const [stale, setStale] = useState(false);
+  // REQ-1306: the customer tablet takes a new build on its welcome screen (features/kiosk/KioskFlow.tsx), never mid-form
+  const off = (usePathname() ?? '').startsWith('/kiosk');
   useEffect(() => {
-    if (!MINE) return;
+    if (!MINE || off) return;
     let gone = false;
     const check = async () => {
       if (gone) return;
@@ -24,7 +27,7 @@ export function NewVersion() {
     document.addEventListener('visibilitychange', seen);
     window.addEventListener('focus', seen);
     return () => { gone = true; window.clearInterval(t); document.removeEventListener('visibilitychange', seen); window.removeEventListener('focus', seen); };
-  }, []);
+  }, [off]);
   useEffect(() => {
     if (!stale) return;
     // every link of this page now opens as a full page load of the new build

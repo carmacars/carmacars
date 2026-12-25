@@ -162,6 +162,10 @@ update lead_follow_ups set due_at = now() - interval '1 minute' where lead_id = 
 select test.ok('the wait between claims is on', app.sl_next_claim_at(test.id('zp_fu')) > now());
 select test.eq('Next lead: the follow-up due comes first, with no wait', pg_temp.dr('zp_fu', 'ops_do', 'lead_next', '{}'::jsonb) ->> 'lead', test.id('lead:zp_fu1')::text);
 select test.throws('Next lead after it: a new lead still waits its five minutes', format($$select app.lead_next(%L, jsonb_build_object('after', %L))$$, test.id('zp_fu'), test.id('lead:zp_fu1')), 'One new lead every');
+select pg_temp.result('zp_fu', 'zp_fu2', jsonb_build_object('result', 'no_answer', 'follow_up', now()));
+select test.throws('a follow-up set on a lead never claimed does not skip the wait', format($$select app.lead_claim(%L, jsonb_build_object('lead', %L))$$, test.id('zp_fu'), test.id('lead:zp_fu2')), 'One new lead every');
+delete from lead_follow_ups where lead_id = test.id('lead:zp_fu2');
+delete from lead_contacts where lead_id = test.id('lead:zp_fu2');
 select pg_temp.result('zp_fu', 'zp_fu1', '{"result": "answered", "note": "Wants a hatchback"}'::jsonb);
 select test.eq('a result without a follow-up clears the old one', (select count(*) from lead_follow_ups where lead_id = test.id('lead:zp_fu1'))::int, 0);
 select pg_temp.result('zp_fu', 'zp_fu1', '{"result": "not_interested", "note": "Bought a car"}'::jsonb);

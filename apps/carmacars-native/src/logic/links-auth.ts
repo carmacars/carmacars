@@ -32,8 +32,8 @@ export function authTarget(path: string, full: string, hash: string): string | n
   if (path === '/alerts/call') return `/auth/alert-call${keep(full, { to: /^\+?[0-9]{7,15}$/ })}`;
   // an Admin's "view as" exists only on the website; the app has none, so nothing it does can land on Read only
   if (path === '/read-only') return '/';
-  // the shop-counter tablet is the request form; on a phone that is the cars list and the car's own request
-  if (path === '/kiosk') return '/cars';
+  // the customer tablet (REQ-1306): started by staff, the same cars and request form with nothing else around them
+  if (path === '/kiosk') return '/kiosk';
   if ((m = /^\/careers\/book\/([0-9a-f]{64})(\/confirm)?$/.exec(path))) return m[2] ? `/careers/book/${m[1]}/confirm${keep(full, { seq: /^\d{1,6}$/ })}` : `/careers/book/${m[1]}`;
   if ((m = /^\/careers\/interview\/([0-9a-f]{64})$/.exec(path))) return `/careers/interview/${m[1]}`;
   if ((m = /^\/careers\/sales-yes\/([A-Za-z0-9_-]{16,80})$/.exec(path))) return `/careers/sales-yes/${m[1]}`;

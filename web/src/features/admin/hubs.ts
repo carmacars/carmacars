@@ -127,7 +127,9 @@ export const STAFF_HUBS: Hub[] = [
     // r35 part K (1061): the whole Partners section, as Admin has it
     { href: '/staff/partners', label: 'Rental partners', fns: 'finance' }, { href: '/staff/referral-partners', label: 'Referral partners', fns: 'finance' }] },
   // REQ-152: Chauffeur is a tab of Requests and offers, as in Admin (it was a page of its own in two sections)
-  { key: 'requests', label: 'Requests and offers', tabs: [{ href: '/staff/requests', label: 'Requests and offers', fns: 'cs sales' }, { href: '/staff/chauffeur', label: 'Chauffeur', fns: 'cs sales' },
+  { key: 'requests', label: 'Requests and offers', tabs: [{ href: '/staff/requests', label: 'Requests and offers', fns: 'cs sales' },
+    // REQ-1306: the customers in the shop: the customer tablet's requests, and starting the tablet
+    { href: '/staff/in-person', label: 'In person', fns: 'cs sales' }, { href: '/staff/chauffeur', label: 'Chauffeur', fns: 'cs sales' },
     // REQ-1187 (Abbas cards Dec 18 2026, customer service and Sales): visitors turn into requests, so Visitors is a tab here
     { href: '/staff/visitors', label: 'Visitors', fns: 'cs sales' }] },
   // REQ-152: every lead in one group; the renter leads (expired offers, contacts typed in forms, the game) were a "Leads" tab of Renters

@@ -198,6 +198,47 @@ select test.ok('REQ-795 a new section: staff who had finished do not need it, a 
   and not app.academy_passed(test.id('gf_part'), (select id from academy_sections where slug = 'test-gf-new')));
 delete from academy_sections where slug = 'test-gf-new';
 
+-- 7447 (REQ-1303): an Academy update never makes staff take it again: two sections in one insert, two practice runs, a run
+-- given to one more path, a new text, a changed and a new question, a higher pass mark. A person part way takes the new parts.
+insert into academy_attempts (user_id, section_id, correct, total, score_bps, passed)
+select test.id('gf_done'), section_id, 9, 10, 9000, true from academy_path_sections where path_code = 'field';
+insert into academy_practice_done (user_id, run_code, mode, mistakes, seconds) select test.id('gf_done'), code, 'own', 0, 60 from academy_practice_runs where 'field' = any (paths);
+create function test.gf_state() returns text language sql as $$
+  select app.academy_done(test.id('gf_done')) || '/' || (app.academy_counts(test.id('gf_done')) ->> 'passed' = app.academy_counts(test.id('gf_done')) ->> 'total') || '/' || app.academy_done(test.id('gf_part'))
+$$;
+select test.eq('REQ-1303 before the update: one finished, one part way', test.gf_state(), 'true/true/false');
+update staff_profiles set onboarding_approved_at = null where user_id = test.id('gf_done');
+insert into academy_sections (slug, title) values ('test-gf-a', 'New a'), ('test-gf-b', 'New b');
+insert into academy_path_sections (path_code, section_id, sort) select 'field', id, 9000 + row_number() over (order by slug) from academy_sections where slug like 'test-gf-_';
+insert into academy_practice_runs (code, title, paths, sort) values ('test_gf_a', 'A', array['field'], 900), ('test_gf_b', 'B', array['field'], 901), ('test_gf_c', 'C', array['cs'], 902);
+update academy_practice_runs set paths = array['cs', 'field'] where code = 'test_gf_c';
+select test.eq('REQ-1303 two new sections, two new runs and a run given to the path: still finished', test.gf_state(), 'true/true/false');
+select test.eq('REQ-1303 the page shows them as new and optional to the one, required to the other',
+  (select string_agg((s ->> 'new_optional') || ':' || (s ->> 'passed'), ' ' order by u, s ->> 'slug') from unnest(array['gf_done', 'gf_part']) u, jsonb_array_elements(app.academy_path_progress(test.id(u), 'field') -> 'sections') s
+    where s ->> 'slug' like 'test-gf-_'), 'true:true true:true false:false false:false');
+select test.eq('REQ-1303 the runs too', (select string_agg(r ->> 'required', ' ' order by r ->> 'code') from jsonb_array_elements(app.academy_practice(test.id('gf_done')) -> 'runs') r where r ->> 'code' like 'test_gf_%'), 'false false false');
+begin;
+update academy_sections set title = title || ' (new)', blurb = 'Changed', updated_at = now();
+update academy_lessons set title = left('New: ' || title, 100), updated_at = now();
+update academy_questions set prompt = left('Changed: ' || prompt, 400), answer = case when options ->> 0 is distinct from joke then 0 else 1 end, updated_at = now() where section_id in (select section_id from academy_path_sections where path_code = 'field');
+insert into academy_questions (section_id, sort, prompt, options, answer) select section_id, 990, 'A new question', '["a", "b"]', 1 from academy_path_sections where path_code = 'field';
+update program_settings set academy_pass_bps = 10000;
+select test.gf_state() as gf_after \gset
+rollback;
+select test.eq('REQ-1303 new texts, lessons, questions and a higher pass mark: still finished', :'gf_after', 'true/true/false');
+delete from academy_practice_runs where code like 'test_gf_%';
+delete from academy_sections where slug like 'test-gf-_';
+-- Sales opens on the basics: a new basic section does not close it again
+select test.mk_user('gf_sales', 'va', 'sales');
+insert into academy_attempts (user_id, section_id, correct, total, score_bps, passed)
+select test.id('gf_sales'), ps.section_id, 9, 10, 9000, true from academy_path_sections ps where ps.path_code = any (app.academy_paths_of(test.id('gf_sales'))) and app.academy_is_core(ps.path_code, ps.section_id);
+select test.eq('REQ-1303 Sales past the basics', app.academy_done_pre6030(test.id('gf_sales')), true);
+insert into academy_sections (slug, title) values ('test-gf-a', 'New a'), ('test-gf-b', 'New b');
+insert into academy_path_sections (path_code, section_id, sort) select p, s.id, case s.slug when 'test-gf-a' then 0 else 9001 end from unnest(app.academy_paths_of(test.id('gf_sales'))) p, academy_sections s where s.slug like 'test-gf-_';
+select test.eq('REQ-1303 a new basic section does not close the Sales portal; a later one is still theirs to take',
+  app.academy_done_pre6030(test.id('gf_sales')) || '/' || (select string_agg(app.academy_passed(test.id('gf_sales'), id)::text, ' ' order by slug) from academy_sections where slug like 'test-gf-_'), 'true/true false');
+delete from academy_sections where slug like 'test-gf-_';
+
 -- 99_req829_busy_errors: the promo job and the "busy" errors of Dec 6 (6210).
 
 -- ================================================================ 1. a promo's post sits beside the daily seasonal post

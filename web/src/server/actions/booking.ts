@@ -18,6 +18,7 @@ import { addonsNote, refusalResult, transient, uniqueDrivers, type Refusal } fro
 import { requestMeta } from '@/server/request';
 import { captureDone, pendingAddBooking, visitorCookie } from '@/server/capture';
 import { PARTNER_COOKIE } from '@/features/partner-crm/feed-key';
+import { kioskPass, readKioskPass } from '@/server/kiosk';
 
 // Request to book (docs/blueprint/02-booking-and-renter.md section 3). The server validates with the
 // same schema as the browser, checks Turnstile, measures any delivery distance itself, and calls
@@ -44,7 +45,9 @@ async function distance(placeId: string, session?: string): Promise<Measured> {
 }
 
 export interface SubmitInput { data: RequestData; requestKey: string; token: string | null; draftId?: string | null;
-  /** r40 (2430), r50 (3900): the renter chose Book instantly (only offered to a renter who may book at once): pay the website price. Without it the request stays a request. */ bookNow?: boolean }
+  /** r40 (2430), r50 (3900): the renter chose Book instantly (only offered to a renter who may book at once): pay the website price. Without it the request stays a request. */ bookNow?: boolean;
+  /** REQ-1306: the app's customer tablet token (the website keeps it in a cookie) */ kiosk?: string | null;
+  /** REQ-1306: this customer's own visitor id on the tablet, so the contact typed there is marked as sent */ vid?: string | null }
 export type SubmitResult = ActionResult<{ bookingNumber: string; totalCents: number | null; depositCents: number | null; created: boolean;
   /** r35a (1304): booked at once (a verified repeat renter): the renter goes to Sign and pay */ instant?: boolean;
   /** r50 (3900): Book instantly was chosen but the database sent it as a request (why, in its words) */ instantRefused?: string | null }>;
@@ -73,8 +76,9 @@ export async function submitBookingRequest(input: SubmitInput): Promise<SubmitRe
   try {
     if (!(await verifyTurnstile(input.token, meta.ip))) return { ...(await fail('security_check')), code: 'turnstile' };
     if (!/^[A-Za-z0-9-]{8,100}$/.test(input.requestKey ?? '')) return { ok: false, code: 'reload', message: 'Reload the page and press Send request again. Your answers are saved.' };
-    const [r, fleet, f, consent, me] = await Promise.all([rules(), getFleet(), getFacts(), consentTexts(), (async () => (await auth()).currentUser())()]);
-    signedIn = me;
+    const [r, fleet, f, consent, me, shop] = await Promise.all([rules(), getFleet(), getFacts(), consentTexts(), (async () => (await auth()).currentUser())(), input.kiosk ? readKioskPass(input.kiosk) : kioskPass()]);
+    // REQ-1306: on the customer tablet the person typing is the customer, never whoever is or was signed in on the device
+    signedIn = shop ? null : me;
     // an account made by phone may send a request before it has an email (asked on the pay page; 0091)
     const emailOptional = !!signedIn && !signedIn.email;
     const parsed = requestSchema(r, { todayIso: torontoToday(), nowMinutes: torontoMinutesNow(), knownCar: (s) => fleet.some((c) => c.slug === s), emailOptional,
@@ -108,7 +112,7 @@ export async function submitBookingRequest(input: SubmitInput): Promise<SubmitRe
     const far = (k: string) => k === 'delivery' || k === 'airport';
     const lic = v.licClass === 'other' ? 'OTHER' : v.licClass;
     const user = signedIn;
-    const cookieRef = (await cookies()).get('cc-ref')?.value?.toUpperCase() ?? null;
+    const cookieRef = shop ? null : (await cookies()).get('cc-ref')?.value?.toUpperCase() ?? null;
     const renter = { email: v.email, full_name: `${v.first} ${v.last}`, mobile: v.phone, date_of_birth: dobIso(v.dobY, v.dobM, v.dobD), licence_class: lic, licence_issuer: v.licClass === 'other' ? v.licIssuer : 'ON' };
 
     request = {
@@ -154,6 +158,8 @@ export async function submitBookingRequest(input: SubmitInput): Promise<SubmitRe
         return codeLike ? typed : (c ?? typed);
       })(),
       details: { referrer_name: v.referrer || null, pickup_place_id: v.pickupAddress.placeId || null, return_place_id: returnAddress.placeId || null, source: 'web',
+        // REQ-1306: made on the customer tablet in the shop: who started the tablet, for the In person page
+        ...(shop ? { kiosk: { by: shop.by } } : {}),
         ...(v.coverage === '5' ? { insurance_replacement: { insurer: v.insInsurer, claim_number: v.insClaim, adjuster_name: v.insAdjuster, adjuster_phone: v.insAdjPhone,
           adjuster_email: v.insAdjEmail, at_fault: v.insAtFault, drivable: v.insDrivable } } : {}) }
     };
@@ -190,18 +196,18 @@ export async function submitBookingRequest(input: SubmitInput): Promise<SubmitRe
       if (v.notifyChannel) await rpc('server_request_notify_channel', { p_booking_number: String(res.booking_number), p_channel: v.notifyChannel, p_user: user?.id }, { role: 'service_role' }).catch(() => undefined);
       // 0410: "How did you hear about us?" (empty: not answered)
       // r48 (3230): where the renter came from (the first visit's referring site, landing page, campaign and ad click)
-      await (await import('@/server/source')).storeSource({ bookingNumber: String(res.booking_number) });
+      if (!shop) await (await import('@/server/source')).storeSource({ bookingNumber: String(res.booking_number) });
       if (v.heardAbout) await rpc('server_booking_heard_about', { p_booking_number: String(res.booking_number), p_value: v.heardAbout }, { role: 'service_role' }).catch(() => undefined);
       // 0147: a partner's booking link sent this visitor (/p/<code>/<car>): the partner gets the lead when leads are on
-      const partnerRef = (await cookies()).get(PARTNER_COOKIE)?.value ?? null;
+      const partnerRef = shop ? null : (await cookies()).get(PARTNER_COOKIE)?.value ?? null;
       if (partnerRef && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(partnerRef) && partnerRef.length <= 30) await rpc('server_partner_referral', { p: { booking_number: String(res.booking_number), code: partnerRef } }, { role: 'service_role' }).catch(() => undefined);
       if (input.draftId) await rpc('submit_form_draft', { p_draft: input.draftId, p_result: { booking_number: String(res.booking_number) } }, { role: 'service_role' }).catch(() => undefined);
       // contact capture (0090): the request is visible to this browser's unverified session (if it has one), and the
       // contact saved as it was typed is done
-      if (!user) await pendingAddBooking(String(res.booking_number));
-      await captureDone('booking_request');
+      if (!user && !shop) await pendingAddBooking(String(res.booking_number));
+      await captureDone('booking_request', null, shop ? input.vid : undefined);
       // 0280: the request counts for the phone number box report (from a visitor who saw the box, or not); no personal data
-      if (res.created !== false) await rpc('server_phone_gate_request', { p: { visitor_id: await visitorCookie() } as unknown as Json }, { role: 'service_role' }).catch(() => undefined);
+      if (!shop && res.created !== false) await rpc('server_phone_gate_request', { p: { visitor_id: await visitorCookie() } as unknown as Json }, { role: 'service_role' }).catch(() => undefined);
       // r35a (1304), r40 (2430), r50 (3900): the renter chose Book instantly or Request to book; the choice is recorded on the
       // booking. Book instantly (offered to a renter who may book at once) asks the database to book at once (eligible, the car
       // free, the licence on file), makes the agreement as for Book it now and goes straight to Sign and pay. If the database
@@ -221,10 +227,12 @@ export async function submitBookingRequest(input: SubmitInput): Promise<SubmitRe
 }
 
 // ---------------------------------------------------------------- drafts (form_drafts, 0022)
-export async function saveRequestDraft(input: { data: RequestData; step: number; token: string | null }): Promise<ActionResult<{ token: string | null; draftId: string; savedAt: string }>> {
+export async function saveRequestDraft(input: { data: RequestData; step: number; token: string | null; /** REQ-1306: the app's customer tablet token */ kiosk?: string | null }): Promise<ActionResult<{ token: string | null; draftId: string; savedAt: string }>> {
   try {
-    const user = await (await auth()).currentUser();
-    const call = (token: string | null) => rpc('save_form_draft', { p_form_code: 'booking_request', p_data: input.data, p_step: String(input.step), p_schema_version: 1, p_user: user ? user.id : undefined, p_token: user ? undefined : token ?? undefined, p_device_label: 'web' }, { role: 'service_role' });
+    // REQ-1306: a draft of the customer tablet belongs to the customer (its token), never to an account, and says where it was typed
+    const shop = await (input.kiosk ? readKioskPass(input.kiosk) : kioskPass());
+    const user = shop ? null : await (await auth()).currentUser();
+    const call = (token: string | null) => rpc('save_form_draft', { p_form_code: 'booking_request', p_data: input.data, p_step: String(input.step), p_schema_version: 1, p_user: user ? user.id : undefined, p_token: user ? undefined : token ?? undefined, p_device_label: shop ? 'Customer tablet' : 'web' }, { role: 'service_role' });
     let r: Record<string, unknown>;
     try { r = (await call(input.token)) as unknown as Record<string, unknown>; } catch (e) {
       if (input.token && e instanceof DbError && e.code === 'P0002') r = (await call(null)) as unknown as Record<string, unknown>; else throw e;
