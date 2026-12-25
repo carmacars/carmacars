@@ -1,2 +1,4 @@
 00:16:47 Simulator up, load 23
 00:17:35 app without the activity's drawing code installed
+ca.carmacars.app: 30804
+the app: signed in
