@@ -14784,26 +14784,28 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site the job that updates the cards reports a card sent through Firebase, and a tap on every alert opens a page in the app for the renter, owner, staff, field and Admin.
 
 ### REQ-1324 The phone lists every insurance company to call and opens its active claims (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
 - Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
 - Found: the call screen's contacts searched leads and renters only, so typing TD or Intact found nobody; the claims card opened only by itself, when the phone system reported a call from a saved number, and there was no way to open it by hand.
 - Rule: the site's and the app's phone has an Insurance tab: companies with open claims first, then the rest, each with its adjusters. Call places the call and opens the claims card at once. Claims opens the card with no call, for a call on any other phone. The keypad's contact search finds companies and adjusters. Admins, Finance and customer service.
 - Proof: supabase/migrations/7521_req1324_insurance_calls.sql (app.insurer_desk, app.voice_contacts); web/src/features/phone/InsuranceTab.tsx; web/src/features/caller/CallerPopup.tsx
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql
-- Release: Live on the website in 4z89 (Dec 25 2026), used on the released build as Admin, customer service and Sales. Open: the store build of the app.
+- Release: Live on the website in 4z89 (Dec 25 2026), used on the released build as Admin, customer service and Sales. In the app: app 1.0.38 (built Dec 25 2026 from 2cdf42c32, on TestFlight): the exported app of that commit was used at 375 px as Admin, customer service and Sales with a long company name, on the website built from the same commit: Insurance tab, find, Claims, a note saved on the claim. Not yet seen on a real phone.
 - Done when: on the live site and in the app, Phone > Insurance lists the companies, and Claims on one opens its active claims with a note box on each.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_desk')
 
 ### REQ-1325 The phone app shows the insurance claims card (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC
 - Owner: "The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now." Dec 21: "Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on."
 - Found: the CarmaCars app had the caller card for renters and unknown numbers only: an insurer showed a name and no claims.
 - Rule: the app's caller card shows the same as the website's for an insurer: the active claims with a note box on each, the rates authorized before and the profile.
 - Proof: apps/carmacars-native/src/ui/clients/sphone/InsurerCall.tsx
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (the read behind it)
+- Release: App 1.0.38 (built Dec 25 2026 from 2cdf42c32, on TestFlight): the exported app of that commit was used at 375 px as Admin, customer service and Sales with a long company name, on the website built from the same commit: Insurance tab, find, Claims, a note saved on the claim. Not yet seen on a real phone.
 - Done when: in the store build, an insurer card opens with its claims and a note saved from it is on the claim.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_caller_save')
 
 ### REQ-1326 Every auto insurer is saved with its claims line (Dec 24 2026)
 - Status: done

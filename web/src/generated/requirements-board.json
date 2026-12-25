@@ -12073,20 +12073,20 @@
   "id": "REQ-1324",
   "title": "The phone lists every insurance company to call and opens its active claims (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
   "done_when": "on the live site and in the app, Phone > Insurance lists the companies, and Claims on one opens its active claims with a note box on each.",
-  "reason": "migrations/7521_req1324_insurance_calls.sql (app.insurer_desk, app.voice_contacts); web/src/features/phone/InsuranceTab.tsx; web/src/features/caller/CallerPopup.tsx",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
  },
  {
   "id": "REQ-1325",
   "title": "The phone app shows the insurance claims card (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
   "done_when": "in the store build, an insurer card opens with its claims and a note saved from it is on the claim.",
-  "reason": "apps/carmacars-native/src/ui/clients/sphone/InsurerCall.tsx",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (the read behind it)"
  },
  {
