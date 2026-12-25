@@ -148,7 +148,7 @@ export const EmailRenter: ClientComp<{ c: Conversation; initialTo?: Recipient }>
   const held = to === 'renter' && !!c.do_not_email;
   const send = () => { if (problem) { setMsg({ ok: false, text: problem }); return; } run(async () => {
     const r = await act('ops', 'booking_email', { booking: c.booking_id, to, sender: from, subject: subject.trim(), body, email_anyway: held && anyway });
-    setMsg(r.ok ? { ok: true, text: sentWords(to, !held || anyway) } : { ok: false, text: r.message });
+    setMsg(r.ok ? { ok: true, text: sentWords(to, (r.data as { emailed?: boolean } | undefined)?.emailed !== false) } : { ok: false, text: r.message });
     if (r.ok) { setSubject(''); setBody(''); setAnyway(false); ctx.reload(); }
   }); };
   return (

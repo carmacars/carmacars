@@ -29,7 +29,7 @@ export function EmailRenter({ c, refresh = [], initialTo = 'renter' }: { c: Conv
   return (
     <form className="adm-form adm-form--narrow" data-testid="email-renter" onSubmit={(e) => { e.preventDefault(); if (problem) { setMsg({ ok: false, text: problem }); return; } start(async () => {
       const r = await opsAct('booking_email', { booking: c.booking_id, to, sender: from, subject: subject.trim(), body, email_anyway: held && anyway }, refresh);
-      setMsg(r.ok ? { ok: true, text: sentWords(to, !held || anyway) } : { ok: false, text: r.message });
+      setMsg(r.ok ? { ok: true, text: sentWords(to, r.data?.emailed !== false) } : { ok: false, text: r.message });
       if (r.ok) { setSubject(''); setBody(''); setAnyway(false); router.refresh(); }
     }); }}>
       {tos.length > 1 && <div className="field"><label className="label" htmlFor="em-to">To</label>

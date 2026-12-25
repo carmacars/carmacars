@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { poller } from '@/lib/poll/poll';
 import { fileUrl, msgDo, msgRead, msgUpload } from './client';
 import { countsChanged } from '@/features/alerts/counts';
-import { EMAIL_ANYWAY_WORDS, EMAIL_HELD_WORDS, emailHeld,
+import { EMAIL_ANYWAY_WORDS, EMAIL_HELD_WORDS, emailHeld, NOT_EMAILED_WORDS,
   channelLabel, chatHeading, clockWhen, customerRows, customerThread, dayOf, FILTERS, typingWords, fillReply, KIND_WORDS, REPLY_WORDS, replyBy, replyChoices, shortWhen, sortRows, TICK_WORDS, ticks, waitWords,
   type Context, type CustomerRow, type CustomerThread, type Filter, type Item, type List, type Person, type QuickReply, type ReplyBy, type Row, type Side, type Thread
 } from './model';
@@ -229,7 +229,9 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(false);
   const [choice, setChoice] = useState<ReplyBy | null>(null);
-  const [anyway, setAnyway] = useState(false);
+  const [anyway, setAnywayState] = useState(false);
+  const anywayNow = useRef(false); // a voice note is sent from the moment recording began: the tick is read when it goes
+  const setAnyway = (on: boolean) => { anywayNow.current = on; setAnywayState(on); };
   const [quick, setQuick] = useState<QuickReply[] | null>(null);
   const [rec, setRec] = useState<MediaRecorder | null>(null);
   const typed = useRef(0);
@@ -241,15 +243,22 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
   const held = side === 'staff' && !note && emailHeld(t.kind, by, ctx);
   const target = side === 'renter' ? { booking: convo } : side === 'staff' ? { key: convo } : {};
 
-  const send = async (body: string, fileId?: string) => {
+  const send = async (body: string, fileId?: string, last = true) => {
     if (!body.trim() && !fileId) return;
     setBusy(true); onErr('');
+    let unsent = false;
     try {
       if (side !== 'staff') await msgDo(side, 'send', { ...target, body, file_id: fileId });
       else if (note) await msgDo('staff', 'note', { key: convo, body });
-      else await msgDo('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number, email_anyway: held && anyway });
-      setText(''); setAnyway(false);
+      else {
+        // several files are several messages: the choice emails the last one, the renter opens the rest in their account
+        const email = held && last && anywayNow.current;
+        const r = await msgDo<{ emailed?: boolean }>('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number, email_anyway: email });
+        unsent = r?.emailed === false && (!held || email);
+      }
+      setText(''); if (last) setAnyway(false);
       await onSent();
+      if (unsent) onErr(NOT_EMAILED_WORDS);
     } catch (e) { onErr(e instanceof Error ? e.message : 'Not sent'); }
     setBusy(false);
   };
@@ -257,7 +266,7 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
   const attach = async (f: File | Blob, name: string, last = true) => {
     if (side === 'staff' && (by === 'sms' || by === 'chat')) { onErr('Files go in the portal or a staff chat: choose Portal and email to send it.'); return; }
     setBusy(true); onErr('');
-    try { const r = await msgUpload(side, side === 'staff' ? convo : '', f, name); setBusy(false); await send(last ? text : '', r.id); }
+    try { const r = await msgUpload(side, side === 'staff' ? convo : '', f, name); setBusy(false); await send(last ? text : '', r.id, last); }
     catch (e) { onErr(e instanceof Error ? e.message : 'Not sent'); setBusy(false); }
   };
   const record = async () => {

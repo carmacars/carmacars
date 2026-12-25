@@ -56,6 +56,12 @@ select pg_temp.patch_fn('app.outbox_claim(integer, timestamptz)'::regprocedure,
   $n$where b.id = o.booking_id and b.do_not_email)
      and not exists (select 1 from app_events e where e.id = o.event_id and (e.payload ->> '_email_anyway')::boolean)$n$);
 
+-- the chosen email is never turned into a text for a renter who prefers texts: a text stays held on a marked booking
+select pg_temp.patch_fn('app.notify_route()'::regprocedure,
+  $o$if coalesce((new.payload ->> '_email_only')::boolean, false) then$o$,
+  $n$if coalesce((new.payload ->> '_email_only')::boolean, false)
+     or exists (select 1 from app_events e where e.id = new.event_id and (e.payload ->> '_email_anyway')::boolean) then$n$);
+
 -- ================================================================ 2. the two places a reply is typed
 select pg_temp.patch_fn('public.server_msg(uuid, text, jsonb)'::regprocedure,
   $o$      v_out := app.staff_send_message(p_user, v_gid, nullif(p ->> 'subject', ''), v_body);$o$,
@@ -101,7 +107,7 @@ create function app.replies_not_emailed(p_since timestamptz) returns table (book
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select b.id, b.booking_number, max(m.occurred_at), count(*)
     from messages m join bookings b on b.id = m.booking_id
-   where b.do_not_email and not coalesce(b.is_placeholder, false) and m.direction = 'outbound' and m.channel = 'portal' and m.sent_by is not null and m.occurred_at > p_since
+   where b.do_not_email and not coalesce(b.is_placeholder, false) and m.direction = 'outbound' and m.channel = 'portal' and m.sent_by is not null and m.related_table is null and m.occurred_at > p_since
      and not exists (select 1 from app_events e join notification_outbox o on o.event_id = e.id
                       where e.entity_id = m.id and e.code in ('renter_staff_message', 'insurance_staff_message') and o.audience = 'renter' and o.status = 'sent')
      and not exists (select 1 from notification_outbox o where o.booking_id = b.id and o.audience = 'renter' and o.status = 'sent'

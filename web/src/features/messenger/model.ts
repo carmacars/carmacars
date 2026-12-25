@@ -59,6 +59,7 @@ export function replyChoices(kind: Kind, o: { textsStopped?: boolean; field?: bo
  *  unless the person writing chooses to email that one reply. */
 export const emailHeld = (kind: Kind, by: ReplyBy, c: Context | null) => kind === 'r' && by === 'portal' && !!c?.bookings?.[0]?.do_not_email;
 export const EMAIL_HELD_WORDS = 'This booking is marked "do not email". Your reply stays in their account.';
+export const NOT_EMAILED_WORDS = 'Saved in their account, not emailed: this booking is marked "do not email".';
 export const EMAIL_ANYWAY_WORDS = 'Email this reply anyway';
 export const REPLY_WORDS: Record<ReplyBy, string> = { sms: 'Text', portal: 'Portal and email', chat: 'Live chat', post: 'Message', none: 'No way to reply' };
 

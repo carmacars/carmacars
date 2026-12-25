@@ -336,22 +336,29 @@ function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; 
   const target = side === 'renter' ? { booking: convo } : side === 'staff' ? { key: convo } : {};
   const canFile = side !== 'staff' || by === 'portal' || by === 'post';
 
-  const send = async (body: string, fileId?: string) => {
+  const send = async (body: string, fileId?: string, last = true) => {
     if (!body.trim() && !fileId) return;
     setBusy(true); onErr('');
+    let unsent = false;
     try {
       if (side !== 'staff') await m.act(side, 'send', { ...target, body, file_id: fileId });
       else if (note) await m.act('staff', 'note', { key: convo, body });
-      else await m.act('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number, email_anyway: held && anyway });
-      setText(''); setAnyway(false);
+      else {
+        // several files are several messages: the choice emails the last one (the website's rule)
+        const email = held && last && anyway;
+        const r = await m.act<{ emailed?: boolean }>('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number, email_anyway: email });
+        unsent = r?.emailed === false && (!held || email);
+      }
+      setText(''); if (last) setAnyway(false);
       await onSent();
+      if (unsent) onErr(Msg.NOT_EMAILED_WORDS);
     } catch (e) { onErr(words(e, 'Not sent')); }
     setBusy(false);
   };
   // several go one after another, the typed words with the last one
   const attach = async (file: { uri: string; name: string; type: string }, last = true) => {
     setBusy(true); onErr('');
-    try { const r = await m.upload(side, side === 'staff' ? convo : '', file); setBusy(false); await send(last ? text : '', r.id); }
+    try { const r = await m.upload(side, side === 'staff' ? convo : '', file); setBusy(false); await send(last ? text : '', r.id, last); }
     catch (e) { onErr(words(e, 'Not sent')); setBusy(false); }
   };
   const photo = async (library: boolean) => {

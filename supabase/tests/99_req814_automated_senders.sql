@@ -124,6 +124,10 @@ select test.eq('do not email: a reply typed in Messages stays in the account and
 select test.eq('do not email: so does the booking''s email form', pg_temp.dne_sent(pg_temp.dne_form('{}')), 'false/0');
 select test.eq('email this reply anyway: Messages emails that reply', pg_temp.dne_sent(pg_temp.dne_msg('{"email_anyway": true}')), 'true/1');
 select test.eq('email this reply anyway: the form emails that message', pg_temp.dne_sent(pg_temp.dne_form('{"email_anyway": true}')), 'true/1');
+insert into message_channel_policy (code, channel) values ('renter_staff_message', 'text') on conflict (code) do update set channel = 'text';
+update users set phone = '+14165550188', phone_verified_at = now() where id = test.id('c999_rita');
+select test.eq('email this reply anyway: an email also when messages go by text, which stays held', pg_temp.dne_sent(pg_temp.dne_msg('{"email_anyway": true}')), 'true/1');
+delete from message_channel_policy where code = 'renter_staff_message';
 select test.eq('the choice does not cover the next reply', pg_temp.dne_sent(pg_temp.dne_msg('{}')), 'false/0');
 select test.eq('an agent or the connector cannot choose it', pg_temp.dne_sent(app.api_msg_reply(test.id('c999_admin'), jsonb_build_object('convo', 'CC-99903', 'booking', 'CC-99903', 'by', 'portal', 'body', 'About your deposit', 'email_anyway', true))), 'false/0');
 do $$ begin
@@ -134,9 +138,9 @@ end $$;
 select test.eq('an automatic email stays held even beside a chosen reply', (select count(*) from notification_outbox o join app_events e on e.id = o.event_id
   join bookings b on b.id = o.booking_id where b.booking_number = 'CC-99903' and e.code = 'renter_rental_started' and o.audience not like 'staff\_%'), 0::bigint);
 select test.eq('who chose it is kept', (select count(*) from audit_log where action = 'email_anyway' and actor_user_id = test.id('c999_admin')
-  and entity_id = (select id::text from bookings where booking_number = 'CC-99903')), 3::bigint);
+  and entity_id = (select id::text from bookings where booking_number = 'CC-99903')), 4::bigint);
 update notification_outbox o set status = 'suppressed' from bookings b where b.id = o.booking_id and b.booking_number = 'CC-99903' and o.status in ('queued', 'delayed');
-select test.eq('replies that never went out are found', (select replies from app.replies_not_emailed(now() - interval '60 days') where booking_number = 'CC-99903'), 6::bigint);
+select test.eq('replies that never went out are found', (select replies from app.replies_not_emailed(now() - interval '60 days') where booking_number = 'CC-99903'), 7::bigint);
 insert into notification_outbox select (jsonb_populate_record(o, jsonb_build_object('id', gen_random_uuid(), 'status', 'sent', 'sent_at', now(), 'created_at', clock_timestamp() + interval '1 second', 'dedupe_key', 'r1011sent'))).*
   from notification_outbox o join bookings b on b.id = o.booking_id where b.booking_number = 'CC-99903' and o.code = 'renter_staff_message' limit 1;
 select test.eq('a later emailed reply takes the booking off that list', (select count(*) from app.replies_not_emailed(now() - interval '60 days') where booking_number = 'CC-99903'), 0::bigint);
