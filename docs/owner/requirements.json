@@ -21344,6 +21344,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1408",
+    "title": "The card security form (PCI) is right, and what it says is true (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 23:22 and 23:37 UTC (the owner)",
+    "owner_quote": "\"Just get it done early.\" \"Get the AirWallex form all finished up.\"",
+    "rule": "the form Airwallex filled in is signed only when every answer is true. The payment pages are checked once a day from outside: a script that is not on the list, a script file that is not the one released or a changed security header alerts the Admins at once. The list of scripts with their reasons, the list of providers and the plan for a theft of card data are written. No one but an Admin ticks, signs or sends the form.",
+    "done_when": "live, a daily check is recorded as good, Airwallex has corrected the form, and an Admin has signed it before Feb 15 2027.",
+    "proof": "built, waits for the release and the first check on the live site: supabase/migrations/7777_req1408_payment_page_watch.sql, web/src/lib/security/payment-page.ts, web/src/server/payment-page.ts, docs/security/payment-pages.md, docs/security/card-data-incident-plan.md",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql, web/src/lib/security/csp.test.ts",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1405",
     "title": "The errors and false alarms the alerts showed (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
