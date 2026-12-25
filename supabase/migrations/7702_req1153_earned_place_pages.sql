@@ -60,23 +60,24 @@ select pg_temp.patch_fn('public.place_sitemap(text, text, integer)'::regprocedur
   'ring as materialized (select place_id id from app.sitemap_ring_place
                               union select place_id from app.sitemap_earned_page where vertical = p_vertical and term = p_term),');
 
--- the priority sitemap, before the ring's pages; the job (every 30 minutes) also takes in newly earned pages
+-- the priority sitemap, after the ring's pages (links are picked from the top of this list, nearest places first); the job
+-- (every 30 minutes) also takes in newly earned pages. The two exclusions are the pages that redirect to a landing page.
 select pg_temp.patch_fn('app.sitemap_priority_refresh()'::regprocedure,
-  '  -- the place pages: the first terms of each family',
+  '  delete from app.sitemap_priority_cache c where not exists',
   '  -- 7702: the place pages that people found in search
   perform app.sitemap_earned_refresh();
   insert into _spc (path, lastmod, sort)
     select app.place_hub_path(t.vertical, t.slug, p.slug), p.updated_on::timestamptz,
-           90000 + (row_number() over (order by e.clicks desc, e.impressions desc, p.id, t.vertical, t.slug))::integer
+           900000 + (row_number() over (order by e.clicks desc, e.impressions desc, p.id, t.vertical, t.slug))::integer
       from app.sitemap_earned_page e
       join places p on p.id = e.place_id
       join place_terms t on t.vertical = e.vertical and t.slug = e.term
      where app.place_hub_indexable(p, t, true, 0)
        and not (t.vertical = ''rental'' and t.slug = ''car-rental'' and p.landing_slug is not null)
+       and not (t.vertical = ''rental'' and p.slug = ''toronto'' and t.landing_slug is not null)
      order by e.clicks desc, e.impressions desc, p.id, t.vertical, t.slug
      limit 5000
     on conflict do nothing;
-  select count(*) into v_vehicles from _spc;
-  -- the place pages: the first terms of each family');
+  delete from app.sitemap_priority_cache c where not exists');
 
 select app.sitemap_priority_refresh();
