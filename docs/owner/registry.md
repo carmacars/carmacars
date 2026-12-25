@@ -45,9 +45,10 @@ when the train merges, which is the point: the release thread resolves it before
 - Boook/Ajar cars to CarmaCars: REQ-1366, migrations 7623..7625
 - connector lock and job minutes (REQ-1059, 561, 1071): migration 7626 (not 7594)
 - field check-in simplification: REQ-1367, migrations 7627..7629
+- zvypsa (REQ-1219 late readings): migration 7630
 - live through 4z85
 
-Next free migration: 7630. Next free REQ: 1368.
+Next free migration: 7631. Next free REQ: 1368.
 
 ## earlier block (Dec 23 04:35Z)
 Migration 7408 claimed: uhma6p, REQ-1282 (licence text check, face left to a person).
