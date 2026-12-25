@@ -12,7 +12,7 @@ Plates covered automatically on every new photo (REQ-1393, 7722, guides 7723).
 
 ## Guides
 
-Admin, Fleet and listings; staff, Fleet: the automatic check.
+`admin/fleet-and-listings` and `va/fleet` (published by 7723).
 
 ## For admins
 - Plates on new photos are blurred automatically again, on partner cars too.
