@@ -14684,7 +14684,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 13 2026 21:25 UTC (Abbas)
 - Owner: "Someone is sharing their screen and showing me the website and it keeps refreshing and showing a white error page that says problem repeatedly occurred. And the refresh animation isn't showing up for them"
 - Rule: the site never reload loops on a phone.
-- Proof: built and tested on Dec 24, waiting for its release and a check on a real iPhone: at most one automatic reload in 10 minutes and none without a kept mark (web/src/lib/chunk-guard.ts, web/src/lib/client-error/recover.ts, web/src/lib/edge/page-cache.ts), and photos away from the screen on /cars are dropped from memory (873 MB to about 56 MB)
+- Proof: built and tested on Dec 24, waiting for its release and a check on a real iPhone: at most one automatic reload in 10 minutes and none without a kept mark (web/src/lib/chunk-guard.ts, web/src/lib/client-error/recover.ts, web/src/lib/edge/page-cache.ts), and photos away from the screen on /cars are dropped from memory (873 MB to about 56 MB). Dec 25: an address that does not exist shows the finished page without scripts (web/src/lib/edge/drawn-404.ts), waiting for its release
 - Test: web/src/lib/chunk-guard.test.ts; web/src/lib/client-error/recover.test.ts; web/src/lib/edge/page-cache-stale.test.ts (REQ-1343)
 - Done when: the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.
 
