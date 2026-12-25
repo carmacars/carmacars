@@ -12336,8 +12336,8 @@
   "status": "in progress",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "changing a charge makes a new offer version, tells the renter and shows the balance or credit.",
-  "reason": "migrations/7684_req1335_extension_not_billed_twice.sql; migrations/7525_req1335_1347_price_changes_and_offer_message.sql; migrations/7529_req1335_fee_change_keeps_the_plan_price.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/...",
-  "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7 to 10)"
+  "reason": "migrations/7703_req1335_extension_changed_later.sql (waiting for its deploy); migrations/7684_req1335_extension_not_billed_twice.sql; migrations/7525_req1335_1347_price_changes_and_offer_message.sql; migrations/7529_req1335_fee_change_keeps_...",
+  "test": "supabase/tests/99_req570_offer_edit_fees.sql (sections 7 to 11)"
  },
  {
   "id": "REQ-1336",
@@ -12738,6 +12738,16 @@
   "done_when": "on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.",
   "reason": "migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy",
   "test": "supabase/tests/99_r35r_deposit_review.sql (section 9b)"
+ },
+ {
+  "id": "REQ-1389",
+  "title": "A quiet edit stays quiet, and one week's pay link at a time (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 04:46 UTC (Abbas); the three faults were seen live the same night",
+  "done_when": "on the live site a quiet edit adds the \"Not emailed\" line and no email, and a weekly rental that owes this week has a \"Collect\" To do and no link for the next week.",
+  "reason": "migrations/7705_req1389_quiet_edit_one_week.sql; web/src/features/api-access/tools.ts; waiting for its deploy",
+  "test": "supabase/tests/99_overdue_returns.sql (sections 10 and 11); supabase/tests/99_r48_money_fixes.sql"
  },
  {
   "id": "REQ-1383",
