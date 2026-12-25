@@ -880,6 +880,9 @@ def build():
         f'{B("View as (owner portal)")} shows their portal. {B("Send password link")} helps them sign in.',
         f'Invite an owner on file: fill in Name and Email under Invite an owner, then press {B("Send invitation")}.',
     ], shot=S('admin/12-owners-desktop', 0, 0, 1440, 560, pins=[(1, 590, 240), (2, 539, 276), (3, 1114, 462)]))
+    g.para('Owners are guided by the site itself: each step has an email, and one that waits for the owner is reminded after 2, 5 and 10 days. '
+           'You get a To do only when we are later than promised, or when every reminder went and the owner still has not done it. The To do says what is already done and how many reminders went. '
+           'An owner whose lead was closed, or who stopped our emails, gets no reminder.')
     g.para('The owner signs everything at once in their portal (Check and sign: the agreements, schedules and Forms A and B; the official registry forms are printed and signed in ink). '
            'The confirmations to tick, then one signature: CarmaCars countersigns at the same moment, under the signing officer\'s standing authorization. '
            'A car with a second owner on the ownership waits for that owner too: they get their own link by email and sign the same documents.')

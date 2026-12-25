@@ -10,10 +10,10 @@ export default {
   trigger: 'An owner vehicle application is submitted (vehicle onboarding row created with status intake), for a first vehicle or an added vehicle.',
   timing: 'Immediate',
   subject: 'We have your application for the {{vehicle_name}}',
-  preheader: 'We reply within 1 business day with your fees and cost estimate.',
+  preheader: 'We check the car and set its terms within 1 business day. Here is what happens next.',
   ref: 'Owner application',
   body: [
-    hero('Application received', 'Thanks, {{first_name}}. We have your vehicle.', 'We are reviewing your {{vehicle_name}} now. You will hear from us within 1 business day.'),
+    hero('Application received', 'Thanks, {{first_name}}. We have your vehicle.', 'We are checking your {{vehicle_name}} now and will set its terms within 1 business day.'),
     facts(
       ['Vehicle', '{{vehicle_name}}'],
       ['VIN', '{{vehicle_vin}}'],
@@ -22,9 +22,10 @@ export default {
     ),
     h('What happens next'),
     steps(
-      ['We review the vehicle', 'We confirm it can join the fleet policy. A vehicle with a rebuilt, salvage or irreparable brand cannot be enrolled.'],
-      ['We send your terms', 'Your monthly fees and revenue share, and an estimate of the registry costs for your situation.'],
-      ['You sign', 'The agreements are signed on the website. Nothing is owed until then.'],
+      ['You: sign your main agreement', 'As soon as your profile is complete it is ready in your owner portal. You can sign it while we check the car. It does not set this car\'s fees.'],
+      ['Us: check the car and set its terms', 'Within 1 business day. A vehicle with a rebuilt, salvage or irreparable brand cannot be enrolled.'],
+      ['You: confirm the car\'s terms', 'You see its exact fees and your share first. Nothing is owed before you sign for the car.'],
+      ['Then: documents, registration, photos', 'We email you each time it is your turn, with one thing to do.'],
     ),
     button('View my application', '@owner_application'),
     small('You can add or correct details on the same page until we send your terms.'),
