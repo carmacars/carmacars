@@ -25,3 +25,15 @@ renter: signed in
 03:47:06 renter 10/12 /trip/S-00001/sign
 03:47:12 renter 11/12 /trip/S-00001/check-in
 03:47:18 renter 12/12 /account/documents
+admin: signed in
+03:47:47 admin 1/12 /more
+  FAIL admin: the tab "More" opens /more (/inbox)
+03:48:17 admin 2/12 /todo
+03:48:26 admin 3/12 /s?path=%2Fadmin%2Fmessages
+03:48:48 admin 4/12 /s?path=%2Fadmin%2Fsettings
+  FAIL admin /s?path=%2Fadmin%2Fsettings: a pull at the top refreshes
+03:49:17 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+03:49:29 admin 6/12 /bookings
+  FAIL admin /bookings: a pull at the top refreshes
+03:49:45 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
+03:50:15 admin 8/12 /s?path=%2Fadmin%2Fcalendar
