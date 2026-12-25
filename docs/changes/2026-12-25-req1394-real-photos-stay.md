@@ -4,3 +4,7 @@ When a studio view of a car went live, some of its real photos left the page. Th
 
 ## For Admin
 - A car keeps all its real photos on its page when its studio pictures go live.
+
+## Guides
+
+No guide change: no screen, button or step changes.
