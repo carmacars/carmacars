@@ -11823,10 +11823,10 @@
   "id": "REQ-1332",
   "title": "Borrowed authority posts for renter search questions (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "the 20 pieces are written and posted, or ready to post with the account named.",
-  "reason": "migrations/7546_req1332_renter_posts.sql (20 searches, each with a LinkedIn article, a Gamma deck and a Reddit answer that says it is from CarmaCars); Marketing > Web presence > Posts (text to copy, the account needed, search engine position, ChatGPT and search engine AI answers). ...",
+  "reason": "",
   "test": "supabase/tests/99_req785_crawler_errors.sql (section 14)"
  },
  {

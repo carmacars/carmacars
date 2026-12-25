@@ -68,7 +68,7 @@ test('no box: only the mirror, or nothing; a bad box is no box; the scale is hel
 // REQ-1059 (Dec 13): a stored photo with no smaller copies (a partner's 4284 x 5712 original, about 98 MB decoded) is drawn
 // from the server's copies at card widths, never at full size; the route answers only stored photo paths
 test('REQ-1059: a photo with no copies of its own gets the server copies; the route reads only stored photo paths', async () => {
-  const { fitSrc, fitSrcSet, ownSrcSet, parseFit, parsePhoto, photoName } = await import('./photo-fit.ts');
+  const { fitSrc, fitSrcSet, ownSrcSet, pageSrcSet, parseFit, parsePhoto, photoName } = await import('./photo-fit.ts');
   const { photoSrcSetWith } = await import('./photo-sizes.ts');
   const partner = { path: 'partners/v1/85c9.jpg', variants: null };
   assert.equal(photoSrcSetWith(partner, (x) => `/p/${x}`), undefined);
@@ -80,6 +80,11 @@ test('REQ-1059: a photo with no copies of its own gets the server copies; the ro
   assert.equal(ownSrcSet({ path: 'vehicles/v1/a.jpg', width: 4000 })?.split(', ').length, 4);
   assert.equal(ownSrcSet({ path: '/sample-photos/suv.jpg', width: 1800 }), undefined);
   assert.equal(ownSrcSet({ path: 'vehicles/v1/a.jpg', width: null }), undefined);
+  // REQ-1333: stored copies but no width on file: the server's copies, never the stored file itself; a sample keeps its own
+  const raw = '/storage/v1/a-1200.webp 1200w';
+  assert.equal(pageSrcSet({ path: 'vehicles/v1/a.jpg', width: null, alt }, raw), fitSrcSet('vehicles/v1/a.jpg', alt));
+  assert.equal(pageSrcSet({ path: 'vehicles/v1/a.jpg', width: 1500, alt }, raw), ownSrcSet({ path: 'vehicles/v1/a.jpg', width: 1500, alt }));
+  assert.equal(pageSrcSet({ path: '/sample-photos/suv.jpg', width: null }, raw), raw);
   assert.equal(photoName('Citro\u00ebn C4: \u201cfront\u201d'), 'citroen-c4-front');
   assert.equal(photoName(''), 'rental-car');
   assert.ok(photoName('a very long name '.repeat(12)).length <= 80);
