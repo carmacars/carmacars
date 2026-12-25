@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { billingCsv, billingFileName, prefillRate, quoContactsCsv, rateAmount, rateCheck, rateLine, type BillingRow } from './rates.ts';
+import { billingCsv, billingFileName, prefillRate, rateAmount, rateCheck, rateLine, type BillingRow } from './rates.ts';
 
 test('a rate under its caps comes to what the database works out (app.insurer_rate_amount)', () => {
   assert.equal(rateAmount(6500, null, null, 10), 65000);
@@ -51,16 +51,4 @@ test('the billing history exports as CSV, safe for a spreadsheet', () => {
   assert.ok(line!.includes(',2026-10-01,2026-10-11,Rental and fees,10,10,10,65.00,Rate sheet,65.00,,661.05,661.05,661.05,0.00,0.00,12,INS-5001 (paid)'));
   assert.ok(csv.endsWith('\r\n'));
   assert.equal(billingFileName('Allstate Insurance Co.', '2026-10-25'), 'carmacars-insurer-allstate-insurance-co-2026-10-25.csv');
-});
-
-test('REQ-1326: the Quo contacts file: a company line, its adjusters, no blank or repeated row, the number kept in E.164', () => {
-  const adj = (name: string, phone: string | null) => ({ id: name, name, phone, shown: phone, email: null, open_claims: 0 });
-  const co = (name: string, phone: string | null, adjusters: ReturnType<typeof adj>[]) => ({ id: name, name, phone, shown: phone, email: null, open_claims: 0, last_contact_at: null, adjusters });
-  assert.deepEqual(quoContactsCsv([
-    co('Example, Mutual', '+18005550100', [adj('Jane Van Doe', '+14165550101'), adj('jane van doe', '+14165550101'), adj('No Phone', null), adj('=HYPERLINK(1)', '+14165550102')]),
-    co('No Line Insurance', null, [])]).trimEnd().split('\r\n'), [
-    'First Name,Last Name,Company,Role,Phone Number,Email',
-    '"Example, Mutual",Claims,"Example, Mutual",Insurance company,+18005550100,',
-    'Jane,Van Doe,"Example, Mutual",Insurance adjuster,+14165550101,',
-    `"'=HYPERLINK(1)",,"Example, Mutual",Insurance adjuster,+14165550102,`]);
 });

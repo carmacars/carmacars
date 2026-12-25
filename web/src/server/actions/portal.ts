@@ -1,8 +1,7 @@
 'use server';
-import { onRequestError } from '@/instrumentation';
-import { payRefusal } from '@/server/portal/intent-key';
+import { cardStarted } from '@/server/portal/intent-key';
 import type { ExtendOutcome } from '@/features/mobile-api/renter-views';
-import { CARD_OFF_RENTER, cardOffMessage, cardPaymentsOn, checkCardProcessor } from '@/server/card-provider';
+import { CARD_OFF_RENTER, cardOffMessage, cardPaymentsOn, cardStartFailed, checkCardProcessor } from '@/server/card-provider';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { DbError, rpc } from '@/lib/db/repo';
@@ -302,18 +301,18 @@ export async function startPayment(number: string): Promise<R<StartedPayment>> {
     const i = await bookingIntent(f);
     const p = await payments();
     // REQ-1309: a card already held or being checked has no form to open
-    if (p.name === 'airwallex' && !i.clientSecret) return fail('Your last card payment is still being checked. Reload this page in a minute.', 'pending');
+    const s = cardStarted(p.name, i);
+    if (!s.ok) return s;
     // credit card coverage: the notice and the browser check name the network of the covering card (2610)
     const need = (await rpc('server_coverage_card_network', { p_booking: b.id }, { role: 'service_role' as const }).catch(() => null)) as unknown as { required?: boolean; brand?: string; label?: string } | null;
     const coverageNetwork = need?.required && need.brand && need.label ? { brand: need.brand, label: need.label } : null;
-    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, legalName: f.legal_name, coverageNetwork } };
+    return { ok: true, data: { ...s.data, legalName: f.legal_name, coverageNetwork } };
   } catch (e) {
-    // REQ-1271: the renter reads a plain sentence; the processor's own reason goes to the server's error log
-    await onRequestError({ message: payRefusal(e) }, { path: bookingPath(number, 'checkout'), method: 'POST', headers: {} }, { routeType: 'action', routePath: 'startPayment' });
+    const message = await cardStartFailed(e, bookingPath(number, 'checkout'), 'startPayment');
     // hotfix 3650: the processor refused to start a payment: read its account now (cards turn off at once if it is closed)
     const c = await checkCardProcessor(true).catch(() => ({ on: true }));
     if (!c.on) return fail(CARD_OFF_RENTER, 'card_off');
-    return fail(dbMessage(e));
+    return fail(message);
   }
 }
 

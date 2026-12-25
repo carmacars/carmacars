@@ -11,7 +11,7 @@ const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 
 
 type R = Record<string, unknown>;
 interface Debits {
-  settings: { enabled: boolean; debit_day: number; retry_day: number; notice_days: number; max_attempts: number; retry_gap_days: number; run_hour: number; kinds: string[]; late_fee_cents: number };
+  settings: { enabled: boolean; setup_refused?: boolean; debit_day: number; retry_day: number; notice_days: number; max_attempts: number; retry_gap_days: number; run_hour: number; kinds: string[]; late_fee_cents: number };
   next_debit_on: string; next_notice_on: string;
   counts: { scheduled: number; processing: number; failed_30d: number; succeeded_30d: number; scheduled_cents: number; processing_cents: number };
   upcoming: R[]; recent: R[]; runs: R[]; notices: R[]; paused_owners: R[]; paused_invoices: R[]; owners: R[];
@@ -32,6 +32,7 @@ function FixCard({ x, sp }: { x: Debits; sp: Record<string, string | undefined> 
     <Card title={`${name}: no bank debit set up`} tone="warn" testId="debit-fix">
       {o.mandate
         ? <p className="small">{name} has a bank debit set up now. Nothing else to do.</p>
+        : x.settings.setup_refused ? <p className="small">Airwallex refused bank debit on our account: the fees come off the payout. Finish its To do once Airwallex turns it on.</p>
         : <><p className="small">Send {name} the link to set up their bank debit. Nothing is taken until they do.</p>
           <Act action="owner_debit_setup_link" payload={{ owner: o.id }} label="Send the sign-up link" variant="primary" testId="debit-fix-go" refresh={R} /></>}
     </Card>);
@@ -143,7 +144,7 @@ export async function Debits({ ctx: { read }, sp = {} }: { ctx: AdminPage; sp?: 
           {r.paused
             ? <Act action="owner_debit_resume" payload={{ owner: r.id }} label="Resume" refresh={R} />
             : <Act action="owner_debit_pause" payload={{ owner: r.id }} label="Pause" title={`Pause automatic debits for ${String(r.name)}`} fields={[{ name: 'reason', label: 'Reason', required: true }]} refresh={R} />}
-          {!r.mandate && <Act action="owner_debit_setup_link" payload={{ owner: r.id }} label="Send the sign-up link" title={`Email ${String(r.name)} the link to set up their bank debit`} refresh={R} />}
+          {!r.mandate && !s.setup_refused && <Act action="owner_debit_setup_link" payload={{ owner: r.id }} label="Send the sign-up link" title={`Email ${String(r.name)} the link to set up their bank debit`} refresh={R} />}
           {s.enabled && !r.paused && Number(r.open_invoices) > 0 && <Act action="owner_debit_schedule" payload={{ owner: r.id }} label="Send a notice now" title={`Schedule ${String(r.name)}'s open invoices`}
             confirm={`Sends the pre-debit notice today for the open invoices not yet scheduled. The debit is ${s.notice_days} days from today unless you choose a later day.`}
             fields={[{ name: 'debit_on', label: 'Debit day (empty: the earliest the notice allows)', type: 'date' }]} refresh={R} />}
