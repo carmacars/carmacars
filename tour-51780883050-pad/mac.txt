@@ -154,3 +154,55 @@ PID    COMMAND         %CPU MEM
 426    Spotlight       0.0  74M 
 1933   PosterBoard     0.0  69M 
 2660   Spotlight       0.0  64M 
+Fri Dec 25 13:12:16 UTC 2026
+13:12  up 34 mins, 1 user, load averages: 43.90 27.97 31.92
+Load Avg: 43.90, 27.97, 31.92 
+CPU usage: 57.93% user, 42.6% sys, 0.0% idle 
+SharedLibs: 84M resident, 26M data, 37M linkedit.
+MemRegions: 95014 total, 803M resident, 116M private, 739M shared.
+PhysMem: 7018M used (2316M wired, 2203M compressor), 138M unused.
+VM: 330T vsize, 6144M framework vsize, 9256(0) swapins, 72592(0) swapouts.
+Networks: packets: 5396871/7091M in, 326831/90M out.
+Disks: 1722596/47G read, 319070/24G written.
+
+PID    COMMAND         %CPU MEM 
+1644   SimRenderServer 0.0  373M
+20088  Gestures-Runner 0.0  283M
+1664   SimMetalHost    0.0  275M
+31831  CarmaCars       0.0  226M
+1757   SpringBoard     0.0  187M
+1666   SimMetalHost    0.0  150M
+19386  xcodebuild      0.0  127M
+1041   Runner.Worker   0.0  91M 
+6752   MobileCal       0.0  84M 
+1034   Runner.Listener 0.0  82M 
+1778   backboardd      0.0  75M 
+426    Spotlight       0.0  74M 
+2660   Spotlight       0.0  70M 
+1933   PosterBoard     0.0  69M 
+Fri Dec 25 13:12:54 UTC 2026
+13:12  up 34 mins, 1 user, load averages: 29.25 26.08 31.08
+Load Avg: 29.25, 26.08, 31.08 
+CPU usage: 35.29% user, 50.0% sys, 14.70% idle 
+SharedLibs: 85M resident, 28M data, 39M linkedit.
+MemRegions: 93100 total, 825M resident, 136M private, 621M shared.
+PhysMem: 6692M used (2163M wired, 1847M compressor), 456M unused.
+VM: 331T vsize, 6144M framework vsize, 9308(0) swapins, 72592(0) swapouts.
+Networks: packets: 5401306/7094M in, 331017/92M out.
+Disks: 1745625/49G read, 320887/25G written.
+
+PID    COMMAND          %CPU MEM 
+1664   SimMetalHost     0.0  274M
+1644   SimRenderServer  0.0  269M
+33929  CarmaCars        0.0  194M
+1757   SpringBoard      0.0  185M
+1666   SimMetalHost     0.0  102M
+1041   Runner.Worker    0.0  91M 
+6752   MobileCal        0.0  85M 
+1778   backboardd       0.0  77M 
+1034   Runner.Listener  0.0  76M 
+426    Spotlight        0.0  74M 
+2660   Spotlight        0.0  70M 
+1933   PosterBoard      0.0  69M 
+2647   Family           0.0  60M 
+2646   WidgetRenderer_D 0.0  56M 
