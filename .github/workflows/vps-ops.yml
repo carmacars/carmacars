@@ -492,14 +492,10 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- load of the server 16:35 to 16:50 (sar if there), else the deploy's containers"
-          command -v sar >/dev/null && sar -q -s 16:35:00 -e 16:50:00 2>/dev/null | tail -20
-          echo "-- website containers"; docker ps -a --format '{{.Names}} {{.Status}}' | grep -i web
-          echo "-- web log: lines naming busy, lane, app link, gave up: time and kind only"
-          for c in carmacars-web carmacars-web-next; do docker logs -t --since 2026-12-25T16:38:00Z --until 2026-12-25T16:50:00Z $c 2>/dev/null | grep -oE '^[^ ]{19}|\[web\] [a-z ]+:|gave up: the database is busy|event loop|lane [a-z]+' | awk -v c=$c '/^2026/{t=substr($0,12,5);next}{k[c" "t" "$0]++}END{for(i in k)print i,k[i]}' | sort | head -30; done
-          echo "-- kong and caddy: 5xx by minute"
-          docker logs -t --since 2026-12-25T16:38:00Z --until 2026-12-25T16:50:00Z supabase-kong 2>&1 | grep -oE '^[^ ]{16}|" 5[0-9][0-9] ' | awk '/^2026/{t=substr($0,12);next}{k[t" "$0]++}END{for(i in k)print i,k[i]}' | sort | head
-          echo "-- connections now"; P "select usename, state, count(*) from pg_stat_activity where datname=current_database() group by 1,2 order by 3 desc limit 10"
+          echo "-- website requests per 10 s 16:39:30 to 16:41:30: all, page families, slowest answer in s, 5xx"
+          docker logs --since 2026-12-25T16:39:30Z --until 2026-12-25T16:41:30Z supabase-caddy 2>&1 | grep -oE '"ts":[0-9.]+|"uri":"/[a-z-]*|"status":[0-9]+|"duration":[0-9.]+' | awk -F: '/^"ts"/{t=int($2/10)*10;next}/^"uri"/{u=$2;next}/^"duration"/{d=$2;next}/^"status"/{n[t]++;if(u~/car-rental|body-shop|detailing|cars|"\/t$|buy|places/)p[t]++;if(d>m[t])m[t]=d;if($2>=500)e[t]++;s[t]+=d}END{for(k in n)print strftime("%H:%M:%S",k,1),n[k],p[k]+0,m[k],e[k]+0,s[k]}' | sort
+          echo "-- mean of place_hub since 16:46 from pg_stat_statements is not split; one timed read, rolled back"
+          P "select count(*) filter (where kind='server') as server_errors from client_errors where created_at > '2026-12-25 16:41+00'"
           echo "== done"
           REMOTE
   db-explain:
