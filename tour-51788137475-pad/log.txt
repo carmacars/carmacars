@@ -33,3 +33,13 @@ admin: signed in
 13:49:54 admin 8/12 /s?path=%2Fadmin%2Fcalendar
 13:50:32 admin 9/12 /fleet
 13:50:51 admin 10/12 /s?path=%2Fadmin%2Fsales-leads
+13:51:06 admin 11/12 /s?path=%2Fadmin%2Fhandovers
+13:51:20 admin 12/12 /s?path=%2Fadmin%2Frequests
+cs: signed in
+13:51:56 cs 1/12 /more
+13:52:32 cs 2/12 /s?path=%2Fstaff
+13:53:11 cs 3/12 /s?path=%2Fstaff%2Fmessages
+13:53:43 cs 4/12 /s?path=%2Fstaff%2Fbookings
+13:53:56 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
+13:54:11 cs 6/12 /s?path=%2Fstaff%2Frequests
+13:54:27 cs 7/12 /s?path=%2Fstaff%2Fcalendar
