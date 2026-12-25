@@ -42,3 +42,13 @@ cs: signed in
 06:03:16 cs 1/12 /more
 06:03:50 cs 2/12 /s?path=%2Fstaff
 06:04:31 cs 3/12 /s?path=%2Fstaff%2Fmessages
+06:05:02 cs 4/12 /s?path=%2Fstaff%2Fbookings
+  FAIL cs /s?path=%2Fstaff%2Fbookings: a pull at the top refreshes
+06:05:22 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
+06:05:35 cs 6/12 /s?path=%2Fstaff%2Frequests
+06:05:47 cs 7/12 /s?path=%2Fstaff%2Fcalendar
+06:07:32 cs 8/12 /s?path=%2Fstaff%2Frenters
+06:07:41 cs 9/12 /s?path=%2Fstaff%2Fhandovers
+06:07:51 cs 10/12 /s?path=%2Fstaff%2Foffers%2Fnew
+06:08:05 cs 11/12 /s?path=%2Fstaff%2Fcars
+06:08:29 cs 12/12 /s?path=%2Fstaff%2Fscorecard
