@@ -6,3 +6,8 @@ public: signed out
 11:10:24 public 2/10 /
 11:11:27 public 3/10 /cars
 11:12:58 public 4/10 /car/bmw-x4
+11:13:55 public 5/10 /chat
+11:14:48 public 6/10 /book
+11:15:33 public 7/10 /saved
+11:16:20 public 8/10 /list-your-car/apply
+11:17:16 public 9/10 /info/how-it-works
