@@ -70,12 +70,12 @@ $$;
 revoke all on function app.dh_resolved_tasks_7767() from public, anon, authenticated;
 grant execute on function app.dh_resolved_tasks_7767() to service_role;
 
+-- added at the end, whatever wrapped the function last (see 7766)
 select pg_temp.patch_fn('app.dh_resolved_tasks()'::regprocedure,
-$o$  select * from app.dh_resolved_tasks_pre7654()
-$o$,
-$n$  select * from app.dh_resolved_tasks_pre7654()
+E'\n$function$\n', $n$
   union all
   select * from app.dh_resolved_tasks_7767()
+$function$
 $n$);
 
 -- the daily check would raise the closed one again the next morning
