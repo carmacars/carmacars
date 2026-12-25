@@ -20249,6 +20249,7 @@ export type Database = {
           sign_wait_at: string | null;
           sign_wait_by: string | null;
           sign_wait_args: Json | null;
+          auto_approved_at: string | null;
         };
         Insert: {
           id?: string;
@@ -20281,6 +20282,7 @@ export type Database = {
           sign_wait_at?: string | null;
           sign_wait_by?: string | null;
           sign_wait_args?: Json | null;
+          auto_approved_at?: string | null;
         };
         Update: {
           id?: string;
@@ -20313,6 +20315,7 @@ export type Database = {
           sign_wait_at?: string | null;
           sign_wait_by?: string | null;
           sign_wait_args?: Json | null;
+          auto_approved_at?: string | null;
         };
         Relationships: [];
       };
@@ -27166,6 +27169,8 @@ export type Database = {
           guided_photo_steps: Json | null;
           owner_step_reminder_days: number[];
           owner_step_reminders_from: string;
+          owner_auto_approve: boolean;
+          owner_auto_approve_from: string;
         };
         Insert: {
           id?: string;
@@ -28256,6 +28261,8 @@ export type Database = {
           guided_photo_steps?: Json | null;
           owner_step_reminder_days?: number[];
           owner_step_reminders_from?: string;
+          owner_auto_approve?: boolean;
+          owner_auto_approve_from?: string;
         };
         Update: {
           id?: string;
@@ -29346,6 +29353,8 @@ export type Database = {
           guided_photo_steps?: Json | null;
           owner_step_reminder_days?: number[];
           owner_step_reminders_from?: string;
+          owner_auto_approve?: boolean;
+          owner_auto_approve_from?: string;
         };
         Relationships: [];
       };

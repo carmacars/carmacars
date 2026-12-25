@@ -75,7 +75,7 @@
 .bn-carline.is-compact .bn-carline__name { font-weight: 650; font-size: var(--fs-sm); }
 /* r48: the contact icons go under the name when the column is narrow, never squeeze it to a word a line */
 .bn-who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); min-width: 0; }
-.bn-who__name { flex: 1 1 9rem; font-weight: 600; font-size: var(--fs-sm); overflow-wrap: break-word; min-width: 0; }
+.bn-who__name { flex: 1 1 9rem; font-weight: 600; font-size: var(--fs-sm); overflow-wrap: break-word; white-space: normal; min-width: 0; }
 .bn-who__acts { display: inline-flex; gap: 4px; flex: none; }
 .bn-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: var(--ui-r-pill); border: 1px solid var(--grey-200); color: var(--text); background: var(--white); transition: background var(--t-1), color var(--t-1), border-color var(--t-1); }
 .bn-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
@@ -183,8 +183,9 @@
 .bk-tabs a:hover { color: var(--text); background: rgb(255 255 255 / 0.6); }
 .bk-tabs a[aria-current="page"] { background: var(--black); color: var(--white); box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
 .bk-tabs a:focus-visible { outline: 3px solid var(--red-600); outline-offset: 1px; }
-.bk-tabs__n { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.35rem; border-radius: var(--ui-r-pill); background: var(--red-600); color: var(--white); font-size: 0.6875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bk-tabs__n { flex: none; display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.35rem; border-radius: var(--ui-r-pill); background: var(--red-600); color: var(--white); font-size: 0.6875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bk-tabs__n.is-quiet { background: var(--grey-300); color: var(--text); }
+@media (max-width: 24.99rem) { .bk-tabs { display: flex; flex-wrap: wrap; } } /* REQ-1307: on a 360 px phone each tab is as wide as its words and count */
 @media (min-width: 48rem) { .bk-tabs { display: inline-flex; justify-self: start; } .bk-tabs a { flex: 0 0 auto; } }
 
 /* the Bill to filter and the live line */
@@ -226,8 +227,9 @@
 .rq__dates { font-size: var(--fs-xs); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .rq__dates b { color: var(--text); font-weight: 650; }
 .rq__days { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: var(--r-2); background: var(--grey-100); color: var(--text); font-weight: 650; white-space: nowrap; }
-.rq__who { grid-area: who; display: grid; gap: var(--s-2); min-width: 0; }
-.rq__tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.rq__who { grid-area: who; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); min-width: 0; }
+.rq__tags { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.rq .bn-chip-s { max-width: 100%; white-space: normal; padding-block: 2px; } /* REQ-1307: a long chip wraps inside its card on a 360 px phone */
 .rq__money { grid-area: money; display: grid; gap: 2px; justify-items: end; align-content: start; }
 .rq__money b { font-family: var(--font-display); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .rq__act { grid-area: act; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
