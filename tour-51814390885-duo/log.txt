@@ -8,3 +8,7 @@ public: signed out
 17:30:28 public 7/10 /saved
 renter: signed in
 17:32:07 renter 1/12 /more
+17:34:00 renter 2/12 /trips
+17:34:59 renter 3/12 /trip/S-00001/chat
+17:36:11 renter 4/12 /chat
+17:37:10 renter 5/12 /trip/S-00001
