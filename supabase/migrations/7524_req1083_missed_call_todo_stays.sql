@@ -12,13 +12,17 @@ $$;
 revoke all on function app.quo_fixed_text(text) from public, anon, authenticated;
 grant execute on function app.quo_fixed_text(text) to service_role;
 
+-- the rule is found by its text: later migrations wrap app.dh_resolved_tasks() and rename the one that holds it, and some of
+-- them (7654) are on the live database before this one
 do $$
 declare
-  d text := pg_get_functiondef('app.dh_resolved_tasks()'::regprocedure);
   o constant text := '(x.outbox_id is null or o.kind = ''staff'')';
+  f regprocedure[];
 begin
-  if position(o in d) = 0 then raise exception '7524: the text to change was not found in app.dh_resolved_tasks()'; end if;
-  execute replace(d, o, '((x.outbox_id is null and not app.quo_fixed_text(x.body)) or o.kind = ''staff'')');
+  select array_agg(p.oid::regprocedure) into f from pg_proc p
+   where p.pronamespace = 'app'::regnamespace and p.proname like 'dh\_resolved\_tasks%' and position(o in p.prosrc) > 0;
+  if coalesce(cardinality(f), 0) <> 1 then raise exception '7524: expected one dh_resolved_tasks with the text to change, found %', coalesce(f::text, 'none'); end if;
+  execute replace(pg_get_functiondef(f[1]), o, '((x.outbox_id is null and not app.quo_fixed_text(x.body)) or o.kind = ''staff'')');
 end $$;
 
 -- open again: closed by this rule, the caller's newest one, and no person has called, texted or answered them since
