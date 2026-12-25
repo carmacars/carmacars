@@ -1,4 +1,4 @@
--- 7775 (REQ-1184, Dec 25 2026; test: supabase/tests/56_phone_sign_in.sql): the privacy policy names the AI service.
+-- 7776 (REQ-1184, Dec 25 2026; test: supabase/tests/56_phone_sign_in.sql): the privacy policy names the AI service.
 -- App Store rule 5.1.2(i): the app asks before a licence photo, a chat message or a voice note is read by another company's AI,
 -- and the policy says who that is (section 4). Same text as docs/source/website_terms_policies.md. Runs once: a policy that has
 -- the line, or no service providers line (a database without the site's texts), is left alone.
