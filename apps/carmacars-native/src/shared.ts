@@ -12,6 +12,8 @@ export * from '../../../web/src/features/mobile-api/contract.ts';
 export { parse, ShapeError, type Shape } from '../../../web/src/features/mobile-api/shape.ts';
 export { familyTree, modelFamily } from '../../../web/src/features/vin/model-family.ts';
 export { ANGLES, angleLabel } from '../../../web/src/features/handover/angles.ts';
+// REQ-955 (7591): the guided check-in's steps, for the Admin's editor in the app   web/src/features/handover/steps.ts
+export { MAX_STEPS, newStepKey, OUTLINES, STANDARD_STEPS, stepsOf, stepsProblem, type GuidedStep, type Outline } from '../../../web/src/features/handover/steps.ts';
 export { TIRE_SEASONS, tireSizeProblem } from '../../../web/src/features/app-words/owner-apply.ts';
 export { FUEL_EIGHTHS, emptyReading, fuelWords, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '../../../web/src/features/handover/reading.ts';
 export { applyChange, BOOKING_NOTE, bookingNote, CADENCES, CHANNELS, channelNote, clockWords, summaryLine, type Cadence, type Channel, type PrefChange, type PrefState, type PrefType } from '../../../web/src/features/notifications/prefs.ts';

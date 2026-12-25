@@ -351,8 +351,8 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
             <Btn kind={afterReturn ? 'ghost' : 'primary'} label="Release" onPress={() => toggle('release')} testID="bm-release" />
             {!afterReturn ? <Btn kind="ghost" label="Keep part (damage/fees)" onPress={() => toggle('capture')} testID="bm-capture-open" /> : null}
             {m.card && !cardsOff ? <Btn kind="quiet" label="Re-authorize the hold" disabled={pending} testID="bm-reauth" onPress={() => run(async () => {
-              const r = await fn<{ ok: boolean; message?: string; hold_expires_at?: string }>('money.reauthorizeHold', { booking: m.booking_number });
-              done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? `Re-authorized on the saved card${r.data.hold_expires_at ? `: held until ${when(r.data.hold_expires_at)}` : ''}. The old hold is released.` : r.data.message ?? 'Not re-authorized.') : refusal(r));
+              const r = await fn<{ ok: boolean; message?: string; hold_expires_at?: string; release_waiting?: boolean }>('money.reauthorizeHold', { booking: m.booking_number });
+              done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? `Re-authorized on the saved card${r.data.hold_expires_at ? `: held until ${when(r.data.hold_expires_at)}` : ''}. ${r.data.release_waiting ? 'The bank has not confirmed the release of the old hold yet: it is asked again automatically.' : 'The old hold is released.'}` : r.data.message ?? 'Not re-authorized.') : refusal(r));
             })} /> : null}
           </> : null}
           {next === 'settle' || (['returned', 'closed'].includes(m.status) && !['Released', 'Partly kept', 'Waived', 'No deposit', 'Hold expired'].includes(word)) ? slot(depositSettle) : null}

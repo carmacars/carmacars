@@ -50,9 +50,9 @@ function MatchOne({ r, page }: { r: UnmatchedView['manual'][number]; page: strin
         <button key={s.booking} type="button" className={`btn btn--sm ${booking === s.booking ? 'btn--ghost' : 'btn--quiet'}`} aria-pressed={booking === s.booking} onClick={() => setBooking(s.booking)}>
           {s.booking}{s.renter ? `, ${s.renter}` : ''} ({$(s.open_cents)} owed{s.status === 'expired' ? ', expired' : ''})</button>))}</div>}
       <form className="row" onSubmit={(e) => { e.preventDefault(); match(false); }}>
-        <label className="sr-only" htmlFor={`um-b-${r.id}`}>Booking number</label>
+        <label className="vh" htmlFor={`um-b-${r.id}`}>Booking number</label>
         <input className="input input--sm" id={`um-b-${r.id}`} value={booking} onChange={(e) => { setBooking(e.target.value); setWarn(null); }} placeholder="CC-10000" data-testid="um-booking" />
-        <label className="sr-only" htmlFor={`um-c-${r.id}`}>What it is for</label>
+        <label className="vh" htmlFor={`um-c-${r.id}`}>What it is for</label>
         <select className="select select--sm" id={`um-c-${r.id}`} value={covers} onChange={(e) => setCovers(e.target.value)}>
           <option value="both">Rental and fees</option><option value="deposit">Deposit</option><option value="later">A later charge</option></select>
         <button className="btn btn--primary btn--sm" type="submit" disabled={pending || !booking.trim()} data-testid="um-match">Match</button>
@@ -60,7 +60,7 @@ function MatchOne({ r, page }: { r: UnmatchedView['manual'][number]; page: strin
       {warn && <div className="alert alert--warn" role="alert"><div className="stack"><ul>{warn.map((w, i) => <li key={i}>{w}</li>)}</ul>
         <div className="row"><button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={() => match(true)}>Match anyway</button></div></div></div>}
       <form className="row" onSubmit={(e) => { e.preventDefault(); aside(false); }}>
-        <label className="sr-only" htmlFor={`um-r-${r.id}`}>What it is</label>
+        <label className="vh" htmlFor={`um-r-${r.id}`}>What it is</label>
         <input className="input input--sm" id={`um-r-${r.id}`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Not a renter's payment: what is it?" />
         <button className="btn btn--quiet btn--sm" type="submit" disabled={pending || reason.trim().length < 3}>Set aside</button>
       </form>
@@ -82,7 +82,7 @@ function SetAsideNotice({ e, page }: { e: NonNullable<UnmatchedView['etransfers_
   });
   return (
     <form className="row" onSubmit={(ev) => { ev.preventDefault(); act('ignore'); }} data-testid={`um-et-${e.receipt_number}`}>
-      <label className="sr-only" htmlFor={`et-r-${e.receipt_number}`}>Reason</label>
+      <label className="vh" htmlFor={`et-r-${e.receipt_number}`}>Reason</label>
       <input className="input input--sm" id={`et-r-${e.receipt_number}`} value={reason} onChange={(ev) => setReason(ev.target.value)} placeholder="The right reason" />
       <button className="btn btn--quiet btn--sm" type="submit" disabled={pending || reason.trim().length < 5}>Change the reason</button>
       <button className="btn btn--quiet btn--sm" type="button" disabled={pending || reason.trim().length < 5} onClick={() => act('reopen')}>Put back</button>
@@ -104,9 +104,9 @@ function LinkCard({ a }: { a: UnmatchedView['airwallex'][number] }) {
       setMsg(r.ok ? { ok: true, text: `Linked to ${booking.toUpperCase()}.` } : { ok: false, text: r.message });
       if (r.ok) router.refresh();
     }); }} data-testid={`um-aw-${a.task_id}`}>
-      <label className="sr-only" htmlFor={`aw-b-${a.task_id}`}>Booking number</label>
+      <label className="vh" htmlFor={`aw-b-${a.task_id}`}>Booking number</label>
       <input className="input input--sm" id={`aw-b-${a.task_id}`} value={booking} onChange={(e) => setBooking(e.target.value)} placeholder="CC-10000" />
-      <label className="sr-only" htmlFor={`aw-a-${a.task_id}`}>As</label>
+      <label className="vh" htmlFor={`aw-a-${a.task_id}`}>As</label>
       <select className="select select--sm" id={`aw-a-${a.task_id}`} value={as} onChange={(e) => setAs(e.target.value as 'rental' | 'deposit')}><option value="rental">The rental</option><option value="deposit">The deposit</option></select>
       <button className="btn btn--primary btn--sm" type="submit" disabled={pending || !booking.trim()}>Link</button>
       {msg && <span className={msg.ok ? 'small' : 'small error'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}

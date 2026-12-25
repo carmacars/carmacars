@@ -50,6 +50,26 @@ select test.ok('at the slot''s time', (select admin_ics from r5hc_feed) like '%D
 select test.ok('the applicant''s full name is not in the feed', position('Hotfix' in (select admin_ics from r5hc_feed)) = 0);
 select test.ok('a field staff member''s feed has the townhall', (select field_ics from r5hc_feed) like '%UID:townhall-%');
 select test.ok('but no interview', position('UID:interview-' in (select field_ics from r5hc_feed)) = 0);
+-- 7616 (REQ-322): a manager is invited to the interviews, so their feed has them too; a customer service person who is not is left out
+select test.mk_user('r5hc_mgr', 'va', 'cs');
+select test.mk_user('r5hc_cs', 'va', 'cs');
+update staff_profiles set is_manager = true where user_id = test.id('r5hc_mgr');
+update job_applications set score = 87 where email = 'cand@r5hc.example.test';
+select app.shift_feed_set(test.id('r5hc_mgr'), '{"scope":"mine","action":"create"}');
+select app.shift_feed_set(test.id('r5hc_cs'), '{"scope":"mine","action":"create"}');
+create temp table r5hc_mgr_feed as select u.k,
+  app.shift_feed_cal((select token from shift_feeds where user_id = test.id(u.k) and scope = 'mine' and revoked_at is null), 'calls') as ics,
+  -- an .ics line folds at 75 octets: unfolded to search it for the link and for what it must not hold
+  replace(app.shift_feed_ics((select token from shift_feeds where user_id = test.id(u.k) and scope = 'mine' and revoked_at is null)), E'\r\n ', '') as flat
+  from unnest(array['r5hc_mgr', 'r5hc_cs']) u(k);
+select test.eq('REQ-322: the manager is invited, the customer service person is not',
+  (select string_agg(u.k, ',') from unnest(array['r5hc_mgr', 'r5hc_cs']) u(k) where exists (select 1 from app.interview_invitees() i where i.user_id = test.id(u.k))), 'r5hc_mgr');
+select test.ok('REQ-322: the manager''s calls calendar has the interview', (select ics from r5hc_mgr_feed where k = 'r5hc_mgr')
+  like '%UID:interview-' || (select id from job_applications where email = 'cand@r5hc.example.test') || '@carmacars.ca%');
+select test.ok('REQ-322: its link is the page a manager may open, not Admin''s', (select flat like '%URL:%/staff/interview/' || (select id from job_applications where email = 'cand@r5hc.example.test') || '%'
+  and position('/admin/' in flat) = 0 from r5hc_mgr_feed where k = 'r5hc_mgr'));
+select test.ok('REQ-322: no surname, email, phone or score of the applicant', (select flat !~* 'hotfix|cand@r5hc|5550177|score|\m87\M' from r5hc_mgr_feed where k = 'r5hc_mgr'));
+select test.ok('REQ-322: a person who is not invited has no interview in the feed', (select ics like '%UID:townhall-%' and position('UID:interview-' in flat) = 0 from r5hc_mgr_feed where k = 'r5hc_cs'));
 select test.ok('no line is longer than 75 octets',
   not exists (select 1 from regexp_split_to_table((select admin_ics from r5hc_feed), E'\r\n') l where octet_length(l) > 75));
 
@@ -77,6 +97,7 @@ select test.ok('an unknown calendar gives nothing',
 delete from tasks where task_type = 'r5hc';
 
 -- ================================================================ cleanup
+update staff_profiles set is_manager = false where user_id = test.id('r5hc_mgr');
 delete from calendar_invites where application_id in (select id from job_applications where email = 'cand@r5hc.example.test');
 delete from job_applications where email = 'cand@r5hc.example.test';
 delete from interview_slots where day_id in (select id from interview_days where note = 'r5hc day');

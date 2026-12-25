@@ -27,6 +27,7 @@ import { locationLine, mapLink, type OwnerLoc } from '@/features/tracking/locati
 import { eventLabel, mapUrl, type OwnerEvent } from '@/features/tracking/events';
 import { torontoInstant } from '@/lib/dates';
 import { BOOKINGS, CARS, CARS_TAB_LABELS, HISTORY, HOME, ATTENTION, OWNER_LANDING, ownerNextStep, VEHICLE } from '@/features/app-words/owner-cars';
+import { LEDGER } from '@/features/app-words/owner-money';
 import type { AppTaskView, BookingCard, CalendarMonth, OwnerBookingsPage, OwnerCarsPage, OwnerHomePage, OwnerVehiclePage, TimelineView } from '@/features/app-words/owner-cars-view';
 import { carCard, checklistView, comingView, fleetView, forecastView, invoiceView, kmLines, monthsView, pathView, photoView, pillOf, stagesView } from './owner-cars-view';
 
@@ -101,7 +102,7 @@ async function homePage(c: C) {
   const stats = [
     { label: earned.final ? HOME.earnedFinal : HOME.earnedSoFar, value: earned.cents === null ? HOME.onStatement : cents(earned.cents), sub: earned.cents === null ? null : earned.final ? HOME.approved : HOME.provisional, testId: 'owner-month-earned' },
     { label: HOME.carsOut, value: `${onRent} of ${enrolled.length}`, sub: null, testId: 'owner-cars-out' },
-    { label: HOME.nextPayout, value: payout.cents !== null ? cents(payout.cents) : day(payout.date), sub: payout.cents !== null ? HOME.payoutOn(day(payout.date)) : HOME.payoutOnStatement, testId: 'owner-next-payout' },
+    { label: HOME.nextPayout, value: payout.cents !== null ? cents(payout.cents) : day(payout.date), sub: payout.overdue ? LEDGER.overdue(day(payout.date)) : payout.cents !== null ? HOME.payoutOn(day(payout.date)) : HOME.payoutOnStatement, testId: 'owner-next-payout' },
     home.fleet_lease ? { label: HOME.leasePayment, value: home.fleet_lease.next_payment_on ? day(home.fleet_lease.next_payment_on) : HOME.afterCheck, sub: HOME.noFees, testId: 'owner-fleet-payment' }
       : partner ? { label: HOME.commission, value: `${(partner.commission_effective_bps / 100).toFixed(partner.commission_effective_bps % 100 ? 2 : 0)}%`, sub: null, testId: 'partner-commission' }
       : { label: HOME.feesDue, value: cents(dueCents), sub: home.auto_debit.next_debit_on ? HOME.nextDebit(cents(home.auto_debit.next_debit_cents), day(home.auto_debit.next_debit_on)) : HOME.nextBilling(day(home.next_billing_date)), testId: 'owner-due' }

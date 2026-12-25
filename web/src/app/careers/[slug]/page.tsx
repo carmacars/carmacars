@@ -84,8 +84,8 @@ function RoleFilled({ c }: { c: NonNullable<Awaited<ReturnType<typeof closedRole
             <form method="get" action={`/careers/${c.sales.slug}/apply`} className="stack" data-testid="role-filled-form">
               <input type="hidden" name="src" value="referral" />
               <input type="hidden" name="from" value={c.slug} />
-              <label className="stack"><span>Your full name</span><input className="input" name="name" autoComplete="name" maxLength={120} /></label>
-              <label className="stack"><span>Your email</span><input className="input" name="email" type="email" autoComplete="email" maxLength={200} /></label>
+              <label className="field"><span className="label">Your full name</span><input className="input" name="name" autoComplete="name" maxLength={120} /></label>
+              <label className="field"><span className="label">Your email</span><input className="input" name="email" type="email" autoComplete="email" maxLength={200} /></label>
               <p><button type="submit" className="btn btn--primary btn--lg">Apply for {c.sales.title}</button></p>
             </form>
           </> : <p id="cr-filled"><Link prefetch={false} className="link" href="/careers">{W.seeRoles}</Link></p>}

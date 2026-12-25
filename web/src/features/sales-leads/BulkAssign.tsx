@@ -38,12 +38,12 @@ export function BulkAssign({ people, filter, count }: { people: Person[]; filter
       <b className="small">Assign in bulk</b>
       <button type="button" className="btn btn--ghost btn--sm" onClick={() => { const all = picked(); const on = all.some((i) => !i.checked); for (const i of all) i.checked = on; setScope('chosen'); }} data-testid="lead-bulk-all">Select all on this page</button>
       <label className="small row" style={{ gap: 'var(--s-1)' }}>Which
-        <select value={scope} onChange={(e) => setScope(e.target.value as 'chosen' | 'filter')} data-testid="lead-bulk-scope">
+        <select className="select" style={{ width: 'auto', maxWidth: '100%' }} value={scope} onChange={(e) => setScope(e.target.value as 'chosen' | 'filter')} data-testid="lead-bulk-scope">
           <option value="chosen">The ticked leads</option>
           <option value="filter">Everything the filter matches</option>
         </select>{scope === 'filter' && <span className="muted" data-testid="lead-bulk-count">({count} in the list)</span>}</label>
       <label className="small row" style={{ gap: 'var(--s-1)' }}>Assign to
-        <select value={to} onChange={(e) => setTo(e.target.value)} data-testid="lead-bulk-to">
+        <select className="select" style={{ width: 'auto', maxWidth: '100%' }} value={to} onChange={(e) => setTo(e.target.value)} data-testid="lead-bulk-to">
           <option value="">Choose…</option>
           {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           <option value="pool">Return to the pool</option>

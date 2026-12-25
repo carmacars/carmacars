@@ -126,7 +126,8 @@ test('sign-in: several roles: one portal with a role switcher, no chooser; the r
   await page.waitForURL((u) => u.pathname.startsWith('/staff'));
   await expect(page.getByTestId('role-switch').getByRole('button', { name: 'Finance' })).toHaveAttribute('aria-pressed', 'true');
   // permissions are as they were: a page of a role the person does not have is still refused
-  await page.goto('/admin');
+  // (the staff page opened from the owner frame loads once more for the phone's permission, REQ-1172: a goto during it is aborted)
+  await expect(async () => { await page.goto('/admin'); }).toPass({ timeout: 20_000 });
   await expect(page.getByTestId('no-access')).toBeVisible();
   // the role used last opens at the next sign-in (the owner role here)
   await page.goto('/owner');

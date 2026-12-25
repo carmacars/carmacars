@@ -1,12 +1,16 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { PHOTO, fitWithin, type ShrinkPreset } from '@/lib/image-shrink';
+import { PHOTO, fitWithin, type ShrinkPreset } from '../../lib/image-shrink.ts';
 
 // The photo queue of the field portal (06-field.md sections 1 and 11): photos wait on the phone and upload
 // one at a time in the background; a failed upload is tried again when the connection returns (and every
 // 10 seconds). The queue is kept in IndexedDB, so a reload or a closed tab loses nothing; it holds only
 // photos still to send and is emptied as each one arrives. No service worker caches personal data.
-export interface Item { id: string; job: string; seq: number; shot: string; mode: 'photo' | 'raw'; damage_label?: string | null; blob: Blob; taken_at: string; width?: number; height?: number; flags?: string[]; latitude?: number; longitude?: number; state: 'waiting' | 'sending' | 'failed'; error?: string }
+// 7591 (REQ-953): the Camera tab's shots use the same queue (`camera`: the booking they are for, or none for the Unsorted tray).
+// They go up only while the person who took them is signed in on this phone. A booking's shot stays listed once sent, with its
+// address, until the check-in or check-out it is for is saved.
+export interface CameraShot { by: string; booking: string | null; number: string | null; kind: 'pickup' | 'return' }
+export interface Item { camera?: CameraShot; sent?: { bucket: string; path: string }; id: string; job: string; seq: number; shot: string; mode: 'photo' | 'raw'; damage_label?: string | null; blob: Blob; taken_at: string; width?: number; height?: number; flags?: string[]; latitude?: number; longitude?: number; state: 'waiting' | 'sending' | 'failed'; error?: string }
 type Listener = () => void;
 
 const DB = 'cc-field'; const STORE = 'uploads';
@@ -23,11 +27,32 @@ async function tx(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => void) {
   const db = await idb(); if (!db) return;
   await new Promise<void>((res) => { try { const t = db.transaction(STORE, mode); fn(t.objectStore(STORE)); t.oncomplete = () => res(); t.onerror = () => res(); } catch { res(); } });
 }
+/** The form and the address one waiting photo is sent to. */
+export function sendOf(x: Item): { url: string; fd: FormData } {
+  const fd = new FormData();
+  fd.set('file', x.blob, `${x.seq}-${x.shot || 'photo'}.jpg`); fd.set('taken_at', x.taken_at);
+  if (x.camera) {
+    fd.set('scope', x.camera.booking ? 'one-screen' : 'field-tray'); fd.set('id', x.camera.booking ?? x.id); fd.set('angle', x.shot); fd.set('by', x.camera.by);
+    return { url: '/api/handover-photo', fd };
+  }
+  fd.set('job', x.job); fd.set('seq', String(x.seq)); fd.set('shot', x.shot); fd.set('mode', x.mode);
+  if (x.width) fd.set('width', String(x.width)); if (x.height) fd.set('height', String(x.height));
+  if (x.damage_label) fd.set('damage_label', x.damage_label); if (x.flags?.length) fd.set('flags', JSON.stringify(x.flags));
+  if (typeof x.latitude === 'number' && typeof x.longitude === 'number') { fd.set('latitude', String(x.latitude)); fd.set('longitude', String(x.longitude)); }
+  return { url: '/api/field/upload', fd };
+}
+/** The next photo to send: a waiting one, else a failed one worth another try that this run has not tried yet. */
+export function nextToSend(items: readonly Item[], me: string | null, tried: ReadonlySet<string>): Item | undefined {
+  const mine = items.filter((x) => !x.sent && !tried.has(x.id) && (!x.camera || x.camera.by === me));
+  return mine.find((x) => x.state === 'waiting') ?? mine.find((x) => x.state === 'failed' && retryable(x.error));
+}
 const retryable = (e?: string) => /network|connection|server/i.test(e ?? '');
 
 class Queue {
   items: Item[] = [];
   done = new Map<string, string>(); // item id, and job:seq, of this session's arrived uploads -> storage key
+  /** who is signed in on this phone (the field layout says so): the Camera tab's shots go up only as the person who took them */
+  me: string | null = null;
   private ls = new Set<Listener>();
   private running = false;
   private loaded = false;
@@ -44,11 +69,17 @@ class Queue {
     window.addEventListener('online', () => void this.run());
     setInterval(() => { if (this.items.some((x) => x.state === 'failed' && retryable(x.error))) void this.run(); }, 10_000);
   }
+  /** The person signed in now. Their refused camera shots get one more try: they may have been signed out at the time. */
+  as(me: string) {
+    this.me = me;
+    for (const x of this.items) if (x.camera && !x.sent && x.state === 'failed') x.state = 'waiting';
+    this.emit(); void this.load().then(() => this.run());
+  }
   async add(i: Omit<Item, 'id' | 'state'>) {
     // a retake replaces the photo of the same shot still waiting
     const old = i.mode === 'photo' ? this.items.filter((x) => x.job === i.job && x.seq === i.seq && x.mode === 'photo' && x.state !== 'sending') : [];
     this.items = this.items.filter((x) => !old.includes(x));
-    const item: Item = { ...i, id: `${i.job}-${i.seq}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, state: 'waiting' };
+    const item: Item = { ...i, id: i.camera ? crypto.randomUUID() : `${i.job}-${i.seq}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, state: 'waiting' };
     this.items.push(item);
     await tx('readwrite', (s) => { for (const o of old) s.delete(o.id); s.put(item); });
     this.emit(); void this.run();
@@ -71,20 +102,20 @@ class Queue {
   async run() {
     if (this.running) return; this.running = true;
     try {
+      const tried = new Set<string>();
       for (;;) {
-        const next = this.items.find((x) => x.state === 'waiting') ?? this.items.find((x) => x.state === 'failed' && retryable(x.error));
+        const next = nextToSend(this.items, this.me, tried);
         if (!next) break;
         if (navigator.onLine === false) { next.state = 'failed'; next.error = 'No connection: waiting for the network.'; this.emit(); break; }
-        next.state = 'sending'; this.emit();
-        const fd = new FormData();
-        fd.set('file', next.blob, `${next.seq}-${next.shot}.jpg`); fd.set('job', next.job); fd.set('seq', String(next.seq)); fd.set('shot', next.shot); fd.set('mode', next.mode);
-        fd.set('taken_at', next.taken_at); if (next.width) fd.set('width', String(next.width)); if (next.height) fd.set('height', String(next.height));
-        if (next.damage_label) fd.set('damage_label', next.damage_label); if (next.flags?.length) fd.set('flags', JSON.stringify(next.flags));
-        if (typeof next.latitude === 'number' && typeof next.longitude === 'number') { fd.set('latitude', String(next.latitude)); fd.set('longitude', String(next.longitude)); }
+        next.state = 'sending'; tried.add(next.id); this.emit();
+        const { url, fd } = sendOf(next);
         try {
-          const r = await fetch('/api/field/upload', { method: 'POST', body: fd, credentials: 'same-origin' });
-          const j = (await r.json().catch(() => ({}))) as { ok?: boolean; key?: string; message?: string };
-          if (r.ok && j.ok) {
+          const r = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' });
+          const j = (await r.json().catch(() => ({}))) as { ok?: boolean; key?: string; bucket?: string; path?: string; message?: string };
+          if (r.ok && j.ok && next.camera?.booking && j.path) {
+            next.sent = { bucket: j.bucket ?? 'condition-photos', path: j.path }; next.error = undefined;
+            await tx('readwrite', (s) => s.put(next));
+          } else if (r.ok && j.ok) {
             this.items = this.items.filter((x) => x.id !== next.id);
             this.done.set(next.id, j.key ?? ''); if (next.mode === 'photo') this.done.set(`${next.job}:${next.seq}`, j.key ?? '');
             await tx('readwrite', (s) => s.delete(next.id));
@@ -106,6 +137,18 @@ class Queue {
 
 const g = (typeof window !== 'undefined' ? window : {}) as { __ccQueue?: Queue };
 export const uploads: Queue = (g.__ccQueue ??= new Queue());
+
+/** The Camera tab's shots of the person signed in: waiting, failed and (a booking's) sent. */
+export function useCameraShots(): Item[] {
+  const [, tick] = useState(0);
+  useEffect(() => { void uploads.load(); return uploads.on(() => tick((n) => n + 1)); }, []);
+  return uploads.items.filter((x) => x.camera && x.camera.by === uploads.me);
+}
+/** Mounted by the field layout: what was left on this phone goes up on whichever field page is opened next. */
+export function QueueRunner({ me }: { me: string }) {
+  useEffect(() => { uploads.as(me); }, [me]);
+  return null;
+}
 
 export function useUploads(job: string) {
   const [, tick] = useState(0);

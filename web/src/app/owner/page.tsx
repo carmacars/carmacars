@@ -18,6 +18,7 @@ import { ForecastPanel } from '@/features/owner/Forecast';
 import type { OwnerForecast } from '@/features/owner/forecast';
 import { More, ChromePageHeader } from '@/features/portal/Chrome';
 import { ATTENTION, HOME, ownerNextStep } from '@/features/app-words/owner-cars';
+import { LEDGER } from '@/features/app-words/owner-money';
 import { OnboardingChecklist } from '@/features/onboarding/OnboardingChecklist';
 import { onboardingData } from '@/server/onboarding';
 import { FleetLeaseCard } from '@/features/owner/FleetLeaseCard';
@@ -136,7 +137,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
           <StatCard label={earned.final ? HOME.earnedFinal : HOME.earnedSoFar} value={earned.cents ?? HOME.onStatement} format="cents" testId="owner-month-earned"
             sub={earned.cents === null ? undefined : earned.final ? HOME.approved : HOME.provisional} />
           <StatCard label={HOME.carsOut} value={`${onRent} of ${enrolled.length}`} testId="owner-cars-out" sub={<Sparkline values={months.map((m) => m.days)} className="ow-hero-spark" />} />
-          <StatCard label={HOME.nextPayout} value={payout.cents !== null ? payout.cents : day(payout.date)} format="cents" testId="owner-next-payout" sub={payout.cents !== null ? HOME.payoutOn(day(payout.date)) : HOME.payoutOnStatement} />
+          <StatCard label={HOME.nextPayout} value={payout.cents !== null ? payout.cents : day(payout.date)} format="cents" testId="owner-next-payout" sub={payout.overdue ? LEDGER.overdue(day(payout.date)) : payout.cents !== null ? HOME.payoutOn(day(payout.date)) : HOME.payoutOnStatement} />
           {home.fleet_lease
             ? <StatCard label={HOME.leasePayment} value={home.fleet_lease.next_payment_on ? day(home.fleet_lease.next_payment_on) : HOME.afterCheck} testId="owner-fleet-payment" sub={HOME.noFees} />
             : partner

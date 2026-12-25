@@ -4,6 +4,7 @@ import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-nat
 import { SvgXml } from 'react-native-svg';
 import { COLOR, LAUNCH, LOADER, MARK_SVG } from '@/shared';
 import { useReducedMotion } from '@/ui/motion';
+import { color } from '@/theme';
 
 // REQ-1039 (Abbas Dec 12: "Website has way better loading screen and animations than app. They should be the same"):
 // the website's loader (web/src/components/loader/BrandLoader.tsx) and launch screen (features/app-shell/LaunchScreen.tsx)
@@ -53,7 +54,7 @@ export function Shimmer({ w = '100%', h = 14, r = 6, dark = false }: { w?: Dimen
         <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: t.interpolate({ inputRange: [0, 1], outputRange: [-width, width] }) }] }]}>
           <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 10">
             <Defs><LinearGradient id="sh" x1="0" y1="0" x2="1" y2="0.18">
-              <Stop offset="0.2" stopColor="#FFFFFF" stopOpacity={0} /><Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={shine} /><Stop offset="0.8" stopColor="#FFFFFF" stopOpacity={0} />
+              <Stop offset="0.2" stopColor={color.white} stopOpacity={0} /><Stop offset="0.5" stopColor={color.white} stopOpacity={shine} /><Stop offset="0.8" stopColor={color.white} stopOpacity={0} />
             </LinearGradient></Defs>
             <Rect x="0" y="0" width="100" height="10" fill="url(#sh)" />
           </Svg>

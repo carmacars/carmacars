@@ -306,7 +306,7 @@ function Links({ links }: { links: NonNullable<BoardCard['links']> }) {
   const shown = links.length > 10 && !all ? links.slice(0, 8) : links;
   return (
     <View style={{ marginTop: space.sm }}>
-      <Wrap>{shown.map((l) => <Pressable key={l.to} accessibilityRole="link" onPress={() => open(l.to)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{l.label} ›</Text></Pressable>)}</Wrap>
+      <Wrap>{shown.map((l) => <Pressable key={l.to} hitSlop={4} accessibilityRole="link" onPress={() => open(l.to)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{l.label} ›</Text></Pressable>)}</Wrap>
       {links.length > 10 && !all ? <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={[type.label, { color: color.red }]}>{W.allLinks(links.length)}</Text></Pressable> : null}
     </View>
   );
