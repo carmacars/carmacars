@@ -7,13 +7,15 @@ import type { DraftRow } from '@/server/actions/supply';
 import { PageHead, Search } from '@/features/admin/ui';
 import { BookingRows, type BookingRow } from '@/features/bookings-now/BookingRows';
 import { BookingsNow } from '@/features/bookings-now/BookingsNow';
-import { BookingsHead } from '@/features/bookings-now/BookingsTabs';
+import { BookingsHead, BookingsTabs, tabsOf } from '@/features/bookings-now/BookingsTabs';
+import { OutToday } from '@/features/bookings-now/OutToday';
+import { OverduePayments } from '@/features/bookings-now/OverduePayments';
 import { money } from '@/features/bookings-now/model';
 import { lateLabel } from '@/features/handover/late';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { UnfinishedRentals } from '@/features/supply/UnfinishedRentals';
 import { seesUnfinished } from '@/features/supply/unfinished';
-import { bookingCards, bookingsNow } from '@/server/bookings-now';
+import { bookingCards, bookingsCounts, bookingsNow, goingOutToday, overduePayments } from '@/server/bookings-now';
 import { redirect } from 'next/navigation';
 import type { PageCtx } from '@/features/shared-pages/context';
 
@@ -38,22 +40,20 @@ type Row = { id: string; booking_number: string; status: string; awaiting_signat
 // ?added=) opens All bookings with its filter.
 async function AdminBookings({ ctx, sp }: { ctx: PageCtx; sp: Record<string, string | undefined> }) {
   const { list, user, ops } = ctx;
+  if (sp.view === 'today' || sp.view === 'overdue') return DayView({ ctx, view: sp.view });
   if (sp.view !== 'all') {
     if (sp.status || sp.q || sp.supply || sp.added) {
       const q = new URLSearchParams(Object.entries(sp).filter(([, v]) => typeof v === 'string' && v) as Array<[string, string]>);
       q.set('view', 'all');
       redirect(`/admin/bookings?${q.toString()}`);
     }
-    const [board, drafts] = await Promise.all([bookingsNow(user.id).catch(() => null),
+    const [board, counts, drafts] = await Promise.all([bookingsNow(user.id).catch(() => null), bookingsCounts(user.id, tabsOf(null)),
       ops<DraftRow[]>('drafts', { kind: 'rental' }).catch(() => [] as DraftRow[])]);
     // the clock the page is drawn at: the browser starts from it, so its first render matches this one
     const at = new Date().getTime();
-    // 0910, 1063: trips past their return time and not closed (never picked up, on rent, or returned and not closed)
-    const past = (await ops<{ rows: unknown[] }>('ended_trips', {}).catch(() => ({ rows: [] as unknown[] }))).rows.length;
     return (
       <>
-        <BookingsHead current="now" lead="What is out, coming back, going out and owed, live. Toronto time." />
-        {past > 0 && <p className="alert alert--warn" role="status" data-testid="past-trips-banner"><span>{past} {past === 1 ? 'trip has' : 'trips have'} ended and {past === 1 ? 'is' : 'are'} not closed. <Link prefetch={false} className="link" href="/admin/bookings/past-trips">Close ended trips</Link></span></p>}
+        <BookingsHead current="now" lead="What is out, coming back, going out and owed, live. Toronto time." counts={counts} />
         <UnfinishedRentals rows={drafts} base="/admin" />
         <BookingsNow initial={board} at={at} src="/api/staff/bookings-now" base="/admin" />
       </>
@@ -92,7 +92,7 @@ async function AdminBookings({ ctx, sp }: { ctx: PageCtx; sp: Record<string, str
   const at = new Date().getTime();
   return (
     <>
-      <BookingsHead current="all" lead={`${count} found. Open one for its trip, payments and documents.`} />
+      <BookingsHead current="all" lead={`${count} found. Open one for its trip, payments and documents.`} counts={await bookingsCounts(user.id, tabsOf(null))} />
       <ListFilters id="admin-bookings" base="/admin/bookings?view=all" sp={sp} search={{ placeholder: 'Booking number, name, email, phone, plate, car code or insurer', action: '/admin/bookings' }}
         chips={{ name: 'status', label: 'Status', options: STATUSES }} kept={['bill', 'supply', 'added']} />
       {!outIds && listed.length > 1 && <div className="adm-sortbar"><SortSelect list="bookings" options={['newest', 'oldest']} def="newest" /></div>}
@@ -101,6 +101,24 @@ async function AdminBookings({ ctx, sp }: { ctx: PageCtx; sp: Record<string, str
       <BookingRows rows={listed.map((r) => ({ ...r, late: lateLabel(r) }))} cards={cards} base="/admin" at={at} empty={q ? `Nothing matches "${q}".` : 'No bookings with these filters.'} />
     </>
   );
+}
+
+// REQ-1361, REQ-1362: Going out today (every car leaving today, booked or still on an offer) and Overdue payments, each its
+// own tab, for an Admin and for the staff functions tabsOf names. The database decides who reads each.
+async function DayView({ ctx, view }: { ctx: PageCtx; view: 'today' | 'overdue' }) {
+  const { user, aal } = ctx;
+  const fn = ctx.viewer.role === 'staff' ? ctx.viewer.fn : null;
+  const base = fn ? '/staff' : '/admin';
+  const opts = { va: fn, aal };
+  const tabs = tabsOf(fn);
+  const [today, overdue, counts] = await Promise.all([view === 'today' ? goingOutToday(user.id, opts).catch(() => null) : null,
+    view === 'overdue' ? overduePayments(user.id, opts) : null, bookingsCounts(user.id, tabs, opts)]);
+  const at = new Date().getTime();
+  return (<>
+    {fn ? <><PageHead title="Bookings" /><BookingsTabs current={view} counts={counts} fn={fn} /></> : <BookingsHead current={view} counts={counts} />}
+    {overdue ? <OverduePayments rows={overdue} base={base} now={at} />
+      : <OutToday initial={today} at={at} src={`/api/staff/bookings-now?view=today${fn ? `&va=${fn}` : ''}`} base={fn === 'sales' ? null : base} jobs={fn === null ? '/admin/field-jobs' : fn === 'fleet' ? '/staff/fleet' : null} />}
+  </>);
 }
 
 type StaffRow = { id: string; booking_number: string; status: string; vehicle_name: string; car_code: string | null; plate: string | null; renter_name: string | null; pickup_at: string; return_at: string; matched: string };
@@ -118,6 +136,7 @@ const MATCHED: Record<string, string> = { number: 'Booking number', renter: 'Ren
 async function FindBooking({ ctx, sp }: { ctx: PageCtx; sp: Record<string, string | undefined> }) {
   const { user, aal, ops } = ctx;
   const fn = ctx.viewer.role === 'staff' ? ctx.viewer.fn : null;
+  if (sp.view === 'today' || (sp.view === 'overdue' && tabsOf(fn).includes('overdue'))) return DayView({ ctx, view: sp.view });
   const q = (sp.q ?? '').trim();
   const rows = q.length >= 3 ? await ops<StaffRow[]>('bookings_search', { q, limit: 50 }, true).catch(() => [] as StaffRow[]) : [];
   // Release 26 (0330): the office opens on Now (read-only; the database checks the function). r27 consolidation (0500):
@@ -135,6 +154,7 @@ async function FindBooking({ ctx, sp }: { ctx: PageCtx; sp: Record<string, strin
     <PageHead title={board ? 'Bookings now' : 'Bookings'} purpose={board ? 'What is out, coming back, going out and owed, live. Toronto time. Search finds any booking; every search is logged.' : 'Search by booking number, renter or driver name, email, phone, plate or car code. Every search is logged.'}>
       <Search action="/staff/bookings" value={q} placeholder="CC-1042, name, email, phone, plate or car code" />
       <Link prefetch={false} className="btn btn--primary btn--sm" href="/staff/bookings/new" data-testid="add-rental-link">Add a rental</Link></PageHead>
+    {board && <BookingsTabs current="now" fn={fn} counts={await bookingsCounts(user.id, tabsOf(fn), { va: fn, aal })} />}
     <UnfinishedRentals rows={drafts} base="/staff" />
     {board && <BookingsNow initial={board} at={at} src={`/api/staff/bookings-now?va=${fn}`} base={fn === 'sales' ? null : '/staff'} />}
     {!q && (mine.length > 0 || !board) && (

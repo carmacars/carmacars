@@ -1,6 +1,7 @@
 // Phone alerts. The site already queues one alert per device for every notice (its push outbox, migration 0300) and
 // sends the app's through Firebase Cloud Messaging (APNs on iPhone); this registers the phone as one of those devices
 // and opens the alert's page when it is tapped. Nothing here sends anything.
+import { showAlert } from '@/push/quiet';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh, setBackgroundMessageHandler } from '@react-native-firebase/messaging';
@@ -68,6 +69,15 @@ export async function forgetPushOnSignOut(api: Client): Promise<void> {
   if (token) { await api.call('me.pushOff', { body: { token, signout: true } }); await setFlag(WAS_ON, '1'); }
   await setFlag(FLAG, null);
 }
+// REQ-1328: an alert tapped while the app was closed is opened after the app has put its first screen (app/_layout.tsx): that
+// step replaces the page on screen, and took the alert's page away when it came second.
+let started = false;
+let waiting: (() => void) | null = null;
+export function alertsMayOpen(): void { started = true; const w = waiting; waiting = null; w?.(); }
+const whenStarted = (work: () => void) => { if (started) work(); else waiting = work; };
+/** One tap reaches the app through both libraries, with two ids: the same page again this soon is the same tap. */
+const SAME_TAP_MS = 3000;
+
 export const pushIsOn = async () => (await getFlag(FLAG)) !== null;
 
 /**
@@ -75,13 +85,16 @@ export const pushIsOn = async () => (await getFlag(FLAG)) !== null;
  * shown as a banner; a tapped alert opens its page (data.url, a path of the site). Returns the function that stops it.
  */
 export function watchPush(api: Client, portal: () => Portal, open: (url: string) => void): () => void {
-  Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
+  Notifications.setNotificationHandler({ handleNotification: showAlert });
   const stops: Array<() => void> = [];
   let last = '';
+  let lastUrl = '';
+  let at = 0;
   const go = (url: unknown, id: unknown) => {
     const key = `${String(id ?? '')}:${String(url ?? '')}`;
-    if (typeof url !== 'string' || !url || key === last) return;
-    last = key; open(url);
+    if (typeof url !== 'string' || !url || key === last || (url === lastUrl && Date.now() - at < SAME_TAP_MS)) return;
+    last = key; lastUrl = url; at = Date.now();
+    whenStarted(() => open(url));
   };
   // REQ-1122: an alert's buttons (press and hold it): Open, and Remind me in an hour (the same alert again, from this phone)
   const buttons: Notifications.NotificationAction[] = [

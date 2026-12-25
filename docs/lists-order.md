@@ -427,6 +427,8 @@ A list of work (the longest waiting, the unpaid, the next date first) opens in t
 - `features/bookings-now/BookingsNow.tsx:105` Ended, never closed | before: as the read gives it | date: return_at | newest first; a short list inside a page, no control
 - `features/bookings-now/BookingsNow.tsx:117` Coming back | before: the same | date: none | stays: overdue, today, tomorrow
 - `features/bookings-now/BookingsNow.tsx:120` Coming back | before: the same | date: none | stays: the car due back first
+- `features/bookings-now/OutToday.tsx:34` Going out today | before: new | date: none | stays: late first, then the next pickup first
+- `features/bookings-now/OverduePayments.tsx:14` Overdue payments | before: new | date: since | opens on the oldest debt first; Sort control, remembered (overdue-payments)
 - `features/bookings-now/BookingsNow.tsx:136` Going out | before: the same | date: none | stays: the next pickup first
 - `features/bookings-now/PayPlanCard.tsx:18` Payment plan | before: the same | date: none | stays: a payment plan by due date
 - `features/bookings-now/RequestsQueue.tsx:87` | before: the same | date: none | stays: the request that opens to Sales first

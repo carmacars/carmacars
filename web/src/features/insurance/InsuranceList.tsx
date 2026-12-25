@@ -2,6 +2,7 @@ import './insurance.css';
 import Link from '@/components/Link';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { $, Badge, d, PageHead, Table, Tiles, type Col } from '@/features/admin/ui';
+import { CallInsurerButton } from '@/features/phone/InsuranceTab';
 import { claimStatusLine, stageLabel } from './model';
 
 export interface InsRow extends Record<string, unknown> {
@@ -31,6 +32,7 @@ export function InsuranceList({ data, base, sp }: { data: InsList; base: InsBase
   return (<>
     <PageHead title="Insurance replacements" kicker="Insurers" purpose="Every rental an insurer pays for, with its invoice and payments.">
       <Link prefetch={false} className="btn btn--primary btn--sm" href={`${href}/new`} data-testid="ins-add">Add an insurance replacement</Link>
+      <CallInsurerButton />
       {/* REQ-975: authorized by the insurer vs entered and billed, every rental (the filters of the list: insurer) */}
       {money ? <span className="ins-actions small" data-testid="ins-rates-export">Authorized vs billed:
         <a className="link" href={`/api/staff/insurer-rates?format=csv${sp.insurer ? `&insurer=${encodeURIComponent(sp.insurer)}` : ''}`} download>CSV</a>
@@ -51,7 +53,7 @@ export function InsuranceList({ data, base, sp }: { data: InsList; base: InsBase
     <Table<InsRow> list="insurance-rentals" order="To do: the oldest unpaid first, paid ones last" testId="ins-list" rows={data.rows} rowKey={(r) => r.booking_number} caption="Insurance replacements"
       empty="No insurance replacement here. Add one with Add an insurance replacement."
       cols={([
-        { key: 'claim_number', label: 'Claim', render: (r) => <span className="stack"><Link prefetch={false} className="link" href={open(r)} data-testid="ins-open">{r.claim_number || r.booking_number}</Link>
+        { key: 'claim_number', label: 'Claim', render: (r) => <span className="stack"><Link prefetch={false} className="link" href={open(r)} data-testid="ins-open">{r.claim_number || r.booking_number}</Link>{' '}
           <Link prefetch={false} className="link small" href={`${base}/bookings/${encodeURIComponent(r.booking_number)}`} data-testid="ins-open-booking">Booking {r.booking_number}</Link></span> },
         { key: 'stage', label: 'Status', render: (r) => <span className="stack"><span data-testid="ins-stage"><Badge s={r.stage}>{stageLabel(r.stage)}</Badge></span>
           {/* REQ-1302: days nobody has agreed to pay */}{r.stage === 'on_rent' && Date.parse(r.return_at) < now ? <span className="small ins-late" data-testid="ins-return-passed">Return passed: extend it</span> : null}
@@ -59,7 +61,7 @@ export function InsuranceList({ data, base, sp }: { data: InsList; base: InsBase
         { key: 'balance_cents', label: 'Balance', num: true, render: (r) => (r.written_off_cents ? <span className="small">{$(r.written_off_cents)} written off</span> : r.balance_cents ? $(r.balance_cents) : '') },
         { key: 'insurer', label: 'Insurer', render: (r) => <span className="stack"><span>{r.insurer}</span>{r.adjuster ? <span className="small muted">{r.adjuster}</span> : null}{r.adjuster_email ? <a className="link small" href={`mailto:${r.adjuster_email}`}>{r.adjuster_email}</a> : null}</span> },
         { key: 'renter', label: 'Renter' },
-        { key: 'car', label: 'Car', render: (r) => <span className="stack"><span>{r.car}</span>{r.authorized_vehicle && r.authorized_vehicle !== r.car ? <span className="small">Authorized: {r.authorized_vehicle}</span> : null}<span className="small muted">{[r.plate, r.outside_fleet ? 'not in the fleet' : null, r.bypass ? 'off the calendar' : null].filter(Boolean).join(', ')}</span></span> },
+        { key: 'car', label: 'Car', render: (r) => <span className="stack"><span>{r.car}</span>{' '}{r.authorized_vehicle && r.authorized_vehicle !== r.car ? <span className="small">Authorized: {r.authorized_vehicle}</span> : null}{' '}<span className="small muted">{[r.plate, r.outside_fleet ? 'not in the fleet' : null, r.bypass ? 'off the calendar' : null].filter(Boolean).join(', ')}</span></span> },
         { key: 'pickup_at', label: 'Dates', render: (r) => <span className="ins-nowrap">{d(r.pickup_at)} to {d(r.return_at)}</span> },
         { key: 'days', label: 'Days', num: true },
         { key: 'invoice_number', label: 'Invoice', render: (r) => r.invoice_number ? <span className="stack"><span>{r.invoice_number}</span><span className="small muted">{r.versions ? `${r.versions} version${r.versions === 1 ? '' : 's'}` : 'draft'}{r.edited ? ', changes not sent' : ''}</span></span> : <span className="muted">none</span> },

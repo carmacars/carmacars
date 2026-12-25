@@ -24,6 +24,8 @@ def build():
         note='Sent a request before you had an account? Once your email is confirmed, those requests are added to your '
              'account and My bookings says "We found earlier requests made with your email".')
 
+    g.para(f'Lists open newest first. Change {B("Sort")} and that list opens your way next time, on every device.')
+
     # ---------------------------------------------------------------- 1
     g.chapter('Find a car and send a request',
               'Every booking starts as a request. A person checks the car and the price, then sends you an offer. '
@@ -336,9 +338,9 @@ def build():
     g.task('The return and your deposit')
     g.bullets([
         'At the return we check the odometer, fuel or charge, keys and cleanliness, take photos and compare with pickup. You sign on our screen.',
-        f'The photo report of the pickup and the return is in your email, in Documents and on your booking ({B("Photo report")}): the times, the kilometres, the fuel, every photo and any damage. A late return, kilometres over the allowance or less fuel than at pickup are charged from these readings.',
+        f'When staff record one, the photo report of the pickup and the return is in your email, in Documents and on your booking ({B("Photo report")}): the times, the kilometres, the fuel, every photo and any damage. A late return, kilometres over the allowance or less fuel than at pickup are charged from these readings.',
         'We release the deposit balance after you return the car. If a toll, ticket or claim is still open, we may hold back what we expect it to cost for a while.',
-        'Your statement appears under Documents.',
+        f'Your statement appears under Documents. A charge after the return, or an invoice we sent you, shows under {B("Still to pay")} on Your trips and on the booking, each with its Pay button.',
     ])
 
     g.task('Review your trip', 'After the return we send you a link by email or text. It takes about a minute, and we help you write it.')

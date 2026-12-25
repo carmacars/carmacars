@@ -45,6 +45,13 @@ select pg_temp.patch_fn('app.handover_record_now(uuid,jsonb)'::regprocedure, $o$
   else
     if b.status <> 'confirmed'$n$);
 
+-- the renter's own return report, confirmed by staff: the same tick keeps a reading that was checked
+select pg_temp.patch_fn('app.return_claim_decide_pre4730(uuid,jsonb)'::regprocedure, $o$'fuel_pct', v_fuel,$o$, $n$'fuel_pct', v_fuel, 'odometer_confirmed', p ->> 'odometer_confirmed',$n$);
+-- the check-out compares its reading with the check-in's: only when that was this car (after a swap it is another car's odometer,
+-- and the checklist would refuse a right reading as "below the check-in")
+select pg_temp.patch_fn('app.field_read_0031(uuid,text,jsonb)'::regprocedure, $o$jsonb_build_object('odometer_km', v_pickup.odometer_km,$o$,
+  $n$jsonb_build_object('odometer_km', case when v_pickup.vehicle_id = j.vehicle_id then v_pickup.odometer_km end,$n$);
+
 select pg_temp.patch_fn('app.fx_today_pre1051(uuid,date)'::regprocedure, $o$from field_jobs j where j.assigned_to = p_user and j.status <> 'cancelled' and app.fx_job_day(j) = d;$o$,
 $n$from field_jobs j where j.assigned_to = p_user and j.status <> 'cancelled'
      and (app.fx_job_day(j) = d

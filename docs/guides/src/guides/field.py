@@ -30,6 +30,8 @@ def build():
         shot=S('field/04-profile-phone', 0, 640, 390, 1500, pins=[(4, 360, 1300)]),
         note=f'Recommended: on Profile, press {B("Set up two-step sign-in")} and follow the steps with an authenticator app.')
 
+    g.para(f'Lists open newest first; lists of work open with what waits longest. Change {B("Sort")} and that list opens your way next time, on every device.')
+
     # ---------------------------------------------------------------- 1
     g.chapter('My jobs',
               'Your day, in order: handovers, returns, deliveries, moves and photo shoots. Each job card has the car, '
@@ -219,7 +221,7 @@ def build():
     g.task('Your pay and your pay statements', 'A pay period is a calendar month. On the 10th the pay of the month before is worked out and an Admin approves it.')
     g.steps([
         'The pay is your hours times your hourly rate, plus the commissions and referral fees an Admin approved by the time the pay is worked out (see Commissions) and the spending an Admin agreed to pay back. Vacation pay (4% of your wages and commissions) is added to each pay, and CPP, EI and income tax come off. Overtime is added only if CarmaCars has switched it on.',
-        'On the 10th the pay run approves itself and Airwallex pays your Canadian bank account. No bank account on file yet? A card on your home page, Add your bank account, asks for it; your pay waits and goes out the moment you save it. If you leave while pay is still owed, signing in opens only My pay (your pay details and statements) until it is all paid. You get an email with the amount and how you were paid.',
+        'On the 10th the pay run approves itself and Airwallex pays your Canadian bank account. No bank account on file yet? A card on your home page, Add your bank account, asks for it; your pay waits and goes out the moment you save it. If you leave while pay is still owed, signing in opens only My pay (your pay details and statements) until it is all paid, then only your pay statements for a year after the last payment. You get an email with the amount and how you were paid.',
         f'Under {B("Pay statements")} on {B("My hours")}, press {B("PDF")} for the statement of a period: your hours day by day, the amounts, the commissions in it, the vacation pay, CPP, EI and income tax, your net pay and how it was paid.',
     ])
     g.tip('CarmaCars sends the CPP, EI and income tax taken off your pay to the Canada Revenue Agency. You get a T4 slip by the end of February for the year before. Reimbursements are not taxed.')
@@ -264,6 +266,20 @@ def build():
     ])
 
     g.task('Texts or email', f'On {B("Profile")}, under {B("Messages")}, choose {B("Email")}, {B("Text")} or {B("Both")} for the messages we send you. Texts need the phone you verified above.')
+
+    g.task('Send to sign')
+    g.para(f'{B("Me")} > {B("Send to sign")} sends any PDF to be signed.')
+    g.steps([
+        f"Under {B("Upload a PDF")}, choose the PDF (under 10 MB), give it a {B("Title")}, and add each signer's {B("Full name")}, {B("Email")} and {B("Role")}. {B("Add a signer")} adds another. Press {B("Upload and place the fields")}.",
+        f'The site puts a box at each place to sign. Move, resize, add or remove boxes, then press {B("Save and send for signing")}.',
+        f'Each signer gets an email with their own link. {B("Remind who is waiting")} sends a new link. {B("Void it")} stops the links.',
+        f'When the last person signs, everyone gets the signed PDF. {B("Signed copy")} opens it.',
+    ])
+    g.para(f'A title or a name cannot contain a web address. A PDF that runs a script is refused: print it to a new PDF and upload that.')
+    g.para(f'The copy of an email or a text shows (private link) where the customer got their own link. To give them the link again, send it again.')
+
+    g.task('The answer to what you ask')
+    g.para(f'The decision on what you asked for (for example a name change, a commission, a refund or an override) comes to your bell, with the reason.')
 
     train2.field(g)
     train3.field(g)

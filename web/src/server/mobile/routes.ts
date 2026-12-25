@@ -28,6 +28,7 @@ import { MESSAGES_H } from './areas/messages';
 import { OWNER_ACCOUNT_H } from './areas/owner-account';
 import { INVESTOR_H } from './areas/investor';
 import { PREVIEW_H } from './areas/preview';
+import { KIOSK_H } from './areas/kiosk';
 import { passkeyAdd, passkeyList, passkeyOptions, passkeyRemove, passkeySignIn, relyingParty } from './passkeys';
 
 // The handlers of the mobile API (release 48; the table is src/features/mobile-api/contract.ts). Each one is a thin call
@@ -538,5 +539,6 @@ export const HANDLERS: Handlers = {
   ...MESSAGES_H,
   ...OWNER_ACCOUNT_H,
   ...INVESTOR_H,
-  ...PREVIEW_H
+  ...PREVIEW_H,
+  ...KIOSK_H
 };

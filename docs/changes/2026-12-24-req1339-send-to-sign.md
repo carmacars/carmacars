@@ -18,7 +18,7 @@ A PDF could be signed only from Admin > Settings > Documents, by CarmaCars's own
 - In the staff menu, Meetings and Townhall now share one item.
 
 ## Guides
-No guide change: the parent task writes the Send to sign text for all chapters in one go.
+`admin/settings`, `va/shared-tools`, `field/report-rentals-referrals-and-profile`, `owner/documents-and-forms`, `owner/for-partner-rental-companies`: Send to sign.
 
 ## For admins
 - Documents > Send to sign: upload any PDF, check the boxes, add the signers and send. The signed copy with its certificate is on the same page.

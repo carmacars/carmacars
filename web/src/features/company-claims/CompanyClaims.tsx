@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import { door } from '@/server/door';
 import { $, Card, PageHead, Table, Tabs, d } from '@/features/admin/ui';
 import { ClaimForm, ClaimItemForm } from './ClaimForms';
-import { KINDS, STATUSES, word } from './model';
+import { KINDS, STATUSES, word } from './lists';
 import { PartsCard, PartsList } from './Parts';
 
 // REQ-978 (Mahad doc 2 edit 26): the claims CarmaCars handles itself (repairs, damage), company only: never shown to a renter

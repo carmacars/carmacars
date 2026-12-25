@@ -195,6 +195,7 @@ test('r48 (2970): record_handover takes deposit_pending with its reason, preview
   const props = (t!.inputSchema as { properties: Record<string, { type?: string }> }).properties;
   assert.equal(props.deposit_pending?.type, 'boolean');
   assert.equal(props.deposit_pending_reason?.type, 'string');
+  assert.equal(props.odometer_confirmed?.type, 'boolean', 'REQ-1300: a checked high odometer can be recorded');
   assert.ok(props.preview_id || props.confirm, 'a write: preview first, then confirm');
   assert.match(t!.description, /deposit_pending true and deposit_pending_reason/);
 });
@@ -446,8 +447,8 @@ test('r50h2: update_renter is a write (admin:write) that runs in the database wi
 test('REQ-741: the Airwallex tools read live, and write only with a preview and an Admin key', () => {
   const by = (n: string) => TOOLS.find((x) => x.name === n);
   for (const n of ['airwallex_account', 'airwallex_find_payments']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, true, n); }
-  for (const n of ['airwallex_record_paid', 'airwallex_payment_link', 'airwallex_import_payouts']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, false, n); assert.equal(by(n)!.scope, 'admin:write', n); }
-  assert.equal(AIRWALLEX_TOOLS.length, 5);
+  for (const n of ['create_invoice', 'airwallex_record_paid', 'airwallex_payment_link', 'airwallex_import_payouts']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, false, n); assert.equal(by(n)!.scope, 'admin:write', n); }
+  assert.equal(AIRWALLEX_TOOLS.length, 6);
   assert.equal(by('list_staff_cards')?.readOnly, true);
   assert.equal(by('staff_card_switch')?.readOnly, false);
   assert.equal(by('staff_card_switch')?.scope, 'admin:write');
@@ -551,7 +552,13 @@ test('REQ-1363 (7581): one payout at a time, its exact amount, previewed; the in
   const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
   assert.match(read('../../app/api/mcp/route.ts'), /never done here, except payout_run_release_once[^']*issue_payout, one payout at a time, for a key an Admin allowed/);
   // the permission is a switch on the site: no tool gives it, names it or changes the daily limit
-  assert.ok(!TOOLS.some((x) => /api_key|payout_daily_cap/.test(JSON.stringify(x))));
+  assert.ok(!TOOLS.some((x) => /api_key|payout_daily_cap|payout_window/.test(JSON.stringify(x))));
   // the only Airwallex call for a payout stays in the payouts job: the tool never reaches it
   assert.ok(!/createTransfer|sendPayout|runPayouts/.test(read('../../app/api/mcp/route.ts')));
+});
+
+test('REQ-1071: a confirm in any form the database accepts counts as a confirm, so an agent held to previews is refused', async () => {
+  const { asksConfirm } = await import('./tools.ts');
+  for (const c of [true, 'true', 't', 'yes', '1', 1]) assert.equal(asksConfirm({ confirm: c }), true, String(c));
+  for (const a of [{}, { confirm: false }, { confirm: 'false' }, { confirm: null }, null, undefined]) assert.equal(asksConfirm(a), false);
 });

@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { InsurerDesk } from '../caller/desk';
 import type { SessionDetail } from '../live/staff';
 
 // The phone line for staff (migration 0085): the reads and actions of /api/staff/phone, their shapes, and how one call
@@ -38,6 +39,24 @@ export async function phoneDo<T = { ok: boolean }>(action: string, p: Record<str
   const j = (await r.json()) as T & { error?: string };
   if (!r.ok && j.error) throw new Error(j.error);
   return j;
+}
+
+/** The insurance companies to call (REQ-1324): undefined while reading, 'refused' for a person who does not work insurance. Read when on
+ *  turns true; the last answer shows meanwhile. */
+export type DeskState = InsurerDesk | 'refused' | 'failed' | undefined;
+let lastDesk: DeskState;
+export function useInsurerDesk(on: boolean): [DeskState, () => void] {
+  const [desk, setDesk] = useState<DeskState>(() => lastDesk);
+  const [asked, setAsked] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    const read: Promise<DeskState> = lastDesk === 'refused' ? Promise.resolve(lastDesk) : phoneRead<InsurerDesk>('insurer_desk')
+      .catch((e: unknown) => (e instanceof Error && /Insurance replacements are for|Unknown read|Sign in/.test(e.message) ? 'refused' : typeof lastDesk === 'object' ? lastDesk : 'failed'));
+    void read.then((d) => { lastDesk = d; if (live) setDesk(d); });
+    return () => { live = false; };
+  }, [on, asked]);
+  return [desk, useCallback(() => setAsked((n) => n + 1), [])];
 }
 
 export const mins = (s: number | null) => (s === null ? '' : s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60 ? `${s % 60} s` : ''}`.trim());

@@ -237,6 +237,12 @@ insert into messages (direction, channel, template_code, body, to_address, relat
 select test.eq('the older private links are kept out the same way: agreements, co-signers, drivers, files, invitations, payments, passwords',
   (select string_agg(m.body, ',' order by m.body) from messages m where m.to_address = 'links@pds.example'), (select string_agg(i || ': (private link)', ',' order by i) from pds_links));
 select test.eq('a page behind a sign-in stays readable', app.redact_links('See https://carmacars.ca/account/bookings/CC-10042/sign and https://carmacars.ca/staff/review/0f3c9a1b2c3d'), 'See https://carmacars.ca/account/bookings/CC-10042/sign and https://carmacars.ca/staff/review/0f3c9a1b2c3d');
+select test.eq('a link that is not ours or not a key stays: another site''s files, a video''s time, a payment page, our files behind a sign-in',
+  app.redact_links(x), x) from (values ('See https://www.ontario.ca/files/2024-01/guide.pdf and https://youtu.be/abcdefghijk?t=1234567 or https://youtu.be/abcdefghijk?t=1h2m30s'),
+  ('Pay https://pay.airwallex.com/pay/x1y2z3w4 and https://other.example/d/abcdefgh'), ('Your statement: https://carmacars.ca/files/owner_statement/0f3c9a1b-2c3d-4e5f-6071-8293a4b5c6d7')) v(x);
+select test.eq('a secret in another site''s link goes, and capitals hide nothing',
+  app.redact_links('A https://abc.supabase.co/auth/v1/verify?token=pkce_0f3c9a1b2c3d4e5f6071 B HTTPS://CarmaCars.CA/Sign/Document/0f3c9a1b2c3d C https://carmacars.ca/Continue?T=0f3c9a1b2c3d'),
+  'A (private link) B (private link) C (private link)');
 insert into inbound_emails (id, message_id, from_address, body, received_at) values (test.id('pds_mail'), 'pds-mail-1', 'ada@pds.example', 'Is this real? > https://carmacars.ca/sign/document/0f3c9a1b2c3d4e5f and https://other.example/d/abcdefgh', timestamptz '2026-12-01 10:00-05');
 select test.eq('a reply that quotes our email loses our link only', (select body from inbound_emails where id = test.id('pds_mail')), 'Is this real? > (private link) and https://other.example/d/abcdefgh');
 insert into phone_threads (id, number, last_preview, last_direction) values (test.id('pds_thread'), '+14165550188', 'Sign: https://carmacars.ca/sign/agreement/0f3c9a1b-2c3d', 'out');

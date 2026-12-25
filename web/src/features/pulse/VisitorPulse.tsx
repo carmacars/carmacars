@@ -2,14 +2,16 @@
 import { newestFirst } from '@/lib/sort';
 import { useEffect, useRef, useState } from 'react';
 import { HOME_BOUNDS, REFRESH_MS, frameBounds } from '@/features/live-map/config';
-import { MapEngine, type EngineEvents, type PinSpec } from '@/features/live-map/engine';
-import { CanvasMap, hasWebGL } from '@/features/live-map/canvas';
+import type { EngineEvents, MapEngine, PinSpec } from '@/features/live-map/engine';
+import { mountMap, type LiveEngine } from '@/features/live-map/canvas';
+import { poller } from '@/lib/poll/poll';
 import { StatCard, StatGrid, Delta } from '@/components/portal-ui';
 import { bars, topLocations, ago, KIND, type Pulse, type PulseEvent } from './model';
+import '@/features/live-map/live-map.css';
 import './pulse.css';
 
 /** MapLibre (engine.ts) or Canvas 2D (canvas.ts, no WebGL): the canvas map has no arcs and no globe. */
-type Renderer = Pick<MapEngine, 'start' | 'destroy' | 'setPins' | 'setHq' | 'frame'> & Partial<Pick<MapEngine, 'setOrders' | 'setGlobe'>>;
+type Renderer = LiveEngine & Partial<Pick<MapEngine, 'setOrders' | 'setGlobe'>>;
 
 // REQ-676 and REQ-677: the live visitor map and the visitor totals on the home page of every portal that is not Admin's
 // Visitors page (owners, investors, every staff function). Anonymous: a dot is a city, the totals are unique browsers with
@@ -41,6 +43,7 @@ export function VisitorPulse() {
   const [err, setErr] = useState(false);
   const [globe, setGlobe] = useState(false);
   const [canvas, setCanvas] = useState(false);
+  const [drawn, setDrawn] = useState(0);
   const [hide, setHide] = useState(false);
   const [mode, setMode] = useState<'loading' | 'map' | 'list'>('loading');
   const box = useRef<HTMLDivElement>(null);
@@ -57,31 +60,19 @@ export function VisitorPulse() {
       } catch { if (!dead) setErr(true); }
     };
     void load();
-    const t = setInterval(load, REFRESH_MS);
-    return () => { dead = true; clearInterval(t); };
+    // REQ-1305: a hidden tab does not ask (it did, all day), and one shown again asks at once
+    const due = poller(REFRESH_MS), t = setInterval(() => { if (due()) void load(); }, REFRESH_MS);
+    const shown = () => { if (document.visibilityState === 'visible') void load(); };
+    document.addEventListener('visibilitychange', shown);
+    return () => { dead = true; clearInterval(t); document.removeEventListener('visibilitychange', shown); };
   }, []);
 
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    // as the Live map: MapLibre when the browser has WebGL, otherwise (hardware acceleration off) the same map in Canvas 2D
-    let dead = false;
-    let e: Renderer = new MapEngine(el, NONE, { tv: false, scale: 1 });
-    engine.current = e;
-    void (async () => {
-      let m = hasWebGL() ? await e.start() : 'nogl';
-      if (dead) return;
-      if (m !== 'map') {
-        e.destroy();
-        e = new CanvasMap(el, NONE, { tv: false, scale: 1 });
-        engine.current = e;
-        m = await e.start();
-        if (dead) return;
-        setCanvas(m === 'map');
-      }
-      setMode(m === 'map' ? 'map' : 'list');
-    })();
-    return () => { dead = true; e.destroy(); engine.current = null; };
+    // the Live map's own: MapLibre, or the same map in Canvas 2D (no WebGL, or the graphics were lost)
+    const stop = mountMap(el, NONE, { tv: false, scale: 1 }, (e, how) => { engine.current = e; setCanvas(how === 'canvas'); setMode(e ? 'map' : 'list'); setDrawn((n) => n + 1); });
+    return () => { stop(); engine.current = null; };
   }, []);
 
   // the events already seen: a new one (after the first read) ripples on the map and slides into the list
@@ -114,12 +105,12 @@ export function VisitorPulse() {
     // frame the pins near home: one far visitor (Ottawa, abroad) must not shrink the whole map
     const near = pins.filter((p) => Math.abs(p.lat - HOME_BOUNDS[1] - 0.57) < 1.6 && Math.abs(p.lng - (HOME_BOUNDS[0] + 0.5)) < 2.4);
     e.frame(HOME_BOUNDS, frameBounds(near), { top: 24, right: 24, bottom: 24, left: 24 });
-  }, [d, mode, fresh]);
+  }, [d, mode, fresh, drawn]);
 
   // read once after the first paint (the server cannot know it)
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { try { setHide(localStorage.getItem('cc-vp-hide') === '1'); } catch { /* private mode */ } }, []);
-  useEffect(() => { if (mode === 'map') engine.current?.setGlobe?.(globe); }, [globe, mode]);
+  useEffect(() => { if (mode === 'map') engine.current?.setGlobe?.(globe); }, [globe, mode, drawn]);
   const toggleHide = () => setHide((h) => { try { localStorage.setItem('cc-vp-hide', h ? '0' : '1'); } catch { /* private mode */ } return !h; });
   // the times in the list move on every minute without a new read
   const [now, setNow] = useState(() => Date.now());

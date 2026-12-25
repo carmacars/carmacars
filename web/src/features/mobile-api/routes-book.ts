@@ -122,7 +122,7 @@ export interface BookResponses {
   };
   'book.check': { errors: Record<string, string> };
   'book.cards': Array<{ id: string; label: string }>;
-  'book.cardCheck': { result: 'covered' | 'not_covered' | 'review'; message: string } | null;
+  'book.cardCheck': { result: 'covered' | 'not_covered' | 'review'; message: string; /** 7527 (REQ-1344): how much the card covers */ lines?: string[] } | null;
   'book.draft': { data: Record<string, unknown>; step: number } | null;
   'book.draftSave': { savedAt: string };
   'book.address': { items: Array<{ id: string; label: string }>; limited: boolean };

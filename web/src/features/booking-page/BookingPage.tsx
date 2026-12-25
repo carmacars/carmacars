@@ -488,6 +488,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
           <div className={can.admin ? 'adm-cols adm-cols--2' : undefined}>
             <Card title="The request as sent">
               <Kv rows={[['Pickup', t(b.request_sent.pickup_at)], ['Return', t(b.request_sent.return_at)], ['Note', String(b.request_note ?? '')],
+                ...(b.request_sent.kiosk ? [['Sent from', 'The customer tablet, in the shop']] as Array<[string, React.ReactNode]> : []),
                 ...(reqNotes.length ? [['Notes added', <div key="rn" className="stack" data-testid="request-notes">{newestFirst(reqNotes, 'at').map((n) => <p key={n.id} className="small"><span className="muted">{t(n.at)}</span> {n.body}</p>)}</div>]] as Array<[string, React.ReactNode]> : []),
                 ['Renter', renterContact ? <>{renterContact('renter-phone')} · {b.renter?.bookings ? `${b.renter.bookings} past bookings` : 'first booking'}{b.renter?.is_blocked ? <b className="adm-late"> blocked</b> : null}</>
                   : `${b.renter?.legal_name ?? ''}${b.renter?.bookings ? `, ${b.renter.bookings} past bookings` : ', first booking'}`],
@@ -575,6 +576,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {etOpen && on('overview') && !on('money') && <p className="alert alert--warn" role="status" data-testid="etransfer-overview"><span>{waitingLine(etOpen, (c) => money(c, { cents: true }))} <Link prefetch={false} className="link" href={`${base}?tab=money`}>Open Money</Link></span></p>}
       {on('money') && (
         <div className="stack" id="bk-money">
+          {/* 7526 (REQ-1346): a fee this booking cannot take any more (it expired, was cancelled or closed) goes on an invoice of its own, with its pay link */}
+          {moneyStaff && notOwner && ['expired', 'cancelled', 'no_show', 'returned', 'closed'].includes(b.status) && <p><Link prefetch={false} className="btn btn--ghost btn--sm" href={`${portal}/finance?tab=invoices&booking=${encodeURIComponent(b.booking_number)}`} data-testid="charge-with-invoice">Charge with an invoice</Link></p>}
           {etransfer && <EtransferReports v={etransfer} docBase={can.admin ? '/admin/documents' : '/staff/documents'} />}
           {/* r29 C0: Rental charges and Security deposit, two panels; every money tool sits in the panel it belongs to, and the
               database decides who may do each */}

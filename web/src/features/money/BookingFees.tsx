@@ -10,6 +10,7 @@ import { offersDo } from '@/server/actions/offers';
 import { cents } from '@/features/offers/model';
 import { BalanceActions } from './BalanceActions';
 import { isInsurerFee } from '@/features/insurers/fees';
+import { priceChangeWords, type PriceChange } from './price-change';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // The fees of a booking, each changeable on its own (migration 0132): young driver, Protection Plan, delivery and pickup,
@@ -40,12 +41,14 @@ export function BookingFees({ x, withBalance = true }: { x: Fees; /** r29: false
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, run] = useTransition();
   const [own, setOwn] = useState({ label: '', amount: '', hst: true });
+  // 7525 (REQ-1335): on a booked trip the renter hears of the change, unless switched off
+  const [tell, setTell] = useState(true);
   const [why, setWhy] = useState<string | undefined>(undefined);
   const addOwn = () => run(async () => {
     setMsg(null);
-    const r = await offersDo<{ total_cents: number; open_cents: number }>('booking_custom_fee', { booking: x.booking_number, label: own.label, amount_cents: cents(own.amount), hst: own.hst, reason: reason.trim() || undefined });
+    const r = await offersDo<PriceChange>('booking_custom_fee', { tell_renter: tell, booking: x.booking_number, label: own.label, amount_cents: cents(own.amount), hst: own.hst, reason: reason.trim() || undefined });
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
-    setWhy(`${own.label} added`); setMsg({ ok: true, text: `Added. Total ${fmt(r.data.total_cents)}.` }); setOwn({ label: '', amount: '', hst: true }); router.refresh();
+    setWhy(`${own.label} added`); setMsg({ ok: true, text: `Added. ${priceChangeWords(r.data)}` }); setOwn({ label: '', amount: '', hst: true }); router.refresh();
   });
   const changed = Object.entries(typed).filter(([, v]) => v.trim() !== '' && cents(v) !== null);
   const save = () => run(async () => {
@@ -53,16 +56,15 @@ export function BookingFees({ x, withBalance = true }: { x: Fees; /** r29: false
     if (!changed.length) { setMsg({ ok: false, text: 'Type the new amount of at least one fee.' }); return; }
     if (changed.some(([, v]) => cents(v) === 0) && reason.trim().length < 3) { setMsg({ ok: false, text: 'Type why the fee is removed (kept with the booking).' }); return; }
     const lines = Object.fromEntries(changed.map(([k, v]) => [k, cents(v)]));
-    const r = await offersDo<{ changes: unknown[]; total_cents: number; total_before_cents: number; open_cents: number; offer_version?: number }>('booking_fees_change', { booking: x.booking_number, lines, reason: reason.trim() || undefined });
+    const r = await offersDo<PriceChange>('booking_fees_change', { tell_renter: tell, booking: x.booking_number, lines, reason: reason.trim() || undefined });
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     // r48 (2940): an offer that is out is changed in place and sent again (no withdraw first)
-    setMsg({ ok: true, text: r.data.offer_version ? `Saved. Total ${fmt(r.data.total_before_cents)} to ${fmt(r.data.total_cents)}; the renter has the updated offer (version ${r.data.offer_version}).`
-      : `Saved. Total ${fmt(r.data.total_before_cents)} to ${fmt(r.data.total_cents)}; ${r.data.open_cents > 0 ? `${fmt(r.data.open_cents)} to collect.` : 'nothing more to collect.'}` });
+    setMsg({ ok: true, text: `Saved. ${priceChangeWords(r.data)}` });
     setWhy(changed.map(([k, v]) => `${rows.find((l) => l.key === k)?.label ?? k} ${fmt(cents(v))}`).join(', '));
     setTyped({}); setReason(''); setEdit(false); setAdd(''); router.refresh();
   });
   const reset = (k: string) => run(async () => {
-    const r = await offersDo('booking_fees_change', { booking: x.booking_number, lines: { [k]: null }, reason: 'Back to the computed amount' });
+    const r = await offersDo('booking_fees_change', { booking: x.booking_number, lines: { [k]: null }, tell_renter: tell, reason: 'Back to the computed amount' });
     setMsg(r.ok ? { ok: true, text: 'Back to the computed amount.' } : { ok: false, text: r.message });
     if (r.ok) router.refresh();
   });
@@ -94,7 +96,8 @@ export function BookingFees({ x, withBalance = true }: { x: Fees; /** r29: false
           <p><><button className="btn btn--ghost btn--sm" type="button" disabled={pending || !own.label.trim() || !cents(own.amount)} onClick={addOwn} data-testid="bf-own-add" aria-describedby="why-bookingfees-85">Add the charge</button><WhyDisabled id="why-bookingfees-85" why={((!own.label.trim()) || (!cents(own.amount))) ? 'Enter the fee name and the amount first' : null} /></></p>
         </fieldset>
         <div className="field"><label className="label" htmlFor="bf-reason">Reason (optional)</label><input className="input" id="bf-reason" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="bf-reason" /></div>
-        <p className="small muted">Amounts before HST; 0 removes a fee (with the reason). {['confirmed', 'on_rent', 'returned'].includes(x.status) ? 'The booking is confirmed: a higher fee is more to collect on the Money tab; a lower one leaves a credit to refund.' : ['offered', 'pending_payment'].includes(x.status) ? 'The offer is changed in place and the renter gets the updated offer: no need to withdraw it.' : 'The offer and the price follow.'}</p>
+        <p className="small muted">Amounts before HST; 0 removes a fee (with the reason). {['confirmed', 'on_rent', 'returned'].includes(x.status) ? 'The booking is confirmed: a higher fee is more to collect on the Money tab; a lower one leaves a credit that waits in Finance for approval.' : ['offered', 'pending_payment'].includes(x.status) ? 'The offer is changed in place and the renter gets the updated offer: no need to withdraw it.' : 'The offer and the price follow.'}</p>
+        {['confirmed', 'on_rent', 'returned'].includes(x.status) && <label className="check" htmlFor="bf-tell"><input id="bf-tell" type="checkbox" role="switch" className="switch" checked={tell} onChange={(e) => setTell(e.target.checked)} data-testid="bf-tell" /> <span>Tell the renter by email</span></label>}
         <div className="row"><button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={save} data-testid="bf-save">{pending ? 'Saving' : 'Save the fees'}</button>
           <button className="btn btn--quiet btn--sm" type="button" onClick={() => { setEdit(false); setTyped({}); setAdd(''); }}>Cancel</button></div></div>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'} data-testid="bf-msg"><span>{msg.text}</span></p>}

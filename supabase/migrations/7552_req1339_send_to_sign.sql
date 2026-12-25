@@ -528,23 +528,32 @@ end $$;
 -- The copy of an email or a text shows staff what was said. A link that works for whoever holds it (sign, a signed copy, pay,
 -- an invitation, a password, a confirmation) stays only in the email itself: before this, assistants with the cs, fleet or
 -- finance function read /sign/ and /d/ links in messages.body and could sign as somebody else. Links behind a sign-in stay.
+-- A private path counts only on our own site: an ordinary link elsewhere (ontario.ca/files/..) stays, and so does /files/..,
+-- which asks for a sign-in. A key in the query counts on our site, and elsewhere only when it looks like a secret (16 or
+-- more characters with a letter and a digit, so a video's ?t=1234567 stays).
 -- p_ours: only links to our own site (text somebody else wrote, such as a reply that quotes our email).
 create function app.redact_links(p_text text, p_ours boolean default false) returns text
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
   c_rest constant text := '[A-Za-z0-9_.~%/?&=#+;:-]*';
-  -- the site of a link: after https://, or a bare name such as carmacars.ca (never a folder inside another address)
-  v_host text := '(?:https?://[^/[:space:]]+|(?<![A-Za-z0-9/._-])(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})';
+  c_query constant text := '[A-Za-z0-9_.~%/-]*[?](?:[A-Za-z0-9_.~%/?&=#+;:-]*&(?:amp;)?)?(?:t|token|token_hash|key|sig|signature|access_token|refresh_token)=';
+  -- our site: after https://, or a bare name such as carmacars.ca (never a folder inside another address)
+  v_ours text;
+  v_out text;
 begin
   if p_text is null or position('/' in p_text) = 0 then return p_text; end if;
-  if p_ours then
-    v_host := '(?<![A-Za-z0-9._-])(?:https?://)?(?:(?:[A-Za-z0-9-]+\.)*carmacars\.ca|' || replace(regexp_replace(coalesce((app.settings()).notify_base_url, 'https://carmacars.ca'), '^https?://|/.*$', '', 'g'), '.', '\.') || ')';
+  v_ours := '(?<![A-Za-z0-9._-])(?:https?://)?(?:(?:[A-Za-z0-9-]+\.)*carmacars\.ca|' || replace(regexp_replace(coalesce((app.settings()).notify_base_url, 'https://carmacars.ca'), '^https?://|/.*$', '', 'g'), '.', '\.') || ')';
+  v_out := regexp_replace(regexp_replace(p_text,
+    v_ours || '/(?:sign/(?:agreement|document|driver|owner)|d|pay(?:/invoice)?|returned|partner-invite|partners/portal(?:/[A-Za-z0-9-]+)?|review|meet|careers/(?:book|interview|sales-yes)|call/i|gift-cards/card|api/[a-z-]+(?:/[a-z-]+)?)/[A-Za-z0-9_.~%-]{6,}' || c_rest,
+    '(private link)', 'gi'),
+    v_ours || '/' || c_query || '[A-Za-z0-9_.~%-]{6,}' || c_rest, '(private link)', 'gi');
+  if not p_ours then
+    v_out := regexp_replace(v_out,
+      '(?:https?://[^/[:space:]]+|(?<![A-Za-z0-9/._-])(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})/' || c_query
+        || '(?=[A-Za-z_.~%-]*[0-9])(?=[0-9_.~%-]*[A-Za-z])[A-Za-z0-9_.~%-]{16,}' || c_rest,
+      '(private link)', 'gi');
   end if;
-  return regexp_replace(regexp_replace(p_text,
-    v_host || '/(?:sign/(?:agreement|document|driver|owner)|d|files|pay(?:/invoice)?|returned|partner-invite|partners/portal(?:/[A-Za-z0-9-]+)?|review|meet|careers/(?:book|interview|sales-yes)|call/i|gift-cards/card|api/[a-z-]+(?:/[a-z-]+)?)/[A-Za-z0-9_.~%-]{6,}' || c_rest,
-    '(private link)', 'g'),
-    v_host || '/' || '[A-Za-z0-9_.~%/-]*[?](?:' || c_rest || '&(?:amp;)?)?(?:t|token|token_hash|key|sig|signature|access_token|refresh_token)=[A-Za-z0-9_.~%-]{6,}' || c_rest,
-    '(private link)', 'g');
+  return v_out;
 end $$;
 
 create function app.redact_links_trg() returns trigger

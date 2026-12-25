@@ -26,7 +26,7 @@ export const GROUPS: NavGroup[] = [
     // REQ-1339 (the owner: "Abbas can't find it"): its own link in the menu, no longer a tab inside Settings
     hub('documents')] },
   { key: 'bookings', label: 'Bookings', links: [
-    { href: '/admin/bookings', label: 'Bookings', key: 'b', section: 'Trips' }, { href: '/admin/requests', label: 'Requests and offers', key: 'r' }, { href: '/admin/handovers', label: 'Check-ins and check-outs' }, { href: '/admin/calendar', label: 'Calendar', key: 'c' },
+    { href: '/admin/bookings', label: 'Bookings', key: 'b', section: 'Trips' }, { href: '/admin/requests', label: 'Requests and offers', key: 'r', also: ['/admin/in-person'] }, { href: '/admin/handovers', label: 'Check-ins and check-outs' }, { href: '/admin/calendar', label: 'Calendar', key: 'c' },
     // REQ-145 (Nov 28, "I still don't see that insurance dashboard"): the insurer-paid rentals one tap from the menu (REQ-152: only here)
     { ...hub('insurers'), label: 'Insurance' },
     { href: '/admin/reviews', label: 'Reviews', section: 'Customers' },

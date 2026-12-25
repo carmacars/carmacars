@@ -8,7 +8,7 @@ import { RenterTop } from '@/ui/account/top';
 import { openSite } from '@/native';
 import { color, font, space, type } from '@/theme';
 import { Appear, Busy, Button, Failed, Notice, P, Pair, Row, Screen, Small } from '@/ui/kit';
-import { CheckinLine, Docs, HeroCard, MoneyCard, NextPanel, PickupCountdown, PriceLines, QuickTiles, Section, Todos, Tracker, Vh, useGo } from '@/ui/renter/parts';
+import { CheckinLine, Docs, HeroCard, MoneyCard, NextPanel, OwedList, PickupCountdown, PriceLines, QuickTiles, Section, Todos, Tracker, Vh, useGo } from '@/ui/renter/parts';
 import { EtransferBox, TipPicker } from '@/ui/renter/money';
 import { InfoReply, RequestNotes, Withdraw } from '@/ui/renter/forms';
 import { forgetTrip, useView } from '@/ui/renter/load';
@@ -50,6 +50,7 @@ export default function TripScreen() {
     if (r.ok) await Linking.openURL(r.data.url).catch(() => undefined);
   };
   const changeAct = async (id: string) => { const r = await act(`chg-${id}`, () => api.call('renter.changeWithdraw', { params: { number, id } })); if (r.ok) again(); };
+  const laterPay = async () => { const r = await act('later', () => api.call('renter.laterPay', { params: { number } })); if (r.ok) { if (r.next) go(r.next); again(); } };
   const balancePay = async () => { const r = await act('balance', () => api.call('renter.balancePay', { params: { number } })); if (r.ok) { if (r.next) go(r.next); again(); } };
   const showPrice = priceOpen ?? b.money.price_open;
 
@@ -106,6 +107,9 @@ export default function TripScreen() {
             </>)}
         </Section>
       ) : null}
+      {b.owed ? <OwedList rows={b.owed.rows} go={go} busy={busy === 'later'} onLater={() => void laterPay()}
+        etransfer={b.owed.card_off ? `by Interac e-Transfer to ${b.owed.e_transfer_email ?? 'our e-Transfer email'} with ${b.number} as the message` : null} /> : null}
+      {b.credit ? <View testID="renter-credit"><Notice tone="ok">{b.credit}</Notice></View> : null}
       {b.change_waiting ? (
         <Section title={b.change_waiting.title} next testID="change-waiting">
           <P>{b.change_waiting.note}</P>
@@ -160,7 +164,7 @@ export default function TripScreen() {
         <Section title="Your return: km and fuel" testID="return-receipt">
           <Small>{b.return_receipt.line}</Small>
           {b.return_receipt.charges.length ? b.return_receipt.charges.map((c) => <Pair key={c.label} k={c.label} v={money(c.amount_cents)} />) : <Small style={{ color: color.muted }}>No extra km or fuel charge.</Small>}
-          <Text style={[type.small, { color: color.red, textDecorationLine: 'underline', marginTop: space.sm }]} onPress={() => go(path('condition-report'))}>The photos, with both dashboard photos</Text>
+          <Text style={[type.small, { color: color.red, textDecorationLine: 'underline', marginTop: space.sm }]} onPress={() => go(path('condition-report'))}>See what was recorded</Text>
         </Section>
       ) : null}
 

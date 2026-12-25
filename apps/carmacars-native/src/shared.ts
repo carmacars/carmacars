@@ -55,3 +55,5 @@ export { liveProps } from '../../../web/src/features/glance/model.ts';
 export type { GlanceBoard, GlanceCard, GlanceNext, GlanceStat, GlanceTrip, GlanceView, GlanceWork, LiveKind } from '../../../web/src/features/glance/model.ts';
 // REQ-1190: what a spoken quote holds   web/src/features/dictation/extract.ts
 export { extractSpoken, spokenFinds, type Spoken } from '../../../web/src/features/dictation/extract.ts';
+// REQ-1361: Going out today, its groups and what a car still needs   web/src/features/bookings-now/today.ts
+export { todayGroups, todayNeeds, type Today, type TodayRow } from '../../../web/src/features/bookings-now/today.ts';

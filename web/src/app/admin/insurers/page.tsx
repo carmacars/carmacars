@@ -49,6 +49,7 @@ export default async function Insurers({ searchParams }: { searchParams: Promise
   return (<>
     <PageHead title="Insurer rates" kicker="Insurance replacements" purpose="What each insurer pays a day for each class of car.">
       <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/settings/insurers">Insurers&apos; contacts</Link>
+      <a className="btn btn--ghost btn--sm" href="/admin/insurers/quo-contacts" download data-testid="insurers-quo">Download for Quo</a>
     </PageHead>
     <Card title="Rate sheet" testId="ir-sheet" aside={<span className="small muted">today {d(s.today)}</span>}>
       <p className="small">A change is saved from a date and never overwrites the rate before it: open an insurer for its history. A car takes the rate of its pricing class, else of its other classes in the list&apos;s order.</p>

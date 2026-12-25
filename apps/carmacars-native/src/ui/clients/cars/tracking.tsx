@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
-import { Alert, AppState, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { NativeMap, type CarSpec } from '../ops/MapView';
 import { useApp } from '@/app-state';
@@ -51,7 +51,8 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   useEffect(() => {
     const first = p.initial ? null : setTimeout(() => void refresh(), 0);
     const t = setInterval(() => { if (AppState.currentState === 'active') void refresh(); }, REFRESH_MS);
-    return () => { clearInterval(t); if (first) clearTimeout(first); };
+    const back = AppState.addEventListener('change', (x) => { if (x === 'active') void refresh(); });
+    return () => { clearInterval(t); back.remove(); if (first) clearTimeout(first); };
   }, [refresh, p.initial]);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), raw?.demo ? DEMO_TICK_MS : REFRESH_MS);
@@ -213,6 +214,8 @@ function CarCard({ c, now, open, onClose }: { c: TrackedCar; now: number; open: 
       </Row>
       {c.booking ? <Text style={s.dim}><Text style={s.link} accessibilityRole="link" onPress={open}>{c.booking.number}</Text> · {c.booking.renter} · {c.booking.status === 'on_rent' ? `due back ${when(c.booking.return_at)}` : `pickup ${when(c.booking.pickup_at)}`}{c.booking.overdue ? <Text style={s.late}> late</Text> : null}</Text> : null}
       {rows.map(([kk, v]) => <Row key={kk} style={{ justifyContent: 'space-between' }}><Text style={s.dim}>{kk}</Text><Text style={[s.b, { flexShrink: 1, textAlign: 'right' }]}>{v}</Text></Row>)}
+      {/* REQ-1305: the way there, in the phone's maps app (web: tracking/location.ts directionsLink) */}
+      {p ? <Button label="Directions" testID="ft-directions" onPress={() => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`)} /> : null}
       {c.demo ? <Text style={s.dim}>Simulated (demo mode).</Text> : null}
     </View>
   );

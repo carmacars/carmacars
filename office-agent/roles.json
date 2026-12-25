@@ -84,5 +84,14 @@
       "complete_todo",
       "match_toll"
     ]
+  },
+  "field": {
+    "title": "Field dispatch",
+    "browser": false,
+    "write": [
+      "assign_field_job",
+      "schedule_detail",
+      "complete_todo"
+    ]
   }
 }

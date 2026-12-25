@@ -38,5 +38,5 @@ registerClient('app/frame-strip#ToolLink', ({ p, ctx }) => {
   const g = alerts ? 'bell' : ({ profile: 'person', academy: 'cap', townhall: 'people', live: 'live' } as const)[last as 'live'] ?? 'book';
   return <HeadButton g={g} label={label} onPress={() => ctx.open(href)} testID={alerts ? 'frame-alerts' : 'frame-link'} />;
 });
-// What's new: the app's own store notes carry it
+// What's new of the other portals: the app's own store notes carry it (staff have clients/sframe/WhatsNew.tsx, REQ-1303)
 for (const id of ['features/whats-new/WhatsNewClient.tsx#WhatsNewClient']) registerClient(id, () => null);

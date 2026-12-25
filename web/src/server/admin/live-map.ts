@@ -2,8 +2,8 @@ import 'server-only';
 import { door } from '@/server/door';
 import { env } from '@/lib/env';
 import { caught } from '@/server/caught';
-import { CACHE_MS } from '@/features/live-map/config';
-import { MAP_PARTS, mergeParts, toView, type FleetCar, type MapPart, type MapView, type RawMap } from '@/features/live-map/model';
+import { CACHE_MS, NOW_CACHE_MS } from '@/features/live-map/config';
+import { MAP_PARTS, mergeParts, toView, type FleetCar, type LiveNow, type MapPart, type MapView, type RawMap } from '@/features/live-map/model';
 import { stateOf, withDemo, type Fleet } from '@/features/tracking/model';
 import { staleKeeper } from '@/features/live-map/stale';
 
@@ -41,10 +41,25 @@ async function readOrStale(userId: string, call: 'admin_read' | 'va_read', aal?:
   }
 }
 
-export async function liveMap(adminId: string, contact: boolean, aal?: 'aal1' | 'aal2' | null): Promise<MapView> {
+/** REQ-1305: how old the answer is as it leaves (a kept one while the database is busy): the page says so. */
+const aged = (v: MapView): MapView => ({ ...v, age_ms: Math.max(0, Date.now() - Date.parse(v.at)) });
+/** A kept answer that is older than what the caller already knows happened (the light read's `mark` moved) is read again. */
+const behindOf = (raw: RawMap, since?: string | null) => !!since && Date.parse(raw.at) < Date.parse(since);
+
+/** REQ-1305: the light read: who is on the site now. The same for every reader, so one answer serves them all for NOW_CACHE_MS;
+ *  each caller passed the route's role check, and the database checks the one that reads. */
+let nowKept: { at: number; data: LiveNow } | null = null, nowPending: Promise<LiveNow> | null = null;
+export async function liveNow(userId: string, admin: boolean, aal?: 'aal1' | 'aal2' | null): Promise<LiveNow> {
+  if (nowKept && Date.now() - nowKept.at < NOW_CACHE_MS) return nowKept.data;
+  nowPending ??= door<LiveNow>(userId, admin ? 'admin_read' : 'va_read', 'live_map', { part: 'now' }, aal)
+    .then((data) => { nowKept = { at: Date.now(), data }; return data; }).finally(() => { nowPending = null; });
+  return nowPending;
+}
+
+export async function liveMap(adminId: string, contact: boolean, aal?: 'aal1' | 'aal2' | null, since?: string | null): Promise<MapView> {
   const now = Date.now();
   const keep = env().APP_ENV === 'production' ? CACHE_MS : 0;
-  if (!kept || now - kept.at >= keep) {
+  if (!kept || now - kept.at >= keep || behindOf(kept.data, since)) {
     pending ??= readOrStale(adminId, 'admin_read', aal).then((data) => { kept = { at: data.failed?.length ? 0 : Date.now(), data }; return data; }).finally(() => { pending = null; });
     await pending;
   }
@@ -52,9 +67,9 @@ export async function liveMap(adminId: string, contact: boolean, aal?: 'aal1' | 
   // 0400: demo mode (Fleet tracking settings) puts the simulated cars on the fleet layer while no tracker reports
   if (raw.tracker_demo && !raw.fleet.length) {
     const fleet = await demoFleet(adminId, aal);
-    if (fleet.length) return { ...toView({ ...raw, fleet }, contact), fleet_demo: true };
+    if (fleet.length) return aged({ ...toView({ ...raw, fleet }, contact), fleet_demo: true });
   }
-  return toView(raw, contact);
+  return aged(toView(raw, contact));
 }
 
 async function demoFleet(adminId: string, aal?: 'aal1' | 'aal2' | null): Promise<FleetCar[]> {
@@ -74,10 +89,10 @@ async function demoFleet(adminId: string, aal?: 'aal1' | 'aal2' | null): Promise
  *  is in flight at a time and its answer serves for CACHE_MS. */
 const staffKept = new Map<string, { at: number; data: RawMap }>();
 const staffPending = new Map<string, Promise<RawMap>>();
-export async function staffLiveMap(userId: string, contact: boolean, aal?: 'aal1' | 'aal2' | null): Promise<MapView> {
+export async function staffLiveMap(userId: string, contact: boolean, aal?: 'aal1' | 'aal2' | null, since?: string | null): Promise<MapView> {
   const keep = env().APP_ENV === 'production' ? CACHE_MS : 0;
   const k = staffKept.get(userId);
-  if (k && Date.now() - k.at < keep) return toView(k.data, contact);
+  if (k && Date.now() - k.at < keep && !behindOf(k.data, since)) return aged(toView(k.data, contact));
   let p = staffPending.get(userId);
   if (!p) {
     p = readOrStale(userId, 'va_read', aal)
@@ -85,5 +100,5 @@ export async function staffLiveMap(userId: string, contact: boolean, aal?: 'aal1
       .finally(() => staffPending.delete(userId));
     staffPending.set(userId, p);
   }
-  return toView(await p, contact);
+  return aged(toView(await p, contact));
 }

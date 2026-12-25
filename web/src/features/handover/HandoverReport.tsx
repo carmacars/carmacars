@@ -79,7 +79,7 @@ export async function HandoverReport({ r, staff, canWaive, canCorrect, refresh =
           {staff && newestFirst(r.waivers ?? [], 'at').map((w) => <p key={w.key} className="small" data-testid={`waived-${w.key}`}>Waived: {w.key.replace(/_/g, ' ')}, by {w.by ?? 'staff'} on {when(w.at)}. {w.reason}</p>)}
         </section>
       )}
-      {signed.length === 0 && <p className="pt-empty">No check-in yet. The photo report appears here once the car is checked in.</p>}
+      {signed.length === 0 && <p className="pt-empty">Nothing is recorded yet. The photo report appears here once staff save one.</p>}
       {signed.map(({ side, photos }) => <Side key={side.id} side={side} photos={photos} electric={r.electric} />)}
     </div>
   );
@@ -92,8 +92,8 @@ function Side({ side, photos, electric }: { side: ConditionSide; photos: Array<C
       <dl className="pt-dl">
         <div><dt>When</dt><dd>{side.performed_at ? when(side.performed_at) : ''}</dd></div>
         <div><dt>By</dt><dd>{side.performed_by_name ?? ''}</dd></div>
-        <div><dt>Odometer</dt><dd>{side.odometer_km !== null ? `${side.odometer_km.toLocaleString('en-CA')} km` : ''}</dd></div>
-        <div><dt>{electric ? 'Charge' : 'Fuel'}</dt><dd>{pct(side.fuel_pct, electric)}</dd></div>
+        {side.odometer_km !== null && <div><dt>Odometer</dt><dd>{side.odometer_km.toLocaleString('en-CA')} km</dd></div>}
+        {side.fuel_pct !== null && <div><dt>{electric ? 'Charge' : 'Fuel'}</dt><dd>{pct(side.fuel_pct, electric)}</dd></div>}
         <div><dt>Keys</dt><dd>{side.keys_count ?? ''}</dd></div>
         {side.cleanliness && <div><dt>Cleanliness</dt><dd>{side.cleanliness.replace(/_/g, ' ')}</dd></div>}
         <div><dt>Signed</dt><dd>{side.renter_signed_at ? 'Renter and staff' : side.renter_declined_to_sign ? 'Staff (the renter declined to sign)' : side.unattended ? 'Staff (unattended)' : 'Staff'}</dd></div>
