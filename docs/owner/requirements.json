@@ -20975,7 +20975,7 @@
     "rule": "lines are counted with one script over the tracked text files, lock files left out, before and after. No page, feature or mandatory test is lost. What is cut: old migrations fold into a baseline once they are live; one-off generators go once their output is live; a thing built twice becomes one.",
     "done_when": "the count is about half of the first one, the full test suite passes, and the live site runs that build.",
     "proof": "supabase/migrations/7751_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)",
-    "test": "supabase/tests/99_req1378_guides_release.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline",
+    "test": "supabase/tests/30_supply_manual_rentals.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline",
     "live_checks": []
   },
   {

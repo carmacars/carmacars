@@ -15518,7 +15518,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: lines are counted with one script over the tracked text files, lock files left out, before and after. No page, feature or mandatory test is lost. What is cut: old migrations fold into a baseline once they are live; one-off generators go once their output is live; a thing built twice becomes one.
 - Found: 1,743,465 lines on Dec 25, of which 1,045,118 were migrations (582,754 of them the guides and the academy written again and again) and about 371,000 hand-written code. In the day after the first fold the count grew by 107,000 lines: 116,601 of 146,067 new migration lines were guide chapters, written three times each. 7751 publishes them from docs/guides/content instead. Count after the second fold: 957,663 lines (45% fewer).
 - Proof: supabase/migrations/7751_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)
-- Test: supabase/tests/99_req1378_guides_release.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline
+- Test: supabase/tests/30_supply_manual_rentals.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline
 - Done when: the count is about half of the first one, the full test suite passes, and the live site runs that build.
 
 ### REQ-1365 Guides, Academy, What's new and the investor deck follow every change; nobody redoes the Academy (Dec 24 2026)
