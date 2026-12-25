@@ -106,6 +106,12 @@ select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedur
 select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedure,
   $o$  return jsonb_build_object('approved', v_ok, 'refused', v_refused,$o$,
   $n$  if p ->> 'face' = 'match' and jsonb_array_length(v_refused) = 0 then perform app.log_door_id(j.booking_id, p_user, 'match'); end if;   -- 7627
+  if p ->> 'face' = 'match' and jsonb_array_length(v_refused) > 0 then   -- 7627: no office To do is behind the job, so make one
+    select * into b from bookings where id = j.booking_id;
+    perform app.raise_task(p_type => 'licence_exception', p_title => format('%s: a licence the field staff member may not approve', b.booking_number),
+      p_detail => (v_refused -> 0 ->> 'message') || '. The renter is at the handover. Decide it: open the booking, Documents.',
+      p_booking => b.id, p_vehicle => b.vehicle_id, p_renter => b.renter_id, p_priority => 'urgent', p_queue => 'cs', p_dedupe => 'licence_exception:' || b.id || ':refused');
+  end if;
   return jsonb_build_object('approved', v_ok, 'refused', v_refused,$n$);
 select pg_temp.patch_fn('app.field_licence_approve_all(uuid,jsonb)'::regprocedure,
   $o$Allow it: open the booking, Documents, and press Approve all. Do nothing and the car is not released.$o$,
@@ -116,7 +122,11 @@ create function app.id_at_door_last(p_booking uuid) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select jsonb_build_object('match', e.details ->> 'face' = 'match', 'at', e.created_at, 'by', coalesce(u.full_name, u.email))
     from booking_events e left join users u on u.id = e.actor_user_id
-   where e.booking_id = p_booking and e.kind = 'verification' and e.details ? 'face' order by e.id desc limit 1
+   where e.booking_id = p_booking and e.kind = 'verification' and e.details ? 'face'
+     -- a match is for the handover it was made at: one recorded days before it does not count at the door
+     and (e.details ->> 'face' <> 'match' or e.created_at > now() - interval '12 hours'
+          or e.created_at >= (select min(j.scheduled_at) - interval '12 hours' from field_jobs j where j.booking_id = p_booking and j.kind in ('handover', 'delivery') and j.status <> 'cancelled'))
+   order by e.id desc limit 1
 $$;
 create function app.id_stopped(p_booking uuid) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
