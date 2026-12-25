@@ -8,8 +8,11 @@ const stop = (m) => { console.log(`::error title=submit::${m}`); process.exit(1)
 const OPEN = 'WAITING_FOR_REVIEW,IN_REVIEW,CANCELING,UNRESOLVED_ISSUES';
 const waiting = async () => (await get(`/v1/reviewSubmissions?filter[app]=${APP}&filter[platform]=IOS&filter[state]=${OPEN}`))?.data ?? stop('App Store Connect did not answer');
 
-const builds = await get(`/v1/builds?filter[app]=${APP}&filter[preReleaseVersion.version]=${VERSION}&filter[processingState]=VALID&filter[expired]=false`);
-if (!builds?.data?.length) stop(`no processed build of ${VERSION} in App Store Connect: nothing was withdrawn`);
+const builds = await get(`/v1/builds?filter[app]=${APP}&filter[preReleaseVersion.version]=${VERSION}&filter[expired]=false&sort=-uploadedDate&limit=1`);
+const newest = builds?.data?.[0]?.attributes;
+// the newest one, never "a ready one": an older build with known faults is ready too (1.0.38 had five on Dec 25)
+if (newest?.processingState !== 'VALID') stop(`the newest build of ${VERSION} (${newest?.version ?? 'none'}) is not ready at Apple (${newest?.processingState ?? 'missing'}): nothing was withdrawn`);
+console.log(`the build that goes to Apple: ${VERSION} (${newest.version})`);
 
 const subs = await waiting();
 if (subs.some((s) => s.attributes.state === 'IN_REVIEW')) stop('Apple is reviewing the current version right now: nothing was withdrawn');

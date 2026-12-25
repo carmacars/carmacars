@@ -446,6 +446,10 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DB_BACKEND: ${{ vars.DB_BACKEND }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
           SHOTS_RUN: ${{ inputs.apps_run }}
         run: |
           # everything that can fail comes before the withdrawal, which gives up the place in Apple's line
@@ -458,6 +462,7 @@ jobs:
           fi
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
+          scripts/review-signin.sh
           node scripts/store-withdraw.mjs
           bundle exec fastlane ios submit
 
@@ -671,6 +676,14 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: node apps/carmacars-native/scripts/${{ inputs.platform == 'store-status' && 'store-status' || 'crash-reports' }}.mjs
+      - name: Apple's demo sign-in works
+        if: inputs.platform == 'store-status'
+        env:
+          DB_BACKEND: ${{ vars.DB_BACKEND }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: apps/carmacars-native/scripts/review-signin.sh
 
   # REQ-1281: the crash check. The real iOS app, built for the Simulator against a site and a seeded database on the same
   # Mac, opens the screens of each portal; it fails on every screen that closes the app. No secrets, no real data.
