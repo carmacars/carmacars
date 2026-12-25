@@ -18941,6 +18941,7 @@ export type Database = {
       server_owner_cosigner_sign: { Args: { p_token: string; p: Json }; Returns: Json };
       server_owner_debit_claim: { Args: { p_limit?: number }; Returns: Json };
       server_owner_debit_poll: { Args: { p_limit?: number }; Returns: Json };
+      server_owner_debit_refused: { Args: { p_reason: string }; Returns: undefined };
       server_owner_debit_result: { Args: { p_intent: string; p: Json }; Returns: Json };
       server_owner_debit_run_close: { Args: never; Returns: Json };
       server_owner_debit_setup_facts: { Args: { p_by: string }; Returns: Json };

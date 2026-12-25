@@ -1,8 +1,10 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { payments, type Intent } from '@/integrations/payments';
+import { AirwallexError } from '@/integrations/payments/airwallex-api';
 import type { DebitTerms } from '@/features/owner/types';
 import { bankProblem, debitErrorCode, type DebitBank } from '@/features/owner/debit-rules';
+import { env } from '@/lib/env';
 import { sha256Hex } from '@/server/links';
 
 // REQ-792: the owner's pre-authorized debit of their fees, on Airwallex (an EFT direct debit payment consent). Banking sends the bank
@@ -23,15 +25,18 @@ export async function startDebitSetup(userId: string, bank: DebitBank): Promise<
   if (problem) return { ok: false, message: problem };
   const p = await payments();
   // never f.customer_id: it may be a customer of the closed processor. createCustomer finds the owner's Airwallex customer or makes it.
-  const customerId = (await p.createCustomer({ email: f.email ?? '', name: f.name, ownerId: f.owner_id, idempotencyKey: `owner-customer:${f.owner_id}` })).id;
+  const customerId = (await p.createCustomer({ email: f.email ?? '', name: f.name, ownerId: f.owner_id, idempotencyKey: `owner-customer:${f.owner_id}` })
+    // not a refusal of bank debit: it was not asked for yet, so it never hides the option (debitNotOffered)
+    .catch((e: unknown) => { throw new Error(`customer step: ${String((e as Error)?.message ?? e)}`); })).id;
   const consent = await p.createDebitConsent({
     ownerId: f.owner_id, customerId, accountHolder: bank.holder.trim(), ownerEmail: f.email ?? '', business: f.owner_type === 'corporation',
-    institution: bank.institution, transit: bank.transit, account: bank.account,
+    institution: bank.institution, transit: bank.transit, account: bank.account, returnUrl: `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/owner/banking`,
     // one consent per owner, account and ten minutes: a double click is one set-up, a corrected number a new one (a one-way hash, never the numbers)
     idempotencyKey: `owner-debit-setup:${f.owner_id}:${(await sha256Hex(new TextEncoder().encode(`${bank.institution}-${bank.transit}-${bank.account}`))).slice(0, 16)}:${Math.floor(Date.now() / 600_000)}`
   });
+  // a refusal inside an accepted answer is a refusal like any other: logged with the numbers masked, its reason to the owner (REQ-1152)
   if (consent.status === 'failed' || consent.status === 'disabled' || !consent.bank) {
-    return { ok: false, message: consent.lastError ?? 'The bank account could not be verified. Check the numbers and try again.' };
+    throw new AirwallexError(422, 'verification_failed', consent.lastError ?? 'The bank account could not be verified.');
   }
   const r = (await rpc('server_owner_record_debit_setup', { p_by: userId, p: { status: consent.status === 'verified' ? 'succeeded' : 'processing',
     customer_id: consent.customerId ?? customerId, method_id: consent.id, mandate_id: consent.id, bank: consent.bank } as never }, SERVICE)) as unknown as { active: boolean };

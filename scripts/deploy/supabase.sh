@@ -187,6 +187,15 @@ secrets() {
   else
     notice "App alerts: off (add deploy_fcm_service_account to the vault once the Firebase project exists)"
   fi
+  # optional: staff calls ring in the app (REQ-844): the two Twilio push credential ids the voip-push job of
+  # apps-native.yml keeps in the vault. They are ids, not keys. A repository secret of the same name is the fallback.
+  local tpair tv
+  for tpair in deploy_twilio_push_ios:TWILIO_PUSH_CREDENTIAL_IOS deploy_twilio_push_android:TWILIO_PUSH_CREDENTIAL_ANDROID; do
+    tv=$(jq -r --arg n "${tpair%%:*}" '[.[] | select(.name == $n)][0].v // empty' <<<"$rows")
+    [ -n "$tv" ] || continue
+    export_env "${tpair##*:}" "$tv"
+    notice "Calls in the app: ${tpair##*:} is on"
+  done
   # session pooler (IPv4) for the seed script; on the server, Postgres through this job's SSH tunnel
   local dburl
   dburl=$(sb_db_url)

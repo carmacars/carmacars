@@ -33,6 +33,7 @@ import { fileURLToPath } from 'node:url';
 import { StringDecoder } from 'node:string_decoder';
 import { addNonce, nonceRewriter } from '../src/lib/security/nonce-stream.ts';
 import { cssOnce } from '../src/lib/edge/css-once.ts';
+import { drawn404 } from '../src/lib/edge/drawn-404.ts';
 import { callPage, cspHeader, embeddable, mediaOrigins, newNonce, securityHeaders, voicePage } from '../src/lib/security/csp.ts';
 import { ADMIN_AREA_HEADER, isAdminArea, viewAsRefusal, viewAsWriteRefused } from '../src/lib/security/view-as-guard.ts';
 import { crossSiteRefusal, crossSiteWriteRefused, unusedFrameworkPath } from '../src/lib/security/request-guard.ts';
@@ -565,7 +566,9 @@ async function handle(req, res) {
     }
     if (answered || res.headersSent) { r.resume(); return; }
     answered = true;
-    streamHtml(res, { method, status, h, pathname, proto, cookieHeader: head('cookie'), geo }, r, (raw) => { if (raw && worthy()) keep(raw); });
+    const send = (page) => streamHtml(res, { method, status, h, pathname, proto, cookieHeader: head('cookie'), geo }, page, (raw) => { if (raw && worthy()) keep(raw); });
+    // REQ-1343: a 404 page Next.js left empty is sent finished
+    if (status === 404) drawn404(r, INNER).then(send); else send(r);
   }, () => {
     if (slow) clearTimeout(slow);
     const starting = () => {
