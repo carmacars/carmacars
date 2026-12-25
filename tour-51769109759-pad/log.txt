@@ -54,3 +54,20 @@ CRASH {"who":"cs","path":"/s?path=%2Fstaff%2Fcars","kind":"stuck for 90 s"}
 owner: signed in
 11:31:29 owner 1/12 /more
 11:32:14 owner 2/12 /owner
+11:33:03 owner 3/12 /owner/bookings
+11:33:23 owner 4/12 /owner/money
+11:33:41 owner 5/12 /chat
+11:34:07 owner 6/12 /owner/vehicles
+11:34:50 owner 7/12 /owner/statements
+11:35:13 owner 8/12 /owner/invoices
+11:35:31 owner 9/12 /owner/documents
+11:35:47 owner 10/12 /owner/payouts
+11:36:06 owner 11/12 /owner/vehicles/add
+11:36:26 owner 12/12 /owner/guide
+field: signed in
+11:37:19 field 1/12 /more
+11:38:10 field 2/12 /s?path=%2Fstaff%2Ffield
+11:38:39 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
+11:39:00 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
+11:39:21 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
+11:39:37 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
