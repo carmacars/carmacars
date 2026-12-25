@@ -104,6 +104,8 @@ export interface AccSelf { display_name: string | null; legal_name: string; rent
   pending: { requested_name: string; requested_dob?: string | null } | null }
 export interface AccProfile {
   email: string;
+  /** REQ-1106 (7531): which profile details are missing (web/src/features/portal/profile-missing.ts) */
+  missing: { complete: boolean; items: Array<{ key: string; label: string; done: boolean; state?: string }>; requests: Array<{ booking_number: string }> } | null;
   renter: { legal_name: string | null; identity_status: string; mobile: string | null; address_line1: string | null; address_line2: string | null; city: string | null; province: string | null; postal_code: string | null; country: string | null } | null;
   user: { full_name: string | null; email: string | null; phone: string | null } | null;
   cards: Array<{ brand: string; last4: string; exp_month: number; exp_year: number }>;

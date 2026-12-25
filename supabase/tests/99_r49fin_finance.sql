@@ -237,6 +237,34 @@ select test.eq('the month by person, category and car', (select (j -> 'by_person
   from (select test.x49m('x49_fin', 'expense_month', jsonb_build_object('month', to_char(app.today(), 'YYYY-MM'))) j) q), 'true/true/true');
 select test.throws('Fleet does not see the month', $$select test.x49m('x49m_fleet', 'expense_month', '{"_va": "fleet"}')$$, 'Finance or an Admin');
 
+-- REQ-212 (7542): the part finder of a claim
+create function test.x49p(p_by text, p jsonb) returns jsonb language sql as $$ select app.door(test.id(p_by), 'aal2', 'ops_do', 'claim_part', p) $$;
+create function test.x49pr(p_by text, p jsonb) returns jsonb language sql as $$ select app.door(test.id(p_by), 'aal2', 'ops_read', 'claim_parts', p) $$;
+select test.throws('customer service cannot open the part finder', $$select test.x49pr('x49_cs', '{"_va": "cs"}')$$, 'Admin, Finance or Fleet');
+select test.throws('customer service cannot add a part', $$select test.x49p('x49_cs', '{"_va": "cs", "op": "add", "claim": "CLM-1", "names": "Bumper"}')$$, 'Admin, Finance or Fleet');
+select test.eq('Fleet lists parts, one a line, blank lines and repeats dropped', test.x49p('x49m_fleet', jsonb_build_object('_va', 'fleet', 'op', 'add', 'claim', (select v ->> 'claim_number' from x49m_k where k = 'claim'),
+  'names', E'X49 bumper\n\nx49 Bumper\r\nX49 clip')) ->> 'added', '2');
+create function test.x49part(p_name text) returns text language sql as $$ select id::text from claim_parts where name ilike p_name $$;
+select test.lives('six clips', $$select test.x49p('x49m_fleet', jsonb_build_object('_va', 'fleet', 'op', 'edit', 'part', test.x49part('X49 clip'), 'name', 'X49 clip', 'quantity', 6))$$);
+select test.lives('a quote', $$select test.x49p('x49m_fleet', jsonb_build_object('_va', 'fleet', 'op', 'quote', 'part', test.x49part('X49 clip'), 'supplier', 'X49 dear', 'condition', 'used', 'price_cents', 500))$$);
+select test.lives('a second quote, cheaper with its shipping', $$select test.x49p('x49m_fleet', jsonb_build_object('_va', 'fleet', 'op', 'quote', 'part', test.x49part('X49 clip'), 'supplier', 'X49 cheap', 'condition', 'used', 'price_cents', 200, 'shipping_cents', 1000))$$);
+select test.throws('a link that is not a web address is refused', $$select test.x49p('x49m_fleet', jsonb_build_object('_va', 'fleet', 'op', 'quote', 'part', test.x49part('X49 clip'), 'supplier', 'X49 bad', 'condition', 'used', 'price_cents', 200, 'url', 'javascript:alert(1)'))$$, 'https://');
+select test.eq('the cheapest total comes first: 6 at $2.00 plus $10.00, then 6 at $5.00', (select string_agg((q ->> 'supplier') || ':' || (q ->> 'total_cents'), ',' order by o)
+  from jsonb_array_elements(test.x49pr('x49m_fleet', jsonb_build_object('_va', 'fleet', 'claim', (select v ->> 'claim_number' from x49m_k where k = 'claim'))) -> 'parts') x,
+       jsonb_array_elements(x -> 'quotes') with ordinality z(q, o) where x ->> 'name' = 'X49 clip'), 'X49 cheap:2200,X49 dear:3000');
+select test.throws('nothing is ordered before a quote is chosen', $$select test.x49p('x49_admin', jsonb_build_object('op', 'status', 'part', test.x49part('X49 clip'), 'status', 'ordered'))$$, 'Choose a quote first');
+select test.lives('Fleet chooses the cheap one', $$select test.x49p('x49m_fleet', jsonb_build_object('_va', 'fleet', 'op', 'choose', 'quote', (select id from claim_part_quotes where supplier = 'X49 cheap')))$$);
+select test.throws('Fleet cannot mark it ordered', $$select test.x49p('x49m_fleet', jsonb_build_object('_va', 'fleet', 'op', 'status', 'part', test.x49part('X49 clip'), 'status', 'ordered'))$$, 'Admin approves an order');
+select test.lives('an Admin marks it ordered', $$select test.x49p('x49_admin', jsonb_build_object('op', 'status', 'part', test.x49part('X49 clip'), 'status', 'ordered'))$$);
+select test.throws('an ordered part keeps its quote', $$select test.x49p('x49m_fleet', jsonb_build_object('_va', 'fleet', 'op', 'choose', 'quote', (select id from claim_part_quotes where supplier = 'X49 dear')))$$, 'already ordered');
+select test.throws('an ordered part keeps its details', $$select test.x49p('x49m_fleet', jsonb_build_object('_va', 'fleet', 'op', 'edit', 'part', test.x49part('X49 clip'), 'name', 'X49 other', 'quantity', 6))$$, 'already ordered');
+select test.eq('the list of every claim counts it', (select (r ->> 'to_find') || '/' || (r ->> 'parts') || '/' || (r ->> 'chosen_cents') from jsonb_array_elements(test.x49pr('x49_admin', '{}') -> 'rows') r
+  where r ->> 'claim' = (select v ->> 'claim_number' from x49m_k where k = 'claim')), '1/2/2200');
+select test.ok('and says which car, for the car filter (7570)', (select app.vehicle_name((r ->> 'vehicle_id')::uuid) = r ->> 'vehicle_name' from jsonb_array_elements(test.x49pr('x49_admin', '{}') -> 'rows') r
+  where r ->> 'claim' = (select v ->> 'claim_number' from x49m_k where k = 'claim')));
+select test.eq('only the server runs the part finder', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname in ('claim_parts_of', 'claim_parts_read', 'claim_part_do')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 0::bigint);
+
 -- edit 27: the monthly sync: once on the sync day, a To do and an email, Mark synced, a missed month
 update program_settings set money_sync_day = 3;
 select test.eq('before the sync day: nothing', app.money_sync_tick(timestamptz '2027-03-02 10:00 America/Toronto'), 0);

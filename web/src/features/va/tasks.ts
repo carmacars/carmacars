@@ -25,6 +25,7 @@ export function taskHref(t: Task): string {
   if (FLEET.includes(t.task_type)) return n ? `/staff/bookings/${n}?task=${t.id}` : `/staff/fleet?task=${t.id}`;
   // REQ-1186 (Abbas Dec 18: "maybe just implement like a mass registration upload tool"): the bulk permit upload
   if (t.task_type === 'registration_needed') return '/staff/ownership-documents';
+  if (t.task_type === 'web_presence_work') return '/staff/marketing/presence';
   if (t.task_type === 'match_toll') return '/staff/tolls';
   if (['reconcile', 'unmatched_payment'].includes(t.task_type)) return '/staff/money?tab=reconciliation';
   if (['debit_failed', 'arrears', 'collect_upfront', 'review_statements', 'fleet_report'].includes(t.task_type)) return '/staff/money';
@@ -80,6 +81,7 @@ export function adminTaskHref(t: Pick<Task, 'task_type' | 'booking_number' | 've
   if (t.task_type === 'referral_partner_past') return rel('referral_partners') ? `/admin/referral-partners/${rel('referral_partners')}` : '/admin/referral-partners';
   if (t.task_type === 'registration_needed') return '/admin/ownership-documents';
   if (t.task_type === 'listing_similarity') return '/admin/similar-cars';
+  if (t.task_type.startsWith('web_presence_')) return `/admin/marketing/presence${t.task_type === 'web_presence_month' ? '?tab=report' : ''}`;
   if (t.task_type === 'match_toll') return '/admin/tolls';
   if (['reconcile', 'unmatched_payment'].includes(t.task_type)) return '/admin/reconciliation';
   if (['review_statements', 'fleet_report'].includes(t.task_type)) return '/admin/statements';

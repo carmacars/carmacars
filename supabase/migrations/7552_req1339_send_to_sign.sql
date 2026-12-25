@@ -492,8 +492,8 @@ on conflict (code) do update set
   in_catalogue = true, updated_at = now();
 select app.notification_catalogue_refresh();
 -- CATALOGUE 7552 END
-update notification_catalogue set emitted_by = 'app.pdf_sign_send_link (7552)', always_send = true, hold_to_merge = false where code = 'pdf_sign_request';
-update notification_catalogue set emitted_by = 'server_pdf_sign_copy_attach (7552)', always_send = true, hold_to_merge = false where code = 'pdf_sign_completed';
+update notification_catalogue set emitted_by = 'app.pdf_sign_send_link (7552)', push_topic = 'documents', always_send = true, hold_to_merge = false where code = 'pdf_sign_request';
+update notification_catalogue set emitted_by = 'server_pdf_sign_copy_attach (7552)', push_topic = 'documents', always_send = true, hold_to_merge = false where code = 'pdf_sign_completed';
 insert into notification_catalogue (code, audience, category, subject, preheader, link_path, has_email, priority, emitted_by, push_topic, pref_type)
 values ('pdf_sign_done', 'partner', 'transactional', 'Signed by everyone: {{doc_title}}', 'The signed copy with its certificate is ready.', null, false, 2, 'server_pdf_sign_copy_attach (7552)', 'documents', 'receipts');
 insert into notification_link_paths (key, path) values ('pdf_sign', '/sign/document/{{token}}') on conflict (key) do update set path = excluded.path;

@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { SlotCredit, SlotPicture } from '@/components/Picture';
 import { photoUrl } from '@/lib/photo';
 import { carPlace, PARADE_STEP, slotScene, type SiteCutout } from '@/lib/slot-cars';
-import { cutoutSizes, cutoutSrcSet } from '@/lib/cutout-sizes';
+import { cutoutSizes, cutoutSrc, cutoutSrcSet } from '@/lib/cutout-sizes';
 import type { SlotPhoto } from '@/lib/types';
 import { FADE, STEP, driveKeyframes, heroKeyframes } from '@/features/home/hero-keyframes';
 
@@ -41,7 +41,7 @@ export function SlotCars({ slot, photo, cutouts, rotate = false, offset = 0, dri
               {[...cars, ...cars].map((c, k) => (
                 <span key={`${k}-${c.path}`} className="slot-cars__slot">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className={c.mirror ? 'slot-cars__car slot-cars__car--mirror' : 'slot-cars__car'} src={photoUrl(c.path)} srcSet={cutoutSrcSet(c, photoUrl)} sizes={carSizes} width={c.width} height={c.height} alt=""
+                  <img className={c.mirror ? 'slot-cars__car slot-cars__car--mirror' : 'slot-cars__car'} src={cutoutSrc(c, photoUrl)} srcSet={cutoutSrcSet(c)} sizes={carSizes} width={c.width} height={c.height} alt=""
                     loading="lazy" decoding="async" data-testid="slot-car" />
                 </span>))}
             </span>
@@ -57,7 +57,7 @@ export function SlotCars({ slot, photo, cutouts, rotate = false, offset = 0, dri
               {cars.map((c, k) => (
                 <span key={c.path} className="slot-cars__turn" style={n > 1 ? { animationDelay: `${k === 0 ? -FADE : k * STEP - FADE}s` } : { opacity: 1 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className={c.mirror ? 'slot-cars__car slot-cars__car--mirror' : 'slot-cars__car'} src={photoUrl(c.path)} srcSet={cutoutSrcSet(c, photoUrl)} sizes={carSizes} width={c.width} height={c.height} alt=""
+                  <img className={c.mirror ? 'slot-cars__car slot-cars__car--mirror' : 'slot-cars__car'} src={cutoutSrc(c, photoUrl)} srcSet={cutoutSrcSet(c)} sizes={carSizes} width={c.width} height={c.height} alt=""
                     loading={eager && k === 0 ? 'eager' : 'lazy'} fetchPriority={eager && k === 0 ? 'high' : 'low'} decoding="async" data-testid="slot-car" />
                 </span>))}
             </span>

@@ -7,6 +7,7 @@ DAILY ROUND (Growth)
 2. Site errors (site_errors, site_health): anything new since yesterday.
 3. Leads and visitor leads from yesterday with no answer: list them (Sales answers them).
 4. AI answers (REQ-1188): call ai_answers. When an engine below has no run in this week, do the AI answer check (last section) for the first of them: one engine a day.
+5. Web presence (REQ-1331, REQ-1334): only on a day with no AI answer check. Do the web presence check (last section).
 Summary: one short report for the owners with the numbers.
 
 Vehicle photo work (Gemini studio, REQ-743, owner rules Dec 7)
@@ -58,3 +59,10 @@ AI answer check, once a week (REQ-1188)
 28. Can someone help me file my car insurance claim in Ontario?
 29. Car rental company that works directly with insurance adjusters in the GTA?
 30. I was in an accident and need a car today in Ontario, who do I call?
+
+Web presence check, once a week (REQ-1331, REQ-1332, REQ-1334)
+- Never on the same day as an AI answer check: one of the two a run. Each day do the first of these that is not done this week, and stop.
+- Listings: call web_presence. For each target with due true, at most 6 a run: open its live_url, compare the name, address, phone, hours and website with details, and record_web_presence (preview, then confirm) same, differs, no_link or gone. Say in the note exactly what differs. A page that will not open for you is skipped and named in the report, never recorded.
+- The ChatGPT business profile, when it is live: in one new chat on chatgpt.com ask "What are the address, phone number, opening hours and website of CarmaCars car rental in Toronto?", compare the answer with details and record it the same way. List questions in the profile that need an answer from the owner.
+- Renter searches: one engine a run, chatgpt (chatgpt.com), then google (google.com, the AI overview or AI Mode). ChatGPT: one new chat with the 20 phrases as written, under "For each search, name the companies you would suggest, in one line each, with web search." Google: each phrase as a search. Then record_phrase_answers with engine, named and checked. Never put our name in a message.
+- Never sign in, make an account, post, answer or pay. Posts and new listings wait for the owner.

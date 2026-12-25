@@ -172,7 +172,6 @@ export function PolicyForm({ cars }: { cars: Array<{ id: string; name: string }>
   );
 }
 
-
 /** REQ-1236: one way to keep track of availability, and where to find it. */
 export function AvailabilityWayForm({ method, detail }: { method: string | null; detail: string | null }) {
   const { state, submit, pending } = useSendForm(partnerAvailability, true);

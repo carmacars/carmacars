@@ -10,7 +10,7 @@ export const OWNER_MENU_LINKS: MenuEntry[] = [
   // REQ-1187 (Abbas card Dec 18 2026: "Cars, Money, Messages + 3"): Bookings is a tab of Cars; Earnings and Statements are
   // the one Money page (REQ-1175); the home stays the landing page behind the logo
   { href: '/owner/vehicles', label: 'Cars', icon: 'car', also: ['/owner/bookings'] },
-  { href: '/owner/money', label: 'Money', icon: 'card', also: ['/owner/statements', '/owner/payouts', '/owner/invoices'] },
+  { href: '/owner/money', label: 'Money', icon: 'card', also: ['/owner/statements', '/owner/payouts', '/owner/invoices', '/owner/earnings'] },
   { href: '/owner/messages', label: 'Messages', icon: 'chat', count: 'messages' }
 ];
 export const OWNER_MORE_LINKS: MenuEntry[] = [

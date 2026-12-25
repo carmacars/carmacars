@@ -2,7 +2,7 @@ import 'server-only';
 import { agreementPdf } from '@/features/agreement/pdf';
 import type { Block } from '@/features/agreement/model';
 import { investmentCalc } from './calc';
-import { EXAMPLE_AMOUNTS, FOOTNOTES, RAISE, TERMS, optionOneRow } from '../deck/pitch';
+import { EXAMPLE_AMOUNTS, FOOTNOTES, OPTION_ONE_START, RAISE, TERMS, optionOneRow } from '../deck/pitch';
 import { longDate, monthLabel } from '../deck/returns';
 import type { InvestorModel } from '@/server/investor-model';
 
@@ -35,6 +35,7 @@ export function investorModelBlocks(m: InvestorModel, multiplier: number | null)
   blocks.push({ t: 'table', head: ['The terms', ''], kv: true, rows: TERMS.map(([k, v]) => [k, v] as [string, string]) });
   blocks.push({ t: 'table', head: ['Amount invested', `Monthly at ${RAISE.option1.lowPct}%`, `Monthly at ${RAISE.option1.highPct}%`, `Yearly at ${RAISE.option1.lowPct}%`, `Yearly at ${RAISE.option1.highPct}%`],
     rows: EXAMPLE_AMOUNTS.map((a) => { const x = optionOneRow(a); return [$d(a), $d(x.monthlyLow), $d(x.monthlyHigh), $d(x.yearlyLow), $d(x.yearlyHigh)]; }) });
+  blocks.push({ t: 'p', text: `${OPTION_ONE_START} A yearly figure is a full year after that.` });
   const c = investmentCalc({ amount: m.calc.amount, start: m.calc.start, rate: m.calc.rate, lockupMonths: terms.lockup_months, reinvest: m.calc.reinvest });
   blocks.push({ t: 'h2', text: `Calculator: ${$d(m.calc.amount)} from ${longDate(m.calc.start)} at ${+(m.calc.rate * 100).toFixed(2)}%` });
   blocks.push({ t: 'table', head: ['Result', ''], kv: true, rows: [

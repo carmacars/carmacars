@@ -40,9 +40,9 @@ export async function hubPage(vertical: Exclude<Vertical, 'rental'>, term: strin
   const text = kit.chooseText(h.written, kit.writeKit(hubKit(h, where, t, F(h.term.intent_note ?? ''))));
   const local = !wide && h.place.kind !== 'country';
   const [df, pois, fleet, articles] = await Promise.all([DD.getDepthFacts(), local ? DD.getPois(h.place.lat, h.place.lng) : Promise.resolve([]), h.cars.length ? Promise.resolve([]) : getFleet().catch(() => []), getArticles().catch(() => [])]);
-  const parentCity = [...h.ancestors].reverse().find((a) => a.kind === 'city')?.name ?? null;
+  const parent = [...h.ancestors].reverse().find((a) => a.kind === 'city') ?? null;
   const d = buildDepth({ path: h.path, facts: df, cars: h.cars.map(DD.depthCar), fallbackCars: fleet.map(DD.depthCar).sort((a, b) => a.dailyCents - b.dailyCents),
-    place: { name: h.place.name, label: where, kind: h.place.kind, region: h.place.region, parentCity, km: h.delivery.km, originLabel: h.origin.label, inReach: !!h.delivery.in_reach,
+    place: { name: h.place.name, label: where, kind: h.place.kind, region: h.place.region, parentCity: parent?.name ?? null, parentPath: parent ? P.hubPath(v, h.term.slug, parent.slug) : null, km: h.delivery.km, originLabel: h.origin.label, inReach: !!h.delivery.in_reach,
       reachKm: h.delivery.reach_km, deliveryFromCents: h.delivery.fee_from_cents ?? null, airport: wide ? null : h.airport, nearby: h.nearby.map((n) => ({ name: n.name, path: P.hubPath(v, h.term.slug, n.slug), km: n.km })) },
     pois, compare: null, brief: true,
     related: { places: h.nearby.slice(0, 8).map((n) => ({ href: P.hubPath(v, h.term.slug, n.slug), label: `${h.term.title} in ${n.name}` })),

@@ -582,6 +582,20 @@ export const AI_ANSWER_TOOLS: Tool[] = [
 ];
 TOOLS.push(...AI_ANSWER_TOOLS);
 
+// REQ-1331, REQ-1332, REQ-1334 (7545): the business listings, the posts for renter searches and the monthly backlink report
+export const PRESENCE_TOOLS: Tool[] = [
+  read('web_presence', 'Web presence', 'Marketing > Web presence: details (the exact name, address, phone, hours and description every listing must show), targets (each listing, directory and backlink with its status, live address, the last check and due: true when it needs this week\'s check), phrases (the 20 renter searches with their Google position and whether ChatGPT and Google\'s AI name us), the weekly log and the monthly reports. With phrase (1 to 20): also that search\'s LinkedIn, Gamma and Reddit posts in full. Read only.',
+    { phrase: { type: 'integer', minimum: 1, maximum: 20, description: 'A renter search\'s number, for its posts' } }),
+  write('record_web_presence', 'Record a listing', 'Record what happened with one listing, link or post, as Marketing > Web presence > Record does. A check of a live one, after really opening its page and comparing it with details: same, differs, no_link (our link is gone) or gone (the page is gone); anything but same needs a note saying what is wrong and puts a To do on Admin. Or its state: live (with live_url, only once the page is up), not_live, owner (needs the owner\'s account), declined. It posts and creates nothing on another site.',
+    ['id', 'outcome'], { id: str('The target\'s id from web_presence'), outcome: { type: 'string', enum: ['same', 'differs', 'no_link', 'gone', 'live', 'not_live', 'owner', 'declined'] },
+      live_url: str('With live: the page\'s address, https'), note: str('What is wrong, or a short note, at most 500 characters') }),
+  write('record_phrase_answers', 'Record the renter searches', 'Record one run of the 20 renter searches (web_presence phrases) on one engine: named lists the numbers of the searches whose answer named CarmaCars or linked carmacars.ca (empty when none did). Only after every search 1 to checked was really asked. The same engine and day again replaces the run.',
+    ['engine', 'named', 'checked'], { engine: { type: 'string', enum: ['chatgpt', 'google'] },
+      named: { type: 'array', items: { type: 'integer', minimum: 1, maximum: 20 }, maxItems: 20, description: 'The search numbers whose answer named us' },
+      checked: { type: 'integer', minimum: 1, maximum: 20, description: 'How many searches were asked, from number 1' }, day: date('The day it was run, today by default') })
+];
+TOOLS.push(...PRESENCE_TOOLS);
+
 // Release 50 (5060): Admin > Company documents, Admins only. list_company_documents reads every kind with each document's
 // versions, its state and its signers (never a body or a storage path). company_document_upload adds a document or its next
 // version: a PDF (pdf_base64, under 15 MB; the web layer checks and stores the bytes) or a text to sign (body_md with

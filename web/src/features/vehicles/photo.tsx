@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import { absUrl } from '@/features/seo/meta';
+import { absPhoto, absUrl } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
 import { ownSrcSet } from '@/lib/photo-fit';
 import { approxNote, credit, heightAt, imageObjectLd, largest, photoAlt, pickFor, sizePath, srcSet, type GenericPhoto, type StockPhoto } from './stock-photos';
@@ -32,7 +32,9 @@ export const genericPhoto = cache(async (slot: string, key: string): Promise<Gen
 export const photoSrc = (p: { path: string; sizes: number[] }) => absUrl(sizePath(p, largest(p)));
 /** The sharing image (og:image) of a page with a photo: the largest width, its real size. */
 export const photoShare = (p: StockPhoto | GenericPhoto) => ({ url: photoSrc(p), size: [largest(p), heightAt(p, largest(p))] as [number, number] });
-export const photoLd = (p: StockPhoto | GenericPhoto, caption?: string) => imageObjectLd(p, absUrl, caption);
+const altOf = (p: StockPhoto | GenericPhoto) => ('make' in p ? photoAlt(p) : p.alt);
+const named = (p: StockPhoto | GenericPhoto) => ({ path: sizePath(p, largest(p)), width: largest(p), alt: altOf(p) });
+export const photoLd = (p: StockPhoto | GenericPhoto, caption?: string) => imageObjectLd(p, () => absPhoto(named(p)), caption);
 export const stockAlt = (p: StockPhoto) => photoAlt(p);
 /** The note under a vehicle page's photo: not one of our cars, and, when it is not of the page's year, which it is. */
 export const stockNote = (p: StockPhoto) => { const a = approxNote(p); return a ? `${a}; not one of our cars` : 'Representative photo, not one of our cars'; };
@@ -55,7 +57,7 @@ export function StockFigure({ p, alt, className = '', main = false, sizes = '(mi
   return (
     <figure className={`vp-photo ${className}`.trim()} data-testid="stock-photo">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={absUrl(sizePath(p, w))} srcSet={ownSrcSet({ path: sizePath(p, w), width: w }, absUrl) ?? srcSet(p, absUrl)} sizes={sizes} width={w} height={heightAt(p, w)} alt={alt} decoding="async"
+      <img src={absPhoto(named(p))} srcSet={ownSrcSet(named(p)) ?? srcSet(p, absUrl)} sizes={sizes} width={w} height={heightAt(p, w)} alt={alt} decoding="async"
         {...(main ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} />
       <PhotoCredit p={p} note={note} />
     </figure>
