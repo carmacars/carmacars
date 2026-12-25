@@ -1,6 +1,6 @@
 -- 7674 (REQ-1377): a "Prepared by Claude" To do closes once its money has moved, whoever did it and wherever they pressed it.
--- A deposit release: nothing of the booking's deposit is left to give back, and every refund or release of it went through (one that waits
--- for the card processor or failed keeps the To do open). A payout: it is paid, cancelled or merged into another; sent is not paid yet.
+-- A payout: it is paid, cancelled or merged into another; sent is not paid yet. A deposit release closes by the rule of 7688 (REQ-1384),
+-- which 7699 makes wait for the bank.
 -- Nothing here moves money.
 -- Also: customer service hears when the days an insurer authorized run out while the car is still out (the days after it are unpaid).
 -- The return time on file can be later, so insurer_end_reached says nothing then. One To do per authorization; it closes when the
@@ -8,12 +8,6 @@
 create function app.prepared_money_done(t tasks) returns text
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select case
-    when t.title like 'Prepared by Claude: deposit release of %'
-      and exists (select 1 from deposits d where d.booking_id = t.booking_id and d.released_at is not null)
-      and not exists (select 1 from deposits d where d.booking_id = t.booking_id and d.status <> 'failed'
-                       and (d.released_at is null or d.held_back_cents > 0 or d.applied_cents + d.released_cents < d.amount_cents))
-      and not exists (select 1 from payments p where p.booking_id = t.booking_id and p.purpose = 'deposit' and p.kind in ('refund', 'release')
-                       and p.status not in ('succeeded', 'cancelled')) then 'The deposit was given back'
     when t.title like 'Prepared by Claude: payout of %' and t.related_table = 'payouts'
       then (select 'The payout is ' || p.status from payouts p where p.id = t.related_id and p.status in ('paid', 'cancelled', 'merged'))
   end

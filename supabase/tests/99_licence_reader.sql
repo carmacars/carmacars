@@ -626,10 +626,7 @@ insert into tasks (queue, task_type, title, status, booking_id, dedupe_key) valu
 select app.job_todo_sweep(now());
 select test.eq('REQ-1377: a deposit still held: the To do stays', (select status from tasks where dedupe_key = 'zz_prepared'), 'open');
 alter table deposits disable trigger user;
-update deposits set status = 'captured', captured_cents = 30000, released_cents = 20000, released_at = now() where id = test.id('dep:LIC-W');
-select app.job_todo_sweep(now());
-select test.eq('REQ-1377: only a part given back: the To do stays', (select status from tasks where dedupe_key = 'zz_prepared'), 'open');
-update deposits set status = 'settled', released_cents = 30000 where id = test.id('dep:LIC-W');
+update deposits set status = 'settled', captured_cents = 30000, released_cents = 30000, released_at = now() where id = test.id('dep:LIC-W');
 set session_replication_role = replica;
 insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status)
   select id, renter_id, 'deposit', 'refund', 'card', 30000, 'pending' from bookings where id = test.id('booking:LIC-W');
@@ -641,7 +638,7 @@ update payments set status = 'succeeded' where booking_id = test.id('booking:LIC
 set session_replication_role = default;
 alter table deposits enable trigger user;
 select app.job_todo_sweep(now());
-select test.eq('REQ-1377: given back: it closes', (select status || '/' || completion_note from tasks where dedupe_key = 'zz_prepared'), 'done/The deposit was given back');
+select test.eq('REQ-1377: given back: it closes', (select status || '/' || completion_note from tasks where dedupe_key = 'zz_prepared'), 'done/Already released: $300.00');
 
 -- ================================================================ REQ-1377 (7674): the insurer's days run out while the car is out
 create function test.insurer_days(p_day integer) returns text language sql as $$

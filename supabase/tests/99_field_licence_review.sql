@@ -141,9 +141,9 @@ select test.eq('field staff on FL-2 see the front and back still waiting and the
   (select (x ->> 'waiting') from test.fl_door('fl_field_b', 'field_read', 'licence_review', jsonb_build_object('job', test.fljob('FL-2'))) x), '2');
 
 -- ================================================================ REQ-1100 (7318): one licence alert per booking, not one per image
-select test.eq('alerts: the licence sides and the new front of a booking make one "Licence to review" alert, not one per image',
+select test.eq('alerts: the licence sides and the new front of a booking make one "Licence to review" alert, not one per image; none for FL-1 to FL-3, whose field job checks the ID (7627)',
   (select count(*) || '/' || count(distinct entity_id) from app_events
-    where payload ->> 'rule' = 'licence_review' and entity_id in (select test.flb(n) from unnest(array['FL-1', 'FL-2', 'FL-3', 'FL-4', 'FL-5']) n)), '5/5');
+    where payload ->> 'rule' = 'licence_review' and entity_id in (select test.flb(n) from unnest(array['FL-1', 'FL-2', 'FL-3', 'FL-4', 'FL-5']) n)), '2/2');
 
 -- ================================================================ privileges
 set role anon;
