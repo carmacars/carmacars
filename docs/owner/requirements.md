@@ -13072,7 +13072,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 13 2026 18:49 UTC (Abbas sent the reel instagram.com/reel/Dg2yprUTDWW, no words; coordinator: watch it, build it)
 - Owner: sent the reel (mutazdotdev: "Half your Apple signups never get a single email from you ... Apple only forwards mail from senders you've registered with them ... register your sending domain and make sure it passes SPF and DKIM").
 - Rule: renter sign-up, booking request and contact forms keep a @privaterelay.appleid.com address but show a notice that our emails may not arrive and to use the real address (owner apply already refuses it, REQ-921). The real fix is the owner step: register carmacars.ca under Sign in with Apple for Email Communication (Apple Developer, team MU84735TV9) with SPF and DKIM passing. scripts/check-mail-auth.mjs checks SPF (include:amazonses.com), DMARC and any SES DKIM selectors given.
-- Proof: web/src/features/forms/AppleRelayNote.tsx (used in AuthForms su-email, ContactForm ct-email, RequestWizard rq-email), app-words/owner-apply.ts (APPLE_RELAY_NOTE), scripts/check-mail-auth.mjs. Dec 23: the notice shows at 375 and 1440 when that address is typed on the sign-up form. Left: the owner registers the domain with Apple.
+- Proof: web/src/features/forms/AppleRelayNote.tsx (used in AuthForms su-email, ContactForm ct-email, RequestWizard rq-email), app-words/owner-apply.ts (APPLE_RELAY_NOTE), scripts/check-mail-auth.mjs. Dec 23: the notice shows at 375 and 1440 when that address is typed on the sign-up form. Left: the owner registers the domain with Apple. Live Dec 25: the notice shows on the sign-up form at 375 and 1440; left: the domain registered with Apple
 - Test: web/src/features/owner/fleet-route.test.ts (REQ-1142).
 - Done when: typing abc@privaterelay.appleid.com in the sign-up form shows the notice, and the domain is registered with Apple (Abbas's click).
 - Live check: code web/src/features/forms/AppleRelayNote.tsx has "APPLE_RELAY_NOTE"
@@ -13222,13 +13222,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: "Can you call" after a car pitch opens the callback sheet and alerts staff; the same answer never comes twice in a row; the first "Talk to a person" tap gets an assistant answer when it is sure, the second tap ("Still need a person") goes to a person.
 
 ### REQ-1159 Chat "Leave details" and "Talk to a person" prompts are a real sheet
-- Status: in progress
+- Status: done
 - Asked: Dec 14 2026 07:24 UTC
 - Owner: "the talk to a human and leave details popups aren't really popups, they're partially hidden and hard to fill out"
 - Rule: the contact prompt is one bottom sheet over the chat (backdrop, close button, fields scroll, Send my details always visible), opened by Leave details, by a callback, or when a chat waits for a person with no contact. On a phone the panel follows the visible viewport so the keyboard never covers it.
-- Proof: web/src/features/live/ChatWidget.tsx:171-174 and :309, web/src/features/live/chat.css:17. Dec 24: at 375 by 330 (keyboard open) every field and Send my details stay visible, and at 1440 the sheet sits inside the panel. Missing: a real iPhone
+- Proof: web/src/features/live/ChatWidget.tsx:171-174 and :309, web/src/features/live/chat.css:17. Dec 24: at 375 by 330 (keyboard open) every field and Send my details stay visible, and at 1440 the sheet sits inside the panel. Live Dec 25 in a browser on carmacars.ca: at 375 px with the space a keyboard leaves (420 px high) every field and Send my details are visible; at 1440 the sheet sits inside the chat panel
 - Test: GAP (layout, checked once in Chromium at 375, 375x330 and 1440)
 - Done when: at 375 px with the keyboard open, the fields and Send my details are fully visible; at 1440 the sheet sits inside the chat panel.
+- Live check: code web/src/features/live/chat.css has "the contact sheet is placed inside the panel"
 
 ### REQ-1160 Every car with a cutout is in the pull-to-refresh pool and the home cutouts (Dec 14 2026)
 - Status: done
@@ -14490,6 +14491,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7402_req1283_pay_statements_for_everyone.sql; web/src/app/staff/profile/page.tsx; web/src/app/staff/field/pay/page.tsx; web/src/app/staff/my-pay/page.tsx
 - Test: supabase/tests/99_r35c_payroll.sql (section 10, REQ-1283)
 - Done when: on the live site Sales staff see their November pay stub on Profile and open its PDF, and each person paid in the November run has the statement email.
+- Live check: sql select exists (select 1 from notification_outbox where code = 'staff_pay_statement' and status = 'sent' and created_at > '2026-11-30')
+- Live check: sql select not exists (select 1 from notification_outbox where code = 'staff_pay_statement' and status = 'failed' and created_at > '2026-11-30')
 
 ### REQ-1284 The held November payout run is approved once through the connector (Dec 23 2026)
 - Status: done

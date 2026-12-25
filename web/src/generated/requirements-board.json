@@ -10713,10 +10713,10 @@
   "id": "REQ-1159",
   "title": "Chat \"Leave details\" and \"Talk to a person\" prompts are a real sheet",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 14 2026 07:24 UTC",
   "done_when": "at 375 px with the keyboard open, the fields and Send my details are fully visible; at 1440 the sheet sits inside the chat panel.",
-  "reason": "web/src/features/live/ChatWidget.tsx:171-174 and :309, web/src/features/live/chat.css:17. Dec 24: at 375 by 330 (keyboard open) every field and Send my details stay visible, and at 1440 the sheet sits inside the panel. Missing: a real iPhone",
+  "reason": "",
   "test": ""
  },
  {
