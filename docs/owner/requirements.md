@@ -15521,15 +15521,29 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7699') and (app.settings()).licence_auto_approve and not exists (select 1 from task_rules where queue = 'admin' and admin_only is null)
 
 ### REQ-1374 Car owners get through onboarding without a salesperson (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 01:02 UTC and 01:24 UTC (Abbas)
 - Owner: "Car owners shouldn't need so much salespeople involvement. Ai agents and very clear emails and pages should help guide them through what they need to do and all of their questions" ... on two owners waiting for approval: "Approve them but we don’t have the trackers yet right and lower their insurance to 350"
 - Found: after an owner applied, nothing reminded them by itself; an alert went out once after 3 days, whoever was late; Home could show three step cards with different counts; owners got rental sale emails; a question in Messages or by email got no answer until a person wrote one.
 - Rule: one list of steps feeds the owner's pages, emails, automatic answers and the agents (app.owner_stage_track, owner_next_step). One card: what to do now, why, how long, what comes after. A step that waits on the owner is reminded after 2, 5 and 10 days, never at night, one email a day; a person steps in only after that, with what is already done. A step that waits on us alerts the team once it is later than promised. Written answers first (web/src/features/owner-help/answers.json), then a person. No payout amounts, no terms outside the signed agreement, nothing asked that we already hold. An owner whose lead was closed or who stopped our emails gets nothing automatic. Someone who only lists a car gets no renter marketing. A car with no tracker fee has no tracker line in its emails.
-- Proof: supabase/migrations/7651_req1374_owner_steps.sql; supabase/migrations/7649_req1374_owner_emails.sql; web/src/features/owner-help/help.ts; web/src/features/owner-stages/StageTracker.tsx (built Dec 25, not live yet: it ships with the next release; the two approvals waited for the application id in the Admin connector)
+- Proof: supabase/migrations/7651_req1374_owner_steps.sql; supabase/migrations/7649_req1374_owner_emails.sql; web/src/features/owner-help/help.ts; web/src/features/owner-stages/StageTracker.tsx (live Dec 25 2026 10:10 UTC: the site runs schema 7713, the database has 7651, and the release wrote to none of the waiting owners checked; the card, the reminders and the answers were checked in the release tests)
 - Test: supabase/tests/99_r50h2_referral_credits.sql (REQ-1374 block); web/src/features/owner-stages/model.test.ts; web/src/features/auto-reply/faq.test.ts
 - Done when: on the live site an owner in onboarding sees one card with their next step, a step that waits on them is reminded without a person, and "what is next" in Messages is answered at once.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7651')
+
+### REQ-1385 An owner's normal application settles by itself (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 01:02 UTC and 03:23 UTC (Abbas)
+- Owner: "Car owners shouldn't need so much salespeople involvement." ... "Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself." ... on trackers: "we don’t have the trackers yet right"
+- Rule: a car owner's application on exactly the standard terms is approved by the website, on the price list of the day. While there are no trackers, no tracker fee and no install fee are proposed or approved.
+- Rule: a person decides when anything differs: terms agreed with this owner or proposed by staff, a commission to decide, a fleet supplier, a shareholder's car, details missing, an owner who asked us to stop or whose lead was closed, or an answer nobody has read yet.
+- Rule: applications that were waiting before this went live are not touched, and the deploy writes to nobody.
+- Rule: the first and last month invoice of a car the website approved is made once the owner has signed, for the amount in the signed schedule. Before that nothing is invoiced and nobody is asked.
+- Rule: an owner's answer about an application and an account opened without a car go to Sales. A corrected address or plate before signing raises no To do: the change is in the audit log and the agreement is made again with it.
+- Proof: supabase/migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts
+- Test: supabase/tests/99_r50h2_referral_credits.sql (REQ-1385 block)
+- Done when: on the live site a new application on standard terms is approved without a person within 15 minutes, one with other terms waits with the reason, and none of the six sign-up To do kinds is raised for an Admin when the website or Sales can settle it.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7690') and (app.settings()).owner_auto_approve
 
 ### REQ-1381 Missing pickup and return records are chased by the system, with no step for an Admin (Dec 25 2026)
 - Status: in progress
