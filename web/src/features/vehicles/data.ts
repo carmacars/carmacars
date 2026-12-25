@@ -85,7 +85,7 @@ const ok = (...s: string[]) => s.every((x) => SLUG.test(x) && x.length <= 60);
 export const makePage = cache(async (make: string): Promise<MakePage | null> => {
   if (!ok(make)) return null;
   const p = (await rpc('vehicle_make_page', { p_make: make })) as unknown as MakePage | null;
-  return p && steered(p);
+  return p?.inventory ? { ...p, inventory: { ...p.inventory, exact: pinnedFirst(p.inventory.exact, await getFleet().catch(() => [])) } } : p;
 });
 export const modelPage = cache(async (make: string, model: string): Promise<ModelPage> => {
   if (!ok(make, model)) notFound();
