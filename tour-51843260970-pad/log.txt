@@ -1,0 +1,9 @@
+renter: signed in
+public: signed out
+21:01:14 public 1/10 /more
+  FAIL public: no tab "More"
+21:02:01 public 2/10 /
+21:02:20 public 3/10 /cars
+21:02:54 public 4/10 /car/bmw-x4
+  FAIL public /car/bmw-x4: a pull at the top refreshes
+21:03:21 public 5/10 /chat
