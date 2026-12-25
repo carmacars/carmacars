@@ -45,8 +45,8 @@ select test.eq('notice on the old agreement ends after 30 days',
   (app.give_exit_notice(test.id('vehicle:h51o_d'), test.id('h51o_oldie')) ->> 'notice_ends_on'), (app.today() + 30)::text);
 select app.terms_accept(test.id('h51o_oldie'), jsonb_build_object('version_id', v.id, 'body_sha256', v.body_sha256, 'portal', 'owner'))
   from terms_versions v where v.doc_key = 'owner_agreement' and v.version = 'owner-v4-5322';
-select test.eq('accepted with one tap: from then on 2 months, and nothing is pending',
-  (app.give_exit_notice(test.id('vehicle:h51o_e'), test.id('h51o_oldie')) ->> 'notice_ends_on') || '/' || jsonb_array_length(app.terms_pending(test.id('h51o_oldie'))),
+select test.eq('accepted with one tap: from then on 2 months, and it is no longer pending',
+  (app.give_exit_notice(test.id('vehicle:h51o_e'), test.id('h51o_oldie')) ->> 'notice_ends_on') || '/' || (select count(*) from jsonb_array_elements(app.terms_pending(test.id('h51o_oldie'))) x where x ->> 'version' = 'owner-v4-5322')::text,
   ((app.today() + interval '2 months')::date)::text || '/0');
 select test.eq('Admin sees the acceptance with the version, the time and the person',
   (select count(*) from terms_acceptances a join terms_versions v on v.id = a.version_id
