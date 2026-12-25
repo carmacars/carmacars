@@ -48,3 +48,11 @@ admin: signed in
 11:38:29 admin 11/12 /s?path=%2Fadmin%2Fhandovers
 11:39:05 admin 12/12 /s?path=%2Fadmin%2Frequests
 cs: signed in
+11:40:10 cs 1/12 /more
+  FAIL cs: the tab "To do" opens /w1 (/more)
+  FAIL cs: the tab "Requests" opens /w2 (/more)
+  FAIL cs: the tab "Insurance" opens /w3 (/more)
+  FAIL cs: the tab "Visitors" opens /w4 (/more)
+11:41:09 cs 2/12 /s?path=%2Fstaff
+11:42:16 cs 3/12 /s?path=%2Fstaff%2Fmessages
+11:43:18 cs 4/12 /s?path=%2Fstaff%2Fbookings
