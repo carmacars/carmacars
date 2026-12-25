@@ -1656,6 +1656,7 @@
      "New photos no longer wait behind the studio pictures for their plate check.",
      "Plates on new photos are blurred automatically again. Check only the photos that still show \"Plate not checked\".",
      "New phone photos no longer show on their side.",
+     "Search lists your last pages, and messages show the moment you press Send.",
      "Website chat: when an agent answers a visitor who already left, every real answer now also goes to their email, not only the first one."
     ],
     "admins": [
@@ -1763,6 +1764,8 @@
      "The cars on the home, fleet and delivery pages change without a flash and never cover the words.",
      "A wrong or old link shows the page not found at once, with links to the cars, never a white page.",
      "Pick all your photos at once; you can go on while they send.",
+     "A mistyped email address now says what is wrong before you send.",
+     "Your messages show the moment you press Send.",
      "A red check now confirms each finished step: booked, signed, paid.",
      "Car pages now describe the exact car in the photos: its doors, its seats and whether the roof opens.",
      "Every car's page now describes that car: its shape, its seats and what it is good for.",
@@ -1779,7 +1782,9 @@
      "Paying an invoice or saving a card says when the last card payment is still being checked, instead of showing a card form that does not open.",
      "Pick several pages at once; they send while you carry on.",
      "Home now shows one card with the one thing to do for your car, why, and how long it takes.",
-     "Ask a question in Messages: common ones are answered at once, and a person answers the rest."
+     "Ask a question in Messages: common ones are answered at once, and a person answers the rest.",
+     "A mistyped email address now says what is wrong before you send.",
+     "Your messages show the moment you press Send."
     ],
     "investors": [
      "On a phone and a tablet, your pages are in one bar at the bottom, and nothing covers your amounts",

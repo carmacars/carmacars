@@ -131,6 +131,8 @@ function MessengerChat({ side, convo, row, base, field, onBack, onChange, info, 
   const log = useRef<HTMLDivElement>(null);
   const count = useRef(0);
   const [handover, setHandover] = useState(false);
+  // reel DhUZ49IRRj7 (optimistic UI): the words show the moment Send is pressed, marked until the server has them
+  const [sending, setSending] = useState<{ convo: string; body: string } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -148,6 +150,7 @@ function MessengerChat({ side, convo, row, base, field, onBack, onChange, info, 
     const i = setInterval(() => { if (due()) void load(); }, 2500);
     return () => { clearTimeout(first); clearInterval(i); };
   }, [load]);
+  useEffect(() => { if (sending) log.current?.scrollTo({ top: log.current.scrollHeight }); }, [sending]);
   useEffect(() => {
     const n = t?.items.length ?? 0;
     if (n !== count.current) { count.current = n; log.current?.scrollTo({ top: log.current.scrollHeight }); }
@@ -180,10 +183,15 @@ function MessengerChat({ side, convo, row, base, field, onBack, onChange, info, 
         <div className="msg__log" ref={log} role="log" aria-live="polite" aria-label="Messages" tabIndex={0} data-testid="msg-log">
           {!t ? <p className="msg__empty">Loading</p> : !t.items.length ? <p className="msg__empty">No messages yet. Say hello.</p> : t.items.map((m, i) => (
             <Bubble key={m.id} m={m} prev={t.items[i - 1]} side={side} convo={convo} theirRead={t.their_read} />))}
+          {sending?.convo === convo && (
+            <div className="msg__b msg__b--out msg__b--sending" data-testid="msg-sending">
+              <p className="msg__text">{sending.body}</p><span className="msg__meta">Sending</span>
+            </div>)}
         </div>
         <p className="msg__typing" aria-live="polite">{typingWords(t?.typing ?? [])}</p>
         {err && <p className="msg__err" role="alert">{err}</p>}
-        {t && <Composer side={side} convo={convo} t={t} field={field} onSent={async () => { await load(); onChange(); }} onErr={setErr} />}
+        {t && <Composer side={side} convo={convo} t={t} field={field} onSent={async () => { await load(); onChange(); }} onErr={setErr}
+          onSending={(body) => setSending(body === null ? null : { convo, body })} />}
       </section>
       {side === 'staff' && (
         <aside className="msg__info" aria-label="Details" data-testid="msg-info">
@@ -224,7 +232,7 @@ function FileView({ side, convo, f }: { side: Side; convo: string; f: NonNullabl
   return <a className="link" href={url} data-testid="msg-file">{f.name} ({Math.max(1, Math.round(f.bytes / 1024))} KB)</a>;
 }
 
-function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo: string; t: Thread; field: boolean; onSent: () => Promise<void>; onErr: (s: string) => void }) {
+function Composer({ side, convo, t, field, onSent, onErr, onSending }: { side: Side; convo: string; t: Thread; field: boolean; onSent: () => Promise<void>; onErr: (s: string) => void; onSending: (body: string | null) => void }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(false);
@@ -247,6 +255,8 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
     if (!body.trim() && !fileId) return;
     setBusy(true); onErr('');
     let unsent = false;
+    const shown = !note && !fileId; // a note is not a message and a file has no words to show yet
+    if (shown) { onSending(body); setText(''); }
     try {
       if (side !== 'staff') await msgDo(side, 'send', { ...target, body, file_id: fileId });
       else if (note) await msgDo('staff', 'note', { key: convo, body });
@@ -256,10 +266,15 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
         const r = await msgDo<{ emailed?: boolean }>('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number, email_anyway: email });
         unsent = r?.emailed === false && (!held || email);
       }
-      setText(''); if (last) setAnyway(false);
+      if (!shown) setText('');
+      if (last) setAnyway(false);
       await onSent();
       if (unsent) onErr(NOT_EMAILED_WORDS);
-    } catch (e) { onErr(e instanceof Error ? e.message : 'Not sent'); }
+    } catch (e) {
+      if (shown) setText((typed) => (typed ? `${body}\n${typed}` : body)); // the words come back, ahead of anything typed since
+      onErr(e instanceof Error ? e.message : 'Not sent');
+    }
+    if (shown) onSending(null);
     setBusy(false);
   };
   // several go one after another, the typed words with the last one
@@ -286,7 +301,7 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
   };
   const canFile = side !== 'staff' || by === 'portal' || by === 'post';
   return (
-    <form className={`msg__compose${note ? ' msg__compose--note' : ''}`} data-testid="msg-compose" onSubmit={(e) => { e.preventDefault(); void send(text); }}>
+    <form className={`msg__compose${note ? ' msg__compose--note' : ''}`} data-testid="msg-compose" onSubmit={(e) => { e.preventDefault(); if (!busy) void send(text); }}>
       {side === 'staff' && t.kind !== 'g' && (
         <div className="msg__bar">
           <label className="check small"><input type="checkbox" checked={note} onChange={(e) => setNote(e.target.checked)} data-testid="msg-note-mode" /><span>Staff note (not sent)</span></label>
