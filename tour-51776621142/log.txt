@@ -40,3 +40,27 @@ Test Case '-[WidgetCheck.WidgetCheck test5Card]' passed (36.688 seconds).
 ** TEST EXECUTE SUCCEEDED **
 ca.carmacars.app: 60310
 the app: signed in
+Test Case '-[WidgetCheck.WidgetCheck test1HomeScreen]' started.
+SEEN home: Cars out | 1, No check-in | No check-in | 3, Requests | Requests | 9, To do | To do | Honda Civic Touring, Check-out S-00021, Late | Check-out S-00021 | Chrysler Pacifica, Check-in S-00024, 9:14 a.m. | Check-in S-00024 | Ram 1500 Sport, Check-out S-00025, 11:14 a.m. | Check-out S-00025
+Test Case '-[WidgetCheck.WidgetCheck test1HomeScreen]' passed (314.732 seconds).
+** TEST SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' started.
+SEEN lock: Check-in S-00024
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' passed (13.263 seconds).
+Test Case '-[WidgetCheck.WidgetCheck test3LockScreenWidget]' started.
+Test Case '-[WidgetCheck.WidgetCheck test3LockScreenWidget]' passed (29.049 seconds).
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' started.
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' passed (7.350 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' started.
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' passed (7.364 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' started.
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' passed (7.664 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' started.
+Test Case '-[WidgetCheck.WidgetCheck test4HomePage]' passed (7.660 seconds).
+** TEST EXECUTE SUCCEEDED **
+12:26:26 app without the activity's drawing code installed
+ca.carmacars.app: 94770
+the app: signed in
