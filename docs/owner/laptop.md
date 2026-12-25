@@ -12,6 +12,11 @@ One current list of the laptop work: what Abbas clicks, and what Claude does on 
 
 Done since the last list: email for `in.carmacars.ca` (its mail records answer, receipts@ is live since Dec 11); the Apple developer account (active Dec 7, the app was submitted Dec 15); the App Group for the iPhone widgets (not needed since Dec 23, the widgets share data another way).
 
+### Partner keys for posted cars (REQ-1366, added Dec 25; not urgent, after the sign-ins)
+9. Admin > Settings > Channel partners: add the two partner sites that take posted cars, each with only "Send cars their visitors want to list with us". Copy each key once; never send it in a chat.
+10. In each partner site's own GitHub repository > Settings > Environments > production: set the secret `APP_SECRETS` to the one line `CARS_PARTNER_KEY=` followed by that site's key. The site reads it at its next release; Claude then tests it with one posted car.
+Until both keys are tested, Sales gets a To do for each posted car and sends it by hand. Keep that To do.
+
 ## Claude does on the laptop
 1. Post the release update in the CarmaCars Team WhatsApp group when the automatic post did not go out.
 2. Close every tab opened for these items when done.
