@@ -3,6 +3,8 @@ import { wrapIndex } from './carousel-loop.ts';
 
 /** How long the mouse rests on a card before its photo list is read (a pass across the page reads nothing). */
 export const INTENT_MS = 60;
+/** a mouse left still on a card's photo: the next photo comes by itself after this long (REQ-420) */
+export const AUTO_MS = 1200;
 /** The drive-off (car-card.css car-drive-*; the app's CarCard.tsx): only the car cut-out moves. REQ-1032 (Abbas, Dec 7: "the animation needs to be
  *  quick ... less than a second"): one constant for the website and the app, set on the card as --drive-ms. */
 export const DRIVE_MS = 450;

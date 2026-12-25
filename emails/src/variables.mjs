@@ -44,7 +44,7 @@ export const SAMPLES = {
   card_last4: v('4242', 'Last four digits of the Card on File.'),
   card_brand: v('Visa'),
   paid_with: v('Visa ending 4242', 'How the payment was made (REQ-1037): the card and its last four for a card payment, else Interac e-Transfer, Cash, Cheque, Bank transfer or Bank debit.'),
-  roadside_phone: v('289-312-5991', 'The 24-hour roadside and incident line (site_settings.roadside_phone_display).'),
+  roadside_phone: v('647-555-0100', 'The 24-hour roadside and incident line (site_settings.roadside_phone_display).'),
 
   vehicle_id: v('v-3f81c2', 'Vehicle id as used in portal URLs.'),
   renter_phone: v('416-555-0142'),

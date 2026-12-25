@@ -21,7 +21,7 @@ export default {
       ['Due', '{{debit_date}}'],
     ),
     button('Set up my bank debit', '@owner_banking'),
-    p('In Banking, choose **Set up pre-authorized debit**, enter your bank details in Stripe\'s secure form and accept the agreement. Later invoices are then debited on the debit day, with notice {{notice_days}} days before.'),
+    p('In Banking, choose **Set up pre-authorized debit**, enter your bank account and accept the agreement. Later invoices are then debited on the debit day, with notice {{notice_days}} days before.'),
     small('You can also pay each invoice by card from its page. {{late_fee_rule}}'),
   ],
   sample: {
