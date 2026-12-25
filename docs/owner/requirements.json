@@ -19365,7 +19365,7 @@
     "id": "REQ-1324",
     "title": "The phone lists every insurance company to call and opens its active claims (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
     "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
     "rule": "the site's and the app's phone has an Insurance tab: companies with open claims first, then the rest, each with its adjusters. Call places the call and opens the claims card at once. Claims opens the card with no call, for a call on any other phone. The keypad's contact search finds companies and adjusters. Admins, Finance and customer service.",
@@ -19380,14 +19380,16 @@
     "id": "REQ-1325",
     "title": "The phone app shows the insurance claims card (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 24 2026 20:17 UTC (Abbas), again after Dec 21 2026 20:34 UTC",
     "owner_quote": "\"The shit I told you to implement for the insurance-related calls hasn't been implemented yet, and it's urgent. Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" Dec 21: \"Like every single insurance company should be saved as a contact as that company, so that when we're looking through our calls, we can see which company to call very easily and save as a contact. And you should be opening the call helper thing every time we're on the phone with insurance to open up the current active claims, so that we can take notes easily and see which ones to work on.\"",
     "rule": "the app's caller card shows the same as the website's for an insurer: the active claims with a note box on each, the rates authorized before and the profile.",
     "done_when": "in the store build, an insurer card opens with its claims and a note saved from it is on the claim.",
     "proof": "apps/carmacars-native/src/ui/clients/sphone/InsurerCall.tsx",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (the read behind it)",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_caller_save')"
+    ]
   },
   {
     "id": "REQ-1326",
