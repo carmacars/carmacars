@@ -131,6 +131,16 @@
 .adm__rail .rsw__groups { display: grid; gap: var(--s-2); }
 .adm__rail .rsw__group ul { display: grid; gap: 0; }
 @media (min-width: 64rem) { .adm__rail .rsw { padding-inline: var(--s-4); } .adm__rail .rsw__list { width: auto; } .adm__rail .rsw__list li { flex: 1 1 auto; } .adm__rail .rsw__role { width: 100%; } .adm__rail .rsw__list form { flex: 1 1 auto; } }
+/* REQ-1307: a person with several roles had 360 px of frame before the page on a phone: the roles are one strip that slides
+   sideways (the roles wrap again from a tablet up), and on a short screen the other roles' pages sit beside it */
+@media (max-width: 63.99rem) {
+  .rsw__k { display: none; }
+  .rsw__list { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .rsw__list::-webkit-scrollbar { display: none; }
+  .rsw__list li { flex: none; }
+  .rsw__more > summary { min-height: 44px; }
+}
+@media (min-width: 40rem) and (max-width: 63.99rem) { .adm__rail .rsw { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-4); } .adm__rail .rsw__more[open] { flex: 1 0 100%; } }
 @media print { .rsw { display: none; } }
 /* REQ-UPSELL: the "add days for the weekly rate" nudge under the estimate's lines */
 .estimate__nudge { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: var(--s-3) 0 0; padding: var(--s-3) var(--s-4); border-radius: var(--ui-r-card); background: var(--grey-100, rgb(0 0 0 / 0.05)); color: var(--black); font-size: var(--fs-sm); }

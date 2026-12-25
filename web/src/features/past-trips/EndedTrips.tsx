@@ -55,17 +55,17 @@ export function EndedTrips({ rows, base, admin, canNoShow }: { rows: EndedRow[];
         </div>}
         {msg && <p className="small" role="status" data-testid="ended-msg">{msg}</p>}
         {open.length === 0 ? <p className="small muted">Every ended trip is closed.</p> : (
-          <div className="adm-table-wrap"><table className="adm-table" data-testid="ended-table">
+          <div className="adm-table-wrap table-scroll"><table className="adm-table" data-testid="ended-table">
             <thead><tr><th><input type="checkbox" aria-label="Tick every trip" checked={all} onChange={() => setSel(all ? [] : open.map((r) => r.booking_id))} /></th><th>Booking</th><th>Now</th><th>Car</th><th>Renter</th><th>Return due</th><th>Deposit</th></tr></thead>
             <tbody>{open.map((r) => (
               <tr key={r.booking_id}>
                 <td><input type="checkbox" aria-label={`Tick ${r.booking_number}`} checked={sel.includes(r.booking_id)} onChange={() => toggle(r.booking_id)} data-testid={`ended-tick-${r.booking_number}`} /></td>
                 <td><Link prefetch={false} className="link" href={`${base}/bookings/${encodeURIComponent(r.booking_number)}`}>{r.booking_number}</Link></td>
-                <td className="small">{r.status === 'confirmed' ? 'Pickup not recorded' : r.status === 'on_rent' ? 'On rent' : 'Returned, not closed'}</td>
-                <td>{r.vehicle}{r.plate ? <span className="muted small"> · {r.plate}</span> : null}</td>
-                <td>{r.renter ?? ''}</td>
-                <td className="small">{new Date(r.return_at).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} <span className="adm-late">{pastDue(r.hours_past)} ago</span></td>
-                <td className="small">{moneyLine(r.money)}</td>
+                <td className="small" data-label="Now">{r.status === 'confirmed' ? 'Pickup not recorded' : r.status === 'on_rent' ? 'On rent' : 'Returned, not closed'}</td>
+                <td data-label="Car">{r.vehicle}{r.plate ? <span className="muted small"> · {r.plate}</span> : null}</td>
+                <td data-label="Renter">{r.renter ?? ''}</td>
+                <td className="small" data-label="Return due">{new Date(r.return_at).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} <span className="adm-late">{pastDue(r.hours_past)} ago</span></td>
+                <td className="small" data-label="Deposit">{moneyLine(r.money)}</td>
               </tr>))}</tbody></table></div>)}
       </section>
       <section className="pt-card adm-card stack" aria-label="Deposit decisions waiting">

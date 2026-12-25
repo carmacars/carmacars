@@ -204,7 +204,7 @@ span.stack > * + * { margin-top: 4px; }
 .input:hover, .select:hover, .textarea:hover, .datefield:hover { border-color: var(--black); }
 .input:focus-visible, .select:focus-visible, .textarea:focus-visible, .datefield:focus-visible { outline: none; border-color: var(--black); box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--red-600); }
 .textarea { min-height: 7rem; resize: vertical; }
-.select { appearance: none; padding-right: 2.4rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 12px 8px; }
+.select, select.input { appearance: none; padding-right: 2.4rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 12px 8px; }
 .datefield { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; text-align: left; }
 .datefield svg { width: 18px; height: 18px; flex: none; color: var(--grey-600); }
 .datefield.is-empty span { color: var(--grey-600); }
