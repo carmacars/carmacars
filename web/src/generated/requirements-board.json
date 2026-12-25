@@ -12928,5 +12928,15 @@
   "done_when": "field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.",
   "reason": "web/src/features/field/Checklist.tsx AddPhotos, migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql",
   "test": "web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql"
+ },
+ {
+  "id": "REQ-1388",
+  "title": "Listing photos for every car made by Claude from our real photos, compared with the AI model (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 05:03 UTC (Abbas)",
+  "done_when": "he has seen the side by side picture, and every car has a draft set with a count of done, needs a better photo, and missing angles.",
+  "reason": "migrations/7749_req1388_photo_hide_move.sql; web/src/features/listing/PhotoViews.tsx (hide, move and links). The draft sets: GAP",
+  "test": "supabase/tests/99_r48_plates_present.sql (REQ-1388, hide, move and links). The draft sets: GAP"
  }
 ]

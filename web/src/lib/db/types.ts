@@ -45382,6 +45382,7 @@ export type Database = {
       vehicle_makes: { Args: never; Returns: Json };
       vehicle_model_page: { Args: { p_make: string; p_model: string }; Returns: Json };
       vehicle_page_extras: { Args: { p_make: string; p_model: string; p_year: number; p_place: string }; Returns: Json };
+      photo_old_gone: { Args: { p_path: string }; Returns: boolean };
       vehicle_photos_public: { Args: { p_slug: string }; Returns: Json };
       vehicle_rivals: { Args: { p_make: string; p_model: string; p_year: number }; Returns: Json };
       vehicle_sitemap: { Args: { p_file: string }; Returns: Json };
