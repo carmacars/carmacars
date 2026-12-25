@@ -14,7 +14,10 @@ let here = '/';
 /** The screen in front, for the reports (app/_layout.tsx keeps it). */
 export const setHere = (path: string) => { here = path; };
 export const hereNow = () => here;
+/** What went wrong since the last question of the Simulator's walk (ui/tour.ts): a page that shows Try again is a failed check. */
+export const wrong: string[] = [];
 export function report(e: unknown, part?: string): void {
+  if (!REAL_PHONE) wrong.push(`${part ?? 'a tap or a timer'}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
   const body = errorReport(e, { path: here, version: APP_VERSION, platform: PLATFORM, part }, sent);
   if (body && !__DEV__ && REAL_PHONE) void fetch(`${API_URL}/api/client-error`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => undefined);
 }

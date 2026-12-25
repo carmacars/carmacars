@@ -9,6 +9,8 @@ const MOST = 1.5;
 const limited = (name) => {
   const Limited = (props) => React.createElement(RN[name], { maxFontSizeMultiplier: MOST, ...props });
   Limited.displayName = name;
+  // what stands on React Native's own part (TextInput.State): without it every chat and form with a keyboard stopped (Dec 25)
+  Object.defineProperty(Limited, 'State', { get: () => RN[name].State });
   return Limited;
 };
 // everything else is React Native's own, still loaded only when it is asked for
