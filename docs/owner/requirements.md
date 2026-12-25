@@ -6615,8 +6615,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 
 ### REQ-523 Every WhatsApp and Quo message gets a reply that fits the conversation, including opened and ignored ones
 - Status: in progress
-- Proof: Lists: app.unanswered_rows, job_unanswered, job_msg_unanswered. Connector send tool: supabase/migrations/7042_req523_connector_send_text.sql, web/src/features/api-access/tools.ts send_text (this branch). Not done: the sweep and the replies themselves
-- Test: supabase/tests/99_r34o_book_now_connector.sql (7042 block); web/src/features/api-access/tools.test.ts
+- Proof: Lists: app.unanswered_rows, job_unanswered, job_msg_unanswered. Connector send tool: supabase/migrations/7042_req523_connector_send_text.sql, web/src/features/api-access/tools.ts send_text (this branch). Not done: the sweep and the replies themselves. 7563_req1330_one_conversation.sql: agents see one conversation per person and answer emails that belong to no lead (message_thread and reply_message with e:); nothing tied to a renter, an owner or an insurer shows in a lead, and a reply goes to the address or number they wrote from
+- Test: supabase/tests/99_r34o_book_now_connector.sql (7042 block); web/src/features/api-access/tools.test.ts; supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks)
 - Asked: Nov 8 (chat turns 3557, 3559, 3561, 3571; dates inferred)
 - Owner: "make sure every single whatsapp and quo message ever has been responded to" (3557)
 - Owner: "make sure ur responses are in line with the context of the conversations btw" (3559)
@@ -6759,8 +6759,8 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 
 ### REQ-536 Follow up on every unanswered Quo and WhatsApp thread and every missed-you text
 - Status: in progress
-- Proof: Queue and alerts for new items: 1061 (app.job_unanswered), web/src/features/unanswered/Unanswered.tsx; the connector can now reply (7042, REQ-523). Not done: the follow-up rounds themselves (messages to send)
-- Test: GAP
+- Proof: Queue and alerts for new items: 1061 (app.job_unanswered), web/src/features/unanswered/Unanswered.tsx; the connector can now reply (7042, REQ-523). Not done: the follow-up rounds themselves (messages to send). 7563_req1330_one_conversation.sql: the sweep queues each waiting person once, with their other waiting conversations named, and emails from unknown senders since Dec 24 2026; a conversation handed back is not queued again because its leads were joined
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks)
 - Asked: Nov 11 (date inferred), chat turns 3851, 3906, 3909, 3914, 3921
 - Owner: "Go ahead and do a follow up on all previous quo messages ware I have not responded to a missed call or message. And also respond to WhatsApp messages" | "I also want all the sorry we missed you texts from before to be followed up with" | "Follow up on the follow up"
 - Rule: Every Quo thread with a missed call or message and no reply, every WhatsApp message, and every earlier "sorry we missed you" text gets a reply. Then a second follow-up round runs.
@@ -14412,8 +14412,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026 20:15 UTC (Abbas)
 - Owner: "Make sure you build the agents for every single type of staff, for every single build, and then also make sure that the apps and websites are all built for every single business."
 - Rule: every staff role in every business has an agent; every business has its website and app.
-- Proof: not built or not yet checked: recorded Dec 24 from the request sweep, waiting for its build and a code check
-- Test: GAP
+- Proof: CarmaCars part: 7562_req1330_field_agent.sql (role field, schedule_detail, booking requests to Sales), 7563_req1330_one_conversation.sql (one conversation per person, answers to emails with no lead, Sales kept out of a lead whose person another salesperson has), office-agent/roles.json, office-agent/briefs/field.md, scripts/deploy/agents.sh (a key only for a role that has none). Not done: the field agent is off until it passes its academy and an Admin switches it on; the other businesses are built in their own projects
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks); web/src/features/agents/model.test.ts; office-agent/agent.test.mjs
 - Done when: each role in each business has an agent that takes a real item, and each business has a live site and a working app build.
 
 ### REQ-1335 A changed charge on a booking updates the offer (Dec 24 2026)

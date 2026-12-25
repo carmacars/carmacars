@@ -185,7 +185,7 @@
    "slug": "ask-an-agent",
    "title": "Ask an agent",
    "blurb": "Send a job to an agent and read its answer.",
-   "body_md": "An agent is a Claude account that works one function for you: it reads, prepares and answers, and hands anything it may not do back to a person.\n\n4. Open **To do** > **Ask an agent**.\n5. Type **What should the agent do** with the details (booking number, name, what you already tried). Leave **Agent** on **Pick for me**, or choose one.\n6. Press **Send**. It shows under **Your requests** as Waiting, Working, Done, Needs a person, Failed or Cancelled.\n7. When it answers you get the notice \"An agent answered: ...\".\n\n> Watch out: An agent never moves money, changes settings or staff, or accepts an offer. If it needs one of those it hands the job back to a person.\n"
+   "body_md": "An agent is a Claude account that works one function for you: it reads, prepares and answers, and hands anything it may not do back to a person.\n\n4. Open **To do** > **Ask an agent**.\n5. Type **What should the agent do** with the details (booking number, name, what you already tried). Leave **Agent** on **Pick for me**, or choose one (**Field dispatch** for a field job or a detail).\n6. Press **Send**. It shows under **Your requests** as Waiting, Working, Done, Needs a person, Failed or Cancelled.\n7. When it answers you get the notice \"An agent answered: ...\".\n\n> Watch out: An agent never moves money, changes settings or staff, or accepts an offer. If it needs one of those it hands the job back to a person.\n"
   },
   {
    "kind": "chapter",
