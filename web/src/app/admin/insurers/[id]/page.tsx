@@ -27,7 +27,7 @@ type Billing = { insurer: { id: string; name: string; is_active: boolean; billin
   fee_codes?: Array<{ code: string; label: string }>; by_car?: Array<Sum & { vehicle_id: string; vehicle: string; class_code: string }>;
   by_adjuster?: Array<Sum & { adjuster_id: string | null; adjuster: string }>; class_charges?: Record<string, Sum>;
   booking_charges?: Record<string, { adjuster: string | null; vehicle: string; fees: Record<string, number>; rental_cents: number; hst_cents: number; share_cents: number }>;
-  adjusters?: Array<{ id: string; name: string | null; email: string | null; phone: string | null; notes: string | null; is_active: boolean; bookings: number }>;
+  adjusters?: Array<{ id: string; name: string | null; email: string | null; phone: string | null; phone2?: string | null; notes: string | null; is_active: boolean; bookings: number }>;
   // 7262 (REQ-1207): every authorization of the period, by class and vehicle authorized
   authorizations?: Auth[];
   // 7362 (REQ-1264 to 1267): the profile timeline (calls, texts, emails, authorizations, approvals, payments, notes) and the rates each adjuster authorized, by class
@@ -39,9 +39,9 @@ type Billing = { insurer: { id: string; name: string; is_active: boolean; billin
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 type Sum = R & { bookings: number; days: number; average_rate_cents: number | null; rental_cents: number; fees_cents: number; fees: Record<string, number>; hst_cents: number;
   share_cents: number; billed_cents: number; paid_cents: number; outstanding_cents: number };
-const adjusterFields = (a?: { name: string | null; email: string | null; phone: string | null; notes: string | null; is_active?: boolean }) => [
+const adjusterFields = (a?: { name: string | null; email: string | null; phone: string | null; phone2?: string | null; notes: string | null; is_active?: boolean }) => [
   { name: 'name', label: 'Name', type: 'text' as const, value: a?.name ?? '' }, { name: 'email', label: 'Email (invoices go here)', type: 'email' as const, value: a?.email ?? '' },
-  { name: 'phone', label: 'Phone', type: 'tel' as const, value: a?.phone ?? '' }, { name: 'notes', label: 'Notes', type: 'textarea' as const, value: a?.notes ?? '' },
+  { name: 'phone', label: 'Phone', type: 'tel' as const, value: a?.phone ?? '' }, ...(a ? [{ name: 'phone2', label: 'Second phone', type: 'tel' as const, value: a.phone2 ?? '' }] : []), { name: 'notes', label: 'Notes', type: 'textarea' as const, value: a?.notes ?? '' },
   ...(a ? [{ name: 'is_active', label: 'Active', type: 'bool' as const, value: a.is_active ?? true }] : [])];
 
 // One insurer (migration 0163): its rate for each class with the history of every change, and what it was billed, paid and
@@ -132,7 +132,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
     <Card title={`Adjusters (${(x.adjusters ?? []).length})`} testId="ir-adjusters" aside={<Act action="insurer_adjuster_save" payload={{ insurer_id: x.insurer.id }} label="Add an adjuster" variant="quiet" testId="ir-adjuster-add" refresh={R} done="Adjuster saved." fields={adjusterFields()} />}>
       <p className="small">Each adjuster is saved from the bookings too (typed on Add a rental or the booking&apos;s insurance claim card), matched by email, else by name.</p>
       <Table<NonNullable<Billing['adjusters']>[number] & R> rows={(x.adjusters ?? []) as Array<NonNullable<Billing['adjusters']>[number] & R>} rowKey={(a) => a.id} empty="No adjuster yet."
-        cols={[{ key: 'name', label: 'Name', render: (a) => `${a.name ?? ''}${a.is_active ? '' : ' (inactive)'}` }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone' },
+        cols={[{ key: 'name', label: 'Name', render: (a) => `${a.name ?? ''}${a.is_active ? '' : ' (inactive)'}` }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone', render: (a) => [a.phone, a.phone2].filter(Boolean).join(', ') },
           { key: 'bookings', label: 'Bookings', num: true }, { key: 'notes', label: 'Notes', className: 'wrap' },
           { key: 'act', label: '', render: (a) => <Act action="insurer_adjuster_save" payload={{ id: a.id }} label="Change" variant="quiet" refresh={R} done="Saved." testId={`ir-adjuster-edit-${a.id}`} fields={adjusterFields(a)} /> }]} />
     </Card>

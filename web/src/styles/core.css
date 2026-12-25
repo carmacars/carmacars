@@ -79,6 +79,9 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 .car-sec + .depth { margin-top: var(--s-7); }
 .stack > * + :is(.hub-grid, .linklist, .landing__cols, .sk-tiles, .sk-prices, .sk-facts, .sk-trust, .sk-steps, .ch-grid, .art-list, .addons) { margin-top: var(--s-4); }
 :is(h2, h3) + :is(.hub-grid, .linklist, .landing__cols, .sk-tiles, .sk-prices, .sk-facts, .chips) { margin-top: var(--s-3); }
+/* in a table cell the parts are spans: one under the other, close together */
+td span.stack { display: grid; gap: 2px; }
+td span.stack > * + * { margin-top: 0; }
 .stack-lg > * + * { margin-top: var(--s-6); }
 .row { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-4); align-items: center; }
 .rule { border: 0; border-top: var(--bw) solid var(--line-strong); margin: 0; }

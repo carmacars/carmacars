@@ -45,7 +45,7 @@ export function PayDetails({ portal, view, canada: here = portal !== 'va' }: { p
         <form className="stack" noValidate onSubmit={save} aria-label="Pay details">
           <div className="field"><label className="label" htmlFor="pay-method">How you are paid</label>
             <select className="select" id="pay-method" value={f.method} onChange={(e) => set('method', e.target.value as PayMethod)} data-testid="pay-method">
-              {payMethodsFor(canada, cur?.method).map((m) => <option key={m} value={m}>{m === 'bank_transfer' && canada ? 'Direct deposit (Canadian bank account)' : PAY_METHOD_LABEL[m]}</option>)}</select></div>
+              {payMethodsFor(canada, cur?.method).map((m) => <option key={m} value={m}>{m === 'bank_transfer' && canada ? 'Canadian bank account' : PAY_METHOD_LABEL[m]}</option>)}</select></div>
           {input('account_holder', 'Account holder (your name as the bank has it)', { autoComplete: 'name' })}
           {f.method === 'bank_transfer' && <>
             {input('bank_name', 'Bank')}

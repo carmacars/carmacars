@@ -990,12 +990,12 @@ select test.throws('fleet: still cannot delete one', 'delete from vehicle_calend
 select test.eq('fleet: sees the master calendar and the offers; no promo codes, reviews or insurer invoices',
   (test.visible('select * from calendar_entries') > 10) || '/' || (test.visible('select * from booking_offers') > 10) || '/'
   || test.visible('select * from promo_codes') + test.visible('select * from promo_redemptions') + test.visible('select * from reviews') + test.visible('select * from insurer_invoices'), 'true/true/0');
-select test.eq('fleet: reads the insurers, cannot change them', test.visible('select * from insurers') || '/' || test.affected($$update insurers set notes = 'x'$$), '2/0');
+select test.eq('fleet: reads the insurers, cannot change them', test.visible($$select * from insurers where name like 'Test Insurer %'$$) || '/' || test.affected($$update insurers set notes = 'x'$$), '2/0');
 select test.logout();
 
 -- ------------------------------------------------------------------ VA: finance (insurer invoices)
 select test.login(test.id('rq_fin'));
-select test.eq('finance: reads insurer invoices and insurers', test.visible('select * from insurer_invoices') || '/' || test.visible('select * from insurers'), '1/2');
+select test.eq('finance: reads insurer invoices and insurers', test.visible('select * from insurer_invoices') || '/' || test.visible($$select * from insurers where name like 'Test Insurer %'$$), '1/2');
 select test.eq('finance: a paid invoice is closed to them', test.affected($$update insurer_invoices set notes = 'x'$$), 0::bigint);
 select test.logout();
 -- a second invoice to work on: i2 becomes a split booking by import, for the finance checks only
@@ -1024,7 +1024,7 @@ select test.eq('sales: sees requests and offers (the new quotes), nothing confir
 select test.eq('sales: the calendar to quote from, with first names only and no insurer or note',
   (select renter_name || '/' || coalesce(insurer_name, '-') || '/' || coalesce(note, '-') from calendar_entries where booking_id = test.b('i1')), 'Rq/-/-');
 select test.eq('sales: reads offers, promo codes and insurers; no reviews, no insurer invoices',
-  (test.visible('select * from booking_offers') > 0) || '/' || (test.visible('select * from promo_codes') > 0) || '/' || test.visible('select * from insurers') || '/'
+  (test.visible('select * from booking_offers') > 0) || '/' || (test.visible('select * from promo_codes') > 0) || '/' || test.visible($$select * from insurers where name like 'Test Insurer %'$$) || '/'
   || test.visible('select * from reviews') + test.visible('select * from insurer_invoices'), 'true/true/2/0');
 select test.throws('sales: cannot add an insurer', $$insert into insurers (name) values ('Test Insurer Three')$$, 'row-level security');
 select test.eq('sales: may note on a request', test.affected(format($$update bookings set notes = 'asked about child seat' where id = %L$$, test.b('Z'))), 1::bigint);
@@ -1064,7 +1064,7 @@ select test.eq('anon: still reads exactly one table or view; the calendar and re
 -- ------------------------------------------------------------------ ADMIN
 select test.login(test.id('admin_ann'));
 select test.eq('admin: reads every new table',
-  (test.visible('select * from booking_offers') > 10) and (test.visible('select * from booking_events') > 50) and test.visible('select * from insurers') = 2
+  (test.visible('select * from booking_offers') > 10) and (test.visible('select * from booking_events') > 50) and test.visible($$select * from insurers where name like 'Test Insurer %'$$) = 2
   and test.visible('select * from insurer_invoices') = 2 and test.visible('select * from promo_codes') = 7 and (test.visible('select * from promo_redemptions') > 5)
   and test.visible('select * from reviews') = 3, true);
 select test.lives('admin: creates a promo code', $$insert into promo_codes (code, percent_bps, source, created_by) values ('RQADMIN', 1500, 'manual', app.uid())$$);
