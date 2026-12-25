@@ -264,7 +264,9 @@ select test.throws('card: only on a booking with the plan', $$select test.rr_do(
 select test.eq('words: what counts as damage and what does not', (select string_agg(case when app.damage_words(x) is null then '-' else 'D' end, '' order by n) from unnest(array[
   'Someone hit the car on the passenger side', 'there is a dent on the bumper', 'I scratched it, sorry', 'the mirror got broken', 'It was rear-ended',
   'No damage at all', 'is collision coverage included?', 'The website is broken', 'I hit traffic', E'thanks\nOn Dec 5 we wrote:\n> damage report', 'When is my damage deposit back?', E'ok\n-----Original Message-----\nthe damage',
-  E'On Mon, Dec 1 we wrote:\n> how was it?\n\nsorry, I dented the door']) with ordinality u(x, n)), 'DDDDD-------D');
+  E'On Mon, Dec 1 we wrote:\n> how was it?\n\nsorry, I dented the door',
+  'No damage or scratches, all good', 'late, there''s an accident on the 401', 'I had an accident on the 401', 'someone keyed the car', 'I bumped into a pole', 'smashed window',
+  'no scratches, dent on the door though', 'there was an accident on the highway and I was in it']) with ordinality u(x, n)), 'DDDDD-------D--DDDDDD');
 select test.mk_renter('rr_dr'); select test.mk_renter('rr_dr2'); select test.mk_vehicle('RRG', 'rr_o'); select test.mk_vehicle('RRH', 'rr_o');
 select test.mk_booking('RR-7', 'RRG', 'rr_dr', test.dgl(-9), test.dgl(-7), 'returned');
 select test.dg_hold('RR-7', now() + interval '10 days');
@@ -314,19 +316,30 @@ create temp table rr_due as select id, booking_id, release_due_on from deposits 
 update deposits set release_due_on = app.today() - 10 where booking_id = test.dgb('RR-7');
 update deposits set release_due_on = app.add_business_days(app.today(), 1) where booking_id = test.dgb('RR-8');
 select test.rr_msg('RR-8', 'the bumper has a crack', now() - interval '2 hours');
+create temp table rr_t0 as select clock_timestamp() as t0;
 create temp table rr_ch as select app.deposit_review_chase() c;
 select test.ok('chase: both counted, one late, one soon', (select (c ->> 'reviews_late')::integer >= 1 and (c ->> 'reviews_soon')::integer >= 1 from rr_ch));
-select test.eq('chase: the Fleet To do is urgent when late, high before', test.rr_tasks('RR-7', 'deposit_review_fleet') || ' ' || test.rr_tasks('RR-8', 'deposit_review_fleet'), '1:fleet:urgent 1:fleet:high');
+select test.eq('chase: the Fleet To do is high', test.rr_tasks('RR-7', 'deposit_review_fleet') || ' ' || test.rr_tasks('RR-8', 'deposit_review_fleet'), '1:fleet:high 1:fleet:high');
+select test.eq('chase: no email to anyone, an Admin least of all', (select count(*) from notification_outbox where created_at >= (select t0 from rr_t0)), 0::bigint);
 select test.ok('chase: the To do says when and points to the words', exists (select 1 from tasks where booking_id = test.dgb('RR-7') and title like '%was due back%')
   and exists (select 1 from tasks where booking_id = test.dgb('RR-8') and detail like '%mention damage%'));
 select test.eq('chase: one notice each for Fleet and (3 business days late) Finance, none for an Admin',
   (select string_agg(k || ':' || (select count(*) from notifications where code = 'staff_deposit_review_due' and user_id = test.id(k)), ' ' order by k) from unnest(array['rr_admin', 'rr_cs', 'rr_fin', 'rr_fleet']) k),
   'rr_admin:0 rr_cs:0 rr_fin:1 rr_fleet:1');
 select app.deposit_review_chase();
-select test.eq('chase: again the same day: no second notice or To do', (select count(*) from notifications where code = 'staff_deposit_review_due' and user_id = test.id('rr_fleet')) || '/' || test.rr_tasks('RR-7', 'deposit_review_fleet'), '1/1:fleet:urgent');
+select test.eq('chase: again the same day: no second notice or To do', (select count(*) from notifications where code = 'staff_deposit_review_due' and user_id = test.id('rr_fleet')) || '/' || test.rr_tasks('RR-7', 'deposit_review_fleet'), '1/1:fleet:high');
 update deposit_reviews set fleet_done_at = now() where booking_id = test.dgb('RR-8');
 select app.deposit_review_chase();
 select test.eq('chase: signed, but a message mentions damage: its own To do for Fleet', test.rr_tasks('RR-8', 'deposit_message_check'), '1:fleet:high');
+-- the money gone: nothing left to check
+begin; set local session_replication_role = replica;
+update deposits set released_cents = amount_cents where booking_id = test.dgb('RR-8');
+set local session_replication_role = origin;
+select app.deposit_review_chase();
+create temp table rr_gone on commit drop as select status from tasks where booking_id = test.dgb('RR-8') and task_type = 'deposit_message_check';
+select status as gone from rr_gone \gset
+rollback;
+select test.eq('chase: no deposit held any more: that To do closes', :'gone', 'done');
 select test.rr_do('rr_fleet', 'deposit_message_clear', jsonb_build_object('booking', 'RR-8', 'note', 'Old crack, in the pickup photos', 'sources', (app.deposit_damage_messages(test.dgb('RR-8')) -> 0 ->> 'source')));
 select test.eq('chase: checked: that To do closes', (select status from tasks where booking_id = test.dgb('RR-8') and task_type = 'deposit_message_check'), 'done');
 
@@ -340,6 +353,7 @@ begin
 end $$;
 select test.ok('prepared: more than what is left is taken off', test.rr_prepare('RR-8', '$99,999.00') like 'cancelled:Not released: only $%');
 select test.eq('prepared: no money held is taken off', test.rr_prepare('RR-5', '$50.00'), 'cancelled:Not released: no deposit is held on this booking');
+select test.ok('prepared: one already released is done, not refused', test.rr_prepare('RR-2', '$50.00') like 'done:Already released: $%');
 select test.eq('prepared: one the deposit covers stays', test.rr_prepare('RR-8', '$1.00'), 'open:-');
 select test.rr_msg('RR-8', 'the door is dented too', now());
 select app.job_todo_sweep();

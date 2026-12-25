@@ -426,7 +426,7 @@ def build():
     g.para(f'After each return, the field photo set waits under {B("Photo reviews")}. Compare it with the pickup set. '
            f'Press {B("Review done")}, or {B("Ask for a re-shoot")} if a photo is missing or unclear.')
 
-    g.task('Sign the deposit review in time', 'Each returned car has a deposit review, and its deposit cannot go back until Fleet has signed. The To do gets the day the deposit is due back, turns urgent when that day passes, and you get one notice a day for all of them.')
+    g.task('Sign the deposit review in time', 'Each returned car has a deposit review, and its deposit cannot go back until Fleet has signed. The To do gets the day the deposit is due back, and you get one notice a day for all of them.')
     g.steps([
         f'Open {B("Deposit reviews")}, open the booking and compare the pickup and return photos. Press {B("Sign")} on each item.',
         f'{B("Damage in the messages")} shows the words of a text, call, email or chat since the pickup that mention damage. They hold the deposit until somebody checks them.',
