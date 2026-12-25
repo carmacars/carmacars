@@ -263,7 +263,8 @@ select test.throws('card: only on a booking with the plan', $$select test.rr_do(
 -- ================================================================ 9b. REQ-1384 (7688): damage in the messages, the Fleet check chased, a prepared release that is no longer right
 select test.eq('words: what counts as damage and what does not', (select string_agg(case when app.damage_words(x) is null then '-' else 'D' end, '' order by n) from unnest(array[
   'Someone hit the car on the passenger side', 'there is a dent on the bumper', 'I scratched it, sorry', 'the mirror got broken', 'It was rear-ended',
-  'No damage at all', 'is collision coverage included?', 'The website is broken', 'I hit traffic', E'thanks\nOn Dec 5 we wrote:\n> damage report', 'When is my damage deposit back?', E'ok\n-----Original Message-----\nthe damage']) with ordinality u(x, n)), 'DDDDD-------');
+  'No damage at all', 'is collision coverage included?', 'The website is broken', 'I hit traffic', E'thanks\nOn Dec 5 we wrote:\n> damage report', 'When is my damage deposit back?', E'ok\n-----Original Message-----\nthe damage',
+  E'On Mon, Dec 1 we wrote:\n> how was it?\n\nsorry, I dented the door']) with ordinality u(x, n)), 'DDDDD-------D');
 select test.mk_renter('rr_dr'); select test.mk_renter('rr_dr2'); select test.mk_vehicle('RRG', 'rr_o'); select test.mk_vehicle('RRH', 'rr_o');
 select test.mk_booking('RR-7', 'RRG', 'rr_dr', test.dgl(-9), test.dgl(-7), 'returned');
 select test.dg_hold('RR-7', now() + interval '10 days');
@@ -291,6 +292,10 @@ select test.mk_booking('RR-9', 'RRE', 'rr_dr', test.dgl(20), test.dgl(22), 'conf
 select test.rr_msg('RR-7', 'sorry, I dented the door', now() - interval '30 minutes');
 update messages set booking_id = test.dgb('RR-9') where body = 'sorry, I dented the door';
 select test.ok('messages: one tied to the next booking counts until that one starts', app.deposit_damage_messages(test.dgb('RR-7'))::text like '%dented the door%');
+update bookings set pickup_at = pickup_at - interval '21 days', return_at = return_at - interval '21 days' where booking_number = 'RR-9';
+select test.ok('messages: also when the next booking never started', app.deposit_damage_messages(test.dgb('RR-7'))::text like '%dented the door%');
+update messages set booking_id = test.dgb('RR-3') where body = 'sorry, I dented the door';
+select test.ok('messages: not when it is tied to a rental the renter had by then', test.dgb('RR-3') is not null and app.deposit_damage_messages(test.dgb('RR-7'))::text not like '%dented the door%');
 -- a text our staff send from the site counts, one the site sends by itself does not
 insert into phone_threads (id, number, renter_id) select test.id('rr_th'), '+14165550177', renter_id from bookings where id = test.dgb('RR-7');
 insert into phone_outbox (id, thread_id, kind, to_number, body) values (test.id('rr_ox1'), test.id('rr_th'), 'staff', '+14165550177', 'x'), (test.id('rr_ox2'), test.id('rr_th'), 'notify', '+14165550177', 'x');

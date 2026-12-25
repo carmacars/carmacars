@@ -39,9 +39,10 @@ create trigger audit_deposit_message_checks after insert or update or delete on 
 create function app.damage_words(p_text text) returns text
 language sql immutable set search_path = public, app, pg_temp as $$
   with c as (
-    select regexp_replace(regexp_replace(regexp_replace(coalesce(p_text, ''),
+    select regexp_replace(regexp_replace(regexp_replace(regexp_replace(coalesce(p_text, ''),
              -- what an email quotes from the message before it
-             '(\n|^)\s*(On [^\n]{5,200}wrote:|-{3,} ?(Original|Forwarded) ?[Mm]essage)[\s\S]*', ''),
+             '(\n|^)\s*-{3,} ?(Original|Forwarded) ?[Mm]essage[\s\S]*', ''),
+             '(^|\n)\s*On [^\n]*[0-9][^\n]*wrote:', '', 'g'),
              '(^|\n)>[^\n]*', '', 'g'),
              '\m(no|not any|without( any)?|zero|any) (new |visible |other )?(damages?|scratch(es)?|dents?|accidents?|collisions?)\M|\m(collision )?damage (waiver|protection|coverage)\M|\mdamages? deposit\M|\mcollision (coverage|insurance|waiver)\M|\mby accident\M', ' ', 'gi') as t),
   m as (select t, regexp_instr(t, '\m(damag(e|es|ed|ing)|scratch(es|ed)?|dent(s|ed)?|scrap(e|ed|es)|crash(ed|es)?|collisions?|collided|accidents?|fender|rear[- ]?ended|side[- ]?swiped?|(got|was|been) hit|hit (a|an|the|my|by|another|someone|something|me|your)|crack(s|ed)?|shattered|(broke|broken) (off |the |a |my |your )*(side |front |rear |back |left |right )*(mirror|window|windshield|light|lights|bumper|door|handle|rim|wheel|glass|key)|(mirror|window|windshield|light|bumper|door|handle|rim|wheel|glass) (is |was |got |has )*(broke|broken)|curb(ed)|body ?shop|repair(s|ed|ing)?|towed|airbags?|quarter panel)\M', 1, 1, 0, 'i') as at from c)
@@ -50,11 +51,12 @@ language sql immutable set search_path = public, app, pg_temp as $$
 $$;
 
 -- a message is this booking's, unless it is tied to another booking whose car the renter already had: the site ties a text of a
--- repeat renter to the next booking by itself, before that one starts, so such a tie says nothing
+-- repeat renter to the next booking by itself, before that one starts (or when it never does), so such a tie says nothing
 create function app.message_of_booking(p_tied uuid, p_booking uuid, p_at timestamptz) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select p_tied is null or p_tied = p_booking
-      or exists (select 1 from bookings o where o.id = p_tied and coalesce(o.handed_over_at, o.pickup_at) > p_at)
+      or exists (select 1 from bookings o where o.id = p_tied and (coalesce(o.handed_over_at, o.pickup_at) > p_at
+                   or (o.handed_over_at is null and o.status::text not in ('on_rent', 'returned', 'closed'))))
 $$;
 
 -- the messages of a booking that mention damage and nobody has checked, oldest first
