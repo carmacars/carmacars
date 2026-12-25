@@ -81,16 +81,37 @@ const SCREEN = ['RNSScreen.mm', '- (void)updateContentScrollViewEdgeEffectsIfExi
 {
   [self.controller setContentScrollView:scrollView forEdge:NSDirectionalRectEdgeTop];
   [self updateContentScrollViewEdgeEffectsIfExists];
+  // a list that comes after its page was waiting starts under the small title: at its top the large one stands
+  __weak UIScrollView *list = scrollView;
+  __weak UINavigationController *nav = self.controller.navigationController;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+    UIScrollView *v = list;
+    if (v == nil || v.isTracking || v.isDecelerating || v.contentOffset.y > 0 || !nav.navigationBar.prefersLargeTitles) return;
+    [nav.navigationBar sizeToFit];
+    [nav.view layoutIfNeeded];
+    [v setContentOffset:CGPointMake(v.contentOffset.x, -v.adjustedContentInset.top) animated:NO];
+  });
 }
 
 - (void)updateContentScrollViewEdgeEffectsIfExists
 {
 `];
+// Over a dark top the system's veil under the bar is hidden. Setting its style after `hidden` brought it back, in grey (Home, Dec 25):
+// the style goes first, and the list is told it is dark there, so a veil that still comes is black on black.
+const EDGE = 'helpers/scroll-view/RNSScrollEdgeEffectApplicator.mm';
+const VEIL = [
+  [EDGE, '        edgeEffect.hidden = true;\n        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n', '        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n        edgeEffect.hidden = true;\n'],
+  [EDGE, '    [RNSScrollEdgeEffectApplicator configureEffect:scrollView.topEdgeEffect withEnum:[provider topScrollEdgeEffect]];\n', `    [RNSScrollEdgeEffectApplicator configureEffect:scrollView.topEdgeEffect withEnum:[provider topScrollEdgeEffect]];
+    scrollView.overrideUserInterfaceStyle = [provider topScrollEdgeEffect] == RNSScrollEdgeEffectHidden ? UIUserInterfaceStyleDark : UIUserInterfaceStyleUnspecified;
+`]
+];
 function barFollows(lib) {
-  const [f, from, to] = SCREEN; const p = path.join(lib, f); const s = fs.readFileSync(p, 'utf8');
-  if (s.includes('registerDescendantScrollView')) return;
-  if (s.split(from).length !== 2) throw new Error(`react-native-screens' ${f} changed: update SCREEN in plugins/with-carmacars.js`);
-  fs.writeFileSync(p, s.replace(from, () => to));
+  for (const [f, from, to] of [SCREEN, ...VEIL]) {
+    const p = path.join(lib, f); const s = fs.readFileSync(p, 'utf8');
+    if (s.includes(to)) continue;
+    if (s.split(from).length !== 2) throw new Error(`react-native-screens' ${f} changed: update SCREEN and VEIL in plugins/with-carmacars.js`);
+    fs.writeFileSync(p, s.replace(from, () => to));
+  }
 }
 /** REQ-084: the widget extension's index.swift with the Control Center button (ControlCenter.swift) in its bundle. */
 function withControl(index) {
