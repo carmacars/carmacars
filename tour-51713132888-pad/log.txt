@@ -69,3 +69,17 @@ owner: signed in
 04:08:25 owner 10/12 /owner/payouts
 04:08:37 owner 11/12 /owner/vehicles/add
 04:08:48 owner 12/12 /owner/guide
+field: signed in
+04:09:43 field 1/12 /more
+  FAIL field: the tab "More" opens /more (/w4)
+04:10:20 field 2/12 /s?path=%2Fstaff%2Ffield
+04:10:31 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
+04:10:42 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
+04:11:14 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
+04:11:25 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
+04:11:36 field 7/12 /s?path=%2Fstaff%2Ffield%2Fnow
+04:11:47 field 8/12 /s?path=%2Fstaff%2Ffield%2Fhelp
+04:11:55 field 9/12 /s?path=%2Fstaff%2Ffield%2Fguide
+04:12:15 field 10/12 /s?path=%2Fstaff%2Ffield%2Ftraining
+04:12:26 field 11/12 /s?path=%2Fstaff%2Ffield%2Fprofile
+04:12:38 field 12/12 /s?path=%2Fstaff%2Ffield%2Frewards
