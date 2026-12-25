@@ -85,14 +85,31 @@ const SCREEN = ['RNSScreen.mm', '- (void)updateContentScrollViewEdgeEffectsIfExi
     [RNSScrollEdgeEffectApplicator applyToScrollView:scrollView withProvider:(id<RNSScrollEdgeEffectProviding>)marker];
   }
   // a list that comes after its page was waiting starts under the small title: at its top the large one stands
+  [self largeTitleOver:scrollView left:25];
+}
+
+// Once was not enough: a tab opened for the first time still had the small title in 5 of 14 (Bookings, Cars, To do, Dec 25), as
+// its list or its bar was not in place yet. It is asked for 5 seconds, until a finger moves the list.
+- (void)largeTitleOver:(UIScrollView *)scrollView left:(int)left
+{
   __weak UIScrollView *list = scrollView;
-  __weak UINavigationController *nav = self.controller.navigationController;
-  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+  __weak RNSScreenView *me = self;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (left == 25 ? 100 : 200) * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
     UIScrollView *v = list;
-    if (v == nil || v.isTracking || v.isDecelerating || v.contentOffset.y > 0 || !nav.navigationBar.prefersLargeTitles) return;
-    [nav.navigationBar sizeToFit];
-    [nav.view layoutIfNeeded];
-    [v setContentOffset:CGPointMake(v.contentOffset.x, -v.adjustedContentInset.top) animated:NO];
+    UINavigationController *n = me.controller.navigationController;
+    if (v == nil || v.isTracking || v.isDragging || v.isDecelerating) return;
+    BOOL atTop = v.contentOffset.y <= (left == 25 ? 0 : 1 - v.adjustedContentInset.top);
+    if (v.window != nil && n != nil && atTop && n.navigationBar.prefersLargeTitles) {
+      CGFloat was = n.navigationBar.frame.size.height;
+      [n.navigationBar sizeToFit];
+      CGFloat more = n.navigationBar.frame.size.height - was;
+      if (left == 25 || more > 1) {
+        if (more > 1) [v setContentOffset:CGPointMake(v.contentOffset.x, v.contentOffset.y - more) animated:NO];
+        [n.view layoutIfNeeded];
+        [v setContentOffset:CGPointMake(v.contentOffset.x, -v.adjustedContentInset.top) animated:NO];
+      }
+    }
+    if (left > 1) [me largeTitleOver:v left:left - 1];
   });
 }
 
