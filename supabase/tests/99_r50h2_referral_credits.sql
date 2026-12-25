@@ -333,7 +333,7 @@ select test.ok('the new functions are closed to the public', not has_function_pr
 -- ================================================================ REQ-1385 (7690): an owner's normal application settles by itself
 create function pg_temp.rfa(p_key text, p_vehicle jsonb default '{}') returns jsonb language plpgsql as $f$
 begin
-  insert into users (id, email, full_name) values (test.id('rfa_' || p_key), 'rfa_' || p_key || '@example.test', 'Ada ' || initcap(p_key));
+  insert into users (id, email, full_name) values (test.id('rfa_' || p_key), 'rfa_' || p_key || '@example.test', 'Ada ' || initcap(p_key)) on conflict do nothing;
   return public.server_submit_owner_application(jsonb_build_object('source', 'web',
     'owner', jsonb_build_object('owner_type', 'corporation', 'legal_name', 'Ada ' || p_key || ' Ltd.', 'corporation_name', 'Ada ' || p_key || ' Ltd.', 'corporation_number', '1234567', 'first_name', 'Ada',
       'signing_officer_name', 'Ada Owner', 'signing_officer_title', 'President', 'email', 'rfa_' || p_key || '@example.test', 'phone', '+1647555' || lpad((abs(hashtext(p_key)) % 10000)::text, 4, '0'),
@@ -357,7 +357,8 @@ select test.ok('own approval: the tracker asks nobody to approve it', not exists
 select app.owner_apps_settle();
 select test.eq('own approval: only the one on the standard terms',
   (select string_agg(k || ':' || a.status, ' ' order by k) from rfa join owner_applications a on a.id = (j ->> 'application_id')::uuid), 'old:new plain:approved reply:new stop:new terms:new');
-select test.ok('own approval: the reason is said', app.owner_app_hold(pg_temp.rfa_app('terms')) like 'terms were agreed%' and app.owner_app_hold(pg_temp.rfa_app('stop')) like 'nothing automatic%');
+select test.eq('own approval: a person is asked, with the reason', (select count(*) filter (where k = 'terms' and detail like '%because terms were agreed%') || '/' || count(*) filter (where k = 'stop' and detail like '%because nothing automatic%') || '/' || count(*)
+  from rfa join tasks t on t.related_id = (j ->> 'application_id')::uuid and t.task_type = 'owner_application_staff'), '1/1/2');
 select test.eq('own approval: the price list, and no tracker or install fee while there are no trackers',
   (select concat_ws('/', s.insurance_fee_cents = g.insurance_fee_cents, s.revenue_share_bps = g.revenue_share_bps, s.tracker_fee_cents, s.install_fee_cents)
      from vehicle_schedules s, app.standard_terms((select (j ->> 'owner_id')::uuid from rfa where k = 'plain'), 'managed') g where s.vehicle_id = pg_temp.rfa_car('plain') and s.superseded_by is null), 't/t/0/0');
@@ -379,7 +380,7 @@ update vehicle_onboardings set application_id = null where vehicle_id = pg_temp.
 insert into owner_terms (owner_id, vehicle_id, first_last_cents, effective_from) select (j ->> 'owner_id')::uuid, pg_temp.rfa_car('carterms'), 1, app.today() from rfa where k = 'carterms';
 update vehicles set vin = null, plate = 'RFNOVIN' where id = pg_temp.rfa_car('novin');
 select test.eq('own approval: never with a car of another application, terms of one car, or no VIN', (select string_agg(left(app.owner_app_hold(pg_temp.rfa_app(k)), 12), ' | ' order by k) from unnest(array['two', 'carterms', 'novin']) k),
-  'terms were a | the VIN or t | another appl');
+  'terms were a | the VIN or t | no car waits');
 select test.mk_user('rfa_cs', 'va', 'cs');
 create function pg_temp.rfa_staff(p_n text, p_plan jsonb) returns boolean language sql as $f$ select (app.staff_add_owner_car(test.id('rfa_cs'), jsonb_build_object('signing', 'email',
   'owner', jsonb_build_object('owner_type', 'corporation', 'legal_name', 'Staff ' || p_n || ' Ltd.', 'corporation_name', 'Staff ' || p_n || ' Ltd.', 'corporation_number', '7654321', 'first_name', 'Bo', 'signing_officer_name', 'Bo Owner',
@@ -390,8 +391,38 @@ create temp table rfg as select insurance_fee_cents i, tracker_fee_cents t, reve
 select test.eq('own approval: a car staff entered on the form''s own values is approved, one with another fee is not',
   (select concat_ws('/', pg_temp.rfa_staff('3101', p), pg_temp.rfa_staff('3102', jsonb_set(p, '{terms,insurance_fee_cents}', to_jsonb(i - 5000)))) from rfg,
      lateral (select jsonb_build_object('terms', jsonb_build_object('insurance_fee_cents', i, 'tracker_fee_cents', t, 'revenue_share_bps', s, 'install_fee_cents', n, 'first_last_cents', 2 * i),
-       'invoices', jsonb_build_array(jsonb_build_object('type', 'first_last', 'action', 'draft', 'amount_cents', 2 * i))) p) x), 't/f');
+       'invoices', jsonb_build_array(jsonb_build_object('type', 'first_last', 'action', 'send', 'amount_cents', 2 * i))) p) x), 't/f');
 select test.ok('own approval: the other one has its To do with the reason', exists (select 1 from tasks where task_type = 'owner_application_staff' and queue = 'admin' and detail like '%staff proposed other terms%'));
+-- the second review (Dec 25): what a person decided stays theirs, and the owner's next car is a normal one again
+select test.eq('own approval: no invoice, a draft, or an Admin who left the terms open is a person''s decision',
+  (select concat_ws('/', pg_temp.rfa_staff('3103', jsonb_set(p, '{invoices}', '[]')), pg_temp.rfa_staff('3104', jsonb_set(p, '{invoices,0,action}', '"draft"'))) from rfg,
+     lateral (select jsonb_build_object('terms', jsonb_build_object('insurance_fee_cents', i, 'tracker_fee_cents', t, 'revenue_share_bps', s, 'install_fee_cents', n, 'first_last_cents', 2 * i),
+       'invoices', jsonb_build_array(jsonb_build_object('type', 'first_last', 'action', 'send', 'amount_cents', 2 * i))) p) x), 'f/f');
+select test.mk_user('rfa_admin', 'admin');
+update owner_applications set entered_by = test.id('rfa_admin') where id = pg_temp.rfa_app('two');
+select test.ok('own approval: an application an Admin entered waits for the Admin', app.owner_app_hold(pg_temp.rfa_app('two')) like 'an Admin entered it%', app.owner_app_hold(pg_temp.rfa_app('two')));
+select test.ok('own approval: no "agreed" terms are written for it', not exists (select 1 from owner_terms where vehicle_id = pg_temp.rfa_car('plain')));
+insert into rfa select 'next' || n, pg_temp.rfa('plain', jsonb_build_object('vin', upper(substr(md5('rfanext' || n), 1, 17)))) from generate_series(1, 2) n;
+insert into rfa select 'gone', pg_temp.rfa('gone');
+insert into rfa select 'asked', pg_temp.rfa('asked');
+update owners o set user_id = test.id('rfa_' || k) from rfa where o.id = (j ->> 'owner_id')::uuid and o.user_id is null;
+update vehicle_onboardings set pending_terms = '{"revenue_share_bps": 1000}' where vehicle_id = pg_temp.rfa_car('asked');
+delete from tasks where vehicle_id = pg_temp.rfa_car('asked') and task_type = 'owner_stage_turn';
+select app.owner_apps_settle();
+select test.eq('own approval: two more cars of the same owner, each in its own application, on the price list too',
+  (select string_agg(concat_ws('/', a.status, a.owner_id = (select (j ->> 'owner_id')::uuid from rfa where k = 'plain'), s.insurance_fee_cents = g.insurance_fee_cents, s.revenue_share_bps = g.revenue_share_bps, s.tracker_fee_cents), ' ' order by k)
+     from rfa join owner_applications a on a.id = (j ->> 'application_id')::uuid join vehicle_schedules s on s.vehicle_id = (j #>> '{vehicles,0,vehicle_id}')::uuid and s.superseded_by is null,
+     app.standard_terms((select (j ->> 'owner_id')::uuid from rfa where k = 'plain'), 'managed') g where k like 'next%'), 'approved/t/t/t/0 approved/t/t/t/0');
+select test.ok('own approval: one that turns out to need a person is asked about once', (select count(*) = 1 and bool_and(detail like '%other terms were proposed%') from tasks where task_type = 'owner_application_staff' and related_id = pg_temp.rfa_app('asked')));
+update owner_applications set status = 'waiting_on_owner' where id = pg_temp.rfa_app('asked');
+select app.application_owner_reply(test.id('rfa_asked'), jsonb_build_object('id', pg_temp.rfa_app('asked'), 'reply', 'My lender said yes'));
+select test.ok('own approval: an answer is added to the open To do', (select count(*) = 1 and bool_and(detail like '%My lender said yes%') from tasks where task_type in ('owner_application_staff', 'owner_application_reply') and related_id = pg_temp.rfa_app('asked')));
+update vehicle_schedules set signed_at = now() where vehicle_id = pg_temp.rfa_car('gone') and superseded_by is null;
+update vehicle_onboardings set status = 'withdrawn' where vehicle_id = pg_temp.rfa_car('gone');
+select app.owner_apps_settle();
+select app.issue_upfront_invoices((select (j ->> 'owner_id')::uuid from rfa where k = 'gone'));
+select test.ok('own approval: a car withdrawn after the signature is not invoiced', (select status from owner_applications where id = pg_temp.rfa_app('gone')) = 'approved'
+  and not exists (select 1 from owner_invoices where vehicle_id = pg_temp.rfa_car('gone')));
 update program_settings set owner_auto_approve = false;
 select test.eq('own approval: the switch', app.owner_app_hold(pg_temp.rfa_app('old')), 'approving by itself is switched off');
 select test.ok('own approval: closed to the public', not has_function_privilege('authenticated', 'app.owner_app_settle(uuid)', 'execute') and not has_function_privilege('anon', 'app.owner_app_settle(uuid)', 'execute'));
