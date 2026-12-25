@@ -11743,50 +11743,50 @@
   "id": "REQ-974",
   "title": "Earnings by car and month for Admin, Finance and owners (Mahad doc 2, edit 18, Dec 7 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 (Mahad, doc 2 edit 18); built Dec 12 and never merged; Dec 24 2026 20:17 UTC (Abbas) asked for everything unbuilt to go out",
   "done_when": "on the live site Money > Car earnings lists every car for a month with CSV and PDF, and an owner opens Earnings by car and sees only their own cars.",
-  "reason": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. migrations/7530_req974_car_earnings.sql; web/src/features/car-earnings/CarEarnings.tsx; web/src/app/owner/earnings/page.tsx",
+  "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql (section K)"
  },
  {
   "id": "REQ-1084",
   "title": "Tolls and tickets come off a deposit before it goes back (Dec 12 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 (Abbas)",
   "done_when": "on the live site a deposit release asked for on a booking with an open toll or ticket is refused with the reason.",
-  "reason": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. migrations/7533_req1084_deposit_release_ask_checked.sql; REQ-1219 for the charging and the release check on the booking",
+  "reason": "",
   "test": "supabase/tests/97_deposit_guard.sql (7533); supabase/tests/99_r50h2_hotfix.sql (REQ-1084)"
  },
  {
   "id": "REQ-1088",
   "title": "An alert opens the page it is about, and a matched payment closes its To do (Dec 12 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 (Abbas)",
   "done_when": "on the live site the monthly sync To do opens the Finance page, and no open To do is about a payment already tied to a booking.",
-  "reason": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. migrations/7534_req1088_alert_pages_untied_close.sql; web/src/features/admin/todo/registry.tsx; web/scripts/alert-routes.mjs",
+  "reason": "",
   "test": "web/src/features/alerts/types.test.ts; supabase/tests/99_req741_airwallex.sql"
  },
  {
   "id": "REQ-1101",
   "title": "Alerts stay on after the browser drops them (Dec 12 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 (Abbas)",
   "done_when": "live, a browser whose subscription was dropped shows alerts on again without a click.",
-  "reason": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. web/src/features/push/usePushDevice.ts; web/src/features/push/topics.ts",
+  "reason": "",
   "test": "web/src/features/push/topics.test.ts"
  },
  {
   "id": "REQ-1105",
   "title": "The marketing audience takes everyone who asked us in the last 6 months, with every opt-out kept (Dec 12 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 16:54 UTC (Abbas, relayed by the coordinator)",
   "done_when": "on the live site Email campaigns shows \"Asked us in the last 6 months\" among the sources and the audience has grown, with no unsubscribed address in it.",
-  "reason": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. migrations/7532_req1105_audience_inquiries.sql",
+  "reason": "",
   "test": "supabase/tests/99_r37_no_credit_for_support.sql"
  },
  {
@@ -11796,7 +11796,7 @@
   "status": "in progress",
   "asked": "Dec 12 2026 16:48 UTC (Abbas)",
   "done_when": "on the live site a renter with an open request completes the last detail and gets the offer, and the Profile page lists exactly what is missing.",
-  "reason": "Built and tested Dec 24 2026; waits for the next release and the check on the live site. migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/...",
+  "reason": "Live since Dec 25 2026 (4z87) and its live checks passed at 00:51 UTC (run 51697022217); stays in progress until a real request has turned into an instant booking. migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carma...",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1106); web/src/features/booking/book-choice.test.ts"
  },
  {

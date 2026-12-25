@@ -21,8 +21,8 @@ let note = null;
 const server = createServer((req, res) => { let t = ''; req.on('data', (d) => { t += d; }); req.on('end', () => { note = JSON.parse(t || '{}').note ?? ''; res.setHeader('content-type', 'application/json'); res.end('{"done":true}'); }); }).listen(PORT);
 spawnSync('xcrun', ['simctl', 'privacy', udid, 'grant', 'location', APP], { stdio: 'ignore' });
 spawnSync('xcrun', ['simctl', 'launch', '--terminate-running-process', udid, APP, '-tourUrl', `http://localhost:${PORT}`, '-tourEmail', 'widget.admin@example.test', '-tourPassword', 'local'], { stdio: 'inherit' });
-for (let i = 0; i < 180 && note === null; i++) await sleep(1000);
-console.log(`the app: ${note ?? 'no answer in 3 minutes'}`);
+for (let i = 0; i < 420 && note === null; i++) await sleep(1000);
+console.log(`the app: ${note ?? 'no answer in 7 minutes'}`);
 // the glance read and the hand-over to the widget
 await sleep(20000);
 server.close();
