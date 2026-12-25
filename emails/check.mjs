@@ -8,6 +8,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PATHS, SITE } from './src/links.mjs';
+import { renderText } from './src/engine.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const read = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
@@ -180,6 +181,20 @@ for (const f of [...walk('src'), 'build.mjs', 'shots.mjs', 'check.mjs']) written
     for (const [k, v] of [['subject', e.subject], ['preheader', e.preheader], ['body', t]]) for (const re of INTERNAL) { const m = String(v).match(re); if (m) p.push(`${e.code}: ${k} says "${m[0]}"`); }
   }
   check('staff emails use plain words: no exception, mandate, outbox, fingerprint, PAD, webhook or run key', p);
+}
+
+// 8b. REQ-1304: a check-in or check-out recorded with nothing (no report, photo or reading) is told without claiming any.
+{
+  const p = [];
+  for (const code of ['renter_rental_started', 'renter_return_complete']) {
+    const e = cat.emails.find((x) => x.code === code);
+    const all = Object.fromEntries([...cat.global_variables, ...e.variables].map((v) => [v.name, v.sample]));
+    const none = { ...all, ...Object.fromEntries(Object.keys(all).filter((k) => /^has_|_saved$/.test(k)).map((k) => [k, k.startsWith('has_') ? false : ''])) };
+    const claim = /signed (condition|return) report|photos (are|is) saved|(check-in|check-out) report|Odometer|Fuel or charge,|Fuel or charge at|Nothing to report/;
+    if (!claim.test(renderText(read(e.template_text), all))) p.push(`${code}: a full record no longer names what was saved`);
+    for (const f of [e.template_text, e.template_html]) { const m = claim.exec(renderText(read(f), none)); if (m) p.push(`${f}: says "${m[0]}" when nothing was recorded`); }
+  }
+  check('the check-in and check-out emails name a report, photos or a reading only when there is one (REQ-1304)', p);
 }
 
 // 9. One primary button per rendered email.

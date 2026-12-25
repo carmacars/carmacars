@@ -160,7 +160,7 @@ export default function TripScreen() {
         <Section title="Your return: km and fuel" testID="return-receipt">
           <Small>{b.return_receipt.line}</Small>
           {b.return_receipt.charges.length ? b.return_receipt.charges.map((c) => <Pair key={c.label} k={c.label} v={money(c.amount_cents)} />) : <Small style={{ color: color.muted }}>No extra km or fuel charge.</Small>}
-          <Text style={[type.small, { color: color.red, textDecorationLine: 'underline', marginTop: space.sm }]} onPress={() => go(path('condition-report'))}>The photos, with both dashboard photos</Text>
+          <Text style={[type.small, { color: color.red, textDecorationLine: 'underline', marginTop: space.sm }]} onPress={() => go(path('condition-report'))}>See what was recorded</Text>
         </Section>
       ) : null}
 

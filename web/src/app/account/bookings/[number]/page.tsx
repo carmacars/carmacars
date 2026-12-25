@@ -266,7 +266,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               {phone && <QuickAction href={`tel:${tel}`} icon="phone" title={`Call us ${phone}`} note={s.opening_hours_text ?? 'We answer day and night'} testId="action-call" />}
               {['offered', 'pending_payment', 'confirmed', 'on_rent'].includes(b.status) && <QuickAction href={`${bookingPath(b.booking_number)}?ask=driver#messages`} icon="userPlus" title="Add a driver" note="Tell us who; they sign with their own link" testId="action-add-driver" />}
               {b.status === 'on_rent' && <QuickAction href={roadside ? `tel:${roadside}` : `${bookingPath(b.booking_number)}?ask=problem#messages`} icon="alert" tone="warn" title="Report a problem" note={roadside ? `Roadside help ${s.roadside_phone_display ?? roadside}` : 'A breakdown, damage or anything wrong'} testId="action-problem" />}
-              {['on_rent', 'returned', 'closed'].includes(b.status) && <QuickAction href={bookingPath(b.booking_number, 'condition-report')} icon="camera" title="Photo report" note="Check-in and check-out, every photo" testId="renter-photo-report" />}
+              {['on_rent', 'returned', 'closed'].includes(b.status) && <QuickAction href={bookingPath(b.booking_number, 'condition-report')} icon="camera" title="Photo report" note="What was recorded at check-in and check-out" testId="renter-photo-report" />}
               <QuickAction href="#documents" icon="doc" title="Documents" note="Agreements, receipts, statements" testId="action-documents" />
               {['returned', 'closed'].includes(b.status) && b.booking_type !== 'owner' && <QuickAction href={bookingPath(b.booking_number, 'review')} icon="star" title="Review your rental" note="Stars and a few words" testId="review-link" />}
               {b.status === 'confirmed' && <QuickAction href={bookingPath(b.booking_number, 'cancel')} icon="x" title="Cancel booking" note="See what you get back first" />}
@@ -301,7 +301,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               {readingCharges.length > 0
                 ? <dl className="pt-dl pt-dl--money" data-testid="return-receipt-charges" data-guide="return-receipt-charges">{readingCharges.map((c) => <div key={c.key}><dt>{c.label}</dt><dd>{money(c.amount_cents + c.hst_cents, { cents: true })}</dd></div>)}</dl>
                 : <p className="small muted">No extra km or fuel charge.</p>}
-              <p><Link prefetch={false} className="link small" href={bookingPath(b.booking_number, 'condition-report')}>The photos, with both dashboard photos</Link></p>
+              <p><Link prefetch={false} className="link small" href={bookingPath(b.booking_number, 'condition-report')}>See what was recorded</Link></p>
             </PortalCard>
           )}
           {addons && (addons.items.length > 0 || addons.can_add) && <PortalAddons number={b.booking_number} data={addons} />}

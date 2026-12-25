@@ -51,6 +51,8 @@ def build():
         f'On a computer, press {B("/")} to search (Find a renter; Sales: Find a car).',
     ], shot=S('va-cs/01-queue-desktop', 0, 60, 1440, 1000, pins=[(1, 700, 250), (2, 460, 550), (3, 600, 740)]))
 
+    g.task('What\'s new', f'After an update, a list of what changed opens once. Scroll to the end, then press {B("Got it")}. It waits while you are on a call. Academy sections you passed stay passed: a new one says New, optional.')
+
     g.task('Work a task', 'Open the task. The buttons along the top move it on.')
     g.table([
         [B('Open the working screen'), 'Jumps to the booking, car or owner the task is about.'],
