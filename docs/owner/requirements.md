@@ -15779,3 +15779,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql
 - Test: web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql
 - Done when: field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.
+
+### REQ-1399 Every car coming back has its next rental lined up, by the agents, all the time (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 19:08 UTC (Abbas)
+- Owner: "But also get the outlander and palisade rented and make sure that any car coming back has lined up rentals. That should be a thing that the agents are doing all the time."
+- Rule: a car due back within 48 hours with nothing following within 3 days gets one To do for the Sales agent; it offers or writes to open requests and recent leads, never accepts for a renter; an owner's own use and a rolling weekly rental are left alone; the To do closes itself.
+- Proof: supabase/migrations/7758_req1399_next_rental.sql, office-agent/briefs/sales.md "NEXT RENTAL"
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1399 part)
+- Done when: each car due back within 48 hours either has a following request, offer or booking or has a Sales agent To do, checked on the live data after the deploy.

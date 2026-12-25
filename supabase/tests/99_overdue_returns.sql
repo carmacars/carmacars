@@ -518,3 +518,33 @@ update payments set method = 'card' where id = test.id('orp:rent28');
 select test.eq('overdue: and the Money tab does not ask for it either', app.booking_part_open(test.id('booking:OR-28'), 'balance'), 0::bigint);
 select test.or_refund('rent28', 'duplicate', 7000);
 select test.eq('overdue: rent given back for another reason is owed', test.or_owed('OR-28'), 7000::bigint);
+
+-- folded here (test budget): REQ-1399
+select test.mk_owner('nr_o');
+select test.mk_vehicle('NRA', 'nr_o');
+select test.mk_vehicle('NRB', 'nr_o');
+select test.mk_vehicle('NRC', 'nr_o');
+select test.mk_renter('nr_r');
+create function test.nr_t(p interval) returns text language sql stable as $$
+  select to_char((timestamptz '2027-03-10 10:00 America/Toronto' + p) at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI') $$;
+create function test.nr_now() returns timestamptz language sql immutable as $$ select timestamptz '2027-03-10 10:00 America/Toronto' $$;
+select test.mk_booking('NR-1', 'NRA', 'nr_r', test.nr_t(- interval '3 days'), test.nr_t(interval '1 day'), 'on_rent');
+select test.mk_booking('NR-2', 'NRB', 'nr_r', test.nr_t(- interval '2 days'), test.nr_t(interval '1 day'), 'on_rent');
+select test.mk_booking('NR-3', 'NRB', 'nr_r', test.nr_t(interval '2 days'), test.nr_t(interval '4 days'), 'confirmed');
+select test.mk_booking('NR-4', 'NRC', 'nr_r', test.nr_t(- interval '2 days'), test.nr_t(interval '9 days'), 'on_rent');
+
+select app.job_next_rental(test.nr_now());
+select test.eq('only the car with nothing after it gets a To do',
+  (select coalesce(string_agg(b.booking_number, ',' order by b.booking_number), '') from tasks t join bookings b on b.id = t.booking_id
+    where t.task_type = 'next_rental' and b.booking_number like 'NR-%'), 'NR-1'::text);
+select app.job_next_rental(test.nr_now());
+select test.eq('it is raised once', (select count(*)::int from tasks where task_type = 'next_rental' and booking_id = test.id('booking:NR-1')), 1);
+select test.mk_booking('NR-5', 'NRA', 'nr_r', test.nr_t(interval '2 days'), test.nr_t(interval '3 days'), 'offered');
+select app.job_next_rental(test.nr_now());
+select test.eq('it closes itself once a rental follows',
+  (select status from tasks where task_type = 'next_rental' and booking_id = test.id('booking:NR-1')), 'done'::text);
+update bookings set status = 'expired' where id = test.id('booking:NR-5');
+select app.job_next_rental(test.nr_now());
+select test.eq('a closed one is not raised again', (select count(*)::int from tasks where task_type = 'next_rental' and booking_id = test.id('booking:NR-1')), 1);
+select test.eq('the Sales agent gets it when it is on',
+  app.agent_todo_role('next_rental', 'sales'), 'sales'::text);
