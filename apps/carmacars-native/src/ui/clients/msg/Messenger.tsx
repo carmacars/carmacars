@@ -331,6 +331,8 @@ function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; 
   const stopped = !!(ctx?.texts_stopped || ctx?.opted_out);
   const choices = side === 'staff' ? Msg.replyChoices(t.kind, { textsStopped: stopped, field }) : [];
   const by = side === 'staff' ? Msg.replyBy(t.kind, t.items, { textsStopped: stopped, field, choice }) : 'portal';
+  const [anyway, setAnyway] = useState(false);
+  const held = side === 'staff' && !note && Msg.emailHeld(t.kind, by, ctx);
   const target = side === 'renter' ? { booking: convo } : side === 'staff' ? { key: convo } : {};
   const canFile = side !== 'staff' || by === 'portal' || by === 'post';
 
@@ -340,8 +342,8 @@ function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; 
     try {
       if (side !== 'staff') await m.act(side, 'send', { ...target, body, file_id: fileId });
       else if (note) await m.act('staff', 'note', { key: convo, body });
-      else await m.act('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number });
-      setText('');
+      else await m.act('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number, email_anyway: held && anyway });
+      setText(''); setAnyway(false);
       await onSent();
     } catch (e) { onErr(words(e, 'Not sent')); }
     setBusy(false);
@@ -392,6 +394,8 @@ function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; 
           {mode('msg-note-mode', 'Staff note (not sent)', note, () => { setTray(false); setQuick(null); setNote(!note); }, 'pencil')}
         </FadeRow>
         {!note && stopped ? <Text style={[s.whoS, { paddingHorizontal: 16, paddingTop: 6 }]}>Texts stopped by the customer</Text> : null}
+        {held ? <View testID="msg-held" style={{ paddingHorizontal: 12, paddingTop: 6, gap: 4, alignItems: 'flex-start' }}><Text style={s.whoS}>{Msg.EMAIL_HELD_WORDS}</Text>
+          {mode('msg-email-anyway', Msg.EMAIL_ANYWAY_WORDS, anyway, () => setAnyway(!anyway), 'mail')}</View> : null}
       </>) : null}
       {quick ? <ScrollView style={{ maxHeight: 220, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 10, gap: 8 }} keyboardShouldPersistTaps="handled">{quick.length ? quick.map((r) => (
         <Pressable key={r.id} accessibilityRole="button" onPress={() => { setText(Msg.fillReply(r.body, ctx, Msg.clockWhen)); setQuick(null); }} style={({ pressed }) => [s.quick, pressed && { backgroundColor: color.hair }]}>

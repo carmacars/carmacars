@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { poller } from '@/lib/poll/poll';
 import { fileUrl, msgDo, msgRead, msgUpload } from './client';
 import { countsChanged } from '@/features/alerts/counts';
-import {
+import { EMAIL_ANYWAY_WORDS, EMAIL_HELD_WORDS, emailHeld,
   channelLabel, chatHeading, clockWhen, customerRows, customerThread, dayOf, FILTERS, typingWords, fillReply, KIND_WORDS, REPLY_WORDS, replyBy, replyChoices, shortWhen, sortRows, TICK_WORDS, ticks, waitWords,
   type Context, type CustomerRow, type CustomerThread, type Filter, type Item, type List, type Person, type QuickReply, type ReplyBy, type Row, type Side, type Thread
 } from './model';
@@ -229,6 +229,7 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(false);
   const [choice, setChoice] = useState<ReplyBy | null>(null);
+  const [anyway, setAnyway] = useState(false);
   const [quick, setQuick] = useState<QuickReply[] | null>(null);
   const [rec, setRec] = useState<MediaRecorder | null>(null);
   const typed = useRef(0);
@@ -237,6 +238,7 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
   const stopped = !!(ctx?.texts_stopped || ctx?.opted_out);
   const choices = side === 'staff' ? replyChoices(t.kind, { textsStopped: stopped, field }) : [];
   const by = side === 'staff' ? replyBy(t.kind, t.items, { textsStopped: stopped, field, choice }) : 'portal';
+  const held = side === 'staff' && !note && emailHeld(t.kind, by, ctx);
   const target = side === 'renter' ? { booking: convo } : side === 'staff' ? { key: convo } : {};
 
   const send = async (body: string, fileId?: string) => {
@@ -245,8 +247,8 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
     try {
       if (side !== 'staff') await msgDo(side, 'send', { ...target, body, file_id: fileId });
       else if (note) await msgDo('staff', 'note', { key: convo, body });
-      else await msgDo('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number });
-      setText('');
+      else await msgDo('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number, email_anyway: held && anyway });
+      setText(''); setAnyway(false);
       await onSent();
     } catch (e) { onErr(e instanceof Error ? e.message : 'Not sent'); }
     setBusy(false);
@@ -284,6 +286,9 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
           {!note && choices.length <= 1 && <span>Reply by {REPLY_WORDS[by].toLowerCase()}</span>}
           {!note && stopped && <span>Texts stopped by the customer</span>}
         </div>)}
+      {held && (
+        <div className="msg__bar" data-testid="msg-held"><span>{EMAIL_HELD_WORDS}</span>
+          <label className="check small"><input type="checkbox" checked={anyway} onChange={(e) => setAnyway(e.target.checked)} data-testid="msg-email-anyway" /><span>{EMAIL_ANYWAY_WORDS}</span></label></div>)}
       <div className="msg__row2">
         {side === 'staff' && !note && (
           <div className="msg__pop">
