@@ -85,6 +85,27 @@ select test.eq('licence: the next request of the same renter reuses it, verified
   (select array_to_string(m, ', ') from ho_gate_b) || '/' || (select count(*) from verification_uploads where booking_id = test.hob('b') and status = 'approved')
     || '/' || (select (identity_verified_on is not null)::text from booking_drivers where booking_id = test.hob('b') and role = 'renter')
     || '/' || (select count(*) from booking_events where booking_id = test.hob('b') and kind = 'licence_reused'), '/3/true/1');
+-- 7611 (REQ-1312): with the licence not needed before payment (the live setting) a returning renter's licence is still reused
+insert into test.ho select 'b2', (app.submit_booking_request(test.ho_req('b2', 'ana.ho@example.test', 'Ana Licence', 100)) ->> 'booking_id')::uuid;
+create temp table ho_before as select booking_licence_before_payment v from program_settings limit 1;
+update program_settings set booking_licence_before_payment = false;
+create temp table ho_gate_b2 as select app.licence_gate(test.hob('b2')) as m;
+update program_settings set booking_licence_before_payment = (select v from ho_before);
+select test.eq('licence: reused for a returning renter with the "before payment" setting off, and nothing blocks the offer',
+  (select cardinality(m) from ho_gate_b2) || '/' || (select count(*) from verification_uploads where booking_id = test.hob('b2') and status = 'approved'), '0/3');
+-- and once staff refuse it, it never comes back by itself
+update verification_uploads set status = 'rejected', reject_reason = 'blurry', reviewed_by = test.id('ho_cs') where booking_id = test.hob('b2') and kind in ('licence_front', 'licence_back');
+select app.licence_gate(test.hob('b2'));
+select test.eq('licence: a rejected licence is not reused again on the same booking',
+  (select string_agg(kind || ':' || status, ',' order by kind) from verification_uploads where booking_id = test.hob('b2') and kind in ('licence_front', 'licence_back')), 'licence_back:rejected,licence_front:rejected');
+-- 7611 (REQ-1312): the page asks again when the answer was lost: one file, one document
+create function test.ho_twice() returns text language sql as $$
+  select (public.renter_register_upload(test.hob('b2'), test.hou('b2'), 'licence_front', 'renters/ho/twice.jpg', repeat('d', 64), 'image/jpeg', 'identity', test.hod('b2')) ->> 'ok') $$;
+select test.ho_twice() || '/' || test.ho_twice() as twice \gset
+select test.eq('upload: the same file registered twice answers yes twice and keeps one document', :'twice' || '/' || (select count(*) from documents where storage_path = 'renters/ho/twice.jpg'), 'true/true/1');
+select app.staff_document_register(test.id('ho_cs'), jsonb_build_object('booking', test.hob('b2'), 'kind', 'other', 'path', 'staff/ho/twice.pdf', 'mime', 'application/pdf')) from generate_series(1, 2);
+select test.eq('upload: nor does a staff document double', (select count(*) from documents where storage_path = 'staff/ho/twice.pdf'), 1::bigint);
+update bookings set status = 'declined' where id = test.hob('b2');   -- three open requests at most
 select test.eq('licence: the files are kept until this rental''s retention',
   (select bool_and(d.purge_after >= (select return_at from bookings where id = test.hob('b'))) from documents d
     join verification_uploads u on u.document_id = d.id where u.booking_id = test.hob('b')), true);
@@ -224,6 +245,31 @@ select test.eq('check-in: the renter reads it too, and the email says the latene
   (select jsonb_array_length(public.server_renter_handover_report(test.b('hoA'), (select user_id from renters where id = test.id('renter:ho_r'))) -> 'reports'))::text
   || '/' || (app.notification_payload('renter_return_complete', (select e from app_events e where e.code = 'renter_return_complete' and e.entity_id = test.b('hoA') limit 1), '{}'::jsonb) ->> 'return_findings'),
   '2/Returned 3 h late. 50 km over the included distance. Fuel 25% lower than at pickup');
+-- REQ-1304: the emails, texts and alerts name a report, photos and readings only when they were recorded
+create function test.ho_said(p_code text, p_no text) returns text language sql stable as $$
+  select concat_ws('|', x ->> 'pickup_saved', x ->> 'return_saved', coalesce(x ->> 'has_odometer_out', x ->> 'has_trip_km'), coalesce(x ->> 'has_fuel_out', x ->> 'has_trip_fuel'),
+                   coalesce(x ->> 'has_pickup_report', x ->> 'has_return_report'), x ->> 'has_return_facts', substring(x ->> '_url' from 'condition-report$'))
+    from (select app.notification_payload(p_code, jsonb_populate_record(null::app_events, jsonb_build_object('code', p_code, 'entity', 'booking', 'entity_id', test.b(p_no),
+            'payload', jsonb_build_object('booking_id', test.b(p_no)), 'created_at', now())), '{}'::jsonb) x) y
+$$;
+select test.eq('REQ-1304 a full check-in names the signed report, the photos and both readings', test.ho_said('renter_rental_started', 'hoA'),
+  'Your signed condition report and the pickup photos are saved to your booking.|true|true|true|condition-report');
+select test.eq('REQ-1304 a full check-out does too', test.ho_said('renter_return_complete', 'hoA'),
+  'Your signed return report and the return photos are saved to your booking.|true|true|true|true|condition-report');
+begin;
+delete from condition_report_photos where condition_report_id in (select id from condition_reports where booking_id = test.b('hoA') and kind = 'pickup');
+select test.ho_said('renter_rental_started', 'hoA') as ho_signed \gset
+update condition_reports set completed_at = null where booking_id = test.b('hoA');
+update bookings set odometer_out_km = null, fuel_out_pct = null, odometer_in_km = null, fuel_in_pct = null where id = test.b('hoA');
+select test.ho_said('renter_rental_started', 'hoA') as ho_bare, app.handover_recorded(test.b('hoA'), 'return')::text as ho_back \gset
+rollback;
+select test.eq('REQ-1304 a signed check-in without photos says the report alone', :'ho_signed',
+  'Your signed condition report is saved to your booking.|true|true|true|condition-report');
+select test.eq('REQ-1304 recorded by an Admin with nothing: it claims nothing and opens the booking', :'ho_bare' || ' ' || :'ho_back',
+  '|false|false|false {"words": "", "photos": false, "report": false, "signed": false, "checked": false}');
+select test.eq('REQ-1304 the text and the subject name no report either',
+  (select count(*) from sms_templates where code in ('renter_rental_started', 'renter_return_complete') and body ~* 'report')
+  + (select count(*) from notification_catalogue where code in ('renter_rental_started', 'renter_return_complete') and subject || preheader ~* 'report'), 0::bigint);
 select test.throws('check-in: another renter cannot read it',
   $$select public.server_renter_handover_report(test.b('hoA'), test.hou('a'))$$, null);
 

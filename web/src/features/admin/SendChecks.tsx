@@ -28,7 +28,7 @@ export function SendChecks({ c, bookings, admin, refresh }: { c: Checks | null; 
       </div>}
       {c.others.length > 0 && <div className="alert alert--warn stack" role="note" data-testid="send-checks-others">
         <span className="alert__title">Also open for this renter or these dates</span>
-        {c.others.map((o) => <div key={o.id} className="row small">
+        {/* order: the overlapping bookings by time */ /* cars: one person's bookings */ c.others.map((o) => <div key={o.id} className="row small">
           <Link prefetch={false} className="link" href={`${bookings}/${o.booking_number}`}>{o.booking_number}</Link>
           <span>{KIND[o.status] ?? 'booking'}, {o.car ?? 'car'}, {when(o.pickup_at)} to {when(o.return_at)}{admin && o.renter ? `, ${o.renter}` : ''} ({o.same_renter ? 'same renter' : 'same car'})</span>
           {admin && o.status === 'requested' && <Act action="decline_request" payload={{ booking: o.id }} label="Decline" title={`Decline ${o.booking_number}`} refresh={refresh} testId={`send-checks-decline-${o.booking_number}`}

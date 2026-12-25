@@ -1,10 +1,12 @@
 // Mirrors web/src/features/owner-billing/CarTerms.tsx (CarTermsTable) with the words of owner-billing/terms-shared.ts.
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Appear, Button, Card, Check, Field, H2, H3, Notice, Row, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
+import { CarList } from '../common/car-filter';
 import { dollars, dollarsText, fmtDay, Pick, Problem, Sheet, pctOf, toCents, useAct } from './lib';
 
 // Owner terms per car: one card per car with its Insurance Fee and Tracker Fee a month, management fee (Revenue Share),
@@ -69,7 +71,7 @@ function History({ c, paths, reload }: { c: CarTermsRow; paths: string[]; reload
           <Small>{p.label}</Small>
         </View>)) : <Small>No terms agreed for this car yet: the owner's terms or the standard grid apply.</Small>}
       <H3>Changes and notices</H3>
-      {c.changes.length ? c.changes.map((x) => (
+      {c.changes.length ? newestFirst(c.changes, 'created_at').map((x) => (
         <View key={x.id} testID="car-terms-change" style={{ gap: space.xs }}>
           <Line bold>{`${x.label} · ${STATUS_TEXT[x.status] ?? x.status}`}</Line>
           <Line>{`Notice ${fmtDay(x.notice_on)}, from ${fmtDay(x.effective_from)}: ${x.kind === 'mode_change' ? `Management Mode ${MODE_LABEL[x.mode_before ?? ''] ?? x.mode_before} to ${MODE_LABEL[x.mode_after ?? ''] ?? x.mode_after}${x.method_after && x.method_after !== 'none' ? ` (${x.method_after.replace(/_/g, ' ')})` : ''}; ` : ''}${[
@@ -282,7 +284,7 @@ export const CarTermsTable: ClientComp<{ data: CarTermsData; paths: string[]; ti
     <View testID={p.testId ?? 'car-terms'} style={{ gap: space.sm }}>
       <H2>{title}</H2>
       <Small>Each car's own terms. Press Edit to change a car; Review shows what happens before anything is saved. History has every period and notice.</Small>
-      {p.data.cars.length ? p.data.cars.map((c) => <CarCard key={c.vehicle_id} c={c} data={p.data} paths={p.paths} reload={ctx.reload} />) : <Small>No cars yet.</Small>}
+      {p.data.cars.length ? <CarList rows={p.data.cars}>{(c) => <CarCard key={c.vehicle_id} c={c} data={p.data} paths={p.paths} reload={ctx.reload} />}</CarList> : <Small>No cars yet.</Small>}
     </View>
   );
 };

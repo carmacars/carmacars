@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { Dl } from '@/features/portal/Blocks';
 import { day } from '@/features/owner/Blocks';
 import { PayoutForm } from '@/features/owner/OwnerForms';
@@ -19,10 +20,10 @@ export function BankingTab({ home }: OwnerCtx) {
       <div className="pt-split">
         <section className="pt-card" aria-labelledby="ow-payout"><h2 className="d4" id="ow-payout">{BANKING.whereTitle}</h2>
           {current ? <Dl rows={[[BANKING.inUse, label(current)], [BANKING.verified, current.verified_at ? day(current.verified_at) : '']]} /> : <p className="small muted">{BANKING.noneYet}</p>}
-          {waiting.map((a) => <p key={a.id} className="pt-note" data-testid="payout-verifying">{BANKING.verifying(label(a), day(a.submitted_at))}</p>)}
+          {newestFirst(waiting, 'submitted_at').map((a) => <p key={a.id} className="pt-note" data-testid="payout-verifying">{BANKING.verifying(label(a), day(a.submitted_at))}</p>)}
           <PayoutForm />
         </section>
-        <aside className="pt-split__aside">
+        <aside className="pt-split__aside stack">
           <section className="pt-card" aria-labelledby="ow-debit" data-testid="owner-auto-debit"><h2 className="d4" id="ow-debit">{BANKING.debitTitle}</h2>
             {d.mandate ? (
               <Dl rows={[[BANKING.bankAccount, BANKING.ending(d.bank, d.bank_last4)],
@@ -30,8 +31,8 @@ export function BankingTab({ home }: OwnerCtx) {
                 ...(d.processing_cents > 0 ? [[BANKING.processing, money(d.processing_cents, { cents: true })] as [string, string]] : []),
                 ...(d.paused ? [[BANKING.status, BANKING.paused] as [string, string]] : [])]} />
             ) : null}
-            {!d.mandate && <p className="small" data-testid="debit-missing">{BANKING.missing}</p>}
-            <DebitSetupForm ownerType={home.owner.owner_type} terms={d.terms} replace={!!d.mandate} holderName={home.owner.owner_type === 'corporation' ? home.owner.corporation_name ?? home.owner.legal_name : home.owner.legal_name} />
+            {!d.mandate && !d.setup_refused && <p className="small" data-testid="debit-missing">{BANKING.missing}</p>}
+            {d.setup_refused ? <p className="small" data-testid="debit-refused">{BANKING.refused}</p> : <DebitSetupForm ownerType={home.owner.owner_type} terms={d.terms} replace={!!d.mandate} holderName={home.owner.owner_type === 'corporation' ? home.owner.corporation_name ?? home.owner.legal_name : home.owner.legal_name} />}
             {d.mandate && (
               <details className="ow-agreement" id="agreement" data-testid="pad-in-force"><summary className="link">{BANKING.inForce}</summary>
                 <MandateBlock kind={home.owner.owner_type === 'corporation' ? 'business' : 'personal'} terms={d.terms} id="ow-inforce-h" />

@@ -40,12 +40,12 @@ export default async function ChannelReport({ searchParams }: { searchParams: Pr
     </More>
     <Card title="By channel" testId="ads-report-channels">
       <ChannelChart rows={r.channels} money={(c) => $(c)} />
-      <Table<ChannelRow & Record<string, unknown>> rows={r.channels as Array<ChannelRow & Record<string, unknown>>} rowKey={(x) => x.channel} empty="No requests in these dates." cols={[
+      <Table<ChannelRow & Record<string, unknown>> order="totals by channel" rows={r.channels as Array<ChannelRow & Record<string, unknown>>} rowKey={(x) => x.channel} empty="No requests in these dates." cols={[
         { key: 'label', label: 'Channel' }, { key: 'requests', label: 'Requests', num: true }, { key: 'bookings', label: 'Bookings', num: true },
         { key: 'conversion_bps', label: 'Conversion', num: true, render: (x) => pct(x.conversion_bps) }, { key: 'revenue_cents', label: 'Revenue', num: true, render: (x) => $(x.revenue_cents) }]} />
     </Card>
     <Card title="By month" testId="ads-report-months">
-      <Table<MonthRow & Record<string, unknown>> rows={r.months as Array<MonthRow & Record<string, unknown>>} rowKey={(x) => `${x.month}-${x.channel}`} empty="No requests in these dates." cols={[
+      <Table<MonthRow & Record<string, unknown>> list="marketing-months" rows={r.months as Array<MonthRow & Record<string, unknown>>} rowKey={(x) => `${x.month}-${x.channel}`} empty="No requests in these dates." cols={[
         { key: 'month', label: 'Month' }, { key: 'label', label: 'Channel' }, { key: 'requests', label: 'Requests', num: true }, { key: 'bookings', label: 'Bookings', num: true },
         { key: 'revenue_cents', label: 'Revenue', num: true, render: (x) => $(x.revenue_cents) }]} />
     </Card>

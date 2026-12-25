@@ -4,6 +4,9 @@
 // Pure: the form, the field checklist and the unit test share it.
 export const SKIP_REASON = 'no time at the car, photos added later';
 
+/** REQ-1300: the refusal of app.odometer_doubt, which a tick ("I checked the dash") answers. */
+export const isOdometerDoubt = (message: string): boolean => /km more than at check-in/.test(message);
+
 /** The reason the database keeps (it asks for at least 5 characters). */
 export const skipReason = (typed: string): string => `Photos skipped: ${typed.trim()}`;
 

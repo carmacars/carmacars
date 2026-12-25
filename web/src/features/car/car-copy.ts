@@ -27,7 +27,7 @@ export function keySpecs(c: CarPage): Row[] {
   const ev = c.fuel === 'electric';
   return [
     ...(c.seats ? [['Seats', String(c.seats)] as Row] : []),
-    ['Gearbox', /^automatic/i.test(c.transmission ?? '') ? 'Automatic' : c.transmission ?? ''],
+    ...(c.transmission ? [['Gearbox', /^automatic/i.test(c.transmission) ? 'Automatic' : c.transmission] as Row] : []),
     [ev ? 'Power' : 'Fuel', ev ? 'Electric' : FUEL_LABEL[c.fuel] ?? c.fuel],
     ['Km a day', String(c.km_allowance_per_day)]
   ];
@@ -39,7 +39,7 @@ export function priceClarity(c: CarPage, t: { monthDays: string; hst: string }):
   return [
     ...(c.weekly_rate_cents > 0 ? [`${money(c.weekly_rate_cents)} a week`] : []),
     ...(c.monthly_rate_cents > 0 ? [`${money(c.monthly_rate_cents)} for ${t.monthDays} days`] : []),
-    ...(c.deposit_cents > 0 ? [`${money(c.deposit_cents)} deposit before pickup, never when you book`] : []),
+    ...(c.deposit_cents > 0 ? [`${money(c.deposit_cents)} deposit on pickup day, never when you book`] : []),
     `Before ${t.hst} HST. Your offer shows the full total before you pay.`
   ];
 }
@@ -74,7 +74,7 @@ export function specs(c: CarPage, classText: string): { vehicle: Row[]; driving:
   const bags = typeof c.specs.luggage_bags === 'number' ? c.specs.luggage_bags : c.luggage ? Number(c.luggage) : null;
   const vehicle: Row[] = [['Model year', c.year ? String(c.year) : 'Confirmed when you book'], ...(c.trim ? [['Trim', c.trim] as Row] : []), ...(c.body_style ? [['Body', c.body_style] as Row] : []),
     ...(c.colour ? [['Colour', c.colour] as Row] : []), ...(c.seats ? [['Seats', String(c.seats)] as Row] : []), ...(c.doors ? [['Doors', String(c.doors)] as Row] : [])];
-  const driving: Row[] = [['Transmission', c.transmission ?? ''], ...(drive ? [['Drive', drive] as Row] : []), [ev ? 'Power' : 'Fuel', FUEL_LABEL[c.fuel] ?? ''],
+  const driving: Row[] = [...(c.transmission ? [['Transmission', c.transmission] as Row] : []), ...(drive ? [['Drive', drive] as Row] : []), [ev ? 'Power' : 'Fuel', FUEL_LABEL[c.fuel] ?? ''],
     ...(consumption ? [[ev ? 'Range' : 'Consumption', consumption] as Row] : []), ...(bags ? [['Luggage', `${bags} large ${bags === 1 ? 'bag' : 'bags'}`] as Row] : []), ['Classes', classText]];
   return { vehicle, driving, featuresTitle: 'In this car', photosNote: 'Photos are representative. Colour, trim and features may differ.' };
 }
@@ -84,7 +84,7 @@ export function included(c: CarPage, F: F) {
   return {
     title: 'Kilometres and deposit',
     km: { n: `${c.km_allowance_per_day} km`, h: 'included each day', body: `Your allowance is ${c.km_allowance_per_day} km times the days you book, used however you like across the trip. Past that it is ${money(c.overage_cents_per_km, { cents: true })} a kilometre.` },
-    deposit: { n: money(c.deposit_cents), h: 'deposit before pickup', body: F('Taken about {{depLead}} before pickup, never when you book. A hold on your card, not a charge, renewed on your card on a long rental. We release the balance within {{releaseDays}} after return.') }
+    deposit: { n: money(c.deposit_cents), h: 'deposit before pickup', body: F('Taken {{depWhen}}, never when you send a request. A hold on your card, not a charge, renewed on your card on a long rental. We release the balance within {{releaseDays}} after return.') }
   };
 }
 
@@ -93,11 +93,11 @@ export function need(c: CarPage, F: F, fees: { ydA: number | null; ydB: number |
   return [
     ['Age', F('{{minAge}} or older at pickup')],
     ['Licence', F('Ontario {{licence}}, valid for the whole rental')],
-    ['Card', c.no_credit_card ? 'No credit card needed: a credit or debit card in your name' : 'A credit card in your name, or a debit card with a higher deposit', 'need-card'],
+    ['Card', c.no_credit_card ? 'No credit card needed: a debit card, credit card or e-Transfer, in your name' : F('{{payWays}}, in your name. The deposit is higher with a debit card or e-Transfer').replace(/^./, (x) => x.toUpperCase()), 'need-card'],
     ...(c.insurance_included ? [['Insurance', 'Included: no personal auto policy needed', 'need-insurance'] as TRow] : []),
     ['Young driver fee', F(`${c.allows_18_to_20 && fees.ydA !== null ? `${money(fees.ydA)} a day for ages {{youngA}}, ` : ''}${fees.ydB !== null ? `${money(fees.ydB)} a day for ages {{youngB}}. ` : ''}No maximum.`)],
     ...(fees.addPerDay !== null ? [['Additional drivers', F(`${money(fees.addPerDay)} a day each ({{addDrvPct}} of the daily rate), no maximum. Each one meets the same rules and signs the agreement.`)] as TRow] : []),
-    ['At pickup', 'Your original licence and the card you paid with']
+    ['At pickup', 'Your original licence and, if you paid by card, that card']
   ];
 }
 export const NEED_LINK = 'Requirements in full';

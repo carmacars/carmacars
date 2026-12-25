@@ -97,4 +97,5 @@ export const portalFacts = (t: PortalTotals) => [
 /** The chip of a referral or an invoice: paid (black), nothing earned (dashed) or waiting. */
 export const chipTone = (status: string): 'paid' | 'none' | 'waiting' => (/paid/i.test(status) ? 'paid' : /cancel|refund|charge|void|none/i.test(status) ? 'none' : 'waiting');
 /** An invoice's line under its number, before the chip. */
-export const invoiceMeta = (v: { claim_number: string | null; total_cents: number; due_on: string | null }) => `${v.claim_number ? `Claim ${v.claim_number} · ` : ''}total ${dollars(v.total_cents)}${v.due_on ? ` · due ${v.due_on}` : ''} · `;
+const dueDay = (d: string) => new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d.slice(0, 10)}T12:00:00Z`));
+export const invoiceMeta = (v: { claim_number: string | null; total_cents: number; due_on: string | null }) => `${v.claim_number ? `Claim ${v.claim_number} · ` : ''}total ${dollars(v.total_cents)}${v.due_on ? ` · due ${dueDay(v.due_on)}` : ''} · `;

@@ -6,7 +6,7 @@ import { FdIcon } from '@/features/field/icons';
 import { maps } from '@/features/field/format';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 import { StartChecklist } from '@/features/field/StartChecklist';
-import { cardSteps, cardTitle, clockText, nextStep, type Card } from './model';
+import { cardSteps, cardTitle, clockText, lateDay, nextStep, officeNote, type Card } from './model';
 import { AddonTicks, CarUpdate, CleanCheck, PhotoStart, PrepItems } from './Steps';
 
 // One card of the Today list (r35 part X): one car and time. The time, what it is, the car and its plate, the steps of the card
@@ -40,13 +40,14 @@ export function WorkCard({ c, now }: { c: Card; now: number }) {
         <div className="fp-card__id">{c.vehicle.plate && <Plate plate={c.vehicle.plate} small />}
           {c.booking && <span className="small">{[c.booking.renter, c.booking.number].filter(Boolean).join(', ')}</span>}</div>
       </div>
+      {lateDay(c, now) && <p className="fp-card__why" data-testid="card-late">{lateDay(c, now)}</p>}
       {c.place && <p className="fp-card__place"><FdIcon name="pin" /><span>{c.place}</span></p>}
       {c.type === 'service' && c.why && <p className="fp-card__why">{c.why}</p>}
       {c.type === 'service' && c.update && <p className="small">Last update: {c.update.status.replace(/_/g, ' ')}{c.update.note ? `, ${c.update.note}` : ''}{c.update.by ? ` (${c.update.by})` : ''}</p>}
       {c.type === 'clean' && <p className="small">{c.days != null ? `Last checked clean ${c.days} day${c.days === 1 ? '' : 's'} ago.` : 'No clean check on record yet.'}</p>}
       {steps.length > 0 && <ol className="fp-steps" aria-label="Steps">{steps.map((s) => (
         <li key={s.label} className={s.done ? 'is-done' : ''}><span className="fp-steps__mark" aria-hidden="true">{s.done ? <FdIcon name="check" /> : null}</span>{s.label}<span className="vh">{s.done ? ', done' : ', to do'}</span></li>))}</ol>}
-      {c.instructions && <p className="small"><b>From the office:</b> {c.instructions}</p>}
+      {officeNote(c.instructions) && <p className="small"><b>From the office:</b> {officeNote(c.instructions)}</p>}
       {primary()}
       {open && step.what === 'clean' && <CleanCheck c={c} onDone={() => setOpen(false)} />}
       {open && step.what === 'addons' && <AddonTicks addons={c.addons ?? []} />}

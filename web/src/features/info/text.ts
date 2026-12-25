@@ -4,14 +4,14 @@
 import { INVESTOR_INFO } from '../app-words/investor.ts';
 export const INFO: Record<string, string> = {
   // money on a booking
-  deposit: 'A refundable hold on the renter\'s card, taken about an hour before pickup (or cash or e-Transfer at the handover). The balance comes back within 7 business days of the return; an open toll, ticket or claim can be held back up to 30 days.',
+  deposit: 'A refundable hold on the renter\'s card, taken on the morning of pickup day (or cash or e-Transfer at the handover). The balance comes back within 7 business days of the return; an open toll, ticket or claim can be held back up to 30 days.',
   deposit_cents: 'The refundable deposit for this car or booking. It is held, not charged, and settled after the return: tolls, fuel, kilometres over and damage up to the deductible come off it first.',
   deposit_class: 'Which deposit tier the car uses ($500, $1,000, $2,500 or $5,000). Higher-value cars use a higher tier.',
   deposit_waiver_reason: 'Why the car goes out without a deposit. Every waiver is logged with your name and shows on the booking for an Admin.',
   deductible: 'The most a renter pays for damage to the car under our fleet policy: $2,500, plus a $75 administration fee for a claim. Damage under it is billed from the deposit first, then the card on file.',
   young_driver: 'A daily fee for younger drivers: $30 a day aged 18 to 20, $15 a day aged 21 to 25. Some cars set their own. From 26 there is no fee.',
   additional_driver: 'Each extra driver adds 25% of the daily rate and signs the agreement with their own link.',
-  late_return: 'After a 30 minute grace period, a late return is 17.5% of the daily rate per started hour, at least $25 (older bookings keep $25). A renter running late extends in their booking at a discount, even after the return time while they still have the car.',
+  late_return: 'After a 30 minute grace period, a late return is 17.5% of the daily rate per started hour, at least $25 (older bookings keep $25). A renter running late extends in their booking at their own daily rate, even after the return time while they still have the car.',
   mileage_overage: 'Kilometres over the allowance cost 0.75% of the daily rate for each km, read from the odometer at pickup and return.',
   fuel: 'Return the car with the fuel it had at pickup. Less is charged at the pump price plus 25%, and a $25 service fee. A prepaid full tank means no fuel charge.',
   tolls_tickets: 'Tolls and tickets are the renter\'s. When one reaches us we pay it and charge the amount plus our fee ($15 a toll, $40 a ticket) to the card on file.',
@@ -56,7 +56,7 @@ export const INFO: Record<string, string> = {
   cut_bps: 'The partner\'s share of each rental of this car.',
   rate_kind: 'Flat: a fixed amount for each completed rental ($50 by default). Percent: a share of the rental charge after discounts (10% by default), never of add-ons, fees or taxes.',
   // staff and pay
-  functions: 'What the person works on: Customer service, Fleet, Finance, Sales, Field work. Each adds its menu group in the staff portal and its training path; a person can hold several and switch with Working as.',
+  functions: 'What the person works on: Customer service, Fleet, Finance, Sales, Field work. Each adds its menu group in the staff portal and its training path; a person can hold several and switch between them in the menu.',
   sales_work_mode: 'In person: the standard Sales tiers. Remote: the remote tiers, an activity minimum of touches each month and peak hours to cover.',
   commission: 'Commission is a share of the rental charge of the rentals you close. Sales in person: 10%, 15% from 50 rental days in the month, 20% from 100. Remote Sales: 5%, 10%, 15%. Other staff: 10%. Admin can change the rates.',
   request_claim: 'Opening a request to answer it holds it for you (20 minutes, renewed while you work). A new request goes to Admins, customer service and fleet first; Sales may take it after 15 minutes.',

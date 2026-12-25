@@ -9,13 +9,14 @@ export function ChannelChart({ rows, money }: { rows: ChannelRow[]; money: (c: n
     <figure className="channel-chart" data-testid="ads-chart" style={{ margin: 0 }}>
       <ul aria-hidden="true" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.5rem' }}>
         {rows.map((r) => (
-          <li key={r.channel} style={{ display: 'grid', gridTemplateColumns: 'minmax(7rem, 11rem) 1fr', gap: '0.75rem', alignItems: 'center' }}>
+          <li key={r.channel} style={{ display: 'grid', gridTemplateColumns: 'minmax(6rem, 11rem) minmax(0, 1fr) 4.5rem', gap: '0.75rem', alignItems: 'center' }}>
             <span className="small" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
             <span style={{ position: 'relative', display: 'block', height: '1.4rem', background: 'var(--grey-100)', borderRadius: 'var(--r-1)' }}>
               <span style={{ position: 'absolute', inset: '0 auto 0 0', width: `${(r.requests / max) * 100}%`, background: 'var(--grey-300)', borderRadius: 'var(--r-1)' }} />
               <span style={{ position: 'absolute', inset: '0 auto 0 0', width: `${(r.bookings / max) * 100}%`, background: 'var(--black)', borderRadius: 'var(--r-1)' }} />
-              <span className="small" style={{ position: 'absolute', right: '0.4rem', top: '0.1rem' }}>{r.bookings} of {r.requests}</span>
             </span>
+            {/* beside the bar: on it, the words were black on the black of a full bar */}
+            <span className="small num" style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>{r.bookings} of {r.requests}</span>
           </li>))}
       </ul>
       <figcaption className="small muted" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1.25rem', marginTop: '0.5rem' }}>

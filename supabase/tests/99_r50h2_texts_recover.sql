@@ -168,6 +168,11 @@ select test.zrh2_text('bl' || g, '90 minutes') from generate_series(1, 5) g;
 select app.uptime_internal();
 select test.ok('paused: the site check "Texts: Quo account" fails with the reason',
   (select status = 'failing' and last_detail like 'Quo refuses every text since%Quo 402%' from uptime_checks where key = 'quo_credits'));
+-- 7337: "since" is the start of the outage, not the latest refused probe
+update uptime_checks set failing_since = timestamptz '2026-12-01 10:00 America/Toronto' where key = 'quo_credits';
+select app.uptime_internal();
+select test.ok('paused: the check says when the outage started',
+  (select last_detail like 'Quo refuses every text since Dec 01 10:00:%' from uptime_checks where key = 'quo_credits'));
 select test.ok('paused: the self-heal engine has no texts backlog signal (it cannot add credits)',
   not exists (select 1 from app.heal_signals() x where x.key in ('phone_outbox_backlog', 'quo_credits')));
 update phone_provider_state set quo_ok_at = now() where id;
@@ -199,6 +204,7 @@ select test.eq('switch off: a rewards notice is emailed as before', test.zrh2_ma
 select test.eq('switched on from the page', (public.server_notify_prefs_save((select uid from zrh2_appy), '{"app_instead": true}'::jsonb) -> 'profile' ->> 'app_instead'), 'true');
 select test.eq('on: the app alert carries a rewards notice, no email', test.zrh2_mail('renter_rewards_points'), 'suppressed');
 select test.eq('on: a sign-in link (locked) is still emailed', test.zrh2_mail('account_sign_in_link'), 'queued');
+select test.eq('on: an Admin''s own message is still emailed, the app alert comes with it (7676, REQ-1379)', test.zrh2_mail('staff_admin_message'), 'queued');
 select test.ok('on: a notice with no push topic is never covered (summaries, codes)', not app.notify_app_covers((select uid from zrh2_appy), 'notify_summary'));
 delete from push_subscriptions where endpoint = 'fcm:zrh2-appy-token-0123456789';
 select test.eq('no app on a phone: the email goes even with the switch on', test.zrh2_mail('renter_rewards_points'), 'queued');
@@ -208,6 +214,8 @@ select test.eq('every renter and staff notice a person acts on has a push topic 
   (select count(*) from notification_catalogue where in_catalogue and push_topic is null and category = 'transactional'
      and audience in ('renter', 'owner', 'partner', 'staff_field', 'staff_va_cs', 'staff_va_finance', 'staff_va_fleet', 'staff_va_sales', 'staff_admin')
      and code !~ '(code|sign_in_link|password_reset|digest|summary|_weekly|staff_alert_|transcript|auto_reply|account_created|lead_welcome|text_fell_back|game_code|contact_confirm|email_confirm|partner_invite)'), 0::bigint);
+select test.ok('an alert may open the pages REQ-1339 and REQ-1340 added (7570, REQ-1088)',
+  position('^/admin/send-to-sign$' in pg_get_functiondef('app.alert_routes()'::regprocedure)) > 0 and position('^/admin/supplier-quotes$' in pg_get_functiondef('app.alert_routes()'::regprocedure)) > 0);
 delete from notification_outbox where dedupe_key like 'zrh2-appy:%';
 delete from notify_prefs where subject_id = (select uid from zrh2_appy);
 delete from notify_profiles where subject_id = (select uid from zrh2_appy);

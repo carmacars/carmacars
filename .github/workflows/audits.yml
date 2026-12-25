@@ -2,11 +2,10 @@ name: audits
 
 # The page audits that no longer gate a deploy (REQ-789, docs/testing.md): the crawl as every role (every page answers,
 # no 500, no overflow, axe), the link check, the copy lint and the SEO audit. They took 5 to 30 minutes a job and found
-# wording and SEO details; they now run every night on the newest release branch (main when there is none) and report.
+# wording and SEO details; they now run every night on the branch the live website runs and report.
 # A red run here is a to-do for the next train, never a deploy hold. 07:30 UTC is 02:30 in Toronto.
+# on-live.yml (on main) starts it at 07:30 UTC on the branch the live website runs.
 on:
-  schedule:
-    - cron: '30 7 * * *'
   workflow_dispatch:
 
 permissions:
@@ -32,7 +31,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "ref=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"; exit 0; fi
-          b="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/release/" --jq 'map(.ref|sub("refs/heads/";""))|.[]' | while read -r r; do echo "$(gh api "repos/$GITHUB_REPOSITORY/commits/$r" --jq .commit.committer.date) $r"; done | sort | tail -1 | cut -d' ' -f2)"
+          b="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/release/" --jq 'map(.ref|sub("refs/heads/";""))|.[]' | grep -vxE 'release/(registry|size-probe)' | while read -r r; do echo "$(gh api "repos/$GITHUB_REPOSITORY/commits/$r" --jq .commit.committer.date) $r"; done | sort | tail -1 | cut -d' ' -f2)"
           echo "ref=${b:-main}" >> "$GITHUB_OUTPUT"
 
   # REQ-318: the live public pages' first byte against docs/perf/response-budget.json (5 tries each, p75)

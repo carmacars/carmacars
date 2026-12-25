@@ -14,9 +14,11 @@ import { FormCtx as AreaForm, ScreenCtx as AreaScreen } from '@/ui/clients/commo
 import { SLICE5_CLIENTS } from '@/ui/clients/slice5';
 import { SLICE3_CLIENTS } from '@/ui/clients/slice3';
 import { Part } from '@/ui/problem';
+import { useCarKeeps } from '@/ui/clients/common/car-filter';
 import type { ClientComp } from '@/ui/clients/types';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
-import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '@/ui/clients/common/rules';
+import { sortItems, type SortValues } from '@/ui/clients/common/rules';
+import { useSortOf, type SortOf } from './sorts';
 import { useButtonPlace, useOnDark } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
 import { formQuery, formStart, tickKey } from '@/logic/get-form';
@@ -168,7 +170,7 @@ function inlineStyle(n: SNode): TextStyle {
   if (n.t === 'el' && (n.tag === 'strong' || n.tag === 'b')) st.fontFamily = font.semi;
   if (n.t === 'el' && (n.tag === 'em' || n.tag === 'i')) st.fontStyle = 'italic';
   if (n.t === 'el' && (n.tag === 'small' || c.includes('small'))) Object.assign(st, { fontSize: type.small.fontSize });
-  if (n.t === 'el' && n.tag === 'code') st.fontFamily = 'Courier';
+  if (n.t === 'el' && n.tag === 'code') st.fontFamily = font.mono;
   if (c.includes('muted')) st.color = color.muted;
   if (c.includes('adm-late') || c.includes('error') || c.includes('is-bad')) st.color = color.red;
   if (c.includes('adm-b')) return { ...st, fontFamily: font.semi };
@@ -290,7 +292,7 @@ function Ring({ n }: { n: Extract<SNode, { t: 'el' }> }) {
   return (
     <View accessibilityRole="image" accessibilityLabel={String(n.a?.['aria-label'] ?? '')} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark ? 'rgba(255,255,255,0.18)' : '#E2E2E2'} strokeWidth={wide} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark ? 'rgba(255,255,255,0.18)' : color.line} strokeWidth={wide} fill="none" />
         {share > 0 ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark === 'red' ? color.white : color.red} strokeWidth={wide} fill="none" strokeLinecap="round"
           strokeDasharray={`${around * share} ${around}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null}
       </Svg>
@@ -455,18 +457,38 @@ function Chips({ n }: { n: SNode }) {
 
 const ACTION_ROWS = ['adm-head__actions', 'bk-head__acts', 'adm-today__actions', 'pu-hero__actions'];
 const SORTED_BODY = 'features/admin/SortTable.tsx#SortedBody';
+const CAR_ROWS = 'features/admin/SortTable.tsx#CarRows';
+/** How many rows a long table shows before Show all (the body's limit, or the fold of its car rows). */
+const foldOf = (n: SNode): number | undefined => {
+  if (n.t === 'text') return undefined;
+  if (n.t === 'c' && (n.c === SORTED_BODY || n.c === CAR_ROWS)) { const v = n.p.limit ?? n.p.fold; return typeof v === 'number' ? v : undefined; }
+  for (const k of n.kids ?? []) { const v = foldOf(k); if (v !== undefined) return v; }
+  return undefined;
+};
+/** The car of each row of a table (REQ-1356), from the body the site drew. */
+const carsOf = (n: SNode): Array<string | null> | null => {
+  if (n.t === 'text') return null;
+  if (n.t === 'c' && (n.c === SORTED_BODY || n.c === CAR_ROWS)) return Array.isArray(n.p.cars) ? (n.p.cars as Array<string | null>) : null;
+  for (const k of n.kids ?? []) { const c = carsOf(k); if (c) return c; }
+  return null;
+};
 /** Rows of a table as cards: the first cell is the card's title, every other cell is its column's label and value. */
 function TableCards({ n }: { n: SNode }) {
   const ctx = useScreen();
+  const sortOf = useSortOf(ctx.path);
+  const keeps = useCarKeeps(ctx.path, useMemo(() => carsOf(n), [n]));
+  const [all, setAll] = useState(false);
+  const fold = useMemo(() => foldOf(n), [n]);
   const rows: SNode[][] = []; let head: string[] = [];
   const cells = (tr: SNode) => (tr.t === 'el' ? tr.kids.filter((k) => k.t === 'el' && (k.tag === 'td' || k.tag === 'th')) : []);
   const walkRows = (k: SNode, inHead: boolean) => {
-    // the site's sortable body (features/admin/SortTable.tsx): its rows in the order the page's ?sort= asks for
+    // the site's sortable body (features/admin/SortTable.tsx): its rows in the order the address or the person's saved choice asks for
     if (k.t === 'c' && k.c === SORTED_BODY) {
       const items = (Array.isArray(k.p.items) ? k.p.items : []) as Array<{ k: string; v: SortValues; node?: { $nodes?: SNode[] } }>;
-      sortItems(items, parseSort(splitPath(ctx.path).q.get('sort')) ?? (k.p.def as SortKey | null) ?? null, (i) => i.v).forEach((i) => i.node?.$nodes?.forEach((x) => walkRows(x, inHead)));
+      sortItems(items.filter((_, i) => keeps(i)), sortOf(k.p as unknown as SortOf), (i) => i.v).forEach((i) => i.node?.$nodes?.forEach((x) => walkRows(x, inHead)));
       return;
     }
+    if (k.t === 'c' && k.c === CAR_ROWS) { k.kids?.filter((_, i) => keeps(i)).forEach((x) => walkRows(x, inHead)); return; }
     if (k.t === 'c') { k.kids?.forEach((x) => walkRows(x, inHead)); return; }
     if (k.t !== 'el') return;
     if (k.tag === 'tr') { const cs = cells(k); if (inHead || cs.every((x) => x.t === 'el' && x.tag === 'th')) { if (!head.length) head = cs.map((x) => textOf(x.t === 'el' ? x.kids : [])); } else rows.push(cs); return; }
@@ -475,6 +497,7 @@ function TableCards({ n }: { n: SNode }) {
   };
   if (n.t === 'el') n.kids.forEach((k) => walkRows(k, false));
   if (!rows.length) return null;
+  const cut = fold !== undefined && !all && rows.length > fold;
   // only the site's card tables (.adm-table--cards) become cards on a phone; any other table keeps its columns and scrolls
   // (core.css: a table of three or more columns whose cells carry data-label stacks too)
   const labelled = rows.some((cs) => cs.some((c) => c.t === 'el' && c.a?.['data-label'] !== undefined)) && Math.max(head.length, ...rows.map((r) => r.length)) >= 3;
@@ -490,7 +513,8 @@ function TableCards({ n }: { n: SNode }) {
   );
   return (
     <View style={{ marginBottom: space.md }}>
-      {rows.map((cs, i) => <RowCard key={i} cs={cs} head={head} />)}
+      {(cut ? rows.slice(0, fold) : rows).map((cs, i) => <RowCard key={i} cs={cs} head={head} />)}
+      {cut ? <Button label={`Show all ${rows.length}`} variant="ghost" size="sm" onPress={() => setAll(true)} testID="table-show-all" /> : null}
     </View>
   );
 }
@@ -523,7 +547,7 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
         if (j === 0) return (
           <View key={j} style={s.rowHead}>
             <View style={{ flex: 1 }}>{href && title ? <Text style={s.rowTitle} numberOfLines={2}>{title}</Text> : <Nodes nodes={kids} text={s.rowTitle} />}</View>
-            {href ? <KitIcon name="next" size={18} tint="#C4C4C7" /> : null}
+            {href ? <KitIcon name="next" size={18} tint={color.groupedMark} /> : null}
           </View>);
         const label = head[j] ?? '';
         // a long value (a task's whole text) reads from the left under its label, not as a ragged right column
@@ -710,7 +734,7 @@ export function ScreenButton({ label, cls, onPress, disabled, style, textStyle }
   return <Button label={label} variant={v} flat size={cls.includes('btn--sm') ? 'sm' : 'md'} onPress={onPress} disabled={disabled} style={style} textStyle={textStyle} />;
 }
 
-const ON_DARK = { outline: { borderColor: 'rgba(255,255,255,0.7)' }, text: { color: '#FFFFFF' }, fill: { backgroundColor: '#FFFFFF' }, fillText: { color: '#000000' } } as const;
+const ON_DARK = { outline: { borderColor: 'rgba(255,255,255,0.7)' }, text: { color: color.white }, fill: { backgroundColor: color.white }, fillText: { color: color.black } } as const;
 
 /** A host button: inside a GET form it sends the form; elsewhere it is the page's words only (its work runs on the site). */
 function HostButton({ n, m, inRow, even }: { n: SNode; m?: Match | null; inRow?: boolean; even?: boolean }) {
@@ -789,7 +813,7 @@ const s = StyleSheet.create({
   actRowIn: { gap: space.sm, alignItems: 'center' },
   headBox: { marginBottom: space.lg, gap: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, shadowColor: color.black, shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   cardHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, marginBottom: space.sm },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
   tile: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, backgroundColor: color.white, gap: 2 },

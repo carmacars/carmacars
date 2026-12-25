@@ -136,7 +136,7 @@ export function PrepItems({ c }: { c: Card }) {
   return (
     <div className="fp-step" data-testid="prep-items">
       {c.note && <p className="small"><b>From Fleet:</b> {c.note}</p>}
-      {(c.items ?? []).map((i) => (
+      {/* order: the steps of one job */ (c.items ?? []).map((i) => (
         <div key={i.code} className="stack">
           <button type="button" className={`fp-tick${i.done ? ' is-on' : ''}`} aria-expanded={open === i.code} onClick={() => { setOpen(open === i.code ? null : i.code); setFile(null); setNote(''); setExp(''); }} data-testid={`prep-${i.code}`}>
             <span className="fp-steps__mark" aria-hidden="true">{i.done ? <FdIcon name="check" /> : null}</span><span>{i.label}{i.done ? <small>Done</small> : null}</span></button>

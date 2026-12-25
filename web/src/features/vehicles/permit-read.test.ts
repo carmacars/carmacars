@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizePermit, permitScore, plateFormat, stickerDate, vinYear } from './permit-read.ts';
+import { normalizePermit, permitScore, plateFormat, stickerDate, vinYear, permitOutcome } from './permit-read.ts';
 
 // A synthetic VIN with a valid check digit (no real car): 3FAKEPRM5RT000042, model year code R (2024).
 const VIN = '3FAKEPRM5RT000042';
@@ -69,4 +69,14 @@ test('nothing made up: an empty or broken answer reads as missing everywhere', (
   assert.equal(n.colour, null);
   assert.equal(n.permit_number, null);
   assert.equal(n.checks.colour, 'check');
+});
+
+// REQ-1345: each file of the bulk upload says what happened to it
+test('permitOutcome: matched, already on file, to pick, or not read', () => {
+  assert.deepEqual(permitOutcome({ status: 'filed', vehicle_name: '2022 Kia Rio', matched_by: 'vin', note: null }, true), { state: 'matched', text: '2022 Kia Rio, by its VIN' });
+  assert.equal(permitOutcome({ status: 'on_file', already: true, vehicle_name: '2022 Kia Rio' }, true).state, 'on_file');
+  assert.equal(permitOutcome({ status: 'unmatched' }, true).state, 'pick');
+  assert.equal(permitOutcome({ status: 'unmatched' }, false).state, 'unread');
+  assert.equal(permitOutcome({ status: 'unmatched', suggested_vehicle_id: 'x' }, true).state, 'pick');
+  assert.equal(permitOutcome({ status: 'unmatched', already: true }, false).state, 'pick');
 });

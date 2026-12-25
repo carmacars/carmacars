@@ -1,5 +1,6 @@
 // Mirrors web/src/features/alerts/AlertsFeed.tsx
-import { useState } from 'react';
+import { newestFirst } from '@/ui/clients/common/rules';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Appear, Badge, Button, Chip, Empty, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { hhmm, useCall } from './_ui';
@@ -30,6 +31,14 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
     setItems((xs) => xs.map((x) => (ids === null || ids.includes(x.id) || x.ids?.some((i) => ids.includes(i)) ? { ...x, read_at: x.read_at ?? at } : x)));
     const r = await fn('settings.markAlertsRead', { ids }); if (!r.ok) setMsg(r.message);
   };
+  // REQ-1372: opening the feed leaves no number behind, as on the website (the Urgent view reads only what it shows)
+  useEffect(() => {
+    const ids = p.initial.filter((x) => !x.read_at).flatMap((x) => x.ids ?? [x.id]).slice(0, 200);
+    if (p.filter === 'urgent' && !ids.length) return;
+    const t = setTimeout(() => void read(p.filter === 'urgent' ? ids : null), 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const snooze = async (id: string) => {
     const r = await fn<string>('settings.snoozeAlert', { id, minutes: 30 });
     if (!r.ok) { setMsg(r.message); return; }
@@ -48,7 +57,7 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
       {msg ? <Notice>{msg}</Notice> : null}
       {items.length === 0 ? (
         <Empty title={p.filter === 'unread' ? 'Nothing unread. You are up to date.' : p.filter === 'urgent' ? 'No urgent alerts.' : 'No alerts yet. New leads, requests, payments and anything urgent show here.'} />
-      ) : items.map((x, i) => (
+      ) : newestFirst(items, 'created_at').map((x, i) => (
         <Appear key={x.id} delay={Math.min(i, 6) * 30}>
           <View testID="alert-item" style={{ borderBottomWidth: 1, borderBottomColor: color.line, paddingVertical: space.md, gap: 4, borderLeftWidth: x.read_at ? 0 : 3, borderLeftColor: x.tier === 'urgent' ? color.red : color.black, paddingLeft: x.read_at ? 0 : space.sm }}>
             <Pressable accessibilityRole="link" accessibilityLabel={`${x.read_at ? '' : 'Unread: '}${x.title}`} onPress={() => { if (!x.read_at) void read(x.ids ?? [x.id]); ctx.open(x.url || '/'); }}>

@@ -1,6 +1,7 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { payments, provider, type Intent } from '@/integrations/payments';
+import type { OffSessionChargeRequest } from '@/integrations/payments/types';
 import { isPayToken, payTokenHash } from '@/server/pay-token';
 import { placeSavedHold } from '@/server/deposit-auto';
 import { CARD_NOT_CREDIT, holdAmountMessage, holdAmountStep, payCardStep } from '@/server/pay-card';
@@ -82,10 +83,12 @@ export async function settlePayreq(id: string, intentId: string, kind: PayLinkFa
     const need = (await rpc('server_payreq_hold_required', { p_id: id, p_card: { funding: i.card.funding } as never }, SR).catch(() => null)) as unknown as number | null;
     const step = holdAmountStep(i.amountCents, need);
     if (step.reask) {
-      await p.cancelIntent(i.id, `void:${i.id}`).catch(() => undefined);
-      const fresh = await p.createStaffIntent({ amountCents: step.amountCents, customerId: i.customerId ?? '', capture: 'manual', extendedHold: await extendedHolds(), description: `CarmaCars booking ${i.metadata.booking_number ?? ''}: deposit hold`.trim(),
-        metadata: { ...i.metadata }, idempotencyKey: `payreq:${id}:amount:${i.id}` });
-      await rpc('server_payreq_hold_reset', { p_id: id, p_intent: fresh.id, p_amount: step.amountCents }, SR);
+      // the new one is on the request before the old one is let go: a page opened in between never makes a third (REQ-1309)
+      try {
+        const fresh = await p.createStaffIntent({ amountCents: step.amountCents, customerId: i.customerId ?? '', capture: 'manual', extendedHold: await extendedHolds(), description: `CarmaCars booking ${i.metadata.booking_number ?? ''}: deposit hold`.trim(),
+          metadata: { ...i.metadata }, idempotencyKey: `payreq:${id}:amount:${i.id}` });
+        await rpc('server_payreq_hold_reset', { p_id: id, p_intent: fresh.id, p_amount: step.amountCents }, SR);
+      } finally { await p.cancelIntent(i.id, `void:${i.id}`).catch(() => undefined); }
       return { ok: false, reason: 'hold_amount', message: holdAmountMessage(i.card.funding, step.amountCents) };
     }
   }
@@ -117,10 +120,11 @@ export async function settlePayreq(id: string, intentId: string, kind: PayLinkFa
 export interface SavedHoldTry { id: string; booking_id: string; booking_number: string; amount_cents: number; key: string; customer_id: string; method_id: string }
 export async function trySavedHold(t: SavedHoldTry, extendedHold: boolean, final = false): Promise<{ next: 'held' } | { next: 'unclear' } | { next: 'failed'; reason: string }> {
   const p = await payments();
-  const a = await placeSavedHold(() => p.chargeOffSession({ customerId: t.customer_id, paymentMethodId: t.method_id, amountCents: t.amount_cents, capture: 'manual', extendedHold,
+  const ask: OffSessionChargeRequest = { customerId: t.customer_id, paymentMethodId: t.method_id, amountCents: t.amount_cents, capture: 'manual', extendedHold,
     description: `CarmaCars booking ${t.booking_number}: deposit hold`,
     metadata: { booking_id: t.booking_id, booking_number: t.booking_number, purpose: 'staff_request', payment_request_id: t.id, covers: 'deposit', saved_hold: t.key },
-    idempotencyKey: t.key }), (id) => p.cancelIntent(id, `void:${id}`), final);
+    idempotencyKey: t.key };
+  const a = await placeSavedHold(() => p.chargeOffSession(ask), (id) => p.cancelIntent(id, `void:${id}`), final ? () => p.findOffSession(ask) : undefined);
   if (a.next !== 'settle') return a;
   try {
     const r = await settlePayreq(t.id, a.intent.id, 'hold', a.intent);
@@ -136,7 +140,7 @@ export async function reopenSavedLink(id: string, amountCents: number, oldIntent
   const old = await p.retrieveIntent(oldIntent);
   if (old.status === 'canceled') {
     const fresh = await p.createStaffIntent({ amountCents, customerId: old.customerId ?? '', capture: 'manual', extendedHold, description: `CarmaCars booking ${bookingNumber}: deposit hold`,
-      metadata: { ...old.metadata }, idempotencyKey: `payreq:${id}:after-saved:${old.id}` });
+      metadata: { ...old.metadata }, idempotencyKey: `payreq:${id}:after:${old.id}` });
     await rpc('server_payreq_attach', { p_id: id, p_intent: fresh.id }, SR);
   }
   await rpc('server_payreq_saved_release', { p_id: id }, SR);

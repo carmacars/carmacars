@@ -39,7 +39,7 @@ export default function OwnerHome() {
 
       {h.noCars ? (
         h.path ? <PathCard path={h.path} />
-          : h.partner ? <Empty title={HOME.partnerNoCars[0]!} body={HOME.partnerNoCars[1]} action={!h.partner.signed ? <Button label={HOME.partnerSign} onPress={() => go('/owner/partner-agreement')} testID="partner-sign" /> : undefined} />
+          : h.partner ? <Empty title={HOME.partnerNoCars[0]!} body={HOME.partnerNoCars[1]} action={!h.partner.signed ? <Button label={HOME.partnerSign} onPress={() => go('/owner/partner-agreement')} testID="partner-sign" /> : <Button label={HOME.partnerAdd} onPress={() => router.push('/owner/partner/add' as never)} testID="partner-add-first" />} />
           : <Card testID="owner-first-car"><Text style={type.h3}>{HOME.firstCar[0]}</Text><Small>{HOME.firstCar[1]}</Small><Button label={HOME.firstCar[0]!} onPress={() => router.push('/list-your-car/apply' as never)} style={{ marginTop: space.md }} testID="owner-add-first-car" /></Card>
       ) : (
         <>

@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import './caller.css';
 import Link from '@/components/Link';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -93,13 +94,13 @@ export function InsurerBody({ c, portal }: { c: LiveCall; portal: Portal }) {
           {others.length > 0 && <><p className="chelp-label">{mine.length ? 'Other active claims with this company' : 'Active claims with this company'}</p>
             <ul className="ic-claim-list">{others.map((x) => <Claim key={x.booking_number} c={x} call={c} card={card} portal={portal} />)}</ul></>}
         </div>)}
-      <NoteBox call={c} insurer={card} onSaved={(b) => setExtra((e) => [b, ...e])} label={adj ? `Note on ${adj.name ?? 'this adjuster'}` : `Note on ${card.insurer.name}`} />
+      <NoteBox call={c} insurer={card} onSaved={(b) => setExtra((e) => [b, ...e])} label={adj ? 'Note on this adjuster' : 'Note on this company'} />
       {unread.length > 0 && <ul className="ic-list">{unread.map((b, i) => <li key={i} className="small">Just now: {b}</li>)}</ul>}
       <Rates title={adj ? `Rates ${adj.name ?? 'this adjuster'} authorized before` : 'Rates authorized before'} rows={card.rates.adjuster} />
       <Rates title={`Rates ${card.insurer.name} authorized before`} rows={card.rates.insurer} />
       {card.log.length > 0 && (
         <div className="ic-log" data-testid="insurer-log"><p className="small"><b>Profile</b></p>
-          <ul className="ic-list">{card.log.slice(0, 6).map((l) => (
+          <ul className="ic-list">{newestFirst(card.log, 'at').slice(0, 6).map((l) => (
             <li key={l.id} className="small"><span suppressHydrationWarning>{dayClock(l.at)}</span> · {l.body}{l.by ? `, ${l.by}` : ''}</li>))}</ul></div>)}
       {portal === 'admin' && <p className="cpop-foot"><Link prefetch={false} className="btn btn--ghost btn--sm" href={insurerHref(card.insurer.id)} data-testid="insurer-open">Open the insurer&apos;s page</Link></p>}
     </div>

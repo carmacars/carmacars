@@ -389,8 +389,9 @@ jobs:
     # voip-csr: a new private key, kept only in the server's vault (twilio_voip_key), and its certificate request, pushed to
     #   the app-shots branch (voip/carmacars-voip.certSigningRequest; a request is public) for Apple's VoIP Services
     #   certificate page. voip-push (input cert = the .cer Apple made, base64): the Twilio push credentials, iOS from that
-    #   certificate and the vault key, Android from FCM_SERVICE_ACCOUNT; their SIDs are printed (SIDs are not secrets) for
-    #   TWILIO_PUSH_CREDENTIAL_IOS and TWILIO_PUSH_CREDENTIAL_ANDROID. Nobody sees or types the key.
+    #   certificate and the vault key, Android from FCM_SERVICE_ACCOUNT (the secret, else the vault's copy); their ids go to
+    #   the vault as deploy_twilio_push_ios and deploy_twilio_push_android, where every website deploy reads them. Nobody
+    #   sees or types a key or an id.
     if: inputs.platform == 'voip-csr' || inputs.platform == 'voip-push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -444,15 +445,18 @@ jobs:
           ios=$(curl -fsS -u "$TW_SID:$TW_TOKEN" https://chat.twilio.com/v2/Credentials \
             --data-urlencode "Type=apn" --data-urlencode "FriendlyName=CarmaCars app VoIP (iOS)" --data-urlencode "Sandbox=false" \
             --data-urlencode "Certificate=$pem" --data-urlencode "PrivateKey=$key" | jq -r .sid)
-          echo "TWILIO_PUSH_CREDENTIAL_IOS=$ios"
+          [[ "$ios" =~ ^CR[0-9a-f]{32}$ ]] || { echo "::error::Twilio gave no iPhone push credential"; exit 1; }
+          vault_set deploy_twilio_push_ios "$ios" "Twilio push credential for calls in the iPhone app (apps-native voip-push)"
+          [ -n "$FCM" ] || FCM=$(vault_get deploy_fcm_service_account)
           if [ -n "$FCM" ]; then
             v=$FCM; jq -e . >/dev/null 2>&1 <<<"$v" || v=$(printf '%s' "$FCM" | tr -d '\n\r ' | base64 -d)
             while IFS= read -r l; do [ ${#l} -ge 8 ] && echo "::add-mask::$l"; done <<<"$v"
             and=$(curl -fsS -u "$TW_SID:$TW_TOKEN" https://chat.twilio.com/v2/Credentials \
               --data-urlencode "Type=fcm" --data-urlencode "FriendlyName=CarmaCars app calls (Android)" --data-urlencode "Secret=$v" | jq -r .sid)
-            echo "TWILIO_PUSH_CREDENTIAL_ANDROID=$and"
+            [[ "$and" =~ ^CR[0-9a-f]{32}$ ]] || { echo "::error::Twilio gave no Android push credential"; exit 1; }
+            vault_set deploy_twilio_push_android "$and" "Twilio push credential for calls in the Android app (apps-native voip-push)"
           fi
-          echo "::notice title=voip::Twilio push credentials made: set the two SIDs above as repository secrets TWILIO_PUSH_CREDENTIAL_IOS and TWILIO_PUSH_CREDENTIAL_ANDROID"
+          echo "::notice title=voip::iPhone credential made and in the vault; Android: $([ -n "$FCM" ] && echo made || echo "no Firebase key"). The next website deploy turns the calls on"
 
   push-key:
     # App alerts (REQ-1133): the Firebase service account from the repository secret FCM_SERVICE_ACCOUNT (its JSON, or the

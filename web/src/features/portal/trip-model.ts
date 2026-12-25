@@ -2,7 +2,7 @@
 // every amount is one the database stored). Pure, so src/features/portal/trip-model.test.ts covers it.
 import { span } from '../../components/portal-ui/time.ts';
 
-type Status = 'requested' | 'offered' | 'pending_payment' | 'confirmed' | 'on_rent' | 'returned' | 'closed' | 'cancelled' | 'expired' | 'declined';
+import type { BookingStatus as Status } from './types';
 const TZ = 'America/Toronto';
 
 /** "Sun 7 PM", "Sun 7:30 PM"; with the date when it is more than six days away or in the past ("Sun, Nov 2, 7 PM"). */
@@ -67,7 +67,11 @@ export function moneyParts(m: MoneyInput): { parts: Part[]; paidCents: number; o
   }
   for (const [purpose, v] of paidBy) parts.push({ key: `paid-${purpose}`, label: purposeLabel(purpose), cents: v.cents, state: 'paid', note: v.last4 ? `card ending ${v.last4}` : undefined });
   const dep = m.payments.find((p) => p.purpose === 'deposit' && ['authorized', 'succeeded'].includes(p.status) && p.kind !== 'release' && p.kind !== 'refund');
-  if (dep) parts.push({ key: 'deposit', label: 'Deposit', cents: dep.amount_cents, state: 'held', note: 'refundable, released after the return' });
+  // REQ-1314: given back or on its way: the bank rows of the release or refund say so, never "held" after that
+  const back = (st: string[]) => m.payments.filter((p) => p.purpose === 'deposit' && ['release', 'refund'].includes(p.kind) && st.includes(p.status)).reduce((s, p) => s + p.amount_cents, 0);
+  const given = back(['succeeded']);
+  if (dep && given > 0) parts.push({ key: 'deposit', label: 'Deposit', cents: given, state: 'refunded', note: given < dep.amount_cents ? `of ${`$${(dep.amount_cents / 100).toFixed(2)}`}` : undefined });
+  else if (dep) parts.push({ key: 'deposit', label: 'Deposit', cents: dep.amount_cents, state: 'held', note: back(['pending']) > 0 ? 'on its way back to you' : ['returned', 'closed', 'cancelled'].includes(m.status) ? 'refundable, being checked' : 'refundable, back after the return' });
   const refunded = m.refunds.filter((r) => r.status === 'paid').reduce((s, r) => s + r.amount_cents, 0);
   if (refunded > 0) parts.push({ key: 'refunds', label: 'Refunded to you', cents: refunded, state: 'refunded' });
 

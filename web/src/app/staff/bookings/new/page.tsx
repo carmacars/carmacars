@@ -19,7 +19,7 @@ type Car = { id: string; name: string; plate: string | null; supply_type: string
 // its reason, the promo codes and the ways of payment Program settings allow, and the choice "I sourced this client" or
 // "Entered for CarmaCars" (Admins decide a clash, the Deposit and past rentals). A rental already underway is added by anyone (0074).
 export default async function VaAddRental({ searchParams }: { searchParams: Promise<{ draft?: string }> }) {
-  const { user, aal } = await vaPage('/staff/bookings/new');
+  const { user, aal, fn } = await vaPage('/staff/bookings/new');
   const { draft: draftId } = await searchParams;
   const uuid = draftId && /^[0-9a-f-]{36}$/i.test(draftId) ? draftId : null;
   const [cars, home, owner, drafts, draft] = await Promise.all([door<Car[]>(user.id, 'ops_read', 'manual_rental_vehicles', {}, aal), homeAddressOf(user.id, 'va'),
@@ -36,7 +36,7 @@ export default async function VaAddRental({ searchParams }: { searchParams: Prom
       {home.missing ? <p className="alert alert--error" role="status" data-testid="rental-needs-address"><span>Add your home address on your profile before you add a rental.</span></p>
         : <div className="stack" style={{ maxWidth: '60rem' }}>{uuid && !open && <DraftGone draft={draft as Parameters<typeof DraftGone>[0]['draft']} base="/staff" />}
           <MyDrafts rows={drafts} base="/staff" current={open?.id} />
-          <ManualRentalForm key={open?.id ?? 'new'} cars={cars} base="/staff" adjusters={await door<Array<{ id: string; insurer_id: string; name: string | null; email: string | null; phone: string | null }>>(user.id, 'va_read', 'insurer_adjusters', {}, aal).catch(() => [])} isAdmin={false} owner={owner} draft={open} /></div>}
+          <ManualRentalForm key={open?.id ?? 'new'} noCredit={fn !== 'sales'} cars={cars} base="/staff" adjusters={await door<Array<{ id: string; insurer_id: string; name: string | null; email: string | null; phone: string | null }>>(user.id, 'va_read', 'insurer_adjusters', {}, aal).catch(() => [])} isAdmin={false} owner={owner} draft={open} /></div>}
     </>
   );
 }

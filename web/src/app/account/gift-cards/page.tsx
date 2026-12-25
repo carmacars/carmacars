@@ -1,3 +1,5 @@
+import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { ChromePageHeader } from '@/features/portal/Chrome';
@@ -34,31 +36,31 @@ export default async function MyGiftCards({ searchParams }: { searchParams: Prom
           <section className="pt-card stack" aria-labelledby="gc-mine-h">
             <h2 className="d4" id="gc-mine-h">Your cards</h2>
             {g.cards.length === 0 ? <p className="small muted" data-testid="gift-empty">No gift cards yet. Add a code above, or ask for one as a gift.</p> : (
-              <ul className="gc-list" data-testid="gift-cards">
-                {g.cards.map((c) => (
+              <><SortBar list="renter-gift-cards" rows={g.cards} /><ul className="gc-list" data-testid="gift-cards">
+                <SortedItems list="renter-gift-cards" rows={g.cards}>{(c) => (
                   <li key={c.id} className="gc-item" data-usable={c.usable ? 'true' : 'false'}>
                     <div className="gc-item__top"><span className="gc-item__name">{c.kind_label} ending {c.code_last4}</span><span className="gc-item__bal">{fmt(c.balance_cents)}</span></div>
                     <p className="gc-item__meta">{cardState(c)}. From {c.buyer_name ?? 'CarmaCars'}, {fmt(c.initial_cents)}{c.rental_text ? `, ${c.rental_text}` : ''}. {c.expires_at ? `Ends ${fmtDate(c.expires_at)}.` : 'Never expires.'}</p>
                     {c.message && <p className="small">&ldquo;{c.message}&rdquo;</p>}
                     {c.history && c.history.length > 0 && (
                       <details><summary className="small">Balance history</summary>
-                        <ul className="gc-hist">{c.history.map((l, i) => { const t = ledgerText(l, fmt); return <li key={i}><span>{fmtDate(l.at)}: {t.label}</span><span>{t.amount}</span></li>; })}</ul>
+                        <ul className="gc-hist">{newestFirst(c.history, 'at').map((l, i) => { const t = ledgerText(l, fmt); return <li key={i}><span>{fmtDate(l.at)}: {t.label}</span><span>{t.amount}</span></li>; })}</ul>
                       </details>)}
-                  </li>))}
-              </ul>)}
+                  </li>)}</SortedItems>
+              </ul></>)}
           </section>
         </div>
         <aside className="pt-split__aside">
           <section className="pt-card stack" aria-labelledby="gc-sent-h">
             <h2 className="d4" id="gc-sent-h">Gifts you sent</h2>
             {g.sent.length === 0 ? <p className="small muted">None yet. <Link prefetch={false} className="link" href="/gift-cards">Give one</Link>.</p> : (
-              <ul className="gc-list" data-testid="gift-sent">
-                {g.sent.map((c) => (
+              <><SortBar list="renter-gifts-sent" rows={g.sent} /><ul className="gc-list" data-testid="gift-sent">
+                <SortedItems list="renter-gifts-sent" rows={g.sent}>{(c) => (
                   <li key={c.id} className="gc-item">
                     <div className="gc-item__top"><span className="gc-item__name">{c.recipient_name}</span><span className="gc-item__bal">{fmt(c.initial_cents)}</span></div>
                     <p className="gc-item__meta">{c.kind_label}{c.rental_text ? `, ${c.rental_text}` : ''}. {c.sent_at ? `Emailed ${fmtDate(c.sent_at)}` : c.send_on ? `Emailed on ${fmtDate(`${c.send_on}T12:00:00Z`)}` : 'Waiting'}. {cardState(c)}.</p>
-                  </li>))}
-              </ul>)}
+                  </li>)}</SortedItems>
+              </ul></>)}
           </section>
         </aside>
       </div>

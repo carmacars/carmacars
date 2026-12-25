@@ -1,4 +1,8 @@
 import { PhotoPages, type PhotoPagesData } from '@/features/vehicles/PhotoPages';
+import type { Person } from '@/features/va/FieldJobs';
+import { Disclosure } from '@/components/portal-ui';
+import { GuidedStepsEditor } from '@/features/handover/GuidedStepsEditor';
+import type { GuidedStep } from '@/features/handover/steps';
 import { AutoReplies } from '@/features/auto-reply/AutoReplies';
 import { isTestStaffEmail } from '@/features/staff/test-accounts';
 import { dayWords, resignBadge, type StaffResignation } from '@/features/staff/resign';
@@ -11,6 +15,7 @@ import type { ApprovalRow } from '@/features/staff-onboarding/model';
 import { OnboardingApprovals } from '@/features/staff-onboarding/Approvals';
 import { DataIssuesCard } from '@/features/data-checks/DataIssuesCard';
 import { NameChangeCard } from '@/features/admin/NameChangeCard';
+import { PayCheckCard, type PayCheck } from '@/features/admin/PayCheckCard';
 import { nameChangesFor } from '@/server/self-profile';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
@@ -66,6 +71,7 @@ import { profileFunctions as staffFns, STAFF_FN_LABEL } from '@/features/staff/n
 import { cardPayments } from '@/server/card-provider';
 import { cardPausedWhy } from '@/features/money/card-pay';
 import { accountRoleWords, type StaffKindFacts } from '@/features/access/roles';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 const googleKeysSet = () => googleKeys() !== null;
 
 export const dynamic = 'force-dynamic';
@@ -91,6 +97,8 @@ const RETIRED_PROGRAM = /^(ai_(assistant_reserve_bps|background_bps|live_bps|rel
 const PROGRAM_GROUPS: Array<[string, (k: string) => boolean]> = [
   // hotfix 3650: the one switch for card payments (off, or the processor not taking charges: renters pay by e-Transfer)
   ['Card payments (off: renters pay by e-Transfer and upload the screenshot)', (k) => ['card_payments', 'card_provider', 'e_transfer_email'].includes(k)],
+  // REQ-1363 (7581)
+  ['API keys', (k) => k.startsWith('api_')],
   ['Company', (k) => k.startsWith('company_') || ['incident_line_phone', 'privacy_officer_name', 'privacy_officer_email', 'signing_officer_name', 'signing_officer_title', 'signing_officer_authorized_on', 'timezone', 'hst_bps'].includes(k)],
   // r48 RW (3260 to 3263): staff rewards, owner rewards, the content calendar and notification preferences
   ['Staff rewards (discounts and free rental days for in-person staff in Canada)', (k) => k.startsWith('staff_perk_')],
@@ -170,7 +178,7 @@ function PromoExtra({ s }: { s: S }) {
       <SaveForm table="program_settings" rowKey="current" testId="promo-rules-form" fields={fieldsFrom(s.program, ['promo_default_valid_days', 'promo_reminders_enabled', 'promo_reminder_3d_days', 'promo_reminder_1d_on', 'game_code_valid_days', 'notify_comeback_valid_days'])} />
     </Card>
     <Card title={`Codes sent to people (${s.promo_personal_count}${s.promo_personal_count > s.promo_personal.length ? `, the latest ${s.promo_personal.length}` : ''})`} testId="promo-personal">
-      <Table rows={s.promo_personal} empty="None yet." cols={[
+      <Table list="promo-personal" rows={s.promo_personal} empty="None yet." cols={[
         { key: 'code', label: 'Code', render: (r) => String(r.code) },
         { key: 'source', label: 'From', render: (r) => PROMO_SOURCE[String(r.source)] ?? label(r.source) },
         { key: 'valid_until', label: 'Ends', render: (r) => d(r.valid_until) },
@@ -264,7 +272,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     return (<>{head}
       <p className="small muted">A car with no real photos shows sample photos, marked &quot;Sample photo&quot;, until real ones are approved.</p>
       <Card title={`Cars using sample photos (${sp.using.length})`} testId="sample-using">
-        <Table rows={sp.using as unknown as R[]} rowKey={(r) => String(r.vehicle_id)} empty="Every car has real photos." cols={[
+        <Table order="cars by name" rows={sp.using as unknown as R[]} rowKey={(r) => String(r.vehicle_id)} empty="Every car has real photos." cols={[
           { key: 'photo', label: 'Shows', render: (r) => { const ph = (r.photos as Array<{ path: string; alt: string }>)[0]; return ph ? <SampleThumb path={ph.path} alt={ph.alt} /> : ''; } },
           { key: 'vehicle', label: 'Car', render: (r) => <Link prefetch={false} className="link" href={`/admin/vehicles/${String(r.vehicle_id)}`}>{String(r.vehicle)}</Link> },
           { key: 'listing_status', label: 'Listing', render: (r) => <Badge s={String(r.listing_status ?? 'none')} /> },
@@ -273,7 +281,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       </Card>
       <Card title="Add a sample photo" testId="sample-add-card"><SampleUpload /></Card>
       <Card title={`Library (${sp.photos.length})`} testId="sample-library">
-        <Table rows={sp.photos as unknown as R[]} empty="No library photos yet. Cars show the built-in picture of their body type." cols={[
+        <Table order="settings: photo library" rows={sp.photos as unknown as R[]} empty="No library photos yet. Cars show the built-in picture of their body type." cols={[
           { key: 'path', label: 'Photo', render: (r) => <SampleThumb path={String(r.path)} alt={String(r.alt)} /> },
           { key: 'for', label: 'Used for', render: (r) => [r.make, r.model].filter(Boolean).join(' ') || label(r.body_type) },
           { key: 'body_type', label: 'Body type', render: (r) => label(r.body_type) || 'any' },
@@ -316,7 +324,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       {/* release 28 (0564): the gsc workflow's sample of addresses inspected in Search Console, by day */}
       <Card title="Index coverage (Search Console sample)" testId="seo-coverage">
         {/* 1103: indexed of the addresses Google knows (Search Console's own count), the priority part, and the long tail's unknown ones apart */}
-        {cov.length ? <Table rows={cov as unknown as R[]} rowKey={(r) => String(r.day)} cols={[{ key: 'day', label: 'Day', render: (r) => String(r.day) }, { key: 'inspected', label: 'Inspected', num: true },
+        {cov.length ? <Table list="seo-coverage-days" rows={cov as unknown as R[]} rowKey={(r) => String(r.day)} cols={[{ key: 'day', label: 'Day', render: (r) => String(r.day) }, { key: 'inspected', label: 'Inspected', num: true },
           { key: 'known', label: 'Known to Google', num: true, render: (r) => String(r.known ?? r.inspected) },
           { key: 'indexed', label: 'Indexed (of known)', render: (r) => `${String(r.indexed)} (${pc(Number(r.indexed), Number(r.known ?? r.inspected))})` },
           { key: 'priority_indexed', label: 'Priority pages indexed', render: (r) => (Number(r.priority_inspected ?? 0) ? `${String(r.priority_indexed)} of ${String(r.priority_inspected)} (${pc(Number(r.priority_indexed), Number(r.priority_inspected))})` : '') },
@@ -327,27 +335,27 @@ export default async function Section({ params, searchParams }: { params: Promis
       </Card>
       <Card title="Indexed share by page family (last 4 weeks)" testId="seo-families">
         <p className="small muted">The same sample by kind of page. The place ring grows once half the place family is indexed.</p>
-        {fam.length ? <Table rows={fam as unknown as R[]} rowKey={(r) => `${String(r.week)}-${String(r.kind)}`} cols={[{ key: 'week', label: 'Week from', render: (r) => String(r.week) }, { key: 'kind', label: 'Family', render: (r) => String(r.kind) },
+        {fam.length ? <Table list="seo-coverage-weeks" rows={fam as unknown as R[]} rowKey={(r) => `${String(r.week)}-${String(r.kind)}`} cols={[{ key: 'week', label: 'Week from', render: (r) => String(r.week) }, { key: 'kind', label: 'Family', render: (r) => String(r.kind) },
           { key: 'inspected', label: 'Inspected', num: true }, { key: 'known', label: 'Known to Google', num: true },
           { key: 'indexed', label: 'Indexed (of known)', render: (r) => `${String(r.indexed)} (${pc(Number(r.indexed), Number(r.known))})` }]} />
           : <p className="small muted">No sample by family yet.</p>}
       </Card>
       </>}
       {cur === 'copy' && <>
-      <Card title={`Car copy (${o.cars.length} real cars)`} testId="seo-cars"><Table rows={o.cars} rowKey={(r) => String(r.vehicle_id)} empty="No real car yet. Sample cars keep their sample text." cols={[
+      <Card title={`Car copy (${o.cars.length} real cars)`} testId="seo-cars"><Table order="cars, in the order they need copy" rows={o.cars} rowKey={(r) => String(r.vehicle_id)} empty="No real car yet. Sample cars keep their sample text." cols={[
         { key: 'vehicle', label: 'Car', render: (r) => <Link prefetch={false} className="link" href={`/admin/vehicles/${String(r.vehicle_id)}?tab=listing`}>{String(r.vehicle)}</Link> },
         { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'source', label: 'Written by', render: (r) => (r.source === 'ai' ? 'Workers AI' : r.source === 'claude-batch' ? 'Daily Claude batch' : 'Plain copy (waiting)') },
         { key: 'h1', label: 'Heading', render: (r) => String(r.h1 ?? '') }, { key: 'published_at', label: 'Published', render: (r) => t(r.published_at) },
         { key: 'locked', label: 'Locked', render: (r) => ((r.locked as string[]) ?? []).join(', ') }, { key: 'up', label: 'Facts', render: (r) => (r.up_to_date ? 'Up to date' : 'Changed: rewriting') }]} /></Card>
       <Card title={`Landing pages (${o.pages.length})`} testId="seo-pages">
-        <Table rows={o.pages as unknown as R[]} rowKey={(r) => String(r.slug)} cols={[
+        <Table order="pages by kind" rows={o.pages as unknown as R[]} rowKey={(r) => String(r.slug)} cols={[
           { key: 'name', label: 'Page', render: (r) => <a className="link" href={String(r.path)} target="_blank" rel="noopener">{String(r.name)}</a> }, { key: 'kind', label: 'Kind', render: (r) => (r.kind === 'location' ? 'Place' : 'Use') },
           { key: 'indexable', label: 'In search', render: (r) => (r.indexable ? 'Yes' : 'No: switched off') }, { key: 'car_count', label: 'Cars', num: true },
           { key: 'source', label: 'Written by', render: (r) => ({ seed: 'Launch copy', ai: 'The server model', staff: 'An Admin' } as Record<string, string>)[String(r.source)] ?? String(r.source) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }]} />
         {o.pages.map((p) => <details key={p.slug}><summary className="link">Edit {p.name}</summary><PageEditor p={p} /></details>)}
       </Card>
       <Card title={`Guides (${o.articles.length})`} testId="seo-articles">
-        <Table rows={o.articles as unknown as R[]} rowKey={(r) => String(r.slug)} cols={[
+        <Table list="seo-articles" rows={o.articles as unknown as R[]} rowKey={(r) => String(r.slug)} cols={[
           { key: 'title', label: 'Guide', render: (r) => <a className="link" href={String(r.path)} target="_blank" rel="noopener">{String(r.title)}</a> }, { key: 'is_published', label: 'Published', render: (r) => yes(r.is_published) },
           { key: 'source', label: 'Written by', render: (r) => ({ seed: 'Launch copy', ai: 'The server model', staff: 'An Admin' } as Record<string, string>)[String(r.source)] ?? String(r.source) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
           { key: 'content_updated_at', label: 'Updated', render: (r) => t(r.content_updated_at) }]} />
@@ -425,7 +433,7 @@ export default async function Section({ params, searchParams }: { params: Promis
           confirm="Every person with a phone number is sent to Quo again, after Quo's contact list is read again. Nobody is added twice." />
       </Card>
       <Card title="Recent errors">
-        <Table rows={q.recent_errors as unknown as R[]} empty="No errors." cols={[
+        <Table list="quo-errors" rows={q.recent_errors as unknown as R[]} empty="No errors." cols={[
           { key: 'number', label: 'Number', render: (r) => String(r.number) },
           { key: 'name', label: 'Name', render: (r) => String(r.name ?? '') },
           { key: 'error', label: 'Error', render: (r) => String(r.error ?? '') },
@@ -469,13 +477,14 @@ export default async function Section({ params, searchParams }: { params: Promis
     // staff_agreement_defaults has its own form below, by function (0057)
     // 0360: lead-time pricing has its own card (the tiers as a table); 0361: the partner markup is no longer used
     const keys = Object.keys(s.program).filter((k) => !['id', 'effective_from', 'created_by', 'created_at', 'turnaround_block_minutes', 'owner_debit_show_legal_name', 'staff_agreement_defaults',
-      'lead_time_enabled', 'lead_time_tiers', 'lead_time_insurer', 'partner_markup_bps', 'licence_auto_approver', 'email_production_ready'].includes(k)
+      'lead_time_enabled', 'lead_time_tiers', 'lead_time_insurer', 'partner_markup_bps', 'licence_auto_approver', 'email_production_ready', 'field_default_person', 'guided_photo_steps'].includes(k)
       // 0085's booking texts, replaced by Text alerts (0096: Settings > Text alerts)
       && !k.startsWith('phone_sms_'));
     const used = new Set<string>();
     const cp = await cardPayments();
     const { cur, bar } = tabsOf([['money', 'Booking and money'], ['messages', 'Messages and site'], ['fleet', 'Fleet and staff']] as const);
-    const tabOfGroup = (title: string) => (/^(Card payments|Company|Booking requests|Owner-use|Fuel|Coverage|Owner debits|Deposits|Speeding|Return charges|Delivery|Close returned|Tolls|Invoices:|Insurer invoices|Add-ons)/.test(title) ? 'money'
+    const fieldPeople = cur === 'fleet' ? (await door<{ staff: Person[] }>(user.id, 'ops_read', 'field_board')).staff.filter((x) => x.eligible && !x.admin) : [];
+    const tabOfGroup = (title: string) => (/^(Card payments|API keys|Company|Booking requests|Owner-use|Fuel|Coverage|Owner debits|Deposits|Speeding|Return charges|Delivery|Close returned|Tolls|Invoices:|Insurer invoices|Add-ons)/.test(title) ? 'money'
       : /^(Notification|Email and|AI auto|Live visitors|Review requests|Search copy|Vehicle pages|Forms left|Phone number box|Text alerts|Phone and texts|Sign-in by phone|The CarmaCars app|Advertising|Promo codes|Discount games|Facebook|Listings)/.test(title) ? 'messages' : 'fleet');
     return (<>{head}{bar}
       {/* hotfix 3650: where card payments stand: the switch below, and the processor's own answer */}
@@ -494,6 +503,11 @@ export default async function Section({ params, searchParams }: { params: Promis
       {/* r48 (2971): fewer texts, more email: the channel of each message type and the switch for production email */}
       {cur === 'messages' && <ChannelPolicyCard l={await door<PolicyList>(user.id, 'admin_read', 'channel_policy').catch(() => null)} ready={s.program.email_production_ready === true} refresh="/admin/settings/program" />}
       {cur === 'fleet' && <>
+      {/* REQ-1360 (7578): the one person every field job goes to */}
+      <Card title="Who gets field jobs" testId="field-default-card"><SaveForm table="program_settings" rowKey="current" testId="field-default" fields={[{ name: 'field_default_person', label: 'Give every field job to', type: 'select', value: s.program.field_default_person ?? '',
+        options: fieldPeople.map((x) => [x.id, x.name] as [string, string]), hint: 'New and moved jobs go to this person, on a shift or not. Someone you choose on a job keeps it until its time changes. None: jobs are shared by shift.' }]} /></Card>
+      {/* REQ-955 (7591): the steps of the renter's guided check-in photos */}
+      <Card title="Guided check-in photos" testId="guided-steps-card"><Disclosure summary="The steps a renter follows"><GuidedStepsEditor value={(s.program.guided_photo_steps ?? null) as GuidedStep[] | null} /></Disclosure></Card>
       {/* r35 S2 (1053): the marketing photo scenes and the photo of each one's real place */}
       <Card title="Marketing scenes" testId="marketing-scenes-card"><SceneReferences /></Card>
       {/* r47 (2900): the background plates of the generated listing views */}
@@ -516,7 +530,7 @@ export default async function Section({ params, searchParams }: { params: Promis
   }
   case 'fees':
     return (<>{head}
-      <Card title="Defaults in force"><Table rows={s.fee_defaults} cols={[{ key: 'fee_type_code', label: 'Fee', render: (r) => String((s.fee_types.find((f) => f.code === r.fee_type_code) ?? {}).label ?? r.fee_type_code) }, { key: 'vehicle_class', label: 'Class', render: (r) => r.vehicle_class ? String(r.vehicle_class) : 'all' },
+      <Card title="Defaults in force"><Table order="rate table of fees" rows={s.fee_defaults} cols={[{ key: 'fee_type_code', label: 'Fee', render: (r) => String((s.fee_types.find((f) => f.code === r.fee_type_code) ?? {}).label ?? r.fee_type_code) }, { key: 'vehicle_class', label: 'Class', render: (r) => r.vehicle_class ? String(r.vehicle_class) : 'all' },
         { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'percent_bps', label: '%', num: true, render: (r) => r.percent_bps !== null ? `${Number(r.percent_bps) / 100}%` : '' }, { key: 'cap_cents', label: 'Cap', num: true, render: (r) => $(r.cap_cents) },
         { key: 'min_cents', label: 'Min', num: true, render: (r) => $(r.min_cents) }, { key: 'max_cents', label: 'Max', num: true, render: (r) => $(r.max_cents) }, { key: 'effective_from', label: 'From', render: (r) => d(r.effective_from) }]} /></Card>
       <Card title="Set a new default"><SaveForm table="fee_defaults" label="Save the new default" fields={[{ name: 'fee_type_code', label: 'Fee', type: 'select', required: true, options: s.fee_types.map((f) => [String(f.code), String(f.label)]) }, { name: 'vehicle_class', label: 'Class (empty: all)', type: 'select', options: classOpts },
@@ -531,14 +545,14 @@ export default async function Section({ params, searchParams }: { params: Promis
       classes: { table: 'vehicle_classes', key: 'code', rows: s.classes, fields: (r) => [{ name: 'code', label: 'Code', required: true, value: r.code }, { name: 'label', label: 'Label', required: true, value: r.label }, { name: 'sort_order', label: 'Order', type: 'number', value: r.sort_order }, { name: 'is_active', label: 'Shown', type: 'bool', value: r.is_active ?? true }] },
       airports: { table: 'airports', key: 'id', rows: s.airports, fields: (r) => [{ name: 'code', label: 'Code', required: true, value: r.code }, { name: 'name', label: 'Name', required: true, value: r.name }, { name: 'latitude', label: 'Latitude', type: 'number', required: true, value: r.latitude }, { name: 'longitude', label: 'Longitude', type: 'number', required: true, value: r.longitude }, { name: 'distance_km', label: 'Distance (km)', type: 'number', value: r.distance_km }, { name: 'surcharge_cents', label: 'Surcharge', type: 'money', value: r.surcharge_cents }, { name: 'is_active', label: 'Offered', type: 'bool', value: r.is_active ?? true }],
         extra: <Card title="Delivery rate and origin"><SaveForm table="program_settings" rowKey="current" testId="delivery" fields={fieldsFrom(s.program, ['delivery_base_cents', 'delivery_included_km', 'delivery_per_km_cents', 'delivery_road_factor', 'delivery_min_cents', 'delivery_max_cents', 'delivery_round_cents', 'delivery_origin_address', 'company_latitude', 'company_longitude'])} /></Card> },
-      insurers: { table: 'insurers', key: 'id', rows: s.insurers, fields: (r) => [{ name: 'name', label: 'Name', required: true, value: r.name }, { name: 'billing_contact_name', label: 'Billing contact (optional: invoices go to each booking\'s adjuster)', value: r.billing_contact_name }, { name: 'billing_email', label: 'Billing email (optional: used when a booking has no adjuster email)', type: 'email', value: r.billing_email }, { name: 'billing_phone', label: 'Billing phone', type: 'tel', value: r.billing_phone }, { name: 'claims_email', label: 'General claims email (a bounced invoice goes again here, once)', type: 'email', value: r.claims_email }, { name: 'claims_phone', label: 'General claims phone', type: 'tel', value: r.claims_phone }, { name: 'billing_address', label: 'Billing address', type: 'address', value: r.billing_address }, { name: 'notes', label: 'Notes', type: 'textarea', value: r.notes }, { name: 'never_email', label: 'Never email this insurer (invoices go another way; REQ-1009)', type: 'bool', value: r.never_email ?? false }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active ?? true }] },
+      insurers: { table: 'insurers', key: 'id', rows: s.insurers, fields: (r) => [{ name: 'name', label: 'Name', required: true, value: r.name }, { name: 'billing_contact_name', label: 'Billing contact (optional: invoices go to each booking\'s adjuster)', value: r.billing_contact_name }, { name: 'billing_email', label: 'Billing email (optional: used when a booking has no adjuster email)', type: 'email', value: r.billing_email }, { name: 'billing_phone', label: 'Billing phone', type: 'tel', value: r.billing_phone }, { name: 'claims_email', label: 'General claims email (a bounced invoice goes again here, once)', type: 'email', value: r.claims_email }, { name: 'claims_phone', label: 'General claims phone', type: 'tel', value: r.claims_phone }, { name: 'billing_address', label: 'Billing address', type: 'address', value: r.billing_address }, { name: 'notes', label: 'Notes', type: 'textarea', value: r.notes }, { name: 'never_email', label: 'Never email this insurer (invoices go another way)', type: 'bool', value: r.never_email ?? false }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active ?? true }] },
       'promo-codes': { table: 'promo_codes', key: 'id', rows: s.promo_codes, extra: <PromoExtra s={s} />, fields: (r) => [{ name: 'code', label: 'Code', required: true, value: r.code }, { name: 'description', label: 'Description', value: r.description }, { name: 'percent_bps', label: 'Percent off the rental', type: 'percent', value: r.percent_bps, info: 'discount_scope' }, { name: 'amount_cents', label: 'or amount off', type: 'money', value: r.amount_cents }, { name: 'valid_from', label: 'Valid from', type: 'datetime', value: r.valid_from }, { name: 'valid_until', label: 'Valid until', type: 'datetime', value: 'id' in r ? r.valid_until : promoEnd(s.program), hint: 'Starts 30 days ahead. Empty means no end date: only for a public code. A code for one person always has an end date.' }, { name: 'max_uses', label: 'Maximum uses', type: 'number', value: r.max_uses }, { name: 'once_per_renter', label: 'Once per renter', type: 'bool', value: r.once_per_renter ?? true }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active ?? true }] },
       'quick-replies': { table: 'quick_replies', key: 'id', rows: s.quick_replies, fields: (r) => [{ name: 'title', label: 'Title', required: true, value: r.title }, { name: 'body', label: 'Text', type: 'textarea', required: true, value: r.body }, { name: 'category', label: 'Category', value: r.category }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active ?? true }] }
     };
     const c = cfg[section]!;
     return (<>{head}
       {c.extra}
-      <Card title={`${c.rows.length} on file`}>{c.rows.length ? c.rows.map((r) => (
+      <Card title={`${c.rows.length} on file`}>{c.rows.length ? /* order: settings by name */ c.rows.map((r) => (
         <details key={String(r[c.key])}><summary className="link">{String(r.label ?? r.name ?? r.code ?? r.title ?? (section === 'deposits' ? $(r.amount_cents) : `${String(r.km_per_day)} km`))}{r.is_active === false ? ' (off)' : ''}{r.uses !== undefined ? ` · ${String(r.uses)} uses` : ''}{r.reminders !== undefined ? ` · ${r.valid_until ? `ends ${d(r.valid_until)}` : 'no end date'}${r.personal ? ` · reminders: ${remindersText(r.reminders)}` : ''}` : ''}{r.unpaid_cents !== undefined ? ` · ${String(r.open_bookings)} open bookings, ${$(r.unpaid_cents)} unpaid` : ''}</summary>
           <SaveForm table={c.table} rowKey={String(r[c.key])} compact fields={c.fields(r)} /></details>)) : <p className="small muted">None yet.</p>}</Card>
       <Card title="Add"><SaveForm table={c.table} label="Add" testId={`add-${section}`} fields={c.fields({})} /></Card>
@@ -572,7 +586,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     const rows = list.cards as unknown as R[];
     return (<>{head}
       <p className="small muted">The list on <Link prefetch={false} className="link" href="/credit-card-rental-coverage">/credit-card-rental-coverage</Link> and in the staff quick reference. Facts only: open the issuer&apos;s guide, correct the card and save it. A card not checked for 6 months shows on Today.</p>
-      <Card title={`${rows.length} cards`} testId="card-coverage-admin"><Table rows={rows} cols={[{ key: 'card', label: 'Card', render: (r) => `${String(r.issuer)} ${String(r.card)}${r.country === 'US' ? ' (US)' : ''}${r.is_active === false ? ' (hidden)' : ''}` },
+      <Card title={`${rows.length} cards`} testId="card-coverage-admin"><Table order="cards by issuer" rows={rows} cols={[{ key: 'card', label: 'Card', render: (r) => `${String(r.issuer)} ${String(r.card)}${r.country === 'US' ? ' (US)' : ''}${r.is_active === false ? ' (hidden)' : ''}` },
         { key: 'coverage', label: 'Pays', render: (r) => COVERAGE_LABEL[r.coverage as CoverageKind] }, { key: 'cdw_included', label: 'CDW', render: (r) => YES_NO_LABEL[String(r.cdw_included ?? 'unknown')] ?? '' },
         { key: 'max_msrp_cents', label: 'MSRP limit', num: true, render: (r) => $(r.max_msrp_cents) },
         { key: 'excluded_types', label: 'Not covered', render: (r) => (Array.isArray(r.excluded_types) ? (r.excluded_types as string[]).map((x) => VEHICLE_TYPE_LABEL[x] ?? x).join(', ') : '') },
@@ -585,15 +599,16 @@ export default async function Section({ params, searchParams }: { params: Promis
   case 'coverage':
     return (<>{head}
       <p className="small muted">A price by car wins over a price by class. Empty table: coverage is priced in each offer.</p>
-      <Card title="Prices in force"><Table rows={s.coverage} empty="No prices yet." cols={[{ key: 'class_code', label: 'Class' }, { key: 'vehicle_name', label: 'Car' }, { key: 'age_band', label: 'Age band' }, { key: 'amount_cents', label: 'Price', num: true, render: (r) => $(r.amount_cents) }, { key: 'per_day', label: 'Per day', render: (r) => yes(r.per_day) }, { key: 'effective_from', label: 'From', render: (r) => d(r.effective_from) }]} /></Card>
+      <Card title="Prices in force"><Table order="price table by class and age" rows={s.coverage} empty="No prices yet." cols={[{ key: 'class_code', label: 'Class' }, { key: 'vehicle_name', label: 'Car' }, { key: 'age_band', label: 'Age band' }, { key: 'amount_cents', label: 'Price', num: true, render: (r) => $(r.amount_cents) }, { key: 'per_day', label: 'Per day', render: (r) => yes(r.per_day) }, { key: 'effective_from', label: 'From', render: (r) => d(r.effective_from) }]} /></Card>
       <Card title="Add a price"><SaveForm table="coverage_prices" label="Add" fields={[{ name: 'class_code', label: 'Class', type: 'select', options: classOpts }, { name: 'vehicle_id', label: 'or vehicle id' }, { name: 'age_band', label: 'Age band', type: 'select', required: true, options: [['18_to_20', '18 to 20'], ['21_to_25', '21 to 25'], ['26_plus', '26 and over']] }, { name: 'amount_cents', label: 'Price', type: 'money', required: true }, { name: 'per_day', label: 'Per day', type: 'bool', value: true }, { name: 'effective_from', label: 'From', type: 'date' }, { name: 'note', label: 'Note' }]} /></Card>
-      {s.coverage.length > 0 && <Card title="Change a price">{s.coverage.map((r) => <details key={String(r.id)}><summary className="link">{String(r.class_code ?? r.vehicle_name)} · {label(r.age_band)} · {$(r.amount_cents)}</summary><SaveForm table="coverage_prices" rowKey={String(r.id)} compact fields={[{ name: 'amount_cents', label: 'Price', type: 'money', value: r.amount_cents }, { name: 'effective_to', label: 'Ends on', type: 'date', value: r.effective_to }]} /></details>)}</Card>}
+      {s.coverage.length > 0 && <Card title="Change a price"><CarBar rows={s.coverage} />
+      {<CarItems rows={s.coverage}>{(r) => <details key={String(r.id)}><summary className="link">{String(r.class_code ?? r.vehicle_name)} · {label(r.age_band)} · {$(r.amount_cents)}</summary><SaveForm table="coverage_prices" rowKey={String(r.id)} compact fields={[{ name: 'amount_cents', label: 'Price', type: 'money', value: r.amount_cents }, { name: 'effective_to', label: 'Ends on', type: 'date', value: r.effective_to }]} /></details>}</CarItems>}</Card>}
     </>);
   case 'email':
     return (<>{head}
       <Card title="Sending addresses">{s.email_aliases.map((r) => <details key={String(r.address)}><summary className="link">{String(r.address)} · {String(r.purpose)}{r.is_active === false ? ' (off)' : ''}</summary><SaveForm table="email_aliases" rowKey={String(r.address)} compact fields={[{ name: 'purpose', label: 'Purpose', value: r.purpose }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active }]} /></details>)}
         <SaveForm table="email_aliases" label="Add an address" fields={[{ name: 'address', label: 'Address', type: 'email', required: true }, { name: 'purpose', label: 'Purpose', required: true }]} /></Card>
-      <Card title="Where replies go"><Table rows={s.reply_to} cols={[{ key: 'audience', label: 'Audience', render: (r) => r.audience ? String(r.audience) : 'any' }, { key: 'code', label: 'Email', render: (r) => r.code ? String(r.code) : 'any' }, { key: 'reply_to', label: 'Reply to' }, { key: 'note', label: 'Note' }]} />
+      <Card title="Where replies go"><Table order="settings: reply addresses" rows={s.reply_to} cols={[{ key: 'audience', label: 'Audience', render: (r) => r.audience ? String(r.audience) : 'any' }, { key: 'code', label: 'Email', render: (r) => r.code ? String(r.code) : 'any' }, { key: 'reply_to', label: 'Reply to' }, { key: 'note', label: 'Note' }]} />
         {s.reply_to.map((r) => <details key={String(r.id)}><summary className="link">Change {String(r.audience ?? 'any')} / {String(r.code ?? 'any')}</summary><SaveForm table="email_reply_to" rowKey={String(r.id)} compact fields={[{ name: 'reply_to', label: 'Reply to', type: 'email', value: r.reply_to }, { name: 'note', label: 'Note', value: r.note }]} /></details>)}
         <SaveForm table="email_reply_to" label="Add a rule" fields={[{ name: 'audience', label: 'Audience', type: 'select', options: [['renter', 'Renter'], ['owner', 'Owner'], ['staff', 'Staff'], ['insurer', 'Insurer']] }, { name: 'code', label: 'Email code (empty: any)' }, { name: 'reply_to', label: 'Reply to', type: 'email', required: true }]} /></Card>
       <p className="small"><Link prefetch={false} className="link" href="/admin/logs?tab=emails">Email log and blocked addresses</Link></p>
@@ -607,11 +622,12 @@ export default async function Section({ params, searchParams }: { params: Promis
     // REQ-709 (5501): a staff member's name change request shows here too, beside Change name on their row
     const staffIds = new Set(s.staff.map((r) => String(r.id)));
     const nameChanges = (await nameChangesFor(user.id)).filter((n) => staffIds.has(n.user_id));
+    const payChecks = await door<PayCheck[]>(user.id, 'admin_read', 'staff_payout_waiting', {}).catch((): PayCheck[] => []);
     // REQ-510 (5673): who is outside the Team WhatsApp chat, with the one deadline they were given
     const outOfChat = await door<Record<string, { deadline: string }>>(user.id, 'admin_read', 'staff_team_chat', {}).catch(() => ({} as Record<string, { deadline: string }>));
     // r50 (5020): who resigned: Resigning (the last day, the reason, the To do) or Resigned, with the dates
     const resigned = await door<Record<string, StaffResignation>>(user.id, 'admin_read', 'staff_resignations', {}).catch(() => ({} as Record<string, StaffResignation>));
-    const torontoToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const torontoToday = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     // R51 (5200, 5201): each person's own phone line (last 4 digits only) and their manager or team
     const [lines, teams, voicemails] = await Promise.all([
       door<Record<string, LineRow>>(user.id, 'admin_read', 'staff_lines', {}).catch(() => ({} as Record<string, LineRow>)),
@@ -630,21 +646,10 @@ export default async function Section({ params, searchParams }: { params: Promis
       {approvals.length > 0 && (tq ? filterApprovals(approvals, tq).length > 0 : true) && <Card title="Waiting for your approval" id="onboarding-approvals-card" testId="staff-top-approvals" tone="next"><OnboardingApprovals admin refresh={['/admin/settings/staff']} rows={filterApprovals(approvals, tq)} /></Card>}
       {head}
       <NameChangeCard items={nameChanges} refresh={['/admin/settings/staff']} />
+      <PayCheckCard items={payChecks} refresh={['/admin/settings/staff']} />
       {/* r48 FE (3197): what looks wrong on each staff member's record */}
       <DataIssuesCard userId={user.id} audience="staff" refresh="/admin/settings/staff" />
       <p className="small" data-testid="onboarding-pipeline-link">Hiring and onboarding in one place, stage by stage: <Link prefetch={false} className="link" href="/admin/hiring?tab=stages">People &gt; Hiring &gt; Pipeline</Link>.</p>
-      <Card title="Invite"><p className="small muted">Add a person you found yourself: no application. Name, email and the work are needed. An invitation email lets them choose a password. Owners and investors are invited from <Link prefetch={false} className="link" href="/admin/portals#invite">Admin &gt; Portals</Link>.</p><InviteForm roles={['staff']} testId="staff-invite" /></Card>
-      {await (async () => {
-        const acc = await door<{ allowed: string[]; test: string[]; holders: Array<{ email: string; name: string | null; allowed: boolean; test: boolean }> }>(user.id, 'ops_read', 'admin_access').catch(() => null);
-        if (!acc) return null;
-        return (
-          <Card title="Admin access" testId="admin-access">
-            <p className="small">Only these addresses can hold the Admin role. The database refuses it for anyone else, and invitations do not offer it.</p>
-            <AdminAccessForm allowed={acc.allowed} />
-            <p className="small muted">Automated test account: {acc.test.join(', ')}. It is used by the verify workflow, is not a person and cannot be removed here.</p>
-            <ul className="adm-list" data-testid="admin-holders">{acc.holders.map((h) => <li key={h.email}><span>{h.email}{h.name ? ` (${h.name})` : ''}</span><span className="small">{h.test ? 'automated test account' : h.allowed ? 'allowed' : 'not on the list'}</span></li>)}</ul>
-          </Card>);
-      })()}
       <GetForm className="row adm-filters" action="/admin/settings/staff" aria-label="Find staff" data-testid="staff-filter">
         <label className="field"><span className="field__label">Find a person</span><input className="input" type="search" name="q" defaultValue={tq} placeholder="Name, email, role or function" data-testid="staff-search" /></label>
         <label className="check"><input type="checkbox" role="switch" className="switch" name="all" value="1" defaultChecked={tall} data-testid="staff-show-all" /> <span>Show previous hires and inactive{hiddenStaff > 0 && !tall ? ` (${hiddenStaff} hidden)` : ''}</span></label>
@@ -667,7 +672,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         </div>)}
       </details>
 
-      <Card title={`Staff (${staffRows.length})`}><Table rows={staffRows.filter((x) => !isTestStaffEmail(x.email))} empty="No one matches: clear the search, or tick Show previous hires and inactive." testId="staff" defaultSort="newest" cols={[{ key: 'full_name', label: 'Name', render: (r) => <><Link prefetch={false} className="link" href={`/admin/staff/${String(r.id)}`}>{String(r.full_name ?? r.email)}</Link>{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="adm-flag adm-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
+      <Card title={`Staff (${staffRows.length})`}><Table list="staff" rows={staffRows.filter((x) => !isTestStaffEmail(x.email))} empty="No one matches: clear the search, or tick Show previous hires and inactive." testId="staff" cols={[{ key: 'full_name', label: 'Name', render: (r) => <><Link prefetch={false} className="link" href={`/admin/staff/${String(r.id)}`} data-testid={`person-${String(r.email)}`}>{String(r.full_name || r.email || '')}</Link>{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="adm-flag adm-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
           {waitingFor.get(String(r.id))?.step === 'whatsapp' ? <span className="cr-sub small" data-testid={`wa-tag-${String(r.email)}`}><span className="adm-flag">Tag them in the team WhatsApp group</span> They cannot confirm the groups until you have.</span> : null}
           {r.status !== 'active' && !access[String(r.id)]?.locked_at ? <span className="cr-sub small" data-testid={`ended-${String(r.email)}`}><span className="adm-flag adm-flag--red">Access ended</span>{access[String(r.id)]?.ended_on ? ` ${dayWords(String(access[String(r.id)]!.ended_on))}` : ''}. {access[String(r.id)]?.end_reason ? `Reason: ${access[String(r.id)]!.end_reason}` : 'No reason was recorded.'}</span> : null}
           {outOfChat[String(r.id)] ? <span className="cr-sub small" data-testid={`not-in-chat-${String(r.email)}`}><span className="adm-flag adm-flag--red">Not in the Team chat</span> Access ends {dayWords(String(outOfChat[String(r.id)]!.deadline).slice(0, 10))} unless they join.</span> : null}
@@ -720,13 +725,25 @@ export default async function Section({ params, searchParams }: { params: Promis
                 fields={[{ name: 'last_day', label: 'Last day', type: 'date', required: true, value: torontoToday, hint: 'Today ends their access now; a later day ends it after that day.' }, { name: 'reason', label: 'Reason (as they gave it)', type: 'textarea' }]} />)}
           {r.status === 'active' ? <Act action="staff_end" payload={{ user: r.id }} label={resigned[String(r.id)]?.status === 'pending' ? 'End access now' : 'End access'} variant="danger" title={`End ${String(r.full_name)}'s access now`} submitLabel="End access" testId={`end-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Ended: the staff portal is closed to them." fields={[{ name: 'reason', label: 'Why (they and Admin see this)', type: 'textarea', required: true, hint: 'The staff portal closes to them at once.' }]} />
             : <Act action="staff_restore" payload={{ user: r.id }} label="Restore" refresh={['/admin/settings/staff']} />}</span></details> }]} /></Card>
+      <Card title="Invite"><p className="small muted">Add a person you found yourself: no application. Name, email and the work are needed. An invitation email lets them choose a password. Owners and investors are invited from <Link prefetch={false} className="link" href="/admin/portals#invite">Admin &gt; Portals</Link>.</p><InviteForm roles={['staff']} testId="staff-invite" /></Card>
+      {await (async () => {
+        const acc = await door<{ allowed: string[]; test: string[]; holders: Array<{ email: string; name: string | null; allowed: boolean; test: boolean }> }>(user.id, 'ops_read', 'admin_access').catch(() => null);
+        if (!acc) return null;
+        return (
+          <Card title="Admin access" testId="admin-access">
+            <p className="small">Only these addresses can hold the Admin role. The database refuses it for anyone else, and invitations do not offer it.</p>
+            <AdminAccessForm allowed={acc.allowed} />
+            <p className="small muted">Automated test account: {acc.test.join(', ')}. It is used by the verify workflow, is not a person and cannot be removed here.</p>
+            <ul className="adm-list" data-testid="admin-holders">{acc.holders.map((h) => <li key={h.email}><span>{h.email}{h.name ? ` (${h.name})` : ''}</span><span className="small">{h.test ? 'automated test account' : h.allowed ? 'allowed' : 'not on the list'}</span></li>)}</ul>
+          </Card>);
+      })()}
       {await (async () => {
         const sm = await read<SalesModes>('sales_modes').catch(() => null);
         return sm ? <SalesModesCard data={sm} /> : null;
       })()}
       <Card title="Voicemails and phone lines" testId="staff-voicemails-card"><StaffVoicemails data={voicemails} /></Card>
       <Card title="Staff agreements" testId="staff-agreements"><AgreementGate rows={(await door<AgreementGateRow[]>(user.id, 'ops_read', 'staff_agreements_status', {}).catch(() => [] as AgreementGateRow[])).filter((r) => !isTestStaffEmail(r.email))} />
-        <StaffAgreements rows={(await door<StaffAgreementRow[]>(user.id, 'ops_read', 'staff_agreements', {}).catch(() => [] as StaffAgreementRow[])).filter((r) => !isTestStaffEmail(r.email))} today={new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())} /></Card>
+        <StaffAgreements rows={(await door<StaffAgreementRow[]>(user.id, 'ops_read', 'staff_agreements', {}).catch(() => [] as StaffAgreementRow[])).filter((r) => !isTestStaffEmail(r.email))} today={new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())} /></Card>
     </>);
   }
   }
@@ -757,16 +774,16 @@ async function AiAnswers({ admin }: { admin: string }) {
   const name = (k: string) => AI_ENGINES.find(([e]) => e === k)?.[1] ?? k;
   return (<>
     <Card title="Named in AI answers about an accident (last 12 weeks)" testId="ai-check-weeks">
-      {rows.length ? <Table rows={rows as unknown as R[]} rowKey={(r) => `${String(r.week)}-${String(r.engine)}`} cols={[{ key: 'week', label: 'Week from', render: (r) => String(r.week) }, { key: 'engine', label: 'Engine', render: (r) => name(String(r.engine)) },
+      {rows.length ? <Table list="ai-answer-weeks" rows={rows as unknown as R[]} rowKey={(r) => `${String(r.week)}-${String(r.engine)}`} cols={[{ key: 'week', label: 'Week from', render: (r) => String(r.week) }, { key: 'engine', label: 'Engine', render: (r) => name(String(r.engine)) },
         { key: 'asked', label: 'Questions', num: true }, { key: 'cited', label: 'Named us', render: (r) => `${String(r.cited)} (${Math.round((Number(r.cited) / Math.max(Number(r.asked), 1)) * 100)}%)` }]} />
         : <p className="small muted">No run yet. The first run is the baseline.</p>}
     </Card>
     <Card title="AI and search bots on the site (last 7 days)" testId="ai-bot-week">
       <p className="small muted">Counted by the name the bot gives itself, so a look-alike can be in the count.</p>
-      {bots.length ? <Table rows={bots as unknown as R[]} rowKey={(r) => String(r.bot)} cols={[{ key: 'bot', label: 'Bot', render: (r) => String(r.bot) }, { key: 'hits', label: 'Pages read', num: true },
+      {bots.length ? <Table order="totals by bot" rows={bots as unknown as R[]} rowKey={(r) => String(r.bot)} cols={[{ key: 'bot', label: 'Bot', render: (r) => String(r.bot) }, { key: 'hits', label: 'Pages read', num: true },
         { key: 'ok', label: 'Answered 200', num: true }, { key: 'e5xx', label: 'Server errors', num: true }, { key: 'last', label: 'Last seen', render: (r) => t(r.last) }]} />
         : <p className="small muted">No bot seen yet. Counting starts when the website with this change is live.</p>}
     </Card>
-    <Card title="Record a run" testId="ai-check-record"><AiAnswerCheck today={new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })} /></Card>
+    <Card title="Record a run" testId="ai-check-record"><AiAnswerCheck today={new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' })} /></Card>
   </>);
 }

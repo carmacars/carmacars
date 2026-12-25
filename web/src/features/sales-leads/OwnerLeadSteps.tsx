@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { meetingAct } from '@/server/actions/meetings';
 import { leadAct } from '@/server/actions/sales-leads';
+import { instantOfTorontoInput } from '@/lib/dates';
 import { Card, t } from '@/features/admin/ui';
 import { TRANSFER_METHODS, type OwnerSteps } from './model';
 
@@ -42,7 +43,7 @@ export function OwnerLeadSteps({ lead, steps, portal = '/staff' }: { lead: strin
   const run = (step: string, mode: 'ask' | 'enter') => start(async () => {
     const p: Record<string, unknown> = { lead, step, mode };
     if (mode === 'enter') {
-      if (step !== 'transfer') p.at = f.at ? new Date(f.at).toISOString() : '';
+      if (step !== 'transfer') p.at = instantOfTorontoInput(f.at) ?? '';
       if (step === 'dropoff') p.place = f.place;
       if (step === 'transfer') p.method = f.method;
     }
@@ -68,9 +69,9 @@ export function OwnerLeadSteps({ lead, steps, portal = '/staff' }: { lead: strin
               {k === 'meeting' && page && <p className="small" style={{ margin: 'var(--s-1) 0', wordBreak: 'break-all' }} data-testid="owner-step-meeting-url">The owner&apos;s page: {page}</p>}
               {open === k && (
                 <div className="stack" style={{ gap: 'var(--s-2)', marginTop: 'var(--s-2)' }}>
-                  {k !== 'transfer' && <label className="stack small">Day and time<DateInput type="datetime-local" value={f.at} onChange={(e) => setF({ ...f, at: e.target.value })} /></label>}
-                  {k === 'dropoff' && <label className="stack small">Place<input type="text" maxLength={200} value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} /></label>}
-                  {k === 'transfer' && <label className="stack small">Method<select value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}>{TRANSFER_METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>}
+                  {k !== 'transfer' && <label className="field small">Day and time<DateInput type="datetime-local" value={f.at} onChange={(e) => setF({ ...f, at: e.target.value })} /></label>}
+                  {k === 'dropoff' && <label className="field small">Place<input className="input" type="text" maxLength={200} value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} /></label>}
+                  {k === 'transfer' && <label className="field small">Method<select className="select" value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}>{TRANSFER_METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>}
                   <div><button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={() => run(k, 'enter')} data-testid={`owner-step-${k}-save`}>Save</button></div>
                 </div>
               )}

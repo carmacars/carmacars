@@ -12,7 +12,7 @@ export function addDays(day: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 /** Today in Toronto as YYYY-MM-DD. */
-export const torontoToday = (now = Date.now()) => new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+export const torontoToday = (now = Date.now()) => new Date(now).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
 
 /** The dates of a range ending today: Today is today to today; 7 days is the last seven days including today. */
 export function rangeFor(days: number, today: string): { from: string; to: string } {

@@ -28,7 +28,7 @@ export function PayoutBoard({ data, base, sp, admin }: { data: PayoutBoardData; 
     <PageHead title="Payouts" purpose="Money going out to owners, staff and partners." />
     <p className="small" data-testid="payouts-state">
       {data.on ? 'Airwallex payouts are on.' : 'Airwallex payouts are off: approved payouts wait.'}{' '}
-      {data.call_open ? 'The Admin call is on now: payouts can be approved.' : `Payouts are approved in the Admin call${data.next_call ? `, next ${t(data.next_call)}` : ''}.`}</p>
+      {data.call_open ? 'The Admin call is on now: payouts can be approved.' : `Payouts are approved in the Admin call${data.next_call ? `, next ${t(data.next_call)}`.replace(/\.$/, '') : ''}.`}</p>
     <Tiles items={[{ k: 'Waiting for the call', v: String(w.length), sub: sum(w), href: `${base}&status=waiting`, warn: w.length > 0 },
       { k: 'Approved, Airwallex sending', v: String(going.length), sub: sum(going), href: `${base}&status=sent` },
       { k: 'Failed', v: String(rows.filter((r) => r.status === 'failed').length), href: `${base}&status=failed`, warn: rows.some((r) => r.status === 'failed') },
@@ -39,7 +39,7 @@ export function PayoutBoard({ data, base, sp, admin }: { data: PayoutBoardData; 
         confirm={data.on ? 'Approved payouts stop going out until you turn this on again.' : 'Approved payouts go out through Airwallex within 5 minutes.'} testId="payouts-switch" />
     </div>}
     <ListFilters id="payouts-status" base={base} sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['waiting', 'Waiting for the call'], ['approved', 'Approved'], ['sent', 'Sending'], ['paid', 'Paid'], ['failed', 'Failed'], ['merged', 'Merged into a later payout'], ['cancelled', 'Cancelled']] }} />
-    <Table<PayoutRow & Record<string, unknown>> testId="payouts" rows={rows as Array<PayoutRow & Record<string, unknown>>} empty="No payouts yet."
+    <Table<PayoutRow & Record<string, unknown>> list="payouts" testId="payouts" rows={rows as Array<PayoutRow & Record<string, unknown>>} empty="No payouts yet."
       cols={[{ key: 'created_at', label: 'Created', render: (r) => t(r.created_at) },
         { key: 'payee', label: 'Payee', render: (r) => <>{r.payee} <span className="muted small">{PAYEE[r.payee_type] ?? r.payee_type}</span></> },
         { key: 'kind_label', label: 'For', render: (r) => r.owner_statement_id ? <Link prefetch={false} className="link" href={`/admin/statements/${r.owner_statement_id}`}>{r.kind_label}</Link> : r.kind_label },
@@ -58,7 +58,7 @@ export function PayoutBoard({ data, base, sp, admin }: { data: PayoutBoardData; 
           {['draft', 'pending_approval', 'approved'].includes(r.status) && !r.awx_sending && <Act action="payout_cancel" payload={{ id: r.id }} label="Cancel" fields={[{ name: 'reason', label: 'Reason', required: true }]} refresh={R} />}</span> }] : [])]} />
     {admin && data.partner_banks.length > 0 && <Card title="Partner bank accounts to verify" testId="partner-banks">
       <p className="small">Call the partner on the number on file and confirm the account before you verify it. Only a verified account is paid.</p>
-      <Table<Record<string, unknown>> rows={data.partner_banks as unknown as Array<Record<string, unknown>>} cols={[{ key: 'partner', label: 'Partner', render: (r) => <Link prefetch={false} className="link" href={`/admin/referral-partners/${String(r.partner_id)}`}>{String(r.partner)}</Link> },
+      <Table<Record<string, unknown>> list="partner-banks" order="To do: the longest waiting first" rows={data.partner_banks as unknown as Array<Record<string, unknown>>} cols={[{ key: 'partner', label: 'Partner', render: (r) => <Link prefetch={false} className="link" href={`/admin/referral-partners/${String(r.partner_id)}`}>{String(r.partner)}</Link> },
         { key: 'holder', label: 'Name on the account' }, { key: 'last4', label: 'Account', render: (r) => `ending ${String(r.last4)}` }, { key: 'created_at', label: 'Given', render: (r) => t(r.created_at) },
         { key: 'act', label: '', render: (r) => <Act action="partner_bank_verify" payload={{ id: r.id }} label="Verify" refresh={R} fields={[{ name: 'method', label: 'How you confirmed it', required: true, placeholder: 'Called the partner on the number on file' }]} /> }]} />
     </Card>}

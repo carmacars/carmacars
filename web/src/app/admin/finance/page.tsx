@@ -6,6 +6,7 @@ import { FinancePage } from '@/features/finance/FinancePage';
 import type { BankLinesView, Dashboard } from '@/features/finance/model';
 import type { UnmatchedView } from '@/features/finance/Unmatched';
 import type { MoneySyncState } from '@/features/finance/MoneySync';
+import { listOrder } from '@/server/list-sorts';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Finance', path: '/admin/finance', noindex: true, description: 'Cash position, money in and out, HST, receivables and the bank reconciliation.' });
@@ -22,6 +23,6 @@ export default async function AdminFinance({ searchParams }: { searchParams: Pro
   // REQ-976/977: the unmatched payments (and the staff who may have received one), the monthly sync
   const [unmatched, sync] = await Promise.all([door<UnmatchedView>(user.id, 'ops_read', 'money_in_unmatched', { status: tab === 'unmatched' ? sp.status ?? 'unmatched' : 'unmatched' }).catch(() => null),
     tab === 'overview' ? door<MoneySyncState>(user.id, 'ops_read', 'money_sync', {}).catch(() => null) : null]);
-  const invoices = tab === 'invoices' ? { owner: (await list('owner_invoices', { order: 'billing_date', limit: 40 })).rows, insurer: (await list('insurer_invoices', { limit: 40 })).rows } : null;
+  const invoices = tab === 'invoices' ? { owner: (await list('owner_invoices', { ...(await listOrder(sp.sort, 'owner-invoices')), limit: 40 })).rows, insurer: (await list('insurer_invoices', { ...(await listOrder(sp.sort, 'insurer-invoices')), limit: 40 })).rows } : null;
   return <FinancePage tab={tab} invoices={invoices} dash={dash} lines={lines} base="/admin" bookingBase="/admin/bookings" unmatched={unmatched} sync={sync} me={user.id} sp={sp} userId={user.id} />;
 }

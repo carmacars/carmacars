@@ -8,6 +8,7 @@ import { openSite } from '@/native';
 import { color, font, space, type } from '@/theme';
 import { Busy, Button, Empty, Failed, Line, Screen, Small } from '@/ui/kit';
 import { Head, Section } from '@/ui/account/parts';
+import { SortedList } from '@/ui/sorted-list';
 
 // Your documents (/account/documents): the photo report of each rental checked in, then every agreement, receipt,
 // statement and upload. A file opens from a short-lived signed link the server makes after the database checks it is yours.
@@ -46,7 +47,7 @@ export default function Documents() {
         {err ? <Small style={{ color: color.red, marginBottom: space.sm }}>{err}</Small> : null}
         {!r.data.docs.length ? <Empty title="No documents yet." body="Agreements, receipts and statements appear here once you book." /> : (
           <Section>
-            {r.data.docs.map((d, i) => (
+            <SortedList list="renter-documents" rows={r.data.docs}>{(d, i) => (
               <View key={d.id} testID={`doc-${d.id}`}>
                 {i > 0 ? <Line /> : null}
                 <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{d.kind === 'rental_agreement' && d.title?.startsWith('Blind Spot') ? d.title : KIND[d.kind] ?? d.title}</Text>
@@ -55,7 +56,7 @@ export default function Documents() {
                 {d.purged ? <Small>Deleted</Small>
                   : <Button label={ID.includes(d.kind) ? 'View' : 'Download'} variant="outline" busy={busy === d.id} onPress={() => void open(d)} style={{ marginTop: space.sm, alignSelf: 'flex-start', minHeight: 40 }} />}
               </View>
-            ))}
+            )}</SortedList>
           </Section>
         )}
       </>)}

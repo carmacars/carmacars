@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import '@/styles/push.css';
 import { useState, useTransition } from 'react';
 import { savePushTopics, sendTestPush } from '@/server/actions/push';
@@ -161,7 +162,7 @@ export function PushAlertsCard({ publicKey, portal, initial, className = 'pt-car
         <div className="pa__devices">
           <p className="label">{on ? 'Your other devices' : 'Your devices with alerts on'}</p>
           <ul className="pa__list" data-testid="push-devices">
-            {others.map((x) => (
+            {newestFirst(others, 'created_at').map((x) => (
               <li key={x.id}>
                 <span><b>{x.device}</b>{x.this && <span className="badge badge--grey pa__this">This device</span>}<span className="small muted pa__since">Since {fmt(x.created_at)}</span></span>
                 <button type="button" className="btn btn--quiet btn--sm" onClick={() => void d.removeDevice(x.id)} disabled={d.busy} aria-label={`Remove ${x.device}`}>Remove</button>

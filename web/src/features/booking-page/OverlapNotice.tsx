@@ -10,7 +10,7 @@ export function OverlapNotice({ items, portal }: { items: BookingOverlap[]; port
   if (!items.length) return null;
   return (
     <div className="alert alert--warn" role="status" data-testid="booking-overlaps">
-      {items.map((o) => (
+      {/* order: the overlapping bookings by time */ items.map((o) => (
         <p key={o.booking_number} className="small" data-testid="booking-overlap">
           Overlaps <Link prefetch={false} className="link" href={`${portal}/bookings/${encodeURIComponent(o.booking_number)}`}>#{o.booking_number}</Link> on this car ({t(o.pickup_at)} to {t(o.return_at)}).
           {' '}{o.override_here ? 'Allowed on this booking' : `Allowed on #${o.booking_number}`} by {o.by ?? 'an Admin'}{o.at ? ` on ${t(o.at)}` : ''}{o.reason ? `: ${o.reason}` : ''}

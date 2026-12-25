@@ -50,7 +50,15 @@ function drawLogo(p: PDFPage, x: number, top: number, width: number) {
   p.drawSvgPath(LOGO_BAR, { ...at, color: LOGO_RED });
 }
 
+/** The document. REQ-1307: a statement, receipt or invoice whose last page would hold only a line or two (a partner invoice put one
+ *  word on page 2) is drawn again with closer rows and kept that way when it then takes a page less. */
 export async function agreementPdf(blocks: Block[], x: PdfExtras): Promise<Uint8Array> {
+  const first = await draw(blocks, x, 4);
+  const again = x.brand && !x.record && first.pages > 1 && first.used < 120 ? await draw(blocks, x, 3) : null;
+  return (again && again.pages < first.pages ? again : first).doc.save({ useObjectStreams: false });
+}
+
+async function draw(blocks: Block[], x: PdfExtras, cellPad: number): Promise<{ doc: PDFDocument; pages: number; used: number }> {
   const doc = await PDFDocument.create({ updateMetadata: false });
   const author = pdfSafe(x.author ?? 'CarmaCars');
   doc.setTitle(pdfSafe(x.title)); doc.setAuthor(author); doc.setCreator(author); doc.setProducer(author);
@@ -106,7 +114,7 @@ export async function agreementPdf(blocks: Block[], x: PdfExtras): Promise<Uint8
   };
 
   const table = (head: string[], rows: string[][], kv: boolean, fixed?: number[]) => {
-    const size = 8.5, pad = 4, lead = size * 1.35;
+    const size = 8.5, pad = cellPad, lead = size * 1.35;
     const full = W - 2 * M;
     const widths = fixed ? [...fixed] : kv ? (x.brand ? [full * 0.62, full * 0.38] : [full * 0.3, full * 0.7])
       : head.length === 3 ? (x.brand ? [full * 0.56, full * 0.16, full * 0.28] : [full * 0.3, full * 0.42, full * 0.28])
@@ -225,7 +233,7 @@ export async function agreementPdf(blocks: Block[], x: PdfExtras): Promise<Uint8
         need(40); y -= 22; page.drawText(pdfSafe(b.text), { x: M, y, size: 18, font: bold, color: INK });
         page.drawRectangle({ x: M, y: y - 8, width: 36, height: 3, color: RED }); y -= 14; break;
       case 'h2':
-        if (x.brand) { y -= 12; need(44); page.drawRectangle({ x: M, y: y - 15, width: 3, height: 13, color: RED }); y -= 1; para(b.text, 12, 9, 1.3, true); y -= 3; break; }
+        if (x.brand) { y -= 12; need(96); /* the heading and the first lines under it */ page.drawRectangle({ x: M, y: y - 15, width: 3, height: 13, color: RED }); y -= 1; para(b.text, 12, 9, 1.3, true); y -= 3; break; }
         y -= 10; need(30); para(b.text, 13, 0, 1.4, true); y -= 2; break;
       case 'h3': y -= 4; need(24); para(b.text, 10.5, 0, 1.4, true); break;
       case 'p': para(b.text); y -= 4; break;
@@ -248,7 +256,7 @@ export async function agreementPdf(blocks: Block[], x: PdfExtras): Promise<Uint8
     table(['Item', 'Record'], x.record.lines, true);
   }
 
-  const total = pages.length;
+  const total = pages.length, used = TOP - y;
   pages.forEach((p, i) => {
     p.drawText(pdfSafe(`${x.footer}   Page ${i + 1} of ${total}`), { x: M, y: 30, size: 7.5, font: reg, color: GREY });
     if (x.brand) {
@@ -274,5 +282,5 @@ export async function agreementPdf(blocks: Block[], x: PdfExtras): Promise<Uint8
       drawLogo(p, W - M - 72, H - 26, 72);
     }
   });
-  return doc.save({ useObjectStreams: false });
+  return { doc, pages: total, used };
 }

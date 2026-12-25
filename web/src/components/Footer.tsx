@@ -29,7 +29,7 @@ export function Footer({ s, reply, links = [], hubs, careers = false, apps, trac
         {s.public_email && <a href={`mailto:${s.public_email}`}>{s.public_email}</a>}
         {PORTAL_FOOTER.map((l) => <Link key={l.href} prefetch={false} href={l.href}>{l.label}</Link>)}
         <CookiePrefsButton />
-        <MotionPauseToggle className="motion-pause" />
+        <MotionPauseToggle className="footer-btn" />
       </div>
     </footer>
   );
@@ -45,7 +45,7 @@ export function Footer({ s, reply, links = [], hubs, careers = false, apps, trac
             <p><Link prefetch={false} className="btn btn--primary" href={FIND_A_CAR.href}>{FIND_A_CAR.label}</Link></p>
             {apps && (apps.ios || apps.android) ? <AppDownload apps={apps} /> : null}
           </div>
-          <nav aria-label="Rent"><h2>Rent</h2><ul>
+          <nav aria-label="Rent" className="footer-rent"><h2>Rent</h2><ul>
             {RENT_HEAD.map((l) => li(l, v))}
             {uses.map((l) => <li key={l.slug}><Link prefetch={false} href={l.path}>{l.name}</Link></li>)}
             {RENT_TAIL.map((l) => li(l, v))}
@@ -64,7 +64,7 @@ export function Footer({ s, reply, links = [], hubs, careers = false, apps, trac
           <nav aria-label="Legal"><h2>Legal</h2><ul>
             {LEGAL_LINKS.map((l) => li(l, v))}
             <li><CookiePrefsButton /></li>
-            <li><MotionPauseToggle className="motion-pause" /></li>
+            <li><MotionPauseToggle className="footer-btn" /></li>
           </ul></nav>
         </div>
         {/* Browse (owner, October 22, 2026): the one quiet way into the place and service pages; they link on among themselves */}

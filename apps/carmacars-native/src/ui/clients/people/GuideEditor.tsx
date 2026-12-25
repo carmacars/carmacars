@@ -1,11 +1,12 @@
 // Mirrors features/guides/GuideEditor.tsx: publish, the chapters, the Markdown editor with the preview the readers will see
 // (the website's own renderer, features/guides/markdown.ts, drawn natively in GuideMarkdown.tsx), version history,
 // screenshots and the stored PDF (picked on the phone, sent through portal.upload).
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 
 import { Button, Card, Check, Field, H3, Notice, Row, Small } from '@/ui/kit';
-import { color, radius, space, type } from '@/theme';
+import { color, font, radius, space, type } from '@/theme';
 import { fileBlob, photoProblem, takePhoto } from '@/native';
 import type { ClientComp } from '../types';
 import { Choice, Disclosure, MsgLine, failText, pickPdf, useBusy, usePeopleFn, usePeopleUpload, type Msg } from './bits';
@@ -59,7 +60,7 @@ export const GuideEditor: ClientComp<{ g: EditorGuide; portal: string; initial: 
           {g.sections.map((s) => (
             <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', padding: space.sm, marginBottom: space.sm, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, backgroundColor: s.id === sel ? color.field : color.white }}>
               <Pressable testID={`guide-section-${s.slug}`} accessibilityRole="button" accessibilityState={{ selected: s.id === sel }} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }} onPress={() => setSel(s.id)}>
-                <Text style={[type.body, { fontFamily: 'inter-600' }]}>{s.title}</Text>
+                <Text style={[type.body, { fontFamily: font.semi }]}>{s.title}</Text>
                 {s.auto_updated_at ? <View testID="guide-auto-updated"><Small>Changed automatically on {when(s.auto_updated_at)}</Small></View> : null}
                 <Small>{KIND[s.kind]}{s.is_hidden ? ', hidden' : ''}{s.changed ? ', changes not published' : s.published_version ? ', published' : ', not published'}</Small>
               </Pressable>
@@ -76,7 +77,7 @@ export const GuideEditor: ClientComp<{ g: EditorGuide; portal: string; initial: 
       <PdfCard portal={portal} g={g} reload={ctx.reload} />
       <Card>
         <H3>How to write it</H3>
-        {HELP.map(([k, v]) => <View key={k} style={{ marginBottom: space.xs }}><Text style={[type.small, { fontFamily: 'inter-600' }]}>{k}</Text><Small>{v}</Small></View>)}
+        {HELP.map(([k, v]) => <View key={k} style={{ marginBottom: space.xs }}><Text style={[type.small, { fontFamily: font.semi }]}>{k}</Text><Small>{v}</Small></View>)}
       </Card>
     </View>
   );
@@ -113,7 +114,7 @@ function SectionForm({ portal, section, after, onSaved, onDeleted }: { portal: s
       {section ? <Small>Draft {section.draft_version}{section.published_version ? `, published ${section.published_version}` : ''}{section.updated_by_name ? `, saved by ${section.updated_by_name}` : ''}</Small> : null}
       <Field label="Title" value={title} onChangeText={setTitle} maxLength={120} testID="guide-title" />
       <Field label="Line in the contents (optional)" value={blurb} onChangeText={setBlurb} maxLength={300} />
-      <Field label="Text" value={body} onChangeText={setBody} multiline spellCheck style={{ minHeight: 320, fontFamily: 'Courier' }} testID="guide-body" />
+      <Field label="Text" value={body} onChangeText={setBody} multiline spellCheck style={{ minHeight: 320, fontFamily: font.mono }} testID="guide-body" />
       {out.warnings.length > 0 ? <View accessibilityRole="alert">{out.warnings.map((w) => <Small key={w} style={{ color: color.red }}>{w}</Small>)}</View> : null}
       <Check label="Hidden (not in the published guide)" on={hidden} onChange={setHidden} />
       <MsgLine m={save} />
@@ -128,7 +129,7 @@ function SectionForm({ portal, section, after, onSaved, onDeleted }: { portal: s
         </View>) : null}
       {section && section.history.length > 0 ? (
         <Disclosure title={`Earlier versions (${section.history.length})`}>
-          {section.history.map((h) => (
+          {newestFirst(section.history, 'saved_at').map((h) => (
             <View key={`${h.version}-${h.published}`} style={{ marginBottom: space.sm }}>
               <Small>{h.published ? 'Published' : 'Draft'} {h.version}, {when(h.saved_at)}{h.saved_by_name ? ` by ${h.saved_by_name}` : ''} ({h.chars} characters)</Small>
               <Button label="Put this text back in the editor" variant="ghost" disabled={busy} onPress={() => back(h.version, h.published)} />

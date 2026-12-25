@@ -7,7 +7,8 @@ import { Faq } from '@/components/Faq';
 import { JsonLd } from '@/components/JsonLd';
 import type { CarRow } from '@/lib/types';
 import { breadcrumbLd, faqLd, type Trail } from './meta';
-import { DepthSections } from './Depth';
+import { DepthSections, GlanceBand } from './Depth';
+import { factStat } from './board';
 import type { DepthText } from './depth';
 import { ReadyCars } from './ReadyCars';
 import { SiteReviews } from './SiteReviews';
@@ -40,11 +41,7 @@ export function SeoShell(x: ShellProps) {
           {x.lead.filter(Boolean).map((p, i) => <p key={i} className="lead muted">{p}</p>)}
         </div>
       </section>
-      {x.facts && x.facts.length > 0 && (
-        <section className="facts on-dark" aria-label="At a glance">
-          <div className="wrap"><dl className="facts__list">{x.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div>
-        </section>
-      )}
+      <GlanceBand stats={x.facts?.map(factStat)} d={x.depth} />
       {x.cars && (
         <section className="section--tight" id="cars" aria-labelledby="h-cars">
           <div className="wrap">
@@ -58,7 +55,7 @@ export function SeoShell(x: ShellProps) {
       <div className="wrap landing__body">
         {!x.lang && <div style={{ paddingTop: 'var(--s-5)' }}><KitTrust band items={W.trustRent} /></div>}
         {x.children}
-        {x.depth && <DepthSections d={x.depth} />}
+        {x.depth && <DepthSections d={x.depth} glance={false} />}
         {/* REQ-170: the business information on every search page template */}
         {!x.lang && <BusinessInfo />}
         <SiteReviews />

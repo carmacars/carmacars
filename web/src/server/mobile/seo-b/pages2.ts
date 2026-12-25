@@ -3,6 +3,7 @@ import type { PageBlock, PageDoc } from '@/features/mobile-api/contract';
 import { getSettings } from '@/lib/site';
 import { money } from '@/lib/format';
 import { rpc } from '@/lib/db/repo';
+import { nameOfSlugs } from '@/features/vin/car-identity';
 import { answer, promo, readyCars, siteReviews, stockPhoto, TRUST_RENT } from './kit';
 import { placeForm, trackerForm } from './forms';
 
@@ -70,7 +71,7 @@ export async function giftPage(): Promise<PageDoc | null> {
     currentUser().catch(() => null), cardPaymentsOn()]);
   if (!facts?.on) return null;
   const me = user ? ((await rpc('server_my_gift_cards', { p_user: user.id }, SR).catch(() => null)) as unknown as { balance_cents: number } | null) : null;
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   return { page: 'gift-cards', title: 'Gift cards', h1: W.h1, lead: W.lead(money(facts.min_cents), money(facts.max_cents)), dark: true, blocks: [
     { t: 'list', items: [...W.points] },
     ...(me && me.balance_cents > 0 ? [{ t: 'p', tone: 'small', text: W.balance(money(me.balance_cents, { cents: true })) } as PageBlock, { t: 'links', items: [{ label: W.seeThem, to: '/account/gift-cards' }] } as PageBlock] : []),
@@ -175,7 +176,7 @@ export async function rentVsOwnPage(path: string): Promise<PageDoc | null> {
   if (path === '/rent-vs-own') {
     let rows: Array<{ path: string }> = [];
     try { rows = (((await rpc('sitemap_families', {})) ?? []) as unknown as Array<{ path: string }>); } catch { /* none */ }
-    const models = rows.map((r) => /^\/rent-vs-own\/([^/]+)\/([^/]+)\/(\d{4})$/.exec(r.path)).filter(Boolean).map((m) => ({ href: m![0], label: `${m![3]} ${m![1]} ${m![2]}`.replace(/-/g, ' ') })).slice(0, 300);
+    const models = rows.map((r) => /^\/rent-vs-own\/([^/]+)\/([^/]+)\/(\d{4})$/.exec(r.path)).filter(Boolean).map((m) => ({ href: m![0], label: `${m![3]} ${nameOfSlugs(m![1]!, m![2]!)}` })).slice(0, 300);
     return shell({ path, h1: 'Renting vs owning a car in Toronto', lead: ['The monthly cost of owning a popular model, line by line with sources, against renting one by the month.'], links: models, linksTitle: 'Models' });
   }
   const m = /^\/rent-vs-own\/([a-z0-9]+(?:-[a-z0-9]+)*)\/([a-z0-9]+(?:-[a-z0-9]+)*)\/((?:19|20)\d\d)(?:\/([a-z0-9]+(?:-[a-z0-9]+)*))?$/.exec(path);

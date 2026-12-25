@@ -11,7 +11,7 @@ import { Button, Small } from '@/ui/kit';
 export function PreviewBar() {
   const { preview, endPreview } = useApp();
   const insets = useSafeAreaInsets();
-  if (!preview) return null;
+  if (!preview || preview.kind === 'kiosk') return null;
   return (
     <View pointerEvents="box-none" style={[s.pvWrap, { bottom: insets.bottom + 58 }]}>
       <View style={s.pv} accessibilityRole="alert" testID="preview-bar">
@@ -98,7 +98,7 @@ export const BOT_CHECK_FAILED = 'The security check did not finish. Check your c
 const s = StyleSheet.create({
   pvWrap: { position: 'absolute', left: space.md, right: space.md, alignItems: 'center', zIndex: 90 },
   pv: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: 520, alignSelf: 'stretch', backgroundColor: color.black, borderRadius: 14,
-    paddingVertical: 8, paddingLeft: space.md, paddingRight: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
+    paddingVertical: 8, paddingLeft: space.md, paddingRight: 6, shadowColor: color.black, shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
   pvDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.red },
   pvT: { color: color.white, fontFamily: font.semi, fontSize: 14 },
   pvSub: { color: '#A1A1A6', fontFamily: font.text, fontSize: 12 },

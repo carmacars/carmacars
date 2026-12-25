@@ -4,6 +4,8 @@ import type { GuideData, GuidePortal } from '@/server/guides';
 import { GuideTools, GuideSeen } from './GuideClient';
 import { GUIDE as W } from '@/features/app-words/owner-account';
 
+/** The guide sources note the release a part came with; a reader has no use for it ("Your name and password (release 34)"). */
+const plain = (s: string) => s.replace(/\s*\(release \d+\)/gi, '');
 const fmtDay = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso));
 
 // One guide as a page inside its portal: the contents (a sidebar on a wide screen, a disclosure on a phone), each
@@ -51,20 +53,20 @@ export async function GuideView({ g, portal, pdfHref, admin = false }: { g: Guid
           <summary>{W.contents}</summary>
           <nav aria-label="Guide contents"><ol>
             {numbered.map((x) => (
-              <li key={x.id}><a href={`#${x.slug}`}><span className="gd-tn">{x.num ? String(x.num).padStart(2, '0') : '→'}</span><b>{x.title}</b></a>
-                {x.kind === 'chapter' && <ol>{taskList(x.html).map((t) => <li key={t.id}><a href={`#${t.id}`}>{t.title}</a></li>)}</ol>}</li>))}
+              <li key={x.id}><a href={`#${x.slug}`}><span className="gd-tn">{x.num ? String(x.num).padStart(2, '0') : '→'}</span><b>{plain(x.title)}</b></a>
+                {x.kind === 'chapter' && <ol>{taskList(x.html).map((t) => <li key={t.id}><a href={`#${t.id}`}>{plain(t.title)}</a></li>)}</ol>}</li>))}
           </ol></nav>
         </details>
         <div className="gd-body">
-          {numbered.map((x) => (
+          {/* order: a guide's sections */ numbered.map((x) => (
             <section key={x.id} id={x.slug} className={`gd-sec gd-sec--${x.kind}`} data-gd-section aria-labelledby={`${x.slug}-t`}>
               <header className="gd-sec-head">
                 {x.num ? <div className="gd-sec-num" aria-hidden="true">{String(x.num).padStart(2, '0')}</div> : null}
                 <div><p className="gd-sec-kicker">{x.num ? W.chapter(x.num) : x.kind === 'start' ? W.start : W.reference}</p>
-                  <h2 className="gd-sec-title" id={`${x.slug}-t`}>{x.title}</h2></div>
+                  <h2 className="gd-sec-title" id={`${x.slug}-t`}>{plain(x.title)}</h2></div>
               </header>
               {x.kind === 'start' && <div className="gd-signin"><span>{W.signInAt}</span><b>{g.signin_url}</b>{g.lands_on && <small>{W.landsOn(g.lands_on)}</small>}</div>}
-              <div className="gd-content" dangerouslySetInnerHTML={{ __html: x.html }} />
+              <div className="gd-content" dangerouslySetInnerHTML={{ __html: plain(x.html) }} />
               {x.kind === 'reference' && (
                 <div className="gd-contact" data-testid="guide-contact"><h3>{W.talk}</h3>
                   <dl>{s.public_email && <div><dt>{W.email}</dt><dd><a href={`mailto:${s.public_email}`}>{s.public_email}</a></dd></div>}

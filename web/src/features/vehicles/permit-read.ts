@@ -145,3 +145,14 @@ export function normalizePermit(data: unknown, today: string): PermitRead {
 
 /** How many fields were read and checked, for the line under the photo ("7 of 9 read"). */
 export const permitScore = (r: PermitRead) => ({ ok: Object.values(r.checks).filter((c) => c === 'ok').length, of: Object.keys(r.checks).length });
+
+/** REQ-1345: what happened to one file of the bulk upload, in words: matched to its car, waiting for a pick, already on file, or not read. */
+export type PermitOutcome = 'matched' | 'pick' | 'unread' | 'on_file';
+export const PERMIT_OUTCOME: Record<PermitOutcome, string> = { matched: 'Matched', pick: 'Pick the car', unread: 'Could not be read', on_file: 'Already on file' };
+export function permitOutcome(d: { status: string; already?: boolean; vehicle_name?: string | null; matched_by?: string | null; note?: string | null; suggested_vehicle_id?: string | null }, wasRead: boolean): { state: PermitOutcome; text: string } {
+  if (d.status === 'on_file') return { state: 'on_file', text: `The ${d.vehicle_name} already has this file` };
+  if (d.status === 'filed') return { state: 'matched', text: `${d.vehicle_name}${d.matched_by === 'vin' ? ', by its VIN' : ''}${d.note ? `. ${d.note}` : ''}` };
+  if (d.already) return { state: 'pick', text: 'This file already waits for its car below' };
+  if (d.suggested_vehicle_id) return { state: 'pick', text: 'The plate matches a car, the VIN does not: confirm it below' };
+  return wasRead ? { state: 'pick', text: 'No car has this VIN or plate' } : { state: 'unread', text: 'No VIN or plate found: pick the car below' };
+}

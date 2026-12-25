@@ -17,16 +17,18 @@ import { putLines } from '@/features/dictation/extract-forms';
 // emails it; Get the link numbers it for sharing by text or as a PDF. The line arithmetic is the partner invoices' (0547).
 export interface GeneralInvoiceIn {
   id?: string; to_name?: string | null; to_email?: string | null; to_phone?: string | null; to_address?: string | null; booking_number?: string | null; claim_number?: string | null;
-  company_claim_number?: string | null; vehicle_id?: string | null; due_on?: string | null; notes?: string | null; lines?: Array<{ description: string; quantity: number; unit_cents: number; hst: boolean }>;
+  company_claim_number?: string | null; owner_id?: string | null; vehicle_id?: string | null; due_on?: string | null; notes?: string | null; lines?: Array<{ description: string; quantity: number; unit_cents: number; hst: boolean }>;
 }
 const d = (c: number | null | undefined) => (c ? (c / 100).toFixed(2) : '');
 const blank = (): DraftLine => ({ description: '', quantity: '1', unit: '', percent: '', base: '', hst: true });
 
-export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: GeneralInvoiceIn; base: string; cars?: Array<{ id: string; name: string }>; preset?: { to_name?: string; to_email?: string; to_phone?: string; booking?: string; claim?: string; vehicle_id?: string } }) {
+export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: GeneralInvoiceIn; base: string; cars?: Array<{ id: string; name: string }>; preset?: Pick<GeneralInvoiceIn, 'to_name' | 'to_email' | 'to_phone' | 'to_address'> & { booking?: string; claim?: string; vehicle_id?: string; owner_id?: string } }) {
   const router = useRouter();
-  const [f, setF] = useState({ to_name: inv?.to_name ?? preset.to_name ?? '', to_email: inv?.to_email ?? preset.to_email ?? '', to_phone: inv?.to_phone ?? preset.to_phone ?? '', to_address: inv?.to_address ?? '',
+  const [f, setF] = useState({ to_name: inv?.to_name ?? preset.to_name ?? '', to_email: inv?.to_email ?? preset.to_email ?? '', to_phone: inv?.to_phone ?? preset.to_phone ?? '', to_address: inv?.to_address ?? preset.to_address ?? '',
     booking: inv?.booking_number ?? preset.booking ?? '', claim: inv?.company_claim_number ?? preset.claim ?? '', vehicle_id: inv?.vehicle_id ?? preset.vehicle_id ?? '', due_on: inv?.due_on ?? '', notes: inv?.notes ?? '' });
   const [lines, setLines] = useState<DraftLine[]>(() => inv?.lines?.length ? inv.lines.map((l) => ({ description: l.description, quantity: String(l.quantity), unit: d(l.unit_cents), percent: '', base: '', hst: l.hst })) : [blank()]);
+  // the draft made by the first press: a second press (after a refusal to send) changes it, never makes another invoice
+  const [id, setId] = useState(inv?.id);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const set = (k: keyof typeof f) => (v: string) => setF((s) => (k === 'to_name' ? billTo(s, preset, v) : { ...s, [k]: v }));
@@ -34,11 +36,12 @@ export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: Ge
   const t = totals(lines);
   const save = (send: '' | 'email' | 'link') => start(async () => {
     setMsg(null);
-    const r = await moneyDo<{ id: string }>('invoice_save', { id: inv?.id, ...f, lines: lines.map((l) => { const x = linePayload(l); return { description: x.description, quantity: x.quantity, unit_cents: x.unit_cents, hst: x.hst }; }) }, [base]);
+    const r = await moneyDo<{ id: string }>('invoice_save', { id, ...f, owner_id: inv?.owner_id ?? preset.owner_id ?? '', lines: lines.map((l) => { const x = linePayload(l); return { description: x.description, quantity: x.quantity, unit_cents: x.unit_cents, hst: x.hst }; }) }, [base]);
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
+    setId(r.data.id);
     if (send) {
       const s = await moneyDo<{ invoice_number: string }>('invoice_send', { id: r.data.id, email: send === 'email' }, [base]);
-      if (!s.ok) setMsg({ ok: false, text: `Saved as a draft, not sent: ${s.message}` });
+      if (!s.ok) { setMsg({ ok: false, text: `Saved as a draft, not sent: ${s.message}` }); return; }
     }
     { const to = `${base}${base.includes('?') ? '&' : '?'}invoice=${r.data.id}`; router.push(to, scrollOption(to)); }
     router.refresh();
@@ -59,7 +62,7 @@ export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: Ge
         {input('to_address', 'Address on the invoice (optional)', { autoComplete: 'off' })}
         {input('booking', 'Booking number (optional)', { placeholder: 'CC-10000' })}
         {input('claim', 'Claim number (optional)', { placeholder: 'CLM-1001' })}
-        {cars.length > 0 && <div className="field adm-field"><CarPicker id="gi-car" label="Car (optional)" placeholder="None, or from the booking" cars={cars.map((c) => ({ id: c.id, label: c.name }))} value={f.vehicle_id} onChange={(v) => set('vehicle_id')(v)} /></div>}
+        {cars.length > 0 && <div className="field adm-field adm-field--wide"><CarPicker id="gi-car" label="Car (optional)" placeholder="None, or from the booking" cars={cars.map((c) => ({ id: c.id, label: c.name }))} value={f.vehicle_id} onChange={(v) => set('vehicle_id')(v)} /></div>}
         <div className="field adm-field"><label className="label" htmlFor="gi-due">Due (empty: set when sent)</label><DateInput className="input" id="gi-due" type="date" value={f.due_on} onChange={(e) => set('due_on')(e.target.value)} /></div>
       </div>
       <fieldset className="stack"><legend className="label">Lines</legend>

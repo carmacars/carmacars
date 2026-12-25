@@ -53,7 +53,7 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
   const tab = sp.tab === 'people' || sp.tab === 'feed' ? sp.tab : 'jobs';
   return (
     <>
-      {past > 0 && <p className="alert alert--warn" role="status" data-testid="past-trips-banner"><span>{past} {past === 1 ? 'trip is' : 'trips are'} still open after the return time. <Link prefetch={false} className="link" href="/staff/past-trips">Close past trips</Link></span></p>}
+      {past > 0 && <p className="alert alert--warn" role="status" data-testid="past-trips-banner"><span>{past} {past === 1 ? 'trip is' : 'trips are'} still open after the return time. <Link prefetch={false} className="link" href="/staff/past-trips">Unfinished check-outs</Link></span></p>}
       {/* REQ-483 (5852): Fleet plans next week's shifts by hand, as an Admin does */}
       <p className="row"><Link prefetch={false} className="btn btn--primary btn--sm" href="/staff/fleet/plan" data-testid="plan-week-link">Plan next week&apos;s shifts</Link></p>
       <Tabs label="Fleet" current={`/staff/fleet?tab=${tab}`} items={[['/staff/fleet?tab=jobs', 'Jobs'], ['/staff/fleet?tab=people', 'Prep and onboarding'], ['/staff/fleet?tab=feed', 'Shift feed']]} />

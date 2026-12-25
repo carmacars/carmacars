@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- private signed photos, not optimised */
 'use client';
+import { isNetworkError, LOST_CONNECTION } from '@/lib/client-error/network';
 import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toStandardImage } from '@/features/uploads/standard-image';
@@ -45,7 +46,7 @@ export function BookingFiles({ booking, files, staff }: { booking: string; files
         const res = await fetch('/api/booking-files', { method: 'POST', body: fd });
         const j = (await res.json().catch(() => null)) as { ok: boolean; message?: string } | null;
         if (!res.ok || !j?.ok) { failed = j?.message ?? 'The upload did not finish. Try again.'; break; }
-      } catch (e) { failed = e instanceof Error ? e.message : 'The upload did not finish. Try again.'; break; }
+      } catch (e) { failed = isNetworkError(e) ? LOST_CONNECTION : e instanceof Error ? e.message : 'The upload did not finish. Try again.'; break; }
     }
     setBusy('');
     if (failed) setError(failed); else { setNote(''); setAmount(''); }
@@ -88,11 +89,11 @@ export function BookingFiles({ booking, files, staff }: { booking: string; files
         {error && <p className="alert alert--warn" role="alert"><span>{error}</span></p>}
       </form>
       {files.length === 0 && <p className="small muted" data-testid="bf-empty">Nothing added yet.</p>}
-      {stages.map((st) => (
+      {/* order: pickup, trip, return */ stages.map((st) => (
         <section key={st} className="stack" aria-label={st}>
           <h4 className="d5">{st}</h4>
           <ul className="bf__grid">
-            {files.filter((f) => f.stage === st).map((f) => {
+            {/* order: the photos in the order taken */ files.filter((f) => f.stage === st).map((f) => {
               const href = `/api/booking-files?booking=${booking}&source=${f.source}&id=${f.id}`;
               return (
                 <li key={`${f.source}-${f.id}`} className="bf__item" data-testid="bf-item">

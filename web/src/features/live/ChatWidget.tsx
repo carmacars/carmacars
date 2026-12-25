@@ -10,6 +10,7 @@ import { onBeaconReply, pageContext, sessionId, setChatOpen, visitorId, type Bea
 import { SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { greetingAllowed, greetingWait } from './greeting';
 import { aiWriting } from './ai-writing';
+import { keepClear } from './clear-of';
 import { CHAT, chatStatus, contactAsk, PERSON_TAIL } from './chat-words';
 import { ACCIDENT_HUB } from '@/features/accident-help/content';
 
@@ -164,6 +165,10 @@ export function ChatWidget() {
     return () => clearInterval(t);
   }, [conv, open, poll]);
 
+  // REQ-1317: the folded button and its greeting never cover a control of the page
+  const box = useRef<HTMLDivElement>(null);
+  const folded = !open && (cfg.chat || !!conv || !!bubble);
+  useEffect(() => (folded && box.current ? keepClear(box.current) : undefined), [folded, path]);
   // REQ-1158: an open chat sits above the discount game's bar (live check: the bar covered the contact sheet on a phone)
   useEffect(() => { document.documentElement.toggleAttribute('data-cc-chat', open); return () => document.documentElement.removeAttribute('data-cc-chat'); }, [open]);
   useEffect(() => { setChatOpen(Boolean(conv && conv.status !== 'closed')); }, [conv]);
@@ -185,7 +190,11 @@ export function ChatWidget() {
   }, [open]);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [msgs, typing, open]);
 
-  const start = async (opts: { greeting?: boolean; greetingPage?: string; token?: string } = {}) => {
+  // REQ-1316: opening the box and sending at once on a slow line opened two conversations, and the second lost what was said first
+  const opening = useRef<Promise<Conv | null> | null>(null);
+  const start = (opts: { greeting?: boolean; greetingPage?: string; token?: string } = {}) =>
+    (opening.current ??= openConversation(opts).finally(() => { opening.current = null; }));
+  const openConversation = async (opts: { greeting?: boolean; greetingPage?: string; token?: string } = {}) => {
     setError('');
     const ctx = pageContext(path);
     const r = await post<{ ok: boolean; error?: string; token: string; number: string; status: Conv['status']; has_contact: boolean; on_shift: boolean; messages: Msg[] }>({
@@ -259,7 +268,7 @@ export function ChatWidget() {
   const writing = !typing && aiWriting(conv?.status, msgs);
 
   return (
-    <div className="ccw" data-testid="chat-widget">
+    <div className="ccw" data-testid="chat-widget" ref={box}>
       {bubble && !open && !(bubble.kind === 'greeting' && gameOpen) && (
         <div className="ccw-bubble" role="status" data-testid="chat-bubble" data-kind={bubble.kind}>
           <p>{bubble.kind === 'invite' && bubble.from ? <b>{bubble.from} from CarmaCars: </b> : bubble.kind === 'greeting' ? <b className="ccw-bubble__from">CarmaCars</b> : null}{bubble.text}</p>
@@ -280,7 +289,7 @@ export function ChatWidget() {
           </header>
           <div className="ccw-log" ref={log} role="log" aria-live="polite" aria-label="Messages" tabIndex={0} data-testid="chat-log">
             {!msgs.length && <p className="ccw-sys">{CHAT.hello}</p>}
-            {msgs.map((m) => m.sender === 'system'
+            {/* order: a chat reads oldest first */ msgs.map((m) => m.sender === 'system'
               ? <p key={m.id} className="ccw-sys">{m.body}</p>
               : (
                 <div key={m.id} className={`ccw-msg ccw-msg--${m.sender === 'visitor' ? 'me' : 'them'}`} data-sender={m.sender}>

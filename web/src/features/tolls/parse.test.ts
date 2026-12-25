@@ -119,6 +119,10 @@ test('CSV: the column mapping with fees and the date order of the profile; the a
   assert.deepEqual([out[0]!.plate, out[0]!.occurred_at, out[0]!.amount_cents, out[0]!.fees_cents, out[0]!.notice_number], ['CCAB123', '2026-09-14T20:12:00', 1234, 420, 'T1']);
   assert.deepEqual([out[1]!.time_unknown, out[1]!.fees_cents, out[1]!.amount_cents], [true, null, 200]);
   assert.ok(out[1]!.confidence < out[0]!.confidence);
+  // REQ-1298: a charge on a plate with a date that does not read is named; a totals row is not
+  const bad = csvLines(parseCsv('Trip,Plate,Date,Toll\nT1,CCAB123,2026-09-14,8.14\nT3,CCAB123,unknown,3.10\nTotal,,,11.24\n'), { 0: 'notice_number', 1: 'plate', 2: 'date', 3: 'amount' }, { kind: 'toll_invoice', authority: '407 ETR', plates: FLEET });
+  assert.equal(bad.lines.length, 1);
+  assert.deepEqual(bad.problems, ['No date could be read, left out: T3, CCAB123, unknown, 3.10']);
 });
 
 // ---------------------------------------------------------------- 5140: 407 ETR statements as the files are shaped

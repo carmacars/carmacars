@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Field, Notice } from '@/ui/kit';
@@ -97,7 +98,7 @@ function Edit({ x, fees, ctx }: { x: EditForm; fees: Fees | null; ctx: ClientCtx
       <View testID="be-msg"><Msg msg={msg} /></View>
       {msg?.ok && fees?.parts ? <BalanceActions ctx={ctx} booking={x.booking_number} open={fees.parts.balance} rental={fees.parts.rental} fees={fees.parts.fees} card={fees.card} reach={fees.renter_reach} why={f.reason || 'the changes to your booking'} /> : null}
       {x.edits.length > 0 ? <More label={`Edits (${x.edits.length})`} testID="be-edits">
-        <Lines items={x.edits.map((e) => `${when(e.at)}${e.by ? `, ${e.by}` : ''}: ${e.changes.map((c) => c.label).join(', ')}; total ${fmt(e.total_before_cents)} to ${fmt(e.total_after_cents)}${e.reason ? ` (${e.reason})` : ''}${e.told_renter ? ', renter told' : ', not sent to the renter'}`)} />
+        <Lines items={newestFirst(x.edits, 'at').map((e) => `${when(e.at)}${e.by ? `, ${e.by}` : ''}: ${e.changes.map((c) => c.label).join(', ')}; total ${fmt(e.total_before_cents)} to ${fmt(e.total_after_cents)}${e.reason ? ` (${e.reason})` : ''}${e.told_renter ? ', renter told' : ', not sent to the renter'}`)} />
       </More> : null}
     </Panel>
   );

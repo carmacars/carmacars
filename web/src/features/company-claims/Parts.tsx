@@ -10,7 +10,7 @@ import { partLinks, supplierMessage, type PartCar } from './part-links';
 type Quote = { id: string; supplier: string; condition: string; price_cents: number; shipping_cents: number; total_cents: number; days: number | null; url: string | null; note: string | null; chosen: boolean };
 type Part = { id: string; name: string; part_number: string | null; quantity: number; note: string | null; status: string; quotes: Quote[] };
 type One = { claim: string; car: PartCar; may_order: boolean; parts: Part[] };
-type Row = { claim: string; kind: string; on_date: string; vehicle_name: string | null; parts: number; to_find: number; chosen_cents: number };
+type Row = { claim: string; kind: string; on_date: string; vehicle_id: string | null; vehicle_name: string | null; parts: number; to_find: number; chosen_cents: number };
 type Aal = 'aal1' | 'aal2' | null;
 
 const CONDITIONS: Array<[string, string]> = [['new_original', 'New, original'], ['new_aftermarket', 'New, aftermarket'], ['used', 'Used'], ['rebuilt', 'Rebuilt']];
@@ -35,7 +35,7 @@ export async function PartsCard({ userId, aal, claim, refresh }: { userId: strin
           <h3 className="d5">{p.quantity > 1 ? `${p.quantity} x ` : ''}{p.name}: {STATUS[p.status] ?? p.status}</h3>
           {(p.part_number || p.note) && <p className="small muted">{[p.part_number ? `Part number ${p.part_number}` : null, p.note].filter(Boolean).join(' · ')}</p>}
           {p.status === 'to_find' && <p className="small">Search: {partLinks(car, p).map(([name, href], i) => <span key={name}>{i ? ' · ' : ''}<a className="link" href={href} target="_blank" rel="noopener noreferrer">{name}</a></span>)}</p>}
-          {p.quotes.length > 0 && <Table<Quote> rows={p.quotes} sort={false} cols={[
+          {p.quotes.length > 0 && <Table<Quote> rows={p.quotes} order="the lowest total first" cols={[
             { key: 'supplier', label: 'Supplier', render: (q) => <>{q.url ? <a className="link" href={q.url} target="_blank" rel="noopener noreferrer">{q.supplier}</a> : q.supplier}{q.note ? <span className="small muted"> {q.note}</span> : null}</> },
             { key: 'condition', label: 'Condition', render: (q) => CONDITIONS.find(([v]) => v === q.condition)?.[1] ?? q.condition },
             { key: 'total_cents', label: 'Total', num: true, render: (q) => $(q.total_cents) }, { key: 'days', label: 'Days', num: true, render: (q) => (q.days == null ? '' : String(q.days)) },
@@ -59,7 +59,7 @@ export async function PartsCard({ userId, aal, claim, refresh }: { userId: strin
 export async function PartsList({ userId, aal, base }: { userId: string; aal?: Aal; base: string }) {
   const { rows } = await door<{ rows: Row[] }>(userId, 'ops_read', 'claim_parts', {}, aal);
   return (
-    <Card title="Parts for every car in a claim" testId="claim-parts-list"><Table<Row> rows={rows} empty="No open claims." cols={[
+    <Card title="Parts for every car in a claim" testId="claim-parts-list"><Table<Row> order="the most parts to find first" rows={rows} empty="No open claims." cols={[
       { key: 'claim', label: 'Claim', render: (r) => <Link prefetch={false} className="link" href={r.kind === 'company' ? `${base}?claim=${r.claim}` : `${base}?parts=${r.claim}`}>{r.claim}</Link> },
       { key: 'vehicle_name', label: 'Car' }, { key: 'on_date', label: 'Date', render: (r) => d(r.on_date) },
       { key: 'to_find', label: 'Parts', render: (r) => (r.parts ? `${r.to_find} of ${r.parts} to find` : 'None listed yet') },

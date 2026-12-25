@@ -6,6 +6,7 @@ import { color, radius, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { Appear, Badge, Button, Card, Check, H3, P, Row, Small, Wrap } from '@/ui/kit';
 import { MsgNotice, Muted, Pick, pickPhoto, shareFile, useFetchFile, usePhotoUrl, useSend, useStaff, useStaffRead, type Msg } from './_ui';
+import { CarList } from '../common/car-filter';
 
 // Release 35, part S2 (1053): Settings > Program: each scene's photo of the real place (Choose the reference photo).
 type RefScene = { code: string; label: string; made: string; needs_reference: boolean; reference: { photo?: string; path?: string } | null; ready: boolean; auto?: boolean; auto_photo?: string | null };
@@ -61,11 +62,11 @@ export const SceneReferences: ClientComp = () => {
           {open === s.code ? (
             <View style={{ marginTop: space.md, gap: space.sm }}>
               <Small>Pick a photo of the place (the shareholders&apos; cars first), or upload one.</Small>
-              <View testID="scene-photos" style={{ gap: space.sm }}>{d.photos.map((p) => (
+              <View testID="scene-photos" style={{ gap: space.sm }}>{<CarList rows={d.photos}>{(p) => (
                 <View key={p.id} style={{ gap: space.xs }}>
                   <OriginalThumb photo={p.id} label={`${p.vehicle}, ${p.shot.replace(/_/g, ' ')}`} disabled={pending} onPress={() => void run({ code: s.code, photo: p.id }, `${s.label}: reference photo chosen.`)} />
                   <Small>{p.vehicle}{p.owner ? `, ${p.owner}` : ''}</Small>
-                </View>))}</View>
+                </View>)}</CarList>}</View>
               <Row><Button label="Upload a photo of the place" disabled={pending} onPress={() => void upload(s.code, s.label)} /></Row>
             </View>) : null}
         </Card></Appear>))}

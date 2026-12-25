@@ -229,6 +229,24 @@ test('refreshDue: once a minute per page', () => {
   assert.equal(busyPage().headers.get(STALE_HEADER), 'busy');
 });
 
+// REQ-1343: the busy page asks quietly and reloads once, when the page answers; it never reloads into the same error
+test('the busy page stays put while the site is down, stops asking after 8 tries and reloads once when it is back', async () => {
+  const js = /<script>([\s\S]*)<\/script>/.exec(await busyPage().text())![1]!;
+  const kept: Record<string, string> = {}, store = { getItem: (k: string) => kept[k] ?? null, setItem: (k: string, v: string) => { kept[k] = v; } };
+  const run = async (okAt: number, back = 200) => {
+    let reloads = 0, asks = 0; const queue: Array<() => void> = []; const el = { textContent: '' };
+    new Function('document', 'location', 'fetch', 'setTimeout', 'sessionStorage', js)({ getElementById: () => el }, { href: '/x', reload: () => { reloads++; } },
+      () => { const status = ++asks >= okAt ? back : 503; return Promise.resolve({ ok: status < 400, status }); }, (f: () => void) => { queue.push(f); }, store);
+    for (let i = 0; i < 30 && queue.length; i++) { queue.shift()!(); await new Promise((r) => setTimeout(r, 0)); }
+    return { reloads, asks, says: el.textContent };
+  };
+  assert.deepEqual(await run(99), { reloads: 0, asks: 8, says: 'Tap Try now when you are ready.' });
+  assert.equal((await run(3, 404)).reloads, 1, 'no such page is an answer too');
+  delete kept['cc-busy-back'];
+  assert.equal((await run(3)).reloads, 1);
+  assert.deepEqual(await run(1), { reloads: 0, asks: 0, says: 'Tap Try now when you are ready.' }, 'busy again right after it came back: the next try is the person\'s');
+});
+
 // 0321: a crawler gets the last good copy (under 3 days old) or a 304, never a render when one is kept
 test('crawlers: the last good copy instead of a render, a 304 when unchanged; people still reach the site', async () => {
   const s = setup('v2');

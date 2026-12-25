@@ -4,12 +4,12 @@ import fs from 'node:fs';
 import { recoveryFor } from './recover.ts';
 
 const now = 1_800_000_000_000;
-test('a page of an older deploy or a failed server render reloads once a minute at most', () => {
+test('a page of an older deploy or a failed server render reloads once in 10 minutes at most (REQ-1343)', () => {
   for (const message of ['Failed to load chunk /_next/static/chunks/0abc.js from module 369363', 'Failed to find Server Action "7f3a". This request might be from an older or newer deployment.', 'ChunkLoadError: Loading chunk 812 failed.',
     'Minified React error #441; visit https://react.dev/errors/441 for the full message', 'An unexpected response was received from the server.', 'Failed to fetch']) {
     assert.equal(recoveryFor({ message }, 0, now), 'reload', message);
-    assert.equal(recoveryFor({ message }, now - 30_000, now), 'none', `${message}: not twice a minute`);
-    assert.equal(recoveryFor({ message }, now - 61_000, now), 'reload');
+    assert.equal(recoveryFor({ message }, now - 9 * 60_000, now), 'none', `${message}: not twice`);
+    assert.equal(recoveryFor({ message }, now - 601_000, now), 'reload');
   }
 });
 test('a bug in the page is shown, not reloaded', () => {
@@ -17,9 +17,10 @@ test('a bug in the page is shown, not reloaded', () => {
   assert.equal(recoveryFor(null, 0, now), 'none');
 });
 
-import { causeOf, dialable, readContact, rememberContact, reloadIfStale, retryDelayS, STALE_BUILD } from './recover.ts';
+import { causeOf, dialable, readContact, rememberContact, noticeIfStale, retryDelayS, STALE_BUILD } from './recover.ts';
 test('r27b: the page says whose problem it is, retries with backoff and shows the contact', () => {
   assert.equal(causeOf({ message: 'Minified React error #441; visit https://react.dev/errors/441' }), 'server');
+  assert.equal(causeOf({ message: 'Minified React error #412; visit https://react.dev/errors/412' }), 'server', 'the answer was cut off (REQ-1302)');
   assert.equal(causeOf({ message: 'error code: 504' }), 'server');
   assert.equal(causeOf({ message: 'Failed to fetch' }), 'server');
   assert.equal(causeOf({ message: 'Failed to find Server Action "x". This request might be from an older or newer deployment.' }), 'stale');
@@ -37,13 +38,13 @@ test('r27b: the page says whose problem it is, retries with backoff and shows th
   assert.equal(dialable('289-312-5991'), '+12893125991');
 });
 
-test('r46: Next 16\'s missing server action after a deploy is a stale page (reloads once, not a crash)', () => {
+test('r46: Next 16\'s missing server action after a deploy is a stale page (not a crash)', () => {
   const m = 'Server Action "7f3a9c" was not found on the server. \nRead more: https://nextjs.org/docs/messages/failed-to-find-server-action';
   assert.equal(causeOf({ message: m }), 'stale');
-  assert.equal(recoveryFor({ message: m }, 0, 100_000), 'reload');
-  assert.equal(recoveryFor({ message: m }, 90_000, 100_000), 'none');
+  assert.equal(recoveryFor({ message: m }, 0, now), 'reload');
+  assert.equal(recoveryFor({ message: m }, now - 10_000, now), 'none');
   assert.ok(STALE_BUILD.test('UnrecognizedActionError x'));
-  assert.equal(reloadIfStale(new Error(m)), false, 'outside a browser it never reloads');
+  assert.equal(noticeIfStale(new Error(m)), false, 'outside a browser it never reloads');
 });
 
 // REQ-248: a forced error on a public page and on each portal shows the same panel: whose fault, retry, phone and email.
@@ -61,6 +62,9 @@ test('REQ-248: the panel names whose fault it is, retries, and shows the phone a
   assert.match(p, /This page hit an error on your device/);
   assert.match(p, /What you typed is kept/);
   assert.match(p, /window\.location\.reload\(\)/);
+  // REQ-1343: the automatic reload is guarded (once a path in 10 minutes, never without storage); all others are the person's tap
+  assert.match(p, /catch \{ return; \}\n {2}window\.location\.reload\(\)/);
+  assert.match(p, /if \(cameBack\(window\.location\.pathname\)\)/);
   assert.match(p, /href=\{`tel:\$\{tel\}`\}/);
   assert.match(p, /href=\{`mailto:\$\{contact\.email\}`\}/);
 });
@@ -72,4 +76,13 @@ test('REQ-248: the cause, the retry wait and the contact come out right', () => 
   assert.equal(dialable('(289) 312-5991'), '+12893125991');
   const meta = { querySelector: () => ({ getAttribute: (n: string) => (n === 'content' ? JSON.stringify({ phone: '289-312-5991', email: 'info@example.test' }) : null) }) };
   assert.equal(readContact(meta).phone, '289-312-5991');
+});
+
+test('REQ-1313: a dropped network is an answer with a sentence; any other error still goes to the error screen', async () => {
+  const { isNetworkError, LOST_CONNECTION, orLost } = await import('./network.ts');
+  for (const m of ['Load failed', 'Failed to fetch', 'The network connection was lost.']) assert.ok(isNetworkError(new TypeError(m)), m);
+  assert.deepEqual(await orLost(Promise.reject(new TypeError('Load failed'))), { ok: false, code: 'network', message: LOST_CONNECTION });
+  await assert.rejects(orLost(Promise.reject(new Error('Minified React error #418'))));
+  // Approve on a dropped connection keeps the page: a refresh while offline replaced it with the browser's own error page
+  assert.match(src('features/portal/OfferActions.tsx'), /r\.code !== 'network'\) router\.refresh/);
 });

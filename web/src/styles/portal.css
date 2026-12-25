@@ -44,6 +44,8 @@
 .pt-trip__body { display: grid; gap: 0.3rem; min-width: 0; }
 .pt-trip__name { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-d4); line-height: var(--lh-tight); overflow-wrap: break-word; }
 .pt-trip__meta { font-size: var(--fs-sm); color: var(--text-2); }
+/* a list right after a heading or a button row: the list's own margin of 0 cancelled the stack's gap, so they touched */
+.stack > * + :is(.ow-cars, .pu-actions, .pu-docs, .pt-notes, .pt-list) { margin-top: var(--s-3); }
 .pt-section-title { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-d4); margin: 0; }
 
 /* definition rows */
@@ -56,7 +58,9 @@
 .pt-dl .pt-total { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-d4); }
 
 /* progress checklist */
+fieldset.field-row + fieldset.field-row { margin-top: var(--s-4) !important; }
 .pt-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
+.pt-steps li:has(.btn) { align-items: start; padding-bottom: var(--s-3); }
 .pt-steps li { display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--s-3); align-items: center; min-height: 36px; font-size: var(--fs-sm); }
 .pt-steps li::before { content: ""; width: 1.1rem; height: 1.1rem; border-radius: var(--ui-r-pill); border: var(--bw) solid var(--grey-400); background: var(--white); }
 .pt-steps li.is-done::before { background: var(--black) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E") center / 0.8rem no-repeat; border-color: var(--black); }
@@ -161,7 +165,8 @@
 .pt-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .pt-msg { display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-4); background: var(--grey-100); }
 .sigpad__box.is-invalid { border-color: var(--red-600); border-style: solid; border-width: 2px; }
-.pt-dl--money > div { grid-template-columns: minmax(0, 1fr) auto; }
+/* the name keeps its longest word (a long answer pressed "By method" to one letter a line) */
+.pt-dl--money > div { grid-template-columns: minmax(min-content, 1fr) fit-content(70%); }
 .agreement.prose { max-width: none; }
 /* one column on a phone: the column never grows to fit a wide table inside it */
 .pt-split, .pt-home, .pt__body { grid-template-columns: minmax(0, 1fr); }
@@ -289,11 +294,13 @@
 .pt__hello { align-items: center; }
 .pt__hello > p { flex: 1 1 auto; min-width: 9rem; overflow-wrap: break-word; }
 .pt__hello .gd-frame-links { flex: none; flex-wrap: nowrap; }
+/* phones: who is signed in and the menu share one line (REQ-1318: they took two or three, half of a folded iPhone Duo with the tabs) */
+@media (max-width: 47.99rem) { .pt__hello { flex-wrap: nowrap; } .pt__hello > p { flex: 1 1 0; } .pt__hello [data-testid="account-email"] { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 .pt__nav { gap: var(--s-4); }
 /* a tab's own pages (Money: invoices, statements, payouts) as a row of chips under the tabs */
 .pt__subnav { display: flex; gap: var(--s-2); overflow-x: auto; scrollbar-width: none; padding-bottom: var(--s-1); }
 .pt__subnav::-webkit-scrollbar { display: none; }
-.pt__subnav a { flex: none; min-height: 36px; display: inline-flex; align-items: center; gap: 0.4em; padding: 0 var(--s-3); border: 1px solid var(--grey-300); border-radius: var(--ui-r-pill); font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); text-decoration: none; background: var(--white); }
+.pt__subnav a { flex: none; min-height: 40px; display: inline-flex; align-items: center; gap: 0.4em; padding: 0 var(--s-3); border: 1px solid var(--grey-300); border-radius: var(--ui-r-pill); font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); text-decoration: none; background: var(--white); }
 .pt__subnav a:hover { color: var(--text); border-color: var(--black); }
 .pt__subnav a[aria-current="page"] { background: var(--black); color: var(--white); border-color: var(--black); }
 .pt__subnav .pt__count { margin-left: 0.2em; }
@@ -320,8 +327,9 @@
 /* tables on a phone: each row a card, the first column as its title and the others in two columns, each with its
    column name; no sideways scrolling */
 @media (max-width: 47.99rem) {
-  .adm-scroll:has(> .adm-table--cards) { background: none; border: 0; overflow: visible; }
+  :is(.adm-scroll, .table-scroll):has(> .adm-table--cards) { background: none; border: 0; overflow: visible; }
   .adm-table--cards, .adm-table--cards tbody { display: block; width: auto; }
+  .adm-scroll > .adm-table--cards { background: none; }
   .adm-table--cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .adm-table--cards tbody { display: grid; gap: var(--s-2); }
   .adm-table--cards tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2) var(--s-3); background: var(--white); border: 1px solid var(--grey-200); padding: var(--s-3); }
@@ -346,6 +354,13 @@
 @media (min-width: 64rem) { .ph__phone-only { display: none; } .ph__action:not(:has(> :not(.ph__phone-only))) { display: none; } }
 /* the investor portal (portal cleanup, October 23, 2026): a gutter on a phone, the same frame as the other portals */
 .iv-frame { padding-inline: var(--gutter); margin-inline: auto; }
+/* a plain portal table (statements, files): it had no rule of its own, so its columns ran into each other */
+.pt-table { width: 100%; border-collapse: collapse; background: var(--white); font-size: var(--fs-sm); }
+@media (min-width: 48rem) {
+  .pt-table :is(th, td) { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--grey-200); text-align: left; vertical-align: top; }
+  .pt-table thead th { font-size: var(--fs-2xs); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-2); }
+  .pt-table .num { text-align: right; white-space: nowrap; }
+}
 .iv-top { padding-top: 0; margin-bottom: var(--s-5); }
 .iv-body { display: grid; gap: var(--s-5); }
 .iv-body > * { min-width: 0; }
@@ -414,5 +429,11 @@
   .ptabs__name { padding-left: var(--s-2); }
   /* the tabs share the row (two or three): equal cells, no sideways scroll */
   .ptabs__row { display: grid; grid-template-columns: repeat(var(--ptabs-n, 3), minmax(0, 1fr)); overflow: visible; }
-  .ptabs__row a { min-height: 44px; padding: 0 var(--s-1); font-size: var(--fs-xs); white-space: normal; text-align: center; line-height: 1.15; }
+  .ptabs__row a { flex-wrap: wrap; row-gap: 2px; min-height: 44px; padding: 2px var(--s-1); font-size: var(--fs-xs); white-space: normal; text-align: center; line-height: 1.15; }
 }
+
+/* the one car picker (features/car-picker): admin, staff, owner and partner forms */
+/* start: a search box beside filters that wrap keeps its own height */
+.cpk__bar { display: grid; align-items: start; gap: var(--s-2); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--s-2); }
+@media (min-width: 40rem) { .cpk__bar:has(> :nth-child(2)) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+.cpk__q, .cpk__w { min-width: 0; max-width: 100%; }

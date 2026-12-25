@@ -1,10 +1,12 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { WhyDisabled } from '@/components/WhyDisabled';
 import './messenger.css';
 import Link from '@/components/Link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { poller } from '@/lib/poll/poll';
 import { fileUrl, msgDo, msgRead, msgUpload } from './client';
+import { countsChanged } from '@/features/alerts/counts';
 import {
   channelLabel, chatHeading, clockWhen, customerRows, customerThread, dayOf, FILTERS, typingWords, fillReply, KIND_WORDS, REPLY_WORDS, replyBy, replyChoices, shortWhen, sortRows, TICK_WORDS, ticks, waitWords,
   type Context, type CustomerRow, type CustomerThread, type Filter, type Item, type List, type Person, type QuickReply, type ReplyBy, type Row, type Side, type Thread
@@ -64,7 +66,7 @@ export function Messenger({ side, base = '', initialKey = null, initialQ = '', i
   const sel = sorted.find((r) => r.convo === key) ?? null;
 
   return (
-    <div className={`msg${side === 'staff' ? ' msg--info' : ''}${key ? ' msg--open' : ''}${info ? ' msg--infoopen' : ''}`} data-testid="messenger">
+    <div className={`msg${side === 'staff' ? ' msg--info' : side === 'owner' ? ' msg--one' : ''}${key ? ' msg--open' : ''}${info ? ' msg--infoopen' : ''}`} data-testid="messenger">
       {side !== 'owner' && (
         <nav className="msg__list" aria-label="Conversations">
           <div className="msg__top">
@@ -150,6 +152,10 @@ function MessengerChat({ side, convo, row, base, field, onBack, onChange, info, 
     const n = t?.items.length ?? 0;
     if (n !== count.current) { count.current = n; log.current?.scrollTo({ top: log.current.scrollHeight }); }
   }, [t]);
+  // REQ-1372: a conversation just opened: the list and the top bar's numbers read again now
+  const opened = t?.key ?? null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (opened) { onChange(); countsChanged(); } }, [opened]);
 
   const act = async (action: string, p: Record<string, unknown> = {}) => {
     try { await msgDo('staff', action, { key: convo, ...p }); await load(); onChange(); }
@@ -307,7 +313,7 @@ function Details({ c, t, base }: { c: Context; t: Thread; base: string }) {
     {t.assigned && <div className="msg__card"><b>Handed to {t.assigned.name}</b>{t.assigned.by ? <span>By {t.assigned.by}</span> : null}{t.assigned.note ? <span>{t.assigned.note}</span> : null}</div>}
     {c.kind === 'renter' && (<>
       {c.texts_stopped && <p className="small">This renter stopped our texts.</p>}
-      {(c.bookings ?? []).map((k) => (
+      {/* cars: one person's bookings */ newestFirst(c.bookings ?? [], 'pickup_at').map((k) => (
         <div key={k.number} className="msg__card" data-testid="msg-booking">
           <b>{k.number}</b><span>{k.car ?? ''}</span><span>{k.status.replace(/_/g, ' ')}</span>
           <span>{clockWhen(k.pickup_at)} to {clockWhen(k.return_at)}</span>

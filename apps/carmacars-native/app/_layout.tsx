@@ -69,8 +69,11 @@ function Shell() {
   }, [ready, me, router]); // eslint-disable-line react-hooks/exhaustive-deps
   // REQ-1253 (Abbas, Dec 16: "it seems to always be logged into admin"): an account with several portals opens in the one it
   // picked, never in Admin by default; with none picked on this phone the app asks, as the website's Choose a portal does
-  const chosen = usePortalChoice(me?.user.id);
+  // REQ-1306: customer tablet mode shows its own screen alone: a link, a shortcut or a restart lands there again
+  const tablet = preview?.kind === 'kiosk';
   const pathname = usePathname();
+  useEffect(() => { if (ready && tablet && pathname !== '/kiosk') router.replace('/kiosk' as never); }, [ready, tablet, pathname, router]);
+  const chosen = usePortalChoice(me?.user.id);
   useEffect(() => { setHere(pathname); }, [pathname]);
   useEffect(() => {
     if (!ready || !me || preview || tourAt() || !chosen.loaded || pathname.startsWith('/auth/') || pathname === '/two-step' || pathname === '/sign-in') return;
@@ -86,6 +89,7 @@ function Shell() {
         <Stack.Screen name="two-step" options={{ title: 'Two-step sign-in', presentation: 'modal' }} />
         <Stack.Screen name="info/[page]" options={{ title: '', header: () => <SiteHeader back /> }} />
         <Stack.Screen name="deal/[slug]" options={{ title: 'Deal', header: () => <SiteHeader back /> }} />
+        <Stack.Screen name="kiosk" options={{ headerShown: false, gestureEnabled: false, animation: 'none' }} />
         <Stack.Screen name="chat" options={{ title: 'Chat', presentation: 'modal' }} />
       </Stack>
       <OfflineBanner />

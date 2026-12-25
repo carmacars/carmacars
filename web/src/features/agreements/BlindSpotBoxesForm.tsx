@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useTool } from '@/features/admin/MoreMenu';
 import { useRouter } from 'next/navigation';
@@ -33,7 +34,7 @@ export function BlindSpotBoxesForm({ booking, boxes, log = [], refresh }: { book
         ))}
       </div>
       {log.length > 0 && <details data-testid="bsb-log"><summary className="link small">Edit log ({log.length})</summary>
-        <ul className="adm-list">{log.map((l, k) => <li key={k}><span>{boxes.find((b) => b.box === l.box)?.label ?? l.box}: {l.from ?? 'not typed'} to {l.to ?? 'cleared'}</span><span className="small muted">{l.by ?? ''} {new Date(l.at).toLocaleString('en-CA', { timeZone: 'America/Toronto' })}</span></li>)}</ul></details>}
+        <ul className="adm-list">{newestFirst(log, 'at').map((l, k) => <li key={k}><span>{boxes.find((b) => b.box === l.box)?.label ?? l.box}: {l.from ?? 'not typed'} to {l.to ?? 'cleared'}</span><span className="small muted">{l.by ?? ''} {new Date(l.at).toLocaleString('en-CA', { timeZone: 'America/Toronto' })}</span></li>)}</ul></details>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <div className="row">
         <><button className="btn btn--primary btn--sm" type="button" disabled={pending || !changed.length} onClick={save} data-testid="bsb-save" aria-describedby="why-blindspotboxesform-34">{pending ? 'Saving' : 'Save the corrections'}</button><WhyDisabled id="why-blindspotboxesform-34" why={((!changed.length)) ? 'Correct at least one box first' : null} /></>

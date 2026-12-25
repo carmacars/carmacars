@@ -49,7 +49,7 @@ export default async function NotifyAdmin({ searchParams }: { searchParams: Prom
     )}
 
     <Card title="Kinds people can switch" testId="np-types">
-      <Table<R> rows={optional as unknown as R[]} rowKey={(x) => String(x.code)} empty="No kinds yet." cols={[
+      <Table<R> order="settings: kinds of notice" rows={optional as unknown as R[]} rowKey={(x) => String(x.code)} empty="No kinds yet." cols={[
         { key: 'label', label: 'Kind', className: 'wrap', render: (x) => <><b>{String(x.label)}</b>{x.live ? null : <> <Badge s="draft">Waits for trackers</Badge></>}<br /><span className="small muted">{String(x.detail ?? '')}</span></> },
         { key: 'portals', label: 'For', render: (x) => (x.portals as string[]).map((p) => PORTAL[p] ?? p).join(', ') },
         { key: 'push_default', label: 'Push', render: (x) => ((x.channels as string[]).includes('push') ? yes(Boolean(x.push_default)) : 'n/a') },
@@ -63,7 +63,7 @@ export default async function NotifyAdmin({ searchParams }: { searchParams: Prom
     </Card>
 
     <Card title="Always sent" testId="np-locked">
-      <Table<R> rows={locked as unknown as R[]} rowKey={(x) => String(x.code)} sort={false} cols={[
+      <Table<R> order="settings: kinds of notice" rows={locked as unknown as R[]} rowKey={(x) => String(x.code)} cols={[
         { key: 'label', label: 'Kind', className: 'wrap', render: (x) => <><b>{String(x.label)}</b><br /><span className="small muted">{String(x.detail ?? '')}</span></> },
         { key: 'portals', label: 'For', render: (x) => (x.portals as string[]).map((p) => PORTAL[p] ?? p).join(', ') },
         { key: 'codes', label: 'Messages of this kind', num: true }]} />
@@ -71,7 +71,7 @@ export default async function NotifyAdmin({ searchParams }: { searchParams: Prom
     </Card>
 
     <Card title="People who changed something" testId="np-people">
-      <Table<R> rows={a.people as unknown as R[]} rowKey={(x) => String(x.user_id)} empty="Nobody has changed anything yet: everyone is on the defaults above." cols={[
+      <Table<R> order="one row a person" rows={a.people as unknown as R[]} rowKey={(x) => String(x.user_id)} empty="Nobody has changed anything yet: everyone is on the defaults above." cols={[
         { key: 'name', label: 'Person', className: 'wrap', render: (x) => <Link prefetch={false} className="link" href={`/admin/settings/notifications?user=${String(x.user_id)}`} data-testid={`np-open-${String(x.user_id).slice(0, 8)}`}>{String(x.name)}</Link> },
         { key: 'portals', label: 'Portals', render: (x) => (x.portals as string[]).map((p) => PORTAL[p] ?? p).join(', ') },
         { key: 'changed', label: 'Kinds changed', num: true },
@@ -88,7 +88,7 @@ export default async function NotifyAdmin({ searchParams }: { searchParams: Prom
           ['Sent to owners, 30 days', String(tp.sent_30d)]]} />
         <p className="small muted">An owner&apos;s alert names their car only: never the renter or the booking. Each owner switches each kind on their Notifications tab.</p>
         <h3 className="d4">Places watched</h3>
-        <Table<R> rows={tp.places as unknown as R[]} rowKey={(x) => String(x.id)} empty="No places yet." cols={[
+        <Table<R> order="settings: places by name" rows={tp.places as unknown as R[]} rowKey={(x) => String(x.id)} empty="No places yet." cols={[
           { key: 'name', label: 'Place', className: 'wrap' }, { key: 'kind', label: 'Kind', render: (x) => KIND[String(x.kind)] ?? String(x.kind) },
           { key: 'where', label: 'Where', render: (x) => `${Number(x.latitude).toFixed(4)}, ${Number(x.longitude).toFixed(4)}` }, { key: 'radius_m', label: 'Within (m)', num: true },
           { key: 'is_active', label: 'Watched', render: (x) => yes(Boolean(x.is_active)) },

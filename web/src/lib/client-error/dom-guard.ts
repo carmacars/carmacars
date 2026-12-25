@@ -14,3 +14,14 @@ var P=N.prototype,rc=P.removeChild,ib=P.insertBefore;
 P.removeChild=function(c){if(c&&c.parentNode!==this){w.__ccDomGuard.rescued++;return c;}return rc.apply(this,arguments);};
 P.insertBefore=function(n,r){if(r&&r.parentNode!==this){w.__ccDomGuard.rescued++;return ib.call(this,n,null);}return ib.apply(this,arguments);};
 }catch(e){}})(window);`;
+
+// REQ-1302 (Dec 25): a hydration error (React #418) names no part of the page, and an error in the page's frame comes before
+// any listener of ours is mounted, so it was never reported. This watch, in <head> before React, keeps for such an error the
+// elements React took out and put in at that moment (window.__ccHyd.r: noise.ts hydrationDiff compares them) and the errors
+// that came before the listener (window.__ccHyd.e: Listener.tsx reports them). It stops 15 seconds after the page loaded.
+export const HYDRATION_WATCH_SCRIPT = `(function(w){try{
+if(w.__ccHyd||typeof w.MutationObserver!=='function')return;var h=w.__ccHyd={r:[],e:[],up:false};
+var o=new w.MutationObserver(function(){});o.observe(w.document,{childList:true,subtree:true});
+w.addEventListener('error',function(e){if(!/#4(18|19|23|25)\\b/.test(e.message||''))return;h.r=o.takeRecords();if(!h.up)h.e.push({error:e.error||e.message,r:h.r});});
+w.addEventListener('load',function(){w.setTimeout(function(){o.disconnect();},15000);});
+}catch(e){}})(window);`;

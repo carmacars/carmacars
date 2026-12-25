@@ -57,11 +57,11 @@ export function PayoutWaitingBlock({ steps }: { steps?: Array<{ code: string; la
 }
 
 /** 6613 (features/owner/PayoutChoice.tsx): open invoices come off the payout, or the owner pays them first and gets it in full. */
-export function PayoutChoiceBlock({ c, onDone }: { c: { choice: 'deduct' | 'pay_first'; chosen_at?: string | null; open_count: number; open_cents: number }; onDone: () => void }) {
+export function PayoutChoiceBlock({ c, needed, onDone }: { needed: boolean; c: { choice: 'deduct' | 'pay_first'; chosen_at?: string | null; open_count: number; open_cents: number }; onDone: () => void }) {
   const { api } = useApp();
   const a = useAct();
-  // 6690: every owner picks once, open invoices or not
-  if (c.open_count < 1 && c.chosen_at) return null;
+  // asked while an invoice is open or the payout waits for the choice (web PayoutChoice.tsx)
+  if (c.open_count < 1 && !needed) return null;
   const pick = async (choice: 'deduct' | 'pay_first') => {
     if ((choice === c.choice && c.chosen_at) || a.busy) return;
     const r = await a.act('choice', () => api.call('owner.payoutChoice', { body: { choice } }));
@@ -74,7 +74,7 @@ export function PayoutChoiceBlock({ c, onDone }: { c: { choice: 'deduct' | 'pay_
         <Button key={k} label={k === 'deduct' ? INVOICES.choiceDeduct : INVOICES.choicePayFirst} variant={c.chosen_at && c.choice === k ? 'primary' : 'outline'} size="sm"
           busy={a.busy === 'choice' && c.choice !== k} onPress={() => void pick(k)} testID={`payout-choice-${k}`} style={{ marginBottom: space.xs }} />
       ))}
-      <Small>{!c.chosen_at ? INVOICES.choiceNone : c.choice === 'pay_first' ? INVOICES.choiceNowPayFirst : INVOICES.choiceNowDeduct}</Small>
+      <Small>{!c.chosen_at && needed ? INVOICES.choiceNone : c.choice === 'pay_first' ? INVOICES.choiceNowPayFirst : INVOICES.choiceNowDeduct}</Small>
       {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
     </View>
   );
@@ -268,8 +268,8 @@ export function BankingTab({ d, onSaved }: { d: OwnerMoney; onSaved: () => void 
             [BANKING.nextDebit, ad.next_debit_on ? BANKING.nextDebitOn(cash(ad.next_debit_cents), day(ad.next_debit_on)) : BANKING.noneScheduled(day(ad.next_notice_on), day(ad.next_cycle_on))],
             ...(ad.processing_cents > 0 ? [[BANKING.processing, cash(ad.processing_cents)] as [string, string]] : []),
             ...(ad.paused ? [[BANKING.status, BANKING.paused] as [string, string]] : [])]} /> : null}
-          {!ad.mandate ? <Text style={[type.small, { color: color.body, marginBottom: space.sm }]} testID="debit-missing">{BANKING.missing}</Text> : null}
-          <DebitSetupForm kind={kind} mandate={d.view.mandate} replace={ad.mandate} holderName={holder} onSaved={onSaved} />
+          {ad.setup_refused || !ad.mandate ? <Text style={[type.small, { color: color.body, marginBottom: space.sm }]} testID={ad.setup_refused ? 'debit-refused' : 'debit-missing'}>{ad.setup_refused ? BANKING.refused : BANKING.missing}</Text> : null}
+          {ad.setup_refused ? null : <DebitSetupForm kind={kind} mandate={d.view.mandate} replace={ad.mandate} holderName={holder} onSaved={onSaved} />}
           {ad.mandate ? <More summary={BANKING.inForce} testID="pad-in-force"><Mandate kind={kind} m={d.view.mandate} /><Small>{BANKING.emailed}</Small></More> : null}
         </View>
       </Appear>
@@ -344,7 +344,8 @@ function DebitSetupForm({ kind, mandate, replace, holderName, onSaved }: { kind:
     if (!agree) { setMsg({ kind: 'error', text: DEBIT_FORM.agreeFirst }); return; }
     setMsg(null);
     const r = await a.act('debit', () => api.call('owner.debitSetup', { body: { ...bank, institution: bank.institution.trim(), transit: bank.transit.trim(), account: bank.account.replace(/\s/g, '') } }));
-    if (!r.ok) { setMsg({ kind: 'error', text: r.message }); return; }
+    // refused because bank debit is not offered: the page is read again and shows the reason in place of this form (REQ-1152)
+    if (!r.ok) { setMsg({ kind: 'error', text: r.message }); if (r.message === BANKING.refused) onSaved(); return; }
     setMsg({ kind: 'ok', text: (r.data as { message: string }).message });
     setBank({ holder: holderName, institution: '', transit: '', account: '' }); setAgree(false); setOpen(false); onSaved();
   };

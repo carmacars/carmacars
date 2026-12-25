@@ -87,11 +87,11 @@ export function GuideBannerClient({ portal, href, name }: { portal: string; href
   const [gone, setGone] = useState(false);
   const [busy, setBusy] = useState(false);
   const path = usePathname();
-  // on the guide itself the banner has done its job
-  if (gone || path === href) return null;
+  // REQ-1307: only on the portal's first page (it took 90 px over the title of every page), so never on the guide itself
+  if (gone || !['/admin', '/staff', '/staff/today', '/staff/field', '/owner', '/investor', '/account'].includes(path)) return null;
   return (
     <div className="gd-banner gd-noprint" role="region" aria-label="Guide" data-testid="guide-banner">
-      <p>New here? Read the {name} guide.</p>
+      <p>New here? <a className="gd-banner__read" href={href} onClick={() => markSeen(portal)}>Read the {name} guide.</a></p>
       <a className="btn btn--primary btn--sm" href={href} onClick={() => markSeen(portal)}>Open the guide</a>
       <button type="button" className="btn btn--quiet btn--sm" disabled={busy} data-testid="guide-banner-dismiss"
         onClick={async () => { setBusy(true); markSeen(portal); setGone(true); await dismissGuideBanner(portal).catch(() => undefined); }}>Not now</button>

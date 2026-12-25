@@ -35,7 +35,7 @@ export function PullToRefresh() {
   const list = pullListFor(path);
   const inShell = useSyncExternalStore(noop, shell, () => false);
   const touch = useSyncExternalStore(noop, () => touchy(), () => false);
-  const on = pullOn({ shell: inShell, touch });
+  const on = pullOn({ shell: inShell, touch }) && !path.startsWith('/kiosk');
   const reduce = useSyncExternalStore(noop, () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true || document.documentElement.dataset.motion === 'paused', () => true);
   const [pull, setPull] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -47,6 +47,7 @@ export function PullToRefresh() {
   const from = useRef<{ x: number; y: number; vertical: boolean | null } | null>(null);
   const pullRef = useRef(0);
   const heldSince = useRef(0);
+  const busyAt = useRef(0);
   const hoverRef = useRef(-1);
   const trayRef = useRef<HTMLUListElement>(null);
   const acts = list?.actions ?? NO_ACTIONS;
@@ -78,7 +79,8 @@ export function PullToRefresh() {
 
   useEffect(() => {
     if (!pending && busy) {
-      const t = setTimeout(() => { setLeaving(true); setBusy(false); }, 350);
+      // REQ-1343: a quick refresh still shows the car idling (it was gone in a third of a second)
+      const t = setTimeout(() => { setLeaving(true); setBusy(false); }, Math.max(350, PULL.busyMs - (Date.now() - busyAt.current)));
       return () => clearTimeout(t);
     }
   }, [pending, busy]);
@@ -133,7 +135,7 @@ export function PullToRefresh() {
       if (stage === 'tray') {
         const a = acts[pick]; if (a) router.push(a.to);
       } else if (stage === 'refresh') {
-        setBusy(true);
+        busyAt.current = Date.now(); setBusy(true);
         // r50: the app's own haptic tap (the native bridge); a browser's vibration elsewhere
         if (inApp()) haptic('light'); else try { navigator.vibrate?.(8); } catch { /* not every phone */ }
         start(() => router.refresh());

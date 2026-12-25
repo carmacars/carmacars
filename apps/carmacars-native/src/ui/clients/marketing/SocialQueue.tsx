@@ -1,8 +1,10 @@
 // Mirrors web/src/features/social/SocialQueue.tsx
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
+import { CarList } from '../common/car-filter';
 import { Appear, Badge, Button, Field, H2, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { CopyText } from './CopyText';
@@ -77,7 +79,7 @@ export const SocialQueue: ClientComp<{ admin?: boolean }> = ({ p, ctx }) => {
           <Field label="The post's address (https://...), or leave empty" value={posting.url} onChangeText={(u) => setPosting({ id: x.id, url: u })} autoCapitalize="none" keyboardType="url" />
           <Row><Button label="Save" disabled={pending} onPress={() => void act(x.id, 'posted', posting.url.trim() || undefined)} /><Button label="Close" variant="outline" onPress={() => setPosting(null)} /></Row>
         </View>) : null}
-      <Disclosure title="Log">{x.log.map((l, i) => <Small key={i}>{when(l.at)}: {l.event}{l.detail ? ` (${l.detail})` : ''}</Small>)}</Disclosure>
+      <Disclosure title="Log">{newestFirst(x.log, 'at').map((l, i) => <Small key={i}>{when(l.at)}: {l.event}{l.detail ? ` (${l.detail})` : ''}</Small>)}</Disclosure>
     </View></Appear>);
   return (
     <View testID="social-queue" style={{ gap: space.sm }}>
@@ -102,8 +104,8 @@ export const SocialQueue: ClientComp<{ admin?: boolean }> = ({ p, ctx }) => {
         <View style={{ alignItems: 'flex-start' }}><Button label="Schedule" busy={pending} onPress={() => void add()} testID="sq-add" /></View>
       </View>
       <MsgNotice m={msg} />
-      {open.length === 0 ? <Small>Nothing scheduled.</Small> : <View testID="sq-open">{open.map(row)}</View>}
-      {done.length > 0 ? <Disclosure title={`Posted and cancelled, last two weeks (${done.length})`}>{done.map(row)}</Disclosure> : null}
+      {open.length === 0 ? <Small>Nothing scheduled.</Small> : <View testID="sq-open"><CarList rows={open}>{row}</CarList></View>}
+      {done.length > 0 ? <Disclosure title={`Posted and cancelled, last two weeks (${done.length})`}><CarList rows={done}>{row}</CarList></Disclosure> : null}
     </View>
   );
 };
