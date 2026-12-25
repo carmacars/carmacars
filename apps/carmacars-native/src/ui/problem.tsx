@@ -1,7 +1,7 @@
 import { Component, useEffect, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router, type ErrorBoundaryProps } from 'expo-router';
-import { API_URL, APP_VERSION, PLATFORM } from '@/native';
+import { API_URL, APP_VERSION, PLATFORM, REAL_PHONE } from '@/native';
 import { errorReport } from '@/logic/report-error';
 import { color, space, type } from '@/theme';
 import { Button } from '@/ui/kit';
@@ -16,7 +16,7 @@ export const setHere = (path: string) => { here = path; };
 export const hereNow = () => here;
 export function report(e: unknown, part?: string): void {
   const body = errorReport(e, { path: here, version: APP_VERSION, platform: PLATFORM, part }, sent);
-  if (body && !__DEV__) void fetch(`${API_URL}/api/client-error`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => undefined);
+  if (body && !__DEV__ && REAL_PHONE) void fetch(`${API_URL}/api/client-error`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => undefined);
 }
 
 /** Errors outside a draw (a tap, a timer, an effect's callback): React Native closes the app on them unless this is set. */
