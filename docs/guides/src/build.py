@@ -28,7 +28,7 @@ def load(key):
 
 def write(path, text):
     with open(path, 'w') as f:
-        f.write(text)
+        f.write(text.replace('{{support_phone}}', lib.SITE_PHONE))
 
 
 def node_print(page, out, mode, label=''):

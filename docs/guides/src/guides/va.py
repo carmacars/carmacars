@@ -178,7 +178,7 @@ def build():
     g.task('Edit a booking, a fee or the renter', 'A booking that is confirmed, on trip or returned is edited directly; the renter\'s details are corrected from the booking.')
     g.steps([
         f'Press {B("Edit")} at the top of the booking (or {B("Extend")} for a new return only): the return (extend or shorten), the car, the rental charge, each fee, the kilometres and the note. Press {B("Show the effect")}: the dates, rental, total and deposit before and after show, nothing saved yet. Tick {B("Email the renter what changed")}, or leave it off for a silent correction, then {B("Save the changes")}. {B("Deposit")} at the top opens the deposit on the Money tab.',
-        f'Money tab, Fees, {B("Change or add a fee")}: a fee forgotten (the young driver fee shows its price for the dates) or a charge of its own.',
+        f'Money tab, Fees, {B("Change or add a fee")}: a fee forgotten (the young driver fee shows its price for the dates) or a charge of its own. The renter is emailed what changed unless you turn that off.',
         f'What is open shows at once: {B("Email a pay link")} or {B("Text a pay link")} for exactly that amount, or record cash or an e-Transfer ({B("Record a payment")}, For: the rental and fees).',
         f'{B("Edit renter")}: a wrong email, phone, name, licence or address. A new email is their sign-in at once.',
         f'The same renter twice? Under the renter, Possible duplicates: {B("Merge into this record")} moves everything of the other record here.',
@@ -333,10 +333,11 @@ def build():
         'Choose Paid by, the Date received and the Reference (the cheque number for a cheque). Leave Amount empty for the full balance; type less for a partial payment.',
         f'Add the proof if you have it (a screenshot or a photo of the cheque), then press {B("Record payment")}.',
     ])
+    g.para('A renter\'s e-Transfer records itself: the bank\'s email is matched to its booking within minutes. Record one by hand only when its To do asks you to; the site refuses the same e-Transfer twice.')
     g.para('The invoice is marked paid or partly paid, the automatic debit stops for that amount and the owner gets a receipt. '
            'Above your single limit the payment needs an Admin. Recorded something wrong? Ask an Admin to void it; you cannot void a payment.')
     g.para('Each month\'s payments recorded by hand are listed under Reconciliation, with the totals by method, to check against the bank.')
-    g.para(f'Any payment, any time: {B("Create")} in the top bar, then {B("Record a payment")}. Split it across bookings or leave the booking empty; it then waits under {B("Unmatched payments")} on Finance until you press {B("Match")}. Finance also writes invoices to anyone ({B("New invoice")}), keeps Our claims, sees Expenses by month and marks the monthly sync done.')
+    g.para(f'Any payment, any time: {B("Create")} in the top bar, then {B("Record a payment")}. Split it across bookings or leave the booking empty; it then waits under {B("Unmatched payments")} on Finance until you press {B("Match")}. Finance also writes invoices to anyone ({B("New invoice")}, or {B("Charge with an invoice")} on the Money tab of a returned, cancelled or expired booking), keeps Our claims, sees Expenses by month and marks the monthly sync done.')
     g.para(f'Vendor invoices we paid are sorted to their car and owner by themselves; the ones with no single car or no amount wait under {B("Vendor invoices to sort")} on Expenses (Finance and Fleet): press {B("File")} and pick the car. The owner is charged on a draft owner invoice with the markup and never sees the vendor\'s invoice. Send one from your phone: WhatsApp the photo to the CarmaCars number with the total and the plate in the caption, for example "214.50 hst 24.68 DJXR901 brakes".')
     g.task('Cards, holds and deposits given back', 'On the booking\'s Money tab.')
     g.steps([
@@ -445,6 +446,8 @@ def build():
         f'Open {B("Listings")}. A draft waiting shows Needs review. Open it.',
         'The copy is written by itself (change a line only if you must: it is then kept). Check the photos: on each public photo, cover the plate or mark it not visible.',
     ], shot=S('va-fleet/05-listings-desktop', 210, 60, 1440, 400, pins=[(1, 880, 227)]))
+    g.para(f'A car whose page starts with an inside photo: open the car, then the {B("Listing")} tab. Under {B("What each photo shows")}, choose the view each photo shows. '
+           'The side and front views come first.')
     g.steps([
         f'Press {B("Cover the plate")}. Check the suggested box; {B("Suggest the plate")} asks again.',
         'Drag over a plate to draw a box; drag a box to move it, its corner to resize it.',

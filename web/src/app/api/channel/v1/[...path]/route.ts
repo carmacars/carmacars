@@ -14,6 +14,8 @@ import { availRs, errorRs, parseAvailRq, type QuoteCar, type VehicleInfo } from 
 //   GET    /api/channel/v1/partner/leads                             current requests on the partner's own cars: car, times, protection, licence type
 //   POST   /api/channel/v1/ota                 OTA_VehAvailRateRQ (XML) -> OTA_VehAvailRateRS
 //   POST   /api/channel/v1/bookings            a booking request (scope bookings:create)
+//   POST   /api/channel/v1/cars                a car posted on the partner's site, for our owner program (scope cars:post, 7623)
+//   GET    /api/channel/v1/cars?ref=           where it stands: received, in_review, live or closed
 //   DELETE /api/channel/v1/bookings/<number>   (scope bookings:cancel; the partner's own requests only)
 export const dynamic = 'force-dynamic';
 type Params = { params: Promise<{ path: string[] }> };
@@ -34,6 +36,7 @@ async function photos<T extends { photos?: unknown }>(rows: T[]): Promise<T[]> {
   const st = await storage();
   return rows.map((r) => ({ ...r, photos: Array.isArray(r.photos) ? (r.photos as string[]).map((p) => st.publicUrl(p)) : [] }));
 }
+function parse(raw: string): unknown { try { return JSON.parse(raw); } catch { return null; } }
 const json = (r: Res) => (r.ok ? NextResponse.json({ ok: true, data: r.data }, { headers: HEAD }) : NextResponse.json({ ok: false, code: r.code, message: r.message }, { status: r.status ?? 400, headers: HEAD }));
 
 export async function GET(req: Request, { params }: Params) {
@@ -57,6 +60,7 @@ export async function GET(req: Request, { params }: Params) {
     if (q.get('coverage')) p.options = { coverage: q.get('coverage') };
     return json(await call(req, 'availability', p));
   }
+  if (what === 'cars') return json(await call(req, 'car_status', { ref: q.get('ref') }));
   return NextResponse.json({ ok: false, code: 'not_found', message: 'Unknown call' }, { status: 404, headers: HEAD });
 }
 
@@ -73,10 +77,11 @@ export async function POST(req: Request, { params }: Params) {
     const info = new Map(((v.ok ? await photos((v.data?.vehicles as VehicleInfo[]) ?? []) : []) as VehicleInfo[]).map((x) => [x.ref, x]));
     return xml(availRs(rq, (r.data?.vehicles as QuoteCar[]) ?? [], info));
   }
-  if (what === 'bookings') {
-    const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
-    if (!b || typeof b !== 'object') return NextResponse.json({ ok: false, code: 'body', message: 'Send the booking as JSON' }, { status: 400, headers: HEAD });
-    return json(await call(req, 'booking_create', b));
+  if (what === 'bookings' || what === 'cars') {
+    const raw = await req.text().catch(() => ''); // a booking or a car is a few hundred characters
+    const b = (raw.length > 20_000 ? null : parse(raw)) as Record<string, unknown> | null;
+    if (!b || typeof b !== 'object') return NextResponse.json({ ok: false, code: 'body', message: what === 'cars' ? 'Send the car as JSON' : 'Send the booking as JSON' }, { status: 400, headers: HEAD });
+    return json(await call(req, what === 'cars' ? 'car_post' : 'booking_create', b));
   }
   return NextResponse.json({ ok: false, code: 'not_found', message: 'Unknown call' }, { status: 404, headers: HEAD });
 }

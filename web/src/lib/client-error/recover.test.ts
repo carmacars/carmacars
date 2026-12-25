@@ -17,7 +17,7 @@ test('a bug in the page is shown, not reloaded', () => {
   assert.equal(recoveryFor(null, 0, now), 'none');
 });
 
-import { causeOf, dialable, readContact, reloadIfStale, retryDelayS, STALE_BUILD } from './recover.ts';
+import { causeOf, dialable, readContact, rememberContact, reloadIfStale, retryDelayS, STALE_BUILD } from './recover.ts';
 test('r27b: the page says whose problem it is, retries with backoff and shows the contact', () => {
   assert.equal(causeOf({ message: 'Minified React error #441; visit https://react.dev/errors/441' }), 'server');
   assert.equal(causeOf({ message: 'error code: 504' }), 'server');
@@ -25,7 +25,13 @@ test('r27b: the page says whose problem it is, retries with backoff and shows th
   assert.equal(causeOf({ message: 'Failed to find Server Action "x". This request might be from an older or newer deployment.' }), 'stale');
   assert.equal(causeOf({ message: "Cannot read properties of undefined (reading 'map')" }), 'device');
   assert.deepEqual([0, 1, 2, 3, 4, 9].map(retryDelayS), [5, 10, 20, 40, 60, 60]);
-  assert.deepEqual(readContact(null), { phone: '289-312-5991', email: 'contact@carmacars.ca' });
+  assert.deepEqual(readContact(null), { phone: '', email: 'contact@carmacars.ca' });
+  // REQ-104: the number comes from Site settings; a page without the tag shows what this browser saw last
+  const g = globalThis as unknown as Record<string, unknown>; const kept = new Map<string, string>(); const had = g.localStorage;
+  Object.defineProperty(g, 'localStorage', { configurable: true, writable: true, value: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } } });
+  rememberContact({ querySelector: () => ({ getAttribute: () => JSON.stringify({ phone: '416-555-0100', email: 'hello@example.test' }) }) });
+  assert.deepEqual(readContact(null), { phone: '416-555-0100', email: 'hello@example.test' });
+  Object.defineProperty(g, 'localStorage', { configurable: true, writable: true, value: had });
   const doc = { querySelector: () => ({ getAttribute: () => JSON.stringify({ phone: '416-555-0100', email: 'hello@example.test' }) }) };
   assert.deepEqual(readContact(doc), { phone: '416-555-0100', email: 'hello@example.test' });
   assert.equal(dialable('289-312-5991'), '+12893125991');
@@ -64,6 +70,6 @@ test('REQ-248: the cause, the retry wait and the contact come out right', () => 
   assert.equal(causeOf({ message: 'x is not a function' }), 'device');
   assert.ok(retryDelayS(3) > retryDelayS(0));
   assert.equal(dialable('(289) 312-5991'), '+12893125991');
-  const meta = { querySelector: () => ({ getAttribute: (n: string) => (n === 'content' ? '289-312-5991|info@example.test' : null) }) };
-  assert.ok(readContact(meta).phone.length > 0);
+  const meta = { querySelector: () => ({ getAttribute: (n: string) => (n === 'content' ? JSON.stringify({ phone: '289-312-5991', email: 'info@example.test' }) : null) }) };
+  assert.equal(readContact(meta).phone, '289-312-5991');
 });

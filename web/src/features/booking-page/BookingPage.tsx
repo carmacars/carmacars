@@ -567,6 +567,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {etOpen && on('overview') && !on('money') && <p className="alert alert--warn" role="status" data-testid="etransfer-overview"><span>{waitingLine(etOpen, (c) => money(c, { cents: true }))} <Link prefetch={false} className="link" href={`${base}?tab=money`}>Open Money</Link></span></p>}
       {on('money') && (
         <div className="stack" id="bk-money">
+          {/* 7526 (REQ-1346): a fee this booking cannot take any more (it expired, was cancelled or closed) goes on an invoice of its own, with its pay link */}
+          {moneyStaff && notOwner && ['expired', 'cancelled', 'no_show', 'returned', 'closed'].includes(b.status) && <p><Link prefetch={false} className="btn btn--ghost btn--sm" href={`${portal}/finance?tab=invoices&booking=${encodeURIComponent(b.booking_number)}`} data-testid="charge-with-invoice">Charge with an invoice</Link></p>}
           {etransfer && <EtransferReports v={etransfer} docBase={can.admin ? '/admin/documents' : '/staff/documents'} />}
           {/* r29 C0: Rental charges and Security deposit, two panels; every money tool sits in the panel it belongs to, and the
               database decides who may do each */}
@@ -706,7 +708,7 @@ function SalesCreditLine({ c, booking, refresh }: { c: SalesCredit; booking: str
   const opts: Array<[string, string]> = [['', 'Choose who'], ...c.options.map((o) => [o.id, `${o.name} (${label(o.function)})`] as [string, string]), ['none', 'Nobody']];
   return (
     <span data-testid="booking-sales-credit">
-      {c.staff_id ? <><Link prefetch={false} className="link" href={`/admin/staff/${c.staff_id}/sales`}>{c.name}</Link>, {HOW[c.how ?? ''] ?? ''}{c.how === 'admin' && c.by ? ` (${c.by})` : ''}; counts {$(c.revenue_cents)}</>
+      {c.staff_id ? <><Link prefetch={false} className="link" href={`/admin/staff/${c.staff_id}`}>{c.name}</Link>, {HOW[c.how ?? ''] ?? ''}{c.how === 'admin' && c.by ? ` (${c.by})` : ''}; counts {$(c.revenue_cents)}</>
         : c.how === 'admin' ? 'Nobody (an Admin removed the credit)' : 'Nobody yet: the first offer sent credits its sender'}
       {c.staff_id ? <span data-testid="booking-sourced">{c.sourced ? '; sourced the client (earns the commission)' : '; entered for CarmaCars (no commission)'}</span> : null}{' '}
       <Act action="sales_reassign" payload={{ booking }} label="Reassign" testId="booking-sales-reassign" refresh={refresh} done="Reassigned."

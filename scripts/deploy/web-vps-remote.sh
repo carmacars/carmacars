@@ -223,6 +223,45 @@ caddy_site() {
   say "Caddy serves: $(sed -n 's/ {$//p' "$S/caddy/sites/web.caddy" | grep -v '^[[:space:]#]' | head -1)"
 }
 
+# REQ-1359: this commit's Caddyfile on the server. It is checked with the same Caddy image, the one before it is kept in
+# state/, and it stays only when the website's own sign-in call still gets the sign-in service's answer (400 for a made-up
+# account); otherwise the one before it goes back. Runs once the new site is healthy, so the site itself makes the call.
+sign_in_answers() {
+  docker exec carmacars-web node -e '
+    const u = String(process.env.NEXT_PUBLIC_SUPABASE_URL).replace(/\/$/, ""), k = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    fetch(u + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: k, "content-type": "application/json" },
+      body: JSON.stringify({ email: "deploy-check@example.com", password: crypto.randomUUID() }), signal: AbortSignal.timeout(15000) })
+      .then((r) => process.exit(r.status === 400 ? 0 : 1), () => process.exit(1));' > /dev/null 2>&1
+}
+caddyfile_put() { # file: written in place (a single-file bind mount keeps its inode), then loaded
+  cat "$1" > "$S/caddy/Caddyfile"
+  if ! docker exec supabase-caddy cat /etc/caddy/Caddyfile | cmp -s - "$1"; then
+    # the mount still points at an older inode: the container is recreated so it mounts the file as it is now
+    /opt/carmacars/bin/dc up -d --no-deps --force-recreate caddy > /dev/null 2>&1 || return 1
+    sleep 5
+  fi
+  docker exec supabase-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --force > /dev/null 2>&1
+}
+caddyfile_sync() {
+  local keep i
+  cmp -s "$T/Caddyfile" "$S/caddy/Caddyfile" && return 0
+  if ! docker run --rm -e API_HOSTNAME=api.example.com -e ACME_EMAIL=admin@example.com -v "$T/Caddyfile:/etc/caddy/Caddyfile:ro" \
+       "$(docker inspect -f '{{.Config.Image}}' supabase-caddy)" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile > /dev/null 2>&1; then
+    say "WARNING: this commit's Caddyfile does not validate: the server keeps its own"; return 1
+  fi
+  sign_in_answers || { say "WARNING: the site's sign-in call had no answer before the change: the server keeps its Caddyfile"; return 1; }
+  keep="/opt/carmacars/state/Caddyfile.$(date -u +%Y%m%dT%H%M%SZ)"
+  if ! cp -p "$S/caddy/Caddyfile" "$keep" || ! cmp -s "$S/caddy/Caddyfile" "$keep"; then
+    say "WARNING: the server's Caddyfile could not be kept aside: nothing was changed"; return 1
+  fi
+  if caddyfile_put "$T/Caddyfile"; then
+    for i in 1 2 3; do sign_in_answers && { say "Caddyfile: this commit's is in place (the one before: $keep)"; return 0; }; sleep 2; done
+  fi
+  caddyfile_put "$keep" || true
+  if sign_in_answers; then say "WARNING: Caddyfile: the one before is back and answers"; else say "WARNING: Caddyfile: the one before is back; sign-in does not answer yet"; fi
+  return 1
+}
+
 # r50 hotfix2: Caddy must hand out the certificate on disk. A reload whose config text is unchanged is skipped, and a
 # certificate loaded from a file stays in Caddy's memory: after the Origin CA certificate lost *.carmacars.ca (f4df37d3)
 # Caddy 2.10.2 still served the old wildcard one for api. and meet. (deploy-vps 45956912204, tls-report), which browsers,
@@ -282,6 +321,9 @@ ai_local() {
   fi
   v=$(grep -s "^ocr=" "$A/state" | tail -1 | cut -d= -f2-)
   say "OCR: ${v:-starting}"
+  # REQ-836: the retired local models, by name, so the log of every deploy shows whether they are gone
+  v=$(docker ps -a --format '{{.Names}}' | grep -E '^carmacars-(llm|stt)$' | tr '\n' ' ' || true)
+  say "local AI models: ${v:-gone}"
 }
 
 # r50 (5010): the media server for the calls in the site (infra/vps/livekit). Never fails the deploy: while it is down
@@ -376,6 +418,7 @@ case "${1:-}" in
     heal_agent_up
     tiles_up
     [ "$site_ok" = 1 ] || caddy_site
+    caddyfile_sync || true
     ai_local || say "OCR: the warm-up could not be started (reads go to the AI API until it is ready)"
     livekit_up || say "media server: not started (the calls use the outside link meanwhile)"
     caddy_cert_sync

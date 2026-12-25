@@ -6,7 +6,9 @@
 // checkReleaseDuplicateClasses. The app keeps the fork, which keeps the original API the Voice SDK calls.
 const fs = require('node:fs');
 const path = require('node:path');
-const { withAndroidManifest, withAppBuildGradle, withDangerousMod, withEntitlementsPlist, withGradleProperties } = require('expo/config-plugins');
+// loaded when a plugin runs, not when the file is read: the tests read neverEmpty without an installed app (the CI fast job)
+const lazy = (name) => (...args) => require('expo/config-plugins')[name](...args);
+const [withAndroidManifest, withAppBuildGradle, withDangerousMod, withEntitlementsPlist, withGradleProperties] = ['withAndroidManifest', 'withAppBuildGradle', 'withDangerousMod', 'withEntitlementsPlist', 'withGradleProperties'].map(lazy);
 
 // REQ-1123: the app hands the widget and the Live Activities their data through a keychain group of the team, not an App
 // Group (WidgetsStorage.swift says why). The app's own group stays first: that is where the sign-in is kept, out of the
@@ -58,6 +60,8 @@ private struct LiveActivityBannerView`],
 `, `  func getInstances() throws -> [LiveActivity] {
     Self.clearEnded()
 `],
+  // REQ-084: the Control Center button says the new figure as soon as the widget has it
+  ['WidgetObject.swift', '    WidgetCenter.shared.reloadTimelines(ofKind: name)\n', '    WidgetCenter.shared.reloadTimelines(ofKind: name)\n    if #available(iOS 18.0, *) { ControlCenter.shared.reloadControls(ofKind: "CarmaCarsControl") }\n'],
   ['Widgets/LiveActivityBanner.swift', '      EmptyView()\n', '      ActivityFallback(props: context.state.props)\n'],
   ['Widgets/Utils.swift', '    return ["banner": createRedBox(message: error.message)]\n', '    return [:]\n']
 ];
@@ -71,6 +75,23 @@ function neverEmpty(lib) {
     fs.writeFileSync(p, s.replace(from, () => to));
   }
 }
+/** REQ-084: the widget extension's index.swift with the Control Center button (ControlCenter.swift) in its bundle. */
+function withControl(index) {
+  const last = '    WidgetLiveActivity()\n';
+  if (index.includes('CarmaCarsControl')) return index;
+  if (index.split(last).length !== 2) throw new Error("expo-widgets' index.swift changed: update withControl in plugins/with-carmacars.js");
+  return `${index.replace(last, `${last}    if #available(iOS 18.0, *) {\n      CarmaCarsControl()\n    }\n`)}\n\n${fs.readFileSync(path.join(__dirname, 'ControlCenter.swift'), 'utf8')}`;
+}
+/** REQ-084: Android's Quick Settings tile: its class (the manifest entry is below). */
+const withQuickTile = (config) => withDangerousMod(config, ['android', (c) => {
+  const pkg = c.android.package;
+  const dir = path.join(c.modRequest.platformProjectRoot, 'app/src/main/java', ...pkg.split('.'));
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'QuickTile.kt'), fs.readFileSync(path.join(__dirname, 'QuickTile.kt'), 'utf8').replace('__PACKAGE__', pkg));
+  return c;
+}]);
+const TILE = { $: { 'android:name': '.QuickTile', 'android:exported': 'true', 'android:label': 'CarmaCars', 'android:icon': '@drawable/notification_icon', 'android:permission': 'android.permission.BIND_QUICK_SETTINGS_TILE' },
+  'intent-filter': [{ action: [{ $: { 'android:name': 'android.service.quicksettings.action.QS_TILE' } }] }] };
 const withWidgetStorage = (config) => withDangerousMod(withEntitlementsPlist(config, (c) => {
   for (const e of [c.modResults, c.ios?.entitlements]) if (e) delete e['com.apple.security.application-groups'];
   c.modResults['keychain-access-groups'] = [`${TEAM}.${c.ios.bundleIdentifier}`, WIDGET_GROUP];
@@ -86,6 +107,8 @@ const withWidgetStorage = (config) => withDangerousMod(withEntitlementsPlist(con
   // a new expo-widgets with other storage calls stops the build here instead of shipping widgets that show nothing
   if (names(now) !== names(ours)) throw new Error(`expo-widgets' WidgetsStorage.swift changed (${names(now)}): update plugins/WidgetsStorage.swift`);
   fs.writeFileSync(file, ours);
+  const index = path.join(c.modRequest.platformProjectRoot, EXT, 'index.swift');
+  fs.writeFileSync(index, withControl(fs.readFileSync(index, 'utf8')));
   const ent = path.join(c.modRequest.platformProjectRoot, EXT, `${EXT}.entitlements`);
   if (!fs.existsSync(ent)) throw new Error(`${ent} is missing: the widget would not see the app's data`);
   fs.writeFileSync(ent, `<?xml version="1.0" encoding="UTF-8"?>
@@ -110,12 +133,13 @@ const withOneAudioSwitch = (config) => withAppBuildGradle(config, (c) => {
 });
 
 module.exports = function withCarmaCars(config) {
-  return withAndroidManifest(withBigHeap(withOneAudioSwitch(withWidgetStorage(config))), (c) => {
+  return withAndroidManifest(withBigHeap(withOneAudioSwitch(withQuickTile(withWidgetStorage(config)))), (c) => {
     const manifest = c.modResults.manifest;
     const app = manifest.application?.[0];
     if (app) {
       app.$['android:allowBackup'] = 'false';
       app.$['android:usesCleartextTraffic'] = 'false';
+      app.service = [...(app.service ?? []).filter((x) => x.$['android:name'] !== '.QuickTile'), TILE];
       // expo-notifications and React Native Firebase messaging both set the alert channel and colour: the app's own win
       manifest.$['xmlns:tools'] = 'http://schemas.android.com/tools';
       const WIN = { 'com.google.firebase.messaging.default_notification_channel_id': 'android:value', 'com.google.firebase.messaging.default_notification_color': 'android:resource', 'com.google.firebase.messaging.default_notification_icon': 'android:resource' };
@@ -129,3 +153,4 @@ module.exports = function withCarmaCars(config) {
   });
 };
 module.exports.neverEmpty = neverEmpty;
+module.exports.withControl = withControl;
