@@ -14,7 +14,7 @@ export interface AgentRole {
 export interface AgentContact { id: string; name: string; phone: string; active: boolean; last_sent: string | null }
 export interface AgentOverview { admin: boolean; admins: Array<{ id: string; name: string }>; roles: AgentRole[]; items: AgentItem[]; contacts?: AgentContact[] }
 
-export const AGENT_ROLES = ['cs', 'sales', 'fleet', 'finance', 'growth', 'admin'] as const;
+export const AGENT_ROLES = ['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field'] as const;
 export const STATUS_LABEL: Record<AgentStatus, string> = { queued: 'Waiting', running: 'Working', done: 'Done', handed_back: 'Needs a person', failed: 'Failed', cancelled: 'Cancelled' };
 export const SOURCE_LABEL: Record<AgentItem['source'], string> = { chat: 'Live chat', auto_reply: 'Auto reply', staff: 'Asked by staff', undo: 'Undo', inbox: 'Waiting message', todo: 'Open To do', routine: 'Daily round', whatsapp: 'WhatsApp' };
 /** The Badge key (features/admin/ui.tsx) that gives each status its colour. */

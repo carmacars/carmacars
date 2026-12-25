@@ -13,6 +13,7 @@ import { FaxVersion } from './FaxVersion';
 import { InvoiceEditor } from './InvoiceEditor';
 import { NewInsuranceRental } from './NewInsuranceRental';
 import { ProfileList } from './Profiles';
+import { ReleaseButton } from './ReleaseButton';
 import { TollReader } from './TollReader';
 import { TollReview } from './TollReview';
 
@@ -37,5 +38,6 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/insurance/NewInsuranceRental.tsx#NewInsuranceRental': NewInsuranceRental,
   'features/tolls/Profiles.tsx#ProfileList': ProfileList,
   'features/tolls/TollReader.tsx#TollReader': TollReader,
-  'features/tolls/TollReview.tsx#TollReview': TollReview
+  'features/tolls/TollReview.tsx#TollReview': TollReview,
+  'features/tracker-customer/ReleaseButton.tsx#ReleaseButton': ReleaseButton
 };

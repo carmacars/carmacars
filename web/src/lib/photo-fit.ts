@@ -38,6 +38,10 @@ export function ownSrcSet(p: { path: string; width?: number | null; alt?: string
   if (!PATH.test(p.path) || w <= FIT_WIDTHS[0]) return undefined;
   return [...FIT_WIDTHS.filter((x) => x < w).map((x) => `${fitPath(p.path, x, p.alt)} ${x}w`), ...(w <= 1800 ? [`${fitSrc(p)} ${w}w`] : [])].join(', ');
 }
+/** The srcset a page gives a stored photo; own: the list of its stored copies, if any. REQ-1333 (Dec 25): a photo with stored
+ *  copies but no width on file also gets the server's copies (four cars offered their stored 1200 file, one of 224 KB). */
+export const pageSrcSet = (p: { path: string; width?: number | null; alt?: string | null }, own: string | undefined): string | undefined =>
+  own && p.width ? ownSrcSet(p) ?? own : fitSrcSet(p.path, p.alt) ?? own;
 /** The route's reading of its address: the width and the stored photo's path, or null (any other address is a 404). */
 export function parsePhoto(w: string, seg: string[]): { w: FitWidth; path: string } | null {
   const file = seg.at(-1) ?? '';

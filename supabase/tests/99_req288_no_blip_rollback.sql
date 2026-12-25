@@ -79,6 +79,28 @@ select test.ok('7345: a five-minute job starts at minute 1 to 4 of its period',
   and app.cron_spread('carmacars-a', '* * * * *') = '* * * * *' and app.cron_spread('carmacars-a', '7 * * * *') = '7 * * * *'
   and app.cron_spread('carmacars-a', '2-59/5 * * * *') = '2-59/5 * * * *'
   and app.spread_cron_schedules() = 0);
+select test.eq('7626: the heavy ten-minute jobs never start together', app.cron_spread('carmacars-seo-snapshots', '3,13,23,33,43,53 * * * *') || ' ' || app.cron_spread('carmacars-sitemap-rows', '3,13,23,33,43,53 * * * *'),
+  '5-59/10 * * * * 8-59/10 * * * *');
+-- REQ-1059 (7626): a connector call that reads never waits on its key; calls that change something still take turns
+select test.eq('7626: only the turn-taking helper notes when a key was used', (select string_agg(p.proname, ',') from pg_proc p where p.prosrc ~ 'update api_keys set last_used_at'), 'api_key_touch');
+do $t$
+declare v_key uuid; v_used timestamptz; n_read integer; n_change integer;
+  v_locks constant text := $q$select count(*) from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()$q$;
+begin
+  insert into api_keys (user_id, name, scopes, key_hash, prefix, last_used_at) select u.id, 'req1059', array['admin:read', 'admin:write'], repeat('a', 64), 'cc_test_', now() - interval '20 seconds'
+    from users u limit 1 returning id, last_used_at into v_key, v_used;
+  execute v_locks into n_read;
+  perform app.api_key_touch(v_key, 'admin:read', '{}'); perform app.api_key_touch(v_key, 'any', '{"confirm": false}');
+  execute v_locks into n_change;
+  perform test.ok('7626: a read inside the minute writes nothing and takes no turn', n_change = n_read and (select last_used_at = v_used from api_keys where id = v_key));
+  perform app.api_key_touch(v_key, 'admin:write', '{}');
+  execute v_locks into n_change;
+  perform test.eq('7626: a call that changes something takes the key''s turn', n_change - n_read, 1);
+  update api_keys set last_used_at = now() - interval '2 minutes' where id = v_key;
+  perform app.api_key_touch(v_key, 'admin:read', '{}');
+  perform test.ok('7626: after a minute the time is noted again', (select last_used_at = now() from api_keys where id = v_key));
+  delete from api_keys where id = v_key;
+end $t$;
 -- REQ-1059 (7346): only a stalled connect (handshake 5 s or more) is asked again, and only once
 select test.ok('7346: the site check asks again only after a stalled connect, once',
   app.uptime_should_retry(true, 'Timeout of 15000 ms reached. Total time: 15001.5 ms (DNS time: 1.8 ms, TCP/SSL handshake time: 14999.7 ms', false)

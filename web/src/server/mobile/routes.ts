@@ -414,12 +414,12 @@ export const HANDLERS: Handlers = {
     return ok(v ? { customer: true, ...v } : { customer: false, devices: [], points: null, trips: [], alerts: [] });
   },
   'live.token': async (c) => {
-    try { await rpc('server_live_activity_register', { p_user: me(c).id, p_kind: c.body.kind, p_activity: c.body.activity, p_token: c.body.token }, SR); return ok({ ok: true as const }); }
+    try { await rpc('server_live_activity_register', { p_user: me(c).id, p_kind: c.body.kind, p_activity: c.body.activity, p_token: c.body.token, p_app: c.req.headers.get(APP_HEADER) ?? undefined }, SR); return ok({ ok: true as const }); }
     catch { return fail('invalid', 'The activity could not be registered.', 400); }
   },
   // REQ-1191: the phone's push-to-start token
   'live.start': async (c) => {
-    try { await rpc('server_live_activity_start_register', { p_user: me(c).id, p_token: c.body.token }, SR); return ok({ ok: true as const }); }
+    try { await rpc('server_live_activity_start_register', { p_user: me(c).id, p_token: c.body.token, p_app: c.req.headers.get(APP_HEADER) ?? undefined }, SR); return ok({ ok: true as const }); }
     catch { return fail('invalid', 'The phone could not be registered.', 400); }
   },
   'tracker.join': async (c) => {

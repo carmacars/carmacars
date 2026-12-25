@@ -37,17 +37,17 @@ export interface CspOptions {
   /** Who may frame the page: 'none' unless the page is embeddable (the partner widget, 0147). */
   frameAncestors?: string;
   /** r44 (2790): calls in the browser on the staff and Admin portals (Twilio's Voice SDK, self-hosted): its signalling
-   *  (wss), its call quality reports and its ring sounds. Public pages never get these origins. */
+   *  (wss), its call quality reports and its ring sounds. The pages in voicePage only. */
   voice?: boolean;
   /** r50 (5010): the company's media server for the calls in the site (LiveKit: its signalling wss and its API), on the
    *  staff, Admin and candidate call pages only (callPage). The audio and video are WebRTC, which the policy does not cover. */
   calls?: string[];
 }
 
-/** The pages with a call in the site (r50, 5010): the staff and Admin portals, a candidate's interview call, and an
- *  owner lead's call page (REQ-787, 6040: /meet/<token>). */
+/** The pages with a call in the site (r50, 5010): the staff and Admin portals (and the sign-in page, see voicePage), a
+ *  candidate's interview call, and an owner lead's call page (REQ-787, 6040: /meet/<token>). */
 export function callPage(path: string): boolean {
-  return /^\/(staff|admin)(\/|$)/.test(path) || /^\/call\//.test(path) || /^\/meet\//.test(path);
+  return voicePage(path) || /^\/call\//.test(path) || /^\/meet\//.test(path);
 }
 
 /** The origins of the media server's URL (wss://meet.example.ca -> wss and https of that host); none when unset or not secure. */
@@ -65,9 +65,11 @@ const OSM_TILES = 'https://tiles.openfreemap.org';
 const TWILIO_VOICE_CONNECT = ['wss://*.twilio.com', 'https://eventgw.twilio.com', 'https://eventgw.us1.twilio.com', 'https://sdk.twilio.com'];
 const TWILIO_VOICE_MEDIA = 'https://sdk.twilio.com';
 
-/** The pages with the browser's phone (r44): the staff and Admin portals. */
+/** The pages with the browser's phone (r44): the staff and Admin portals, and the sign-in page. A policy belongs to the
+ *  document: signing in moves on to the portal without a new one, so the phone runs under the sign-in page's policy
+ *  (REQ-1172, Dec 24: every call failed with "The operation is insecure" until the person reloaded the page). */
 export function voicePage(path: string): boolean {
-  return /^\/(staff|admin)(\/|$)/.test(path);
+  return /^\/(staff|admin|sign-in)(\/|$)/.test(path);
 }
 
 /** The pages other sites may put in an iframe: the partner inventory widget only (migration 0147). */
