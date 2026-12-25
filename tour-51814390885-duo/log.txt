@@ -31,3 +31,7 @@ cs: signed in
 17:57:04 cs 2/12 /s?path=%2Fstaff
 17:58:25 cs 3/12 /s?path=%2Fstaff%2Fmessages
   FAIL cs /s?path=%2Fstaff%2Fmessages: the page behind a conversation is not read again
+18:00:11 cs 4/12 /s?path=%2Fstaff%2Fbookings
+18:01:12 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
+18:02:54 cs 6/12 /s?path=%2Fstaff%2Frequests
+18:03:43 cs 7/12 /s?path=%2Fstaff%2Fcalendar
