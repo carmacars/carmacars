@@ -741,6 +741,20 @@ select test.eq('REQ-1330: one item per person: the newest lead, and the email wi
   (select string_agg(w.convo, ',' order by w.convo) from app.agent_waits(test.id('ag1217_admin'), now()) w
     where w.convo in ('l:' || test.id('ag1330_l1'), 'l:' || test.id('ag1330_l2'), 'l:' || test.id('ag1330_l3')) or w.convo like 'e:%' and w.said like 'ag1330%'),
   (select string_agg(k, ',' order by k) from unnest(array['l:' || test.id('ag1330_l2'), 'l:' || test.id('ag1330_l3'), 'e:' || test.id('ag1330_e1')]) k));
+-- REQ-1059 (7667): the check reads a conversation once, in the Messages list (it read each three times and took 7 s of its 8)
+do $t$
+declare v uuid := test.id('ag1217_admin'); v_list bigint; v_all bigint; v_once bigint;
+  v_n constant text := $q$select coalesce(sum(calls), 0) from pg_stat_xact_user_functions where funcname = 'msg_items_raw'$q$;
+begin
+  set local track_functions = 'all';
+  perform count(*) from app.msg_list_rows(v);
+  execute v_n into v_list;
+  perform count(*) from app.agent_waits(v, now());
+  execute v_n into v_all;
+  -- read again: a conversation that ends with a note, and the emails with no lead (their own list, then their last words)
+  select count(*) filter (where last_dir not in ('in', 'out')) * 2 + (select count(distinct lower(from_address)) * 2 from inbound_emails) into v_once from app.msg_list_rows(v);
+  perform test.ok('REQ-1059: the agents'' check reads each conversation once', v_list > 0 and v_all - v_list <= v_list + v_once);
+end $t$;
 select app.agent_sweep();
 select test.eq('REQ-1330: the sweep gives the person once to Sales and the email to customer service',
   (select string_agg(role || '/' || split_part(source_ref, ':', 1), ',' order by role) from agent_escalations
