@@ -1,4 +1,4 @@
-import { hero, p, small, button } from '../components.mjs';
+import { hero, p, small, button, link, when } from '../components.mjs';
 import { FROM } from '../brand.mjs';
 
 export default {
@@ -15,11 +15,11 @@ export default {
   body: [
     hero('Your question', 'Our answer', 'Hi {{first_name}}. You wrote to CarmaCars. Here is our answer.'),
     p('{{answer_text}}'),
-    button('See our cars', '@cars'),
-    small('This answer was written automatically from our FAQ. Reply to this email and a person will help you. Nothing is booked until you approve an offer, sign and pay.'),
+    when('for_owner', link('Open my owner portal', '@owner'), [button('See our cars', '@cars'),
+    small('This answer was written automatically from our FAQ. Reply to this email and a person will help you. Nothing is booked until you approve an offer, sign and pay.')]),
   ],
   sample: {
-    first_name: 'there', question_subject: 'Do you rent to drivers under 21?',
+    first_name: 'there', for_owner: false, question_subject: 'Do you rent to drivers under 21?',
     answer_text: 'Drivers must be 21 or older. Drivers 18 to 20 can rent only the cars marked for them, with a young driver fee. You need a full Ontario licence.',
   },
 };
