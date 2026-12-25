@@ -48,3 +48,10 @@ cs: signed in
 04:01:29 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
 04:01:42 cs 6/12 /s?path=%2Fstaff%2Frequests
 04:01:54 cs 7/12 /s?path=%2Fstaff%2Fcalendar
+04:03:44 cs 8/12 /s?path=%2Fstaff%2Frenters
+04:03:53 cs 9/12 /s?path=%2Fstaff%2Fhandovers
+04:04:02 cs 10/12 /s?path=%2Fstaff%2Foffers%2Fnew
+04:04:16 cs 11/12 /s?path=%2Fstaff%2Fcars
+04:04:39 cs 12/12 /s?path=%2Fstaff%2Fscorecard
+owner: signed in
+04:05:15 owner 1/12 /more
