@@ -1414,6 +1414,7 @@
    "summary": "What went live on December 25, 2026.",
    "sections": {
     "renters": [
+     "The What's new note no longer opens on top of your offer, signing or payment page. It waits for your next page.",
      "Coming back to the pay page after a first visit always gives a card form that opens.",
      "When a card payment is still being checked, the add-ons, gift card and pay link pages say so instead of showing a card form that does not open.",
      "A gift card you started to buy earlier can be paid for when you come back to it.",
