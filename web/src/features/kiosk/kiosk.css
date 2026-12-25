@@ -12,7 +12,7 @@
 .kiosk__no { font-size: var(--fs-lg, 1.25rem); }
 .kiosk__start { width: 100%; min-height: 100dvh; display: grid; justify-items: center; align-content: center; gap: var(--s-5); padding: var(--s-6) var(--gutter); background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
 .kiosk__start .lead { max-width: 30rem; }
-.kiosk__staff { position: absolute; right: 0; bottom: 0; padding: var(--s-5); padding-bottom: calc(var(--s-5) + env(safe-area-inset-bottom)); color: var(--grey-400, #9a9a9a); font-size: var(--fs-sm); text-decoration: none; }
+.kiosk__staff { position: absolute; right: 0; bottom: 0; padding: var(--s-5); padding-bottom: calc(var(--s-5) + env(safe-area-inset-bottom)); color: var(--grey-400); font-size: var(--fs-sm); text-decoration: none; }
 .kiosk .btn { min-height: 56px; }
 .kiosk .input, .kiosk .select, .kiosk .fleet-bar .select, .kiosk .fleet-bar .datefield, .kiosk .fleet-bar .btn { min-height: 56px; font-size: 1.0625rem; }
 .kiosk .check, .kiosk .seg label { min-height: 48px; }

@@ -1,8 +1,9 @@
 'use client';
 import './kiosk.css';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { leaveKiosk, startKiosk } from '@/server/actions/kiosk';
 import { KIOSK as K } from './kiosk-copy';
+import { SENT_FOR_MS } from './rules';
 
 // What a signed-in staff member sees on /kiosk (REQ-1306): start the mode, or, after signing in on a tablet that is in it,
 // go back to the customers or leave it.
@@ -18,6 +19,14 @@ export function StartPanel({ on, back }: { on: boolean; back: string }) {
     window.addEventListener('pageshow', (e) => { if (e.persisted) window.location.replace('/kiosk'); });
     window.location.replace('/kiosk');
   }
+  // signed in on a tablet that is in the mode and then left alone: back to the customers, signed out again
+  const again = useRef(start);
+  useEffect(() => { again.current = start; });
+  useEffect(() => {
+    if (!on) return;
+    const t = setTimeout(() => void again.current(), SENT_FOR_MS);
+    return () => clearTimeout(t);
+  }, [on]);
   async function leave() {
     setBusy(true); setError('');
     const r = await leaveKiosk().catch(() => null);

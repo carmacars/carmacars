@@ -39,9 +39,9 @@ export function CookiePrefsButton() {
 
 /** REQ-1306: the customer tablet runs no analytics and belongs to no one visitor, so it asks nothing. */
 export function CookieBanner({ w }: { w: CookieWording | null }) {
-  return (usePathname() ?? '').startsWith('/kiosk') ? null : <Banner w={w} />;
+  return (usePathname() ?? '').startsWith('/kiosk') ? null : <CookieChoice w={w} />;
 }
-function Banner({ w }: { w: CookieWording | null }) {
+function CookieChoice({ w }: { w: CookieWording | null }) {
   const [show, setShow] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
