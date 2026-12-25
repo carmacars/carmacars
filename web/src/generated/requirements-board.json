@@ -12860,6 +12860,16 @@
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1386 lines)"
  },
  {
+  "id": "REQ-1395",
+  "title": "Every portal walked, pressed and filmed (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 21:07 UTC, with more on Dec 25 05:14 and 05:17 UTC",
+  "done_when": "every website portal and all 10 app portals are walked, pressed and filmed on the version that is live, the faults found are fixed, and the owner has the films.",
+  "reason": "the website is reviewed and its 20 films are with the owner; the app is filmed by apps-native.yml platform sim-video, films encrypted before upload.",
+  "test": ""
+ },
+ {
   "id": "REQ-1391",
   "title": "The agents' 5-minute check always finds new work, however many To dos are open (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
