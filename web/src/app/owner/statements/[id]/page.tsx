@@ -8,7 +8,7 @@ import { MODE_LABEL, type StatementLine } from '@/features/owner/types';
 import { ownerFeeBreakdown, ownerStatement, requireOwner } from '@/server/owner/data';
 import { FeeBreakdown } from '@/features/owner-fees/FeeBreakdown';
 import { STATEMENT, statementLead, statementLine } from '@/features/app-words/owner-money';
-import { payoutWaitingOn, torontoDay } from '@/features/owner/insights';
+import { inCarsOrder, payoutWaitingOn, torontoDay } from '@/features/owner/insights';
 import { PayoutWaiting } from '@/features/owner/PayoutWaiting';
 
 export const dynamic = 'force-dynamic';
@@ -45,7 +45,7 @@ export default async function OwnerStatementPage({ params }: { params: Promise<{
       {!s.payout?.paid_at && <PayoutWaiting steps={waiting} />}
       <div className="pt-split">
         <div className="stack-lg">
-          {s.vehicles.map((v) => (
+          {inCarsOrder(s.vehicles, home.vehicles).map((v) => (
             <section key={v.vehicle_id} className="pt-card" aria-label={v.name}>
               <div className="pt-card__head"><h2 className="d4">{v.name}</h2><span className="small muted">{[v.plate, MODE_LABEL[v.management_mode]].filter(Boolean).join(' · ')}</span></div>
               {v.lines.length ? <ul className="ow-rows">{v.lines.map((l) => <LineRow key={l.id} l={l} />)}</ul> : <p className="small muted">{STATEMENT.noRentals}</p>}

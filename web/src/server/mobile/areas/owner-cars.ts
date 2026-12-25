@@ -9,7 +9,7 @@ import { when } from '@/features/agreement/model';
 import { door, rolesOf } from '@/server/door';
 import { day } from '@/features/owner/Blocks';
 import { carsOutLine, earnedThisMonth } from '@/features/owner/now';
-import { carThisMonth, payoutLine, payoutWaitingOn, upcoming } from '@/features/owner/insights';
+import { carThisMonth, inCarsOrder, payoutLine, payoutWaitingOn, upcoming } from '@/features/owner/insights';
 import { MODE_LABEL, ONBOARDING_STATUS, TRACKER_LATER, type OwnerHome } from '@/features/owner/types';
 import { bookingMoney, bucketTotals, firstBucket, nights, sortBookings, statusOf, timeline, windowFor, BUCKETS, type Tl } from '@/features/owner/bookings';
 import { carText, earnedText, pageCount, stateLabel, torontoWhen, type HistoryQuery } from '@/features/owner/history';
@@ -153,7 +153,7 @@ async function carsPage(c: C) {
     tabs: [{ key: 'cars', label: CARS_TAB_LABELS.cars }, { key: 'bookings', label: CARS_TAB_LABELS.bookings }, ...(referred.length ? [{ key: 'referred', label: CARS_TAB_LABELS.referred }] : [])],
     toSign: toSign.map((r) => ({ label: CARS.referralLine(r.referred), href: `/owner/referral-agreement/${r.link_id}` })),
     cars: home.vehicles.map((v) => carCard(v, { trackers: home.trackers_available, photo: photo[v.vehicle_id], live: live[v.vehicle_id], month: carThisMonth(months, v.vehicle_id), next: nextOf(v.vehicle_id) })),
-    terms: t && t.cars.length ? { note: CARS.termsNote(t.notice_days), rows: t.cars.map((x) => {
+    terms: t && t.cars.length ? { note: CARS.termsNote(t.notice_days), rows: inCarsOrder(t.cars, home.vehicles).map((x) => {
       const flat = x.pay?.arrangement === 'flat_monthly';
       const f = x.scheduled[0];
       const coming = x.pay?.next ? (x.pay.next.arrangement === 'flat_monthly' ? payLine(x) : `From ${fmtDay(x.pay.next.from)}: revenue share again`)

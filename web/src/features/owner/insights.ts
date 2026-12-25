@@ -125,6 +125,12 @@ export function nextPayout(home: Pick<OwnerHome, 'statements' | 'next_payout_dat
   return due ? { date: due.payout_date, cents: due.payout_cents, statement_id: due.id, ...(late ? { overdue: true } : {}) } : { date: home.next_payout_date, cents: null, statement_id: null };
 }
 
+/** Rows about cars in the order of the owner's Cars page (home.vehicles); a car that is no longer there comes last, as it came. */
+export function inCarsOrder<T extends { vehicle_id: string }>(rows: T[], cars: ReadonlyArray<{ vehicle_id: string }>): T[] {
+  const at = new Map(cars.map((c, i) => [c.vehicle_id, i]));
+  return [...rows].sort((a, b) => (at.get(a.vehicle_id) ?? cars.length) - (at.get(b.vehicle_id) ?? cars.length));
+}
+
 /** The bookings still to come or under way, soonest first. */
 export function upcoming(bookings: OwnerBooking[], now = new Date(), limit = 6): OwnerBooking[] {
   const t = now.getTime();
