@@ -19,3 +19,7 @@ renter: signed in
   FAIL renter: the tab "Account" opens /profile (/more)
 09:39:56 renter 2/12 /trips
 09:40:58 renter 3/12 /trip/S-00001/chat
+09:41:51 renter 4/12 /chat
+09:42:38 renter 5/12 /trip/S-00001
+09:43:31 renter 6/12 /cars
+09:44:37 renter 7/12 /account/profile
