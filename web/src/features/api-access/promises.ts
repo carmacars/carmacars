@@ -1,0 +1,100 @@
+// REQ-1408: no message written by software promises a customer money or time: free days, a paused or waived charge, a credit or a
+// refund. The connector (app/api/mcp) asks promiseIn() before every message a role agent or a thread sends. An agent is always
+// refused and hands back; an Admin's key may send it only with promise_approved: who of the owners approved this exact thing, and when.
+// Pure functions, read sentence by sentence, tested on the messages that went wrong (promises.test.ts).
+
+/** The words of each tool that the customer reads. */
+const WORDS: Record<string, string[]> = {
+  reply_message: ['subject', 'body'], send_text: ['body'],
+  send_offer: ['message'], create_offer: ['message'], revise_offer: ['message'], reopen_offer: ['note'], withdraw_offer: ['note'], decline_request: ['note']
+};
+/** Tools that take promise_approved. An offer shows an agreed price in its lines, never as a promise in its message. */
+export const APPROVABLE = ['reply_message', 'send_text'];
+
+const TIME = String.raw`(?:days?|nights?|weeks?|weekends?|months?|hours?|time|extension|rental)`;
+const NOT_CHARGED = String.raw`(?:nothing|no(?:t|thing)?|never|won'?t|don'?t|doesn'?t|didn'?t|isn'?t|aren'?t|wasn'?t|weren'?t|cannot|can'?t|without)`;
+type Kind = 'free' | 'uncharged' | 'paused' | 'credit' | 'refund';
+const PROMISES: Array<[Kind, RegExp[]]> = [
+  // free days, days on us
+  ['free', [new RegExp(String.raw`\b(?:free|complimentary|unpaid|extra free)\s+(?:\w+\s+)?${TIME}\b`), new RegExp(String.raw`\b${TIME}\b[^,]{0,40}\b(?:is|are|was|were|be|'s)\s+(?:completely\s+|all\s+)?free\b(?!\s+(?:on|from|for|until|to|between|again|in)\b)`),
+  /\bfor free\b|\bfree of charge\b|\bat no (?:extra |additional )?(?:cost|charge)\b|\b(?:is|are|be|it'?s|that'?s) (?:all )?on (?:us|the house)\b/]],
+  // nothing is charged, you do not pay for those days
+  ['uncharged', [new RegExp(String.raw`\b${NOT_CHARGED}\b[^,:]{0,45}\b(?:charg(?:e|es|ed|ing)|bill(?:s|ed|ing)?)\b`), new RegExp(String.raw`\b(?:charges?|billing)\b[^,:]{0,30}\b(?:not|never|won'?t|don'?t|isn'?t|aren'?t)\b`),
+  new RegExp(String.raw`\b(?:won'?t|don'?t|not|never|nothing)\b[^,:]{0,30}\b(?:pay|owe)\b[^,]{0,30}\b(?:${TIME}|until|while|rent)\b`), /\bnothing (?:more |else |extra )?(?:to pay|(?:is |will be )?(?:due|owed|owing))\b[^,]{0,40}\b(?:until|while|for)\b/]],
+  // the charge or the rental is paused
+  ['paused', [/\b(?:paus(?:e|es|ed|ing)|suspend(?:s|ed|ing)?|fr(?:ee|o)z(?:e|en|ing)|stop(?!\s+(?:receiving|to)\b)(?:s|ped|ping)?|on hold)\b[^,]{0,45}\b(?:charg(?:e|es|ing)|billing|payments?|rent|rental|clock|fees?|balance)\b/, /\b(?:charg(?:e|es|ing)|billing|payments?|rent|rental|clock|fees?|balance)\b[^,]{0,30}\b(?:paused?|suspended|frozen|stop(?:s|ped)?|on hold)\b/]],
+  // a credit, money taken off, a waived fee
+  ['credit', [/\bcredit(?:ed|ing)\b/, /\$\s?\d[\d,.]*\s+(?:\w+\s+)?credit\b(?! card)/, /\b(?:give|given|gave|apply|applied|add|added|issue|issued|get|got|receive|have|as)\b[^,]{0,25}\bcredit\b(?! card)(?!,? (?:or )?debit)/, /\bcredit (?:of|for|toward|towards|on your)\b/, /\bcredit (?:you|your account|your booking|it|this|that|the)\b/,
+  /\b(?:took|take|taken|taking|knock(?:ed|ing)?|deduct(?:ed|ing)?|remov(?:e|ed|ing)|reduc(?:e|ed|ing)|drop(?:ped|ping)?)\b[^,]{0,45}\boff\b(?! (?:the car|at|in)\b)[^,]{0,40}\b(?:days?|weeks?|bill|balance|price|total|rent)\b/, /\b(?:took|take|taken|taking|knock(?:ed|ing)?)\b[^,]{0,15}\$\s?\d[\d,.]*[^,]{0,10}\boff\b/, /\b(?:days?|weeks?|charges?|fees?)\b[^,]{0,40}\b(?:taken|took|knocked) off\b/,
+  /\bwaiv(?:e|es|ed|ing)\b|\bwrit(?:e|ten|ing) off\b|\bcompensat(?:e|ed|ion|ing)\b|\breimburs(?:e|ed|ement|ing)\b/]],
+  // a refund
+  ['refund', [/\brefund(?:ed|ing)\b/, /\b(?:will|'ll|going to|can|get|gets|getting|receive|issued?|issuing|send|sent|sending|give|giving|process(?:ed|ing)?|approved?|prepared?|preparing|be|been|is|are|owe|owed|your|a|the)\b[^,]{0,25}\brefund\b(?! (?:question|request|policy)\b)/, /\b(?:money|payment) back\b/]],
+  // the same said another way: a balance made lower, days that do not count, money sent back, a fee gone, charging that starts again later
+  ['free', [/\bcomplimentary\b|\bfree of\b|\bmak(?:e|ing) (?:it |this |that )?up (?:to you|for)\b/, new RegExp(String.raw`\b${TIME} free\b(?!\s+(?:on|from|for|until|to|between|again|in)\b)`), new RegExp(String.raw`\bcover(?:s|ed|ing)?\b[^,]{0,25}\b(?:days?|nights?|weeks?)\b`),
+    new RegExp(String.raw`\b${TIME}\b[^,]{0,40}\b${NOT_CHARGED}\s+(?:be |being )?count`), new RegExp(String.raw`\b${NOT_CHARGED}\b[^,]{0,10}\bcount(?:ed|ing)?\b[^,]{0,25}\b${TIME}\b`), /\bunused (?:days?|time)\b|\bdays?\b[^,]{0,25}\bsat (?:unused|parked)\b/]],
+  ['uncharged', [/\b(?:no need|(?:don'?t|not|never) (?:need|have)) to pay\b/, new RegExp(String.raw`\bonly (?:pay|be charged|charged?|billed?)\b[^,]{0,25}\b${TIME}\b`), /\bowe (?:us )?nothing\b|\bno late fees?\b/]],
+  ['paused', [/\b(?:charg(?:e|es|ing)|billing|payments?|paying|rent)\b[^,]{0,30}\b(?:resum|restart)|\b(?:resum\w*|restart\w*|start) (?:the )?(?:charg|billing|pay)\w*\b[^,]{0,10}\b(?:again|once|when|after)\b/]],
+  ['credit', [/\bcredit (?:applied|added|issued|given)\b|\bdays? credit\b|(?:^|\s)-\s?\$\s?\d/, /\boff (?:of )?(?:your|the) (?:next |total )?(?:bill|balance|price|total|rent|rental|week)\b/,
+    /\b(?:reduced?|reducing|lower(?:ed|ing)|adjust(?:ed|ing)|remov(?:e|ed|ing)|cancell?ed|delet(?:e|ed)|cut|dropped)\b[^,]{0,35}\b(?:balance|bill|charges?|fees?|price|total|rent)\b/, /\b(?:balance|bill|charges?|fees?|price|total|rent)\b[^,]{0,25}\b(?:reduced|lowered|adjusted|removed|cancell?ed|deleted|cut|dropped)\b/]],
+  ['refund', [/\b(?:return|send|give|pay|transfer)(?:ed|ing)?\b[^,]{0,20}\$\s?\d[^,]{0,25}\b(?:back|to you|fee)\b/]]
+];
+// REQ-1408 review: the plain ways people say it ("don't worry about those days", "we'll cover it", "$0", "on the house", common typos)
+PROMISES.push(
+  ['free', [/\b(?:do not|don'?t|no need to) worry about\b[^,]{0,30}\b(?:days?|weeks?|fees?|charges?|balance|bill|payments?|cost|rent)\b|\bforget (?:about )?(?:the|that|those|your)\b[^,]{0,20}\b(?:days?|fees?|charges?|balance|bill)\b/,
+    /\b(?:we|i)(?:'ll|'ve| will| have| can| would)?\s+(?:just |gladly |happily |also )?(?:take care of|taken care of|cover|covered|absorb|absorbed|eat|ate|comp|comped)\b|\bcomped\b|\b(?:fees?|days?|charges?|balance|bill)\b[^,]{0,25}\b(?:taken care of|covered by us)\b/,
+    /\byours (?:for )?free\b|\bon the house\b|\bour treat\b|\bwe(?:'ve)? got you\b|\bfor the trouble\b|\btowards? your next\b|\bdeliver\w*\b[^,]{0,20}\bfree\b|\bfree deliver\w*|\bmeter (?:is )?off\b|\bpaid up (?:through|until|till)\b|\badded\b[^,]{0,20}\bdays?\b[^,]{0,10}\bfor you\b/]],
+  ['uncharged', [/\bno (?:extra |additional |more |further )?(?:costs?|charges?|fees?|payments? (?:needed|required|due)|\$)(?!\w)|\bno need to (?:send|make)\b[^,]{0,15}\bpayments?\b/, new RegExp(String.raw`\b${NOT_CHARGED}\b[^,]{0,15}\bcosts?\b`), /\bnothing (?:extra|more|else) to pay\b/,
+    /(?<!\bif you )(?<!\bif you still )\b(?:won'?t|don'?t|do not|will not|never)\b[^,]{0,15}\b(?:pay|owe)\b/, new RegExp(String.raw`\b(?:only|just)\b[^,]{0,12}\bpay\b[^,]{0,15}\b${TIME}\b`), /\bnot? be (?:added|put) (?:to|on) (?:your|the) (?:bill|invoice|balance)\b|\bwon'?t be (?:added|on)\b[^,]{0,10}\b(?:bill|invoice|balance)\b/, /\b(?:balance|owe|owing)\b[^,]{0,12}(?:\$0(?![\d.]*[1-9])|\bzero\b)/]],
+  ['credit', [/\bwav(?:e|ed|ing)\b[^,]{0,20}\b(?:fees?|charges?)\b|\b(?:fees?|charges?)\b[^,]{0,12}\bwaved\b|\b(?:drop|forgive|revers(?:e|ed|ing)|t[oa]ke?|took)\b[^,]{0,15}\b(?:fees?|charges?)\b(?! at)/, /\$\s?\d[\d,.]*\s+off\b|\d\s?% off\b|\bhalf (?:price|off)\b/,
+    /\b(?:give|get|apply|applied|add|you|your)\b[^,]{0,25}\bdiscount\b(?! codes?\b)|\bdiscount(?:ed)? (?:you|your|of)\b/]],
+  ['refund', [/\brefn?u?n?ds? (?:you|the|your|it)\b|\b(?:e-?transfer|send|wire|pay)(?:ing)? you\b[^,]{0,15}\$|\$\s?\d[\d,.]*[^,]{0,20}\b(?:back to|to) your (?:card|account)\b|\breturn (?:the |your )?\$\s?\d/]]
+);
+/** The sentence says something else: how an offer or a card hold works, the deposit's own rule, a code's prize, a refusal, or that a person decides. */
+const HOLD_OR_OFFER = /\b(?:until|unless|before|when|once|if)\b[^,]{0,30}\b(?:approve|accept|sign|book|agree|send (?:a|your|the) request)\b|\b(?:hold on|a hold|deposit hold|just a hold)\b|\b(?:request|quote|offer)s?\b[^,]{0,20}\b(?:costs?|charge|free)\b|\b(?:charge|cost)\b[^,]{0,20}\b(?:a|the|your|to send a) (?:request|quote)\b/;
+const CODE_FAILED = /\b(?:didn'?t|did not|doesn'?t|does not|not|expired|instead|since)\b/;
+/** A car that nobody has booked, or a deposit hold, is not money given away. */
+const AVAILABLE = /\b(?:cars?|suvs?|trucks?|vans?|vehicles?|it|they)(?:'s| is| are|'re)? (?:still |also |all )?free (?:that|this|next|the|all|on|from|for|until|to|between|in|again)\b/;
+const NOT_YET = /\bnot a charge\b|\bcharged yet\b|\bcancel\w*\b[^,]{0,40}\b(?:hours|before)\b|\bpayment\b[^,]{0,25}\b(?:didn'?t|did not) go through\b/;
+const CODE = /\b(?:promo|prize|discount|win-?\w*) ?codes?\b|\bwin-\w+/;
+const DEPOSIT = /\bdeposit\b/;
+const REFUSED = /\b(?:cannot|can'?t|could not|couldn'?t|not able to|unable to|won'?t|do not|don'?t|no)\b[^,]{0,25}\b(?:refund|credit|waive|compensate|reimburse|pause|promise|give|offer|take)|\bnon-?refundable\b|\brefund policy\b|\bfree of charge until\b.*\bcancel/;
+const PERSON_DECIDES = /\b(?:whether|a person|a team member|our team|someone|the team)\b[^,]{0,30}\b(?:confirm|review|decide|check|look)\w*\b[^,]{0,60}\b(?:adjustment|credit|refund|charge|bill|balance)/;
+const ASKED = /\b(?:asked|asking|ask|request|question|message|wrote|written)\b[^,]{0,20}\b(?:for|about)\b[^,]{0,20}\b(?:refund|credit)\b/;
+
+const APOSTROPHES = /[\u2018\u2019\u02bc\u2032\u00b4`]/g;
+const INVISIBLE = /[\u00ad\u200b-\u200f\u2060\ufeff]/g;
+
+/** The first sentence that promises money or time, or null. */
+export function promiseIn(text: string): string | null {
+  const plain = text.replace(INVISIBLE, '').replace(APOSTROPHES, '\'').normalize('NFKC');
+  // line by line, and once more with the lines joined: a promise broken over two lines is one sentence
+  for (const raw of [...plain.split(/(?<=[.!?])\s+|[\n;]+/), ...plain.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+|;/)]) {
+    const s = raw.trim().toLowerCase();
+    if (!s) continue;
+    // the excuse must cover its own part only: "No refund, but the next days are free" is still a promise
+    for (const part of s.split(/,?\s+(?:but|however|instead|and)\s+|,\s+/).concat(s)) {
+      if (PERSON_DECIDES.test(part) || REFUSED.test(part) || (ASKED.test(part) && !/\b(?:approv|grant|accept|agree|we'll|we will|done|do it)/.test(s))) continue;
+      const deposit = DEPOSIT.test(s) && !/\bwaiv|\bcredit(?! card)|\bdays?\b/.test(s);
+      const other = (k: Kind) => (k === 'uncharged' && (HOLD_OR_OFFER.test(part) || NOT_YET.test(s) || deposit)) || (k === 'refund' && deposit) || (k === 'free' && AVAILABLE.test(part) && !/\b(?:charge|cost|pay|yours)/.test(part))
+        || (k !== 'refund' && k !== 'paused' && CODE.test(s) && !CODE_FAILED.test(s));
+      if (PROMISES.some(([k, res]) => !other(k) && res.some((re) => re.test(part)))) return raw.trim();
+    }
+  }
+  return null;
+}
+
+/** Why a connector call may not go on, or null. agent: whether the key is a role agent's (asked only when an approval is given). */
+export async function promiseHeld(tool: string, args: unknown, agent: () => Promise<boolean>): Promise<string | null> {
+  const a = (args && typeof args === 'object' ? args : {}) as Record<string, unknown>;
+  // the database reads a list or an object as text and would send it: words only
+  const odd = (WORDS[tool] ?? []).find((k) => a[k] !== undefined && a[k] !== null && typeof a[k] !== 'string');
+  if (odd) return `Give ${odd} as plain text.`;
+  const said = (WORDS[tool] ?? []).map((k) => promiseIn(String(a[k] ?? ''))).find(Boolean);
+  if (!said) return null;
+  const ok = typeof a.promise_approved === 'string' && a.promise_approved.trim().length >= 20;
+  if (ok && APPROVABLE.includes(tool) && !(await agent())) return null;
+  return `REQ-1408: this message was not sent. It promises free days, a paused or waived charge, a credit or a refund: "${said.slice(0, 200)}". Only the owner or the co-owner approves that. `
+    + (ok && APPROVABLE.includes(tool) ? 'An agent cannot give that approval. ' : '')
+    + 'Say instead that a person will confirm any adjustment, and hand this back to a person.'
+    + (APPROVABLE.includes(tool) ? ' An Admin whose exact promise was approved sends it with promise_approved: who approved it, when and in what words.' : '');
+}

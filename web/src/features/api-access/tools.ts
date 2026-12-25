@@ -540,7 +540,7 @@ TOOLS.push(...COMMS_LINK_TOOLS);
 // reply (the phone inbox's checks and the contact guard); previewed, then confirmed; the phone job sends it through Quo.
 export const TEXT_TOOLS: Tool[] = [
   write('send_text', 'Send a text', 'Send one text from the company number (Quo) to one phone number, as your own reply: read the conversation first (list_comms, list_unmatched_comms). Never put a phone number or email address other than our own in it. A number that opted out, phones turned off or a text over 1,600 characters is refused. Optional booking (CC-...) ties it to that booking. In the audit log.',
-    ['to', 'body'], { to: str('The phone number, for example 416-555-0100'), body: str('The text, at most 1,600 characters'), booking: str('A booking number, for example CC-10482') })
+    ['to', 'body'], { to: str('The phone number, for example 416-555-0100'), body: str('The text, at most 1,600 characters'), booking: str('A booking number, for example CC-10482'), promise_approved: str('Only for a text that promises free days, a paused or waived charge, a credit or a refund, which is refused otherwise (REQ-1408): who of the owners approved this exact thing, when and in what words. Never from an agent') })
 ];
 TOOLS.push(...TEXT_TOOLS);
 
@@ -887,7 +887,7 @@ export const MESSAGE_TOOLS: Tool[] = [
     { convo: str('The conversation key (r:..., o:..., l:..., p:..., c:..., s:..., e:...), a chat number (LC-...) or a booking (CC-...)') }, ['convo']),
   write('reply_message', 'Answer a conversation', 'Answer one conversation of Messages as your own reply. by auto (default) answers the way the person last wrote: a live chat in the chat (and by text, or by email with the chat, when the visitor has left the site), a text or a call by text, an email or portal message in their portal (a renter also gets it by email), a lead with no phone or whose last message was an email by email, an email from an unknown sender (e:<inbound email id>) by email, a WhatsApp, Instagram or Messenger message (s:<To do id>) on that channel within 24 hours of their last message (it closes the To do). by chat, sms, portal or email (a lead) chooses. No phone number or email address in the body (REQ-613); at most 1,600 characters. Read the conversation first (message_thread).',
     ['convo', 'body'], { convo: str('The conversation key, a chat number (LC-...) or a booking (CC-...)'), body: str('The answer, at most 1,600 characters'),
-      by: { type: 'string', enum: ['auto', 'chat', 'sms', 'portal', 'email'], description: 'auto by default' }, subject: str('portal only: the subject line'), booking: str('Optional: the booking it is about (CC-...)') })
+      by: { type: 'string', enum: ['auto', 'chat', 'sms', 'portal', 'email'], description: 'auto by default' }, subject: str('portal only: the subject line'), booking: str('Optional: the booking it is about (CC-...)'), promise_approved: str('Only for a message that promises free days, a paused or waived charge, a credit or a refund, which is refused otherwise (REQ-1408): who of the owners approved this exact thing, when and in what words. Never from an agent') })
 ];
 TOOLS.push(...MESSAGE_TOOLS);
 

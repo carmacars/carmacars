@@ -412,6 +412,7 @@
      "3-row SUVs listed with 5 seats now show their real seat count, so the 7+ filter finds them (REQ-426)."
     ],
     "admins": [
+     "An agent can no longer promise a renter free days, a credit, a refund or a paused charge: the message is stopped and the question comes back to you",
      "On a car's Listing tab, each photo has Hide from the site (kept, shown again with one press) and Move to another car for a photo filed on the wrong car. The Claude connector can do both, with a preview first",
      "Registrations, under Cars and Vehicles: drop many car registrations at once; each is matched to its car, and the rest wait for you to pick the car",
      "The Claude connector can cancel a field job or take it off a person; it shows who holds it and who is told, and waits for your yes",
@@ -1738,7 +1739,8 @@
      "Bookings: extra days paid by link before you change the return date no longer show as owed.",
      "Owner invoices: a credit note on a paid invoice is now added to the owner's next payout by itself. Do not send the money by hand as well.",
      "Pin to the top, on a car's page in Admin, now also puts the car first on the home page and its make's page.",
-     "Fewer false alarms: coverage proof To do's for renters with the Protection Plan close by themselves."
+     "Fewer false alarms: coverage proof To do's for renters with the Protection Plan close by themselves.",
+     "An agent can no longer promise a renter free days, a credit, a refund or a paused charge. It hands the question back to you."
     ],
     "renters": [
      "The What's new note no longer opens on top of your offer, signing or payment page. It waits for your next page.",
