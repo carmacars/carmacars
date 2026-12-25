@@ -1,0 +1,12 @@
+renter: signed in
+typing-renter-1-upright: the box was at {"y":0,"x":0,"ok":false}, is at {"ok":false,"y":0,"x":0} of 874
+  FAIL typing-renter-1-upright: the box stands above the keyboard
+  the app heard: 
+typing-renter-2-upright: the box was at {"ok":false,"x":0,"y":0}, is at {"ok":false,"y":0,"x":0} of 874
+  FAIL typing-renter-2-upright: the box stands above the keyboard
+  the app heard: 
+typing-renter-3-upright: the box was at {"ok":true,"x":201,"y":693.6666495005289}, is at {"y":693.6666495005289,"ok":true,"x":201} of 874
+  FAIL typing-renter-3-upright: the box stands above the keyboard
+  the app heard: 
+renter: signed in
+22:03:51 renter 1/12 /more
