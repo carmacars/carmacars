@@ -19950,12 +19950,12 @@
     "id": "REQ-1357",
     "title": "Missed calls and voicemails get a reply that fits, by code first, then AI, then a person (Dec 24 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 24 2026 20:47 UTC (Abbas)",
     "owner_quote": "\"We should have a system that responds like human-like to missed calls, and it also looks through voicemail transcripts and it gives relevant messages back to them. It should be done with code first and then AI and then prompted to a human if needed.\"",
     "rule": "a caller who asks for a call (not about a job) is promised one and stays on a person's list, whatever the assistant answered; dates they gave are not asked again; who asks not to be called is not promised a call. A call picked up while nobody on our side spoke is a missed call (CC-10993, twice on Dec 24). What the caller said on it is read as a voicemail is. An answer from the FAQ or the assistant never takes a person off a caller who needs one now. The call-back To do stays open after a call picked up while nobody spoke, and the phone line's own fixed texts are never a person's reply (7575).",
     "done_when": "a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.",
-    "proof": "supabase/migrations/7573_req1357_missed_call_replies.sql; supabase/migrations/7574_req1357_silent_calls.sql; supabase/migrations/7575_req1357_silent_calls_todo.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
+    "proof": "Live since Dec 25 2026 (4z89, 4z90, 4z93). On Dec 24 at 9:18 pm Toronto a real voicemail was answered by email (texts were paused) with the caller's own booking, and the caller wrote back; one with no email on file went to a call-back To do with its words. supabase/migrations/7573_req1357_missed_call_replies.sql; supabase/migrations/7574_req1357_silent_calls.sql; supabase/migrations/7575_req1357_silent_calls_todo.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts",
     "live_checks": [
       "sql select exists (select 1 from missed_call_replies where status in ('sent', 'person'))"
@@ -19970,7 +19970,7 @@
     "owner_quote": "\"It should be done with code first and then AI and then prompted to a human if needed.\"",
     "rule": "the Admins and customer service on duty get an urgent alert when a missed caller has a pickup or a return that day, an accident or a breakdown, a payment they say is stuck, a voicemail that says it is urgent, when they called three times in two hours, or when our reply could not reach them. The call-back task carries the voicemail's words and what we answered.",
     "done_when": "a missed call from a renter with a pickup that day alerts a person at the next five-minute run.",
-    "proof": "supabase/migrations/7573_req1357_missed_call_replies.sql",
+    "proof": "Live since Dec 25 2026; not yet seen on the live site with a renter whose pickup is that day. supabase/migrations/7573_req1357_missed_call_replies.sql",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
     "live_checks": [
       "sql select exists (select 1 from staff_alert_rules where rule = 'missed_call_person' and tier = 'urgent')"
