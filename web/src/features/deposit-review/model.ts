@@ -25,6 +25,8 @@ export interface ReviewView {
   items: ReviewItem[]; places: Place[]; toll_url: string; toll_window_ends_on: string | null;
   deposit: { status: string; method: string; amount_cents: number; held_back_cents: number; released_cents: number; applied_cents: number; release_due_on: string | null; hold_expires_at: string | null } | null;
   blockers: Array<{ kind: string; label: string }>;
+  /** REQ-1384 (7688): messages since the pickup that mention damage and nobody has checked; they hold the deposit */
+  messages?: Array<{ source: string; at: string; channel: string; by: 'renter' | 'us'; words: string }>;
   may: { fleet: boolean; finance: boolean; admin: boolean };
   /** REQ-617 (5630): the company RIN from Program settings, null when not set */
   rin?: string | null;

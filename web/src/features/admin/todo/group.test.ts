@@ -32,3 +32,9 @@ test('a group takes the place and the priority of its most urgent line', () => {
   assert.deepEqual(lines.map((l) => l.key), ['group:task:maintenance_backfill', 'photos:v1']);
   assert.equal(!('one' in lines[0]!) && lines[0]!.priority, 1);
 });
+
+test('REQ-817: several cars to publish are one line', () => {
+  const lines = groupPrompts([1, 2, 3, 4].map((i): Prompt => ({ key: `publish:v${i}`, kind: 'publish', priority: 2, title: `Car ${i} is not on the site`, why: null, since: null, vehicle_id: `v${i}` })));
+  assert.equal(lines.length, 1);
+  assert.equal(!('one' in lines[0]!) && lines[0]!.title, 'Set rates and publish (4 cars)');
+});

@@ -1,3 +1,4 @@
+import { listOrder } from '@/server/list-sorts';
 import type { AdminPage } from '@/server/admin/api';
 import { PageHead, Search, Table, t } from '@/features/admin/ui';
 
@@ -14,10 +15,10 @@ export async function Audit({ ctx: { list }, sp, tab }: { ctx: AdminPage; sp: Re
   const eq: Record<string, unknown> = {};
   if (sp.table) eq.entity_table = sp.table;
   if (sp.record) eq.entity_id = sp.record;
-  const { rows, count } = tab === 'access' ? await list('data_access_log', { q: sp.q, limit: 200 }) : await list('audit_log', { eq, q: sp.q, order: 'at', limit: 200 });
+  const { rows, count } = tab === 'access' ? await list('data_access_log', { q: sp.q, ...(await listOrder(sp.sort, 'data-access-log')), limit: 200 }) : await list('audit_log', { eq, q: sp.q, ...(await listOrder(sp.sort, 'audit-log')), limit: 200 });
   return (<>
     <PageHead title={tab === 'access' ? 'Data access' : 'Changes'} kicker={`${count} entries`} purpose={tab === 'access' ? 'Who opened personal data, and when.' : 'Who changed what: each change with its before and after.'}><Search action={`/admin/logs?tab=${tab}`} value={sp.q} placeholder="Table, record id, value" /></PageHead>
-    {tab === 'access' ? <Table<R> rows={rows} empty="No entries match." cols={Object.keys(rows[0] ?? { at: 1 }).slice(0, 7).map((k) => ({ key: k, label: k.replace(/_/g, ' ') }))} />
-      : <Table<R> testId="audit" rows={rows} empty="No entries match." cols={[{ key: 'at', label: 'When', render: (r) => t(r.at) }, { key: 'actor_name', label: 'Who', render: (r) => String(r.actor_name ?? r.actor_db_role ?? '') }, { key: 'action', label: 'Action' }, { key: 'entity_table', label: 'Table' }, { key: 'entity_id', label: 'Record' }, { key: 'diff', label: 'Change', className: 'wrap', render: (r) => diff(r.before, r.after) }]} />}
+    {tab === 'access' ? <Table<R> list="data-access-log" rows={rows} empty="No entries match." cols={Object.keys(rows[0] ?? { at: 1 }).slice(0, 7).map((k) => ({ key: k, label: k.replace(/_/g, ' ') }))} />
+      : <Table<R> list="audit-log" testId="audit" rows={rows} empty="No entries match." cols={[{ key: 'at', label: 'When', render: (r) => t(r.at) }, { key: 'actor_name', label: 'Who', render: (r) => String(r.actor_name ?? r.actor_db_role ?? '') }, { key: 'action', label: 'Action' }, { key: 'entity_table', label: 'Table' }, { key: 'entity_id', label: 'Record' }, { key: 'diff', label: 'Change', className: 'wrap', render: (r) => diff(r.before, r.after) }]} />}
   </>);
 }

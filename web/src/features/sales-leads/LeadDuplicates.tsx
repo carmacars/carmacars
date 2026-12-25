@@ -1,13 +1,16 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { leadAct } from '@/server/actions/sales-leads';
+import { useNow } from '@/lib/use-toronto-now';
 import { age, type LeadDuplicate } from './model';
 
 // Duplicate leads (release 48, migration 3230): the other leads of the same person (same email, phone or browser), each
 // with one Merge button. The older lead is kept; the other's message, calls, texts, chats and notes move to it.
-export function LeadDuplicates({ lead, rows, base }: { lead: string; rows: LeadDuplicate[]; base: string }) {
+export function LeadDuplicates({ lead, rows, base, now: drawnAt }: { /** the server's clock when the page was drawn */ now: number; lead: string; rows: LeadDuplicate[]; base: string }) {
+  const now = useNow(drawnAt);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -25,11 +28,11 @@ export function LeadDuplicates({ lead, rows, base }: { lead: string; rows: LeadD
     <div className="stack sl-dups" data-testid="lead-duplicates" style={{ gap: 'var(--s-3)' }}>
       <p className="small">The same person wrote more than once. Merge keeps the oldest lead and moves everything from the other onto it: the message, calls, texts, chats and notes. Nothing is deleted.</p>
       <ul className="sl-dups__list">
-        {rows.map((d) => (
+        {newestFirst(rows, 'created_at').map((d) => (
           <li key={d.id} className="sl-dups__row" data-testid="lead-duplicate" data-merged={done === d.id ? 'yes' : undefined}>
             <div className="sl-dups__who">
               <Link prefetch={false} className="link" href={`${base}/${d.id}`}><b>{d.name ?? d.phone ?? d.email ?? 'Lead'}</b></Link>
-              <span className="small muted">{d.source} · {age(d.created_at)} · {d.handled ? 'handled' : d.outcome ?? d.status} · {d.why}</span>
+              <span className="small muted">{d.source} · {age(d.created_at, now)} · {d.handled ? 'handled' : d.outcome ?? d.status} · {d.why}</span>
               {d.excerpt && <span className="small sl-dups__text">{d.excerpt}</span>}
             </div>
             <div className="row sl-dups__go">

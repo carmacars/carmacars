@@ -11,9 +11,7 @@ export { type Hours };
 import { WEEKDAYS } from '../../../../../../web/src/features/field-portal/shift-picker.ts';
 export { WEEKDAYS };
 export { itemOwner, type CompanyDocAdmin } from '../../../../../../web/src/features/company-documents/model.ts';
-import { type BoxKind, type Box } from '../../../../../../web/src/features/company-documents/pdf-layout.ts';
-export { BOX_LABEL } from '../../../../../../web/src/features/company-documents/pdf-layout.ts';
-export { type BoxKind, type Box };
+export { BOX_LABEL, boxName, fitBox, layoutProblems, parseLayout, remapSigners, serializeLayout, type Box, type BoxKind } from '../../../../../../web/src/features/company-documents/pdf-layout.ts';
 import { FIELD_KINDS, type Field } from '../../../../../../web/src/features/partner-agreements/model.ts';
 export { type FieldKind, type FieldSource, SOURCES, type PageSize } from '../../../../../../web/src/features/partner-agreements/model.ts';
 export { FIELD_KINDS, type Field };
@@ -193,34 +191,6 @@ export const whenToronto = (iso: string): string => new Intl.DateTimeFormat('en-
 
 // ---- company documents
 export const fieldLabel = (k: string): string => { const s = k.replace(/^s[1-9]_/, '').replace(/_/g, ' ').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
-const CODE: Record<BoxKind, string> = { signature: 's', initials: 'i', name: 'n', date: 'd' };
-const KIND = Object.fromEntries(Object.entries(CODE).map(([k, c]) => [c, k as BoxKind])) as Record<string, BoxKind>;
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-const r3 = (n: number) => Math.round(n * 1000) / 1000;
-export function fitBox(b: Box): Box {
-  const w = clamp(b.w, 0.04, 1), h = clamp(b.h, 0.012, 1);
-  return { kind: b.kind, page: Math.max(1, Math.floor(b.page)), w: r3(w), h: r3(h), x: r3(clamp(b.x, 0, 1 - w)), y: r3(clamp(b.y, 0, 1 - h)), signer: Math.max(0, Math.floor(b.signer)) };
-}
-export const serializeLayout = (boxes: Box[]): string => boxes.map((b) => { const f = fitBox(b); return `${CODE[f.kind]},${f.page},${f.x},${f.y},${f.w},${f.h},${f.signer}`; }).join(';');
-export function parseLayout(s: string | null | undefined): Box[] {
-  const out: Box[] = [];
-  for (const part of (s ?? '').split(';')) {
-    const p = part.trim().split(',');
-    if (p.length !== 7 || !KIND[p[0]!]) continue;
-    const n = p.slice(1).map(Number);
-    if (n.some((x) => !Number.isFinite(x)) || n[0]! < 1 || n[5]! < 0) continue;
-    out.push(fitBox({ kind: KIND[p[0]!]!, page: n[0]!, x: n[1]!, y: n[2]!, w: n[3]!, h: n[4]!, signer: n[5]! }));
-  }
-  return out;
-}
-export function layoutProblems(boxes: Box[], signers: number): string[] {
-  const p: string[] = [];
-  if (boxes.length > 60) p.push(`At most 60 boxes: remove ${boxes.length - 60}.`);
-  else if (serializeLayout(boxes).length > 2000) p.push('Too many boxes to keep: remove some.');
-  for (let i = 0; i < signers; i++) if (!boxes.some((b) => b.signer === i && b.kind === 'signature')) p.push(`Signer ${i + 1} has no signature box.`);
-  if (boxes.some((b) => b.signer >= signers)) p.push('A box belongs to a signer who is not on the list.');
-  return p;
-}
 
 // ---- partner agreements
 export const fieldName = (f: Field): string => `${f.label || FIELD_KINDS.find((k) => k.kind === f.kind)?.label || f.kind}, page ${f.page}`;

@@ -26,11 +26,11 @@ export async function DriveImportPage({ ctx }: { ctx: PageCtx }) {
       {/* REQ-001 (5812): every photo the owner gave is on a car, or listed here with why */}
       {un && <Card title={`Photos on no car (${un.folders.reduce((n, f) => n + f.photos, 0) + un.files.length})`} testId="drive-unmatched">
         <p className="small muted">Folders that were not matched to a car or were left out, and photos that were skipped or failed. Match a folder by pasting its link again above.</p>
-        <Table caption="Folders not on a car" testId="drive-unmatched-folders" rows={un.folders as unknown as Record<string, unknown>[]} rowKey={(r) => String(r.folder)}
+        <Table order="folders by name" caption="Folders not on a car" testId="drive-unmatched-folders" rows={un.folders as unknown as Record<string, unknown>[]} rowKey={(r) => String(r.folder)}
           empty="Every folder with photos is on a car." cols={[
             { key: 'path', label: 'Folder' }, { key: 'photos', label: 'Photos', num: true }, { key: 'why', label: 'Why' },
             { key: 'link', label: 'Drive', render: (r) => r.link ? <a className="link small" href={String(r.link)} target="_blank" rel="noreferrer">Open the link</a> : '' }]} />
-        <Table caption="Photos skipped or failed" testId="drive-unmatched-files" rows={un.files as unknown as Record<string, unknown>[]} rowKey={(r, i) => `${String(r.import)}-${i}`}
+        <Table order="files by folder" caption="Photos skipped or failed" testId="drive-unmatched-files" rows={un.files as unknown as Record<string, unknown>[]} rowKey={(r, i) => `${String(r.import)}-${i}`}
           empty="No photo was skipped or failed." cols={[
             { key: 'name', label: 'Photo' }, { key: 'path', label: 'Folder' }, { key: 'car', label: 'Car' }, { key: 'why', label: 'Why' }]} />
       </Card>}

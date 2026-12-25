@@ -2,6 +2,7 @@ import type { ClientComp } from '../types';
 import { BulkAssign } from './BulkAssign';
 import { ClaimPace } from './ClaimPace';
 import { LeadActions, NextLead } from './LeadActions';
+import { LeadHeat } from './LeadHeat';
 import { LeadDuplicates } from './LeadDuplicates';
 import { LeadPhoneAccessClient, PhoneValueClient } from './LeadPhone';
 import { OwnerLeadSteps } from './OwnerLeadSteps';
@@ -15,6 +16,7 @@ export { BULK_FORM, LeadPick } from './BulkAssign';
 export const CLIENTS: Record<string, ClientComp> = {
   'features/sales-leads/LeadActions.tsx#LeadActions': LeadActions,
   'features/sales-leads/LeadActions.tsx#NextLead': NextLead,
+  'features/sales-leads/LeadHeat.tsx#LeadHeat': LeadHeat,
   'features/sales-leads/LeadPhone.tsx#PhoneValue': PhoneValueClient,
   'features/sales-leads/LeadPhone.tsx#LeadPhoneAccess': LeadPhoneAccessClient,
   'features/sales-leads/ClaimPace.tsx#ClaimPace': ClaimPace,

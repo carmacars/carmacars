@@ -57,6 +57,9 @@
 .vp-bars li:last-child .vp-bars__bar { background: var(--red-600); }
 .vp-bars__n { font-size: .66rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .vp-bars__l { font-size: .62rem; color: var(--text-2); white-space: nowrap; overflow: hidden; max-width: 100%; }
+/* REQ-1307: from a small tablet to a laptop the days stood on each other: every third day is named, counted from today, and
+   its name may run over the bars beside it */
+@media (max-width: 90rem) { .vp-bars__l { overflow: visible; max-width: none; } .vp-bars li:not(:nth-last-child(3n + 1)) .vp-bars__l { visibility: hidden; } }
 @media (max-width: 40rem) { .vp-bars__l { display: none; } }
 .vp__note { margin: 0; font-size: .75rem; color: var(--text-2); }
 /* hide numbers: for a screen share or a room; the figures blur, the map and bars stay */

@@ -17,6 +17,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
   { id: 'team', title: 'Team and records', about: 'Staff, your own alerts, what the plans use, and the logs',
     keys: ['staff', 'sales', 'profile', 'usage', 'api'],
     extra: [{ href: '/admin/alerts', title: 'Alerts', about: 'Every alert for you, phone alerts, quiet hours, focus mode and which alerts staff get' },
+      { href: '/admin/send-to-sign', title: 'Send to sign', about: 'Upload any PDF for signature: a partner, staff or shareholder agreement, a document to sign' },
       { href: '/admin/logs', title: 'Logs', about: 'Emails sent, blocked addresses, every change and every look at personal data' }] }
 ];
 

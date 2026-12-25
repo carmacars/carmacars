@@ -18,7 +18,7 @@ export default {
     notice('info', 'How it is paid', '{{charge_how}}'),
     when('has_evidence', [h('The evidence for each charge'), each('charge_evidence', [p('**{{label}}.** {{note}}')])]),
     button('Open invoice {{invoice_number}}', '@owner_invoice'),
-    small('The photos, readings and notices are on the invoice page and on your booking. If a charge looks wrong, reply to this email and we will check it with you.'),
+    small('What was recorded for each charge is on the invoice page and on your booking. If a charge looks wrong, reply to this email and we will check it with you.'),
   ],
   sample: {
     first_name: 'Pat', charge_title: '$186.45 is due now: charges on your booking B-10482',

@@ -35,7 +35,7 @@ const problems = [];
 const want = (p) => !ONLY.length || ONLY.includes(p);
 const hash = (pw) => { const s = randomBytes(16); return `scrypt$${s.toString('base64')}$${scryptSync(pw, s, 64).toString('base64')}`; };
 const day = (n) => new Date(Date.now() + n * 86_400_000);
-const ymd = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const ymd = (d) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 
 // ------------------------------------------------------------------ the people on screen
 const CAST = {

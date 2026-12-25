@@ -1,5 +1,6 @@
 import type { ClientComp } from '../types';
 import { AgentsPanel } from './AgentsPanel';
+import { UndoAction } from './UndoAction';
 import { DemoOwner, DemoRenter } from './DemoPortals';
 import { LiveMap } from './LiveMap';
 import { ChatInbox } from './ChatInbox';
@@ -15,6 +16,7 @@ import { RenterNotesLoader } from './RenterNotes';
 // website's id (module#Export, the id the screen route sends).
 export const CLIENTS: Record<string, ClientComp> = {
   'features/agents/AgentsPanel.tsx#AgentsPanel': AgentsPanel,
+  'features/agents/UndoAction.tsx#UndoAction': UndoAction,
   'features/demo/DemoPortals.tsx#DemoOwner': DemoOwner,
   'features/demo/DemoPortals.tsx#DemoRenter': DemoRenter,
   'features/live-map/LiveMap.tsx#LiveMap': LiveMap,

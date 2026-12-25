@@ -1,6 +1,9 @@
 import '@/styles/portal-revamp.css';
 import '@/styles/ui-kit.css';
 import { notFound } from 'next/navigation';
+import { SortPrefs } from '@/features/admin/SortTable';
+import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
+import { partnerSorts } from '@/server/list-sorts';
 import { pageMeta } from '@/features/seo/meta';
 import { loadPortal, partnerLink } from '@/server/referral/portal';
 import { chipTone, dollars, invoiceMeta, PORTAL_WORDS as W, portalDetail, portalFacts, portalHeadline } from '@/features/referral/model';
@@ -38,7 +41,7 @@ export default async function PartnerPortal({ params, searchParams }: { params: 
     ?? { contact_name: null, phone: null, email: null, pending_email: null };
   const t = d.totals;
   return (
-    <div className="wrap rp" data-testid="partner-portal">
+    <SortPrefs saved={await partnerSorts(id)} partner={{ id, key }}><div className="wrap rp" data-testid="partner-portal">
       <header className="rp__head">
         <p className="rp__kicker">{W.kicker(d.partner.kind)}</p>
         <h1 className="d2">{d.partner.business_name}</h1>
@@ -60,22 +63,24 @@ export default async function PartnerPortal({ params, searchParams }: { params: 
       </section>
       {invoices.length > 0 && <section className="stack" aria-labelledby="pp-inv" data-testid="portal-invoices">
         <h2 className="d3" id="pp-inv">{W.invoicesTitle}</h2>
-        <ul className="rp__rows">{invoices.map((v) => (
+        <SortBar list="referral-portal-invoices" rows={invoices} />
+        <ul className="rp__rows"><SortedItems list="referral-portal-invoices" rows={invoices}>{(v) => (
           <li key={v.invoice_number} className="rp__row"><b><a className="link" href={`/api/partner-invoice/${v.view_token}`} target="_blank" rel="noreferrer">{v.invoice_number}</a></b>
             <span className="rp__amt">{dollars(v.balance_cents)} due</span>
-            <span className="rp__meta">{invoiceMeta(v)}<span className={`rp-chip ${chip(v.state)}`}>{v.state.replace('_', ' ')}</span></span></li>))}</ul>
+            <span className="rp__meta">{invoiceMeta(v)}<span className={`rp-chip ${chip(v.state)}`}>{(v.state[0]?.toUpperCase() ?? '') + v.state.slice(1).replace('_', ' ')}</span></span></li>)}</SortedItems></ul>
         <p className="small muted">{W.invoicesNote}</p>
       </section>}
       <section className="stack" aria-labelledby="pp-rows">
         <h2 className="d3" id="pp-rows">{W.rowsTitle}</h2>
         {d.rows.length === 0 ? <p className="pt-empty muted" style={{ borderRadius: 'var(--ui-r-tile)', border: '1px dashed var(--grey-300)', padding: 'var(--s-4)' }}>{W.empty}</p> : (
-          <ul className="rp__rows" data-testid="portal-rows">{d.rows.map((r, i) => (
+          <><SortBar list="referral-portal-earnings" rows={d.rows} />
+          <ul className="rp__rows" data-testid="portal-rows"><SortedItems list="referral-portal-earnings" rows={d.rows}>{(r, i) => (
             <li key={i} className="rp__row">
               <b>{r.first_name || 'Customer'}</b>
               <span className="rp__amt">{dollars(r.amount_cents)}</span>
               <span className="rp__meta">{r.month} · <span className={`rp-chip ${chip(r.status)}`}>{r.status}{r.paid_on ? ` ${r.paid_on}` : ''}</span></span>
-            </li>))}
-          </ul>
+            </li>)}</SortedItems>
+          </ul></>
         )}
         <p className="small muted">{W.rowsNote}</p>
       </section>
@@ -85,6 +90,6 @@ export default async function PartnerPortal({ params, searchParams }: { params: 
         <h2 className="d3" id="pp-np">{W.notifyTitle}</h2>
         <NotificationPrefs initial={np} idp="np-partner" save={savePartnerNotifyPref.bind(null, id, key)} />
       </section>}
-    </div>
+    </div></SortPrefs>
   );
 }

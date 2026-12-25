@@ -51,6 +51,7 @@ name: vps-ops
 #                        may get work, and per job (id prefix only) the shift checks and who each pick would choose (yes/no). No names.
 #   offer-audit          read only (REQ-1217): who created and sent the offer on recent bookings (agent role, person kind or system) and every offer tool call by an agent key.
 #   id-check             read only (REQ-1282): how the face comparison did on known pairs, and the ID decisions so far. Counts only.
+#   agent-sweep-time     read only (REQ-1330): how long each part of the agents' 5-minute check takes, milliseconds and counts only
 #   agent-runs           read only (REQ-1276): agent runs per day since Dec 14 by role, source, result, repeats of the same subject,
 #                        and the runner's ledger. Counts only (public logs).
 #   charges-check        read only (REQ-1219): tolls with and without a statement copy, returns with and without readings, what the
@@ -70,7 +71,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, server-backup-copy, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check, etransfer-audit]
+        options: [backup-report, server-backup-copy, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -936,6 +937,45 @@ jobs:
           echo "== REQ-1291 open identity To dos (booking status, handed over, licence agrees, coverage proof waits, n)"; P "select b.status, b.handed_over_at is not null, app.licence_clear(b.id), exists (select 1 from coverage_proofs c where c.booking_id = b.id and c.status = 'submitted'), count(*) from tasks t join bookings b on b.id = t.booking_id where t.task_type = 'verify_renter' and t.status = 'open' group by 1, 2, 3, 4 order by 1, 2, 3, 4"
           REMOTE
           echo "::notice title=id-check::done"
+
+  agent-sweep-time:
+    # REQ-1330: which part of the agents' 5-minute check is slow. Times, row counts and our own query text only (public logs).
+    if: inputs.action == 'agent-sweep-time'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Time of each part (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          T() { echo "== $1"; docker exec supabase-db psql -U supabase_admin -d postgres -XAt -c "\\timing on" -c "begin transaction read only; set local statement_timeout = '60s'; $2; rollback;" 2>&1 | grep -E '^(Time|ERROR|[0-9]+$)' | cut -c1-160; }
+          V="(select user_id from agent_roles where role = 'cs')"
+          echo "== applied"; docker exec supabase-db psql -U supabase_admin -d postgres -XAt -c "select version from supabase_migrations.schema_migrations where version in ('7563', '7567', '7643', '7667') order by 1"
+          docker exec supabase-db psql -U supabase_admin -d postgres -XAt -c "select 'has 7667: ' || (position('7667' in pg_get_functiondef('app.agent_waits(uuid,timestamptz)'::regprocedure)) > 0)"
+          uptime
+          T "msg_list_rows" "select count(*) from app.msg_list_rows($V)"
+          T "email_waits" "select count(*) from app.email_waits(now())"
+          T "agent_waits" "select count(*) from app.agent_waits($V, now())"
+          T "agent_waits again" "select count(*) from app.agent_waits($V, now())"
+          echo "== the To do part of agent_sweep: now, then with the two per-row counts read once"
+          docker exec supabase-db psql -U supabase_admin -d postgres -XAt -c "select pg_get_functiondef('app.agent_sweep(timestamptz)'::regprocedure)" > /tmp/sweep.txt
+          python3 - <<'PY'
+          import re
+          s = open('/tmp/sweep.txt').read()
+          i = s.index('    select t.id, t.queue, t.title'); q = s[i:s.index('\n  loop', i)].replace('p_now', 'now()')
+          new = re.sub(r't\.task_type not in \(select t2\.task_type from', '(tr.to_role, t.task_type) not in (select e2.role, t2.task_type from', q)
+          new = new.replace("where e2.source = 'todo' and e2.role = tr.to_role and", "where e2.source = 'todo' and").replace('group by t2.task_type having', 'group by e2.role, t2.task_type having')
+          new = re.sub(r"\(select count\(\*\) from agent_escalations e3 where e3\.source = 'todo' and e3\.role = tr\.to_role\s+and e3\.created_at >= (.*?)\) < 20", r"tr.to_role not in (select e3.role from agent_escalations e3 where e3.source = 'todo' and e3.created_at >= \1 group by e3.role having count(*) >= 20)", new, flags=re.S)
+          print('changed', new != q, 'left', new.count('e2.role = tr.to_role') + new.count('e3.role = tr.to_role'))
+          head = "\\timing on\nbegin transaction read only; set local statement_timeout = '60s';\n"
+          for n, t in (('old', q), ('new', new)):
+              open('/tmp/sweep_%s.sql' % n, 'w').write(head + "select count(*) || ' rows ' || coalesce(left(md5(string_agg(z.id::text, ',')), 8), '-') from (" + t + ") z;\nrollback;\n")
+          PY
+          for n in old new; do echo "== $n"; docker exec -i supabase-db psql -U supabase_admin -d postgres -XAt < /tmp/sweep_$n.sql 2>&1 | grep -E '^(Time|ERROR|[0-9]+ rows)' | cut -c1-160; done
+          rm -f /tmp/sweep.txt /tmp/sweep_old.sql /tmp/sweep_new.sql
+          REMOTE
 
   agent-runs:
     # REQ-1276: where the agents' API credit goes. Counts only (public logs): no titles, names or message text.

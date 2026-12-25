@@ -24,7 +24,7 @@ export function BarChart({ bars, title, selected, onSelect, testId, caption }: {
             : <span key={b.key} className={cls}>{inner}</span>;
         })}
       </div>
-      <div className="pu-bars__labels" aria-hidden="true">{bars.map((b) => <span key={b.key} className={selected === b.key ? 'is-on' : undefined}>{b.short}</span>)}</div>
+      <div className={`pu-bars__labels${bars.length > 8 ? ' is-dense' : ''}`} aria-hidden="true">{bars.map((b) => <span key={b.key} className={selected === b.key ? 'is-on' : undefined}>{b.short}</span>)}</div>
       {!onSelect && <p className="vh">{`${title}: ${bars.map((b) => `${b.label}, ${b.display}`).join('; ')}.`}</p>}
       {caption && <figcaption className="pu-chart__cap">{caption}</figcaption>}
     </figure>
@@ -64,7 +64,7 @@ export function LineChart({ labels, series, title, fmt, testId, height = 240 }: 
     vals.forEach((v, i) => { if (v === null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)} `; pen = true; });
     return d.trim();
   };
-  const every = Math.max(1, Math.ceil(labels.length / 6));
+  const every = Math.max(1, Math.ceil(labels.length / 5));
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((p) => p * nice);
   return (
     <figure className="pu-chart" data-testid={testId}>

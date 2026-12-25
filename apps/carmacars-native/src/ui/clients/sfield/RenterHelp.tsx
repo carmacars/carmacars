@@ -7,12 +7,13 @@ import { Appear, Button, Card, Field, Notice, Small } from '@/ui/kit';
 import type { ClientComp, ClientCtx } from '../types';
 import { toCents } from './model';
 import { failed, Msg, useField } from './parts';
+import { CarList } from '../common/car-filter';
 
 // web/src/features/field-portal/RenterHelp.tsx: renter help on the spot. A payment or the deposit hold by a pay link (text or
 // email), a QR the renter scans with their own phone, or the renter typing on this phone. Field staff never type a card
 // number; refunds and voids stay with Finance and Admin. The database checks each request.
 interface HelpBooking { id: string; number: string; status: string; job: string | null; vehicle: string;
-  renter: { name: string; mobile: string | null; email: string | null } | null; open_cents: number; deposit_cents: number; deposit: 'taken' | 'not_taken' | 'waived' | 'none';
+  renter: { name: string; mobile: string | null; email: string | null } | null; open_cents: number; deposit_cents: number; deposit_offline_cents?: number; deposit: 'taken' | 'not_taken' | 'waived' | 'none';
   signed: boolean; identity: boolean; drivers: Array<{ name: string; role: string; verified: boolean }> }
 interface Can { money: boolean; verifyInPerson: boolean; sign: boolean; paperSignatures: boolean }
 interface CardState { on: boolean; reason: 'setting' | 'processor' | null; e_transfer_email: string | null }
@@ -84,7 +85,7 @@ function Collect({ b, kind, ctx }: { b: HelpBooking; kind: 'charge' | 'hold'; ct
     const sent = r.data.sent;
     setMsg({ ok: !!sent?.ok, text: sent?.ok ? `Link sent${sent.to ? ` to ${sent.to}` : ''}. It works for 3 days.` : `Not sent: ${sent?.reason ?? 'no answer'}` });
   };
-  if (card && card.on === false) return <CardPausedNote card={card} bookingNumber={b.number} rentalCents={kind === 'charge' ? b.open_cents : 0} depositCents={kind === 'hold' ? b.deposit_cents : 0} firstName={b.renter?.name.split(' ')[0] ?? null} />;
+  if (card && card.on === false) return <CardPausedNote card={card} bookingNumber={b.number} rentalCents={kind === 'charge' ? b.open_cents : 0} depositCents={kind === 'hold' ? b.deposit_offline_cents ?? b.deposit_cents : 0} firstName={b.renter?.name.split(' ')[0] ?? null} />;
   return (
     <Appear style={{ marginTop: space.sm }}>
       {kind === 'charge' ? <Field label="Amount ($)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" /> : null}
@@ -162,13 +163,13 @@ export const HelpSearch: ClientComp<Record<string, never>> = ({ ctx }) => {
       {rows && !rows.ok ? <Notice tone="bad">{rows.message}</Notice> : null}
       {rows?.ok ? (rows.data.length ? (
         <View testID="help-results" style={{ marginTop: space.sm }}>
-          {rows.data.map((r) => (
+          {<CarList rows={rows.data}>{(r) => (
             <Pressable key={r.id} accessibilityRole="link" onPress={() => ctx.open(`/staff/field/help/${r.number}`)} style={({ pressed }) => [s.result, pressed && { backgroundColor: color.field }]}>
               <View style={{ flex: 1 }}>
                 <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{r.number}: {r.renter ?? 'Renter'}</Text>
                 <Small>{r.vehicle}, {r.status.replace(/_/g, ' ')}{r.mine ? ', on your list' : ''}</Small>
               </View>
-            </Pressable>))}
+            </Pressable>)}</CarList>}
         </View>) : <Small>No booking found. Try the booking number.</Small>) : null}
     </View>
   );

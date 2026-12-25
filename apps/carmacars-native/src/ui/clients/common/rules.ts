@@ -3,7 +3,7 @@ import { torontoToday, torontoMinutesNow } from '../../../../../../web/src/lib/d
 export { instantOfTorontoInput } from '../../../../../../web/src/lib/dates.ts';
 export { torontoToday };
 export { doneWord } from '../../../../../../web/src/portable/motion/feedback.ts';
-export { type SortKey, SORT_LABEL, parseSort, type SortValues, sortItems } from '../../../../../../web/src/lib/sort.ts';
+export { newestFirst, resolveSort, sortItems, SORT_LABEL, withSort, type SavedSorts, type SortKey, type SortValues } from '../../../../../../web/src/lib/sort.ts';
 export { QUICK_RANGES, rangeFor, activeRange, rangeHref } from '../../../../../../web/src/lib/nav/range.ts';
 export { waitWords } from '../../../../../../web/src/components/portal-ui/time.ts';
 export { RESET, afterReset } from '../../../../../../web/src/features/list-filters/model.ts';

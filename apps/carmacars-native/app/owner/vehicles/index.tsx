@@ -4,7 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { space, type } from '@/theme';
 import { Busy, Button, Card, Chip, Empty, Failed, H2, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
-import { as, CarCardView, CARS, LimitsForm, LinkText, useGo, type OwnerCarsPage } from '@/ui/owner-cars';
+import { as, CarCardView, CARS, HOME, LimitsForm, LinkText, useGo, type OwnerCarsPage } from '@/ui/owner-cars';
 
 // Cars (/owner/vehicles, web app/owner/vehicles/page.tsx): each car right now, its terms and the price limits; the
 // Bookings tab is its own screen (/owner/bookings), the cars of owners you referred a third tab.
@@ -48,7 +48,7 @@ export default function OwnerCars() {
       )) : (
         <>
           {d.cars.length ? d.cars.map((c, i) => <CarCardView key={c.vehicle_id} car={c} index={i} />)
-            : <Empty title={CARS.noVehicles} body={d.partner ? CARS.partnerNoCars : undefined} action={d.partner ? undefined : <Button label={CARS.addFirst} onPress={() => router.push('/list-your-car/apply' as never)} />} />}
+            : <Empty title={CARS.noVehicles} body={d.partner ? CARS.partnerNoCars : undefined} action={d.partner ? <Button label={HOME.partnerAdd} onPress={() => router.push('/owner/partner/add' as never)} /> : <Button label={CARS.addFirst} onPress={() => router.push('/list-your-car/apply' as never)} />} />}
           {d.terms ? (
             <>
               <H2>{CARS.termsTitle}</H2>

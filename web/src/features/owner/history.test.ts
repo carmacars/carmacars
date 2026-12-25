@@ -6,18 +6,18 @@ import { carText, earnedText, historyHref, historyOffset, historyQuery, pageCoun
 
 const CAR = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
-test('the query: a car id, newest first and the page; anything else ignored', () => {
-  assert.deepEqual(historyQuery({}), { car: null, newest: false, page: 1 });
-  assert.deepEqual(historyQuery({ car: CAR.toUpperCase(), order: 'newest', page: '3' }), { car: CAR, newest: true, page: 3 });
-  assert.deepEqual(historyQuery({ car: "x' or 1=1", order: 'oldest', page: '-2' }), { car: null, newest: false, page: 1 });
+test('the query: a car id, the sort and the page; anything else ignored', () => {
+  assert.deepEqual(historyQuery({}), { car: null, sort: null, page: 1 });
+  assert.deepEqual(historyQuery({ car: CAR.toUpperCase(), sort: 'oldest', page: '3' }), { car: CAR, sort: 'oldest', page: 3 });
+  assert.deepEqual(historyQuery({ car: "x' or 1=1", page: '-2' }), { car: null, sort: null, page: 1 });
   assert.equal(historyQuery({ page: 'abc' }).page, 1);
-  assert.equal(historyOffset({ car: null, newest: false, page: 3 }), 2 * HISTORY_PAGE);
+  assert.equal(historyOffset({ car: null, sort: null, page: 3 }), 2 * HISTORY_PAGE);
 });
 
 test('the address keeps the tab and the filter, and drops page 1', () => {
   const q = historyQuery({ car: CAR, page: '2' });
   assert.equal(historyHref(q), `/owner/vehicles?tab=bookings&car=${CAR}&page=2#rental-history`);
-  assert.equal(historyHref(q, { newest: true, page: 1 }), `/owner/vehicles?tab=bookings&car=${CAR}&order=newest#rental-history`);
+  assert.equal(historyHref(q, { sort: 'oldest', page: 1 }), `/owner/vehicles?tab=bookings&car=${CAR}&sort=oldest#rental-history`);
   assert.equal(historyHref(q, { car: null, page: 1 }), '/owner/vehicles?tab=bookings#rental-history');
 });
 

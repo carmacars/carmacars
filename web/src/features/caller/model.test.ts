@@ -74,6 +74,10 @@ test('the pop-up is in the Admin frame and every office staff frame, live, and i
   assert.match(src('../shared-pages/RentersPage.tsx'), /<RenterNotes /);
   assert.match(src('./CallerPopup.tsx'), /poller\(every\)/);
   assert.match(src('./CallerPopup.tsx'), /useLive\(/);
+  // REQ-1307: a new hire still in onboarding is refused calls by the database: the pop-up stops asking, and My pay (open for the pay
+  // details) does not ask for the hours, which showed "Our servers are busy" with no way on
+  assert.match(src('./CallerPopup.tsx'), /Finish your onboarding\/\.test/);
+  assert.match(src('../../app/staff/field/pay/page.tsx'), /roles\.onboarding_locked \? null : door<Hours>/);
 });
 
 test('r48: a car out with the deposit owed says pending and the amount', () => {

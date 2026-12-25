@@ -82,7 +82,7 @@ export function minimumWords(r: Rules | null | undefined): { text: string; met: 
 
 // ---------------------------------------------------------------- the week view
 const tz = 'America/Toronto';
-const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+const ymd = new Intl.DateTimeFormat('sv-SE', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
 /** The Toronto calendar day of an instant, YYYY-MM-DD. */
 export const torontoDay = (iso: string | number | Date) => ymd.format(new Date(iso));
 /** Days after a YYYY-MM-DD (calendar arithmetic at noon UTC, so no zone shifts the date). */

@@ -10,7 +10,7 @@ export const usd = (c: number | null | undefined) => `${(c ?? 0) < 0 ? '-' : ''}
 const TZ = 'America/Toronto';
 export const dayWords = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', timeZone: TZ });
 export const stamp = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: TZ }) : 'never');
-export const todayToronto = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
+export const todayToronto = () => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(new Date());
 
 /** details/summary: a pressable that opens its body (starts open when `open`) */
 export function Disclose({ title, open = false, children, testID }: { title: string; open?: boolean; children: ReactNode; testID?: string }) {

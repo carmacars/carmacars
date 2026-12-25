@@ -266,3 +266,170 @@ select app.notify_reminders(timestamptz '2027-03-02 10:00 America/Toronto');
 select test.eq('a same-day return gets no "ends tomorrow"; a return the next day does',
   (select string_agg(b.booking_number, ',' order by b.booking_number) from app_events e join bookings b on e.entity_id = b.id
     where e.code = 'renter_return_reminder' and b.booking_number in ('OR-11', 'OR-12')), 'OR-12');
+-- ---------------------------------------------------------------- 7452, 7453 (REQ-1300): the handover day and the cars with something missing
+select test.mk_user('or_field', 'field');
+select test.mk_vehicle('ORH', 'or_o');
+select test.mk_vehicle('ORI', 'or_o');
+select test.mk_booking('OR-14', 'ORH', 'or_r', test.or_t(- interval '2 days'), test.or_t(interval '2 days'), 'on_rent');
+select test.mk_booking('OR-15', 'ORI', 'or_r', test.or_t(- interval '26 hours'), test.or_t(interval '2 days'), 'confirmed');
+select test.mk_booking('OR-16', 'ORH', 'or_r', test.or_t(interval '2 days 3 hours'), test.or_t(interval '4 days'), 'confirmed');
+update bookings set odometer_out_km = 41000 where id = test.id('booking:OR-14');
+select test.eq('odometer: 410,000 for 41,000 is doubted, a long drive and a lower number are not', concat_ws('/',
+  app.odometer_doubt(test.id('booking:OR-14'), 410000) is not null, app.odometer_doubt(test.id('booking:OR-14'), 43000) is null, app.odometer_doubt(test.id('booking:OR-14'), 40000) is null,
+  app.odometer_doubt(test.id('booking:OR-14'), null) is null), 't/t/t/t');
+select test.throws('odometer: the check-out checklist refuses it before anything is written',
+  format($$select app.complete_return(%L, %L, '{"odometer_km": 410000, "cleanliness": "clean"}')$$, test.id('booking:OR-14'), test.id('or_fleet')), '369,000 km more than at check-in');
+select test.throws('odometer: so does the return recorded now',
+  format($$select app.handover_record_now(%L, '{"booking": "OR-14", "kind": "return", "odometer_km": 410000, "reason": "no photos now"}')$$, test.id('or_fleet')), 'or leave the odometer empty');
+select test.eq('odometer: the car stays on rent, no reading kept', (select status || ':' || coalesce(odometer_in_km::text, '-') from bookings where booking_number = 'OR-14'), 'on_rent:-');
+
+insert into field_jobs (id, booking_id, vehicle_id, kind, scheduled_at, work_day, assigned_to, status)
+values (test.id('or15:job'), test.id('booking:OR-15'), test.id('vehicle:ORI'), 'handover', now() - interval '26 hours', app.today() - 1, test.id('or_field'), 'scheduled');
+create function test.or_on_today() returns integer language sql stable as $$
+  select count(*)::integer from jsonb_array_elements(app.fx_today_pre1051(test.id('or_field'), null) -> 'cards') c where c ->> 'id' = test.id('or15:job')::text $$;
+select test.eq('Today: yesterday''s check-in nobody recorded is still there', test.or_on_today(), 1);
+
+create function test.or_due(p text) returns jsonb language sql stable as $$
+  select x from jsonb_array_elements(app.handovers_due(test.id('or_fleet'), '{}')) x where x ->> 'booking_number' = p $$;
+select test.ok('due: the late check-in says what it needs', (test.or_due('OR-15') -> 'needs') @> '["signature", "id"]' and not (test.or_due('OR-15') -> 'needs') ? 'nobody' and (test.or_due('OR-15') ->> 'late')::boolean);
+select test.ok('due: a car still out with another renter is said on its next check-in', (test.or_due('OR-16') -> 'needs') @> '["car_out", "nobody"]');
+select test.ok('due: and its return says the next renter is close', (test.or_due('OR-14') -> 'needs') ? 'next_soon');
+update field_jobs set status = 'done', acknowledged_at = now(), started_at = now(), completed_at = now() where id = test.id('or15:job');
+select test.eq('Today: recorded, it goes', test.or_on_today(), 0);
+select test.mk_booking('OR-17', 'ORI', 'or_r', test.or_t(- interval '20 days'), test.or_t(- interval '12 days'), 'confirmed');
+select test.eq('due: 20 days late is still listed, as ended', test.or_due('OR-17') ->> 'ended', 'true');
+
+create function test.or_gap(p text) returns jsonb language sql stable as $$
+  select x -> 'gaps' from jsonb_array_elements(public.door(test.id('or_fleet'), null, 'ops_read', 'car_gaps', '{}')) x where x ->> 'vehicle_id' = test.id('vehicle:' || p)::text $$;
+select test.ok('car gaps: a car with no value is on the list', test.or_gap('ORH') ? 'value');
+select public.door(test.id('or_fleet'), null, 'ops_do', 'car_gaps_fill', jsonb_build_object('vehicle_id', test.id('vehicle:ORH'), 'black_book_value_cents', 2500000));
+select test.eq('car gaps: the value typed on the line is the car''s value', app.vehicle_cover_value(test.id('vehicle:ORH')) ->> 'value_cents', '2500000');
+select test.ok('car gaps: and the car leaves that line', coalesce(not test.or_gap('ORH') ? 'value', true));
+select test.throws('car gaps: Finance does not fill it', format($$select public.door(%L, null, 'ops_do', 'car_gaps_fill', '{"vehicle_id": "%s", "seats": 5}')$$, test.id('or_fin'), test.id('vehicle:ORH')), 'Only an Admin or Fleet');
+select test.throws('car gaps: a value in the wrong unit is refused', format($$select app.car_gaps_fill(%L, '{"vehicle_id": "%s", "black_book_value_cents": 2500}')$$, test.id('or_fleet'), test.id('vehicle:ORH')), '1,000 or more');
+-- the renter's own report with a reading far above the check-in's: refused, then kept once staff ticked that they checked the dash
+insert into return_claims (booking_id, returned_at, odometer_km, fuel_pct) values (test.id('booking:OR-14'), now(), 60000, 100);
+select test.throws('odometer: confirming the renter''s report refuses a far reading', $$select test.or_do('or_fleet', '{"booking": "OR-14", "decision": "confirm"}')$$, 'more than at check-in');
+select test.or_do('or_fleet', '{"booking": "OR-14", "decision": "confirm", "odometer_confirmed": true}');
+select test.eq('odometer: ticked as checked, it is kept', (select status || ':' || odometer_in_km from bookings where booking_number = 'OR-14'), 'returned:60000');
+-- the check-out of a car swapped in mid-rental is not compared with the first car's odometer
+select test.mk_vehicle('ORJ', 'or_o');
+select test.mk_booking('OR-18', 'ORJ', 'or_r', test.or_t(- interval '2 days'), test.or_t(interval '1 day'), 'on_rent');
+insert into condition_reports (vehicle_id, booking_id, kind, odometer_km, fuel_pct) values (test.id('vehicle:ORJ'), test.id('booking:OR-18'), 'pickup', 80000, 100);
+insert into field_jobs (id, booking_id, vehicle_id, kind, scheduled_at, work_day, assigned_to, status)
+values (test.id('or18:job'), test.id('booking:OR-18'), test.id('vehicle:ORJ'), 'return_check_in', now() + interval '1 day', app.today() + 1, test.id('or_field'), 'scheduled');
+create function test.or_last() returns text language sql as $$
+  select coalesce(app.field_read_0031(test.id('or_field'), 'job', jsonb_build_object('id', test.id('or18:job'))) #>> '{pickup,odometer_km}', 'none') $$;
+select test.eq('check-out: compared with the check-in''s reading of the same car', test.or_last(), '80000');
+update field_jobs set vehicle_id = test.id('vehicle:ORW') where id = test.id('or18:job');  -- what app.swap_vehicle does
+select test.eq('check-out after a swap: no reading of the other car', test.or_last(), 'none');
+-- ---------------------------------------------------------------- 7559 (REQ-1361, REQ-1362): cars going out today, and payments past their date
+select test.mk_user('or_sales', 'va', 'sales');
+select test.mk_vehicle('ORK', 'or_o');
+select test.mk_vehicle('ORL', 'or_o');
+select test.mk_vehicle('ORM', 'or_o');
+select test.mk_vehicle('ORN', 'or_o');
+create function test.or_tonight() returns text language sql stable as $$ select to_char(app.today(), 'YYYY-MM-DD') || ' 23:59' $$;
+select test.mk_booking('OR-20', 'ORK', 'or_r', test.or_t(- interval '26 hours'), test.or_t(interval '3 days'), 'confirmed');
+select test.mk_booking('OR-21', 'ORL', 'or_r', test.or_tonight(), test.or_t(interval '4 days'), 'confirmed');
+select test.mk_booking('OR-22', 'ORM', 'or_r', test.or_tonight(), test.or_t(interval '4 days'), 'offered');
+select test.mk_booking('OR-23', 'ORN', 'or_r', test.or_t(- interval '1 minute'), test.or_t(interval '4 days'), 'on_rent');
+update bookings set handed_over_at = now() where booking_number = 'OR-23';
+select test.mk_booking('OR-24', 'ORN', 'or_r', test.or_t(interval '5 days'), test.or_t(interval '6 days'), 'confirmed');
+select test.mk_booking('OR-25', 'ORM', 'or_r', '2025-05-01 10:00', '2025-05-04 10:00', 'closed');
+update payments set status = 'failed' where booking_id in (select id from bookings where booking_number in ('OR-17', 'OR-20', 'OR-21', 'OR-24', 'OR-25'));  -- mk_booking pays them
+insert into field_jobs (id, booking_id, vehicle_id, kind, scheduled_at, work_day, assigned_to, status)
+values (test.id('or21:job'), test.id('booking:OR-21'), test.id('vehicle:ORL'), 'handover', now() + interval '1 minute', app.today(), test.id('or_field'), 'scheduled');
+create function test.or_go(p_user text, p_call text default 'ops_read') returns jsonb language sql as $$
+  select jsonb_object_agg(x ->> 'number', x || jsonb_build_object('n', o)) from jsonb_array_elements(public.door(test.id(p_user), 'aal2', p_call, 'going_out_today', '{}') -> 'rows') with ordinality e(x, o) where x ->> 'number' like 'OR-2_' $$;
+select test.eq('going out: today''s bookings and offers, a late one of an earlier day and what is gone; not next week''s',
+  (select string_agg(k, ',' order by k) from jsonb_object_keys(test.or_go('or_admin')) k), 'OR-20,OR-21,OR-22,OR-23');
+select test.ok('going out: the late one is first and the gone one last',
+  (select (g #>> '{OR-20,late}')::boolean and (g #>> '{OR-23,gone}')::boolean and (g #>> '{OR-20,n}')::int < least((g #>> '{OR-21,n}')::int, (g #>> '{OR-22,n}')::int)
+      and (g #>> '{OR-23,n}')::int > greatest((g #>> '{OR-21,n}')::int, (g #>> '{OR-22,n}')::int) from test.or_go('or_admin') g));
+select test.ok('going out: what each still needs, who has the job, and an offer waits for its yes',
+  (select (g #> '{OR-20,needs}') @> '["signature", "nobody"]' and not (g #> '{OR-21,needs}') ? 'nobody' and g #>> '{OR-21,assigned}' is not null
+      and g #> '{OR-22,needs}' = '["offer"]' and g #> '{OR-23,needs}' = '[]' from test.or_go('or_fleet') g));
+select test.ok('going out: the office sees money and the phone; Sales neither; field staff the phone on their own job only',
+  (select f #> '{OR-21,pay}' is not null and (f #> '{OR-21,renter}') ? 'phone' and not (s -> 'OR-21') ? 'pay' and not (s #> '{OR-21,renter}') ? 'phone' and not (s #> '{OR-20,needs}') ? 'deposit'
+      and (d #> '{OR-21,renter}') ? 'phone' and not (d #> '{OR-20,renter}') ? 'phone' and not (d -> 'OR-21') ? 'pay'
+      and (f #> '{OR-21,needs}') ? 'payment' and not (s #> '{OR-21,needs}') ? 'payment' and (s #> '{OR-21,needs}') ? 'office'
+     from test.or_go('or_fin') f, test.or_go('or_sales') s, test.or_go('or_field', 'field_read') d));
+create function test.or_owes(p_user text) returns jsonb language sql as $$
+  select coalesce(jsonb_object_agg(x ->> 'number', x), '{}') from jsonb_array_elements(public.door(test.id(p_user), 'aal2', 'ops_read', 'overdue_payments', '{}') -> 'rows') x $$;
+select test.ok('overdue: an unpaid rental past its payment date, however old, and not one still ahead',
+  (select o ? 'OR-20' and o ? 'OR-17' and not o ? 'OR-24' and (o #>> '{OR-20,due_cents}')::bigint > 0 from test.or_owes('or_fin') o));
+update payments set status = 'succeeded' where booking_id = test.id('booking:OR-20');
+select test.ok('overdue: a closed rental that still owes stays on the list', test.or_owes('or_fin') ? 'OR-25');
+select test.ok('overdue: paid, it leaves the list', not test.or_owes('or_fin') ? 'OR-20');
+select test.throws('overdue: Sales does not read it', $$select test.or_owes('or_sales')$$, 'Admin, Finance');
+-- 7694 (REQ-1386): a paid charge added after the return, or a tip, never stands as rent paid
+create function test.or_later(p_number text, p_cents bigint, p_pay uuid) returns uuid language sql as $$
+  insert into booking_line_items (booking_id, charge_type, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, payment_id, statement_id)
+  select test.id('booking:' || p_number), 'late_return_fee', 1, p_cents, p_cents, false, 0, f.revenue_class, 'check_in', p_pay, test.id('st:' || p_number) from fee_types f where f.code = 'late_return_fee'
+  returning id $$;
+create function test.or_pay(p_number text, p_key text, p_purpose text, p_cents bigint) returns uuid language sql as $$
+  insert into payments (id, booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
+  select test.id('orp:' || p_key), b.id, b.renter_id, p_purpose, 'charge', 'e_transfer', p_cents, 'succeeded', now() from bookings b where b.id = test.id('booking:' || p_number) returning id $$;
+create function test.or_owed(p_number text) returns bigint language sql as $$ select coalesce((test.or_owes('or_fin') #>> array[p_number, 'due_cents'])::bigint, 0) $$;
+select test.mk_booking('OR-26', 'ORM', 'or_r', '2025-06-01 10:00', '2025-06-04 10:00', 'closed');
+update payments set status = 'failed' where booking_id = test.id('booking:OR-26');
+insert into booking_statements (id, booking_id, statement_number, kind) values (test.id('st:OR-26'), test.id('booking:OR-26'), 'RS-OR26', 'check_in');
+create temp table or_rent as select total_due_at_booking_cents as c from bookings where id = test.id('booking:OR-26');
+select test.or_later('OR-26', (select c from or_rent), test.or_pay('OR-26', 'later', 'post_rental', (select c from or_rent)));
+select test.eq('overdue: a paid charge after the return does not hide the unpaid rent', test.or_owed('OR-26'), (select c from or_rent));
+select test.or_pay('OR-26', 'tip', 'tip', (select c from or_rent));
+select test.eq('overdue: nor does a tip', test.or_owed('OR-26'), (select c from or_rent));
+select test.or_later('OR-26', 5000, null);
+select test.or_pay('OR-26', 'untied', 'post_rental', 2000);
+select test.eq('overdue: a later payment not tied to a line pays the open later charge, once', test.or_owed('OR-26'), (select c + 3000 from or_rent));
+select test.or_pay('OR-26', 'over', 'post_rental', 4000);
+select test.eq('overdue: what is paid past the later charges counts for the rent', test.or_owed('OR-26'), (select c - 1000 from or_rent));
+select test.or_pay('OR-26', 'rent', 'booking_total', (select c - 1000 from or_rent));
+select test.eq('overdue: the rent paid too, it leaves the list', test.or_owed('OR-26'), 0::bigint);
+insert into refunds (booking_id, payment_id, reason, amount_cents, status, approved_by, paid_at) values (test.id('booking:OR-26'), test.id('orp:later'), 'goodwill', 1500, 'paid', test.id('or_admin'), now());
+select test.eq('overdue: a refund of the later charge does not make the rent owed again', test.or_owed('OR-26'), 0::bigint);
+-- a paid extension: outside the total it is not rent paid; once a reprice folds it into the total it counts and is not asked for again
+select test.mk_booking('OR-27', 'ORM', 'or_r', '2025-07-01 10:00', '2025-07-04 10:00', 'closed');
+update payments set status = 'failed' where booking_id = test.id('booking:OR-27');
+insert into booking_statements (id, booking_id, statement_number, kind) values (test.id('st:OR-27'), test.id('booking:OR-27'), 'RS-OR27', 'check_in');
+insert into booking_line_items (booking_id, charge_type, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, payment_id)
+select test.id('booking:OR-27'), 'rental_charge', 1, 10000, 10000, false, 0, f.revenue_class, 'extension', test.or_pay('OR-27', 'ext', 'extension', 10000) from fee_types f where f.code = 'rental_charge';
+-- the extension's plan and daily fees (2000 of its 10000) never enter rental_charge_cents (7703)
+update bookings set rental_charge_cents = rental_charge_cents + 8000 where id = test.id('booking:OR-27');
+select test.or_later('OR-27', 7000, test.or_pay('OR-27', 'toll', 'post_rental', 7000)), test.or_pay('OR-27', 'tip2', 'tip', 1500);
+select test.eq('overdue: a paid extension, a paid later charge and a tip leave the whole rent owed', test.or_owed('OR-27'),
+  (select total_due_at_booking_cents from bookings where id = test.id('booking:OR-27')));
+select test.eq('overdue: the same figure as the Money tab', test.or_owed('OR-27'), app.booking_part_open(test.id('booking:OR-27'), 'balance'));
+update payments set status = 'succeeded' where booking_id = test.id('booking:OR-27');
+select test.eq('overdue: the rent paid as well, nothing is owed', test.or_owed('OR-27'), 0::bigint);
+update booking_line_items set amount_cents = amount_cents + 10000, unit_amount_cents = unit_amount_cents + 10000 where booking_id = test.id('booking:OR-27') and stage = 'booking' and charge_type = 'rental_charge';
+update bookings set total_due_at_booking_cents = total_due_at_booking_cents + 10000 where id = test.id('booking:OR-27');
+select test.eq('overdue: a paid extension folded into the total is not asked for again', test.or_owed('OR-27'), 0::bigint);
+-- a second extension, paid and not folded, beside the folded one: each is judged by itself
+insert into booking_line_items (booking_id, charge_type, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, payment_id, created_at)
+select test.id('booking:OR-27'), 'rental_charge', 1, 12000, 12000, false, 0, f.revenue_class, 'extension', test.or_pay('OR-27', 'ext2', 'extension', 12000), now() + interval '1 day' from fee_types f where f.code = 'rental_charge';
+update bookings set rental_charge_cents = rental_charge_cents + 12000 where id = test.id('booking:OR-27');
+select test.eq('overdue: one extension folded, the next one not, all paid: nothing is owed', test.or_owed('OR-27'), 0::bigint);
+update payments set status = 'failed' where id = test.id('orp:ext');
+select test.eq('overdue: the folded extension not paid is owed, the paid one beside it does not hide it', test.or_owed('OR-27'), 10000::bigint);
+update payments set status = 'succeeded' where id = test.id('orp:ext');
+-- damage, a toll and a deductible paid are never rent, tied to a line or not; the refund cases
+select test.mk_booking('OR-28', 'ORM', 'or_r', '2025-08-01 10:00', '2025-08-04 10:00', 'closed');
+update payments set status = 'failed' where booking_id = test.id('booking:OR-28');
+insert into booking_statements (id, booking_id, statement_number, kind) values (test.id('st:OR-28'), test.id('booking:OR-28'), 'RS-OR28', 'check_in');
+create temp table or_rent28 as select total_due_at_booking_cents as c from bookings where id = test.id('booking:OR-28');
+select test.or_pay('OR-28', 'dmg', 'damage', 500000), test.or_pay('OR-28', 'tolls', 'toll_ticket', 500000), test.or_pay('OR-28', 'ded', 'deductible', 500000);
+select test.eq('overdue: damage, a toll and a deductible paid do not hide the unpaid rent', test.or_owed('OR-28'), (select c from or_rent28));
+select test.or_pay('OR-28', 'rent28', 'booking_total', (select c from or_rent28)), test.or_pay('OR-28', 'tip28', 'tip', 1000), test.or_later('OR-28', 5000, test.or_pay('OR-28', 'fee28', 'post_rental', 5000));
+select test.eq('overdue: with the rent paid nothing is owed', test.or_owed('OR-28'), 0::bigint);
+create function test.or_refund(p_pay text, p_reason text, p_cents bigint) returns void language sql as $$
+  insert into refunds (booking_id, payment_id, reason, amount_cents, status, approved_by, paid_at) values (test.id('booking:OR-28'), test.id('orp:' || p_pay), p_reason, p_cents, 'paid', test.id('or_admin'), now()) $$;
+select test.or_refund('tip28', 'other', 5000);
+select test.eq('overdue: a later charge given back under the wrong payment does not make the rent owed', test.or_owed('OR-28'), 0::bigint);
+select test.or_refund('rent28', 'goodwill', 5000);
+select test.eq('overdue: rent given back as goodwill is not asked for again', test.or_owed('OR-28'), 0::bigint);
+update payments set method = 'card' where id = test.id('orp:rent28');
+select test.eq('overdue: and the Money tab does not ask for it either', app.booking_part_open(test.id('booking:OR-28'), 'balance'), 0::bigint);
+select test.or_refund('rent28', 'duplicate', 7000);
+select test.eq('overdue: rent given back for another reason is owed', test.or_owed('OR-28'), 7000::bigint);

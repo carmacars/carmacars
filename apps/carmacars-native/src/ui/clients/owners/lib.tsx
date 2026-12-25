@@ -29,7 +29,7 @@ export function moneyText(cents: number | null | undefined): string {
   return dollarsText(cents).replace(/\.00$/, '');
 }
 export const fmtWhen = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso)) : '');
-export const torontoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+export const torontoToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 /** The website's useAct: runs a named action of the owners area and keeps its result. */
 export function useAct<T = null>() {

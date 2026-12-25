@@ -35,21 +35,21 @@ export default async function CoverageAffiliate() {
     <Tiles items={[{ k: 'Clicks, last 30 days', v: a.totals.clicks_30d }, { k: 'Clicks, all time', v: a.totals.clicks }, { k: 'Clicks from a booking', v: a.totals.with_booking }, { k: 'Received so far', v: $(a.totals.received_cents) }]} />
     <More summary="Visitors"><Tiles items={[{ k: 'Visitors', v: a.totals.visitors, sub: 'with the site cookie' }]} /></More>
     <Card title="Clicks by place" testId="ca-places">
-      <Table<R> rows={a.by_place} rowKey={(x) => String(x.placement)} empty="No clicks yet." cols={[{ key: 'placement', label: 'Where', render: (x) => PLACEMENT_WORDS[String(x.placement)] ?? String(x.placement) },
+      <Table<R> order="totals by place" rows={a.by_place} rowKey={(x) => String(x.placement)} empty="No clicks yet." cols={[{ key: 'placement', label: 'Where', render: (x) => PLACEMENT_WORDS[String(x.placement)] ?? String(x.placement) },
         { key: 'clicks', label: 'Clicks', num: true }, { key: 'visitors', label: 'Visitors', num: true }, { key: 'with_booking', label: 'From a booking', num: true }]} />
     </Card>
     <Card title="Clicks by month">
-      <Table<R> rows={a.by_month} rowKey={(x) => String(x.month)} empty="No clicks yet." cols={[{ key: 'month', label: 'Month' }, { key: 'clicks', label: 'Clicks', num: true }, { key: 'visitors', label: 'Visitors', num: true }]} />
+      <Table<R> list="coverage-months" rows={a.by_month} rowKey={(x) => String(x.month)} empty="No clicks yet." cols={[{ key: 'month', label: 'Month' }, { key: 'clicks', label: 'Clicks', num: true }, { key: 'visitors', label: 'Visitors', num: true }]} />
     </Card>
     <Card title="What RentalCoverage paid us" testId="ca-payments" aside={<Act action="coverage_affiliate_payment_add" label="Add a payment received" testId="ca-pay" refresh={refresh} done="Entered."
       fields={[{ name: 'received_on', label: 'Date received', type: 'date', required: true, value: a.today }, { name: 'amount_cents', label: 'Amount', type: 'money', required: true }, { name: 'period_note', label: 'What period or sales it covers', type: 'text' },
         { name: 'reference', label: 'Their statement or payment reference', type: 'text' }, { name: 'note', label: 'Note', type: 'text' }]} />}>
       <p className="small muted">RentalCoverage reports the sales and pays the commission: this site cannot see them. Enter each payment when it arrives.</p>
-      <Table<R> rows={a.payments} rowKey={(x) => String(x.id)} empty="Nothing received yet." cols={[{ key: 'received_on', label: 'Received', render: (x) => d(x.received_on) }, { key: 'amount_cents', label: 'Amount', num: true, render: (x) => $(x.amount_cents) },
+      <Table<R> list="coverage-payments" rows={a.payments} rowKey={(x) => String(x.id)} empty="Nothing received yet." cols={[{ key: 'received_on', label: 'Received', render: (x) => d(x.received_on) }, { key: 'amount_cents', label: 'Amount', num: true, render: (x) => $(x.amount_cents) },
         { key: 'period_note', label: 'Covers', className: 'wrap' }, { key: 'reference', label: 'Reference' }, { key: 'note', label: 'Note', className: 'wrap' }]} />
     </Card>
     <Card title="Latest clicks">
-      <Table<R> rows={a.recent} rowKey={(x, i) => `${String(x.at)}-${i}`} empty="No clicks yet." cols={[{ key: 'at', label: 'When', render: (x) => t(x.at) }, { key: 'placement', label: 'Where', render: (x) => PLACEMENT_WORDS[String(x.placement)] ?? String(x.placement) }, { key: 'booking_number', label: 'Booking' }]} />
+      <Table<R> list="coverage-clicks" rows={a.recent} rowKey={(x, i) => `${String(x.at)}-${i}`} empty="No clicks yet." cols={[{ key: 'at', label: 'When', render: (x) => t(x.at) }, { key: 'placement', label: 'Where', render: (x) => PLACEMENT_WORDS[String(x.placement)] ?? String(x.placement) }, { key: 'booking_number', label: 'Booking' }]} />
     </Card>
   </>);
 }

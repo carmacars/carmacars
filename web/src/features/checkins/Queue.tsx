@@ -2,6 +2,7 @@ import Link from '@/components/Link';
 import { Card } from '@/features/admin/ui';
 import { BUCKETS, BUCKET_TONE, WHY_WORDS, byBucket, dayWords, dueIn, type Bucket, type Queue as Q } from './model';
 import './checkins.css';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // The check-in visit queue (release 50, migration 4000): the same for an Admin, customer service, Fleet and field work.
 // Booked, due, overdue (soft: a suggestion to the renter, never a fee) and done in the last 30 days, then the long rentals
@@ -18,10 +19,11 @@ export function CheckinQueue({ q, base, show }: { q: Q; base: string; show?: str
         <Link prefetch={false} className={`btn btn--sm ${tab ? 'btn--ghost' : 'btn--primary'}`} href={`${base}/check-ins`}>All</Link>
         {BUCKETS.map(([k, l]) => <Link key={k} prefetch={false} className={`btn btn--sm ${tab === k ? 'btn--primary' : 'btn--ghost'}`} href={`${base}/check-ins?show=${k}`} data-testid={`checkin-tab-${k}`}>{l} ({groups[k].length})</Link>)}
       </nav>
-      {shown.map(([k, label]) => (
+      <CarBar rows={shown.flatMap(([k]) => groups[k])} />
+      {/* order: overdue first */ shown.map(([k, label]) => (
         <Card key={k} title={`${label} (${groups[k].length})`} testId={`checkin-bucket-${k}`}>
           {groups[k].length === 0 ? <p className="small muted">None.</p> : (
-            <ul className="ci-list">{groups[k].map((v) => (
+            <ul className="ci-list">{/* order: the visit due first */ <CarItems rows={groups[k]}>{(v) => (
               <li key={v.id} className="ci-row" data-testid="checkin-row">
                 <span className="stack" style={{ gap: 0 }}>
                   <b>{v.vehicle_name}{v.plate ? ` (${v.plate})` : ''}</b>
@@ -33,14 +35,14 @@ export function CheckinQueue({ q, base, show }: { q: Q; base: string; show?: str
                   <span className={`adm-b ${BUCKET_TONE[v.bucket]}`}>{BUCKETS.find(([x]) => x === v.bucket)?.[1]}</span>
                   <Link prefetch={false} className={`btn btn--sm ${v.status === 'done' || v.status === 'skipped' ? 'btn--ghost' : 'btn--primary'}`} href={`${base}/check-ins/${v.id}`} data-testid="checkin-open" data-guide="checkin-open">{v.status === 'done' || v.status === 'skipped' ? 'View' : 'Do the visit'}</Link>
                 </span>
-              </li>))}
+              </li>)}</CarItems>}
             </ul>)}
         </Card>
       ))}
       {!tab && q.upcoming.length > 0 && (
         <Card title={`Coming up (${q.upcoming.length})`} testId="checkin-upcoming">
-          <ul className="ci-list">{q.upcoming.map((u) => (
-            <li key={u.booking_id} className="ci-row"><span className="small"><b>{u.vehicle_name}</b>, {u.renter_name ?? 'Renter'}, booking {u.booking_number}: around {dayWords(u.next_on)} ({WHY_WORDS[u.why]})</span></li>))}
+          <CarBar rows={q.upcoming} /><ul className="ci-list">{/* order: the next visit first */ <CarItems rows={q.upcoming}>{(u) => (
+            <li key={u.booking_id} className="ci-row"><span className="small"><b>{u.vehicle_name}</b>, {u.renter_name ?? 'Renter'}, booking {u.booking_number}: around {dayWords(u.next_on)} ({WHY_WORDS[u.why]})</span></li>)}</CarItems>}
           </ul>
         </Card>
       )}

@@ -46,7 +46,7 @@ export function SignNow({ s, base, agreement, consents, staffName, terms, pickup
     <div className="stack-lg" data-testid="sign-now-staff">
       {waiting.length > 0 && <p className="small" data-testid="sign-now-pickup">{pickupPrinted ? 'The agreement shows the check-in readings (time, kilometres and fuel out): signing now makes them part of the signed copy.' : 'Signing at pickup? Record the odometer and fuel on the check-in first: the agreement then shows them and the signed copy holds them.'}</p>}
       {waiting.length === 0 && <p className="alert alert--ok" role="status" data-testid="sign-now-all-signed"><span className="alert__title">Everyone has signed</span><span><Link prefetch={false} className="link" href={base}>Back to the booking</Link></span></p>}
-      {s.signers.map((g) => (
+      {/* order: the renter first, then the other drivers */ s.signers.map((g) => (
         <section key={g.id} className={`pt-card${g.signed_at ? '' : ' pt-card--next'}`} aria-labelledby={`sn-${g.id}`} data-testid={`sign-now-signer-${g.role}`}>
           <div className="pt-card__head"><h2 className="d4" id={`sn-${g.id}`}>{g.name}</h2><span className="badge badge--outline">{g.role === 'renter' ? 'Renter' : 'Additional driver'}</span></div>
           {g.signed_at ? <p className="fd-line is-ok"><span aria-hidden="true">✓</span> Signed{g.in_person ? ' in person' : ''}</p> : (
