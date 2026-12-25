@@ -1,6 +1,6 @@
 -- REQ-1397 (Dec 25): a pay link made before the longer rental was saved is "later" money (nothing was open on the booking yet), so the
 -- booking still showed the added days as owed after they were paid. When a staff edit leaves exactly that amount open, the payment
--- pays the booking itself. Only an exact match, only before the return, only a payment that paid no charge and has no refund.
+-- pays the booking itself. Only an exact match, only before the return, only a payment of the last 7 days that paid no charge and has no refund.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -20,7 +20,7 @@ begin
   if coalesce(v_open, 0) <= 0 then return null; end if;
   select r.id, r.payment_id into q from payment_requests r join payments p on p.id = r.payment_id
    where r.booking_id = p_booking and r.kind = 'charge' and r.covers = 'later' and r.status = 'paid' and not r.on_statement
-     and p.purpose = 'post_rental' and p.kind = 'charge' and p.status = 'succeeded' and p.amount_cents = v_open
+     and p.purpose = 'post_rental' and p.kind = 'charge' and p.status = 'succeeded' and p.amount_cents = v_open and p.processed_at > now() - interval '7 days'
      and not exists (select 1 from booking_line_items l where l.payment_id = p.id)
      and not exists (select 1 from refunds f where f.payment_id = p.id and f.status <> 'rejected')
      and not exists (select 1 from payments c where c.parent_payment_id = p.id)
@@ -36,7 +36,7 @@ grant execute on function app.paid_ahead_counts(uuid) to service_role;
 
 select pg_temp.patch_fn('app.booking_staff_edit_pre1066(uuid, jsonb)'::regprocedure,
   E'  perform set_config(''app.partly_paid_edit'', '''', true);\n  select * into b from bookings where id = b.id;\n',
-  E'  perform set_config(''app.partly_paid_edit'', '''', true);\n  perform app.paid_ahead_counts(b.id);\n  select * into b from bookings where id = b.id;\n');
+  E'  perform set_config(''app.partly_paid_edit'', '''', true);\n  if (select x.total_due_at_booking_cents from bookings x where x.id = b.id) > b0.total_due_at_booking_cents then perform app.paid_ahead_counts(b.id); end if;\n  select * into b from bookings where id = b.id;\n');
 
 -- a rental already in this state (nobody is written to: the payment only moves to the booking's own part)
 do $$
