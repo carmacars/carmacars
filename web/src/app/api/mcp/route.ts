@@ -120,7 +120,7 @@ async function handle(req: Request, hash: string): Promise<Response> {
       // REQ-1071 (6343): an agent's key is held to the agent limits by the database: tools no agent may use, and previews only for the General Admin agent
       const refused = name === 'whoami' ? null : ((await rpc('server_agent_guard', { p_hash: hash, p_tool: name, p_confirm: asksConfirm(msg.params?.arguments) }, SR)) as unknown as string | null);
       if (refused) return json(fail(msg.id, -32001, refused), 403);
-      // REQ-1408: no message promises free days, a paused charge, a credit or a refund. set_setting is refused to every agent's key and to no Admin's, so it tells which this is.
+      // REQ-1409: no message promises free days, a paused charge, a credit or a refund. set_setting is refused to every agent's key and to no Admin's, so it tells which this is.
       const held = await promiseHeld(name, msg.params?.arguments, async () => Boolean(await rpc('server_agent_guard', { p_hash: hash, p_tool: 'set_setting', p_confirm: true }, SR)));
       if (held) return json(fail(msg.id, -32001, held), 403);
       if (name === 'add_car') await decodeForConnector((msg.params?.arguments as { vin?: unknown } | undefined)?.vin);

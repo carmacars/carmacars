@@ -192,6 +192,11 @@ describe('ai fallback', () => {
     const r = await askAi(async () => { called = true; return null; }, 'I want a refund, this is a scam');
     assert.equal(called, false); assert.ok(r.handoff);
   });
+  it('REQ-1409: never passes on a promise of free days, a credit or a refund', async () => {
+    const say = (answer: string) => aiAnswer({ facts: PF, ai: async () => JSON.stringify({ confident: true, answer }) } as never, { history: [], text: 'the car had a problem' });
+    assert.equal(await say('You will not be charged for those days.'), null);
+    assert.ok(await say('Please tell us what happened and where the car is.'));
+  });
   it('is skipped without a model', async () => assert.equal(await aiAnswer({ facts: PF } as never, { history: [], text: 'x' }), null));
 });
 

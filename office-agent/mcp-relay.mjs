@@ -48,6 +48,11 @@ export function withDownload(msg, dir = DOWNLOADS) {
   return { ...msg, params: { ...msg.params, arguments: { ...rest, file_name: rest.file_name ?? name, file_base64: readFileSync(path).toString('base64') } } };
 }
 
+/** REQ-1409: this relay runs for one item. Once the site stopped a message that promised a customer money or time, the item is a person's:
+ * no further message, offer or decline goes out in this run, so other words are never tried until some pass. */
+const run = { held: false };
+const TO_CUSTOMER = ['reply_message', 'send_text', 'send_offer', 'create_offer', 'revise_offer', 'reopen_offer', 'withdraw_offer', 'decline_request'];
+
 /** The answer to one message from the model's side, or null for a notification. */
 export async function handle(msg, opts) {
   if (msg.id === undefined || msg.id === null) return null; // notifications need no answer
@@ -60,8 +65,13 @@ export async function handle(msg, opts) {
   } catch (e) {
     return { jsonrpc: '2.0', id: msg.id, result: { content: [{ type: 'text', text: `The downloaded file could not be read: ${e?.message ?? e}` }], isError: true } };
   }
+  const state = opts?.run ?? run;
+  if (state.held && msg.method === 'tools/call' && TO_CUSTOMER.includes(msg.params?.name)) {
+    return { jsonrpc: '2.0', id: msg.id, error: { code: -32001, message: 'REQ-1409: a message in this item was stopped because it promised money or time. Send nothing more to this customer: hand back to a person now, with what they asked for.' } };
+  }
   try {
     const r = await forward(msg, opts);
+    if (/^REQ-1409: this message was not sent/.test(r?.error?.message ?? '')) state.held = true;
     return { ...r, jsonrpc: '2.0', id: msg.id };
   } catch (e) {
     note(`${msg.method}: ${e?.message ?? e}`);

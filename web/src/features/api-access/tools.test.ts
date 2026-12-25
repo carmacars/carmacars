@@ -552,7 +552,7 @@ test('REQ-1071: a confirm in any form the database accepts counts as a confirm, 
   for (const a of [{}, { confirm: false }, { confirm: 'false' }, { confirm: null }, null, undefined]) assert.equal(asksConfirm(a), false);
 });
 
-// REQ-1408: messages that promise money or time never leave by software. SENT are the words that went to a renter on Dec 25 2026, with other amounts.
+// REQ-1409: messages that promise money or time never leave by software. SENT are the words that went to a renter on Dec 25 2026, with other amounts.
 const SENT = [
   'Hi, we have taken $150.00 off for the two days the truck sat unused. Your balance is now $400.00, and nothing more is charged until the new tires are on. Please tell us if you will drop the SUV at our shop, or send the address where it is parked so we can get it.',
   'Hi, yes, the days the SUV sat unused were taken off. We have credited $150.00 for Sunday night to Tuesday, so your balance is now $400.00, and nothing more is charged until the new tires are on.\n\nIf you feel safe driving it, you can bring it to our shop.',
@@ -584,15 +584,15 @@ const FINE = [
 const REVIEW = "Don't worry about those 2 days. | We'll take care of those two days for you. | You won't have to pay for Dec 23 and 24. | The car is yours free until the 27th. | 2 extra days, no cost to you. | Keep it through Monday, it won't cost you anything. | It's our fault so the extra day is our treat. | We'll eat the cost of those days. | We'll absorb the two days. | We'll cover it. | We'll cover the rental while it's in the shop. | We'll cover those for you. | I'll comp you 2 days. | 2 days comped. | We comped your weekend. | You're paid up through the 27th, we added the 2 days for you. | We extended your rental by 2 days at no extra fee. | We added 2 days to your rental, no extra payment needed. | We've extended you to Sunday, nothing extra to pay. | No payment needed until the 30th. | No need to send payment this week. | The meter is off until you get the car back. | Today won't be added to your invoice. | You only have to pay for 3 days. | Just pay for the days you drove. | You're good till Monday, no extra $. | Keep the car till Monday, on the house. | Don't pay anything for now, we'll sort it out. | You don't owe anything for those dates. | You owe $0 for the shop days. | Take the car until the 27th, we got you. | I've waved the late fee. | Late fee waved. | Don't worry about the late fee. | Forget about the late fee. | We'll drop the late fee. | I took the late fee off. | Late fee has been taken care of. | We reversed the late fee. | We'll reverse the charge. | We'll give you $50 off. | You get 20% off this week. | Sorry for the hassle, the next week is half price. | We'll discount your bill by 2 days. | We'll give you a discount of $60. | Your balance is now $0. | Your balance is zero, nothing to worry about. | We'll put 2 days toward your next rental. | I'll send you $50 for the trouble. | I'll refnd you the difference. | We'll return the $80 to your card. | We'll e-transfer you $80. | $80 is going back to your card. | Since your promo code didn't work, we'll credit you $30. | You asked about a refund and we'll do it. | Delivery is free for you this time. | We won`t charge you. | We won´t charge you.".split(' | ');
 const REVIEW_FINE = "Good news, it's free that weekend! | Yes the car is free next week. | The deposit is $500 and is refunded after the return. | It's a hold on your card, not a charge. | Your card won't be charged yet. | Reply STOP to stop receiving texts about your rental. | If you don't pay by Friday, the booking is released. | Your balance is $400.00. | Your discount code expired on Dec 20. | Your refund question is with our team. | A person will confirm whether anything is taken off your balance.".split(' | ');
 
-test('REQ-1408: the messages sent on Dec 25 are held, each of them', async () => {
+test('REQ-1409: the messages sent on Dec 25 are held, each of them', async () => {
   for (const body of SENT) for (const tool of ['reply_message', 'send_text']) assert.match(await promiseHeld(tool, { body }, async () => false) ?? '', /was not sent.*a person will confirm any adjustment/, body);
 });
-test('REQ-1408: a promise is found, and ordinary answers go through', () => {
+test('REQ-1409: a promise is found, and ordinary answers go through', () => {
   assert.deepEqual(PROMISE.filter((s) => !promiseIn(s)), []);
   assert.deepEqual([...REVIEW, 'You will not be\ncharged for those days.', 'We\'ll ref\u200bund you.'].filter((s) => !promiseIn(s)), []);
   assert.deepEqual([...FINE, ...REVIEW_FINE].filter((s) => promiseIn(s)), []);
 });
-test('REQ-1408: only an Admin\'s key with the approval written down may send one; an agent never', async () => {
+test('REQ-1409: only an Admin\'s key with the approval written down may send one; an agent never', async () => {
   const a = { body: SENT[0], promise_approved: 'The owner, Dec 25 6:31 pm: the 2-day credit is the most we can do' };
   assert.equal(await promiseHeld('reply_message', a, async () => false), null);
   assert.match(await promiseHeld('reply_message', a, async () => true) ?? '', /An agent cannot give that approval/);
@@ -602,7 +602,7 @@ test('REQ-1408: only an Admin\'s key with the approval written down may send one
   assert.match(await promiseHeld('send_text', { body: ['We will refund you.'] }, async () => false) ?? '', /plain text/);
   assert.equal(await promiseHeld('get_booking', { booking: 'CC-1' }, async () => false), null);
 });
-test('REQ-1408: the connector asks before the call runs, and an agent\'s key is refused set_setting', () => {
+test('REQ-1409: the connector asks before the call runs, and an agent\'s key is refused set_setting', () => {
   const route = readFileSync(new URL('../../app/api/mcp/route.ts', import.meta.url), 'utf8');
   assert.ok(route.indexOf('await promiseHeld(') > 0 && route.indexOf('await promiseHeld(') < route.indexOf('await callTool(hash, name'));
   const brief = readFileSync(new URL('../../../../office-agent/briefs/common.md', import.meta.url), 'utf8');

@@ -1,4 +1,4 @@
-// REQ-1408: no message written by software promises a customer money or time: free days, a paused or waived charge, a credit or a
+// REQ-1409: no message written by software promises a customer money or time: free days, a paused or waived charge, a credit or a
 // refund. The connector (app/api/mcp) asks promiseIn() before every message a role agent or a thread sends. An agent is always
 // refused and hands back; an Admin's key may send it only with promise_approved: who of the owners approved this exact thing, and when.
 // Pure functions, read sentence by sentence, tested on the messages that went wrong (tools.test.ts).
@@ -38,7 +38,7 @@ const PROMISES: Array<[Kind, RegExp[]]> = [
     /\b(?:reduced?|reducing|lower(?:ed|ing)|adjust(?:ed|ing)|remov(?:e|ed|ing)|cancell?ed|delet(?:e|ed)|cut|dropped)\b[^,]{0,35}\b(?:balance|bill|charges?|fees?|price|total|rent)\b/, /\b(?:balance|bill|charges?|fees?|price|total|rent)\b[^,]{0,25}\b(?:reduced|lowered|adjusted|removed|cancell?ed|deleted|cut|dropped)\b/]],
   ['refund', [/\b(?:return|send|give|pay|transfer)(?:ed|ing)?\b[^,]{0,20}\$\s?\d[^,]{0,25}\b(?:back|to you|fee)\b/]]
 ];
-// REQ-1408 review: the plain ways people say it ("don't worry about those days", "we'll cover it", "$0", "on the house", common typos)
+// REQ-1409 review: the plain ways people say it ("don't worry about those days", "we'll cover it", "$0", "on the house", common typos)
 PROMISES.push(
   ['free', [/\b(?:do not|don'?t|no need to) worry about\b[^,]{0,30}\b(?:days?|weeks?|fees?|charges?|balance|bill|payments?|cost|rent)\b|\bforget (?:about )?(?:the|that|those|your)\b[^,]{0,20}\b(?:days?|fees?|charges?|balance|bill)\b/,
     /\b(?:we|i)(?:'ll|'ve| will| have| can| would)?\s+(?:just |gladly |happily |also )?(?:take care of|taken care of|cover|covered|absorb|absorbed|eat|ate|comp|comped)\b|\bcomped\b|\b(?:fees?|days?|charges?|balance|bill)\b[^,]{0,25}\b(?:taken care of|covered by us)\b/,
@@ -93,7 +93,7 @@ export async function promiseHeld(tool: string, args: unknown, agent: () => Prom
   if (!said) return null;
   const ok = typeof a.promise_approved === 'string' && a.promise_approved.trim().length >= 20;
   if (ok && APPROVABLE.includes(tool) && !(await agent())) return null;
-  return `REQ-1408: this message was not sent. It promises free days, a paused or waived charge, a credit or a refund: "${said.slice(0, 200)}". Only the owner or the co-owner approves that. `
+  return `REQ-1409: this message was not sent. It promises free days, a paused or waived charge, a credit or a refund: "${said.slice(0, 200)}". Only the owner or the co-owner approves that. `
     + (ok && APPROVABLE.includes(tool) ? 'An agent cannot give that approval. ' : '')
     + 'Say instead that a person will confirm any adjustment, and hand this back to a person.'
     + (APPROVABLE.includes(tool) ? ' An Admin whose exact promise was approved sends it with promise_approved: who approved it, when and in what words.' : '');
