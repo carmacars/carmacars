@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { railPick, railPool } from './rail-pool.ts';
-import { firstFree, STEP } from '../live/clear-of.ts';
+import { CONTROL, firstFree, isControl, STEP } from '../live/clear-of.ts';
 import assert from 'node:assert/strict';
 import { PAGES, PORTALS, rankItems } from '../search/index-items.ts';
 
@@ -58,4 +58,10 @@ test('REQ-1317: the chat button moves up to the first place with no control unde
   assert.equal(firstFree(() => false), 0);
   assert.equal(firstFree((up) => up < 2 * STEP), 2 * STEP);
   assert.equal(firstFree(() => true), null);
+});
+
+test('REQ-1059: the chat button finds the page controls in browsers without :has() (it took the page down there)', () => {
+  assert.ok(!CONTROL.includes(':has('));
+  const el = (tagName: string, input: boolean) => ({ tagName, querySelector: () => (input ? {} : null) });
+  assert.deepEqual([isControl(el('LABEL', true)), isControl(el('LABEL', false)), isControl(el('BUTTON', false))], [true, false, true]);
 });

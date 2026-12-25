@@ -9,7 +9,10 @@ export function firstFree(blocked: (lift: number) => boolean): number | null {
   return null;
 }
 
-const CONTROL = 'a, button, input, select, textarea, label:has(input), summary, [role="button"], [role="switch"], [role="tab"]';
+// REQ-1059: no :has() in it: Chrome before 105 and Firefox before 121 refuse the whole selector, and that took the page down
+export const CONTROL = 'a, button, input, select, textarea, label, summary, [role="button"], [role="switch"], [role="tab"]';
+/** A label is a control only with its own input inside. */
+export const isControl = (e: { tagName: string; querySelector(s: string): unknown }): boolean => e.tagName !== 'LABEL' || !!e.querySelector('input');
 
 /** Keep `box` (fixed at the bottom of the screen) clear of the page's controls; returns the stop function. */
 export function keepClear(box: HTMLElement): () => void {
@@ -19,7 +22,7 @@ export function keepClear(box: HTMLElement): () => void {
     const now = box.getBoundingClientRect(), lifted = -parseFloat((box.style.translate || '').split(' ')[1] ?? '0') || 0;
     const top = now.top + lifted;
     // a whole card that is a link is content, not a button
-    const near = [...document.querySelectorAll<HTMLElement>(CONTROL)].filter((e) => !box.contains(e)).flatMap((e) => [...e.getClientRects()].map((r) => ({ e, r })))
+    const near = [...document.querySelectorAll<HTMLElement>(CONTROL)].filter((e) => isControl(e) && !box.contains(e)).flatMap((e) => [...e.getClientRects()].map((r) => ({ e, r })))
       .filter(({ r }) => r.width > 0 && r.height <= 140 && r.right > now.left && r.left < now.right && r.bottom > 0 && r.top < innerHeight);
     const lift = firstFree((up) => {
       const y = top - up;
