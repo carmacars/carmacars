@@ -785,9 +785,68 @@ jobs:
           PY
           Q() { local r; r=$(docker exec supabase-db psql -U supabase_admin -d postgres -XAtq -v ON_ERROR_STOP=1 -c "begin transaction read only; set local statement_timeout = '30s'; $2; rollback;" 2>/dev/null | head -1)
             case "$r" in t) echo "$1: yes" ;; f) echo "$1: no" ;; *) echo "$1: unknown" ;; esac; }
+          echo '== the bursts of refusals'
+          python3 - 2>/dev/null <<'PY' || echo "bursts: unknown"
+          import json, os, re, collections, ipaddress, subprocess
+          C = collections.Counter; yn = lambda b: 'yes' if b else 'no'
+          CF = [ipaddress.ip_network(n) for n in '173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32'.split()]
+          mine = set(subprocess.run(['hostname', '-I'], capture_output=True, text=True).stdout.split())
+          def kindof(ip):
+              try: a = ipaddress.ip_address(ip)
+              except ValueError: return 'unread'
+              return 'ours' if a.is_private or ip in mine else 'cloudflare' if any(a in n for n in CF if n.version == a.version) else 'out'
+          hour = C(); total = C(); byk = collections.defaultdict(C); okips = collections.defaultdict(set); every = C(); own = C(); who = collections.defaultdict(set); st429 = C()
+          for line in open(os.environ['T'] + '/auth', errors='ignore'):
+              if not re.match(r'\d{4}-\d\d-\d\dT\d\d', line): continue
+              try: j = json.loads(line[line.index('{'):])
+              except Exception: continue
+              ip = str(j.get('remote_addr') or ''); h = line[:13]
+              e = j.get('auth_event')
+              if isinstance(e, dict) and e.get('action') == 'login' and e.get('actor_id'): who[ip].add(str(e['actor_id']))
+              if j.get('method') != 'POST' or 'status' not in j: continue
+              k = str(j.get('path', '')).strip('/').split('/')[0]
+              if k == 'token': k = 'password' if j.get('grant_type') == 'password' else 'refresh'
+              if k not in ('password', 'verify', 'otp', 'signup', 'factors', 'refresh'): continue
+              try: s = int(j['status'])
+              except ValueError: continue
+              if 400 <= s < 500 and k != 'refresh':
+                  every[h] += 1; byk[ip][k] += 1; total[ip] += 1; st429[ip] += s == 429
+                  if kindof(ip) == 'ours': own[h] += 1
+                  else: hour[(ip, h)] += 1
+              elif 200 <= s < 300 and k in ('password', 'verify'): okips[ip].add(k)
+          bad = {ip for (ip, h), n in hour.items() if n >= 20}
+          print('addresses with 20 or more refusals in an hour: more than one:', yn(len(bad) > 1), '; more than five:', yn(len(bad) > 5))
+          print('their refusals are mostly passwords:', yn(sum(byk[i]['password'] for i in bad) * 2 > sum(total[i] for i in bad)), '; mostly "too many tries":', yn(sum(st429[i] for i in bad) * 2 > sum(total[i] for i in bad)))
+          print('one of them was also let in:', yn(any(okips[i] for i in bad)), '; by password:', yn(any('password' in okips[i] for i in bad)))
+          b = [h for h, n in every.items() if n >= 100]
+          print('the busiest hours came mostly from our own server:', yn(bool(b) and all(own[h] * 2 > every[h] for h in b)))
+          print('all of them are Cloudflare addresses:', yn(bool(bad) and all(kindof(i) == 'cloudflare' for i in bad)))
+          print('the busiest hours came mostly from those addresses:', yn(bool(b) and all(sum(n for (i, x), n in hour.items() if x == h and i in bad) * 2 > every[h] for h in b)))
+          print('their refusals are mostly text or email codes:', yn(sum(byk[i]['otp'] + byk[i]['verify'] for i in bad) * 2 > sum(total[i] for i in bad)), '; mostly sign-ups:', yn(sum(byk[i]['signup'] for i in bad) * 2 > sum(total[i] for i in bad)))
+          out = {i for i in okips if kindof(i) != 'ours'}
+          print('five or more outside addresses were let in:', yn(len(out) >= 5), '; one of those had 5 or more refusals:', yn(any(total[i] >= 5 for i in out)))
+          last = max((h for (i, h) in hour if i in bad), default='')
+          import datetime
+          print('their refusals went on in the last 3 days:', yn(last >= (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=3)).strftime('%Y-%m-%dT%H')))
+          ids = sorted({w for i in bad for w in who[i] if re.fullmatch(r'[0-9a-f-]{36}', w)})
+          open(os.environ['T'] + '/ids', 'w').write(','.join("'%s'" % i for i in ids))
+          print('people let in from those addresses are named in the log:', yn(ids), '; more than two:', yn(len(ids) > 2))
+          open(os.environ['T'] + '/ips', 'w').write(','.join("'%s'" % i for i in sorted(bad) if kindof(i) != 'unread'))
+          PY
           Q "an open session made by a script (curl, python and the like)" "select exists (select 1 from auth.sessions where user_agent ~* '(curl|python|go-http|postman|wget|httpie|hydra|okhttp)')"
           Q "an open session without a program name" "select exists (select 1 from auth.sessions where coalesce(user_agent, '') = '')"
           Q "one person with 50 or more sessions opened in one day" "select exists (select 1 from auth.sessions group by user_id, created_at::date having count(*) >= 50)"
+          ids=$(cat "$T/ids" 2>/dev/null); ips=$(cat "$T/ips" 2>/dev/null)
+          [[ "$ids" =~ ^[0-9a-f\',-]*$ && "$ips" =~ ^[0-9a-fA-F.:\',]*$ ]] || { ids=; ips=; echo "lists: unknown"; }
+          if [ -n "$ids" ]; then
+            Q "a person let in from those addresses is an Admin" "select exists (select 1 from public.user_roles where role = 'admin' and user_id in ($ids))"
+            Q "a person let in from those addresses is staff" "select exists (select 1 from public.user_roles where role in ('va', 'field') and user_id in ($ids))"
+          fi
+          if [ -n "$ips" ]; then
+            Q "an open session from those addresses" "select exists (select 1 from auth.sessions where ip in ($ips))"
+            Q "an open session of an Admin from those addresses" "select exists (select 1 from auth.sessions s join public.user_roles r on r.user_id = s.user_id and r.role = 'admin' where s.ip in ($ips))"
+            Q "an open session of staff from those addresses" "select exists (select 1 from auth.sessions s join public.user_roles r on r.user_id = s.user_id and r.role in ('va', 'field') where s.ip in ($ips))"
+          fi
           REMOTE
           echo "::notice title=api-answers::done"
 
