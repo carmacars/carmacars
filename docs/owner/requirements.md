@@ -15577,6 +15577,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on; a lead with a prize code gets a full answer from an agent.
 - Live check: sql select exists (select 1 from agent_roles where role = 'field' and enabled) and exists (select 1 from agent_escalations where created_at > now() - interval '24 hours')
 
+### REQ-1394 Real photos stay when a studio view goes live (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026, found while publishing the side pictures
+- Owner (Dec 25, about the listing pictures): "implement it ASAP for every single thing right now. Make sure that you complete this to 100%"
+- Rule: a studio view is added to a car's page; it never takes a real photo off it.
+- Proof: supabase/migrations/7731_req1394_real_photos_stay.sql
+- Test: supabase/tests/99_r48_plates_present.sql (7731 block)
+- Done when: every car with a live studio view shows all its real photos on the live site.
+
 ### REQ-1392 Alerts on a shared phone (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 (found while the iPhone features went into the other business apps, and checked here)
