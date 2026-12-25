@@ -103,5 +103,17 @@ update articles set
   updated_at = now()
  where slug = 'monthly-vs-weekly-car-rental';
 
+-- ---------------------------------------------------------------- 6. REQ-1107: a debit deposit has no fee now (Program settings at 0)
+-- the guides and the landing pages still promised one (7577); the checkout shows any fee an Admin sets
+create function pg_temp.no_debit_fee(p text) returns text language sql immutable as $$
+  select replace(replace(replace(replace(replace(p, 'with a higher deposit and a fee, both shown before you pay', 'with a higher deposit, shown before you pay'),
+    'with a higher deposit and a fee', 'with a higher deposit'), 'the deposit is higher and a fee is added, both shown before you pay', 'the deposit is higher, shown before you pay'),
+    ', and a fee is added. You see both before you pay', '. You see it before you pay'), ', and a fee is added', '')
+$$;
+update seo_pages set copy = pg_temp.no_debit_fee(copy::text)::jsonb where copy::text <> pg_temp.no_debit_fee(copy::text);
+update articles set body_md = pg_temp.no_debit_fee(body_md), faq = pg_temp.no_debit_fee(faq::text)::jsonb, updated_at = now()
+ where body_md <> pg_temp.no_debit_fee(body_md) or faq::text <> pg_temp.no_debit_fee(faq::text);
+update vehicle_listings set faq = pg_temp.no_debit_fee(faq::text)::jsonb where faq is not null and faq::text <> pg_temp.no_debit_fee(faq::text);
+
 revoke all on function app.car_body_known(text, text, text), app.listing_body_fill(), app.car_copy_retire_old() from public, anon, authenticated;
 grant execute on function app.car_body_known(text, text, text), app.listing_body_fill(), app.car_copy_retire_old() to service_role;
