@@ -108,6 +108,8 @@ select test.throws('reject: a decided image is not decided twice', format($$sele
   test.fljob('FL-1'), test.flup('FL-1', 'licence_front')), 'not waiting for review');
 -- the renter sends a new front; the list still shows the booking while something waits
 select test.fl_upload('FL-1', 'licence_front');
+-- 7627: for 5 minutes a new photo is still being read
+update verification_uploads set uploaded_at = uploaded_at - interval '10 minutes' where booking_id = test.flb('FL-1');
 select test.eq('list: the new front and the two others wait', (select (x ->> 'waiting') from jsonb_array_elements(test.fl_door('fl_field_a', 'field_read', 'licences')) x), '3');
 select test.eq('approve all: the three waiting are approved, nothing refused, the driver is verified',
   (select (x ->> 'approved') || '/' || jsonb_array_length(x -> 'refused') || '/' || (x #>> '{readiness,all_drivers_verified}')
