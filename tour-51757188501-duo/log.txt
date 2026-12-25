@@ -5,3 +5,8 @@ public: signed out
   FAIL public: the tab "Account" opens /profile (/more)
 09:33:18 public 2/10 /
 09:33:58 public 3/10 /cars
+09:35:11 public 4/10 /car/bmw-x4
+09:35:48 public 5/10 /chat
+09:36:37 public 6/10 /book
+09:37:15 public 7/10 /saved
+09:37:56 public 8/10 /list-your-car/apply
