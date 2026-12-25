@@ -6759,7 +6759,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 
 ### REQ-536 Follow up on every unanswered Quo and WhatsApp thread and every missed-you text
 - Status: in progress
-- Proof: Queue and alerts for new items: 1061 (app.job_unanswered), web/src/features/unanswered/Unanswered.tsx; the connector can now reply (7042, REQ-523). Not done: the follow-up rounds themselves (messages to send). 7563_req1330_one_conversation.sql: the sweep queues each waiting person once, with their other waiting conversations named, and emails from unknown senders since Dec 24 2026; a conversation handed back is not queued again because its leads were joined
+- Proof: Queue and alerts for new items: 1061 (app.job_unanswered), web/src/features/unanswered/Unanswered.tsx; the connector can now reply (7042, REQ-523). Not done: the follow-up rounds themselves (messages to send). 7563_req1330_one_conversation.sql: the sweep queues each waiting person once, with their other waiting conversations named, and emails from unknown senders since Dec 24 2026; a conversation handed back is not queued again because its leads were joined 7566_req536_later_chat_answers_by_email.sql: a visitor who left the site gets a later chat answer by email too, not only the first staff line
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1330 blocks)
 - Asked: Nov 11 (date inferred), chat turns 3851, 3906, 3909, 3914, 3921
 - Owner: "Go ahead and do a follow up on all previous quo messages ware I have not responded to a missed call or message. And also respond to WhatsApp messages" | "I also want all the sorry we missed you texts from before to be followed up with" | "Follow up on the follow up"

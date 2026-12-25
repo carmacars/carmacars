@@ -651,6 +651,14 @@ select test.eq('7423: the answer is in the chat, not by text, its copy by email'
   (select count(*)::text from chat_messages where conversation_id = test.id('ag1217_chat') and sender = 'staff' and body like 'ag7423 yes%')
   || '/' || (select count(*)::text from phone_outbox where to_number = '+14165551217' and body like 'ag7423%')
   || '/' || coalesce((select j #>> '{result,result,also_sent_by}' from test.ag7423_r), (select j::text from test.ag7423_r)), '1/0/email');
+-- 7566: an answer after a holding line goes by email as well, but not twice within ten minutes
+create function test.ag7566(p_body text) returns text language sql as $$
+  select coalesce(app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 'LC-917201', 'body', p_body, 'confirm', true, 'preview_id',
+    app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 'LC-917201', 'body', p_body), 'test') #>> '{result,preview_id}'), 'test')
+    #>> '{result,result,also_sent_by}', 'chat only') $$;
+update chat_conversations set transcript_sent_at = now() - interval '20 minutes' where id = test.id('ag1217_chat');
+create table test.ag7566_r as select test.ag7566('ag7423 the deposit is double with a debit card.') a;
+select test.eq('7566: the later answer goes by email, the next one within ten minutes does not', (select a from test.ag7566_r) || '/' || test.ag7566('ag7423 and no fee.'), 'email/chat only');
 -- 7338: an agent texts a person once a day while they have not answered, and never while texts are paused
 select test.throws('7338: a second agent text in 24 hours with no answer is refused',
   $$select app.api_text_send(test.id('ag1217_cs'), '{"to": "416-555-1217", "body": "Just checking in again."}')$$, '%already texted this number%');
