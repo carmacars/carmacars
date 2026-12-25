@@ -236,8 +236,19 @@ test('REQ-1309: the pay page opened again always gets a form that opens, the sam
   const five = await pay();
   assert.ok(readDropInToken(five.clientSecret ?? ''));
   assert.equal(usable(), 1, 'one payment open at a time');
-  // no secret at all: refused and on record, never an empty form
+  // the read, the cancel and more fail in a row: the good payment is handed back, never a second one beside it
   unread = false;
+  for (const fails of [1, 2, 3, 4]) {
+    let left = 0;
+    const fk = fakeAirwallex(() => now), s = strict(fk, () => true);
+    const flaky = (async (u: string | URL, init?: RequestInit) => (left > 0 && /\/payment_intents\/int_/.test(new URL(String(u)).pathname) && left-- ? new Response('{}', { status: 429 }) : s(u, init))) as typeof fetch;
+    const b = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, flaky, () => now), { env: 'demo', now: () => now });
+    const go = () => b.createAddonIntent({ bookingId: 'b1', bookingNumber: 'CC-1', amountCents: 5000, customerId: 'cus_1', description: 'x', idempotencyKey: 'addon:1' });
+    await go(); left = fails;
+    await go().catch(() => undefined);
+    assert.equal([...fk.intents.values()].filter((i) => i.status === 'REQUIRES_PAYMENT_METHOD').length, 1, `${fails} failed calls`);
+  }
+  // no secret at all: refused and on record, never an empty form
   const none = airwallexAdapter({ createIntent: async () => ({ id: 'int_x', status: 'REQUIRES_PAYMENT_METHOD', amount: 1, currency: 'CAD', created_at: new Date(now).toISOString() }), intent: async (id: string) => fake.intents.get(id) ?? { id, status: 'REQUIRES_PAYMENT_METHOD', amount: 1, currency: 'CAD' },
     intents: async () => ({ items: [], has_more: false }), cancel: async (id: string) => ({ id, status: 'CANCELLED', amount: 1, currency: 'CAD' }) } as unknown as ReturnType<typeof airwallexApi>, { env: 'demo', now: () => now });
   await assert.rejects(none.createAddonIntent({ bookingId: 'b1', bookingNumber: 'CC-1', amountCents: 100, customerId: 'c', description: 'x', idempotencyKey: 'k' }), /no payment form/);
