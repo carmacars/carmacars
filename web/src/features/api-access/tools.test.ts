@@ -70,7 +70,9 @@ const SQL = readFileSync(new URL('../../../../supabase/migrations/0732_connector
   // REQ-1227 (7335): reopen_offer
   + readFileSync(new URL('../../../../supabase/migrations/7335_req1227_reopen_offer_connector.sql', import.meta.url), 'utf8')
   // REQ-1289 (7422): decline_request
-  + readFileSync(new URL('../../../../supabase/migrations/7422_req1289_request_to_offer.sql', import.meta.url), 'utf8');
+  + readFileSync(new URL('../../../../supabase/migrations/7422_req1289_request_to_offer.sql', import.meta.url), 'utf8')
+  // REQ-1378 (7676): email_staff
+  + readFileSync(new URL('../../../../supabase/migrations/7676_req1378_email_staff.sql', import.meta.url), 'utf8');
 
 test('every Admin write is two-step: confirm and preview_id in its input, and the database knows it', () => {
   const inDb = [...SQL.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]).sort();
@@ -500,6 +502,15 @@ test('REQ-523 (7042): send_text answers a text through the connector, previewed 
   assert.match(sql, /if p_tool <> 'send_text' then return app\.api_call_pre7042/);
   assert.match(sql, /if not app\.user_is_admin\(p_by\) then raise exception 'Only an Admin sends a text here'/);
   assert.match(sql, /'staff', coalesce\(v_booking, t\.booking_id\), t\.renter_id, null, null, null, now\(\), 'queued', p_by\)/);
+});
+
+test('REQ-1378 (7676): email_staff takes a person and words, never an address, and is a two-step Admin write', () => {
+  const t = TOOLS.find((x) => x.name === 'email_staff');
+  assert.ok(t && !t.readOnly && t.scope === 'admin:write');
+  const s = t!.inputSchema as { required: string[]; properties: Record<string, unknown> };
+  assert.deepEqual(s.required, ['user_id', 'subject', 'body']);
+  assert.deepEqual(Object.keys(s.properties).filter((k) => /mail|^to$|address/.test(k)), []);
+  assert.ok('confirm' in s.properties && 'preview_id' in s.properties);
 });
 
 test('REQ-1217 (7293): message_thread reads and reply_message writes with a preview, REQ-613 still guards the text', () => {

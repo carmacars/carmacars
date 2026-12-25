@@ -14667,3 +14667,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_offer_claims.sql (7654 block)
 - Done when: on the live site no person has two new, unassigned follow-ups or "Answer Email" To dos outside a booking, and no past "not acknowledged" job alarm sits beside its booking's pickup or return To do.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7654')
+
+### REQ-1378 The Admin connector emails a staff member from their staff record (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 03:09 UTC (Abbas)
+- Owner: "Email staff that you need stuff from."
+- Found: the connector emailed only renters and leads, so nobody could write to the staff whose pay details were missing.
+- Rule: one tool, email_staff: Admins only (no agent), preview then confirm, CarmaCars branding, only to the address on the staff record, one email per preview, by itself and never in the digest, kept with the other emails. It also reaches someone whose access is locked or ended.
+- Proof: supabase/migrations/7676_req1378_email_staff.sql (app.staff_admin_message); web/src/features/api-access/tools.ts (email_staff); emails/src/emails/staff_admin_message.mjs
+- Test: supabase/tests/99_r34o_book_now_connector.sql (7676 block); web/src/features/api-access/tools.test.ts
+- Done when: on the live site email_staff previews a message to a staff member with the address of their record.
+- Live check: sql select app.api_action('email_staff') ->> 'name' = 'staff_message'
