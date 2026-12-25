@@ -14425,6 +14425,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql; emails/src/emails/renter_price_changed.mjs; web/src/features/money/BookingFees.tsx; web/src/features/money/price-change.ts; apps/carmacars-native/src/ui/clients/money/BookingFees.tsx
 - Test: supabase/tests/99_req570_offer_edit_fees.sql (sections 7 and 8)
 - Done when: changing a charge makes a new offer version, tells the renter and shows the balance or credit.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_price_told')
+- Live check: sql select exists (select 1 from notification_catalogue where code = 'renter_price_changed' and in_catalogue and position('new_total' in template_html) > 0)
 
 ### REQ-1336 Every list shows newest first and remembers the chosen sort (Dec 24 2026)
 - Status: not started
@@ -14507,6 +14509,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7527_req1344_card_cover_amount.sql; web/src/features/coverage/cards.ts (coverAmountLines); web/src/features/booking/RequestWizard.tsx; apps/carmacars-native/src/ui/book/Wizard.tsx; the booking page already did (REQ-761)
 - Test: web/src/features/coverage/cards.test.ts
 - Done when: after a card is submitted the renter sees whether it includes rental cover and the amount.
+- Live check: sql select exists (select 1 from card_rental_coverage c, lateral (select v.id from vehicles v limit 1) v, lateral public.server_coverage_choice_check(jsonb_build_object('card', c.id, 'vehicle_id', v.id, 'option', 2, 'pickup_at', now() + interval '3 days', 'return_at', now() + interval '6 days')) r where c.cdw_included and c.max_msrp_cents is not null and r ->> 'has_cover' = 'true' and (r ->> 'max_msrp_cents')::bigint = c.max_msrp_cents)
 
 ### REQ-1345 Upload many car registrations at once (Dec 24 2026)
 - Status: not started
@@ -14526,6 +14529,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7526_req1346_pay_the_balance_and_invoices.sql; web/src/features/portal/owed.ts; web/src/features/portal/OwedList.tsx; web/src/server/actions/balance.ts; web/src/features/booking-page/BookingPage.tsx (Charge with an invoice); web/src/features/api-access/tools.ts (create_invoice); apps/carmacars-native/src/ui/renter/parts.tsx (OwedList)
 - Test: supabase/tests/99_req467_portal_balance.sql (REQ-1346); web/src/features/portal/trip-model.test.ts
 - Done when: a renter page shows a Pay the balance button, a separate invoice gets a pay link, and an expired booking can still take a fee.
+- Live check: sql select not exists (select 1 from bookings b join renters r on r.id = b.renter_id where b.status in ('returned', 'closed') and b.return_at > now() - interval '90 days' and r.user_id is not null and app.booking_later_payable(b.id) > 0 and not (public.renter_owed(r.user_id) -> 'trips') @> jsonb_build_array(jsonb_build_object('booking_number', b.booking_number)))
+- Live check: sql select to_regprocedure('public.renter_later_payreq(uuid, uuid, text)') is not null and to_regprocedure('app.invoice_quick(uuid, jsonb)') is not null and position('create_invoice' in pg_get_functiondef('app.api_action(text)'::regprocedure)) > 0
 
 ### REQ-1347 The message typed on an offer reaches the offer email (Dec 24 2026)
 - Status: in progress
@@ -14536,6 +14541,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7525_req1335_1347_price_changes_and_offer_message.sql (has_note); emails/src/emails/renter_offer_ready.mjs
 - Test: supabase/tests/99_req570_offer_edit_fees.sql (section 6)
 - Done when: an offer sent with a message shows that message in the email.
+- Live check: sql select exists (select 1 from notification_catalogue where code = 'renter_offer_ready' and position('has_note' in template_html) > 0 and position('has_note' in template_text) > 0) and position('has_note' in pg_get_functiondef('app.ntf_payload_base(text, app_events, jsonb)'::regprocedure)) > 0
 
 ### REQ-1348 Cancel or unassign a field job from the Admin connector (Dec 24 2026)
 - Status: not started
