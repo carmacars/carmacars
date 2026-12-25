@@ -28,7 +28,7 @@ begin
   if not coalesce((select bool_and(not x.told_renter) from booking_staff_edits x where x.booking_id = p_booking and x.edited_at >= v_since), false)
      -- something else the renter knows of needs a signature too: a paid extension, a long rental's next period, a new offer
      or exists (select 1 from booking_extensions x where x.booking_id = p_booking and x.status = 'confirmed' and coalesce(x.confirmed_in_writing_at, x.paid_at) >= v_since)
-     or exists (select 1 from booking_periods x where x.booking_id = p_booking and x.seq > 1 and x.status in ('opening', 'issued') and coalesce(x.issued_at, x.updated_at) >= v_since)
+     or exists (select 1 from booking_periods x where x.booking_id = p_booking and x.seq > 1 and (x.agreement_id = p_agreement or (x.status = 'opening' and x.updated_at >= v_since)))
      or exists (select 1 from booking_offers x where x.booking_id = p_booking and x.sent_at >= v_since) then
     return false;
   end if;
@@ -38,6 +38,12 @@ begin
       'A new version of the agreement waits for the renter''s signature. Not emailed: the change was saved without telling the renter. Send it from the booking when they should sign', null, 'system',
       jsonb_build_object('agreement_id', p_agreement, 'kept_quiet', true));
   end if;
+  -- a driver who had their link for an earlier version is not sent another by itself (staff can)
+  update rental_agreement_signers g set link_sent_count = o.link_sent_count, link_sent_at = o.link_sent_at
+    from (select distinct on (lower(s.signer_email)) lower(s.signer_email) as email, s.link_sent_count, s.link_sent_at
+            from rental_agreement_signers s join rental_agreements a on a.id = s.agreement_id
+           where a.booking_id = p_booking and a.id <> p_agreement and s.signer_role = 'additional_driver' and s.link_sent_count > 0 order by lower(s.signer_email), s.link_sent_at desc) o
+   where g.agreement_id = p_agreement and g.signer_role = 'additional_driver' and g.signed_at is null and g.link_sent_count = 0 and lower(g.signer_email) = o.email;
   return true;
 end $$;
 revoke all on function app.agreement_kept_quiet(uuid, uuid) from public, anon, authenticated;

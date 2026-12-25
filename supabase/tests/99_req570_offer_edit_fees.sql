@@ -315,6 +315,21 @@ select app.sync_booking_price(test.id('booking:Q5-15'));
 select test.eq('cut, then extended again: 1 and 2 days on the extensions, the refund stays', test.q5_long_is('Q5-15'), (select own || '|0|0|' || (ext * 9 / 10)::bigint || '|' || (ext * 3 / 10)::bigint from q5_l));
 select test.q5_edit('Q5-15', jsonb_build_object('return_at', (select pickup_at + interval '9 days' from bookings where booking_number = 'Q5-15')));
 select test.eq('and made longer by staff: 2 more days are owed on the booking', test.q5_long_is('Q5-15'), (select own + own / 2 || '|' || own / 2 || '|0|' || (ext * 9 / 10)::bigint || '|' || (ext * 3 / 10)::bigint from q5_l));
+-- with the plan: a cut keeps the plan of the first 4 days whole, and a cut to those days owes back the extension alone
+select test.q5_long('Q5-16', 240, true);
+truncate q5_l; insert into q5_l select b.total_due_at_booking_cents, (select sum(total_cents) from booking_extensions e where e.booking_id = b.id and e.status = 'confirmed'), 0 from bookings b where booking_number = 'Q5-16';
+select test.q5_edit('Q5-16', jsonb_build_object('return_at', (select pickup_at + interval '5 days' from bookings where booking_number = 'Q5-16')));
+select test.ok('with the plan, cut from 14 to 5 days: 9 of the 10 extended days are owed back, nothing on the first 4',
+  (select v like own || '|0|0|%' and abs(split_part(v, '|', 4)::bigint - ext * 9 / 10) <= 1 from q5_l, test.q5_long_is('Q5-16') v), test.q5_long_is('Q5-16'));
+select test.q5_edit('Q5-16', jsonb_build_object('return_at', (select pickup_at + interval '4 days' from bookings where booking_number = 'Q5-16')));
+select test.eq('with the plan, cut to the first 4 days: the whole extension is owed back', test.q5_long_is('Q5-16'), (select own || '|0|0|' || ext || '|0' from q5_l));
+-- put back past what the refund still holds: part of the days come back, the rest are owed as new days
+update refunds set amount_cents = (select ext * 3 / 10 from q5_l) where booking_id = test.id('booking:Q5-16') and status = 'pending_approval';
+select test.q5_edit('Q5-16', jsonb_build_object('return_at', (select pickup_at + interval '9 days' from bookings where booking_number = 'Q5-16')));
+select test.ok('put back 5 days with a refund of 3 days waiting: 2 are owed, almost nothing is left to refund',
+  (select abs(split_part(v, '|', 2)::bigint - ext * 2 / 10) <= 2 and split_part(v, '|', 4)::bigint <= 2 and abs(split_part(v, '|', 5)::bigint - ext * 3 / 10) <= 2 from q5_l, test.q5_long_is('Q5-16') v), test.q5_long_is('Q5-16') || (select ' of ' || own || '|' || ext from q5_l));
+update refunds set status = 'processing', approved_by = test.id('q5_admin'), approved_at = now() where booking_id = test.id('booking:Q5-15') and status = 'pending_approval';
+select test.ok('a cancellation counts a credit on its way out once', (app.preview_cancellation(b.id) ->> 'total_paid_cents')::bigint < app.booking_paid_cents(b.id)) from bookings b where booking_number = 'Q5-15';
 -- a non-refundable rental keeps its fixed discount: its extension is confirmed, cut and loses its plan without an error
 select test.q5_long('Q5-14', 200, true, 'non_refundable');
 select test.ok('non-refundable: the extension is paid', exists (select 1 from booking_extensions where booking_id = test.id('booking:Q5-14') and status = 'confirmed' and rental_part_cents is null));

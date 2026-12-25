@@ -330,3 +330,11 @@ insert into booking_extensions (booking_id, seq, status, previous_return_at, new
 select id, 9, 'confirmed', return_at, return_at + interval '1 day', 7, 8, 0, 0, 0, clock_timestamp(), clock_timestamp() from bookings where id = test.id('booking:OR-Q');
 select test.or_open('d');
 select test.eq('a quiet edit and a paid extension: the new version is emailed', test.or_mails(), 1::bigint);
+-- a long rental's period agreement sent before does not make a later quiet edit loud
+delete from booking_extensions where booking_id = test.id('booking:OR-Q');
+delete from app_events where code = 'renter_agreement_ready' and payload ->> 'booking_id' = test.id('booking:OR-Q')::text;
+insert into booking_periods (booking_id, seq, starts_at, ends_at, days, status, issued_at, agreement_id)
+select id, 2, return_at, return_at + interval '7 days', 7, 'issued', clock_timestamp(), (select a.id from rental_agreements a where a.booking_id = bookings.id and a.status = 'open') from bookings where id = test.id('booking:OR-Q');
+select test.or_edit(false);
+select test.or_open('e');
+select test.eq('a quiet edit after a period''s agreement: not emailed', test.or_mails(), 0::bigint);

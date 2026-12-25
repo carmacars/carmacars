@@ -148,8 +148,15 @@ begin
     select coalesce(sum(round((l.value ->> 1)::numeric * v_left / v_days) + round((l.value ->> 2)::numeric * v_left / v_days)), 0)::bigint into v_now
       from jsonb_array_elements(e.sold_lines -> 'lines') l;
     if v_now > v_was then
+      -- as many days as the refund that waits still holds
       select * into r from refunds rf where rf.payment_id = e.payment_id and rf.refund_of = 'booking_change' and rf.status = 'pending_approval' order by rf.created_at desc limit 1 for update;
-      continue when r.id is null or r.amount_cents < v_now - v_was;
+      continue when r.id is null;
+      while v_now - v_was > r.amount_cents loop
+        v_left := v_left - 1;
+        select coalesce(sum(round((l.value ->> 1)::numeric * v_left / v_days) + round((l.value ->> 2)::numeric * v_left / v_days)), 0)::bigint into v_now
+          from jsonb_array_elements(e.sold_lines -> 'lines') l;
+      end loop;
+      continue when v_now <= v_was;
       v_back := v_back + v_now - v_was;
     end if;
     continue when p_return is not null;
@@ -158,7 +165,7 @@ begin
            voided_at = case when v_left = 0 then now() end, void_reason = case when v_left = 0 then 'the rental now ends before these days' end
       from jsonb_array_elements(e.sold_lines -> 'lines') l where li.id = (l.value ->> 0)::uuid;
     update booking_extensions set sold_lines = e.sold_lines, rental_part_cents = round((e.sold_lines ->> 'part')::numeric * v_left / v_days), kept_days = e.previous_days + v_left,
-           kept_return_at = least(greatest(b.return_at, e.previous_return_at), (e.sold_lines ->> 'until')::timestamptz) where id = e.id;
+           kept_return_at = least(greatest(b.return_at, e.previous_return_at), e.previous_return_at + make_interval(days => v_left), (e.sold_lines ->> 'until')::timestamptz) where id = e.id;
     if v_now < v_was then
       perform app.extension_credit(p_booking, e.id, v_was - v_now, format('%s of its %s days are used now.', v_left, e.new_days - e.previous_days));
     elsif r.amount_cents = v_now - v_was then
@@ -204,10 +211,15 @@ begin
     select * into v_line from booking_line_items where extension_id = x.extension_id and stage = 'extension' and charge_type = 'rental_charge' and voided_at is null limit 1 for update;
     v_net := least(round(x.amount_cents::numeric * x.added_days / x.days)::bigint, v_line.amount_cents);
     v_hst := least(round(x.hst_cents::numeric * x.added_days / x.days)::bigint, v_line.hst_cents);
-    update booking_extensions set given_back = given_back || x.key, sold_lines = null where id = x.extension_id;
+    update booking_extensions set given_back = given_back || x.key where id = x.extension_id;
     v_any := true;
     continue when v_line.id is null or v_net + v_hst <= 0;
     update booking_line_items set amount_cents = amount_cents - v_net, unit_amount_cents = amount_cents - v_net, quantity = 1, hst_cents = hst_cents - v_hst where id = v_line.id;
+    -- days put back later come back without that charge
+    update booking_extensions e set sold_lines = jsonb_set(e.sold_lines, '{lines}', (select jsonb_agg(case when l.value ->> 0 = v_line.id::text
+          then jsonb_build_array(v_line.id, greatest((l.value ->> 1)::bigint - round(v_net::numeric * (e.sold_lines ->> 'days')::integer / x.added_days), 0),
+                                 greatest((l.value ->> 2)::bigint - round(v_hst::numeric * (e.sold_lines ->> 'days')::integer / x.added_days), 0)) else l.value end)
+        from jsonb_array_elements(e.sold_lines -> 'lines') l)) where e.id = x.extension_id and e.sold_lines is not null;
     perform app.extension_credit(p_booking, x.extension_id, v_net + v_hst, format('%s was taken off: its %s extended days.', x.label, x.added_days));
   end loop;
   return v_any;
@@ -223,6 +235,15 @@ select pg_temp.patch_fn('app.booking_staff_edit_pre2370(uuid, jsonb)'::regproced
 -- the search for that price starts from a rental that holds them, or the first days' rental would read as less than nothing
 select pg_temp.patch_fn('app.ext_staff_solve(text, uuid, uuid, jsonb, bigint, jsonb)'::regprocedure, '  t0 := app.ext_staff_trial(',
   E'  b.rental_charge_cents := b.rental_charge_cents + round(app.extensions_shrink(b.id, coalesce(nullif(p -> \'changes\' ->> \'return_at\', \'\')::timestamptz, b.return_at)) * 10000.0 / (10000 + b.hst_bps))::bigint;   -- 7703\n  t0 := app.ext_staff_trial(');
+-- a charge for the whole trip that an extension's price held covers the days first booked: a cut or longer rental scales it by those alone
+create function app.trip_fee_ratio(p_booking uuid, p_code text, p_days integer) returns numeric
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select case when bool_and(e.rental_part_cents is not null and app.extension_holds(p_booking, t.extension_id, t.sold_at, t.all_in, p_code, null, null))
+              then case when p_days < max(b.billable_days) then least(p_days, app.booking_own_days(p_booking)) else p_days - max(b.billable_days) + app.booking_own_days(p_booking) end::numeric
+                   / app.booking_own_days(p_booking)
+              else p_days::numeric / max(b.billable_days) end
+    from bookings b left join app.extensions_billed(b.id) t on true left join booking_extensions e on e.id = t.extension_id where b.id = p_booking $$;
+select pg_temp.patch_fn('app.booking_staff_edit_pre1201(uuid, jsonb)'::regprocedure, 'round(x.amount_cents * v_ratio)::bigint', 'round(x.amount_cents * app.trip_fee_ratio(b.id, x.charge_type, v_days))::bigint');
 -- a refund of an extension's payment does not make the booking itself less paid
 select pg_temp.patch_fn('app.booking_paid_over(uuid)'::regprocedure, $o$where rf.booking_id = p_booking and rf.status <> 'rejected' and not ($o$,
   $n$where rf.booking_id = p_booking and rf.status <> 'rejected'
@@ -230,9 +251,9 @@ select pg_temp.patch_fn('app.booking_paid_over(uuid)'::regprocedure, $o$where rf
 
 -- a credit that waits for approval goes back as it is: the cancellation's percentage is worked out on the rest
 select pg_temp.patch_fn('app.preview_cancellation_pre0066(uuid, timestamptz, text)'::regprocedure, '  v_paid := app.booking_paid_cents(p_booking);',
-  E'  v_paid := greatest(app.booking_paid_cents(p_booking) - coalesce((select sum(rf.amount_cents) from refunds rf where rf.booking_id = p_booking\n    and rf.refund_of = \'booking_change\' and rf.status in (\'pending_approval\', \'approved\')), 0), 0);   -- 7703');
+  E'  v_paid := greatest(app.booking_paid_cents(p_booking) - coalesce((select sum(rf.amount_cents) from refunds rf where rf.booking_id = p_booking\n    and rf.refund_of = \'booking_change\' and rf.status in (\'pending_approval\', \'approved\', \'processing\', \'failed\')), 0), 0);   -- 7703');
 
 revoke all on function app.extension_rental_part(uuid, jsonb), app.extensions_rental(uuid), app.extension_credit(uuid, uuid, bigint, text), app.extensions_shrink(uuid, timestamptz),
-  app.extensions_give_back(uuid) from public, anon, authenticated;
+  app.extensions_give_back(uuid), app.trip_fee_ratio(uuid, text, integer) from public, anon, authenticated;
 grant execute on function app.extension_rental_part(uuid, jsonb), app.extensions_rental(uuid), app.extension_credit(uuid, uuid, bigint, text), app.extensions_shrink(uuid, timestamptz),
-  app.extensions_give_back(uuid) to service_role;
+  app.extensions_give_back(uuid), app.trip_fee_ratio(uuid, text, integer) to service_role;
