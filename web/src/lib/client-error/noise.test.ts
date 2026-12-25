@@ -2,7 +2,7 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NOISE, foreignError, hydrationHints, HYDRATION } from './noise.ts';
+import { NOISE, cutOff, foreignError, hydrationDiff, hydrationHints, HYDRATION, type DiffNode } from './noise.ts';
 
 const O = 'https://example.test';
 test('foreignError: extension and injected scripts are left out, our own crashes are kept', () => {
@@ -49,4 +49,17 @@ test('REQ-1059: a thrown value that is not an Error is described, not "Unknown e
   const src = (await import('node:fs')).readFileSync(new URL('./report.ts', import.meta.url), 'utf8');
   assert.match(src, /describeThrown\(e\)/);
   assert.doesNotMatch(src, /'Unknown error'/);
+});
+
+test('REQ-1302: a hydration report says where the page differs, with shapes and never a text of the page', () => {
+  const el = (tag: string, mark: string, ...kids: Array<DiffNode | string>): DiffNode => ({ nodeType: 1, nodeName: tag.toUpperCase(), nodeValue: null, className: '', id: '', getAttribute: (n) => (n === 'data-testid' ? mark : null),
+    childNodes: kids.map((k) => (typeof k === 'string' ? { nodeType: 3, nodeName: '#text', nodeValue: k, childNodes: [] } : k)) });
+  const page = (t: string, ...more: DiffNode[]) => el('section', 'bk-CC-1042', el('p', '', 'same'), el('p', 'due', t), ...more);
+  const diff = (a: DiffNode, b: DiffNode) => hydrationDiff([{ removedNodes: [a], addedNodes: [] }, { removedNodes: [], addedNodes: [el('div', 'other'), b] }]);
+  assert.equal(diff(page('Sam Example, 2:05\u202fp.m.'), page('Sam Example, 14:05')), 'section[bk-CC-9] > p[due]: server "A A, 9:99\\u202fa.a.", browser "A A, 99:99"');
+  assert.equal(diff(page('x'), page('x', el('ul', 'late'))), 'section[bk-CC-9]: only in the browser ul[late]');
+  assert.equal(diff(page('x', el('form', '')), page('x', el('div', ''))), 'section[bk-CC-9]: server form, browser div');
+  assert.equal(diff(page('x'), page('x')), null);
+  // #419: without a digest the answer was cut off, with one the server failed
+  assert.deepEqual([cutOff('Minified React error #419; visit', undefined), cutOff('Minified React error #419; visit', '385313'), cutOff('Minified React error #418; visit')], [true, false, false]);
 });

@@ -7,8 +7,8 @@
 export const RECOVER_KEY = 'cc-error-reload';
 /** A page of an older deploy: a server action, a script or a stylesheet the new build does not have. */
 export const STALE_BUILD = /Failed to find Server Action|Server Action .* was not found|UnrecognizedActionError|older or newer deployment|ChunkLoadError|Loading (CSS )?chunk|Failed to load chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|An unexpected response was received from the server/i;
-/** The server could not finish the page (React 441 in production, or the network dropped the answer). */
-export const SERVER_RENDER = /Minified React error #441|Server Components render|Failed to fetch|NetworkError|Load failed|Connection closed/i;
+/** The server could not finish the page (React 441 in production), or the network dropped the answer (412: "Connection closed"). */
+export const SERVER_RENDER = /Minified React error #4(41|12)|Server Components render|Failed to fetch|NetworkError|Load failed|Connection closed/i;
 
 export type Recovery = 'reload' | 'none';
 /** Whether this crash is one a reload fixes, given when this tab last reloaded for one (ms, 0 for never). */
@@ -41,7 +41,7 @@ export function reloadIfStale(e: unknown): boolean {
 // ------------------------------------------------------------------ what the page says (r27b, the owner: "Try again and Reload
 // just fail again, and it says call or text us with no number")
 /** The server could not answer (busy, a gateway timeout, the network dropped it): not the device's fault. */
-export const SERVER_BUSY = /Minified React error #441|Server Components render|error code: 5\d\d|\b50[234]\b|did not answer|too slow|busy|timed? ?out|Failed to fetch|NetworkError|Load failed|Connection closed|An unexpected response was received/i;
+export const SERVER_BUSY = /Minified React error #4(41|12)|Server Components render|error code: 5\d\d|\b50[234]\b|did not answer|too slow|busy|timed? ?out|Failed to fetch|NetworkError|Load failed|Connection closed|An unexpected response was received/i;
 export type Cause = 'server' | 'stale' | 'device';
 export function causeOf(e: { message?: string; digest?: string } | null | undefined): Cause {
   const m = String(e?.message ?? '');

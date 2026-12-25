@@ -114,11 +114,11 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
               : <p>{availabilityWords(d.availability_method?.method)}</p>}</section>
           <section className="pt-card stack-sm"><h2 className="d4">Your VIN list</h2>
             {d.files.filter((f) => f.kind === 'vin_list').map((f) => (
-              <p key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.vin_count} VIN{f.vin_count === 1 ? '' : 's'}, sent {whenTo(f.created_at, false)}. {f.matched ?? 0} {f.matched === 1 ? 'is a car' : 'are cars'} on your page.</span>{!viewing && <FileRemoveButton id={f.id} />}</p>))}
+              <div key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.vin_count} VIN{f.vin_count === 1 ? '' : 's'}, sent {whenTo(f.created_at, false)}. {f.matched ?? 0} {f.matched === 1 ? 'is a car' : 'are cars'} on your page.</span>{!viewing && <FileRemoveButton id={f.id} />}</div>))}
             {!viewing && <VinListForm />}</section>
           <section className="pt-card stack-sm"><h2 className="d4">Your rental agreements</h2>
             {d.files.filter((f) => f.kind === 'agreement').map((f) => (
-              <p key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.title ?? 'Rental agreement'}, sent {whenTo(f.created_at)}{f.document_id && <> · <Link prefetch={false} className="link" href={`/owner/documents/${f.document_id}`}>Open</Link></>}</span>{!viewing && <FileRemoveButton id={f.id} />}</p>))}
+              <div key={f.id} className="row small" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><span>{f.title ?? 'Rental agreement'}, sent {whenTo(f.created_at)}{f.document_id && <> · <Link prefetch={false} className="link" href={`/owner/documents/${f.document_id}`}>Open</Link></>}</span>{!viewing && <FileRemoveButton id={f.id} />}</div>))}
             {!viewing && <AgreementFileForm />}</section>
         </section>
       )}

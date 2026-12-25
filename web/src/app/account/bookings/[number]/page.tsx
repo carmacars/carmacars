@@ -105,7 +105,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const accident = ['pending_payment', 'confirmed', 'on_rent'].includes(b.status) && b.booking_type !== 'owner'
     ? await rpc('server_accident_card' as never, { p_booking: b.id, p_by: user.id } as never, { role: 'service_role' }).then((x) => x as unknown as AccidentCardData).catch(() => null) : null;
   // r35a (1302): the secondary contact of this booking (else the profile's)
-  const second = b.booking_type !== 'owner' && !['closed', 'cancelled', 'declined', 'expired'].includes(b.status)
+  const second = b.booking_type !== 'owner' && !['closed', 'cancelled', 'declined', 'expired', 'no_show'].includes(b.status)
     ? await rpc('server_secondary_contact', { p_by: user.id, p_booking: b.id }, { role: 'service_role' }).then((x) => x as unknown as { profile: ContactValue | null; booking: ContactValue | null }).catch(() => null) : null;
   // r41 (2540, 2541): Change my protection, once the offer is approved and until the return
   const protection = b.booking_type !== 'owner' && ['pending_payment', 'confirmed', 'on_rent'].includes(b.status)
@@ -204,7 +204,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         {b.status === 'confirmed' && <PickupCountdown until={b.pickup_at} initialMs={pickupLeft} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} />}
         <div className="row"><AddToCalendar number={b.booking_number} car={`${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`} pickup={b.pickup_at} ret={b.return_at} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} /></div>
       </section>}
-      {!['cancelled', 'declined', 'expired', 'closed'].includes(b.status) ? (
+      {!['cancelled', 'declined', 'expired', 'closed', 'no_show'].includes(b.status) ? (
         <PortalCard id="pt-prog" title={stageSummary(track).text} testId="trip-progress">
           <StepTracker number={b.booking_number} stages={track} todos={todos(b.booking_number, stillNeededOf(b), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, (licMissing?.length ?? 0) > 0))}>
             {detailsMissing.length > 0 && <Disclosure summary={<>Your details for the agreement <span className="pu-pill pu-pill--ready">Needed</span></>} open testId="todo-details">
@@ -231,7 +231,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <form action={renterPayBalance}><input type="hidden" name="booking" value={b.id} /><button className="btn btn--primary" type="submit" data-testid="renter-pay-balance">Pay {money(balanceDue, { cents: true })}</button></form></>}</section>
       )}
       {/* the licence is on the to-do list above while the steps show */}
-      {['cancelled', 'declined', 'expired', 'closed'].includes(b.status) && <LicenceNotice number={b.booking_number} missing={licMissing} when={b.status === 'requested' ? 'request' : b.status === 'offered' ? 'offer' : 'pay'} />}
+      {['cancelled', 'declined', 'expired', 'closed', 'no_show'].includes(b.status) && <LicenceNotice number={b.booking_number} missing={licMissing} when={b.status === 'requested' ? 'request' : b.status === 'offered' ? 'offer' : 'pay'} />}
       {waiting && (
         <section className="pu-panel pu-panel--next" aria-labelledby="pt-chg" data-testid="change-waiting"><h2 className="pu-title" id="pt-chg">{waiting.status === 'proposed' ? 'We suggest a change to your booking' : 'Your change is approved'}</h2>
           <p>{waiting.note ?? 'Review the new details and answer.'}</p>
@@ -270,7 +270,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               <QuickAction href="#documents" icon="doc" title="Documents" note="Agreements, receipts, statements" testId="action-documents" />
               {['returned', 'closed'].includes(b.status) && b.booking_type !== 'owner' && <QuickAction href={bookingPath(b.booking_number, 'review')} icon="star" title="Review your rental" note="Stars and a few words" testId="review-link" />}
               {b.status === 'confirmed' && <QuickAction href={bookingPath(b.booking_number, 'cancel')} icon="x" title="Cancel booking" note="See what you get back first" />}
-              {['closed', 'returned', 'cancelled', 'expired', 'declined'].includes(b.status) && <QuickAction href={b.slug ? `/cars/${b.slug}` : '/cars'} icon="repeat" title="Book again" note="Same car, new dates" testId="book-again" />}
+              {['closed', 'returned', 'cancelled', 'expired', 'declined', 'no_show'].includes(b.status) && <QuickAction href={b.slug ? `/cars/${b.slug}` : '/cars'} icon="repeat" title="Book again" note="Same car, new dates" testId="book-again" />}
             </QuickActions>
             {['requested', 'pending_payment'].includes(b.status) && <div><PortalWithdraw number={b.booking_number} /></div>}
           </PortalCard>

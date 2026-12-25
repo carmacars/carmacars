@@ -17,6 +17,8 @@
 //                build and the types were fine). Keep the value in a plain .ts file. No baseline: never allowed.
 // A line (or the line above it) with "adaptive-allow" and a reason is let through (a table that scrolls inside its own
 // box, an art asset). component-rules.baseline.json holds what existed on Dec 21 2026; it may only shrink:
+//   html-nesting  an element the browser does not allow where it is drawn, also through components (React #418, REQ-1302;
+//                nesting.mjs says which). No baseline: none is allowed.
 //   node tests/lint/component-rules.mjs            fails on any breach not in the baseline
 //   node tests/lint/component-rules.mjs --update   rewrites the baseline (only ever to remove fixed entries; --init writes the first)
 //   node tests/lint/component-rules.mjs --list     prints every breach
@@ -26,6 +28,7 @@ import { join, relative, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { clockReads } from './clock-render.mjs';
+import { badNesting } from './nesting.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = join(HERE, '..', '..');
@@ -165,6 +168,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   if (process.argv.includes('--list')) for (const [k, v] of found) for (const b of v) console.log(`${b.where}  ${k.split('|')[k.startsWith('owner|') ? 0 : 1]}  ${b.text}`);
   if (nested.length) { console.error(`${nested.join('\n')}\n\ncomponent-rules: a dialog inside a paragraph (dialog-in-p). Make the <p> a <div>.`); process.exit(1); }
+  const wrong = badNesting(code, join(WEB, 'src'));
+  if (wrong.length) { console.error(`${wrong.map((w) => `${relative(WEB, w.file)}:${w.line}  ${w.component}: ${w.text}`).join('\n')}\n\ncomponent-rules: an element where the browser does not allow it (html-nesting): React draws the page again (#418). Make the <p> a <div>, or move the inner part out.`); process.exit(1); }
   if (refs.length) { console.error(`${refs.join('\n')}\n\ncomponent-rules: a server file imports a value from a 'use client' file (client-value). Move the value to a plain .ts file.`); process.exit(1); }
   const fresh = [...found].filter(([k, v]) => count(k, v) > (base[k] ?? 0));
   if (fresh.length) {
