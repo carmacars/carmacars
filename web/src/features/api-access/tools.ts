@@ -680,6 +680,13 @@ export const INSURANCE_TOOLS: Tool[] = [
 ];
 TOOLS.push(...INSURANCE_TOOLS);
 
+/** REQ-1071: whether a call asks to confirm. The database reads confirm as text, so "true", "yes" and 1 confirm too: anything
+ *  but a plain no counts, or an agent held to previews could confirm. */
+export function asksConfirm(args: unknown): boolean {
+  const c = (args as { confirm?: unknown } | null | undefined)?.confirm;
+  return !(c === undefined || c === null || c === false || c === 'false');
+}
+
 export function normalizeToolArgs(args: unknown, tool?: string): unknown {
   if (!args || typeof args !== 'object' || Array.isArray(args)) return args;
   let a = args as Record<string, unknown>;

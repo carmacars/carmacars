@@ -1312,6 +1312,7 @@
     "admins": [
      "Place, city and car pages are shorter again and lead with their own local facts.",
      "Every page and guide gives the same answer about debit cards.",
+     "Claude's connector answers several questions at once instead of one after the other.",
      "Public pages keep loading while the database is updated.",
      "The black CarmaCars box on the iPhone Lock Screen goes away once you open the app. Your next check-ins and check-outs are in the widget.",
      "App version 1.0.36 clears an old CarmaCars box from the iPhone Lock Screen as soon as you open it.",
