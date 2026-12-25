@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { newestFirst } from '@/ui/clients/common/rules';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { CarPic, PhonePill } from '../../../../../../web/src/features/phone/Phone.tsx';
 import type { WorkRow } from '../../../../../../web/src/features/phone/Work.tsx';
 import { color, font, space, textSize, type } from '@/theme';
@@ -9,10 +10,11 @@ import { Button, Chip, Wrap } from '@/ui/kit';
 import { useWindow } from '@/ui/layout';
 import { GAP, Nothing, RAISED, SectionHead } from '@/ui/look';
 import { rowLook } from '@/ui/screen/place';
-import { usePortalAct } from '@/api/portal';
 import { Act } from '../common/act';
 import { PhoneWork } from '../phone/work';
 import type { ClientComp, ClientCtx } from '../types';
+import { CarFilterBar, useCarKeeps } from '../common/car-filter';
+import { MarkPickedUp, useLive } from './live';
 import { Contact, Go, Other, usePhotoUrl } from './parts';
 import {
   BILL_WORDS, KIND, billed, countdown, day, depositWords, filterOut, fuel, km, money, nextPay, photoPath, planWords, when,
@@ -24,41 +26,27 @@ import {
 // car on the stage, who has it, when it is due and what is wrong; the readings, the plan and the deposit open under
 // "Details". Fresh data every 30 seconds while the app is open (the website's route, through trips.bookingsNow); the
 // countdowns move every 30 seconds. Toronto time.
-const REFRESH_MS = 30_000;
 type P = { initial: Board | null; at: number; src: string; base: string | null; pics?: Record<string, CarPic> };
 type View_ = 'out' | 'back' | 'going' | 'money' | 'free';
 type RowOf = { act?: ReactNode; more?: ReactNode; pills: PhonePill[]; note?: string | null; testId: string; urgent?: boolean };
 
-export const BookingsNow: ClientComp<P> = ({ p, ctx }) => {
+export const BookingsNow: ClientComp<P> = ({ p, ctx, kids }) => {
   const { initial: first, at, src, base, pics = {} } = p;
-  const act = usePortalAct();
-  const [b, setB] = useState<Board | null>(first);
-  const [now, setNow] = useState(at);
-  const [err, setErr] = useState('');
+  const { data: b, now, err } = useLive(src, first, at);
   const [filter, setFilter] = useState<OutFilter>('all');
   const [bill, setBill] = useState<BillFilter>('all');
   const [view, setView] = useState<View_>('out');
   const [sift, setSift] = useState(false);
   const photo = usePhotoUrl();
-  const [seen, setSeen] = useState(first);
-  if (first !== seen) { setSeen(first); if (first) setB(first); }
 
-  const refresh = useCallback(async () => {
-    const q = Object.fromEntries(new URLSearchParams(src.split('?')[1] ?? ''));
-    const r = await act<Board>('fn', 'trips.bookingsNow', q).catch(() => ({ ok: false as const, code: 'net', message: 'Could not refresh' }));
-    if (r.ok) { setB(r.data); setErr(''); setNow(Date.now()); } else setErr(r.message || 'Could not refresh');
-  }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    const k = first ? null : setTimeout(() => void refresh(), 0);
-    const t = setInterval(() => { if (AppState.currentState === 'active') void refresh(); }, REFRESH_MS);
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void refresh(); });
-    return () => { if (k) clearTimeout(k); clearInterval(t); sub.remove(); };
-  }, [refresh, first]);
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), REFRESH_MS); return () => clearInterval(t); }, []);
+  // REQ-1356: one car filter for the whole board: every section and figure follows it
+  const everyCar = useMemo(() => [...new Set(b ? [...b.out, ...b.back, ...b.going, ...(b.money ?? []), ...(b.stale ?? [])].map((r) => r.car.id).concat(b.cars.map((c) => c.id)) : [])], [b]);
+  const keeps = useCarKeeps(ctx.path, everyCar);
+  const kept = useMemo(() => new Set(everyCar.filter((_, i) => keeps(i))), [everyCar, keeps]);
 
   if (!b) return <Text accessibilityRole="alert" style={[type.body, { padding: space.lg }]}>{err || 'Loading the board...'}</Text>;
   const s = b.summary;
-  const by = (rows: Rental[] | undefined) => (rows ?? []).filter((r) => billed(r, bill));
+  const by = (rows: Rental[] | undefined) => (rows ?? []).filter((r) => billed(r, bill) && kept.has(r.car.id));
   const money7 = b.money ? by(b.money) : null;
   const out = filterOut(by(b.out), filter);
   const stale = by(b.stale);
@@ -69,7 +57,7 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx }) => {
   const back = by(b.back), going = by(b.going);
   const unrecorded = unrec ? `${unrec} pickup${unrec === 1 ? '' : 's'} not recorded` : null;
   const backGroups: Array<[string, Rental[]]> = [['Overdue', back.filter((r) => r.due === 'overdue')], ['Today', back.filter((r) => r.due === 'today')], ['Tomorrow', back.filter((r) => r.due === 'tomorrow')]];
-  const free = b.cars.filter((c) => c.state === 'free'), shop = b.cars.filter((c) => c.state === 'maintenance');
+  const cars = b.cars.filter((c) => kept.has(c.id)), free = cars.filter((c) => c.state === 'free'), shop = cars.filter((c) => c.state === 'maintenance');
   const full = b.scope === 'full';
   const refreshPaths = base ? [`${base}/bookings`] : [];
 
@@ -100,13 +88,14 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx }) => {
     { k: 'back', icon: 'swap', n: back.length, label: 'Back soon', note: `${dueToday} due back today, ${overdue} overdue`, urgent: overdue > 0 },
     { k: 'going', icon: 'calendar', n: going.length, label: 'Going out', note: 'next 72 hours' },
     ...(money7 ? [{ k: 'money' as const, icon: 'wallet' as const, n: money7.length, label: 'Payments', note: `${money(moneyCents)} in 7 days${moneyLate ? `, ${moneyLate} overdue` : ''}`, urgent: moneyLate > 0 }] : []),
-    { k: 'free', icon: 'car', n: s.free, label: 'Free cars', note: s.maintenance ? `${s.maintenance} in the shop` : 'ready to rent' }];
+    { k: 'free', icon: 'car', n: free.length, label: 'Free cars', note: shop.length ? `${shop.length} in the shop` : 'ready to rent' }];
   const list = (rows: WorkRow[], icon: IconName, none: string) => <PhoneWork ctx={ctx} p={{ rows, empty: { icon, title: none } }} />;
   const filtered = filter !== 'all' || bill !== 'all';
 
   return (
     <View testID="bookings-now" style={{ gap: GAP }}>
       <Counts tabs={tabs} at={view} pick={setView} />
+      <CarFilterBar p={{ refs: everyCar }} ctx={ctx} kids={kids} />
       {err ? <Text accessibilityLiveRegion="polite" testID="bn-live" style={[type.small, { color: color.redPressed }]}>Not refreshed: {err}</Text> : null}
 
       {view === 'out' ? (
@@ -120,15 +109,14 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx }) => {
           {list(out.map((r) => row(r, { testId: `bn-out-${r.number}`, urgent: r.due === 'overdue',
             pills: [...(r.unrecorded ? [{ label: 'Pickup not recorded', tone: 'red' as const }] : []), duePill(r), ...payPill(r), ...(full && !depositWords(r.deposit).ok ? [{ label: `Deposit ${depositWords(r.deposit).text}`, tone: 'warn' as const }] : [])],
             more: <>{facts(r)}{r.unrecorded ? <Text testID={`bn-unrecorded-${r.number}`} style={[type.small, { color: color.redPressed }]}>Out (pickup not recorded) since {when(r.booked_pickup_at, now)}</Text> : null}</>,
-            act: r.unrecorded ? (full && base ? <Act ops action="handover_record_now" payload={{ booking: r.booking_id, kind: 'pickup' }} label="Mark picked up" variant="primary" title={`Mark ${r.number} picked up`}
-              fields={markFields(r.booked_pickup_at)} refresh={refreshPaths} done="Marked picked up. Fleet has a task to add the photos and readings." testId={`bn-mark-${r.number}`} /> : null)
+            act: r.unrecorded ? (full && base ? <MarkPickedUp booking={r.booking_id} number={r.number} at={r.booked_pickup_at} refresh={refreshPaths} /> : null)
               : r.due === 'overdue' || r.due === 'today' ? <Returned booking={r.booking_id} number={r.number} refresh={refreshPaths} testId={`bn-returned-${r.number}`} ctx={ctx} /> : null })),
           'key', b.out.length ? 'Nothing matches these filters.' : 'No car is out right now.')}
           {stale.length > 0 ? (
             <View testID="bn-stale" style={{ marginTop: GAP }}>
               <SectionHead title="Ended, never closed" count={stale.length} style={{ marginBottom: 4 }} />
               <Text style={[type.small, { marginBottom: 10 }]}>The car has gone out again since. Close records the pickup and the return at the booked times.</Text>
-              {list(stale.map((r) => row(r, { testId: `bn-stale-${r.number}`, pills: [], note: `${day(r.booked_pickup_at)} to ${day(r.return_at)}`,
+              {list(newestFirst(stale, 'return_at').map((r) => row(r, { testId: `bn-stale-${r.number}`, pills: [], note: `${day(r.booked_pickup_at)} to ${day(r.return_at)}`,
                 act: full && base ? <Act ops action="booking_close_ended" payload={{ booking: r.booking_id }} label="Close" title={`Close ${r.number}`} testId={`bn-close-${r.number}`}
                   refresh={refreshPaths} done="Closed: the pickup and the return are recorded. Fleet has a task for the photos." fields={closeFields} /> : null })), 'check', '')}
             </View>) : null}
@@ -168,7 +156,7 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx }) => {
         <View testID="bn-free">
           <SectionHead title="Free now" count={free.length} style={{ marginTop: 4, marginBottom: s.partner_cars ? 2 : 10 }} />
           {s.partner_cars ? <Text style={[type.small, { marginBottom: 10 }]}>Partners' cars on request: {s.partner_cars}</Text> : null}
-          {list([...free, ...shop].map((c) => freeRow(c, now, base, picFor(c), ctx)), 'car', 'Every car is out or booked.')}
+          {list([...free, ...shop].map((c) => freeRow(c, now, base, picFor(c), ctx)), 'car', b.cars.length ? 'No free car matches the filter.' : 'Every car is out or booked.')}
         </View>) : null}
 
       {err ? null : <View accessibilityLiveRegion="polite" testID="bn-live" style={st.live}><View style={st.dot} /><Text style={st.liveT}>Live, Toronto time. Updated {when(new Date(now).toISOString(), now).replace('Today ', '')}</Text></View>}
@@ -236,14 +224,6 @@ function Readiness({ r }: { r: Rental }) {
 
 const closeFields = [
   { name: 'reason', label: 'What happened', type: 'text' as const, required: true, wide: true, value: 'Ended, never closed: the rental took place' },
-  { name: 'deposit_waiver_reason', label: 'Admin: deposit not taken, waive it because', type: 'text' as const, wide: true, hint: 'Only when the deposit is not taken. An Admin only.' },
-  { name: 'signature_override_reason', label: 'Admin: no renter signature on the check-in report, because', type: 'text' as const, wide: true, hint: 'An Admin only. Recorded on the booking.' }];
-const markFields = (at: string) => [
-  { name: 'at', label: 'Picked up at', type: 'datetime' as const, value: at, required: true, hint: 'The booked pickup time. Change it if the car left at another time.' },
-  { name: 'odometer_km', label: 'Odometer (km), if known', type: 'number' as const },
-  { name: 'fuel_pct', label: 'Fuel or charge (%), if known', type: 'number' as const },
-  { name: 'reason', label: 'Why it was not recorded', type: 'text' as const, required: true, wide: true, value: 'Picked up; not recorded at the time' },
-  { name: 'deposit_pending_reason', label: 'Deposit not taken yet: the car went owing it, because', type: 'text' as const, wide: true, hint: 'Leave empty when the deposit is taken. The renter is asked for it each morning.' },
   { name: 'deposit_waiver_reason', label: 'Admin: deposit not taken, waive it because', type: 'text' as const, wide: true, hint: 'Only when the deposit is not taken. An Admin only.' },
   { name: 'signature_override_reason', label: 'Admin: no renter signature on the check-in report, because', type: 'text' as const, wide: true, hint: 'An Admin only. Recorded on the booking.' }];
 

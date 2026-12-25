@@ -9,5 +9,5 @@ export const metadata = pageMeta({ title: 'Leads', path: '/staff/sales-leads', n
 export default async function SalesLeads({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [ctx, sp] = await Promise.all([staffCtx('/staff/sales-leads', ['sales', 'cs']), searchParams]);
   return <SalesLeadsPage ctx={ctx} sp={sp} base="/staff/sales-leads" title="Leads"
-    purpose="Every lead, new and hot first. Claim one, then call, text or email." />;
+    purpose="Claim a lead, then call, text or email." />;
 }

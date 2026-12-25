@@ -15,6 +15,7 @@ import { img } from '@/ui/book/img';
 import { RowMore, RowPlace } from '@/ui/screen/place';
 import type { ClientComp, ClientCtx } from '../types';
 import { CountChip } from '../todo/parts';
+import { CarPathBar, useCarKeeps } from '../common/car-filter';
 
 // REQ-1323: the work screens in the app (web/src/features/phone/Work.tsx says what each part is; the website shows its
 // own page there). One look for To do, Overview, every staff home, the field day, requests and leads: the day in one
@@ -188,15 +189,22 @@ export const Raised = ({ rows, ctx }: { rows: WorkRow[]; ctx: Ctx }) => <View st
 
 /** How many rows are drawn before "Show more". */
 const STEP = 12;
-export const PhoneWork: ClientComp<{ title?: string; count?: number | null; hint?: string | null; icon?: string; urgent?: boolean; action?: { label: string; href: string } | null; rows: WorkRow[]; grouped?: boolean; fold?: boolean; empty?: { icon: string; title: string } | null; states?: Array<{ label: string; n: number }>; testId?: string }> = ({ p, ctx }) => {
+export const PhoneWork: ClientComp<{ title?: string; count?: number | null; hint?: string | null; icon?: string; urgent?: boolean; action?: { label: string; href: string } | null; rows: WorkRow[]; grouped?: boolean; fold?: boolean; empty?: { icon: string; title: string } | null; cars?: Array<string | null> | null; carBar?: boolean; states?: Array<{ label: string; n: number }>; testId?: string }> = ({ p, ctx }) => {
   const [open, setOpen] = useState(false);
   const [n, setN] = useState(STEP);
-  const rows = p.rows ?? [];
+  const every = p.rows ?? [];
+  // REQ-1356: the website's car filter, by the choice in the address
+  const keeps = useCarKeeps(ctx.path, p.cars ?? null);
+  const rows = p.cars ? every.filter((_, i) => keeps(i)) : every;
+  const cut = rows.length !== every.length;
+  const bar = p.cars && p.carBar !== false ? <CarPathBar refs={p.cars} ctx={ctx} /> : null;
+  const count = cut && p.count === every.length ? rows.length : p.count;
   const [state, setState] = useState<string | null>(null);
-  const states = (p.states ?? []).filter((x) => x.n > 0);
+  const states = (p.states ?? []).map((x) => (cut ? { label: x.label, n: rows.filter((r) => r.pills?.some((y) => y.label === x.label)).length } : x)).filter((x) => x.n > 0);
   const shown = state ? rows.filter((r) => r.pills?.some((x) => x.label === state)) : rows;
   // a zero of a grouped list says nothing: the rows with something first, the clear ones together on one line
   const list = <>
+    {bar}
     {states.length > 1 && rows.length > 6 ? <FadeRow contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingBottom: 12 }} accessibilityRole="radiogroup" accessibilityLabel="Show by state">
       {[{ label: 'All', n: rows.length }, ...states].map((x, i) => <CountChip key={x.label} label={x.label} n={x.n} on={i === 0 ? !state : state === x.label} onPress={() => { setState(i === 0 ? null : x.label); setN(STEP); }} />)}</FadeRow> : null}
     {p.grouped ? <Zeros rows={shown} ctx={ctx} /> : <Raised rows={shown.slice(0, n)} ctx={ctx} />}
@@ -204,20 +212,20 @@ export const PhoneWork: ClientComp<{ title?: string; count?: number | null; hint
   </>;
   if (p.fold) return (
     <View testID={p.testId} style={{ gap: 10 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={[p.title, p.count, p.hint].filter((x) => x !== null && x !== undefined).join(', ')} accessibilityState={{ expanded: open }} disabled={!rows.length} onPress={() => setOpen(!open)}
+      <Pressable accessibilityRole="button" accessibilityLabel={[p.title, count, p.hint].filter((x) => x !== null && x !== undefined).join(', ')} accessibilityState={{ expanded: open }} disabled={!every.length} onPress={() => setOpen(!open)}
         style={({ pressed }) => [RAISED, s.fold, pressed && { backgroundColor: color.field }]}>
         <IconTile icon={(p.icon ?? 'list') as IconName} size={36} tint={p.urgent ? color.red : undefined} />
         <View style={{ flex: 1, minWidth: 0 }}><Text style={s.title}>{p.title}</Text>{p.hint ? <Text style={[s.sub, p.urgent && { color: color.red }]}>{p.hint}</Text> : null}</View>
-        {typeof p.count === 'number' ? <Text style={[s.right, p.urgent && { color: color.red }, !p.count && { color: color.quiet }]}>{p.count}</Text> : null}
-        {rows.length ? <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint={FAINT} /></View> : null}
+        {typeof count === 'number' ? <Text style={[s.right, p.urgent && { color: color.red }, !count && { color: color.quiet }]}>{count}</Text> : null}
+        {every.length ? <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint={FAINT} /></View> : null}
       </Pressable>
       {open ? <>{list}{p.action ? <Pressable accessibilityRole="button" onPress={() => ctx.open(p.action!.href)} hitSlop={8} style={{ alignSelf: 'flex-end' }}><Text style={s.link}>{p.action.label}</Text></Pressable> : null}</> : null}
     </View>);
-  if (!rows.length && !p.empty) return null;
+  if (!every.length && !p.empty) return null;
   return (
     <View testID={p.testId}>
-      {p.title ? <SectionHead title={p.title} count={p.count || null} action={p.action?.label} onAction={p.action ? () => ctx.open(p.action!.href) : undefined} style={{ marginTop: 8 }} /> : null}
-      {rows.length ? list : <View style={[RAISED, s.fold]}><IconTile icon={p.empty!.icon as IconName} size={36} tone={p.empty!.icon === 'tick' ? 'ok' : 'light'} /><Text style={[s.sub, { flex: 1, fontSize: textSize.sub }]}>{p.empty!.title}</Text></View>}
+      {p.title ? <SectionHead title={p.title} count={count || null} action={p.action?.label} onAction={p.action ? () => ctx.open(p.action!.href) : undefined} style={{ marginTop: 8 }} /> : null}
+      {rows.length ? list : <>{every.length ? bar : null}{p.empty ? <View style={[RAISED, s.fold]}><IconTile icon={p.empty.icon as IconName} size={36} tone={p.empty.icon === 'tick' ? 'ok' : 'light'} /><Text style={[s.sub, { flex: 1, fontSize: textSize.sub }]}>{p.empty.title}</Text></View> : null}</>}
     </View>
   );
 };

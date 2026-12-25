@@ -8,13 +8,11 @@ import { Badge, BookingLink, PageHead, Table, t } from '@/features/admin/ui';
 import { fnWord, plain, sentence } from '@/features/admin/words';
 import { PhoneOrder, PhoneSlot, PhoneTop, PhoneWork } from '@/features/phone/Work';
 import { bookingPics, carPics } from '@/server/car-pics';
+import { More } from '@/features/portal/Chrome';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Staff tasks', path: '/admin/tasks', noindex: true, description: 'Every queue.' });
 type R = Record<string, unknown>;
-/** A long detail (a list of every car) opens on a tap: the list stays a list. */
-const Detail = ({ text }: { text: string }) => (text.length <= 240 ? <span className="adm-sub muted small"> {text}</span>
-  : <details className="small"><summary className="link">{text.slice(0, 80).trimEnd()}...</summary>{text}</details>);
 const inADay = () => new Date(Date.now() + 86_400_000).toISOString();
 
 // Tasks in every queue: assign, snooze, complete, escalate, and each one's link to where its work is done (0078).
@@ -25,7 +23,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Re
   if (sp.mine) eq.assigned_to = user.id;
   const person = /^[0-9a-f-]{36}$/.test(sp.person ?? '') ? sp.person! : null;   // REQ-990: from the person's page
   if (person) eq.assigned_to = person;
-  const [{ rows, count }, who] = await Promise.all([list('tasks', { eq, order: 'due_at', asc: true, limit: 300 }),
+  const [{ rows, count }, who] = await Promise.all([list('tasks', { eq, order: 'due_at', asc: true, limit: 500 }),
     person ? read<{ staff: Array<{ id: string; full_name: string | null; email: string }> }>('settings').then((s) => s.staff.find((x) => x.id === person) ?? null) : null]);
   const R = ['/admin/tasks'];
   const tomorrow = inADay();
@@ -55,11 +53,12 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Re
       pic: byCar[String(r.vehicle_id ?? '')] ?? byBooking[String(r.booking_number ?? '')] ?? (r.booking_number ? null : undefined),
       pills: [...(r.escalated ? [{ label: 'Escalated', tone: 'red' as const }] : []), ...(!done && lateOf(r) ? [{ label: 'Overdue', tone: 'red' as const }] : []), { label: sentence(r.priority), tone: r.priority === 'urgent' ? 'red' as const : 'grey' as const }, { label: fnWord(r.queue) }, ...(r.status === 'open' ? [] : [{ label: sentence(r.status) }])],
       act: done ? null : <>{href ? <Link prefetch={false} className="btn btn--ghost btn--sm" href={href} data-testid="task-go">Open</Link> : null}{act.done(r)}</>, more: done ? null : <>{act.mine(r)}{act.snooze(r)}{act.escalate(r)}</> }; })}>
-    <Table<R> testId="tasks" rows={rows} empty="No open tasks." cols={[{ key: 'title', label: 'Task', className: 'wrap', render: (r) => <>{plain(r.title)}{r.escalated ? <span className="adm-flag adm-flag--red">escalated</span> : null}{r.detail ? <Detail text={plain(r.detail)} /> : null}</> },
-      { key: 'due_at', label: 'Due', render: (r) => <span className={typeof r.due_at === 'string' && new Date(r.due_at) < new Date() ? 'adm-late' : undefined}>{t(r.due_at)}</span> },
-      { key: 'priority', label: 'Priority', render: (r) => <Badge s={r.priority === 'urgent' ? 'failed' : 'open'}>{sentence(r.priority)}</Badge> }, { key: 'queue', label: 'Queue', render: (r) => fnWord(r.queue) },
+    <Table<R> list="tasks" order="To do: what is due first" testId="tasks" limit={25} carOf={(r) => String(r.vehicle_id ?? r.id)} rows={rows} empty="No open tasks." cols={[{ key: 'due_at', label: 'Due', render: (r) => <span className={typeof r.due_at === 'string' && new Date(r.due_at) < new Date() ? 'adm-late' : undefined}>{t(r.due_at)}</span> },
+      { key: 'title', label: 'Task', className: 'wrap', render: (r) => <>{r.priority && r.priority !== 'normal' ? <><Badge s={r.priority === 'urgent' ? 'failed' : 'open'}>{sentence(r.priority)}</Badge> </> : null}{(() => { const href = where(r); return href ? <Link prefetch={false} className="link" href={href} data-testid="task-go">{plain(r.title)}</Link> : plain(r.title); })()}{r.escalated ? <span className="adm-flag adm-flag--red">escalated</span> : null}<span className="adm-sub muted small"> {fnWord(r.queue)}</span>{r.detail ? plain(r.detail).length > 160 ? <More summary="Details" testId="task-detail"><span className="muted small">{plain(r.detail)}</span></More> : <span className="adm-sub muted small"> {plain(r.detail)}</span> : null}</> },
       { key: 'booking_number', label: 'Booking', render: (r) => r.booking_number ? <BookingLink n={r.booking_number} /> : null },
-      { key: 'go', label: 'Where', render: (r) => { const href = where(r); return href && <Link prefetch={false} className="link" href={href} data-testid="task-go">Open</Link>; } }, { key: 'assignee_name', label: 'Assigned', render: (r) => (r.assigned_to ? <Link prefetch={false} className="link" href={`/admin/staff/${String(r.assigned_to)}`}>{String(r.assignee_name ?? 'Someone')}</Link> : null) }, { key: 'status', label: 'Status', render: (r) => sentence(r.status) },
-      { key: 'act', label: 'Actions', render: (r) => ['done', 'cancelled'].includes(String(r.status)) ? null : <span className="adm-actions">{act.mine(r)}{act.snooze(r)}{act.done(r)}{act.escalate(r)}</span> }]} /></PhoneWork></PhoneSlot>
+      { key: 'assignee_name', label: 'Assigned', render: (r) => r.assigned_to && r.assignee_name ? <Link prefetch={false} className="link" href={`/admin/staff/${String(r.assigned_to)}`}>{String(r.assignee_name)}</Link> : <span className="muted">nobody</span> }, { key: 'status', label: 'Status', render: (r) => sentence(r.status) },
+      { key: 'act', label: 'Actions', className: 'task-acts', render: (r) => ['done', 'cancelled'].includes(String(r.status)) ? null : <span className="adm-actions">
+        {act.done(r)}{act.mine(r)}
+        <details className="adm-more" data-testid="task-more"><summary className="link small">More</summary><span className="adm-actions">{act.snooze(r)}{act.escalate(r)}</span></details></span> }]} /></PhoneWork></PhoneSlot>
   </PhoneOrder>);
 }

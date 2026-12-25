@@ -10,6 +10,7 @@ import { carPhotos } from '@/server/car-photos';
 import { carPics } from '@/server/car-pics';
 import { PhoneTop, PhoneWork } from '@/features/phone/Work';
 import { PhoneHide } from '@/features/phone/Only';
+import { carScope } from '@/server/car-scope';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Damage and claims', path: '/admin/damages', noindex: true, description: 'Damage found after a rental, incidents and insurance claims.' });
@@ -21,7 +22,7 @@ type R = Record<string, unknown>;
 export default async function Damages({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [ctx, sp] = await Promise.all([page('/admin/damages'), searchParams]);
   const tab = tabOf(['damage', 'incidents', 'claims'] as const, sp.tab);
-  if (tab !== 'damage') return <Incidents ctx={ctx} tab={tab} />;
+  if (tab !== 'damage') return <Incidents ctx={ctx} tab={tab} sort={sp.sort} cars={await carScope(ctx.user.id, sp)} />;
   const { read, list } = ctx;
   const [rows, vehicles] = await Promise.all([read<R[]>('damages'), list<{ id: string; make: string; model: string; plate: string | null }>('vehicles', { order: 'make', asc: true, limit: 500 })]);
   const [photos, pics] = await Promise.all([carPhotos(rows), carPics(rows)]);
@@ -43,7 +44,7 @@ export default async function Damages({ searchParams }: { searchParams: Promise<
       { k: 'Older than 7 days', v: String(rows.filter((r) => Number(r.age_days) > 7).length), warn: rows.some((r) => Number(r.age_days) > 7) }]} /></PhoneHide>
     <PhoneWork title="Work queue" count={rows.length} testId="damages" empty={{ icon: 'check', title: 'No damage waiting' }} rows={rows.map((r) => ({ id: String(r.id), href: `/admin/damages/${String(r.id)}`, title: String(r.vehicle_name ?? 'Car'), sub: String(r.location ?? ''), pic: pics[String(r.vehicle_id)] ?? null, right: r.cost_cents === null || r.cost_cents === undefined ? null : $(r.cost_cents), urgent: Number(r.age_days) > 7,
       note: `Found ${t(r.found_at)} \u00b7 ${String(r.intake_number)}`, pills: [{ label: words(r.bucket), tone: r.bucket === 'ready_to_bill' ? 'ok' as const : 'warn' as const }, ...(r.booking_number ? [{ label: `${words(r.matched_to)}, ${String(r.booking_number)}` }] : r.matched_to === r.bucket ? [] : [{ label: words(r.matched_to) }]), { label: `${String(r.age_days)} day${Number(r.age_days) === 1 ? '' : 's'}`, tone: Number(r.age_days) > 7 ? 'red' as const : 'grey' as const }] }))}>
-    <Card title="Work queue"><Table<R> testId="damages" rows={rows} empty="No damage waiting." cols={[{ key: 'intake_number', label: 'Intake', render: (r) => <Link prefetch={false} className="link" href={`/admin/damages/${String(r.id)}`}>{String(r.intake_number)}</Link> },
+    <Card title="Work queue"><Table<R> list="damages" testId="damages" rows={rows} empty="No damage waiting." cols={[{ key: 'intake_number', label: 'Intake', render: (r) => <Link prefetch={false} className="link" href={`/admin/damages/${String(r.id)}`}>{String(r.intake_number)}</Link> },
       { key: 'bucket', label: 'Queue', render: (r) => <Badge s="open">{label(r.bucket)}</Badge> }, { key: 'vehicle_name', label: 'Vehicle', render: (r) => <CarCell name={r.vehicle_name} photo={photos[String(r.vehicle_id)]} /> }, { key: 'found_at', label: 'Found', render: (r) => t(r.found_at) }, { key: 'location', label: 'Where' },
       { key: 'cost_cents', label: 'Cost', num: true, render: (r) => $(r.cost_cents) }, { key: 'matched', label: 'Matched', render: (r) => <>{label(r.matched_to)} {r.booking_number ? <BookingLink n={r.booking_number} /> : null}</> }, { key: 'age_days', label: 'Age (days)', num: true }]} /></Card></PhoneWork>
   </>);

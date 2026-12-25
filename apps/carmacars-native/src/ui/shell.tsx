@@ -15,7 +15,7 @@ export function PreviewBar() {
   const { preview, endPreview, unlock } = useApp();
   const insets = useSafeAreaInsets();
   const rail = useRail();
-  if (!preview) return null;
+  if (!preview || preview.kind === 'kiosk') return null;
   const locked = preview.kind === 'public' && !!preview.locked;
   return (
     <View pointerEvents="box-none" style={[s.pvWrap, { bottom: insets.bottom + (rail ? space.sm : 58) }]}>

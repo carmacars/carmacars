@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
@@ -15,7 +16,7 @@ export type { TipRow } from './tips';
 // another split (all to one person, or back to the rule). A tip is never the rental: it is not in Rental due or Total paid.
 const fmt = (c: number) => money(Number(c ?? 0), { cents: true });
 const METHOD: Record<string, string> = { card: 'Card', cash: 'Cash', e_transfer: 'e-Transfer' };
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 export function BookingTips({ booking, tips, mayRecord, isAdmin, status, pledged = null }: { booking: string; tips: TipRow[]; mayRecord: boolean; isAdmin: boolean; status: string;
   /** 5255 (REQ-163): the tip the renter chose while card payments are off */ pledged?: { amount_cents: number; method: 'e_transfer' | 'cash' } | null }) {
@@ -50,7 +51,7 @@ export function BookingTips({ booking, tips, mayRecord, isAdmin, status, pledged
       <div className="pt-card__head"><h2 className="d4" id="bm-tips-h">Tips</h2><span className="small muted">{paid.length ? `${fmt(total)} in all` : 'None yet'}</span></div>
       <p className="small muted">A tip goes half to the salesperson and half to the staff member at the handover (CarmaCars keeps the half with no staff member; one person who did both gets it all).</p>
       {pledged && <p className="alert alert--warn" role="status" data-testid="bm-tip-pledged"><span><b>The renter chose a tip of {fmt(pledged.amount_cents)}, {pledged.method === 'cash' ? 'in cash at handover' : 'by e-Transfer'}.</b> {pledged.method === 'cash' ? 'When you receive it, press Record a tip.' : 'Sent with the rental, Confirm received records it. Sent on its own, press Record a tip.'}</span></p>}
-      {tips.length > 0 && <ul className="stack" data-testid="bm-tips-list">{tips.map((t) => (
+      {tips.length > 0 && <ul className="stack" data-testid="bm-tips-list">{newestFirst(tips, 'paid_at').map((t) => (
         <li key={t.id} className="small">
           <b>{fmt(t.amount_cents)}</b> by {METHOD[t.method] ?? t.method}{t.paid_at ? `, ${when(t.paid_at)}` : ''}{t.reference ? ` (${t.reference})` : ''}{t.status === 'voided' ? ': voided' : ''}
           {t.status === 'paid' && <>: {tipShareWords(t.shares ?? [], fmt)}{t.split_by_admin ? ' (split by an Admin)' : ''}</>}

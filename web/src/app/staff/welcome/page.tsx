@@ -45,9 +45,9 @@ export default async function StaffWelcome() {
             <p className="small">{stepWords(s)}</p>
             {s.key === 'welcome' && w.schedule && <p className="small" data-testid="welcome-schedule"><b>Your schedule:</b> {w.schedule}</p>}
             {!s.done && <StepButton a={stepAction(s, w.portal)} step={s.key} primary={s.key === now} testId={`welcome-do-${s.key}`} />}
-            {s.key === 'profile' && !s.preferred_name && <div><Act ops action="staff_preferred_name_save" label="Add the name you go by" variant={s.key === now ? 'primary' : 'ghost'} title="Your preferred name" submitLabel="Save"
+            {s.key === 'profile' && !s.preferred_name && <div><Act ops action="staff_preferred_name_save" label="Add the name you go by" variant="ghost" title="Your preferred name" submitLabel="Save"
               testId="welcome-preferred-name" refresh={['/staff/welcome']} done="Saved." fields={[{ name: 'preferred_name', label: 'The name you go by', type: 'text', required: true, placeholder: 'For example: Sam', hint: 'Shown across the portals and on the staff list.' }]} /></div>}
-            {s.key === 'profile' && s.location === null && <div><Act ops action="staff_location_save" label="Add where you live" variant={s.key === now ? 'primary' : 'ghost'} title="Where you live" submitLabel="Save"
+            {s.key === 'profile' && s.location === null && <div><Act ops action="staff_location_save" label="Add where you live" variant="ghost" title="Where you live" submitLabel="Save"
               testId="welcome-location" refresh={['/staff/welcome']} done="Saved." fields={[{ name: 'city', label: 'City or town', type: 'text', required: true },
                 { name: 'country', label: 'Country', type: 'select', required: true, value: 'CA', options: [['CA', 'Canada'], ['US', 'United States'], ['PH', 'Philippines'], ['IN', 'India'], ['PK', 'Pakistan'], ['MX', 'Mexico'], ['GB', 'United Kingdom'], ['ZZ', 'Another country']],
                   hint: 'Sales in person is for the Toronto area; elsewhere your Sales work is remote.' }]} /></div>}

@@ -24,7 +24,7 @@ import { signCount } from '@/features/manual/SignPages';
 import { RemoteDuties, type SalesDuties } from '@/features/sales/RemoteDuties';
 import { opensToYou, type ClaimInfo } from '@/features/offers/claim';
 import { StaffDataHealthCard } from '@/features/admin/data-health/DataHealthCard';
-import { SalesDashboard } from '@/features/sales-leads/SalesDashboard';
+import { LeadFollowUps, LeadsNotOpen, SalesDashboard } from '@/features/sales-leads/SalesDashboard';
 import { SalesSteps } from '@/features/sales-leads/SalesSteps';
 import type { Dashboard } from '@/features/sales-leads/model';
 import { ClockCard } from '@/features/staff-clock/ClockCard';
@@ -36,6 +36,7 @@ import { MyRewardsCard } from '@/features/staff-rewards/MyRewards';
 import { PhoneFold } from '@/features/phone/Phone';
 import { PhoneOrder, PhoneSlot, PhoneTop, PhoneWork, type WorkRow } from '@/features/phone/Work';
 import { bookingPics, carPics } from '@/server/car-pics';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'To do', path: '/staff', noindex: true, description: 'The assistant\'s work queue.' });
@@ -56,7 +57,7 @@ const QUICK_ICON: Array<[RegExp, string]> = [[/offers|quotes/, 'tag'], [/booking
 const QUICK: Record<Fn, Array<[string, string]>> = {
   cs: [['/staff/offers/new', 'Send an offer'], ['/staff/bookings/new', 'Add a rental'], ['/staff/renters', 'Find a renter']],
   sales: [['/staff/sales-leads', 'Leads'], ['/staff/quotes/new', 'New quote'], ['/staff/offers/new', 'Send an offer'], ['/staff/my-sales', 'My sales']],
-  finance: [['/staff/money?tab=day', 'Payments by day'], ['/staff/money', 'Money to handle'], ['/staff/owner-money?tab=invoices', 'Owner money'], ['/staff/past-trips', 'Close ended trips']],
+  finance: [['/staff/money?tab=day', 'Payments by day'], ['/staff/money', 'Money to handle'], ['/staff/owner-money?tab=invoices', 'Owner money'], ['/staff/past-trips', 'Unfinished check-outs']],
   fleet: [['/staff/fleet', 'Field jobs'], ['/staff/checks', 'Daily checks'], ['/staff/calendar', 'Calendar']],
   growth: [['/staff/growth', 'Growth'], ['/staff/marketing', 'Marketing'], ['/staff/owner-pipeline', 'Owner pipeline']]
 };
@@ -106,15 +107,15 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
     ...waiting.filter((r) => r.sample).map((r): WaitingItem => ({ key: `r-${r.id}`, what: 'Sample car request', who: r.renter, name: r.renter, detail: `${r.vehicle} · ${r.booking_number}`,
       since: sinceOf(r.waiting_minutes), href: `/staff/sales-leads/${r.lead_id ?? r.id}`, cta: 'Offer a real car', testId: `va-reply-${r.booking_number}` })),
     ...waiting.filter((r) => !r.sample).map((r): WaitingItem => ({ key: `r-${r.id}`, what: 'Booking request', name: r.renter, pic: byBooking[r.booking_number] ?? null, who: <>{r.renter} <span className="muted">{r.returning ? 'returning' : 'new'}</span></>, detail: [`${r.vehicle} · ${r.booking_number}`, r.sales_waits ? opensToYou(r.sales_opens_at) : r.claim && !r.claim.mine ? r.claim.text : null].filter(Boolean).join(' · '),
-      since: sinceOf(r.waiting_minutes), href: `/staff/bookings/${encodeURIComponent(r.booking_number)}`, cta: r.sales_waits || (r.claim && !r.claim.mine) ? 'Open' : 'Send an offer', testId: `va-reply-${r.booking_number}` })),
+      since: sinceOf(r.waiting_minutes), ...(r.sales_waits || (r.claim && !r.claim.mine) ? { href: `/staff/bookings/${encodeURIComponent(r.booking_number)}`, cta: 'Open' } : { href: `/staff/bookings/${encodeURIComponent(r.booking_number)}?tab=review#rv-send`, cta: 'Send an offer' }), testId: `va-reply-${r.booking_number}` })),
     ...all.filter((x) => REPLY[x.task_type]).map((x): WaitingItem => ({ key: x.id, what: REPLY[x.task_type]!.what, who: x.renter_first_name ?? x.title, name: x.renter_first_name ?? x.title, detail: x.booking_number ?? undefined,
       since: x.created_at, href: taskHref(x), cta: REPLY[x.task_type]!.cta }))
   ].sort((a, b) => a.since.localeCompare(b.since)) : [];
 
   // the full list below, filtered as before, and by lane
   const tab = sp.tab ?? 'all';
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date(now));
-  const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date(iso)) : '');
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date(now));
+  const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date(iso)) : '');
   const laneDef = sp.lane ? [...LANES[fn], OTHER].find((l) => l.key === sp.lane) ?? null : null;
   const rows = all.filter((r) => (tab === 'all' || r.bucket === tab)
     && (!sp.only || (sp.only === 'overdue' ? r.overdue : sp.only === 'escalated' ? r.escalated : sp.only === 'today' ? day(r.due_at) === today : true))
@@ -146,8 +147,6 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
       <TownhallCard userId={user.id} />
       {/* Mahad doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
       <MeetingsCard userId={user.id} /></PhoneSlot>
-      {/* r48 (3261): the staff member's discount, tier and free rental days */}
-      <PhoneSlot at={12}><MyRewardsCard userId={user.id} aal={aal} href="/staff/rewards" /></PhoneSlot>
       <PhoneSlot at={1}>
       <PhoneTop testId="va-hero" day={longDay()} lead={needs ? `${needs} ${needs === 1 ? 'thing needs' : 'things need'} you` : 'Your queue is clear'}
         menu={[...QUICK[fn].map(([href, label]) => ({ href, label, icon: QUICK_ICON.find(([re]) => re.test(href))?.[1] ?? 'list' })), { href: '/staff/today', label: 'Today at a glance', icon: 'clock' }]}
@@ -174,17 +173,14 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
       <PhoneSlot at={2}>
       {toSign > 0 && <PhoneWork grouped testId="va-to-sign" rows={[{ id: 'sign', icon: 'pencil', urgent: true, title: `${toSign === 1 ? 'A document' : `${toSign} documents`} to sign`, sub: 'Read and sign', href: '/staff/sign' }]}><p className="alert alert--warn" role="status" data-testid="va-to-sign"><span>You have {toSign === 1 ? 'a document' : `${toSign} documents`} to sign. <Link prefetch={false} className="link" href="/staff/sign">Read and sign</Link></span></p></PhoneWork>}
 
-      <NextUp task={top?.first ?? null} lane={top} now={now} target={tm} userId={user.id} pic={top?.first ? picOf(top.first) : null} /></PhoneSlot>
+      <NextUp task={top?.first ?? null} lane={top} now={now} target={tm} userId={user.id} pic={top?.first ? picOf(top.first) : null} waiting={replies.find((r) => r.cta !== 'Open') ?? null} />
+      {leadDash?.leads_open === false && <LeadsNotOpen />}</PhoneSlot>
       <PhoneSlot at={5}><LaneBoard lanes={lanes} now={now} target={tm} /></PhoneSlot>
       {/* r27 consolidation: Admin's Data health, this role's problem lines (fleet: car gaps; customer service: licences;
           Sales: stalled leads; finance: unmatched payments and deposits held). Shown only when something is open. */}
       <PhoneSlot at={9}><StaffDataHealthCard read={read} /></PhoneSlot>
-      {/* REQ-677: the live visitor map and the visitor totals, anonymous, for every staff function */}
-      <PhoneSlot at={13}><PhoneFold title="Visitors" hint="Who is on the site now" icon="eye"><VisitorPulse /></PhoneFold></PhoneSlot>
 
-      <PhoneSlot at={8}>{duties?.mode === 'remote' && <RemoteDuties d={duties} own />}
-      {leadDash && <SalesDashboard d={leadDash} base="/staff/sales-leads" />}</PhoneSlot>
-      <PhoneSlot at={14}>{leadDash && <PhoneFold title="Your steps for every lead" icon="list"><SalesSteps /></PhoneFold>}</PhoneSlot>
+      <PhoneSlot at={6}><LeadFollowUps rows={leadDash?.follow_ups} base="/staff/sales-leads" /></PhoneSlot>
 
       <div className="va-cols">
         <PhoneSlot at={4}>{talk && <ReplyBoard items={replies.slice(0, 8)} now={now} target={tm} moreHref="/staff/requests" more={replies.length > 8 ? <p className="small"><Link prefetch={false} className="link" href="/staff/requests">See all {replies.length}</Link></p> : null} />}</PhoneSlot>
@@ -210,12 +206,12 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
           <PhoneWork title="Follow-ups due" testId="va-followups" count={sales.follow_ups.length} empty={null} rows={sales.follow_ups.slice(0, 6).map((f): WorkRow => ({ id: f.booking_number, title: f.renter ?? 'Renter', sub: `${f.vehicle} · ${f.booking_number}`, pic: byBooking[f.booking_number] ?? null, pills: [{ label: f.step, tone: 'warn' }], href: `/staff/bookings/${encodeURIComponent(f.booking_number)}` }))}>
           <section className="va-section pu-panel" aria-labelledby="va-fu-h" data-testid="va-followups">
             <div className="va-section__head"><h2 className="va-section__title" id="va-fu-h">Follow-ups due</h2><p className="va-section__note">{sales.follow_ups.length ? `${sales.follow_ups.length} deals to move on` : 'Nothing to follow up'}</p></div>
-            {sales.follow_ups.length ? <ul className="va-replies">{sales.follow_ups.slice(0, 6).map((f) => (
+            {sales.follow_ups.length ? <><CarBar rows={sales.follow_ups} /><ul className="va-replies">{/* order: the follow-up due first */ <CarItems rows={sales.follow_ups} max={6}>{(f) => (
               <li key={f.booking_number} className="va-reply">
                 {f.due_at ? <WaitTimer since={f.due_at} now={now} label="Due since" /> : <span className="pu-timer pu-timer--calm"><span className="pu-timer__clock">open</span></span>}
                 <span className="va-reply__text"><span className="va-reply__what">{f.step}</span><span className="va-reply__who">{f.renter ?? 'Renter'}<span className="va-reply__detail">{f.vehicle} · {f.booking_number}</span></span></span>
                 <Link prefetch={false} className="btn btn--sm btn--ghost va-reply__cta" href={`/staff/bookings/${encodeURIComponent(f.booking_number)}`}>Open</Link>
-              </li>))}</ul> : <p className="va-empty-line">Every deal is confirmed or closed.</p>}
+              </li>)}</CarItems>}</ul></> : <p className="va-empty-line">Every deal is confirmed or closed.</p>}
           </section></PhoneWork>)}</PhoneSlot>
         <PhoneSlot at={4}>{fn === 'finance' && board && (
           <PhoneWork grouped title="Money today" testId="va-money" action={{ label: 'Open the money board', href: '/staff/money' }} rows={money.map((x): WorkRow => ({ id: x.k, icon: x.icon, title: x.k, sub: x.sub, right: String(x.v), urgent: x.warn, href: x.href }))}>
@@ -236,6 +232,15 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
         </section></PhoneSlot>
       </div>
 
+      <PhoneSlot at={8}>{duties?.mode === 'remote' && <RemoteDuties d={duties} own />}
+      {leadDash && leadDash.leads_open !== false && <SalesDashboard d={leadDash} base="/staff/sales-leads" />}</PhoneSlot>
+      <PhoneSlot at={14}>{leadDash && leadDash.leads_open !== false && <PhoneFold title="Your steps for every lead" icon="list"><SalesSteps /></PhoneFold>}</PhoneSlot>
+      {/* REQ-677: the live visitor map and the visitor totals, anonymous, for every staff function */}
+      <PhoneSlot at={13}><PhoneFold title="Visitors" hint="Who is on the site now" icon="eye"><VisitorPulse /></PhoneFold></PhoneSlot>
+
+      {/* r48 (3261): the staff member's discount, tier and free rental days */}
+      <PhoneSlot at={12}><MyRewardsCard userId={user.id} aal={aal} href="/staff/rewards" /></PhoneSlot>
+
       <PhoneSlot at={8}><section className="va-section" aria-labelledby="va-all-h">
         <div className="va-section__head"><h2 className="va-section__title" id="va-all-h">Every open task</h2>
           <p className="va-section__note">{all.length} open, most urgent first. Open a task to do it, or take one nobody has yet.</p></div>
@@ -247,7 +252,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
           pic: picOf(r) ?? (r.booking_number ? null : undefined), pills: [...(r.escalated ? [{ label: 'Escalated', tone: 'red' as const }] : []), ...(r.overdue ? [{ label: 'Overdue', tone: 'red' as const }] : []), { label: sentence(r.priority), tone: r.priority === 'urgent' ? 'red' as const : r.priority === 'high' ? 'warn' as const : 'grey' as const }, ...(r.assigned_to === user.id ? [{ label: 'Mine', tone: 'ink' as const }] : r.assignee_name ? [{ label: r.assignee_name }] : [])],
           act: <><Link prefetch={false} className="btn btn--ghost btn--sm" href={`/staff/tasks/${r.id}`}>Sheet</Link>{r.assigned_to !== user.id && <Act action="task_take" payload={{ id: r.id }} label="Take it" refresh={['/staff']} />}</> }))}
           empty={{ icon: 'tick', title: all.length ? 'No task matches these filters' : 'Queue clear' }}>
-        <Table<Task & Record<string, unknown>> testId="queue" caption="Open tasks" rows={rows as Array<Task & Record<string, unknown>>} empty={all.length ? 'No task matches these filters. Choose All to see every open task.' : 'Queue clear: nothing is waiting for you. New tasks appear here as they come in.'} cols={[
+        <Table<Task & Record<string, unknown>> list="staff-queue" order="To do: urgent and due first" testId="queue" limit={20 /* REQ-1299: 84 tasks were 30 phone screens; the sort and the car filter still read every task */} carOf={(r) => r.id} caption="Open tasks" rows={rows as Array<Task & Record<string, unknown>>} empty={all.length ? 'No task matches these filters. Choose All to see every open task.' : 'Queue clear: nothing is waiting for you. New tasks appear here as they come in.'} cols={[
           { key: 'priority', label: 'Priority', render: (r) => <Badge s={r.priority === 'urgent' ? 'failed' : r.priority === 'high' ? 'needs_review' : 'open'}>{sentence(r.priority)}</Badge> },
           { key: 'title', label: 'Task', className: 'wrap', render: (r) => <><Link prefetch={false} className="link" href={taskHref(r)} data-testid={`task-${r.task_type}`}>{plain(r.title)}</Link>{r.escalated ? <span className="adm-flag adm-flag--red">escalated</span> : null}</> },
           { key: 'record', label: 'Record', render: (r) => r.booking_number ?? r.plate ?? r.vehicle_name ?? '' },

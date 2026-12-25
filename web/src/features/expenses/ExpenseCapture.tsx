@@ -19,7 +19,7 @@ type Car = { id: string; name: string; plate: string | null; vin: string | null;
 type Ctx = { categories: Array<{ code: string; label: string; group_label?: string }>; cars: Car[]; vision: boolean; me?: string; finance?: boolean; people?: Array<{ id: string; name: string }>; claims?: Array<{ id: string; name: string; vehicle_id: string }> };
 type Shot = { key: string; blob: Blob; url: string; state: 'reading' | 'read' | 'not_read'; read?: ReceiptRead; note?: string };
 type Form = { amount: string; tax: string; date: string; vendor: string; category: string; car: string; payer: 'owner' | 'company'; paid: 'company_card' | 'own' | 'cash'; reimburse: string; spent_by: string; booking: string; claim: string };
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date());
 const dollars = (c: number | null | undefined) => (c == null ? '' : (c / 100).toFixed(2));
 const cents = (s: string) => { const t = s.replace(/[$,\s]/g, ''); return /^\d+(\.\d{0,2})?$/.test(t) ? Math.round(Number(t) * 100) : null; };
 const EMPTY: Form = { amount: '', tax: '', date: '', vendor: '', category: '', car: '', payer: 'company', paid: 'company_card', reimburse: 'yes', spent_by: '', booking: '', claim: '' };

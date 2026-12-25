@@ -5,11 +5,12 @@ The app no longer opens on a lock screen. The lock is a choice under Account; Fa
 On an iPhone and iPad the header of every screen is now the phone's own: a large title that shrinks as you scroll, the search field under it, and the buttons that screen needs. Call is always in it.
 
 ## Guides
-No guide change to a button or a step. Release and request numbers are gone from 53 chapters (migration 7698).
+No guide change to a button or a step. Release and request numbers are gone from 53 chapters (migration 7707).
 
 ## For staff
 - The top of every screen has the buttons that screen needs. Call is always there: on a booking it calls that renter through the CarmaCars line. The rest is under the three dots.
 - The app opens straight in. Turn on App lock under Account if you want Face ID each time.
+- Long lists in the app have the car filter too: tap the Cars line at the top to pick a make, model or class.
 - With no signal, a job you opened before still opens, and its photos send by themselves later.
 - Booking files (photos and PDFs) can now be opened and added in the app.
 

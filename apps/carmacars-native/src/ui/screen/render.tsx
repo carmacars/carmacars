@@ -17,9 +17,11 @@ import { Tip } from '@/ui/clients/common/info-tip';
 import { SLICE5_CLIENTS } from '@/ui/clients/slice5';
 import { SLICE3_CLIENTS } from '@/ui/clients/slice3';
 import { Part } from '@/ui/problem';
+import { useCarKeeps } from '@/ui/clients/common/car-filter';
 import type { ClientComp } from '@/ui/clients/types';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect, Text as SvgText, TSpan } from 'react-native-svg';
-import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '@/ui/clients/common/rules';
+import { sortItems, type SortValues } from '@/ui/clients/common/rules';
+import { useSortOf, type SortOf } from './sorts';
 import { rowLook, useButtonPlace, useOnDark } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
 import { formQuery, formStart, tickKey } from '@/logic/get-form';
@@ -695,20 +697,40 @@ function Chips({ n }: { n: SNode }) {
 
 const ACTION_ROWS = ['adm-head__actions', 'bk-head__acts', 'adm-today__actions', 'pu-hero__actions'];
 const SORTED_BODY = 'features/admin/SortTable.tsx#SortedBody';
+const CAR_ROWS = 'features/admin/SortTable.tsx#CarRows';
+/** How many rows a long table shows before Show all (the body's limit, or the fold of its car rows). */
+const foldOf = (n: SNode): number | undefined => {
+  if (n.t === 'text') return undefined;
+  if (n.t === 'c' && (n.c === SORTED_BODY || n.c === CAR_ROWS)) { const v = n.p.limit ?? n.p.fold; return typeof v === 'number' ? v : undefined; }
+  for (const k of n.kids ?? []) { const v = foldOf(k); if (v !== undefined) return v; }
+  return undefined;
+};
+/** The car of each row of a table (REQ-1356), from the body the site drew. */
+const carsOf = (n: SNode): Array<string | null> | null => {
+  if (n.t === 'text') return null;
+  if (n.t === 'c' && (n.c === SORTED_BODY || n.c === CAR_ROWS)) return Array.isArray(n.p.cars) ? (n.p.cars as Array<string | null>) : null;
+  for (const k of n.kids ?? []) { const c = carsOf(k); if (c) return c; }
+  return null;
+};
 /** Rows of a table as cards: the first cell is the card's title, every other cell is its column's label and value. */
 function TableCards({ n }: { n: SNode }) {
   const ctx = useScreen();
   const tail = useTail();
   const { width } = useWindow();
+  const sortOf = useSortOf(ctx.path);
+  const keeps = useCarKeeps(ctx.path, useMemo(() => carsOf(n), [n]));
+  const [all, setAll] = useState(false);
+  const fold = useMemo(() => foldOf(n), [n]);
   const rows: SNode[][] = []; let head: string[] = [];
   const cells = (tr: SNode) => (tr.t === 'el' ? tr.kids.filter((k) => k.t === 'el' && (k.tag === 'td' || k.tag === 'th')) : []);
   const walkRows = (k: SNode, inHead: boolean) => {
-    // the site's sortable body (features/admin/SortTable.tsx): its rows in the order the page's ?sort= asks for
+    // the site's sortable body (features/admin/SortTable.tsx): its rows in the order the address or the person's saved choice asks for
     if (k.t === 'c' && k.c === SORTED_BODY) {
       const items = (Array.isArray(k.p.items) ? k.p.items : []) as Array<{ k: string; v: SortValues; node?: { $nodes?: SNode[] } }>;
-      sortItems(items, parseSort(splitPath(ctx.path).q.get('sort')) ?? (k.p.def as SortKey | null) ?? null, (i) => i.v).forEach((i) => i.node?.$nodes?.forEach((x) => walkRows(x, inHead)));
+      sortItems(items.filter((_, i) => keeps(i)), sortOf(k.p as unknown as SortOf), (i) => i.v).forEach((i) => i.node?.$nodes?.forEach((x) => walkRows(x, inHead)));
       return;
     }
+    if (k.t === 'c' && k.c === CAR_ROWS) { k.kids?.filter((_, i) => keeps(i)).forEach((x) => walkRows(x, inHead)); return; }
     if (k.t === 'c') { k.kids?.forEach((x) => walkRows(x, inHead)); return; }
     if (k.t !== 'el') return;
     if (k.tag === 'tr') { const cs = cells(k); if (inHead || cs.every((x) => x.t === 'el' && x.tag === 'th')) { if (!head.length) head = cs.map((x) => textOf(x.t === 'el' ? x.kids : [])); } else rows.push(cs); return; }
@@ -717,6 +739,7 @@ function TableCards({ n }: { n: SNode }) {
   };
   if (n.t === 'el') n.kids.forEach((k) => walkRows(k, false));
   if (!rows.length) return null;
+  const cut = fold !== undefined && !all && rows.length > fold;
   // only the site's card tables (.adm-table--cards) become cards on a phone; any other table keeps its columns and scrolls
   // (core.css: a table of three or more columns whose cells carry data-label stacks too)
   const labelled = rows.some((cs) => cs.some((c) => c.t === 'el' && c.a?.['data-label'] !== undefined)) && Math.max(head.length, ...rows.map((r) => r.length)) >= 3;
@@ -731,7 +754,8 @@ function TableCards({ n }: { n: SNode }) {
   );
   return (
     <View style={{ marginBottom: tail - space.sm }}>
-      {rows.map((cs, i) => <RowCard key={i} cs={cs} head={head} />)}
+      {(cut ? rows.slice(0, fold) : rows).map((cs, i) => <RowCard key={i} cs={cs} head={head} />)}
+      {cut ? <Button label={`Show all ${rows.length}`} variant="ghost" size="sm" onPress={() => setAll(true)} testID="table-show-all" /> : null}
     </View>
   );
 }

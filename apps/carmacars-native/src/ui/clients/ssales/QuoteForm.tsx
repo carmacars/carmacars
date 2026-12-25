@@ -10,7 +10,7 @@ import { PICKUP_FROM_NOW } from '../booking/rules';
 
 // web features/va/QuoteForm.tsx: a quote from a phone, email or WhatsApp lead. It becomes a request (the database prices
 // it and checks the car, the ages and the licence); the offer is then sent from the booking's review screen.
-type P = { vehicles: Array<{ id: string; name: string }> };
+type P = { vehicles: Array<{ id: string; name: string }>; minNotice: number; noCredit?: boolean };
 type Choice = '' | 'sourced' | 'for_carmacars';
 // web features/sales/priceTax.ts PRICE_TAX_OPTIONS (copied: two pairs)
 const PRICE_TAX_OPTIONS: Array<['plus' | 'included', string]> = [['plus', 'Plus tax'], ['included', 'Tax included']];
@@ -31,12 +31,12 @@ function SourcedChoice({ value, onChange }: { value: Choice; onChange: (v: Choic
   );
 }
 
-function Quote({ p: { vehicles }, ctx }: ClientProps<P>) {
+function Quote({ p: { vehicles, noCredit }, ctx }: ClientProps<P>) {
   const va = useVa();
   const [f, setF] = useState({ vehicle_id: '', from_day: '', from_time: '', to_day: '', to_time: '', source: 'phone', full_name: '', email: '', mobile: '', date_of_birth: '',
     licence_class: 'G', coverage_option: '', rental_charge: '', price_tax: 'plus', price_reason: '', note: '' });
   const [tried, setTried] = useState(false);
-  const [choice, setChoice] = useState<Choice>('');
+  const [choice, setChoice] = useState<Choice>(noCredit ? 'for_carmacars' : '');
   const [err, setErr] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));

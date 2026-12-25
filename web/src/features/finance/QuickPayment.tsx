@@ -14,7 +14,7 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 // from Unmatched payments.
 const FOR: Array<[string, string]> = [['both', 'Rental and fees'], ['rental', 'Rental'], ['fees', 'Fees'], ['deposit', 'Security deposit'], ['later', 'A later charge']];
 const HOW: Array<[string, string]> = [['e_transfer', 'e-Transfer'], ['cash', 'Cash'], ['cheque', 'Cheque'], ['bank_transfer', 'Bank transfer'], ['other', 'Another way'], ['card', 'Card or Airwallex']];
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const cents = (v: string) => { const n = Math.round(Number(v.replace(/[$,\s]/g, '')) * 100); return Number.isFinite(n) ? n : 0; };
 type Part = { booking: string; covers: string; amount: string };
 type Warning = { code: string; text: string };

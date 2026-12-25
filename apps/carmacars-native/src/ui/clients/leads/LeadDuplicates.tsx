@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { color, font, space, TOUCH, type } from '@/theme';
@@ -27,7 +28,7 @@ export const LeadDuplicates: ClientComp<{ lead: string; rows: LeadDuplicate[]; b
   return (
     <View testID="lead-duplicates">
       <Text style={[type.small, { color: color.body, marginBottom: space.md }]}>The same person wrote more than once. Merge keeps the oldest lead and moves everything from the other onto it: the message, calls, texts, chats and notes. Nothing is deleted.</Text>
-      {rows.map((d) => (
+      {newestFirst(rows, 'created_at').map((d) => (
         <View key={d.id} testID="lead-duplicate" style={{ borderTopWidth: 1, borderColor: color.line, paddingVertical: space.sm, opacity: done === d.id ? 0.5 : 1 }}>
           <Pressable accessibilityRole="link" accessibilityLabel={d.name ?? d.phone ?? d.email ?? 'Lead'} onPress={() => ctx.open(`${base}/${d.id}`)} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
             <Text style={{ fontFamily: font.semi, color: color.red }} numberOfLines={2}>{d.name ?? d.phone ?? d.email ?? 'Lead'}</Text>

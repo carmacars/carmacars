@@ -5,6 +5,7 @@ import { useApp, useLoad } from '@/app-state';
 import { accidentSteps, coverageBlock, digitalView, proofWords, type DigitalCard, type IncidentDigital } from '@/logic/account/shared';
 import type { AccidentDraft } from '../../../../web/src/features/accident-card/report.ts';
 import { when } from '@/logic/format';
+import { torontoInputOf, torontoInstant } from '../../../../web/src/lib/dates.ts';
 import { getFlag, locate, openSite, setFlag } from '@/native';
 import { color, font, space, type } from '@/theme';
 import { Badge, Busy, Button, Failed, Field, Line, Screen, Small, Wrap } from '@/ui/kit';
@@ -115,7 +116,6 @@ type Sent = { incident_id: string; incident_number: string; media: number; phone
 const empty = (): AccidentDraft => ({ description: '', occurred_at: '', place: '', latitude: null, longitude: null, other_name: '', other_phone: '',
   other_plate: '', other_coverage: '', police: '', anyone_hurt: '', drivable: '', media: [] });
 const KEY = (b: string) => `accident-draft.${b}`;
-const pad = (n: number) => String(n).padStart(2, '0');
 
 function YesNo({ id, label, value, set }: { id: string; label: string; value: '' | 'yes' | 'no'; set: (v: 'yes' | 'no') => void }) {
   return (
@@ -140,15 +140,15 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
 
   // the draft on this phone only, read once and written as it changes
   const begin = async () => {
-    try { const x = await getFlag(KEY(booking)); if (x) { const got = { ...empty(), ...(JSON.parse(x) as Partial<AccidentDraft>) }; setD(got); if (got.occurred_at) { const t = new Date(got.occurred_at); setDay(`${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`); setTime(`${pad(t.getHours())}:${pad(t.getMinutes())}`); } } } catch { /* nothing kept */ }
+    try { const x = await getFlag(KEY(booking)); if (x) { const got = { ...empty(), ...(JSON.parse(x) as Partial<AccidentDraft>) }; setD(got); if (got.occurred_at) { const t = torontoInputOf(got.occurred_at); setDay(t.slice(0, 10)); setTime(t.slice(11)); } } } catch { /* nothing kept */ }
     setOpen(true);
   };
   useEffect(() => { if (open && !sent) void setFlag(KEY(booking), JSON.stringify(d)); }, [d, open, sent, booking]);
-  // the time as a full ISO moment, so the server reads it as the phone meant it (the site sends the browser's own)
+  // the time as a full ISO moment, read as Toronto time as on the site (features/accident-card/report.ts)
   useEffect(() => {
     if (!day) { set({ occurred_at: '' }); return; }
-    const [y, m, dd] = day.split('-').map(Number); const [hh, mm] = (time || '12:00').split(':').map(Number);
-    set({ occurred_at: new Date(y!, m! - 1, dd!, hh, mm).toISOString() });
+    const at = new Date(torontoInstant(day, time || '12:00'));
+    if (!Number.isNaN(at.getTime())) set({ occurred_at: at.toISOString() });
   }, [day, time]);
 
   const addFiles = async () => {

@@ -28,7 +28,7 @@ export function GameLeads({ d, base, sp, bookingBase }: { d: GameLeadsData; base
         <Search action={base} value={sp.q} placeholder="Search name, email, phone or code" />
         <ListFilters id="games-gameleads-status" base={base} sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['unused', 'Not used yet'], ['on_request', 'On a request'], ['used', 'Booked'], ['expired', 'Expired']] }} />
       </div>
-      <Table rows={d.rows} rowKey={(r) => String(r.claim_id)} empty="No claims yet. The game shows to visitors who browse a few cars." cols={[
+      <Table list="game-leads" rows={d.rows} rowKey={(r) => String(r.claim_id)} empty="No claims yet. The game shows to visitors who browse a few cars." cols={[
         { key: 'created_at', label: 'Claimed', render: (r) => t(r.created_at) },
         { key: 'first_name', label: 'Name', render: (r) => <>{String(r.first_name)}{r.on_site_now ? <> <Badge s="live">on the site now</Badge></> : null}
           {Number(r.claims_total) > 1 ? <><br /><span className="small muted" data-testid="game-lead-nth">{nth(Number(r.claim_no))} of {Number(r.claims_total)}</span></> : null}</> },

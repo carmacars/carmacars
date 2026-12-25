@@ -53,6 +53,7 @@ export const PORTAL_PAGES: Record<PortalKind, string> = {
   cars: `
     admin/listings admin/vehicles staff/cars staff/fleet staff/listings`,
   list: `
+    admin/car-gaps admin/send-to-sign admin/supplier-quotes staff/car-gaps staff/send-to-sign
     admin/admin-call admin/agents admin/alerts admin/applications admin/audit admin/bookings/past-trips admin/bug-reports admin/calendar
     admin/calendar-sync admin/call-flags admin/chat admin/chauffeur admin/check-ins admin/commission-requests admin/comms-unmatched admin/company-claims
     admin/company-documents admin/contact-blocks admin/damages admin/debits admin/deposit-reviews admin/expenses admin/field-jobs admin/field-jobs/plan
@@ -88,6 +89,7 @@ export const PORTAL_PAGES: Record<PortalKind, string> = {
     staff/field/jobs/[id] staff/insurance-replacements/[number] staff/meetings/[id] staff/owners/[id] staff/partners/[id] staff/referral-partners/[id]
     staff/review/[number] staff/sales-leads/[id] staff/team/[id] staff/verify/[number]`,
   record: `
+    admin/send-to-sign/[id] staff/send-to-sign/[id]
     admin/bug-reports/[id] admin/company-documents/[id] admin/government-forms/[id] admin/invoices/[number] admin/listings/[id] admin/live/history/[id]
     admin/staff/[id]/sales admin/staff/[id]/scorecard admin/statements/[id] admin/tolls/[id] admin/vehicles/[id] staff/government-forms/[id]
     staff/listings/[id] staff/tasks/[id] staff/tolls/[id] staff/vehicles/[id]`,
@@ -120,7 +122,7 @@ export const PORTAL_PAGES: Record<PortalKind, string> = {
     account/bookings/[number]/tip account/bookings/[number]/verify account/bookings/[number]/walkthrough account/documents account/gift-cards
     account/guide account/incident account/messages account/notifications account/profile account/rewards account/trackers`,
   owner: `
-    owner owner/account owner/banking owner/bookings owner/documents owner/earnings owner/guide owner/invoices owner/invoices/[number] owner/messages
+    owner owner/send-to-sign owner/send-to-sign/[id] owner/account owner/banking owner/bookings owner/documents owner/earnings owner/guide owner/invoices owner/invoices/[number] owner/messages
     owner/money owner/not-an-owner owner/notifications owner/partner owner/partner/add owner/payouts owner/profile owner/review owner/rewards
     owner/statements owner/statements/[id] owner/vehicles owner/vehicles/[id] owner/vehicles/add`,
   investor: `
@@ -211,10 +213,10 @@ export const APP_SCREENS: Record<ScreenKind, string> = {
     (tabs)/profile`,
   link: `
     careers/book/[token]/confirm careers/book/[token]/index careers/call/[token] careers/interview/[token] careers/sales-yes/[token]
-    link/gift-card/[token] link/meet/[token] link/partner/[id]/[key] link/pay/[token] link/returned/[token] link/review/[token]
+    link/gift-card/[token] link/meet/[token] link/partner/[id]/[key] link/pay/[token] link/returned/[token] link/review/[token] link/sign/document/[token]
     link/sign/agreement/[token] link/sign/driver/[token] link/sign/owner/[token] link/unsubscribe/[token] list-your-car/apply partner-invite/[token]`,
   plain: `
-    +not-found auth/alert-call auth/callback auth/choose-portal auth/create-account auth/link-expired auth/reset-password auth/two-step-setup
+    +not-found kiosk auth/alert-call auth/callback auth/choose-portal auth/create-account auth/link-expired auth/reset-password auth/two-step-setup
     auth/update-password auth/verify investor/no-access settings/alerts settings/delete-account settings/location settings/notifications settings/passkeys
     settings/widget sign-in two-step web`
 };

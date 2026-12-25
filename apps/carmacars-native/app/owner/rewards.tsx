@@ -15,6 +15,7 @@ import { RewardsGameClient } from '@/ui/clients/smisc/RewardsGameClient';
 import { REWARD_ACTIONS, REWARDS, SHIRT_SIZES } from '../../../../web/src/features/app-words/owner-money.ts';
 import { Icon, type IconName } from '@/ui/icons';
 import { IconTile } from '@/ui/look';
+import { newestFirst } from '../../../../web/src/lib/sort.ts';
 
 // Rewards (web app/owner/rewards/page.tsx, release 48): the game for Rewards points, the fleet discount while the owner's car is
 // out and the free upgrade to ask for, the friends and family code with its link and QR, the merch kits (a button, never
@@ -126,7 +127,7 @@ export default function RewardsScreen() {
 
       <Appear delay={250}><Card testID="or-history">
         <Text style={[type.h3, { marginBottom: space.sm }]}>{REWARDS.historyTitle}</Text>
-        {(d.history ?? []).length ? d.history!.map((h, i) => (
+        {(d.history ?? []).length ? newestFirst(d.history!, 'at').map((h, i) => (
           <View key={i} style={s.row}><Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Text style={[type.body, { fontFamily: font.semi, color: color.ink, flex: 1 }]}>{h.title}</Text>{h.amount_cents ? <Text style={[type.body, { color: color.ink }]}>{dollars(h.amount_cents)}</Text> : null}</Row>
             <Small>{fmtDay(h.at)}{h.detail ? `. ${h.detail}` : ''}</Small></View>))

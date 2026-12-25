@@ -22,25 +22,28 @@ const dollars = (v: string) => { const n = Math.round(Number(v.replace(/[$,\s]/g
 
 // ---------------------------------------------------------------- InvoiceBuilder (web features/finance/InvoiceBuilder.tsx)
 interface GeneralInvoiceIn { id?: string; to_name?: string | null; to_email?: string | null; to_phone?: string | null; to_address?: string | null; booking_number?: string | null;
-  company_claim_number?: string | null; vehicle_id?: string | null; due_on?: string | null; notes?: string | null; lines?: Array<{ description: string; quantity: number; unit_cents: number; hst: boolean }> }
+  company_claim_number?: string | null; owner_id?: string | null; vehicle_id?: string | null; due_on?: string | null; notes?: string | null; lines?: Array<{ description: string; quantity: number; unit_cents: number; hst: boolean }> }
 const blank = (): DraftLine => ({ description: '', quantity: '1', unit: '', percent: '', base: '', hst: true });
 const d2 = (c: number | null | undefined) => (c ? (c / 100).toFixed(2) : '');
 
-export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; cars?: Array<{ id: string; name: string }>; preset?: { to_name?: string; to_email?: string; to_phone?: string; booking?: string; claim?: string; vehicle_id?: string } }> = ({ p, ctx }) => {
+export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; cars?: Array<{ id: string; name: string }>; preset?: Pick<GeneralInvoiceIn, 'to_name' | 'to_email' | 'to_phone' | 'to_address'> & { booking?: string; claim?: string; vehicle_id?: string; owner_id?: string } }> = ({ p, ctx }) => {
   const { act } = useCall();
   const [pending, run] = useRun();
   const inv = p.inv, preset = p.preset ?? {}, cars = p.cars ?? [];
-  const [f, setF] = useState({ to_name: inv?.to_name ?? preset.to_name ?? '', to_email: inv?.to_email ?? preset.to_email ?? '', to_phone: inv?.to_phone ?? preset.to_phone ?? '', to_address: inv?.to_address ?? '',
+  const [f, setF] = useState({ to_name: inv?.to_name ?? preset.to_name ?? '', to_email: inv?.to_email ?? preset.to_email ?? '', to_phone: inv?.to_phone ?? preset.to_phone ?? '', to_address: inv?.to_address ?? preset.to_address ?? '',
     booking: inv?.booking_number ?? preset.booking ?? '', claim: inv?.company_claim_number ?? preset.claim ?? '', vehicle_id: inv?.vehicle_id ?? preset.vehicle_id ?? '', due_on: inv?.due_on ?? '', notes: inv?.notes ?? '' });
   const [lines, setLines] = useState<DraftLine[]>(() => (inv?.lines?.length ? inv.lines.map((l) => ({ description: l.description, quantity: String(l.quantity), unit: d2(l.unit_cents), percent: '', base: '', hst: l.hst })) : [blank()]));
+  // the draft of the first press: pressing again after a refusal to send changes it, never makes another invoice
+  const [id, setId] = useState(inv?.id);
   const [msg, setMsg] = useState<Msg>(null);
   const set = (k: keyof typeof f) => (v: string) => setF((s) => (k === 'to_name' ? billTo(s, preset, v) : { ...s, [k]: v }));
   const setLine = (i: number, x: Partial<DraftLine>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...x } : l)));
   const t = totals(lines);
   const save = (send: '' | 'email' | 'link') => run(async () => {
     setMsg(null);
-    const r = await act<{ id: string }>('ops', 'invoice_save', { id: inv?.id, ...f, lines: lines.map((l) => { const x = linePayload(l); return { description: x.description, quantity: x.quantity, unit_cents: x.unit_cents, hst: x.hst }; }) });
+    const r = await act<{ id: string }>('ops', 'invoice_save', { id, ...f, owner_id: inv?.owner_id ?? preset.owner_id ?? '', lines: lines.map((l) => { const x = linePayload(l); return { description: x.description, quantity: x.quantity, unit_cents: x.unit_cents, hst: x.hst }; }) });
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
+    setId(r.data.id);
     if (send) {
       const s = await act<{ invoice_number: string }>('ops', 'invoice_send', { id: r.data.id, email: send === 'email' });
       if (!s.ok) { setMsg({ ok: false, text: `Saved as a draft, not sent: ${s.message}` }); return; }

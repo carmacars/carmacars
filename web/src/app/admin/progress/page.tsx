@@ -44,7 +44,7 @@ export default async function Progress({ searchParams }: { searchParams: Promise
     </Card>
     <Filters base={base} name="status" value={sp.status ?? ''} sp={sp} options={[['', 'All'], ...STATUSES.map((s) => [s, STATUS_WORDS[s]] as [string, string])]} />
     <Search action={base} value={sp.q} placeholder="Search by number, title or area" />
-    <Table<Row> testId="progress-table" sort={false} rows={shown as Row[]} empty="No requirement matches." cols={[
+    <Table<Row> order="requirements, the newest number first" testId="progress-table" rows={shown as Row[]} empty="No requirement matches." cols={[
       { key: 'id', label: 'Requirement', render: (r) => <><b>{r.id}</b> {r.title}</> },
       { key: 'area', label: 'Area' },
       { key: 'asked', label: 'Asked' },

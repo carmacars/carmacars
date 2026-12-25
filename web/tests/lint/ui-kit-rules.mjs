@@ -75,5 +75,11 @@ for (const { rel, src } of tsx) {
   }
 }
 
+// REQ-1298: a stylesheet pop-up that keeps its opening transform ("both"/"forwards") holds its fixed children, so the Report a bug
+// copy inside it (features/bug-report) sat on top of Save. On a phone (motion-kit's sheet) that copy is in the flow, not fixed.
+for (const { rel, css: s } of css) if (rel !== 'styles/motion-kit.css') for (const r of rules(s)) {
+  if (/dialog/.test(r.sel) && /\[open\]/.test(r.sel) && /animation\s*:[^;]*\b(both|forwards)\b/.test(r.body)) bad('a pop-up that keeps its opening animation (use backwards)', `${rel}: ${r.sel.slice(0, 80)}`);
+}
+
 if (problems.length) { console.error(problems.join('\n')); console.error(`ui-kit rules: ${problems.length} breaches (docs/style-guide.md, REQ-151)`); process.exit(1); }
 console.log(`ui-kit rules: ${css.length} sheets and ${tsx.length} pages follow the kit`);

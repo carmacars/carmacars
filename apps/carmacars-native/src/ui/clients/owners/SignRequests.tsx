@@ -1,4 +1,5 @@
 // Mirrors web/src/features/manual/SignRequests.tsx (SendToSign, SignRequestList, SendGenerated).
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Appear, Button, Field, Notice, P, Row, Small } from '@/ui/kit';
@@ -44,7 +45,7 @@ export const SignRequestList: ClientComp<{ rows: SignRequestRow[]; refresh: stri
   if (!p.rows?.length) return null;
   return (
     <View testID="sign-requests" style={{ gap: space.md }}>
-      {p.rows.map((r) => (
+      {newestFirst(p.rows, 'sent_at').map((r) => (
         <View key={r.id} style={{ gap: space.xs, opacity: r.status === 'voided' ? 0.6 : 1 }}>
           <Text style={type.body}><Text style={{ fontWeight: '700' }}>{r.title}</Text>: {r.status === 'signed' ? `signed ${r.method === 'paper' ? 'on paper' : 'in the portal'} ${fmtWhen(r.signed_at)}` : r.status === 'sent' ? `sent ${fmtWhen(r.sent_at)}, waiting for ${r.signer_name}` : `withdrawn${r.void_reason ? `: ${r.void_reason}` : ''}`}</Text>
           <Row>

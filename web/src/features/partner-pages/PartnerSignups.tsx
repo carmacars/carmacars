@@ -18,7 +18,7 @@ export async function PartnerSignups({ userId }: { userId: string }) {
     <section className="stack" data-testid="partner-signups" aria-labelledby="h-partner-signups">
       <h2 className="d3" id="h-partner-signups">Sign-ups from the website ({open} open)</h2>
       <p className="small muted">Rental companies that applied on the partner pages. Read the application, reply, then approve or decline it. Approving adds the partner and emails them the next steps. Then set up the rate sheet, feed or CRM link on the partner&apos;s page.</p>
-      <Table<Row> testId="partner-signups-table" defaultSort="newest" rows={v.rows} rowKey={(r) => r.id} empty="No open sign-ups." cols={[
+      <Table<Row> list="partner-signups" testId="partner-signups-table" rows={v.rows} rowKey={(r) => r.id} empty="No open sign-ups." cols={[
         { key: 'company', label: 'Company', render: (r) => <><b>{r.company}</b><br /><span className="small muted">{r.contact_name}, {r.email}{r.phone ? `, ${r.phone}` : ''}</span></> },
         { key: 'city', label: 'Where', render: (r) => `${r.city}, ${r.region} (${r.country})` },
         { key: 'fleet_size', label: 'Cars', num: true },

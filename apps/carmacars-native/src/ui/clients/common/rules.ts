@@ -8,7 +8,7 @@ export { infoText } from '../../../../../../web/src/features/info/text.ts';
 // ---------------------------------------------------------------- dates (web/src/lib/dates.ts)
 const TZ = 'America/Toronto';
 export function torontoToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 function torontoMinutesNow(now = new Date()): number {
   const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
@@ -70,30 +70,8 @@ export function doneWord(label: string | null | undefined): string | null {
   return null;
 }
 
-// ---------------------------------------------------------------- sort (web/src/lib/sort.ts)
-export type SortKey = 'newest' | 'oldest' | 'active' | 'az';
-const SORT_KEYS: readonly SortKey[] = ['newest', 'oldest', 'active', 'az'];
-export const SORT_LABEL: Record<SortKey, string> = { newest: 'Newest first', oldest: 'Oldest first', active: 'Recently active', az: 'A to Z' };
-export function parseSort(v: string | null | undefined): SortKey | null {
-  return SORT_KEYS.includes(v as SortKey) ? (v as SortKey) : null;
-}
-export interface SortValues { c: number | null; a: number | null; n: string | null }
-export function sortItems<T>(items: readonly T[], sort: SortKey | null, get: (x: T) => SortValues): T[] {
-  if (!sort) return [...items];
-  const idx = new Map(items.map((x, i) => [x, i] as const));
-  const cmp = (a: T, b: T): number => {
-    if (sort === 'az') {
-      const x = get(a).n, y = get(b).n;
-      if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
-      return x.localeCompare(y, 'en', { numeric: true, sensitivity: 'base' });
-    }
-    const k = sort === 'active' ? 'a' : 'c';
-    const x = get(a)[k], y = get(b)[k];
-    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
-    return sort === 'oldest' ? x - y : y - x;
-  };
-  return [...items].sort((a, b) => cmp(a, b) || (idx.get(a)! - idx.get(b)!));
-}
+// ---------------------------------------------------------------- sort: the site's own rules
+export { newestFirst, resolveSort, sortItems, SORT_LABEL, withSort, type SavedSorts, type SortKey, type SortValues } from '../../../../../../web/src/lib/sort.ts';
 
 // ---------------------------------------------------------------- quick ranges (web/src/lib/nav/range.ts)
 export const QUICK_RANGES = [{ key: 'today', label: 'Today', days: 1 }, { key: '7', label: '7 days', days: 7 }, { key: '30', label: '30 days', days: 30 }, { key: '90', label: '90 days', days: 90 }] as const;

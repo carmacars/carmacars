@@ -1,16 +1,18 @@
 import { draftsAs, wipeDrafts } from '@/ui/drafts';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AppState as PhoneState } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { AppState as PhoneState, Platform } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { useRouter } from 'expo-router';
 import { createClient, type Client, type Result } from '@/api/client';
 import { DEMOS, STATE_MS, type AppConfig, type Me, type MobileSession, type Portal, type RouteId } from '@/shared';
-import { API_URL, APP_VERSION, canLock, getFlag, openSite, PLATFORM, sessionStore, setFlag, SITE_HOSTS, unlockWithDevice } from '@/native';
+import { API_URL, APP_VERSION, canLock, deviceSecure, getFlag, openSite, PLATFORM, sessionStore, setFlag, SITE_HOSTS, unlockWithDevice } from '@/native';
 import { LOCK_FLAG, onBackground, onForeground, onUnlocked, type LockState } from '@/logic/lock';
 import { ownMessages, targetFor } from '@/logic/links';
 import { homeTab } from '@/logic/roles';
 import { packSnapshot, readSnapshot } from '@/logic/snapshot';
 import { forgetPushOnSignOut, watchPush } from '@/push';
+import { setQuiet } from '@/push/quiet';
 import { saved } from '@/saved';
 import { photosAs, sendWaitingPhotos } from '@/photo-queue';
 import { unreached } from '@/logic/saved';
@@ -44,11 +46,15 @@ interface Value {
   preview: Preview | null;
   startPreview(key: string): Promise<string | null>;
   endPreview(): Promise<void>;
+  /** REQ-1306: customer tablet mode: the app signed out for whoever holds it, until a staff member unlocks the device */
+  startKiosk(): Promise<string | null>;
+  leaveKiosk(): Promise<void>;
 }
-export type Preview = { kind: 'public'; label: string; /** looking at cars while the app is locked */ locked?: boolean } | { kind: 'as'; label: string; name: string; token: string; home: string };
+export type Preview = { kind: 'public'; label: string; /** looking at cars while the app is locked */ locked?: boolean } | { kind: 'kiosk'; token: string } | { kind: 'as'; label: string; name: string; token: string; home: string };
 const Ctx = createContext<Value | null>(null);
 const SNAP_CONFIG = 'snap.config.v1';
 const SNAP_ME = 'snap.me.v1';
+const KIOSK_FLAG = 'kiosk';
 /** The app state where a provider exists, else null (the Speak button of a text box works without it). */
 export const useAppOrNull = (): Value | null => useContext(Ctx);
 export const useApp = (): Value => { const v = useContext(Ctx); if (!v) throw new Error('AppProvider is missing'); return v; };
@@ -65,7 +71,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [lock, setLock] = useState<LockState>({ enabled: false, signedIn: false, locked: false, backgroundAt: null });
   const meRef = useRef<Me | null>(null);
   meRef.current = me;
-  // REQ-1003: kept in memory only (a restart of the app is back to the Admin's own account)
+  // REQ-1003: kept in memory only (a restart of the app is back to the Admin's own account); the customer tablet (REQ-1306) is
+  // kept on the device, so closing the app never opens the staff member's account
   const [preview, setPreview] = useState<Preview | null>(null);
   const previewRef = useRef<Preview | null>(null);
   previewRef.current = preview;
@@ -73,7 +80,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo(() => createClient({ baseUrl: API_URL, fetch: (...a) => fetch(...a), session: sessionStore, appVersion: APP_VERSION, platform: PLATFORM,
     onReachable: setReachable, onSignedOut: () => { setMe(null); },
-    preview: () => { const p = previewRef.current; return !p ? null : p.kind === 'public' ? 'public' : { as: p.token }; },
+    preview: () => { const p = previewRef.current; return !p ? null : p.kind === 'as' ? { as: p.token } : 'public'; },
     onPreviewEnded: () => endRef.current() }), []);
 
   // REQ-1321: whose reads are kept for no signal, and whose waiting photos are sent; nobody's while an Admin previews
@@ -103,20 +110,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // first; the settings and the account then refresh in the background. Only a signed-in person with no snapshot of
     // their account waits for it (the first screen depends on their portals).
     void (async () => {
-      const [s, flag, can, cfgRaw, meRaw] = await Promise.all([sessionStore.get(), getFlag(LOCK_FLAG), canLock(), getFlag(SNAP_CONFIG), getFlag(SNAP_ME)]);
+      const [s, flag, can, cfgRaw, meRaw, tablet] = await Promise.all([sessionStore.get(), getFlag(LOCK_FLAG), canLock(), getFlag(SNAP_CONFIG), getFlag(SNAP_ME), getFlag(KIOSK_FLAG)]);
       if (!live) return;
+      if (tablet) { previewRef.current = { kind: 'kiosk', token: tablet }; setPreview(previewRef.current); setQuiet(true); }
       who = s?.user.id ?? null;
-      keepFor(who); void draftsAs(who);
+      keepFor(tablet ? null : who); void draftsAs(tablet ? null : who);
       setSession(s); setLockAvailable(can);
       setLock((l) => onForeground({ ...l, enabled: flag === '1' && can, signedIn: !!s }, Date.now(), true));
       const now = Date.now();
       const cfgSnap = readSnapshot<AppConfig>(cfgRaw, now);
-      const meSnap = s ? readSnapshot<Me>(meRaw, now, s.user.id) : null;
+      const meSnap = s && !tablet ? readSnapshot<Me>(meRaw, now, s.user.id) : null;
       if (cfgSnap) setConfig(cfgSnap);
       if (meSnap) setMe(meSnap);
       const cfgCall = api.call('config').then((c) => { if (live && c.ok) setConfig(c.data); });
-      const account = s ? reloadMe() : Promise.resolve(null);
-      if (!s || meSnap) { setReady(true); return; }
+      const account = s && !tablet ? reloadMe() : Promise.resolve(null);
+      if (!s || meSnap || tablet) { setReady(true); return; }
       await Promise.all([cfgCall, account]);
       if (live) setReady(true);
     })();
@@ -158,7 +166,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const open = useCallback((link: string) => {
     const t = targetFor(link, SITE_HOSTS);
-    if (!t) return;
+    // the customer tablet stays on its own screen, whatever is tapped
+    if (!t || previewRef.current?.kind === 'kiosk') return;
     if (t.kind === 'screen') router.push(ownMessages(t.href, meRef.current?.roles as never) as never);
     else void openSite(t.path, config?.site_url);
   }, [router, config?.site_url]);
@@ -181,12 +190,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     router.replace((tab === 'home' ? '/' : `/${tab === 'explore' ? 'cars' : tab}`) as never);
   }, [router]);
   const endPreview = useCallback(async () => {
-    if (!previewRef.current) return;
+    if (!previewRef.current || previewRef.current.kind === 'kiosk') return;
     previewRef.current = null; setPreview(null);
     forgetLoaded(); setMe(null); keepFor((await sessionStore.get())?.user.id ?? null);
     goHome(await reloadMe());
   }, [reloadMe, goHome, keepFor]);
   endRef.current = () => { void endPreview(); };
+  const startKiosk = useCallback(async (): Promise<string | null> => {
+    // leaving is the device's own face, finger or passcode, so a device with none cannot be handed over
+    if (!(await deviceSecure())) return 'Set a passcode on this device first, then start the customer tablet.';
+    const r = await api.call('kiosk.start');
+    if (!r.ok) return r.message;
+    await setFlag(KIOSK_FLAG, r.data.token);
+    // signed out here: nothing of the staff member stays on the device, and no alert of theirs reaches it
+    await stopLocation().catch(() => undefined);
+    await forgetPushOnSignOut(api).catch(() => undefined);
+    await Notifications.dismissAllNotificationsAsync().catch(() => undefined);
+    await api.signOut();
+    previewRef.current = { kind: 'kiosk', token: r.data.token }; setPreview(previewRef.current); setQuiet(true);
+    keepFor(null); wipeDrafts(); forgetLoaded(); setMe(null);
+    return null;
+  }, [api, keepFor]);
   const startPreview = useCallback(async (key: string): Promise<string | null> => {
     const d = DEMOS.find((x) => x.key === key);
     if (!d) return 'Choose a portal to preview.';
@@ -205,10 +229,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [api, reloadMe, goHome, keepFor]);
 
   const value: Value = {
-    preview, startPreview, endPreview,
-    api, ready, config, session: preview?.kind === 'public' ? null : session, me: preview?.kind === 'public' ? null : me, online, locked: lock.locked, lockEnabled: lock.enabled, lockAvailable, portal, open, reloadMe,
+    preview, startPreview, endPreview, startKiosk,
+    async leaveKiosk() {
+      if (previewRef.current?.kind !== 'kiosk') return;
+      // the device's own face, finger or passcode, always; then staff sign in again
+      if (Platform.OS !== 'web' && !(await unlockWithDevice('Leave customer tablet'))) return;
+      await setFlag(KIOSK_FLAG, null); setQuiet(false); setLock(onUnlocked);
+      previewRef.current = null; setPreview(null); forgetLoaded(); setMe(null);
+      router.replace('/sign-in' as never);
+    },
+    api, ready, config, session: preview && preview.kind !== 'as' ? null : session, me: preview && preview.kind !== 'as' ? null : me, online, locked: lock.locked && preview?.kind !== 'kiosk', lockEnabled: lock.enabled, lockAvailable, portal, open, reloadMe,
     async signedIn(s) { await draftsAs(s.user.id); await api.adopt(s); return reloadMe(); },
-    async signOut() { if (previewRef.current) return endPreview(); await stopLocation().catch(() => undefined); await forgetPushOnSignOut(api).catch(() => undefined); await api.signOut(); setMe(null); forgetLoaded(); wipeDrafts(); if (router.canDismiss()) router.dismissAll(); goHome(null); },
+    async signOut() { if (previewRef.current?.kind === 'kiosk') return; if (previewRef.current) return endPreview(); await stopLocation().catch(() => undefined); await forgetPushOnSignOut(api).catch(() => undefined); await api.signOut(); setMe(null); forgetLoaded(); wipeDrafts(); if (router.canDismiss()) router.dismissAll(); goHome(null); },
     async setLockEnabled(on) {
       // turning it on or off asks for the face, the finger or the passcode first
       if (!(await unlockWithDevice(on ? 'Turn on app lock' : 'Turn off app lock'))) return false;

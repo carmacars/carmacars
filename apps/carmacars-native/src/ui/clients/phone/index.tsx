@@ -9,6 +9,7 @@ import { Icon, type IconName } from '@/ui/icons';
 import { Button } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { CarThumb, PhoneLine, PhoneTop, PhoneWork, picOf } from './work';
+import { CarPathBar, useCarKeeps } from '../common/car-filter';
 
 // REQ-1323: the app's rows, folds and car head for the portal pages (web/src/features/phone/Phone.tsx says what each is on
 // the website: nothing but its children). A car is always seen: its cutout on the stage, else its photo, else a line car.
@@ -16,7 +17,9 @@ export { CarThumb, picOf };
 
 /** How many rows are drawn before "Show more": a fleet of a hundred cars opened slowly on a phone. */
 const STEP = 24;
-export function RowList({ rows, sorts, open, testID }: { rows: PhoneRow[]; sorts?: PhoneSort[]; open: (href: string) => void; testID?: string }) {
+export function RowList({ rows: every, sorts, open, testID, cars = null, path = '' }: { rows: PhoneRow[]; sorts?: PhoneSort[]; open: (href: string) => void; testID?: string; /** REQ-1356: the car of each row and the page's address: the website's car filter */ cars?: Array<string | null> | null; path?: string }) {
+  const keeps = useCarKeeps(path, cars);
+  const rows = useMemo(() => (cars ? every.filter((_, i) => keeps(i)) : every), [every, cars, keeps]);
   const [n, setN] = useState(STEP);
   const [by, setBy] = useState(0);
   const [picking, setPicking] = useState(false);
@@ -28,6 +31,7 @@ export function RowList({ rows, sorts, open, testID }: { rows: PhoneRow[]; sorts
   })), [rows, sorts, by]);
   return (
     <View testID={testID}>
+      <CarPathBar refs={cars} ctx={{ path, open }} />
       {sorts?.length && rows.length > 1 ? (
         <View style={{ marginBottom: 10 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`Sort: ${sorts[by]!.label}`} accessibilityState={{ expanded: picking }} onPress={() => setPicking(!picking)} hitSlop={8} style={s.sort}>
@@ -51,7 +55,7 @@ function CarRowItem({ r, open }: { r: PhoneRow; open: (href: string) => void }) 
 }
 const Pills = ({ pills }: { pills: PhonePill[] }) => <>{pills.map((p) => <Pill key={p.label} label={p.label} tone={p.tone ?? 'grey'} />)}</>;
 
-const PhoneRows: ClientComp<{ rows?: PhoneRow[]; sorts?: PhoneSort[]; testId?: string }> = ({ p, kids, ctx }) => (p.rows?.length ? <RowList rows={p.rows} sorts={p.sorts} open={ctx.open} testID={p.testId} /> : <>{kids}</>);
+const PhoneRows: ClientComp<{ rows?: PhoneRow[]; sorts?: PhoneSort[]; cars?: Array<string | null> | null; testId?: string }> = ({ p, kids, ctx }) => (p.rows?.length ? <RowList rows={p.rows} sorts={p.sorts} open={ctx.open} testID={p.testId} cars={p.cars} path={ctx.path} /> : <>{kids}</>);
 
 /** One raised row that opens in place. Opened with children of its own, the card itself carries the title, so the row goes. */
 const PhoneFold: ClientComp<{ title: string; hint?: string | null; count?: number | null; icon?: string; urgent?: boolean; open?: boolean; rows?: PhoneRow[]; testId?: string }> = ({ p, kids, ctx }) => {

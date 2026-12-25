@@ -1,4 +1,5 @@
 // Mirrors web/src/features/alerts/AlertsFeed.tsx
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Chip, Notice, Wrap } from '@/ui/kit';
@@ -58,7 +59,7 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
       {msg ? <Notice>{msg}</Notice> : null}
       {items.length === 0 ? (
         <Nothing icon={p.filter === 'urgent' ? 'tick' : 'bell'} title={p.filter === 'unread' ? 'Nothing unread. You are up to date.' : p.filter === 'urgent' ? 'No urgent alerts.' : 'No alerts yet.'} body={p.filter === 'all' ? 'New leads, requests, payments and anything urgent show here.' : undefined} />
-      ) : <View style={[RAISED, { overflow: 'hidden' }]}>{items.map((x, i) => {
+      ) : <View style={[RAISED, { overflow: 'hidden' }]}>{newestFirst(items, 'created_at').map((x, i) => {
         const fresh = !x.read_at, hot = x.tier === 'urgent';
         const slept = fresh && x.snoozed_until && new Date(x.snoozed_until).getTime() > now ? `Snoozed until ${hhmm(x.snoozed_until)}` : null;
         return (

@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useEffect, useState } from 'react';
 import { staffRead } from '@/server/actions/staff-tools';
 
@@ -18,7 +19,7 @@ export function AutoReplies({ limit = 20 }: { limit?: number }) {
   return (
     <div className="stack" data-testid="auto-replies">
       <p className="small">Today: {t.sent ?? 0} answered, {t.queued ?? 0} held for the quiet hours, {t.handoff ?? 0} for a person, {t.skipped ?? 0} not answered (off, the daily cap, or the free AI allowance used).</p>
-      {d.rows.length ? <ul className="stack small" aria-label="Recent automatic answers">{d.rows.map((r) => (
+      {d.rows.length ? <ul className="stack small" aria-label="Recent automatic answers">{newestFirst(d.rows, 'at').map((r) => (
         <li key={r.id} data-status={r.status}>
           <b>{CH[r.channel] ?? r.channel}</b> · {when(r.at)} · {ST[r.status]}{r.reason && r.status !== 'sent' ? ` (${r.reason})` : ''}
           {r.question && <><br /><span className="muted">Q: {r.question.slice(0, 200)}</span></>}

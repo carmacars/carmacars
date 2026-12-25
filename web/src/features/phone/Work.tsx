@@ -23,7 +23,8 @@ type Kids = { children?: ReactNode };
 export function PhoneTop({ children }: { /** further down a page: a section's size */ section?: boolean; day?: string; lead?: string; figures?: WorkFigure[]; /** one button beside the words */ act?: ReactNode; /** the same figures for other periods, chosen above them */ periods?: Array<[string, WorkFigure[]]>; menu?: WorkLink[]; testId?: string } & Kids) { return <>{children}</>; }
 /** A titled list of rows. `grouped`: one card with a line between the rows. `fold`: closed until it is tapped. */
 export function PhoneWork({ children }: { title?: string; count?: number | null; hint?: string | null; icon?: string; urgent?: boolean; action?: { label: string; href: string } | null; rows: WorkRow[]; grouped?: boolean; fold?: boolean;
-  empty?: { icon: string; title: string } | null; /** how many stand in each state, over the rows: a tap shows only those */ states?: Array<{ label: string; n: number }>; testId?: string } & Kids) { return <>{children}</>; }
+  empty?: { icon: string; title: string } | null;
+  /** REQ-1356: the car of each row (carRefs of the list): the app filters its rows by the car filter; `carBar` false: the page draws the one bar itself */ cars?: Array<string | null> | null; carBar?: boolean; /** how many stand in each state, over the rows: a tap shows only those */ states?: Array<{ label: string; n: number }>; testId?: string } & Kids) { return <>{children}</>; }
 /** One line of a list the page draws itself (Admin > To do's areas). */
 export function PhoneLine({ children }: { row: WorkRow } & Kids) { return <>{children}</>; }
 /** The parts of a page in the order a phone shows them (`at` of each PhoneSlot); the website keeps its own order. */

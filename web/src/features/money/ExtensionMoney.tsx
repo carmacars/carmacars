@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
@@ -40,7 +41,7 @@ export function ExtensionMoney({ rows, booking, refresh, salespeople }: { rows: 
   return (
     <section className="pt-card adm-card stack" data-testid="extension-money" aria-label="Extensions">
       <b className="small">Extensions</b>
-      {shown.map((r) => {
+      {newestFirst(shown, 'new_return_at').map((r) => {
         const m = r.money!;
         return (
           <div key={r.id} className="stack" data-testid={`extension-money-${r.seq}`}>

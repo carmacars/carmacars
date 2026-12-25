@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { leadAct } from '@/server/actions/sales-leads';
@@ -57,7 +58,7 @@ export function LeadPhoneAccess({ lead, admin, people, compact = false }: { lead
   const ownerDone = owner ? already.has(owner.id) : false;
   return (
     <div className="stack" style={{ gap: 'var(--s-1)' }} data-testid="lead-phone-access">
-      {shown.map((s) => (
+      {newestFirst(shown, 'at').map((s) => (
         <p key={s.to} className="small row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap' }} data-testid="lead-phone-shown">
           <span>Phone shown in full to <b>{s.name}</b> since {t(s.at)} (by {s.by}){s.reason ? `: ${s.reason}` : ''}.</span>
           <button type="button" className="btn btn--ghost btn--sm" disabled={pending} data-testid="lead-phone-hide"

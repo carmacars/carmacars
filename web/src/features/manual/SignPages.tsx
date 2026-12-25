@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { rpc } from '@/lib/db/repo';
@@ -78,7 +79,7 @@ export async function SignList({ userId, base, embedded = false }: { userId: str
         </div>
       )}
       <section className="stack" aria-labelledby="sg-done"><h2 className="pt-section-title" id="sg-done">{SIGN.signed}</h2>
-        {r.signed.length ? <ul className="ow-rows" data-testid="sign-done" data-guide="sign-done">{r.signed.map((x) => (
+        {r.signed.length ? <ul className="ow-rows" data-testid="sign-done" data-guide="sign-done">{newestFirst(r.signed, 'signed_on').map((x) => (
           <li key={x.id}><span><b>{x.title}</b></span><span className="ow-meta"><span>{SIGN.signedHow(x.method === 'paper', day(x.signed_on))}</span>{x.awaiting_countersignature && <span data-testid="awaiting-countersignature">{SIGN.countersign}</span>}
             {(x.signed_document_id ?? x.document_id) && <a className="link" href={`/sign-document/${x.signed_document_id ?? x.document_id}`}>{x.method === 'paper' ? SIGN.scan : SIGN.signedCopy}</a>}</span></li>))}</ul>
           : <p className="pt-empty muted">{SIGN.nothingSigned}</p>}

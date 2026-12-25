@@ -70,13 +70,16 @@ export function NoticeList({ items, onChanged }: { items: Array<Pick<SiteNotice,
   const { api, open } = useApp();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // the newest 8, then a button for the rest: the settings sit under this list
+  const [all, setAll] = useState(false);
+  const shown = all || items.length <= 10 ? items : items.slice(0, 8);
   const mark = async (ids: string[] | null) => { setBusy(true); setErr(null); const r = await api.call('notices.read', { body: { ids: ids ?? undefined } }); setBusy(false); if (r.ok) onChanged(); else setErr(r.message); };
   if (!items.length) return <Empty icon="bell" title={NOTICES.emptyTitle} body={NOTICES.emptyBody} />;
   return (
     <View>
       {err ? <Notice tone="bad">{err}</Notice> : null}
       {items.some((n) => !n.read_at) ? <Button label={NOTICES.markAll} variant="text" onPress={() => void mark(null)} busy={busy} testID="notices-read-all" style={{ alignSelf: 'flex-end', marginBottom: space.xs }} /> : null}
-      {items.map((n, i) => {
+      {shown.map((n, i) => {
         const to = n.url && /^\/(?!\/)/.test(n.url) ? n.url : null;
         return (
           <Appear key={n.id} delay={Math.min(i, 8) * 30}>
@@ -97,6 +100,7 @@ export function NoticeList({ items, onChanged }: { items: Array<Pick<SiteNotice,
           </Appear>
         );
       })}
+      {shown.length < items.length ? <Button label={NOTICES.older(items.length - shown.length)} variant="outline" onPress={() => setAll(true)} testID="notices-older" /> : null}
     </View>
   );
 }

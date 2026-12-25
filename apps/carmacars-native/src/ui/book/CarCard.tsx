@@ -1,3 +1,4 @@
+import { useKiosk } from '@/ui/kiosk/context';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'expo-image';
@@ -60,6 +61,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   // REQ-1252 (Abbas, Dec 16: "the car drive off from the cutout sometimes has the entire image move ... if u go back and then click it again, the cutoff moves"):
   // only the cutout ever moves. Never the whole photo (a card with no cutout, or one that is not loaded in time, just opens),
   // and the drive is put back at once whenever the screen is left or comes back, so a second tap starts from the same place.
+  const kiosk = useKiosk();
   const timers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const reset = useCallback(() => {
     timers.current.forEach(clearTimeout); timers.current = [];
@@ -134,7 +136,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
           {c.is_sample ? <Text style={[s.flag, { left: space.sm }]}>{W.example}</Text> : null}
           {/* Save on the photo's corner, a round heart (Dec 12: "make them side by side or something"; under the words it
               made each car tall) */}
-          {!c.is_sample ? (
+          {!c.is_sample && !kiosk ? (
             <Pressable accessibilityRole="button" accessibilityState={{ selected: isSaved }} accessibilityLabel={`${isSaved ? W.saved : W.save} ${name}`} hitSlop={6}
               onPress={() => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); void saved.flip(c.slug); }} style={({ pressed }) => [s.save, pressed && { transform: [{ scale: 0.92 }] }]} testID={`save-${c.slug}`}>
               <Icon name={isSaved ? 'heartOn' : 'heart'} tint={isSaved ? color.red : color.ink} size={22} />

@@ -21,7 +21,7 @@ export function FunnelReport({ d }: { d: FunnelData }) {
       </div>
       <div className="fn-scroll">
         <table className="fn-table" data-testid="funnel-table">
-          <thead><tr><th scope="col">Step</th>{d.weeks.map((w) => <th scope="col" key={w.week_of}>{day(w.week_of)}{w.in_progress ? ' (now)' : ''}</th>)}</tr></thead>
+          <thead><tr><th scope="col">Step</th>{/* order: weeks across, a chart */ d.weeks.map((w) => <th scope="col" key={w.week_of}>{day(w.week_of)}{w.in_progress ? ' (now)' : ''}</th>)}</tr></thead>
           <tbody>
             {STEPS.map((s, i) => {
               const prev = i > 0 && STEPS[i - 1]!.of === s.of ? STEPS[i - 1]! : null;

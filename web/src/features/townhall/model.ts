@@ -73,7 +73,7 @@ export interface TownhallLinkRead { has_link: boolean; next_at: string | null; m
   checked_in?: boolean; missed_last?: boolean; /** r50 (5010) */ in_site?: boolean }
 export interface TownhallCardModel { headline: string; when: string; countdown: string; joinOpen: boolean; live: boolean; checkedIn: boolean; warn: string | null }
 const torontoWhen = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
-const torontoDay = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date(ms));
+const torontoDay = (ms: number) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date(ms));
 /** "in 2 h 5 min", "in 12 min", "now" */
 export function countdown(ms: number): string {
   if (ms <= 0) return 'now';

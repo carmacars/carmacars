@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
@@ -44,7 +45,7 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
     </PageHead>
     {signable && (
       <Card title="Who signs" aside={<Badge s={v.status === 'signed' ? 'approved' : v.status === 'to_sign' ? 'awaiting_signature' : 'draft'}>{statusLabel(v.status)}</Badge>} testId="cdoc-signers">
-        <ul className="ow-rows">{(v.signers ?? []).map((s) => (
+        <ul className="ow-rows">{/* order: the signers in signing order */ (v.signers ?? []).map((s) => (
           <li key={`${s.user_id}-${s.name}`}><span><b>{s.name}</b>, {s.role_label}</span><span className="ow-meta" data-testid="cdoc-signer-state">{s.signed ? `Signed ${s.signed_at ? when(s.signed_at) : ''}` : v.status === 'to_sign' ? 'Not signed yet' : 'Not sent yet'}</span></li>))}</ul>
         {v.status === 'draft' && !v.missing?.length && <CompanyDocRetry document={d.id} version={v.id} what="send" label="Send for signing" />}
         {v.status === 'signed' && !v.has_file && <CompanyDocRetry document={d.id} version={v.id} what="signed_copy" label="Make the signed copy" />}
@@ -90,7 +91,7 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
       <CompanyDocUpload admins={admins} document={d.id} signable={signable} pdfSign={pdfMode} signers={(v.signers ?? []).map((x) => ({ user_id: x.user_id, role_label: x.role_label, ...(x.cosign ? { name: x.name } : {}) }))} testId="cdoc-version" />
     </Card>
     <More summary={`Version history (${d.history.length})`} testId="cdoc-history-more"><Card title={`Version history (${d.history.length})`} testId="cdoc-history">
-      <ul className="small">{d.history.map((h) => (
+      <ul className="small">{newestFirst(d.history, 'created_at').map((h) => (
         <li key={h.id}>{h.has_file ? <a className="link" href={`/admin/company-documents/file/${h.id}`} target="_blank" rel="noreferrer">Version {h.version}</a> : <>Version {h.version}</>}, {h.file_kind === 'signable' ? `a text to sign, ${statusLabel(h.status).toLowerCase()}` : 'a PDF'}, {when(h.created_at)}{h.uploaded_by ? ` by ${h.uploaded_by}` : ''}{h.note ? `: ${h.note}` : ''}</li>))}</ul>
     </Card></More>
   </>);

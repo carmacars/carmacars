@@ -9,9 +9,11 @@ import { CarLine, Chip, Tile, TileBand, Who } from './parts';
 import { DueCountdown } from './DueCountdown';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 import { PhoneSlot, PhoneTop, PhoneWork, type WorkLink, type WorkRow } from '@/features/phone/Work';
+import { carRefs } from '@/features/car-picker/model';
 import type { CarPic, PhonePill } from '@/features/phone/Phone';
 import { expiredForLong, money, photoPath, when, type Car } from './model';
 import { photoUrl } from '@/lib/photo';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import { waitWords } from '@/lib/wait-words';
 import { torontoInputOf } from '@/lib/dates';
 import type { Cards } from './cards';
@@ -86,30 +88,31 @@ export function RequestsQueue({ all: everyone, cards, state, sp, target, at, bas
         <ListFilters id="bookings-now-requestsqueue-state" base={`${base}/requests`} sp={sp} chips={{ name: 'state', label: 'State', value: state === 'late' ? 'new' : state, options: [['', `Active (${all.length})`], ['new', `New (${n('new')})`],           ['pushed_back', `Changes asked (${n('pushed_back')})`], ['offer_out', `Offer out (${n('offer_out')})`], ['awaiting_payment', `Accepted, not paid (${n('awaiting_payment')})`], ['expired', `Expired (${n('expired')})`]] }} />
       </div></PhoneSlot>
       <PhoneSlot at={3}><PhoneWork testId="requests" empty={{ icon: 'tick', title: every.length ? (later.length ? 'Nothing to answer right now' : 'No request in this state') : 'No requests waiting' }}
-        rows={rows.map((r, i) => phoneRow(r, { c: cards[r.id], pic: pics[r.booking_number], target: target.minutes, at, base, admin, refresh, lead: i === 0 && r.status === 'requested' }))}>
+        cars={carRefs(rows)} rows={rows.map((r, i) => phoneRow(r, { c: cards[r.id], pic: pics[r.booking_number], target: target.minutes, at, base, admin, refresh, lead: i === 0 && r.status === 'requested' }))}>
+      <CarBar rows={rows} />
       {rows.length ? (
         <div className="rq-list" role="list" data-testid="requests">
-          {rows.map((r) => (r.sample ? <SampleRow key={r.id} r={r} target={target.minutes} at={at} base={base} />
-            : <RequestRow key={r.id} r={r} c={cards[r.id]} target={target.minutes} at={at} base={base} admin={admin} refresh={refresh} />))}
+          <CarItems rows={rows}>{(r) => (r.sample ? <SampleRow key={r.id} r={r} target={target.minutes} at={at} base={base} />
+            : <RequestRow key={r.id} r={r} c={cards[r.id]} target={target.minutes} at={at} base={base} admin={admin} refresh={refresh} />)}</CarItems>
         </div>
       ) : <p className="bn-none" data-testid="requests-empty">{every.length ? (later.length ? 'Nothing to answer right now.' : 'No request in this state. Choose Active to see the queue.') : 'No requests waiting. New booking requests from the website show up here to price and offer.'}</p>}</PhoneWork></PhoneSlot>
       <PhoneSlot at={4}>{later.length > 0 && (
-        <PhoneWork fold title="Not open to you yet" icon="lock" count={later.length} rows={later.map((r) => ({ id: r.id, title: r.vehicle, sub: `${r.renter} · ${r.booking_number}`, note: r.sales_waits ? opensToYou(r.sales_opens_at) : r.claim?.text ?? null, pic: pics[r.booking_number] ?? null }))}>
+        <PhoneWork fold title="Not open to you yet" icon="lock" count={later.length} cars={carRefs(later)} rows={later.map((r) => ({ id: r.id, title: r.vehicle, sub: `${r.renter} · ${r.booking_number}`, note: r.sales_waits ? opensToYou(r.sales_opens_at) : r.claim?.text ?? null, pic: pics[r.booking_number] ?? null }))}>
         <details className="rq-later" data-testid="rq-later">
           <summary>{later.length} more not open to you yet</summary>
-          <ul>{later.map((r) => (
-            <li key={r.id}><b>{r.booking_number}</b> {r.vehicle}, {r.renter} <span className="rq__claim" data-testid={`claim-${r.booking_number}`}>{r.sales_waits ? opensToYou(r.sales_opens_at) : r.claim?.text}</span></li>))}</ul>
+          <ul>{/* order: the request that opens to Sales first */ <CarItems rows={later}>{(r) => (
+            <li key={r.id}><b>{r.booking_number}</b> {r.vehicle}, {r.renter} <span className="rq__claim" data-testid={`claim-${r.booking_number}`}>{r.sales_waits ? opensToYou(r.sales_opens_at) : r.claim?.text}</span></li>)}</CarItems>}</ul>
         </details></PhoneWork>)}</PhoneSlot>
     </div>
   );
 }
 
 /** One clear next step for a request. */
-function nextOf(r: Req, base: string, admin: boolean) {
+function nextOf(r: Req, base: string) {
   const href = `${base}/bookings/${encodeURIComponent(r.booking_number)}`;
   const free = r.status === 'requested' && !(r.claim && !r.claim.mine) && !r.sales_waits;
   return { href, free, primary: free || r.state === 'pushed_back'
-    ? { label: 'Turn into offer', href: admin ? `${href}?tab=review` : href, kind: 'primary' }
+    ? { label: 'Turn into offer', href: `${href}?tab=review#rv-send`, kind: 'primary' }
     : ['offered', 'pending_payment'].includes(r.status) || r.state === 'waiting_on_renter' ? { label: 'Follow up', href, kind: 'primary' }
     : { label: 'Open', href, kind: 'ghost' } };
 }
@@ -120,7 +123,7 @@ const offerFor = (r: Req, base: string, car?: string) => `${base}/offers/new?${c
 /** The same request as the app's row: the car, who and when, its states, one main button, the rest behind "...". */
 function phoneRow(r: Req, x: { c: Cards[string] | undefined; pic: CarPic | undefined; target: number; at: number; base: string; admin: boolean; refresh: string[]; lead: boolean }): WorkRow {
   const { c, at, base } = x;
-  const { href, free, primary } = nextOf(r, base, x.admin);
+  const { href, free, primary } = nextOf(r, base);
   const requested = r.status === 'requested';
   const late = requested && r.waiting_minutes > x.target;
   const lic = c?.licence ?? 'missing';
@@ -154,7 +157,7 @@ function phoneRow(r: Req, x: { c: Cards[string] | undefined; pic: CarPic | undef
 
 function RequestRow({ r, c, target, at, base, admin, refresh }: { r: Req; c: Cards[string] | undefined; target: number; at: number; base: string; admin: boolean; refresh: string[] }) {
   const car: Car = c?.car ?? { id: r.id, name: r.vehicle, code: null, plate: null, photo: null };
-  const { href, free, primary } = nextOf(r, base, admin);
+  const { href, free, primary } = nextOf(r, base);
   const requested = r.status === 'requested';
   const otherHolds = requested && !!r.claim && !r.claim.mine;
   const waits = requested && !!r.sales_waits;

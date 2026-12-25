@@ -43,7 +43,7 @@ export const ShiftStrip: ClientComp<{ t: Today; open: OpenMust[] }> = ({ p: { t,
       <View style={s.row}>
         <View style={{ flex: 1 }}>
           <Text accessibilityRole="header" style={s.label}>{t.shift ? 'Your shift today' : 'No shift today'}</Text>
-          {t.shift ? <Text style={s.time}>{clockText(t.shift.starts_at)} to {clockText(t.shift.ends_at)}</Text> : <Small style={s.ink2}>Claim one on My shifts. Jobs go to people on a shift.</Small>}
+          {t.shift ? <Text style={s.time}>{clockText(t.shift.starts_at)} to {clockText(t.shift.ends_at)}</Text> : <Small style={s.ink2}>Your next ones are on My shifts.</Small>}
         </View>
         {t.clock ? <View style={{ alignItems: 'flex-end' }}><Text style={s.label}>Clocked in</Text><Text style={s.clock} testID="clock-elapsed">{elapsedClock(t.clock.started_at, now)}</Text></View> : null}
       </View>

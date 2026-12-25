@@ -131,7 +131,7 @@ export function glanceView(g: GlanceInput): GlanceView {
 }
 
 const TZ = 'America/Toronto';
-const dayOf = (iso: string | number) => new Date(iso).toLocaleDateString('en-CA', { timeZone: TZ });
+const dayOf = (iso: string | number) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: TZ });
 /** "$950", "$8,240", "$24.3k": a figure that fits a tile */
 export const shortDollars = (cents: number) => { const d = Math.round(cents / 100); return Math.abs(d) < 10_000 ? `$${d.toLocaleString('en-CA')}` : `$${(d / 1000).toFixed(Math.abs(d) < 100_000 ? 1 : 0)}k`; };
 

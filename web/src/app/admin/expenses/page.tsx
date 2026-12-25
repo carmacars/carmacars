@@ -1,3 +1,4 @@
+import { listOrder } from '@/server/list-sorts';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { Act, SaveForm } from '@/features/admin/Act';
@@ -12,6 +13,7 @@ import { ExpenseMonth, type ExpenseMonthView } from '@/features/expenses/Expense
 import { ReceiptInbox, type ReceiptInboxRow } from '@/features/expenses/ReceiptInbox';
 import { VendorInvoices, type VendorCtx, type VendorInvoiceRow } from '@/features/expenses/VendorInvoices';
 import Link from '@/components/Link';
+import { carScope } from '@/server/car-scope';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Expenses', path: '/admin/expenses', noindex: true, description: 'Company expenses entered by hand.' });
@@ -25,7 +27,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
     const v = await door<ExpenseMonthView>(user.id, 'ops_read', 'expense_month', { month: /^\d{4}-\d{2}$/.test(sp.month ?? '') ? sp.month : null }, aal);
     return (<><PageHead title="Expenses by month" /><p><Link prefetch={false} className="link" href="/admin/expenses">Back to Expenses</Link></p><ExpenseMonth v={v} base="/admin/expenses" payBack="/admin/money/field-pay" /></>);
   }
-  const [{ rows }, cats, vehicles, logged] = await Promise.all([list('company_expenses', { order: 'expense_on', limit: 300 }), list<{ code: string; label: string }>('company_expense_categories', { eq: { is_active: true }, order: 'label', asc: true }), list<{ id: string; plate: string | null; model: string; make: string }>('vehicles', { order: 'make', asc: true, limit: 500 }),
+  const [{ rows }, cats, vehicles, logged] = await Promise.all([list('company_expenses', { eq: await carScope(user.id, sp), ...(await listOrder(sp.sort, 'expenses')), limit: 300 }), list<{ code: string; label: string }>('company_expense_categories', { eq: { is_active: true }, order: 'label', asc: true }), list<{ id: string; plate: string | null; model: string; make: string }>('vehicles', { order: 'make', asc: true, limit: 500 }),
     door<ExpenseEntry[]>(user.id, 'ops_read', 'expense_entries', { limit: 30 }, aal).catch(() => [] as ExpenseEntry[])]);
   const subs = await door<SubData>(user.id, 'ops_read', 'subscriptions', {}, aal).catch(() => null);
   const inbox = await door<ReceiptInboxRow[]>(user.id, 'ops_read', 'receipt_inbox', {}, aal).catch(() => [] as ReceiptInboxRow[]);
@@ -46,7 +48,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
     <Card title="Logged from receipts"><ExpenseEntries rows={logged ?? []} base="/admin" categories={cats.rows} /></Card>
     <Card title="Enter an expense without a receipt photo"><SaveForm table="company_expenses" label="Add the expense" testId="expense-add" fields={[{ name: 'expense_on', label: 'Date', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) }, { name: 'category', label: 'Category', type: 'select', required: true, options: cats.rows.map((c) => [c.code, c.label]) },
       { name: 'description', label: 'Description', required: true }, { name: 'amount_cents', label: 'Amount before HST', type: 'money', required: true }, { name: 'hst_cents', label: 'HST', type: 'money' }, { name: 'vehicle_id', label: 'Vehicle', type: 'car', options: vehicles.rows.map((v) => [v.id, `${v.make} ${v.model} ${v.plate ?? ''}`]) }]} /></Card>
-    <Table<R> testId="expenses" rows={rows} empty="No expenses this month." cols={[{ key: 'expense_on', label: 'Date', render: (r) => d(r.expense_on) }, { key: 'category', label: 'Category', render: (r) => String(cats.rows.find((c) => c.code === r.category)?.label ?? r.category) }, { key: 'description', label: 'Description', className: 'wrap' }, { key: 'vehicle_name', label: 'Vehicle', render: (r) => <CarCell name={r.vehicle_name} photo={photos[String(r.vehicle_id)]} /> },
+    <Table<R> list="expenses" testId="expenses" rows={rows} empty="No expenses this month." cols={[{ key: 'expense_on', label: 'Date', render: (r) => d(r.expense_on) }, { key: 'category', label: 'Category', render: (r) => String(cats.rows.find((c) => c.code === r.category)?.label ?? r.category) }, { key: 'description', label: 'Description', className: 'wrap' }, { key: 'vehicle_name', label: 'Vehicle', render: (r) => <CarCell name={r.vehicle_name} photo={photos[String(r.vehicle_id)]} /> },
       { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'hst_cents', label: 'HST', num: true, render: (r) => $(r.hst_cents) },
       { key: 'act', label: '', render: (r) => r.voided_at ? `void: ${String(r.void_reason)}` : <Act action="expense_void" payload={{ id: r.id }} label="Void" fields={[{ name: 'reason', label: 'Reason', required: true }]} refresh={['/admin/expenses']} /> }]} />
   </>);

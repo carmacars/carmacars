@@ -1,6 +1,7 @@
 // Mirrors features/guides/GuideEditor.tsx: publish, the chapters, the Markdown editor with the preview the readers will see
 // (the website's own renderer, features/guides/markdown.ts, drawn natively in GuideMarkdown.tsx), version history,
 // screenshots and the stored PDF (picked on the phone, sent through portal.upload).
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 
@@ -128,7 +129,7 @@ function SectionForm({ portal, section, after, onSaved, onDeleted }: { portal: s
         </View>) : null}
       {section && section.history.length > 0 ? (
         <Disclosure title={`Earlier versions (${section.history.length})`}>
-          {section.history.map((h) => (
+          {newestFirst(section.history, 'saved_at').map((h) => (
             <View key={`${h.version}-${h.published}`} style={{ marginBottom: space.sm }}>
               <Small>{h.published ? 'Published' : 'Draft'} {h.version}, {when(h.saved_at)}{h.saved_by_name ? ` by ${h.saved_by_name}` : ''} ({h.chars} characters)</Small>
               <Button label="Put this text back in the editor" variant="ghost" disabled={busy} onPress={() => back(h.version, h.published)} />

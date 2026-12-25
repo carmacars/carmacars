@@ -9,7 +9,7 @@ import { keep } from '@/logic/keep';
 import { Appear, Button, Small } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { CarThumb, picOf } from '../phone/work';
-import { cardSteps, cardTitle, clockText, nextStep, type Card } from './model';
+import { cardSteps, cardTitle, clockText, lateDay, nextStep, officeNote, type Card } from './model';
 import { Done, FdIcon, Plate } from './parts';
 import { StartButton } from './StartChecklist';
 import { AddonTicks, CarUpdate, CleanCheck, PhotoStart, PrepItems } from './Steps';
@@ -54,6 +54,7 @@ export const WorkCard: ClientComp<{ c: Card; now: number; pic?: CarPic | null; f
           {c.booking ? <Text style={s.sub}>{keep([c.booking.renter, c.booking.number].filter(Boolean).join(' · '))}</Text> : null}
         </View>
       </View>
+      {lateDay(c, now) ? <Text testID="card-late" style={[s.sub, { color: color.red, fontFamily: font.semi }]}>{lateDay(c, now)}</Text> : null}
       {c.vehicle.plate || c.place ? <View style={s.id}>
         {c.vehicle.plate ? <Plate plate={c.vehicle.plate} /> : null}
         {c.place ? <View style={[s.line, { flexShrink: 1, gap: 4 }]}><FdIcon name="pin" size={16} tint={color.muted} /><Text style={[s.sub, { flexShrink: 1 }]}>{c.place}</Text></View> : null}
@@ -69,7 +70,7 @@ export const WorkCard: ClientComp<{ c: Card; now: number; pic?: CarPic | null; f
               <Text style={[type.body, { flex: 1 }, x.done && { color: color.muted }]}>{x.label}</Text>
             </View>))}
         </View>) : null}
-      {c.instructions ? <View style={s.note}><Text style={s.sub}><Text style={{ fontFamily: font.semi, color: color.ink }}>From the office:</Text> {c.instructions}</Text></View> : null}
+      {officeNote(c.instructions) ? <View style={s.note}><Text style={s.sub}><Text style={{ fontFamily: font.semi, color: color.ink }}>From the office:</Text> {officeNote(c.instructions)}</Text></View> : null}
       {primary()}
       {open && step.what === 'clean' ? <CleanCheck c={c} ctx={ctx} onDone={() => setOpen(false)} /> : null}
       {open && step.what === 'addons' ? <AddonTicks addons={c.addons ?? []} ctx={ctx} /> : null}

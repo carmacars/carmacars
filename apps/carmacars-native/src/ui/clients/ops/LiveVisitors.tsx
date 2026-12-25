@@ -1,4 +1,5 @@
 // Mirrors web/src/features/live/LiveVisitors.tsx (LiveVisitors): who is on the site now, the buying signals, the most viewed cars.
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Appear, Badge, Busy, Button, Card, Check, Field, H3, Notice, Pair, Row, Small, Wrap } from '@/ui/kit';
@@ -8,6 +9,7 @@ import { ACTION_WORDS, agoWords, clock, EVENT_WORDS, GROUP_WORDS, STRENGTH_WORDS
 import { Bold, Lnk, Pick, Tag, useOps, usePoll, sentence } from './_kit';
 import { showOnMap, useContact } from './_live';
 import { WatchPage } from './Lens';
+import { CarList } from '../common/car-filter';
 
 // Admin > Today > Live visitors and the assistants' My work > Live visitors (migration 0060). Refreshed every 15 seconds
 // while the app is in front, and at once when it is shown again. 0086: each visit has a booking likelihood (0 to 100) with its
@@ -27,7 +29,7 @@ export function liveKind(v: Visitor): { key: 'chat' | 'form' | 'draft' | 'known'
 }
 const sourceOf = (v: Visitor) => v.utm_source || v.referrer || (v.from_ad ? 'an ad' : 'direct');
 
-export const LiveVisitors: ClientComp<{ initial: LiveData; portal: 'admin' | 'va'; inVisitors?: boolean; openId?: string }> = ({ p, ctx }) => {
+export const LiveVisitors: ClientComp<{ initial: LiveData; portal: 'admin' | 'va'; inVisitors?: boolean; openId?: string; /** REQ-1305: opened from the map's Chat */ openChat?: boolean }> = ({ p, ctx }) => {
   const { liveRead } = useOps();
   const inVisitors = p.inVisitors ?? false;
   const portal = p.portal;
@@ -123,7 +125,7 @@ export const LiveVisitors: ClientComp<{ initial: LiveData; portal: 'admin' | 'va
         {cfg.is_admin && portal === 'admin' ? <Lnk label="Signal settings" testID="signal-settings-link" onPress={() => ctx.open('/admin/live/signals')} /> : null}
         <Small>Updated {clock(data.at)}</Small>
         {!rows.length ? <Small>{data.now.length ? (only && !kind && !city && !source ? 'No hot or warm visitor right now.' : 'Nobody matches these filters right now.') : 'Nobody right now. Visitors who accepted analytics, known customers on their booking pages and anyone in a chat appear here.'}</Small>
-          : rows.map((v) => <VisitorRow key={v.id} v={v} cfg={cfg} portal={portal} open={open === v.id} onToggle={() => setOpen(open === v.id ? null : v.id)} onChat={refresh} inVisitors={inVisitors} contact={contact} openHref={ctx.open} />)}
+          : rows.map((v) => <VisitorRow key={v.id} write={!!p.openChat && p.openId === v.id} v={v} cfg={cfg} portal={portal} open={open === v.id} onToggle={() => setOpen(open === v.id ? null : v.id)} onChat={refresh} inVisitors={inVisitors} contact={contact} openHref={ctx.open} />)}
       </Card>
       <Card testID="hot-today">
         <H3>Hot visitors today</H3>
@@ -137,7 +139,7 @@ export const LiveVisitors: ClientComp<{ initial: LiveData; portal: 'admin' | 'va
       </Card>
       <Card testID="live-signals">
         <H3>Signals in the last 24 hours</H3>
-        {!data.signals.length ? <Small>No signals yet.</Small> : data.signals.map((s, i) => (
+        {!data.signals.length ? <Small>No signals yet.</Small> : newestFirst(data.signals, 'at').map((s, i) => (
           <View key={`${s.kind}-${i}`} style={{ paddingVertical: space.xs }}>
             <Row style={{ flexWrap: 'wrap' }}><SignalBadge s={s} /><Text style={type.small}>{s.who}</Text><Small>{agoWords(s.at)}</Small></Row>
             {s.why && s.why !== s.label ? <Small>{s.why}</Small> : null}
@@ -146,12 +148,12 @@ export const LiveVisitors: ClientComp<{ initial: LiveData; portal: 'admin' | 'va
       </Card>
       <Card testID="most-viewed">
         <H3>Most viewed cars (7 days)</H3>
-        {!data.most_viewed.length ? <Small>No car views yet.</Small> : data.most_viewed.map((c) => (
+        {!data.most_viewed.length ? <Small>No car views yet.</Small> : <CarList rows={data.most_viewed}>{(c) => (
           <View key={c.vehicle_id} style={{ paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: color.line }}>
             {portal === 'admin' ? <Lnk label={c.car} onPress={() => ctx.open(`/admin/vehicles/${c.vehicle_id}`)} /> : <Text style={[type.body, { color: color.ink }]}>{c.car}</Text>}
             <Pair k="Today" v={String(c.views_today)} /><Pair k="7 days" v={String(c.views_7d)} /><Pair k="Looking now" v={String(c.looking_now)} />
             <Pair k="Prices shown" v={String(c.quotes_7d ?? 0)} /><Pair k="Requests" v={String(c.requests_7d)} />{c.compared?.car ? <Pair k="Most compared with" v={c.compared.car} /> : null}
-          </View>))}
+          </View>)}</CarList>}
       </Card>
     </View>
   );
@@ -198,13 +200,13 @@ function SignalBadge({ s }: { s: Signal }) {
   return <View testID="signal-badge" accessibilityLabel={st > 0 ? `${s.label}, ${STRENGTH_WORDS[st]} signal` : s.label}><Tag tone={st >= 3 ? 'red' : st === 2 ? 'amber' : 'light'} label={`${st > 0 ? `${'●'.repeat(st)}${'○'.repeat(3 - st)} ` : ''}${s.label}`} /></View>;
 }
 
-function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false, contact = true, openHref }: { v: Visitor; cfg: LiveCfg; portal: 'admin' | 'va'; open: boolean; onToggle: () => void; onChat: () => void;
-  inVisitors?: boolean; contact?: boolean; openHref: (h: string) => void }) {
+function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false, contact = true, openHref, write = false }: { v: Visitor; cfg: LiveCfg; portal: 'admin' | 'va'; open: boolean; onToggle: () => void; onChat: () => void;
+  inVisitors?: boolean; contact?: boolean; openHref: (h: string) => void; /** opens with the message box */ write?: boolean }) {
   const { liveRead, liveDo } = useOps();
   const [detail, setDetail] = useState<SessionDetail | null>(null);
-  const [composing, setComposing] = useState(false);
+  const [composing, setComposing] = useState(write && !v.chat);
   const [naming, setNaming] = useState(false);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => (write ? (v.suggested?.message ?? '').replaceAll('{staff}', cfg.me ?? '') : ''));
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {

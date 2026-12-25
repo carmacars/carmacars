@@ -4,7 +4,7 @@ import { CarPhoto } from '@/ui/car-photo';
 import { useRouter } from 'expo-router';
 import { keepAhead, useAct, useApp, useLoad } from '@/app-state';
 import type { HomeView, TripRow } from '@/logic/renter/shared';
-import { color, font, space, textSize, type } from '@/theme';
+import { color, space, textSize, type } from '@/theme';
 import { Appear, Busy, Button, Card, Failed, Notice, P, Row, Screen, Small } from '@/ui/kit';
 import { CheckinLine, HeroCard, NextPanel, OwedList, StatusBadge, Tracker, useGo } from '@/ui/renter/parts';
 import { IconTile, ItemRow, Nothing, SectionHead } from '@/ui/look';
@@ -14,6 +14,7 @@ import { PullActions } from '@/ui/screen/pull-actions';
 import { PULL_LISTS } from '../../../../web/src/features/pull-refresh/lists.ts';
 import { Discounts } from '../account/rewards';
 import type { SavedDiscount } from '@/logic/account/shared';
+import { SortedList } from '@/ui/sorted-list';
 
 // Your trips (the site's /account and /account/bookings): the notice of earlier requests found by the email, Do this
 // next for the nearest trip with its steps, the check-in visit, every other trip still to sign or pay, the nearest trip's
@@ -42,7 +43,7 @@ export default function Trips() {
   const h = home.data;
   const l = h.linked;
   const n = l?.bookings.length ?? 0;
-  const pastList = <View>{h.past.map((t) => <PastCard key={t.number} t={t} />)}</View>;
+  const pastList = <View><SortedList list="renter-trips" rows={h.past}>{(t) => <PastCard key={t.number} t={t} />}</SortedList></View>;
 
   return (
     <PullActions onRefresh={home.reload} refreshing={home.refreshing} testID="trips" grouped

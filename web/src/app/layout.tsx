@@ -17,12 +17,13 @@ import { inter, interDisplay } from './fonts';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { CookieBanner } from '@/components/CookieBanner';
+import { Extra } from '@/components/Extra';
 import { Effects } from '@/components/Effects';
 import { MotionRuntime } from '@/portable/motion/react';
 import { MOTION_PAUSE_SCRIPT } from '@/portable/motion/runtime';
 import { CHUNK_GUARD_SCRIPT } from '@/lib/chunk-guard';
 import { NewVersion } from '@/components/NewVersion';
-import { DOM_GUARD_SCRIPT } from '@/lib/client-error/dom-guard';
+import { DOM_GUARD_SCRIPT, HYDRATION_WATCH_SCRIPT } from '@/lib/client-error/dom-guard';
 import { SOURCE_SCRIPT } from '@/lib/track/source';
 import { ViewAsBanner } from '@/features/access/ViewAsBanner';
 import { SiteAssist } from '@/features/live/SiteAssist';
@@ -99,7 +100,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       {/* the stale page guard: a script or stylesheet of an older build that fails to load reloads the page once (src/lib/chunk-guard.ts) */}
       <head><script id="chunk-guard" dangerouslySetInnerHTML={{ __html: CHUNK_GUARD_SCRIPT }} />
         {/* r47: a page the browser translated never crashes on React's next change (src/lib/client-error/dom-guard.ts) */}
-        <script id="dom-guard" dangerouslySetInnerHTML={{ __html: DOM_GUARD_SCRIPT }} />
+        <script id="dom-guard" dangerouslySetInnerHTML={{ __html: DOM_GUARD_SCRIPT + HYDRATION_WATCH_SCRIPT }} />
         {/* r48 AN: the pause control's remembered choice (WCAG 2.2.2) before the first paint (src/portable/motion) */}
         <script id="motion-pause" dangerouslySetInnerHTML={{ __html: MOTION_PAUSE_SCRIPT }} />
         {/* r48 (3230): the first visit's referring site, landing page and campaign, kept in a first-party cookie for the lead and request forms (src/lib/track/source.ts) */}
@@ -111,25 +112,25 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: SHELL_MARK_SCRIPT }} />
         {/* r48 speed: the one loader's styles, and the bar and skeleton shown the moment a link is tapped (components/loader) */}
         <BrandLoaderStyles /><SkeletonStyles />
-        <RouteProgress />
-        <NewVersion />
+        <Extra><RouteProgress /></Extra>
+        <Extra><NewVersion /></Extra>
         <ViewAsBanner />
-        <CookieBanner w={w} />
+        <Extra><CookieBanner w={w} /></Extra>
         <Header s={s} />
         <main id="main" tabIndex={-1}>{children}</main>
         <Footer s={s} reply={replyText(s)} links={links} hubs={hubs} careers={roles.length > 0} apps={apps} tracker={tracker} />
         {/* the business on every page (settings only), so every #business reference resolves (2026-10-23-ai-search) */}
         <JsonLd graph={[websiteLd(s, siteUrl()), businessLd(s, siteUrl(), { lite: true })]} />
-        <Effects />
+        <Extra><Effects /></Extra>
         {/* r48 AN: the micro-interactions of every page and portal (src/portable/motion; CarmaCars' hooks below) */}
-        <MotionRuntime hooks={MOTION_HOOKS} />
-        <SiteAssist />
-        <AppShellMount />
-        <LaunchScreen />
+        <Extra><MotionRuntime hooks={MOTION_HOOKS} /></Extra>
+        <Extra><SiteAssist /></Extra>
+        <Extra><AppShellMount /></Extra>
+        <Extra><LaunchScreen /></Extra>
         {/* r50, REQ-1002: drag down from the top to refresh on every touch screen: the page slides down over a red band and a car drives across */}
-        <PullToRefresh />
-        <ClientErrorListener />
-        <FormGuard />
+        <Extra><PullToRefresh /></Extra>
+        <Extra><ClientErrorListener /></Extra>
+        <Extra><FormGuard /></Extra>
       </body>
     </html>
   );

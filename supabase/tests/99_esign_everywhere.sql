@@ -102,7 +102,7 @@ select test.eq('co-owner: the code email is queued for their email, with what th
      from app_events where code = 'document_signing_code' and entity_id = (test.eev('cora_s') #>> '{}')::uuid), 'cora.ee@example.test/your 2 documents');
 select app.process_events(100000);
 select test.eq('co-owner: the email goes to them (never a renter''s booking email)',
-  (select string_agg(to_address, ',') from notification_outbox where code = 'document_signing_code' and payload ->> 'code' = '123456'), 'cora.ee@example.test');
+  (select string_agg(o.to_address, ',') from notification_outbox o join app_events e on e.id = o.event_id where o.code = 'document_signing_code' and e.entity_id = (test.eev('cora_s') #>> '{}')::uuid), 'cora.ee@example.test');
 select test.eq('co-owner: with the session, the last Owner signs: the agreements take effect', test.ee_co_sign('esign/cora/signature.png') ->> 'complete', 'true');
 select test.eq('co-owner: their records name their session; it is closed',
   (select count(*) from signature_records where esign_session_id = (test.eev('cora_s') #>> '{}')::uuid)

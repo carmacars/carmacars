@@ -13,6 +13,7 @@ import { CopyButton, Moment, Say, Section } from '@/ui/account/parts';
 import { BirthdayForm } from '@/ui/account/birthday';
 import { Icon, type IconName } from '@/ui/icons';
 import { RewardsGameClient } from '@/ui/clients/smisc/RewardsGameClient';
+import { SortedList } from '@/ui/sorted-list';
 
 // CarmaCars Rewards (/account/rewards, web app/account/rewards/page.tsx): the tier with its progress and perks, the
 // points and what they are worth, today's game, the saved discounts, points to a code, ways to earn, the tiers, the
@@ -170,11 +171,11 @@ export default function Rewards() {
         </FoldCard>) : null}
 
       <FoldCard icon="clock" title="History" testID="rewards-history" sub={w.ledger.length ? null : 'Nothing yet. Your first rental earns points when it closes.'}>
-        {w.ledger.map((x, i) => (
+        <SortedList list="renter-points" rows={w.ledger}>{(x, i) => (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: color.line }}>
             <View style={{ flex: 1, minWidth: 0 }}><Text style={[type.body, { color: color.ink, lineHeight: 21 }]}>{x.reason}{x.reversed ? ' (reversed)' : ''}</Text><Small>{day(x.at)}</Small></View>
             <Text style={[type.h3, { fontSize: textSize.lead, color: x.points > 0 ? color.okStrong : color.ink }]}>{x.points > 0 ? '+' : ''}{num(x.points)}</Text>
-          </View>))}
+          </View>)}</SortedList>
       </FoldCard>
     </Screen>
   );

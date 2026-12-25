@@ -8,6 +8,7 @@ import { Appear, Button, Card, H2, H3, Notice, P, Row, Small, Wrap } from '@/ui/
 import * as Clipboard from 'expo-clipboard';
 import { useAct } from '../act';
 import { Disclosure, pickPhoto, useCopy, useFetchFile, useSend } from './_ui';
+import { CarList } from '../common/car-filter';
 
 // REQ-743: the Gemini studio screen. Per view: copy each image (in the words' numbering) and the words into the Gemini app,
 // then paste the image Gemini made here (the app takes the file from the photo library).
@@ -98,14 +99,14 @@ export const GeminiStudio: ClientComp<{ cars: Car[]; copies: MarketingItem[] }> 
         <Button label="Refresh the list" variant="outline" onPress={() => ctx.reload()} />
       </Wrap>
       {fill ? <Small>{fill}</Small> : null}
-      {p.cars.length === 0 ? <Small>No view is waiting for an image. Queue the next cars to start.</Small> : p.cars.map((c) => (
+      {p.cars.length === 0 ? <Small>No view is waiting for an image. Queue the next cars to start.</Small> : <CarList rows={p.cars}>{(c) => (
         <Appear key={c.vehicleId}><Card testID="gs-car"><Row style={{ justifyContent: 'space-between' }}><H3 style={{ flexShrink: 1 }}>{c.car}</H3>{carLink(c.slug)}</Row>
-          {c.items.map((it) => <View1 key={it.photoId} it={fromView(it)} onDone={() => setTimeout(() => ctx.reload(), 1500)} />)}</Card></Appear>))}
+          {c.items.map((it) => <View1 key={it.photoId} it={fromView(it)} onDone={() => setTimeout(() => ctx.reload(), 1500)} />)}</Card></Appear>)}</CarList>}
       <H2>Marketplace and social photos</H2>
       <Small>Each copy of a car&apos;s marketing set that needs a new place or a person.</Small>
-      {p.copies.length === 0 ? <Small>No Marketplace or social copy is waiting for an image.</Small> : groupCopies(p.copies).map((c) => (
+      {p.copies.length === 0 ? <Small>No Marketplace or social copy is waiting for an image.</Small> : <CarList rows={groupCopies(p.copies)}>{(c) => (
         <Appear key={c.vehicleId}><Card testID="gs-copies"><Row style={{ justifyContent: 'space-between' }}><H3 style={{ flexShrink: 1 }}>{c.car}</H3>{carLink(c.slug)}</Row>
-          {c.items.map((it) => <View1 key={it.copyId} it={fromCopy(it)} onDone={() => setTimeout(() => ctx.reload(), 1500)} />)}</Card></Appear>))}
+          {c.items.map((it) => <View1 key={it.copyId} it={fromCopy(it)} onDone={() => setTimeout(() => ctx.reload(), 1500)} />)}</Card></Appear>)}</CarList>}
     </View>
   );
 };

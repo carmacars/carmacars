@@ -5,7 +5,7 @@ const AVAIL_CLASS = /^(economy|standard|premium|suv|luxury|exotic)$/;
 
 function torontoDay(now: Date, plusDays: number): string {
   const d = new Date(now.getTime() + plusDays * 86_400_000);
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 }
 
 /** The pickup and the return shown (YYYY-MM-DDTHH:MM, Toronto): the address's, or tomorrow 10:00 for 3 days. */

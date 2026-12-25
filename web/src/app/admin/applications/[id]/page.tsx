@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { GuideMeLink } from '@/features/guide-me/GuideMeLink';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
@@ -78,7 +79,7 @@ export default async function Application({ params, searchParams }: { params: Pr
               ['Sign-in', o.has_account ? 'Has an account' : 'No account yet'], ['Other applications', o.other_applications.join(', ')], ['Applied', t(a.created_at)]]} />
             <p className="small"><Link prefetch={false} className="link" href={`/admin/owners/${o.id}`}>Open the owner record</Link></p>
           </Card>
-          {v.vehicles.map((x) => (
+          {/* cars: one owner's cars */ v.vehicles.map((x) => (
             <Card key={x.id} title={x.name} testId="app-vehicle" guide="app-vehicle" aside={<Badge s={x.onboarding_status} />}>
               <Kv rows={[['VIN', <span key="v" className="pt-mono">{x.vin}</span>], ['VIN decode', x.decode ? (x.decode.ok ? [x.decode.year, x.decode.make, x.decode.model, x.decode.trim, x.decode.body_class, x.decode.fuel, x.decode.drivetrain].filter(Boolean).join(' · ') : `Could not decode (${x.decode.error_code ?? 'no answer'})`) : 'Not decoded yet'],
                 ['Plate', x.plate], ['Colour', x.colour], ['Odometer', x.odometer_km ? `${x.odometer_km.toLocaleString('en-CA')} km` : ''], ['Held as', label(x.title_status)], ['Lender', x.finance_party_name],
@@ -86,7 +87,7 @@ export default async function Application({ params, searchParams }: { params: Pr
               <p className="small"><Link prefetch={false} className="link" href={`/admin/vehicles/${x.id}`}>Open the car</Link></p>
             </Card>))}
           <Card title={`Documents uploaded (${v.documents.length})`} testId="app-documents" guide="app-documents">
-            {v.documents.length ? <ul className="adm-list">{v.documents.map((x) => <li key={x.id}><span><Link prefetch={false} className="link" href={`/admin/documents/${x.id}`}>{x.title || label(x.kind)}</Link>{x.vehicle ? <span className="muted"> · {x.vehicle}</span> : null}</span><span className="small">{d(x.created_at)}</span></li>)}</ul>
+            {v.documents.length ? <ul className="adm-list">{/* cars: one owner's cars */ newestFirst(v.documents, 'created_at').map((x) => <li key={x.id}><span><Link prefetch={false} className="link" href={`/admin/documents/${x.id}`}>{x.title || label(x.kind)}</Link>{x.vehicle ? <span className="muted"> · {x.vehicle}</span> : null}</span><span className="small">{d(x.created_at)}</span></li>)}</ul>
               : <p className="small muted">Nothing uploaded yet. Use Ask for something to request the ownership permit, the insurance slip or the lender&apos;s permission.</p>}
           </Card>
           {v.invoices.length > 0 && <Card title="Invoices" aside={<Link prefetch={false} className="link small" href={`/admin/applications/${id}?tab=invoices`}>All invoices</Link>}><ul className="adm-list">{v.invoices.map((i) => <li key={i.invoice_number}><span><Link prefetch={false} className="link" href={`/admin/invoices/${i.invoice_number}`}>{i.invoice_number}</Link> · {label(i.kind)}</span><span>{money(i.total_cents, { cents: true })} · {label(i.status)}</span></li>)}</ul></Card>}

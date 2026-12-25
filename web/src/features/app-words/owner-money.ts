@@ -122,7 +122,8 @@ export const STATEMENT = {
   kicker: (n: string, final: boolean) => `Statement ${n}${final ? ' · Final statement' : ''}`,
   lead: (payoutDay: string, debitDay: string) => `Payout date ${payoutDay}, for the revenue earned in this period. Fees are billed separately on the ${debitDay}.`,
   // REQ-1061 (6690): a payout past its date goes out once the owner is ready, never on a date already gone
-  leadReady: 'Your payout is sent as soon as your profile, agreements, bank details and invoice option (Money > Invoices) are done.',
+  leadReady: 'Your payout is sent as soon as you finish the steps below.',
+  leadLate: 'This payout is late: we are on it. You have nothing to do.',
   feeWaived: 'The management fee is waived on this statement. The next statement takes it again.',
   pdf: 'Download PDF',
   noRentals: 'No rentals ended this month.',
@@ -145,6 +146,7 @@ export const STATEMENT = {
   notCollected: '. Revenue counts when it is earned; we collect these bookings and nothing more is asked of you.',
   booking: (n: string) => `Booking ${n}`,
   paid: 'Paid',
+  notYet: 'Not yet',
   scheduled: (day: string) => `Scheduled for ${day}`,
   method: 'Method',
   reference: 'Reference',
@@ -526,8 +528,11 @@ export const LEDGER = {
   earnedFinal: 'Earned last month',
   billed: 'Billed, still open',
   receive: 'You receive next',
-  receiveOn: (day: string) => `On ${day}`,
-  overdue: (day: string) => `${day}: due and being sent`, // REQ-1007: the date stays, never only 'late'
+  // REQ-1007: the date stays, never only 'late'
+  payout: (state: 'waiting' | 'late' | 'on' | 'expected' | 'date', d: string) =>
+    state === 'waiting' ? 'Waiting on you: see the steps' : state === 'late' ? `${d}: due and being sent` : state === 'on' ? `On ${d}` : state === 'expected' ? `So far, expected ${d}` : 'Amount on your statement',
+  left: (m: string) => `${m} left to pay`,
+  older: (n: number) => `Older (${n})`,
   onStatement: 'On your statement',
   provisional: 'Provisional',
   open: (n: number) => (n === 1 ? '1 open invoice' : `${n} open invoices`),
@@ -535,8 +540,15 @@ export const LEDGER = {
   badge: { earned: 'ST', billed: 'INV', paid: 'PAY' },
   listLabel: 'Every statement, invoice and payout',
   empty: 'Nothing here yet.',
+  purchase: ['We pay you for each rental', 'We agree your rate before each rental and pay it. There is no monthly statement, commission or fee.'],
   monthSoFar: 'This month so far',
   payNow: 'Pay',
   status: { paid: 'Paid', approved: 'Approved', merged: 'Merged', issued: 'Due', processing: 'Processing', failed: 'Failed', pending: 'Pending', pending_approval: 'Pending', scheduled: 'Scheduled', sent: 'Sent' } as Record<string, string>,
   payoutKind: { owner_statement: 'Monthly payout' } as Record<string, string>
 };
+
+/** REQ-1301: the line under a statement's title: when it is paid, that it waits on the owner, or that it is late on our side. */
+export function statementLead(x: { paid: boolean; payout_date: string; waits: boolean; debit_day_text: string }, today: string, day: (iso: string) => string): string {
+  if (x.paid || x.payout_date >= today) return STATEMENT.lead(day(x.payout_date), x.debit_day_text);
+  return x.waits ? STATEMENT.leadReady : STATEMENT.leadLate;
+}

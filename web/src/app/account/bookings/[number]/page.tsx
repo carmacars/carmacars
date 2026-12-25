@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import { WIZ } from '@/features/booking/wizard-copy';
 import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
 import { DEPOSIT_TITLE, depositOnly, signPayOf, signPayOpen } from '@/features/portal/sign-pay';
@@ -110,7 +111,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const accident = ['pending_payment', 'confirmed', 'on_rent'].includes(b.status) && b.booking_type !== 'owner'
     ? await rpc('server_accident_card' as never, { p_booking: b.id, p_by: user.id } as never, { role: 'service_role' }).then((x) => x as unknown as AccidentCardData).catch(() => null) : null;
   // r35a (1302): the secondary contact of this booking (else the profile's)
-  const second = b.booking_type !== 'owner' && !['closed', 'cancelled', 'declined', 'expired'].includes(b.status)
+  const second = b.booking_type !== 'owner' && !['closed', 'cancelled', 'declined', 'expired', 'no_show'].includes(b.status)
     ? await rpc('server_secondary_contact', { p_by: user.id, p_booking: b.id }, { role: 'service_role' }).then((x) => x as unknown as { profile: ContactValue | null; booking: ContactValue | null }).catch(() => null) : null;
   // r41 (2540, 2541): Change my protection, once the offer is approved and until the return
   const protection = b.booking_type !== 'owner' && ['pending_payment', 'confirmed', 'on_rent'].includes(b.status)
@@ -225,7 +226,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         {b.status === 'confirmed' && <PickupCountdown until={b.pickup_at} initialMs={pickupLeft} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} />}
         <div className="row"><AddToCalendar number={b.booking_number} car={`${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`} pickup={b.pickup_at} ret={b.return_at} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} /></div>
       </section>}
-      {!['cancelled', 'declined', 'expired', 'closed'].includes(b.status) ? (
+      {!['cancelled', 'declined', 'expired', 'closed', 'no_show'].includes(b.status) ? (
         <PortalCard id="pt-prog" title={stageSummary(track).text} testId="trip-progress">
           <StepTracker number={b.booking_number} stages={track} todos={todos(b.booking_number, stillNeededOf(asked), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, (licMissing?.length ?? 0) > 0))}>
             {detailsMissing.length > 0 && <Disclosure summary={<>Your details for the agreement <span className="pu-pill pu-pill--ready">Needed</span></>} open testId="todo-details">
@@ -258,7 +259,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       <OwedList rows={owed} bookingId={b.id} number={b.booking_number} etransfer={cardOff ? cardState?.e_transfer_email ?? 'our e-Transfer email' : null} />
       {credit && <p className="alert alert--ok" role="status" data-testid="renter-credit"><span>{credit}</span></p>}
       {/* the licence is on the to-do list above while the steps show */}
-      {['cancelled', 'declined', 'expired', 'closed'].includes(b.status) && <LicenceNotice number={b.booking_number} missing={licMissing} when={b.status === 'requested' ? 'request' : b.status === 'offered' ? 'offer' : 'pay'} />}
+      {['cancelled', 'declined', 'expired', 'closed', 'no_show'].includes(b.status) && <LicenceNotice number={b.booking_number} missing={licMissing} when={b.status === 'requested' ? 'request' : b.status === 'offered' ? 'offer' : 'pay'} />}
       {waiting && (
         <section className="pu-panel pu-panel--next" aria-labelledby="pt-chg" data-testid="change-waiting"><h2 className="pu-title" id="pt-chg">{waiting.status === 'proposed' ? 'We suggest a change to your booking' : 'Your change is approved'}</h2>
           <p>{waiting.note ?? 'Review the new details and answer.'}</p>
@@ -267,7 +268,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       )}
       {openQ.length > 0 && (
         <section className="pu-panel pu-panel--next" id="questions" aria-labelledby="pt-q"><h2 className="pu-title" id="pt-q">A question from our team</h2>
-          {openQ.map((q) => <div key={q.id} className="stack"><p className="pt-note">{q.question}</p>{q.reply_by && <p className="small muted">Please answer by {when(q.reply_by)}.</p>}<InfoReply number={b.booking_number} requestId={q.id} /></div>)}
+          {/* order: the questions in the order asked */ openQ.map((q) => <div key={q.id} className="stack"><p className="pt-note">{q.question}</p>{q.reply_by && <p className="small muted">Please answer by {when(q.reply_by)}.</p>}<InfoReply number={b.booking_number} requestId={q.id} /></div>)}
         </section>
       )}
 
@@ -294,11 +295,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               {phone && <QuickAction href={`tel:${tel}`} icon="phone" title={`Call us ${phone}`} note={s.opening_hours_text ?? 'We answer day and night'} testId="action-call" />}
               {['offered', 'pending_payment', 'confirmed', 'on_rent'].includes(b.status) && <QuickAction href={`${bookingPath(b.booking_number)}?ask=driver#messages`} icon="userPlus" title="Add a driver" note="Tell us who; they sign with their own link" testId="action-add-driver" />}
               {b.status === 'on_rent' && <QuickAction href={roadside ? `tel:${roadside}` : `${bookingPath(b.booking_number)}?ask=problem#messages`} icon="alert" tone="warn" title="Report a problem" note={roadside ? `Roadside help ${s.roadside_phone_display ?? roadside}` : 'A breakdown, damage or anything wrong'} testId="action-problem" />}
-              {['on_rent', 'returned', 'closed'].includes(b.status) && <QuickAction href={bookingPath(b.booking_number, 'condition-report')} icon="camera" title="Photo report" note="Check-in and check-out, every photo" testId="renter-photo-report" />}
+              {['on_rent', 'returned', 'closed'].includes(b.status) && <QuickAction href={bookingPath(b.booking_number, 'condition-report')} icon="camera" title="Photo report" note="What was recorded at check-in and check-out" testId="renter-photo-report" />}
               <QuickAction href="#documents" icon="doc" title="Documents" note="Agreements, receipts, statements" testId="action-documents" />
               {['returned', 'closed'].includes(b.status) && b.booking_type !== 'owner' && <QuickAction href={bookingPath(b.booking_number, 'review')} icon="star" title="Review your rental" note="Stars and a few words" testId="review-link" />}
               {b.status === 'confirmed' && <QuickAction href={bookingPath(b.booking_number, 'cancel')} icon="x" title="Cancel booking" note="See what you get back first" />}
-              {['closed', 'returned', 'cancelled', 'expired', 'declined'].includes(b.status) && <QuickAction href={b.slug ? `/cars/${b.slug}` : '/cars'} icon="repeat" title="Book again" note="Same car, new dates" testId="book-again" />}
+              {['closed', 'returned', 'cancelled', 'expired', 'declined', 'no_show'].includes(b.status) && <QuickAction href={b.slug ? `/cars/${b.slug}` : '/cars'} icon="repeat" title="Book again" note="Same car, new dates" testId="book-again" />}
             </QuickActions>
             {['requested', 'pending_payment'].includes(b.status) && <div><PortalWithdraw number={b.booking_number} /></div>}
           </PortalCard>
@@ -329,7 +330,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               {readingCharges.length > 0
                 ? <dl className="pt-dl pt-dl--money" data-testid="return-receipt-charges" data-guide="return-receipt-charges">{readingCharges.map((c) => <div key={c.key}><dt>{c.label}</dt><dd>{money(c.amount_cents + c.hst_cents, { cents: true })}</dd></div>)}</dl>
                 : <p className="small muted">No extra km or fuel charge.</p>}
-              <p><Link prefetch={false} className="link small" href={bookingPath(b.booking_number, 'condition-report')}>The photos, with both dashboard photos</Link></p>
+              <p><Link prefetch={false} className="link small" href={bookingPath(b.booking_number, 'condition-report')}>See what was recorded</Link></p>
             </PortalCard>
           )}
           {addons && (addons.items.length > 0 || addons.can_add) && <PortalAddons number={b.booking_number} data={addons} />}
@@ -340,7 +341,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             </PortalCard>
           )}
           {b.drivers.length > 0 && <PortalCard id="pt-drivers" title="Drivers">
-            <ul className="pt-list">{b.drivers.map((d) => (
+            <ul className="pt-list">{/* order: the renter first, then the other drivers */ b.drivers.map((d) => (
               <li key={d.id} className="stack" style={{ gap: 'var(--s-2)' }}>
                 <div className="pt-card__head"><b>{d.full_name}</b><span className="small muted">{d.role === 'renter' ? 'Renter' : 'Additional driver'}</span></div>
                 <p className="small">{d.identity_verified_on ? 'Verified' : 'Not verified yet'}{d.role === 'additional' ? `. ${d.accepted_at ? 'Accepted the agreement' : `Waiting for ${d.full_name} to accept`}` : ''}</p>
@@ -353,7 +354,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           {(b.change_requests.length > 0 || b.extensions.length > 0) && (
             <PortalCard id="pt-changes" title="Changes and extensions">
               {b.change_requests.map((c) => <div key={c.id} className="pt-msg"><p><b>Change:</b> {CHANGE[c.status] ?? c.status.replace(/_/g, ' ')}{c.decline_reason ? `. ${c.decline_reason}` : ''}</p><ChangeRequestActions number={b.booking_number} id={c.id} status={c.status} /></div>)}
-              {b.extensions.map((e) => <div key={e.id} className="pt-msg"><p><b>Extension to {when(e.new_return_at)}:</b> {e.status}{e.total_cents ? `, ${money(e.total_cents, { cents: true })}` : ''}</p>{e.status === 'approved' && <Link prefetch={false} className="btn btn--primary btn--sm" href={bookingPath(b.booking_number, 'extend')}>Pay for the extension</Link>}</div>)}
+              {newestFirst(b.extensions, 'requested_at').map((e) => <div key={e.id} className="pt-msg"><p><b>Extension to {when(e.new_return_at)}:</b> {e.status}{e.total_cents ? `, ${money(e.total_cents, { cents: true })}` : ''}</p>{e.status === 'approved' && <Link prefetch={false} className="btn btn--primary btn--sm" href={bookingPath(b.booking_number, 'extend')}>Pay for the extension</Link>}</div>)}
             </PortalCard>
           )}
           {/* r35a: the less-used things, folded: a secondary contact (1302) and rideshare documents (1303) */}
@@ -377,10 +378,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </PortalCard>}
           <Messages key={sp.ask ?? 'none'} number={b.booking_number} thread={thread} prefill={sp.ask ? ASK[sp.ask] : undefined} />
           <PortalCard id="documents" title="Documents" testId="booking-documents">
-            {b.documents.length ? <DocumentList plain>{b.documents.filter((d) => !d.purged).map((d) => (
+            {b.documents.length ? <DocumentList plain>{newestFirst(b.documents.filter((d) => !d.purged), 'created_at').map((d) => (
               <DocumentRow key={d.id} badge={BADGE[d.kind] ?? 'PDF'} external title={d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title} meta={when(d.created_at, false)} href={`/account/documents/${d.id}`} linkTestId={`doc-${d.kind}`} />
             ))}</DocumentList> : files.length ? null : <p className="muted small">Your agreement, receipts and statements appear here.</p>}
-            {files.length > 0 && <DocumentList plain testId="generated-files">{files.map((f) => (
+            {files.length > 0 && <DocumentList plain testId="generated-files">{newestFirst(files, 'at').map((f) => (
               <DocumentRow key={`${f.kind}:${f.key}`} external title={f.title} meta={when(f.at, false)} href={`/files/${f.kind}/${f.key}`} linkTestId={`file-${f.kind}`} />
             ))}</DocumentList>}
           </PortalCard>
@@ -395,7 +396,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <Disclosure summary={b.status === 'requested' ? 'Estimated price (not final)' : 'Price details'} testId="price-details" open={['offered', 'pending_payment', 'requested'].includes(b.status)}>
               <PriceBreakdown lines={b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id))} hst={b.hst_at_booking_cents} total={b.renter_due_at_booking_cents} totalLabel={plan ? 'Rental total' : b.link_due ? 'Due now' : b.status === 'confirmed' || b.status === 'on_rent' || b.status === 'returned' || b.status === 'closed' ? 'Paid at booking' : 'Due at booking'} insurer={b.insurer_pays_cents || undefined} deposit={dep === undefined ? b.deposit_cents : undefined} depositNote={dep ? depositPriceNote(dep) ?? undefined : undefined} />
             </Disclosure>}
-            {receipts.length > 0 && <div className="stack" data-testid="money-receipts"><p className="pu-eyebrow">Receipts</p><DocumentList plain>{receipts.map((r) => <DocumentRow key={r.key} external accent title={r.title} meta={when(r.at, false)} href={r.href} />)}</DocumentList></div>}
+            {receipts.length > 0 && <div className="stack" data-testid="money-receipts"><p className="pu-eyebrow">Receipts</p><DocumentList plain>{newestFirst(receipts, 'at').map((r) => <DocumentRow key={r.key} external accent title={r.title} meta={when(r.at, false)} href={r.href} />)}</DocumentList></div>}
           </MoneyCard>
           {after && b.status !== 'cancelled' && <PlanCard plan={plan} payAll={!cardOff && balanceAll > balanceDue ? { booking: b.id, cents: balanceAll } : null} />}
           {!tripOver && dep && dep.state !== 'waived' && <DepositCard v={dep} number={b.booking_number} />}

@@ -55,7 +55,7 @@ export async function Payroll({ userId, aal, base, date }: { userId: string; aal
         fields={[{ name: 'reason', label: 'Reason', type: 'text', required: true }]} />}</span>}>
       {run?.prepared_at && <p className="small muted" data-testid="run-prepared" data-guide="run-prepared">Sent for approval {t(run.prepared_at)}{run.prepared_by ? ` by ${run.prepared_by}` : ''}.</p>}
       {run?.approved_at && <p className="small muted">Approved {t(run.approved_at)}{run.approved_by ? ` by ${run.approved_by}` : ''}.</p>}
-      <Table<PayLine & Record<string, unknown>> testId="pay-lines" rows={v.lines as Array<PayLine & Record<string, unknown>>} rowKey={(r) => r.id} empty={run ? 'Nobody to pay in this period.' : 'Start the payroll to see each person\'s pay.'} cols={[
+      <Table<PayLine & Record<string, unknown>> order="one row a person in the period" testId="pay-lines" rows={v.lines as Array<PayLine & Record<string, unknown>>} rowKey={(r) => r.id} empty={run ? 'Nobody to pay in this period.' : 'Start the payroll to see each person\'s pay.'} cols={[
         { key: 'name', label: 'Staff member' }, { key: 'what', label: 'Pay', className: 'wrap', render: (r) => lineWhat(r) },
         { key: 'hours', label: 'Hours', num: true, render: (r) => hoursText(r.kind === 'salary' ? r.clock_minutes : r.minutes_total) },
         { key: 'breaks', label: 'Breaks', num: true, render: (r) => (r.break_count ? <span title={`${r.break_count} breaks, longest ${hoursText(r.break_longest ?? 0)}${r.breaks_paid === false ? '; unpaid: off the hours' : '; paid'}`}>{hoursText(r.break_minutes ?? 0)} ({r.break_count})</span> : '') },
@@ -78,24 +78,24 @@ export async function Payroll({ userId, aal, base, date }: { userId: string; aal
           {v.admin && r.status === 'paid' && <Act ops action="field_pay_line_email" payload={{ line_id: r.id }} label={r.emailed_at ? 'Send again' : 'Email the stub'} testId={`email-${r.id}`} refresh={R} done="Emailed." />}</span> }]} />
       <p className="small" data-testid="pay-total" data-guide="pay-total">To pay staff: <b>{totals}</b>.{cra > 0 ? <> To the CRA by the 15th of the month after: <b data-testid="pay-cra">{payMoney(cra, 'CAD')}</b>.</> : null}</p>
       {v.year.length > 0 && <details data-testid="pay-year"><summary className="small">Paid in {v.tax_year}, by employee</summary>
-        <Table<Record<string, unknown>> rows={v.year as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.name)} cols={[{ key: 'name', label: 'Employee' },
+        <Table<Record<string, unknown>> order="totals of the year by person" rows={v.year as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.name)} cols={[{ key: 'name', label: 'Employee' },
           ...([['pay_cents', 'Taxable pay'], ['cpp_cents', 'CPP'], ['ei_cents', 'EI'], ['tax_cents', 'Income tax'], ['employer_cpp_cents', 'Employer CPP'], ['employer_ei_cents', 'Employer EI']] as const)
             .map(([key, label]) => ({ key, label, num: true, render: (r: Record<string, unknown>) => payMoney(Number(r[key]), 'CAD') }))]} /></details>}
-      {v.adjustments.length > 0 && <Table<Record<string, unknown>> testId="pay-adjustments" rows={v.adjustments as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.id)} cols={[
+      {v.adjustments.length > 0 && <Table<Record<string, unknown>> list="payroll-adjustments" testId="pay-adjustments" rows={v.adjustments as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.id)} cols={[
         { key: 'name', label: 'Bonus or deduction for' }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => payMoney(r.amount_cents, v.lines.find((l) => l.staff_id === r.staff_id)?.currency) },
         { key: 'reason', label: 'Reason', className: 'wrap' }, { key: 'by', label: 'By', render: (r) => `${String(r.by)}, ${t(String(r.at))}` },
         { key: 'act', label: '', render: (r) => (draft ? <Act ops action="payroll_adjust" payload={{ id: r.id, remove: true }} label="Remove" refresh={R} done="Removed." confirm="Remove this bonus or deduction?" /> : null) }]} />}
     </Card>
     <Card title="Salaries" testId="pay-salaries">
       <p className="small muted">Paid monthly, on the 10th for the month before: the monthly salary, for the days employed in the month.</p>
-      <Table<Record<string, unknown>> rows={v.salaried as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.id)} empty="No customer service, Fleet or Finance staff yet." cols={[
+      <Table<Record<string, unknown>> order="one row a person" rows={v.salaried as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.id)} empty="No customer service, Fleet or Finance staff yet." cols={[
         { key: 'name', label: 'Staff member' }, { key: 'functions', label: 'Role', render: (r) => (r.functions as string[]).map(fnLabel).join(', ') },
         { key: 'monthly_cents', label: 'A month', num: true, render: (r) => (r.monthly_cents === null ? 'Not set' : `${payMoney(r.monthly_cents, String(r.currency))}${r.own ? '' : ' (role)'}`) },
         ...(v.admin ? [{ key: 'act', label: '', render: (r: Record<string, unknown>) => <Act ops action="payroll_salary_set" payload={{ staff: r.id }} label="Set the salary" testId={`salary-${String(r.id)}`} refresh={R} done="Salary set. It is in the log."
           fields={[{ name: 'monthly_cents', label: 'Monthly salary (empty: the role\'s)', type: 'money', value: r.own ? r.monthly_cents : '' },
             { name: 'currency', label: 'Currency', type: 'select', options: [['USD', 'US dollars'], ['CAD', 'Canadian dollars']], value: r.currency }, { name: 'reason', label: 'Why', type: 'text', required: true }]} /> }] : [])]} />
     </Card>
-    <Card title="Pay periods" testId="pay-periods"><Table<Record<string, unknown>> rows={v.periods as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.start)} cols={[
+    <Card title="Pay periods" testId="pay-periods"><Table<Record<string, unknown>> list="payroll-periods" rows={v.periods as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.start)} cols={[
       { key: 'label', label: 'Period', render: (r) => <Link prefetch={false} className="link" href={`${base}?date=${String(r.start)}`}>{String(r.label)}</Link> },
       { key: 'run_status', label: 'Payroll', render: (r) => (r.run_status ? <Badge s={String(r.run_status)} /> : 'Not started') },
       { key: 'prepared', label: 'Sent for approval', render: (r) => (r.prepared ? 'Yes' : '') }]} /></Card>
@@ -112,7 +112,7 @@ export async function MyPayStubs({ userId, aal }: { userId: string; aal?: 'aal1'
     <Card title="Pay stubs" testId="my-pay-stubs">
       {s.salary?.monthly_cents ? <p className="small">Your salary: {payMoney(s.salary.monthly_cents, s.salary.currency)} a month, paid on the 10th for the month before. This pay period: {s.period.label}.</p>
         : <p className="small muted">Paid monthly, on the 10th for the month before. This pay period: {s.period.label}.</p>}
-      <Table<Record<string, unknown>> rows={s.stubs as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.id)} empty="Your first stub appears once an Admin approves the payroll of a finished period." cols={[
+      <Table<Record<string, unknown>> list="pay-stubs" rows={s.stubs as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.id)} empty="Your first stub appears once an Admin approves the payroll of a finished period." cols={[
         { key: 'period_label', label: 'Period' }, { key: 'gross_cents', label: 'Gross', num: true, render: (r) => payMoney(r.gross_cents, String(r.currency)) },
         { key: 'net_cents', label: 'Net pay', num: true, render: (r) => payMoney(r.net_cents, String(r.currency)) },
         { key: 'status', label: 'Status', className: 'wrap', render: (r) => (r.status === 'paid' ? `Paid ${d(r.paid_on)}${r.method ? `, ${methodWords(String(r.method))}` : ''}`

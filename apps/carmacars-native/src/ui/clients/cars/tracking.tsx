@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
-import { Alert, AppState, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { NativeMap, type CarSpec } from '../ops/MapView';
 import { useApp } from '@/app-state';
-import { TOUCH, color, radius, space, textSize, type } from '@/theme';
+import { TOUCH, color, space, textSize, type } from '@/theme';
 import { Button, Notice, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { useCall, usePhotoUrls, type Res } from './parts';
 import { ALERT, STATE, ago, circle, sorted, stateLine, stateOf, when, withDemo, type CarPhoto, type Fleet, type TrackedCar, type TrackerAlert } from './tracking-model';
 import { Icon } from '@/ui/icons';
 import { CarStage, Figures, IconTile, ItemRow, Nothing, Pill, RAISED, SectionHead } from '@/ui/look';
+import { CarList, useCarList } from '../common/car-filter';
 
 // Cars > Fleet tracking, the tracker ingest key and the pound lots' pins (web/src/features/tracking). The web's map is
 // MapLibre with a basemap; the app has no map library, so the map here is react-native-svg: every car a dot in its
@@ -50,7 +51,8 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   useEffect(() => {
     const first = p.initial ? null : setTimeout(() => void refresh(), 0);
     const t = setInterval(() => { if (AppState.currentState === 'active') void refresh(); }, REFRESH_MS);
-    return () => { clearInterval(t); if (first) clearTimeout(first); };
+    const back = AppState.addEventListener('change', (x) => { if (x === 'active') void refresh(); });
+    return () => { clearInterval(t); back.remove(); if (first) clearTimeout(first); };
   }, [refresh, p.initial]);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), raw?.demo ? DEMO_TICK_MS : REFRESH_MS);
@@ -58,7 +60,8 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   }, [raw?.demo]);
 
   const view = useMemo(() => (raw ? withDemo(raw, now) : null), [raw, now]);
-  const cars = useMemo(() => (view ? sorted(view.cars, now) : []), [view, now]);
+  const every = useMemo(() => (view ? sorted(view.cars, now) : []), [view, now]);
+  const { bar: carBar, rows: cars } = useCarList(every); // REQ-1356: the filter also thins the map
   const placed = useMemo(() => cars.filter((c) => c.pos && inBounds(c.pos.lng, c.pos.lat, MAX_BOUNDS)), [cars]);
   const chosen = cars.find((c) => c.vehicle_id === sel) ?? null;
   const urls = usePhotoUrls(cars.map((c) => pathOf(c.photo, 96)));
@@ -80,7 +83,8 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   };
 
   const k = view?.counts;
-  const open = (view?.alerts ?? []).filter((a) => !a.ack_at);
+  const unseen = useMemo(() => (view?.alerts ?? []).filter((a) => !a.ack_at), [view]);
+  const { bar: alertBar, rows: open, chosen: alertCars } = useCarList(unseen);
   const ro = !!view?.read_only;
   const bookingHref = (n: string) => (staff === 'field' ? '/staff/field' : `${base}/bookings/${encodeURIComponent(n)}`);
   const zone = st?.zone_lat != null && st.zone_lng != null && st.zone_radius_km ? circle(Number(st.zone_lat), Number(st.zone_lng), Number(st.zone_radius_km)) : null;
@@ -113,8 +117,9 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   if (show === 'alerts') return (
     <View testID="fleet-tracking" style={s.panel}>
       <View accessibilityLabel="Alerts" testID="ft-alerts">
-        {!ro && open.filter((a) => !a.demo).length > 1 ? <Button label="Mark all as seen" busy={busy === 'all'} onPress={() => void ack(null)} /> : null}
-        {open.length ? open.map(alertRow) : <Nothing icon="bell" title="No open alerts." />}
+        {alertBar}
+        {/* with cars chosen, some alerts are not on screen: they are seen one by one */ !ro && !alertCars && open.filter((a) => !a.demo).length > 1 ? <Button label="Mark all as seen" busy={busy === 'all'} onPress={() => void ack(null)} /> : null}
+        {open.length ? open.map(alertRow) : <Nothing icon="bell" title={alertCars ? 'No open alerts for these cars.' : 'No open alerts.'} />}
         {seen.length ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: seenOpen }} onPress={() => setSeenOpen(!seenOpen)} style={s.tripBtn}><Text style={s.b}>Seen ({seen.length})</Text></Pressable> : null}
         {seenOpen ? seen.map(alertRow) : null}
       </View>
@@ -124,7 +129,7 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   if (show === 'trips') return (
     <View testID="fleet-tracking" style={s.panel}>
       <View accessibilityLabel="Trips by booking" testID="ft-trips">
-        {view?.bookings.length ? view.bookings.map((b) => {
+        {view?.bookings.length ? <CarList rows={view.bookings}>{(b) => {
           const t = b.list[0]!, red = !!(b.max_speed && st && b.max_speed >= st.speed_alert_kmh);
           return (
             <View key={b.booking_id + (b.demo ? 'd' : '')} style={s.trip}>
@@ -134,7 +139,7 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
                 <Text style={s.link}>Last trip: {when(t.started_at)}, {t.km} km</Text>
               </Pressable>
             </View>);
-        }) : <Nothing icon="pin" title="No trips yet." />}
+        }}</CarList> : <Nothing icon="pin" title="No trips yet." />}
       </View>
       {errLine}
     </View>);
@@ -143,7 +148,7 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
     <View testID="fleet-tracking" style={s.panel}>
       <View accessibilityLabel="The fleet now" testID="ft-kpis">
         <Figures items={[{ key: 'rent', icon: 'key', value: k?.on_rent ?? 0, label: 'On rent' }, { key: 'moving', icon: 'speed', value: k?.moving ?? 0, label: 'Moving' }, { key: 'alerts', icon: 'bell', value: open.length, label: 'Open alerts', urgent: open.length > 0, onPress: here ? () => ctx.open(`${here}?tab=alerts`) : undefined },
-          { key: 'trackers', icon: 'pin', value: tracked.length, label: 'With a tracker' }]} />
+          { key: 'trackers', icon: 'pin', value: every.filter((c) => stateOf(c, now) !== 'none').length, label: 'With a tracker' }]} />
       </View>
       {view?.demo ? <Text style={s.demo} testID="ft-demo">Demo mode</Text> : null}
 
@@ -152,6 +157,7 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
 
       <View accessibilityLabel="Cars" testID="ft-cars" style={{ marginTop: space.md }}>
         <SectionHead title="Cars" count={tracked.length} style={{ marginTop: 8 }} />
+        {carBar}
         {chosen ? <CarCard c={chosen} now={now} open={() => chosen.booking && ctx.open(bookingHref(chosen.booking.number))} onClose={() => { setSel(null); setTrail(null); }} /> : null}
         {tracked.map(carRow)}
         {bare.length ? (
@@ -160,7 +166,7 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
             <View style={{ transform: [{ rotate: bareOpen ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint="#C4C4C7" /></View>
           </Pressable>) : null}
         {bareOpen ? bare.map(carRow) : null}
-        {!cars.length ? <Text style={s.dim}>No cars in the fleet.</Text> : null}
+        {!cars.length ? <Text style={s.dim}>{every.length ? 'No car matches the filter.' : 'No cars in the fleet.'}</Text> : null}
       </View>
       {errLine}
     </View>
@@ -206,6 +212,8 @@ function CarCard({ c, now, open, onClose }: { c: TrackedCar; now: number; open: 
       </Row>
       {c.booking ? <Text style={s.dim}><Text style={s.link} accessibilityRole="link" onPress={open}>{c.booking.number}</Text> · {c.booking.renter} · {c.booking.status === 'on_rent' ? `due back ${when(c.booking.return_at)}` : `pickup ${when(c.booking.pickup_at)}`}{c.booking.overdue ? <Text style={s.late}> late</Text> : null}</Text> : null}
       {rows.map(([kk, v]) => <Row key={kk} style={{ justifyContent: 'space-between' }}><Text style={s.dim}>{kk}</Text><Text style={[s.b, { flexShrink: 1, textAlign: 'right' }]}>{v}</Text></Row>)}
+      {/* REQ-1305: the way there, in the phone's maps app (web: tracking/location.ts directionsLink) */}
+      {p ? <Button label="Directions" testID="ft-directions" onPress={() => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`)} /> : null}
       {c.demo ? <Text style={s.dim}>Simulated (demo mode).</Text> : null}
     </View>
   );

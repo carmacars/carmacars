@@ -21,7 +21,7 @@ export interface Prompt {
 }
 
 /** Today in Toronto, "2026-12-07" (the web's en-CA date). */
-export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 /** The web's money(c, { cents: true }): always two decimals, "$1,234.00". */
 export const cents2 = (c: number | null | undefined) => (c === null || c === undefined ? '' : `${c < 0 ? '−$' : '$'}${Math.abs(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 
