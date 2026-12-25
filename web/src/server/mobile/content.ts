@@ -185,6 +185,7 @@ async function build(page: PageId, t: Tokens, F: (x: string) => string): Promise
     }
     case 'delivery': {
       const [s, fleet, f, hero] = await Promise.all([getSettings(), getFleet(), getFacts(), slotPhoto('delivery.hero')]);
+      const cutouts = await getCutouts().catch(() => [] as SiteCutout[]);
       const fee = (c: { delivery_fee_cents: number }) => deliveryFrom(c.delivery_fee_cents, f.delivery_min_cents);
       // the same reads as the page: the real cars' lowest fee (never "from $0") and the day one last changed
       const real = fleet.filter((c) => !c.is_sample);
@@ -193,7 +194,7 @@ async function build(page: PageId, t: Tokens, F: (x: string) => string): Promise
       const updated = factsUpdated(real, await contentEpoch());
       const groups = [...new Set(fleet.map(fee))].sort((a, b) => a - b);
       const D = DELIVERY_ANSWER;
-      return { title: 'Delivery', h1: DELIVERY.h1, lead: F(DELIVERY.lead), hero: photo(hero), dark: true, blocks: [
+      return { title: 'Delivery', h1: DELIVERY.h1, lead: F(DELIVERY.lead), hero: scened('delivery.hero', hero, cutouts, {}), dark: true, blocks: [
         { t: 'cta', label: 'Find a car for delivery', to: '/cars?mode=delivery', tone: 'red' },
         ...answer(F(D.lead(delFrom)), [...(delFrom ? [['Delivery from', D.from(delFrom)] as [string, string]] : []), ['Where', F(D.where)], ['When', D.when], ['How to book', D.how],
           ...(s.phone_display ? [['Phone', s.phone_display] as [string, string]] : [])], updated),
@@ -211,7 +212,9 @@ async function build(page: PageId, t: Tokens, F: (x: string) => string): Promise
         // 0354: the earnings calculator's numbers, the same read as the page (the phone does the maths, features/owner/earnings.ts)
         (rpc('owner_calc_data', {}) as unknown as Promise<import('@/features/owner/earnings').CalcData | null>).catch(() => null)]);
       const owners = f.email_aliases.owners ?? s.owners_email ?? null;
-      return { title: 'List your car', eyebrow: `Owner program, ${s.city}`, h1: OWNERS.h1, lead: F(OWNERS.lead), hero: photo(hero), dark: true, blocks: [
+      // the page's real cars on its plate (SlotCars): the photo alone is the drawn stand-in with its label
+      const cutouts = await getCutouts().catch(() => [] as SiteCutout[]);
+      return { title: 'List your car', eyebrow: `Owner program, ${s.city}`, h1: OWNERS.h1, lead: F(OWNERS.lead), hero: scened('owners.hero', hero, cutouts, {}), dark: true, blocks: [
         { t: 'cta', label: 'Apply to list your car', to: '/list-your-car/apply', tone: 'red', second: { label: 'Ask us first', to: '#apply' } },
         { t: 'links', items: [{ label: 'A corporation with a fleet? Lease your cars to us as a fleet supplier', to: '/list-your-car/apply?route=fleet' }] },
         { t: 'facts', rows: rows(OWNER_FACTS, F), dark: true },

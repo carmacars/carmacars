@@ -145,8 +145,8 @@ export default function CarScreen() {
             <View style={s.galUi}>
               <Text style={s.countT} accessibilityLiveRegion="polite"><Text style={{ fontFamily: font.semi, color: color.white, fontVariant: ['tabular-nums'] }}>{at + 1} / {photos.length}</Text>   {photos[at]?.label}{photos[at]?.generated ? ' (rendered)' : photos[at]?.real && rendered > 0 ? ' (real photo)' : ''}</Text>
               <View style={{ flexDirection: 'row', gap: space.sm }}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Previous photo" disabled={at === 0} onPress={() => show(at - 1)} style={[s.galBtn, at === 0 && { opacity: 0.4 }]}><Icon name="prev" size={18} tint={color.ink} /></Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Next photo" disabled={at >= photos.length - 1} onPress={() => show(at + 1)} style={[s.galBtn, at >= photos.length - 1 && { opacity: 0.4 }]}><Icon name="next" size={18} tint={color.ink} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Previous photo" disabled={at === 0} onPress={() => show(at - 1)} style={[s.galBtn, at === 0 && { opacity: 0.4 }]}><Icon name="prev" size={18} tint={color.white} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Next photo" disabled={at >= photos.length - 1} onPress={() => show(at + 1)} style={[s.galBtn, at >= photos.length - 1 && { opacity: 0.4 }]}><Icon name="next" size={18} tint={color.white} /></Pressable>
               </View>
             </View>) : null}
 
@@ -162,7 +162,7 @@ export default function CarScreen() {
             <View style={s.keyspecs}>
               {w.keySpecs.map(([k, v]) => <View key={k} style={s.keyspec}><Text style={[type.small, { color: color.quiet }]}>{k}</Text><Text style={[type.h3, { color: color.white }]}>{v}</Text></View>)}
             </View>
-            <Text style={{ marginTop: space.md }}><Text style={[type.small, { color: color.quiet }]}>From </Text><Text style={[type.h1, { color: color.white }]} testID="car-from-price">{w.from}</Text><Text style={[type.small, { color: color.quiet }]}> a day</Text></Text>
+            <Text style={[type.h1, { marginTop: space.md }]}><Text style={[type.small, { color: color.quiet }]}>From </Text><Text style={[type.h1, { color: color.white }]} testID="car-from-price">{w.from}</Text><Text style={[type.small, { color: color.quiet }]}> a day</Text></Text>
             {w.guideline ? <Text style={[type.small, { color: color.quiet }]}>{w.guideline}</Text> : null}
             {w.code ? <Text style={[type.small, { color: color.quiet }]}>{w.code}</Text> : null}
             {w.clarity.map((x) => <Item key={x} tone={color.white}>{x}</Item>)}
