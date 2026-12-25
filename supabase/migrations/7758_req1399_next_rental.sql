@@ -55,14 +55,24 @@ begin
      and not exists (select 1 from app.cars_due_back(p_now) c
                       where t.dedupe_key like t.task_type || ':' || c.key || '%' and (t.task_type = 'extend_ask' or not c.followed));
 
+  -- an agent run that ended without closing its To do would stall the asking: close it so the next round starts (a hand-back stays)
+  update tasks t set status = 'done', completed_at = p_now, completion_note = 'The agent run ended without an answer (7758).'
+   where t.task_type = 'extend_ask' and t.status = 'open' and t.assigned_to is null
+     and exists (select 1 from agent_escalations e where e.source = 'todo' and e.source_ref = t.id::text
+                  and e.status in ('done', 'failed') and e.finished_at < p_now - interval '6 hours');
+
   for r in select * from app.cars_due_back(p_now) order by return_at limit 60 loop
     v_car := coalesce(app.vehicle_name(r.vehicle_id), 'car');
     select upper(substring(btrim(t.completion_note) from '^[A-Za-z]+')) into v_answer from tasks t
      where t.dedupe_key like 'extend_ask:' || r.key || ':%' and t.status = 'done'
-       and btrim(t.completion_note) ~* '^(returning|extending)' order by t.completed_at desc limit 1;
+       and btrim(t.completion_note) ~* '^(returning|extending)'
+       -- an extension counts once it is paid (the return then moves): unpaid for 12 hours, ask again
+       and (btrim(t.completion_note) ~* '^returning' or t.completed_at > p_now - interval '12 hours') order by t.completed_at desc limit 1;
 
     if v_answer = 'RETURNING' and not r.followed
-       and not exists (select 1 from tasks t where t.dedupe_key = 'next_rental:' || r.key) then   -- once, also after it was closed
+       -- once a day while nothing follows: an offer that expires brings it back
+       and not exists (select 1 from tasks t where t.dedupe_key = 'next_rental:' || r.key
+                        and (t.status <> 'done' or (t.completion_note not like 'No longer needed%' and t.completed_at > p_now - interval '24 hours'))) then
       perform app.raise_task(p_type => 'next_rental',
         p_title => left(format('%s: %s is back %s and nothing follows', r.booking_number, v_car, app.fmt_at(r.return_at)), 200),
         p_detail => format('The renter confirmed the return of %s (vehicle_id %s) on %s, booking %s, and no rental follows within 3 days. Offer it to an open request or a recent lead for such a car (office-agent brief "NEXT RENTAL").',

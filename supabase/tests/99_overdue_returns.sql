@@ -552,4 +552,14 @@ select test.eq('the Sales To do closes itself once a rental follows', test.nr_ty
 select test.nr_close('NR-1', 'EXTENDING: will pay tonight', test.nr_now() + interval '9 hours');
 select app.job_next_rental(test.nr_now() + interval '20 hours');
 select test.eq('an extending renter is not asked again and the car is not offered', test.nr_types('NR-1'), 'extend_ask/done,extend_ask/done'::text);
+select app.job_next_rental(test.nr_now() + interval '22 hours');
+select test.eq('an extension still unpaid after 12 hours is asked about again', test.nr_types('NR-1'), 'extend_ask/done,extend_ask/done,extend_ask/open'::text);
+insert into agent_escalations (role, source, source_ref, title, prompt, status, finished_at)
+select 'cs', 'todo', id::text, 'x', 'x', 'failed', test.nr_now() + interval '22 hours' from tasks
+ where booking_id = test.id('booking:NR-1') and task_type = 'extend_ask' and status = 'open';
+select app.job_next_rental(test.nr_now() + interval '29 hours');
+select test.eq('a run that ended without closing its To do does not stall the asking', test.nr_types('NR-1'), 'extend_ask/done,extend_ask/done,extend_ask/done,extend_ask/open'::text);
+update bookings set status = 'expired' where id = test.id('booking:NR-3');
+select app.job_next_rental(test.nr_now() + interval '9 hours');
+select test.eq('an offer that expired brings the next rental To do back', test.nr_types('NR-2'), 'extend_ask/done,next_rental/done,next_rental/open'::text);
 select test.eq('the Sales agent gets the next rental To do', app.agent_todo_role('next_rental', 'sales'), 'sales'::text);
