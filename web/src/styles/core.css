@@ -445,11 +445,11 @@ dialog:not([open]) { display: none !important; }
 /* r46: the phone net of every pop-up (dialogs, sheets and panels: What's new, Report a bug, the assistant, the guide, the
    caller's, the shared modals). Each stays inside the screen and its safe area (a notch in landscape: the browser's own
    limit, less the notch; a sheet that sets its own width keeps it), and a long word or link wraps instead of running past
-   the sides. A dialog in a
-   portal's top row (What's new, Report a bug) is that row's child in the page, so it took the row's small one-line type:
-   it starts again from the body's. */
+   the sides. A dialog
+   is the child of the row that opens it (a portal's top row, a table's cell), so it took that row's small one-line type and
+   its labels printed over each other: every dialog starts again from the body's (REQ-1307). */
 dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
-.gd-frame-links dialog, .adm__who dialog, .fd__top dialog, .pt__hello dialog { font-size: var(--fs-body); white-space: normal; text-align: start; letter-spacing: normal; text-transform: none; }
+dialog { font-size: var(--fs-body); font-weight: 400; white-space: normal; text-align: start; letter-spacing: normal; text-transform: none; }
 /* R50 hotfix: the account menu of every portal's top bar (components/AccountMenu.tsx). The bar keeps the portal name, the
    bell, this button and the main menu; the rest is a list in the panel. Hidden by visibility only, so a dialog an item
    opened (the assistant, What's new, Report a bug) still shows once the menu is closed. */

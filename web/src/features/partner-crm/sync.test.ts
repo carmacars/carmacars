@@ -206,6 +206,9 @@ test('their cars from products skip the products we made; from a feed, JSON or C
   assert.deepEqual(feed.inbound!.map((x) => [x.remote_kind, x.remote_id, x.make, x.model, x.base_cents, x.photos[0]]), [['feed', 'X1', 'BMW', 'M4', 47500, 'https://images.example.test/m4.jpg']]);
   const j = fromFeed(JSON.stringify({ vehicles: [{ id: 7, make: 'Audi', model: 'R8', rate_per_day: 1000, unavailable: [{ start: '2026-12-01', end: '2026-12-02' }] }] }));
   assert.deepEqual([j[0]!.remote_id, j[0]!.make, j[0]!.base_cents, j[0]!.booked.length], ['7', 'Audi', 100000, 1]);
+  // REQ-1377: their model typed as the make
+  const e = fromFeed(JSON.stringify({ vehicles: [{ id: 8, make: 'Elantra', model: 'N', rate_per_day: 100 }] }));
+  assert.deepEqual([e[0]!.make, e[0]!.model, e[0]!.name], ['Hyundai', 'Elantra N', 'Hyundai Elantra N']);
 });
 
 test('leads (when on): a request becomes a contact and an opportunity in their pipeline; their stage becomes leads here', async () => {

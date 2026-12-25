@@ -94,10 +94,10 @@ export function carFacets(facts: ReadonlyArray<CarFacts | undefined>, c: CarChoi
   };
   const inGroup = left('whose');
   const known = rows.flat().filter((f) => f.whose_id); // not a lead's own car
-  const whose = whoseChoices(known.map((f) => ({ id: f.id, label: '' })), new Map(known.map((f) => [f.id, f] as const))).slice(1)
-    .map((o) => ({ key: o.key, label: `${o.label} (${inGroup.filter((cars) => cars.some((f) => inWhose(f, o.key))).length})` }));
-  // the choice in force stays in its field, also over a list that has none of those cars
-  if (c.whose && !whose.some((o) => o.key === c.whose)) whose.push({ key: c.whose, label: `${GROUP_WORDS[c.whose] ?? 'The chosen owner or partner'} (0)` });
+  const counted = (key: string, label: string) => ({ key, label: `${label} (${inGroup.filter((cars) => cars.some((f) => inWhose(f, key))).length})` });
+  const whose = whoseChoices(known.map((f) => ({ id: f.id, label: '' })), new Map(known.map((f) => [f.id, f] as const))).slice(1).map((o) => counted(o.key, o.label));
+  // the choice in force stays in its field, also over a list with none of those cars or with one partner (no "All partner cars" then)
+  if (c.whose && !whose.some((o) => o.key === c.whose)) whose.push(counted(c.whose, GROUP_WORDS[c.whose] ?? 'The chosen owner or partner'));
   const make = count('make', (f) => [f.make], (k) => k);
   const lost = facts.filter((f) => f?.fits && !f.fits.length).length;
   if (lost || c.make === NO_CAR) make.push({ key: NO_CAR, label: `Car not recognized (${lost})` });

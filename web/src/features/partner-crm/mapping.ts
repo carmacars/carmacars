@@ -1,9 +1,11 @@
-// What goes to a partner's CRM and what comes back (migration 0147). No imports: Worker and `node --test`.
+// What goes to a partner's CRM and what comes back (migration 0147). Relative imports only: Worker and `node --test`.
 //
 // Out: one of our cars (app.partner_crm_outbound_cars: CarmaCars' own and program owners' cars only) as the properties
 // of a "CarmaCars Vehicles" custom object record, or as a product with a daily price when their plan has no custom
 // objects, and as a row of the read-only feed (JSON or CSV) and the widget.
 // In: their car, from a custom object record, a product or their feed, normalised for app.partner_crm_inbound_apply.
+
+import { carMakeModel } from '../vin/car-identity.ts';
 
 export type SupplyType = 'company' | 'program_owner' | 'partner';
 export interface Availability { available_today: boolean; next_free_date: string | null; free_days_30: number; free_days_60: number; booked: Array<{ from: string; to: string }> }
@@ -235,11 +237,14 @@ export function bookedRuns(v: unknown): Array<{ from: string; to: string }> {
 function fromProps(kind: InboundCar['remote_kind'], id: string, props: Record<string, unknown>): InboundCar {
   const name = text(pick(props, ['vehicle_name', 'name', 'title', 'vehicle', 'car', 'listing'])) ?? '';
   const guess = parseName(name);
-  const make = text(pick(props, ['make', 'brand', 'manufacturer'])) ?? guess.make;
+  const typed = text(pick(props, ['make', 'brand', 'manufacturer'])) ?? guess.make;
+  const typedModel = text(pick(props, ['model'])) ?? guess.model;
+  // their model typed as the make ("Elantra" "N"): the real make, as the database saves it (REQ-1377)
+  const right = typed && typedModel ? carMakeModel(typed, typedModel) : null;
+  const make = right?.make ?? (typed ? CANON[typed.toLowerCase()] ?? typed : null);
   return {
-    remote_kind: kind, remote_id: id, name: name || [make, text(pick(props, ['model']))].filter(Boolean).join(' '),
-    make: make ? CANON[make.toLowerCase()] ?? make : null,
-    model: text(pick(props, ['model'])) ?? guess.model,
+    remote_kind: kind, remote_id: id, name: name || [make, right?.model ?? typedModel].filter(Boolean).join(' '),
+    make, model: right?.model ?? typedModel,
     year: int(pick(props, ['year', 'model_year'])) ?? guess.year,
     trim: text(pick(props, ['trim', 'version', 'package'])) ?? (text(pick(props, ['model'])) ? null : guess.trim),
     colour: text(pick(props, ['colour', 'color', 'exterior_colour', 'exterior_color'])),
