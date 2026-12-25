@@ -1407,6 +1407,16 @@
      "Owner leads can now come from a partner site. The lead's message names the site and the car."
     ]
    }
+  },
+  "u20261225": {
+   "date": "2026-12-25",
+   "seq": 0,
+   "summary": "What went live on December 25, 2026.",
+   "sections": {
+    "renters": [
+     "Coming back to the pay page after a first visit always gives a card form that opens."
+    ]
+   }
   }
  }
 }
