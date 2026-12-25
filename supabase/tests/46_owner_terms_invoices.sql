@@ -143,7 +143,7 @@ select test.eq('invoice: a credit note for a paid invoice: its own number, negat
 select test.eq('7757: an owner no monthly run pays gets an Admin To do instead of a credit',
   (select count(*) from owner_credits where credit_note_id = (test.otv('cn') ->> 'id')::uuid) || '/'
   || (select count(*) from tasks where dedupe_key = 'owner_credit_by_hand:' || (test.otv('cn') ->> 'id')), '0/1');
-update tasks set status = 'done' where dedupe_key = 'owner_credit_by_hand:' || (test.otv('cn') ->> 'id');
+update tasks set status = 'done', completed_at = now() where dedupe_key = 'owner_credit_by_hand:' || (test.otv('cn') ->> 'id');
 select test.throws('7757: a credit note paid by hand is not voided',
   format($$select test.ot_do('ot_admin', 'owner_invoice_void', %L)$$, jsonb_build_object('id', test.otv('cn') ->> 'id', 'reason', 'x')), 'paid by hand');
 select test.throws('7757: an upfront month that is still held is not credited as well',
