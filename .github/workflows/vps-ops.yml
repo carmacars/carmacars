@@ -18,6 +18,8 @@ name: vps-ops
 #   db-load              read only (REQ-561): why the database API runs out of connections. Aggregates only, no rows,
 #                        no query values (public logs): the slowest functions, connections by role and state, PostgREST
 #                        and Postgres errors per hour, slow statements by function, requests per minute and crawler share
+#   sign-in-lock         (REQ-1359; confirm: LOCK) customer logins let in after a burst of refusals: signed out, a new
+#                        password asked for by email, one private Admin To do. Without LOCK it only reads. Yes or no only.
 #   load-test            (REQ-561, REQ-247; confirm: LOAD) 90 s of load on the live database API from inside the website's
 #                        container: 20 staff gate readers alone, then with 60 crawler-style readers; counts and milliseconds
 #                        only; PASS when no staff call is refused and the staff p95 is under 3 s. Reads only.
@@ -65,7 +67,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, api-answers, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check, etransfer-audit]
+        options: [backup-report, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check, etransfer-audit]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -850,6 +852,17 @@ jobs:
           REMOTE
           echo "::notice title=api-answers::done"
 
+  sign-in-lock:
+    # REQ-1359: scripts/diag/sign-in-lock.sh says what it does; without confirm it only reads
+    if: inputs.action == 'sign-in-lock'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          source scripts/deploy/vps.sh
+          m=check; [ "${{ inputs.confirm }}" = LOCK ] && m=lock
+          vps_ssh "sudo MODE=$m bash -s" < scripts/diag/sign-in-lock.sh
   id-check:
     # REQ-1282: is the face comparison proven, and what did the ID check decide. Counts only (public logs).
     if: inputs.action == 'id-check'
