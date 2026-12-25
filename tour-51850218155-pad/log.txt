@@ -50,3 +50,38 @@ owner: signed in
 field: signed in
 22:33:21 field 1/12 /more
 22:34:01 field 2/12 /s?path=%2Fstaff%2Ffield
+22:34:15 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
+22:34:30 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
+22:34:45 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
+22:34:59 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
+22:35:13 field 7/12 /s?path=%2Fstaff%2Ffield%2Fnow
+22:35:27 field 8/12 /s?path=%2Fstaff%2Ffield%2Fhelp
+22:35:37 field 9/12 /s?path=%2Fstaff%2Ffield%2Fguide
+22:35:53 field 10/12 /s?path=%2Fstaff%2Ffield%2Ftraining
+22:36:05 field 11/12 /s?path=%2Fstaff%2Ffield%2Fprofile
+22:36:17 field 12/12 /s?path=%2Fstaff%2Ffield%2Frewards
+renter: signed in
+22:36:54 renter-text 1/5 /trips
+22:36:57 renter-text 2/5 /trip/S-00001/chat
+22:37:00 renter-text 3/5 /chat
+22:37:03 renter-text 4/5 /trip/S-00001
+22:37:06 renter-text 5/5 /cars
+admin: signed in
+22:37:36 admin-text 1/5 /todo
+22:37:40 admin-text 2/5 /s?path=%2Fadmin%2Fmessages
+22:37:43 admin-text 3/5 /s?path=%2Fadmin%2Fsettings
+22:37:46 admin-text 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+22:37:50 admin-text 5/5 /bookings
+renter: signed in
+22:38:16 renter-dark 1/5 /trips
+22:38:19 renter-dark 2/5 /trip/S-00001/chat
+22:38:22 renter-dark 3/5 /chat
+22:38:25 renter-dark 4/5 /trip/S-00001
+22:38:28 renter-dark 5/5 /cars
+admin: signed in
+22:38:55 admin-dark 1/5 /todo
+22:38:58 admin-dark 2/5 /s?path=%2Fadmin%2Fmessages
+22:39:01 admin-dark 3/5 /s?path=%2Fadmin%2Fsettings
+22:39:04 admin-dark 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+22:39:07 admin-dark 5/5 /bookings
+pad: 245 checks, 0 failed, 0 close(s), 0 screen(s) not reached
