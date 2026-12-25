@@ -34,11 +34,13 @@ export function ownerReply(text: string): OwnerReply | null {
 /** The same for an email. The subject counts: it says nothing, it is a question of the list too, or it answers an automatic
  *  email of ours (`re`: the database checks that we sent one with this subject). A file with the email is for a person. */
 export function ownerEmailReply(subject: string, text: string, files: boolean): { reply: OwnerReply; re: string | null } | null {
-  const said = text.split(/\n(?:>|On .{0,120}wrote:|-- ?\n|_{5,}|Sent from my )/)[0]!;
+  // only what is surely not theirs is cut: quoted lines with their header, and a phone's own last line. Words under a quote stay.
+  const said = text.replace(/\r/g, '').replace(/^On [^\n]{0,200}\b(?:\d{4}|\d{1,2}:\d{2})\b[^\n]{0,200}(?:\n[^\n]{0,80}>)?\s{0,3}wrote:[ \t]*(?=\n\s*>)/m, '').split('\n')
+    .filter((l) => !/^\s*>/.test(l) && !/^\s*(?:sent from my (?:iphone|ipad|galaxy|samsung(?: galaxy)?(?: smartphone)?|android(?: device| phone)?)|get outlook for (?:ios|android))\.?\s*$/i.test(l)).join('\n');
   const reply = files ? null : ownerReply(said);
   if (!reply) return null;
   const s = plain(subject);
-  const re = /^re:\s*(.+)$/i.exec(s)?.[1] ?? null;
-  if (re) return { reply, re };
-  return !s || /^(?:(?:a |quick |my )?question|help|update|my (?:car|application)|carmacars|\(?no subject\)?)[\s!.?]*$/i.test(s) || ownerReply(s) ? { reply, re: null } : null;
+  const bare = s.replace(/^(?:re:\s*)+/i, '');
+  if (!bare || /^(?:(?:a |quick |my )?question|help|update|my (?:car|application)|carmacars|\(?no subject\)?)[\s!.?]*$/i.test(bare) || ownerReply(bare)) return { reply, re: null };
+  return bare === s ? null : { reply, re: bare };
 }

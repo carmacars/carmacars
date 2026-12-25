@@ -165,12 +165,15 @@ begin
   if app.local_date(p_now) - app.local_date(pl.remind_since) < st.owner_step_reminder_days[pl.reminders + 1] then return 'not due'; end if;
   -- a visit is booked: nothing to remind them of before its day is over
   if (t ->> 'appointment_at')::timestamptz >= p_now - interval '1 day' then return 'booked'; end if;
-  -- each reminder keeps its distance from the one before, also when it had to wait
-  if pl.reminders > 0 and app.local_date(p_now) - app.local_date(pl.last_reminder_at) < st.owner_step_reminder_days[pl.reminders + 1] - st.owner_step_reminder_days[pl.reminders] then return 'not due'; end if;
+  -- each reminder keeps its distance from the one before, also when it had to wait: a car's first one from the owner's last, whichever car that was for
+  if app.local_date(p_now) - app.local_date((select max(x.last_reminder_at) from owner_pipeline x where x.owner_id = pl.owner_id and (pl.reminders = 0 or x.vehicle_id = pl.vehicle_id)))
+     < st.owner_step_reminder_days[pl.reminders + 1] - (case when pl.reminders = 0 then 0 else st.owner_step_reminder_days[pl.reminders] end) then return 'not due'; end if;
   -- one set of reminders for a step, on one of the owner's cars: another car gets its own only when its step began after that set
   if exists (select 1 from owner_pipeline x where x.owner_id = pl.owner_id and x.vehicle_id <> pl.vehicle_id and x.finished_at is null and x.remind_step = pl.remind_step
               and case when x.reminders >= cardinality(st.owner_step_reminder_days) then pl.remind_since <= x.last_reminder_at
-                       else x.reminders > pl.reminders or (x.reminders = pl.reminders and x.vehicle_id < pl.vehicle_id) end) then return 'shared'; end if;
+                       else x.reminders > pl.reminders or (x.reminders = pl.reminders and x.vehicle_id < pl.vehicle_id) end
+              -- a car whose visit is booked gets none now, so it does not hold up the others
+              and coalesce((app.owner_stage_track(x.vehicle_id) ->> 'appointment_at')::timestamptz, '-infinity') < p_now - interval '1 day') then return 'shared'; end if;
   if extract(hour from p_now at time zone 'America/Toronto') not between 9 and 17 then return 'hours'; end if;
   -- one email a day to an owner, however many cars; and never on top of a person's own nudge
   if exists (select 1 from owner_pipeline x where x.owner_id = pl.owner_id and greatest(x.last_reminder_at, x.last_nudge_at) > p_now - interval '23 hours') then return 'today'; end if;
@@ -362,8 +365,10 @@ begin
   if not (coalesce((p ->> 'next')::boolean, false) or nullif(btrim(coalesce(p ->> 'answer', '')), '') is not null) or app.email_suppressed(o.email, false) then
     return jsonb_build_object('owner', true, 'answered', false);
   end if;
-  -- a reply: only to an automatic email of ours, never to what a person wrote or a subject of their own
+  -- a reply: only to one of our onboarding emails, never to what a person wrote or a subject of their own
   if nullif(btrim(coalesce(p ->> 're', '')), '') is not null and not exists (select 1 from messages m where m.direction = 'outbound' and m.channel = 'email' and m.sent_by is null
+       and m.template_code in ('owner_account_created', 'owner_agreement_ready', 'owner_agreement_signed', 'owner_agreement_to_sign', 'owner_application_approved', 'owner_application_info_requested',
+         'owner_application_received', 'owner_form_approved', 'owner_master_agreement_ready', 'owner_onboarding_steps', 'owner_sign_reminder', 'owner_stage_nudge', 'owner_stage_your_turn')
        and lower(btrim(m.to_address)) = lower(btrim(o.email)) and lower(btrim(m.subject)) = lower(btrim(p ->> 're'))) then
     return jsonb_build_object('owner', true, 'answered', false);
   end if;

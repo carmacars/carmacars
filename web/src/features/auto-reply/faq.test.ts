@@ -88,8 +88,10 @@ test('REQ-1374: owners get the list or their next step; money owed, problems and
     'who pays for repairs? my brakes failed on the highway', 'the lender is repossessing my leased car', 'who pays for maintenance and repairs? the engine died', 'Can I still drive my own car? It was stolen']) assert.equal(k(t), null, t);
   // by email the subject counts too, and a file is for a person
   const m = (subject: string, text = 'what do I do now?', files = false) => { const r = ownerEmailReply(subject, text, files); return r ? r.re ?? r.reply.kind : null; };
-  assert.deepEqual([m(''), m('Question'), m('When do I get paid?'), m('Re: Your next step'), m('Hi', 'When do I get paid?\n\nSent from my iPhone'), m('Hi', 'what do I do now?\n\nOn Thu, Dec 24, CarmaCars wrote:\n> Hello')], ['next', 'next', 'next', 'Your next step', 'answer', 'next']);
-  assert.deepEqual([m('Accident with my car'), m('Fwd: Your next step'), m('Hi', 'my car was hit'), m('Hi', 'what do I do now?', true)], [null, null, null, null]);
+  assert.deepEqual([m(''), m('Question'), m('When do I get paid?'), m('Re: Your next step'), m('Hi', 'When do I get paid?\n\nSent from my iPhone'), m('Hi', 'what do I do now?\n\nOn Thu, Dec 24, 2026 at 5:12 PM CarmaCars <x@y.test> wrote:\n> Hello')], ['next', 'next', 'next', 'Your next step', 'answer', 'next']);
+  assert.deepEqual([m('Accident with my car'), m('Fwd: Your next step'), m('Hi', 'my car was hit'), m('Hi', 'what do I do now?', true), m('Hi', 'what now?\n> can you say when?\nThe renter wrecked it'), m('Hi', 'what now?\nSent from my iPhone\nMy car was hit'),
+    m('Hi', 'what now?\n\nOn Monday my car was hit and the police wrote:\nat fault'), m('Hi', 'what now?\n\nSent from my car after someone smashed into it')], Array(8).fill(null));
+  assert.deepEqual([m('Re: Hi'), m('Re: Hi', 'what now?\n\nOn Thu, Dec 24, 2026 at 5:12 PM CarmaCars <x@y.test>\nwrote:\n\n> Hello')], ['next', 'next']);
   // no amount, phone number or email address in an answer (REQ-613 and the owner's rule on amounts)
   for (const x of OWNER_ANSWERS) assert.doesNotMatch(x.a, /\$|@|\d{3}[- ]\d{3,4}|\u2014/, x.key);
 });

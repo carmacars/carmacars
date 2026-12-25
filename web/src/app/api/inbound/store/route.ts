@@ -33,6 +33,6 @@ export async function POST(req: Request) {
   // REQ-1374: a reply to an owner email arrives here (owners@ is read in the company mailbox): answered when it is new, from today
   // and from a person. What the router posts goes on to /api/inbound/ask, which answers it.
   if (!job && etransfer === null && (r as { stored?: boolean } | null)?.stored && m.date && Date.now() - m.date.getTime() < 6 * 3_600_000 && !robotEmail(m.headers, `${m.from} ${from}`))
-    await ownerEmailAnswer(from, m.subject, m.text, ref, /\bfilename\*?\s*=/i.test(raw));
+    await ownerEmailAnswer(from, m.subject, m.text, ref, /\b(?:file)?name\*?\s*=/i.test(raw));
   return NextResponse.json({ ok: true, etransfer: etransfer !== null, result: r });
 }
