@@ -16,3 +16,14 @@ renter: signed in
 08:25:53 renter 4/12 /chat
 08:26:16 renter 5/12 /trip/S-00001
 08:26:41 renter 6/12 /cars
+  FAIL renter /cars: a pull at the top refreshes
+08:27:30 renter 7/12 /account/profile
+08:27:58 renter 8/12 /account/rewards
+08:28:12 renter 9/12 /trip/S-00001/pay
+08:28:23 renter 10/12 /trip/S-00001/sign
+08:28:33 renter 11/12 /trip/S-00001/check-in
+08:28:44 renter 12/12 /account/documents
+admin: signed in
+08:29:21 admin 1/12 /more
+08:30:02 admin 2/12 /todo
+08:30:18 admin 3/12 /s?path=%2Fadmin%2Fmessages
