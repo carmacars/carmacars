@@ -15649,12 +15649,12 @@
     "owner_quote": "\"Boot staff out of the portal access if they’re not in the chats and boot people out of the chats if they don’t have portal access and if they haven’t done their member tags properly\"",
     "rule": "owned by Remove staff not in the team group.",
     "done_when": "both lists match, with Abbas approving the removal list.",
-    "proof": "Dec 24 2026: the inactive accounts of the Dec 12 list are ended; live, all 11 active staff are in the Team group with their member tag. Left: two people with ended access are still in the group; the owner removes them in WhatsApp (Group info).",
+    "proof": "Dec 25 2026: the five active staff locked for inactivity were unlocked once in Admin > Settings > Staff (page read again after: their locks are gone); the 5-day lock stays. Team group read the same day in WhatsApp: 19 members. Of the 11 active staff, 7 are in it with a member tag, 2 are in it without a tag, 2 were not found in it. This corrects the Dec 24 line that all 11 were in the group with a tag. The two people in question from Dec 24 are in the group without a tag, so their access stays off. Also in the group: two more people with ended access and three with no portal account found.",
     "test": null,
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.team_chat_missing')",
       "sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')",
-      "owner WhatsApp > Team group > Group info: remove the two members whose portal access has ended"
+      "owner WhatsApp > Team group > Group info: the active staff without a member tag add theirs, and the members whose portal access has ended leave the group"
     ]
   },
   {
