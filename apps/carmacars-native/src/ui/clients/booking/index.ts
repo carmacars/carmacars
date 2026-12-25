@@ -1,3 +1,4 @@
+import { HandoverCompare } from './compare';
 import { InPersonList } from './InPersonList';
 import { createElement } from 'react';
 import type { ClientComp } from '../types';
@@ -39,6 +40,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/disputes/DisputePack.tsx#DisputePack': DisputePack,
   'features/handover/SendSigningLink.tsx#SendSigningLink': SendSigningLink,
   'features/handover/HandoverOneScreen.tsx#HandoverOneScreen': HandoverOneScreen,
+  'features/handover/HandoverCompare.tsx#HandoverCompare': HandoverCompare,
   'features/handover/LateReturnChoice.tsx#LateReturnDecide': LateReturnDecide,
   'features/fee-evidence/EvidenceUpload.tsx#EvidenceUpload': EvidenceUpload,
   'features/admin/StaffDocUpload.tsx#StaffDocUpload': StaffDocUpload,

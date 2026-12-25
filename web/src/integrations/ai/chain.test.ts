@@ -38,6 +38,19 @@ test('spend guard: past the stop line background work skips the API, a person\'s
   assert.equal(served.at(-1)!.usd, 0.001);
 });
 
+test('REQ-1377: background photo reads stop at their part of the free day; a licence and any text call still go', async () => {
+  const { served, d } = deps();
+  const asked: string[] = [];
+  const v: VisionModel = { name: 'api', read: async (r) => { asked.push(r.purpose); return { ok: true, data: {}, model: 'm', usage: { inputTokens: 1, outputTokens: 1, neurons: 0 }, tried: [] }; } };
+  const used = { ...d, shareUsed: async () => true };
+  const ask = (purpose: 'handover_sort' | 'licence_read') => chainVision({ api: v }, used).read({ purpose, imageDataUrl: 'x', system: 's', prompt: 'p', schema: {}, maxOutputTokens: 10 }, []);
+  const bg = await ask('handover_sort');
+  assert.ok(!bg.ok && bg.reason === 'quota');
+  assert.equal(served.at(-1)!.reason, 'day_share');
+  assert.ok((await ask('licence_read')).ok);
+  assert.deepEqual(asked, ['licence_read']);
+});
+
 test('no API key: unavailable, recorded as none, never another provider', async () => {
   const { served, d } = deps();
   const r = await chainText({}, d).generate(chatReq);
@@ -173,6 +186,15 @@ test('REQ-836: on the Workers Free plan the image model answers text, never an i
     const no = await apiText(conf, 0, api(free)).generate({ ...chatReq, task });
     assert.ok(!no.ok && /Workers Paid/.test(no.message), task);
   }
+  // REQ-1377: background writing never uses up the free allowance that the licence photos need
+  for (const task of ['guide_rewrite', 'car_copy'] as const) {
+    const no = await apiText(conf, 0, api(free)).generate({ ...chatReq, task });
+    assert.ok(!no.ok && no.reason === 'quota' && /Workers Paid/.test(no.message), task);
+  }
+  let asked = 0;
+  const spent = await apiVision(conf, { fetch: api(() => { asked++; return { status: 429, json: { errors: [{ message: 'AiError: you have used up your daily free allocation of 10,000 neurons' }] } }; }) })
+    .read({ purpose: 'licence_read', imageDataUrl: 'data:image/jpeg;base64,AAAA', system: 's', prompt: 'p', schema: {}, maxOutputTokens: 10 }, []);
+  assert.ok(!spent.ok && spent.reason === 'unavailable' && asked === 1, 'an allowance that is used up is not asked again');
   const off = await apiText(conf, 0, api(() => ({ status: 403, json: { errors: [{ message: 'Authentication error' }] } }))).generate(chatReq);
   assert.ok(!off.ok && /AI_API_KEY/.test(off.message));
 });

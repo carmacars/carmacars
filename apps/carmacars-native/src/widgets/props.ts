@@ -37,6 +37,8 @@ export function fitPics(all: Array<{ url: string; src: string }>): Record<string
 
 /** REQ-1369: the choices of Edit Widget and of Settings > Widget: Automatic, then the person's own faces. Pure, for the tests. */
 export const AUTO = { name: 'Automatic', value: 'auto' };
+/** The same list for Apple's Edit Widget sheet, which writes the stored value itself: the plain name, never a code word. */
+export const sheetOf = (choices: Array<{ name: string }>) => choices.map(({ name }) => ({ name, value: name }));
 export const choicesOf = (faces: GlanceFace[]): Array<{ name: string; value: string }> => [AUTO, ...faces.map((f) => ({ name: f.name, value: f.key }))];
 
 /** REQ-1191: what the call timer Live Activity shows for the staff phone (null: no activity). Pure, for the tests. Never a name

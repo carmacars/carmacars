@@ -9,6 +9,9 @@ test('the list as the database sent it; none when empty or missing', () => {
   assert.equal(stillNeededOf({ still_needed: { items: [] } }), null);
   const s = stillNeededOf({ still_needed: { items: [item('dob', 'done', null), item('coverage', 'missing'), { key: 'x', label: 'x', status: 'odd' } as never] } })!;
   assert.deepEqual([s.total, s.done, s.complete], [2, 1, false]);
+  // the reason never says the label again, and what is with us has no button
+  const t = stillNeededOf({ still_needed: { items: [{ ...item('coverage', 'missing'), reason: 'We have your pink slip. Still needed: the endorsement page.' }, { ...item('x', 'missing'), reason: 'Still needed: a card.' }, item('licence', 'review')] } })!;
+  assert.deepEqual(t.items.map((i) => [i.reason, !!i.action]), [['We have your pink slip.', true], [null, true], [null, false]]);
 });
 
 test('rejected first, then needed, then under review, then done (stable within each)', () => {

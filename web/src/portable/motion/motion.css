@@ -97,7 +97,7 @@ html[data-mo-draw="play"][data-mo-go] .mo-draw__fill { animation: mo-fade var(--
 @keyframes mo-pop { 0% { scale: 0.82; } 100% { scale: 1; } }
 @keyframes mo-tick { from { scale: 0.4; opacity: 0; } }
 @keyframes mo-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes mo-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes mo-rise { from { transform: translateY(8px); } }
 @keyframes mo-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes mo-drive-out { 0% { transform: none; } 18% { transform: translateX(3%); } 100% { transform: translate(-125%, -1.5%); } }
 @keyframes mo-drive-in { 0% { transform: translate(120%, -1.5%); } 85% { transform: translateX(-1.2%); } 100% { transform: none; } }

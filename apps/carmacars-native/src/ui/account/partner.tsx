@@ -136,7 +136,7 @@ const s = StyleSheet.create({
   title: { ...type.h2, color: color.white, marginTop: -space.md + space.xs },
   detail: { ...type.small, color: color.line, marginTop: -space.md + space.xs },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 1, backgroundColor: color.body, borderRadius: radius.md, overflow: 'hidden' },
-  fact: { flexGrow: 1, flexBasis: '45%', gap: 2, padding: space.md, backgroundColor: color.ink },
+  fact: { flexGrow: 1, width: '45%', gap: 2, padding: space.md, backgroundColor: color.ink },
   factLabel: { fontFamily: font.semi, fontSize: 12, lineHeight: 18, color: color.quiet },
   factValue: { ...type.h3, color: color.white, fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, backgroundColor: color.white },

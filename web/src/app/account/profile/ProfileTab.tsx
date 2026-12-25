@@ -56,7 +56,7 @@ export async function ProfileTab({ user }: { user: SessionUser }) {
       </div>
       <aside className="pt-split__aside stack-lg">
         <section className="pt-card" aria-labelledby="pt-card"><h2 className="d4" id="pt-card">Card on File</h2>
-          {p.cards.length ? <Dl rows={p.cards.map((c) => [`${c.brand.toUpperCase()} ending ${c.last4}`, `Expires ${String(c.exp_month).padStart(2, '0')}/${c.exp_year}`])} /> : <p className="muted small">Saved when you pay for your first booking.</p>}
+          {p.cards.length ? <Dl rows={[...new Map(p.cards.map((c) => [`${c.brand} ${c.last4} ${c.exp_month}/${c.exp_year}`, c])).values()].map((c) => [`${c.brand.toUpperCase()} ending ${c.last4}`, `Expires ${String(c.exp_month).padStart(2, '0')}/${c.exp_year}`])} /> : <p className="muted small">Saved when you pay for your first booking.</p>}
         </section>
         <section className="pt-card" aria-labelledby="pt-drv"><h2 className="d4" id="pt-drv">Drivers</h2>
           {p.drivers.length ? <Dl rows={p.drivers.map((d) => [d.full_name, `${d.is_account_holder ? 'You' : 'Additional driver'}, ${STATUS[d.identity_status] ?? d.identity_status}`])} /> : <p className="muted small">None yet. Add a driver from a booking: Manage your trip, Add a driver.</p>}

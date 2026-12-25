@@ -245,11 +245,12 @@ select test.eq('review: the owner sees what staff entered, with the agreed terms
      from (select public.server_owner_review(test.id('ot_nadia')) r) x), '2/true/82000/true');
 select public.server_owner_review_correct(test.id('ot_nadia'), jsonb_build_object('owner', jsonb_build_object('phone', '+16475550199'),
   'cars', jsonb_build_array(jsonb_build_object('vehicle_id', test.otv('cs_add') ->> 'vehicle_id', 'odometer_km', '41500', 'colour', 'Pearl White'))));
-select test.eq('review: a correction is saved (car, schedule and owner) and staff get a task',
+select test.eq('review: a correction is saved (car, schedule and owner) and it is in the audit log, with no To do (REQ-1385)',
   (select v.odometer_km || '/' || v.colour from vehicles v where v.id = (test.otv('cs_add') ->> 'vehicle_id')::uuid) || '/'
   || (select s.odometer_km from vehicle_schedules s where s.vehicle_id = (test.otv('cs_add') ->> 'vehicle_id')::uuid and s.superseded_by is null) || '/'
-  || (select phone from owners where id = (test.ot_napp()).owner_id) || '/' || (select count(*) from tasks where task_type = 'owner_corrected_details' and owner_id = (test.ot_napp()).owner_id),
-  '41500/Pearl White/41500/+16475550199/1');
+  || (select phone from owners where id = (test.ot_napp()).owner_id) || '/' || (select count(*) from tasks where task_type = 'owner_corrected_details' and owner_id = (test.ot_napp()).owner_id)
+  || '/' || (exists (select 1 from audit_log where action = 'owner_review_correct' and actor_user_id = test.id('ot_nadia'))),
+  '41500/Pearl White/41500/+16475550199/0/true');
 update vehicle_schedules set signed_at = now() where vehicle_id = (test.otv('cs_add') ->> 'vehicle_id')::uuid and superseded_by is null;
 select test.throws('review: a signed schedule is not corrected by the owner',
   format($$select public.server_owner_review_correct(%L, %L)$$, test.id('ot_nadia'), jsonb_build_object('cars', jsonb_build_array(jsonb_build_object('vehicle_id', test.otv('cs_add') ->> 'vehicle_id', 'colour', 'Black')))), 'is signed');

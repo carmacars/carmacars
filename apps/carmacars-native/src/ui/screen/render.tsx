@@ -24,7 +24,7 @@ import { sortItems, type SortValues } from '@/ui/clients/common/rules';
 import { useSortOf, type SortOf } from './sorts';
 import { rowLook, useButtonPlace, useOnDark } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
-import { formQuery, formStart, tickKey } from '@/logic/get-form';
+import { formQuery, formStart, tickKey, withValue } from '@/logic/get-form';
 import { AnchorCtx, useAnchor } from './anchors';
 import { Icon as KitIcon } from '@/ui/icons';
 import { useRoute } from 'expo-router';
@@ -297,6 +297,9 @@ function Block({ n }: { n: SNode }) {
     if (el && INLINE.has(el.tag) && !parent.container && Number(v.borderRadius) >= 50 && v.alignSelf === undefined && v.width === undefined) v.alignSelf = 'flex-start';
     // a share of a row counts only in a row (in a column it would be a height)
     if (m0.own?.flexBasis !== undefined && !parent.row) { delete v.flexBasis; delete v.flexGrow; delete v.flexShrink; }
+    // as a width, not a basis: the phone works a basis in % out once and keeps it when the row gets another width (an iPhone Duo
+    // that is opened, a phone that is turned), a width every time. check-app.mjs asks the same of every style
+    if (typeof v.flexBasis === 'string' && v.width === undefined) { v.width = v.flexBasis; delete v.flexBasis; }
     return { ...m0, v, t: r ? { ...m0.t, ...r.t } : m0.t };
   }, [m0, vars, parent.gap, parent.row, parent.container]); // eslint-disable-line react-hooks/exhaustive-deps
   const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...passText(parent.text, m.t), ...(el.tag === 'a' ? s.plain : {}) }, tight: parent.tight || cls.some((c) => TIGHT.includes(c)), parentText: parent.text, row: m.v.flexDirection === 'row', mid: m.v.flexDirection === 'row' && m.v.alignItems === 'center', fixedH: typeof m.v.height === 'number', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol), cell: !!(parent.cell && m.h.grid && (m.h.cols ?? 1) <= 1 && !m.h.tracks && el.kids.filter((k) => k.t !== 'text' || k.v.trim()).length === 1), gap: m0?.gap, inSpaced: !!parent.gap } : parent.gap ? { ...parent, gap: undefined, inSpaced: true } : parent), [parent, el, m, m0, vars]);
@@ -376,7 +379,7 @@ function BlockInner({ n, m, inRow, mid, even, cell }: { mid?: boolean; n: SNode;
   if (tick) return <Tick input={tick} label={textOf(n.kids).trim()} />;
   if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} mid={mid} even={even} />;
   if (c.includes('adm-b')) return <Badge label={textOf(n.kids)} tone={c.includes('adm-b--red') ? 'red' : c.includes('adm-b--light') || c.includes('adm-b--grey') || c.includes('adm-b--wait') ? 'muted' : 'dark'} mid={mid} />;
-  if (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('bk-tabs') || c.includes('lf__chips') || c.includes('pt-tabs') || c.includes('ui-tabs') || c.includes('vs-tabs--top')) return <Chips n={n} />;
+  if (tag !== 'form' && (c.includes('adm-filters') || c.includes('adm-tabs') || c.includes('bk-tabs') || c.includes('lf__chips') || c.includes('pt-tabs') || c.includes('ui-tabs') || c.includes('vs-tabs--top'))) return <Chips n={n} />;
   if (tag === 'table') return <TableCards n={n} />;
   if (c.includes('pu-ring')) return <Ring n={n} />;
   // a list or term list the site lays out itself (a grid, a row, no bullets) is drawn as those boxes, as on the site
@@ -1014,7 +1017,7 @@ function GetForm({ n }: { n: SNode }) {
   if (method !== 'get') return <View style={[...boxStyle(classes(n)), tail ? null : s.noGap]}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View>;
   const hasDate = (k: SNode): boolean => (k.t === 'c' && /DateInput/.test(k.c)) || (k.t !== 'text' && !!k.kids?.some(hasDate));
   const dates = hasDate(n);
-  const set = (k: string, v: string) => setValues((o) => ({ ...o, [k]: v }));
+  const set = (k: string, v: string) => setValues((o) => withValue(o, k, v));
   // the Admin slices' fields (DateInput, QuickRange) give their values to the same form
   return <FormCtx.Provider value={{ dates, values, set, submit }}><AreaForm.Provider value={{ set, submit }}><View style={[s.form, ...boxStyle(classes(n)), tail ? null : s.noGap]}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View></AreaForm.Provider></FormCtx.Provider>;
 }
@@ -1216,7 +1219,7 @@ const s = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, shadowColor: color.black, shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   cardHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, marginBottom: space.sm },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
-  tile: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, backgroundColor: color.white, gap: 2 },
+  tile: { flexGrow: 1, width: '45%', borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, backgroundColor: color.white, gap: 2 },
   note: { borderRadius: radius.md, padding: space.md, backgroundColor: color.field, marginBottom: space.md },
   empty: { padding: space.lg, alignItems: 'center' },
   emptyRow: { flexDirection: 'row', gap: space.md },

@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { NEED_STATUS, needHref, needProgress, needsAction, orderNeeds, type StillNeeded as Needs } from './still-needed';
+import { NEED_STATUS, needHref, needProgress, needWord, needsAction, orderNeeds, type StillNeeded as Needs } from './still-needed';
 import './still-needed.css';
 
 // What we still need from you (migration 1203): a prominent checklist at the top of /account and of each request and
@@ -30,7 +30,7 @@ export function StillNeeded({ number, needs, title, carLabel, testId, quiet }: {
               <span className="sn__mark" aria-hidden="true">{i.status === 'done' ? '✓' : i.status === 'rejected' ? '!' : i.status === 'review' ? '…' : ''}</span>
               <span className="sn__text">
                 <span className="sn__label">{i.label}</span>
-                <span className="sn__state">{s.word}{i.reason ? `: ${i.reason}` : ''}</span>
+                <span className="sn__state">{needWord(i)}{i.reason ? `: ${i.reason}` : ''}</span>
               </span>
               {i.action && <Link prefetch={false} className={`btn btn--sm ${i.status === 'review' || quiet ? 'btn--ghost' : 'btn--primary'} sn__btn`} href={needHref(number, i.action.path)} data-testid="still-needed-action">{i.action.label}</Link>}
             </li>
