@@ -37,7 +37,7 @@ export type StaffRead = 'toll_read_context' | 'toll_read' | 'toll_read_queue' | 
   | 'photo_r48_set'
   // r50 (3701): every published car's nine studio views side by side with the gate's verdict
   | 'photo_r48_grid'
-  // REQ-144 (7597): what each of a car's own photos shows
+  // REQ-144 (7602): what each of a car's own photos shows
   | 'photo_views'
   // R50 hotfix 2 (5143, 5144): expenses from receipts, ownership permits in bulk
   | 'expense_context' | 'expense_entries' | 'permit_uploads';

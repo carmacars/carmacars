@@ -191,7 +191,7 @@ select test.eq('not before 10 minutes', (select count(*)::text from app.lead_una
 select app.job_lead_reply_watch(now() + interval '20 minutes');
 select test.eq('the watch raises the urgent alert for each', (select count(distinct e.entity_id)::text from app_events e
    where e.payload ->> 'rule' = 'lead_unanswered' and e.code = 'staff_alert_urgent' and e.entity_id in (test.id('pg-chat-w'), (select id from phone_threads where number = '+16475550197'))), '2');
--- 7594: an answer that only waits in the queue counts while texts go out, not while Quo refuses every text
+-- 7599: an answer that only waits in the queue counts while texts go out, not while Quo refuses every text
 insert into phone_outbox (thread_id, to_number, body, kind, status) select id, number, 'pg waiting answer', 'staff', 'queued' from phone_threads where number = '+16475550197';
 select test.eq('a queued answer counts while texts go out', (select count(*)::text from app.lead_unanswered(now() + interval '20 minutes') where contact = '+16475550197'), '0');
 update phone_provider_state set quo_failed_at = now(), quo_ok_at = null;

@@ -20,6 +20,6 @@ language sql immutable set search_path = public, app as $$
     else 'crash' end
   from (select coalesce(btrim(p_message), '') m) x
 $$;
-comment on function app.client_error_kind(text, text) is 'r47 (2895), REQ-910 (6599), REQ-1059 (7218, 7324), REQ-542 (7595): the kind of a browser error report: crash, or one of the noise kinds that never open a To do.';
+comment on function app.client_error_kind(text, text) is 'r47 (2895), REQ-910 (6599), REQ-1059 (7218, 7324), REQ-542 (7600): the kind of a browser error report: crash, or one of the noise kinds that never open a To do.';
 
 update client_errors set kind = app.client_error_kind(message, stack) where kind = 'crash' and app.client_error_kind(message, stack) <> 'crash';

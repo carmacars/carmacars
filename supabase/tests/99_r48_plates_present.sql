@@ -191,7 +191,7 @@ select test.ok('the real booking''s check-in photo is offered',
 select test.ok('the test booking''s check-in photo is never offered',
   (app.photo_r48_refs(test.id('vehicle:gs19_car'), 'front_left')::text not like '%dummy-front-left.jpg%'));
 
--- migration 7597 (REQ-144): a person says what a photo shows, and the site's order follows (fixtures start with pv20_)
+-- migration 7602 (REQ-144): a person says what a photo shows, and the site's order follows (fixtures start with pv20_)
 select test.mk_user('pv20_admin', 'admin');
 select test.mk_user('pv20_renter', 'renter');
 select test.mk_owner('pv20_olive');

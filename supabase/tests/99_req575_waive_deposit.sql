@@ -94,7 +94,7 @@ select test.eq('Sales asks again and the Admin declines with a reason', (select 
   test.wd_ask('{"booking": "CC-WD4", "reason": "The rest too please"}') ->> 'id', 'approve', false, 'reason', 'The renter pays the rest')) ->> 'status'), 'declined');
 select test.eq('declined: nothing more waived', app.deposit_state((test.wd('CC-WD4')).id) ->> 'required_cents', '40000');
 
--- 6. 7591 (REQ-726): what staff accepted below the 2x rule is waived by itself once the car went out; what is still to be paid is not
+-- 6. 7596 (REQ-726): what staff accepted below the 2x rule is waived by itself once the car went out; what is still to be paid is not
 select test.mk_vehicle('WDS' || i, 'wd_o') from generate_series(1, 9) i;
 set session_replication_role = replica;
 insert into bookings (booking_number, vehicle_id, renter_id, owner_id, booking_type, status, pickup_at, return_at, handed_over_at, deposit_cents, deposit_pay_method, management_mode,
