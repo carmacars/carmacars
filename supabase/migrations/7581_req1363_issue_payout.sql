@@ -8,7 +8,7 @@
 --                                       is approved. It sends nothing: the payouts job sends what is approved, with the wallet
 --                                       guard, as for a click on Owner money > Payouts.
 --   program_settings.api_payout_daily_cap_cents   how much one person's keys together may issue in a day (Toronto), $50,000 at most
---   program_settings.api_payout_window   'call' (default: only around the Sunday call, as Approve on the site) or 'any_day'.
+--   program_settings.api_payout_window   'any_day' (default, the owner's choice of Dec 25 2026) or 'call' (only around the Sunday call, as Approve on the site).
 --                                       Both change only on the site, by an Admin with two-step sign-in, never through the connector
 --   app.statement_paid_twice            one statement is never paid twice through a "brought forward" line: asked when a statement
 --                                       is approved, when a payout is approved (site, call deck, key) and when it is claimed to be sent
@@ -479,7 +479,7 @@ comment on column api_keys.payouts_allowed_at is 'REQ-1363 (7581): an Admin allo
 create trigger api_keys_payouts_off before insert or update on api_keys for each row execute function app.api_keys_payouts_off();
 alter table program_settings
   add column api_payout_daily_cap_cents bigint not null default 500000 check (api_payout_daily_cap_cents between 0 and 5000000),
-  add column api_payout_window text not null default 'call' check (api_payout_window in ('call', 'any_day'));
+  add column api_payout_window text not null default 'any_day' check (api_payout_window in ('call', 'any_day'));
 comment on column program_settings.api_payout_daily_cap_cents is 'REQ-1363 (7581): the most all API keys of one person may issue in payouts in a day (Toronto). 0: none. Two-step sign-in, on the site only.';
 comment on column program_settings.api_payout_window is 'REQ-1363 (7581): when a key may issue payouts. call: only around the Sunday Admin call. any_day: any day, every other check stays. Two-step sign-in, on the site only.';
 create trigger program_settings_api_payouts before insert or update on program_settings for each row execute function app.program_settings_api_payouts();

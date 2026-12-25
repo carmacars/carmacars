@@ -10,5 +10,5 @@ Also fixed for the site itself: a statement brought forward to a later one is ne
 ## For admins
 - Settings > API access: Everything gives a new key every scope.
 - Settings > API access: Allow payouts lets one key issue payouts, up to a daily limit for all keys of one person.
-- Settings > Program > API keys: choose when a key may send payouts, only around the Sunday call (as now) or any day.
+- Settings > Program > API keys: choose when a key may send payouts, any day (the default) or only around the Sunday call.
 - Owner money: an earlier payout brought forward to a later statement can no longer be paid twice; the message says what to press.

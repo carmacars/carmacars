@@ -591,7 +591,7 @@ function fieldForBase(k: string, v: unknown, options?: Array<[string, string]>):
 const OPTIONS: Record<string, Array<[string, string]>> = {
   search_scope: [['full', 'Full (every page)'], ['core', 'Core (about 23,000 pages)']],
   card_provider: [['airwallex', 'Airwallex']],
-  api_payout_window: [['call', 'Only around the Sunday call (default)'], ['any_day', 'Any day']],
+  api_payout_window: [['any_day', 'Any day (default)'], ['call', 'Only around the Sunday call']],
   card_types_accepted: [['credit', 'Credit only (default)'], ['any', 'Credit, debit and prepaid']],
   deposit_timing: [['pickup_day', 'On the morning of pickup day (default)'], ['handover', 'At handover (old)']],
   owner_revenue_visibility: [['right_away', 'Right away (default)'], ['after_return', 'After the return'], ['statement', 'When the statement is approved']]
