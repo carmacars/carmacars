@@ -93,8 +93,8 @@ function Shell() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
         <Stack.Screen name="two-step" options={{ title: 'Two-step sign-in', presentation: 'modal' }} />
-        <Stack.Screen name="info/[page]" options={{ title: '', header: (p) => <AppBar {...p} tools={<SiteTools />} /> }} />
-        <Stack.Screen name="deal/[slug]" options={{ title: 'Deal', header: (p) => <AppBar {...p} tools={<SiteTools />} /> }} />
+        <Stack.Screen name="info/[page]" options={{ title: '', header: (p) => <AppBar {...p} tools={<SiteTools pushed />} /> }} />
+        <Stack.Screen name="deal/[slug]" options={{ title: 'Deal', header: (p) => <AppBar {...p} tools={<SiteTools pushed />} /> }} />
         <Stack.Screen name="car/[slug]" options={{ title: '', headerTransparent: true, header: (p) => <AppBar {...p} over /> }} />
         <Stack.Screen name="chat" options={{ title: 'Chat' }} />
       </Stack>

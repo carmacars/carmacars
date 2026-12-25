@@ -327,7 +327,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       <Stack.Screen options={{ title: WIZ.title }} />
       {bot.sheet}
       {game.popup}
-      <PullActions grouped onRefresh={reloadAllLoaded} refreshing={wiz.refreshing} list={(pl) => (
+      <PullActions grouped flush onRefresh={reloadAllLoaded} refreshing={wiz.refreshing} list={(pl) => (
       <ScrollView {...pl} ref={scroll} contentContainerStyle={{ padding: EDGE, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
         {/* REQ-1323: where they are in one line over five bars; a done bar goes back to its step */}
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, flexWrap: 'wrap' }}>

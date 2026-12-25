@@ -52,7 +52,9 @@ const STACK_TAGS = new Set(['div', 'section', 'article', 'li', 'aside', 'header'
  *  rule of the app can hold). `own` is what came on top of the CSS. */
 function look(n: Extract<SNode, { t: 'el' }>, chain: Comp[]): Match & { own?: ViewStyle; gap?: number } {
   const cls = classes(n);
-  const m1 = matchCss(n.tag, cls, chain);
+  const m0 = matchCss(n.tag, cls, chain);
+  // the site's rule under its own top menu: here the app's bar is above, and the line would cross the large title
+  const m1 = cls.includes('adm') ? { ...m0, v: { ...m0.v, borderTopWidth: 0 } } : m0;
   // a notice whose words and links are one sentence is one paragraph (as a grid, each piece stood on a line of its own)
   const m = cls.includes('alert') && n.kids.length > 1 && n.kids.some((k) => k.t === 'text' && k.v.trim()) && n.kids.every(isInline) ? { ...m1, h: { ...m1.h, grid: false, flex: false } } : m1;
   const mine = inlineCss(n.a?.style);

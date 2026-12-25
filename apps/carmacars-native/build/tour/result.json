@@ -1,0 +1,10 @@
+{
+ "kind": "web",
+ "checks": 60,
+ "failed": [],
+ "crashes": [],
+ "not_reached": [],
+ "not_in_the_answers": [
+  "GET /api/m/v1/cars"
+ ]
+}

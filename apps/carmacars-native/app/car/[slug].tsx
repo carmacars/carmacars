@@ -134,7 +134,7 @@ export default function CarScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.taking_requests && !barOn ? color.black : color.white }} edges={['left', 'right']} testID="car">
       <Stack.Screen options={{ title: w.name, headerRight: () => <BarButton icon="share" label="Share" onPress={share} testID="car-share" /> }} />
-      <PullActions onRefresh={page.reload} refreshing={page.refreshing} testID="car-pull" padded={false} dark={darkH} photo={topH} list={(pl) => (
+      <PullActions onRefresh={page.reload} refreshing={page.refreshing} testID="car-pull" flush padded={false} dark={darkH} photo={topH} list={(pl) => (
       <ScrollView ref={scroll} {...pl} contentContainerStyle={{ paddingBottom: space.xxl + foot }} keyboardShouldPersistTaps="handled" onScroll={(e) => { pl.onScroll(e); onScroll(e); }} scrollEventThrottle={64}>
         {/* the gallery: swipe, a counter, thumbnails, a tap opens it full screen */}
         <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; setDarkH(e.nativeEvent.layout.height); }}>

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { money } from '@/logic/format';
 import { openSite } from '@/native';
@@ -26,14 +26,13 @@ export default function OwnerHome() {
   const { busy, act } = useAct();
   const o = useLoad<OwnerHomePage>('owner.homePage', () => as<OwnerHomePage>(api.call('owner.homePage')));
   useEffect(() => { if (o.code === 'not_owner') router.replace('/owner/not-an-owner' as never); }, [o.code, router]);
-  if (o.loading) return <><Stack.Screen options={{ title: HOME.kicker }} /><Screen grouped><Busy label="Loading your owner portal" rows={4} shape="cards" /></Screen></>;
-  if (!o.data) return <><Stack.Screen options={{ title: HOME.kicker }} /><Failed message={o.error ?? 'Your owner portal could not be loaded.'} onRetry={o.reload} /></>;
+  if (o.loading) return <Screen grouped><Busy label="Loading your owner portal" rows={4} shape="cards" /></Screen>;
+  if (!o.data) return <Failed message={o.error ?? 'Your owner portal could not be loaded.'} onRetry={o.reload} />;
   const h = o.data;
   const partner = !!h.partner;
   const menu = OWNER_APP_MENU.filter((m) => (partner ? m.href !== '/owner/rewards' : m.href !== '/owner/partner')).map((m) => ({ ...m, items: m.items.filter((i) => (partner ? i.href !== '/owner/vehicles/add' : i.href !== '/owner/partner-agreement')) }));
   return (
     <Screen onRefresh={o.reload} refreshing={o.refreshing} testID="owner" grouped>
-      <Stack.Screen options={{ title: HOME.kicker }} />
       {/* REQ-1039: the owner's greeting and figures on the shared black hero, as the investor's */}
       <PortalHero testID="owner-hero" kicker={h.kicker} title={h.hello} lead={h.lead}
         stats={!h.noCars && h.stats.length ? <Wrap>{h.stats.map((x) => <Stat key={x.testId} ink label={x.label} value={x.value} sub={x.sub} testID={x.testId} />)}</Wrap> : undefined} />

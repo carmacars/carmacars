@@ -67,7 +67,7 @@ function Tiles({ items, open }: { items: Item[]; open: (p: string) => void }) {
               <Text style={s.tileT} numberOfLines={2}>{t.short ?? t.label}</Text>
             </Pressable>
           ))}
-          {Array.from({ length: n - r.length }, (_, i) => <View key={i} style={{ flex: 1 }} />)}
+          {Array.from({ length: n - r.length }, (_, i) => <View key={i} style={{ flex: 1, paddingHorizontal: 10 }} />)}
         </View>
       ))}
     </View>

@@ -52,7 +52,7 @@ if (await row.count()) {
   await page.screenshot({ path: `${out}/conversation.png` });
 } else say(false, 'no conversation in the list to open');
 
-const sheetPage = arg('sheet', '/admin/reviews'); const sheetButton = arg('button', 'Add a customer review');
+const sheetPage = arg('sheet', '/admin/messages'); const sheetButton = arg('button', 'New');
 await open(arg('long', '/admin/settings'));
 const mid = () => page.evaluate(() => { let m = null; for (const e of document.querySelectorAll('div')) if (e.scrollHeight > e.clientHeight + 200 && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.offsetParent && (!m || e.clientHeight > m.clientHeight)) m = e; return m ? Math.round(m.scrollTop) : -1; });
 await drag(200, 600, 480); const down = await mid(); const before = reads;

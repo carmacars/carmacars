@@ -18,14 +18,14 @@ export function useSite() {
 }
 
 /** The public screens' buttons at the right of the bar. Chat is one of them, never a bubble over the page (Dec 12). */
-export function SiteTools() {
+export function SiteTools({ pushed = false }: { /** a page opened from another one: its title needs the room */ pushed?: boolean }) {
   const { me } = useApp();
   const [search, setSearch] = useState(false);
   return (
     <>
-      <BarButton icon="search" label="Search" onPress={() => setSearch(true)} testID="site-search" />
+      {pushed ? null : <BarButton icon="search" label="Search" onPress={() => setSearch(true)} testID="site-search" />}
       <BarButton icon="chat" label="Chat with us" onPress={() => router.push('/chat')} testID="chat-button" />
-      {me ? null : <BarButton icon="user" label="Sign in" role="link" onPress={() => router.push('/sign-in' as never)} testID="site-account" />}
+      {me || pushed ? null : <BarButton icon="user" label="Sign in" role="link" onPress={() => router.push('/sign-in' as never)} testID="site-account" />}
       <SiteSearch visible={search} onClose={() => setSearch(false)} />
     </>
   );

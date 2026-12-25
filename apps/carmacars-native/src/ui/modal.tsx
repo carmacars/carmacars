@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, type ComponentProps, type
 import { Modal as NativeModal, Platform, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { color } from '@/theme';
 import { useRail } from '@/ui/layout';
-import { BigTitleCtx, HeadOff } from '@/ui/head';
+import { BigTitleCtx, HeadOff, InPage } from '@/ui/head';
 
 // REQ-1323 (Abbas, Dec 24: "when reading through a message in the app, it seems to like close out the thing when you scroll
 // down rather than just let you scroll up through the message ... It like forces you to refresh instead of letting you scroll
@@ -29,7 +29,7 @@ export function Modal(p: ComponentProps<typeof NativeModal>) {
   // the iPhone Duo's side strip stays free here too; the phone places a page sheet beside it by itself
   const rail = useRail();
   const beside = rail && (Platform.OS === 'web' || p.presentationStyle !== 'pageSheet') ? { [rail.side === 'left' ? 'paddingLeft' : 'paddingRight']: rail.width, ...(p.transparent ? null : { backgroundColor: color.black }) } : null;
-  return <NativeModal {...p}><PullHold.Provider value={null}><HeadOff.Provider value={true}><BigTitleCtx.Provider value={null}><View style={[{ flex: 1 }, beside]} pointerEvents="box-none">{p.children}</View></BigTitleCtx.Provider></HeadOff.Provider></PullHold.Provider></NativeModal>;
+  return <NativeModal {...p}><PullHold.Provider value={null}><InPage.Provider value={true}><HeadOff.Provider value={true}><BigTitleCtx.Provider value={null}><View style={[{ flex: 1 }, beside]} pointerEvents="box-none">{p.children}</View></BigTitleCtx.Provider></HeadOff.Provider></InPage.Provider></PullHold.Provider></NativeModal>;
 }
 
 /** A list that scrolls in a box inside a page: the page pulls down only when this list is at its own top. */

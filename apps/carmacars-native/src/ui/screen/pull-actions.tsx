@@ -1,11 +1,12 @@
 import type React from 'react';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRoute } from 'expo-router';
-import { useInTabs } from '@/ui/layout';
+import { useInTabs, useLayout } from '@/ui/layout';
+import { cssWidthFor } from '@/ui/screen/css';
 import { BigTitle } from '@/ui/bar';
-import { BigTitleCtx, HeadOff, headOf, scrollHead, setHead, UnderBig } from '@/ui/head';
+import { BigTitleCtx, HeadOff, headOf, InPage, scrollHead, setHead, UnderBig } from '@/ui/head';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
 import * as Haptics from 'expo-haptics';
@@ -14,7 +15,7 @@ import { color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme
 import { GROUPED_BG, GroupedProvider, useReducedMotion } from '@/ui/kit';
 import { AnchorCtx, type Anchors } from './anchors';
 import { PullHold, type Hold } from '@/ui/modal';
-import { BAND, carWidth, nextCar, type PullCar } from '@/shared';
+import { BAND, carWidth, gutterAt, nextCar, type PullCar } from '@/shared';
 
 // REQ-1002: the car of the last pull, so the next pull shows the next car of the fleet (on every list of the app)
 let lastCar = -1;
@@ -69,9 +70,13 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   const drive = !reduce && !!mover;
   const nextPull = () => { if (fleet.length > 1) { lastCar = nextCar(fleet.length, carAt); setCarAt(lastCar); } };
   const inTabs = useInTabs();
+  // a pushed page runs on under the home bar, with room for it after its last line
+  const low = useSafeAreaInsets().bottom; const runs = !inTabs && !flush && !footer && !list;
   // the page's bar (ui/bar.tsx) follows this scroll view: its colour, its search, and the large title it starts with
   const inner = useContext(HeadOff);
   const big = useContext(BigTitleCtx);
+  // the site's own page keeps its gutter in steps of the width (css.ts): its large title stands at the same edge
+  const { width: winW, tablet } = useLayout();
   const head = headOf(useRoute().key);
   const onY = (y: number) => { top.current = y <= 0; if (!inner) scrollHead(head, y); onScrollTick?.(); };
   const box = StyleSheet.flatten([contentStyle]) as ViewStyle | undefined;
@@ -207,8 +212,8 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
   useEffect(() => { if (refreshing) AccessibilityInfo.announceForAccessibility?.('Refreshing'); }, [refreshing]);
 
   return (
-    <GroupedProvider value={grouped}>
-    <SafeAreaView style={[s.screen, { backgroundColor: bg }]} edges={inTabs || flush ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+    <GroupedProvider value={grouped}><InPage.Provider value={true}>
+    <SafeAreaView style={[s.screen, { backgroundColor: bg }]} edges={inTabs || flush || runs ? ['left', 'right'] : ['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
       {header}
       <PullHold.Provider value={hold}><View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers} onTouchStartCapture={() => { from.current = top.current; hold.current.touch = false; }}
         accessibilityActions={a11y}
@@ -217,9 +222,9 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
           if (n === 'refresh') pullRefresh(); else if (n === 'search') setSearchOpen(true);
           else actions.find((a) => `a:${a.key}` === n)?.onPress();
         }}>
-        {list ? <Animated.View collapsable={false} style={{ flex: 1, transform: [{ translateY: shift }] }}>{list({ onScroll: (e) => { onY(e.nativeEvent.contentOffset.y); }, scrollEventThrottle: 16, bounces: false, overScrollMode: 'never' })}</Animated.View> : <ScrollView ref={scroller} contentContainerStyle={[contentStyle ?? (padded && s.pad), { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never"
+        {list ? <Animated.View collapsable={false} style={{ flex: 1, transform: [{ translateY: shift }] }}>{list({ onScroll: (e) => { onY(e.nativeEvent.contentOffset.y); }, scrollEventThrottle: 16, bounces: false, overScrollMode: 'never' })}</Animated.View> : <ScrollView ref={scroller} contentContainerStyle={[contentStyle ?? (padded && s.pad), { flexGrow: 1 }, runs && low > 0 && { paddingBottom: low + Number(box?.paddingBottom ?? box?.padding ?? (contentStyle || !padded ? 0 : space.xxl)) }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never"
           scrollEventThrottle={16} onScroll={(e) => { onY(e.nativeEvent.contentOffset.y); }} testID={testID ? `${testID}-list` : undefined}>
-          {big ? <Animated.View style={{ transform: [{ translateY: shift }] }}><BigTitle style={{ marginHorizontal: -pad, width: 'auto', alignSelf: 'stretch', marginTop: 2 - padTop, marginBottom: padTop ? 12 : 0 }} /></Animated.View> : null}
+          {big ? <Animated.View style={{ transform: [{ translateY: shift }] }}><BigTitle gutter={padded || !tablet ? undefined : gutterAt(cssWidthFor(winW))} style={{ marginHorizontal: -pad, width: 'auto', alignSelf: 'stretch', marginTop: 2 - padTop, marginBottom: padTop ? 12 : 0 }} /></Animated.View> : null}
           {search && searchOpen ? (
             <View style={s.searchRow}>
               <TextInput ref={input} value={search.value} onChangeText={search.onChange} placeholder={search.placeholder ?? 'Search'} placeholderTextColor={color.muted}
@@ -281,7 +286,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
       </View></PullHold.Provider>
       {footer ? (rawFooter ? footer : <View style={s.footer}>{footer}</View>) : null}
     </SafeAreaView>
-    </GroupedProvider>
+    </InPage.Provider></GroupedProvider>
   );
 }
 

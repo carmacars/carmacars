@@ -97,7 +97,7 @@ export function AppBar({ route, navigation, options, tab = false, over = false, 
 
 /** A tab's large title, the first thing on its page (screen/pull-actions.tsx draws it; a page with a list of its own puts
  *  it in the list's head). `sub` is the one line under it. */
-export function BigTitle({ title, sub, style }: { title?: string; sub?: string | null; style?: ViewStyle }) {
+export function BigTitle({ title, sub, gutter, style }: { title?: string; sub?: string | null; /** the page's own side space, when it is not the frame's */ gutter?: number; style?: ViewStyle }) {
   const own = useContext(BigTitleCtx);
   const off = useContext(HeadOff);
   const l = useLayout();
@@ -106,7 +106,7 @@ export function BigTitle({ title, sub, style }: { title?: string; sub?: string |
   useEffect(() => { if (!own || off) return; setHead(head, { big: true }); return () => setHead(head, { big: false }); }, [own, off, head]);
   if (!text) return null;
   return (
-    <View style={[{ paddingHorizontal: l.tablet ? l.gutter : 16, width: '100%', maxWidth: l.tablet ? l.frame : undefined, alignSelf: 'center' }, style]} testID="big-title">
+    <View style={[{ paddingHorizontal: gutter ?? (l.tablet ? l.gutter : 16), width: '100%', maxWidth: l.tablet ? l.frame : undefined, alignSelf: 'center' }, style]} testID="big-title">
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={s.big}>{text}</Text>
       {sub ? <Text style={s.sub}>{sub}</Text> : null}
     </View>

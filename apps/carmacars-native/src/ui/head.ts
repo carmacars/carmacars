@@ -34,6 +34,8 @@ export function useHead(key: string): Head {
 export const BigTitleCtx = createContext<string | null>(null);
 /** True under a large title: a page's own first line is its subtitle there. */
 export const UnderBig = createContext(false);
+/** Inside a screen's page or a sheet: a waiting or failed state there is a part of it, elsewhere it is the whole screen (kit's Busy, Failed). */
+export const InPage = createContext(false);
 /** Inside a sheet, or a list inside a page: its scrolling is not the page's. */
 export const HeadOff = createContext(false);
 
