@@ -154,7 +154,7 @@
 }
 /* a desktop: the round phone button has the foot of the rail to itself, never over the menu; the site footer ends above it */
 @media (min-width: 64rem) {
-  html:has(.vc-launch) .adm__rail { max-height: calc(100dvh - 76px); }
+  html:has(.vc-launch) .adm__rail { max-height: calc(100dvh - var(--header-h) - 76px); }
   html:has(.vc-launch) .site-footer { padding-bottom: 76px; }
 }
 /* the renter holds the device on a sign-now page: no staff bar under the signature */
