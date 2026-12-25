@@ -7382,8 +7382,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-574 In-person request and offer side by side
 - Status: done
-- Proof: web/src/app/kiosk/page.tsx:16 (the customer builds the request on the shop tablet); web/src/features/offers/OfferComposer.tsx:293 (staff send the offer at an agreed price or the quote, then Sign and pay on this device)
-- Test: GAP
+- Proof: web/src/features/kiosk/KioskFlow.tsx (the customer picks a car and sends the request on the shop tablet); web/src/features/offers/OfferComposer.tsx (staff send the offer at an agreed price or the quote, then Sign and pay on this device)
+- Test: web/tests/e2e/handover-signing-licence.spec.ts (customer tablet)
 - Asked: Dec 3 14:36
 - Owner: "do the whole request and offer side by side with a customer that comes in in person"
 - Rule: A one-screen in-person flow where staff and the customer build the request and offer together, for an agreed price or a new quote.
@@ -15198,3 +15198,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r34o_book_now_connector.sql (7676 block); web/src/features/api-access/tools.test.ts
 - Done when: on the live site email_staff previews a message to a staff member with the address of their record.
 - Live check: sql select app.api_action('email_staff') ->> 'name' = 'staff_message'
+
+### REQ-1306 Customer tablet (kiosk) working fully, on the website and in the app (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 (Abbas)
+- Owner: "make sure the kiosk mode is working, and it's an extension of the app as well as the website, and it's live and thoroughly tested and reviewed."
+- Rule: the tablet of REQ-574 runs as its own customer mode, keeps nothing of the last person, and is the same on the website and in the app.
+- Proof: web/src/features/kiosk/KioskFlow.tsx; web/src/server/actions/kiosk.ts; apps/carmacars-native/src/ui/kiosk/Kiosk.tsx
+- Test: web/tests/e2e/handover-signing-licence.spec.ts (customer tablet); web/src/lib/edge/portal-gate.test.ts
+- Done when: a walk-in request sent from the tablet is saved under the customer, on the website and in the app, and both are live.

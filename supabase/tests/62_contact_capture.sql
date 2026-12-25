@@ -258,7 +258,7 @@ select test.ok('the game figures agree with themselves: the games add up by game
      from (select test.ldash('all') -> 'games' g) q));
 select test.ok('the dashboard is for signed-in staff only', not has_function_privilege('anon', 'app.lead_dashboard(uuid, jsonb)', 'execute') and not has_function_privilege('authenticated', 'app.lead_dashboard(uuid, jsonb)', 'execute'));
 select test.ok('the cookie jar is a discount game, on by default', 'jar' = any (app.game_kinds()) and (select (game_weights ->> 'jar')::numeric from program_settings limit 1) = 1);
--- ================================================================ REQ-1306: customers in the shop (7457), the customer tablet's requests and unfinished drafts
+-- ================================================================ REQ-1306: customers in the shop (7703), the customer tablet's requests and unfinished drafts
 select test.mk_user('cap-shop-cs', 'va', 'cs');
 select test.mk_user('cap-shop-fleet', 'va', 'fleet');
 insert into form_drafts (form_code, device_label, data, token_hashes, expires_at) values

@@ -1,4 +1,4 @@
-// The In person page's rows (migration 7457) and the one next step of each (REQ-1306). Pure: the page and the app share it.
+// The In person page's rows (migration 7703) and the one next step of each (REQ-1306). Pure: the page and the app share it.
 export interface BoardSent { number: string; status: 'requested' | 'offered' | 'pending_payment' | 'confirmed'; at: string; name: string | null; car: string | null; pickup_at: string; return_at: string; signed?: boolean }
 export interface BoardStarted { id: string; at: string; name?: string; contact?: string; car?: string; car_id?: string; from?: string; to?: string; lead?: string }
 export interface InPersonBoard { sent: BoardSent[]; started: BoardStarted[] }

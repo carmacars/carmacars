@@ -19,7 +19,7 @@ export async function kioskPass(): Promise<KioskPass | null> {
   try { return await readKioskPass((await cookies()).get(KIOSK_COOKIE)?.value); } catch { return null; }
 }
 
-/** What the In person page shows: the tablet's requests and the ones started and not sent, of the last 24 hours (7457). */
+/** What the In person page shows: the tablet's requests and the ones started and not sent, of the last 24 hours (7703). */
 export async function inPersonBoard(userId: string): Promise<InPersonBoard> {
   return (await rpc('server_in_person_board' as never, { p_by: userId } as never, { role: 'service_role' })) as unknown as InPersonBoard;
 }

@@ -9817,8 +9817,8 @@
     "owner_quote": "\"do the whole request and offer side by side with a customer that comes in in person\"",
     "rule": "A one-screen in-person flow where staff and the customer build the request and offer together, for an agreed price or a new quote.",
     "done_when": "A walk-in customer gets a request and offer in one session.",
-    "proof": "web/src/app/kiosk/page.tsx:16 (the customer builds the request on the shop tablet); web/src/features/offers/OfferComposer.tsx:293 (staff send the offer at an agreed price or the quote, then Sign and pay on this device)",
-    "test": "GAP",
+    "proof": "web/src/features/kiosk/KioskFlow.tsx (the customer picks a car and sends the request on the shop tablet); web/src/features/offers/OfferComposer.tsx (staff send the offer at an agreed price or the quote, then Sign and pay on this device)",
+    "test": "web/tests/e2e/handover-signing-licence.spec.ts (customer tablet)",
     "live_checks": [
       "code web/src/app/kiosk/page.tsx has \"REQ-574\"",
       "code web/src/features/offers/OfferComposer.tsx has \"oc-in-person\""
@@ -20631,5 +20631,18 @@
     "live_checks": [
       "sql select app.api_action('email_staff') ->> 'name' = 'staff_message'"
     ]
+  },
+  {
+    "id": "REQ-1306",
+    "title": "Customer tablet (kiosk) working fully, on the website and in the app (Dec 24 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 (Abbas)",
+    "owner_quote": "\"make sure the kiosk mode is working, and it's an extension of the app as well as the website, and it's live and thoroughly tested and reviewed.\"",
+    "rule": "the tablet of REQ-574 runs as its own customer mode, keeps nothing of the last person, and is the same on the website and in the app.",
+    "done_when": "a walk-in request sent from the tablet is saved under the customer, on the website and in the app, and both are live.",
+    "proof": "web/src/features/kiosk/KioskFlow.tsx; web/src/server/actions/kiosk.ts; apps/carmacars-native/src/ui/kiosk/Kiosk.tsx",
+    "test": "web/tests/e2e/handover-signing-licence.spec.ts (customer tablet); web/src/lib/edge/portal-gate.test.ts",
+    "live_checks": []
   }
 ]
