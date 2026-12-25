@@ -1,3 +1,6 @@
 public: signed out
 08:21:00 public 1/10 /more
 08:22:35 public 2/10 /
+08:23:31 public 3/10 /cars
+08:24:47 public 4/10 /car/bmw-x4
+08:26:02 public 5/10 /chat
