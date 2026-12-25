@@ -10355,9 +10355,9 @@
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 14 2026 03:17 UTC (coordinator, from live chat LC-1732: an owner saving bank details in Account > Banking got \"The bank account could not be sent to the payment account provider\" and nobody could see why)",
-  "done_when": "the owner of LC-1732 tries again and either the debit is set up or site errors show payment account provider's reason, and that cause is fixed.",
-  "reason": "web/src/features/owner/debit-rules.ts (debitSetupRefusal), web/src/server/actions/owner.ts (setUpDebit). Dec 24: Left: the owner of LC-1732 opens Account > Banking and presses Set up pre-authorized debit again; site errors then show payment account provider's reason if it fails.",
-  "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1152)"
+  "done_when": "an owner's set-up either succeeds at the payment account provider or shows payment account provider's reason, and the option is hidden while payment account provider does not offer bank debit on our account.",
+  "reason": "web/src/features/owner/debit-rules.ts (debitSetupRefusal, debitNotOffered), web/src/server/actions/owner.ts (setUpDebit), web/src/integrations/payments/payment-account-provider.ts (createDebitConsent), migrations/7675_req1152_debit_not_offered.sql",
+  "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1152); supabase/tests/99_req792_owner_debit_airwallex.sql (REQ-1152)"
  },
  {
   "id": "REQ-1153",

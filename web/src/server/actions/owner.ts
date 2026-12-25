@@ -119,6 +119,10 @@ export async function setUpDebit(bank: DebitBank): Promise<R<{ active: boolean; 
     // REQ-1152: the real reason goes to the site's errors (Admin), the owner gets a reason they can act on
     const r = debitSetupRefusal(e);
     await rpc('server_error_log', { p: { path: '/owner/account', message: r.log } }, { ...SR, skipViewAs: true }).catch(() => null);
+    if (r.notOffered) {
+      await rpc('server_owner_debit_refused', { p_reason: r.log }, { ...SR, skipViewAs: true }).catch(() => null);
+      revalidatePath('/owner/account');
+    }
     return fail(r.owner);
   }
 }
