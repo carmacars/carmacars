@@ -208,17 +208,6 @@ jobs:
     if: inputs.platform == 'android-test' && !cancelled() && (needs.android-test.result == 'success' || inputs.apps_run != '')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { n: swangle, api: 34, o: '-gpu swangle_indirect', b: '' }
-          - { n: guest, api: 34, o: '-gpu guest', b: '' }
-          - { n: lavapipe, api: 34, o: '-gpu lavapipe', b: '' }
-          - { n: novulkan, api: 34, o: '-gpu swiftshader_indirect -feature -Vulkan', b: '' }
-          - { n: api35, api: 35, o: '-gpu swiftshader_indirect', b: '' }
-          - { n: api36, api: 36, o: '-gpu swiftshader_indirect', b: '' }
-          - { n: old, api: 34, o: '-gpu swiftshader_indirect', b: '13823996' }
     permissions:
       contents: write   # the Google Play pictures go to the app-shots branch
       actions: read     # the APK of an earlier run
@@ -239,9 +228,9 @@ jobs:
       - name: Smoke test on the Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
-          emulator-build: ${{ matrix.b }}
-          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim ${{ matrix.o }}
+          api-level: 34
+          # with its default software renderer the emulator closed by itself (segfault in its RenderThread, Dec 25)
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swangle_indirect
           arch: x86_64
           target: google_apis
           # a phone whose own screen is 1080 x 1920 (the Google Play size): resizing a running emulator closed it
@@ -258,9 +247,9 @@ jobs:
         run: |
           d=$(mktemp -d)
           if git clone -q --depth 1 -b app-shots "$REPO" "$d" 2>/dev/null; then :; else git init -q "$d"; git -C "$d" checkout -q -b app-shots; fi
-          mkdir -p "$d/$GITHUB_RUN_ID/${{ matrix.n }}"
-          if [ -d build/shots ]; then cp -R build/shots/. "$d/$GITHUB_RUN_ID/${{ matrix.n }}/"; fi
-          if [ -d "$RUNNER_TEMP/emulator" ]; then cp -R "$RUNNER_TEMP/emulator" "$d/$GITHUB_RUN_ID/${{ matrix.n }}/smoke"; fi
+          mkdir -p "$d/$GITHUB_RUN_ID"
+          if [ -d build/shots ]; then cp -R build/shots/. "$d/$GITHUB_RUN_ID/"; fi
+          if [ -d "$RUNNER_TEMP/emulator" ]; then cp -R "$RUNNER_TEMP/emulator" "$d/$GITHUB_RUN_ID/smoke"; fi
           git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" add -A
           git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" commit -qm "app shots $GITHUB_RUN_ID [skip ci]"
           git -C "$d" push -q "$REPO" app-shots:app-shots || { for _ in 1 2 3 4 5; do sleep $((RANDOM % 20)); git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" pull -q --rebase "$REPO" app-shots && git -C "$d" push -q "$REPO" app-shots:app-shots && break; done; }
@@ -268,7 +257,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: carmacars-emulator-screens-${{ matrix.n }}-${{ github.run_number }}
+          name: carmacars-emulator-screens-${{ github.run_number }}
           path: ${{ runner.temp }}/emulator
           retention-days: 7
           if-no-files-found: ignore
