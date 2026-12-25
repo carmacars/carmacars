@@ -1,3 +1,4 @@
+import { dateClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
@@ -10,7 +11,7 @@ import { statusLabel, type CompanyDocs, type CompanyDocVersion } from '@/feature
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Company documents', path: '/admin/company-documents', noindex: true, description: 'CarmaCars corporate documents, for Admins only.' });
 
-const when = (s: string) => new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Toronto' }).format(new Date(s));
+const when = (s: string) => dateClockTo(s);
 const tone = (s: CompanyDocVersion['status']) => (s === 'to_sign' ? 'awaiting_signature' : s === 'signed' ? 'approved' : s === 'draft' ? 'draft' : 'done');
 const what = (v: CompanyDocVersion) => (v.file_kind === 'signable' ? `a text to sign, ${statusLabel(v.status).toLowerCase()}` : 'a PDF');
 

@@ -1,4 +1,5 @@
 'use client';
+import { clockTo } from '@/lib/clock';
 import { PasswordInput } from '@/features/forms/PasswordInput';
 import { InfoTip } from '@/components/InfoTip';
 import Link from '@/components/Link';
@@ -243,7 +244,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
     );
   }
 
-  const savedText = saved.state === 'saving' ? APPLY.saving : saved.state === 'saved' && saved.at ? `Saved ${new Date(saved.at).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}` : saved.state === 'error' ? APPLY.notSaved : APPLY.savedAsYouGo;
+  const savedText = saved.state === 'saving' ? APPLY.saving : saved.state === 'saved' && saved.at ? `Saved ${clockTo(saved.at)}` : saved.state === 'error' ? APPLY.notSaved : APPLY.savedAsYouGo;
 
   return (
     <div className="stack-lg">

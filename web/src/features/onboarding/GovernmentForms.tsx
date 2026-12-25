@@ -1,3 +1,4 @@
+import { dateClockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import './onboarding.css';
 import { MakeAgain } from './MakeAgain';
@@ -16,7 +17,7 @@ export interface GovCar { vehicle_id: string; name: string; plate: string | null
 export interface GovData { owner_id: string; admin: boolean; cars: GovCar[]; /** r35 (0870): an Admin or fleet may change values and make the forms again */ can_edit?: boolean }
 
 const STATUS: Record<string, string> = { draft: 'Something is missing', ready: 'Ready to print', printed: 'Printed', signed: 'Signed in ink', filed: 'Filed at the registry' };
-const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const when = (iso: string) => dateClockTo(iso);
 
 export function formHref(viewer: Viewer, f: Pick<GovForm, 'id' | 'official'>): string {
   if (viewer === 'owner') return f.official ? `/owner/documents/forms/${f.id}/official` : `/owner/documents/forms/${f.id}`;

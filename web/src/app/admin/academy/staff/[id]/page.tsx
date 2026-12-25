@@ -1,3 +1,4 @@
+import { dayClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
@@ -30,7 +31,7 @@ export default async function AcademyPerson({ params }: { params: Promise<{ id: 
   // R51 (5199, REQ-130): attempts voided or flagged for AI, automation or cheating signals, with what the quiz page saw
   const detail = await adminRead<{ paths: DetailPath[] }>(user.id, 'academy_detail', { user_id: id }).catch(() => ({ paths: [] as DetailPath[] }));
   const byId = new Map(detail.paths.flatMap((x) => x.sections).map((x) => [x.id, x]));
-  const when = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const when = (iso: string) => dayClockTo(iso);
   const voided = await adminRead<Array<{ id: string; section: string; at: string; voided: boolean; words: string; seconds: number | null }>>(user.id, 'academy_voided', { user_id: id }).catch(() => []);
   return (
     <>

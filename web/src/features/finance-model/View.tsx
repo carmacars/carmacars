@@ -1,3 +1,4 @@
+import { dayClockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { PageHead, Tabs } from '@/features/admin/ui';
 import { ModelChart } from './Chart';
@@ -11,7 +12,7 @@ const $ = (v: number) => `${v < 0 ? '-' : ''}$${Math.abs(Math.round(v)).toLocale
 const $c = (cents: number) => $(cents / 100);
 const pct = (f: number) => `${(f * 100).toFixed(1)}%`;
 const mon = (m: string) => new Date(`${m.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString('en-CA', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not yet');
+const when = (iso: string | null) => (iso ? dayClockTo(iso) : 'not yet');
 
 type Line = { label: string; v: (m: ModelMonth) => string; strong?: boolean; neg?: (m: ModelMonth) => boolean; est?: (m: ModelMonth) => boolean } | { section: string };
 

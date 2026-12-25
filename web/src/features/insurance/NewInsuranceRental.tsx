@@ -1,5 +1,6 @@
 'use client';
 import './insurance.css';
+import { clockTo } from '@/lib/clock';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { TypedInput } from '@/components/DateInput';
@@ -228,7 +229,7 @@ export function NewInsuranceRental({ cars, insurers, base, draft, seed = null }:
         <button className="btn btn--primary" type="button" onClick={submit} disabled={pending} data-testid="ins-submit">{f.from_booking ? 'Switch and add the rental' : 'Add the rental'}</button>
         <button className="btn btn--ghost btn--sm" type="button" onClick={() => start(async () => { await save(); })} disabled={pending} data-testid="ins-save-draft">Save draft</button>
         {draftId && <button className="btn btn--quiet btn--sm" type="button" onClick={discard} disabled={pending} data-testid="ins-discard">Discard</button>}
-        <span className="small muted" role="status" aria-live="polite" data-testid="ins-draft-status">{savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}.` : 'Saved as a draft as you type.'}</span>
+        <span className="small muted" role="status" aria-live="polite" data-testid="ins-draft-status">{savedAt ? `Saved as a draft at ${clockTo(savedAt)}.` : 'Saved as a draft as you type.'}</span>
       </div>
     </div>
   );

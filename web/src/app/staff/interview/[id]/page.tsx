@@ -1,3 +1,4 @@
+import { longClockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { academyUser } from '@/server/academy';
@@ -24,7 +25,7 @@ export default async function ManagerInterview({ params }: { params: Promise<{ i
       <p>This call is not available to you. Only managers see interview calls.</p>
       <p><Link prefetch={false} className="link" href="/staff">Back to your portal</Link></p>
     </section>);
-  const when = c.starts_at ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(c.starts_at)) : 'No time set';
+  const when = c.starts_at ? longClockTo(c.starts_at) : 'No time set';
   return (
     <section className="stack" data-testid="mgr-interview">
       <h1 className="d3">Interview call: {c.name}</h1>
