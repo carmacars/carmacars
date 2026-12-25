@@ -12,7 +12,7 @@ export type VendorInvoiceRow = {
   charge_hst_cents: number | null; owner_invoice_id: string | null; owner_invoice_number: string | null; owner_invoice_status: string | null; note: string | null; document_id: string | null; by: string | null; created_at: string;
 };
 export type VendorCtx = { cars: Array<{ id: string; name: string; plate: string | null }>; categories: Array<{ code: string; label: string }> };
-const SOURCE: Record<string, string> = { connector: 'Claude', whatsapp: 'WhatsApp', capture: 'Receipt', admin: 'Admin' };
+const SOURCE: Record<string, string> = { connector: 'Claude', whatsapp: 'WhatsApp', capture: 'Receipt', admin: 'Admin', email: 'Email' };
 
 export function VendorInvoices({ review, filed, ctx, base }: { review: VendorInvoiceRow[]; filed: VendorInvoiceRow[]; ctx: VendorCtx | null; base: '/admin' | '/staff' }) {
   const refresh = [`${base}/expenses`];
@@ -40,7 +40,7 @@ export function VendorInvoices({ review, filed, ctx, base }: { review: VendorInv
       <p className="small muted">Invoices we paid, each a company expense on its car. A program owner is charged on the car&apos;s draft &quot;Car costs&quot; invoice with the markup; nothing is sent until an Admin issues it.</p>
       {review.length > 0 && <Table<VendorInvoiceRow> list="vendor-invoices-review" testId="vendor-invoices-review" rows={review} cols={[
         { key: 'invoice_on', label: 'Date', render: (r) => d(r.invoice_on) },
-        { key: 'vendor', label: 'Vendor', className: 'wrap', render: (r) => [r.vendor, r.invoice_number].filter(Boolean).join(' ') || SOURCE[r.source] },
+        { key: 'vendor', label: 'Vendor', className: 'wrap', render: (r) => <>{[r.vendor, r.invoice_number].filter(Boolean).join(' ') || SOURCE[r.source]}{r.note && <><br /><span className="muted">{r.note}</span></>}</> },
         { key: 'amount_cents', label: 'Paid', num: true, render: (r) => (r.amount_cents === null ? 'Missing' : $(r.amount_cents + r.hst_cents)) },
         { key: 'vehicle_name', label: 'Car', className: 'wrap', render: car },
         { key: 'id', label: '', render: act }]} />}
