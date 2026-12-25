@@ -349,7 +349,7 @@ insert into rfa select k, pg_temp.rfa(k) from unnest(array['two', 'carterms', 'n
 update owners o set user_id = test.id('rfa_' || k) from rfa where o.id = (j ->> 'owner_id')::uuid and o.user_id is null;
 update vehicle_onboardings set application_id = null where vehicle_id = pg_temp.rfa_car('two');
 insert into owner_terms (owner_id, vehicle_id, first_last_cents, effective_from) select (j ->> 'owner_id')::uuid, pg_temp.rfa_car('carterms'), 1, app.today() from rfa where k = 'carterms';
-update vehicles set vin = null where id = pg_temp.rfa_car('novin');
+update vehicles set vin = null, plate = 'RFNOVIN' where id = pg_temp.rfa_car('novin');
 select test.eq('own approval: never with a car of another application, terms of one car, or no VIN', (select string_agg(left(app.owner_app_hold(pg_temp.rfa_app(k)), 12), ' | ' order by k) from unnest(array['two', 'carterms', 'novin']) k),
   'terms were a | the VIN or t | another appl');
 select test.mk_user('rfa_cs', 'va', 'cs');
