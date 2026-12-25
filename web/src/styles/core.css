@@ -722,6 +722,13 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .footer-browse + .footer-browse { margin-top: var(--s-2); }
 .footer-browse + .footer-legal { margin-top: var(--s-3); }
 .footer-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-2) var(--s-5); margin-top: var(--s-7); padding-block: var(--s-4); border-top: 1px solid var(--grey-800); font-size: var(--fs-xs); color: var(--grey-400); }
+/* the footer never starts inside the first screen: while a page's body is still on its way (the request form, a portal
+   page) the black footer stood right under the header and the whole screen was black for a moment, then jumped down */
+@media screen {
+  html:not([data-shell="app"]) #main { min-height: 40rem; }
+  @supports (height: 100dvh) { html:not([data-shell="app"]) #main { min-height: calc(100dvh - var(--header-h)); } }
+  html:not([data-shell="app"]) #main > :is(.pt, .adm) { min-height: inherit; }
+}
 .footer-mark { display: block; margin-top: var(--s-7); margin-bottom: -0.14em; margin-left: -0.04em; color: var(--white); user-select: none; }
 /* the chat and cookies buttons stand under the mark, not on it */
 .footer-mark { padding-bottom: 88px; }

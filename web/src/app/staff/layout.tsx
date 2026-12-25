@@ -1,3 +1,5 @@
+import { UploadTray } from '@/features/uploads/UploadTray';
+import { Extra } from '@/components/Extra';
 import { OnToday } from '@/features/staff/OnToday';
 import '@/styles/portal.css';
 import { SortPrefs } from '@/features/admin/SortTable';
@@ -121,6 +123,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         ) : <div />}
         <div className="adm__main">{/* r48 FE (3197): what looks wrong on the person's own record, in a pop-up */}{staff && user && !viewing ? <Suspense fallback={null}><DataChecks userId={user.id} /></Suspense> : null}{addressP ? <Suspense fallback={null}><AddressCard read={addressP} portal={portal} /></Suspense> : null}{staff && user ? <GuideBanner portal={portal} userId={user.id} /> : null}{staff && user ? <HelpStuckHelp portal={portal} /> : null}{staff && user ? <FilterFormUse /> : null}{office && user ? <CallerPopup portal="va" quiet={Boolean(viewing)} topic={live.calls} /> : null}{staff && user ? <VoiceDock quiet={Boolean(viewing)} dialer={Boolean(office)} /> : null}{staff && user && addressP ? <Suspense fallback={null}><AddressGate read={addressP}><PushInvite portal={office ? 'staff' : 'field'} home={office ? '/staff' : ['/staff', '/staff/field']} userId={user.id} /></AddressGate></Suspense> : null}{staff && user && !viewing ? <LocationSharer /> : null}{staff && user && !viewing ? <VoiceEnhancer /> : null}{staff ? <HubBar hubs={staffHubs(held)} sections={staffSections(held)} meHref={office ? '/staff/profile' : '/staff/field/profile'} /> : null}<DoorProvider kind="va"><RevampScope list={REVAMP_STAFF}><SortPrefs saved={sorts}>{staff && user ? <TermsGate userId={user.id} portal={office ? 'staff' : 'field'}>{children}</TermsGate> : children}</SortPrefs></RevampScope></DoorProvider></div>
       </div>
+      <Extra><UploadTray /></Extra>
     </div>
   );
 }

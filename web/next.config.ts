@@ -16,7 +16,9 @@ const config: NextConfig = {
   webpack(cfg, { isServer, dev, nextRuntime }) {
     const sc = cfg.optimization?.splitChunks;
     if (isServer && !dev && nextRuntime === 'nodejs' && sc && typeof sc === 'object') {
-      sc.cacheGroups = { ...(sc.cacheGroups ?? {}), sharedSrc: { test: /[\\/]src[\\/](lib|server|features)[\\/]/, chunks: 'all', minChunks: 25, minSize: 0, priority: 30, reuseExistingChunk: true, enforce: true } };
+      sc.cacheGroups = { ...(sc.cacheGroups ?? {}), sharedSrc: { test: /[\\/]src[\\/](lib|server|features)[\\/]/, chunks: 'all', minChunks: 25, minSize: 0, priority: 30, reuseExistingChunk: true, enforce: true },
+        // the same for Next's own helpers (the browser name reader alone was in 196 route files, 3.2 MiB) and our components
+        sharedNext: { test: /[\\/](node_modules[\\/]next[\\/]dist|src[\\/]components)[\\/]/, chunks: 'all', minChunks: 25, minSize: 0, priority: 29, reuseExistingChunk: true, enforce: true } };
     }
     return cfg;
   },

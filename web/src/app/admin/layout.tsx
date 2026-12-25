@@ -1,3 +1,5 @@
+import { UploadTray } from '@/features/uploads/UploadTray';
+import { Extra } from '@/components/Extra';
 import { CreateMenu } from '@/features/top-bar/CreateMenu';
 import { MessagesButton } from '@/features/messenger/MessagesButton';
 import '@/styles/portal.css';
@@ -80,6 +82,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="adm__main">{gate?.admin && user ? <GuideBanner portal="admin" userId={user.id} /> : null}{gate?.admin && user ? <HelpStuckHelp portal="admin" /> : null}{gate?.admin && user ? <FilterFormUse /> : null}{gate?.admin && user ? <PushInvite portal="admin" home="/admin" userId={user.id} /> : null}{gate?.admin && user ? <CallerPopup portal="admin" quiet={Boolean(viewing)} topic={live.calls} /> : null}{gate?.admin && user ? <VoiceDock quiet={Boolean(viewing)} dialer /> : null}{gate?.admin ? <HubBar hubs={ADMIN_HUBS} sections={ADMIN_SECTIONS} counts={{ '/admin/listings': counts.rowListings ?? 0, '/admin/applications': counts.rowApplications ?? 0, '/admin/tolls': counts.rowTolls ?? 0,
           '/admin/owner-money?tab=invoices': counts.rowStatements ?? 0, '/admin/owner-money?tab=statements': counts.rowStatements ?? 0, '/admin/money?tab=day': counts.rowRefunds ?? 0 }} /> : null}{gate?.admin && user ? <VoiceEnhancer /> : null}<RevampScope list={REVAMP_ADMIN}><SortPrefs saved={sorts}>{children}</SortPrefs></RevampScope></div>
       </div>
+      <Extra><UploadTray /></Extra>
     </div>
   );
 }
