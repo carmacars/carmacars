@@ -18,7 +18,8 @@
 .adm-nav a[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--red-600); }
 @media (min-width: 64rem) {
   .adm__frame { grid-template-columns: 13.5rem minmax(0, 1fr); }
-  .adm__rail { border-bottom: 0; border-right: 1px solid var(--grey-200); position: sticky; top: 0; align-self: start; max-height: 100vh; max-height: 100dvh; overflow-y: auto; }
+  .adm__rail { border-bottom: 0; border-right: 1px solid var(--grey-200); position: sticky; top: var(--header-h); align-self: start; max-height: calc(100vh - var(--header-h)); max-height: calc(100dvh - var(--header-h)); overflow-y: auto; }
+  body:has(.vc-launch) .adm__rail { padding-bottom: 5rem; } /* the last menu item scrolls clear of the call button */
   .adm__who { flex-direction: column; align-items: start; padding-inline: var(--s-4); }
   .adm__who form .btn { padding-inline: 0; }
   .adm-nav { display: grid; gap: 0; padding: 0 0 var(--s-5); overflow: visible; }
