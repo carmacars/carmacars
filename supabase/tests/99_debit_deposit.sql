@@ -41,7 +41,7 @@ update program_settings set deposit_auto_hour = 8 where id = (app.settings()).id
 
 -- staff's hold link: asked again for the right amount when the card is another kind
 create temp table dd_q as select (app.door(test.id('dd_cs'), 'aal2', 'ops_do', 'payreq_create', jsonb_build_object('booking', 'CC-DD1', 'kind', 'hold', 'channel', 'text', 'token_sha256', md5('dd3') || md5('dd4'))) ->> 'id')::uuid as id;
-select test.eq('a link for the deposit', (select amount_cents from payment_requests where id = (select id from dd_q)), 30000::bigint);
+select test.eq('a link for the deposit asks the amount for the saved debit card (REQ-1293)', (select amount_cents from payment_requests where id = (select id from dd_q)), 60000::bigint);
 select test.eq('the pay page says the debit amount before the card', public.server_payreq_debit_deposit((select id from dd_q)), 60000::bigint);
 select test.eq('a debit card on it needs $600', public.server_payreq_hold_required((select id from dd_q), '{"funding": "debit"}'), 60000::bigint);
 select test.eq('a credit card needs $300', public.server_payreq_hold_required((select id from dd_q), '{"funding": "credit"}'), 30000::bigint);
