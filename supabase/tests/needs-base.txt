@@ -1,0 +1,27 @@
+# Release files (99_) that use a helper, a function or rows the base files 00_ to 98_ leave behind. They run after the base files, in
+# the same job (scripts/test.sh, PHASE=base). Every other release file starts from the fresh database. This list only shrinks (REQ-1387).
+99_agreement_every_box.sql
+99_esign_no_code_discount_scope.sql
+99_fleet_on_behalf_handover.sql
+99_portal_emails_deposits.sql
+99_r33i_sign_pay.sql
+99_r33k_overrides_book_now.sql
+99_r34o_book_now_connector.sql
+99_r35a_request_offers.sql
+99_r35c_payroll.sql
+99_r35q_form_signing.sql
+99_r35r_deposit_review.sql
+99_r35w_booking_ops.sql
+99_r40_book_now_choice.sql
+99_r44_calls_a.sql
+99_r46b_canada_todo_test_accounts.sql
+99_r48_deposit_pending.sql
+99_r50_book_choice.sql
+99_r50h2_tolls_407.sql
+99_record_now_renter_details_vlf.sql
+99_req570_offer_edit_fees.sql
+99_req579_booking_revive.sql
+99_req800_overlap_override.sql
+99_agreement_wording.sql
+99_req288_no_blip_rollback.sql
+99_req707_quo_webhook_alert.sql

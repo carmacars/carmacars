@@ -52,8 +52,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: apps-native-${{ github.ref }}-${{ inputs.platform }}-${{ inputs.mac }}
+  # one run of each kind at a time, whatever its branch, and every waiting run keeps its place (REQ-1387): the film and build
+  # runs of several branches together took the runners a release was waiting for
+  group: apps-native-${{ inputs.platform }}-${{ inputs.mac }}
   cancel-in-progress: false
+  queue: max
 
 env:
   APP_VERSION_NAME: ${{ inputs.version }}

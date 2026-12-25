@@ -7,14 +7,14 @@
 #   1. It tests the branch MERGED with the train (origin/<train>, default the newest release/* branch, else main), in a
 #      throwaway worktree. A branch is only ever tested alone otherwise, and run 9 broke where two branches meet
 #      (one branch's test, another branch's code). A merge conflict stops here, as it will in the train.
-#   2. Fresh database from every migration of the merged tree, then the base files (00_ to 98_), the way CI's db-base does
-#      (scripts/test.sh, timezone UTC, same Postgres 16). Never an older dump.
+#   2. Fresh database from every migration of the merged tree, then the base files (00_ to 98_) beside the release files, the
+#      way CI does (scripts/test.sh, timezone UTC, same Postgres 16). Never an older dump.
 #   3. The release files (99_) that the branch's changes touch (scripts/affected-tests.mjs, measured against the train, so
 #      the tests of OTHER branches that name what you changed run too), plus any you name with --files.
 #   4. The same cheap gates as CI's fast job (text, migrations, date-safe, notification map, services, requirements,
 #      release notes, guides, lint, types, unit tests).
-#   5. The browser tests those changes touch, at 375 and 1440, against the real Worker build and a local stack
-#      (the same web/scripts/local-db.sh, cf:build and serve.mjs the full-suite jobs use), not the dev server.
+#   5. The browser tests those changes touch, at 375 and 1440, against the site as the server runs it and a local
+#      stack (the same web/scripts/local-db.sh and site-pack.sh the full-suite jobs use), not the dev server.
 # Output: PREFLIGHT PASSED or PREFLIGHT FAILED with the failing assertions and the log directory. Nothing is pushed.
 # The date: tests that read the clock are caught by check-date-safe; this script prints today's date so a failure that
 # differs from CI is read with it in mind (CI runs on the real date too).
@@ -46,15 +46,15 @@ git rev-parse --verify -q "$BASEREF" >/dev/null || { echo "no such train branch:
 LOGS="${PREFLIGHT_LOGS:-/tmp/preflight-$$}"; mkdir -p "$LOGS"
 WT="$LOGS/tree"
 git worktree add -q --detach "$WT" HEAD || exit 2
-# serve.mjs runs as "node scripts/serve.mjs" (relative), so a pkill on the worktree path never matched it and the
+# The site runs as "node scripts/vps-server.mjs" (relative), so a pkill on the worktree path never matched it and the
 # server outlived the run: the next preflight then tested the OLD build on port 3000 (Dec 6). Stop it by its PID.
-# serve.mjs starts next-server as a child on port 3100: stop the child too, or the next run's serve cannot bind 3100 and its
+# It starts the app as a child on port 3100: stop the child too, or the next run cannot bind 3100 and its
 # requests reach the old build (Dec 6: three local runs measured a stale build this way).
 # The browser tests get their own database, built and seeded fresh by this run. `local-db.sh up` on a database that is already
 # there skips the seed, so the new tree had no seeded photo files (public/_local): every car photo was a 404 and the photo
 # fallback then broke hydration (Dec 11: React #418 on nine phone tests of the REQ-844 head).
 PORT_DB="${CARMACARS_LOCAL_PORT:-54322}"; E2E_DB="pf_$$"; E2E_URL="postgresql://postgres@127.0.0.1:$PORT_DB/$E2E_DB"
-cleanup() { cd "$ROOT"; [ -f "$LOGS/serve.pid" ] && { pkill -P "$(cat "$LOGS/serve.pid")"; kill "$(cat "$LOGS/serve.pid")"; } 2>/dev/null; [ "$KEEP" = 1 ] || { git worktree remove --force "$WT" 2>/dev/null; psql -X -q "postgresql://postgres@127.0.0.1:$PORT_DB/postgres" -c "drop database if exists $E2E_DB with (force)" 2>/dev/null; }; }
+cleanup() { cd "$ROOT"; [ -f "$LOGS/serve.log.pid" ] && { pkill -P "$(cat "$LOGS/serve.log.pid")"; kill "$(cat "$LOGS/serve.log.pid")"; } 2>/dev/null; [ "$KEEP" = 1 ] || { git worktree remove --force "$WT" 2>/dev/null; psql -X -q "postgresql://postgres@127.0.0.1:$PORT_DB/postgres" -c "drop database if exists $E2E_DB with (force)" 2>/dev/null; }; }
 trap cleanup EXIT
 
 echo "== preflight: $(git rev-parse --short HEAD) merged with $BASEREF ($(git rev-parse --short "$BASEREF")), $(date -u +%F\ %H:%M) UTC, logs in $LOGS"
@@ -121,18 +121,23 @@ FULL="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[
 echo "== database: fresh from every migration, base files, then ${DBF:-no} release files"
 export CARMACARS_TEST_TMP="$LOGS/pg"; mkdir -p "$CARMACARS_TEST_TMP"; chmod 777 "$LOGS" "$CARMACARS_TEST_TMP" 2>/dev/null
 mkdir -p "$LOGS/db-base" "$LOGS/res"; chmod 777 "$LOGS/db-base" "$LOGS/res" 2>/dev/null
-# The base database depends only on the migrations, the base files and test.sh (CI's cache key, ci.yml db-base). The
-# 20 minutes are paid once per such state and kept in ~/.cache/carmacars-preflight (the dump is only reused when its
-# base files passed).
-KEY="$( (git ls-tree -r HEAD -- supabase/migrations supabase/tests scripts/test.sh | grep -vE 'supabase/tests/(99_|timings\.json)') | sha1sum | cut -c1-16)"
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/carmacars-preflight/$KEY"
-if [ -f "$CACHE/base.dump" ]; then
-  cp "$CACHE"/base.dump* "$LOGS/db-base/"; echo "  ok    migrations and base files (same as an earlier run: cached $KEY)"
-else
-  CARMACARS_TEST_PHASE=base CARMACARS_TEST_DUMP="$LOGS/db-base/base.dump" CARMACARS_TEST_RESULTS="$LOGS/res" scripts/test.sh > "$LOGS/db-base.log" 2>&1
-  if [ $? -ne 0 ]; then echo "  FAIL  base files"; grep -E "FAIL|FAILED|ERROR" "$LOGS/db-base.log" | head -20 | sed 's/^/        /'; FAIL=1
-  else echo "  ok    migrations and base files"; mkdir -p "$CACHE" && cp "$LOGS"/db-base/base.dump* "$CACHE/"; fi
-fi
+# The fresh database depends only on the migrations, helpers, 00_ and test.sh; the base files' result also on the files
+# themselves. A state that passed once is kept in ~/.cache/carmacars-preflight and not run again.
+key() { (git ls-tree -r HEAD -- supabase/migrations supabase/tests scripts/test.sh scripts/cron-jobs.mjs | grep -vE "$1") | sha1sum | cut -c1-16; }
+KEY="$(key 'supabase/tests/([1-9]|0[1-9]|timings\.json|needs-base)')"; BKEY="$(key 'supabase/tests/(99_|timings\.json|needs-base)')"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/carmacars-preflight"
+if [ -f "$CACHE/$KEY/base.dump" ]; then
+  cp "$CACHE/$KEY"/base.dump* "$LOGS/db-base/"; echo "  ok    migrations (same as an earlier run: cached $KEY)"
+elif CARMACARS_TEST_PHASE=fresh CARMACARS_TEST_DUMP="$LOGS/db-base/base.dump" scripts/test.sh > "$LOGS/db-fresh.log" 2>&1; then
+  echo "  ok    migrations"; mkdir -p "$CACHE/$KEY" && cp "$LOGS"/db-base/base.dump* "$CACHE/$KEY/"
+else echo "  FAIL  migrations"; grep -E "FAIL|FAILED|ERROR" "$LOGS/db-fresh.log" | head -20 | sed 's/^/        /'; FAIL=1; rm -f "$LOGS/db-base/base.dump"; fi
+# the base files (and the release files that lean on them) beside the release lanes below, not before them
+NB=""; REST=""; for f in $DBF; do if grep -qxF "$f" supabase/tests/needs-base.txt; then NB="$NB $f"; else REST="$REST $f"; fi; done
+DBF="$REST"; BASEPID=""
+if [ -f "$LOGS/db-base/base.dump" ] && { [ -n "$NB" ] || [ ! -f "$CACHE/$BKEY.passed" ]; }; then
+  CARMACARS_TEST_PHASE=base CARMACARS_TEST_DUMP="$LOGS/db-base/base.dump" CARMACARS_TEST_ONLY="${NB:-none}" scripts/test.sh > "$LOGS/db-base.log" 2>&1 < /dev/null &
+  BASEPID=$!
+elif [ -f "$CACHE/$BKEY.passed" ]; then echo "  ok    base files (passed in an earlier run: $BKEY)"; fi
 if [ -n "${DBF// /}" ] && [ -f "$LOGS/db-base/base.dump" ]; then
   # three lists at once, each on its own server (a 99_ file never needs another's data; a slice-with pair stays together):
   # one after another they took 30 minutes (Dec 22). The longest files first, by supabase/tests/timings.json.
@@ -158,13 +163,18 @@ console.log(lanes.filter((l) => l.files.length).map((l) => l.files.join(" ")).jo
   if [ "$n" = 0 ] || [ "$BAD" = 1 ]; then echo "  FAIL  release files"; grep -hE "^FAILED|WARNING:  FAIL|ERROR:" "$LOGS"/db-release-*.log | head -30 | sed 's/^/        /'; FAIL=1; else echo "  ok    release files: $DBF"; fi
 fi
 
+if [ -n "$BASEPID" ]; then
+  if wait "$BASEPID"; then echo "  ok    base files$NB"; mkdir -p "$CACHE"; touch "$CACHE/$BKEY.passed"
+  else echo "  FAIL  base files"; grep -E "^FAILED|WARNING:  FAIL|ERROR:" "$LOGS/db-base.log" | head -20 | sed 's/^/        /'; FAIL=1; fi
+fi
+
 if [ "$E2E" = 1 ] && [ -n "${E2EF// /}" ]; then
   echo "== browser tests on the real build: $E2EF"
   export CARMACARS_LOCAL_DB="$E2E_DB" DATABASE_URL="$E2E_URL"
-  ( cd web && sed "s#^DATABASE_URL=.*#DATABASE_URL=$E2E_URL#" .env.example > .env.local && bash scripts/local-db.sh up > "$LOGS/local-stack.log" 2>&1 && npm run -s cf:build > "$LOGS/build.log" 2>&1 ) || { echo "  FAIL  local stack or Worker build (see $LOGS/local-stack.log, build.log)"; FAIL=1; E2E=0; }
+  ( cd web && sed "s#^DATABASE_URL=.*#DATABASE_URL=$E2E_URL#" .env.example > .env.local && bash scripts/local-db.sh up > "$LOGS/local-stack.log" 2>&1 && scripts/site-pack.sh build "$LOGS/site.tgz" > "$LOGS/build.log" 2>&1 ) || { echo "  FAIL  local stack or site build (see $LOGS/local-stack.log, build.log)"; FAIL=1; E2E=0; }
   if [ "$E2E" = 1 ]; then
     if curl -sf -o /dev/null http://localhost:3000/robots.txt || curl -s -o /dev/null http://127.0.0.1:3100/; then echo "  FAIL  port 3000 or 3100 already serves another build (an old preflight or dev server): stop it and run again"; exit 1; fi
-    ( cd web && (node scripts/serve.mjs > "$LOGS/serve.log" 2>&1 & echo $! > "$LOGS/serve.pid") ; for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/robots.txt && break; sleep 1; done )
+    SERVE_LOG="$LOGS/serve.log" web/scripts/site-pack.sh start "$LOGS/site.tgz" "$LOGS/site" || { echo "  FAIL  the site did not start"; FAIL=1; }
     for proj in phone-375 desktop-1440; do
       ( cd web && npx playwright test --project "$proj" --max-failures=20 $E2EF > "$LOGS/e2e-$proj.log" 2>&1 )
       if [ $? -ne 0 ]; then echo "  FAIL  e2e $proj"; grep -E "^\s+[0-9]+\) |Error:" "$LOGS/e2e-$proj.log" | head -20 | sed 's/^/        /'; FAIL=1; else echo "  ok    e2e $proj"; fi
