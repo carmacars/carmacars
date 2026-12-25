@@ -182,7 +182,7 @@ A recorded payment marks the invoice paid (or partly paid), stops the automatic 
 
 ## The earnings calculator on List your car
 
-People who think of listing their car see what it could earn, near the top of List your car and, smaller, at the start of the application. The numbers are conservative and follow the season, and the result says plainly it is a rough estimate, not a promise.
+People who think of listing their car see what it could earn, near the top of List your car and, smaller, at the start of the application. Since release 48 the numbers are conservative and follow the season, and the result says plainly it is a rough estimate, not a promise.
 
 They pick the year, make and model (or type the VIN), the **days rented in an average month** (4 to 22, 12 at first) and their share (60% to 90%, 70% at first, "set in your agreement"). The page then works a whole year, month by month:
 
@@ -239,7 +239,7 @@ A supplier who signed up on the website: his application is in **Applications** 
 
 > Good to know: Owners > **Add an owner** offers the same route: choose **A corporation**, then **Fleet supplier: leases the cars to CarmaCars**. So does **Add a car for an owner** for a new owner.
 
-## Owner rewards
+## Owner rewards (release 48)
 
 1. **People** > **Owners** > **Owner rewards** shows the kits to ship, the upgrades to answer, each owner''s months and code, and what the rewards cost.
 2. A merch kit to ship: when an owner presses Redeem on their Rewards tab, the kit shows here and on **To do** with the address they confirmed. Ship it, then press **Mark shipped** with the tracking number and what it cost. The owner is told and sees **Shipped**.
@@ -668,7 +668,7 @@ Open **Owners** > **Add a car for an owner** (fleet: under Cars). You enter ever
 
 > Good to know: A fleet supplier (a corporation leasing its cars to CarmaCars): choose New owner, **A corporation**, then Route **Fleet supplier: leases the cars to CarmaCars**. The default lease terms are set at once. For the car, enter the VIN, the plate and the ownership copy, choose its tier, **Regular** or **Troubled** (it is set once), and who it is registered to now (for a car moving in or bought, the name and address on the ownership and the date). Its ServiceOntario forms are filled in at once. No terms, no invoices and no paper signing: the supplier signs in the owner portal. The car goes on the lease when an Admin approves it.
 
-## Owners: the checklist, the photos and the forms
+## Owners: the checklist, the photos and the forms (release 34)
 
 Open **Owners** (customer service and fleet), then an owner. Search finds any owner by name, email, plate or VIN.
 
@@ -719,14 +719,14 @@ The renter''s licence photos, selfie and proof of coverage, before the handover.
 5. Then press **Approve all**: everything still waiting is approved at once (the Protection Plan too). A document the system refuses is named with the reason; the rest are approved.
 6. Need to look again at a document already decided, or at a page of the proof of coverage? Press **View** beside it: it opens for one minute and the view is logged. After the 90-day removal it reads **Removed on** and the date.
 
-> Good to know: The name on the card. Names are compared the way people write them: a middle name, an initial, a shorter first name, accents, order and hyphens do not matter. A card that still differs never blocks the booking: you get the To do **Check the name on the card**. Check the card and the licence, then press **Accept this card** in the coverage part and write a short reason (it goes in the booking history), or contact the renter. A typed signature whose name differs comes as **Check a typed signature**: check the licence and correct the name if needed. An Admin can turn the card rule off in Program settings, **Card in the renter''s name**.
+> Good to know: The name on the card (release 48). Names are compared the way people write them: a middle name, an initial, a shorter first name, accents, order and hyphens do not matter. A card that still differs never blocks the booking: you get the To do **Check the name on the card**. Check the card and the licence, then press **Accept this card** in the coverage part and write a short reason (it goes in the booking history), or contact the renter. A typed signature whose name differs comes as **Check a typed signature**: check the licence and correct the name if needed. An Admin can turn the card rule off in Program settings, **Card in the renter''s name**.
 
 > Tip: Each opening is logged. An Admin can do the same from Admin > To do. Field staff review the licence images (not the coverage) of bookings on their own jobs in the next 7 days from their My jobs: the booking history says the role, field.
 
 > Good to know: Main driver: Ontario licence needed. When the main driver''s licence is from elsewhere, they are moved to additional driver (their photos and checks stay; you still review them) and pickup is blocked until a driver with an Ontario licence is the main driver. The renter adds one from their booking. Only an Admin can undo the swap or let it go with a reason.
 
 
-**Approve all (n)** counts only what it can approve right now. A proof of coverage that is missing a page is not counted: under Coverage it says **Waiting for the renter** and names the page (their pink slip, or the OPCF 27 endorsement page of their policy), and each page sent is labelled. The renter''s checklist asks for exactly that page, with an example picture, so there is nothing to chase by hand. The Protection Plan is counted once the booking is paid.
+**Approve all (n)** counts only what it can approve right now (release 48). A proof of coverage that is missing a page is not counted: under Coverage it says **Waiting for the renter** and names the page (their pink slip, or the OPCF 27 endorsement page of their policy), and each page sent is labelled. The renter''s checklist asks for exactly that page, with an example picture, so there is nothing to chase by hand. The Protection Plan is counted once the booking is paid.
 ## Which credit cards include rental car coverage?
 
 Renters ask this often. **Renters** > **Card coverage** (every function has it under Rentals or Bookings) is your quick reference: what to say, what to check, and the list.
@@ -768,18 +768,18 @@ A booking past its return time shows the late return panel. The renter can still
 | **Request disable** | Ask an Admin to approve disabling the car. |
 | **Open an incident** | When the car is not coming back as planned. |
 
-## Booked when the renter accepts
+## Booked when the renter accepts (release 28)
 
 A renter who approves the offer has booked the car, even before paying: the booking shows **Booked, payment due** and holds the car everywhere. Collect the payment before the pickup (a **Booked, payment due** To do comes 48 hours before). When you send an offer, the renter''s view is right under **Send the offer**.
 
-## When a check stops the pickup or the return
+## When a check stops the pickup or the return (release 33)
 On the booking page, **What stops the pickup now** (or the return) lists each check that stops it, in plain words. When the trip must go ahead anyway, press **Ask an Admin to override the pickup** (or the return), give the actual time, the km and fuel if you know them, and why. An Admin gets an alert and approves in one tap; the pickup (or the return) is then recorded with the time you entered, and the booking''s history says who asked and who approved. You can cancel your request while it waits. A trip that happened and was never recorded: **Ask to record a past trip** with both times; once an Admin approves, the booking lands in Returned so the deposit can be settled.
 
-## Book it now
+## Book it now (release 33)
 When you send an offer, tick **Book it now (no renter approval)** when the renter has already agreed. The offer goes out and an Admin approves it in one tap: the booking then waits for payment, the car is held, and the renter gets one link to sign and pay. You can also have them sign and pay with you: open the booking, **Sign now on this device**, then take the card on this device.
 Already sent the offer? Ask the assistant: "Book the offer of CC-10482 now, the customer agreed by phone". It shows a card; **Confirm** sends the same request to an Admin, who approves in one tap.
 
-## Change protection
+## Change protection (release 41)
 
 On the booking page, the **Protection** card at the top has one button: **Change protection**.
 
@@ -794,7 +794,7 @@ When a renter asks to leave the Protection Plan, the card shows their proof: **A
 
 **Customer service** > **Customers** > **Unanswered**: every customer text with no reply and every missed call not called back, oldest first. Reply or call back from the row; **Mark answered** when it was answered another way. After 15 minutes the team is alerted. Check WhatsApp by hand each morning.
 
-## The request as sent and every offer
+## The request as sent and every offer (release 35)
 
 On a request or a booking, **Original request, as the renter sent it** shows the car, dates, places, coverage, add-ons, note and the price the renter saw, exactly as sent; staff changes never touch it. **Offer history** lists every offer version, newest first: its status, who sent it and when, the car and dates, the message, how the total moved, and the price breakdown.
 
@@ -803,7 +803,7 @@ On a request or a booking, **Original request, as the renter sent it** shows the
 
 The **Coverage** line at the top says what the renter chose (own insurance OPCF 27, credit card, Protection Plan) and its proof: not sent yet, waiting for review, confirmed, or rejected with the reason.
 
-## Send an offer in three steps
+## Send an offer in three steps (release 35)
 
 1. **Car and dates**: the renter, the dates, the car and where they pick it up and return it.
 2. **Price**: filled in from the rate sheet with the checkout''s fees and discounts. Change it only if you agreed another price.
@@ -811,26 +811,26 @@ The **Coverage** line at the top says what the renter chose (own insurance OPCF 
 
 Rarely used options (billing an insurer, how it is paid, the calendar) are under **More options**. Send waits while the price is being worked out again after a date change, and one tap sends once.
 
-## Book instantly or Request to book
+## Book instantly or Request to book (release 50)
 
 Renters choose on the car page and in the booking form. **Request to book** lands in your requests as always. A request with the chip **Asked to book instantly** is a Gold renter (a complete profile and a verified ID make a renter Gold at once) whose instant booking could not go through (the reason shows on hover): answer it first, with a pay link or an offer.
 
-## The owner''s own trip, instant bookings and Book it now
+## The owner''s own trip, instant bookings and Book it now (release 35)
 
 - **Owner booking ($0)**: the owner booked their own car. There is nothing to price or send; get the car ready.
 - **Instant (repeat renter)**: a Gold renter or above (Rewards) with a verified licence and nothing owing booked an available car at once and went straight to sign and pay. A renter with a complete profile (legal name, date of birth, home address, mobile) and a verified ID is Gold at once, whatever their points. An Admin can take a renter''s instant booking away from the booking page.
 - **Any car, any time**: a Platinum renter''s request on taken dates is a priority request. Fleet answers within 4 hours: confirm, offer an equivalent car or an upgrade, or decline with a reason. Never cancel or move another renter''s booking for it.
 - **Book it now** pressed by staff waits for an Admin''s one-tap approval.
 
-## Emergency contact, files and rideshare documents
+## Emergency contact, files and rideshare documents (release 35)
 
 The booking shows the renter''s **Emergency contact** when they gave one: call them when the renter cannot be reached. The **Documents** tab of the booking has **Photos and files**: what the renter added (insurance slip or policy, receipts, tickets, tolls, damage photos) next to the check-in and check-out photos, labelled by stage. You see who added each file and when, and every view is logged. A receipt with an amount raises an Admin To do, a ticket or toll a Finance To do, anything else a customer service To do; pick **Attach to** to tie a file to the toll, claim or cost line it belongs to. You can remove a file. Rideshare and delivery driving are welcome (rental agreement, section 10.3): never tell a renter it is not allowed. When a renter makes **rideshare documents** (Uber, Lyft, DoorDash and others), you get an alert and the booking shows the letters they made.
 
-## Automatic answers
+## Automatic answers (release 36)
 
 Common questions by text, email, WhatsApp, Facebook and Instagram are answered by themselves from the FAQ. **Renter messages** > **Automatic answers** shows what was answered and what was left for a person. A question the FAQ does not answer stays for you: texts in Messages, emails and Meta messages as a To do, **Answer** and the question. Once you text someone, no automatic answer goes to them for 2 hours.
 
-## The card the renter picked, and the two OPCF 27 pages
+## The card the renter picked, and the two OPCF 27 pages (release 35)
 
 On **Review documents** for a booking:
 
@@ -848,7 +848,7 @@ On **Review documents** for a booking:
 - Rideshare and delivery work is allowed with the documents the renter makes on their booking; the secondary contact is on the booking.
 - The mid-trip message asks the renter how the trip is going; a problem reported becomes your To do.
 
-## Calls first, texts after
+## Calls first, texts after (release 37)
 
 Your main priority is always to be on the phone with people.
 
@@ -857,7 +857,7 @@ Your main priority is always to be on the phone with people.
 3. A text is a follow-up: after a call attempt (no answer, a voicemail left), or when the person asked for a text.
 4. On your To do and on **Unanswered**, missed calls and call-backs are listed above unanswered texts.
 
-## A lead you handle on a call
+## A lead you handle on a call (release 37)
 
 When you answer or place a call with a lead, add a note on it, or create it from a call, the lead is yours for a limited time (15 minutes, as a Sales claim; an Admin can change it in **Settings** > **Sales**). Every call you handle adds the time again.
 
@@ -867,11 +867,11 @@ When you answer or place a call with a lead, add a note on it, or create it from
 - A booking made from the lead is credited as always: customer service and Fleet get no sales commission for it.
 - Nobody who has not finished onboarding holds a lead.
 
-## The person behind the lead
+## The person behind the lead (release 40)
 
 On **Leads**, press **The person** on a card, or open the lead, to see the whole person: contact, account and licence verified (yes or no), bookings and balances, deposit, requests and offers, earlier leads, messages, calls and texts, notes, reviews, incidents, who has handled them, and the **Signals** timeline of everything they did with us. Outside the renter''s window you see it in full while you hold the lead on a call; otherwise you see the contact and account.
 
-## Check-in and check-out on one screen
+## Check-in and check-out on one screen (release 42)
 
 **Start the check-in (pickup)** and **Start the check-out (return)** on the booking, and **Check in** or **Check out** on the To do list, open the same screen field staff use, made for a phone held in one hand:
 
@@ -885,7 +885,7 @@ Nothing was dropped: the condition report still needs every photo, the readings 
 
 **Check in with photos already taken (from the gallery)** is still under the button, for a car that was photographed earlier.
 
-## A late return is a choice
+## A late return is a choice (release 42)
 
 A car that comes back after the grace period is never charged by itself. The booking shows **Late return** with how late the car was and five choices, each with what it costs:
 
@@ -905,11 +905,11 @@ Until someone chooses, nothing is charged for the late return and Fleet has the 
 
 A renter who pays week by week keeps the car until they give notice. On the booking''s **Long-term, paid weekly** card, **Turn on** (customer service, finance and fleet). Each week, **Record a payment** for the rental: the amount is the next week''s price and the return moves 7 days. 48 hours before the return with the week unpaid, the renter gets the pay link and an Admin a To do. When the renter gives notice, **End rental on** with the last day.
 
-## Where a lead came from, and duplicates
+## Where a lead came from, and duplicates (release 48)
 
 On **Leads**, each card says where the person came from (ChatGPT, Google search and its terms, an ad, direct) and the first page they opened. A person who wrote twice is one lead: a new form joins their open lead by itself, and "possible duplicate: merge" on a card opens the lead with **Merge** and **Different person**. The steps are in the Sales chapter, "Where a lead came from" and "Duplicate leads".
 
-## Check-in visits
+## Check-in visits (release 50)
 
 Renters on long rentals get a reminder to bring the car in for a free monthly check-in visit, and pick a time in their portal (at the office or by request). You see the same queue as Fleet under **Renters** > **Check-in visits**: answer questions, book a time for a renter who calls (**Book a time for the renter**), and switch visits off for a booking on its booking page if the renter asks. Never tell a renter it is required or that it costs anything.
 
