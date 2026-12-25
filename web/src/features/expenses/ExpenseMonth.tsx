@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { $, Card, Table } from '@/features/admin/ui';
 
-// REQ-977 (Mahad doc 2 edit 20): the month's receipts for Admin and Finance: by person, by category (Mahad's groups) and by
+// REQ-977 (the co-owner doc 2 edit 20): the month's receipts for Admin and Finance: by person, by category (the co-owner's groups) and by
 // car, and what is owed back to each person now (approve and pay on Field spending / reimbursements).
 export interface ExpenseMonthView { month: string; month_label: string; count: number; total_cents: number; hst_cents: number;
   by_person: Array<{ user_id: string; name: string | null; count: number; total_cents: number; own_cents: number; reimburse_cents: number }>;

@@ -22,7 +22,7 @@ type R = Record<string, unknown>;
 export default async function Expenses({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ list, user }, sp] = await Promise.all([page('/admin/expenses'), searchParams]);
   const aal = await sessionAal();
-  // REQ-977 (Mahad doc 2 edit 20): the month's receipts by person, category and car, and what is owed back
+  // REQ-977 (the co-owner doc 2 edit 20): the month's receipts by person, category and car, and what is owed back
   if (sp.tab === 'month') {
     const v = await door<ExpenseMonthView>(user.id, 'ops_read', 'expense_month', { month: /^\d{4}-\d{2}$/.test(sp.month ?? '') ? sp.month : null }, aal);
     return (<><PageHead title="Expenses by month" /><p><Link prefetch={false} className="link" href="/admin/expenses">Back to Expenses</Link></p><ExpenseMonth v={v} base="/admin/expenses" payBack="/admin/money/field-pay" /></>);

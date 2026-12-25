@@ -3,7 +3,7 @@ import { Act } from '@/features/admin/Act';
 import { $, Table, d } from '@/features/admin/ui';
 
 // The expenses logged from receipts (5143), newest first, with their photos (opened through the staff or Admin file route).
-// REQ-977 (Mahad doc 2 edit 20): who spent, how it was paid, the reimbursement, the booking or claim, and Correct: the
+// REQ-977 (the co-owner doc 2 edit 20): who spent, how it was paid, the reimbursement, the booking or claim, and Correct: the
 // person who logged it, Finance or an Admin fix what the photo read gave (the photo and the first read are kept).
 export type ExpenseEntry = { id: string; expense_on: string; vendor: string | null; category: string; category_label: string | null; description: string; amount_cents: number; hst_cents: number;
   payer: 'company' | 'owner'; vehicle_name: string | null; owner_status: string | null; voided: boolean | null; photos: string[]; by: string | null;

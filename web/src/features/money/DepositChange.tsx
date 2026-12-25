@@ -7,7 +7,7 @@ import { cents } from '@/features/offers/model';
 import { newHoldCents, type PlacedHold } from '@/features/money/deposit-words';
 import { TypedInput } from '@/components/DateInput';
 
-// 6416 (REQ-946, Mahad doc 2 edit 4): the deposit amount is changed on the deposit panel, whichever way it is paid, with a reason.
+// 6416 (REQ-946, co-owner doc 2 edit 4): the deposit amount is changed on the deposit panel, whichever way it is paid, with a reason.
 // 7592: with a card hold in place the change is the hold's re-authorization for the new amount (reauthorizeHold): the new hold
 // first, then the booking and the old hold's release. Refused by the card: nothing changes. Any other deposit: booking_staff_edit.
 /** held is read by app versions from before 7592 only. */

@@ -1,6 +1,6 @@
 # REQ-779: two partners sign from one shared Admin login (migration 5710)
 
-Owner (Dec 5, 2026): "mahad and i share an admin account" and "just make us both put our personal emails when signing or something".
+Owner (Dec 5, 2026): "the co-owner and i share an admin account" and "just make us both put our personal emails when signing or something".
 
 - A signer slot can carry a name (`company_document_signers.signer_name`). One Admin login may hold several slots on one version when each has its own name. A slot without a name works as before.
 - Upload form: "Another person signs from this login" adds a named slot. Connector `company_document_upload`: each signer may carry `name`.

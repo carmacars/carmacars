@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The walkthrough film of the website (Abbas, Dec 24: "actually go through everything ... record a video for me of all of it"):
+// The walkthrough film of the website (the owner, Dec 24: "actually go through everything ... record a video for me of all of it"):
 // one portal, as a phone or a desktop browser shows it. Opens every page the portal links to, one of each kind, presses its
 // buttons, scrolls it to the end, and films it. Writes <who>-NN.mov, a new part every 25 pages, events-<who>.jsonl with the time
 // and place of every press, and problems.json: pages and buttons that fail, and text that runs off the screen.

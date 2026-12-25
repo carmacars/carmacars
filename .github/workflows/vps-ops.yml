@@ -432,7 +432,7 @@ jobs:
           REMOTE
 
   prepaid-check:
-    # REQ-981 (Abbas approved the read-only check Dec 12): why a car's monthly invoice has no "Prepaid first month" credit.
+    # REQ-981 (the owner approved the read-only check Dec 12): why a car's monthly invoice has no "Prepaid first month" credit.
     # One read only transaction; invoice numbers, statuses, kinds and amounts only.
     if: inputs.action == 'prepaid-check'
     runs-on: ubuntu-24.04

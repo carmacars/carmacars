@@ -1,6 +1,6 @@
 # Add to calendar from the email, and Add to Apple Wallet (0215)
 
-Abbas's request (Release 22, item 2). Migration `supabase/migrations/0215_booking_calendar_wallet.sql`; the confirmation
+The owner's request (Release 22, item 2). Migration `supabase/migrations/0215_booking_calendar_wallet.sql`; the confirmation
 email `emails/src/emails/renter_booking_confirmed.mjs` (catalogue row by `supabase/seed/0215_gen_catalogue.mjs`). Code:
 `web/src/app/api/booking-ics/[token]/route.ts`, `web/src/features/portal/booking-ics.ts`, `web/src/features/wallet/pkpass.ts`,
 `web/src/server/wallet.ts`, `web/src/app/account/bookings/[number]/wallet/route.ts`, `web/src/app/admin/settings/page.tsx`.

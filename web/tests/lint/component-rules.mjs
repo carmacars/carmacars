@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1234 (Abbas, Dec 16 2026: "simplify architecture of all my ui components to use single owner architecture and to use
+// REQ-1234 (the owner, Dec 16 2026: "simplify architecture of all my ui components to use single owner architecture and to use
 // adaptive layouts. also use lint rules to prevent any ai agents from breaking this infrastructure"). Part of `npm run lint`.
 // Rules:
 //   owner        a component name defined at the top level of two or more files. One concern has one owner: import the shared

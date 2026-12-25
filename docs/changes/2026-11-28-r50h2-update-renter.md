@@ -1,6 +1,6 @@
 # R50 hotfix 2: update_renter on the connector (5245)
 
-Migration `5245_r50h2_update_renter.sql`. REQ-149, asked by the owner on Nov 28 11:10: "Remove my number from [person 11]. That's my phone number, abbas".
+Migration `5245_r50h2_update_renter.sql`. REQ-149, asked by the owner on Nov 28 11:10: "Remove my number from [person 11]. That's my phone number, the owner".
 
 ## Changes
 

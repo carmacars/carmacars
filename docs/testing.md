@@ -1,6 +1,6 @@
 # How CarmaCars is tested (REQ-789, Dec 6 2026)
 
-Abbas, Dec 6: "U need to implement in the cicd, an ai code review to do all testing and fix them all before deployment.
+the owner, Dec 6: "U need to implement in the cicd, an ai code review to do all testing and fix them all before deployment.
 The test suite is also insane, u need to cut it down a lot and make sure only the mandatory rules. The whole testing
 process needs a thorough review"
 
@@ -59,7 +59,7 @@ guards less.
 
 ### Every change ships with a test (REQ-937, Dec 12 2026)
 
-Abbas, Dec 7: "why r u regressing? this is becoming more and more buggy". Each change (the commits that name one REQ, or one
+the owner, Dec 7: "why r u regressing? this is becoming more and more buggy". Each change (the commits that name one REQ, or one
 commit with none) that touches code also touches a test that fails without it. A change of a kind section 2 gives no test
 (wording, layout, style, SEO, docs, CI, tooling) says so in a commit message line: `Test: none (layout) the card padding`.
 `node scripts/check-change-has-test.mjs --base <train base>` checks it in scripts/train-precheck.sh and branch-check.yml.
@@ -67,7 +67,7 @@ Generated files (requirements board, database types, schema marker) do not count
 
 ## 3. The AI review and AI fix (ci.yml)
 
-Choice: the Claude Code GitHub Action (anthropics/claude-code-action, pinned to v1.0.296) on Abbas's Claude subscription
+Choice: the Claude Code GitHub Action (anthropics/claude-code-action, pinned to v1.0.296) on the owner's Claude subscription
 through an OAuth token, not the server's own model. Cost: no API bill; each review or fix uses the subscription's usage
 limits (a review is a few minutes of Sonnet; a fix can be up to about an hour). The server's own model was rejected: it
 runs on the production server (a CI job there competes with the live site), and it cannot read a codebase this size,
@@ -93,7 +93,7 @@ GitHub Actions secrets and is used only by CI.
   ran but wrote no report fails, so the deploy waits.
 - Remaining risk, accepted: Claude reads CI logs and commit text written by people and threads with write access. A
   crafted text could try to make it misuse the OAuth token in its own job; the token can only spend subscription usage,
-  and Abbas can revoke it in claude.ai at any time.
+  and the owner can revoke it in claude.ai at any time.
 - Not on pull requests: a fork's code never meets the token. Without the secret both jobs pass with a notice.
 
 Owner step (once): on his laptop, run `claude setup-token`, then add the token as the repository secret

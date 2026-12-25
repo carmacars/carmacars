@@ -10,7 +10,7 @@ import { PERSON_PURPOSES, TASK_PURPOSE } from './purposes.ts';
 
 export type Provider = 'api';
 
-/** Abbas, Dec 7: car and listing photo work (sorting, marks, plates, colour, checks) goes through the Gemini subscription in
+/** the owner, Dec 7: car and listing photo work (sorting, marks, plates, colour, checks) goes through the Gemini subscription in
  *  the CarmaCars Chrome (Admin > Listings > Gemini studio), never the paid API. */
 export const PHOTO_PURPOSES: ReadonlySet<string> = new Set(['photo_sort', 'photo_check', 'plate_detect', 'colour_read']);
 

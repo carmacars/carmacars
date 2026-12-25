@@ -211,7 +211,7 @@ export function oldYearGone(headers: Record<string, string> = {}): Response {
     'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400', 'x-robots-tag': 'noindex', ...headers } });
 }
 // ------------------------------------------------------------------ removed pages redirect (REQ-858)
-// Abbas Dec 11: a removed, merged or cut page never just answers 410 or 404: it moves (one hop, permanent) to its closest
+// owner Dec 11: a removed, merged or cut page never just answers 410 or 404: it moves (one hop, permanent) to its closest
 // live page, so its links and history count for that page. A deleted place's term page goes to the same term at its
 // country or province ("coming soon" page); a vehicle page of a deleted place or an older model year goes to the model's
 // renting page. With no live target (the region of the root is off, the term list not read yet) it stays 410.

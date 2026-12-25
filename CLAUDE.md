@@ -22,7 +22,7 @@ Read `docs/owner/services.md` before you add, keep or mention any provider, vend
 
 CI runs only on the integration branch (main, r50-hotfix2, release/**); helpers test locally; never push onto a red base. A helper runs the suites its change touches locally (scripts/test.sh, npm run test:unit, the node checks) and pushes with [skip ci]. If the integration branch is red, it is fixed first, then helpers branch from it. A 99_ database test never depends on data or settings another 99_ test leaves. After resolving a merge conflict, run `git diff --cached --check` and grep the staged files for `^<<<<<<<|^=======$|^>>>>>>>` before the commit (Nov 28: a sed fix left conflict lines in schema-marker.ts and they were pushed). Before pushing, a helper also runs `npm run lint` in web (Nov 29: an unused import failed the fast checks), and a new notice, email or text updates the catalogue counts in supabase/tests/07_notifications.sql in the same commit. Stop only your own test run (its PID, or the sessions of your own database name), never `pkill -f scripts/test.sh` or `pkill psql`: helpers share the machine (Nov 29: h63n's pkill stopped h64p's base run). Before redefining a database function, start from its live definition (pg_get_functiondef on a database built from every migration), never from the migration that first created it: later pg_temp.patch_fn patches are not visible there (Nov 29: a draft of 5390 dropped 3030's sitemap photo patch). A helper that adds a migration runs the base suite (00_ to 98_) on a database built after the migration exists, not on an earlier dump (Dec 4: 5491 passed its 99_ files on a dump made before it, and 61_local_seo_places failed in the train). A test of a job queue claims with the production batch (the listing worker asks for 4) and with other due work in the queue, never with a larger limit on an empty queue (Nov 29: 5370's test claimed 50 and missed that other steps filled every claim of 4).
 
-Any redeploy or rerun first folds in every ready, locally green branch head, and test or CI speed improvements ship in the first release after they are ready (REQ-798, Abbas Dec 6: he should not have to ask; see docs/release-process.md).
+Any redeploy or rerun first folds in every ready, locally green branch head, and test or CI speed improvements ship in the first release after they are ready (REQ-798, owner Dec 6: he should not have to ask; see docs/release-process.md).
 
 Local e2e runs use the CI build: `npm run build:worker` (webpack) then `node scripts/serve.mjs`, never `npm run build` (Turbopack): the two name chunks differently (Dec 5: `serve.mjs` refused the `/buy/[[...seg]]` chunk because of its `...`, so every /buy page broke in CI and passed locally).
 
@@ -48,7 +48,7 @@ Local e2e runs use the CI build: `npm run build:worker` (webpack) then `node scr
 - Answer your own questions with a founder mindset: look it up and decide; ask the owner only for passwords, money, legal or identity steps (REQ-350).
 - Finish every open item before asking, then ask once, with every question and every access needed together (REQ-539).
 
-## Page density (REQ-1036, Abbas Dec 12: "never build stuff that's overly informative anymore")
+## Page density (REQ-1036, owner Dec 12: "never build stuff that's overly informative anymore")
 
 Every portal page follows docs/style-guide.md "Density": one job per view (tabs, not stacked sections), status first and
 details on a tap, at most 4 numbers at the top, one primary action, no explanatory paragraphs or long purpose lines (help
@@ -72,7 +72,7 @@ Full rules and the measurements are in docs/release-process.md. Short form:
 15. **The full suite stays green before a production deploy.** Nightly.yml runs it every night on the newest release branch, so a break shows up the morning after it was merged.
 14. **Build a feature once, use it everywhere (REQ-791).** A feature, screen part, action or rule is built in one module and reused by every portal and role that needs it, never rebuilt per portal or role. Before adding code, search for the owner of that concern and extend it. CI (`scripts/check-duplicates.mjs`) fails on a new near-duplicate block.
 
-## Process rules (Abbas Dec 15 2026: dropped tasks, red GitHub runs, reminders, usage burn)
+## Process rules (owner Dec 15 2026: dropped tasks, red GitHub runs, reminders, usage burn)
 1. One ledger: every ask is a REQ and a queue doc section the same turn. A thread's last reply lists every REQ it was given with its state; no REQ is left without an owner.
 2. At every usage reset, start every held task (memory pending-after-reset.md, /mnt/project-files/after-reset-dec15.md) within 5 minutes, without being asked, and post the owner click list.
 3. The thread that pushed owns a red run until it is green: run scripts/preflight.sh first, subscribe to the PR, fix within the hour. Repeated failure classes go to ci-failure-roots.md with a CI check. Failed-run email is one daily summary, not one mail per run.

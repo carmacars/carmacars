@@ -117,7 +117,7 @@
 @keyframes car-drive-floor { 0%, 14% { opacity: 1; } 60%, 100% { opacity: 0; } }
 
 /* Save and Compare on a card, the lists bar and the compare table (REQ-658, src/features/car-lists) */
-/* Dec 12 (Abbas: "The save and compare buttons make each car page too vertical ... make them side by side"): both sit
+/* Dec 12 (the owner: "The save and compare buttons make each car page too vertical ... make them side by side"): both sit
    side by side on the photo's top right corner, Save as a round heart, Compare as a small pill, white on any photo */
 .car-actions { position: absolute; z-index: 4; top: var(--s-2); right: var(--s-2); display: flex; gap: 6px; margin: 0; }
 .car-actions__btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; min-width: 36px; padding: 0 12px; border: 0; border-radius: var(--ui-r-pill); background: rgb(255 255 255 / 0.94); color: var(--black); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px -2px rgb(0 0 0 / 0.35); }

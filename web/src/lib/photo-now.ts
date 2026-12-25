@@ -1,4 +1,4 @@
-// REQ-1323 (Abbas Dec 25: "All the photos on the site got fucked??", then "it's fucked in the app"): a photo made again (its plate
+// REQ-1323 (the owner Dec 25: "All the photos on the site got fucked??", then "it's fucked in the app"): a photo made again (its plate
 // covered, its name redrawn) gets a new address and the old file is removed. A phone with the app open since before still asks
 // for the old address, and 241 of 242 answered 400. An old address now leads to the photo that took its place. Pure.
 const STORED = /^(?:vehicles|partners)\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/([A-Za-z0-9_-]+)\.(?:jpe?g|png|webp)$/;
