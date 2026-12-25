@@ -2663,7 +2663,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-212 Part sourcing tool for claims
 - Status: in progress
-- Proof: supabase/migrations/7542_req212_claim_parts.sql (claim_parts, claim_part_quotes, app.claim_parts_read, app.claim_part_do), web/src/features/company-claims/Parts.tsx on every company claim and insurance claim, supabase/migrations/7543_req212_guides.sql
+- Proof: supabase/migrations/7542_req212_claim_parts.sql (claim_parts, claim_part_quotes, app.claim_parts_read, app.claim_part_do), web/src/features/company-claims/Parts.tsx on every company claim and insurance claim, supabase/migrations/7543_req212_guides.sql. Live Dec 25 00:46Z (4z87); live check passed (audit run 51697539992). Open: one person uses the list on a real claim on the live site
 - Test: supabase/tests/99_r49fin_finance.sql
 - Asked: early Nov (chat turn 3714); Dec 24 (build it now)
 - Owner: "Don’t build this yet, but I want to build a part sourcing tool every time my car is in a claim, but don’t build it yet. Just remember that I want that."

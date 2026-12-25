@@ -2096,7 +2096,7 @@
   "status": "in progress",
   "asked": "early Nov (chat turn 3714); Dec 24 (build it now)",
   "done_when": "every open claim shows its parts list on the live site, a part can be listed, quoted and chosen there, and Parts to find lists every open claim.",
-  "reason": "migrations/7542_req212_claim_parts.sql (claim_parts, claim_part_quotes, app.claim_parts_read, app.claim_part_do), web/src/features/company-claims/Parts.tsx on every company claim and insurance claim, migrations/7543_req212_guides.sql",
+  "reason": "migrations/7542_req212_claim_parts.sql (claim_parts, claim_part_quotes, app.claim_parts_read, app.claim_part_do), web/src/features/company-claims/Parts.tsx on every company claim and insurance claim, migrations/7543_req212_guides.sql. Live Dec 25 00:46Z (4z87...",
   "test": "supabase/tests/99_r49fin_finance.sql"
  },
  {

@@ -3575,7 +3575,7 @@
     "owner_quote": "\"Please make sure every single thing I've ever brainstormed and I've ever told you about previously gets built right now.\" (Dec 24, which lifts the wait)",
     "rule": "every car in a claim, the company's own or an insurer's, has a parts list: searches for each part, the quotes found, the cheapest total first, one chosen. Admin, Finance and Fleet use it; only an Admin marks a part ordered. It never orders or pays.",
     "done_when": "every open claim shows its parts list on the live site, a part can be listed, quoted and chosen there, and Parts to find lists every open claim.",
-    "proof": "supabase/migrations/7542_req212_claim_parts.sql (claim_parts, claim_part_quotes, app.claim_parts_read, app.claim_part_do), web/src/features/company-claims/Parts.tsx on every company claim and insurance claim, supabase/migrations/7543_req212_guides.sql",
+    "proof": "supabase/migrations/7542_req212_claim_parts.sql (claim_parts, claim_part_quotes, app.claim_parts_read, app.claim_part_do), web/src/features/company-claims/Parts.tsx on every company claim and insurance claim, supabase/migrations/7543_req212_guides.sql. Live Dec 25 00:46Z (4z87); live check passed (audit run 51697539992). Open: one person uses the list on a real claim on the live site",
     "test": "supabase/tests/99_r49fin_finance.sql",
     "live_checks": [
       "sql select to_regclass('public.claim_parts') is not null and to_regprocedure('app.claim_parts_read(uuid,jsonb)') is not null"
