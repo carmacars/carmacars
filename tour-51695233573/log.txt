@@ -1,2 +1,4 @@
 01:18:16 Simulator up, load 22
 01:18:30 app installed
+ca.carmacars.app: 22202
+the app: signed in
