@@ -14563,3 +14563,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: scripts/deploy/web-vps-remote.sh caddyfile_sync; supabase/migrations/7595_req1359_database_permissions.sql, web/src/server/sign-in-ip.ts twoStepPaused, web/src/features/handover/angles.ts reportPhotoKey; waiting for its deploy
 - Test: scripts/deploy/cf-site.test.mjs (caddyfile_sync); supabase/tests/04_rls.sql; supabase/tests/99_r48sec_security.sql; web/src/features/handover/angles.test.ts; web/src/features/profit-extras/model.test.ts
 - Done when: a deploy puts this commit's Caddyfile on the server and signing in on the website and in the app works as before.
+
+### REQ-1354 Every incoming e-Transfer is paired to its booking by itself, and never counted twice (Dec 24 2026)
+- Status: in progress
+- Asked: Dec 24 2026 20:19 UTC and 20:28 UTC (Abbas)
+- Owner: "You're supposed to pair all incoming e-transfers to bookings yourself. So just do it for me right now and make sure that in the future, every single time it gets done automatically," ... "We have a recurring problem with recording e-transfers. Fix it. Don't make me have to go through this again. So fix it permanently."
+- Found: matching ran once, on arrival, before the renter's "Done" text or screenshot; then only after 3 days. It knew only the exact amounts owed, not the amount agreed by text; a good match still waited for a person; a second transfer on an open report was not added to it; a transfer recorded by hand could be recorded again from its receipt (two bookings held a doubled deposit).
+- Rule: an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental.
+- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; web/src/features/money/interac-dkim.ts
+- Test: supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts
+- Done when: on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.

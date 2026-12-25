@@ -56,6 +56,8 @@ name: vps-ops
 #                        outside numbers used in the last 90 days. Totals only: no numbers, names or call details (public logs).
 #   api-answers          read only (REQ-1359): the answers of the API's account routes per day in Caddy's log, from our own server
 #                        and from elsewhere, and the busiest hour of one address. Counts only: no address, name or email.
+#   etransfer-audit      read only: how each bank e-Transfer email reached the site, and e-Transfers counted twice. Booking and
+#                        receipt numbers, amounts and yes/no checks only: no names or addresses (public logs).
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -63,7 +65,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, api-answers, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check]
+        options: [backup-report, api-answers, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check, etransfer-audit]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -563,6 +565,46 @@ jobs:
           echo "== offers made since Dec 18 by actor kind (status changed to offered)"
           P "select $K, count(*), string_agg(distinct b.booking_number, ' ') from audit_log a join bookings b on a.entity_table = 'bookings' and a.entity_id = b.id::text where a.at >= '2026-12-18' and a.after ->> 'status' = 'offered' and coalesce(a.before ->> 'status', '') <> 'offered' group by 1 order by 2 desc"
           REMOTE
+
+  etransfer-audit:
+    # Dec 24 2026: is each bank e-Transfer email really Interac's, does it say the money is deposited, and is any e-Transfer
+    # recorded twice. No names, addresses or bank references (public logs).
+    if: inputs.action == 'etransfer-audit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bank e-Transfer emails and the payments recorded from them (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | grep -vE '^(BEGIN|SET|ROLLBACK)$' | head -n 100; }
+          # yes or no only (CLAUDE.md, Process rule 6: this log is public)
+          echo "== every Interac email kept since Dec 12 became a receipt"
+          P "select not exists (select 1 from inbound_emails e where (e.from_address ilike '%interac.ca' or e.body ilike '%interac e-transfer%') and e.received_at >= '2026-12-12' and e.body ~* 'deposited|sent you|received' and not exists (select 1 from etransfer_receipts r where r.source = 'bank_email' and (r.ref = left(e.message_id, 200) or (r.bank_reference is not null and position(r.bank_reference in e.body) > 0))))"
+          echo "== an email from someone else reads like an e-Transfer notice and is no receipt"
+          P "select exists (select 1 from inbound_emails e where e.from_address not ilike '%interac.ca' and e.subject ~* 'e-?transfer' and e.subject ~* 'deposited|sent you|received' and not exists (select 1 from etransfer_receipts r where r.bank_reference is not null and position(r.bank_reference in e.body) > 0))"
+          for b in CC-10867 CC-10985; do
+            echo "== $b: more than one e-Transfer whose sender shares a word of the renter's name or email since Dec 1"
+            P "select count(*) > 1 from etransfer_receipts r, bookings b join renters rr on rr.id = b.renter_id left join users u on u.id = rr.user_id where b.booking_number = '$b' and r.sent_at >= '2026-12-01' and exists (select 1 from unnest(app.name_words(r.sender_name)) w where length(w) >= 3 and (w = any (app.name_words(rr.legal_name)) or w = any (app.name_words(u.full_name)) or u.email ilike '%' || w || '%'))"
+            echo "== $b: any kept email about an e-Transfer names the renter or the booking and is no receipt"
+            P "select exists (select 1 from inbound_emails e, bookings b join renters rr on rr.id = b.renter_id left join users u on u.id = rr.user_id where b.booking_number = '$b' and e.received_at >= '2026-12-01' and e.body ~* 'e-?transfer|interac' and (e.body ilike '%' || b.booking_number || '%' or e.body ilike '%' || rr.legal_name || '%' or e.from_address = u.email) and not exists (select 1 from etransfer_receipts r where r.bank_reference is not null and position(r.bank_reference in e.body) > 0))"
+          done
+          echo "== an Interac email that is no receipt says money was received"
+          P "select exists (select 1 from inbound_emails e where e.received_at >= '2026-12-12' and e.from_address ilike '%interac.ca' and not exists (select 1 from etransfer_receipts r where r.source = 'bank_email' and (r.ref = left(e.message_id, 200) or (r.bank_reference is not null and position(r.bank_reference in e.body) > 0))) and e.subject ~* 'received|deposited' and e.subject !~* 'you sent|your transfer to|accepted|request')"
+          echo "== an Interac email that is no receipt waits for a person to deposit it"
+          P "select exists (select 1 from inbound_emails e where e.received_at >= '2026-12-12' and e.from_address ilike '%interac.ca' and not exists (select 1 from etransfer_receipts r where r.source = 'bank_email' and (r.ref = left(e.message_id, 200) or (r.bank_reference is not null and position(r.bank_reference in e.body) > 0))) and e.subject ~* 'sent you' and e.body !~* 'automatically deposited')"
+          echo "== an Interac email that is no receipt is a money request, a reminder or about money we sent"
+          P "select exists (select 1 from inbound_emails e where e.received_at >= '2026-12-12' and e.from_address ilike '%interac.ca' and not exists (select 1 from etransfer_receipts r where r.source = 'bank_email' and (r.ref = left(e.message_id, 200) or (r.bank_reference is not null and position(r.bank_reference in e.body) > 0))) and (e.subject ~* 'request|reminder|you sent|accepted|cancel|declin|expire|your transfer' or e.body ~* 'you sent|money request'))"
+          echo "== CC-10864: the deposit was recorded twice from one bank reference (its receipt's report was confirmed after the same amount was recorded by hand)"
+          P "select exists (select 1 from etransfer_reports t join bookings b on b.id = t.booking_id join etransfer_receipts r on r.id = t.receipt_id join manual_payments h on h.booking_id = b.id and h.reference = r.bank_reference and h.amount_cents = r.amount_cents and h.voided_at is null and not (h.payment_id = any (t.payment_ids)) join manual_payments c on c.payment_id = any (t.payment_ids) and c.voided_at is null where b.booking_number = 'CC-10864' and t.status = 'confirmed')"
+          echo "== any other booking has that same double record"
+          P "select exists (select 1 from etransfer_reports t join bookings b on b.id = t.booking_id join etransfer_receipts r on r.id = t.receipt_id join manual_payments h on h.booking_id = b.id and h.reference = r.bank_reference and h.voided_at is null and not (h.payment_id = any (t.payment_ids)) join manual_payments c on c.payment_id = any (t.payment_ids) and c.voided_at is null where b.booking_number <> 'CC-10864' and t.status = 'confirmed')"
+          echo "== every receipt set aside or recorded has its bank reference on a payment not voided"
+          P "select not exists (select 1 from etransfer_receipts r where r.status = 'recorded' and not exists (select 1 from manual_payments m where m.voided_at is null and m.reference like r.bank_reference || '%'))"
+          REMOTE
+          echo "::notice title=etransfer-audit::done"
 
   charges-check:
     # REQ-1219: is anything not billed in silence? Counts only (public logs): no name, plate, booking or amount.
