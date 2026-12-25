@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { poller } from '@/lib/poll/poll';
 import { COUNTS_CHANGED } from './counts';
 
-// REQ-1366: the bell's number. It reads the alerts of the page that opens, and again while someone uses the portal, so a
+// REQ-1372: the bell's number. It reads the alerts of the page that opens, and again while someone uses the portal, so a
 // number read on another device goes here too. Until the first answer it shows what the server drew (children).
 export function BellLive({ children }: { children?: React.ReactNode }) {
   const path = usePathname() ?? '';

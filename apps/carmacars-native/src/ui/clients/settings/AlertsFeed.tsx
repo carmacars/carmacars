@@ -30,7 +30,7 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
     setItems((xs) => xs.map((x) => (ids === null || ids.includes(x.id) || x.ids?.some((i) => ids.includes(i)) ? { ...x, read_at: x.read_at ?? at } : x)));
     const r = await fn('settings.markAlertsRead', { ids }); if (!r.ok) setMsg(r.message);
   };
-  // REQ-1366: opening the feed leaves no number behind, as on the website (the Urgent view reads only what it shows)
+  // REQ-1372: opening the feed leaves no number behind, as on the website (the Urgent view reads only what it shows)
   useEffect(() => {
     const ids = p.initial.filter((x) => !x.read_at).flatMap((x) => x.ids ?? [x.id]).slice(0, 200);
     if (p.filter === 'urgent' && !ids.length) return;

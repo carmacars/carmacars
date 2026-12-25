@@ -9,7 +9,7 @@ export const SCREEN_HANDLERS: { [I in keyof typeof SCREEN_ROUTES]: Handler<I> } 
   screen: async ({ query }) => {
     const path = query.get('path') ?? '';
     if (!/^\/(staff|staff-restore|admin|owner|investor|account|partners)(\/|\?|$)/.test(path) || path.length > 2000) return fail('not_found', 'No such page.', 404);
-    // REQ-1366: the app opening a page reads the alerts that point at it, before the screen (and its bell) is drawn
+    // REQ-1372: the app opening a page reads the alerts that point at it, before the screen (and its bell) is drawn
     if (/^\/(staff|admin)(\/|\?|$)/.test(path)) {
       const user = await (await import('@/server/portal/data')).currentUser();
       if (user) await (await import('@/lib/db/repo')).rpc('server_alert_seen', { p_user: user.id, p_path: path }, { role: 'service_role' }).catch(() => undefined);

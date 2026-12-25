@@ -26,7 +26,7 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
   };
   // REQ-900 (Dec 7): an alert is read once it has been on screen, so the bell clears by looking; it stays in the list
   // (Mark read, which hid it from the unread view, is no longer the only way). A moment's delay, so a flick past does not count.
-  // REQ-1366: opening the feed leaves no number behind, also for alerts older than the list shows. The Urgent view reads
+  // REQ-1372: opening the feed leaves no number behind, also for alerts older than the list shows. The Urgent view reads
   // only what it shows.
   useEffect(() => {
     const ids = initial.filter((x) => !x.read_at).flatMap((x) => x.ids ?? [x.id]).slice(0, 200);

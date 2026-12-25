@@ -1,4 +1,4 @@
--- 7600 (REQ-1366, Abbas Dec 24: "If it's opened then it shouldn't be numbered there anymore. And if anyone opens a
+-- 7636 (REQ-1372, Abbas Dec 24: "If it's opened then it shouldn't be numbered there anymore. And if anyone opens a
 -- message, it shouldn't show as a number to ANYONE anymore.")
 -- 1. A customer conversation (renter, owner, lead, number, live chat) that any staff member has opened counts for no
 --    one, until the customer writes again. Staff chats stay per person: a message to a person counts for that person.
@@ -72,7 +72,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7600: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
+  if position(p_old in d) = 0 then raise exception '7636: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
   execute replace(d, p_old, p_new);
 end $$;
 

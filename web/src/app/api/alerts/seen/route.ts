@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { currentUser } from '@/server/portal/data';
 import { rpc } from '@/lib/db/repo';
 
-// REQ-1366 (7600): the page a staff member has open reads the alerts that point at it, and the bell gets its new number.
+// REQ-1372 (7636): the page a staff member has open reads the alerts that point at it, and the bell gets its new number.
 // The database counts and marks only the signed-in person's own staff alerts.
 export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'no-store' };

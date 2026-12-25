@@ -151,7 +151,7 @@ function MessengerChat({ side, convo, row, base, field, onBack, onChange, info, 
     const n = t?.items.length ?? 0;
     if (n !== count.current) { count.current = n; log.current?.scrollTo({ top: log.current.scrollHeight }); }
   }, [t]);
-  // REQ-1366: a conversation just opened: the list and the top bar's numbers read again now
+  // REQ-1372: a conversation just opened: the list and the top bar's numbers read again now
   const opened = t?.key ?? null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (opened) { onChange(); countsChanged(); } }, [opened]);
