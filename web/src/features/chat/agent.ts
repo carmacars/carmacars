@@ -8,6 +8,7 @@ import { spanWords, type Times } from './when.ts';
 import { carsAsked } from './words.ts';
 import { licenceWords, POLICY_TOPICS, policyExtra, policyReply } from './policy.ts';
 import { RENT_TO_OWN_ASK, RENT_TO_OWN_FAQ, RENT_TO_OWN_SENTENCE } from '../seo/offerings.ts';
+import { debitFeeWords } from '../../lib/pay-words.ts';
 
 export interface FleetCar { slug: string; name: string; class: string; seats: number; transmission: string; fuel: string; area?: string; daily_rate_cents: number; weekly_rate_cents?: number; deposit_cents: number; km_per_day?: number; young_18_20?: boolean; vehicle_id: string; taking_requests?: boolean; sample?: boolean; code?: string | null }
 export interface ChatFacts {
@@ -21,7 +22,7 @@ export interface ChatFacts {
   fleet: FleetCar[];
   never_say: string[];
   /** REQ-831: how deposits are taken now, read from the live settings (server_chat_pay_facts) */
-  pay?: { card_on: boolean; offline_multiplier: number | null; release_days: number };
+  pay?: { card_on: boolean; offline_multiplier: number | null; release_days: number; /** false: Program settings charge no fee on a debit deposit */ debit_fee?: boolean };
 }
 
 /** The deposit in words, from the live settings: a card hold when cards are on, and the e-Transfer amount when it differs. */
@@ -31,7 +32,7 @@ export function depositWords(f: ChatFacts): string {
   const times = x && x > 1 ? `${Number(x)} times` : 'the same as';
   const back = `returned within ${days} business days after the return when nothing is owed`;
   if (f.pay && !f.pay.card_on) return `The deposit is paid by Interac e-Transfer: ${times} the amount shown on each car's page, ${back}.`;
-  return `The deposit is a hold on a credit card, not a charge: the amount shown on each car's page, released within ${days} business days after the return when nothing is owed. With a debit card the deposit is higher and a fee is added, both shown before you pay. Paying the deposit by e-Transfer instead, it is ${times} that amount, ${back}.`;
+  return debitFeeWords(`The deposit is a hold on a credit card, not a charge: the amount shown on each car's page, released within ${days} business days after the return when nothing is owed. With a debit card the deposit is higher and a fee is added, both shown before you pay. Paying the deposit by e-Transfer instead, it is ${times} that amount, ${back}.`, f.pay?.debit_fee !== false);
 }
 export interface QuoteResult { available: boolean; problems?: Array<{ code: string; message: string }>; lines?: Array<{ label: string; amount_cents: number }>; hst_cents?: number; total_cents?: number; deposit_cents?: number; billable_days?: number; km_allowance_total?: number; overage_cents_per_km?: number }
 export interface SearchRow { slug: string; make: string; model: string; vehicle_year: number; seats: number; vehicle_class: string; billable_days: number; total_cents: number; deposit_cents: number; daily_rate_cents: number }

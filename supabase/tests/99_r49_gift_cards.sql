@@ -219,6 +219,7 @@ insert into test.gx select 'void', app.door(test.id('gcx_admin'), 'aal2', 'admin
 select test.eq('voided: the balance taken off, with who and why',
   (test.gxv('void') ->> 'voided_cents') || '/' || (test.gxg('g2')).status || '/' || (test.gxg('g2')).balance_cents || '/' || (test.gxg('g2')).void_reason,
   '5000/voided/0/Paid with a stolen card');
+select test.eq('its payment read again after the void is not given back by itself', test.gx_pay('g2') ->> 'reason', 'closed');
 select test.ok('Admins and Finance are told at once', test.gx_events('g2') like '%staff_gift_card_voided%');
 select test.ok('the void is audited', exists (select 1 from audit_log where entity_table = 'gift_cards' and entity_id = test.gxid('g2')::text and actor_user_id = test.id('gcx_admin')));
 select test.throws('a voided card is not added', $$select app.gift_card_claim(test.id('gcx_other'), (test.gxg('g2')).code)$$, 'cancelled');
