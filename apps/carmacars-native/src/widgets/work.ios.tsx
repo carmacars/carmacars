@@ -1,5 +1,5 @@
 import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { activityBackgroundTint, background, font, foregroundStyle, frame, lineLimit, monospacedDigit, multilineTextAlignment, padding, shadow, shapes, strokeBorder, widgetURL } from '@expo/ui/swift-ui/modifiers';
+import { activityBackgroundTint, background, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, monospacedDigit, multilineTextAlignment, padding, shadow, shapes, strokeBorder, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
 
 // REQ-1191, REQ-1364: the work Live Activity on the lock screen and in the Dynamic Island: the one thing with a clock that needs
@@ -34,8 +34,8 @@ const Work = (p: WorkProps, env: LiveActivityEnvironment) => {
       <HStack spacing={12} modifiers={[padding({ all: 16 }), activityBackgroundTint('#1B1B1F'), open]}>
         <Image systemName={icon} modifiers={[font({ size: 20, weight: 'semibold' }), foregroundStyle('#FFFFFF'), frame({ width: 46, height: 46 }), ...(env.isLuminanceReduced ? [] : TILE)]} />
         <VStack alignment="leading" spacing={2}>
-          <Text modifiers={[font({ size: 17, weight: 'bold' }), foregroundStyle('#FFFFFF'), lineLimit(1)]}>{p.title}</Text>
-          <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3'), lineLimit(1)]}>{p.detail}</Text>
+          <Text modifiers={[font({ size: 17, weight: 'bold' }), foregroundStyle('#FFFFFF'), lineLimit(1), minimumScaleFactor(0.75)]}>{p.title}</Text>
+          <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3'), lineLimit(1), minimumScaleFactor(0.85)]}>{p.detail}</Text>
         </VStack>
         <Spacer />
         {late ? <Text modifiers={[font({ size: 22, weight: 'heavy' }), foregroundStyle('#FFFFFF'), monospacedDigit()]}>{past}</Text> : clock ? <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[font({ size: 22, weight: 'heavy' }), foregroundStyle('#FFFFFF'), monospacedDigit(), multilineTextAlignment('trailing'), frame({ width: wide, alignment: 'trailing' })]} /> : <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3')]}>{none}</Text>}
@@ -50,8 +50,8 @@ const Work = (p: WorkProps, env: LiveActivityEnvironment) => {
     expandedTrailing: late ? <Text modifiers={[padding({ all: 8 }), font({ size: 22, weight: 'bold' }), monospacedDigit()]}>{past}</Text> : clock ? <Text timerInterval={{ lower: new Date(), upper: due }} modifiers={[padding({ all: 8 }), font({ size: 22, weight: 'bold' }), monospacedDigit(), multilineTextAlignment('trailing'), frame({ width: 120, alignment: 'trailing' })]} /> : <Text modifiers={[padding({ all: 8 }), font({ size: 13 })]}>{none}</Text>,
     expandedBottom: (
       <VStack alignment="leading" modifiers={[padding({ all: 8 }), open]}>
-        <Text modifiers={[font({ size: 16, weight: 'bold' }), lineLimit(1)]}>{p.title}</Text>
-        <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3'), lineLimit(1)]}>{p.detail}</Text>
+        <Text modifiers={[font({ size: 16, weight: 'bold' }), lineLimit(1), minimumScaleFactor(0.75)]}>{p.title}</Text>
+        <Text modifiers={[font({ size: 13 }), foregroundStyle('#B3B3B3'), lineLimit(1), minimumScaleFactor(0.85)]}>{p.detail}</Text>
       </VStack>),
   };
 };

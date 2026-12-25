@@ -129,6 +129,8 @@ async function tour1(p, tag, screens, end, pictures) {
       await sleep(4000); const c = { who: p.who, path: screens[i]?.path ?? 'at start', kind: String(e.message), ...(kind === 'web' ? {} : crashSince(before)) };
       crashes.push(c); say(`CRASH ${JSON.stringify(c)}`); going = false; i++;
       await hand.shot(`${out}/${p.who}${tag}-problem-${crashes.length}.jpg`).catch(() => {});
+      // the app cannot open at all: no use holding the Mac for an hour
+      if (crashes.length === 2 && i === 2 && p === people[0] && await hand.seen('page-problem').catch(() => false)) { say('STOPPED: the app opens to "This page did not open"; the picture says why'); process.exit(1); }
     }
   }
   for (const s of screens.slice(i)) missed.push(`${p.who}${tag} ${s.path}`);

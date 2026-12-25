@@ -2,6 +2,7 @@
 // hashtags, the tracked link and the photo order, within the channel's limits. Written from the car's own record only
 // (app.ads_facts): a fact the record does not have is left out with its sentence, nothing is claimed that the record does
 // not say, no review or rating is mentioned. Brand: CarmaCars. No long dashes. Pure (no I/O): the unit tests run it in Node.
+import { withArticle } from '../kit/facts.ts';
 import { type AdChannel, type ChannelSpec, carPage, channelOf, withUtm } from './channels.ts';
 
 export interface AdPhoto { path: string; label?: string | null; shot?: string | null; alt?: string | null; sample?: boolean }
@@ -97,8 +98,8 @@ function titleFor(c: CarFacts, spec: ChannelSpec): string | null {
   const name = carName(c);
   const from = c.daily ? money(c.daily) : null;
   const options = [
-    from ? `Rent a ${name} in Toronto, from ${from} a day` : `Rent a ${name} in Toronto`,
-    from ? `Rent a ${name} in Toronto, ${from}/day` : null,
+    from ? `Rent ${withArticle(name)} in Toronto, from ${from} a day` : `Rent ${withArticle(name)} in Toronto`,
+    from ? `Rent ${withArticle(name)} in Toronto, ${from}/day` : null,
     from ? `${name} for rent, ${from} a day` : null,
     from ? `${c.make} ${c.model} rental, ${from}/day` : null,
     `${name} for rent`

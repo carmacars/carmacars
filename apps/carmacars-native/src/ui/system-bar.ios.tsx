@@ -9,7 +9,7 @@ import { screenPlan } from '@/logic/bar-map';
 import { useBar, type Bar } from '@/ui/bar-items';
 import { forgetHead, setTone, useHead, type BarItem, type BarSearch, type Head } from '@/ui/head';
 import { useWindow } from '@/ui/layout';
-import { BarTop } from './system-bar';
+import { BarTop } from '@/ui/bar-top';
 
 // REQ-1323 (Abbas, Dec 25: "Use apple design rules for the headers"): on an iPhone and an iPad every bar is the system's
 // own navigation bar (UINavigationBar through react-native-screens), as in Settings and Mail. The app draws nothing of it:
@@ -17,7 +17,6 @@ import { BarTop } from './system-bar';
 // - the buttons are bar button items with SF Symbols, the rest in the system's "..." menu, and search is the system's field;
 // - the material, the back button, the swipe back and the iPad's and iPhone Duo's sizes are the system's.
 // Which buttons a screen has: logic/bar-map.ts. What they do: ui/bar-items.tsx.
-export { BarTop, useBarTop } from './system-bar';
 export const SYSTEM_BAR: boolean = true;
 
 // Liquid Glass (iOS 26) lights the bar itself; before it a clear bar needs its material named

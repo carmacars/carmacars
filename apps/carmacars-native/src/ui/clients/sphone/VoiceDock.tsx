@@ -6,7 +6,7 @@ import { useWindow } from '@/ui/layout';
 import * as Haptics from 'expo-haptics';
 import { usePortalAct } from '@/api/portal';
 import { useApp } from '@/app-state';
-import { useBarTop } from '@/ui/system-bar';
+import { useBarTop } from '@/ui/bar-top';
 import { color, font, radius, shadow, space, TOUCH, type } from '@/theme';
 import { Button, Notice, useReducedMotion } from '@/ui/kit';
 import type { ClientComp } from '../types';
