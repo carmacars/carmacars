@@ -160,18 +160,19 @@ select test.eq('worked shift: the job goes to the person on it and stays on the 
 -- 7434 (REQ-1292): the shift ended: a job given to a person by hand stays with them, a job only put on the shift carries over
 create temp table r35t_over as select gen_random_uuid() as id;
 set session_replication_role = replica;
-insert into field_shift_slots (id, starts_at, ends_at, published_at) select id, now() - interval '5 hours', now() + interval '3 hours', now() - interval '1 day' from r35t_over;
-insert into field_shift_plans (slot_id, staff_id, starts_at, ends_at) select id, test.id('r35t_ok'), now() - interval '5 hours', now() + interval '3 hours' from r35t_over;
+-- the shift starts today and the jobs are today, at any hour this file runs (Dec 24: after 23:00 Toronto "in an hour" was tomorrow, a day with no shift)
+create temp table r35t_today as select greatest(now() - interval '5 hours', test.r35t_at(0, 0)) as shift_from, least(now() + interval '1 hour', test.r35t_at(1, 0) - interval '1 second') as job_at; -- date-safe: kept inside the Toronto day
+insert into field_shift_slots (id, starts_at, ends_at, published_at) select o.id, t.shift_from, now() + interval '3 hours', now() - interval '1 day' from r35t_over o, r35t_today t; -- date-safe: r35t_today
+insert into field_shift_plans (slot_id, staff_id, starts_at, ends_at) select o.id, test.id('r35t_ok'), t.shift_from, now() + interval '3 hours' from r35t_over o, r35t_today t; -- date-safe: r35t_today
 set session_replication_role = default;
--- a minute from now, not an hour: an hour from now is the next day after 11 pm in Toronto, when the person is on no shift
-create temp table r35t_kept as select app.create_field_job('detail', test.id('vehicle:R35TA'), now() + interval '1 minute', test.id('r35t_fleet')) as id;
-create temp table r35t_moves as select app.create_field_job('detail', test.id('vehicle:R35TA'), now() + interval '1 minute', test.id('r35t_fleet')) as id;
+create temp table r35t_kept as select app.create_field_job('detail', test.id('vehicle:R35TA'), (select job_at from r35t_today), test.id('r35t_fleet')) as id;
+create temp table r35t_moves as select app.create_field_job('detail', test.id('vehicle:R35TA'), (select job_at from r35t_today), test.id('r35t_fleet')) as id;
 update field_jobs set assigned_to = test.id('r35t_ok'), shift_slot_id = (select id from r35t_over), shift_pinned = true where id = (select id from r35t_moves);
 select test.r35t_ops('r35t_fleet', 'field_job_assign', jsonb_build_object('id', (select id from r35t_kept), 'to', test.id('r35t_ok')));
 set session_replication_role = replica;
 update field_jobs set shift_slot_id = (select id from r35t_over) where id = (select id from r35t_kept);
-update field_shift_slots set ends_at = now() - interval '1 hour' where id = (select id from r35t_over);
-update field_shift_plans set ends_at = now() - interval '1 hour' where slot_id = (select id from r35t_over);
+update field_shift_slots set starts_at = now() - interval '6 hours', ends_at = now() - interval '1 hour' where id = (select id from r35t_over); -- date-safe: only that the shift is over
+update field_shift_plans set starts_at = now() - interval '6 hours', ends_at = now() - interval '1 hour' where slot_id = (select id from r35t_over); -- date-safe: only that the shift is over
 set session_replication_role = default;
 select app.field_route_run();
 select test.eq('shift over: the person chosen by hand keeps the job, the other job goes to the next shift''s person',
