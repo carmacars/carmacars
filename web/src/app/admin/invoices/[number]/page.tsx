@@ -40,7 +40,7 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
   if (!/^INV-\d+$/i.test(number)) notFound();
   const { user } = await page(`/admin/invoices/${number}`);
   const i = await door<Detail>(user.id, 'ops_read', 'owner_invoice_admin', { id: number.toUpperCase() }).catch(() => null);
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   if (!i) {
     // REQ-1023 (6540): a combined invoice has its own page shape
     const m = await door<MasterDetail>(user.id, 'ops_read', 'owner_invoice_master_admin', { id: number.toUpperCase() }).catch(() => null);

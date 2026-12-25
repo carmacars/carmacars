@@ -16,7 +16,7 @@ export type { TipRow } from './tips';
 // another split (all to one person, or back to the rule). A tip is never the rental: it is not in Rental due or Total paid.
 const fmt = (c: number) => money(Number(c ?? 0), { cents: true });
 const METHOD: Record<string, string> = { card: 'Card', cash: 'Cash', e_transfer: 'e-Transfer' };
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 export function BookingTips({ booking, tips, mayRecord, isAdmin, status, pledged = null }: { booking: string; tips: TipRow[]; mayRecord: boolean; isAdmin: boolean; status: string;
   /** 5255 (REQ-163): the tip the renter chose while card payments are off */ pledged?: { amount_cents: number; method: 'e_transfer' | 'cash' } | null }) {

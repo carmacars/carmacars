@@ -82,7 +82,7 @@ export function fmtSlot(iso: string, zone: string = TORONTO, withDay = true): st
 }
 /** The Toronto day of an instant (YYYY-MM-DD), to group the slots. */
 export function torontoDay(iso: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TORONTO, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: TORONTO, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
 }
 export function fmtDay(ymd: string): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${ymd}T12:00:00Z`));
@@ -155,7 +155,7 @@ export function payOver(typed: string, maxCents: number | null | undefined): boo
 /** R23 (0226): the next morning at `hour`:00 in Toronto, as an instant: on the weekday `weekday` (0 Sunday, 1 Monday...)
  *  or, when null, the next day; never today. For "Send all decision emails" at a set time. */
 export function nextTorontoMorning(weekday: number | null, hour: number, now: Date = new Date()): { iso: string; label: string } {
-  const ymd = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TORONTO, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  const ymd = (d: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: TORONTO, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
   const today = new Date(`${ymd(now)}T12:00:00Z`);
   let add = 1;
   if (weekday !== null) { add = (weekday - today.getUTCDay() + 7) % 7; if (add === 0) add = 7; }

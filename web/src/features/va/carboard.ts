@@ -13,7 +13,7 @@ export const STATE_WORDS: Record<CarState, string> = {
 const ORDER: CarState[] = ['late', 'out_today', 'back_today', 'on_rent', 'turo', 'blocked', 'free'];
 
 /** The Toronto day of an instant, as YYYY-MM-DD. */
-export const torontoDay = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date(ms));
+export const torontoDay = (ms: number) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date(ms));
 
 /** Each active car's state now; the most pressing first (late returns, then today's handovers). */
 export function carBoard(vehicles: CalVehicle[], now: number): CarRow[] {

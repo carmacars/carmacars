@@ -11286,7 +11286,7 @@
   "status": "in progress",
   "asked": "Dec 18 2026 14:40 UTC (Abbas)",
   "done_when": "on the live site the 38 renter 407 tolls stuck at \"dispute it first\" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.",
-  "reason": "migrations/7431_req1219_stored_407_file_and_return_readings.sql; migrations/7436_req1219_tolls_reach_a_statement.sql; .github/workflows/vps-ops.yml (charges-check)",
+  "reason": "migrations/7630_req1219_readings_after_the_return.sql (app.booking_readings_write, booking_readings_set, the one screen after a return); web/src/features/handover/HandoverReport.tsx (Correct the readings); web/src/features/api-access/tools.ts (correct_readings)",
   "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)"
  },
  {
@@ -12073,10 +12073,10 @@
   "id": "REQ-1357",
   "title": "Missed calls and voicemails get a reply that fits, by code first, then AI, then a person (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026 20:47 UTC (Abbas)",
   "done_when": "a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.",
-  "reason": "migrations/7573_req1357_missed_call_replies.sql; migrations/7574_req1357_silent_calls.sql; migrations/7575_req1357_silent_calls_todo.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts"
  },
  {
@@ -12086,7 +12086,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:47 UTC (Abbas), REQ-1357's \"then prompted to a human if needed\"",
   "done_when": "a missed call from a renter with a pickup that day alerts a person at the next five-minute run.",
-  "reason": "migrations/7573_req1357_missed_call_replies.sql",
+  "reason": "Live since Dec 25 2026; not yet seen on the live site with a renter whose pickup is that day. migrations/7573_req1357_missed_call_replies.sql",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
  },
  {
@@ -12417,7 +12417,7 @@
   "asked": "Dec 13 2026 21:25 UTC (Abbas)",
   "done_when": "the cars page is filtered and sorted on a real phone browser without a reload loop and pull to refresh shows its animation.",
   "reason": "built and tested on Dec 24, waiting for its release and a check on a real iPhone: at most one automatic reload in 10 minutes and none without a kept mark (web/src/lib/chunk-guard.ts, web/src/lib/client-error/recover.ts, web/src/lib/edge/page-cache.ts), and photos away from the...",
-  "test": "web/src/lib/chunk-guard.test.ts; web/src/lib/client-error/recover.test.ts; web/src/lib/edge/page-cache-stale.test.ts (REQ-1343)"
+  "test": "web/src/lib/chunk-guard.test.ts; web/src/lib/client-error/recover.test.ts; web/src/lib/edge/page-cache-stale.test.ts; web/src/features/calendar/ical.test.ts (REQ-1343)"
  },
  {
   "id": "REQ-1344",
@@ -12485,9 +12485,9 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 24 2026 20:48 UTC (Abbas). A repeat of REQ-1078 (Dec 12), which reached the car pickers and a few lists only.",
-  "done_when": "on the live site every Admin and staff list that shows cars has the filter, and choosing a partner, a make, a model or a class leaves only those cars, in the app too.",
+  "done_when": "on the live site every Admin and staff list that shows cars, leads included, has the filter, and choosing a partner, a make, a model or a class leaves only those cars, in the app too.",
   "reason": "web/src/features/car-picker (model.ts, CarFilter.tsx, facts.ts), web/src/features/admin/SortTable.tsx, web/src/components/portal-ui/SortedList.tsx (CarBar, CarItems), web/src/server/car-scope.ts (long lists search every record), web/src/app/api/staff/car-index/route.ts, supaba...",
-  "test": "web/src/features/partner/supply.test.ts; web/src/features/sales-leads/model.test.ts (the lint rule); supabase/tests/99_req556_manager_invite_door.sql (car_refs, who may read it)"
+  "test": "web/src/features/partner/supply.test.ts; web/src/features/sales-leads/model.test.ts (the lint rule); supabase/tests/99_req556_manager_invite_door.sql (car_refs, who may read it; lead_cars, the bulk assign keeps to the filter)"
  },
  {
   "id": "REQ-1361",
@@ -12680,6 +12680,16 @@
   "test": "supabase/tests/99_offer_claims.sql (7654 block)"
  },
  {
+  "id": "REQ-1365",
+  "title": "Guides, Academy, What's new and the investor deck follow every change; nobody redoes the Academy (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 21:57 UTC, Abbas",
+  "done_when": "the guides describe what is live; no staff member who passed the Academy has to redo a lesson after an update; staff must scroll What's new to the end before they continue, on the website and in the app; the investor deck shows what is live and marks what is still being built.",
+  "reason": "migrations/7706_req1365_guides.sql, migrations/7588_req1365_academy_see_it.sql (What's new step and deck in their own commits); 7589_req795_academy_present_provider.sql; the What's new step is built as REQ-1303",
+  "test": ""
+ },
+ {
   "id": "REQ-1376",
   "title": "The connector finds an owner's open application, so an approval needs no portal page (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -12690,6 +12700,16 @@
   "test": "supabase/tests/99_r33_fleet_supplier.sql (REQ-1376 lines)"
  },
  {
+  "id": "REQ-1381",
+  "title": "Missing pickup and return records are chased by the system, with no step for an Admin (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 03:23 UTC (Abbas)",
+  "done_when": "on the live site a missing record has alerted the person who did the handover and then Fleet, no Admin got one of these alerts, and a To do with no reading after 7 days closed with no charge.",
+  "reason": "migrations/7683_req1381_handover_records_chased.sql (built, not live yet: it ships with the next release; app.handover_person, app.job_handover_chase, pg_cron carmacars-handover-chase)",
+  "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1381 block)"
+ },
+ {
   "id": "REQ-1379",
   "title": "The Admin connector emails a staff member from their staff record (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -12698,6 +12718,26 @@
   "done_when": "on the live site email_staff previews a message to a staff member with the address of their record.",
   "reason": "migrations/7676_req1379_email_staff.sql (app.staff_admin_message); web/src/features/api-access/tools.ts (email_staff); emails/src/emails/staff_admin_message.mjs",
   "test": "supabase/tests/99_r34o_book_now_connector.sql (7676 block); web/src/features/api-access/tools.test.ts"
+ },
+ {
+  "id": "REQ-1384",
+  "title": "Deposit releases check themselves for damage, money and time (Dec 25 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 03:23 UTC (Abbas)",
+  "done_when": "on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.",
+  "reason": "migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; waiting for its deploy",
+  "test": "supabase/tests/99_r35r_deposit_review.sql (section 9b)"
+ },
+ {
+  "id": "REQ-1383",
+  "title": "The website asks staff for their missing details by itself, until everything is in (Dec 24 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 25 2026 03:09 UTC, 03:13 UTC and 03:23 UTC (Abbas)",
+  "done_when": "on the live site the daily job has run and every active staff member with something missing has a sent email for it.",
+  "reason": "migrations/7685_req1383_staff_details_reminder.sql (app.staff_details_missing, app.job_staff_details, cron carmacars-staff-details), emails/src/emails/staff_details_needed.mjs",
+  "test": "supabase/tests/99_r35c_payroll.sql (REQ-1383 block)"
  },
  {
   "id": "REQ-1386",

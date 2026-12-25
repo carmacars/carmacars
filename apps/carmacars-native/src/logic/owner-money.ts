@@ -31,7 +31,7 @@ export const monthShort = (iso: string) => MONTHS[parts(iso).m - 1] ?? '';
 /** An instant or a date in Toronto: "Nov 20, 2026" (Rewards). */
 export function fmtDay(v: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { const { y, m, d } = parts(v); return `${MONTHS[m - 1]} ${d}, ${y}`; }
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(v)).map((x) => [x.type, x.value]));
+  const p = Object.fromEntries(new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(v)).map((x) => [x.type, x.value]));
   return `${MONTHS[Number(p.month) - 1]} ${Number(p.day)}, ${p.year}`;
 }
 /** Basis points as a percent: 1000 -> "10%", 1250 -> "12.5%". */

@@ -9,7 +9,7 @@ import { fillRead, missing, quoteAccepted, quoteFields, quotePayload, readAnswer
 // REQ-1340 (7555): one supplier quote, typed or read from a PDF, a photo or pasted text. Plain code reads the text first; the
 // vision model is asked only when code finds no price. The person checks the fields and saves; the quote stays unverified until
 // it is confirmed in the comparison. The app draws the same form (carmacars-native, clients/claims/SupplierQuoteForm.tsx).
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date());
 
 export function SupplierQuoteForm({ ctx, day, quote = null, item = null, email = null }: { ctx: FormCtx; /** today, read by the page: the first picture is the same on the server and in the browser */ day: string; quote?: Quote | null; item?: string | null; email?: { id: string; body: string; from: string; supplier_id: string | null } | null }) {
   const router = useRouter();

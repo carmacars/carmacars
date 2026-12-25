@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import type { CarFacts } from './model';
+import { isWords, wordFacts } from './typed';
 
 // The staff facts of every car (REQ-1078) and the car of a list's row (REQ-1356), read once and kept for the page.
 export type CarIndex = ReadonlyMap<string, CarFacts>;
@@ -38,17 +39,17 @@ function ask(refs: string[]): Promise<void> {
 
 /** The facts of the car of each row, in the rows' order; null until they are read. */
 export function useCarFacts(refs: ReadonlyArray<string | null> | null): Array<CarFacts | undefined> | null {
-  const key = refs ? refs.join() : '';
+  const key = refs ? refs.join('\n') : '';
   const [read, setRead] = useState<{ key: string; index: CarIndex } | null>(null);
   useEffect(() => {
-    if (!key.replace(/,/g, '')) return;
+    if (!key.trim()) return;
     let on = true;
     void loadIndex().then(async (index) => {
-      const open = [...new Set(key.split(','))].filter((r) => r && !index.has(r) && !known.has(r));
+      const open = [...new Set(key.split('\n'))].filter((r) => r && !isWords(r) && !index.has(r) && !known.has(r));
       if (open.length && index.size) await ask(open);
       if (on) setRead({ key, index });
     });
     return () => { on = false; };
   }, [key]);
-  return useMemo(() => (read && read.key === key ? key.split(',').map((r) => read.index.get(r) ?? read.index.get(known.get(r) ?? '')) : null), [read, key]);
+  return useMemo(() => (read && read.key === key ? key.split('\n').map((r) => (isWords(r) ? wordFacts(r, read.index) : read.index.get(r) ?? read.index.get(known.get(r) ?? ''))) : null), [read, key]);
 }

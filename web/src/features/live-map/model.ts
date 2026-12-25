@@ -199,7 +199,7 @@ export function carLabel(car: Pick<MapCar, 'name' | 'code'> | null | undefined):
 }
 /** The cars on the road today: on rent now, or booked with pickup today (Toronto), earliest due first. */
 export function onTheRoad(pins: Pin[], now = Date.now()): Pin[] {
-  const day = (iso: string | number) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+  const day = (iso: string | number) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
   const today = day(now);
   return pins.filter((p) => p.type === 'on_rent' || (p.type === 'booking' && !!p.pickup_at && day(p.pickup_at) === today))
     .sort((a, b) => (a.type === b.type ? 0 : a.type === 'on_rent' ? -1 : 1) || String(a.return_at ?? a.pickup_at).localeCompare(String(b.return_at ?? b.pickup_at)));

@@ -60,3 +60,4 @@
 .sl-fu li { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); align-items: center; justify-content: space-between; padding: var(--s-2) 0; border-bottom: 1px solid var(--grey-100); }
 .sl-fu li:last-child { border-bottom: 0; }
 .sl-fu__who { min-width: 0; overflow-wrap: anywhere; flex: 1 1 12rem; }
+.sl-bulk + .sl-cards { margin-top: var(--s-3); }

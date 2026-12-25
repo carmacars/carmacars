@@ -325,7 +325,7 @@ def build():
         'The report shows the due-back time, the actual check-out and check-in, Late by (or Overdue by while the car is out), the odometer and kilometres over the allowance, the fuel or charge out and in, every photo with its time and place, and the damage.',
         'At check-out the late return (after the grace period of the fee defaults), the mileage overage and the fuel or recharging are written to the return charges at once. A gas car with no pump receipt is priced at the refill price per eighth (Program settings) plus the markup until the receipt is entered.',
         f'Not charging one? Press {B("Waive")} beside it and give the reason: it stays waived if the charges are worked out again.',
-        f'The time was wrong? Press {B("Correct the check-in time")} (or the check-out time) with the reason: lateness and the late charges follow, and the history keeps both times.',
+        f'The time was wrong? Press {B("Correct the check-in time")} (or the check-out time) with the reason: lateness and the late charges follow, and the history keeps both times. The odometer or fuel is missing or wrong? Press {B("Correct the readings")}, type what the dashboard photo shows and where it comes from. The km and fuel are worked out again and billed by themselves a day after the return.',
         f'Marked returned by mistake while the renter still has the car? An Admin presses {B("Undo the return")} with the reason: the booking is back on rent, the check-out is cleared and its deposit release To dos are cancelled. Nothing is sent to the renter.',
         'The renter gets the same report (without these buttons) by email and in their Documents. Late by shows on the booking and in the Bookings list.',
     ])

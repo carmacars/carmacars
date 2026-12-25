@@ -9405,6 +9405,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      deposit_message_checks: {
+        Row: {
+          booking_id: string;
+          source: string;
+          words: string;
+          note: string;
+          checked_by: string;
+          checked_at: string;
+        };
+        Insert: {
+          booking_id: string;
+          source: string;
+          words: string;
+          note: string;
+          checked_by: string;
+          checked_at?: string;
+        };
+        Update: {
+          booking_id?: string;
+          source?: string;
+          words?: string;
+          note?: string;
+          checked_by?: string;
+          checked_at?: string;
+        };
+        Relationships: [];
+      };
       deposit_overrides: {
         Row: {
           id: string;
@@ -27052,9 +27079,9 @@ export type Database = {
           pdf_sign_daily_limit: number;
           pdf_sign_daily_emails: number;
           pdf_sign_daily_recipients: number;
+          field_default_person: string | null;
           api_payout_daily_cap_cents: number;
           api_payout_window: string;
-          field_default_person: string | null;
           guided_photo_steps: Json | null;
         };
         Insert: {
@@ -28140,9 +28167,9 @@ export type Database = {
           pdf_sign_daily_limit?: number;
           pdf_sign_daily_emails?: number;
           pdf_sign_daily_recipients?: number;
+          field_default_person?: string | null;
           api_payout_daily_cap_cents?: number;
           api_payout_window?: string;
-          field_default_person?: string | null;
           guided_photo_steps?: Json | null;
         };
         Update: {
@@ -29228,9 +29255,9 @@ export type Database = {
           pdf_sign_daily_limit?: number;
           pdf_sign_daily_emails?: number;
           pdf_sign_daily_recipients?: number;
+          field_default_person?: string | null;
           api_payout_daily_cap_cents?: number;
           api_payout_window?: string;
-          field_default_person?: string | null;
           guided_photo_steps?: Json | null;
         };
         Relationships: [];
@@ -34821,6 +34848,30 @@ export type Database = {
           referral_partner_id?: string | null;
           earned_override_at?: string | null;
           earned_override_note?: string | null;
+        };
+        Relationships: [];
+      };
+      staff_details_asks: {
+        Row: {
+          user_id: string;
+          asks: number;
+          last_on: string | null;
+          missing: string[];
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          asks?: number;
+          last_on?: string | null;
+          missing?: string[];
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          asks?: number;
+          last_on?: string | null;
+          missing?: string[];
+          updated_at?: string;
         };
         Relationships: [];
       };

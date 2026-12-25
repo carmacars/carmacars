@@ -2,6 +2,7 @@ import { newestFirst } from '@/lib/sort';
 import { Act } from '@/features/admin/Act';
 import { $, Badge, Card, Table, t } from '@/features/admin/ui';
 import { STAGES, SOURCES, byStage, followupWords, type PipelineLead } from './model';
+import { wordsRef } from '@/features/car-picker/typed';
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export interface PipelineData {
@@ -12,7 +13,9 @@ export interface PipelineData {
 // The owner pipeline board (migration 0217), the same for an Admin and for staff working as Sales or Customer service:
 // one column per stage, each lead with its follow-ups, Move, They replied and Stop or Restart. The database decides.
 export function PipelineBoard({ d, refresh }: { d: PipelineData; refresh: string[] }) {
-  const cols = byStage(d.leads);
+  // the car each person wants to list: the car filter reads it from the words
+  const leads = d.leads.map((l) => ({ ...l, car_ref: wordsRef(l.vehicle, true) }));
+  const cols = byStage(leads);
   return (<>
     <Card title="Add a prospective owner" testId="op-add-card" aside={<Act action="owner_pipeline_add" label="Add an owner lead" variant="primary" refresh={refresh} done="Added." testId="op-add"
       fields={[{ name: 'name', label: 'Name', type: 'text', required: true }, { name: 'email', label: 'Email', type: 'email' }, { name: 'phone', label: 'Phone', type: 'tel' },
@@ -21,7 +24,7 @@ export function PipelineBoard({ d, refresh }: { d: PipelineData; refresh: string
         { name: 'note', label: 'Note', type: 'textarea' }]} />}>
       <p className="small muted">{d.followups_enabled ? `Follow-up emails go by themselves on day ${d.followup_days.join(', ')} after a lead comes in, only with consent, and stop when they reply or the stage changes.` : 'Automatic follow-ups are off in Program settings.'} Classified-ad leads are added in Owner recruitment (Admin), with the consent log.</p>
     </Card>
-    <CarBar rows={d.leads} />
+    <CarBar rows={leads} />
     <div className="op-board" data-testid="op-board">
       {/* order: the stages in turn */ cols.map((c) => (
         <section key={c.stage} className="pt-card op-col" aria-labelledby={`op-h-${c.stage}`} data-testid={`op-col-${c.stage}`}>

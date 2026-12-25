@@ -4,7 +4,7 @@
 import type { OwnerBooking, OwnerHome, OwnerMonthToDate, OwnerVehicle, OwnerView, PayoutStep } from './types.ts';
 
 const TZ = 'America/Toronto';
-const ymdFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const ymdFmt = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 /** The Toronto calendar date of an instant, YYYY-MM-DD. */
 export const torontoDay = (iso: string | Date) => ymdFmt.format(typeof iso === 'string' ? new Date(iso) : iso);
 const dayNum = (ymd: string) => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10))) / 86_400_000;
