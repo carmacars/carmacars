@@ -66,3 +66,14 @@ owner: signed in
 08:44:04 owner 12/12 /owner/guide
 field: signed in
 08:44:57 field 1/12 /more
+08:45:33 field 2/12 /s?path=%2Fstaff%2Ffield
+08:45:49 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
+08:46:04 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
+08:46:35 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
+08:46:50 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
+08:47:04 field 7/12 /s?path=%2Fstaff%2Ffield%2Fnow
+08:47:18 field 8/12 /s?path=%2Fstaff%2Ffield%2Fhelp
+08:47:30 field 9/12 /s?path=%2Fstaff%2Ffield%2Fguide
+08:47:56 field 10/12 /s?path=%2Fstaff%2Ffield%2Ftraining
+08:48:09 field 11/12 /s?path=%2Fstaff%2Ffield%2Fprofile
+08:48:26 field 12/12 /s?path=%2Fstaff%2Ffield%2Frewards
