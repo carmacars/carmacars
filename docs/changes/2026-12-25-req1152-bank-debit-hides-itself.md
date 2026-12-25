@@ -7,7 +7,7 @@ If Airwallex answers that bank debit is not open on our account, the owner reads
 The set-up email no longer names our old card company. Migration 7668.
 
 ## Guides
-Owner guide, Set up the automatic debit: what you see while bank debit is not offered.
+`owner/fees-payments-and-payouts`, Set up the automatic debit: what you see while bank debit is not offered.
 
 ## For admin
 - If Airwallex refuses bank debit for owners, you get one To do with its reason and the option hides itself. Finish the To do once Airwallex turns bank debit on.
