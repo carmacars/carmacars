@@ -56,7 +56,7 @@ export const INFO: Record<string, string> = {
   cut_bps: 'The partner\'s share of each rental of this car.',
   rate_kind: 'Flat: a fixed amount for each completed rental ($50 by default). Percent: a share of the rental charge after discounts (10% by default), never of add-ons, fees or taxes.',
   // staff and pay
-  functions: 'What the person works on: Customer service, Fleet, Finance, Sales, Field work. Each adds its menu group in the staff portal and its training path; a person can hold several and switch with Working as.',
+  functions: 'What the person works on: Customer service, Fleet, Finance, Sales, Field work. Each adds its menu group in the staff portal and its training path; a person can hold several and switch between them in the menu.',
   sales_work_mode: 'In person: the standard Sales tiers. Remote: the remote tiers, an activity minimum of touches each month and peak hours to cover.',
   commission: 'Commission is a share of the rental charge of the rentals you close. Sales in person: 10%, 15% from 50 rental days in the month, 20% from 100. Remote Sales: 5%, 10%, 15%. Other staff: 10%. Admin can change the rates.',
   request_claim: 'Opening a request to answer it holds it for you (20 minutes, renewed while you work). A new request goes to Admins, customer service and fleet first; Sales may take it after 15 minutes.',

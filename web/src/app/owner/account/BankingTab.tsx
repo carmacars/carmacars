@@ -23,7 +23,7 @@ export function BankingTab({ home }: OwnerCtx) {
           {newestFirst(waiting, 'submitted_at').map((a) => <p key={a.id} className="pt-note" data-testid="payout-verifying">{BANKING.verifying(label(a), day(a.submitted_at))}</p>)}
           <PayoutForm />
         </section>
-        <aside className="pt-split__aside">
+        <aside className="pt-split__aside stack">
           <section className="pt-card" aria-labelledby="ow-debit" data-testid="owner-auto-debit"><h2 className="d4" id="ow-debit">{BANKING.debitTitle}</h2>
             {d.mandate ? (
               <Dl rows={[[BANKING.bankAccount, BANKING.ending(d.bank, d.bank_last4)],

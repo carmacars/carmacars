@@ -22,7 +22,7 @@ export function OwnerMoneyView({ home, mtd, links, base, show, nofees = false, c
   const kinds = (['all', 'earned', 'billed', 'paid'] as const).filter((k) => !(nofees && k === 'billed'));
   return (
     <>
-      <div className="pu-stats" data-testid="owner-money-numbers">
+      <div className={`pu-stats${nofees ? '' : ' pu-stats--3'}`} data-testid="owner-money-numbers">
         <StatCard card label={n.earned.final ? LEDGER.earnedFinal : LEDGER.earned} value={n.earned.cents ?? LEDGER.onStatement} format="cents" testId="money-earned"
           sub={n.earned.cents !== null && !n.earned.final ? LEDGER.provisional : undefined} />
         {!nofees && <StatCard card label={LEDGER.billed} value={n.billed.cents} format="cents" testId="money-billed" sub={LEDGER.open(n.billed.count)} />}

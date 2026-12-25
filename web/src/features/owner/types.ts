@@ -1,4 +1,5 @@
 // Shapes of the owner portal reads (migration 0029). Money is integer cents from the database.
+import { money, pct } from '../../lib/format.ts';
 export interface ChecklistItem { code: string; label: string; status: 'done' | 'open' | 'not_applicable'; waits_on: string | null; next_action: string | null }
 export interface OwnerVehicle {
   vehicle_id: string; name: string; plate: string | null; status: string; management_mode: string; onboarding_status: string | null;
@@ -197,6 +198,13 @@ export const ONBOARDING_STATUS: Record<string, string> = {
   on_fleet_policy: 'On the fleet policy', enrolled: 'Enrolled'
 };
 export const MODE_LABEL: Record<string, string> = { managed: 'Managed', self_managed: 'Self-Managed', turo_only: 'Turo-Only' };
+/** The line under a car's name: plate, mode and what the car costs. A car with no monthly insurance and no Revenue Share (a partner's) shows neither, not "$0". */
+export function carMeta(v: Pick<OwnerVehicle, 'plate' | 'management_mode' | 'insurance_fee_cents' | 'tracker_fee_cents' | 'revenue_share_bps'>, trackers: boolean): string {
+  const none = !v.insurance_fee_cents && !v.revenue_share_bps && !(trackers && v.tracker_fee_cents);
+  return [v.plate, MODE_LABEL[v.management_mode] ?? v.management_mode,
+    none || v.insurance_fee_cents === null ? null : `${money(v.insurance_fee_cents)} insurance${trackers ? `, ${money(v.tracker_fee_cents)} tracker` : ''} a month`,
+    none || v.revenue_share_bps === null || v.management_mode === 'self_managed' ? null : `${pct(v.revenue_share_bps)} Revenue Share`].filter(Boolean).join(' · ');
+}
 export const METHOD_LABEL: Record<string, string> = {
   lease_existing_corporation: 'Lease, existing corporation', lease_new_owner_corporation: 'Lease, new Owner Corporation',
   co_registrant: 'Co-Registrant', transfer: 'Transfer', none: 'None (Turo-Only)'

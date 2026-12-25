@@ -48,6 +48,7 @@ export const PARTNER_PORTAL = {
   lead: 'Your cars and prices, the days a car is not free, your rules and insurance, and the agreements to sign.',
   tabs: { cars: 'Cars', availability: 'Days off', agreements: 'To sign', files: 'Files', rules: 'Rules' },
   review: { in_review: 'Waiting for our review', approved: 'Approved', declined: 'Not accepted', retired: 'No longer listed' } as Record<string, string>,
+  priceStatus: { pending: 'waiting for CarmaCars', approved: 'approved', denied: 'not accepted', withdrawn: 'withdrawn' } as Record<string, string>,
   priceNote: 'A new price goes to CarmaCars to approve. You see your own rate here, not what the renter pays.',
   blockNote: 'Blocked days are off the calendar at once. A day with a booking cannot be blocked: call us to change a booking.',
   policyNote: 'Send each policy with its certificate. We verify it, and warn you before it ends.',

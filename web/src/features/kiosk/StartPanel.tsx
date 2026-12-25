@@ -2,6 +2,7 @@
 import './kiosk.css';
 import { useEffect, useRef, useState } from 'react';
 import { leaveKiosk, startKiosk } from '@/server/actions/kiosk';
+import { unsubscribePush } from '@/server/actions/push';
 import { KIOSK as K } from './kiosk-copy';
 import { SENT_FOR_MS } from './rules';
 
@@ -12,6 +13,13 @@ export function StartPanel({ on, back }: { on: boolean; back: string }) {
   const [error, setError] = useState('');
   async function start() {
     setBusy(true); setError('');
+    // staff alerts stop on this device before it is handed over (while still signed in)
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub) { await unsubscribePush({ endpoint: sub.endpoint, signout: true }); await sub.unsubscribe(); }
+      for (const n of (await reg?.getNotifications()) ?? []) n.close();
+    } catch { /* no push on this device */ }
     const r = await startKiosk().catch(() => null);
     if (!r?.ok) { setBusy(false); setError(r?.message ?? 'No connection. Try again.'); return; }
     // nothing of the staff member stays in this browser: its storage, and the pages Back would show again

@@ -209,7 +209,7 @@ function OutRow({ r, now, href, full, mark, refresh }: { r: Rental; now: number;
         <span className="bn-sub">{planWords(r.pay)}{p.sub ? ` · ${p.sub}` : ''}{r.bill_to && r.bill_to !== 'renter' && r.pay?.plan !== 'insurer' ? ` · ${BILL_WORDS[r.bill_to]}` : ''}</span>
       </div>}
       {full && <div className="bn-out__dep"><span className="bn-k">Deposit</span><span className={dep.ok ? '' : 'bn-red'}>{dep.text}</span></div>}
-      <div className="bn-out__at"><span className="bn-k">Out at</span><span>{[km(r.km_out), fuel(r.fuel_out) && `fuel ${fuel(r.fuel_out)}`].filter(Boolean).join(' · ') || 'not recorded'}</span>
+      <div className="bn-out__at"><span className="bn-k">Out at</span><span>{[km(r.km_out), fuel(r.fuel_out) && `fuel\u00a0${fuel(r.fuel_out)}`].filter(Boolean).join(' · ') || 'not recorded'}</span>
         {/* r32: one tap when the car is back (overdue or due today); the database decides who may */}
         {!r.unrecorded && (r.due === 'overdue' || r.due === 'today') && <ReturnedButton booking={r.booking_id} number={r.number} refresh={refresh} testId={`bn-returned-${r.number}`} />}</div>
     </article>

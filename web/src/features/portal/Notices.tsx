@@ -9,16 +9,20 @@ import type { Notice, NoticePref } from './types';
 import { useAct } from './useAct';
 import { NOTICES as W } from '@/features/app-words/owner-account';
 
-export function NoticeList({ items }: { items: Notice[] }) {
+/** `max`: only the newest this many, with a button for the rest (a year of notices pushed the settings under it far down the page). */
+export function NoticeList({ items, max }: { items: Notice[]; max?: number }) {
   const router = useRouter();
   const a = useAct();
+  const [all, setAll] = useState(false);
+  const sorted = newestFirst(items, 'created_at');
+  const shown = all || !max || items.length <= max + 2 ? sorted : sorted.slice(0, max);
   const unread = items.filter((n) => !n.read_at);
   if (!items.length) return <div className="pt-empty"><p className="d4">{W.emptyTitle}</p><p className="muted">{W.emptyBody}</p></div>;
   return (
     <div className="stack">
       {unread.length > 0 && <div><button className="btn btn--ghost btn--sm" type="button" disabled={a.pending} onClick={() => a.run(() => markRead(null), () => router.refresh())}>{W.markAll}</button></div>}
       <ul className="pt-notes">
-        {newestFirst(items, 'created_at').map((n) => (
+        {/* order: sorted newest first above */ shown.map((n) => (
           <li key={n.id} className={n.read_at ? '' : 'is-unread'}>
             <div className="stack" style={{ gap: 'var(--s-1)' }}>
               <p className="pt-notes__title">{noTags(n.title)}{!n.read_at && <span className="vh">{W.unread}</span>}</p>
@@ -32,6 +36,7 @@ export function NoticeList({ items }: { items: Notice[] }) {
           </li>
         ))}
       </ul>
+      {shown.length < items.length && <div><button className="btn btn--ghost btn--sm" type="button" onClick={() => setAll(true)} data-testid="notices-older">{W.older(items.length - shown.length)}</button></div>}
     </div>
   );
 }
