@@ -195,7 +195,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
     if (Object.keys(e).length) { void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error); return false; }
     return true;
   };
-  const go = async (n: number) => { if (await check(n)) show(n + 1); };
+  const go = async (n: number) => { setFailure(''); if (await check(n)) show(n + 1); };
   // REQ-1171: an insurance replacement is never booked at the website price
   const instant = how === 'instant' && !!pre?.canBookNow && d.coverage !== '5';
   const send = async () => {
@@ -277,9 +277,14 @@ export function RequestWizard({ params }: { params: WizardParams }) {
     </View>
   );
   const nav = (back: number | null, label: string, onNext: () => void, testID?: string) => (
-    <View style={s.nav}>
-      {back ? <Button label={WIZ.back} variant="ghost" onPress={() => show(back)} /> : null}
-      <Button label={label} onPress={onNext} busy={checking || sending} testID={testID} style={{ flex: 1 }} />
+    <View>
+      {/* why it did not go on, at the button: the field itself can be above the screen */}
+      {failure ? <Notice tone="bad" title={WIZ.notSent}>{failure}</Notice>
+        : Object.keys(errors).length ? <View testID="rq-missing" accessibilityRole="alert">{[...new Set(Object.values(errors).filter(Boolean))].slice(0, 4).map((x) => <ErrorText key={x} text={x!} />)}</View> : null}
+      <View style={s.nav}>
+        {back ? <Button label={WIZ.back} variant="ghost" onPress={() => show(back)} /> : null}
+        <Button label={label} onPress={onNext} busy={checking || sending} testID={testID} style={{ flex: 1 }} />
+      </View>
     </View>
   );
   // REQ-1171: what the renter knows of the claim, when the coverage is an insurance replacement (both coverage layouts)
@@ -348,7 +353,6 @@ export function RequestWizard({ params }: { params: WizardParams }) {
           })}
         </View>
         {restored ? <Notice tone="ok" title={WIZ.kept}>{WIZ.keptBody}</Notice> : null}
-        {failure ? <Notice tone="bad" title={WIZ.notSent}>{failure}</Notice> : null}
 
         <Animated.View style={{ transform: [{ translateX: slide }], marginTop: space.xs }}>
           {step === 1 ? (<>
