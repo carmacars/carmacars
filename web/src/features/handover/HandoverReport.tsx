@@ -5,6 +5,9 @@ import { when } from '@/features/agreement/model';
 import { storage, type Bucket } from '@/integrations/storage';
 import { fmtDuration } from './late';
 import { angleLabel } from './angles';
+import { after } from 'next/server';
+import { sortHandover } from '@/server/handover-sort';
+import { HandoverCompare } from './HandoverCompare';
 import { READING_CHARGE_KEYS, pickDash } from './reading';
 import type { ConditionSide, HandoverReportData } from './types';
 
@@ -19,6 +22,8 @@ const pct = (v: number | null, electric: boolean | null) => (v === null || v ===
 export async function HandoverReport({ r, staff, canWaive, canCorrect, canReadings, refresh = [] }: { r: HandoverReportData; staff: boolean; canWaive?: boolean; canCorrect?: boolean; canReadings?: boolean; refresh?: string[] }) {
   const s = await storage();
   const signed = await Promise.all(r.reports.map(async (side) => ({ side, photos: await Promise.all(side.photos.map(async (p) => ({ ...p, src: await s.signedDownloadUrl(p.bucket as Bucket, p.path, 900).catch(() => null) }))) })));
+  // photos without an angle are filed behind the page (REQ-1371): they line up on the next look
+  if (staff && r.reports.some((x) => x.photos.some((p) => !p.angle && p.shot === 'other'))) after(() => sortHandover(r.booking_id));
   const late = r.minutes_late > 0;
   const facts: Array<[string, string]> = [
     ['Due back', when(r.return_at)],
@@ -86,6 +91,8 @@ export async function HandoverReport({ r, staff, canWaive, canCorrect, canReadin
           {staff && newestFirst(r.waivers ?? [], 'at').map((w) => <p key={w.key} className="small" data-testid={`waived-${w.key}`}>Waived: {w.key.replace(/_/g, ' ')}, by {w.by ?? 'staff'} on {when(w.at)}. {w.reason}</p>)}
         </section>
       )}
+      {staff && signed.length > 0 && <HandoverCompare number={r.booking_number} refresh={refresh[0] ?? '/admin/bookings'}
+        before={signed.find((x) => x.side.kind === 'pickup')?.photos.filter((p) => !p.damage_label) ?? []} after={signed.find((x) => x.side.kind === 'return')?.photos.filter((p) => !p.damage_label) ?? []} />}
       {signed.length === 0 && <p className="pt-empty">Nothing is recorded yet. The photo report appears here once staff save one.</p>}
       {signed.map(({ side, photos }) => <Side key={side.id} side={side} photos={photos} electric={r.electric} />)}
     </div>
