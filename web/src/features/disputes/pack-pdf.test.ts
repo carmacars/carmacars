@@ -72,6 +72,7 @@ function evidence(over: Partial<PackEvidence> = {}): PackEvidence {
     comms: { full: true, cut_at: null, more: false, items: [
       { kind: 'call', at: '2026-11-22T01:30:12Z', direction: 'in', outcome: 'answered', duration_seconds: 793, has_recording: true, summary: 'The customer confirms the charge.', transcript_text: 'them: Yeah.\nus: This charge is legitimate then?\nthem: Yeah.' },
       { kind: 'sms', at: '2026-11-22T02:00:00Z', direction: 'out', sender: 'Staff Example', body: 'The extension total is ready.', status: 'delivered' },
+      { kind: 'portal', at: '2026-11-22T03:00:00Z', direction: 'in', sender: 'renter', body: 'May I keep it one more day?', status: 'received' },
       { kind: 'chat', at: '2026-11-13T22:40:00Z', direction: 'in', sender: 'renter', body: 'Is the Jetta free today?' },
       { kind: 'email', at: '2026-11-13T23:17:00Z', direction: 'out', subject: 'Your signed agreement', body: 'Attached.', status: 'sent' }] },
     activity: { sessions: [{ started_at: '2026-11-13T22:30:00Z', last_seen_at: '2026-11-13T23:20:00Z', city: 'Toronto', region: 'ON', country: 'CA', device: 'phone', via: 'web', referrer: null, landing_path: '/cars', page_views: 14, identified_by: 'request' }],
@@ -118,7 +119,7 @@ test('every evidence class is in the pack when its data exists, with a contents 
   const first = await pageText(out.bytes, 0);
   assert.match(first, /^Contents$/m, 'the contents come first');
   assert.match(first, /Signed rental agreement and certificate of each signature {2}\.{5} {2}page \d+/);
-  for (const t of ['This charge is legitimate then?', 'Is the Jetta free today?', 'The extension total is ready.', 'Your signed agreement', 'Wallet: apple_pay', 'CVC check: pass',
+  for (const t of ['Portal message from the customer', 'This charge is legitimate then?', 'Is the Jetta free today?', 'The extension total is ready.', 'Your signed agreement', 'Wallet: apple_pay', 'CVC check: pass',
     'licence front (approved)', 'front 2026-11-14', 'Trip 2026-11-15', 'Daily rate', 'car view', 'CC-90000', 'Customer says the charge is hers.', 'reason: fraudulent'])
     assert.ok(text.includes(t), `"${t}" missing`);
   assert.deepEqual(out.notIncluded, []);
