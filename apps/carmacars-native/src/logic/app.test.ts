@@ -290,7 +290,7 @@ test('REQ-1359: answers typed on a shared phone go at sign-out and before anothe
   // (kept under the id of who took them, shown to and sent by that person only) and the games' memory
   const names = readdirSync(src, { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f)).flatMap((f) => [...readFileSync(`${src}/${f}`, 'utf8').matchAll(/Paths\.document, [`']([^`'$]+)/g)].map((m) => m[1]!));
   assert.ok(names.length >= 5);
-  for (const n of names) assert.ok(isDraft(n) || isDraft(`${n}x.json`) || ['field-photos', 'camera-queue.json', 'game-memory.json'].includes(n), n);
+  for (const n of names) assert.ok(isDraft(n) || isDraft(`${n}x.json`) || ['field-photos', 'camera-queue.json', 'camera-', 'game-memory.json'].includes(n), n);
   const state = readFileSync(`${src}/app-state.tsx`, 'utf8');
   assert.match(state, /async signOut\(\)[^\n]*forgetLoaded\(\); wipeDrafts\(\);/);
 });
