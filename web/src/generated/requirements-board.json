@@ -12456,7 +12456,7 @@
   "status": "in progress",
   "asked": "Dec 13 2026 23:54 UTC (Abbas)",
   "done_when": "each home page section is checked at 375 and 1440 px and the tall ones are shorter.",
-  "reason": "built on Dec 24, waiting for its release and a live check: the home page is 28% shorter at 375 px (13,971 to 9,898) and 32% at 1440 px (10,238 to 6,912); web/src/app/page.tsx",
+  "reason": "built on Dec 24, waiting for its release and a live check: the home page is 28% shorter at 375 px (13,971 to 9,898) and 32% at 1440 px (10,238 to 6,912); web/src/app/page.tsx. Dec 25: /makes folds each make and a model page folds its older years; migrations/7720_req11...",
   "test": ""
  },
  {

@@ -31,10 +31,10 @@ export function torontoMinutesNow(now = new Date()): number {
 /** The instant of a Toronto date and time, as an ISO string with its offset. */
 export function torontoInstant(iso: string, time: string): string {
   const guess = new Date(`${iso}T${time}:00Z`);
+  // from the clock's own parts: timeZoneName 'longOffset' throws in Chrome before 95 and Safari before 15.4 (REQ-1343)
   const offsetMin = (d: Date) => {
-    const p = new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'longOffset' }).formatToParts(d).find((x) => x.type === 'timeZoneName')?.value ?? 'GMT-05:00';
-    const m = p.match(/GMT([+-])(\d{2}):?(\d{2})?/);
-    return m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] ?? 0)) : -300;
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, Number(x.value)]));
+    return Math.round((Date.UTC(p.year!, p.month! - 1, p.day!, p.hour! % 24, p.minute!) - d.getTime()) / 60000);
   };
   let off = offsetMin(guess);
   off = offsetMin(new Date(guess.getTime() - off * 60000));

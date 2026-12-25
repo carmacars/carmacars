@@ -4,6 +4,7 @@
 // of local-data.ts) or a value computed from it (a distance, a drive time, a cost to drive 100 km). A fact that is not
 // in the input is left out, with its sentence: there is no generic text. Pure and fast (no database, no model).
 // Relative imports only (the unit test runs it in Node).
+import { withArticle } from '../../lib/article.ts';
 import { money } from '../../lib/format.ts';
 import { driveMinutes } from '../places/copy.ts';
 import { cityFacts, ETR407 } from './local-data.ts';
@@ -236,8 +237,8 @@ export function buildDepth(x: DepthInput): DepthText {
     if (cf?.highways.length && cityOwn) {
       paras.push(T(`Highways through ${p.kind === 'neighbourhood' && p.parentCity ? p.parentCity : where}: ${list(cf.highways)}.`));
       if (cf.highways.some((h) => /407/.test(h))) {
-        if (!lean) paras.push(T(`Highway 407 ETR has no toll booths: tolls are billed by plate after the trip. On a ${f.brand} rental the toll is yours${f.tollFeeCents ? `, plus ${money(f.tollFeeCents)} for each toll invoice we pass on` : ''}.`));
-        faq.push({ question: `Can I drive a rental car on the 407 near ${where}?`, answer: T(`Yes. The 407 ETR bills tolls by plate; on a ${f.brand} rental the toll is yours${f.tollFeeCents ? `, plus ${money(f.tollFeeCents)} for each toll invoice` : ''}.`) });
+        if (!lean) paras.push(T(`Highway 407 ETR has no toll booths: tolls are billed by plate after the trip. On ${withArticle(f.brand)} rental the toll is yours${f.tollFeeCents ? `, plus ${money(f.tollFeeCents)} for each toll invoice we pass on` : ''}.`));
+        faq.push({ question: `Can I drive a rental car on the 407 near ${where}?`, answer: T(`Yes. The 407 ETR bills tolls by plate; on ${withArticle(f.brand)} rental the toll is yours${f.tollFeeCents ? `, plus ${money(f.tollFeeCents)} for each toll invoice` : ''}.`) });
         attributions.push(`407 ETR tolls: ${ETR407.source}`);
       }
       attributions.push(`Highways: ${cf.source}`);
@@ -400,7 +401,7 @@ export function buildDepth(x: DepthInput): DepthText {
     const ev = x.events ?? [];
     if (ev.length) {
       // the same events fit every car: two here, the rest on their own page
-      sections.push({ id: 'events', heading: `Events to drive to in a ${v.name}`, links: x.brief ? [{ href: '/events', label: 'Every event' }] : undefined, paras: x.brief ? [] : [T(`Events on our events page: ${list(ev.map((e) => `${e.name}, ${e.city} (${e.when})`))}.`), `Sources: ${list([...new Set(ev.map((e) => e.sourceName))])}.`],
+      sections.push({ id: 'events', heading: `Events to drive to in ${withArticle(v.name)}`, links: x.brief ? [{ href: '/events', label: 'Every event' }] : undefined, paras: x.brief ? [] : [T(`Events on our events page: ${list(ev.map((e) => `${e.name}, ${e.city} (${e.when})`))}.`), `Sources: ${list([...new Set(ev.map((e) => e.sourceName))])}.`],
         timeline: ev.slice(0, x.brief ? 2 : ev.length).map((e) => ({ when: e.when.replace(/^usually /, ''), title: e.name, sub: e.city, href: e.path })) });
       for (const e of ev.slice(0, x.brief ? 2 : ev.length)) attributions.push(`Events: ${e.sourceUrl}`);
     }
