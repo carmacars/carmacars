@@ -1,3 +1,72 @@
 STUCK, its threads:
 
 CRASH {"who":"public","path":"/more","kind":"stuck for 90 s"}
+STUCK, its threads:
+Call graph:
+    1162 Thread_94589   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 1162 start  (in dyld) + 6688  [0x104171e80]
+    +   1162 start_sim  (in dyld_sim) + 20  [0x103e883d4]
+    +     1162 main  (in CarmaCars) + 116  [0x100e4ccf8]
+    +       1162 ???  (in UIKitCore)  load address 0x1c3af7000 + 0x17f1320  [0x1c52e8320]
+    +         1162 UIApplicationMain  (in UIKitCore) + 124  [0x1c543f4d4]
+    +           1162 GSEventRunModal  (in GraphicsServices) + 116  [0x21d3c19ac]
+    +             1162 _CFRunLoopRunSpecificWithOptions  (in CoreFoundation) + 496  [0x1c01df4d4]
+    +               1162 __CFRunLoopRun  (in CoreFoundation) + 1100  [0x1c01e4674]
+    +                 1162 __CFRunLoopServiceMachPort  (in CoreFoundation) + 156  [0x1c01e54a4]
+    +                   1162 mach_msg  (in libsystem_kernel.dylib) + 20  [0x104814edc]
+    +                     1162 mach_msg_overwrite  (in libsystem_kernel.dylib) + 484  [0x10481cc58]
+    +                       1162 mach_msg2_internal  (in libsystem_kernel.dylib) + 72  [0x1048260e4]
+    +                         1162 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x104814b5c]
+    1162 Thread_96417
+    + 1162 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x1046a1a7c]
+    +   1162 _pthread_wqthread  (in libsystem_pthread.dylib) + 364  [0x1046a2cc8]
+    +     1162 __workq_kernreturn  (in libsystem_kernel.dylib) + 8  [0x10481668c]
+    1162 Thread_96696: com.facebook.react.runtime.JavaScript
+    + 1162 thread_start  (in libsystem_pthread.dylib) + 8  [0x1046a1a88]
+    +   1162 _pthread_start  (in libsystem_pthread.dylib) + 104  [0x1046a6680]
+    +     1162 __NSThread__start__  (in Foundation) + 716  [0x1c05e7574]
+    +       1162 +[RCTJSThreadManager runRunLoop]  (in React) + 252  [0x106c79674]
+    +         1162 _CFRunLoopRunSpecificWithOptions  (in CoreFoundation) + 496  [0x1c01df4d4]
+    +           1162 __CFRunLoopRun  (in CoreFoundation) + 1100  [0x1c01e4674]
+    +             1162 __CFRunLoopServiceMachPort  (in CoreFoundation) + 156  [0x1c01e54a4]
+    +               1162 mach_msg  (in libsystem_kernel.dylib) + 20  [0x104814edc]
+    +                 1162 mach_msg_overwrite  (in libsystem_kernel.dylib) + 484  [0x10481cc58]
+    +                   1162 mach_msg2_internal  (in libsystem_kernel.dylib) + 72  [0x1048260e4]
+    +                     1162 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x104814b5c]
+    1162 Thread_96697: hades
+    + 1162 thread_start  (in libsystem_pthread.dylib) + 8  [0x1046a1a88]
+    +   1162 _pthread_start  (in libsystem_pthread.dylib) + 104  [0x1046a6680]
+    +     1162 std::__thread_proxy[abi:nn190102]<std::tuple<std::unique_ptr<std::__thread_struct>, hermes::vm::HadesGC::Executor::Executor()::'lambda'()>>(void*)  (in hermesvm) + 44  [0x108655f54]
+    +       1162 hermes::vm::HadesGC::Executor::worker()  (in hermesvm) + 104  [0x108655fe0]
+    +         1162 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 28  [0x1d4223a1c]
+    +           1162 _pthread_cond_wait  (in libsystem_pthread.dylib) + 972  [0x1046a6b44]
+    +             1162 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x104818024]
+    1162 Thread_96705: hades
+    + 1162 thread_start  (in libsystem_pthread.dylib) + 8  [0x1046a1a88]
+    +   1162 _pthread_start  (in libsystem_pthread.dylib) + 104  [0x1046a6680]
+    +     1162 std::__thread_proxy[abi:nn190102]<std::tuple<std::unique_ptr<std::__thread_struct>, hermes::vm::HadesGC::Executor::Executor()::'lambda'()>>(void*)  (in hermesvm) + 44  [0x108655f54]
+    +       1162 hermes::vm::HadesGC::Executor::worker()  (in hermesvm) + 104  [0x108655fe0]
+    +         1162 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 28  [0x1d4223a1c]
+    +           1162 _pthread_cond_wait  (in libsystem_pthread.dylib) + 972  [0x1046a6b44]
+    +             1162 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x104818024]
+    1162 Thread_96839
+      1162 thread_start  (in libsystem_pthread.dylib) + 8  [0x1046a1a88]
+        1162 _pthread_start  (in libsystem_pthread.dylib) + 104  [0x1046a6680]
+          1162 hermes::SerialExecutor::threadMain(void*)  (in hermesvm) + 112  [0x1085bbc80]
+            1162 hermes::SerialExecutor::run()  (in hermesvm) + 384  [0x1085bbed8]
+              1162 std::condition_variable::__do_timed_wait(std::unique_lock<std::mutex>&, std::chrono::time_point<std::chrono::system_clock, std::chrono::duration<long long, std::ratio<1l, 1000000000l>>>)  (in libc++.1.dylib) + 100  [0x1d4223ab0]
+                1162 _pthread_cond_wait  (in libsystem_pthread.dylib) + 972  [0x1046a6b44]
+                  1162 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x104818024]
+
+Total number in stack (recursive counted multiple, when >=5):
+
+Sort by top of stack, same collapsed (when >= 5):
+        __psynch_cvwait  (in libsystem_kernel.dylib)        3486
+        mach_msg2_trap  (in libsystem_kernel.dylib)        2324
+        __workq_kernreturn  (in libsystem_kernel.dylib)        1162
+
+Binary Images:
+       0x100e48000 -        0x10218fc6b +ca.carmacars.app (1.0.37 - 16300) <82790C38-6C58-3E4A-B6F3-99BF7C770AA4> /Users/*/Library/Developer/CoreSimulator/Devices/F852F897-E237-4900-A00E-504F5C61EED1/data/Containers/Bundle/Application/4EAE4864-2095-4870-9DF4-2C1A293A660F/CarmaCars.app/CarmaCars
+       0x103dd0000 -        0x103dd640b +-pkg.SDWebImageAVIFCoder (1.0 - 1) <8CAF7A23-83C1-37D0-BAEA-4202F5659EF7> /Users/*/Library/Developer/CoreSimulator/Devices/F852F897-E237-4900-A00E-504F5C61EED1/data/Containers/Bundle/Application/4EAE4864-2095-4870-9DF4-2C1A293A660F/CarmaCars.app/Frameworks/SDWebImageAVIFCoder.framework/SDWebImageAVIFCoder
+       0x103de8000 -        0x103deb907 +expocamerabarcodescanning.ExpoCameraBarcodeScanning (1.0 - 1) <F6DCC5FF-A138-3EAA-8425-BDA1756E871A> /Users/*/Library/Developer/CoreSimulator/Devices/F852F897-E237-4900-A00E-504F5C61EED1/data/Containers/Bundle/Application/4EAE4864-2095-4870-9DF4-2C1
+CRASH {"who":"public","path":"/","kind":"stuck for 90 s"}
