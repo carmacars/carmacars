@@ -2,7 +2,7 @@
 
 In a check-out or check-in, the site saves the answers by itself while photos are sending. When the very first photo and the very first answers arrived in the same moment, both made the report and one was refused, so a photo could be missing. Now the second one waits a moment and joins the same report.
 
-Migration: 7755.
+Migration: 7754.
 
 ## Guides
 

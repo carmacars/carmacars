@@ -202,7 +202,7 @@ select test.throws('check-out: the field staff member who lost the job cannot wo
   format($$select public.door(%L, null, 'field_do', 'save_report', jsonb_build_object('job', %L, 'report', '{}'::jsonb))$$, test.id('ho_field'), (select id from ho_job)), 'not one of yours');
 select test.throws('check-out: another assistant cannot work Sales'' job',
   format($$select public.door(%L, null, 'field_do', 'save_report', jsonb_build_object('job', %L, 'report', '{}'::jsonb))$$, test.id('ho_cs'), (select id from ho_job)), 'Only field staff');
--- 7755: the first save makes the report behind a lock, so a photo and the answers sent in the same moment never make two
+-- 7754: the first save makes the report behind a lock, so a photo and the answers sent in the same moment never make two
 begin;
 create temp table ho_sv as select public.door(test.id('ho_sales'), null, 'field_do', 'save_report', jsonb_build_object('job', (select id from ho_job),
      'report', jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'photos', jsonb_build_array(jsonb_build_object('seq', 1, 'shot', 'front', 'storage_path', 'bookings/ho/pickup/1-front.jpg',
