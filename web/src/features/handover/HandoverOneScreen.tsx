@@ -13,6 +13,7 @@ import { PickupIdentityStep } from '@/features/pickup-identity/PickupIdentitySte
 import { reuseFuel, reuseNote } from './reuse';
 import { ReusePreview, type PreviewItem } from './ReusePreview';
 import { SkipPhotos } from './SkipPhotos';
+import { isOdometerDoubt } from './skip';
 import { GuidedShots } from './GuidedShots';
 import type { GuidedStep } from './steps';
 import { ConditionFound, anyFound, noneFound } from './ConditionFound';
@@ -102,6 +103,9 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
     setReusedFrom(reuseNote(kind, r, (iso) => shortDate(torontoParts(iso).date)));
     setMsg({ ok: true, text: `${r.photos.length} photos added${r.missing ? ` (${r.missing} could not be found)` : ''}. Check the odometer and fuel, then save.${dash ? '' : ' Add a dashboard photo: the earlier report had none.'}` });
   });
+  // REQ-1300: the reading was refused as too far for the days: a tick keeps it
+  const [doubted, setDoubted] = useState(false);
+  const [sure, setSure] = useState(false);
   const go = () => start(async () => {
     setMsg(null);
     const problem = readingProblem(reading);
@@ -124,11 +128,13 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
     if (who === 'renter') {
       const r = await selfPickup({ ...(payload as Omit<Parameters<typeof selfPickup>[0], 'photos'>), photos: ph });
       setMsg(r.ok ? { ok: true, text: r.data.status === 'applied' ? 'You are checked in. Drive safely: your photos and readings are on the check-in report.' : `Thank you, we have your photos and readings. Not finished by itself yet${r.data.reason ? `: ${r.data.reason}` : ''}. A team member confirms the pickup with you shortly.` } : { ok: false, text: r.message });
-      if (r.ok) { void outbox.clear(group); router.refresh(); }
+      setDoubted(!r.ok && isOdometerDoubt(r.message));
+    if (r.ok) { void outbox.clear(group); router.refresh(); }
       return;
     }
     const r = await oneScreenHandover({ ...(payload as Omit<Parameters<typeof oneScreenHandover>[0], 'photos'>), photos: ph, refresh });
     setMsg(r.ok ? { ok: true, text: (onBehalf ? `Entered for ${people.find((x) => x.id === onBehalf)?.name ?? 'the field person'}, who gets the credit. ` : '') + (pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.') } : { ok: false, text: r.message });
+    setDoubted(!r.ok && isOdometerDoubt(r.message));
     if (r.ok) { void outbox.clear(group); onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setFound(noneFound()); router.refresh(); }
   });
   return (<>
@@ -165,6 +171,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
       {who === 'staff' && pickup && isAdmin && <details><summary className="small link">Admin: without the deposit or the renter&apos;s signature</summary>
         <div className="field"><label className="label" htmlFor="os-dep">Deposit not taken: the reason it is waived</label><input className="input" id="os-dep" value={dep} onChange={(e) => setDep(e.target.value)} /></div>
         <div className="field"><label className="label" htmlFor="os-sig">Without the renter&apos;s signature on the report: the reason</label><input className="input" id="os-sig" value={sig} onChange={(e) => setSig(e.target.value)} /></div></details>}
+      {doubted && <label className="check"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} data-testid={`os-${kind}-sure`} /> <span>I checked the dash: the odometer is right</span></label>}
       {refused && <p className="alert alert--error" role="alert"><span>{refused}</span></p>}
       {msg && !refused && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <button className="btn btn--primary" type="submit" disabled={pending || (queued && !refused) || readingBusy} data-testid={`os-${kind}-go`} data-guide={`os-${kind}-go`}>{pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'}</button>

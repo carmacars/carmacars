@@ -3,6 +3,7 @@ import type { Photo } from '@/lib/types';
 import { photoSrc, photoSrcSet, photoUrl } from '@/lib/photo';
 import { publicRead } from '@/lib/browser-rpc';
 import { motionOK } from '@/lib/motion';
+import { hydrated as owned } from '@/portable/motion/hydrated';
 import { carFitOf } from '@/lib/car-fit';
 import { loopTarget } from './carousel-loop.ts';
 import { DRIVE_MS, DRIVE_NAV_MS, DRIVE_RESET_MS, AUTO_MS, INTENT_MS, OPEN_FALLBACK_MS, READY_WAIT_MS, parseBox, plainClick, rearPivot, segmentAt, slidePhotos, snapIndex, stepIndex } from './card-photos-model.ts';
@@ -39,8 +40,6 @@ function photosOf(slug: string): Promise<Photo[]> {
   return p;
 }
 const srcSetOf = (p: Photo) => photoSrcSet(p) ?? '';
-// React marks every element it owns with a fiber key: nothing is added to a card before React has hydrated it
-const owned = (el: Element) => Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
 const coverOf = (c: Card) => c.slides[0]?.querySelector('img') ?? null;
 
 /** prefetch: the router's prefetch, so the car page is ready by the time the car has driven off (Dec 11). */
@@ -199,15 +198,17 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
   const onDown = (e: PointerEvent) => { if (e.pointerType !== 'touch') return; const c = cardOf(e.target); if (c) { void load(c); prepareDrive(c); fetchPage(c); } };
 
   // the car page fetched ahead (hover intent, a touch, focus, the click), once a card, so it opens at once after the drive-off
+  // REQ-1306: on the customer tablet a card chooses the car on the same page: no drive-off, no page fetched
+  const stays = (c: Card) => !!c.el.closest('[data-kiosk]');
   const fetchPage = (c: Card) => {
-    if (c.fetched || !opts.prefetch) return;
+    if (c.fetched || !opts.prefetch || stays(c)) return;
     const a = c.el.querySelector<HTMLAnchorElement>('.car-card__name a'); if (!a) return;
     c.fetched = true;
     try { const u = new URL(a.href, location.href); if (u.origin === location.origin) opts.prefetch(u.pathname + u.search); } catch { /* the link opens as it is */ }
   };
   // ---- the drive-off
   function prepareDrive(c: Card) {
-    if (c.drive || !motionOK()) return;
+    if (c.drive || !motionOK() || stays(c)) return;
     if (!c.el.dataset.matte || !c.el.dataset.plate) { if (c.el.dataset.drivePhoto) preparePhotoDrive(c); return; }
     const box = parseBox(c.el.dataset.box), cover = coverOf(c);
     if (!box || !cover) return;

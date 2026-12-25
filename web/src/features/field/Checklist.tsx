@@ -1,6 +1,6 @@
 'use client';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import Link from '@/components/Link';
 import { useRouter } from 'next/navigation';
 import { SignaturePad } from '@/features/portal/SignaturePad';
@@ -13,10 +13,12 @@ import { FdIcon } from './icons';
 import { SpeakButton } from '@/features/dictation/SpeakButton';
 import { CLEAN_CHOICES, CLEAN_FEE, CLEAN_SEQ0, CLEAN_SHOTS, cleanMissing } from '@/features/fee-evidence/model';
 import { Plate } from './Plate';
+import { ShotCamera } from './ShotCamera';
 import type { FieldJob } from './types';
 import { depositAutoText } from '@/features/money/deposit-auto-text';
 import { money } from '@/lib/format';
-import { mergeAnswers, prefill, sourceHint, stillNeeded, type Part } from './one-screen';
+import { dayWords, oneLine } from './format';
+import { mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded, type Part } from './one-screen';
 import { LateReturnChoice } from '@/features/handover/LateReturnChoice';
 import { SkipPhotos } from '@/features/handover/SkipPhotos';
 import { ReusePreview, type PreviewItem } from '@/features/handover/ReusePreview';
@@ -51,18 +53,27 @@ const dataUrlBlob = async (u: string) => {
   return new Blob([out], { type: /data:([^;]+)/.exec(head ?? '')?.[1] ?? 'image/png' });
 };
 
-export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jobs', here }: { j: FieldJob; back?: string; backLabel?: string;
+interface Props { j: FieldJob; back?: string; backLabel?: string;
   /** 0151: where this checklist runs (the field job, or the booking's check-in for staff): its sign-now page and the page the card form returns to */
-  here?: { signNow: string; self: string } }) {
+  here?: { signNow: string; self: string } }
+const noSubscribe = () => () => undefined;
+// The answers this phone kept are read after the page has taken over from the server's: read in the first draw, a check-in opened
+// again showed other ticks than the server had drawn and the page failed with React error 418 (REQ-1300).
+export function Checklist(p: Props) {
+  const here = useSyncExternalStore(noSubscribe, () => true, () => false);
+  return <ChecklistScreen key={here ? 'phone' : 'server'} {...p} kept={here} />;
+}
+function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my jobs', here, kept }: Props & { kept: boolean }) {
   const router = useRouter();
   // where each photo is taken, when the phone allows it (0130): asked once, never in the way
   const where = useRef<{ latitude: number; longitude: number } | null>(null);
   useEffect(() => {
+    if (!kept) return;
     try {
       navigator.geolocation?.getCurrentPosition((p) => { where.current = { latitude: Math.round(p.coords.latitude * 1e6) / 1e6, longitude: Math.round(p.coords.longitude * 1e6) / 1e6 }; },
         () => undefined, { maximumAge: 120_000, timeout: 10_000, enableHighAccuracy: false });
     } catch { /* no location on this device */ }
-  }, []);
+  }, [kept]);
   const pickup = j.report_kind === 'pickup';
   const jobId = j.job.id;
   const key = `cc-field-${jobId}`;
@@ -75,7 +86,7 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
     const pre: Report = prefill(j.defaults, pickup ? 'pickup' : 'return', !unattended);
     const server: Report = j.report ? { odometer_km: j.report.odometer_km ?? undefined, fuel_pct: j.report.fuel_pct ?? undefined, keys_count: j.report.keys_count ?? undefined, cleanliness: j.report.cleanliness ?? undefined } : {};
     let local: Report = {};
-    try { local = JSON.parse(localStorage.getItem(key) ?? '{}') as Report; } catch { local = {}; }
+    if (kept) try { local = JSON.parse(localStorage.getItem(key) ?? '{}') as Report; } catch { local = {}; }
     const merged = { ...mergeAnswers<Report>(pre, server), ...local };
     if (merged.cleanliness && OLD_CLEAN[merged.cleanliness]) merged.cleanliness = OLD_CLEAN[merged.cleanliness];
     return merged;
@@ -174,8 +185,8 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
   const sending = added.filter((x) => x.state !== 'done').length;
   const count = new Set([...filed, ...added.flatMap((x) => (x.result ? [String(x.result.path)] : []))]).size + sending;
   const refused = added.find((x) => x.state === 'failed' && !x.retry)?.error;
-  const addPhotos = (files: FileList | null) => {
-    for (const f of Array.from(files ?? [])) {
+  const addPhotos = (files: File[]) => {
+    for (const f of files) {
       sendPhotos(group, [f], '/api/field/upload', { job: jobId, mode: 'add', cid: crypto.randomUUID(), shot: 'other', seq: '0', taken_at: new Date(f.lastModified || Date.now()).toISOString(),
         ...(where.current ? { latitude: String(where.current.latitude), longitude: String(where.current.longitude) } : {}) });
     }
@@ -202,8 +213,11 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
   // r48 int: one driver only reads "No additional drivers", the same as Admin (readiness.ts)
   const noExtraDrivers = Array.isArray(j.booking?.drivers) && j.booking.drivers.filter((d) => d.role !== 'renter').length === 0;
   const readyOk = Boolean(ready && ready.signed !== false && ready.identity && ready.coverage && ready.drivers_accepted && ready.calendar && depositOk);
-  const odoLow = pickup && (j.vehicle.odometer_km ?? 0) > (r.odometer_km ?? 0) && (r.odometer_km ?? 0) > 0;
-  const odoOk = (r.odometer_km ?? 0) > 0 && !(odoLow && !r.odometer_confirmed);
+  // a reading that cannot be right is confirmed first: 410,000 typed for 41,000 made a bill of six figures (REQ-1300)
+  const doubt = odometerDoubt({ kind: pickup ? 'pickup' : 'return', km: r.odometer_km, last: pickup ? j.vehicle.odometer_km : j.pickup?.odometer_km, days: (Date.parse(j.now) - Date.parse(j.booking?.pickup_at ?? j.now)) / 86_400_000 });
+  // the database refuses a check-out below the check-in's reading: no tick for it
+  const never = !pickup && doubt?.kind === 'below';
+  const odoOk = (r.odometer_km ?? 0) > 0 && !(doubt && (!r.odometer_confirmed || never));
   const readingsOk = odoOk && r.fuel_pct !== undefined && (r.keys_count ?? 0) >= 1 && (pickup || Boolean(r.cleanliness));
   const atCarOk = r.renter_present === true && r.licence_seen === true && (r.card_seen === true || j.booking?.booking_type === 'owner');
   const signOk = pickup ? Boolean((unattended || r.renter_signature_ref) && r.staff_signature_ref)
@@ -239,6 +253,7 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
           : `Checked out. The kilometre and fuel charges are on the return statement; Fleet reviews the photos.${afterReturnText(x.data.late)} The deposit is not given back today: Finance settles it once tolls and tickets have had time to come in (about 7 days), and any damage you marked keeps it held.`);
       }
       try { localStorage.removeItem(key); } catch { /* ignore */ }
+      window.scrollTo(0, 0);
     } catch { setMsg(OFFLINE); }
   });
 
@@ -276,7 +291,7 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
         <p className="fd-who">{j.booking?.renter?.name}</p>
         <ChecklistTick label="This is the renter named on the booking" on={r.renter_present === true} set={(v) => set({ renter_present: v })} testId="tick-renter" />
         <ChecklistTick label="I checked the original licence: the name and photo match, and it is not expired" on={r.licence_seen === true} set={(v) => set({ licence_seen: v })} testId="tick-licence" />
-        {(j.booking?.drivers ?? []).map((d) => <p key={d.name} className="small"><b>{d.name}</b> · licence {d.licence_number ?? ''} · class {d.licence_class ?? ''} · expires {d.licence_expiry ?? ''}</p>)}
+        {(j.booking?.drivers ?? []).map((d) => <p key={d.name} className="small"><b>{d.name}</b> · licence {oneLine(d.licence_number)} · class {d.licence_class ?? ''} · expires {dayWords(d.licence_expiry)}</p>)}
         {j.job.booking_id && <PickupIdentityStep booking={j.job.booking_id} who="staff" call="field_read" onChecked={(c) => { if (c.outcome === 'match' && c.results.face !== 'not_checked' && c.results.name === 'match') set({ licence_seen: true }); }} />}
         {j.booking?.booking_type !== 'owner' && <ChecklistTick label={`I have seen the physical card ending in ${j.booking?.card?.last4 ?? '----'} in the renter's name`} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testId="tick-card" />}
         <details className="fd-more"><summary data-testid="person-wrong">Something is wrong</summary><div className="stack">
@@ -290,10 +305,11 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
     { id: 'readings', title: pickup ? 'Odometer, fuel and keys' : 'Odometer, fuel, keys and cleanliness', ok: readingsOk,
       need: !odoOk ? 'Odometer' : r.fuel_pct === undefined ? 'Fuel or charge' : (r.keys_count ?? 0) < 1 ? 'Keys' : 'Cleanliness', body: (
       <div className="stack">
-        <Odo value={r.odometer_km} set={(v) => set({ odometer_km: v })}
+        <Odo value={r.odometer_km} set={(v) => set({ odometer_km: v, odometer_confirmed: undefined })}
           hint={sourceHint('odometer', j.defaults, r.odometer_km) ?? (pickup ? (j.vehicle.odometer_km ? `Last reading: ${j.vehicle.odometer_km.toLocaleString('en-CA')} km` : null) : (j.pickup?.odometer_km ? `At pickup: ${j.pickup.odometer_km.toLocaleString('en-CA')} km` : null))} />
-        {odoLow ? <label className="check"><input type="checkbox" checked={Boolean(r.odometer_confirmed)} onChange={(e) => set({ odometer_confirmed: e.target.checked })} /> <span>Lower than the last reading ({j.vehicle.odometer_km} km). I checked it.</span></label> : null}
-        {!pickup && j.pickup?.odometer_km && r.odometer_km ? <p className="fd-delta">Driven: {r.odometer_km - j.pickup.odometer_km} km{j.booking?.km_allowance_total ? ` of ${j.booking.km_allowance_total} km included` : ''}</p> : null}
+        {never && <p className="error" role="alert" data-testid="odometer-low">{doubt!.text} Check the dash.</p>}
+        {doubt && !never && <label className="check fd-doubt" data-testid="odometer-doubt"><input type="checkbox" checked={Boolean(r.odometer_confirmed)} onChange={(e) => set({ odometer_confirmed: e.target.checked })} data-testid="odometer-confirm" /> <span><b>{doubt.text}</b> I checked the dash: it is right.</span></label>}
+        {!pickup && j.pickup?.odometer_km && r.odometer_km && !doubt ? <p className="fd-delta">Driven: {(r.odometer_km - j.pickup.odometer_km).toLocaleString('en-CA')} km{j.booking?.km_allowance_total ? ` of ${j.booking.km_allowance_total.toLocaleString('en-CA')} km included` : ''}</p> : null}
         <Fuel value={r.fuel_pct} set={(v) => set({ fuel_pct: v })} />
         {sourceHint('fuel', j.defaults, r.fuel_pct) && <p className="small muted" data-testid="fuel-hint">{sourceHint('fuel', j.defaults, r.fuel_pct)}</p>}
         {!pickup && j.pickup?.fuel_pct !== undefined && j.pickup?.fuel_pct !== null && r.fuel_pct !== undefined ? <p className="fd-delta">At pickup: {j.pickup.fuel_pct}%. Difference: {r.fuel_pct - (j.pickup.fuel_pct ?? 0)}%.</p> : null}
@@ -511,16 +527,17 @@ function Stepper({ label, value, set }: { label: string; value: number; set: (v:
     </div>
   );
 }
-// REQ-1371: one button, all the photos (picked at once or taken in a row). They send behind the person and the site sorts
-// them into angles, so nobody files or counts shots here.
-function AddPhotos({ j, count, sending, refused, add }: { j: FieldJob; count: number; sending: number; refused: string | undefined; add: (files: FileList | null) => void }) {
+// REQ-1371: all the photos in one go, no shot list. The camera stays open, one tap a photo (REQ-1300), or many are picked
+// from the phone's photos. They send behind the person and the site sorts them into angles, so nobody files or counts shots.
+function AddPhotos({ j, count, sending, refused, add }: { j: FieldJob; count: number; sending: number; refused: string | undefined; add: (files: File[]) => void }) {
   return (
     <div className="stack">
+      <ShotCamera count={count} take={(f) => add([f])} />
       <label className="fd-shoot">
         <span className="fd-shoot__name">Add photos</span>
-        <span className="fd-shoot__guide">All sides, inside, the dashboard and any damage. Pick many at once or take them one after another.</span>
-        <span className="fd-shoot__btn"><FdIcon name="camera" />{count ? 'Add more' : 'Take or choose photos'}</span>
-        <input className="vh" type="file" accept={PHOTO_ACCEPT} multiple data-testid="add-photos" onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
+        <span className="fd-shoot__guide">All sides, inside, the dashboard and any damage. Pick many at once.</span>
+        <span className="fd-shoot__btn"><FdIcon name="camera" />{count ? 'Add more' : 'Choose photos'}</span>
+        <input className="vh" type="file" accept={PHOTO_ACCEPT} multiple data-testid="add-photos" onChange={(e) => { add(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
       </label>
       <p className={`fd-upload__line${count && !sending ? ' is-ok' : ''}`} aria-live="polite" data-testid="upload-count">{count} photo{count === 1 ? '' : 's'} added{count ? sending ? ` · ${sending} still uploading: carry on` : ' · all uploaded' : ''}</p>
       {refused && <p className="alert alert--error small" role="alert"><span>{refused}</span></p>}

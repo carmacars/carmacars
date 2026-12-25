@@ -29,6 +29,10 @@ export function SoundAlerts({ userId, topics }: { userId: string; topics: readon
     let busy = false;
     let last = 0;
     let trailing: ReturnType<typeof setTimeout> | null = null;
+    // REQ-1192: the sound plays in a tab in the background, so its line waits until the person looks at the tab
+    let held: (() => void) | null = null;
+    const flush = () => { if (held && document.visibilityState === 'visible') { held(); held = null; } };
+    document.addEventListener('visibilitychange', flush);
     const read = async () => {
       // a burst of live changes reads once, then once more at the end of the gap
       const wait = last + MIN_GAP_MS - Date.now();
@@ -51,6 +55,7 @@ export function SoundAlerts({ userId, topics }: { userId: string; topics: readon
     return () => {
       live = false;
       clearInterval(t);
+      document.removeEventListener('visibilitychange', flush);
       if (trailing) clearTimeout(trailing);
       for (const g of GESTURES) window.removeEventListener(g, first, { capture: true });
       window.removeEventListener(PREFS_EVENT, sync);

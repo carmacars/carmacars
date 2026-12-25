@@ -127,6 +127,8 @@ export function ResolveDeposit({ j, r, back }: { j: FieldJob; r: Resolve; back: 
   // hotfix 3650: card payments paused: no card hold here, the renter pays the deposit by e-Transfer or cash
   const cardState = useCardPayments();
   const b = j.booking!;
+  // REQ-1300: what the renter hands over in cash or by e-Transfer, the amount that is recorded
+  const offline = r.deposit_offline_cents ?? r.deposit_cents;
   // REQ-412: a hold whatever the length (0541, 7418): the processor saves no card without a payment, so "save the card" failed here
   const hold = () => startCard(async () => {
     setCardErr(null);
@@ -136,15 +138,15 @@ export function ResolveDeposit({ j, r, back }: { j: FieldJob; r: Resolve; back: 
   });
   return (
     <div className="fd-fix stack" data-testid="fix-deposit">
-      <p className="small">Deposit {money(r.deposit_cents)}{j.ready?.deposit === 'declined' ? ': the card was declined. Ask for another credit card in the renter’s name.' : '.'}</p>
-      {!cardOn(cardState) ? <CardPausedNote compact card={cardState} bookingNumber={b.booking_number} depositCents={r.deposit_cents} /> : <><button type="button" className="btn btn--primary fd-wide" disabled={card} onClick={hold} data-testid="fix-deposit-card" aria-describedby="why-readyresolve-134">
+      <p className="small">Deposit {money(r.deposit_cents)}{offline !== r.deposit_cents ? ` on a credit card, ${money(offline)} in cash or by e-Transfer` : ''}{j.ready?.deposit === 'declined' ? ': the card was declined. Ask for another credit card in the renter’s name.' : '.'}</p>
+      {!cardOn(cardState) ? <CardPausedNote compact card={cardState} bookingNumber={b.booking_number} depositCents={offline} /> : <><button type="button" className="btn btn--primary fd-wide" disabled={card} onClick={hold} data-testid="fix-deposit-card" aria-describedby="why-readyresolve-134">
         {card ? 'Opening' : 'Card hold: hand this phone to the renter'}</button><WhyDisabled id="why-readyresolve-134" why={card ? 'Opening the card form' : null} /></>}
       {cardErr && <p className="alert alert--error small" role="alert"><span>{cardErr}</span></p>}
       {r.deposit_methods.includes('e_transfer') && (
         <details className="fd-fix__more" data-testid="fix-deposit-etransfer">
           <summary>Paid by e-Transfer</summary>
           <div className="stack">
-            <p className="small">The renter sends {money(r.deposit_cents)}{r.e_transfer_email ? <> to <b>{r.e_transfer_email}</b></> : null} and shows you the confirmation with its reference number.</p>
+            <p className="small">The renter sends {money(offline)}{r.e_transfer_email ? <> to <b>{r.e_transfer_email}</b></> : null} and shows you the confirmation with its reference number.</p>
             <label className="field"><span className="label">e-Transfer reference number</span><input className="input" value={ref} onChange={(e) => setRef(e.target.value)} autoCapitalize="characters" data-testid="fix-etransfer-ref" /></label>
             <><button type="button" className="btn btn--primary fd-wide" disabled={pending || ref.trim().length < 3}
               onClick={() => run(() => fieldAct('deposit_offline', { job: j.job.id, method: 'e_transfer', reference: ref.trim() }), 'Deposit recorded as e-Transfer.')} data-testid="fix-etransfer-save" aria-describedby="why-readyresolve-143">{pending ? 'Saving' : 'Record the e-Transfer'}</button><WhyDisabled id="why-readyresolve-143" why={((ref.trim().length < 3)) ? 'Enter the reference first (3 characters or more)' : null} /></>
@@ -154,9 +156,9 @@ export function ResolveDeposit({ j, r, back }: { j: FieldJob; r: Resolve; back: 
         <details className="fd-fix__more" data-testid="fix-deposit-cash">
           <summary>Paid in cash</summary>
           <div className="stack">
-            <p className="small">Count {money(r.deposit_cents)} in front of the renter, keep it apart, and bring it to the office: Finance gets a task to collect it from you.</p>
+            <p className="small">Count {money(offline)} in front of the renter, keep it apart, and bring it to the office: Finance gets a task to collect it from you.</p>
             <button type="button" className="btn btn--primary fd-wide" disabled={pending}
-              onClick={() => run(() => fieldAct('deposit_offline', { job: j.job.id, method: 'cash' }), 'Cash deposit recorded. Hand it to Finance.')} data-testid="fix-cash-save">{pending ? 'Saving' : `I received ${money(r.deposit_cents)} in cash`}</button>
+              onClick={() => run(() => fieldAct('deposit_offline', { job: j.job.id, method: 'cash' }), 'Cash deposit recorded. Hand it to Finance.')} data-testid="fix-cash-save">{pending ? 'Saving' : `I received ${money(offline)} in cash`}</button>
           </div>
         </details>)}
       {/* r48 (2970): the car goes with the deposit still owed; the renter is asked for it each morning */}

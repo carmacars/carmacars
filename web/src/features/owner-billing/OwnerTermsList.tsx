@@ -29,7 +29,7 @@ export function OwnerTermsList({ data, ownerHref }: { data: OwnerTermsData; owne
       <PageHead title="Owner terms" />
       <Tiles items={[{ k: 'Owners', v: String(owners) }, { k: 'Cars', v: String(rows.length) }, { k: 'Custom terms', v: String(custom) },
         { k: 'Shareholder accounts', v: `${data.shareholder_accounts} of ${SHAREHOLDER_ACCOUNTS}`, warn: data.shareholder_accounts > SHAREHOLDER_ACCOUNTS }]} />
-      <Table<OwnerTermsRow & Record<string, unknown>> testId="owner-terms-list" rows={rows} rowKey={(r) => r.vehicle_id} sort={false} empty="No owner cars yet."
+      <Table<OwnerTermsRow & Record<string, unknown>> order="cars by owner" testId="owner-terms-list" rows={rows} rowKey={(r) => r.vehicle_id} empty="No owner cars yet."
         cols={[{ key: 'owner', label: 'Owner', render: (r) => (ownerHref ? <Link prefetch={false} className="link" href={ownerHref(r.owner_id)}>{r.owner}</Link> : r.owner) },
           { key: 'car', label: 'Car', render: (r) => `${r.car}${r.shareholder ? ' (shareholder)' : ''}` },
           { key: 'pay', label: 'Paid by', render: (r) => payWords(r) },

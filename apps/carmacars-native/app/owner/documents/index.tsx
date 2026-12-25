@@ -4,6 +4,7 @@ import { useApp } from '@/app-state';
 import { color, font, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
 import { DOCS, govFormKind, LoadFailed, Loading, madeOn, missingList, screenFormStatus, useOpenDoc, useOwnerLoad, WITNESSED, WITNESSED_STATUS, witnessIntro } from '@/ui/owner-docs';
+import { SortedList } from '@/ui/sorted-list';
 
 // Documents (the site's /owner/documents): the partner agreement, Forms A and B to sign on screen, Forms C and D with
 // witnesses, the agreements and files, and each car's government forms with their signature state.
@@ -79,7 +80,7 @@ export default function OwnerDocuments() {
       </>) : null}
 
       <H2>{DOCS.filesTitle}</H2>
-      {d.docs.length ? d.docs.map((x, i) => (
+      {d.docs.length ? <SortedList list="owner-my-documents" rows={d.docs}>{(x, i) => (
         <Appear key={x.id} delay={Math.min(i, 8) * 30}>
           <Card onPress={() => void doc.open(x.id)} label={x.title} testID="owner-docs">
             <Row style={{ justifyContent: 'space-between' }}>
@@ -88,7 +89,7 @@ export default function OwnerDocuments() {
             </Row>
           </Card>
         </Appear>
-      )) : (
+      )}</SortedList> : (
         <Text style={[type.body, { color: color.muted }]}>{DOCS.filesEmpty} {d.signing_needed ? <Text accessibilityRole="link" style={{ color: color.red, fontFamily: font.semi }} onPress={() => go('/owner/sign')}>{DOCS.signNow}</Text> : null}</Text>
       )}
       {d.pending ? <Text style={[type.small, { marginTop: space.sm }]} testID="owner-docs-preview"><Text accessibilityRole="link" style={{ color: color.red, fontFamily: font.semi }} onPress={() => go('/owner/sign')}>{DOCS.previewLink}</Text>{DOCS.previewRest}</Text> : null}

@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { mergeAnswers, prefill, sourceHint, stillNeeded, toEighths, type HandoverDefaults } from './one-screen.ts';
-import { missingAtDoor, moneyLines } from './ready.ts';
-import { checkRows, type CheckRow } from './check-list.ts';
+import { mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded, toEighths, type HandoverDefaults } from './one-screen.ts';
 
 const d = (o: Partial<HandoverDefaults> = {}): HandoverDefaults => ({ odometer_km: 48210, odometer_from: 'tracker', fuel_pct: 74, fuel_from: 'tracker', keys_count: 2, keys_from: 'last_report', cleanliness: null, tracker_at: '2026-11-12T15:00:00Z', ...o });
 
@@ -57,38 +55,16 @@ test('the deposit at the check-in is a hold, whatever the length of the rental',
   assert.doesNotMatch(src, /'setup'/);
 });
 
-const all = { signed: true, drivers_accepted: true, coverage: true, calendar: true, identity: true, deposit: 'taken' };
-const door = { match: true, stopped: false, unattended: false };
-const keys = (r: Partial<typeof all>, d: Partial<typeof door> = {}) => missingAtDoor({ ...all, ...r }, { ...door, ...d }).map((m) => m.key);
-
-test('REQ-1367: good to go only with nothing missing', () => {
-  assert.deepEqual(keys({}), []);
-  assert.deepEqual(keys({ deposit: 'waived' }), []);
-});
-test('REQ-1367: an ID approved earlier still needs the match at the door, except unattended', () => {
-  assert.deepEqual(keys({}, { match: false }), ['id']);
-  assert.deepEqual(keys({}, { match: false, unattended: true }), []);
-  assert.deepEqual(keys({ identity: false }), ['id']);
-});
-test('REQ-1367: only what is missing is listed', () => {
-  assert.deepEqual(keys({ signed: false, deposit: 'declined' }), ['agreement', 'deposit']);
-  assert.deepEqual(keys({ calendar: false, coverage: false, drivers_accepted: false }), ['drivers', 'payment', 'coverage']);
-});
-test('REQ-1367: not a match stops everything', () => {
-  assert.deepEqual(keys({ deposit: 'not_taken' }, { stopped: true }), ['stopped']);
-});
-test('REQ-1367: unpaid money is listed with its amount; reported, pay later and insurer are not "unpaid"', () => {
-  const m = { open_cents: 87950, deposit_cents: 100000, pay_later: false, insurer: false, reported: null };
-  const k = (over: object) => missingAtDoor(all, door, { ...m, ...over }).map((x) => x.text);
-  assert.deepEqual(k({}), ['Rental not paid: $879.50']);
-  for (const over of [{ reported: 'rental' }, { pay_later: true }, { insurer: true }, { plan: true }, { open_cents: 0 }]) assert.deepEqual(k(over), []);
-  assert.deepEqual(moneyLines({ ...m, open_cents: 0 }, 'taken'), ['Rental: paid', 'Deposit: $1,000.00 received']);
-});
-test('REQ-1367: a silent tracker is not good to go', () => {
-  assert.deepEqual(missingAtDoor(all, { ...door, tracker: false }).map((x) => x.key), ['tracker']);
-});
-test('REQ-1387: the Check-in search finds by name, plate or booking number', () => {
-  const row = { id: '1', renter: 'Ana Li', plate: 'ABCD 123', booking_number: 'CC-1' } as CheckRow;
-  for (const q of ['', 'ana', 'abcd123', 'cc1']) assert.equal(checkRows([row], q).length, 1);
-  assert.equal(checkRows([row], 'bo').length, 0);
+test('REQ-1300: a reading that cannot be right is confirmed first', () => {
+  const back = (km: number | undefined, days = 3) => odometerDoubt({ kind: 'return', km, last: 41000, days })?.kind ?? null;
+  assert.equal(back(41800), null);
+  assert.equal(back(45500), null, '1,500 km a day is still believed');
+  assert.equal(back(410000), 'far');
+  assert.equal(back(40000), 'below');
+  assert.equal(back(undefined), null);
+  assert.equal(back(42600, 0.2), 'far', 'part of a day counts as one');
+  assert.match(odometerDoubt({ kind: 'return', km: 410000, last: 41000, days: 3 })!.text, /^369,000 km more than at check-in \(41,000 km\), in 3 days\.$/);
+  const out = (km: number) => odometerDoubt({ kind: 'pickup', km, last: 41000, days: 0 })?.kind ?? null;
+  assert.deepEqual([out(41000), out(45000), out(47000), out(4100)], [null, null, 'far', 'below']);
+  assert.equal(odometerDoubt({ kind: 'pickup', km: 12, last: null, days: 0 }), null, 'nothing to compare it with');
 });

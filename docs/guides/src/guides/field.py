@@ -30,6 +30,8 @@ def build():
         shot=S('field/04-profile-phone', 0, 640, 390, 1500, pins=[(4, 360, 1300)]),
         note=f'Recommended: on Profile, press {B("Set up two-step sign-in")} and follow the steps with an authenticator app.')
 
+    g.para(f'Lists open newest first; lists of work open with what waits longest. Change {B("Sort")} and that list opens your way next time, on every device.')
+
     # ---------------------------------------------------------------- 1
     g.chapter('My jobs',
               'Your day, in order: handovers, returns, deliveries, moves and photo shoots. Each job card has the car, '
@@ -128,7 +130,7 @@ def build():
     ])
     g.phones([
         (H('28-handover-08-keys-phone', 1330), f'Keys: how many keys and fobs you hand over. Use {B("+")} and {B("−")}.'),
-        (H('29-handover-09-photos-phone', 1500), f'Photos: press {B("Take or choose photos")}. Pick many at once or take them one after another: all sides, inside, the dashboard and any damage. They send while you carry on, and the site sorts them into angles.'),
+        (H('29-handover-09-photos-phone', 1500), f'Photos: press {B("Take photos")} (the camera stays open, one tap a photo) or {B("Choose photos")} to pick many at once. Take all sides, inside, the dashboard and any damage. They send while you carry on, and the site sorts them into angles.'),
         (H('30-handover-10-damage-phone', 1700), f'Damage: tap the car diagram where it is, choose Where and Type, then {B("Add the damage")}.'),
         (H('31-handover-11-tracker-phone', 1390), f'Tracker: it should say in place and reporting. {B("Check again")} if not. The car has to go anyway? Open {B("The car has to go anyway?")}, say why and press {B("Release without the tracker")}: an Admin is told at once.'),
         (H('32-handover-12-summary-phone', 1460), 'Renter reviews: the renter reads the summary of odometer, fuel, keys, photos and damage.'),
@@ -264,6 +266,20 @@ def build():
     ])
 
     g.task('Texts or email', f'On {B("Profile")}, under {B("Messages")}, choose {B("Email")}, {B("Text")} or {B("Both")} for the messages we send you. Texts need the phone you verified above.')
+
+    g.task('Send to sign')
+    g.para(f'{B("Me")} > {B("Send to sign")} sends any PDF to be signed.')
+    g.steps([
+        f"Under {B("Upload a PDF")}, choose the PDF (under 10 MB), give it a {B("Title")}, and add each signer's {B("Full name")}, {B("Email")} and {B("Role")}. {B("Add a signer")} adds another. Press {B("Upload and place the fields")}.",
+        f'The site puts a box at each place to sign. Move, resize, add or remove boxes, then press {B("Save and send for signing")}.',
+        f'Each signer gets an email with their own link. {B("Remind who is waiting")} sends a new link. {B("Void it")} stops the links.',
+        f'When the last person signs, everyone gets the signed PDF. {B("Signed copy")} opens it.',
+    ])
+    g.para(f'A title or a name cannot contain a web address. A PDF that runs a script is refused: print it to a new PDF and upload that.')
+    g.para(f'The copy of an email or a text shows (private link) where the customer got their own link. To give them the link again, send it again.')
+
+    g.task('The answer to what you ask')
+    g.para(f'The decision on what you asked for (for example a name change, a commission, a refund or an override) comes to your bell, with the reason.')
 
     train2.field(g)
     train3.field(g)

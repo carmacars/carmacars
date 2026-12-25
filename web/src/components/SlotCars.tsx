@@ -4,21 +4,21 @@ import { photoUrl } from '@/lib/photo';
 import { carPlace, PARADE_STEP, slotScene, type SiteCutout } from '@/lib/slot-cars';
 import { cutoutSizes, cutoutSrc, cutoutSrcSet } from '@/lib/cutout-sizes';
 import type { SlotPhoto } from '@/lib/types';
-import { FADE, STEP, driveKeyframes, heroKeyframes } from '@/features/home/hero-keyframes';
+import { FADE, STEP, heroKeyframes } from '@/features/home/hero-keyframes';
 
 // R50 hotfix 2 (5080). The owner's spec: on the home pages, the heroes and anywhere a sample car is replaced by a real car,
 // ONLY the cutout (the car alone, transparent), never the full photo with its background. A section that still has its
 // built-in sample photo (the stand-in) shows its plate (the photo without the sample car) with real cars cut out where the
 // sample car stood (lib/slot-cars.ts, 3080): the side profile of each studio set, keyed out by the site itself from the same
 // render the listing shows (app.site_cutouts, made by the listing worker, 5080). The hero shows its cars in turn (6 seconds a
-// car, a 1-second fade, pure CSS; reduced motion: the first car). No cutout yet, or a section photo an Admin replaced in Site
+// car, pure CSS; reduced motion: the first car). No cutout yet, or a section photo an Admin replaced in Site
 // content: the section photo as it is (the sample car stays). 3701's whole studio photos are gone from these sections.
-export function SlotCars({ slot, photo, cutouts, rotate = false, offset = 0, drive = false, parade = false, eager = false, sizes = '100vw' }: {
-  slot: string; photo: SlotPhoto | null; cutouts: readonly SiteCutout[]; rotate?: boolean; offset?: number; drive?: boolean; eager?: boolean; sizes?: string;
+export function SlotCars({ slot, photo, cutouts, rotate = false, offset = 0, parade = false, eager = false, sizes = '100vw' }: {
+  slot: string; photo: SlotPhoto | null; cutouts: readonly SiteCutout[]; rotate?: boolean; offset?: number; eager?: boolean; sizes?: string;
   /** Dec 12 (Abbas: "a slow carousel of every car that has a cutout"): every car in one line, driving slowly across */
   parade?: boolean;
 }) {
-  const scene = slotScene(slot, photo, cutouts, { rotate: rotate || drive, offset, parade });
+  const scene = slotScene(slot, photo, cutouts, { rotate, offset, parade });
   if (!scene) return <SlotPicture p={photo} eager={eager} sizes={sizes} />;
   const { wide, tall } = scene;
   const frame = { '--ww': wide.width, '--wh': wide.height, '--tw': tall.width, '--th': tall.height } as CSSProperties;
@@ -52,8 +52,8 @@ export function SlotCars({ slot, photo, cutouts, rotate = false, offset = 0, dri
           const n = cars.length;
           const carSizes = cutoutSizes(sizes, w.width, t.width);
           return (
-            <span key={i} className="slot-cars__pos" style={pos} aria-hidden="true" data-count={n} data-mode={drive ? 'drive' : 'fade'}>
-              {n > 1 && <style>{drive ? `${driveKeyframes(n)}.slot-cars__pos[data-mode="drive"][data-count="${n}"] .slot-cars__turn{animation:reel-drive-${n} ${n * STEP}s linear infinite}` : `${heroKeyframes(n)}.slot-cars__pos[data-mode="fade"][data-count="${n}"] .slot-cars__turn{animation:hero-slides-${n} ${n * STEP}s linear infinite}`}</style>}
+            <span key={i} className="slot-cars__pos" style={pos} aria-hidden="true" data-count={n}>
+              {n > 1 && <style>{`${heroKeyframes(n)}.slot-cars__pos[data-count="${n}"] .slot-cars__turn{animation:hero-slides-${n} ${n * STEP}s linear infinite}`}</style>}
               {cars.map((c, k) => (
                 <span key={c.path} className="slot-cars__turn" style={n > 1 ? { animationDelay: `${k === 0 ? -FADE : k * STEP - FADE}s` } : { opacity: 1 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}

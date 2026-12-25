@@ -5,7 +5,7 @@ import { hasCardBox, loadCardJs, type CardJs } from '@/lib/card-js';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { money } from '@/lib/format';
-import { reloadIfStale } from '@/lib/client-error/recover';
+import { noticeIfStale } from '@/lib/client-error/recover';
 import { playMoment } from '@/features/motion/moment';
 import { fakeConfirmGift, finishGiftPurchase, giftRentalPrice, startGiftPurchase, type StartedGift } from '@/server/actions/gift-cards';
 import { amountProblem, emailOk, parseDollars, sendDateProblem, type GiftFacts } from './model';
@@ -81,7 +81,7 @@ export function GiftBuy({ facts, signedIn, buyerName, today }: { facts: GiftFact
       if (!r.ok) { setErrors(r.fieldErrors ? { ...r.fieldErrors, ...(r.fieldErrors.recipient_name ? { name: r.fieldErrors.recipient_name } : {}), ...(r.fieldErrors.recipient_email ? { email: r.fieldErrors.recipient_email } : {}) } : {}); setMsg({ kind: 'error', text: r.message }); setBusy(false); return; }
       setPay(r.data);
       setBusy(false);
-    } catch (err) { if (!reloadIfStale(err)) { setMsg({ kind: 'error', text: 'Something went wrong. Please try again.' }); setBusy(false); } }
+    } catch (err) { if (!noticeIfStale(err)) setMsg({ kind: 'error', text: 'Something went wrong. Please try again.' }); setBusy(false); }
   };
 
   // the card form, once the order exists

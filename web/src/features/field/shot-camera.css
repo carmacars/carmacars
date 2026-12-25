@@ -1,0 +1,15 @@
+/* REQ-1300: the check-in and check-out camera: the whole screen, the count on top, one big button under the thumb. */
+.fd-cam-dlg { position: fixed; inset: 0; transform: none; animation: none; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--black); color: var(--white); }
+.fd-cam-dlg__in { position: absolute; inset: 0; }
+.fd-cam-dlg video { width: 100%; height: 100%; object-fit: contain; }
+.fd-cam-dlg__head { position: absolute; top: 0; left: 0; right: 0; padding: calc(var(--s-3) + env(safe-area-inset-top)) var(--s-4) var(--s-3); background: rgb(0 0 0 / 0.72); display: grid; gap: var(--s-1); }
+.fd-cam-dlg__head p { margin: 0; }
+.fd-cam-dlg__head p:first-child { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); }
+.fd-cam-dlg__head b { font-size: 1.25rem; }
+.fd-cam-dlg__head b::first-letter { text-transform: uppercase; }
+.fd-cam-dlg__bar { position: absolute; bottom: 0; left: 0; right: 0; padding: var(--s-4) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom)); background: rgb(0 0 0 / 0.72);
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s-3); }
+.fd-cam-dlg__bar .btn--ghost { --btn-fg: var(--white); --btn-bd: var(--white); }
+.fd-cam-dlg__shoot { width: 76px; height: 76px; border-radius: 50%; border: 5px solid var(--white); background: var(--red-600); cursor: pointer; }
+.fd-cam-dlg__shoot:disabled { opacity: 0.5; }
+.fd-cam-dlg__shoot:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }

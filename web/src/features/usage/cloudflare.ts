@@ -23,7 +23,7 @@ export function torontoMidnight(day: string): Date {
 
 /** The Toronto calendar day of an instant. */
 export function torontoDay(at: Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
 }
 
 /** The days of the current Toronto month up to today (the month-to-date the allowances count), oldest first. */

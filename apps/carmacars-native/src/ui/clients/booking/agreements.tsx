@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { color, font, space, type } from '@/theme';
@@ -238,7 +239,7 @@ export const AgreementWording: ClientComp<{ booking: string; clauses: WordingCla
       </View></Appear> : null}
       <Said m={msg} />
       {p.history.length > 0 ? <Fold summary={`Wording changes (${p.history.length})`} testID="wording-history">
-        {p.history.map((h) => <Small key={h.id}>{h.at.slice(0, 16).replace('T', ' ')}, {h.by ?? 'an Admin'}: {p.clauses.find((x) => x.code === h.code)?.title ?? h.code} {ACTION[h.action] ?? h.action}. Reason: {h.reason}</Small>)}
+        {newestFirst(p.history, 'at').map((h) => <Small key={h.id}>{h.at.slice(0, 16).replace('T', ' ')}, {h.by ?? 'an Admin'}: {p.clauses.find((x) => x.code === h.code)?.title ?? h.code} {ACTION[h.action] ?? h.action}. Reason: {h.reason}</Small>)}
       </Fold> : null}
       <Button label="Close" variant="ghost" onPress={() => { setOpen(false); setCode(null); }} />
     </View></Appear>
@@ -270,7 +271,7 @@ export const BlindSpotBoxesForm: ClientComp<{ booking: string; boxes: BoxRow[]; 
             help={b.typed && b.original != null ? `Original: ${b.original || 'empty'}` : undefined} />
         </View>))}
       {log.length > 0 ? <Fold summary={`Edit log (${log.length})`} testID="bsb-log">
-        {log.map((l, k) => <Small key={k}>{boxes.find((b) => b.box === l.box)?.label ?? l.box}: {l.from ?? 'not typed'} to {l.to ?? 'cleared'} · {l.by ?? ''} {new Date(l.at).toLocaleString('en-CA', { timeZone: 'America/Toronto' })}</Small>)}
+        {newestFirst(log, 'at').map((l, k) => <Small key={k}>{boxes.find((b) => b.box === l.box)?.label ?? l.box}: {l.from ?? 'not typed'} to {l.to ?? 'cleared'} · {l.by ?? ''} {new Date(l.at).toLocaleString('en-CA', { timeZone: 'America/Toronto' })}</Small>)}
       </Fold> : null}
       <Said m={msg} />
       <Button label={pending ? 'Saving' : 'Save the corrections'} busy={pending} disabled={!changed.length} hint={!changed.length ? 'Correct at least one box first' : undefined} onPress={save} testID="bsb-save" />

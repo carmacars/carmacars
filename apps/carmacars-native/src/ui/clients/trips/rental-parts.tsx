@@ -146,7 +146,7 @@ export function InsurerFeesFields({ idPrefix, value, onChange, days }: { idPrefi
   );
 }
 
-const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const todayIso = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 /** web/src/features/booking/RenterOnFile.tsx: what is on file for the renter picked, with what is out of date. */
 export function RenterOnFile({ renterId, returnIso, onDrivers, testId = 'renter-on-file' }: { renterId: string | null; returnIso?: string | null; onDrivers?: (d: ProfileDriver[]) => void; testId?: string }) {
   const act = usePortalAct();

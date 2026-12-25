@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -106,7 +107,7 @@ function Et({ v, docBase, ctx }: { v: EtransferView; docBase: string; ctx: Clien
       </View> : null}
 
       {past.length > 0 ? <More label={`Earlier e-Transfer reports (${past.length})`} testID="etransfer-history">
-        {past.map((r) => (
+        {newestFirst(past, 'reported_at').map((r) => (
           <View key={r.id} style={{ gap: 2, marginBottom: space.sm }}>
             <Tone label={statusWords(r.status)} tone={TONE[r.status] ?? 'light'} />
             <Text style={type.small}><B>{fmt(r.amount_cents)}</B> for {coversWords(r.covers)}, {r.report_number}, reported {when(r.reported_at)}{r.reported_by_name ? ` by ${r.reported_by_name}` : ''}

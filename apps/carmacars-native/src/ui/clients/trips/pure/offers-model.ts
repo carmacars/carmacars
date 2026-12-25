@@ -1,6 +1,7 @@
 // Copied from web/src/features/offers/model.ts (REQ-842 slice 2, trips): a pure rule file, kept the same as the website's. Change both together.
 // Offers without a request and rentals input fast (migration 0129): the choices and the payload the database takes.
 // Pure, so the screens and the unit tests share it.
+import { instantOfTorontoInput } from './format.ts';
 import { linesBeforeTax } from './tax-included.ts';
 
 export type Role = 'admin' | 'cs' | 'sales';
@@ -47,14 +48,12 @@ export const cents = (s: string): number | null => {
   const n = Number(t);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 };
-const iso = (local: string): string | null => {
-  if (!local) return null;
-  const d = new Date(local);
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
-};
+// a typed pickup or return is Toronto time, whatever the phone's own time zone is
+const iso = instantOfTorontoInput;
 /** Rental days as the dates make them (24-hour periods, at least one); the database's count is shown once priced. */
 export function daysBetween(from: string, to: string): number {
-  const a = new Date(from).getTime(); const b = new Date(to).getTime();
+  const at = (x: string) => new Date(instantOfTorontoInput(x) ?? x).getTime();
+  const a = at(from); const b = at(to);
   if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return 0;
   return Math.max(1, Math.ceil((b - a) / 86_400_000));
 }
@@ -75,7 +74,7 @@ export function missing(f: OfferForm, role: Role): string[] {
   if (!f.renter_id) {
     if (!f.full_name.trim()) m.push('the customer\'s name');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) m.push('an email for the offer link');
-    if (f.mobile.replace(/\D/g, '').length < 10) m.push('a mobile number');
+    if (!hasMobile(f.mobile)) m.push('a mobile number');
     if (!f.date_of_birth) m.push('the date of birth');
   }
   if (!f.vehicle_id) m.push('the car');
@@ -87,6 +86,9 @@ export function missing(f: OfferForm, role: Role): string[] {
   return m;
 }
 
+/** REQ-1299: the lead an offer is sent from (?lead=): its name, email and mobile fill the form. */
+export interface OfferLead { id: string; name: string | null; email: string | null; phone: string | null }
+
 /** What is missing, field by field (Release 24, the simplicity pass): the field to show it next to, the words for the
  *  checklist above Send ("Missing: dates, car"), and the sentence next to the field. Same rules as missing(). */
 export interface MissingField { field: 'renter' | 'full_name' | 'email' | 'mobile' | 'date_of_birth' | 'vehicle_id' | 'return_at' | 'price' | 'price_reason' | 'choice'; short: string; say: string }
@@ -97,7 +99,7 @@ export function missingFields(f: OfferForm, role: Role, o: { adding?: boolean } 
     else {
       if (!f.full_name.trim()) m.push({ field: 'full_name', short: 'renter\'s name', say: 'Type the full legal name.' });
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) m.push({ field: 'email', short: 'email', say: 'Type an email: the offer link goes there.' });
-      if (f.mobile.replace(/\D/g, '').length < 10) m.push({ field: 'mobile', short: 'mobile', say: 'Type a mobile number (10 digits).' });
+      if (!hasMobile(f.mobile)) m.push({ field: 'mobile', short: 'mobile', say: 'Type a mobile number (10 digits).' });
       if (!f.date_of_birth) m.push({ field: 'date_of_birth', short: 'date of birth', say: 'Type the date of birth.' });
     }
   }
@@ -122,7 +124,8 @@ export interface OfferTax { after: boolean; bps: number | null; hstFor: (key: st
  *  never sends the deposit or a discount, and fees only when Program settings let staff change fees (the database refuses
  *  them otherwise). */
 /** A mobile number that takes a text (10 digits or more). */
-export const hasMobile = (m: string | null | undefined) => (m ?? '').replace(/\D/g, '').length >= 10;
+/** REQ-1299: a lead's number masked for Sales ("(647) \u2022\u2022\u2022-\u2022\u202213") counts: the server puts the real one in. */
+export const hasMobile = (m: string | null | undefined) => (m ?? '').includes('\u2022') || (m ?? '').replace(/\D/g, '').length >= 10;
 /** How the link goes: by text by default (2026-11-01); without a mobile number the text becomes an email. */
 export function offerChannels(f: Pick<OfferForm, 'by_email' | 'by_text' | 'mobile'>): { email: boolean; text: boolean } {
   const text = f.by_text && hasMobile(f.mobile);

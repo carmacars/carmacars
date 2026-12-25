@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { useRouter } from 'next/navigation';
@@ -63,9 +64,9 @@ function BookForm({ v, lead, withId, onDone }: { v: MeetingsPage; lead: { id: st
           <input className="input" type="search" placeholder="Find a person" value={find} onChange={(e) => setFind(e.target.value)} aria-label="Find a person" />
           <div className="stack" style={{ gap: 'var(--s-1)', maxHeight: '12rem', overflowY: 'auto' }} data-testid="meeting-people">
             {shown.map((p) => (
-              <label key={p.user_id} className="row" style={{ gap: 'var(--s-2)' }}>
+              <label key={p.user_id} className="check">
                 <input type="checkbox" checked={people.includes(p.user_id)} onChange={(e) => { setPeople(e.target.checked ? [...people, p.user_id] : people.filter((x) => x !== p.user_id)); reset(); }} />
-                {p.name}{p.admin ? <span className="muted"> (Admin)</span> : null}
+                <span><span>{p.name}{p.admin ? <span className="muted"> (Admin)</span> : null}</span></span>
               </label>
             ))}
             {!shown.length && <span className="muted">Nobody matches.</span>}
@@ -116,8 +117,8 @@ function MeetingRow({ m, me, portal, onDone }: { m: Meeting; me: string; portal:
         <b>{m.title}</b>
         <span className="small muted">{m.status === 'cancelled' ? 'Cancelled' : m.mode === 'video' ? 'Video call' : 'Phone call'}</span>
       </div>
-      <span className="small">{span(m.starts_at, m.ends_at)}</span>
-      <span className="small muted">With {others.join(', ') || (m.lead ? '' : 'you only')}{m.lead ? `${others.length ? ' and ' : ''}${m.lead.name} (owner lead)` : ''}{m.booked_by === 'lead' ? ', booked by the owner' : ''}</span>
+      <div className="small">{span(m.starts_at, m.ends_at)}</div>
+      <div className="small muted">With {others.join(', ') || (m.lead ? '' : 'you only')}{m.lead ? `${others.length ? ' and ' : ''}${m.lead.name} (owner lead)` : ''}{m.booked_by === 'lead' ? ', booked by the owner' : ''}</div>
       {m.status === 'cancelled' && m.cancel_reason && <span className="small muted">Why: {m.cancel_reason}</span>}
       {m.status === 'booked' && (
         <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
@@ -157,7 +158,7 @@ function HoursForm({ v, onDone }: { v: MeetingsPage; onDone: (m: Msg) => void })
     <Card title="My meeting hours" testId="meeting-hours">
       <p className="small">{v.hours.length ? 'People can book you inside these hours only (Toronto time).' : 'Not set yet: people can book you Monday to Friday, 9 am to 5 pm. Set your own below.'}</p>
       <div className="stack" style={{ gap: 'var(--s-2)' }}>
-        {rows.map((r, i) => (
+        {/* order: the weekdays */ rows.map((r, i) => (
           <div key={r.weekday} className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)', alignItems: 'center' }}>
             <label className="check small" style={{ minWidth: '8rem' }}><input type="checkbox" checked={r.on} onChange={(e) => set(i, { on: e.target.checked })} /><span>{WEEKDAYS[i]}</span></label>
             {r.on && <><span style={{ width: '9rem' }}><DateInput type="time" value={r.from} onChange={(e) => set(i, { from: e.target.value })} aria-label={`${WEEKDAYS[i]} from`} /></span>
@@ -189,7 +190,7 @@ export function MeetingsDesk({ v, portal, lead, withId = null }: { v: MeetingsPa
       {v.past.length > 0 && (
         <Card title="Last 30 days" testId="meetings-past">
           <ul className="stack small" style={{ margin: 0, paddingLeft: 'var(--s-4)' }}>
-            {v.past.map((m) => <li key={m.id}>{m.title}: {span(m.starts_at, m.ends_at)}</li>)}
+            {newestFirst(v.past, 'starts_at').map((m) => <li key={m.id}>{m.title}: {span(m.starts_at, m.ends_at)}</li>)}
           </ul>
         </Card>
       )}

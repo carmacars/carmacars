@@ -29,7 +29,7 @@ export default async function LeadGenerators() {
     <Tiles items={[{ k: 'Lead generators', v: x.people.filter((p) => p.lead_generator).length }, { k: 'Credits to approve', v: due.length, warn: due.length > 0 },
       { k: 'Approved, not paid', v: $(x.people.reduce((n, p) => n + p.owed_cents, 0)) }]} />
     <Card title="People" testId="lead-gen-people">
-      <Table<R> rows={x.people as unknown as R[]} rowKey={(r) => String(r.id)} empty="Nobody yet. Make a salesperson a lead generator with the button above." cols={[
+      <Table<R> order="one row a person, with totals" rows={x.people as unknown as R[]} rowKey={(r) => String(r.id)} empty="Nobody yet. Make a salesperson a lead generator with the button above." cols={[
         { key: 'name', label: 'Person', render: (r) => <><b>{String(r.name)}</b>{r.lead_generator ? null : <span className="small muted"> (role off)</span>}</> },
         { key: 'leads', label: 'Leads', num: true }, { key: 'open', label: 'Open', num: true }, { key: 'signed', label: 'Signed', num: true },
         { key: 'owed_cents', label: 'To pay', num: true, render: (r) => $(r.owed_cents) }, { key: 'paid_cents', label: 'Paid', num: true, render: (r) => $(r.paid_cents) },
@@ -37,7 +37,7 @@ export default async function LeadGenerators() {
           confirm={r.lead_generator ? 'They can no longer add owner leads. Their leads and credits stay.' : undefined} done="Saved." testId={`lead-gen-toggle-${String(r.id).slice(0, 8)}`} /> }]} />
     </Card>
     <Card title="Credits" testId="lead-gen-credits">
-      <Table<R> rows={x.credits as unknown as R[]} rowKey={(r) => String(r.id)} empty="No owner a lead generator found has signed yet. Each one shows here to approve." cols={[
+      <Table<R> list="lead-generator-credits" rows={x.credits as unknown as R[]} rowKey={(r) => String(r.id)} empty="No owner a lead generator found has signed yet. Each one shows here to approve." cols={[
         { key: 'signed_at', label: 'Signed', render: (r) => d(r.signed_at ?? r.earned_at) }, { key: 'staff', label: 'Lead generator' },
         { key: 'lead', label: 'Owner', render: (r) => <Link prefetch={false} className="link" href={`/admin/sales-leads/${String(r.lead_id)}`}>{String(r.lead ?? 'The lead')}</Link> },
         { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) },

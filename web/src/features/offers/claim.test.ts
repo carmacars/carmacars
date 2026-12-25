@@ -7,7 +7,7 @@ const base: ClaimState = { booking: 'b', status: 'requested', current_offer_vers
 const claim = (mine: boolean, minutes = 10) => ({ by: 'u', name: 'Val Cs', since: '2026-10-27T13:55:00Z', until: new Date(now + minutes * 60_000).toISOString(), mine, text: 'Being answered by Val Cs since 9:55 am' });
 
 test('claimView (0177): nobody on it, nothing locked and no line', () => {
-  assert.deepEqual(claimView(base, now), { locked: false, note: null, canTakeOver: false, mine: false, why: null, opensAt: null, call: null });
+  assert.deepEqual(claimView(base, now), { locked: false, note: null, canTakeOver: false, mine: false, why: null, off: null, opensAt: null, call: null });
   assert.equal(claimFree(base, now), true);
 });
 
@@ -20,6 +20,10 @@ test('claimView: someone else on it, locked with who and since when; an Admin ma
   // 2026-10-28: beside the buttons, why they are off and when they come on; the way forward
   assert.match(v.why ?? '', /^Val Cs is answering this request\. Their claim runs out at 10:10 am unless they keep working on it; the buttons come on by themselves then.+ask an Admin to take it over\.$/);
   assert.equal(v.opensAt, claim(false).until);
+  // REQ-1307 (BR-478): the short reason beside the send button, for the wait too; none on one's own claim
+  assert.equal(v.off, 'Off until 10:10 am: Val Cs is answering this request.');
+  assert.equal(claimView({ ...base, sales_waits: true, sales_opens_at: '2026-10-27T14:15:00Z' }, now).off, 'Off until 10:15 am: customer service answers this request first.');
+  assert.equal(claimView({ ...base, claim: claim(true) }, now).off, null);
   assert.match(claimView({ ...base, admin: true, claim: claim(false) }, now).why ?? '', /Press Take over to answer it yourself now\.$/);
   assert.equal(claimFree({ ...base, claim: claim(false) }, now), false);
 });

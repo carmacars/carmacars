@@ -13,7 +13,7 @@ export default async function Reviews() {
   const q = (await read<Task[]>('queue')).filter((x) => x.task_type === 'review_photos');
   return (<>
     <PageHead title="Photo reviews" kicker={`${q.length} waiting`} />
-    <Card title="To review" testId="reviews"><Table rows={q as unknown as Array<Record<string, unknown>>} empty="No photo sets waiting." cols={[
+    <Card title="To review" testId="reviews"><Table order="To do: the review due first" rows={q as unknown as Array<Record<string, unknown>>} empty="No photo sets waiting." cols={[
       { key: 'due_at', label: 'Due', render: (r) => <span className={r.overdue ? 'adm-late' : undefined}>{t(r.due_at)}</span> }, { key: 'title', label: 'Task', className: 'wrap' },
       { key: 'booking_number', label: 'Booking', render: (r) => r.booking_number ? <Link prefetch={false} className="link" href={`/staff/review/${encodeURIComponent(String(r.booking_number))}?task=${String(r.id)}`}>{String(r.booking_number)}</Link> : null }]} /></Card>
   </>);

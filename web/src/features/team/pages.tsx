@@ -22,7 +22,7 @@ export async function TeamPage({ userId, aal }: { userId: string; aal: 'aal1' | 
             <span>{r.followups_waiting ? `${r.followups_waiting} follow-up${r.followups_waiting === 1 ? ' is' : 's are'} waiting. ` : ''}The academy&apos;s Manager section teaches how to follow up, coach, escalate and check hours. Pass it to open your follow-ups.</span>
             <p><Link prefetch={false} className="btn btn--primary" href={r.manager_section} data-testid="team-manager-section">Open the Manager section</Link></p></div>
           : r.followups.length === 0 ? <p className="adm-empty">Nothing to follow up. New ones come when someone stalls in the academy, has onboarding steps open, misses a shift or a job, or was below a KPI target last week.</p>
-          : <ul className="adm-list" data-testid="team-followup-list">{r.followups.map((f) => (
+          : <ul className="adm-list" data-testid="team-followup-list">{/* order: the follow-up due first */ r.followups.map((f) => (
             <li key={f.id} className="stack" data-testid={`team-followup-${f.id}`}>
               <span><b>{f.name}</b> · {FOLLOWUP_LABEL[f.kind]}{f.overdue ? <span className="adm-flag adm-flag--red"> Overdue: sent to the Admins</span> : <span className="small muted"> · due {t(f.due_at)}</span>}</span>
               <span className="small">{f.detail}</span>
@@ -36,7 +36,7 @@ export async function TeamPage({ userId, aal }: { userId: string; aal: 'aal1' | 
       <p className="small"><Link prefetch={false} className="link" href="/staff/team/commission" data-testid="team-commission-link">Ask for a commission change</Link></p>
       <Card title="Add a salesperson" testId="team-add-card"><p className="small muted">They get an invitation email, then the academy and onboarding. They join your team.</p><AddSalesperson /></Card>
       <Card title={`Your team (${r.members.length})`} testId="team">
-        <Table rows={r.members as unknown as Array<TeamRow & Record<string, unknown>>} testId="team-list" empty="Nobody is assigned to you yet. An Admin assigns staff on Settings > Staff." cols={[
+        <Table order="one row a person" rows={r.members as unknown as Array<TeamRow & Record<string, unknown>>} testId="team-list" empty="Nobody is assigned to you yet. An Admin assigns staff on Settings > Staff." cols={[
           { key: 'name', label: 'Name', render: (m) => <Link prefetch={false} className="link" href={`/staff/team/${m.id}`} data-testid={`team-open-${m.id}`}>{m.name}</Link> },
           { key: 'functions', label: 'Works in', render: (m) => m.functions.map(label).join(', ') },
           // 6405 (REQ-868): the manager sees how to reach each person, and books a call with them
@@ -81,17 +81,17 @@ export async function TeamMemberPage({ userId, aal, id }: { userId: string; aal:
       </Card>
       {score ? <Scorecard s={score} /> : <p className="adm-empty">No KPIs for this role yet.</p>}
       <Card title="Field jobs (last 14 days and next 7)" testId="team-member-jobs">
-        <Table rows={m.jobs as unknown as Array<TeamMember['jobs'][number] & Record<string, unknown>>} testId="team-jobs" empty="No field jobs in this window." cols={[
+        <Table list="team-jobs" rows={m.jobs as unknown as Array<TeamMember['jobs'][number] & Record<string, unknown>>} testId="team-jobs" empty="No field jobs in this window." cols={[
           { key: 'at', label: 'When', render: (j) => t(j.at) }, { key: 'kind', label: 'Job', render: (j) => label(j.kind) }, { key: 'status', label: 'Status', render: (j) => label(j.status) },
           { key: 'booking', label: 'Booking', render: (j) => j.booking ?? '' }, { key: 'car', label: 'Car', render: (j) => j.car ?? '' }]} />
       </Card>
       <Card title="Hours (last 14 days)" testId="team-member-clock">
-        <Table rows={m.clock as unknown as Array<TeamMember['clock'][number] & Record<string, unknown>>} testId="team-clock" empty="No hours in the last 14 days." cols={[
+        <Table list="team-clock" rows={m.clock as unknown as Array<TeamMember['clock'][number] & Record<string, unknown>>} testId="team-clock" empty="No hours in the last 14 days." cols={[
           { key: 'from', label: 'Started', render: (c) => t(c.from) }, { key: 'to', label: 'Ended', render: (c) => (c.to ? t(c.to) : 'Still on') },
           { key: 'kind', label: 'Kind', render: (c) => (c.kind === 'shift' ? 'Field shift' : 'Clocked in') }]} />
       </Card>
       <Card title="Activity (last 20 actions)" testId="team-member-activity">
-        <Table rows={m.activity as unknown as Array<TeamMember['activity'][number] & Record<string, unknown>>} testId="team-activity" empty="No actions yet." sort={false} cols={[
+        <Table list="team-activity" rows={m.activity as unknown as Array<TeamMember['activity'][number] & Record<string, unknown>>} testId="team-activity" empty="No actions yet." cols={[
           { key: 'at', label: 'When', render: (a) => t(a.at) }, { key: 'action', label: 'What', render: (a) => actionWords(a.action, a.what) }]} />
       </Card>
       <p className="small muted">Read only: a manager sees what an Admin sees of this person&apos;s work, and changes nothing here.</p>

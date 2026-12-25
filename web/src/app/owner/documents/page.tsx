@@ -1,3 +1,5 @@
+import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { DOCS, govFormKind, kindWord, madeOn, missingList, screenFormStatus, witnessIntro } from '@/features/app-words/owner-docs';
 import { pageMeta } from '@/features/seo/meta';
@@ -31,7 +33,7 @@ export default async function OwnerDocuments() {
   const pending = home.kind !== 'partner' && home.vehicles.some((v) => v.onboarding_status === 'intake');
   return (
     <>
-      <ChromePageHeader title={DOCS.title} purpose={DOCS.purpose} />
+      <ChromePageHeader title={DOCS.title} purpose={DOCS.purpose} action={<Link prefetch={false} className="btn btn--ghost btn--sm" href="/owner/send-to-sign" data-testid="owner-send-to-sign">Send a PDF to sign</Link>} />
       <div className="pt-split">
         <div className="stack-lg">
         {home.kind === 'partner' && (
@@ -42,7 +44,7 @@ export default async function OwnerDocuments() {
           </section>
         )}
         {screen.length > 0 && <section className="stack" aria-labelledby="ow-ab"><h2 className="pt-section-title" id="ow-ab">{DOCS.screenTitle}</h2>
-          <DocumentList testId="owner-screen-forms" label={DOCS.screenTitle}>{screen.map((f) => (
+          <DocumentList testId="owner-screen-forms" label={DOCS.screenTitle}>{/* order: the forms to sign, in form order */ screen.map((f) => (
             <DocumentRow key={f.code} href={`/owner/documents/screen/${f.code.toLowerCase()}`} badge={DOCS.screenBadge} accent={f.status !== 'signed'} title={f.title}
               meta={f.signed_at ? <span>{day(f.signed_at)}</span> : <span>{DOCS.screenMeta}</span>}
               status={<span className={`badge ${f.status === 'signed' ? 'badge--outline' : 'badge--red'}`} data-testid="screen-form-status">{screenFormStatus(f.status, f.method)}</span>} />))}
@@ -52,10 +54,10 @@ export default async function OwnerDocuments() {
           <WitnessedForms forms={witnessed} />
         </section>}
         <section className="stack" aria-labelledby="ow-docs"><h2 className="pt-section-title" id="ow-docs">{DOCS.filesTitle}</h2>
-          {docs.length ? <DocumentList testId="owner-docs" label={DOCS.filesTitle}>{docs.map((d) => (
+          {docs.length ? <><SortBar list="owner-my-documents" rows={docs} /><DocumentList testId="owner-docs" label={DOCS.filesTitle}><SortedItems list="owner-my-documents" rows={docs}>{(d) => (
             <DocumentRow key={d.id} external href={`/owner/documents/${d.id}`} title={d.title ?? kindWord(d.kind)}
-              meta={<><span>{kindWord(d.kind)}</span>{name(d.vehicle_id) && <span>{name(d.vehicle_id)}</span>}<span>{day(d.created_at)}</span></>} />))}
-          </DocumentList>
+              meta={<><span>{kindWord(d.kind)}</span>{name(d.vehicle_id) && <span>{name(d.vehicle_id)}</span>}<span>{day(d.created_at)}</span></>} />)}</SortedItems>
+          </DocumentList></>
             : <p className="pt-empty muted">{DOCS.filesEmpty} {home.signing.needed && <Link prefetch={false} href="/owner/sign">{DOCS.signNow}</Link>}</p>}
           {pending && <p className="small" data-testid="owner-docs-preview"><Link prefetch={false} className="link" href="/owner/sign#ow-preview">{DOCS.previewLink}</Link>{DOCS.previewRest}</p>}
         </section>
@@ -63,7 +65,7 @@ export default async function OwnerDocuments() {
         <aside className="pt-split__aside">
           <section className="pt-card" id="ow-forms" aria-labelledby="ow-forms-h"><h2 className="d4" id="ow-forms-h">{DOCS.govTitle}</h2>
             <p className="small">{DOCS.govBody}</p>
-            {forms.length ? <DocumentList testId="owner-gov-forms" label={DOCS.govTitle}>{forms.map((f) => (
+            {forms.length ? <DocumentList testId="owner-gov-forms" label={DOCS.govTitle}>{newestFirst(forms, 'generated_at').map((f) => (
               <DocumentRow key={f.id} external href={f.official ? `/owner/documents/forms/${f.id}/official` : `/owner/documents/forms/${f.id}`} badge={DOCS.govBadge} title={f.form_code}
                 meta={<><span>{govFormKind(f)}</span><span>{f.vehicle_name}</span><span data-testid="owner-gov-form-made">{madeOn(day(f.generated_at))}</span>{f.missing.length > 0 && <span>{missingList(readableMissing(f.missing))}</span>}
                   {(() => { const g = signOf.get(f.id); const b = g ? signBadge(g.state, g.signable) : null; return b ? <span data-testid="owner-gov-form-sign" data-state={g!.state}><b>{b.text}</b>{g && needsSignature(g.state, g.signable) ? <> <Link prefetch={false} className="link" href={`/owner/sign/forms/${g.car}`}>{g.state === 'changed' ? DOCS.signAgain : DOCS.sign}</Link></> : null}</span> : null; })()}</>} />))}

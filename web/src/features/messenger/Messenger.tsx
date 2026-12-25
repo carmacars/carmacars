@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { WhyDisabled } from '@/components/WhyDisabled';
 import './messenger.css';
 import Link from '@/components/Link';
@@ -65,7 +66,7 @@ export function Messenger({ side, base = '', initialKey = null, initialQ = '', i
   const sel = sorted.find((r) => r.convo === key) ?? null;
 
   return (
-    <div className={`msg${side === 'staff' ? ' msg--info' : ''}${key ? ' msg--open' : ''}${info ? ' msg--infoopen' : ''}`} data-testid="messenger">
+    <div className={`msg${side === 'staff' ? ' msg--info' : side === 'owner' ? ' msg--one' : ''}${key ? ' msg--open' : ''}${info ? ' msg--infoopen' : ''}`} data-testid="messenger">
       {side !== 'owner' && (
         <nav className="msg__list" aria-label="Conversations">
           <div className="msg__top">
@@ -313,7 +314,7 @@ function Details({ c, t, base }: { c: Context; t: Thread; base: string }) {
     {t.assigned && <div className="msg__card"><b>Handed to {t.assigned.name}</b>{t.assigned.by ? <span>By {t.assigned.by}</span> : null}{t.assigned.note ? <span>{t.assigned.note}</span> : null}</div>}
     {c.kind === 'renter' && (<>
       {c.texts_stopped && <p className="small">This renter stopped our texts.</p>}
-      {(c.bookings ?? []).map((k) => (
+      {/* cars: one person's bookings */ newestFirst(c.bookings ?? [], 'pickup_at').map((k) => (
         <div key={k.number} className="msg__card" data-testid="msg-booking">
           <b>{k.number}</b><span>{k.car ?? ''}</span><span>{k.status.replace(/_/g, ' ')}</span>
           <span>{clockWhen(k.pickup_at)} to {clockWhen(k.return_at)}</span>

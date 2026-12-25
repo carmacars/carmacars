@@ -11,7 +11,7 @@ const TITLE = { C: 'Form C, lender or lessor permission', D1: 'Form D, limited p
 
 export function OwnerFormsTable({ rows, base, refresh }: { rows: FormRow[]; base: '/admin' | '/staff'; refresh: string[] }) {
   return (
-    <Table<FormRow> testId="owner-forms" rows={rows} empty="No forms uploaded." cols={[
+    <Table<FormRow> list="owner-forms" testId="owner-forms" rows={rows} empty="No forms uploaded." cols={[
       { key: 'owner_name', label: 'Owner', render: (r) => base === '/admin' ? <a className="link" href={`/admin/owners/${r.owner_id}`}>{r.owner_name}</a> : r.owner_name },
       { key: 'code', label: 'Form', render: (r) => <>{TITLE[r.code]}{r.vehicle_name ? <><br /><span className="small">{r.vehicle_name}</span></> : null}</> },
       { key: 'witness_1_name', label: 'Witnesses', render: (r) => [r.witness_1_name, r.witness_2_name].filter(Boolean).join(', ') },

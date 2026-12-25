@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from '@/components/Link';
+import { MoreBox } from './MoreBox';
 import type { NextStep } from './next-step';
 
 // The booking's next step (next-step.ts), under the status at the top of the Admin and staff booking pages: one
@@ -28,9 +29,9 @@ export function MoreActions({ children, label = 'More actions', testId = 'more-a
   const items = (Array.isArray(children) ? children : [children]).flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false && c !== '');
   if (!items.length) return null;
   return (
-    <details className={`adm-more${start ? ' adm-more--start' : ''}`} data-testid={testId}>
+    <MoreBox testId={testId} start={start}>
       <summary className="btn btn--ghost btn--sm" data-testid={`${testId}-open`}>{label}</summary>
       <div className="adm-more__menu" role="group" aria-label={label}>{children}</div>
-    </details>
+    </MoreBox>
   );
 }

@@ -9,6 +9,8 @@
 .pm a:hover { background: var(--white); color: var(--text); }
 .pm a:focus-visible { outline: 3px solid var(--focus, var(--red-600)); outline-offset: 1px; }
 .pm a[aria-current="page"] { background: var(--black); color: var(--white); box-shadow: 0 6px 16px -10px rgb(0 0 0 / 0.6); }
+/* six links on a phone (the investor's menu with the deck): "Documents" ran into "Updates" */
+@media (max-width: 26rem) { .pm:has(> :nth-child(6)) { gap: 0; padding: 3px; } .pm:has(> :nth-child(6)) a { font-size: 0.625rem; letter-spacing: -0.02em; padding-inline: 2px; } }
 .pm__icon { flex: none; }
 .pm__label { max-width: 100%; overflow-wrap: normal; text-wrap: balance; }
 /* six links in one phone row: "Documents" ran into the link beside it at 11px */
@@ -96,6 +98,7 @@
 .rp__link { display: grid; gap: var(--s-3); padding: var(--s-4); border: 1px solid var(--grey-200); border-radius: var(--ui-r-card); background: var(--white); }
 .rp__code { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); align-items: center; }
 .rp__code b { font-family: var(--font-display); font-size: 1.15rem; overflow-wrap: anywhere; }
+.stack > * + .rp__rows { margin-top: var(--s-3); }
 .rp__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .rp__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s-3); align-items: center; padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); background: var(--white); }
 .rp__row b { font-weight: 650; }

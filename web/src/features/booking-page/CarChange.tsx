@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { offersDo, offersRead } from '@/server/actions/offers';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 import { carChangePayload, carLabel, previewLine, typedRental, type CarOptions, type CarPreview, type PriceChoice } from './car-change';
 
 // REQ-293 (Nov 29): "Change the car" before pickup (Admin, customer service, Fleet; Sales on a request or an offer).
@@ -18,7 +19,6 @@ export function CarChange({ booking, refresh }: { booking: string; refresh: stri
   const [preview, setPreview] = useState<{ key: string; data: CarPreview } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, run] = useTransition();
-  const [find, setFind] = useState('');
   const [cars, setCars] = useState<CarOptions['cars'] | null>(null);
   useEffect(() => {
     if (!open || cars) return;
@@ -29,7 +29,7 @@ export function CarChange({ booking, refresh }: { booking: string; refresh: stri
     });
     return () => { live = false; };
   }, [open, cars, booking]);
-  const shownCars = (cars ?? []).filter((v) => { const hay = `${v.name} ${v.plate ?? ''}`.toLowerCase(); return !find.trim() || find.trim().toLowerCase().split(/\s+/).every((w) => hay.includes(w)); });
+  const choices = useMemo(() => (cars ?? []).map((v) => ({ id: v.vehicle_id, label: carLabel(v) })), [cars]);
   const badRental = f.price === 'adjust' && Number.isNaN(typedRental(f.rental) ?? 0);
 
   // the preview of what is in the form now (one that answers for an older choice is not shown)
@@ -63,13 +63,8 @@ export function CarChange({ booking, refresh }: { booking: string; refresh: stri
       <dialog ref={dlg} className="adm-dialog" aria-labelledby={`cc-${id}-h`} onClose={() => setOpen(false)} data-testid="car-change-form">
         <h2 className="d4" id={`cc-${id}-h`}>Change the car before pickup</h2>
         <div className="stack">
-        <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`cc-${id}-find`}>Find the car</label>
-          <input className="input" id={`cc-${id}-find`} type="search" placeholder="Make, model, year or plate" value={find} onChange={(e) => setFind(e.target.value)} data-testid="car-change-find" /></div>
-        <div className="field adm-field adm-field--wide"><label className="label" htmlFor={`cc-${id}-car`}>The new car (free for these dates)</label>
-          <select className="select" id={`cc-${id}-car`} value={f.vehicle} onChange={(e) => setF((s) => ({ ...s, vehicle: e.target.value }))} data-testid="car-change-vehicle">
-            <option value="">{!cars ? 'Finding the free cars' : cars.length ? 'Choose the car' : 'No other car is free for these dates'}</option>
-            {shownCars.map((v) => <option key={v.vehicle_id} value={v.vehicle_id}>{carLabel(v)}</option>)}
-          </select></div>
+        <div className="field adm-field adm-field--wide"><CarPicker id={`cc-${id}-car`} testId="car-change-vehicle" label="The new car (free for these dates)" value={f.vehicle} onChange={(v) => setF((x) => ({ ...x, vehicle: v }))}
+          placeholder={!cars ? 'Finding the free cars' : cars.length ? 'Choose the car' : 'No other car is free for these dates'} cars={choices} /></div>
         <fieldset className="field adm-field adm-field--wide"><legend className="label">The price</legend>
           <label className="check" htmlFor={`cc-${id}-keep`}><input id={`cc-${id}-keep`} type="radio" name={`cc-${id}-price`} checked={f.price === 'keep'} onChange={() => setF((s) => ({ ...s, price: 'keep' }))} data-testid="car-change-keep" />
             <span>Keep the same price (rental, fees and total as booked)</span></label>

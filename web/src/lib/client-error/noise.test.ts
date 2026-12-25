@@ -2,7 +2,9 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NOISE, foreignError, hydrationHints, HYDRATION } from './noise.ts';
+import { readFileSync } from 'node:fs';
+import { NOISE, cutOff, foreignError, hydrationDiff, hydrationHints, hydrationKind, HYDRATION, type DiffNode } from './noise.ts';
+import { hydrated } from '../../portable/motion/hydrated.ts';
 
 const O = 'https://example.test';
 test('foreignError: extension and injected scripts are left out, our own crashes are kept', () => {
@@ -23,8 +25,23 @@ test('hydrationHints (REQ-1059): names what changed the page before React, no te
     body: { getAttributeNames: () => ['data-gr-ext-installed'], children: [owned, { tagName: 'GRAMMARLY-DESKTOP-INTEGRATION' }, { tagName: 'SCRIPT' }] },
     querySelectorAll: (sel: string) => ({ length: sel === 'font' ? 0 : 2 }) };
   assert.equal(hydrationHints(doc), 'hints html[lang class] body[data-gr-ext-installed] foreign[grammarly-desktop-integration] font=0 tel=2');
+  assert.ok(hydrationHints(doc, { tz: 'Asia/Manila', age: 4 }).endsWith(' tel=2 tz=Asia/Manila age=4s'));
   assert.ok(HYDRATION.test('Minified React error #418; visit https://react.dev/errors/418?args[]=HTML'));
   assert.ok(!HYDRATION.test('error #4180'));
+  assert.equal(hydrationKind('Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]='), 'kind=text');
+  assert.equal(hydrationKind('#418'), 'kind=unknown');
+});
+test('hydrated (REQ-542): an element of a part still hydrating is not changed, its React fiber being there is not enough (#418)', () => {
+  const root = { alternate: {}, return: null, flags: 0 };
+  const part = { alternate: null, return: root, flags: 4096 }; // Hydrating: the part waits for one of its scripts
+  const el = { __reactFiber$x: { alternate: null, return: part, flags: 0 } } as unknown as Element;
+  assert.equal(hydrated(el), false);
+  part.flags = 0; // committed
+  assert.equal(hydrated(el), true);
+  assert.equal(hydrated({} as Element), false);
+  // the rule is React's own (getNearestMountedFiber): look at hydrated.ts again when a new React changes it
+  const react = readFileSync(new URL('../../../node_modules/next/dist/compiled/react-dom/cjs/react-dom-client.production.js', import.meta.url), 'utf8');
+  assert.match(react, /nextNode && !nextNode\.alternate;[\s\S]{0,120}node\.flags & 4098/);
 });
 
 test('REQ-1059: a thrown value that is not an Error is described, not "Unknown error"', async () => {
@@ -48,4 +65,21 @@ test('REQ-1059: a thrown value that is not an Error is described, not "Unknown e
   const src = (await import('node:fs')).readFileSync(new URL('./report.ts', import.meta.url), 'utf8');
   assert.match(src, /describeThrown\(e\)/);
   assert.doesNotMatch(src, /'Unknown error'/);
+});
+
+test('REQ-1302: a hydration report says where the page differs, with shapes and never a text of the page', () => {
+  const el = (tag: string, mark: string, ...kids: Array<DiffNode | string>): DiffNode => ({ nodeType: 1, nodeName: tag.toUpperCase(), nodeValue: null, className: '', id: '', getAttribute: (n) => (n === 'data-testid' ? mark : null),
+    childNodes: kids.map((k) => (typeof k === 'string' ? { nodeType: 3, nodeName: '#text', nodeValue: k, childNodes: [] } : k)) });
+  const page = (t: string, ...more: DiffNode[]) => el('section', 'bk-CC-1042', el('p', '', 'same'), el('p', 'due', t), ...more);
+  const diff = (a: DiffNode, b: DiffNode) => hydrationDiff([{ removedNodes: [a], addedNodes: [] }, { removedNodes: [], addedNodes: [el('div', 'other'), b] }]);
+  assert.equal(diff(page('Sam Example, 2:05\u202fp.m.'), page('Sam Example, 14:05')), 'section[bk-A-9] > p[due]: server "A A, 9:99\\u202fa.a.", browser "A A, 99:99"');
+  assert.equal(diff(page('x'), page('x', el('ul', 'late'))), 'section[bk-A-9]: only in the browser ul[late]');
+  assert.equal(diff(page('x', el('form', '')), page('x', el('div', ''))), 'section[bk-A-9]: server form, browser div');
+  // a row's mark can hold whose row it is
+  for (const [mark, said] of [['team-sam-doe@example.ca', 'team-@'], ['dr-plate-ABCD123', 'dr-plate-A9'], ['lane-9ABC123', 'lane-9A9'], ['cal-group-Sam Example', 'cal-group-A A']] as const)
+    assert.equal(diff(el('p', mark, 'x'), el('p', mark, 'xy z')), `p[${said}]: server "a", browser "a a"`);
+  const lost = el('p', 'note', 'x');
+  assert.equal(hydrationDiff([{ target: el('footer', 'site'), removedNodes: [lost], addedNodes: [] }]), 'footer[site]: only on the server p[note]');
+  // #419: without a digest the answer was cut off, with one the server failed
+  assert.deepEqual([cutOff('Minified React error #419; visit', undefined), cutOff('Minified React error #419; visit', '385313'), cutOff('Minified React error #418; visit')], [true, false, false]);
 });

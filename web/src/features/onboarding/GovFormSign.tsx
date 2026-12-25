@@ -27,7 +27,7 @@ export function GovFormSign({ forms, signerName, action }: { forms: SignForm[]; 
   const specs = todo.map((f) => ({ fill: f.fill, sha: f.sha256, title: nameOf(f) }));
   return (
     <div className="gf-sign" data-testid="gov-form-sign">
-      {forms.map((f) => {
+      {/* order: the forms to sign, in form order */ forms.map((f) => {
         const b = signBadge(f.state, f.signable);
         const mine = needsSignature(f.state, f.signable);
         return (

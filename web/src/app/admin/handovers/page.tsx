@@ -9,5 +9,5 @@ export const metadata = pageMeta({ title: 'Check-ins and check-outs', path: '/ad
 // REQ-714 (Dec 4): the same list as the staff tab, for an Admin.
 export default async function AdminHandovers({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user }, sp] = await Promise.all([page('/admin/handovers'), searchParams]);
-  return (<><PageHead title="Check-ins and check-outs" kicker="Bookings" purpose="What is late or due in the next 3 days. Tap a row to open it and add the photos." /><HandoversDue userId={user.id} base="/admin" show={sp.show} /></>);
+  return (<><PageHead title="Check-ins and check-outs" kicker="Bookings" purpose="What goes out, what comes back and what each one still needs." /><HandoversDue userId={user.id} base="/admin" show={sp.show} closeHref="/admin/bookings/past-trips" /></>);
 }

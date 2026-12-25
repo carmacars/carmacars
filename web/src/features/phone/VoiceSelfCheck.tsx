@@ -33,8 +33,8 @@ export function VoiceSelfCheck({ staff = false }: { staff?: boolean } = {}) {
   const rows: Array<CheckStep | TestStep> = [...(check?.steps ?? []), ...live];
   const firstBad = rows.find((s) => !s.ok);
   return (
-    <section className="card" data-testid="voice-selfcheck">
-      <h2>{staff ? 'Check my phone' : 'Test call'}</h2>
+    <section className="card stack" aria-label={staff ? 'Check my phone' : 'Test call'} data-testid="voice-selfcheck">
+      {!staff && <h2>Test call</h2>}
       <p className="muted">Checks every step of a call from the browser, then places a test call from this page that plays a short message (allow the microphone). Nobody is dialled.</p>
       <button type="button" className="btn" disabled={busy} onClick={() => void run()} data-testid="voice-selfcheck-run">{busy ? 'Testing...' : 'Run test call'}</button>
       {check?.error && <p className="alert alert--error" role="alert">{check.error}</p>}
