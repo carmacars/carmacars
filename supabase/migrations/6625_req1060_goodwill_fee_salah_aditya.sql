@@ -1,6 +1,6 @@
--- 6625 (REQ-1060, owner Dec 12 2026 09:26 UTC): "Give Sala a management fee of 20% for last payout and this payout so he
+-- 6625 (REQ-1060, owner Dec 12 2026 09:26 UTC): "Give [person 57] a management fee of 20% for last payout and this payout so he
 -- gets paid a bit and make sure to make them aware of that in the chat and tell them it was done out of goodwill to earn
--- their trust. And do the same for Aditya."
+-- their trust. And do the same for [person 13]."
 -- Their signed terms keep 30% of each rental. For October and November 2026 only, CarmaCars keeps 20%: each of their cars
 -- gets an owner credit of 10% of the rental revenue on its October and November statements (a correction credit, shown on
 -- the November statement as "Goodwill: management fee 20% instead of 30% for October and November"). Their fee terms do not
@@ -20,7 +20,7 @@ begin
       join owners o on o.id = st.owner_id
      where st.statement_month in (date '2026-10-01', date '2026-11-01') and st.status <> 'void'
        and st.statement_number not like 'MTD-%'
-       and o.id in ('4390af3a-e080-4922-bdac-9c953879a709', '42fb4ec9-b108-43c3-aa45-39aafe1e233a')   -- Salah, Aditya
+       and o.id in ('4390af3a-e080-4922-bdac-9c953879a709', '42fb4ec9-b108-43c3-aa45-39aafe1e233a')   -- [person 56], [person 13]
      group by sv.vehicle_id, st.owner_id
     having round(sum(sv.owner_revenue_cents) * 0.10) > 0
   loop

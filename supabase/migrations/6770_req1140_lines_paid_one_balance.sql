@@ -1,5 +1,5 @@
 -- REQ-1140 (coordinator for Abbas, Dec 13 2026 03:05 UTC): "recorded payments aren't marking booking invoice lines paid.
--- CC-10856 Geovanni: receipts show $184.02 + $1,326.21 paid Dec 11, but the young driver and Protection Plan lines still
+-- CC-10856 [person 7]: receipts show $184.02 + $1,326.21 paid Dec 11, but the young driver and Protection Plan lines still
 -- show unpaid; CC-10293 and CC-10023 show the same stale unpaid flags. This made a thread text a fully-paid renter a bill."
 --
 -- Cause: a line is marked paid (booking_line_items.payment_id) only by app.record_booking_payment (3051) at the moment it

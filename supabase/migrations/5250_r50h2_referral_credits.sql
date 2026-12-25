@@ -1,6 +1,6 @@
 -- 5250 (R50 hotfix 2, REQ-153; docs/changes/2026-11-28-referral-credits.md). The owner, Nov 28 11:25, on Admin owner
--- rewards: "The $100 for refer an owner shouldn't apply for previous referrals, only for future referrals and for Eric.
--- Also, make it so that the owner has to be active with us for 6 months, not just one." And 11:27, for Eric only: "Eric
+-- rewards: "The $100 for refer an owner shouldn't apply for previous referrals, only for future referrals and for [person 14].
+-- Also, make it so that the owner has to be active with us for 6 months, not just one." And 11:27, for [person 14] only: "[person 14]
 -- should be paid probably like a week after signing, like once we collect the first invoice for insurance or something."
 --
 -- 1. Program settings: owner_reward_refer_from (2026-11-28, Toronto) is the cutoff for both $100 credits: a referral

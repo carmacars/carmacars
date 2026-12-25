@@ -784,7 +784,7 @@ select test.eq('O the first month is paid in full by the prepaid even when its c
 select test.ok('O an invoice can go from deducted back to partially deducted',
   exists (select 1 from status_transitions where entity = 'owner_invoice' and from_status = 'deducted' and to_status = 'partially_deducted'));
 -- O 7369: reissuing a statement that brought an unpaid payout forward brings it forward once, never also as the balance
--- carried (live Dec 22: Karan, Max and Kartik each had October twice)
+-- carried (live Dec 22: three owners each had October twice)
 insert into owner_statements (id, statement_number, owner_id, statement_month, payout_date, status, owner_revenue_cents, payout_cents, approved_by)
 values (test.id('st:zrm_bf1'), 'ST-ZRMBF1', test.id('owner:zrm_ins'), date '2027-02-01', date '2027-03-10', 'approved', 10000, 10000, test.id('zrm_admin'));
 select app.build_owner_statement(test.id('owner:zrm_ins'), date '2027-03-01', test.id('zrm_admin'));

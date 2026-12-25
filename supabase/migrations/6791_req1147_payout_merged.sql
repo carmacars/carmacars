@@ -2,7 +2,7 @@
 -- something there say that it's been pushed into the November one, or it's been merged into the November one."
 -- Before: approving a statement that brings an unpaid earlier statement forward (6483) cancelled the earlier payout. The
 -- next payout run (6060 app.payout_run_build, run again by every payroll approval, 6680) saw an approved statement with
--- no live payout and made a NEW one (Dec 12 and 13: Karan ST-1006, max and Kartik October), so the call could pay the
+-- no live payout and made a NEW one (Dec 12 and 13: [person 4] ST-1006, [person 71] and [person 5] October), so the call could pay the
 -- same October money twice: once inside the November payout and once on its own.
 --  1. payouts.status 'merged' and payouts.merged_into_statement_id: the payout is paid inside that later statement's payout.
 --  2. app.payout_carrier(statement): the approved (not draft, not void) statement that brings it forward.

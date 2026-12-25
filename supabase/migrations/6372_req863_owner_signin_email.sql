@@ -1,5 +1,5 @@
 -- 6372: Change a sign-in email (REQ-863, owner Dec 11 12:08 Toronto: "Make sure every single rental is recorded properly ...
--- especially salahs cars. Also, I'm going to send you a new email to assign to the owner account and make sure that he's able to
+-- especially [person 72]'s cars. Also, I'm going to send you a new email to assign to the owner account and make sure that he's able to
 -- get in properly."). ops_do account_email_change {user | owner, email, reason}: an Admin moves one account's sign-in email to a
 -- new address: the SAME auth user and the same data, nothing re-created. The database changes the contact records
 -- (app.account_email_changed, 0742: users, renters, owners, investors, drivers) and the tables' own history triggers record who, when, from and to, and the connector logs the reason; the web layer

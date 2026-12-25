@@ -1,6 +1,6 @@
--- 6547: REQ-1026. The owner (Dec 12): "why am i not showing up as an owner and same with rajinder?" and "why cant i find
--- bassam as a vehicle owner". The owner audit table had no row for Abbas (4 cars in onboarding, no Enrollment Date) or
--- Rajinder (owner status still lead, car in onboarding). Cause: both statement jobs (app.job_statements_draft, 0015, and
+-- 6547: REQ-1026. The owner (Dec 12): "why am i not showing up as an owner and same with [person 3]?" and "why cant i find
+-- [person 1] as a vehicle owner". The owner audit table had no row for Abbas (4 cars in onboarding, no Enrollment Date) or
+-- [person 3] (owner status still lead, car in onboarding). Cause: both statement jobs (app.job_statements_draft, 0015, and
 -- app.job_statements_cutoff, 5616) only build for owners with status active, in_default or exited AND a car with an
 -- Enrollment Date. A car that is rented before its enrollment is recorded, or an owner still marked lead, never got a
 -- statement even when the rentals were on the calendar. The owner's rule (Dec 11, REQ-979): earnings show whatever the
@@ -30,7 +30,7 @@ begin
   end loop;
 end $$;
 
--- one time: an owner still marked lead whose car has a signed Vehicle Schedule is an owner (Rajinder, Francis, MD). No email
+-- one time: an owner still marked lead whose car has a signed Vehicle Schedule is an owner ([person 3], [person 17], [person 70]). No email
 -- is sent: the only status trigger on owners makes the referral code.
 update owners o set status = 'active'
  where o.status = 'lead' and coalesce(o.is_test, false) = false
@@ -60,7 +60,7 @@ begin
   end loop;
 end $$;
 
--- one time: Bassam Warda (Dec 12: "He literally has an account"). He has a login and an owner lead but no owner record, so Admin
+-- one time: [person 1] (Dec 12: "He literally has an account"). He has a login and an owner lead but no owner record, so Admin
 -- never listed him. An owner record is made from the login that matches his email or phone, active, and the lead is linked.
 -- No email is sent. His car (2020 Audi Q7) is added in Admin once its VIN is read from his permit.
 create function app.req1026_make_owner(p_email text, p_phone text, p_first text, p_last text) returns uuid
@@ -83,7 +83,7 @@ begin
   update leads set owner_id = v_owner where kind = 'owner_program' and lower(email) = lower(p_email) and owner_id is null;
   return v_owner;
 end $$;
-select app.req1026_make_owner('basam.warda26@gmail.com', '+16478326221', 'Bassam', 'Warda');
+select app.req1026_make_owner('owner-1026@example.test', '+14165550126', 'Owner', 'Example');
 
 revoke all on function app.req1026_make_owner(text, text, text, text), app.job_statements_draft(timestamptz), app.job_statements_cutoff(timestamptz) from public, anon, authenticated;
 grant execute on function app.req1026_make_owner(text, text, text, text), app.job_statements_draft(timestamptz), app.job_statements_cutoff(timestamptz) to service_role;

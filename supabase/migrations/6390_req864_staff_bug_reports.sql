@@ -1,5 +1,5 @@
 -- 6390 (REQ-864, Dec 11 2026): staff bug report fixes.
---   1. Field Today (Moosa, Dec 10: the 2014 Ford Taurus owner check-in card never showed). An onboarding car got a field card
+--   1. Field Today ([person 9], Dec 10: the 2014 Ford Taurus owner check-in card never showed). An onboarding car got a field card
 --      only when Fleet gave onboarding prep, or as one of three spare photo cards while the person was on shift. Now every
 --      onboarding car that still misses listing photos shows on every field person's Today, on shift or not, with "Take the
 --      listing photos", and is in the car list of Add. A field person may work on an onboarding car (fx_may_car).

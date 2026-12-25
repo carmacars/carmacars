@@ -1,4 +1,4 @@
--- 6790 (REQ-1146, coordinator Dec 13 2026, from CC-10293 Junaid): an Admin removes a fee or the short-notice line from a
+-- 6790 (REQ-1146, coordinator Dec 13 2026, from CC-10293 [person 10]): an Admin removes a fee or the short-notice line from a
 -- booking that is confirmed, on the road or returned. Before this, three paths looked like they worked and changed nothing:
 --   1. A fee typed as 0 on the Money tab, in Edit the booking or in the connector (change_booking_fees with {"lead_time": 0})
 --      was stored as "set by hand" and never applied: the short-notice line (lead_time) is never a fee set by hand (0360),

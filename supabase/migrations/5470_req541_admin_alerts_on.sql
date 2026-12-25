@@ -1,4 +1,4 @@
--- 5470 (REQ-541, Nov 29 14:31). The owner: "Apparently Rashawn put a request to quit, but I didn't get any email, and it
+-- 5470 (REQ-541, Nov 29 14:31). The owner: "Apparently [person 19] put a request to quit, but I didn't get any email, and it
 -- seems like the notifications have turned off automatically with the new deploy yet again."
 -- What happened (production, connector list_comms of rent@carmacars.ca, Nov 25 12:00 UTC to Nov 29 19:30 UTC):
 --   * The deploy of Nov 29 (17:33 UTC) did not stop email: the outbox sent Admin emails through SES at 17:35, 18:30,

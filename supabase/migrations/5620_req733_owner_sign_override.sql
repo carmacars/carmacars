@@ -1,6 +1,6 @@
 -- 5620 (REQ-733, REQ-734, REQ-735; Dec 4): an Admin override passes the owner's Schedule A gate; a paid Protection Plan confirms coverage.
--- Owner, Dec 4 (queue doc section 0, A to D): the Jetta DJLJ176 and the Sonata DKVZ853 were rented while their owners'
--- Schedule A was not signed. "Override the Jetta DJLJ176 Schedule A block ... Owner said yes to all."
+-- Owner, Dec 4 (queue doc section 0, A to D): the Jetta and the Sonata were rented while their owners'
+-- Schedule A was not signed. "Override the Jetta Schedule A block ... Owner said yes to all."
 -- Before:
 --   * app.vehicles_sign_gate_trg (3800) refused every move of an owner's car from onboarding or ready to list to
 --     available or on rent while app.owner_sign_gate said a signature (or CarmaCars' own step) was missing. A pickup, a

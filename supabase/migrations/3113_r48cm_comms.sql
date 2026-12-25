@@ -19,7 +19,7 @@
 --      A suspended person gets only staff_access_suspended (with a restore link) and staff_access_restored; nothing else
 --      (emails, texts and phone alerts of staff audiences are suppressed). The restore link asks the Admins
 --      (staff_restore_requests, rule staff_restore_requested); Unlock on Staff approves it.
---   6. users.staff_notices_off: a staff member's notifications turned off (Dwight Laird asked for it).
+--   6. users.staff_notices_off: a staff member's notifications turned off ([person 2] asked for it).
 --   7. Once: this week's townhall (Wednesday Nov 18) is recorded as not held; nobody is marked missed for it.
 --   8. Once: an interview call of this week the owner missed is moved to the next open slot; the candidate gets the
 --      branded "Moved:" email (applicant_booked).
@@ -557,11 +557,11 @@ end $$;
 select pg_temp.patch_fn('app.staff_email_own(text)'::regprocedure,
   $o$'staff_commission_paid')$o$, $n$'staff_commission_paid', 'staff_access_suspended', 'staff_access_restored', 'staff_inactivity_warning')$n$);
 
--- ================================================================ 6. Dwight Laird: staff notifications off (he asked)
+-- ================================================================ 6. [person 2]: staff notifications off (he asked)
 do $$
 declare v uuid;
 begin
-  select id into v from users where lower(email) = 'dwightlair@gmail.com';
+  select id into v from users where id = null::uuid;
   if v is null then return; end if;
   update users set staff_notices_off = true where id = v and not staff_notices_off;
   if found then

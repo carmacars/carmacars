@@ -1,0 +1,26 @@
+{
+ "about": "REQ-1382: migrations on main whose wording was edited once, with the same result on a new database. Each is pinned to its exact content; any other edit still fails scripts/check-migrations.mjs. Not a way to change a migration.",
+ "files": {
+  "0052_owner_settings.sql": "817d87810c77b07729acad2bb9d0ada644b3dc3e",
+  "0078_guided_actions.sql": "f6a597bdccc0b69acbe057eb6a0722c658f1b566",
+  "0079_audit_fixes.sql": "b9e9377e4bc1d3d48f2d2e700e1858be5352334e",
+  "0080_usage_guard_assistant.sql": "1f1c2db318189d02b69835de9fa4f5f30ae0b8f8",
+  "0081_games_timing_booking.sql": "6ca692d33d2b6f62d6bbdea499d7a2a9438ef20f",
+  "0086_live_visitor_signals.sql": "c0a4bed0552a1f18ae0af2ca0de0e2cbd8fd31cc",
+  "0088_turo_smart_matching.sql": "88267a0b7f2a6de5aaaf0726f69cb3c5deeac3e2",
+  "0133_ai_budget_and_assistant_tools.sql": "bee8543e19399bb579d2a6f83b98c5e28950923d",
+  "0176_games_repop_play_again.sql": "c2dcdc281970502fd3d62db77f1efa4104275af4",
+  "0177_one_offer_per_request.sql": "30d6a3a10535fba22e938cbd52a429ae4d062097",
+  "0325_staff_queue_hygiene.sql": "6a8f2f33829263972f3231696773e58bb737ab2d",
+  "0342_sales_owner_leads_scope.sql": "a655fcc8d81c5972c6bd692985bec22202761585",
+  "0600_r31_simple_guides.sql": "8d9fdbd9b0ffaf4803825291fa93885c53a89c9c",
+  "0602_licence_reader.sql": "10fc48e542f019265e2b50d1f413c69e6ead7bad",
+  "0641_r31_owner_agreement_guides.sql": "7d8f9b74143e67b3c0e4ad8ef167f0f1da924c75",
+  "1151_r35g_staff_onboarding_gate.sql": "89fef7434a75eae82ee46af7bfc66374235d8712",
+  "3113_r48cm_comms.sql": "5e1f6c42090a945fabaed5baa61ac700ee7ddb32",
+  "3195_r48fe_owner_use.sql": "9f1250b717487c87625f6f9fd3e5bb887eb4baa4",
+  "3196_r48fe_staff_agreement_needs.sql": "f2de4172797fe09a4ea9b0766df3fea4df053897",
+  "3197_r48fe_data_checks.sql": "333cbfdbe4ab3fca894fb0404b9c656800e9a1ac",
+  "3260_r48rw_notify_prefs.sql": "da60a11997372491e29417092c6772c17e2ebe94"
+ }
+}

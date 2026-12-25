@@ -24,7 +24,7 @@ export default {
     button('Open my next step', '{{stage_url}}'),
     small('Reply to this email if anything is in the way; we will help.'),
   ],
-  sample: { first_name: 'Pat', agent: 'Darren', vehicle_name: '2021 Hyundai Sonata', stage_label: 'Documents uploaded', step_number: '5', step_total: '9',
+  sample: { first_name: 'Pat', agent: 'Sam', vehicle_name: '2021 Hyundai Sonata', stage_label: 'Documents uploaded', step_number: '5', step_total: '9',
     action_text: 'Upload: Driver\'s licence, Insurance slip', bring_text: 'Photos from your phone.', expected: 'About 5 minutes with your phone', has_blockers: false,
     blockers_text: '', stage_url: 'https://carmacars.ca/owner/vehicles/v-1#stages' },
 };

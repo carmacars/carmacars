@@ -1,6 +1,6 @@
 -- 3195 (release 48, part FE; docs/changes/2026-11-20-r48-fees-evidence-hiring.md): owner use of their own car.
 --
--- 1. Bug (owner Karan, Nov 20): an owner could not book their own 2021 Sonata because the car was 'onboarding':
+-- 1. Bug (owner [person 4], Nov 20): an owner could not book their own 2021 Sonata because the car was 'onboarding':
 --    app.owner_book_own_vehicle (0022) allowed only available, ready_to_list, cleaning and exit_notice. Every status of a
 --    car still in the program and not in repair is allowed now (onboarding, ready_to_list, available, cleaning,
 --    exit_notice, on_rent: the dates are checked against the car's bookings); a car that cannot be booked says why

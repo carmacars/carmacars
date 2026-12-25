@@ -1,4 +1,4 @@
--- 5134 (R50 hotfix 2, Sales; docs/changes/2026-11-27-r50-sales-fixes.md). The owner, Nov 27: "Eric, a lead generator: a
+-- 5134 (R50 hotfix 2, Sales; docs/changes/2026-11-27-r50-sales-fixes.md). The owner, Nov 27: "[person 14], a lead generator: a
 -- sales portal role for owner-lead generators. He enters interested car owners with contact details (replacing a
 -- spreadsheet), the leads go to closers to call through the site (not personal phones), and he earns a flat $100 per lead
 -- he generated that closes (owner signed). Track status per lead for him."

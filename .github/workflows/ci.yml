@@ -172,6 +172,9 @@ jobs:
       - name: No new reference to a service we do not use (docs/owner/services.md)
         working-directory: .
         run: node scripts/check-services.mjs
+      - name: No real person's email address or phone number (REQ-1382; docs/engineering-rules.md)
+        working-directory: .
+        run: node scripts/check-personal-details.mjs --self-test && node scripts/check-personal-details.mjs
       - name: Applied migrations are never edited (names, numbers, history; docs/engineering-rules.md)
         working-directory: .
         run: node scripts/check-migrations.mjs

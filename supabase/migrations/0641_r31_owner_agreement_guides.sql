@@ -2049,7 +2049,7 @@ Press **Assistant** at the top of the menu, or press Ctrl and / together (Cmd an
 ## Changes: a card to confirm
 
 1. Ask for a change, for example "Record a $900 e-Transfer on INV-1053 dated 2026-10-15 reference CA12345".
-2. The assistant shows a card: "Record a $900 e-Transfer on INV-1053 for Karan Vakil, dated Oct 15?". Read it, then press **Confirm** or **Cancel**.
+2. The assistant shows a card: "Record a $900 e-Transfer on INV-1053 for Sam Owner, dated Oct 15?". Read it, then press **Confirm** or **Cancel**.
 3. Confirmed, it runs the same step as the screen and its pop-up, with the same checks. If the step is not allowed for you, or a detail is wrong, it says why and nothing changes.
 4. Every change is in the audit log under your name, marked "via assistant". A card older than 30 minutes no longer runs: ask again.
 
@@ -2980,7 +2980,7 @@ Press **Assistant** at the top of the menu, or press Ctrl and / together (Cmd an
 ## Changes: a card to confirm
 
 1. Ask for a change, for example "Record a $900 e-Transfer on INV-1053 dated 2026-10-15 reference CA12345".
-2. The assistant shows a card: "Record a $900 e-Transfer on INV-1053 for Karan Vakil, dated Oct 15?". Read it, then press **Confirm** or **Cancel**.
+2. The assistant shows a card: "Record a $900 e-Transfer on INV-1053 for Sam Owner, dated Oct 15?". Read it, then press **Confirm** or **Cancel**.
 3. Confirmed, it runs the same step as the screen and its pop-up, with the same checks. If the step is not allowed for you, or a detail is wrong, it says why and nothing changes.
 4. Every change is in the audit log under your name, marked "via assistant". A card older than 30 minutes no longer runs: ask again.
 

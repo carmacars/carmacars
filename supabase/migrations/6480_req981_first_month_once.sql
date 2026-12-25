@@ -5,8 +5,8 @@
 -- Cause: the two prepaid months (vehicle_prepaids) were made only when the upfront invoice changed status to paid or
 -- deducted (0007 owner_invoice_status_effects). An upfront invoice deducted from payouts sits at issued or
 -- partially_deducted for months, and some paid upfront invoices never made them at all, so the monthly Insurance Fee
--- invoices had no "Prepaid first month" credit and the owner was billed the first month twice (Salah's Yukon INV-1060 and
--- INV-1178; Karan's three cars, max's three cars and Celeste's Beetle the same way).
+-- invoices had no "Prepaid first month" credit and the owner was billed the first month twice ([person 56]'s Yukon INV-1060 and
+-- INV-1178; [person 4]'s three cars, [person 71]'s three cars and [person 15]'s Beetle the same way).
 --
 -- 1. app.ensure_vehicle_prepaids(vehicle): the car's live upfront invoice (any status but draft and void) funds its
 --    prepaid first and last month, once per car (unique per car and kind, as before). How it is collected (bank debit,

@@ -1,5 +1,5 @@
 -- 5304 (R51 staff, REQ-135; docs/changes/2026-11-27-r51-staff.md): no dead end in onboarding. The owner (Nov 27 17:45):
--- "jamal got the academy waived for him and now it says your agreement first and theres no buttons to click anywhere other
+-- "[person 67] got the academy waived for him and now it says your agreement first and theres no buttons to click anywhere other
 -- than resign ... he needs extremely easy steps to follow for getting access to portals. all staff should have easy flows."
 -- Cause: Welcome showed a Sign button only when a sign request was already sent. The agreement is made by the agreements
 -- job (1060), which skips a person for a day after each try and stops after 5 tries (app.staff_agreements_due_rows), and

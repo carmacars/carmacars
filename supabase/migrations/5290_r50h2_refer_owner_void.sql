@@ -1,10 +1,10 @@
--- 5290 (R50 hotfix 2, REQ-153). The owner, Nov 28 16:15: "There should be no old refer an owner credits. Also, Karan
+-- 5290 (R50 hotfix 2, REQ-153). The owner, Nov 28 16:15: "There should be no old refer an owner credits. Also, [person 4]
 -- doesn't qualify for the refer an owner credit thing because he's getting commission on those rentals."
 --
 -- 1. A referrer who earns a commission on the referred owner's cars earns no refer-an-owner credit (3262, 5250) for that
 --    owner. A commission on those cars is either of:
 --      a. an owner referral link (0543) from the referrer to the referred owner with a share above 0: the referrer gets a
---         "Referral share" of every rental of the referred owner's cars (Karan's case);
+--         "Referral share" of every rental of the referred owner's cars ([person 4]'s case);
 --      b. a staff commission request (0340, owner_recruit_requests) of the referrer's own user for the referred owner that
 --         is approved: a flat or percent commission on the owner's cars.
 --    app.owner_referral_counts (5250) is replaced: it also says no for these, so app.owner_reward_sync never credits them

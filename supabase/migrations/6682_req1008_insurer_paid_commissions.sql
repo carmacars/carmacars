@@ -1,5 +1,5 @@
 -- 6682 (REQ-1008, Dec 11): a commission on an insurance replacement is earned once the insurer has paid it.
--- Found while paying Darren's sourcer commissions on Boshi's CAA rentals (REQ-627): CAA paid INS-5007 (CC-10661) in full and
+-- Found while paying [person 68]'s sourcer commissions on Boshi's CAA rentals (REQ-627): CAA paid INS-5007 (CC-10661) in full and
 -- the commission stayed "accruing". app.booking_paid_in_full counts only payments from the renter, and an insurer payment is
 -- recorded on insurer_invoices, so an insurer-billed booking never counted as paid: no partner earning, sourcer or staff
 -- commission on an insurer rental could ever be earned.
@@ -8,7 +8,7 @@
 --      paid (commission_sync, referral_partner_sync; patched in place, same signatures).
 --   3. An insurer invoice becoming paid (or no longer paid) runs both syncs for its booking; every paid one is synced now.
 --   4. An Admin's word can make a sourcer commission earned before the payment is recorded (staff_commissions.earned_override_*):
---      the sync then keeps it earned. Used once here for Darren's four CAA commissions (Abbas, Dec 11 23:29Z "CAA has paid us for
+--      the sync then keeps it earned. Used once here for [person 68]'s four CAA commissions (Abbas, Dec 11 23:29Z "CAA has paid us for
 --      all 4", 23:32Z "All payments are in"): three CAA invoices are drafts that may not be emailed, so the payments are recorded
 --      later without a notice. They wait for the Admin's approval on Staff commissions, then join the November payroll.
 set local check_function_bodies = off;

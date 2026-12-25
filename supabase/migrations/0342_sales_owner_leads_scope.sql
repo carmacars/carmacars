@@ -1,5 +1,5 @@
 -- 0342: Sales see only their own owner leads (Release 26, docs/changes/2026-11-06-sales-owner-recruitment.md). The owner,
--- viewing a salesperson's portal: "Darren sees an owner pipeline with shit I've never seen before". The owner pipeline of
+-- viewing a salesperson's portal: "[person 68] sees an owner pipeline with shit I've never seen before". The owner pipeline of
 -- 0217 and the Owner leads screen of 0031 showed every prospective owner (classified-ad leads, website enquiries, other
 -- people's) with their contact details to anyone working as Sales.
 --   1. The owner pipeline (va_read owner_pipeline, va_do owner_pipeline_*) is for Admins and customer service only

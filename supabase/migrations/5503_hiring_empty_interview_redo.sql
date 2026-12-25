@@ -1,4 +1,4 @@
--- Dec 4 (applicant Jan Triston, via OnlineJobs, "the form gave me no AI interview prompt"). Two causes found:
+-- Dec 4 (applicant [person 62], via OnlineJobs, "the form gave me no AI interview prompt"). Two causes found:
 --  1. His Fleet application passed the screening (78) and was referred to Sales by the blanket referral (off since 5500), so no
 --     AI interview was offered. The 5500 button "send a fresh AI interview" covers him.
 --  2. His Sales application did get the link, but the page sent "no answer" for all 12 questions (the question timers ran out

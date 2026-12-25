@@ -6,8 +6,8 @@
 -- statement deduction, but
 --  a. a car rented before it was approved has an enrollment date (6484) and no fee terms (vehicle_fee_history is opened
 --     only when an Admin approves the car, 0011), so app.generate_owner_invoice stops on "no fee terms" and the car is
---     never billed (Rajinder's Outlander, Salah's Elantra and Palisade, Karan's Sonata and Ram, MD's Tucson, max's RAV4);
---  b. an unpaid invoice is deducted only as far as that month's rental revenue goes (0025). With no rentals (Celeste) or
+--     never billed ([person 3]'s Outlander, [person 56]'s Elantra and Palisade, [person 4]'s Sonata and Ram, [person 70]'s Tucson, [person 71]'s RAV4);
+--  b. an unpaid invoice is deducted only as far as that month's rental revenue goes (0025). With no rentals ([person 15]) or
 --     too few, the rest was nowhere on the statement, and a balance brought forward (6483) was paid out in full while
 --     invoices stayed unpaid;
 --  c. a draft is built once (5 days before the payout) and never again unless an Admin presses Rebuild, so a payment,

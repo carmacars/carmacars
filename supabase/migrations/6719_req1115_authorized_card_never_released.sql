@@ -1,5 +1,5 @@
 -- REQ-1115 (Dec 12 2026, CC-10865): an authorized card payment is never released because of its card type.
--- Renat paid $222.16 with a debit card twice (18:18 and 18:22 UTC). The bank authorized both; the database refused them
+-- [person 30] paid $222.16 with a debit card twice (18:18 and 18:22 UTC). The bank authorized both; the database refused them
 -- ("The Card on File must be a credit card in the renter's name", card_types_accepted = credit) and the site released
 -- each hold ("Released by CarmaCars"), so the renter saw "Payment not available" while his bank showed the charge.
 -- The owner's rule (REQ-1107, Dec 12): renters choose credit, debit or e-Transfer themselves; debit takes a 2x deposit.

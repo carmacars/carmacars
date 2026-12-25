@@ -6,7 +6,7 @@
 -- codes, legal and agreement notices, charge/fee notices (needed as dispute evidence), payment receipts, booking
 -- confirmations/changes, return reminders. For staff: jobs/shifts assigned to them and onboarding/suspension notices.
 -- The text channel respects the Quo credit fallback (it falls back to email). Defaults stay as they are today. Existing
--- per-person settings (Dwight's notifications off, the owners' no-new-booking rule) migrate into it."
+-- per-person settings ([person 2]'s notifications off, the owners' no-new-booking rule) migrate into it."
 --
 --   1. notify_types: the kinds of notification a person can switch (about ten a portal, not the 240 codes). Every
 --      catalogue code and every staff alert rule belongs to one (notification_catalogue.pref_type,
@@ -18,7 +18,7 @@
 --      A text that cannot go still falls back to email (3113: text_fell_back is a locked type).
 --   4. Daily or weekly: the optional emails of the period are held as lines (notify_digest_items) and sent as one
 --      summary (notify_summary) by app.job_notify_digest.
---   5. Migrated: Dwight Laird's staff_notices_off becomes "every optional notification off" (his assigned jobs and
+--   5. Migrated: [person 2]'s staff_notices_off becomes "every optional notification off" (his assigned jobs and
 --      onboarding or suspension notices are locked on, as for everyone); the three owner emails switched off in 2620
 --      (a new booking, an Owner Booking confirmed, a booking changed) are on again in the catalogue and belong to the
 --      type "New bookings on your cars", off by default, so no owner hears more than today until they choose to;
@@ -697,7 +697,7 @@ begin
 end $$;
 
 -- ================================================================ 5. what was set before carries over
--- Dwight Laird (3113): notifications off becomes every optional notification off; the locked ones reach him again
+-- [person 2] (3113): notifications off becomes every optional notification off; the locked ones reach him again
 insert into notify_profiles (subject_kind, subject_id, all_off)
 select 'user', u.id, true from users u where u.staff_notices_off
 on conflict (subject_kind, subject_id) do update set all_off = true;

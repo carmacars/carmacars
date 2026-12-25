@@ -242,7 +242,7 @@ select pg_temp.patch_fn('app.booking_fees_change_pre6170(uuid,jsonb)'::regproced
 -- ================================================================ 6. airwallex_record_paid: a voided record, a deposit, another currency
 -- A payment whose only record was voided is linked again (stripe_known skips cancelled rows); as: "deposit" records it as the
 -- deposit whatever is open (a deposit after the return, a part of the deposit); cad_amount_cents is the Admin's CAD amount for a
--- payment taken in another currency (Omaree CC-10833: US$1,000 recorded as CA$1,000, Abbas Dec 12).
+-- payment taken in another currency ([person 18] CC-10833: US$1,000 recorded as CA$1,000, Abbas Dec 12).
 select pg_temp.patch_fn('app.api_call_pre5830(text,text,jsonb,text)'::regprocedure,
   $o$        if (app.stripe_payment_of(v_args ->> 'payment_intent', null)).id is not null then$o$,
   $n$        if app.stripe_known(v_args ->> 'payment_intent', null) then$n$);

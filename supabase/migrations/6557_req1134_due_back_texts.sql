@@ -9,7 +9,7 @@
 -- phone goes to the mobile on the renter's record (as the pickup essentials texts of 0263 already do). Opt-outs, the
 -- renter's own choice of email only, and the Canada/US rule still apply. The overdue balance reminder joins the list too.
 -- And (coordinator, same review): no marketing email (new cars, weekly picks, promos) to a renter who has a car out or
--- owes money on a booking (Junaid CC-10293 got a "new car" email every day while $1,850 was overdue).
+-- owes money on a booking ([person 10] CC-10293 got a "new car" email every day while $1,850 was overdue).
 set local check_function_bodies = off;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void

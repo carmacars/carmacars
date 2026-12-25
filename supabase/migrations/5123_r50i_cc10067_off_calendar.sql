@@ -1,5 +1,5 @@
 -- 5123 (release 50 hotfix 2; REQ-015; docs/changes/2026-11-27-r50-insurance-replacements.md): the owner (Nov 27 07:07):
--- "Cybele A10 CC-10067 should not block the calendar and should not inform the owner". CC-10067 is an insurer
+-- "[person 32] A10 CC-10067 should not block the calendar and should not inform the owner". CC-10067 is an insurer
 -- replacement rental (claim and adjuster on the booking, checked with the connector on Nov 27). It goes off the calendar
 -- and owner notices through the booking's calendar switch (0016), the same switch Insurance replacements sets (5120):
 -- an insurer-billed booking off the calendar is not its car owner's (2480: no owner email, not on statements).

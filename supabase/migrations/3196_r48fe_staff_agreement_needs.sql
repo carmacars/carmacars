@@ -1,7 +1,7 @@
 -- 3196 (release 48, part FE; docs/changes/2026-11-20-r48-fees-evidence-hiring.md): a staff agreement that waits for
 -- something says so to the person, where they sign.
 --
--- The owner sat with Jamal (Sales and Field): his sign page said "Nothing is waiting for your signature". The agreements job
+-- The owner sat with [person 67] (Sales and Field): his sign page said "Nothing is waiting for your signature". The agreements job
 -- (web/src/server/staff-agreement-auto.ts) had recorded what was missing (his driver's licence number) and sent nothing.
 -- 1. app.staff_agreement_needs: what the person's agreement waits for, in words, split into what they give (licence number,
 --    home address) and what CarmaCars adds (wage, start date, ...), and whether their home address needs confirming.
@@ -10,7 +10,7 @@
 -- 2. The home address of in-person staff (the in-person agreement, or Sales in person) is checked to be in Ontario (an
 --    Ontario postal code K, L, M, N or P, or ", ON"); another place is saved and flagged: the person is asked to confirm it
 --    (the data check pop-up, 3197; confirm_outside_ontario), kept in staff_profiles.home_address_outside_ok_at.
---    Jamal's was in Pawtucket, RI.
+--    [person 67]'s was in Pawtucket, RI.
 -- 3. Saving the address clears the agreement's waiting row, as saving the licence number does (2373).
 -- No applied migration is edited: app.staff_home_address_save and app.door are wrapped (_pre3196).
 set local check_function_bodies = off;

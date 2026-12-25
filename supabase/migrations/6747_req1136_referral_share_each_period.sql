@@ -1,7 +1,7 @@
 -- 6747 (REQ-1136, Dec 13 2026): an owner's referral share is paid each statement period, on the referred owner's
 -- revenue earned in that period (a rental crossing the cutoff by its rental days, as the referred owner's own statement
 -- shows it) and collected from the renter, instead of only once the referred booking has ended and been paid in full.
--- Karan's 10% on max's cars waited for each long rental to end (Dec 13).
+-- [person 4]'s 10% on [person 71]'s cars waited for each long rental to end (Dec 13).
 --
 -- One row per link, booking, car and month: the share of the revenue earned and collected through the period's last day,
 -- less what earlier rows already paid. Rows not yet on a statement are worked out again at each build.

@@ -1,5 +1,5 @@
 -- 6413 (REQ-865, Abbas Dec 11 21:05 UTC): "the notifications change to being a group of people that it's sent to ... it shouldn't be telling me
--- that it's sent to Darren P and then listing all of the staff that it's sent to. Just simply say it's sent to all staff."
+-- that it's sent to [person 68] P and then listing all of the staff that it's sent to. Just simply say it's sent to all staff."
 -- One word for a group, never the names: app.audience_label turns a notification audience into "All Sales", "All owners", "All staff" ...
 -- The four lead alerts (new lead, unfinished request, owner lead, hot visitor) and their burst notice now end with "Sent to All Sales." when they go
 -- to the group (an alert for a person someone already works still goes to that person and the Admins, and says nothing about a group).

@@ -1,12 +1,12 @@
 -- 6482: REQ-981 follow-up. A read only check on the live database (vps-ops prepaid-check, Dec 12, Abbas approved) found
--- why 6480 and 6481 gave Karan, max and Salah no "Prepaid first month" credit: their first and last month invoices were
+-- why 6480 and 6481 gave [person 4], [person 71] and [person 56] no "Prepaid first month" credit: their first and last month invoices were
 -- typed by hand in the Admin invoice editor (INV-1060 to 1062, 1124, 1128 to 1132, 1134, 1136, 1138) and every line was
 -- saved with kind custom, described "First month's Insurance Fee" and "Last month's Insurance Fee". The prepaid months
 -- are made from first_month_insurance and last_month_insurance lines only, so those cars had none.
 --  1. A trigger on owner_invoice_lines: a line on an upfront invoice described as the first or last month's Insurance
 --     Fee is saved as that kind, however it was typed (the root cause, for every later invoice).
 --  2. The live upfront invoices get the same relabel (amounts unchanged; totals and payments unchanged).
---  3. A paid custom invoice line "Insurance Fee, half of <month>" (Karan's 2.5 months up front: INV-1133, 1135, 1137,
+--  3. A paid custom invoice line "Insurance Fee, half of <month>" ([person 4]'s 2.5 months up front: INV-1133, 1135, 1137,
 --     1139) is insurance paid ahead: it adds to that car's prepaid first month, so it is credited on the monthly
 --     invoices too.
 --  4. app.ensure_vehicle_prepaids for every car with a live upfront invoice, then app.req981_apply_missed_first_month()

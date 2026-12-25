@@ -1,6 +1,6 @@
 -- 0325_staff_queue_hygiene.sql
 -- The staff To do, seen live in a Sales assistant's portal (docs/changes/2026-11-06-staff-queue-and-view-as.md): 11 tasks
--- overdue, among them the same follow-up twice ("Call or message Yunu: started a booking request for the 2021 Kia Forte
+-- overdue, among them the same follow-up twice ("Call or message [person 34]: started a booking request for the 2021 Kia Forte
 -- and stopped": one per visit), "Booking CC-10024: the offer expires soon" days after the renter had paid, and
 -- "Licences to check" listing expired and cancelled bookings.
 --

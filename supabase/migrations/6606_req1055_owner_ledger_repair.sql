@@ -5,23 +5,23 @@
 --  1. The prepaid first month covers a car's first day (Oct 31) and all of November. Six one-day leftover November
 --     invoices (INV-1163, 1175, 1177, 1171, 1174, 1158, $9.68 to $11.29) were voided on Dec 12 through the Admin
 --     connector; a void gives the prepaid credit back, which a later month would have used again. The credit stays used.
---  2. Salah's Yukon: its November invoice INV-1178 was voided on Dec 11 as a double of the one-day October invoice
+--  2. [person 56]'s Yukon: its November invoice INV-1178 was voided on Dec 11 as a double of the one-day October invoice
 --     (INV-1166), so the prepaid month that covers November was used on December instead (INV-1191, $9.68 to pay).
 --     INV-1191 is voided quietly, the prepaid month counts as used, and December is billed in full, issued quietly.
---  3. Mahad kept the cash for CC-10004 (Ariyan, Malibu, Oct 12 to Nov 11). The owner (Dec 12 04:26 and 04:36 UTC): "he
+--  3. Mahad kept the cash for CC-10004 ([person 11], Malibu, Oct 12 to Nov 11). The owner (Dec 12 04:26 and 04:36 UTC): "he
 --     already took cash for that one ... you should take it off of his balance"; the amount is $1,400 flat (his choice on
 --     the decision card, 04:38 UTC). A new deduction kind owner_kept_cash takes it from his next statement.
---  4. The $350 e-Transfer of Oct 15 sent by Pawanjot Kaur was Kartik's insurance payment (the owner, Dec 12, relayed by the
+--  4. The $350 e-Transfer of Oct 15 sent by [person 35] was [person 5]'s insurance payment (the owner, Dec 12, relayed by the
 --     coordinator: "apply it to INV-1190"). Recorded on INV-1190 as a payment received outside the processor, no receipt,
 --     silent (app.silent), so no one is emailed or texted.
---  5. Rajinder's Outlander: insurance is $300 a month, not $350 (the owner, Dec 12: "make his insurance 300 a month so his
+--  5. [person 3]'s Outlander: insurance is $300 a month, not $350 (the owner, Dec 12: "make his insurance 300 a month so his
 --     e-transfer covers his invoice"; terms changed through the connector, schedule VS-1037). His upfront invoice INV-1128
 --     billed first and last month at $350 and was recorded as $700 paid; he sent $600. Its two lines, the payment recorded
 --     and the two prepaid months become $300 each (the 0873 correction pattern), so it stays paid at $600.
---     max's three upfront invoices (INV-1129 to 1131, $759 each recorded) get the same rule: KV Enterprise's $2,100 of
+--     [person 71]'s three upfront invoices (INV-1129 to 1131, $759 each recorded) get the same rule: KV Enterprise's $2,100 of
 --     Oct 15 paid them, $700 each (first and last month at $350, any other line removed).
---  6. MD's INV-1218 billed first and last month at $350; his signed schedule says $300: the two lines become $300.
---  7. Celeste's INV-1052 ($600 first and last month) was paid from AVNTS's $1,000 of Oct 16: recorded silently.
+--  6. [person 70]'s INV-1218 billed first and last month at $350; his signed schedule says $300: the two lines become $300.
+--  7. [person 15]'s INV-1052 ($600 first and last month) was paid from AVNTS's $1,000 of Oct 16: recorded silently.
 -- SCHEMA_MARKER 6606. No applied migration is edited.
 
 -- ================================================================ 1. the voided one-day leftovers keep their prepaid credit used
@@ -42,7 +42,7 @@ begin
   raise notice '6606: prepaid credit kept used for % voided one-day invoices', n;
 end $$;
 
--- ================================================================ 2. Salah's Yukon: November covered by the prepaid month, December in full
+-- ================================================================ 2. [person 56]'s Yukon: November covered by the prepaid month, December in full
 do $$
 declare
   i owner_invoices;
@@ -91,7 +91,7 @@ begin
           'Cash the renter paid for ' || b.booking_number || ' (Oct 12), kept by the owner', 140000, 0, date '2026-11-11', b.id);
 end $$;
 
--- ================================================================ 4. Kartik's $350 e-Transfer of Oct 15 on INV-1190
+-- ================================================================ 4. [person 5]'s $350 e-Transfer of Oct 15 on INV-1190
 do $$
 declare
   i owner_invoices;
@@ -109,12 +109,12 @@ begin
   raise notice '6606: INV-1190 %', app.record_manual_payment(v_by, jsonb_build_object(
     'invoice', i.id, 'method', 'e_transfer', 'amount_cents', least(35000, i.balance_cents), 'received_on', '2026-10-15',
     'reference', 'C1AUtw9b6eeg', 'receipt', false,
-    'note', 'REQ-1055: e-Transfer sent by Pawanjot Kaur for the owner''s insurance (owner confirmed Dec 12)'));
+    'note', 'REQ-1055: e-Transfer sent for the owner''s insurance (owner confirmed Dec 12)'));
   perform set_config('app.silent', '', true);
 end $$;
 
 -- ================================================================ 5. first and last month invoices match the e-Transfer received
--- Rajinder INV-1128: $700 recorded, $600 received, two months at $300. max INV-1129 to 1131: $759 each recorded, $2,100
+-- [person 3] INV-1128: $700 recorded, $600 received, two months at $300. [person 71] INV-1129 to 1131: $759 each recorded, $2,100
 -- received from KV Enterprise on Oct 15 = $700 each, two months at $350 (same rule, coordinator Dec 12 07:43 UTC).
 -- Each invoice: its first and last month lines take the month amount, any other line is removed, the one payment recorded
 -- for it is lowered to the new total, and the car's two prepaid months take the month amount. Silent, audited.
@@ -167,7 +167,7 @@ begin
   perform set_config('app.silent', '', true);
 end $$;
 
--- ================================================================ 6. MD's Tucson: first and last month at his signed $300
+-- ================================================================ 6. [person 70]'s Tucson: first and last month at his signed $300
 -- INV-1218 (Dec 12) billed the first and last month at $350 each; his signed schedule VS-1020 says $300 a month. Nothing is
 -- paid or deducted on it, so the two lines become $300 (total $1,062.67). Silent, audited.
 do $$
@@ -190,8 +190,8 @@ begin
                              'reason', 'REQ-1055 first and last month at the signed $300', 'migration', '6606'));
 end $$;
 
--- ================================================================ 7. Celeste's first and last month paid by AVNTS
--- AVNTS AUTO GROUP's $1,000 e-Transfer of Oct 16: $600 paid Celeste's INV-1052 (its lines say "Paid by AVNTS"); the other
+-- ================================================================ 7. [person 15]'s first and last month paid by AVNTS
+-- AVNTS AUTO GROUP's $1,000 e-Transfer of Oct 16: $600 paid [person 15]'s INV-1052 (its lines say "Paid by AVNTS"); the other
 -- $400 was miscellaneous, not owner money (the owner, Dec 12). Recorded silently, no receipt.
 do $$
 declare

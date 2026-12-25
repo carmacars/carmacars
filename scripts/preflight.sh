@@ -75,6 +75,7 @@ step definer-search-path node scripts/check-definer-search-path.mjs
 step date-safe node scripts/check-date-safe.mjs --base "$BASEREF"
 step notification-map node scripts/check-notification-map.mjs
 step services node scripts/check-services.mjs
+step personal-details bash -c 'node scripts/check-personal-details.mjs --self-test && node scripts/check-personal-details.mjs'
 step requirements node scripts/check-requirements.mjs
 step release-notes node scripts/check-release-notes.mjs
 step change-guides node scripts/check-change-guides.mjs

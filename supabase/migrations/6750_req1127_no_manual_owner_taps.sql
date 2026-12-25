@@ -1,5 +1,5 @@
 -- 6750 (REQ-1127, owner Dec 13 2026 01:17 UTC): "These shouldn't be manual taps for any owner, ever." (statement approval
--- and bank verification). Karan's November statement was held because his Sonata, still onboarding with its Schedule A
+-- and bank verification). [person 4]'s November statement was held because his Sonata, still onboarding with its Schedule A
 -- not made, had no fee terms. app.owner_statement_problems now flags a car without fee terms only once its Vehicle Schedule
 -- is signed; a car whose terms are not in force yet never holds the statement (its fees start once the owner signs).
 -- Bank details need no check since 6627 (every owner, on save, with a backfill). The next statements finalize run (every

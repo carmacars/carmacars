@@ -1,9 +1,9 @@
--- 6701 (REQ-1087 follow-up, Abbas Dec 12 15:57): "Geovanni is waiting for an answer" fired after Abbas called him. 6674 is applied and
+-- 6701 (REQ-1087 follow-up, Abbas Dec 12 15:57): "[person 7] is waiting for an answer" fired after Abbas called him. 6674 is applied and
 -- is not edited: this migration carries the rest.
 -- SCHEMA_MARKER 6701. No applied migration is edited.
 set local check_function_bodies = off;
 
--- Abbas Dec 12 15:57: "Geovanni is waiting for an answer" fired after he had called him and talked. The waiting list
+-- Abbas Dec 12 15:57: "[person 7] is waiting for an answer" fired after he had called him and talked. The waiting list
 -- (app.unanswered_rows, 6141) cleared only on a later OUTBOUND record; a call that connected (an answered call from the
 -- customer, any later call that was not missed) did not clear it. Now any later outbound text or call, or any later call
 -- that connected, answers the conversation.

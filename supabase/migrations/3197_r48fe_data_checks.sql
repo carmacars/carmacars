@@ -8,7 +8,7 @@
 --   warning   "Remind me later" closes it for 24 hours; a check that allows it also takes "It's correct" with the reason,
 --             kept until the value changes (its fingerprint)
 -- The checks: staff agreement needs (licence number, home address: blocking), a home address outside Ontario or Canada for
--- in-person staff (Jamal: Pawtucket, RI), the staff licence number and expiry (expired: blocking; within 30 days: warning),
+-- in-person staff ([person 67]: Pawtucket, RI), the staff licence number and expiry (expired: blocking; within 30 days: warning),
 -- pay details missing for a paid role, a phone number that is not valid (staff, owners, renters), the WhatsApp member tag
 -- not confirmed, a renter's licence expired or expiring within 30 days, a renter's licence name that differs from the
 -- profile. (Staff licences carry no name on record, so the name check is the renters'.)

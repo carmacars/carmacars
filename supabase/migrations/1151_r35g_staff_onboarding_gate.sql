@@ -1,7 +1,7 @@
 -- 1151_r35g_staff_onboarding_gate.sql
 -- Release 35, part G (helper G), task B: staff have no working access until they are fully onboarded. The owner: "staff that
 -- are onboarded only have access to everything if they have signed the agreement and if they have confirmed that they have
--- joined the whatsapp ... a lead was given to harman but idk who that is and that lead should be opened back up for syed".
+-- joined the whatsapp ... a lead was given to [person 73] but idk who that is and that lead should be opened back up for [person 69]".
 -- Then: strict and in order, no grace period, existing staff included from deploy.
 --   1. The steps, in order, each opening only after the one before: (1) the academy passed (or waived by an Admin), (2) the
 --      staff agreement signed (or waived), (3) the WhatsApp groups joined and confirmed by the staff member, one checkbox a

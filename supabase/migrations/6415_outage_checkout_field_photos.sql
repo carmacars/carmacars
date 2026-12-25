@@ -3,7 +3,7 @@
 -- 1. A check-out records what the staff member found: dirt, a smell, smoke, pet hair (Abbas: "Need to be able to report scent and
 --    dirt and smoke during check out"). handover_one_screen takes p.condition and writes the report's cleanliness and odour;
 --    the cleaning fee is drafted from them when the report's details are completed, as for every return.
--- 2. app.handovers_due lists EVERY car on rent as a check-out, not only the ones due in the next days (Abbas: "Why does Jamal
+-- 2. app.handovers_due lists EVERY car on rent as a check-out, not only the ones due in the next days (Abbas: "Why does [person 67]
 --    only see 4 of the checkouts? He should see all of them").
 -- 3. app.handover_photo_match: for photos picked in bulk, the check-ins and check-outs near each photo's capture time.
 -- 4. vehicles.tire_size and tire_season, set by Admin or Fleet (app.vehicle_set_tires).

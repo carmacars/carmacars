@@ -4,6 +4,6 @@
 update vehicle_fee_history h
    set revenue_share_bps = 1000, source = 'shareholder'
   from vehicles v
- where h.vehicle_id = v.id and v.plate = 'DJLJ176' and v.is_shareholder_owned
+ where h.vehicle_id = v.id and v.id = null::uuid /* the one car, picked by its plate on the live database */ and v.is_shareholder_owned
    and h.effective_to is null and h.source = 'correction' and h.revenue_share_bps = 3000
    and h.insurance_fee_cents = 0 and h.tracker_fee_cents = 0;

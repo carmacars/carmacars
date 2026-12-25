@@ -1,5 +1,5 @@
 -- 5522 (REQ-714; Dec 4): the staff "Check-ins and check-outs" tab lists what is due, not only today.
--- Jamal (BR-451, Dec 2): "if you just crest like a tab that just shows check ins and check out it would make it alot easier."
+-- [person 67] (BR-451, Dec 2): "if you just crest like a tab that just shows check ins and check out it would make it alot easier."
 -- app.handovers_today (0130) lists today's only (and nothing the next days). app.handovers_due is the same list for the next
 -- p.days days (3 by default, up to 14): confirmed bookings whose pickup is late (up to 7 days) or due, and on-rent bookings whose
 -- return is overdue or due, each with its car, plate and renter. Staff who hand cars over only. Read only. SCHEMA_MARKER 5522.

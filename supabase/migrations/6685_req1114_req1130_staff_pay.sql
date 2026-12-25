@@ -2,7 +2,7 @@
 -- kept a person who left from being paid (seen on the live November 2026 run, Dec 13):
 --   1. The academy pay hold (5170) held everything owed to someone whose access ended, who can never finish the academy.
 --      app.academy_pay_hold now returns null for a staff member whose access ended (not active, or the account suspended).
---   2. The monthly run (6680) paid field hours only to staff_type 'field'. A VA with the Field function (Rushaan: va, field
+--   2. The monthly run (6680) paid field hours only to staff_type 'field'. A VA with the Field function ([person 12]: va, field
 --      and sales functions, no salary) got a line with 0 minutes although his field shifts were clocked. The run now pays
 --      field hours to anyone with field shifts in the period and no salary.
 --   3. Once, now: a pending line of an approved run that left out clocked field hours gets them (wage, vacation pay, total),

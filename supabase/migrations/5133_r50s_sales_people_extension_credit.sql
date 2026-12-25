@@ -1,15 +1,15 @@
 -- 5133 (R50 hotfix 2, Sales; docs/changes/2026-11-27-r50-sales-fixes.md). Two owner reports of Nov 27.
 --
--- 1. "When accepting a request, salesperson Jamal is missing from the list." The people an Admin gives a booking's sale or an
+-- 1. "When accepting a request, salesperson [person 67] is missing from the list." The people an Admin gives a booking's sale or an
 --    extension to come from app.sales_staff_options (0057/0058/0440): each with one function word, the profile's
 --    va_function, else 'field', else 'admin'. A field staff member who added Sales (0931, "I want to do sales too": staff_type
 --    field, functions {field, sales}, no va_function) was listed as 'field', and the extension's "Give to" list keeps only
---    'sales' (BookingPage's salespeople), so they never showed; the Reassign list called them Field. Jamal is such a person.
+--    'sales' (BookingPage's salespeople), so they never showed; the Reassign list called them Field. [person 67] is such a person.
 --    Now the function word is 'sales' for everyone who holds the Sales function (app.user_va_has_sales: active, the va
 --    role, the function), whatever their staff type, onboarding step or inactivity warning; and each option carries
 --    `functions` and `sales`. Nothing else about who is listed changes (every active staff member who may earn sales credit,
 --    2330's credit_blocked and test accounts left out).
--- 2. Commission on an extension (the Tibirica case, CC-10131: Admin handled the extension and the weekly payments, and the
+-- 2. Commission on an extension (the [person 8] case, CC-10131: Admin handled the extension and the weekly payments, and the
 --    booking's salesperson still earned on them). 3101 gave every new extension to the booking's salesperson by default.
 --    Now an extension goes to the person who started it: a salesperson who asked for it (requested_by, or the staff member
 --    whose session made it) handles it and earns on it; one the renter asked for, a weekly payment made by the rolling job,

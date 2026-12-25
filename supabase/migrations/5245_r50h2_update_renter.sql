@@ -1,4 +1,4 @@
--- R50 hotfix 2 (REQ-149, owner Nov 28 11:10: "Remove my number from Ariyan davani"): the connector tool update_renter.
+-- R50 hotfix 2 (REQ-149, owner Nov 28 11:10: "Remove my number from [person 11]"): the connector tool update_renter.
 -- An Admin sets or clears a renter's phone, sets or changes the email (clears it only for a renter with no sign-in) and
 -- corrects the legal name. The renter is found by booking number, renter id or email. It runs the Admin screen's own
 -- action (app.renter_edit: the same checks, renter_edits and audit_log), then carries the phone to the account holder's
