@@ -816,8 +816,22 @@ jobs:
           T "email_waits" "select count(*) from app.email_waits(now())"
           T "agent_waits" "select count(*) from app.agent_waits($V, now())"
           T "agent_waits again" "select count(*) from app.agent_waits($V, now())"
-          echo "== nested statements over 100 ms: duration, start of the text"
-          docker exec supabase-db psql -U supabase_admin -d postgres -XAt -c "load 'auto_explain'" -c "set auto_explain.log_min_duration = 100; set auto_explain.log_nested_statements = on; set auto_explain.log_analyze = off; set auto_explain.log_parameter_max_length = 0; set client_min_messages = log" -c "begin transaction read only; set local statement_timeout = '60s'; select count(*) from app.agent_waits($V, now()); rollback;" -c "begin transaction read only; set local statement_timeout = '60s'; select 1 from app.agent_sweep(now()); rollback;" 2>&1 | grep -aE '^(LOG: +duration|Query Text|ERROR)' | cut -c1-150 | head -80
+          echo "== the To do part of agent_sweep: now, then with the two per-row counts read once"
+          docker exec supabase-db psql -U supabase_admin -d postgres -XAt -c "select pg_get_functiondef('app.agent_sweep(timestamptz)'::regprocedure)" > /tmp/sweep.txt
+          python3 - <<'PY'
+          import re
+          s = open('/tmp/sweep.txt').read()
+          i = s.index('    select t.id, t.queue, t.title'); q = s[i:s.index('\n  loop', i)].replace('p_now', 'now()')
+          new = re.sub(r't\.task_type not in \(select t2\.task_type from', '(tr.to_role, t.task_type) not in (select e2.role, t2.task_type from', q)
+          new = new.replace("where e2.source = 'todo' and e2.role = tr.to_role and", "where e2.source = 'todo' and").replace('group by t2.task_type having', 'group by e2.role, t2.task_type having')
+          new = re.sub(r"\(select count\(\*\) from agent_escalations e3 where e3\.source = 'todo' and e3\.role = tr\.to_role\s+and e3\.created_at >= (.*?)\) < 20", r"tr.to_role not in (select e3.role from agent_escalations e3 where e3.source = 'todo' and e3.created_at >= \1 group by e3.role having count(*) >= 20)", new, flags=re.S)
+          print('changed', new != q, 'left', new.count('e2.role = tr.to_role') + new.count('e3.role = tr.to_role'))
+          head = "\\timing on\nbegin transaction read only; set local statement_timeout = '60s';\n"
+          for n, t in (('old', q), ('new', new)):
+              open('/tmp/sweep_%s.sql' % n, 'w').write(head + "select count(*) || ' rows ' || coalesce(left(md5(string_agg(z.id::text, ',')), 8), '-') from (" + t + ") z;\nrollback;\n")
+          PY
+          for n in old new; do echo "== $n"; docker exec -i supabase-db psql -U supabase_admin -d postgres -XAt < /tmp/sweep_$n.sql 2>&1 | grep -E '^(Time|ERROR|[0-9]+ rows)' | cut -c1-160; done
+          rm -f /tmp/sweep.txt /tmp/sweep_old.sql /tmp/sweep_new.sql
           REMOTE
 
   agent-runs:
