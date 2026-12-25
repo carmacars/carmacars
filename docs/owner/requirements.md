@@ -15277,6 +15277,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: one shared filter on every Admin and staff list whose rows are a car or name one, on the website and in the app: whose car (ours, a partner company by name, an owner), make, model, class. It is part of the shared table and lists, so a new list has it. Who owns a car is for Admin and staff only: never on the public site, to renters, owners or partners. Not on: a list of one owner's cars or one booking, a form, and money lists that name no car. A lead names its car in words: plain code reads the car, make, model or class out of them (a car page's link, a booking or a car code gives the car itself), the card says whose cars fit, and a lead that names no car we know is under Car not recognized, never hidden without a choice for it.
 - Proof: web/src/features/car-picker (model.ts, CarFilter.tsx, facts.ts), web/src/features/admin/SortTable.tsx, web/src/components/portal-ui/SortedList.tsx (CarBar, CarItems), web/src/server/car-scope.ts (long lists search every record), web/src/app/api/staff/car-index/route.ts, supabase/migrations/7570_req1356_car_filters.sql, for leads web/src/features/car-picker/typed.ts, web/src/server/lead-cars.ts and supabase/migrations/7666_req1356_lead_cars.sql, apps/carmacars-native/src/ui/clients/common/car-filter.tsx; the rule car-filter in web/tests/lint/component-rules.mjs fails a new staff list that shows a car without it
 - Test: web/src/features/partner/supply.test.ts; web/src/features/sales-leads/model.test.ts (the lint rule); supabase/tests/99_req556_manager_invite_door.sql (car_refs, who may read it; lead_cars, the bulk assign keeps to the filter)
+- Checked live Dec 25 2026 (4z99): the live check passes; the filter was used on the Admin leads, vehicles and bookings lists and is on listings, tolls, field jobs and the calendar. Open: the phone app gets it with the next app build.
+- Follow-up Dec 25 2026 (from the coordinator, under REQ-1377: a wrong record is not left for the owner to correct): a car whose model was saved as its make gets its real make, on file and on every save, the partner import included; a make nobody knows is listed in data health. supabase/migrations/7729_req1377_make_is_a_make.sql; tests in supabase/tests/99_req780_owner_pass_updates.sql and web/src/features/vin/car-identity.test.ts.
 - Live check: sql select to_regprocedure('public.car_refs(uuid,text[])') is not null and to_regprocedure('app.lead_cars(uuid[])') is not null
 - Done when: on the live site every Admin and staff list that shows cars, leads included, has the filter, and choosing a partner, a make, a model or a class leaves only those cars, in the app too.
 
@@ -15519,29 +15521,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7699') and (app.settings()).licence_auto_approve and not exists (select 1 from task_rules where queue = 'admin' and admin_only is null)
 
 ### REQ-1374 Car owners get through onboarding without a salesperson (Dec 25 2026)
-- Status: done
+- Status: in progress
 - Asked: Dec 25 2026 01:02 UTC and 01:24 UTC (Abbas)
 - Owner: "Car owners shouldn't need so much salespeople involvement. Ai agents and very clear emails and pages should help guide them through what they need to do and all of their questions" ... on two owners waiting for approval: "Approve them but we don’t have the trackers yet right and lower their insurance to 350"
 - Found: after an owner applied, nothing reminded them by itself; an alert went out once after 3 days, whoever was late; Home could show three step cards with different counts; owners got rental sale emails; a question in Messages or by email got no answer until a person wrote one.
 - Rule: one list of steps feeds the owner's pages, emails, automatic answers and the agents (app.owner_stage_track, owner_next_step). One card: what to do now, why, how long, what comes after. A step that waits on the owner is reminded after 2, 5 and 10 days, never at night, one email a day; a person steps in only after that, with what is already done. A step that waits on us alerts the team once it is later than promised. Written answers first (web/src/features/owner-help/answers.json), then a person. No payout amounts, no terms outside the signed agreement, nothing asked that we already hold. An owner whose lead was closed or who stopped our emails gets nothing automatic. Someone who only lists a car gets no renter marketing. A car with no tracker fee has no tracker line in its emails.
-- Proof: supabase/migrations/7651_req1374_owner_steps.sql; supabase/migrations/7649_req1374_owner_emails.sql; web/src/features/owner-help/help.ts; web/src/features/owner-stages/StageTracker.tsx (live Dec 25 2026 10:10 UTC: the site runs schema 7713, the database has 7651, and the release wrote to none of the waiting owners checked; the card, the reminders and the answers were checked in the release tests)
+- Proof: supabase/migrations/7651_req1374_owner_steps.sql; supabase/migrations/7649_req1374_owner_emails.sql; web/src/features/owner-help/help.ts; web/src/features/owner-stages/StageTracker.tsx (built Dec 25, not live yet: it ships with the next release; the two approvals waited for the application id in the Admin connector)
 - Test: supabase/tests/99_r50h2_referral_credits.sql (REQ-1374 block); web/src/features/owner-stages/model.test.ts; web/src/features/auto-reply/faq.test.ts
 - Done when: on the live site an owner in onboarding sees one card with their next step, a step that waits on them is reminded without a person, and "what is next" in Messages is answered at once.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7651')
-
-### REQ-1385 An owner's normal application settles by itself (Dec 25 2026)
-- Status: in progress
-- Asked: Dec 25 2026 01:02 UTC and 03:23 UTC (Abbas)
-- Owner: "Car owners shouldn't need so much salespeople involvement." ... "Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself." ... on trackers: "we don’t have the trackers yet right"
-- Rule: a car owner's application on exactly the standard terms is approved by the website, on the price list of the day. While there are no trackers, no tracker fee and no install fee are proposed or approved.
-- Rule: a person decides when anything differs: terms agreed with this owner or proposed by staff, a commission to decide, a fleet supplier, a shareholder's car, details missing, an owner who asked us to stop or whose lead was closed, or an answer nobody has read yet.
-- Rule: applications that were waiting before this went live are not touched, and the deploy writes to nobody.
-- Rule: the first and last month invoice of a car the website approved is made once the owner has signed, for the amount in the signed schedule. Before that nothing is invoiced and nobody is asked.
-- Rule: an owner's answer about an application and an account opened without a car go to Sales. A corrected address or plate before signing raises no To do: the change is in the audit log and the agreement is made again with it.
-- Proof: supabase/migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts
-- Test: supabase/tests/99_r50h2_referral_credits.sql (REQ-1385 block)
-- Done when: on the live site a new application on standard terms is approved without a person within 15 minutes, one with other terms waits with the reason, and none of the six sign-up To do kinds is raised for an Admin when the website or Sales can settle it.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7690') and (app.settings()).owner_auto_approve
 
 ### REQ-1381 Missing pickup and return records are chased by the system, with no step for an Admin (Dec 25 2026)
 - Status: in progress
@@ -15621,10 +15609,20 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: from Dec 25 05:15 UTC the check reached the database's 8 second limit on every try, so no agent got new work. 7667 made its first part fast; its To do part read the agents' whole history again for every open To do (40 s on the live data).
 - Rule: the check reads the agents' history once. The limits of REQ-1276 stay: no To do type that agents never finish, at most 20 To dos a role a day. The field agent is switched on by the rule of 7567, now that it has passed its training.
 - Rule: an agent looks a discount or prize code up itself (connector tool find_promo_code) and answers the lead in full, instead of a holding reply and a To do for a person.
-- Proof: supabase/migrations/7712_req1391_find_promo_code.sql; supabase/migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in the same order)
-- Test: supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 block); office-agent/agent.test.mjs
+- Rule: a line the site writes itself on a lead (unfinished form, prize claimed, offer expired, rental about to end) is not a customer waiting, and no agent answers it. With no planned shift, the field agent gives a job to the field person who carries the jobs, instead of handing it back.
+- Proof: supabase/migrations/7730_req1391_agents_real_waits.sql; supabase/migrations/7712_req1391_find_promo_code.sql; supabase/migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in the same order)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 and 7730 blocks); office-agent/agent.test.mjs
 - Done when: on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on; a lead with a prize code gets a full answer from an agent.
 - Live check: sql select exists (select 1 from agent_roles where role = 'field' and enabled) and exists (select 1 from agent_escalations where created_at > now() - interval '24 hours')
+
+### REQ-1394 Real photos stay when a studio view goes live (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026, found while publishing the side pictures
+- Owner (Dec 25, about the listing pictures): "implement it ASAP for every single thing right now. Make sure that you complete this to 100%"
+- Rule: a studio view is added to a car's page; it never takes a real photo off it.
+- Proof: supabase/migrations/7732_req1394_real_photos_stay.sql
+- Test: supabase/tests/99_r48_plates_present.sql (7732 block)
+- Done when: every car with a live studio view shows all its real photos on the live site.
 
 
 ### REQ-1392 Alerts on a shared phone (Dec 25 2026)

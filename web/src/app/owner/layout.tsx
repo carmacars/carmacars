@@ -1,3 +1,5 @@
+import { Extra } from '@/components/Extra';
+import { UploadTray } from '@/features/uploads/UploadTray';
 import { GuideMe } from '@/features/guide-me/GuideMe';
 import { AccountMenu } from '@/components/AccountMenu';
 import '@/styles/portal.css';
@@ -65,6 +67,7 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
         <LivePortal tokens={live} />
       </div>
       <div className="wrap pt__body">{/* r48 FE (3197) */}{!(await viewAs().catch(() => null)) && <DataCheckModal issues={await dataChecks(user.id, 'owner')} />}<TermsGate userId={user.id} portal="owner"><SortPrefs saved={sorts}>{children}</SortPrefs></TermsGate><VoiceEnhancer /></div>
+      {/* REQ-1370: photos still on their way. In the portals only: in the root layout every public page carried it */}<Extra><UploadTray /></Extra>
     </div>
   );
 }
