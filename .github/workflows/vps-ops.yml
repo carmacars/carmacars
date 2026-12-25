@@ -54,6 +54,8 @@ name: vps-ops
 #                        Counts only.
 #   call-volume          read only (REQ-546): phone calls and minutes per month, by direction and missed, the staff lines and
 #                        outside numbers used in the last 90 days. Totals only: no numbers, names or call details (public logs).
+#   api-answers          read only (REQ-1359): the answers of the API's account routes per day in Caddy's log, from our own server
+#                        and from elsewhere, and the busiest hour of one address. Counts only: no address, name or email.
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -61,7 +63,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check]
+        options: [backup-report, api-answers, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, id-check, charges-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -676,6 +678,48 @@ jobs:
           P "select count(*) filter (where direction = 'in'), count(*) filter (where direction = 'out') from phone_activity where kind = 'text' and started_at >= now() - interval '90 days'"
           REMOTE
           echo "::notice title=call-volume::$(sed -n '/^== last 90 days/{n;n;n;p}' /tmp/cv.txt) (calls | numbers | staff lines)"
+
+  api-answers:
+    # REQ-1359: how the account routes answered. Counts only (public logs): never an address, a path value or a person.
+    if: inputs.action == 'api-answers'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Answers of the account routes from Caddy's log (read only, counts only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          T=$(mktemp); trap 'rm -f "$T"' EXIT; chmod 600 "$T"
+          docker logs --since 1440h supabase-caddy 2>&1 | grep -F '/auth/v1/' > "$T" || true
+          LOG="$T" python3 - <<'PY'
+          import json, os, collections, ipaddress
+          C = collections.Counter; day = collections.defaultdict(C); hour = collections.defaultdict(C); per = C(); lines = bad = 0
+          KINDS = ('token', 'verify', 'otp', 'signup', 'factors')
+          for line in open(os.environ['LOG'], errors='ignore'):
+              try: j = json.loads(line[line.index('{'):]); r = j['request']; path, _, q = r['uri'].partition('?')
+              except Exception: bad += 1; continue
+              k = path.split('/auth/v1/')[-1].split('/')[0]
+              if r.get('method') != 'POST' or k not in KINDS: continue
+              if k == 'token': k = 'password' if 'grant_type=password' in q else 'refresh' if 'refresh_token' in q else 'token'
+              ip = r.get('client_ip') or r.get('remote_ip') or ''
+              try: src = 'own' if ipaddress.ip_address(ip).is_private else 'other'
+              except ValueError: src = 'other'
+              st = int(j.get('status') or 0); res = 'ok' if 200 <= st < 300 else '429' if st == 429 else 'refused' if 400 <= st < 500 else 'error'
+              lines += 1; d = line[:10].replace('/', '-'); day[d][(src, k, res)] += 1
+              if res == 'refused' and k != 'refresh': hour[src][(ip, line[:13])] += 1
+              if src == 'other' and k != 'refresh': per[(ip, res)] += 1
+          print(f'POST lines: {lines}, unreadable: {bad}')
+          for d in sorted(day):
+              print(d, '; '.join(f'{s} {k} {r} {n}' for (s, k, r), n in sorted(day[d].items())))
+          top = {s: max(hour[s].values(), default=0) for s in ('own', 'other')}
+          ref = [n for (_, r), n in per.items() if r == 'refused']
+          print(f'most refused in one hour from one address: own server {top["own"]}, elsewhere {top["other"]}')
+          print(f'addresses elsewhere with a refusal: {len(ref)}, with 20 or more: {sum(n >= 20 for n in ref)}, with an accepted answer: {len([1 for (_, r) in per if r == "ok"])}')
+          PY
+          REMOTE
+          echo "::notice title=api-answers::done"
 
   id-check:
     # REQ-1282: is the face comparison proven, and what did the ID check decide. Counts only (public logs).

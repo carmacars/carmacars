@@ -44385,6 +44385,7 @@ export type Database = {
       server_sign_in_allowed: { Args: { p_email: string }; Returns: boolean };
       server_sign_in_event: { Args: { p: Json }; Returns: undefined };
       server_sign_in_ip_allowed: { Args: { p_ip: string }; Returns: boolean };
+      server_two_step_allowed: { Args: { p_user: string }; Returns: boolean };
       server_sign_now_prepare: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_sign_request_attach: { Args: { p_id: string; p_path: string; p_sha256: string }; Returns: string };
       server_sign_request_document: { Args: { p_id: string }; Returns: Json };
