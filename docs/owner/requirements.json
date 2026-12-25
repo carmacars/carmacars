@@ -20975,7 +20975,7 @@
     "owner_quote": "\"Don't add new tests for flashing, jumping, and reload loops. That's not the point. The point is to make sure that it doesn't become buggy ever again, right?\" and \"The CI/DC has to always be good, has to always be clean and work quickly, right?\"",
     "rule": "one build of the website, the one that goes live, is tested and then shipped. A check that repeats another goes; a check that fails by the clock or an outside host is fixed. Every test that guards money, sign-in, private data and migrations stays.",
     "done_when": "a release takes under 20 minutes from merge to live, three releases in a row pass without a rerun, and the before and after are reported.",
-    "proof": ".github/workflows/ci.yml; scripts/test.sh; .github/actions/full-stack/action.yml; web/scripts/site-pack.sh. Run 51818213553 (Dec 25, the first): the same tests in 14 minutes instead of 27, red for faults in the checks, corrected in the next head",
+    "proof": ".github/workflows/ci.yml; scripts/test.sh; .github/actions/full-stack/action.yml; web/scripts/site-pack.sh. Run 51818213553 (Dec 25, the first): the same tests in 14 minutes instead of 27, red for faults in the checks, corrected in the next head. From start to live: 55 minutes before, 25 with fa6a6969f and 20.4 with 4eea8deea (Dec 25), both without a rerun",
     "test": "web/src/lib/deploy-scripts.test.ts",
     "live_checks": []
   },
@@ -20983,14 +20983,16 @@
     "id": "REQ-1378",
     "title": "The code base is about half its size, with nothing lost (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 25 2026 03:04 UTC (Abbas)",
     "owner_quote": "\"figure out how to reduce all of the code bases by about 50%.\"",
     "rule": "lines are counted with one script over the tracked text files, lock files left out, before and after. No page, feature or mandatory test is lost. What is cut: old migrations fold into a baseline once they are live; one-off generators go once their output is live; a thing built twice becomes one.",
     "done_when": "the count is about half of the first one, the full test suite passes, and the live site runs that build.",
-    "proof": "supabase/migrations/7759_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)",
+    "proof": "live Dec 25 20:14 UTC (4eea8deea, schema 7759, run 51839498524): 957,671 lines, 45% fewer than the first count; supabase/migrations/7759_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; supabase/migrations-folded.txt; scripts/deploy/supabase.sh (migrate)",
     "test": "supabase/tests/30_supply_manual_rentals.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline",
-    "live_checks": []
+    "live_checks": [
+      "sql select count(*) filter (where released is not null) > 100 from guide_sections"
+    ]
   },
   {
     "id": "REQ-1365",
