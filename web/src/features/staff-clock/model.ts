@@ -1,4 +1,4 @@
-import { clockTo } from '@/lib/clock';
+import { clockTo } from '../../lib/clock.ts';
 // Clock in and out for customer service, Fleet and Finance (migration 1061). Pure: the cards and the unit tests share it.
 export interface ClockEntry { id: string; started_at: string; ended_at: string | null; minutes: number; source: 'clock' | 'manual'; note: string | null; [k: string]: unknown }
 export interface BreakEntry { id: string; started_at: string; ended_at: string | null; minutes: number; reason: string | null; open: boolean; edited_at: string | null; edit_reason: string | null }

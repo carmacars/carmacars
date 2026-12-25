@@ -1,4 +1,4 @@
-import { weekdayDateClockTo } from '@/lib/clock';
+import { weekdayDateClockTo } from '../../lib/clock.ts';
 // Long-term rentals paid weekly (release 48, migration 2981): the state the booking page reads (rolling_weekly_state) and
 // its words. No imports: unit tested in Node (model.test.ts).
 

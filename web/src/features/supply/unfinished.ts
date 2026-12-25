@@ -1,4 +1,4 @@
-import { dayClockTo } from '@/lib/clock';
+import { dayClockTo } from '../../lib/clock.ts';
 // Unfinished rentals (0148; r48 ops): where a draft opens, its words, and how many show before "Show older". Pure.
 export interface Draft { id: string; kind: 'rental' | 'offer'; /** 5120: 'insurer' for an insurance replacement's short form */ form?: string | null; title: string | null; quick: boolean; updated_at: string; by: string | null; mine: boolean; vehicle: string | null; held_until: string | null; missing: string[] }
 export type DraftBase = '/admin' | '/staff' | '/staff/field';

@@ -1,4 +1,4 @@
-import { clockTo } from '@/lib/clock';
+import { clockTo } from '../../lib/clock.ts';
 // REQ-1123 (Abbas Dec 12 20:51Z: "make sure all iphone features are being tapped into", "And widgets and what not r being
 // used"): what the app's home and lock screen widgets and the trip's Live Activity show, worded once on the server and read
 // by the app (apps/carmacars-native src/widgets). One card per kind of account the person has, most pressing first:

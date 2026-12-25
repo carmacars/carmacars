@@ -1,5 +1,5 @@
 // The weekly townhall (1062). Pure: the deck page and the unit tests share it.
-import { longClockTo } from '@/lib/clock';
+import { longClockTo } from '../../lib/clock.ts';
 import { plain } from '../admin/words.ts';
 
 export interface Point { label: string; value: string }

@@ -1,4 +1,4 @@
-import { clockTo, dayClockTo } from '@/lib/clock';
+import { clockTo, dayClockTo } from '../../lib/clock.ts';
 // Messages (REQ-982, REQ-983; migration 6490): the shapes the server sends and the rules both the website and the app
 // use (web/src/features/messenger and apps/carmacars-native/src/ui/clients/msg). Pure: no imports.
 
