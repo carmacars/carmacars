@@ -492,15 +492,11 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- timeouts since 07:30: time, functions named"
-          docker logs -t --since 2026-12-25T07:30:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|canceling statement due to statement timeout|PL/pgSQL function [a-z_0-9.]+|SQL function "[a-z_0-9]+"|"public"\."[a-z_]+"' | awk '/^2026/{t=substr($0,12);next}/^cancel/{printf "\n%s ",t;on=1;n=0;next}on&&n++<5{gsub(/PL\/pgSQL function|SQL function/,"");printf "%s ",$0}' | tail -30
+          echo "-- slow and cancelled 09:46:30 to 09:49:30: end time, ms, names"
+          docker logs -t --since 2026-12-25T09:46:30Z --until 2026-12-25T09:49:30Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|canceling statement due to [a-z ]+|still waiting for [A-Za-z]+Lock|"public"\."[a-z_]+"|function [a-z_0-9.]+|(create|alter|drop|update|insert into|refresh|select|do) [a-z_$.]+|checkpoint (starting|complete)' -i | awk '/^2026/{t=substr($0,12);n=0;next}/^duration|^cancel|^still|^checkpoint/{printf "\n%s %s ",t,$0;n=0;on=1;next}on&&n++<3{printf "| %s ",$0}' | tail -50
           echo
-          echo "-- agent calls over 2 s"
-          docker logs -t --since 2026-12-25T07:30:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."server_agent[a-z_]*"' | awk '/^2026/{t=substr($0,12);d="";next}/^dur/{d=$2;next}d!=""{print t, int(d), $0}' | tail -30
-          echo "-- slow statements since 08:30 by function: count, max ms"
-          docker logs -t --since 2026-12-25T08:30:00Z supabase-db 2>&1 | grep -oE 'duration: [0-9.]+ ms|"public"\."[a-z_]+"' | awk '/^dur/{d=$2;next}d!=""{c[$0]++;if(d>m[$0])m[$0]=d;d=""}END{for(k in c)print c[k],int(m[k]),k}' | sort -rn | head -15
-          echo "-- agent items made per hour"
-          P "select date_trunc('hour', created_at)::time, count(*) from agent_escalations where created_at > now() - interval '8 hours' group by 1 order by 1"
+          echo "-- jobs then"
+          P "select j.jobname, d.start_time::time(0), round(extract(epoch from d.end_time-d.start_time)::numeric,1) from cron.job_run_details d join cron.job j using (jobid) where d.start_time between '2026-12-25 09:45+00' and '2026-12-25 09:49+00' and d.end_time-d.start_time > interval '2 seconds' order by 2"
           echo "== done"
           REMOTE
   db-explain:
