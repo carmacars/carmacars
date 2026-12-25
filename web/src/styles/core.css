@@ -723,21 +723,17 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 @media (min-width: 80rem) { .footer-rent ul { columns: 3; } }
 
 /* ---------- scroll effects ----------
-   Native scroll-driven animations where supported; elsewhere the finished state, at once (REQ-1343, Dec 25: a picture hidden
-   until a script showed it stayed an empty red box, because Chrome before 115 never reports a fully clipped element as seen).
-   Only transform, opacity and clip-path move. */
-.fx-wipe { clip-path: inset(0 0 0 0); }
+   Native scroll-driven animations where supported; elsewhere the finished state, at once. Nothing starts invisible (REQ-1343, Dec 25:
+   a picture or tile hidden until its scroll step was an empty box on a fast scroll). Only transform moves. */
 .fx-line { transform-origin: left; }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .fx-wipe { animation: fx-wipe var(--ease-out) both; animation-timeline: view(); animation-range: entry 5% entry 75%; }
-    .fx-wipe img { animation: fx-settle var(--ease-out) both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
+    .fx-settle img { animation: fx-settle var(--ease-out) both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
     .fx-drift img { animation: fx-drift var(--ease-in-out) both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
     .fx-line { animation: fx-line var(--ease-out) both; animation-timeline: view(); animation-range: entry 20% cover 35%; }
     .fx-grow-y { transform-origin: top; animation: fx-grow-y var(--ease-out) both; animation-timeline: view(); animation-range: entry 30% exit 40%; }
   }
 }
-@keyframes fx-wipe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes fx-settle { from { transform: scale(1.14); } to { transform: scale(1); } }
 @keyframes fx-drift { from { transform: translateY(-7%) scale(1.16); } to { transform: translateY(7%) scale(1.16); } }
 @keyframes fx-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
