@@ -20635,7 +20635,7 @@
   {
     "id": "REQ-1306",
     "title": "Customer tablet (kiosk) working fully, on the website and in the app (Dec 24 2026)",
-    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "area": "Customer tablet (Dec 24 2026)",
     "status": "in progress",
     "asked": "Dec 24 2026 (Abbas)",
     "owner_quote": "\"make sure the kiosk mode is working, and it's an extension of the app as well as the website, and it's live and thoroughly tested and reviewed.\"",

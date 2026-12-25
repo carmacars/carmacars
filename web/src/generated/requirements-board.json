@@ -5787,7 +5787,7 @@
   "asked": "Dec 3 14:36",
   "done_when": "A walk-in customer gets a request and offer in one session.",
   "reason": "",
-  "test": ""
+  "test": "web/tests/e2e/handover-signing-licence.spec.ts (customer tablet)"
  },
  {
   "id": "REQ-575",
@@ -12548,5 +12548,15 @@
   "done_when": "on the live site email_staff previews a message to a staff member with the address of their record.",
   "reason": "migrations/7676_req1379_email_staff.sql (app.staff_admin_message); web/src/features/api-access/tools.ts (email_staff); emails/src/emails/staff_admin_message.mjs",
   "test": "supabase/tests/99_r34o_book_now_connector.sql (7676 block); web/src/features/api-access/tools.test.ts"
+ },
+ {
+  "id": "REQ-1306",
+  "title": "Customer tablet (kiosk) working fully, on the website and in the app (Dec 24 2026)",
+  "area": "Customer tablet (Dec 24 2026)",
+  "status": "in progress",
+  "asked": "Dec 24 2026 (Abbas)",
+  "done_when": "a walk-in request sent from the tablet is saved under the customer, on the website and in the app, and both are live.",
+  "reason": "web/src/features/kiosk/KioskFlow.tsx; web/src/server/actions/kiosk.ts; apps/carmacars-native/src/ui/kiosk/Kiosk.tsx",
+  "test": "web/tests/e2e/handover-signing-licence.spec.ts (customer tablet); web/src/lib/edge/portal-gate.test.ts"
  }
 ]

@@ -15199,6 +15199,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site email_staff previews a message to a staff member with the address of their record.
 - Live check: sql select app.api_action('email_staff') ->> 'name' = 'staff_message'
 
+## Customer tablet (Dec 24 2026)
+
 ### REQ-1306 Customer tablet (kiosk) working fully, on the website and in the app (Dec 24 2026)
 - Status: in progress
 - Asked: Dec 24 2026 (Abbas)
