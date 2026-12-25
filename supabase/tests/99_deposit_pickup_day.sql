@@ -205,5 +205,4 @@ select test.ok('the staff list at the handover too', array_to_string(app.pickup_
 select public.server_payreq_hold_reset((select (v ->> 'id')::uuid from pd where k = 'debit'), 'pi_dpd_other', 50000);
 select test.ok('the renter typed a credit card on it: the same link goes on, not replaced', app.deposit_link_live(test.dpd_b('CC-DPD2')));
 select test.eq('a credit card on file: the deposit as before', app.deposit_amount_said(test.dpd_b('CC-DPD5')), 50000::bigint);
-update bookings set status = 'offered' where booking_number = 'CC-DPD2';
-select test.eq('an offer keeps its own amount', app.deposit_amount_said(test.dpd_b('CC-DPD2')), 50000::bigint);
+select test.eq('an offer keeps its own amount', app.deposit_amount_said(jsonb_populate_record(test.dpd_b('CC-DPD2'), '{"status": "offered"}')), 50000::bigint);
