@@ -24,6 +24,23 @@
 		?Referrer-Policy "no-referrer"
 		-Server
 	}
+	# REQ-1359: the routes of /auth/v1 a browser, a link or a deploy check uses. The website's server (this machine's Docker
+	# network) uses them all.
+	@auth_other {
+		path /auth/*
+		not remote_ip private_ranges
+		not method OPTIONS
+		not path /auth/v1/health /auth/v1/settings /auth/v1/.well-known/* /auth/v1/authorize /auth/v1/callback /auth/v1/logout /auth/v1/recover /auth/v1/admin/*
+		not {
+			method GET
+			path /auth/v1/user
+		}
+		not {
+			path /auth/v1/token
+			expression `{query.grant_type} in ["refresh_token", "pkce"] && {header.Content-Type}.matches("^application/json(; ?charset=[A-Za-z0-9-]+)?$")`
+		}
+	}
+	respond @auth_other `{"code":403,"error_code":"not_here","msg":"Sign in on carmacars.ca or in the app."}` 403
 	reverse_proxy kong:8000 {
 		# Edge Functions may run 150 s (calendar-sync allows 120 s)
 		transport http {
