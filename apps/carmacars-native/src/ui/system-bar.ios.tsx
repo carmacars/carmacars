@@ -3,7 +3,6 @@ import { Image, Platform, StyleSheet, View } from 'react-native';
 import { useIsFocused, useNavigation, useRoute, type NativeStackHeaderItem } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/build/react-navigation/elements/Header/HeaderHeightContext';
 import { ScreenStack, ScreenStackHeaderLeftView, ScreenStackHeaderSearchBarView, ScreenStackItem, SearchBar, type SearchBarCommands, type SearchBarProps } from 'react-native-screens';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { ScrollViewMarker } from 'react-native-screens/experimental';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '@/theme';
@@ -86,9 +85,8 @@ function Wash({ tint, max, field }: { tint: string; max: number; field: boolean 
   const bar = useSafeAreaInsets().top + 54 + (field ? 50 : 0);
   const height = Math.min(max || bar, bar) + 12;
   return (
-    <View pointerEvents="none" accessible={false} style={{ position: 'absolute', top: 0, left: 0, right: 0, height }}>
-      <Svg width="100%" height="100%"><Defs><LinearGradient id="wash" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={tint} stopOpacity="0.94" /><Stop offset="0.7" stopColor={tint} stopOpacity="0.8" /><Stop offset="1" stopColor={tint} stopOpacity="0" /></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#wash)" /></Svg>
-    </View>);
+    // a gradient of the view itself: a drawn one (Svg) kept its first width, and washed the left half of an opened iPhone Duo
+    <View pointerEvents="none" accessible={false} style={{ position: 'absolute', top: 0, left: 0, right: 0, height, backgroundImage: `linear-gradient(to bottom, ${tint}f0 0%, ${tint}cc 70%, ${tint}00 100%)` }} />);
 }
 
 /** A tab: a system bar of its own over the tab's page. */
