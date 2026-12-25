@@ -493,16 +493,8 @@ jobs:
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
           echo "-- error times"
-          P "select to_char(created_at,'HH24:MI:SS.MS'), page_kind from (select created_at, case when message like '%/api/agent%' then 'agent' else 'mcp' end page_kind from client_errors where kind='server' and created_at > '2026-12-25 00:30+00' order by created_at) q"
-          for t in $(docker exec supabase-db psql -U supabase_admin -d postgres -XAtc "select to_char(created_at at time zone 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') from client_errors where kind='server' and created_at > '2026-12-25 00:30+00' order by created_at"); do
-          a=$(date -u -d "$t 15 seconds ago" +%FT%TZ); z=$(date -u -d "$t 6 seconds" +%FT%TZ); echo "=== $t"
-          P "select to_char(created_at,'HH24:MI:SS.MS'), tool, ok from api_calls where created_at between '$a' and '$z' order by created_at"
-          docker logs -t --since $a --until $z supabase-db 2>&1 | grep -oE '^[^ ]+|duration: [0-9.]+ ms|canceling statement[a-z ]*|still waiting for [A-Za-z]+|PL/pgSQL function [a-z_0-9.]+|"public"\."[a-z_0-9]+"' | awk '/^2026/{if(l)print l; l=substr($0,12,12); next}{l=l" "$0}END{print l}' | grep -E 'duration|cancel|waiting|PL/pgSQL' | uniq | cut -c1-200 | head -40
-          P "select j.jobname, to_char(d.start_time,'HH24:MI:SS') st, round(extract(epoch from d.end_time-d.start_time)::numeric,1) s from cron.job_run_details d join cron.job j using (jobid) where d.start_time < '$z' and d.end_time > '$a' and d.end_time-d.start_time > interval '1 second' order by 3 desc"
-          done
-          echo "-- heavy jobs since 7626"
-          P "select jobname, schedule from cron.job where jobname ~ 'seo-snapshots|sitemap-rows|listing-cache'"
-          P "select j.jobname, to_char(d.start_time,'HH24:MI:SS') st, round(extract(epoch from d.end_time-d.start_time)::numeric,1) s from cron.job_run_details d join cron.job j using (jobid) where d.start_time > now()-interval '25 minutes' and j.jobname ~ 'seo-snapshots|sitemap-rows|listing-cache' order by d.start_time"
+          echo "-- database calls of the staff agents over 2 s, last 12 h: time, ms, function"
+          docker logs -t --since 12h supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."server_agent[a-z_]*"' | awk '/^2026/{t=substr($0,12);d="";next}/^dur/{d=$2;next}d!=""{print t, int(d), $0}' | tail -60
           echo "== done"
           REMOTE
   db-explain:
