@@ -12,3 +12,10 @@ export async function signInIpPaused(ip: string | null): Promise<boolean> {
   const a = await rpc('server_sign_in_ip_allowed', { p_ip: ip ?? '' }, { role: 'service_role' }).catch(() => null);
   return signInPaused(a);
 }
+
+/** REQ-1359 (7595): true when this person has used up the two-step code tries of the last 15 minutes. */
+export async function twoStepPaused(userId: string): Promise<boolean> {
+  if (env().APP_ENV === 'local') return false;
+  const a = await rpc('server_two_step_allowed', { p_user: userId }, { role: 'service_role' }).catch(() => null);
+  return signInPaused(a);
+}

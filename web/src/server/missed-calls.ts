@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { closest, pickAnswer, AI_LABEL } from '@/features/auto-reply/faq';
 import { escalationFor, needsPerson as beyondRules, isOwnCase } from '@/features/chat/guardrails';
-import { dress, planReply, type MissedCall, type MissedPlan } from '@/features/phone/missed-reply';
+import { planReply, withAnswer, wordsOf, type MissedCall, type MissedPlan } from '@/features/phone/missed-reply';
 import { faqEntries } from '@/server/auto-reply';
 import { sendTexts } from '@/server/phone';
 
@@ -30,9 +30,9 @@ export async function runMissedCalls(): Promise<Record<string, unknown>> {
     try {
       let p: MissedPlan = planReply(c);
       let how = 'code';
-      if (p.ask && c.voicemail) {
-        const a = await ask(c.voicemail).catch(() => null);
-        if (a) { p = { ...p, answer: dress(c, `${a.answer} Reply here if you need anything else.`), person: false, why: null }; how = a.how; }
+      if (p.ask) {
+        const a = await ask(wordsOf(c)).catch(() => null);
+        if (a) { p = withAnswer(c, p, a.answer); how = a.how; }
         else if (p.person) how = 'person';
       }
       const r = (await rpc('server_missed_call_done', { p: { id: c.id, claim: c.claim, answer: p.answer, how, topic: p.topic, person: p.person, urgent: p.urgent, why: p.why } as unknown as Json }, SR)) as unknown as { send?: Array<{ id: string; to: string; body: string }> };

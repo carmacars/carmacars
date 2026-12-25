@@ -1,6 +1,6 @@
 # Role agents (REQ-781, REQ-856, REQ-1148)
 
-One agent for each staff role (customer service, sales, fleet, finance, growth, general Admin tasks). The site's own model
+One agent for each staff role (customer service, sales, fleet, finance, growth, field dispatch, general Admin tasks). The site's own model
 answers first. What it hands to a person (a live chat it escalates, an auto-reply it cannot answer) is queued for the agent of
 that role on Admin > Agents. Anyone on staff can also ask an agent to do a task (Staff > To do > Ask an agent). The agents run on
 the company's server (REQ-1148) with the Claude Agent SDK on Haiku, billed to the $200 a month of API credits of the owner's Ultra plan.
@@ -17,9 +17,9 @@ the company's server (REQ-1148) with the Claude Agent SDK on Haiku, billed to th
 ## Where it runs (REQ-1148)
 The container `carmacars-agents` on the CarmaCars server, next to the website (infra/vps/agents, scripts/deploy/agents.sh). Every
 deploy installs it. `.github/workflows/agents.yml` runs one action by hand: status, install, keys, academy, once, stop.
-1. The agent accounts (six Admin users on the `.invalid` domain, no sign-in) and their site keys are made ON the server
+1. The agent accounts (seven Admin users on the `.invalid` domain, no sign-in) and their site keys are made ON the server
    (`agents.sh keys`, the same database step as Admin > Agents "Set up all agents"). The keys are written to
-   /opt/carmacars/agents/agents.env (root only, mode 600) and never leave the server. Making them revokes the earlier office agent keys.
+   /opt/carmacars/agents/agents.env (root only, mode 600) and never leave the server. Making them revokes the earlier office agent keys. A deploy makes the key of a new role only (REQ-1330).
 2. The owner's only step: the Anthropic API key from the Console organization linked to the plan (credits claimed in Console >
    Billing; set a monthly spend limit of $190 there as the hard stop), saved as the repository secret `CARMA_ANTHROPIC_KEY`. Then
    agents.yml install writes it to the server and starts the container.

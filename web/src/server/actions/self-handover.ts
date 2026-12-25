@@ -6,6 +6,7 @@ import { DbError, rpc } from '@/lib/db/repo';
 import { bookingPath } from '@/features/portal/status';
 import { findBooking, requireUser } from '@/server/portal/data';
 import { cookies } from 'next/headers';
+import { fieldAct } from '@/server/actions/field';
 import { staffDo } from '@/server/actions/staff-tools';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal, VA_FN_COOKIE } from '@/server/door';
@@ -35,6 +36,16 @@ export async function ownerHandoffOnce(payload: Record<string, unknown>, refresh
   const { user } = await me();
   if (await seen(user.id, key)) return { ok: true };
   const r = await staffDo('owner_handoff_save', payload, refresh);
+  if (!r.ok) return { ok: false, message: r.message };
+  await record(user.id, key, {});
+  return { ok: true };
+}
+
+/** The field checklist's completion, queued behind its photos (REQ-1370): sent twice, it completes once. */
+export async function fieldCompleteOnce(action: 'complete_handover' | 'complete_return', payload: Record<string, unknown>, key: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { user } = await me();
+  if (await seen(user.id, key)) return { ok: true };
+  const r = await fieldAct(action, payload);
   if (!r.ok) return { ok: false, message: r.message };
   await record(user.id, key, {});
   return { ok: true };

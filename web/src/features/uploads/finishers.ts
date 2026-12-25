@@ -1,4 +1,4 @@
-import { oneScreenHandover, ownerHandoffOnce, selfPickup } from '@/server/actions/self-handover';
+import { fieldCompleteOnce, oneScreenHandover, ownerHandoffOnce, selfPickup } from '@/server/actions/self-handover';
 import { setReviewPhotos } from '@/server/actions/renter-extras';
 import { renterAccidentMedia } from '@/server/actions/accident';
 import { Refused, type Result } from './outbox-core';
@@ -33,6 +33,13 @@ export async function finish(kind: string, args: unknown, results: Result[], key
       const r = await renterAccidentMedia(a.number, a.incident, results.slice(i, i + 20).map(asMedia));
       if (!r.ok) throw new Refused(r.message);
     }
+    return;
+  }
+  if (kind === 'field') {
+    const a = args as { action: 'complete_handover' | 'complete_return'; payload: Record<string, unknown>; key: string };
+    const r = await fieldCompleteOnce(a.action, a.payload, key);
+    if (!r.ok) throw new Refused(r.message);
+    try { localStorage.removeItem(a.key); } catch { /* private mode */ }
     return;
   }
   const p = args as Pending;

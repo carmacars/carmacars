@@ -76,7 +76,7 @@ function make(): Outbox {
   box.sender('owner-doc', async (j) => (await import('./senders')).sendOwnerDoc(j));
   // nothing to save after these: the page on screen is read again when they are all in
   box.finisher('sent', async () => {});
-  for (const kind of ['handover', 'owner-handoff', 'returned', 'review', 'accident-media']) box.finisher(kind, async (args, results, id) => (await import('./finishers')).finish(kind, args, results, id));
+  for (const kind of ['handover', 'owner-handoff', 'returned', 'review', 'accident-media', 'field']) box.finisher(kind, async (args, results, id) => (await import('./finishers')).finish(kind, args, results, id));
   if (typeof window !== 'undefined') {
     try { void navigator.locks.request(lockName(tab), () => new Promise<void>(() => {})); } catch { /* an old browser: one tab */ }
     window.addEventListener('online', () => box.run());
