@@ -11,6 +11,7 @@ A booking that is accepted and not paid gets its handover job a day before the p
 
 ## For Admin
 - The website approves clear Ontario licences. Field staff only compare the face.
+- A prepared deposit release or payout leaves your To do by itself once the money has moved.
 - To do shows only what needs an Admin. Website faults are under Staff tasks, Website (Claude).
 ## For Customer service
 - A licence that cannot be used comes to you: call the renter. Late cars and insurer rentals at their end date come to you too.

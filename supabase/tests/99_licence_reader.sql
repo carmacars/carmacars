@@ -539,3 +539,14 @@ update bookings set pickup_at = now() + interval '100 hours', return_at = now() 
 update bookings set pickup_at = now() + interval '99 hours', return_at = now() + interval '3 days 99 hours' where id = test.id('booking:LIC-V');
 select test.eq('REQ-1377: an unpaid booking days away has no job', split_part(test.lic_near('LIC-V'), '/', 1), '0');
 select test.eq('REQ-1377: late or longer is seen, other words are not', (select string_agg(app.says_late_or_longer(x)::text, '/' order by o) from unnest(array['Hi, I will be late about an hour', 'Can I extend until Sunday?', 'need it two more days', 'Can I keep the car a bit longer', 'What is the late fee?', 'Where do I park?', null]) with ordinality y(x, o)), 'true/true/true/true/false/false/false');
+
+-- ================================================================ REQ-1377 (7674): prepared money closes when it has moved
+insert into deposits (id, booking_id, amount_cents, method, paid_method, status, taken_at) values (test.id('dep:LIC-W'), test.id('booking:LIC-W'), 30000, 'offline', 'e_transfer', 'held', now() - interval '2 days');
+insert into tasks (queue, task_type, title, status, booking_id, dedupe_key) values ('admin', 'api_prepared_money', 'Prepared by Claude: deposit release of $300.00 on LIC-W', 'open', test.id('booking:LIC-W'), 'zz_prepared');
+select app.job_todo_sweep(now());
+select test.eq('REQ-1377: a deposit still held: the To do stays', (select status from tasks where dedupe_key = 'zz_prepared'), 'open');
+alter table deposits disable trigger user;
+update deposits set status = 'settled', released_cents = 30000, released_at = now() where id = test.id('dep:LIC-W');
+alter table deposits enable trigger user;
+select app.job_todo_sweep(now());
+select test.eq('REQ-1377: given back: it closes', (select status || '/' || completion_note from tasks where dedupe_key = 'zz_prepared'), 'done/The deposit was given back');
