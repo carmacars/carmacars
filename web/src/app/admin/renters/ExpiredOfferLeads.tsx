@@ -2,6 +2,7 @@ import Link from '@/components/Link';
 import { Badge, Card, Table, t } from '@/features/admin/ui';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 import { LeadPhoneAccess } from '@/features/sales-leads/LeadPhone';
+import { wordsRef } from '@/features/car-picker/typed';
 import type { LeadRow } from '@/features/sales-leads/model';
 
 // r33 (migration 0741): offers that expired a week ago or more left Requests and offers and are renter leads here: the contact, the car and the dates
@@ -16,7 +17,7 @@ export function ExpiredOfferLeads({ rows, count, phones = {} }: { rows: ExpiredL
   return (
     <Card title={`Expired offers (${count})`} testId="expired-offer-leads">
       <p className="small muted">An offer that expired a week ago or more leaves Requests and offers and comes here, once, with the car and the dates the renter wanted. Sales has a To do to win them back.</p>
-      <Table list="expired-offer-leads" rows={rows} rowKey={(r) => r.id} empty="No expired offers yet." cols={[
+      <Table list="expired-offer-leads" rows={rows} rowKey={(r) => r.id} carOf={(r) => r.payload?.booking_number ?? wordsRef(r.vehicle_text)} empty="No expired offers yet." cols={[
         { key: 'created_at', label: 'Became a lead', render: (r) => t(r.created_at) },
         { key: 'name', label: 'Renter', render: (r) => r.name ?? 'No name' },
         { key: 'email', label: 'Email', render: (r) => (r.email ? <a className="link" href={`mailto:${r.email}`}>{r.email}</a> : '') },
