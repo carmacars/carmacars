@@ -1596,6 +1596,7 @@
      "When a card payment is still being checked, the add-ons, gift card and pay link pages say so instead of showing a card form that does not open.",
      "A gift card you started to buy earlier can be paid for when you come back to it.",
      "A pay link that stopped working after a refused card gives a new card form.",
+     "The sign-in page no longer moves while you type.",
      "The list of makes is short: tap a make to see its models.",
      "A car's page shows similar cars at a similar price.",
      "The cookie notice no longer covers the button at the bottom of the page.",
