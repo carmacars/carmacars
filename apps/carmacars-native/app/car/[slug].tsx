@@ -121,7 +121,7 @@ export default function CarScreen() {
     ? `${q.dates.days} ${q.dates.days === 1 ? 'day' : 'days'}, ${q.dates.from.split(', ')[1]} to ${q.dates.to.split(', ')[1]}, with HST` : W.barPick;
 
   return (
-    <PageSafe style={{ flex: 1, backgroundColor: color.white }} testID="car">
+    <PageSafe style={{ flex: 1, backgroundColor: c.taking_requests && !barOn ? color.black : color.white }} testID="car">
       <Stack.Screen options={{ title: w.name, headerRight: () => (
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share" hitSlop={10} testID="car-share"><Icon name="share" tint={color.white} size={22} /></Pressable>
@@ -162,7 +162,8 @@ export default function CarScreen() {
             <View style={s.keyspecs}>
               {w.keySpecs.map(([k, v]) => <View key={k} style={s.keyspec}><Text style={[type.small, { color: color.quiet }]}>{k}</Text><Text style={[type.h3, { color: color.white }]}>{v}</Text></View>)}
             </View>
-            <Text style={[type.h1, { marginTop: space.md }]}><Text style={[type.small, { color: color.quiet }]}>From </Text><Text style={[type.h1, { color: color.white }]} testID="car-from-price">{w.from}</Text><Text style={[type.small, { color: color.quiet }]}> a day</Text></Text>
+            {/* three texts on one baseline: iOS gives a mixed line the first word's height, which cut the top of the price */}
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.xs, marginTop: space.md }} accessible accessibilityLabel={`From ${w.from} a day`}><Text style={[type.small, { color: color.quiet }]}>From</Text><Text style={[type.h1, { color: color.white }]} testID="car-from-price">{w.from}</Text><Text style={[type.small, { color: color.quiet }]}>a day</Text></View>
             {w.guideline ? <Text style={[type.small, { color: color.quiet }]}>{w.guideline}</Text> : null}
             {w.code ? <Text style={[type.small, { color: color.quiet }]}>{w.code}</Text> : null}
             {w.clarity.map((x) => <Item key={x} tone={color.white}>{x}</Item>)}
