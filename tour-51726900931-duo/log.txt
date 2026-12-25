@@ -7,3 +7,6 @@ public: signed out
 05:50:02 public 6/10 /book
 renter: signed in
 05:51:03 renter 1/12 /more
+05:52:24 renter 2/12 /trips
+05:53:19 renter 3/12 /trip/S-00001/chat
+05:54:12 renter 4/12 /chat
