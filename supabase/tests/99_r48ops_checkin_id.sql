@@ -191,12 +191,12 @@ select test.iad_up(k) from unnest(array['licence_front', 'licence_back', 'selfie
 create function test.iad_door(p_call text, p_name text, p jsonb default '{}') returns jsonb language sql volatile as $$
   select app.door(test.id('iad_field'), 'aal2', p_call, p_name, jsonb_build_object('job', (select id from test.iadj where n = 'IAD-1'), 'id', (select id from test.iadj where n = 'IAD-1')) || p) $$;
 
-select test.throws('a licence uploaded a moment ago is not matched before it is read',
-  format($$select test.iad_door('field_do', 'licence_approve_all', '{"face": "match"}')$$), 'still being read');
-update verification_uploads set uploaded_at = now() - interval '10 minutes' where booking_id = test.id('booking:IAD-1');
 select test.throws('no match before Start: the person is not in front of them yet',
   format($$select test.iad_door('field_do', 'licence_approve_all', '{"face": "match"}')$$), 'Press Start first');
 update field_jobs set status = 'in_progress', started_at = now() where booking_id = test.id('booking:IAD-1') and kind in ('handover', 'delivery');
+select test.throws('a licence uploaded a moment ago is not matched before it is read',
+  format($$select test.iad_door('field_do', 'licence_approve_all', '{"face": "match"}')$$), 'still being read');
+update verification_uploads set uploaded_at = now() - interval '10 minutes' where booking_id = test.id('booking:IAD-1');
 select test.eq('not a match: nothing is approved and the job shows it stopped',
   (test.iad_door('field_do', 'licence_approve_all', '{"face": "unsure"}') ->> 'told') || ' ' || (select (x ->> 'id_stopped') || ' ' || (x #>> '{id_check,match}') from test.iad_door('field_read', 'job') x), 'true true false');
 select test.throws('not a match: the car cannot be handed over', format($$update bookings set handed_over_at = now() where id = %L$$, test.id('booking:IAD-1')), 'not a match');
