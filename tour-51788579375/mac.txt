@@ -76,3 +76,29 @@ PID    COMMAND         %CPU MEM
 1636   backboardd      0.0  55M 
 188    WindowServer    0.0  54M 
 1499   diskimagesiod   0.0  48M 
+Fri Dec 25 13:23:28 UTC 2026
+13:23  up 17 mins, 1 user, load averages: 115.86 110.17 98.61
+Load Avg: 115.86, 110.17, 98.61 
+CPU usage: 26.82% user, 40.24% sys, 32.92% idle 
+SharedLibs: 155M resident, 34M data, 51M linkedit.
+MemRegions: 93384 total, 783M resident, 130M private, 1043M shared.
+PhysMem: 7011M used (1969M wired, 2505M compressor), 140M unused.
+VM: 319T vsize, 6144M framework vsize, 12767(0) swapins, 48796(0) swapouts.
+Networks: packets: 3064257/4067M in, 149069/27M out.
+Disks: 1336046/38G read, 290723/16G written.
+
+PID    COMMAND          %CPU MEM 
+1550   SimMetalHost     0.0  191M
+1614   SpringBoard      0.0  185M
+1529   SimRenderServer  0.0  160M
+1061   Runner.Worker    0.0  87M 
+34599  CarmaCars        0.0  86M 
+1054   Runner.Listener  0.0  76M 
+470    Spotlight        0.0  75M 
+2449   Family           0.0  64M 
+1551   SimMetalHost     0.0  60M 
+23419  WidgetRenderer_A 0.0  58M 
+1636   backboardd       0.0  58M 
+188    WindowServer     0.0  54M 
+9191   MobileCal        0.0  52M 
+1745   PosterBoard      0.0  51M 
