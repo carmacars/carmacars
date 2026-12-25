@@ -1,0 +1,6 @@
+public: signed out
+11:08:44 public 1/10 /more
+  FAIL public: the tab "Home" opens / (/more)
+  FAIL public: the tab "Cars" opens /cars (/more)
+  FAIL public: the tab "Account" opens /profile (/more)
+11:10:24 public 2/10 /
