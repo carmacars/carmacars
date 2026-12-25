@@ -18,4 +18,6 @@ comment on column owner_pipeline.remind_step is 'REQ-1374 (7648): the step that 
 alter table program_settings
   add column owner_step_reminder_days integer[] not null default array[2, 5, 10] check (cardinality(owner_step_reminder_days) between 1 and 6);
 comment on column program_settings.owner_step_reminder_days is 'REQ-1374 (7648): the days after a step becomes the owner''s turn when a reminder goes by itself (2, 5 and 10).';
+alter table program_settings add column owner_step_reminders_from timestamptz not null default now();
+comment on column program_settings.owner_step_reminders_from is 'REQ-1374 (7648): only a step that became the owner''s after this moment (the day this went live) is reminded by itself: nobody who had been idle for weeks is written to because of the deploy.';
 select set_config('app.settings_gen', gen_random_uuid()::text, true);

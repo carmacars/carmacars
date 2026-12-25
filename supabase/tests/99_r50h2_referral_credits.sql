@@ -290,6 +290,8 @@ update owner_pipeline set stage = 'terms', actor = 'owner', stage_since = now() 
 select app.owner_stage_refresh(test.id('vehicle:rfr_step_car'));
 select test.eq('late: counted from our turn, and the alert can go again', (select (t ->> 'late') || '/' || (p.stage_since < now() - interval '19 days') || '/' || (p.stalled_stage is null)
   from owner_pipeline p, app.owner_stage_track(p.vehicle_id) t where p.vehicle_id = test.id('vehicle:rfr_step_car')), 'false/true/true');
+update owner_pipeline set turn_since = (app.settings()).owner_step_reminders_from - interval '1 day' where vehicle_id = test.id('vehicle:rfr_step_car');
+select test.eq('reminders: a step that waited before this went live is not reminded by itself', app.owner_step_remind(test.id('vehicle:rfr_step_car'), pg_temp.rfr_at(2)), 'old');
 -- answers by themselves: to the owner only, and never over a person who is already talking to them
 select test.ok('answers: what is next is answered in Messages', (public.server_msg_owner(test.id('rfr_step2'), 'auto_answer', '{"next":true}') ->> 'answered')::boolean);
 select test.eq('answers: by email only to the address on file', public.server_owner_email_answer('{"email":"stranger@example.test","next":true}'), '{"owner": false, "answered": false}'::jsonb);
@@ -297,6 +299,8 @@ select test.eq('answers: no answer in the list goes to a person', public.server_
 select test.eq('answers: by email the owner''s own', public.server_owner_email_answer('{"email":"RFR_step2@example.test","subject":"Hi","ref":"rfr-1","next":true}'), '{"owner": true, "answered": true}'::jsonb);
 select public.server_owner_email_answer('{"email":"rfr_step2@example.test","subject":"Hi","ref":"rfr-1","next":true}');
 select test.eq('answers: the same email by two inboxes is answered once', (select count(*) from messages where owner_id = test.id('owner:rfr_step2') and subject = 'An automatic answer from CarmaCars'), 2::bigint);
+insert into messages (direction, channel, body, owner_id, user_id, status, occurred_at) values ('inbound', 'portal', 'My lender refused. What now?', test.id('owner:rfr_step2'), test.id('rfr_step2'), 'delivered', clock_timestamp()), ('inbound', 'portal', 'What are the fees?', test.id('owner:rfr_step2'), test.id('rfr_step2'), 'delivered', clock_timestamp() + interval '1 second');
+select test.eq('answers: none while an earlier message waits for a person', public.server_msg_owner(test.id('rfr_step2'), 'auto_answer', '{"next":true}'), '{"answered": false}'::jsonb);
 insert into messages (direction, channel, body, owner_id, user_id, sent_by, status) values ('outbound', 'portal', 'A person here', test.id('owner:rfr_step2'), test.id('rfr_step2'), test.id('rfr_admin'), 'delivered');
 select test.eq('answers: none within 2 hours of a person''s reply', public.server_msg_owner(test.id('rfr_step2'), 'auto_answer', '{"next":true}'), '{"answered": false}'::jsonb);
 select test.ok('marketing: someone who only lists a car gets no rental emails', app.owner_only_email('rfr_step2@example.test') and not app.marketing_can_email('rfr_step2@example.test'));

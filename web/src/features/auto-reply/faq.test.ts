@@ -81,9 +81,9 @@ test('REQ-1295: government, marketing and hiring emails make no lead; a renter d
 
 test('REQ-1374: owners get the list or their next step; money owed, problems and unclear messages go to a person', () => {
   const k = (t: string) => { const r = ownerReply(t); return r ? (r.kind === 'next' ? 'next' : r.key) : null; };
-  assert.deepEqual(['hi', 'what do I do now?', 'Is my application approved yet?'].map(k), ['next', 'next', 'next']);
+  assert.deepEqual(['hi', 'what do I do now?', 'Is my application approved yet?', 'Hi team, any updates?', 'Hello! What is next?'].map(k), ['next', 'next', 'next', 'next', 'next']);
   assert.deepEqual(['When do I get paid?', 'Do I lose ownership of my car?', 'can I stop my insurance now', 'What are the monthly fees?'].map(k), ['payday', 'do-i-lose-my-car', 'my-insurance', 'fees']);
-  for (const t of ['I did not get paid', 'where is my payout', 'The renter damaged my car', 'stop emailing me', 'Hello, please call me', 'My lender refused. What now?', 'I never got paid, when will I get paid?', 'Can you call me tomorrow at 5?', 'thanks', 'When do I get paid? And what are the fees?']) assert.equal(k(t), null, t);
+  for (const t of ['My car broke down, what do I do now?', 'My plate was seized. What should I do now?', 'you still owe me, when will I be paid', 'The bank says no, any update?', 'I did not get paid', 'where is my payout', 'The renter damaged my car', 'stop emailing me', 'Hello, please call me', 'My lender refused. What now?', 'I never got paid, when will I get paid?', 'Can you call me tomorrow at 5?', 'thanks', 'When do I get paid? And what are the fees?']) assert.equal(k(t), null, t);
   // no amount, phone number or email address in an answer (REQ-613 and the owner's rule on amounts)
   for (const x of OWNER_ANSWERS) assert.doesNotMatch(x.a, /\$|@|\d{3}[- ]\d{3,4}|\u2014/, x.key);
 });

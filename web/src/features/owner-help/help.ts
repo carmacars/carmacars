@@ -12,11 +12,14 @@ export const OWNER_ANSWERS = raw as OwnerAnswer[];
 export const forStep = (code: string): OwnerAnswer[] => OWNER_ANSWERS.filter((x) => x.steps.includes(code)).slice(0, 3);
 
 /** Money already theirs, a problem or a dispute: always a person. */
-const PERSON = /\b(complain\w*|complaint\w*|scam\w*|lawyer|legal action|sue|angry|upset|refund\w*|dispute\w*|wrong|mistake|error|missing|late|didn'?t|haven'?t|not (?:been )?(?:paid|received)|where(?:'s| is) my (?:pay\w*|money|car)|how much (?:did|have|will|do) i|my (?:statement|balance|invoice)|accident|crash\w*|damag\w*|stolen|ticket\w*|toll\w*|cancel (?:my )?(?:agreement|contract)|refus\w*|declin\w*|never|charged|twice|sold|(?:call|phone|text|ring) me|speak (?:to|with)|talk (?:to|with)|(?:a|real) person|someone|stop (?:emailing|texting|contacting|calling))\b/i;
-/** The two that share too few words with their question to be found by words alone. */
-const PAYDAY = /\b(when|how)\b.{0,30}\b(paid|payday|pay ?outs?|my money)\b/i;
+const PERSON = /\b(complain\w*|complaint\w*|scam\w*|lawyer|legal action|sue|angry|upset|refund\w*|dispute\w*|wrong|mistake|error|missing|late|didn'?t|haven'?t|not (?:been )?(?:paid|received)|where(?:'s| is) my (?:pay\w*|money|car)|how much (?:did|have|will|do) i|my (?:statement|balance|invoice)|accident|crash\w*|brok\w*|break(?:s|ing)? ?down|won'?t start|hit|seized|impound\w*|towed|stuck|dropped|short|owe[sd]?|owing|bank account|police|damag\w*|stolen|ticket\w*|toll\w*|cancel (?:my )?(?:agreement|contract)|refus\w*|declin\w*|never|charged|twice|sold|(?:call|phone|text|ring) me|speak (?:to|with)|talk (?:to|with)|(?:a|real) person|someone|stop (?:emailing|texting|contacting|calling))\b/i;
+/** The two that share too few words with their question to be found by words alone. Only as the whole message, after a greeting:
+ *  "My car broke down, what do I do now?" is for a person. */
+const HELLO = String.raw`(?:(?:hi|hello|hey|good (?:morning|afternoon|evening)|salam)(?: there| team| carmacars)?[\s!.,]*)`;
+const END = String.raw`(?: (?:yet|now|please|thanks|thank you))*[\s!.,?]*$`;
+const PAYDAY = new RegExp(String.raw`^${HELLO}?(?:so )?(?:when|how)(?: and how)? (?:(?:do|will|would|can) (?:i|we|owners) (?:get|be|receive) (?:paid|my (?:money|pay ?outs?)|pay ?outs?)|is (?:payday|the pay ?out)|do pay ?outs? work)${END}`, 'i');
 /** "hi", "what do I do now?", "any update?": the owner's own next step is the answer. */
-const NEXT = /^(hi|hello|hey|good (?:morning|afternoon|evening)|salam)(?: there| team| carmacars)?[\s!.,]*$|\b(next step|what(?:'s| is) next|what (?:do|should) i do (?:now|next)|what (?:now|else)|any updates?|status of my (?:application|car)|is my (?:application|car) (?:approved|accepted|ready|listed|live|done)|where are we|what are you waiting (?:for|on)|did you (?:get|receive) my (?:application|documents?))\b/i;
+const NEXT = new RegExp(String.raw`^(?:${HELLO}|${HELLO}?(?:so )?(?:(?:what(?:'s| is) )?(?:my |the )?next steps?|what(?:'s| is) next|what (?:do|should) i do(?: next)?|what (?:now|else)|(?:are there |is there )?any updates?(?: on my (?:application|car))?|(?:what(?:'s| is) the )?status of my (?:application|car)|is my (?:application|car) (?:approved|accepted|ready|listed|live|done)|where are we|what are you waiting (?:for|on)|did you (?:get|receive) my (?:application|documents?))${END})$`, 'i');
 
 export type OwnerReply = { kind: 'next' } | { kind: 'answer'; key: string; text: string };
 

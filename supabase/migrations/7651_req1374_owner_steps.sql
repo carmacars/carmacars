@@ -156,6 +156,7 @@ begin
     if pl.remind_step is not null then update owner_pipeline set remind_step = null, remind_since = null, reminders = 0 where vehicle_id = p_vehicle; end if;
     return 'not theirs';
   end if;
+  if coalesce(pl.turn_since, pl.stage_since) < st.owner_step_reminders_from then return 'old'; end if;
   if pl.remind_step is distinct from n ->> 'step' then
     update owner_pipeline set remind_step = n ->> 'step', remind_since = p_now, reminders = 0 where vehicle_id = p_vehicle;
     return 'started';
@@ -166,7 +167,8 @@ begin
   if (t ->> 'appointment_at')::timestamptz >= p_now - interval '1 day' then return 'booked'; end if;
   -- the same signature or profile for several cars is one reminder, on one of them
   if (pl.remind_step like 'meanwhile:%' or pl.remind_step = 'agreements')
-     and exists (select 1 from owner_pipeline x where x.owner_id = pl.owner_id and x.finished_at is null and x.remind_step = pl.remind_step and x.vehicle_id < pl.vehicle_id) then return 'shared'; end if;
+     and exists (select 1 from owner_pipeline x where x.owner_id = pl.owner_id and x.finished_at is null and x.remind_step = pl.remind_step and x.vehicle_id < pl.vehicle_id
+                   and x.reminders < cardinality(st.owner_step_reminder_days)) then return 'shared'; end if;
   if extract(hour from p_now at time zone 'America/Toronto') not between 9 and 17 then return 'hours'; end if;
   -- one email a day to an owner, however many cars; and never on top of a person's own nudge
   if exists (select 1 from owner_pipeline x where x.owner_id = pl.owner_id and greatest(x.last_reminder_at, x.last_nudge_at) > p_now - interval '23 hours') then return 'today'; end if;
@@ -227,7 +229,7 @@ begin
       -- theirs: a person steps in only once every reminder went and the stall days passed after the last one
       -- (or, for an owner nothing automatic goes to, after the stall days)
       continue when (t ->> 'appointment_at')::timestamptz >= now() - interval '1 day';
-      continue when not (app.owner_steps_quiet(o) and app.today() - app.local_date(coalesce(r.turn_since, r.stage_since)) >= st.owner_stage_stall_days)
+      continue when not ((app.owner_steps_quiet(o) or coalesce(r.turn_since, r.stage_since) < st.owner_step_reminders_from) and app.today() - app.local_date(coalesce(r.turn_since, r.stage_since)) >= st.owner_stage_stall_days)
         and not (r.reminders >= cardinality(st.owner_step_reminder_days) and app.today() - app.local_date(r.last_reminder_at) >= st.owner_stage_stall_days);
     end if;
     perform app.ntf_emit('staff_owner_stage_stalled', 'owner', o.id, 'stall:' || r.vehicle_id || ':' || r.stage, jsonb_build_object('owner_id', o.id, 'vehicle_id', r.vehicle_id,
@@ -339,6 +341,9 @@ begin
   if exists (select 1 from messages m where m.owner_id = p_owner and m.renter_id is null and m.direction = 'outbound' and m.sent_by is not null and m.occurred_at > now() - interval '2 hours')
      or (select count(*) from messages m where m.owner_id = p_owner and m.direction = 'outbound' and m.channel = 'portal' and m.sent_by is null
           and m.subject = 'An automatic answer from CarmaCars' and m.occurred_at > now() - interval '1 day') >= 5 then return null; end if;
+  -- an earlier message still waits for a person: an answer to this one would take it off the staff's waiting list
+  if (select count(*) > 1 or min(i.at) < now() - interval '10 minutes' from app.msg_items_raw('o:' || p_owner, 60) i
+       where i.dir = 'in' and i.at > coalesce((select max(x.at) from app.msg_items_raw('o:' || p_owner, 60) x where x.dir = 'out'), '-infinity'::timestamptz)) then return null; end if;
   v := case when coalesce((p ->> 'next')::boolean, false) then app.owner_next_words(p_owner) else nullif(btrim(left(p ->> 'answer', 1500)), '') end;
   return v || E'\n\nThis is an automatic answer. If it is not what you need, write back and a person will help you.';
 end $$;
