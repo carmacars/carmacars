@@ -54,7 +54,8 @@ select pg_temp.patch_fn('app.open_rental_agreement(uuid, uuid, text, text, text,
 select pg_temp.patch_fn('app.open_rental_agreement(uuid, uuid, text, text, text, text)'::regprocedure,
   E'  if b.id is not null and (app.booking_added_live(b)',
   $n$  -- asked first: it also keeps the drivers' links quiet, whatever was mailed in the last day
-  v_quiet := v_id is distinct from v_prev and exists (select 1 from rental_agreements x where x.id = v_id and x.status = 'open') and app.agreement_kept_quiet(p_booking, v_id);
+  -- (one already signed asks for nothing either)
+  v_quiet := v_id is distinct from v_prev and (exists (select 1 from rental_agreements x where x.id = v_id and x.status <> 'open') or app.agreement_kept_quiet(p_booking, v_id));
   if not v_quiet and b.id is not null and (app.booking_added_live(b)$n$);
 -- every other booking: a driver who was not on the version before still gets their first link
 select pg_temp.patch_fn('app.open_rental_agreement_0019(uuid, uuid, text, text, text, text)'::regprocedure,

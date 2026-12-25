@@ -344,3 +344,8 @@ select test.or_edit(false);
 select test.or_open('f');
 select test.ok('a mail in the last day: the quiet version is noted, so drivers get no second link',
   exists (select 1 from booking_events e join rental_agreements a on a.id::text = e.details ->> 'agreement_id' where a.booking_id = test.id('booking:OR-Q') and a.status = 'open' and e.details ->> 'kept_quiet' = 'true'));
+-- a signed agreement opened again asks for no signature
+delete from app_events where code = 'renter_agreement_ready' and payload ->> 'booking_id' = test.id('booking:OR-Q')::text;
+update rental_agreements set status = 'signed', renter_signed_at = now() where booking_id = test.id('booking:OR-Q') and status = 'open';
+select test.or_open('9');
+select test.eq('a signed agreement opened again: not emailed', test.or_mails(), 0::bigint);
