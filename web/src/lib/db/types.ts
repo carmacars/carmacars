@@ -27052,9 +27052,9 @@ export type Database = {
           pdf_sign_daily_limit: number;
           pdf_sign_daily_emails: number;
           pdf_sign_daily_recipients: number;
+          field_default_person: string | null;
           api_payout_daily_cap_cents: number;
           api_payout_window: string;
-          field_default_person: string | null;
           guided_photo_steps: Json | null;
         };
         Insert: {
@@ -28140,9 +28140,9 @@ export type Database = {
           pdf_sign_daily_limit?: number;
           pdf_sign_daily_emails?: number;
           pdf_sign_daily_recipients?: number;
+          field_default_person?: string | null;
           api_payout_daily_cap_cents?: number;
           api_payout_window?: string;
-          field_default_person?: string | null;
           guided_photo_steps?: Json | null;
         };
         Update: {
@@ -29228,9 +29228,9 @@ export type Database = {
           pdf_sign_daily_limit?: number;
           pdf_sign_daily_emails?: number;
           pdf_sign_daily_recipients?: number;
+          field_default_person?: string | null;
           api_payout_daily_cap_cents?: number;
           api_payout_window?: string;
-          field_default_person?: string | null;
           guided_photo_steps?: Json | null;
         };
         Relationships: [];
