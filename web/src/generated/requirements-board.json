@@ -3076,7 +3076,7 @@
   "status": "in progress",
   "asked": "Nov 24 to 25 (chat turns 6030, 6226, 6229, 6231)",
   "done_when": "both Admins can sign it in Admin, the two clauses are in the text, and Admin To do and alerts show no stale items.",
-  "reason": "Uploaded Dec 6 to Admin > Company documents as a text to sign (document 1ceaf3ab, version 1, draft), with two named signers on the shared Admin login and co-signing by personal email (REQ-779, migrations 5710 and 5711). 117 blanks are for the signers to fill: the owner the s1_ ite...",
+  "reason": "Uploaded Dec 6 to Admin > Company documents as a text to sign (document 1ceaf3ab, version 1, draft), with two named signers on the shared Admin login and co-signing by personal email (REQ-779, migrations 5710 and 5711). 117 blanks are for the signers to fill: the owner the s1_...",
   "test": ""
  },
  {
@@ -9286,7 +9286,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 14:05 UTC",
   "done_when": "AI calls succeed on the paid plan and crawlers reach pages with no 5xx.",
-  "reason": "Dec 23: licence photo reads work again (a read succeeded after the 01:08 UTC deploy; both failures of that day were before it). Open: text calls still answer 403 \"not available on the Workers Free plan\", so the plan has to be put back by the owner. Dec 22: the image model had the ...",
+  "reason": "Dec 23: licence photo reads work again (a read succeeded after the 01:08 UTC deploy; both failures of that day were before it). Open: text calls still answer 403 \"not available on the Workers Free plan\", so the plan has to be put back by the owner. Dec 22: the image model had ...",
   "test": "integrations/ai/chain.test.ts (every setting api.ts reads is in the env schema)"
  },
  {
@@ -9576,7 +9576,7 @@
   "status": "in progress",
   "asked": "Dec 7 (the co-owner's doc, edit 36); the owner Dec 11: \"implement the stuff in the co-owner's artifact\"",
   "done_when": "each portal's menu matches the lists above on a phone and a desktop, search and Create are in the staff and Admin top bar, the five common tasks per role are each reached from the menu in at most two taps, and no page in the menus scrolls sideways at 375 or 1440.",
-  "reason": "Live: web/src/features/portal/menu.ts:6-12 (renter), features/app-words/owner-cars.ts:6-12 (owner), features/top-bar/CreateMenu.tsx, TopLinks.tsx, components/AccountMenu.tsx:20-22, /staff/search (6490). Left: the team step. Dec 24: the menus are live. Left: the co-owner or a team lea...",
+  "reason": "Live: web/src/features/portal/menu.ts:6-12 (renter), features/app-words/owner-cars.ts:6-12 (owner), features/top-bar/CreateMenu.tsx, TopLinks.tsx, components/AccountMenu.tsx:20-22, /staff/search (6490). Left: the team step. Dec 24: the menus are live. Left: the co-owner or a t...",
   "test": "supabase/tests/99_r48_site_calls.sql; web/src/features/staff/nav.test.ts; web/tests/e2e/signin.spec.ts"
  },
  {
@@ -11146,7 +11146,7 @@
   "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (the owner)",
   "done_when": "Next reset starts held tasks without him asking; failed-run mail drops to one summary a day.",
-  "reason": "Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click). Dec 23 21:48 UTC, the owner again: ...",
+  "reason": "Dec 19: rules written (CLAUDE.md Process rules Dec 15, memory process-rules-dec15 and mistakes-log). Open: the next reset starting held tasks unprompted and failed-run mail grouped to one summary a day (GitHub notification setting, owner click). Dec 23 21:48 UTC, the owner aga...",
   "test": ""
  },
  {
@@ -11496,7 +11496,7 @@
   "status": "in progress",
   "asked": "Dec 16 2026 02:06 UTC (the owner, held until the usage reset; recorded Dec 21 by the REQ-1223 sweep)",
   "done_when": "a written check of the list exists, a test card payment succeeds live, and a staff card spend shows as an expense.",
-  "reason": "docs/changes/2026-12-21-req1237-payment account provider-check.md; web/src/features/api-access/payment-account-provider-inspect.ts (not_paid, issuing in airwallex_account, live Dec 24). Live Dec 10 to 24: 19 card payments succeeded and 4 holds. Open: the co-owner's list is unreadable to Claude (text needed), and ...",
+  "reason": "docs/changes/2026-12-21-req1237-payment account provider-check.md; web/src/features/api-access/payment-account-provider-inspect.ts (not_paid, issuing in airwallex_account, live Dec 24). Live Dec 10 to 24: 19 card payments succeeded and 4 holds. Open: the co-owner's list is unreadable to Claude (text needed...",
   "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1237); staff card spend live: GAP"
  },
  {
@@ -12756,17 +12756,17 @@
   "status": "in progress",
   "asked": "Dec 25 2026 05:14 and 05:15 UTC (the owner)",
   "done_when": "a release takes under 20 minutes from merge to live, three releases in a row pass without a rerun, and the before and after are reported.",
-  "reason": ".github/workflows/ci.yml; scripts/test.sh; .github/actions/full-stack/action.yml; web/scripts/site-pack.sh. Run 51818213553 (Dec 25, the first): the same tests in 14 minutes instead of 27, red for faults in the checks, corrected in the next head",
+  "reason": ".github/workflows/ci.yml; scripts/test.sh; .github/actions/full-stack/action.yml; web/scripts/site-pack.sh. Run 51818213553 (Dec 25, the first): the same tests in 14 minutes instead of 27, red for faults in the checks, corrected in the next head. From start to live: 55 minutes...",
   "test": "web/src/lib/deploy-scripts.test.ts"
  },
  {
   "id": "REQ-1378",
   "title": "The code base is about half its size, with nothing lost (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 03:04 UTC (the owner)",
   "done_when": "the count is about half of the first one, the full test suite passes, and the live site runs that build.",
-  "reason": "migrations/7759_req1378_guides_from_the_repo.sql; web/scripts/seed-guides.mjs; scripts/squash-migrations.mjs; migrations-folded.txt; scripts/deploy/database.sh (migrate)",
+  "reason": "",
   "test": "supabase/tests/30_supply_manual_rentals.sql; web/src/lib/deploy-scripts.test.ts (REQ-1378); apps/carmacars-native/src/logic/copies.test.ts; the whole database suite on a database built from the baseline"
  },
  {
@@ -12904,7 +12904,7 @@
   "title": "Crediting an owner invoice that was already deducted gives the owner the money (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
-  "asked": "Dec 25 2026 18:11 UTC (Abbas, about two owners' December insurance bills that were already deducted from their payouts)",
+  "asked": "Dec 25 2026 18:11 UTC (owner, about two owners' December insurance bills that were already deducted from their payouts)",
   "done_when": "on the live site both December invoices are credited, each owner's January statement shows the credit once, and neither month is billed again.",
   "reason": "migrations/7757_req1398_credit_note_reaches_the_payout.sql; web/src/features/api-access/tools.ts (credit_owner_invoice)",
   "test": "supabase/tests/46_owner_terms_invoices.sql (7757 block); web/src/features/api-access/tools.test.ts"

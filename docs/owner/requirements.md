@@ -15521,8 +15521,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1378 The code base is about half its size, with nothing lost (Dec 25 2026)
 - Status: done
-- Asked: Dec 25 2026 03:04 UTC (Abbas)
-- Status: in progress
 - Asked: Dec 25 2026 03:04 UTC (the owner)
 - Owner: "figure out how to reduce all of the code bases by about 50%."
 - Rule: lines are counted with one script over the tracked text files, lock files left out, before and after. No page, feature or mandatory test is lost. What is cut: old migrations fold into a baseline once they are live; one-off generators go once their output is live; a thing built twice becomes one.
@@ -15691,7 +15689,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1398 Crediting an owner invoice that was already deducted gives the owner the money (Dec 25 2026)
 - Status: in progress
-- Asked: Dec 25 2026 18:11 UTC (Abbas, about two owners' December insurance bills that were already deducted from their payouts)
+- Asked: Dec 25 2026 18:11 UTC (owner, about two owners' December insurance bills that were already deducted from their payouts)
 - Owner: "Just remove the invoice for December for each thing"
 - Found: an invoice that was paid or deducted cannot be voided, and its credit note was only a paper: the owner was emailed a credit that no statement ever paid.
 - Rule: a credit note puts its amount on the owner's next statement, once. All credits on one invoice are never more than was paid on it. An unused prepaid month is not credited as well, and no HST is added on top of the HST already in the credit. An owner who gets no more statements has an Admin To do to pay it by hand. The month that was billed is not billed again. Voiding the note takes the credit off, unless a statement already paid it.
