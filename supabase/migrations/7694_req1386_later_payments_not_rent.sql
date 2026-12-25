@@ -8,8 +8,9 @@ create function app.booking_rental_paid_cents(p_booking uuid) returns bigint
 language sql stable security definer set search_path = public, app, pg_temp as $$
   -- what the renter paid toward the booking itself: all payments, less tips, the insurer's payments and what later charges used up
   with ext as (
-    select coalesce(sum(l.amount_cents), 0) > (select b.rental_charge_cents from bookings b where b.id = p_booking) as folded
-      from booking_line_items l where l.booking_id = p_booking and l.stage in ('booking', 'extension') and l.charge_type = 'rental_charge' and l.voided_at is null
+    -- a paid extension adds its rental to rental_charge_cents; only a reprice brings the booking's own line up to that figure
+    select coalesce(sum(l.amount_cents), 0) >= (select b.rental_charge_cents from bookings b where b.id = p_booking) as folded
+      from booking_line_items l where l.booking_id = p_booking and l.stage = 'booking' and l.charge_type = 'rental_charge' and l.voided_at is null
   ), pay as (
     select p.id, p.purpose, p.method, p.kind,
            greatest(p.amount_cents - coalesce((select sum(f.amount_cents) from refunds f where f.payment_id = p.id and f.status = 'paid'), 0), 0) as net,
