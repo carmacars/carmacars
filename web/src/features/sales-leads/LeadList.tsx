@@ -69,8 +69,8 @@ export function LeadList({ d, base, listBase, sp, type, renterLink = true }: { d
       <ListFilters id={`sales-leads${type ? `-${type}` : ''}`} base={listBase} sp={sp} search={{ placeholder: 'Name, phone, email or words' }}
         chips={{ name: 'status', label: 'Status', options: STATUS_CHIPS }}
         sort={{ list: 'leads', options: LEAD_SORTS }} kept={['type', 'source', 'age', 'assigned', 'mine']} />
-      {d.admin && <BulkAssign people={d.assignees ?? []} filter={{ ...bulkFilter(sp, type), ...(d.car_ids ? { ids: d.car_ids } : {}) }} count={d.count} />}
       <LeadCarBar d={d} />
+      {d.admin && <BulkAssign people={d.assignees ?? []} filter={{ ...bulkFilter(sp, type), ...(d.car_ids ? { ids: d.car_ids } : {}) }} count={d.count} />}
       <LeadCards rows={d.rows} base={base} admin={d.admin} people={d.people} pick={d.admin} renterLink={renterLink} />
       {pages > 1 && <nav className="row small" style={{ gap: 'var(--s-2)' }} aria-label="Pages">
         {page > 1 && <Link prefetch={false} className="link" href={pageHref(page - 1)}>Newer page</Link>}<span>Page {page} of {pages}</span>
