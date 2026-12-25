@@ -20603,6 +20603,19 @@
     ]
   },
   {
+    "id": "REQ-1387",
+    "title": "The checks before a release are always clean and quick (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 05:14 and 05:15 UTC (Abbas)",
+    "owner_quote": "\"Don't add new tests for flashing, jumping, and reload loops. That's not the point. The point is to make sure that it doesn't become buggy ever again, right?\" and \"The CI/DC has to always be good, has to always be clean and work quickly, right?\"",
+    "rule": "one build of the website, the one that goes live, is tested and then shipped. A check that repeats another goes; a check that fails by the clock or an outside host is fixed. Every test that guards money, sign-in, private data and migrations stays.",
+    "done_when": "a release takes under 20 minutes from merge to live, three releases in a row pass without a rerun, and the before and after are reported.",
+    "proof": null,
+    "test": null,
+    "live_checks": []
+  },
+  {
     "id": "REQ-1378",
     "title": "The code base is about half its size, with nothing lost (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

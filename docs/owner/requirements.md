@@ -15177,6 +15177,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site no person has two new, unassigned follow-ups or "Answer Email" To dos outside a booking, and no past "not acknowledged" job alarm sits beside its booking's pickup or return To do.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7654')
 
+### REQ-1387 The checks before a release are always clean and quick (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 05:14 and 05:15 UTC (Abbas)
+- Owner: "Don't add new tests for flashing, jumping, and reload loops. That's not the point. The point is to make sure that it doesn't become buggy ever again, right?" and "The CI/DC has to always be good, has to always be clean and work quickly, right?"
+- Found: run 51725178577 and deploy 51719742238 (Dec 25): 36 minutes of checks, then 18 to 20 of deploy. The website is built six times for one release (four browser jobs, the Node smoke, the image), each after applying every migration; the browser jobs wait 10 minutes for the fast job; and they test the Cloudflare Worker build, which visitors no longer get.
+- Rule: one build of the website, the one that goes live, is tested and then shipped. A check that repeats another goes; a check that fails by the clock or an outside host is fixed. Every test that guards money, sign-in, private data and migrations stays.
+- Done when: a release takes under 20 minutes from merge to live, three releases in a row pass without a rerun, and the before and after are reported.
+
 ### REQ-1378 The code base is about half its size, with nothing lost (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 03:04 UTC (Abbas)
