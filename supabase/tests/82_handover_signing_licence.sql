@@ -184,8 +184,8 @@ select test.throws('check-out: another assistant cannot work Sales'' job',
 create temp table ho_sv as select public.door(test.id('ho_sales'), null, 'field_do', 'save_report', jsonb_build_object('job', (select id from ho_job),
      'report', jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'photos', jsonb_build_array(jsonb_build_object('seq', 1, 'shot', 'front', 'storage_path', 'bookings/ho/pickup/1-front.jpg',
        'latitude', 43.6453, 'longitude', -79.3806, 'device_taken_at', now()))))) r;
-select test.eq('check-out: a photo is saved with the place it was taken, and what is still missing is said',
-  (select jsonb_array_length(r -> 'problems') > 0 from ho_sv)
+select test.eq('check-out: a photo is saved with the place it was taken; one photo of the car is enough (REQ-1371)',
+  (select jsonb_array_length(r -> 'problems') = 0 from ho_sv)
   and exists (select 1 from condition_report_photos p join condition_reports c on c.id = p.condition_report_id where c.booking_id = test.b('hoA') and p.latitude = 43.6453), true);
 create temp table ho_ho as select public.door(test.id('ho_sales'), null, 'field_do', 'complete_handover', jsonb_build_object('job', (select id from ho_job), 'report', jsonb_build_object(
   'odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', true, 'renter_present', true,
