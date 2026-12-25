@@ -101,6 +101,9 @@ select pg_temp.patch_fn('app.townhall_slides_1505(date)'::regprocedure, 'sum(b.r
 -- 7694: what an extension brought to the booking's rental charge is its rental part
 select pg_temp.patch_fn('app.booking_rental_paid_cents(uuid)'::regprocedure, 'case when x.rental_difference_cents between',
   'case when x.rental_part_cents is not null then x.rental_part_cents when x.rental_difference_cents between');
+-- and its payment is never rent, also while the money of days given back waits to be refunded
+select pg_temp.patch_fn('app.booking_rental_paid_cents(uuid)'::regprocedure, '''deductible'') as apart',
+  '''deductible'') or exists (select 1 from booking_extensions x where x.payment_id = p.id and x.rental_part_cents is not null) as apart');
 -- a charge given back is no longer in the extension's price: put on again, it covers those days itself
 select pg_temp.patch_fn('app.extension_holds(uuid, uuid, timestamptz, boolean, text, uuid, uuid)'::regprocedure, E'  select exists (',
   E'  select not exists (select 1 from booking_extensions g where g.id = p_extension and concat_ws(\'|\', p_code, coalesce(p_driver::text, \'\'), coalesce(p_addon::text, \'\')) = any (g.given_back))\n    and exists (');

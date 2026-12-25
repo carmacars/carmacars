@@ -354,6 +354,14 @@ select test.q5_ext18(1);
 select test.eq('one paid extension: the rent paid and the rent owed stay', (select app.booking_rental_paid_cents(id) || '|' || app.booking_part_open(id, 'balance') from bookings where booking_number = 'Q5-18'), (select paid || '|' || owes from q5_18));
 select test.q5_ext18(14);
 select test.eq('and a longer one after it: still the same', (select app.booking_rental_paid_cents(id) || '|' || app.booking_part_open(id, 'balance') from bookings where booking_number = 'Q5-18'), (select paid || '|' || owes from q5_18));
+-- days given back: the refund that waits is not rent paid, so the rent still owed does not disappear (the edit is undone after it)
+begin;
+select test.q5_edit('Q5-18', jsonb_build_object('return_at', (select pickup_at + interval '9 days' from bookings where booking_number = 'Q5-18')));
+create temp table q5_18c as select app.booking_rental_paid_cents(id) || '|' || app.booking_part_open(id, 'balance') as is_, exists (select 1 from refunds r where r.booking_id = bookings.id and r.status = 'pending_approval') as waits from bookings where booking_number = 'Q5-18';
+select is_ as q5_18_is, waits as q5_18_waits from q5_18c \gset
+rollback;
+select test.ok('a cut of the extensions leaves a refund waiting', :'q5_18_waits'::boolean);
+select test.eq('and the rent paid and owed stay', :'q5_18_is', (select paid || '|' || owes from q5_18));
 set session_replication_role = replica; -- closed without the pickup and return steps
 update bookings set status = 'closed' where booking_number = 'Q5-18';
 reset session_replication_role;
