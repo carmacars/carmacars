@@ -5,7 +5,7 @@
 - "Similar to" on a model page lists only cars of the same price band; the Honda Civic page listed two Rolls-Royces (7720).
 
 ## Guides
-- None: no guide names the makes page or the list of years.
+No guide change: no guide names the makes page or the list of years.
 
 ## For renters
 - The list of makes is short: tap a make to see its models.
