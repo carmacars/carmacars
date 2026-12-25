@@ -32,7 +32,7 @@
 /* REQ-1318: How it works, the return band: its words run the whole height of the phone picture, so the shade does too */
 @media (max-width: 47.99rem) { .p-how .band__media::after { background: linear-gradient(180deg, rgb(0 0 0 / 0.92) 0 70%, rgb(0 0 0 / 0.35)); } .p-how .band__inner { min-height: 0; padding-bottom: var(--s-8); } }
 .band__copy .crumbs { margin-bottom: var(--s-5); }
-.band__facts { display: flex; gap: var(--s-6); padding-top: var(--s-2); }
+.band__facts { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-6); padding-top: var(--s-2); }
 .band__facts dt { font-size: var(--fs-xs); color: var(--grey-400); }
 .band__facts dd { font: 700 1.4rem/1.05 var(--font-display); letter-spacing: -0.02em; margin-top: 0.3rem; }
 .band--short .band__inner { min-height: 0; padding-block: var(--s-8); }
@@ -119,6 +119,7 @@
 .daterange__btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr)); gap: var(--s-3); }
 .daterange__btns > div { display: grid; gap: 0.4rem; }
 .search > * { min-width: 0; }
+.search .seg { grid-auto-columns: minmax(0, 1fr); }
 .search__times { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr)); gap: var(--s-3); }
 @media (min-width: 48rem) and (max-width: 63.99rem) { .search { grid-template-columns: 1fr 1fr; } .search__go { grid-column: 1 / -1; } .hero__copy { min-height: 30rem; } .hero__media { height: 40rem; } }
 @media (min-width: 64rem) {

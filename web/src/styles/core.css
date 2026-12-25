@@ -675,7 +675,7 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 
 /* ---------- numbered sequence ---------- */
 .seq { counter-reset: seq; position: relative; }
-.seq > li { counter-increment: seq; position: relative; display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); overflow-wrap: anywhere; gap: 0 var(--s-4); padding: var(--s-5) 0; border-top: 1px solid var(--line); }
+.seq > li { counter-increment: seq; position: relative; display: grid; grid-template-columns: min(3.25rem, 17vw) minmax(0, 1fr); overflow-wrap: anywhere; gap: 0 min(var(--s-4), 6vw); padding: var(--s-5) 0; border-top: 1px solid var(--line); }
 .seq + p { margin-top: var(--s-5); }
 .seq > li:last-child { border-bottom: 1px solid var(--line); }
 .seq > li::before { content: counter(seq); font: 600 2.25rem/1 var(--font-display); letter-spacing: -0.04em; color: var(--accent-text); font-variant-numeric: tabular-nums; }
@@ -700,13 +700,13 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .footer-cta { grid-column: 1 / -1; }
 /* REQ-1342: the long Rent list runs in two columns beside the short ones, not in one very tall one */
 .footer-rent { grid-column: 1 / -1; }
-.footer-rent ul { columns: 2; column-gap: var(--s-5); }
+.footer-rent ul { columns: 2 7.5rem; column-gap: var(--s-5); }
 .footer-rent li { break-inside: avoid; }
 /* REQ-1318: on a phone each group is as wide as the screen with its links in two columns: a 30-link column beside an empty one made
    the footer 2,900px tall on every page */
 @media (max-width: 55.99rem) {
   .footer-grid > :is(nav, .footer-contact) { grid-column: 1 / -1; }
-  .footer-grid > :is(nav, .footer-contact) > ul { columns: 2; column-gap: var(--s-5); }
+  .footer-grid > :is(nav, .footer-contact) > ul { columns: 2 7.5rem; column-gap: var(--s-5); }
   .footer-grid li { break-inside: avoid; }
   .footer-grid li + li { margin-top: 0; }
   .footer-grid li > :is(a, .footer-btn, .motion-pause) { display: block; padding-block: 0.6rem; }
@@ -906,7 +906,9 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 @media (max-width: 63.99rem) {
   .header-actions { min-width: 0; gap: min(var(--s-2), 8px); }
   .header-actions > * { flex: none; }
-  .header-actions > .btn--primary { flex: 0 1 auto; min-width: 0; overflow: hidden; font-size: min(var(--fs-sm), 17px); padding-inline: min(0.9rem, 16px); }
+  .header-actions > .btn--primary { flex: 0 1 auto; min-width: 0; overflow: hidden; font-size: min(var(--fs-sm), 15px); padding-inline: min(0.9rem, 14px); }
+  .site-header .site-search-btn { padding-inline: min(0.4rem, 8px); }
+  .site-header .wordmark img { height: min(clamp(1.4rem, 0.9rem + 1.6vw, 2.1rem), 30px); max-width: 34vw; }
   .site-header .wrap { padding-inline: min(var(--gutter, 1.25rem), 24px); }
 }
 .btn { max-width: 100%; }
