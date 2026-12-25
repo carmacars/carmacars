@@ -185,7 +185,9 @@ end $$;
 create function app.readings_todo_follow() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
-  if exists (select 1 from tasks where dedupe_key = 'readings_review:' || new.booking_id and status in ('open', 'in_progress', 'waiting')) then
+  -- (a return being undone is on rent again: app.booking_undo_return cancels the To do, so the next return can raise it)
+  if exists (select 1 from tasks where dedupe_key = 'readings_review:' || new.booking_id and status in ('open', 'in_progress', 'waiting'))
+     and (select status::text from bookings where id = new.booking_id) in ('returned', 'closed') then
     perform app.readings_owed_todo(new.booking_id, 'no');
   end if;
   return null;
@@ -198,7 +200,12 @@ $o$  if coalesce(p_amount_cents, 0) = 0 then$o$,
 $n$  -- 7630 (REQ-1219): km and fuel from the readings. By itself: with no person, or while damage is billed (app.bill_damage)
   if p_key in ('mileage_overage', 'fuel', 'recharging', 'fuel_service_fee') then
     -- a pump price or receipt a person entered is not replaced by the estimate
-    if coalesce(p_amount_cents, 0) > 0 and (p_by is null or current_setting('app.readings_by_itself', true) = 'on') and coalesce(li.supporting_refs ->> 'receipt_document_id', li.supporting_refs ->> 'pump_cost_cents') is not null then return li.id; end if;
+    if (coalesce(p_amount_cents, 0) > 0 or app.car_changed_on_trip(p_booking) > 0) and (p_by is null or current_setting('app.readings_by_itself', true) = 'on')
+       and coalesce(li.supporting_refs ->> 'receipt_document_id', li.supporting_refs ->> 'pump_cost_cents') is not null then return li.id; end if;
+    -- after a car change the readings give no fuel, so the refuelling fee stays with the pump price it was charged with
+    if p_key = 'fuel_service_fee' and coalesce(p_amount_cents, 0) = 0 and app.car_changed_on_trip(p_booking) > 0 and (p_by is null or current_setting('app.readings_by_itself', true) = 'on')
+       and exists (select 1 from booking_line_items w where w.booking_id = p_booking and w.voided_at is null and w.assessment_key = 'fuel'
+                     and coalesce(w.supporting_refs ->> 'receipt_document_id', w.supporting_refs ->> 'pump_cost_cents') is not null) then return li.id; end if;
     -- added by hand and then waived by an Admin: the one worked out by itself does not come back
     if li.id is null and exists (select 1 from booking_line_items w where w.booking_id = p_booking and w.charge_type = any (app.reading_codes(p_key)) and w.assessment_key like 'fee:%'
                                    and w.voided_at is not null and w.void_reason like 'Waived by an Admin%' and coalesce(w.supporting_refs ->> 'note', '') !~* '^in addition') then return null; end if;

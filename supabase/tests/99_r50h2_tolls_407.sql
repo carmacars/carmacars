@@ -448,6 +448,10 @@ select app.booking_readings_set(test.id('rt7_adm'), '{"booking": "DG-W3", "fuel_
 select test.eq('late readings: the fuel of two cars is never compared: no charge, one To do',
   (select count(*) from booking_line_items where booking_id = test.dgb('DG-W3') and voided_at is null and charge_type in ('fuel', 'fuel_service_fee')) || '/' ||
   (select count(*) from tasks where dedupe_key = 'readings_review:' || test.dgb('DG-W3') and status = 'open'), '0/1');
+select app.assess_check_in(test.dgb('DG-W3'), '{"pump_cost_cents": 9000}'::jsonb, test.id('rt7_fin'));
+select app.assess_check_in(test.dgb('DG-W3'), '{}'::jsonb, null);
+select test.eq('late readings: the pump price Finance entered after a car change is not dropped by the next automatic pass, nor its fee',
+  (select string_agg(charge_type, '/' order by charge_type) from booking_line_items where booking_id = test.dgb('DG-W3') and voided_at is null and charge_type in ('fuel', 'fuel_service_fee')), 'fuel/fuel_service_fee');
 select test.eq('late readings: on a return over 14 days old nothing waits that a later toll would bill', test.dgkm('DG-W4', 1000, 2200), 'none/1');
 select app.return_auto_charges(test.dgb('DG-W4'));
 do $$ begin
@@ -494,6 +498,17 @@ select test.eq('late readings: a waived hand charge is not replaced by one worke
   (select count(*) from tasks where dedupe_key = 'readings_review:' || test.dgb('DG-X2') and status = 'open'), '0/0');
 select test.eq('late readings: a car changed on the trip without its readings charges no km, Finance is told', test.dgkm('DG-R4', 1000, 70000), 'none/1');
 select test.eq('late readings: a car changed before the pickup keeps the mistyped digit check', test.dgkm('DG-R5', 10000, 100500), '90500 km in 4 day(s) is not possible: ch');
+-- a return undone: the To do is cancelled, not done, also when a charge is voided on the way, so the next return can raise it again
+select test.mk_vehicle('DGX5', 'dgx_o');
+select test.mk_booking('DG-X5', 'DGX5', 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2));
+insert into booking_vehicle_swaps (booking_id, from_vehicle_id, to_vehicle_id, swapped_at, reason)
+select b.id, test.id('vehicle:DGW1'), b.vehicle_id, b.pickup_at + interval '1 day', 'Breakdown' from bookings b where b.booking_number = 'DG-X5';
+select app.booking_readings_set(test.id('rt7_adm'), '{"booking": "DG-X5", "fuel_out_pct": 100, "fuel_in_pct": 50, "reason": "Dashboard photo"}');
+select test.dgfee('DG-X5', 'In addition: off-road use');
+select app.booking_undo_return(test.id('rt7_adm'), '{"booking": "DG-X5", "reason": "Recorded by mistake", "confirm": true}');
+select test.eq('late readings: undoing a return cancels its To do, so the next return can raise it',
+  (select string_agg(t.status::text, ',') || '/' || (select status from bookings where id = test.dgb('DG-X5')) || '/' || (select count(*) from booking_line_items where booking_id = test.dgb('DG-X5') and voided_at is not null)
+     from tasks t where t.dedupe_key = 'readings_review:' || test.dgb('DG-X5')), 'cancelled/on_rent/1');
 -- the one screen on a return already recorded: it was refused, or never reached the booking
 select test.mk_vehicle('DGOS', 'dgx_o');
 select test.mk_booking('DG-OS', 'DGOS', 'dgx_r', test.dgl(-6), test.dgl(-2), 'returned', null, 'standard', null, null, test.dgl(-2));
