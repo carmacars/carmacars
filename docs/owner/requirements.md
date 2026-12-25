@@ -15791,3 +15791,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql
 - Test: web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql
 - Done when: field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.
+
+### REQ-1401 A renter who has a car and owes money is told now, with a breakdown (Dec 25 2026)
+- Status: in progress
+- Asked: Dec 25 2026 20:14 UTC (the owner)
+- Owner: "A few customers have balances that they owe when they're still in cars, so make sure that you tell them to pay the balances ASAP and you give them a breakdown of what their balance is."
+- Rule: every renter with a car out and money owing gets the amount and what it is made of.
+- Proof: four renters were told on Dec 25 2026
+- Test: GAP
+- Done when: every renter with a car and money owing has been sent the amount and its breakdown.

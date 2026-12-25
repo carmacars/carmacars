@@ -21315,5 +21315,18 @@
     "proof": "web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql",
     "test": "web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1401",
+    "title": "A renter who has a car and owes money is told now, with a breakdown (Dec 25 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 25 2026 20:14 UTC (the owner)",
+    "owner_quote": "\"A few customers have balances that they owe when they're still in cars, so make sure that you tell them to pay the balances ASAP and you give them a breakdown of what their balance is.\"",
+    "rule": "every renter with a car out and money owing gets the amount and what it is made of.",
+    "done_when": "every renter with a car and money owing has been sent the amount and its breakdown.",
+    "proof": "four renters were told on Dec 25 2026",
+    "test": "GAP",
+    "live_checks": []
   }
 ]

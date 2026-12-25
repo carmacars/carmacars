@@ -142,7 +142,7 @@ select test.eq('invoice: a credit note for a paid invoice: its own number, negat
   || '/' || ((test.oti(test.otv('cn') ->> 'invoice_number')).credit_for_invoice_id = (test.ot_inv('first_last')).id), 'credit_note/-5650/issued/true');
 select test.eq('7757: an owner no monthly run pays gets an Admin To do instead of a credit',
   (select count(*) from owner_credits where credit_note_id = (test.otv('cn') ->> 'id')::uuid) || '/'
-  || (select count(*) from tasks where dedupe_key = 'owner_credit_by_hand:' || (test.otv('cn') ->> 'id')), '0/1');
+  || (select count(*) from tasks where dedupe_key = 'owner_credit_by_hand:' || (test.otv('cn') ->> 'id')) || '/' || (select r.admin_only from task_rules r where r.task_type = 'owner_credit_by_hand'), '0/1/money goes out');
 update tasks set status = 'done', completed_at = now() where dedupe_key = 'owner_credit_by_hand:' || (test.otv('cn') ->> 'id');
 select test.throws('7757: a credit note paid by hand is not voided',
   format($$select test.ot_do('ot_admin', 'owner_invoice_void', %L)$$, jsonb_build_object('id', test.otv('cn') ->> 'id', 'reason', 'x')), 'paid by hand');
