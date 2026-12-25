@@ -143,12 +143,12 @@ select test.eq('9 site_errors groups after masking: one group, two people, both 
   (select format('%s|%s|%s|%s', x ->> 'count', x ->> 'people', x -> 'roles', x ->> 'message')
      from jsonb_array_elements(app.site_errors(test.id('crawl_admin'), '{"path": "/req910/a", "hours": 1}') -> 'items') x),
   '2|2|["staff:sales", "visitor"]|GET render /req910: boom for [email]');
--- REQ-1059 (7667): the time no longer grows with the square of the different errors (4,000 took over 10 s, the limit is 8)
+-- REQ-1059 (7667): the time no longer grows with the square of the different errors (8,000 did not finish in 5 s)
 insert into client_errors (path, message, ua, kind) select '/req910/many/' || md5(i::text), 'boom', 'u', 'server' from generate_series(1, 10) i;
 insert into client_errors (path, message, ua, kind)
-  select '/req910/many-' || translate(i::text, '0123456789', 'abcdefghij'), 'boom', 'u', 'server' from generate_series(1, 4000) i;
+  select '/req910/many-' || translate(i::text, '0123456789', 'abcdefghij'), 'boom', 'u', 'server' from generate_series(1, 8000) i;
 set statement_timeout = '5s';
-select test.eq('9 site_errors reads 4,000 different errors well inside the limit', app.site_errors(test.id('crawl_admin'), '{"path": "/req910/many", "hours": 1}') ->> 'groups', '4001');
+select test.eq('9 site_errors reads 8,000 different errors well inside the limit', app.site_errors(test.id('crawl_admin'), '{"path": "/req910/many", "hours": 1}') ->> 'groups', '8001');
 reset statement_timeout;
 select test.throws('9 only an Admin reads the site errors', $$select app.site_errors(test.id('crawl_sales'), '{}')$$, 'Only an Admin');
 delete from client_errors where path like '/req910/%';

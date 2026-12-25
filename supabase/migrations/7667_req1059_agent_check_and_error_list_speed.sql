@@ -16,11 +16,11 @@ begin
     -- 7667: the list has read each conversation: its last item is theirs (in), ours (out: nobody waits) or a note (then read once more)
     select l.convo, l.kind, l.title, l.ref, l.waiting_since as waiting, l.said, l.last_in from (
         select x.convo, x.kind, x.title, x.ref,
-               case when x.last_dir = 'in' then x.waiting_since else s.first_in_after end as waiting_since,
+               case when x.last_dir = 'in' then x.waiting_since
+                    when x.last_dir <> 'out' then (select m.first_in_after from app.msg_summary(x.convo, null) m) end as waiting_since,
                case when x.last_dir = 'in' then x.last_body end as said,
                case when x.last_dir = 'in' then x.last_at end as last_in
           from app.msg_list_rows(p_viewer) x
-          left join lateral (select m.first_in_after from app.msg_summary(x.convo, null) m where x.last_dir not in ('in', 'out')) s on true
          where x.kind in ('r', 'o', 'l', 'p', 'c')) l
      where l.waiting_since > p_now - interval '14 days'
        -- a closed chat counts only when the reply can reach the visitor (the same test as app.api_msg_reply)
