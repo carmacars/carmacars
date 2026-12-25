@@ -80,7 +80,9 @@ function neverEmpty(lib) {
 const SCREEN = ['RNSScreen.mm', '- (void)updateContentScrollViewEdgeEffectsIfExists\n{\n', `- (void)registerDescendantScrollView:(UIScrollView *)scrollView fromMarker:(UIView *)marker
 {
   [self.controller setContentScrollView:scrollView forEdge:NSDirectionalRectEdgeTop];
-  [self updateContentScrollViewEdgeEffectsIfExists];
+  if ([marker conformsToProtocol:@protocol(RNSScrollEdgeEffectProviding)]) {
+    [RNSScrollEdgeEffectApplicator applyToScrollView:scrollView withProvider:(id<RNSScrollEdgeEffectProviding>)marker];
+  }
   // a list that comes after its page was waiting starts under the small title: at its top the large one stands
   __weak UIScrollView *list = scrollView;
   __weak UINavigationController *nav = self.controller.navigationController;
@@ -99,7 +101,20 @@ const SCREEN = ['RNSScreen.mm', '- (void)updateContentScrollViewEdgeEffectsIfExi
 // Over a dark top the system's veil under the bar is hidden. Setting its style after `hidden` brought it back, in grey (Home, Dec 25):
 // the style goes first, and the list is told it is dark there, so a veil that still comes is black on black.
 const EDGE = 'helpers/scroll-view/RNSScrollEdgeEffectApplicator.mm';
+// The screen of all the tabs finds the same list and gave it its own word (automatic) as it appeared, which put the grey back
+// (Home, Dec 25, second look): a list with a marker takes the marker's word only.
 const VEIL = [
+  [EDGE, '#import "RNSEnums.h"\n', '#import "RNSEnums.h"\n#import <objc/runtime.h>\n'],
+  [EDGE, '             withProvider:(nonnull id<RNSScrollEdgeEffectProviding>)provider\n{\n', `             withProvider:(nonnull id<RNSScrollEdgeEffectProviding>)provider
+{
+  static char marked;
+  if (scrollView == nil) return;
+  if ([(NSObject *)provider isKindOfClass:NSClassFromString(@"RNSScrollViewMarkerComponentView")]) {
+    objc_setAssociatedObject(scrollView, &marked, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  } else if (objc_getAssociatedObject(scrollView, &marked) != nil) {
+    return;
+  }
+`],
   [EDGE, '        edgeEffect.hidden = true;\n        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n', '        edgeEffect.style = UIScrollEdgeEffectStyle.automaticStyle;\n        edgeEffect.hidden = true;\n'],
   [EDGE, '    [RNSScrollEdgeEffectApplicator configureEffect:scrollView.topEdgeEffect withEnum:[provider topScrollEdgeEffect]];\n', `    [RNSScrollEdgeEffectApplicator configureEffect:scrollView.topEdgeEffect withEnum:[provider topScrollEdgeEffect]];
     scrollView.overrideUserInterfaceStyle = [provider topScrollEdgeEffect] == RNSScrollEdgeEffectHidden ? UIUserInterfaceStyleDark : UIUserInterfaceStyleUnspecified;
