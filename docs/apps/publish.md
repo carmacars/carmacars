@@ -125,9 +125,9 @@ text links open the app). Run it again after you add `APP_ANDROID_CERT_SHA256` i
 1. Actions, **apps**, **Run workflow**: platform `both`, version `1.0.0`, upload on. About 30 minutes. A platform whose
    secrets are missing is skipped with a note at the top of the run.
 2. iPhone: the build appears in App Store Connect, **TestFlight**, after about 15 minutes of processing. Add yourself and
-   Mahad as internal testers and install TestFlight on your phones.
+   the co-owner as internal testers and install TestFlight on your phones.
 3. Android, the first time: download the `.aab` from the run's **Artifacts**. Play Console, **Test and release**,
-   **Testing**, **Internal testing**, **Create new release**, upload it, add yourself and Mahad as testers, roll out.
+   **Testing**, **Internal testing**, **Create new release**, upload it, add yourself and the other owner as testers, roll out.
    Then do step 3.3 and the deploy. Later builds upload themselves if `PLAY_SERVICE_ACCOUNT_JSON` is set.
 4. Try on both phones: sign in; Profile, **Turn on alerts**, **Send a test alert**; **App lock** on, close the app for 5
    minutes, Face ID or fingerprint opens it; a licence photo with the camera; a link from a CarmaCars email opens the app;

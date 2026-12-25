@@ -1,6 +1,6 @@
 # REQ-859: notes, call back and cheque tracking on insurance replacements (Dec 11)
 
-Migration 6360. Mahad's doc "CarmaCars Website Edits, Insurance Replacement": edits 1 to 12 were already built (REQ-600 to 611, migrations 5560 to 5564); edit 13 is new.
+Migration 6360. The co-owner's doc "CarmaCars Website Edits, Insurance Replacement": edits 1 to 12 were already built (REQ-600 to 611, migrations 5560 to 5564); edit 13 is new.
 
 ## What it does
 - Notes card on each rental: each note is kept with its date and author, newest first.

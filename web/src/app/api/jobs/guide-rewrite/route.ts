@@ -40,7 +40,7 @@ async function rewrite(req: Request) {
     const rendered = renderGuide([{ id: s.id, slug: s.slug, kind: s.kind, title: s.title, body_md: body }]);
     return { html: rendered.warnings.length ? '' : rendered.html[s.id] ?? '', warnings: rendered.warnings };
   };
-  // REQ-934 (Dec 12, Abbas: "make as much of it into code as possible, but make sure everything's working"): plain code
+  // REQ-934 (Dec 12, the owner: "make as much of it into code as possible, but make sure everything's working"): plain code
   // first. When each changed button has one clear new name and renaming fixes the chapter (every check passes), it is
   // published without the model;
   // otherwise the model rewrites it as before.

@@ -8,7 +8,7 @@ import { railOf } from '@/logic/rail';
 import { RailCtx, useRail } from '@/ui/layout';
 import { BigTitleCtx, HeadOff, InPage } from '@/ui/head';
 
-// REQ-1323 (Abbas, Dec 24: "when reading through a message in the app, it seems to like close out the thing when you scroll
+// REQ-1323 (the owner, Dec 24: "when reading through a message in the app, it seems to like close out the thing when you scroll
 // down rather than just let you scroll up through the message ... It like forces you to refresh instead of letting you scroll
 // down"). A page's pull to refresh listens to every touch inside it, also those of a conversation, a list in a box or a
 // sheet opened from it (React sends a sheet's touches through the page that opened it). The page only knew its own place, so

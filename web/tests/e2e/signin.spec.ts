@@ -113,7 +113,8 @@ test('sign-in: several roles: one portal with a role switcher, no chooser; the r
   await expect(sw.getByRole('button', { name: 'Finance' })).toHaveAttribute('aria-pressed', 'true');
   // the function worked in, from the same switcher
   await page.getByTestId('fn-switch').getByRole('button', { name: 'Fleet' }).click();
-  await expect(page.getByTestId('fn-switch').getByRole('button', { name: 'Fleet' })).toHaveAttribute('aria-pressed', 'true');
+  // the live map of the staff home starts at the same moment; without a graphics card it holds the page for up to 5 seconds (Dec 25)
+  await expect(page.getByTestId('fn-switch').getByRole('button', { name: 'Fleet' })).toHaveAttribute('aria-pressed', 'true', { timeout: 20_000 });
   // merged navigation: the owner pages are one tap away from the staff frame
   if (phone) await page.locator('.gn__menu').click(); // on a phone they are in the menu, so a page starts at the top (REQ-1307)
   await sw.getByTestId('role-nav').locator('summary').click();
@@ -472,7 +473,7 @@ test('top bar: five buttons on a phone, every Menu and Create item opens its pag
     expect(new Set(await bar.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))).size).toBe(1);
   }
   const menu = phone ? 'account-menu' : 'create-menu';
-  // Dec 12 (Abbas: "None of these buttons work and also this menu is a mess"): on a phone every page row of Menu (Go to and
+  // Dec 12 (the owner: "None of these buttons work and also this menu is a mess"): on a phone every page row of Menu (Go to and
   // Create, in their titled groups) is tapped and must open its page
   const sel = phone ? '[data-testid=account-menu-panel] .hd-more__group a.hd-act[href^="/admin/"]' : '[data-testid=create-menu-panel] a';
   if (phone) {

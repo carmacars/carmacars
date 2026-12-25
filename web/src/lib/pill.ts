@@ -1,5 +1,5 @@
 'use client';
-// The notification pill (REQ-842, source: Abbas's reel link, Dec 7): ONE Dynamic Island style pill at the top of the
+// The notification pill (REQ-842, source: the owner's reel link, Dec 7): ONE Dynamic Island style pill at the top of the
 // screen replaces every stacked toast. A new message morphs the same pill (width and height spring to the new size); it
 // never piles up. Success, error (with an action such as Retry), loading that turns into done, a progress bar, a link.
 // No library: the spring is the CSS linear() easing, built here from a damped spring and run with the Web Animations API.

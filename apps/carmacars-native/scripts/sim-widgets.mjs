@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1123: the widget and the Live Activity seen with data on the iPhone Simulator (Abbas Dec 23: the widgets still said
+// REQ-1123: the widget and the Live Activity seen with data on the iPhone Simulator (owner Dec 23: the widgets still said
 // "Sign in" and the Lock Screen showed an empty black box). The real app signs in as a test Admin (saved answers, no site needed), then
 // scripts/widget-check (an Xcode UI test) adds the widget to the Home Screen and takes pictures; a staff member with a check-in two
 // hours from now gets the Live Activity on the Lock Screen (--only lock: just that; --only cards: every card of the Dynamic Island, REQ-1364). It fails when a widget says "Sign in" or has
@@ -44,7 +44,7 @@ const start = async (who, ...flags) => {
 };
 if (lockOnly) {
   check(['test2LockScreen']);
-  // Abbas, Dec 24: he opened the app and the box stayed. An activity that iOS ended is left on the Lock Screen; the app before
+  // the owner, Dec 24: he opened the app and the box stayed. An activity that iOS ended is left on the Lock Screen; the app before
   // 1.0.36 does not take it away (box), this one does (none)
   await start('admin'); await start('staff', '-endsAtOnce', '1');
   check(['test5Leftover'], 'staff', { step: '8-left-behind', want: 'box' });

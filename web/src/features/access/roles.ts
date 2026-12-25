@@ -45,7 +45,7 @@ export function rolesFor(r: RoleInfo): RoleLink[] {
   return out;
 }
 
-/** REQ-1240 (Abbas Dec 16: "when an employee has access to two different portals, for example field staff and sales, it's
+/** REQ-1240 (owner Dec 16: "when an employee has access to two different portals, for example field staff and sales, it's
  *  still not combining the menus ... it should just show one combined one"): in the staff frame a person who holds field work
  *  and an office function has ONE staff role in the switcher (the office function, which still picks the function the screens
  *  work in), not a second "Field work" portal beside it. The menu (features/staff/nav.ts) and the top bar

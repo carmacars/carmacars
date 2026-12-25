@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // REQ-1036: the density rule (docs/style-guide.md, "Density") as a check over every portal page and component.
-// Abbas, Dec 12 2026: "never build stuff that's overly informative anymore". A work page shows the key status and the
+// the owner, Dec 12 2026: "never build stuff that's overly informative anymore". A work page shows the key status and the
 // next action; help text lives in the guides, details behind a tap (a tab, More, a disclosure). Rules:
 //   purpose  a page head's purpose or lead line over 90 characters (one short line, or none);
 //   para     a paragraph (<p>) of fixed text over 200 characters: an explanation on a work page;

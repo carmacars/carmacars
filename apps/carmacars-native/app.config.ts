@@ -140,7 +140,7 @@ const config: ExpoConfig = {
     // Activity in the Dynamic Island (src/widgets/trip.ios.tsx, registered at runtime, so not listed here)
     ['expo-widgets', { enableAndroid: true, widgets: [{ name: 'Glance', displayName: 'CarmaCars', description: 'Your day at a glance, with your car: hold the widget and tap Edit Widget to choose what it shows.',
       // initialLayout: the widget's look and starting words are built into the app, so the widget gallery and a widget
-      // added before the app has opened show the branded card, never a blank one (Abbas Dec 13: "shows blank")
+      // added before the app has opened show the branded card, never a blank one (the owner Dec 13: "shows blank")
       ios: { supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge', 'accessoryCircular', 'accessoryRectangular', 'accessoryInline'], initialLayout: 'src/widgets/glance.ios.tsx',
         // REQ-1369: the look draws to the edge and keeps its own margins; Edit Widget > Show lists the signed-in person's own choices
         // (src/widgets/sync.ts fills them after sign-in and clears them at sign-out, then only Automatic is left)

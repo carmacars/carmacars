@@ -158,7 +158,7 @@ export function ExpenseCapture({ inbox }: { inbox?: string } = {}) {
           <label><input type="radio" name="ex-payer" checked={f.payer === 'company'} onChange={() => set('payer', 'company')} data-testid="expense-payer-company" /><span>CarmaCars</span></label>
         </div>
       </fieldset>
-      {/* REQ-977 (Mahad doc 2 edit 20): who spent, how it was paid, whether to pay it back, and what it is for */}
+      {/* REQ-977 (the co-owner doc 2 edit 20): who spent, how it was paid, whether to pay it back, and what it is for */}
       <div className="adm-fields">
         {ctx?.finance && (ctx.people?.length ?? 0) > 1 && <div className="field adm-field"><label className="label" htmlFor="ex-who">Who spent the money</label>
           <select className="select" id="ex-who" value={f.spent_by || ctx.me || ''} onChange={(e) => set('spent_by', e.target.value)} data-testid="expense-spent-by">

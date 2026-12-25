@@ -6,7 +6,7 @@ import { money } from '@/lib/format';
 import { DateInput } from '@/components/DateInput';
 import { WhyDisabled } from '@/components/WhyDisabled';
 
-// REQ-587 (Dec 3) and REQ-976 (Mahad doc 2 edit 19, Dec 11): record a payment on the fly. The amount, the date it came,
+// REQ-587 (Dec 3) and REQ-976 (the co-owner doc 2 edit 19, Dec 11): record a payment on the fly. The amount, the date it came,
 // how (e-Transfer, cash, cheque, bank transfer, other), who received it, the payer, a note and a photo of the receipt; then
 // the bookings it pays (one payment split across bookings, or none: it waits in Unmatched payments). The database warns
 // on more than owed, on a payment that looks recorded already and on a closed booking, and records only after Record anyway.

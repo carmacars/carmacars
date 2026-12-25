@@ -2,7 +2,7 @@
 import { useState, useTransition } from 'react';
 import { offersDo } from '@/server/actions/offers';
 
-// REQ-882 (Mahad edit 32): a car that is not in our fleet, typed in by hand so an offer can be sent for it.
+// REQ-882 (co-owner edit 32): a car that is not in our fleet, typed in by hand so an offer can be sent for it.
 // It is NOT on our insurance until an Admin confirms coverage (an Admin To do is raised), so the warning is always shown.
 export function NotInsured() {
   return <p className="alert alert--warn small" role="status" data-testid="oc-not-insured"><span><b>Not on our insurance.</b> This car is not in our fleet. An Admin confirms the insurance before any pickup: do not hand it over until that To do is done.</span></p>;

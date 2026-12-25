@@ -1706,6 +1706,7 @@
      "When licences wait because the day's AI amount ran out, Staff tasks, Website (Claude) says so and when they are read.",
      "A prepared deposit release or payout leaves your To do by itself once the money has moved.",
      "To do shows only what needs an Admin. Website faults are under Staff tasks, Website (Claude).",
+     "Nothing to do. A release publishes the guide chapters it changed, as before. Your own edit of a chapter stays until a release changes that chapter; then it is in the history, with Revert.",
      "Nothing to do. A test database is ready in seconds instead of minutes, so releases are checked faster.",
      "Ask Claude to email a staff member through the CarmaCars connector. You see the address and the words first, then you confirm.",
      "The email is in Settings > Logs > Emails.",
@@ -1730,7 +1731,8 @@
      "A car keeps all its real photos on its page when its studio pictures go live.",
      "Messages: a renter with a pickup or return within a day gets an agent on every new message, not only the first one.",
      "Admin connector: list_comms now shows portal messages too.",
-     "Bookings: extra days paid by link before you change the return date no longer show as owed."
+     "Bookings: extra days paid by link before you change the return date no longer show as owed.",
+     "Owner invoices: a credit note on a paid invoice is now added to the owner's next payout by itself. Do not send the money by hand as well."
     ],
     "renters": [
      "The What's new note no longer opens on top of your offer, signing or payment page. It waits for your next page.",

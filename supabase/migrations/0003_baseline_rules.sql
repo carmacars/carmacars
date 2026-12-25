@@ -1,4 +1,4 @@
--- The baseline of migrations up to 7301 (REQ-790), written by scripts/squash-migrations.mjs. Do not edit: a change is a new migration.
+-- The baseline of migrations up to 7748 (REQ-790), written by scripts/squash-migrations.mjs. Do not edit: a change is a new migration.
 -- The live database ran the original files and never runs this one. Their text is in the git history (supabase/migrations-folded.txt).
 set statement_timeout = 0;
 set check_function_bodies = false;
@@ -32,6 +32,8 @@ ALTER TABLE ONLY app.fleet_trend
     ADD CONSTRAINT fleet_trend_pkey PRIMARY KEY (vehicle_id);
 ALTER TABLE ONLY app.gsc_coverage_log
     ADD CONSTRAINT gsc_coverage_log_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY app.gsc_image_daily
+    ADD CONSTRAINT gsc_image_daily_pkey PRIMARY KEY (day);
 ALTER TABLE ONLY app.gsc_link
     ADD CONSTRAINT gsc_link_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY app.gsc_page_queries
@@ -52,6 +54,10 @@ ALTER TABLE ONLY app.inbound_call_media
     ADD CONSTRAINT inbound_call_media_call_sid_key UNIQUE (call_sid);
 ALTER TABLE ONLY app.inbound_call_media
     ADD CONSTRAINT inbound_call_media_pkey PRIMARY KEY (activity_id);
+ALTER TABLE ONLY app.lead_hot
+    ADD CONSTRAINT lead_hot_pkey PRIMARY KEY (lead_id);
+ALTER TABLE ONLY app.lead_hot_run
+    ADD CONSTRAINT lead_hot_run_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY app.listing_row_cache
     ADD CONSTRAINT listing_row_cache_pkey PRIMARY KEY (vehicle_id);
 ALTER TABLE ONLY app.listing_worker_seen
@@ -80,6 +86,8 @@ ALTER TABLE ONLY app.seat_counts
     ADD CONSTRAINT seat_counts_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY app.seo_content_epoch
     ADD CONSTRAINT seo_content_epoch_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY app.sitemap_earned_page
+    ADD CONSTRAINT sitemap_earned_page_pkey PRIMARY KEY (place_id, vertical, term);
 ALTER TABLE ONLY app.sitemap_priority_cache
     ADD CONSTRAINT sitemap_priority_cache_pkey PRIMARY KEY (path);
 ALTER TABLE ONLY app.sitemap_reads_cache
@@ -182,6 +190,8 @@ ALTER TABLE ONLY public.agent_escalations
     ADD CONSTRAINT agent_escalations_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.agent_roles
     ADD CONSTRAINT agent_roles_pkey PRIMARY KEY (role);
+ALTER TABLE ONLY public.agent_undos
+    ADD CONSTRAINT agent_undos_pkey PRIMARY KEY (call_id);
 ALTER TABLE ONLY public.agent_wa_contacts
     ADD CONSTRAINT agent_wa_contacts_phone_key UNIQUE (phone);
 ALTER TABLE ONLY public.agent_wa_contacts
@@ -383,7 +393,7 @@ ALTER TABLE ONLY public.bookings
 ALTER TABLE ONLY public.bookings
     ADD CONSTRAINT bookings_booking_number_key UNIQUE (booking_number);
 ALTER TABLE ONLY public.bookings
-    ADD CONSTRAINT bookings_no_double_booking EXCLUDE USING gist (vehicle_id WITH =, rental_window WITH &&) WHERE (((status = ANY (ARRAY['confirmed'::public.booking_status, 'on_rent'::public.booking_status])) AND blocks_calendar AND (overlap_override_at IS NULL)));
+    ADD CONSTRAINT bookings_no_double_booking EXCLUDE USING gist (vehicle_id WITH =, tstzrange(LEAST(GREATEST(COALESCE(car_since, pickup_at), pickup_at), return_at), return_at, '[)'::text) WITH &&) WHERE (((status = ANY (ARRAY['confirmed'::public.booking_status, 'on_rent'::public.booking_status])) AND blocks_calendar AND (overlap_override_at IS NULL)));
 ALTER TABLE ONLY public.bookings
     ADD CONSTRAINT bookings_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.bookings
@@ -463,7 +473,13 @@ ALTER TABLE ONLY public.channel_keys
 ALTER TABLE ONLY public.channel_partners
     ADD CONSTRAINT channel_partners_name_key UNIQUE (name);
 ALTER TABLE ONLY public.channel_partners
+    ADD CONSTRAINT channel_partners_partner_id_key UNIQUE (partner_id);
+ALTER TABLE ONLY public.channel_partners
     ADD CONSTRAINT channel_partners_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.channel_posted_cars
+    ADD CONSTRAINT channel_posted_cars_partner_id_ref_key UNIQUE (partner_id, ref);
+ALTER TABLE ONLY public.channel_posted_cars
+    ADD CONSTRAINT channel_posted_cars_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.chat_conversations
     ADD CONSTRAINT chat_conversations_number_key UNIQUE (number);
 ALTER TABLE ONLY public.chat_conversations
@@ -494,6 +510,10 @@ ALTER TABLE ONLY public.checkin_visits
     ADD CONSTRAINT checkin_visits_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.claim_ledger_entries
     ADD CONSTRAINT claim_ledger_entries_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.claim_part_quotes
+    ADD CONSTRAINT claim_part_quotes_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.claim_parts
+    ADD CONSTRAINT claim_parts_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.claims
     ADD CONSTRAINT claims_claim_number_key UNIQUE (claim_number);
 ALTER TABLE ONLY public.claims
@@ -604,6 +624,10 @@ ALTER TABLE ONLY public.deposit_events
     ADD CONSTRAINT deposit_events_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.deposit_guard_state
     ADD CONSTRAINT deposit_guard_state_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.deposit_hold_tries
+    ADD CONSTRAINT deposit_hold_tries_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.deposit_message_checks
+    ADD CONSTRAINT deposit_message_checks_pkey PRIMARY KEY (booking_id, source);
 ALTER TABLE ONLY public.deposit_overrides
     ADD CONSTRAINT deposit_overrides_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.deposit_pendings
@@ -658,6 +682,10 @@ ALTER TABLE ONLY public.email_provider_state
     ADD CONSTRAINT email_provider_state_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.email_reply_to
     ADD CONSTRAINT email_reply_to_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.email_senders
+    ADD CONSTRAINT email_senders_pattern_key UNIQUE (pattern);
+ALTER TABLE ONLY public.email_senders
+    ADD CONSTRAINT email_senders_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.email_suppressions
     ADD CONSTRAINT email_suppressions_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.esign_events
@@ -734,6 +762,12 @@ ALTER TABLE ONLY public.field_standing_shifts
     ADD CONSTRAINT field_standing_shifts_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.field_standing_skips
     ADD CONSTRAINT field_standing_skips_pkey PRIMARY KEY (standing_id, day);
+ALTER TABLE ONLY public.field_tray_photos
+    ADD CONSTRAINT field_tray_photos_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.field_tray_photos
+    ADD CONSTRAINT field_tray_photos_storage_path_key UNIQUE (storage_path);
+ALTER TABLE ONLY public.field_tray_photos
+    ADD CONSTRAINT field_tray_photos_taken_by_client_key_key UNIQUE (taken_by, client_key);
 ALTER TABLE ONLY public.filter_use_counts
     ADD CONSTRAINT filter_use_counts_pkey PRIMARY KEY (list_id, filter, day);
 ALTER TABLE ONLY public.finance_model_actuals
@@ -818,10 +852,14 @@ ALTER TABLE ONLY public.guide_upkeep_runs
     ADD CONSTRAINT guide_upkeep_runs_run_key UNIQUE (run);
 ALTER TABLE ONLY public.guides
     ADD CONSTRAINT guides_pkey PRIMARY KEY (portal);
+ALTER TABLE ONLY public.handover_ai_use
+    ADD CONSTRAINT handover_ai_use_pkey PRIMARY KEY (day);
 ALTER TABLE ONLY public.handover_readings
     ADD CONSTRAINT handover_readings_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.handover_resolutions
     ADD CONSTRAINT handover_resolutions_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.handover_saves
+    ADD CONSTRAINT handover_saves_pkey PRIMARY KEY (key);
 ALTER TABLE ONLY public.heal_actions
     ADD CONSTRAINT heal_actions_pkey PRIMARY KEY (key);
 ALTER TABLE ONLY public.heal_attempts
@@ -860,6 +898,10 @@ ALTER TABLE ONLY public.hiring_roles
     ADD CONSTRAINT hiring_roles_slug_key UNIQUE (slug);
 ALTER TABLE ONLY public.holidays
     ADD CONSTRAINT holidays_pkey PRIMARY KEY (holiday_on);
+ALTER TABLE ONLY public.id_face_trials
+    ADD CONSTRAINT id_face_trials_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.id_reviews
+    ADD CONSTRAINT id_reviews_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.identity_verifications
     ADD CONSTRAINT identity_verifications_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.inbound_emails
@@ -894,6 +936,8 @@ ALTER TABLE ONLY public.insurer_adjusters
     ADD CONSTRAINT insurer_adjusters_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.insurer_authorizations
     ADD CONSTRAINT insurer_authorizations_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.insurer_contact_log
+    ADD CONSTRAINT insurer_contact_log_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.insurer_faxes
     ADD CONSTRAINT insurer_faxes_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.insurer_invoice_versions
@@ -978,6 +1022,8 @@ ALTER TABLE ONLY public.lead_first_calls
     ADD CONSTRAINT lead_first_calls_lead_id_key UNIQUE (lead_id);
 ALTER TABLE ONLY public.lead_first_calls
     ADD CONSTRAINT lead_first_calls_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.lead_follow_ups
+    ADD CONSTRAINT lead_follow_ups_pkey PRIMARY KEY (lead_id);
 ALTER TABLE ONLY public.lead_gen_credits
     ADD CONSTRAINT lead_gen_credits_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.lead_holds
@@ -998,8 +1044,20 @@ ALTER TABLE ONLY public.lens_views
     ADD CONSTRAINT lens_views_session_id_view_key_key UNIQUE (session_id, view_key);
 ALTER TABLE ONLY public.lens_watch
     ADD CONSTRAINT lens_watch_pkey PRIMARY KEY (session_id);
+ALTER TABLE ONLY public.licence_asks
+    ADD CONSTRAINT licence_asks_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.licence_asks
+    ADD CONSTRAINT licence_asks_upload_id_code_key UNIQUE (upload_id, code);
+ALTER TABLE ONLY public.licence_read_tries
+    ADD CONSTRAINT licence_read_tries_pkey PRIMARY KEY (upload_id);
 ALTER TABLE ONLY public.licence_reads
     ADD CONSTRAINT licence_reads_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.list_sorts
+    ADD CONSTRAINT list_sorts_partner_id_list_key UNIQUE (partner_id, list);
+ALTER TABLE ONLY public.list_sorts
+    ADD CONSTRAINT list_sorts_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.list_sorts
+    ADD CONSTRAINT list_sorts_user_id_list_key UNIQUE (user_id, list);
 ALTER TABLE ONLY public.listing_angle_makes
     ADD CONSTRAINT listing_angle_makes_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.listing_channel_feed_stats
@@ -1030,6 +1088,8 @@ ALTER TABLE ONLY public.listing_similarity_flags
     ADD CONSTRAINT listing_similarity_flags_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.listing_similarity_flags
     ADD CONSTRAINT listing_similarity_flags_vehicle_id_other_vehicle_id_kind_key UNIQUE (vehicle_id, other_vehicle_id, kind);
+ALTER TABLE ONLY public.live_activity_starts
+    ADD CONSTRAINT live_activity_starts_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.live_activity_tokens
     ADD CONSTRAINT live_activity_tokens_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.live_activity_tokens
@@ -1078,6 +1138,8 @@ ALTER TABLE ONLY public.messages
     ADD CONSTRAINT messages_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.meta_publishing
     ADD CONSTRAINT meta_publishing_pkey PRIMARY KEY (singleton);
+ALTER TABLE ONLY public.missed_call_replies
+    ADD CONSTRAINT missed_call_replies_pkey PRIMARY KEY (activity_id);
 ALTER TABLE ONLY public.money_received_parts
     ADD CONSTRAINT money_received_parts_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.money_received
@@ -1306,6 +1368,8 @@ ALTER TABLE ONLY public.partner_crm_records
     ADD CONSTRAINT partner_crm_records_pkey PRIMARY KEY (connection_id, vehicle_id, remote_kind);
 ALTER TABLE ONLY public.partner_crm_runs
     ADD CONSTRAINT partner_crm_runs_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.partner_files
+    ADD CONSTRAINT partner_files_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.partner_invites
     ADD CONSTRAINT partner_invites_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.partner_invites
@@ -1396,10 +1460,22 @@ ALTER TABLE ONLY public.payouts
     ADD CONSTRAINT payouts_awx_transfer_id_key UNIQUE (awx_transfer_id);
 ALTER TABLE ONLY public.payouts
     ADD CONSTRAINT payouts_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.payroll_tax_rates
+    ADD CONSTRAINT payroll_tax_rates_pkey PRIMARY KEY (tax_year);
 ALTER TABLE ONLY public.pdf_jobs
     ADD CONSTRAINT pdf_jobs_kind_ref_key UNIQUE (kind, ref);
 ALTER TABLE ONLY public.pdf_jobs
     ADD CONSTRAINT pdf_jobs_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.pdf_sign_documents
+    ADD CONSTRAINT pdf_sign_documents_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.pdf_sign_documents
+    ADD CONSTRAINT pdf_sign_documents_storage_path_key UNIQUE (storage_path);
+ALTER TABLE ONLY public.pdf_sign_signers
+    ADD CONSTRAINT pdf_sign_signers_document_id_place_key UNIQUE (document_id, place);
+ALTER TABLE ONLY public.pdf_sign_signers
+    ADD CONSTRAINT pdf_sign_signers_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.pdf_sign_signers
+    ADD CONSTRAINT pdf_sign_signers_token_hash_key UNIQUE (token_hash);
 ALTER TABLE ONLY public.pdf_template_map_history
     ADD CONSTRAINT pdf_template_map_history_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.pdf_templates
@@ -1584,6 +1660,8 @@ ALTER TABLE ONLY public.request_claims
     ADD CONSTRAINT request_claims_pkey PRIMARY KEY (booking_id);
 ALTER TABLE ONLY public.required_shots
     ADD CONSTRAINT required_shots_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.return_checks
+    ADD CONSTRAINT return_checks_pkey PRIMARY KEY (booking_id);
 ALTER TABLE ONLY public.return_claims
     ADD CONSTRAINT return_claims_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.return_closures
@@ -1720,6 +1798,8 @@ ALTER TABLE ONLY public.social_images
     ADD CONSTRAINT social_images_path_key UNIQUE (path);
 ALTER TABLE ONLY public.social_images
     ADD CONSTRAINT social_images_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.social_outbox
+    ADD CONSTRAINT social_outbox_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.social_post_log
     ADD CONSTRAINT social_post_log_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.social_post_stats
@@ -1730,6 +1810,8 @@ ALTER TABLE ONLY public.social_videos
     ADD CONSTRAINT social_videos_path_key UNIQUE (path);
 ALTER TABLE ONLY public.social_videos
     ADD CONSTRAINT social_videos_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.sourcing_items
+    ADD CONSTRAINT sourcing_items_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.staff_activity
     ADD CONSTRAINT staff_activity_pkey PRIMARY KEY (user_id);
 ALTER TABLE ONLY public.staff_agreement_auto
@@ -1756,6 +1838,8 @@ ALTER TABLE ONLY public.staff_commission_payouts
     ADD CONSTRAINT staff_commission_payouts_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.staff_commissions
     ADD CONSTRAINT staff_commissions_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.staff_details_asks
+    ADD CONSTRAINT staff_details_asks_pkey PRIMARY KEY (user_id);
 ALTER TABLE ONLY public.staff_digest_items
     ADD CONSTRAINT staff_digest_items_dedupe_key_key UNIQUE (dedupe_key);
 ALTER TABLE ONLY public.staff_digest_items
@@ -1818,6 +1902,10 @@ ALTER TABLE ONLY public.status_history
     ADD CONSTRAINT status_history_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.status_transitions
     ADD CONSTRAINT status_transitions_pkey PRIMARY KEY (entity, from_status, to_status);
+ALTER TABLE ONLY public.supplier_quotes
+    ADD CONSTRAINT supplier_quotes_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.suppliers
+    ADD CONSTRAINT suppliers_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.task_rules
     ADD CONSTRAINT task_rules_pkey PRIMARY KEY (task_type);
 ALTER TABLE ONLY public.tasks
@@ -2146,8 +2234,12 @@ ALTER TABLE ONLY public.wallet_passes
     ADD CONSTRAINT wallet_passes_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.wallet_registrations
     ADD CONSTRAINT wallet_registrations_pkey PRIMARY KEY (device_id, pass_type, serial);
+ALTER TABLE ONLY public.web_phrase_answers
+    ADD CONSTRAINT web_phrase_answers_pkey PRIMARY KEY (checked_on, engine, phrase_no);
 ALTER TABLE ONLY public.web_presence_log
     ADD CONSTRAINT web_presence_log_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.web_presence_months
+    ADD CONSTRAINT web_presence_months_pkey PRIMARY KEY (month);
 ALTER TABLE ONLY public.web_presence_runs
     ADD CONSTRAINT web_presence_runs_pkey PRIMARY KEY (week_of);
 ALTER TABLE ONLY public.web_presence_targets
@@ -2218,6 +2310,7 @@ CREATE INDEX agent_escalations_recent ON public.agent_escalations USING btree (c
 CREATE INDEX agent_escalations_source_ref ON public.agent_escalations USING btree (source, source_ref);
 CREATE INDEX agent_roles_updated_by_idx ON public.agent_roles USING btree (updated_by);
 CREATE INDEX agent_roles_user_id_idx ON public.agent_roles USING btree (user_id);
+CREATE INDEX agent_undos_undone_by_idx ON public.agent_undos USING btree (undone_by);
 CREATE INDEX agent_wa_contacts_created_by_idx ON public.agent_wa_contacts USING btree (created_by);
 CREATE INDEX agent_wa_outbox_due ON public.agent_wa_outbox USING btree (next_try_at) WHERE ((sent_at IS NULL) AND (failed_at IS NULL));
 CREATE INDEX agent_wa_outbox_escalation_idx ON public.agent_wa_outbox USING btree (escalation_id);
@@ -2246,7 +2339,9 @@ CREATE INDEX ai_interviews_role_id_fk ON public.ai_interviews USING btree (role_
 CREATE INDEX api_calls_key_time_idx ON public.api_calls USING btree (key_id, created_at DESC);
 CREATE INDEX api_calls_time_idx ON public.api_calls USING btree (created_at DESC);
 CREATE INDEX api_calls_user_id_fk ON public.api_calls USING btree (user_id);
+CREATE INDEX api_calls_user_time_idx ON public.api_calls USING btree (user_id, created_at DESC, id DESC);
 CREATE INDEX api_keys_oauth_client_id_fk ON public.api_keys USING btree (oauth_client_id);
+CREATE INDEX api_keys_payouts_allowed_by_fk ON public.api_keys USING btree (payouts_allowed_by) WHERE (payouts_allowed_by IS NOT NULL);
 CREATE INDEX api_keys_user_idx ON public.api_keys USING btree (user_id, created_at DESC);
 CREATE INDEX api_oauth_codes_client_id_fk ON public.api_oauth_codes USING btree (client_id);
 CREATE INDEX api_oauth_codes_user_id_fk ON public.api_oauth_codes USING btree (user_id);
@@ -2254,6 +2349,7 @@ CREATE INDEX api_previews_key_idx ON public.api_previews USING btree (key_id, cr
 CREATE INDEX api_previews_user_id_fk ON public.api_previews USING btree (user_id);
 CREATE INDEX app_events_actor_user_id_fk ON public.app_events USING btree (actor_user_id);
 CREATE INDEX app_events_entity_idx ON public.app_events USING btree (entity, entity_id);
+CREATE INDEX app_events_lead_reply_to_idx ON public.app_events USING btree (((payload ->> 'to'::text)), created_at) WHERE (code = 'sales_lead_reply'::text);
 CREATE INDEX app_events_staff_rule_idx ON public.app_events USING btree (((payload ->> 'rule'::text)), created_at) WHERE (code ~~ 'staff_alert_%'::text);
 CREATE INDEX app_events_unprocessed_idx ON public.app_events USING btree (id) WHERE (processed_at IS NULL);
 CREATE INDEX assistant_actions_user_idx ON public.assistant_actions USING btree (user_id, created_at DESC);
@@ -2450,6 +2546,7 @@ CREATE INDEX channel_calls_at ON public.channel_calls USING btree (at DESC);
 CREATE INDEX channel_calls_key_id_idx ON public.channel_calls USING btree (key_id);
 CREATE INDEX channel_calls_partner_id_idx ON public.channel_calls USING btree (partner_id);
 CREATE INDEX channel_keys_partner_id_idx ON public.channel_keys USING btree (partner_id);
+CREATE INDEX channel_posted_cars_lead_idx ON public.channel_posted_cars USING btree (lead_id);
 CREATE INDEX chat_conversations_assigned_to_fk ON public.chat_conversations USING btree (assigned_to);
 CREATE INDEX chat_conversations_booking_id_fk ON public.chat_conversations USING btree (booking_id);
 CREATE INDEX chat_conversations_followup_idx ON public.chat_conversations USING btree (followup_at) WHERE (followup_at IS NOT NULL);
@@ -2466,6 +2563,7 @@ CREATE INDEX chat_conversations_visitor_idx ON public.chat_conversations USING b
 CREATE INDEX chat_messages_conv_idx ON public.chat_messages USING btree (conversation_id, id);
 CREATE INDEX chat_messages_staff_id_fk ON public.chat_messages USING btree (staff_id);
 CREATE INDEX chauffeur_requests_chauffeur_vehicle_id_fk ON public.chauffeur_requests USING btree (chauffeur_vehicle_id);
+CREATE INDEX chauffeur_requests_invoice_idx ON public.chauffeur_requests USING btree (invoice_id) WHERE (invoice_id IS NOT NULL);
 CREATE INDEX chauffeur_requests_lead_id_fk ON public.chauffeur_requests USING btree (lead_id);
 CREATE INDEX chauffeur_requests_status ON public.chauffeur_requests USING btree (status, service_date);
 CREATE UNIQUE INDEX chauffeur_vehicles_sheet ON public.chauffeur_vehicles USING btree (partner_id, lower(sheet_name)) WHERE (sheet_name IS NOT NULL);
@@ -2484,6 +2582,13 @@ CREATE INDEX claim_ledger_entries_document_id_fk ON public.claim_ledger_entries 
 CREATE INDEX claim_ledger_entries_line_item_id_fk ON public.claim_ledger_entries USING btree (line_item_id);
 CREATE INDEX claim_ledger_entries_payment_id_fk ON public.claim_ledger_entries USING btree (payment_id);
 CREATE INDEX claim_ledger_entries_payout_id_fk ON public.claim_ledger_entries USING btree (payout_id);
+CREATE INDEX claim_part_quotes_created_by_idx ON public.claim_part_quotes USING btree (created_by);
+CREATE UNIQUE INDEX claim_part_quotes_one_chosen ON public.claim_part_quotes USING btree (part_id) WHERE chosen;
+CREATE INDEX claim_part_quotes_part_idx ON public.claim_part_quotes USING btree (part_id);
+CREATE INDEX claim_parts_company_claim_idx ON public.claim_parts USING btree (company_claim_id) WHERE (company_claim_id IS NOT NULL);
+CREATE INDEX claim_parts_created_by_idx ON public.claim_parts USING btree (created_by);
+CREATE INDEX claim_parts_insurer_claim_idx ON public.claim_parts USING btree (insurer_claim_id) WHERE (insurer_claim_id IS NOT NULL);
+CREATE INDEX claim_parts_vehicle_idx ON public.claim_parts USING btree (vehicle_id);
 CREATE INDEX claims_booking_id_fk ON public.claims USING btree (booking_id);
 CREATE INDEX claims_fleet_terms_id_fk ON public.claims USING btree (fleet_terms_id);
 CREATE INDEX claims_open_idx ON public.claims USING btree (status) WHERE (status <> ALL (ARRAY['closed'::text, 'withdrawn'::text]));
@@ -2588,6 +2693,11 @@ CREATE INDEX deleted_booking_requests_number_idx ON public.deleted_booking_reque
 CREATE INDEX deposit_events_deposit_idx ON public.deposit_events USING btree (deposit_id, created_at);
 CREATE INDEX deposit_events_line_item_id_fk ON public.deposit_events USING btree (line_item_id);
 CREATE INDEX deposit_events_payment_id_fk ON public.deposit_events USING btree (payment_id);
+CREATE INDEX deposit_hold_tries_booking ON public.deposit_hold_tries USING btree (booking_id);
+CREATE INDEX deposit_hold_tries_old_payment_idx ON public.deposit_hold_tries USING btree (old_payment_id);
+CREATE UNIQUE INDEX deposit_hold_tries_open ON public.deposit_hold_tries USING btree (deposit_id) WHERE (state = 'placing'::text);
+CREATE INDEX deposit_hold_tries_releasing ON public.deposit_hold_tries USING btree (asked_at) WHERE (state = 'releasing'::text);
+CREATE INDEX deposit_message_checks_by ON public.deposit_message_checks USING btree (checked_by);
 CREATE INDEX deposit_overrides_booking ON public.deposit_overrides USING btree (booking_id, created_at);
 CREATE INDEX deposit_overrides_deposit_id_fk ON public.deposit_overrides USING btree (deposit_id);
 CREATE INDEX deposit_pendings_open ON public.deposit_pendings USING btree (started_at) WHERE (cleared_at IS NULL);
@@ -2614,6 +2724,7 @@ CREATE INDEX documents_content_key ON public.documents USING btree (content_key)
 CREATE INDEX documents_incident_id_fk ON public.documents USING btree (incident_id);
 CREATE INDEX documents_investor_id_fk ON public.documents USING btree (investor_id);
 CREATE INDEX documents_owner_idx ON public.documents USING btree (owner_id);
+CREATE INDEX documents_permit_sha256_idx ON public.documents USING btree (sha256) WHERE ((kind = ANY (ARRAY['ownership_permit'::public.document_kind, 'new_registration'::public.document_kind])) AND (vehicle_id IS NOT NULL));
 CREATE INDEX documents_purge_idx ON public.documents USING btree (purge_after) WHERE ((purged_at IS NULL) AND (NOT legal_hold));
 CREATE INDEX documents_renter_idx ON public.documents USING btree (renter_id);
 CREATE INDEX documents_staff_user_idx ON public.documents USING btree (staff_user_id);
@@ -2634,6 +2745,8 @@ CREATE UNIQUE INDEX email_bounces_once ON public.email_bounces USING btree (outb
 CREATE INDEX email_bounces_outbox_idx ON public.email_bounces USING btree (outbox_id);
 CREATE UNIQUE INDEX email_reply_to_key ON public.email_reply_to USING btree (COALESCE(audience, ''::text), COALESCE(code, ''::text));
 CREATE INDEX email_reply_to_reply_to_fk ON public.email_reply_to USING btree (reply_to);
+CREATE INDEX email_senders_category_idx ON public.email_senders USING btree (category);
+CREATE INDEX email_senders_created_by_idx ON public.email_senders USING btree (created_by);
 CREATE UNIQUE INDEX email_suppressions_active ON public.email_suppressions USING btree (email, scope) WHERE (lifted_at IS NULL);
 CREATE INDEX email_suppressions_outbox_id_fk ON public.email_suppressions USING btree (outbox_id);
 CREATE INDEX esign_events_session ON public.esign_events USING btree (session_id, at);
@@ -2686,6 +2799,7 @@ CREATE INDEX field_jobs_vehicle_idx ON public.field_jobs USING btree (vehicle_id
 CREATE INDEX field_pay_lines_payout_id_fk ON public.field_pay_lines USING btree (payout_id);
 CREATE UNIQUE INDEX field_pay_lines_run_staff_currency ON public.field_pay_lines USING btree (run_id, staff_id, currency);
 CREATE INDEX field_pay_lines_staff_id_fk ON public.field_pay_lines USING btree (staff_id);
+CREATE INDEX field_pay_runs_payouts_released_by_idx ON public.field_pay_runs USING btree (payouts_released_by) WHERE (payouts_released_by IS NOT NULL);
 CREATE UNIQUE INDEX field_pay_runs_period_idx ON public.field_pay_runs USING btree (period_start) WHERE (status <> 'void'::text);
 CREATE INDEX field_prep_tasks_staff ON public.field_prep_tasks USING btree (staff_id, work_day) WHERE (status = 'planned'::text);
 CREATE INDEX field_prep_tasks_vehicle ON public.field_prep_tasks USING btree (vehicle_id);
@@ -2717,6 +2831,9 @@ CREATE INDEX field_spends_staff ON public.field_spends USING btree (staff_id, sp
 CREATE INDEX field_spends_vehicle_id_fk ON public.field_spends USING btree (vehicle_id);
 CREATE INDEX field_standing_active ON public.field_standing_shifts USING btree (weekday) WHERE (ended_at IS NULL);
 CREATE UNIQUE INDEX field_standing_one ON public.field_standing_shifts USING btree (staff_id, weekday, start_time) WHERE (ended_at IS NULL);
+CREATE INDEX field_tray_photos_assigned_by_fk ON public.field_tray_photos USING btree (assigned_by);
+CREATE INDEX field_tray_photos_booking_idx ON public.field_tray_photos USING btree (booking_id, kind);
+CREATE INDEX field_tray_photos_open_idx ON public.field_tray_photos USING btree (taken_at) WHERE (booking_id IS NULL);
 CREATE UNIQUE INDEX fleet_insurance_policies_one_current ON public.fleet_insurance_policies USING btree (is_current) WHERE is_current;
 CREATE INDEX fleet_insurance_policies_slip_document_id_fk ON public.fleet_insurance_policies USING btree (slip_document_id);
 CREATE INDEX fleet_report_vehicles_vehicle_id_fk ON public.fleet_report_vehicles USING btree (vehicle_id);
@@ -2806,19 +2923,30 @@ CREATE INDEX help_stuck_events_user_id_fk ON public.help_stuck_events USING btre
 CREATE INDEX hiring_decisions_due_idx ON public.hiring_decisions USING btree (send_after) WHERE (sent_at IS NULL);
 CREATE INDEX hiring_decisions_sales_role_id_fk ON public.hiring_decisions USING btree (sales_role_id);
 CREATE UNIQUE INDEX hiring_resends_email_once ON public.hiring_resends USING btree (lower(email)) WHERE (kind <> 'reconsider'::text);
+CREATE INDEX id_face_trials_front_upload_selfie_upload_idx ON public.id_face_trials USING btree (front_upload, selfie_upload);
+CREATE INDEX id_face_trials_selfie_upload_idx ON public.id_face_trials USING btree (selfie_upload);
+CREATE INDEX id_reviews_back_upload_idx ON public.id_reviews USING btree (back_upload);
+CREATE INDEX id_reviews_booking_id_driver_id_created_at_idx ON public.id_reviews USING btree (booking_id, driver_id, created_at DESC);
+CREATE INDEX id_reviews_driver_id_idx ON public.id_reviews USING btree (driver_id);
+CREATE INDEX id_reviews_front_upload_idx ON public.id_reviews USING btree (front_upload);
+CREATE INDEX id_reviews_selfie_upload_idx ON public.id_reviews USING btree (selfie_upload);
 CREATE INDEX identity_verifications_booking_idx ON public.identity_verifications USING btree (booking_id);
 CREATE INDEX identity_verifications_driver_idx ON public.identity_verifications USING btree (driver_id);
 CREATE INDEX identity_verifications_face_document_id_fk ON public.identity_verifications USING btree (face_document_id);
 CREATE INDEX identity_verifications_id_back_document_id_fk ON public.identity_verifications USING btree (id_back_document_id);
 CREATE INDEX identity_verifications_id_front_document_id_fk ON public.identity_verifications USING btree (id_front_document_id);
 CREATE INDEX identity_verifications_purge_idx ON public.identity_verifications USING btree (purge_after) WHERE (purged_at IS NULL);
+CREATE INDEX inbound_emails_adjuster_idx ON public.inbound_emails USING btree (adjuster_id) WHERE (adjuster_id IS NOT NULL);
 CREATE INDEX inbound_emails_booking_idx ON public.inbound_emails USING btree (booking_id);
 CREATE INDEX inbound_emails_from_idx ON public.inbound_emails USING btree (lower(from_address));
 CREATE INDEX inbound_emails_from_lower_idx ON public.inbound_emails USING btree (lower(from_address));
+CREATE INDEX inbound_emails_insurer_idx ON public.inbound_emails USING btree (insurer_id, received_at DESC) WHERE (insurer_id IS NOT NULL);
+CREATE INDEX inbound_emails_lead_idx ON public.inbound_emails USING btree (lead_id) WHERE (lead_id IS NOT NULL);
 CREATE INDEX inbound_emails_linked_by_idx ON public.inbound_emails USING btree (linked_by);
 CREATE INDEX inbound_emails_owner_idx ON public.inbound_emails USING btree (owner_id);
 CREATE INDEX inbound_emails_received_idx ON public.inbound_emails USING btree (received_at DESC);
 CREATE INDEX inbound_emails_renter_idx ON public.inbound_emails USING btree (renter_id);
+CREATE INDEX inbound_emails_vendor_invoice_idx ON public.inbound_emails USING btree (vendor_invoice_id) WHERE (vendor_invoice_id IS NOT NULL);
 CREATE INDEX incident_costs_document_id_fk ON public.incident_costs USING btree (document_id);
 CREATE INDEX incident_costs_incident_idx ON public.incident_costs USING btree (incident_id);
 CREATE INDEX incident_events_actor_user_id_fk ON public.incident_events USING btree (actor_user_id);
@@ -2841,6 +2969,11 @@ CREATE INDEX insurer_adjusters_name_idx ON public.insurer_adjusters USING btree 
 CREATE INDEX insurer_authorizations_booking_idx ON public.insurer_authorizations USING btree (booking_id, seq DESC);
 CREATE INDEX insurer_authorizations_class_idx ON public.insurer_authorizations USING btree (class_code) WHERE (class_code IS NOT NULL);
 CREATE INDEX insurer_authorizations_created_by_idx ON public.insurer_authorizations USING btree (created_by);
+CREATE INDEX insurer_contact_log_adjuster_idx ON public.insurer_contact_log USING btree (adjuster_id) WHERE (adjuster_id IS NOT NULL);
+CREATE INDEX insurer_contact_log_booking_idx ON public.insurer_contact_log USING btree (booking_id) WHERE (booking_id IS NOT NULL);
+CREATE INDEX insurer_contact_log_created_by_idx ON public.insurer_contact_log USING btree (created_by) WHERE (created_by IS NOT NULL);
+CREATE INDEX insurer_contact_log_insurer_idx ON public.insurer_contact_log USING btree (insurer_id, created_at DESC);
+CREATE UNIQUE INDEX insurer_contact_log_source_key ON public.insurer_contact_log USING btree (kind, source_id) WHERE (source_id IS NOT NULL);
 CREATE INDEX insurer_faxes_booking ON public.insurer_faxes USING btree (booking_id, created_at DESC);
 CREATE INDEX insurer_faxes_created_by_idx ON public.insurer_faxes USING btree (created_by);
 CREATE INDEX insurer_faxes_invoice_id_idx ON public.insurer_faxes USING btree (invoice_id);
@@ -2901,6 +3034,7 @@ CREATE INDEX lead_claims_by_idx ON public.lead_claims USING btree (claimed_by, e
 CREATE INDEX lead_contacts_by_idx ON public.lead_contacts USING btree (by_user, at);
 CREATE INDEX lead_contacts_lead_idx ON public.lead_contacts USING btree (lead_id, at);
 CREATE INDEX lead_first_calls_due_idx ON public.lead_first_calls USING btree (due_at) WHERE (status = 'queued'::text);
+CREATE INDEX lead_follow_ups_by_user_idx ON public.lead_follow_ups USING btree (by_user, due_at);
 CREATE INDEX lead_gen_credits_lead_idx ON public.lead_gen_credits USING btree (lead_id);
 CREATE UNIQUE INDEX lead_gen_credits_lead_one ON public.lead_gen_credits USING btree (lead_id) WHERE ((owner_id IS NULL) AND (status <> 'void'::text));
 CREATE INDEX lead_gen_credits_owner_idx ON public.lead_gen_credits USING btree (owner_id);
@@ -2944,6 +3078,8 @@ CREATE INDEX lens_views_at_idx ON public.lens_views USING btree (at DESC);
 CREATE INDEX lens_views_flag_idx ON public.lens_views USING btree (at DESC) WHERE ((rage > 0) OR (dead > 0));
 CREATE INDEX lens_views_path_idx ON public.lens_views USING btree (path, device, at DESC);
 CREATE INDEX lens_watch_by_user_idx ON public.lens_watch USING btree (by_user);
+CREATE INDEX licence_asks_booking_id_driver_id_idx ON public.licence_asks USING btree (booking_id, driver_id);
+CREATE INDEX licence_asks_driver_id_idx ON public.licence_asks USING btree (driver_id);
 CREATE INDEX licence_reads_document_id_fk ON public.licence_reads USING btree (document_id);
 CREATE INDEX licence_reads_driver_id_fk ON public.licence_reads USING btree (driver_id);
 CREATE INDEX licence_reads_driver_idx ON public.licence_reads USING btree (booking_id, driver_id, side, created_at DESC);
@@ -2973,6 +3109,8 @@ CREATE INDEX listing_redirects_vehicle_id_fk ON public.listing_redirects USING b
 CREATE UNIQUE INDEX listing_shot_types_one_cover ON public.listing_shot_types USING btree (is_cover) WHERE is_cover;
 CREATE INDEX listing_similarity_flags_open_idx ON public.listing_similarity_flags USING btree (vehicle_id) WHERE (status = 'open'::text);
 CREATE INDEX listing_similarity_flags_other_vehicle_id_fk ON public.listing_similarity_flags USING btree (other_vehicle_id);
+CREATE UNIQUE INDEX live_activity_starts_token ON public.live_activity_starts USING btree (push_token);
+CREATE INDEX live_activity_starts_user ON public.live_activity_starts USING btree (user_id);
 CREATE UNIQUE INDEX live_activity_tokens_token ON public.live_activity_tokens USING btree (push_token);
 CREATE INDEX location_job_points_at_idx ON public.location_job_points USING btree (at);
 CREATE INDEX location_job_points_booking_idx ON public.location_job_points USING btree (booking_id) WHERE (booking_id IS NOT NULL);
@@ -3034,6 +3172,10 @@ CREATE INDEX messages_template_code_fk ON public.messages USING btree (template_
 CREATE INDEX messages_user_id_fk ON public.messages USING btree (user_id);
 CREATE INDEX messages_vehicle_id_fk ON public.messages USING btree (vehicle_id);
 CREATE INDEX meta_publishing_updated_by_fk ON public.meta_publishing USING btree (updated_by);
+CREATE INDEX missed_call_replies_booking ON public.missed_call_replies USING btree (booking_id) WHERE (booking_id IS NOT NULL);
+CREATE INDEX missed_call_replies_due ON public.missed_call_replies USING btree (due_at) WHERE (status = ANY (ARRAY['waiting'::text, 'working'::text]));
+CREATE INDEX missed_call_replies_outbox ON public.missed_call_replies USING btree (outbox_id) WHERE (outbox_id IS NOT NULL);
+CREATE INDEX missed_call_replies_thread ON public.missed_call_replies USING btree (thread_id, created_at DESC);
 CREATE INDEX money_received_open_idx ON public.money_received USING btree (received_on) WHERE (status = 'unmatched'::text);
 CREATE INDEX money_received_parts_booking_idx ON public.money_received_parts USING btree (booking_id);
 CREATE INDEX money_received_parts_manual_idx ON public.money_received_parts USING btree (manual_payment_id) WHERE (manual_payment_id IS NOT NULL);
@@ -3064,10 +3206,12 @@ CREATE INDEX notification_catalogue_pref_type_idx ON public.notification_catalog
 CREATE INDEX notification_outbox_booking_id_fk ON public.notification_outbox USING btree (booking_id);
 CREATE INDEX notification_outbox_due_idx ON public.notification_outbox USING btree (priority, send_after) WHERE (status = ANY (ARRAY['queued'::text, 'delayed'::text]));
 CREATE INDEX notification_outbox_event_idx ON public.notification_outbox USING btree (event_id);
+CREATE INDEX notification_outbox_failed_idx ON public.notification_outbox USING btree (updated_at) WHERE (status = 'failed'::text);
 CREATE INDEX notification_outbox_limit_text_id_fk ON public.notification_outbox USING btree (limit_text_id);
 CREATE INDEX notification_outbox_marketing_to_idx ON public.notification_outbox USING btree (to_address, created_at DESC) WHERE (category = 'marketing'::text);
 CREATE INDEX notification_outbox_merged_idx ON public.notification_outbox USING btree (merged_into) WHERE (merged_into IS NOT NULL);
 CREATE INDEX notification_outbox_message_id_fk ON public.notification_outbox USING btree (message_id);
+CREATE INDEX notification_outbox_meter_idx ON public.notification_outbox USING btree (sent_at) INCLUDE (provider_id) WHERE (status = ANY (ARRAY['sent'::text, 'sending'::text]));
 CREATE INDEX notification_outbox_owner_id_fk ON public.notification_outbox USING btree (owner_id);
 CREATE INDEX notification_outbox_provider_idx ON public.notification_outbox USING btree (provider_id);
 CREATE INDEX notification_outbox_recipient_user_id_fk ON public.notification_outbox USING btree (recipient_user_id);
@@ -3076,6 +3220,7 @@ CREATE INDEX notification_outbox_repeat_idx ON public.notification_outbox USING 
 CREATE INDEX notification_outbox_sent_idx ON public.notification_outbox USING btree (sent_at) WHERE (status = 'sent'::text);
 CREATE INDEX notification_outbox_sent_recent ON public.notification_outbox USING btree (sent_at) WHERE (send_ms IS NOT NULL);
 CREATE INDEX notification_outbox_vehicle_id_fk ON public.notification_outbox USING btree (vehicle_id);
+CREATE INDEX notification_outbox_waiting_idx ON public.notification_outbox USING btree (status) WHERE (status = ANY (ARRAY['sending'::text, 'queued'::text, 'delayed'::text]));
 CREATE INDEX notification_preferences_code_fk ON public.notification_preferences USING btree (code);
 CREATE INDEX notifications_code_fk ON public.notifications USING btree (code);
 CREATE INDEX notifications_event_id_fk ON public.notifications USING btree (event_id);
@@ -3239,6 +3384,8 @@ CREATE UNIQUE INDEX partner_crm_leads_opportunity ON public.partner_crm_leads US
 CREATE INDEX partner_crm_photos_photo_id_fk ON public.partner_crm_photos USING btree (photo_id);
 CREATE INDEX partner_crm_records_vehicle_id_fk ON public.partner_crm_records USING btree (vehicle_id);
 CREATE INDEX partner_crm_runs_conn ON public.partner_crm_runs USING btree (connection_id, started_at DESC);
+CREATE INDEX partner_files_document ON public.partner_files USING btree (document_id);
+CREATE INDEX partner_files_partner ON public.partner_files USING btree (partner_id, created_at DESC);
 CREATE INDEX partner_invites_owner ON public.partner_invites USING btree (owner_id);
 CREATE INDEX partner_invites_partner ON public.partner_invites USING btree (partner_id);
 CREATE INDEX partner_invoice_lines_invoice ON public.partner_invoice_lines USING btree (invoice_id, sort);
@@ -3285,7 +3432,7 @@ CREATE INDEX payment_intents_opened_booking_idx ON public.payment_intents_opened
 CREATE INDEX payment_methods_renter_idx ON public.payment_methods USING btree (renter_id);
 CREATE INDEX payment_processor_details_charge_idx ON public.payment_processor_details USING btree (processor_charge_id) WHERE (processor_charge_id IS NOT NULL);
 CREATE INDEX payment_processor_details_intent_idx ON public.payment_processor_details USING btree (processor_payment_id) WHERE (processor_payment_id IS NOT NULL);
-CREATE UNIQUE INDEX payment_requests_auto_hold_once ON public.payment_requests USING btree (booking_id) WHERE (channel = 'auto'::text);
+CREATE UNIQUE INDEX payment_requests_auto_hold_once ON public.payment_requests USING btree (booking_id) WHERE ((channel = 'auto'::text) AND (status = ANY (ARRAY['open'::text, 'paid'::text])));
 CREATE INDEX payment_requests_booking_idx ON public.payment_requests USING btree (booking_id, created_at DESC);
 CREATE INDEX payment_requests_extension_id_fk ON public.payment_requests USING btree (extension_id);
 CREATE INDEX payment_requests_intent_idx ON public.payment_requests USING btree (processor_intent_id) WHERE (processor_intent_id IS NOT NULL);
@@ -3321,10 +3468,15 @@ CREATE INDEX payouts_staff_user_id_fk ON public.payouts USING btree (staff_user_
 CREATE INDEX pdf_jobs_due ON public.pdf_jobs USING btree (next_attempt_at) WHERE (status = ANY (ARRAY['queued'::text, 'running'::text]));
 CREATE INDEX pdf_jobs_owner_id_fk ON public.pdf_jobs USING btree (owner_id);
 CREATE INDEX pdf_jobs_user_id_fk ON public.pdf_jobs USING btree (user_id);
+CREATE INDEX pdf_sign_documents_created_idx ON public.pdf_sign_documents USING btree (created_at DESC);
+CREATE INDEX pdf_sign_documents_sender_idx ON public.pdf_sign_documents USING btree (sender_user_id, created_at DESC);
+CREATE INDEX pdf_sign_documents_signed_document_id_fk ON public.pdf_sign_documents USING btree (signed_document_id);
+CREATE INDEX pdf_sign_documents_voided_by_fk ON public.pdf_sign_documents USING btree (voided_by);
 CREATE INDEX pdf_template_map_history_template ON public.pdf_template_map_history USING btree (template_id, saved_at DESC);
 CREATE UNIQUE INDEX pdf_templates_one_current ON public.pdf_templates USING btree (form_code) WHERE is_current;
 CREATE INDEX permit_reads_user_day_idx ON public.permit_reads USING btree (user_id, created_at);
 CREATE INDEX permit_uploads_document_id_fk ON public.permit_uploads USING btree (document_id);
+CREATE INDEX permit_uploads_sha256_idx ON public.permit_uploads USING btree (sha256) WHERE (status = 'unmatched'::text);
 CREATE INDEX permit_uploads_suggested_vehicle_id_fk ON public.permit_uploads USING btree (suggested_vehicle_id);
 CREATE INDEX permit_uploads_vehicle_id_fk ON public.permit_uploads USING btree (vehicle_id);
 CREATE INDEX permit_uploads_waiting_idx ON public.permit_uploads USING btree (created_at DESC) WHERE (status = 'unmatched'::text);
@@ -3359,9 +3511,11 @@ CREATE INDEX phone_outbox_sent_by_fk ON public.phone_outbox USING btree (sent_by
 CREATE INDEX phone_outbox_sent_recent ON public.phone_outbox USING btree (sent_at) WHERE (send_ms IS NOT NULL);
 CREATE INDEX phone_outbox_thread_id_fk ON public.phone_outbox USING btree (thread_id);
 CREATE INDEX phone_outbox_user_id_fk ON public.phone_outbox USING btree (user_id);
+CREATE INDEX phone_threads_adjuster_idx ON public.phone_threads USING btree (adjuster_id) WHERE (adjuster_id IS NOT NULL);
 CREATE INDEX phone_threads_booking_id_fk ON public.phone_threads USING btree (booking_id);
 CREATE INDEX phone_threads_chat_id_fk ON public.phone_threads USING btree (chat_id);
 CREATE INDEX phone_threads_game_claim_id_fk ON public.phone_threads USING btree (game_claim_id);
+CREATE INDEX phone_threads_insurer_idx ON public.phone_threads USING btree (insurer_id) WHERE (insurer_id IS NOT NULL);
 CREATE INDEX phone_threads_last_idx ON public.phone_threads USING btree (last_at DESC);
 CREATE INDEX phone_threads_lead_idx ON public.phone_threads USING btree (lead_id) WHERE (lead_id IS NOT NULL);
 CREATE INDEX phone_threads_owner_idx ON public.phone_threads USING btree (owner_id) WHERE (owner_id IS NOT NULL);
@@ -3398,6 +3552,8 @@ CREATE INDEX pound_lots_checked_by ON public.pound_lots USING btree (checked_by)
 CREATE UNIQUE INDEX pound_lots_name_address ON public.pound_lots USING btree (lower(btrim(name)), lower(btrim(address)));
 CREATE INDEX pound_lots_updated_by ON public.pound_lots USING btree (updated_by) WHERE (updated_by IS NOT NULL);
 CREATE INDEX program_settings_close_returned_actor_idx ON public.program_settings USING btree (close_returned_actor) WHERE (close_returned_actor IS NOT NULL);
+CREATE INDEX program_settings_field_default_person_idx ON public.program_settings USING btree (field_default_person);
+CREATE INDEX program_settings_payouts_held_by_idx ON public.program_settings USING btree (payouts_held_by);
 CREATE INDEX program_settings_signing_officer_user_id_fk ON public.program_settings USING btree (signing_officer_user_id);
 CREATE INDEX promo_calendar_code_idx ON public.promo_calendar USING btree (promo_code_id) WHERE (promo_code_id IS NOT NULL);
 CREATE INDEX promo_calendar_draft_idx ON public.promo_calendar USING btree (social_draft_id) WHERE (social_draft_id IS NOT NULL);
@@ -3515,6 +3671,7 @@ CREATE INDEX renters_search_phone_trgm ON public.renters USING gin (app.search_d
 CREATE INDEX reply_probes_channel_created_at_idx ON public.reply_probes USING btree (channel, created_at DESC);
 CREATE UNIQUE INDEX required_shots_all_key ON public.required_shots USING btree (report_kind, shot) WHERE (vehicle_class IS NULL);
 CREATE UNIQUE INDEX required_shots_class_key ON public.required_shots USING btree (report_kind, vehicle_class, shot) WHERE (vehicle_class IS NOT NULL);
+CREATE INDEX return_checks_open_idx ON public.return_checks USING btree (vehicle_id) WHERE (cleared_at IS NULL);
 CREATE INDEX return_claims_booking ON public.return_claims USING btree (booking_id, claimed_at DESC);
 CREATE INDEX return_claims_claimed_by_fk ON public.return_claims USING btree (claimed_by);
 CREATE INDEX return_claims_condition_report_id_fk ON public.return_claims USING btree (condition_report_id);
@@ -3615,6 +3772,7 @@ CREATE INDEX social_drafts_slot_idx ON public.social_drafts USING btree (slot_da
 CREATE INDEX social_drafts_vehicle_id_fk ON public.social_drafts USING btree (vehicle_id);
 CREATE INDEX social_images_created_by_fk ON public.social_images USING btree (created_by) WHERE (created_by IS NOT NULL);
 CREATE INDEX social_images_vehicle ON public.social_images USING btree (vehicle_id, format, created_at DESC) WHERE (removed_at IS NULL);
+CREATE INDEX social_outbox_due ON public.social_outbox USING btree (status, created_at);
 CREATE INDEX social_post_log_by_user_idx ON public.social_post_log USING btree (by_user);
 CREATE INDEX social_post_log_queue ON public.social_post_log USING btree (queue_id, at);
 CREATE INDEX social_post_stats_updated_by ON public.social_post_stats USING btree (updated_by) WHERE (updated_by IS NOT NULL);
@@ -3627,6 +3785,7 @@ CREATE INDEX social_queue_vehicle_id_idx ON public.social_queue USING btree (veh
 CREATE INDEX social_queue_video_id_idx ON public.social_queue USING btree (video_id);
 CREATE INDEX social_videos_created_by_idx ON public.social_videos USING btree (created_by);
 CREATE INDEX social_videos_vehicle ON public.social_videos USING btree (vehicle_id, created_at DESC) WHERE (removed_at IS NULL);
+CREATE UNIQUE INDEX sourcing_items_same_title ON public.sourcing_items USING btree (lower(btrim(title)));
 CREATE INDEX staff_agreement_auto_request_id_fk ON public.staff_agreement_auto USING btree (request_id);
 CREATE INDEX staff_alert_rules_pref_type_idx ON public.staff_alert_rules USING btree (pref_type) WHERE (pref_type IS NOT NULL);
 CREATE INDEX staff_breaks_clock_entry_idx ON public.staff_breaks USING btree (clock_entry_id);
@@ -3682,6 +3841,13 @@ CREATE UNIQUE INDEX staff_schedules_person ON public.staff_schedules USING btree
 CREATE UNIQUE INDEX staff_schedules_role_default ON public.staff_schedules USING btree (function) WHERE (user_id IS NULL);
 CREATE INDEX staff_voicemails_user ON public.staff_voicemails USING btree (user_id, created_at DESC);
 CREATE INDEX status_history_entity_idx ON public.status_history USING btree (entity, entity_id, changed_at);
+CREATE INDEX supplier_quotes_document_idx ON public.supplier_quotes USING btree (document_id) WHERE (document_id IS NOT NULL);
+CREATE INDEX supplier_quotes_email_idx ON public.supplier_quotes USING btree (inbound_email_id) WHERE (inbound_email_id IS NOT NULL);
+CREATE INDEX supplier_quotes_item_idx ON public.supplier_quotes USING btree (item_id);
+CREATE UNIQUE INDEX supplier_quotes_one_waiting ON public.supplier_quotes USING btree (item_id, supplier_id) WHERE ((discarded_at IS NULL) AND (unit_price IS NULL));
+CREATE UNIQUE INDEX supplier_quotes_same ON public.supplier_quotes USING btree (item_id, supplier_id, currency, unit_price, COALESCE(moq, 0), COALESCE(price_terms, ''::text)) WHERE ((discarded_at IS NULL) AND (unit_price IS NOT NULL));
+CREATE INDEX supplier_quotes_supplier_idx ON public.supplier_quotes USING btree (supplier_id);
+CREATE UNIQUE INDEX suppliers_same_name ON public.suppliers USING btree (lower(btrim(name)), platform);
 CREATE INDEX tasks_assignee_idx ON public.tasks USING btree (assigned_to, status);
 CREATE INDEX tasks_booking_idx ON public.tasks USING btree (booking_id);
 CREATE UNIQUE INDEX tasks_one_open_per_key ON public.tasks USING btree (dedupe_key) WHERE ((dedupe_key IS NOT NULL) AND (status = ANY (ARRAY['open'::text, 'in_progress'::text, 'waiting'::text])));
@@ -3844,6 +4010,7 @@ CREATE INDEX vehicle_owner_handoffs_voided_by_fk ON public.vehicle_owner_handoff
 CREATE INDEX vehicle_pairs_daily_vehicle_b_fk ON public.vehicle_pairs_daily USING btree (vehicle_b);
 CREATE INDEX vehicle_photos_intake_idx ON public.vehicle_photos USING btree (intake_id);
 CREATE INDEX vehicle_photos_photo_job_id_fk ON public.vehicle_photos USING btree (photo_job_id);
+CREATE INDEX vehicle_photos_plate_waiting ON public.vehicle_photos USING btree (created_at) WHERE ((plate_auto ->> 'decision'::text) = 'waiting'::text);
 CREATE INDEX vehicle_photos_r45_state ON public.vehicle_photos USING btree (((r45 ->> 'state'::text)), vehicle_id) WHERE (replaced_at IS NULL);
 CREATE INDEX vehicle_photos_r48 ON public.vehicle_photos USING btree (vehicle_id, shot_type) WHERE (r48 AND (replaced_at IS NULL));
 CREATE INDEX vehicle_photos_r48_source ON public.vehicle_photos USING btree (r48_source) WHERE (r48_source IS NOT NULL);
@@ -3982,8 +4149,10 @@ CREATE INDEX visitor_signals_visitor_idx ON public.visitor_signals USING btree (
 CREATE INDEX wallet_devices_pass ON public.wallet_devices USING btree (pass_id);
 CREATE INDEX wallet_passes_due ON public.wallet_passes USING btree (changed_at) WHERE (pushed_at IS NULL);
 CREATE INDEX wallet_registrations_serial ON public.wallet_registrations USING btree (serial);
+CREATE INDEX web_phrase_answers_by_user_idx ON public.web_phrase_answers USING btree (by_user);
 CREATE INDEX web_presence_log_target_idx ON public.web_presence_log USING btree (target_id);
 CREATE INDEX web_presence_log_week_idx ON public.web_presence_log USING btree (week_of, outcome);
+CREATE UNIQUE INDEX web_presence_targets_post_idx ON public.web_presence_targets USING btree (phrase_no, channel) WHERE (kind = 'post'::text);
 CREATE INDEX webhook_events_booking_id_fk ON public.webhook_events USING btree (booking_id);
 CREATE TRIGGER call_helper_items_updated BEFORE UPDATE ON app.call_helper_items FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER inbound_call_media_sync BEFORE INSERT OR UPDATE ON app.inbound_call_media FOR EACH ROW EXECUTE FUNCTION app.inbound_call_sync();
@@ -3999,6 +4168,7 @@ CREATE TRIGGER a00_plate_before BEFORE INSERT OR UPDATE OF status ON public.book
 CREATE TRIGGER a00_vehicle_status_listing BEFORE UPDATE OF status ON public.vehicles FOR EACH ROW EXECUTE FUNCTION app.vehicle_status_listing_before();
 CREATE TRIGGER a01_vehicle_id_pending BEFORE INSERT OR UPDATE OF vin, plate, status, on_fleet_policy, id_pending ON public.vehicles FOR EACH ROW EXECUTE FUNCTION app.vehicle_id_pending_before();
 CREATE TRIGGER a0_capture_task_to_sales BEFORE INSERT ON public.tasks FOR EACH ROW WHEN ((new.task_type = 'capture_follow_up'::text)) EXECUTE FUNCTION app.capture_task_to_sales();
+CREATE TRIGGER a0_car_since BEFORE INSERT OR UPDATE OF vehicle_id ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.booking_car_since();
 CREATE TRIGGER a0_default_link BEFORE INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION app.notice_default_link();
 CREATE TRIGGER a0_listing_slug_on_publish BEFORE INSERT OR UPDATE OF status, slug ON public.vehicle_listings FOR EACH ROW EXECUTE FUNCTION app.listing_slug_on_publish();
 CREATE TRIGGER a0_placeholder BEFORE INSERT OR UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.booking_placeholder_guard();
@@ -4010,6 +4180,7 @@ CREATE TRIGGER a0_status_flow BEFORE UPDATE OF status ON public.vehicle_onboardi
 CREATE TRIGGER a0_status_flow BEFORE UPDATE OF status ON public.vehicles FOR EACH ROW EXECUTE FUNCTION app.enforce_status_flow('vehicle');
 CREATE TRIGGER a0_usage_alert_quiet BEFORE INSERT ON public.usage_alerts FOR EACH ROW EXECUTE FUNCTION app.usage_alert_quiet();
 CREATE TRIGGER a1_bookings_undo_return_guard BEFORE UPDATE OF status ON public.bookings FOR EACH ROW WHEN (((old.status = 'returned'::public.booking_status) AND (new.status = 'on_rent'::public.booking_status))) EXECUTE FUNCTION app.booking_undo_return_guard();
+CREATE TRIGGER a1_route_admin BEFORE INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION app.task_route_admin();
 CREATE TRIGGER a_academy_pay_guard BEFORE UPDATE OF status ON public.field_pay_lines FOR EACH ROW EXECUTE FUNCTION app.academy_pay_guard();
 CREATE TRIGGER a_academy_pay_guard BEFORE INSERT ON public.staff_commission_payouts FOR EACH ROW EXECUTE FUNCTION app.academy_pay_guard();
 CREATE TRIGGER a_fence_test_accounts BEFORE INSERT OR UPDATE OF sales_staff_id, referrer_staff_id, sales_claim_by ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.fence_test_accounts('clear', 'sales_staff_id', 'referrer_staff_id', 'sales_claim_by');
@@ -4029,6 +4200,7 @@ CREATE TRIGGER a_fence_test_accounts BEFORE INSERT OR UPDATE OF assigned_to ON p
 CREATE TRIGGER a_fence_test_accounts BEFORE INSERT OR UPDATE OF assigned_to ON public.visitor_sessions FOR EACH ROW EXECUTE FUNCTION app.fence_test_accounts('clear', 'assigned_to');
 CREATE TRIGGER a_outbox_no_contact_renter BEFORE INSERT ON public.notification_outbox FOR EACH ROW EXECUTE FUNCTION app.outbox_no_contact_renter();
 CREATE TRIGGER a_outbox_no_owner_names BEFORE INSERT OR UPDATE OF payload, to_name ON public.notification_outbox FOR EACH ROW EXECUTE FUNCTION app.outbox_no_owner_names();
+CREATE TRIGGER a_task_job_alarm_skip BEFORE INSERT ON public.tasks FOR EACH ROW WHEN ((new.task_type = 'job_unacknowledged'::text)) EXECUTE FUNCTION app.task_job_alarm_skip();
 CREATE TRIGGER academy_assignment_pass AFTER INSERT ON public.academy_attempts FOR EACH ROW EXECUTE FUNCTION app.academy_assignment_pass();
 CREATE TRIGGER academy_attempts_onboarding AFTER INSERT OR UPDATE ON public.academy_attempts FOR EACH ROW EXECUTE FUNCTION app.staff_onboarding_trg();
 CREATE TRIGGER academy_attempts_sales_grant AFTER INSERT ON public.academy_attempts FOR EACH ROW EXECUTE FUNCTION app.fx_attempt_after();
@@ -4036,6 +4208,7 @@ CREATE TRIGGER academy_attempts_wrong BEFORE INSERT ON public.academy_attempts F
 CREATE TRIGGER academy_attempts_z_staff_alert AFTER INSERT ON public.academy_attempts FOR EACH ROW EXECUTE FUNCTION app.sa_academy_attempt();
 CREATE TRIGGER academy_attempts_z_staff_alert_more AFTER INSERT ON public.academy_attempts FOR EACH ROW EXECUTE FUNCTION app.sa_academy_more();
 CREATE TRIGGER academy_lesson_views_z_staff_alert AFTER INSERT ON public.academy_lesson_views FOR EACH ROW EXECUTE FUNCTION app.sa_academy_lesson();
+CREATE TRIGGER academy_path_sections_a_keep_finished AFTER INSERT ON public.academy_path_sections REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION app.academy_sections_added();
 CREATE TRIGGER academy_path_sections_onboarding AFTER INSERT OR DELETE OR UPDATE ON public.academy_path_sections FOR EACH STATEMENT EXECUTE FUNCTION app.staff_onboarding_all_trg();
 CREATE TRIGGER academy_practice_onboarding AFTER INSERT OR DELETE OR UPDATE ON public.academy_practice_done FOR EACH ROW EXECUTE FUNCTION app.staff_onboarding_trg();
 CREATE TRIGGER academy_questions_a_joke BEFORE INSERT OR UPDATE OF options, answer, prompt, sort, section_id, joke ON public.academy_questions FOR EACH ROW EXECUTE FUNCTION app.academy_questions_joke();
@@ -4049,22 +4222,24 @@ CREATE CONSTRAINT TRIGGER ads_check_listings AFTER INSERT OR UPDATE OF status, p
 CREATE CONSTRAINT TRIGGER ads_check_rate_cards AFTER INSERT OR UPDATE ON public.rate_cards DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.ads_check_trigger();
 CREATE CONSTRAINT TRIGGER ads_check_vehicles AFTER UPDATE OF status, bookings_enabled, retired_at, management_mode, in_arrears ON public.vehicles DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.ads_check_trigger();
 CREATE TRIGGER agreement_completed AFTER UPDATE OF status ON public.rental_agreements FOR EACH ROW EXECUTE FUNCTION app.agreement_completed_after();
+CREATE CONSTRAINT TRIGGER agreement_confirms_free_booking AFTER UPDATE ON public.rental_agreements DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((new.status = 'signed'::text) AND (old.status IS DISTINCT FROM new.status))) EXECUTE FUNCTION app.confirm_free_booking_trg();
 CREATE TRIGGER agreement_signed_snapshot BEFORE INSERT OR UPDATE OF status ON public.rental_agreements FOR EACH ROW EXECUTE FUNCTION app.agreement_signed_snapshot();
 CREATE TRIGGER agreement_signer_primary_swap BEFORE INSERT ON public.rental_agreement_signers FOR EACH ROW EXECUTE FUNCTION app.agreement_signer_primary_swap();
 CREATE TRIGGER agreement_touch AFTER INSERT OR DELETE OR UPDATE ON public.booking_drivers FOR EACH ROW EXECUTE FUNCTION app.agreement_touch_row();
 CREATE TRIGGER agreement_touch AFTER INSERT OR DELETE OR UPDATE ON public.booking_line_items FOR EACH ROW EXECUTE FUNCTION app.agreement_touch_row();
 CREATE TRIGGER agreement_touch AFTER INSERT ON public.booking_vehicle_swaps FOR EACH ROW EXECUTE FUNCTION app.agreement_touch_row();
-CREATE TRIGGER agreement_touch AFTER UPDATE ON public.bookings FOR EACH ROW WHEN ((((((((((((((((((((((((((((((((((((((((old.pickup_at IS DISTINCT FROM new.pickup_at) OR (old.return_at IS DISTINCT FROM new.return_at)) OR (old.vehicle_id IS DISTINCT FROM new.vehicle_id)) OR (old.pickup_place IS DISTINCT FROM new.pickup_place)) OR (old.return_place IS DISTINCT FROM new.return_place)) OR (old.pickup_method IS DISTINCT FROM new.pickup_method)) OR (old.return_method IS DISTINCT FROM new.return_method)) OR (old.rate_applied IS DISTINCT FROM new.rate_applied)) OR (old.billable_days IS DISTINCT FROM new.billable_days)) OR (old.daily_rate_cents IS DISTINCT FROM new.daily_rate_cents)) OR (old.weekend_rate_cents IS DISTINCT FROM new.weekend_rate_cents)) OR (old.weekly_rate_cents IS DISTINCT FROM new.weekly_rate_cents)) OR (old.monthly_rate_cents IS DISTINCT FROM new.monthly_rate_cents)) OR (old.rental_charge_cents IS DISTINCT FROM new.rental_charge_cents)) OR (old.km_allowance_per_day IS DISTINCT FROM new.km_allowance_per_day)) OR (old.km_allowance_total IS DISTINCT FROM new.km_allowance_total)) OR (old.overage_cents_per_km IS DISTINCT FROM new.overage_cents_per_km)) OR (old.deposit_cents IS DISTINCT FROM new.deposit_cents)) OR (old.subtotal_at_booking_cents IS DISTINCT FROM new.subtotal_at_booking_cents)) OR (old.hst_at_booking_cents IS DISTINCT FROM new.hst_at_booking_cents)) OR (old.total_due_at_booking_cents IS DISTINCT FROM new.total_due_at_booking_cents)) OR (old.coverage_option IS DISTINCT FROM new.coverage_option)) OR (old.card_on_file_id IS DISTINCT FROM new.card_on_file_id)) OR (old.bill_to IS DISTINCT FROM new.bill_to)) OR (old.insurer_id IS DISTINCT FROM new.insurer_id)) OR (old.insurer_claim_number IS DISTINCT FROM new.insurer_claim_number)) OR (old.insurer_adjuster_name IS DISTINCT FROM new.insurer_adjuster_name)) OR (old.insurer_adjuster_phone IS DISTINCT FROM new.insurer_adjuster_phone)) OR (old.insurer_authorized_days IS DISTINCT FROM new.insurer_authorized_days)) OR (old.insurer_authorized_daily_rate_cents IS DISTINCT FROM new.insurer_authorized_daily_rate_cents)) OR (old.insurer_policy_number IS DISTINCT FROM new.insurer_policy_number)) OR (old.insurer_policy_province IS DISTINCT FROM new.insurer_policy_province)) OR (old.insurer_policy_expiry IS DISTINCT FROM new.insurer_policy_expiry)) OR (old.insured_vehicle IS DISTINCT FROM new.insured_vehicle)) OR (old.rental_pay_method IS DISTINCT FROM new.rental_pay_method)) OR (old.deposit_pay_method IS DISTINCT FROM new.deposit_pay_method)) OR (old.odometer_out_km IS DISTINCT FROM new.odometer_out_km)) OR (old.odometer_in_km IS DISTINCT FROM new.odometer_in_km)) OR (old.checked_in_at IS DISTINCT FROM new.checked_in_at))) EXECUTE FUNCTION app.agreement_touch_row();
+CREATE TRIGGER agreement_touch AFTER UPDATE ON public.bookings FOR EACH ROW WHEN (((old.pickup_at IS DISTINCT FROM new.pickup_at) OR (old.return_at IS DISTINCT FROM new.return_at) OR (old.vehicle_id IS DISTINCT FROM new.vehicle_id) OR (old.pickup_place IS DISTINCT FROM new.pickup_place) OR (old.return_place IS DISTINCT FROM new.return_place) OR (old.pickup_method IS DISTINCT FROM new.pickup_method) OR (old.return_method IS DISTINCT FROM new.return_method) OR (old.rate_applied IS DISTINCT FROM new.rate_applied) OR (old.billable_days IS DISTINCT FROM new.billable_days) OR (old.daily_rate_cents IS DISTINCT FROM new.daily_rate_cents) OR (old.weekend_rate_cents IS DISTINCT FROM new.weekend_rate_cents) OR (old.weekly_rate_cents IS DISTINCT FROM new.weekly_rate_cents) OR (old.monthly_rate_cents IS DISTINCT FROM new.monthly_rate_cents) OR (old.rental_charge_cents IS DISTINCT FROM new.rental_charge_cents) OR (old.km_allowance_per_day IS DISTINCT FROM new.km_allowance_per_day) OR (old.km_allowance_total IS DISTINCT FROM new.km_allowance_total) OR (old.overage_cents_per_km IS DISTINCT FROM new.overage_cents_per_km) OR (old.deposit_cents IS DISTINCT FROM new.deposit_cents) OR (old.subtotal_at_booking_cents IS DISTINCT FROM new.subtotal_at_booking_cents) OR (old.hst_at_booking_cents IS DISTINCT FROM new.hst_at_booking_cents) OR (old.total_due_at_booking_cents IS DISTINCT FROM new.total_due_at_booking_cents) OR (old.coverage_option IS DISTINCT FROM new.coverage_option) OR (old.card_on_file_id IS DISTINCT FROM new.card_on_file_id) OR (old.bill_to IS DISTINCT FROM new.bill_to) OR (old.insurer_id IS DISTINCT FROM new.insurer_id) OR (old.insurer_claim_number IS DISTINCT FROM new.insurer_claim_number) OR (old.insurer_adjuster_name IS DISTINCT FROM new.insurer_adjuster_name) OR (old.insurer_adjuster_phone IS DISTINCT FROM new.insurer_adjuster_phone) OR (old.insurer_authorized_days IS DISTINCT FROM new.insurer_authorized_days) OR (old.insurer_authorized_daily_rate_cents IS DISTINCT FROM new.insurer_authorized_daily_rate_cents) OR (old.insurer_policy_number IS DISTINCT FROM new.insurer_policy_number) OR (old.insurer_policy_province IS DISTINCT FROM new.insurer_policy_province) OR (old.insurer_policy_expiry IS DISTINCT FROM new.insurer_policy_expiry) OR (old.insured_vehicle IS DISTINCT FROM new.insured_vehicle) OR (old.rental_pay_method IS DISTINCT FROM new.rental_pay_method) OR (old.deposit_pay_method IS DISTINCT FROM new.deposit_pay_method) OR (old.odometer_out_km IS DISTINCT FROM new.odometer_out_km) OR (old.odometer_in_km IS DISTINCT FROM new.odometer_in_km) OR (old.checked_in_at IS DISTINCT FROM new.checked_in_at))) EXECUTE FUNCTION app.agreement_touch_row();
 CREATE TRIGGER agreement_touch AFTER INSERT OR UPDATE OF odometer_km, fuel_pct, completed_at ON public.condition_reports FOR EACH ROW WHEN ((new.booking_id IS NOT NULL)) EXECUTE FUNCTION app.agreement_touch_row();
 CREATE TRIGGER agreement_touch AFTER INSERT OR UPDATE ON public.coverage_proofs FOR EACH ROW EXECUTE FUNCTION app.agreement_touch_row();
 CREATE TRIGGER agreement_touch AFTER INSERT OR UPDATE ON public.deposits FOR EACH ROW EXECUTE FUNCTION app.agreement_touch_row();
-CREATE TRIGGER agreement_touch AFTER UPDATE ON public.drivers FOR EACH ROW WHEN ((((((((((((old.full_name IS DISTINCT FROM new.full_name) OR (old.date_of_birth IS DISTINCT FROM new.date_of_birth)) OR (old.licence_number IS DISTINCT FROM new.licence_number)) OR (old.licence_class IS DISTINCT FROM new.licence_class)) OR (old.licence_issuer IS DISTINCT FROM new.licence_issuer)) OR (old.licence_expiry IS DISTINCT FROM new.licence_expiry)) OR (old.address_line1 IS DISTINCT FROM new.address_line1)) OR (old.address_line2 IS DISTINCT FROM new.address_line2)) OR (old.city IS DISTINCT FROM new.city)) OR (old.province IS DISTINCT FROM new.province)) OR (old.postal_code IS DISTINCT FROM new.postal_code))) EXECUTE FUNCTION app.agreement_touch_row();
+CREATE TRIGGER agreement_touch AFTER UPDATE ON public.drivers FOR EACH ROW WHEN (((old.full_name IS DISTINCT FROM new.full_name) OR (old.date_of_birth IS DISTINCT FROM new.date_of_birth) OR (old.licence_number IS DISTINCT FROM new.licence_number) OR (old.licence_class IS DISTINCT FROM new.licence_class) OR (old.licence_issuer IS DISTINCT FROM new.licence_issuer) OR (old.licence_expiry IS DISTINCT FROM new.licence_expiry) OR (old.address_line1 IS DISTINCT FROM new.address_line1) OR (old.address_line2 IS DISTINCT FROM new.address_line2) OR (old.city IS DISTINCT FROM new.city) OR (old.province IS DISTINCT FROM new.province) OR (old.postal_code IS DISTINCT FROM new.postal_code))) EXECUTE FUNCTION app.agreement_touch_row();
 CREATE TRIGGER agreement_touch AFTER INSERT OR UPDATE OF status ON public.payments FOR EACH ROW WHEN ((new.booking_id IS NOT NULL)) EXECUTE FUNCTION app.agreement_touch_row();
-CREATE TRIGGER agreement_touch AFTER UPDATE ON public.renters FOR EACH ROW WHEN ((((((((((old.legal_name IS DISTINCT FROM new.legal_name) OR (old.date_of_birth IS DISTINCT FROM new.date_of_birth)) OR (old.address_line1 IS DISTINCT FROM new.address_line1)) OR (old.address_line2 IS DISTINCT FROM new.address_line2)) OR (old.city IS DISTINCT FROM new.city)) OR (old.province IS DISTINCT FROM new.province)) OR (old.postal_code IS DISTINCT FROM new.postal_code)) OR (old.mobile IS DISTINCT FROM new.mobile)) OR (old.email IS DISTINCT FROM new.email))) EXECUTE FUNCTION app.agreement_touch_row();
-CREATE TRIGGER agreement_touch AFTER UPDATE ON public.vehicles FOR EACH ROW WHEN (((((((((old.plate IS DISTINCT FROM new.plate) OR (old.vin IS DISTINCT FROM new.vin)) OR (old.year IS DISTINCT FROM new.year)) OR (old.make IS DISTINCT FROM new.make)) OR (old.model IS DISTINCT FROM new.model)) OR (old."trim" IS DISTINCT FROM new."trim")) OR (old.colour IS DISTINCT FROM new.colour)) OR (old.fleet_number IS DISTINCT FROM new.fleet_number))) EXECUTE FUNCTION app.agreement_touch_row();
+CREATE TRIGGER agreement_touch AFTER UPDATE ON public.renters FOR EACH ROW WHEN (((old.legal_name IS DISTINCT FROM new.legal_name) OR (old.date_of_birth IS DISTINCT FROM new.date_of_birth) OR (old.address_line1 IS DISTINCT FROM new.address_line1) OR (old.address_line2 IS DISTINCT FROM new.address_line2) OR (old.city IS DISTINCT FROM new.city) OR (old.province IS DISTINCT FROM new.province) OR (old.postal_code IS DISTINCT FROM new.postal_code) OR (old.mobile IS DISTINCT FROM new.mobile) OR (old.email IS DISTINCT FROM new.email))) EXECUTE FUNCTION app.agreement_touch_row();
+CREATE TRIGGER agreement_touch AFTER UPDATE ON public.vehicles FOR EACH ROW WHEN (((old.plate IS DISTINCT FROM new.plate) OR (old.vin IS DISTINCT FROM new.vin) OR (old.year IS DISTINCT FROM new.year) OR (old.make IS DISTINCT FROM new.make) OR (old.model IS DISTINCT FROM new.model) OR (old."trim" IS DISTINCT FROM new."trim") OR (old.colour IS DISTINCT FROM new.colour) OR (old.fleet_number IS DISTINCT FROM new.fleet_number))) EXECUTE FUNCTION app.agreement_touch_row();
 CREATE TRIGGER ai_interviews_z_staff_alert AFTER UPDATE ON public.ai_interviews FOR EACH ROW EXECUTE FUNCTION app.sa_interview();
 CREATE TRIGGER ai_interviews_z_staff_alert_expired AFTER UPDATE OF state ON public.ai_interviews FOR EACH ROW WHEN (((new.state = 'expired'::text) AND (old.state IS DISTINCT FROM 'expired'::text))) EXECUTE FUNCTION app.sa_interview_expired();
 CREATE TRIGGER api_calls_append_only BEFORE DELETE OR UPDATE ON public.api_calls FOR EACH ROW EXECUTE FUNCTION app.api_calls_append_only();
+CREATE TRIGGER api_keys_payouts_off BEFORE INSERT OR UPDATE ON public.api_keys FOR EACH ROW EXECUTE FUNCTION app.api_keys_payouts_off();
 CREATE TRIGGER app_events_insurer_send BEFORE INSERT ON public.app_events FOR EACH ROW EXECUTE FUNCTION app.app_events_insurer_send();
 CREATE TRIGGER app_events_owner_unavailable BEFORE INSERT ON public.app_events FOR EACH ROW EXECUTE FUNCTION app.app_events_owner_unavailable();
 CREATE TRIGGER app_events_silent BEFORE INSERT ON public.app_events FOR EACH ROW EXECUTE FUNCTION app.app_events_silent();
@@ -4098,6 +4273,7 @@ CREATE TRIGGER audit_admin_call_decisions AFTER INSERT OR DELETE OR UPDATE ON pu
 CREATE TRIGGER audit_admin_call_decks AFTER INSERT OR DELETE OR UPDATE ON public.admin_call_decks FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_agent_escalations AFTER INSERT OR DELETE OR UPDATE ON public.agent_escalations FOR EACH ROW EXECUTE FUNCTION app.audit_row('redact');
 CREATE TRIGGER audit_agent_roles AFTER INSERT OR DELETE OR UPDATE ON public.agent_roles FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_agent_undos AFTER INSERT OR DELETE OR UPDATE ON public.agent_undos FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_agent_wa_contacts AFTER INSERT OR DELETE OR UPDATE ON public.agent_wa_contacts FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_agent_wa_outbox AFTER INSERT OR DELETE OR UPDATE ON public.agent_wa_outbox FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_agreement_auto_runs AFTER INSERT OR DELETE OR UPDATE ON public.agreement_auto_runs FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4175,12 +4351,15 @@ CREATE TRIGGER audit_cash_drawer_counts AFTER INSERT OR DELETE OR UPDATE ON publ
 CREATE TRIGGER audit_channel_bookings AFTER INSERT OR DELETE OR UPDATE ON public.channel_bookings FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_channel_keys AFTER INSERT OR DELETE OR UPDATE ON public.channel_keys FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_channel_partners AFTER INSERT OR DELETE OR UPDATE ON public.channel_partners FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_channel_posted_cars AFTER INSERT OR DELETE OR UPDATE ON public.channel_posted_cars FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_chauffeur_requests AFTER INSERT OR DELETE OR UPDATE ON public.chauffeur_requests FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_chauffeur_vehicles AFTER INSERT OR DELETE OR UPDATE ON public.chauffeur_vehicles FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_check_in_waivers AFTER INSERT OR DELETE OR UPDATE ON public.check_in_waivers FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_checkin_booking_switch AFTER INSERT OR DELETE OR UPDATE ON public.checkin_booking_switch FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_checkin_visits AFTER INSERT OR DELETE OR UPDATE ON public.checkin_visits FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_claim_ledger_entries AFTER INSERT OR DELETE OR UPDATE ON public.claim_ledger_entries FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_claim_part_quotes AFTER INSERT OR DELETE OR UPDATE ON public.claim_part_quotes FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_claim_parts AFTER INSERT OR DELETE OR UPDATE ON public.claim_parts FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_claims AFTER INSERT OR DELETE OR UPDATE ON public.claims FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_commission_requests AFTER INSERT OR DELETE OR UPDATE ON public.commission_requests FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_comms_reviewed AFTER INSERT OR DELETE OR UPDATE ON public.comms_reviewed FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4201,7 +4380,8 @@ CREATE TRIGGER audit_consents AFTER INSERT OR DELETE OR UPDATE ON public.consent
 CREATE TRIGGER audit_contact_blocks AFTER INSERT OR DELETE OR UPDATE ON public.contact_blocks FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_contact_confirmations AFTER INSERT OR DELETE OR UPDATE ON public.contact_confirmations FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_contact_sources AFTER INSERT OR DELETE OR UPDATE ON public.contact_sources FOR EACH ROW EXECUTE FUNCTION app.audit_row();
-CREATE TRIGGER audit_cookie_consents AFTER INSERT OR DELETE OR UPDATE ON public.cookie_consents FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_cookie_consents AFTER DELETE OR UPDATE ON public.cookie_consents FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_cookie_consents_stated AFTER INSERT ON public.cookie_consents FOR EACH ROW WHEN ((new.choice <> 'implied'::text)) EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_coverage_affiliate AFTER INSERT OR DELETE OR UPDATE ON public.coverage_affiliate FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_coverage_affiliate_payments AFTER INSERT OR DELETE OR UPDATE ON public.coverage_affiliate_payments FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_coverage_prices AFTER INSERT OR DELETE OR UPDATE ON public.coverage_prices FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4216,6 +4396,8 @@ CREATE TRIGGER audit_deck_settings AFTER INSERT OR DELETE OR UPDATE ON public.de
 CREATE TRIGGER audit_deleted_booking_requests AFTER INSERT OR DELETE OR UPDATE ON public.deleted_booking_requests FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_deposit_events AFTER INSERT OR DELETE OR UPDATE ON public.deposit_events FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_deposit_guard_state AFTER INSERT OR DELETE OR UPDATE ON public.deposit_guard_state FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_deposit_hold_tries AFTER INSERT OR DELETE OR UPDATE ON public.deposit_hold_tries FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_deposit_message_checks AFTER INSERT OR DELETE OR UPDATE ON public.deposit_message_checks FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_deposit_overrides AFTER INSERT OR DELETE OR UPDATE ON public.deposit_overrides FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_deposit_pendings AFTER INSERT OR DELETE OR UPDATE ON public.deposit_pendings FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_deposit_review_items AFTER INSERT OR DELETE OR UPDATE ON public.deposit_review_items FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4234,6 +4416,7 @@ CREATE TRIGGER audit_email_aliases AFTER INSERT OR DELETE OR UPDATE ON public.em
 CREATE TRIGGER audit_email_bounces AFTER INSERT OR DELETE OR UPDATE ON public.email_bounces FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_email_provider_state AFTER INSERT OR DELETE OR UPDATE ON public.email_provider_state FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_email_reply_to AFTER INSERT OR DELETE OR UPDATE ON public.email_reply_to FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_email_senders AFTER INSERT OR DELETE OR UPDATE ON public.email_senders FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_email_suppressions AFTER INSERT OR DELETE OR UPDATE ON public.email_suppressions FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_esign_sessions AFTER INSERT OR DELETE OR UPDATE ON public.esign_sessions FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_etransfer_receipts AFTER INSERT OR DELETE OR UPDATE ON public.etransfer_receipts FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4261,6 +4444,7 @@ CREATE TRIGGER audit_field_shifts AFTER INSERT OR DELETE OR UPDATE ON public.fie
 CREATE TRIGGER audit_field_spends AFTER INSERT OR DELETE OR UPDATE ON public.field_spends FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_field_standing_shifts AFTER INSERT OR DELETE OR UPDATE ON public.field_standing_shifts FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_field_standing_skips AFTER INSERT OR DELETE OR UPDATE ON public.field_standing_skips FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_field_tray_photos AFTER INSERT OR DELETE OR UPDATE ON public.field_tray_photos FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_finance_model_settings AFTER INSERT OR DELETE OR UPDATE ON public.finance_model_settings FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_fleet_counts AFTER INSERT OR DELETE OR UPDATE ON public.fleet_counts FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_fleet_insurance_policies AFTER INSERT OR DELETE OR UPDATE ON public.fleet_insurance_policies FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4300,6 +4484,8 @@ CREATE TRIGGER audit_hiring_decisions AFTER INSERT OR DELETE OR UPDATE ON public
 CREATE TRIGGER audit_hiring_resends AFTER INSERT OR DELETE OR UPDATE ON public.hiring_resends FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_hiring_roles AFTER INSERT OR DELETE OR UPDATE ON public.hiring_roles FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_holidays AFTER INSERT OR DELETE OR UPDATE ON public.holidays FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_id_face_trials AFTER INSERT OR DELETE OR UPDATE ON public.id_face_trials FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_id_reviews AFTER INSERT OR DELETE OR UPDATE ON public.id_reviews FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_identity_verifications AFTER INSERT OR DELETE OR UPDATE ON public.identity_verifications FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_inbound_emails AFTER DELETE OR UPDATE ON public.inbound_emails FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_incident_costs AFTER INSERT OR DELETE OR UPDATE ON public.incident_costs FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4309,6 +4495,7 @@ CREATE TRIGGER audit_incorporation_affiliate AFTER INSERT OR DELETE OR UPDATE ON
 CREATE TRIGGER audit_incorporation_referrals AFTER INSERT OR DELETE OR UPDATE ON public.incorporation_referrals FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_insurer_adjusters AFTER INSERT OR DELETE OR UPDATE ON public.insurer_adjusters FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_insurer_authorizations AFTER INSERT OR DELETE OR UPDATE ON public.insurer_authorizations FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_insurer_contact_log AFTER INSERT OR DELETE OR UPDATE ON public.insurer_contact_log FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_insurer_faxes AFTER INSERT OR DELETE OR UPDATE ON public.insurer_faxes FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_insurer_invoice_versions AFTER INSERT OR DELETE OR UPDATE ON public.insurer_invoice_versions FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_insurer_invoices AFTER INSERT OR DELETE OR UPDATE ON public.insurer_invoices FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4334,10 +4521,13 @@ CREATE TRIGGER audit_lead_claim_log AFTER INSERT OR DELETE OR UPDATE ON public.l
 CREATE TRIGGER audit_lead_claims AFTER INSERT OR DELETE OR UPDATE ON public.lead_claims FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_lead_contacts AFTER INSERT OR DELETE OR UPDATE ON public.lead_contacts FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_lead_first_calls AFTER INSERT OR DELETE OR UPDATE ON public.lead_first_calls FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_lead_follow_ups AFTER INSERT OR DELETE OR UPDATE ON public.lead_follow_ups FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_lead_gen_credits AFTER INSERT OR DELETE OR UPDATE ON public.lead_gen_credits FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_lead_holds AFTER INSERT OR DELETE OR UPDATE ON public.lead_holds FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_lead_phone_unlocks AFTER INSERT OR DELETE OR UPDATE ON public.lead_phone_unlocks FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_leads AFTER INSERT OR DELETE OR UPDATE ON public.leads FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_licence_asks AFTER INSERT OR DELETE OR UPDATE ON public.licence_asks FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_licence_read_tries AFTER INSERT OR DELETE OR UPDATE ON public.licence_read_tries FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_licence_reads AFTER INSERT OR DELETE OR UPDATE ON public.licence_reads FOR EACH ROW EXECUTE FUNCTION app.audit_row('redact');
 CREATE TRIGGER audit_listing_angle_makes AFTER INSERT OR DELETE OR UPDATE ON public.listing_angle_makes FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_listing_channels AFTER INSERT OR DELETE OR UPDATE ON public.listing_channels FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4349,6 +4539,7 @@ CREATE TRIGGER audit_listing_r48_plates AFTER INSERT OR DELETE OR UPDATE ON publ
 CREATE TRIGGER audit_listing_redirects AFTER INSERT OR DELETE OR UPDATE ON public.listing_redirects FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_listing_shot_types AFTER INSERT OR DELETE OR UPDATE ON public.listing_shot_types FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_listing_similarity_flags AFTER INSERT OR DELETE OR UPDATE ON public.listing_similarity_flags FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_live_activity_starts AFTER INSERT OR DELETE OR UPDATE ON public.live_activity_starts FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_live_activity_tokens AFTER INSERT OR DELETE OR UPDATE ON public.live_activity_tokens FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_location_prefs AFTER INSERT OR DELETE OR UPDATE ON public.location_prefs FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_log_append_only BEFORE DELETE OR UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION app.forbid_change();
@@ -4365,6 +4556,7 @@ CREATE TRIGGER audit_meetings AFTER INSERT OR DELETE OR UPDATE ON public.meeting
 CREATE TRIGGER audit_message_channel_policy AFTER INSERT OR DELETE OR UPDATE ON public.message_channel_policy FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_message_templates AFTER INSERT OR DELETE OR UPDATE ON public.message_templates FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_meta_publishing AFTER INSERT OR DELETE OR UPDATE ON public.meta_publishing FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_missed_call_replies AFTER INSERT OR DELETE OR UPDATE ON public.missed_call_replies FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_money_received AFTER INSERT OR DELETE OR UPDATE ON public.money_received FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_money_received_parts AFTER INSERT OR DELETE OR UPDATE ON public.money_received_parts FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_money_syncs AFTER INSERT OR DELETE OR UPDATE ON public.money_syncs FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4435,6 +4627,7 @@ CREATE TRIGGER audit_ownership_costs AFTER INSERT OR DELETE OR UPDATE ON public.
 CREATE TRIGGER audit_paper_signatures AFTER INSERT OR DELETE OR UPDATE ON public.paper_signatures FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_partner_agreement_bookings AFTER INSERT OR DELETE OR UPDATE ON public.partner_agreement_bookings FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_partner_agreements AFTER INSERT OR DELETE OR UPDATE ON public.partner_agreements FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_partner_files AFTER INSERT OR DELETE OR UPDATE ON public.partner_files FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_partner_invites AFTER INSERT OR DELETE OR UPDATE ON public.partner_invites FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_partner_invoice_lines AFTER INSERT OR DELETE OR UPDATE ON public.partner_invoice_lines FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_partner_invoice_payments AFTER INSERT OR DELETE OR UPDATE ON public.partner_invoice_payments FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4461,6 +4654,9 @@ CREATE TRIGGER audit_payout_reconciliation_items AFTER INSERT OR DELETE OR UPDAT
 CREATE TRIGGER audit_payout_reconciliations AFTER INSERT OR DELETE OR UPDATE ON public.payout_reconciliations FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_payout_sources AFTER INSERT OR DELETE OR UPDATE ON public.payout_sources FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_payouts AFTER INSERT OR DELETE OR UPDATE ON public.payouts FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_payroll_tax_rates AFTER INSERT OR DELETE OR UPDATE ON public.payroll_tax_rates FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_pdf_sign_documents AFTER INSERT OR DELETE OR UPDATE ON public.pdf_sign_documents FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_pdf_sign_signers AFTER INSERT OR DELETE OR UPDATE ON public.pdf_sign_signers FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_pdf_template_map_history AFTER INSERT OR DELETE OR UPDATE ON public.pdf_template_map_history FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_pdf_templates AFTER INSERT OR DELETE OR UPDATE ON public.pdf_templates FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_permit_reads AFTER INSERT OR DELETE OR UPDATE ON public.permit_reads FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4508,6 +4704,7 @@ CREATE TRIGGER audit_renter_notes AFTER INSERT OR DELETE OR UPDATE ON public.ren
 CREATE TRIGGER audit_renters AFTER INSERT OR DELETE OR UPDATE ON public.renters FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_reply_probes AFTER INSERT OR DELETE OR UPDATE ON public.reply_probes FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_required_shots AFTER INSERT OR DELETE OR UPDATE ON public.required_shots FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_return_checks AFTER INSERT OR DELETE OR UPDATE ON public.return_checks FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_return_claims AFTER INSERT OR DELETE OR UPDATE ON public.return_claims FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_review_google_link AFTER INSERT OR DELETE OR UPDATE ON public.review_google_link FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_review_request_decisions AFTER INSERT OR DELETE OR UPDATE ON public.review_request_decisions FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4554,10 +4751,12 @@ CREATE TRIGGER audit_site_settings AFTER INSERT OR DELETE OR UPDATE ON public.si
 CREATE TRIGGER audit_social_calendars AFTER INSERT OR DELETE OR UPDATE ON public.social_calendars FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_social_drafts AFTER INSERT OR DELETE OR UPDATE ON public.social_drafts FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_social_images AFTER INSERT OR DELETE OR UPDATE ON public.social_images FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_social_outbox AFTER INSERT OR DELETE OR UPDATE ON public.social_outbox FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_social_post_log AFTER INSERT OR DELETE OR UPDATE ON public.social_post_log FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_social_post_stats AFTER INSERT OR DELETE OR UPDATE ON public.social_post_stats FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_social_queue AFTER INSERT OR DELETE OR UPDATE ON public.social_queue FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_social_videos AFTER INSERT OR DELETE OR UPDATE ON public.social_videos FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_sourcing_items AFTER INSERT OR DELETE OR UPDATE ON public.sourcing_items FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_staff_agreement_auto AFTER INSERT OR DELETE OR UPDATE ON public.staff_agreement_auto FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_staff_alert_prefs AFTER INSERT OR DELETE OR UPDATE ON public.staff_alert_prefs FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_staff_alert_rules AFTER INSERT OR DELETE OR UPDATE ON public.staff_alert_rules FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4568,6 +4767,7 @@ CREATE TRIGGER audit_staff_clock_entries AFTER INSERT OR DELETE OR UPDATE ON pub
 CREATE TRIGGER audit_staff_clock_reminders AFTER INSERT OR DELETE OR UPDATE ON public.staff_clock_reminders FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_staff_commission_payouts AFTER INSERT OR DELETE OR UPDATE ON public.staff_commission_payouts FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_staff_commissions AFTER INSERT OR DELETE OR UPDATE ON public.staff_commissions FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_staff_details_asks AFTER INSERT OR DELETE OR UPDATE ON public.staff_details_asks FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_staff_digest_items AFTER INSERT OR DELETE OR UPDATE ON public.staff_digest_items FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_staff_free_days AFTER INSERT OR DELETE OR UPDATE ON public.staff_free_days FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_staff_idle_periods AFTER INSERT OR DELETE OR UPDATE ON public.staff_idle_periods FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4586,6 +4786,8 @@ CREATE TRIGGER audit_staff_seen AFTER INSERT OR DELETE OR UPDATE ON public.staff
 CREATE TRIGGER audit_staff_team_chat_followups AFTER INSERT OR DELETE OR UPDATE ON public.staff_team_chat_followups FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_staff_voicemails AFTER INSERT OR DELETE OR UPDATE ON public.staff_voicemails FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_status_transitions AFTER INSERT OR DELETE OR UPDATE ON public.status_transitions FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_supplier_quotes AFTER INSERT OR DELETE OR UPDATE ON public.supplier_quotes FOR EACH ROW EXECUTE FUNCTION app.audit_row();
+CREATE TRIGGER audit_suppliers AFTER INSERT OR DELETE OR UPDATE ON public.suppliers FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_task_rules AFTER INSERT OR DELETE OR UPDATE ON public.task_rules FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_tasks AFTER INSERT OR DELETE OR UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION app.audit_row();
 CREATE TRIGGER audit_team_followups AFTER INSERT OR DELETE OR UPDATE ON public.team_followups FOR EACH ROW EXECUTE FUNCTION app.audit_row();
@@ -4682,6 +4884,7 @@ CREATE TRIGGER b_lead_notice_fence BEFORE INSERT ON public.notifications FOR EAC
 CREATE TRIGGER b_lead_notice_fence BEFORE INSERT ON public.phone_outbox FOR EACH ROW EXECUTE FUNCTION app.lead_notice_fence();
 CREATE TRIGGER b_lead_notice_fence BEFORE INSERT ON public.push_outbox FOR EACH ROW EXECUTE FUNCTION app.lead_notice_fence();
 CREATE TRIGGER b_lead_task_assignee_ok BEFORE INSERT OR UPDATE OF assigned_to ON public.tasks FOR EACH ROW EXECUTE FUNCTION app.lead_task_assignee_ok();
+CREATE TRIGGER b_pay_line_figures BEFORE INSERT OR UPDATE OF rate_cents, wage_cents, overtime_cents, commission_cents, vacation_cents, salary_cents, adjustment_cents, reimbursement_cents, gross_cents, currency, tax_year ON public.field_pay_lines FOR EACH ROW EXECUTE FUNCTION app.field_pay_line_figures();
 CREATE TRIGGER b_visitor_assignee_ok BEFORE INSERT OR UPDATE OF assigned_to ON public.visitor_sessions FOR EACH ROW EXECUTE FUNCTION app.visitor_assignee_ok();
 CREATE TRIGGER blindspot_override_log AFTER INSERT OR DELETE OR UPDATE ON public.blindspot_box_overrides FOR EACH ROW EXECUTE FUNCTION app.blindspot_override_log_trg();
 CREATE TRIGGER booking_addons_commission_sync AFTER INSERT OR UPDATE OF status, line_item_id ON public.booking_addons FOR EACH ROW EXECUTE FUNCTION app.commission_sync_trigger();
@@ -4745,6 +4948,7 @@ CREATE TRIGGER bookings_awaiting_signature_guard BEFORE UPDATE OF status ON publ
 CREATE TRIGGER bookings_before_write BEFORE INSERT OR UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.booking_before_write();
 CREATE TRIGGER bookings_before_write_z70_share BEFORE INSERT ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.bookings_default_share();
 CREATE TRIGGER bookings_card_name_review AFTER UPDATE OF card_on_file_id ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.card_name_review();
+CREATE TRIGGER bookings_card_refused_done AFTER UPDATE OF status ON public.bookings FOR EACH ROW WHEN (((old.status = 'pending_payment'::public.booking_status) AND (new.status IS DISTINCT FROM old.status))) EXECUTE FUNCTION app.tg_card_refused_done();
 CREATE TRIGGER bookings_commission_sync AFTER INSERT OR UPDATE OF status, sales_staff_id, sales_sourced, rental_charge_cents, discount_cents, staff_discount_cents, promo_discount_cents, checked_in_at, return_at, renter_id ON public.bookings FOR EACH ROW WHEN ((new.sales_sourced OR (new.sales_staff_id IS NOT NULL))) EXECUTE FUNCTION app.commission_sync_trigger();
 CREATE TRIGGER bookings_deposit_follow AFTER UPDATE OF deposit_cents ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.booking_deposit_follow();
 CREATE TRIGGER bookings_deposit_pending AFTER UPDATE OF status, deposit_waived_at ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.deposit_pending_follow_booking();
@@ -4753,6 +4957,7 @@ CREATE TRIGGER bookings_enroll_first_rental AFTER INSERT OR UPDATE OF status ON 
 CREATE TRIGGER bookings_gift_release AFTER UPDATE OF status, renter_due_at_booking_cents ON public.bookings FOR EACH ROW WHEN ((old.status = 'pending_payment'::public.booking_status)) EXECUTE FUNCTION app.gift_bookings_after();
 CREATE TRIGGER bookings_guard_admin_columns BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.guard_admin_columns('company_share_bps', 'deductible_cents', 'outside_ontario_consent', 'pets_approved', 'referrer_type', 'referrer_owner_id', 'referrer_staff_id', 'owner_id', 'management_mode');
 CREATE TRIGGER bookings_guard_app_columns BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.guard_admin_columns('request_key', 'request_details', 'awaiting_renter_since', 'deposit_waived_at', 'deposit_waived_by', 'deposit_waived_reason', 'deposit_waived_cents');
+CREATE TRIGGER bookings_guard_car_since BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.guard_admin_columns('car_since');
 CREATE TRIGGER bookings_guard_commission_columns BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.guard_admin_columns('sales_sourced', 'sales_choice', 'sales_choice_by', 'sales_choice_at', 'sales_claim_by', 'sales_claim_at', 'rate_sheet_rental_cents', 'custom_price_reason', 'custom_price_by', 'custom_price_at', 'price_flags', 'price_reviewed_at', 'price_reviewed_by', 'price_review_note');
 CREATE TRIGGER bookings_guard_overlap_columns BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.guard_admin_columns('overlap_override_at', 'overlap_override_by', 'overlap_override_reason', 'overlap_override_with');
 CREATE TRIGGER bookings_guard_price_tax_columns BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.guard_admin_columns('price_tax', 'price_with_tax_cents');
@@ -4761,6 +4966,7 @@ CREATE TRIGGER bookings_guard_request_columns BEFORE UPDATE ON public.bookings F
 CREATE TRIGGER bookings_guard_sales_columns BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.guard_admin_columns('sales_staff_id', 'sales_source', 'sales_attributed_at', 'sales_attributed_by');
 CREATE TRIGGER bookings_guard_waiver_approver BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.guard_approver('deposit_waived_by');
 CREATE TRIGGER bookings_handover_guard BEFORE UPDATE ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.booking_app_before();
+CREATE TRIGGER bookings_id_not_matched BEFORE UPDATE OF handed_over_at ON public.bookings FOR EACH ROW WHEN (((old.handed_over_at IS NULL) AND (new.handed_over_at IS NOT NULL))) EXECUTE FUNCTION app.handover_stopped_by_id();
 CREATE TRIGGER bookings_id_pending_guard BEFORE INSERT OR UPDATE OF vehicle_id ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.booking_id_pending_guard();
 CREATE TRIGGER bookings_insurer_end_reached AFTER UPDATE OF return_at, status ON public.bookings FOR EACH ROW WHEN (((old.return_at IS DISTINCT FROM new.return_at) OR (old.status IS DISTINCT FROM new.status))) EXECUTE FUNCTION app.insurer_end_reached_settle();
 CREATE TRIGGER bookings_insurer_fees_keep AFTER UPDATE OF bill_to, insurer_id, booking_type ON public.bookings FOR EACH ROW WHEN (((old.bill_to IS DISTINCT FROM new.bill_to) OR (old.insurer_id IS DISTINCT FROM new.insurer_id) OR (old.booking_type IS DISTINCT FROM new.booking_type))) EXECUTE FUNCTION app.booking_insurer_fees_keep_trg();
@@ -4777,6 +4983,7 @@ CREATE TRIGGER bookings_notify_status AFTER UPDATE OF status ON public.bookings 
 CREATE TRIGGER bookings_occasion_lock BEFORE INSERT ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.bookings_occasion_lock();
 CREATE TRIGGER bookings_offline_approved AFTER UPDATE OF status ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.bookings_offline_approved();
 CREATE TRIGGER bookings_ops_status_after AFTER UPDATE OF status, deposit_waived_at ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.ops_booking_status_after();
+CREATE TRIGGER bookings_override_settled AFTER UPDATE OF status, handed_over_at ON public.bookings FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.handed_over_at IS DISTINCT FROM new.handed_over_at))) EXECUTE FUNCTION app.override_settled();
 CREATE TRIGGER bookings_owner_counts_flip AFTER UPDATE OF blocks_calendar, owner_visibility, owner_revenue_excluded, bill_to, status ON public.bookings FOR EACH ROW WHEN ((old.* IS DISTINCT FROM new.*)) EXECUTE FUNCTION app.owner_counts_flip_notice();
 CREATE TRIGGER bookings_owner_recruit AFTER INSERT OR UPDATE OF status, checked_in_at, return_at, rental_charge_cents, discount_cents, is_placeholder, vehicle_id, booking_type ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.owner_recruit_trigger();
 CREATE TRIGGER bookings_owner_reward_friend AFTER UPDATE OF status ON public.bookings FOR EACH ROW WHEN (((new.referrer_owner_id IS NOT NULL) AND ((new.status)::text = 'confirmed'::text))) EXECUTE FUNCTION app.owner_reward_friend_booked();
@@ -4813,6 +5020,8 @@ CREATE TRIGGER bookings_wallet_changed AFTER UPDATE OF vehicle_id, pickup_at, re
 CREATE TRIGGER bookings_z1_rentalcover_cap BEFORE INSERT OR UPDATE OF coverage_option ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.bookings_rentalcover_cap();
 CREATE TRIGGER bookings_z9_included_coverage AFTER INSERT OR UPDATE OF coverage_option, vehicle_id ON public.bookings FOR EACH ROW WHEN ((new.coverage_option = 4)) EXECUTE FUNCTION app.bookings_included_coverage_after();
 CREATE TRIGGER bookings_z9_partner BEFORE INSERT OR UPDATE OF vehicle_id, pickup_at, return_at, billable_days, coverage_option ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.bookings_partner_before();
+CREATE TRIGGER bookings_z_insurer_partner BEFORE INSERT OR UPDATE OF insurer_id, bill_to ON public.bookings FOR EACH ROW EXECUTE FUNCTION app.bookings_insurer_partner();
+CREATE TRIGGER bookings_z_insurer_partner_sync AFTER UPDATE OF insurer_id, bill_to ON public.bookings FOR EACH ROW WHEN ((new.referral_partner_id IS DISTINCT FROM old.referral_partner_id)) EXECUTE FUNCTION app.referral_partner_sync_trigger();
 CREATE TRIGGER bookings_z_lead_won AFTER UPDATE OF status ON public.bookings FOR EACH ROW WHEN ((((new.status)::text = 'confirmed'::text) AND (old.status IS DISTINCT FROM new.status))) EXECUTE FUNCTION app.sl_booking_won();
 CREATE TRIGGER bookings_z_staff_alert AFTER UPDATE OF status ON public.bookings FOR EACH ROW WHEN ((old.status IS DISTINCT FROM new.status)) EXECUTE FUNCTION app.sa_booking_status();
 CREATE TRIGGER bookings_z_staff_alert_return AFTER UPDATE OF fuel_in_pct, odometer_in_km ON public.bookings FOR EACH ROW WHEN (((new.fuel_in_pct IS DISTINCT FROM old.fuel_in_pct) OR (new.odometer_in_km IS DISTINCT FROM old.odometer_in_km))) EXECUTE FUNCTION app.sa_booking_return();
@@ -4837,8 +5046,11 @@ CREATE TRIGGER chat_conversations_clear_escalated BEFORE UPDATE OF status ON pub
 CREATE TRIGGER chat_conversations_zkeep_phone BEFORE INSERT OR UPDATE OF phone ON public.chat_conversations FOR EACH ROW EXECUTE FUNCTION app.keep_unmasked_phone('phone');
 CREATE TRIGGER chat_messages_a1_contact BEFORE INSERT ON public.chat_messages FOR EACH ROW EXECUTE FUNCTION app.tg_contact_chat();
 CREATE TRIGGER chat_messages_alerts_clear AFTER INSERT ON public.chat_messages FOR EACH ROW WHEN ((new.sender = 'staff'::text)) EXECUTE FUNCTION app.chat_alerts_clear_msg();
+CREATE TRIGGER chat_messages_pickup_wait AFTER INSERT ON public.chat_messages FOR EACH ROW EXECUTE FUNCTION app.tg_pickup_wait_chat();
 CREATE TRIGGER chat_messages_swm_touch AFTER INSERT ON public.chat_messages FOR EACH ROW WHEN (((new.sender = 'staff'::text) AND (new.staff_id IS NOT NULL))) EXECUTE FUNCTION app.swm_touch_trigger();
 CREATE TRIGGER chat_messages_z_staff_alert AFTER INSERT ON public.chat_messages FOR EACH ROW WHEN ((new.sender = 'visitor'::text)) EXECUTE FUNCTION app.sa_chat_complaint();
+CREATE TRIGGER chauffeur_closed_void AFTER UPDATE OF status ON public.chauffeur_requests FOR EACH ROW WHEN (((new.invoice_id IS NOT NULL) AND (new.status = ANY (ARRAY['cancelled'::text, 'declined'::text])))) EXECUTE FUNCTION app.chauffeur_closed_void();
+CREATE TRIGGER chauffeur_invoice_paid AFTER UPDATE OF paid_cents ON public.partner_invoices FOR EACH ROW WHEN (((new.partner_id IS NULL) AND (new.total_cents > 0) AND (new.paid_cents >= new.total_cents) AND (old.paid_cents < old.total_cents))) EXECUTE FUNCTION app.chauffeur_invoice_paid();
 CREATE TRIGGER chauffeur_requests_updated BEFORE UPDATE ON public.chauffeur_requests FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER chauffeur_requests_zkeep_phone BEFORE INSERT OR UPDATE OF phone ON public.chauffeur_requests FOR EACH ROW EXECUTE FUNCTION app.keep_unmasked_phone('phone');
 CREATE TRIGGER chauffeur_vehicles_updated BEFORE UPDATE ON public.chauffeur_vehicles FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
@@ -4917,7 +5129,10 @@ CREATE TRIGGER field_jobs_staff_perks AFTER UPDATE OF status ON public.field_job
 CREATE TRIGGER field_jobs_updated BEFORE UPDATE ON public.field_jobs FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER field_jobs_work_day BEFORE INSERT OR UPDATE OF assigned_to, scheduled_at ON public.field_jobs FOR EACH ROW EXECUTE FUNCTION app.field_jobs_work_day();
 CREATE TRIGGER field_jobs_z_staff_alert AFTER INSERT OR UPDATE OF assigned_to, status ON public.field_jobs FOR EACH ROW EXECUTE FUNCTION app.sa_field_job();
+CREATE TRIGGER field_jobs_zz_gives_id_back AFTER UPDATE OF assigned_to, status ON public.field_jobs FOR EACH ROW WHEN ((new.booking_id IS NOT NULL)) EXECUTE FUNCTION app.field_job_gives_id_back();
 CREATE TRIGGER field_jobs_zz_leg_done AFTER UPDATE OF status ON public.field_jobs FOR EACH ROW EXECUTE FUNCTION app.field_jobs_leg_done();
+CREATE TRIGGER field_jobs_zz_takes_id AFTER INSERT OR UPDATE OF assigned_to ON public.field_jobs FOR EACH ROW WHEN (((new.booking_id IS NOT NULL) AND (new.assigned_to IS NOT NULL))) EXECUTE FUNCTION app.field_job_takes_id();
+CREATE TRIGGER field_pay_line_expense AFTER UPDATE OF status ON public.field_pay_lines FOR EACH ROW WHEN (((new.status = 'paid'::text) AND (old.status <> 'paid'::text))) EXECUTE FUNCTION app.field_pay_line_expense();
 CREATE TRIGGER field_pay_lines_updated BEFORE UPDATE ON public.field_pay_lines FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER field_pay_runs_updated BEFORE UPDATE ON public.field_pay_runs FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER field_prep_tasks_updated BEFORE UPDATE ON public.field_prep_tasks FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
@@ -4933,9 +5148,11 @@ CREATE TRIGGER field_shift_slots_standing AFTER INSERT OR UPDATE OF published_at
 CREATE TRIGGER field_shift_slots_updated BEFORE UPDATE ON public.field_shift_slots FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER field_shifts_guard BEFORE INSERT OR UPDATE ON public.field_shifts FOR EACH ROW EXECUTE FUNCTION app.field_shift_guard();
 CREATE TRIGGER field_shifts_updated BEFORE UPDATE ON public.field_shifts FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+CREATE TRIGGER field_spends_hst_guard BEFORE INSERT OR UPDATE OF amount_cents, hst_cents ON public.field_spends FOR EACH ROW EXECUTE FUNCTION app.field_spend_hst_guard();
 CREATE TRIGGER field_spends_reimburse AFTER INSERT OR UPDATE OF status ON public.field_spends FOR EACH ROW EXECUTE FUNCTION app.field_spends_reimburse();
 CREATE TRIGGER field_spends_updated BEFORE UPDATE ON public.field_spends FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER field_standing_shifts_updated BEFORE UPDATE ON public.field_standing_shifts FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+CREATE TRIGGER field_tray_on_report AFTER INSERT OR UPDATE OF completed_at ON public.condition_reports FOR EACH ROW WHEN (((new.completed_at IS NOT NULL) AND (new.booking_id IS NOT NULL) AND (new.kind = ANY (ARRAY['pickup'::text, 'return'::text])))) EXECUTE FUNCTION app.field_tray_on_report();
 CREATE TRIGGER fleet_counts_notify AFTER INSERT OR UPDATE OF warned_admin ON public.fleet_counts FOR EACH ROW EXECUTE FUNCTION app.ntf_fleet_counts_after();
 CREATE TRIGGER fleet_insurance_policies_updated BEFORE UPDATE ON public.fleet_insurance_policies FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER form_drafts_before_write BEFORE INSERT OR UPDATE ON public.form_drafts FOR EACH ROW EXECUTE FUNCTION app.form_draft_before_write();
@@ -4958,6 +5175,8 @@ CREATE TRIGGER guides_updated BEFORE UPDATE ON public.guides FOR EACH ROW EXECUT
 CREATE TRIGGER handover_resolutions_append_only BEFORE DELETE OR UPDATE ON public.handover_resolutions FOR EACH ROW EXECUTE FUNCTION app.handover_resolutions_append_only();
 CREATE TRIGGER identity_verifications_follow AFTER UPDATE OF status ON public.identity_verifications FOR EACH ROW EXECUTE FUNCTION app.identity_verification_follow();
 CREATE TRIGGER identity_verifications_ops_task AFTER INSERT OR UPDATE OF status ON public.identity_verifications FOR EACH ROW EXECUTE FUNCTION app.ops_task_trigger();
+CREATE TRIGGER inbound_emails_a_redact_links BEFORE INSERT OR UPDATE OF body ON public.inbound_emails FOR EACH ROW WHEN ((new.body IS NOT NULL)) EXECUTE FUNCTION app.redact_links_trg();
+CREATE TRIGGER inbound_emails_vendor_flag BEFORE INSERT ON public.inbound_emails FOR EACH ROW EXECUTE FUNCTION app.inbound_email_vendor_flag();
 CREATE TRIGGER inbound_emails_z_sales_alert AFTER INSERT ON public.inbound_emails FOR EACH ROW WHEN ((NOT new.automated)) EXECUTE FUNCTION app.sales_email_alert();
 CREATE TRIGGER incident_events_append_only BEFORE DELETE OR UPDATE ON public.incident_events FOR EACH ROW EXECUTE FUNCTION app.forbid_change();
 CREATE TRIGGER incident_steps_guard_approver BEFORE UPDATE ON public.incident_steps FOR EACH ROW EXECUTE FUNCTION app.guard_approver('done_by');
@@ -4966,16 +5185,27 @@ CREATE TRIGGER incidents_notify AFTER INSERT ON public.incidents FOR EACH ROW EX
 CREATE TRIGGER incidents_updated BEFORE UPDATE ON public.incidents FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER incorporation_referrals_updated BEFORE UPDATE ON public.incorporation_referrals FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER indexnow_on_event AFTER INSERT OR UPDATE ON public.seo_events FOR EACH ROW EXECUTE FUNCTION app.indexnow_on_event();
+CREATE TRIGGER insurer_adjuster_quo_touch AFTER INSERT OR DELETE OR UPDATE OF name, phone, phone2, email, is_active, insurer_id ON public.insurer_adjusters FOR EACH ROW EXECUTE FUNCTION app.insurer_quo_touch();
+CREATE TRIGGER insurer_adjuster_threads_resync AFTER INSERT OR UPDATE OF name, email, phone, phone2, is_active, insurer_id ON public.insurer_adjusters FOR EACH STATEMENT EXECUTE FUNCTION app.insurer_threads_resync();
 CREATE TRIGGER insurer_adjusters_zkeep_phone BEFORE INSERT OR UPDATE OF phone ON public.insurer_adjusters FOR EACH ROW EXECUTE FUNCTION app.keep_unmasked_phone('phone');
 CREATE TRIGGER insurer_authorizations_frozen BEFORE UPDATE ON public.insurer_authorizations FOR EACH ROW EXECUTE FUNCTION app.insurer_authorizations_frozen();
+CREATE CONSTRAINT TRIGGER insurer_call_alert AFTER INSERT OR UPDATE OF quo_user_id, sent_by ON public.phone_activity DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.insurer_call_alert();
+CREATE TRIGGER insurer_email_owner BEFORE INSERT OR UPDATE OF booking_id ON public.inbound_emails FOR EACH ROW EXECUTE FUNCTION app.insurer_email_owner();
 CREATE TRIGGER insurer_follow_booking AFTER INSERT OR DELETE OR UPDATE OF amount_cents, hst_cents, voided_at, charged_to_renter ON public.booking_line_items FOR EACH ROW EXECUTE FUNCTION app.insurer_follow_booking_trg();
-CREATE TRIGGER insurer_invoice_commissions AFTER UPDATE OF status ON public.insurer_invoices FOR EACH ROW EXECUTE FUNCTION app.insurer_invoice_commissions();
+CREATE TRIGGER insurer_invoice_commissions AFTER UPDATE OF status, amount_cents ON public.insurer_invoices FOR EACH ROW EXECUTE FUNCTION app.insurer_invoice_commissions();
 CREATE TRIGGER insurer_invoice_versions_frozen BEFORE DELETE OR UPDATE ON public.insurer_invoice_versions FOR EACH ROW EXECUTE FUNCTION app.insurer_invoice_versions_frozen();
 CREATE TRIGGER insurer_invoices_guard_admin_columns BEFORE UPDATE ON public.insurer_invoices FOR EACH ROW EXECUTE FUNCTION app.guard_admin_columns('paid_cents', 'paid_at', 'booking_id', 'insurer_id', 'written_off_by');
 CREATE TRIGGER insurer_invoices_guard_approver BEFORE INSERT OR UPDATE ON public.insurer_invoices FOR EACH ROW EXECUTE FUNCTION app.guard_approver('sent_by', 'written_off_by');
 CREATE TRIGGER insurer_invoices_updated BEFORE UPDATE ON public.insurer_invoices FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER insurer_invoices_write_off_amount BEFORE UPDATE ON public.insurer_invoices FOR EACH ROW EXECUTE FUNCTION app.insurer_invoices_write_off_amount();
+CREATE TRIGGER insurer_log_authorization AFTER INSERT ON public.insurer_authorizations FOR EACH ROW EXECUTE FUNCTION app.insurer_log_authorization();
+CREATE TRIGGER insurer_log_email AFTER INSERT OR UPDATE OF booking_id ON public.inbound_emails FOR EACH ROW EXECUTE FUNCTION app.insurer_log_email();
+CREATE TRIGGER insurer_log_invoice AFTER UPDATE OF approved_cents, status ON public.insurer_invoices FOR EACH ROW EXECUTE FUNCTION app.insurer_log_invoice();
+CREATE TRIGGER insurer_log_note AFTER INSERT ON public.insurer_rental_notes FOR EACH ROW EXECUTE FUNCTION app.insurer_log_note();
+CREATE TRIGGER insurer_log_phone AFTER INSERT OR UPDATE OF ended_at, answered_at, missed, duration_seconds, booking_id ON public.phone_activity FOR EACH ROW EXECUTE FUNCTION app.insurer_log_phone();
+CREATE TRIGGER insurer_quo_touch AFTER INSERT OR DELETE OR UPDATE OF name, claims_phone, billing_phone, claims_email, billing_email, is_active ON public.insurers FOR EACH ROW EXECUTE FUNCTION app.insurer_quo_touch();
 CREATE TRIGGER insurer_rates_append_only BEFORE DELETE OR UPDATE ON public.insurer_rates FOR EACH ROW EXECUTE FUNCTION app.insurer_rates_append_only();
+CREATE TRIGGER insurer_threads_resync AFTER INSERT OR UPDATE OF name, claims_phone, billing_phone, is_active ON public.insurers FOR EACH STATEMENT EXECUTE FUNCTION app.insurer_threads_resync();
 CREATE TRIGGER insurers_updated BEFORE UPDATE ON public.insurers FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER interview_scores_decision AFTER INSERT OR UPDATE OF decision ON public.interview_scores FOR EACH ROW EXECUTE FUNCTION app.hiring_decision_from_rubric();
 CREATE TRIGGER investment_agreements_updated BEFORE UPDATE ON public.investment_agreements FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
@@ -4989,6 +5219,7 @@ CREATE TRIGGER investments_guard BEFORE INSERT ON public.investments FOR EACH RO
 CREATE TRIGGER investments_z_staff_alert AFTER INSERT ON public.investments FOR EACH ROW WHEN ((new.transferred_from_investment_id IS NULL)) EXECUTE FUNCTION app.sa_investment();
 CREATE TRIGGER investor_library_items_updated BEFORE UPDATE ON public.investor_library_items FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER investors_updated BEFORE UPDATE ON public.investors FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+CREATE TRIGGER invoice_pay_trouble_done AFTER UPDATE OF paid_cents, status ON public.partner_invoices FOR EACH ROW WHEN (((new.status = 'void'::text) OR ((new.total_cents > 0) AND (new.paid_cents >= new.total_cents)))) EXECUTE FUNCTION app.tg_invoice_pay_trouble_done();
 CREATE TRIGGER job_applications_after_hire AFTER UPDATE OF status ON public.job_applications FOR EACH ROW WHEN (((new.status = 'hired'::text) AND (old.status IS DISTINCT FROM 'hired'::text))) EXECUTE FUNCTION app.hiring_after_hire();
 CREATE TRIGGER job_applications_calendar AFTER UPDATE OF status, slot_id ON public.job_applications FOR EACH STATEMENT EXECUTE FUNCTION app.staff_calendar_now();
 CREATE TRIGGER job_applications_call_link BEFORE INSERT OR UPDATE OF meet_url, slot_id ON public.job_applications FOR EACH ROW EXECUTE FUNCTION app.job_application_call_link();
@@ -5203,9 +5434,13 @@ CREATE TRIGGER meetings_invites AFTER INSERT OR UPDATE OF starts_at, ends_at, st
 CREATE TRIGGER meetings_updated BEFORE UPDATE ON public.meetings FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER messages_a1_contact BEFORE INSERT ON public.messages FOR EACH ROW EXECUTE FUNCTION app.tg_contact_messages();
 CREATE TRIGGER messages_append_only BEFORE DELETE ON public.messages FOR EACH ROW EXECUTE FUNCTION app.forbid_change();
+CREATE TRIGGER messages_redact_links BEFORE INSERT OR UPDATE OF body ON public.messages FOR EACH ROW WHEN (((new.related_table = 'notification_outbox'::text) AND (new.body IS NOT NULL))) EXECUTE FUNCTION app.redact_links_trg();
 CREATE TRIGGER messages_swm_touch AFTER INSERT ON public.messages FOR EACH ROW WHEN (((new.sent_by IS NOT NULL) AND (new.direction = 'outbound'::text))) EXECUTE FUNCTION app.swm_touch_trigger();
 CREATE TRIGGER messages_z_sales_alert AFTER INSERT ON public.messages FOR EACH ROW WHEN ((new.direction = 'inbound'::text)) EXECUTE FUNCTION app.sales_customer_alert();
 CREATE TRIGGER messages_z_staff_alert AFTER INSERT ON public.messages FOR EACH ROW WHEN ((new.direction = 'inbound'::text)) EXECUTE FUNCTION app.sa_message_complaint();
+CREATE TRIGGER missed_call_queue AFTER INSERT OR UPDATE OF missed, voicemail_text ON public.phone_activity FOR EACH ROW EXECUTE FUNCTION app.missed_call_queue();
+CREATE TRIGGER missed_call_text_lost AFTER UPDATE OF status ON public.phone_activity FOR EACH ROW WHEN (((new.outbox_id IS NOT NULL) AND (new.status = ANY (ARRAY['undelivered'::text, 'failed'::text])) AND (old.status IS DISTINCT FROM new.status))) EXECUTE FUNCTION app.missed_call_text_lost();
+CREATE CONSTRAINT TRIGGER missed_call_text_lost AFTER UPDATE OF status ON public.phone_outbox DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((new.kind = 'auto_reply'::text) AND (new.status = ANY (ARRAY['failed'::text, 'skipped'::text, 'suppressed'::text])) AND (old.status IS DISTINCT FROM new.status))) EXECUTE FUNCTION app.missed_call_text_lost();
 CREATE TRIGGER name_change_alert AFTER INSERT ON public.tasks FOR EACH ROW WHEN (((new.task_type = 'name_change_approve'::text) AND (new.queue = 'admin'::text))) EXECUTE FUNCTION app.name_change_alert();
 CREATE TRIGGER notification_catalogue_insurer_sender BEFORE INSERT OR UPDATE ON public.notification_catalogue FOR EACH ROW EXECUTE FUNCTION app.insurer_not_from_rent();
 CREATE TRIGGER notification_catalogue_pref_type BEFORE INSERT ON public.notification_catalogue FOR EACH ROW EXECUTE FUNCTION app.notify_type_default();
@@ -5229,6 +5464,7 @@ CREATE TRIGGER notification_outbox_zz_marketing_hold BEFORE INSERT ON public.not
 CREATE TRIGGER notification_outbox_zz_staff_block BEFORE INSERT ON public.notification_outbox FOR EACH ROW EXECUTE FUNCTION app.outbox_staff_block();
 CREATE TRIGGER notification_preferences_updated BEFORE UPDATE ON public.notification_preferences FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER notifications_a_prefs BEFORE INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION app.notify_pref_notice();
+CREATE TRIGGER notifications_live_cards AFTER INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION app.live_activity_nudge();
 CREATE TRIGGER notifications_push AFTER INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION app.push_from_notice();
 CREATE TRIGGER notifications_repeat BEFORE INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION app.notification_repeat_guard();
 CREATE TRIGGER notifications_zmask_sales BEFORE INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION app.notification_mask_sales();
@@ -5323,6 +5559,8 @@ CREATE TRIGGER partners_zkeep_phone BEFORE INSERT OR UPDATE OF phone ON public.p
 CREATE TRIGGER payment_attempts_z_staff_alert AFTER INSERT ON public.payment_attempts FOR EACH ROW WHEN ((new.outcome = 'declined'::text)) EXECUTE FUNCTION app.sa_card_declined();
 CREATE TRIGGER payment_processor_details_after AFTER INSERT OR UPDATE OF processor, processor_payment_id ON public.payment_processor_details FOR EACH ROW EXECUTE FUNCTION app.processor_details_after();
 CREATE TRIGGER payment_processor_details_provider BEFORE INSERT OR UPDATE OF processor_payment_id, processor_refund_id, processor ON public.payment_processor_details FOR EACH ROW EXECUTE FUNCTION app.processor_details_provider();
+CREATE TRIGGER payment_processor_details_untied_close AFTER INSERT OR UPDATE OF processor_payment_id ON public.payment_processor_details FOR EACH ROW EXECUTE FUNCTION app.airwallex_untied_close();
+CREATE TRIGGER payment_requests_on_statement BEFORE INSERT ON public.payment_requests FOR EACH ROW EXECUTE FUNCTION app.payreq_on_statement();
 CREATE CONSTRAINT TRIGGER payments_cancel_overpaying_links AFTER INSERT OR UPDATE OF status ON public.payments DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.payments_cancel_overpaying_links();
 CREATE TRIGGER payments_card_funding BEFORE INSERT OR UPDATE OF payment_method_id, card_last4, card_funding ON public.payments FOR EACH ROW EXECUTE FUNCTION app.payments_card_funding();
 CREATE TRIGGER payments_commission_sync AFTER INSERT OR UPDATE OF status ON public.payments FOR EACH ROW WHEN ((new.booking_id IS NOT NULL)) EXECUTE FUNCTION app.commission_sync_trigger();
@@ -5346,10 +5584,16 @@ CREATE TRIGGER payouts_updated BEFORE UPDATE ON public.payouts FOR EACH ROW EXEC
 CREATE TRIGGER payouts_z_staff_alert AFTER UPDATE OF status ON public.payouts FOR EACH ROW WHEN (((new.status = 'paid'::text) AND (old.status IS DISTINCT FROM 'paid'::text))) EXECUTE FUNCTION app.sa_payout();
 CREATE TRIGGER payroll_line_guard BEFORE UPDATE OF status ON public.staff_commissions FOR EACH ROW EXECUTE FUNCTION app.payroll_line_guard();
 CREATE TRIGGER payroll_line_guard BEFORE UPDATE OF status ON public.staff_reimbursements FOR EACH ROW EXECUTE FUNCTION app.payroll_line_guard();
+CREATE TRIGGER pdf_sign_documents_freeze BEFORE UPDATE ON public.pdf_sign_documents FOR EACH ROW EXECUTE FUNCTION app.pdf_sign_freeze();
+CREATE TRIGGER pdf_sign_documents_updated BEFORE UPDATE ON public.pdf_sign_documents FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+CREATE TRIGGER pdf_sign_signers_freeze BEFORE DELETE OR UPDATE ON public.pdf_sign_signers FOR EACH ROW EXECUTE FUNCTION app.pdf_sign_freeze();
 CREATE TRIGGER pdf_templates_map_history AFTER INSERT OR UPDATE OF field_map, verified ON public.pdf_templates FOR EACH ROW EXECUTE FUNCTION app.pdf_template_map_record();
 CREATE TRIGGER pdf_templates_updated BEFORE UPDATE ON public.pdf_templates FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER permit_uploads_fill_car AFTER UPDATE OF status ON public.permit_uploads FOR EACH ROW EXECUTE FUNCTION app.permit_fills_car();
+CREATE TRIGGER phone_activity_call_return_report AFTER INSERT OR UPDATE OF quo_summary, ai_summary ON public.phone_activity FOR EACH ROW EXECUTE FUNCTION app.tg_call_return_report();
 CREATE TRIGGER phone_activity_lead_hold AFTER INSERT OR UPDATE OF answered_at, quo_user_id ON public.phone_activity FOR EACH ROW EXECUTE FUNCTION app.lead_hold_on_activity();
+CREATE TRIGGER phone_activity_pickup_wait AFTER INSERT OR UPDATE OF missed ON public.phone_activity FOR EACH ROW EXECUTE FUNCTION app.tg_pickup_wait_phone();
+CREATE TRIGGER phone_activity_redact_links BEFORE INSERT OR UPDATE OF body ON public.phone_activity FOR EACH ROW WHEN (((new.kind = 'text'::text) AND (new.body IS NOT NULL))) EXECUTE FUNCTION app.redact_links_trg();
 CREATE TRIGGER phone_activity_swm_touch AFTER INSERT OR UPDATE OF sent_by ON public.phone_activity FOR EACH ROW WHEN (((new.sent_by IS NOT NULL) AND (new.direction = 'out'::text))) EXECUTE FUNCTION app.swm_touch_trigger();
 CREATE TRIGGER phone_activity_updated BEFORE UPDATE ON public.phone_activity FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER phone_activity_z_sales_alert AFTER INSERT ON public.phone_activity FOR EACH ROW WHEN (((new.kind = 'text'::text) AND (new.direction = 'in'::text))) EXECUTE FUNCTION app.sales_text_alert();
@@ -5368,14 +5612,17 @@ CREATE TRIGGER phone_outbox_zzz_prefs BEFORE INSERT ON public.phone_outbox FOR E
 CREATE TRIGGER phone_threads_automated BEFORE UPDATE ON public.phone_threads FOR EACH ROW EXECUTE FUNCTION app.phone_thread_automated();
 CREATE TRIGGER phone_threads_opt_in_at BEFORE UPDATE OF opted_out_at ON public.phone_threads FOR EACH ROW EXECUTE FUNCTION app.sms_opt_in_at();
 CREATE TRIGGER phone_threads_opt_log AFTER UPDATE OF opted_out_at ON public.phone_threads FOR EACH ROW EXECUTE FUNCTION app.sms_opt_log();
+CREATE TRIGGER phone_threads_redact_links BEFORE INSERT OR UPDATE OF last_preview ON public.phone_threads FOR EACH ROW WHEN ((new.last_preview IS NOT NULL)) EXECUTE FUNCTION app.redact_links_trg();
 CREATE TRIGGER phone_threads_updated BEFORE UPDATE ON public.phone_threads FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER place_regions_roots_after AFTER UPDATE OF is_enabled ON public.place_regions FOR EACH STATEMENT EXECUTE FUNCTION app.place_regions_roots_after();
 CREATE TRIGGER place_terms_group_after AFTER UPDATE OF canonical_slug ON public.place_terms FOR EACH ROW WHEN ((new.canonical_slug IS DISTINCT FROM old.canonical_slug)) EXECUTE FUNCTION app.place_terms_group_after();
 CREATE TRIGGER place_terms_group_before BEFORE INSERT OR UPDATE OF canonical_slug ON public.place_terms FOR EACH ROW EXECUTE FUNCTION app.place_terms_group_before();
 CREATE TRIGGER place_terms_updated BEFORE UPDATE ON public.place_terms FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
-CREATE TRIGGER practice_run_added AFTER INSERT ON public.academy_practice_runs FOR EACH ROW EXECUTE FUNCTION app.practice_run_added();
+CREATE TRIGGER practice_run_added AFTER INSERT ON public.academy_practice_runs REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION app.practice_run_added();
+CREATE TRIGGER practice_run_paths AFTER UPDATE ON public.academy_practice_runs REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION app.practice_run_added();
 CREATE TRIGGER program_settings_a_buffer BEFORE INSERT OR UPDATE ON public.program_settings FOR EACH ROW EXECUTE FUNCTION app.program_settings_one_buffer();
 CREATE TRIGGER program_settings_admin_call_invites AFTER INSERT OR UPDATE OF admin_call_weekday, admin_call_time, admin_call_minutes ON public.program_settings FOR EACH STATEMENT EXECUTE FUNCTION app.admin_call_invites_now();
+CREATE TRIGGER program_settings_api_payouts BEFORE INSERT OR UPDATE ON public.program_settings FOR EACH ROW EXECUTE FUNCTION app.program_settings_api_payouts();
 CREATE TRIGGER program_settings_db_cap BEFORE INSERT OR UPDATE ON public.program_settings FOR EACH ROW EXECUTE FUNCTION app.program_settings_db_cap();
 CREATE TRIGGER program_settings_delivery_base AFTER INSERT OR UPDATE ON public.program_settings FOR EACH STATEMENT EXECUTE FUNCTION app.delivery_base_follow();
 CREATE TRIGGER program_settings_fuel_dated BEFORE INSERT OR UPDATE ON public.program_settings FOR EACH ROW EXECUTE FUNCTION app.fuel_prices_dated();
@@ -5396,6 +5643,7 @@ CREATE TRIGGER public_read_cache_drop AFTER INSERT OR DELETE OR UPDATE ON public
 CREATE TRIGGER push_outbox_prefs BEFORE INSERT ON public.push_outbox FOR EACH ROW EXECUTE FUNCTION app.notify_pref_push();
 CREATE TRIGGER push_outbox_staff_block BEFORE INSERT ON public.push_outbox FOR EACH ROW EXECUTE FUNCTION app.push_staff_block();
 CREATE TRIGGER push_subscriptions_lost AFTER DELETE OR UPDATE OF user_id ON public.push_subscriptions FOR EACH ROW EXECUTE FUNCTION app.push_lost_log();
+CREATE TRIGGER push_subscriptions_owner_changed AFTER UPDATE OF user_id ON public.push_subscriptions FOR EACH ROW WHEN ((new.user_id IS DISTINCT FROM old.user_id)) EXECUTE FUNCTION app.push_owner_changed();
 CREATE TRIGGER quick_replies_updated BEFORE UPDATE ON public.quick_replies FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER quo_contact_touch AFTER INSERT OR DELETE OR UPDATE OF phone, name, email ON public.chat_conversations FOR EACH ROW EXECUTE FUNCTION app.quo_contact_touch('phone', 'name', 'email');
 CREATE TRIGGER quo_contact_touch AFTER INSERT OR DELETE OR UPDATE OF phone, name, email ON public.chauffeur_requests FOR EACH ROW EXECUTE FUNCTION app.quo_contact_touch('phone', 'name', 'email');
@@ -5414,10 +5662,12 @@ CREATE TRIGGER quo_contact_touch AFTER INSERT OR DELETE OR UPDATE OF phone, full
 CREATE TRIGGER quo_contact_touch AFTER INSERT OR DELETE OR UPDATE OF phone, name, email ON public.visitor_names FOR EACH ROW EXECUTE FUNCTION app.quo_contact_touch('phone', 'name', 'email');
 CREATE TRIGGER quo_contacts_updated BEFORE UPDATE ON public.quo_contacts FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER rate_cards_delivery_custom BEFORE INSERT OR UPDATE OF delivery_fee_cents, pickup_fee_cents ON public.rate_cards FOR EACH ROW EXECUTE FUNCTION app.rate_card_delivery_custom();
+CREATE TRIGGER rate_cards_ends_price_on_request AFTER INSERT ON public.rate_cards FOR EACH ROW EXECUTE FUNCTION app.rate_card_ends_price_on_request();
 CREATE TRIGGER rate_cards_indexnow AFTER INSERT ON public.rate_cards FOR EACH ROW EXECUTE FUNCTION app.indexnow_on_car_change();
 CREATE TRIGGER rate_cards_overage BEFORE INSERT OR UPDATE OF daily_rate_cents, overage_cents_per_km ON public.rate_cards FOR EACH ROW EXECUTE FUNCTION app.rate_card_overage();
 CREATE TRIGGER rate_cards_partner_multi BEFORE INSERT ON public.rate_cards FOR EACH ROW EXECUTE FUNCTION app.rate_cards_partner_multi();
 CREATE TRIGGER rate_cards_weekend_guard BEFORE INSERT OR UPDATE OF daily_rate_cents, weekend_rate_cents ON public.rate_cards FOR EACH ROW EXECUTE FUNCTION app.rate_card_weekend_guard();
+CREATE TRIGGER readings_todo_follow AFTER INSERT OR UPDATE OF amount_cents, voided_at, override_by ON public.booking_line_items FOR EACH ROW WHEN ((new.charge_type = ANY (ARRAY['mileage_overage'::text, 'fuel'::text, 'recharging'::text, 'fuel_service_fee'::text]))) EXECUTE FUNCTION app.readings_todo_follow();
 CREATE TRIGGER recruit_calls_swm_touch AFTER INSERT ON public.recruit_calls FOR EACH ROW WHEN ((new.called_by IS NOT NULL)) EXECUTE FUNCTION app.swm_touch_trigger();
 CREATE TRIGGER recruit_consents_frozen BEFORE UPDATE ON public.recruit_consents FOR EACH ROW EXECUTE FUNCTION app.recruit_consents_frozen();
 CREATE TRIGGER recruit_messages_swm_touch AFTER INSERT ON public.recruit_messages FOR EACH ROW WHEN ((new.sent_by IS NOT NULL)) EXECUTE FUNCTION app.swm_touch_trigger();
@@ -5436,14 +5686,15 @@ CREATE TRIGGER refunds_referral_partner_sync AFTER INSERT OR UPDATE OF status ON
 CREATE TRIGGER refunds_z_staff_alert AFTER INSERT OR UPDATE OF status ON public.refunds FOR EACH ROW WHEN ((new.status = 'paid'::text)) EXECUTE FUNCTION app.sa_refund();
 CREATE CONSTRAINT TRIGGER registry_forms_onboarding_change AFTER UPDATE ON public.vehicle_onboardings DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((to_jsonb(old.*) - ARRAY['government_forms'::text, 'checklist_marks'::text, 'updated_at'::text]) IS DISTINCT FROM (to_jsonb(new.*) - ARRAY['government_forms'::text, 'checklist_marks'::text, 'updated_at'::text]))) EXECUTE FUNCTION app.registry_forms_on_change();
 CREATE CONSTRAINT TRIGGER registry_forms_owner_change AFTER UPDATE ON public.owners DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((to_jsonb(old.*) - ARRAY['updated_at'::text, 'last_seen_at'::text]) IS DISTINCT FROM (to_jsonb(new.*) - ARRAY['updated_at'::text, 'last_seen_at'::text]))) EXECUTE FUNCTION app.registry_forms_on_change();
-CREATE CONSTRAINT TRIGGER registry_forms_schedule_change AFTER UPDATE ON public.vehicle_schedules DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((((((((((old.management_mode IS DISTINCT FROM new.management_mode) OR (old.onboarding_method IS DISTINCT FROM new.onboarding_method)) OR (old.held_by IS DISTINCT FROM new.held_by)) OR (old.title_status IS DISTINCT FROM new.title_status)) OR (old.finance_party_name IS DISTINCT FROM new.finance_party_name)) OR (old.owners_lien IS DISTINCT FROM new.owners_lien)) OR (old.superseded_by IS DISTINCT FROM new.superseded_by)) OR (old.withdrawn_at IS DISTINCT FROM new.withdrawn_at)) OR (old.odometer_km IS DISTINCT FROM new.odometer_km))) EXECUTE FUNCTION app.registry_forms_on_change();
+CREATE CONSTRAINT TRIGGER registry_forms_schedule_change AFTER UPDATE ON public.vehicle_schedules DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((old.management_mode IS DISTINCT FROM new.management_mode) OR (old.onboarding_method IS DISTINCT FROM new.onboarding_method) OR (old.held_by IS DISTINCT FROM new.held_by) OR (old.title_status IS DISTINCT FROM new.title_status) OR (old.finance_party_name IS DISTINCT FROM new.finance_party_name) OR (old.owners_lien IS DISTINCT FROM new.owners_lien) OR (old.superseded_by IS DISTINCT FROM new.superseded_by) OR (old.withdrawn_at IS DISTINCT FROM new.withdrawn_at) OR (old.odometer_km IS DISTINCT FROM new.odometer_km))) EXECUTE FUNCTION app.registry_forms_on_change();
 CREATE CONSTRAINT TRIGGER registry_forms_schedule_new AFTER INSERT ON public.vehicle_schedules DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.registry_forms_on_change();
-CREATE CONSTRAINT TRIGGER registry_forms_vehicle_change AFTER UPDATE ON public.vehicles DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((((((((((((((old.vin IS DISTINCT FROM new.vin) OR (old.plate IS DISTINCT FROM new.plate)) OR (old.year IS DISTINCT FROM new.year)) OR (old.make IS DISTINCT FROM new.make)) OR (old.model IS DISTINCT FROM new.model)) OR (old.colour IS DISTINCT FROM new.colour)) OR (old.body_type IS DISTINCT FROM new.body_type)) OR (old.odometer_km IS DISTINCT FROM new.odometer_km)) OR (old.owner_id IS DISTINCT FROM new.owner_id)) OR (old.management_mode IS DISTINCT FROM new.management_mode)) OR (old.onboarding_method IS DISTINCT FROM new.onboarding_method)) OR (old.status IS DISTINCT FROM new.status)) OR (old.supply_type IS DISTINCT FROM new.supply_type))) EXECUTE FUNCTION app.registry_forms_on_change();
+CREATE CONSTRAINT TRIGGER registry_forms_vehicle_change AFTER UPDATE ON public.vehicles DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((old.vin IS DISTINCT FROM new.vin) OR (old.plate IS DISTINCT FROM new.plate) OR (old.year IS DISTINCT FROM new.year) OR (old.make IS DISTINCT FROM new.make) OR (old.model IS DISTINCT FROM new.model) OR (old.colour IS DISTINCT FROM new.colour) OR (old.body_type IS DISTINCT FROM new.body_type) OR (old.odometer_km IS DISTINCT FROM new.odometer_km) OR (old.owner_id IS DISTINCT FROM new.owner_id) OR (old.management_mode IS DISTINCT FROM new.management_mode) OR (old.onboarding_method IS DISTINCT FROM new.onboarding_method) OR (old.status IS DISTINCT FROM new.status) OR (old.supply_type IS DISTINCT FROM new.supply_type))) EXECUTE FUNCTION app.registry_forms_on_change();
 CREATE TRIGGER rental_agreement_signers_link BEFORE INSERT ON public.rental_agreement_signers FOR EACH ROW EXECUTE FUNCTION app.driver_signer_link_default();
 CREATE TRIGGER rental_agreements_z_staff_alert AFTER UPDATE OF renter_signed_at ON public.rental_agreements FOR EACH ROW WHEN (((new.renter_signed_at IS NOT NULL) AND (old.renter_signed_at IS NULL))) EXECUTE FUNCTION app.sa_agreement_signed();
 CREATE TRIGGER rental_drafts_updated BEFORE UPDATE ON public.rental_drafts FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER renter_notes_guard BEFORE UPDATE ON public.renter_notes FOR EACH ROW EXECUTE FUNCTION app.renter_note_guard();
 CREATE TRIGGER renters_address_touched BEFORE INSERT OR UPDATE ON public.renters FOR EACH ROW EXECUTE FUNCTION app.renter_address_touched();
+CREATE TRIGGER renters_request_to_instant AFTER UPDATE OF identity_status, legal_name, date_of_birth, address_line1, city, postal_code, mobile, email ON public.renters FOR EACH ROW EXECUTE FUNCTION app.renters_request_to_instant();
 CREATE TRIGGER renters_rewards_profile_sync AFTER UPDATE OF identity_status, legal_name, date_of_birth, address_line1, city, postal_code, mobile, email, is_blocked ON public.renters FOR EACH ROW EXECUTE FUNCTION app.rewards_profile_sync();
 CREATE TRIGGER renters_rewards_welcome AFTER INSERT OR UPDATE OF user_id ON public.renters FOR EACH ROW EXECUTE FUNCTION app.rewards_welcome_renter();
 CREATE TRIGGER renters_updated BEFORE UPDATE ON public.renters FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
@@ -5469,7 +5720,7 @@ CREATE TRIGGER reward_ledger_wallet_booking_touch AFTER INSERT ON public.reward_
 CREATE TRIGGER reward_ledger_wallet_touch AFTER INSERT ON public.reward_ledger FOR EACH ROW EXECUTE FUNCTION app.wallet_touch_card();
 CREATE TRIGGER sample_photos_updated BEFORE UPDATE ON public.sample_photos FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER seats_on_listing AFTER INSERT ON public.vehicle_listings FOR EACH ROW EXECUTE FUNCTION app.seats_on_listing();
-CREATE TRIGGER seats_on_vehicle AFTER UPDATE OF make, model, "trim", body_type, vin ON public.vehicles FOR EACH ROW WHEN ((((((old.make IS DISTINCT FROM new.make) OR (old.model IS DISTINCT FROM new.model)) OR (old."trim" IS DISTINCT FROM new."trim")) OR (old.body_type IS DISTINCT FROM new.body_type)) OR (old.vin IS DISTINCT FROM new.vin))) EXECUTE FUNCTION app.seats_on_vehicle();
+CREATE TRIGGER seats_on_vehicle AFTER UPDATE OF make, model, "trim", body_type, vin ON public.vehicles FOR EACH ROW WHEN (((old.make IS DISTINCT FROM new.make) OR (old.model IS DISTINCT FROM new.model) OR (old."trim" IS DISTINCT FROM new."trim") OR (old.body_type IS DISTINCT FROM new.body_type) OR (old.vin IS DISTINCT FROM new.vin))) EXECUTE FUNCTION app.seats_on_vehicle();
 CREATE TRIGGER send_latency BEFORE INSERT OR UPDATE OF status, sent_at ON public.notification_outbox FOR EACH ROW EXECUTE FUNCTION app.send_latency();
 CREATE TRIGGER send_latency BEFORE INSERT OR UPDATE OF status, sent_at ON public.phone_outbox FOR EACH ROW EXECUTE FUNCTION app.send_latency();
 CREATE TRIGGER send_latency BEFORE INSERT OR UPDATE OF status, sent_at ON public.push_outbox FOR EACH ROW EXECUTE FUNCTION app.send_latency();
@@ -5501,6 +5752,8 @@ CREATE TRIGGER signature_records_no_paper BEFORE INSERT ON public.signature_reco
 CREATE TRIGGER signature_records_paper_date BEFORE INSERT ON public.signature_records FOR EACH ROW EXECUTE FUNCTION app.signature_records_paper_date();
 CREATE TRIGGER signature_requests_cosign_defer BEFORE UPDATE OF status ON public.signature_requests FOR EACH ROW EXECUTE FUNCTION app.cosign_defer_requests();
 CREATE TRIGGER signature_requests_no_paper BEFORE INSERT ON public.signature_requests FOR EACH ROW EXECUTE FUNCTION app.no_paper_guard();
+CREATE CONSTRAINT TRIGGER signer_confirms_free_booking AFTER UPDATE ON public.rental_agreement_signers DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((new.signed_at IS NOT NULL) AND (old.signed_at IS NULL))) EXECUTE FUNCTION app.confirm_free_booking_trg();
+CREATE TRIGGER silent_call_queue AFTER INSERT OR UPDATE OF transcript ON public.phone_activity FOR EACH ROW WHEN (((new.kind = 'call'::text) AND (new.transcript IS NOT NULL))) EXECUTE FUNCTION app.silent_call_queue();
 CREATE TRIGGER site_content_blocks_before_write BEFORE INSERT OR UPDATE ON public.site_content_blocks FOR EACH ROW EXECUTE FUNCTION app.content_block_before_write();
 CREATE TRIGGER site_cutouts_facing BEFORE INSERT OR UPDATE OF source_path, facing ON public.site_cutouts FOR EACH ROW EXECUTE FUNCTION app.site_cutouts_facing();
 CREATE TRIGGER site_settings_before_write BEFORE INSERT OR UPDATE ON public.site_settings FOR EACH ROW EXECUTE FUNCTION app.site_settings_before_write();
@@ -5508,6 +5761,7 @@ CREATE TRIGGER sms_opt_out_log_recruit AFTER INSERT ON public.sms_opt_out_log FO
 CREATE TRIGGER sms_opt_out_log_z_staff_alert AFTER INSERT ON public.sms_opt_out_log FOR EACH ROW EXECUTE FUNCTION app.sa_opt_out();
 CREATE TRIGGER sms_templates_updated BEFORE UPDATE ON public.sms_templates FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER social_drafts_updated BEFORE UPDATE ON public.social_drafts FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+CREATE TRIGGER social_outbox_a1_contact BEFORE INSERT ON public.social_outbox FOR EACH ROW EXECUTE FUNCTION app.tg_contact_social_outbox();
 CREATE TRIGGER social_queue_calendar_after AFTER UPDATE OF status ON public.social_queue FOR EACH ROW EXECUTE FUNCTION app.social_cal_queue_after();
 CREATE TRIGGER social_queue_designed BEFORE INSERT ON public.social_queue FOR EACH ROW EXECUTE FUNCTION app.social_queue_designed();
 CREATE TRIGGER social_queue_updated BEFORE UPDATE ON public.social_queue FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
@@ -5555,6 +5809,7 @@ CREATE TRIGGER status_history_log AFTER INSERT OR UPDATE OF status ON public.cla
 CREATE TRIGGER status_history_log AFTER INSERT OR UPDATE OF status ON public.owner_invoices FOR EACH ROW EXECUTE FUNCTION app.enforce_status_flow('owner_invoice');
 CREATE TRIGGER status_history_log AFTER INSERT OR UPDATE OF status ON public.vehicle_onboardings FOR EACH ROW EXECUTE FUNCTION app.enforce_status_flow('vehicle_onboarding');
 CREATE TRIGGER status_history_log AFTER INSERT OR UPDATE OF status ON public.vehicles FOR EACH ROW EXECUTE FUNCTION app.enforce_status_flow('vehicle');
+CREATE TRIGGER task_rules_auto_close BEFORE INSERT OR UPDATE ON public.task_rules FOR EACH ROW EXECUTE FUNCTION app.task_rule_needs_auto_close();
 CREATE TRIGGER tasks_admin_urgent_email AFTER INSERT OR UPDATE OF priority ON public.tasks FOR EACH ROW EXECUTE FUNCTION app.admin_task_urgent_email();
 CREATE TRIGGER tasks_ads_done AFTER UPDATE OF status ON public.tasks FOR EACH ROW EXECUTE FUNCTION app.ads_task_done();
 CREATE TRIGGER tasks_agent_finance AFTER INSERT ON public.tasks FOR EACH ROW WHEN (((new.queue = 'finance'::text) AND (new.task_type = ANY (ARRAY['deposit_review_sweep'::text, 'ticket_dispute'::text, 'recover_charge_failed'::text, 'recover_charge_review'::text])))) EXECUTE FUNCTION app.agent_finance_todo();
@@ -5563,7 +5818,11 @@ CREATE TRIGGER tasks_no_test_staff BEFORE INSERT OR UPDATE OF assigned_to ON pub
 CREATE TRIGGER tasks_notify AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION app.ntf_tasks_after();
 CREATE TRIGGER tasks_owner_trip_title BEFORE INSERT ON public.tasks FOR EACH ROW WHEN (((new.task_type = 'booking_request'::text) AND (new.booking_id IS NOT NULL))) EXECUTE FUNCTION app.owner_trip_task_before();
 CREATE TRIGGER tasks_r47_route BEFORE INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION app.tasks_r47_route();
+CREATE TRIGGER tasks_return_check_done AFTER UPDATE OF status ON public.tasks FOR EACH ROW EXECUTE FUNCTION app.return_check_task_done();
+CREATE TRIGGER tasks_staff_request AFTER INSERT ON public.tasks FOR EACH ROW WHEN ((new.created_by IS NOT NULL)) EXECUTE FUNCTION app.staff_request_alert();
+CREATE TRIGGER tasks_staff_request_answered AFTER UPDATE OF status ON public.tasks FOR EACH ROW WHEN ((((new.created_by IS NOT NULL) OR (new.task_type = 'approve_tracker_disable'::text)) AND (old.status = ANY (ARRAY['open'::text, 'in_progress'::text, 'waiting'::text])) AND (new.status = ANY (ARRAY['done'::text, 'cancelled'::text])))) EXECUTE FUNCTION app.staff_request_answered();
 CREATE TRIGGER tasks_updated BEFORE UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+CREATE TRIGGER tasks_verify_at_door BEFORE INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION app.verify_task_at_door();
 CREATE TRIGGER tasks_work_assigned AFTER INSERT OR UPDATE OF assigned_to ON public.tasks FOR EACH ROW EXECUTE FUNCTION app.work_assigned_alert();
 CREATE TRIGGER terms_acceptances_frozen BEFORE DELETE OR UPDATE ON public.terms_acceptances FOR EACH ROW EXECUTE FUNCTION app.terms_acceptances_frozen();
 CREATE TRIGGER toll_import_profiles_updated BEFORE UPDATE ON public.toll_import_profiles FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
@@ -5571,6 +5830,7 @@ CREATE TRIGGER toll_notice_read_lines_updated BEFORE UPDATE ON public.toll_notic
 CREATE TRIGGER toll_notice_reads_updated BEFORE UPDATE ON public.toll_notice_reads FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER toll_tickets_dispute_stage BEFORE INSERT ON public.toll_tickets FOR EACH ROW EXECUTE FUNCTION app.toll_dispute_stage_default();
 CREATE TRIGGER toll_tickets_dispute_task AFTER INSERT OR UPDATE OF dispute_stage ON public.toll_tickets FOR EACH ROW WHEN ((new.dispute_stage = 'to_file'::text)) EXECUTE FUNCTION app.toll_dispute_task();
+CREATE TRIGGER toll_tickets_ticket_pay_close AFTER UPDATE OF paid_by_company_at ON public.toll_tickets FOR EACH ROW WHEN (((old.paid_by_company_at IS NULL) AND (new.paid_by_company_at IS NOT NULL))) EXECUTE FUNCTION app.ticket_pay_close();
 CREATE TRIGGER toll_tickets_updated BEFORE UPDATE ON public.toll_tickets FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER toll_tickets_z_staff_alert AFTER INSERT ON public.toll_tickets FOR EACH ROW EXECUTE FUNCTION app.sa_toll();
 CREATE TRIGGER townhall_cancellations_invites AFTER INSERT OR DELETE ON public.townhall_cancellations FOR EACH STATEMENT EXECUTE FUNCTION app.townhall_invites_now();
@@ -5607,9 +5867,11 @@ CREATE TRIGGER vehicle_exits_ops_task AFTER INSERT ON public.vehicle_exits FOR E
 CREATE TRIGGER vehicle_exits_z_staff_alert AFTER INSERT ON public.vehicle_exits FOR EACH ROW WHEN ((new.initiated_by = 'owner'::text)) EXECUTE FUNCTION app.sa_owner_exit();
 CREATE TRIGGER vehicle_fee_history_share_guard BEFORE INSERT ON public.vehicle_fee_history FOR EACH ROW EXECUTE FUNCTION app.fee_notice_keeps_share();
 CREATE TRIGGER vehicle_id_pending_after AFTER INSERT OR UPDATE OF vin, plate, id_pending ON public.vehicles FOR EACH ROW EXECUTE FUNCTION app.vehicle_id_pending_after();
+CREATE TRIGGER vehicle_listings_body_class_moves AFTER UPDATE OF body_style ON public.vehicle_listings FOR EACH ROW WHEN (((new.body_style IS NOT NULL) AND (old.body_style IS NOT NULL) AND (new.body_style IS DISTINCT FROM old.body_style))) EXECUTE FUNCTION app.listing_body_class_moves();
 CREATE TRIGGER vehicle_listings_guard BEFORE UPDATE ON public.vehicle_listings FOR EACH ROW EXECUTE FUNCTION app.vehicle_listing_before_update();
 CREATE TRIGGER vehicle_listings_indexnow AFTER UPDATE OF status ON public.vehicle_listings FOR EACH ROW EXECUTE FUNCTION app.indexnow_on_listing();
 CREATE TRIGGER vehicle_listings_indexnow_content AFTER UPDATE ON public.vehicle_listings FOR EACH ROW EXECUTE FUNCTION app.indexnow_on_listing_content();
+CREATE TRIGGER vehicle_listings_needs_a_price BEFORE INSERT OR UPDATE OF status ON public.vehicle_listings FOR EACH ROW EXECUTE FUNCTION app.listing_needs_a_price();
 CREATE TRIGGER vehicle_listings_norm_specs BEFORE INSERT OR UPDATE OF body_style, transmission, drivetrain ON public.vehicle_listings FOR EACH ROW EXECUTE FUNCTION app.vehicle_listing_norm_specs();
 CREATE TRIGGER vehicle_listings_replace_draft BEFORE INSERT ON public.vehicle_listings FOR EACH ROW EXECUTE FUNCTION app.vehicle_listing_replace_draft();
 CREATE TRIGGER vehicle_listings_sample_not_featured BEFORE INSERT OR UPDATE OF is_featured ON public.vehicle_listings FOR EACH ROW EXECUTE FUNCTION app.listing_sample_not_featured();
@@ -5676,6 +5938,7 @@ CREATE TRIGGER vehicles_updated BEFORE UPDATE ON public.vehicles FOR EACH ROW EX
 CREATE TRIGGER vehicles_watch_fleet_minimum AFTER UPDATE ON public.vehicles FOR EACH ROW EXECUTE FUNCTION app.watch_fleet_minimum();
 CREATE TRIGGER verification_uploads_follow AFTER UPDATE OF status ON public.verification_uploads FOR EACH ROW EXECUTE FUNCTION app.verification_upload_follow();
 CREATE TRIGGER verification_uploads_verify_sync AFTER UPDATE OF status ON public.verification_uploads FOR EACH ROW EXECUTE FUNCTION app.verification_upload_verify_sync();
+CREATE TRIGGER verification_uploads_z_refused AFTER UPDATE OF status ON public.verification_uploads FOR EACH ROW WHEN (((new.status = 'rejected'::text) AND (old.status <> 'rejected'::text) AND (new.driver_id IS NOT NULL) AND (new.kind = ANY (ARRAY['licence_front'::text, 'licence_back'::text])))) EXECUTE FUNCTION app.licence_refused_now();
 CREATE TRIGGER verification_uploads_z_staff_alert AFTER INSERT ON public.verification_uploads FOR EACH ROW WHEN (((new.kind = 'licence_front'::text) AND (new.status = 'submitted'::text))) EXECUTE FUNCTION app.sa_licence_upload();
 CREATE TRIGGER visitor_events_attribution AFTER INSERT ON public.visitor_events FOR EACH ROW WHEN (((new.kind = 'request_submitted'::text) AND (new.booking_id IS NOT NULL))) EXECUTE FUNCTION app.booking_attribution_trigger();
 CREATE TRIGGER visitor_events_z_staff_alert AFTER INSERT ON public.visitor_events FOR EACH ROW WHEN (((new.kind = 'offer_viewed'::text) AND (new.booking_id IS NOT NULL))) EXECUTE FUNCTION app.sa_offer_viewed();
@@ -5693,7 +5956,10 @@ CREATE TRIGGER z_leads_academy_lost AFTER INSERT OR DELETE OR UPDATE ON public.a
 CREATE TRIGGER z_leads_ok_forget AFTER INSERT ON public.academy_attempts FOR EACH STATEMENT EXECUTE FUNCTION app.leads_ok_forget();
 CREATE TRIGGER z_leads_ok_forget AFTER INSERT OR DELETE OR UPDATE ON public.academy_path_sections FOR EACH STATEMENT EXECUTE FUNCTION app.leads_ok_forget();
 CREATE TRIGGER z_leads_ok_forget AFTER INSERT OR DELETE OR UPDATE ON public.academy_practice_done FOR EACH STATEMENT EXECUTE FUNCTION app.leads_ok_forget();
+CREATE TRIGGER z_licence_auto_recheck AFTER UPDATE OF full_name, date_of_birth ON public.booking_drivers FOR EACH ROW WHEN (((old.full_name IS DISTINCT FROM new.full_name) OR (old.date_of_birth IS DISTINCT FROM new.date_of_birth))) EXECUTE FUNCTION app.licence_auto_recheck_now('booking_id');
+CREATE TRIGGER z_licence_auto_recheck AFTER UPDATE OF pickup_at, return_at ON public.bookings FOR EACH ROW WHEN (((old.pickup_at IS DISTINCT FROM new.pickup_at) OR (old.return_at IS DISTINCT FROM new.return_at))) EXECUTE FUNCTION app.licence_auto_recheck_now('id');
 CREATE TRIGGER z_task_merge_new AFTER INSERT ON public.tasks FOR EACH ROW EXECUTE FUNCTION app.task_merge_new();
+CREATE TRIGGER z_task_merge_person AFTER INSERT ON public.tasks FOR EACH ROW WHEN ((new.task_type = ANY (ARRAY['visitor_follow_up'::text, 'capture_follow_up'::text, 'auto_reply_handoff'::text]))) EXECUTE FUNCTION app.task_merge_person_new();
 CREATE TRIGGER z_visitor_sessions_test BEFORE INSERT OR UPDATE OF user_id, known_email, renter_id, exclude_reason ON public.visitor_sessions FOR EACH ROW EXECUTE FUNCTION app.visitor_sessions_test();
 CREATE TRIGGER zzz_no_test_no_suppressed BEFORE INSERT OR UPDATE OF status, to_address, recipient_user_id ON public.notification_outbox FOR EACH ROW EXECUTE FUNCTION app.outbox_no_test_no_suppressed();
 CREATE TRIGGER zzz_no_test_no_suppressed BEFORE INSERT OR UPDATE OF status, user_id ON public.phone_outbox FOR EACH ROW EXECUTE FUNCTION app.outbox_no_test_no_suppressed();
@@ -5708,8 +5974,12 @@ ALTER TABLE ONLY app.gsc_search_daily
     ADD CONSTRAINT gsc_search_daily_indexed_by_fkey FOREIGN KEY (indexed_by) REFERENCES public.users(id);
 ALTER TABLE ONLY app.inbound_call_media
     ADD CONSTRAINT inbound_call_media_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.phone_activity(id) ON DELETE CASCADE;
+ALTER TABLE ONLY app.lead_hot
+    ADD CONSTRAINT lead_hot_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE CASCADE;
 ALTER TABLE ONLY app.listing_row_cache
     ADD CONSTRAINT listing_row_cache_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.vehicles(id) ON DELETE CASCADE;
+ALTER TABLE ONLY app.sitemap_earned_page
+    ADD CONSTRAINT sitemap_earned_page_place_id_fkey FOREIGN KEY (place_id) REFERENCES public.places(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.academy_assignments
     ADD CONSTRAINT academy_assignments_cleared_by_fkey FOREIGN KEY (cleared_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.academy_assignments
@@ -5826,6 +6096,10 @@ ALTER TABLE ONLY public.agent_roles
     ADD CONSTRAINT agent_roles_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.agent_roles
     ADD CONSTRAINT agent_roles_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.agent_undos
+    ADD CONSTRAINT agent_undos_call_id_fkey FOREIGN KEY (call_id) REFERENCES public.api_calls(id);
+ALTER TABLE ONLY public.agent_undos
+    ADD CONSTRAINT agent_undos_undone_by_fkey FOREIGN KEY (undone_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.agent_wa_contacts
     ADD CONSTRAINT agent_wa_contacts_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.agent_wa_outbox
@@ -5888,6 +6162,8 @@ ALTER TABLE ONLY public.api_keys
     ADD CONSTRAINT api_keys_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.api_keys
     ADD CONSTRAINT api_keys_oauth_client_id_fkey FOREIGN KEY (oauth_client_id) REFERENCES public.api_oauth_clients(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.api_keys
+    ADD CONSTRAINT api_keys_payouts_allowed_by_fkey FOREIGN KEY (payouts_allowed_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.api_keys
     ADD CONSTRAINT api_keys_revoked_by_fkey FOREIGN KEY (revoked_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.api_keys
@@ -6396,6 +6672,12 @@ ALTER TABLE ONLY public.channel_keys
     ADD CONSTRAINT channel_keys_revoked_by_fkey FOREIGN KEY (revoked_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.channel_partners
     ADD CONSTRAINT channel_partners_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.channel_partners
+    ADD CONSTRAINT channel_partners_partner_id_fkey FOREIGN KEY (partner_id) REFERENCES public.partners(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.channel_posted_cars
+    ADD CONSTRAINT channel_posted_cars_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.channel_posted_cars
+    ADD CONSTRAINT channel_posted_cars_partner_id_fkey FOREIGN KEY (partner_id) REFERENCES public.channel_partners(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.chat_conversations
     ADD CONSTRAINT chat_conversations_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES public.users(id);
 ALTER TABLE ONLY public.chat_conversations
@@ -6428,6 +6710,8 @@ ALTER TABLE ONLY public.chauffeur_requests
     ADD CONSTRAINT chauffeur_requests_chauffeur_vehicle_id_fkey FOREIGN KEY (chauffeur_vehicle_id) REFERENCES public.chauffeur_vehicles(id);
 ALTER TABLE ONLY public.chauffeur_requests
     ADD CONSTRAINT chauffeur_requests_handled_by_fkey FOREIGN KEY (handled_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.chauffeur_requests
+    ADD CONSTRAINT chauffeur_requests_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES public.partner_invoices(id);
 ALTER TABLE ONLY public.chauffeur_requests
     ADD CONSTRAINT chauffeur_requests_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.chauffeur_vehicles
@@ -6464,6 +6748,18 @@ ALTER TABLE ONLY public.claim_ledger_entries
     ADD CONSTRAINT claim_ledger_entries_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES public.payments(id);
 ALTER TABLE ONLY public.claim_ledger_entries
     ADD CONSTRAINT claim_ledger_entries_payout_id_fkey FOREIGN KEY (payout_id) REFERENCES public.payouts(id);
+ALTER TABLE ONLY public.claim_part_quotes
+    ADD CONSTRAINT claim_part_quotes_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.claim_part_quotes
+    ADD CONSTRAINT claim_part_quotes_part_id_fkey FOREIGN KEY (part_id) REFERENCES public.claim_parts(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.claim_parts
+    ADD CONSTRAINT claim_parts_company_claim_id_fkey FOREIGN KEY (company_claim_id) REFERENCES public.company_claims(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.claim_parts
+    ADD CONSTRAINT claim_parts_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.claim_parts
+    ADD CONSTRAINT claim_parts_insurer_claim_id_fkey FOREIGN KEY (insurer_claim_id) REFERENCES public.claims(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.claim_parts
+    ADD CONSTRAINT claim_parts_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.vehicles(id);
 ALTER TABLE ONLY public.claims
     ADD CONSTRAINT claims_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
 ALTER TABLE ONLY public.claims
@@ -6696,6 +6992,18 @@ ALTER TABLE ONLY public.deposit_events
     ADD CONSTRAINT deposit_events_line_item_id_fkey FOREIGN KEY (line_item_id) REFERENCES public.booking_line_items(id);
 ALTER TABLE ONLY public.deposit_events
     ADD CONSTRAINT deposit_events_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES public.payments(id);
+ALTER TABLE ONLY public.deposit_hold_tries
+    ADD CONSTRAINT deposit_hold_tries_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.deposit_hold_tries
+    ADD CONSTRAINT deposit_hold_tries_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.deposit_hold_tries
+    ADD CONSTRAINT deposit_hold_tries_deposit_id_fkey FOREIGN KEY (deposit_id) REFERENCES public.deposits(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.deposit_hold_tries
+    ADD CONSTRAINT deposit_hold_tries_old_payment_id_fkey FOREIGN KEY (old_payment_id) REFERENCES public.payments(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.deposit_message_checks
+    ADD CONSTRAINT deposit_message_checks_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.deposit_message_checks
+    ADD CONSTRAINT deposit_message_checks_checked_by_fkey FOREIGN KEY (checked_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.deposit_overrides
     ADD CONSTRAINT deposit_overrides_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
 ALTER TABLE ONLY public.deposit_overrides
@@ -6806,6 +7114,10 @@ ALTER TABLE ONLY public.email_reply_to
     ADD CONSTRAINT email_reply_to_reply_to_fkey FOREIGN KEY (reply_to) REFERENCES public.email_aliases(address) ON UPDATE CASCADE;
 ALTER TABLE ONLY public.email_reply_to
     ADD CONSTRAINT email_reply_to_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.email_senders
+    ADD CONSTRAINT email_senders_category_fkey FOREIGN KEY (category) REFERENCES public.company_expense_categories(code);
+ALTER TABLE ONLY public.email_senders
+    ADD CONSTRAINT email_senders_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.email_suppressions
     ADD CONSTRAINT email_suppressions_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.email_suppressions
@@ -6933,6 +7245,8 @@ ALTER TABLE ONLY public.field_pay_runs
 ALTER TABLE ONLY public.field_pay_runs
     ADD CONSTRAINT field_pay_runs_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.field_pay_runs
+    ADD CONSTRAINT field_pay_runs_payouts_released_by_fkey FOREIGN KEY (payouts_released_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.field_pay_runs
     ADD CONSTRAINT field_pay_runs_prepared_by_fkey FOREIGN KEY (prepared_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.field_pay_runs
     ADD CONSTRAINT field_pay_runs_voided_by_fkey FOREIGN KEY (voided_by) REFERENCES public.users(id);
@@ -7022,6 +7336,12 @@ ALTER TABLE ONLY public.field_standing_skips
     ADD CONSTRAINT field_standing_skips_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.field_standing_skips
     ADD CONSTRAINT field_standing_skips_standing_id_fkey FOREIGN KEY (standing_id) REFERENCES public.field_standing_shifts(id);
+ALTER TABLE ONLY public.field_tray_photos
+    ADD CONSTRAINT field_tray_photos_assigned_by_fkey FOREIGN KEY (assigned_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.field_tray_photos
+    ADD CONSTRAINT field_tray_photos_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.field_tray_photos
+    ADD CONSTRAINT field_tray_photos_taken_by_fkey FOREIGN KEY (taken_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.finance_model_settings
     ADD CONSTRAINT finance_model_settings_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.fleet_counts
@@ -7220,6 +7540,20 @@ ALTER TABLE ONLY public.hiring_resends
     ADD CONSTRAINT hiring_resends_application_id_fkey FOREIGN KEY (application_id) REFERENCES public.job_applications(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.hiring_roles
     ADD CONSTRAINT hiring_roles_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.id_face_trials
+    ADD CONSTRAINT id_face_trials_front_upload_fkey FOREIGN KEY (front_upload) REFERENCES public.verification_uploads(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.id_face_trials
+    ADD CONSTRAINT id_face_trials_selfie_upload_fkey FOREIGN KEY (selfie_upload) REFERENCES public.verification_uploads(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.id_reviews
+    ADD CONSTRAINT id_reviews_back_upload_fkey FOREIGN KEY (back_upload) REFERENCES public.verification_uploads(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.id_reviews
+    ADD CONSTRAINT id_reviews_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.id_reviews
+    ADD CONSTRAINT id_reviews_driver_id_fkey FOREIGN KEY (driver_id) REFERENCES public.drivers(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.id_reviews
+    ADD CONSTRAINT id_reviews_front_upload_fkey FOREIGN KEY (front_upload) REFERENCES public.verification_uploads(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.id_reviews
+    ADD CONSTRAINT id_reviews_selfie_upload_fkey FOREIGN KEY (selfie_upload) REFERENCES public.verification_uploads(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.identity_verifications
     ADD CONSTRAINT identity_verifications_booking_fk FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
 ALTER TABLE ONLY public.identity_verifications
@@ -7233,13 +7567,21 @@ ALTER TABLE ONLY public.identity_verifications
 ALTER TABLE ONLY public.identity_verifications
     ADD CONSTRAINT identity_verifications_verified_by_fkey FOREIGN KEY (verified_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.inbound_emails
+    ADD CONSTRAINT inbound_emails_adjuster_id_fkey FOREIGN KEY (adjuster_id) REFERENCES public.insurer_adjusters(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.inbound_emails
     ADD CONSTRAINT inbound_emails_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.inbound_emails
+    ADD CONSTRAINT inbound_emails_insurer_id_fkey FOREIGN KEY (insurer_id) REFERENCES public.insurers(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.inbound_emails
+    ADD CONSTRAINT inbound_emails_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.inbound_emails
     ADD CONSTRAINT inbound_emails_linked_by_fkey FOREIGN KEY (linked_by) REFERENCES public.users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.inbound_emails
     ADD CONSTRAINT inbound_emails_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.owners(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.inbound_emails
     ADD CONSTRAINT inbound_emails_renter_id_fkey FOREIGN KEY (renter_id) REFERENCES public.renters(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.inbound_emails
+    ADD CONSTRAINT inbound_emails_vendor_invoice_id_fkey FOREIGN KEY (vendor_invoice_id) REFERENCES public.vendor_invoices(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.incident_costs
     ADD CONSTRAINT incident_costs_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.incident_costs
@@ -7290,6 +7632,14 @@ ALTER TABLE ONLY public.insurer_authorizations
     ADD CONSTRAINT insurer_authorizations_class_code_fkey FOREIGN KEY (class_code) REFERENCES public.vehicle_classes(code);
 ALTER TABLE ONLY public.insurer_authorizations
     ADD CONSTRAINT insurer_authorizations_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.insurer_contact_log
+    ADD CONSTRAINT insurer_contact_log_adjuster_id_fkey FOREIGN KEY (adjuster_id) REFERENCES public.insurer_adjusters(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.insurer_contact_log
+    ADD CONSTRAINT insurer_contact_log_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.insurer_contact_log
+    ADD CONSTRAINT insurer_contact_log_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.insurer_contact_log
+    ADD CONSTRAINT insurer_contact_log_insurer_id_fkey FOREIGN KEY (insurer_id) REFERENCES public.insurers(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.insurer_faxes
     ADD CONSTRAINT insurer_faxes_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.insurer_faxes
@@ -7446,6 +7796,10 @@ ALTER TABLE ONLY public.lead_first_calls
     ADD CONSTRAINT lead_first_calls_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.lead_first_calls
     ADD CONSTRAINT lead_first_calls_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.lead_follow_ups
+    ADD CONSTRAINT lead_follow_ups_by_user_fkey FOREIGN KEY (by_user) REFERENCES public.users(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.lead_follow_ups
+    ADD CONSTRAINT lead_follow_ups_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.lead_gen_credits
     ADD CONSTRAINT lead_gen_credits_decided_by_fkey FOREIGN KEY (decided_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.lead_gen_credits
@@ -7504,6 +7858,14 @@ ALTER TABLE ONLY public.lens_watch
     ADD CONSTRAINT lens_watch_by_user_fkey FOREIGN KEY (by_user) REFERENCES public.users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.lens_watch
     ADD CONSTRAINT lens_watch_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.visitor_sessions(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.licence_asks
+    ADD CONSTRAINT licence_asks_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.licence_asks
+    ADD CONSTRAINT licence_asks_driver_id_fkey FOREIGN KEY (driver_id) REFERENCES public.drivers(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.licence_asks
+    ADD CONSTRAINT licence_asks_upload_id_fkey FOREIGN KEY (upload_id) REFERENCES public.verification_uploads(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.licence_read_tries
+    ADD CONSTRAINT licence_read_tries_upload_id_fkey FOREIGN KEY (upload_id) REFERENCES public.verification_uploads(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.licence_reads
     ADD CONSTRAINT licence_reads_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.licence_reads
@@ -7512,6 +7874,10 @@ ALTER TABLE ONLY public.licence_reads
     ADD CONSTRAINT licence_reads_driver_id_fkey FOREIGN KEY (driver_id) REFERENCES public.drivers(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.licence_reads
     ADD CONSTRAINT licence_reads_upload_id_fkey FOREIGN KEY (upload_id) REFERENCES public.verification_uploads(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.list_sorts
+    ADD CONSTRAINT list_sorts_partner_id_fkey FOREIGN KEY (partner_id) REFERENCES public.referral_partners(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.list_sorts
+    ADD CONSTRAINT list_sorts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.listing_angle_makes
     ADD CONSTRAINT listing_angle_makes_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.listing_angle_makes
@@ -7570,6 +7936,8 @@ ALTER TABLE ONLY public.listing_similarity_flags
     ADD CONSTRAINT listing_similarity_flags_other_vehicle_id_fkey FOREIGN KEY (other_vehicle_id) REFERENCES public.vehicles(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.listing_similarity_flags
     ADD CONSTRAINT listing_similarity_flags_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.vehicles(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.live_activity_starts
+    ADD CONSTRAINT live_activity_starts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.live_activity_tokens
     ADD CONSTRAINT live_activity_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.location_job_points
@@ -7686,6 +8054,14 @@ ALTER TABLE ONLY public.messages
     ADD CONSTRAINT messages_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.vehicles(id);
 ALTER TABLE ONLY public.meta_publishing
     ADD CONSTRAINT meta_publishing_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.missed_call_replies
+    ADD CONSTRAINT missed_call_replies_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.phone_activity(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.missed_call_replies
+    ADD CONSTRAINT missed_call_replies_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.missed_call_replies
+    ADD CONSTRAINT missed_call_replies_outbox_id_fkey FOREIGN KEY (outbox_id) REFERENCES public.phone_outbox(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.missed_call_replies
+    ADD CONSTRAINT missed_call_replies_thread_id_fkey FOREIGN KEY (thread_id) REFERENCES public.phone_threads(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.money_received
     ADD CONSTRAINT money_received_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.money_received_parts
@@ -8170,6 +8546,12 @@ ALTER TABLE ONLY public.partner_crm_runs
     ADD CONSTRAINT partner_crm_runs_by_user_fkey FOREIGN KEY (by_user) REFERENCES public.users(id);
 ALTER TABLE ONLY public.partner_crm_runs
     ADD CONSTRAINT partner_crm_runs_connection_id_fkey FOREIGN KEY (connection_id) REFERENCES public.partner_crm_connections(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.partner_files
+    ADD CONSTRAINT partner_files_added_by_fkey FOREIGN KEY (added_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.partner_files
+    ADD CONSTRAINT partner_files_document_id_fkey FOREIGN KEY (document_id) REFERENCES public.documents(id);
+ALTER TABLE ONLY public.partner_files
+    ADD CONSTRAINT partner_files_partner_id_fkey FOREIGN KEY (partner_id) REFERENCES public.partners(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.partner_invites
     ADD CONSTRAINT partner_invites_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.partner_invites
@@ -8360,6 +8742,14 @@ ALTER TABLE ONLY public.pdf_jobs
     ADD CONSTRAINT pdf_jobs_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.owners(id);
 ALTER TABLE ONLY public.pdf_jobs
     ADD CONSTRAINT pdf_jobs_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id);
+ALTER TABLE ONLY public.pdf_sign_documents
+    ADD CONSTRAINT pdf_sign_documents_sender_user_id_fkey FOREIGN KEY (sender_user_id) REFERENCES public.users(id);
+ALTER TABLE ONLY public.pdf_sign_documents
+    ADD CONSTRAINT pdf_sign_documents_signed_document_id_fkey FOREIGN KEY (signed_document_id) REFERENCES public.documents(id);
+ALTER TABLE ONLY public.pdf_sign_documents
+    ADD CONSTRAINT pdf_sign_documents_voided_by_fkey FOREIGN KEY (voided_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.pdf_sign_signers
+    ADD CONSTRAINT pdf_sign_signers_document_id_fkey FOREIGN KEY (document_id) REFERENCES public.pdf_sign_documents(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.pdf_template_map_history
     ADD CONSTRAINT pdf_template_map_history_saved_by_fkey FOREIGN KEY (saved_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.pdf_template_map_history
@@ -8423,6 +8813,8 @@ ALTER TABLE ONLY public.phone_outbox
 ALTER TABLE ONLY public.phone_outbox
     ADD CONSTRAINT phone_outbox_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.phone_threads
+    ADD CONSTRAINT phone_threads_adjuster_id_fkey FOREIGN KEY (adjuster_id) REFERENCES public.insurer_adjusters(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.phone_threads
     ADD CONSTRAINT phone_threads_answered_mark_by_fkey FOREIGN KEY (answered_mark_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.phone_threads
     ADD CONSTRAINT phone_threads_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE SET NULL;
@@ -8430,6 +8822,8 @@ ALTER TABLE ONLY public.phone_threads
     ADD CONSTRAINT phone_threads_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES public.chat_conversations(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.phone_threads
     ADD CONSTRAINT phone_threads_game_claim_id_fkey FOREIGN KEY (game_claim_id) REFERENCES public.game_claims(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.phone_threads
+    ADD CONSTRAINT phone_threads_insurer_id_fkey FOREIGN KEY (insurer_id) REFERENCES public.insurers(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.phone_threads
     ADD CONSTRAINT phone_threads_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.phone_threads
@@ -8491,7 +8885,11 @@ ALTER TABLE ONLY public.program_settings
 ALTER TABLE ONLY public.program_settings
     ADD CONSTRAINT program_settings_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.program_settings
+    ADD CONSTRAINT program_settings_field_default_person_fkey FOREIGN KEY (field_default_person) REFERENCES public.users(id);
+ALTER TABLE ONLY public.program_settings
     ADD CONSTRAINT program_settings_licence_auto_approver_fkey FOREIGN KEY (licence_auto_approver) REFERENCES public.users(id);
+ALTER TABLE ONLY public.program_settings
+    ADD CONSTRAINT program_settings_payouts_held_by_fkey FOREIGN KEY (payouts_held_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.program_settings
     ADD CONSTRAINT program_settings_signing_officer_user_id_fkey FOREIGN KEY (signing_officer_user_id) REFERENCES public.users(id);
 ALTER TABLE ONLY public.promo_calendar
@@ -8740,6 +9138,12 @@ ALTER TABLE ONLY public.request_claims
     ADD CONSTRAINT request_claims_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.request_claims
     ADD CONSTRAINT request_claims_claimed_by_fkey FOREIGN KEY (claimed_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.return_checks
+    ADD CONSTRAINT return_checks_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.return_checks
+    ADD CONSTRAINT return_checks_cleared_by_fkey FOREIGN KEY (cleared_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.return_checks
+    ADD CONSTRAINT return_checks_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.vehicles(id);
 ALTER TABLE ONLY public.return_claims
     ADD CONSTRAINT return_claims_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.return_claims
@@ -8972,6 +9376,8 @@ ALTER TABLE ONLY public.social_images
     ADD CONSTRAINT social_images_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.social_images
     ADD CONSTRAINT social_images_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.vehicles(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.social_outbox
+    ADD CONSTRAINT social_outbox_sent_by_fkey FOREIGN KEY (sent_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.social_post_log
     ADD CONSTRAINT social_post_log_by_user_fkey FOREIGN KEY (by_user) REFERENCES public.users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.social_post_log
@@ -8994,6 +9400,8 @@ ALTER TABLE ONLY public.social_videos
     ADD CONSTRAINT social_videos_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.social_videos
     ADD CONSTRAINT social_videos_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.vehicles(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.sourcing_items
+    ADD CONSTRAINT sourcing_items_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.staff_activity
     ADD CONSTRAINT staff_activity_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.staff_agreement_auto
@@ -9050,6 +9458,8 @@ ALTER TABLE ONLY public.staff_commissions
     ADD CONSTRAINT staff_commissions_reversed_by_fkey FOREIGN KEY (reversed_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.staff_commissions
     ADD CONSTRAINT staff_commissions_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.users(id);
+ALTER TABLE ONLY public.staff_details_asks
+    ADD CONSTRAINT staff_details_asks_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.staff_digest_items
     ADD CONSTRAINT staff_digest_items_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
 ALTER TABLE ONLY public.staff_digest_items
@@ -9156,6 +9566,22 @@ ALTER TABLE ONLY public.staff_team_chat_followups
     ADD CONSTRAINT staff_team_chat_followups_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.staff_voicemails
     ADD CONSTRAINT staff_voicemails_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.supplier_quotes
+    ADD CONSTRAINT supplier_quotes_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.supplier_quotes
+    ADD CONSTRAINT supplier_quotes_discarded_by_fkey FOREIGN KEY (discarded_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.supplier_quotes
+    ADD CONSTRAINT supplier_quotes_document_id_fkey FOREIGN KEY (document_id) REFERENCES public.documents(id);
+ALTER TABLE ONLY public.supplier_quotes
+    ADD CONSTRAINT supplier_quotes_inbound_email_id_fkey FOREIGN KEY (inbound_email_id) REFERENCES public.inbound_emails(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.supplier_quotes
+    ADD CONSTRAINT supplier_quotes_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.sourcing_items(id);
+ALTER TABLE ONLY public.supplier_quotes
+    ADD CONSTRAINT supplier_quotes_supplier_id_fkey FOREIGN KEY (supplier_id) REFERENCES public.suppliers(id);
+ALTER TABLE ONLY public.supplier_quotes
+    ADD CONSTRAINT supplier_quotes_verified_by_fkey FOREIGN KEY (verified_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.suppliers
+    ADD CONSTRAINT suppliers_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.tasks
     ADD CONSTRAINT tasks_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES public.users(id);
 ALTER TABLE ONLY public.tasks
@@ -9842,6 +10268,8 @@ ALTER TABLE ONLY public.wallet_devices
     ADD CONSTRAINT wallet_devices_pass_id_fkey FOREIGN KEY (pass_id) REFERENCES public.wallet_passes(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.wallet_passes
     ADD CONSTRAINT wallet_passes_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+ALTER TABLE ONLY public.web_phrase_answers
+    ADD CONSTRAINT web_phrase_answers_by_user_fkey FOREIGN KEY (by_user) REFERENCES public.users(id);
 ALTER TABLE ONLY public.web_presence_log
     ADD CONSTRAINT web_presence_log_by_user_fkey FOREIGN KEY (by_user) REFERENCES public.users(id);
 ALTER TABLE ONLY public.web_presence_log
@@ -9854,6 +10282,8 @@ ALTER TABLE ONLY public.web_presence_targets
     ADD CONSTRAINT web_presence_targets_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.users(id);
 ALTER TABLE ONLY public.webhook_events
     ADD CONSTRAINT webhook_events_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+CREATE POLICY admin_all ON app.lead_hot TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON app.lead_hot_run TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON app.rate_limit_hits TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 ALTER TABLE app.ai_answer_checks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.ai_bot_minutes ENABLE ROW LEVEL SECURITY;
@@ -9867,6 +10297,7 @@ ALTER TABLE app.call_helper_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.crm_secrets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.fleet_trend ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.gsc_coverage_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.gsc_image_daily ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.gsc_link ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.gsc_page_queries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.gsc_page_query ENABLE ROW LEVEL SECURITY;
@@ -9876,6 +10307,8 @@ ALTER TABLE app.gsc_search_daily ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.gsc_sitemap_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.gsc_url_inspection ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.inbound_call_media ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.lead_hot ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.lead_hot_run ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.listing_row_cache ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.listing_worker_seen ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.live_flush ENABLE ROW LEVEL SECURITY;
@@ -9890,6 +10323,7 @@ ALTER TABLE app.public_read_cache ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.rate_limit_hits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.seat_counts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.seo_content_epoch ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.sitemap_earned_page ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.sitemap_priority_cache ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.sitemap_reads_cache ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.sitemap_ring_place ENABLE ROW LEVEL SECURITY;
@@ -9957,6 +10391,7 @@ CREATE POLICY admin_all ON public.admin_call_decks TO authenticated USING (app.i
 CREATE POLICY admin_all ON public.ads_job_state TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.agent_escalations FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.agent_roles FOR SELECT TO authenticated USING (app.is_admin());
+CREATE POLICY admin_all ON public.agent_undos FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.agent_wa_contacts TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.agent_wa_outbox TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.agreement_auto_runs TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10051,6 +10486,7 @@ CREATE POLICY admin_all ON public.channel_bookings TO authenticated USING (app.i
 CREATE POLICY admin_all ON public.channel_calls TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.channel_keys TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.channel_partners TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.channel_posted_cars TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.chat_conversations TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.chat_messages TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.chat_staff_prefs TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10060,6 +10496,8 @@ CREATE POLICY admin_all ON public.check_in_waivers TO authenticated USING (app.i
 CREATE POLICY admin_all ON public.checkin_booking_switch TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.checkin_visits TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.claim_ledger_entries TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.claim_part_quotes TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.claim_parts TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.claims TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.client_errors TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.commission_requests FOR SELECT TO authenticated USING (app.is_admin());
@@ -10102,6 +10540,8 @@ CREATE POLICY admin_all ON public.deck_settings TO authenticated USING (app.is_a
 CREATE POLICY admin_all ON public.deleted_booking_requests TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.deposit_events TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.deposit_guard_state TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.deposit_hold_tries TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.deposit_message_checks TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.deposit_overrides TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.deposit_pendings FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.deposit_review_items TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10122,6 +10562,7 @@ CREATE POLICY admin_all ON public.email_aliases TO authenticated USING (app.is_a
 CREATE POLICY admin_all ON public.email_bounces FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.email_provider_state FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.email_reply_to TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.email_senders TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.email_suppressions TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.esign_events TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.esign_sessions TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10152,6 +10593,7 @@ CREATE POLICY admin_all ON public.field_shifts TO authenticated USING (app.is_ad
 CREATE POLICY admin_all ON public.field_spends TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.field_standing_shifts TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.field_standing_skips TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.field_tray_photos TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.filter_use_counts TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.finance_model_actuals TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.finance_model_settings TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10182,8 +10624,10 @@ CREATE POLICY admin_all ON public.guide_section_versions TO authenticated USING 
 CREATE POLICY admin_all ON public.guide_sections TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.guide_upkeep_runs TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.guides TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.handover_ai_use TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.handover_readings TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.handover_resolutions TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.handover_saves TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.heal_actions TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.heal_attempts TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.heal_incidents TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10199,6 +10643,8 @@ CREATE POLICY admin_all ON public.hiring_decisions FOR SELECT TO authenticated U
 CREATE POLICY admin_all ON public.hiring_resends TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.hiring_roles TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.holidays TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.id_face_trials TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.id_reviews TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.identity_verifications TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.inbound_emails TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.incident_costs TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10211,6 +10657,7 @@ CREATE POLICY admin_all ON public.indexnow_queue TO authenticated USING (app.is_
 CREATE POLICY admin_all ON public.indexnow_sweep FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.insurer_adjusters FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.insurer_authorizations TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.insurer_contact_log TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.insurer_faxes FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.insurer_invoice_versions TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.insurer_invoices TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10241,6 +10688,7 @@ CREATE POLICY admin_all ON public.lead_claim_log FOR SELECT TO authenticated USI
 CREATE POLICY admin_all ON public.lead_claims FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.lead_contacts FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.lead_first_calls FOR SELECT TO authenticated USING (app.is_admin());
+CREATE POLICY admin_all ON public.lead_follow_ups FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.lead_gen_credits TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.lead_holds FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.lead_phone_unlocks FOR SELECT TO authenticated USING (app.is_admin());
@@ -10250,7 +10698,10 @@ CREATE POLICY admin_all ON public.lens_frame TO authenticated USING (app.is_admi
 CREATE POLICY admin_all ON public.lens_recordings TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.lens_views TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.lens_watch TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.licence_asks TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.licence_read_tries TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.licence_reads TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.list_sorts TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.listing_angle_makes TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.listing_channel_feed_stats TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.listing_channels TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10262,6 +10713,7 @@ CREATE POLICY admin_all ON public.listing_r48_plates TO authenticated USING (app
 CREATE POLICY admin_all ON public.listing_redirects TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.listing_shot_types TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.listing_similarity_flags TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.live_activity_starts FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.live_activity_tokens FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.location_job_points TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.location_prefs TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10282,6 +10734,7 @@ CREATE POLICY admin_all ON public.message_channel_policy FOR SELECT TO authentic
 CREATE POLICY admin_all ON public.message_templates TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.messages TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.meta_publishing TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.missed_call_replies TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.money_received TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.money_received_parts TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.money_syncs FOR SELECT TO authenticated USING (app.is_admin());
@@ -10362,6 +10815,7 @@ CREATE POLICY admin_all ON public.partner_crm_leads TO authenticated USING (app.
 CREATE POLICY admin_all ON public.partner_crm_photos TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.partner_crm_records TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.partner_crm_runs TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.partner_files TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.partner_invites TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.partner_invoice_lines TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.partner_invoice_payments TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10391,7 +10845,10 @@ CREATE POLICY admin_all ON public.payout_reconciliation_items TO authenticated U
 CREATE POLICY admin_all ON public.payout_reconciliations TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.payout_sources FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.payouts TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.payroll_tax_rates FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.pdf_jobs TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.pdf_sign_documents TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.pdf_sign_signers TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.pdf_template_map_history TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.pdf_templates TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.permit_reads FOR SELECT TO authenticated USING (app.is_admin());
@@ -10461,6 +10918,7 @@ CREATE POLICY admin_all ON public.renters TO authenticated USING (app.is_admin()
 CREATE POLICY admin_all ON public.reply_probes TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.request_claims TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.required_shots TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.return_checks TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.return_claims TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.return_closures TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.review_google_link TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10515,10 +10973,12 @@ CREATE POLICY admin_all ON public.sms_templates TO authenticated USING (app.is_a
 CREATE POLICY admin_all ON public.social_calendars TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.social_drafts TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.social_images TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.social_outbox TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.social_post_log TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.social_post_stats TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.social_queue TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.social_videos TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.sourcing_items TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.staff_activity FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.staff_agreement_auto FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.staff_alert_prefs TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10530,6 +10990,7 @@ CREATE POLICY admin_all ON public.staff_clock_entries FOR SELECT TO authenticate
 CREATE POLICY admin_all ON public.staff_clock_reminders FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.staff_commission_payouts TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.staff_commissions TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.staff_details_asks TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.staff_digest_items TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.staff_email_digest_items TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.staff_free_days TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10551,6 +11012,8 @@ CREATE POLICY admin_all ON public.staff_team_chat_followups FOR SELECT TO authen
 CREATE POLICY admin_all ON public.staff_voicemails FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.status_history TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.status_transitions TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.supplier_quotes TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.suppliers TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.task_rules TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.tasks TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.team_followups FOR SELECT TO authenticated USING (app.is_admin());
@@ -10681,7 +11144,9 @@ CREATE POLICY admin_all ON public.wallet_devices FOR SELECT TO authenticated USI
 CREATE POLICY admin_all ON public.wallet_pass_state FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.wallet_passes FOR SELECT TO authenticated USING (app.is_admin());
 CREATE POLICY admin_all ON public.wallet_registrations FOR SELECT TO authenticated USING (app.is_admin());
+CREATE POLICY admin_all ON public.web_phrase_answers TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.web_presence_log TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+CREATE POLICY admin_all ON public.web_presence_months TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.web_presence_runs TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.web_presence_targets TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
 CREATE POLICY admin_all ON public.webhook_events TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
@@ -10698,6 +11163,7 @@ CREATE POLICY admin_read ON public.tracker_customers FOR SELECT TO authenticated
 ALTER TABLE public.ads_job_state ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.agent_escalations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.agent_roles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.agent_undos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.agent_wa_contacts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.agent_wa_outbox ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.agreement_auto_runs ENABLE ROW LEVEL SECURITY;
@@ -10792,6 +11258,7 @@ ALTER TABLE public.channel_bookings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.channel_calls ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.channel_keys ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.channel_partners ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.channel_posted_cars ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chat_conversations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chat_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chat_staff_prefs ENABLE ROW LEVEL SECURITY;
@@ -10801,6 +11268,8 @@ ALTER TABLE public.check_in_waivers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.checkin_booking_switch ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.checkin_visits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.claim_ledger_entries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.claim_part_quotes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.claim_parts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.claims ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.client_errors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.commission_requests ENABLE ROW LEVEL SECURITY;
@@ -10882,6 +11351,8 @@ ALTER TABLE public.deck_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.deleted_booking_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.deposit_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.deposit_guard_state ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.deposit_hold_tries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.deposit_message_checks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.deposit_overrides ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.deposit_pendings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.deposit_review_items ENABLE ROW LEVEL SECURITY;
@@ -10902,6 +11373,7 @@ ALTER TABLE public.email_aliases ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.email_bounces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.email_provider_state ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.email_reply_to ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.email_senders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.email_suppressions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.esign_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.esign_sessions ENABLE ROW LEVEL SECURITY;
@@ -10943,6 +11415,7 @@ ALTER TABLE public.field_shifts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.field_spends ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.field_standing_shifts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.field_standing_skips ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.field_tray_photos ENABLE ROW LEVEL SECURITY;
 CREATE POLICY field_update ON public.condition_reports FOR UPDATE TO authenticated USING (((performed_by = app.uid()) AND app.field_has_job(booking_id, vehicle_id) AND (reviewed_at IS NULL))) WITH CHECK (((performed_by = app.uid()) AND app.field_has_job(booking_id, vehicle_id) AND (reviewed_at IS NULL)));
 CREATE POLICY field_update ON public.field_jobs FOR UPDATE TO authenticated USING (((assigned_to = app.uid()) AND app.is_field())) WITH CHECK (((assigned_to = app.uid()) AND app.is_field()));
 ALTER TABLE public.filter_use_counts ENABLE ROW LEVEL SECURITY;
@@ -11075,8 +11548,10 @@ ALTER TABLE public.guide_section_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.guide_sections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.guide_upkeep_runs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.guides ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.handover_ai_use ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.handover_readings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.handover_resolutions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.handover_saves ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.heal_actions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.heal_attempts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.heal_incidents ENABLE ROW LEVEL SECURITY;
@@ -11092,6 +11567,8 @@ ALTER TABLE public.hiring_decisions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.hiring_resends ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.hiring_roles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.holidays ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.id_face_trials ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.id_reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.identity_verifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.inbound_emails ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.incident_costs ENABLE ROW LEVEL SECURITY;
@@ -11104,6 +11581,7 @@ ALTER TABLE public.indexnow_queue ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.indexnow_sweep ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.insurer_adjusters ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.insurer_authorizations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.insurer_contact_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.insurer_faxes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.insurer_invoice_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.insurer_invoices ENABLE ROW LEVEL SECURITY;
@@ -11135,6 +11613,7 @@ ALTER TABLE public.lead_claim_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lead_claims ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lead_contacts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lead_first_calls ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.lead_follow_ups ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lead_gen_credits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lead_holds ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lead_phone_unlocks ENABLE ROW LEVEL SECURITY;
@@ -11144,7 +11623,10 @@ ALTER TABLE public.lens_frame ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lens_recordings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lens_views ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lens_watch ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.licence_asks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.licence_read_tries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.licence_reads ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.list_sorts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.listing_angle_makes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.listing_channel_feed_stats ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.listing_channels ENABLE ROW LEVEL SECURITY;
@@ -11156,6 +11638,7 @@ ALTER TABLE public.listing_r48_plates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.listing_redirects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.listing_shot_types ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.listing_similarity_flags ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.live_activity_starts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.live_activity_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.location_job_points ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.location_prefs ENABLE ROW LEVEL SECURITY;
@@ -11180,6 +11663,7 @@ ALTER TABLE public.message_channel_policy ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.message_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.meta_publishing ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.missed_call_replies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.money_received ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.money_received_parts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.money_syncs ENABLE ROW LEVEL SECURITY;
@@ -11344,6 +11828,7 @@ ALTER TABLE public.partner_crm_leads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.partner_crm_photos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.partner_crm_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.partner_crm_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.partner_files ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.partner_invites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.partner_invoice_lines ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.partner_invoice_payments ENABLE ROW LEVEL SECURITY;
@@ -11374,7 +11859,10 @@ ALTER TABLE public.payout_reconciliation_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payout_reconciliations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payout_sources ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payouts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payroll_tax_rates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pdf_jobs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pdf_sign_documents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pdf_sign_signers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pdf_template_map_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pdf_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.permit_reads ENABLE ROW LEVEL SECURITY;
@@ -11485,6 +11973,7 @@ ALTER TABLE public.renters ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reply_probes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.request_claims ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.required_shots ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.return_checks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.return_claims ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.return_closures ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.review_google_link ENABLE ROW LEVEL SECURITY;
@@ -11577,10 +12066,12 @@ ALTER TABLE public.sms_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.social_calendars ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.social_drafts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.social_images ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.social_outbox ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.social_post_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.social_post_stats ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.social_queue ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.social_videos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.sourcing_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.staff_activity ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.staff_agreement_auto ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.staff_alert_prefs ENABLE ROW LEVEL SECURITY;
@@ -11592,6 +12083,7 @@ ALTER TABLE public.staff_clock_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.staff_clock_reminders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.staff_commission_payouts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.staff_commissions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.staff_details_asks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.staff_digest_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.staff_email_digest_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.staff_free_days ENABLE ROW LEVEL SECURITY;
@@ -11630,7 +12122,6 @@ CREATE POLICY staff_read ON public.notification_link_paths FOR SELECT TO authent
 CREATE POLICY staff_read ON public.phone_gate_contacts FOR SELECT TO authenticated USING (app.va_has(VARIADIC ARRAY['cs'::text, 'sales'::text]));
 CREATE POLICY staff_read ON public.pound_flags FOR SELECT TO authenticated USING (app.is_staff());
 CREATE POLICY staff_read ON public.pound_lots FOR SELECT TO authenticated USING (app.is_staff());
-CREATE POLICY staff_read ON public.program_settings FOR SELECT TO authenticated USING ((app.is_va() OR app.is_field()));
 CREATE POLICY staff_read ON public.site_content_blocks FOR SELECT TO authenticated USING (app.is_va());
 CREATE POLICY staff_read ON public.site_settings FOR SELECT TO authenticated USING ((app.is_va() OR app.is_field()));
 CREATE POLICY staff_read ON public.tracker_evidence FOR SELECT TO authenticated USING (app.is_staff());
@@ -11649,6 +12140,8 @@ ALTER TABLE public.staff_voicemails ENABLE ROW LEVEL SECURITY;
 CREATE POLICY starter_read ON public.listing_intakes FOR SELECT TO authenticated USING (((started_by = app.uid()) AND app.is_field()));
 ALTER TABLE public.status_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.status_transitions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.supplier_quotes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.suppliers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.task_rules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.team_followups ENABLE ROW LEVEL SECURITY;
@@ -11908,7 +12401,9 @@ ALTER TABLE public.wallet_devices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.wallet_pass_state ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.wallet_passes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.wallet_registrations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.web_phrase_answers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.web_presence_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.web_presence_months ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.web_presence_runs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.web_presence_targets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.webhook_events ENABLE ROW LEVEL SECURITY;
@@ -11932,10 +12427,16 @@ GRANT ALL ON FUNCTION app.lead_time_tiers_ok(p jsonb) TO anon;
 GRANT ALL ON FUNCTION app.lead_time_tiers_ok(p jsonb) TO authenticated;
 GRANT ALL ON FUNCTION app.lead_time_tiers_ok(p jsonb) TO service_role;
 GRANT SELECT ON TABLE public.addons TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicles TO authenticated;
+GRANT SELECT ON TABLE public.vehicles TO authenticated;
 GRANT ALL ON TABLE public.vehicles TO service_role;
 GRANT ALL ON FUNCTION app.addr_norm(p text) TO service_role;
 GRANT ALL ON TABLE public.notify_types TO service_role;
+GRANT SELECT ON TABLE public.api_calls TO authenticated;
+GRANT SELECT,INSERT,UPDATE ON TABLE public.api_calls TO service_role;
+REVOKE ALL ON FUNCTION app.agent_finance_steps(p_type text) FROM PUBLIC;
+GRANT ALL ON FUNCTION app.agent_finance_steps(p_type text) TO anon;
+GRANT ALL ON FUNCTION app.agent_finance_steps(p_type text) TO authenticated;
+GRANT ALL ON FUNCTION app.agent_finance_steps(p_type text) TO service_role;
 REVOKE ALL ON FUNCTION app.ai_feature_label(p_purpose text) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.ai_feature_label(p_purpose text) TO anon;
 GRANT ALL ON FUNCTION app.ai_feature_label(p_purpose text) TO authenticated;
@@ -11970,6 +12471,9 @@ GRANT ALL ON FUNCTION app.game_prizes_ok(p jsonb) TO authenticated;
 REVOKE ALL ON FUNCTION app.game_weights_ok(p jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.game_weights_ok(p jsonb) TO service_role;
 GRANT ALL ON FUNCTION app.game_weights_ok(p jsonb) TO authenticated;
+REVOKE ALL ON FUNCTION app.guided_steps_ok(p jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION app.guided_steps_ok(p jsonb) TO service_role;
+GRANT ALL ON FUNCTION app.guided_steps_ok(p jsonb) TO authenticated;
 REVOKE ALL ON FUNCTION app.occupancy_season_ok(p jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.occupancy_season_ok(p jsonb) TO service_role;
 GRANT ALL ON FUNCTION app.occupancy_season_ok(p jsonb) TO authenticated;
@@ -11982,7 +12486,7 @@ GRANT ALL ON FUNCTION app.sms_template_ok(p text) TO service_role;
 REVOKE ALL ON FUNCTION app.today() FROM PUBLIC;
 GRANT ALL ON FUNCTION app.today() TO service_role;
 GRANT ALL ON FUNCTION app.today() TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.program_settings TO authenticated;
+GRANT SELECT ON TABLE public.program_settings TO authenticated;
 GRANT ALL ON TABLE public.program_settings TO service_role;
 REVOKE ALL ON FUNCTION app.ai_tier(p_purpose text) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.ai_tier(p_purpose text) TO anon;
@@ -11996,10 +12500,6 @@ REVOKE ALL ON FUNCTION app.ai_tier_pre5280(p_purpose text) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.ai_tier_pre5280(p_purpose text) TO anon;
 GRANT ALL ON FUNCTION app.ai_tier_pre5280(p_purpose text) TO authenticated;
 GRANT ALL ON FUNCTION app.ai_tier_pre5280(p_purpose text) TO service_role;
-REVOKE ALL ON FUNCTION app.api_action(p_tool text) FROM PUBLIC;
-GRANT ALL ON FUNCTION app.api_action(p_tool text) TO anon;
-GRANT ALL ON FUNCTION app.api_action(p_tool text) TO authenticated;
-GRANT ALL ON FUNCTION app.api_action(p_tool text) TO service_role;
 REVOKE ALL ON FUNCTION app.api_action_pre5195(p_tool text) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.api_action_pre5195(p_tool text) TO anon;
 GRANT ALL ON FUNCTION app.api_action_pre5195(p_tool text) TO authenticated;
@@ -12052,6 +12552,10 @@ REVOKE ALL ON FUNCTION app.api_action_pre6706(p_tool text) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.api_action_pre6706(p_tool text) TO anon;
 GRANT ALL ON FUNCTION app.api_action_pre6706(p_tool text) TO authenticated;
 GRANT ALL ON FUNCTION app.api_action_pre6706(p_tool text) TO service_role;
+REVOKE ALL ON FUNCTION app.api_action_pre7342(p_tool text) FROM PUBLIC;
+GRANT ALL ON FUNCTION app.api_action_pre7342(p_tool text) TO anon;
+GRANT ALL ON FUNCTION app.api_action_pre7342(p_tool text) TO authenticated;
+GRANT ALL ON FUNCTION app.api_action_pre7342(p_tool text) TO service_role;
 GRANT SELECT ON TABLE public.api_keys TO authenticated;
 GRANT SELECT,INSERT,UPDATE ON TABLE public.api_keys TO service_role;
 GRANT SELECT ON TABLE public.bank_accounts TO authenticated;
@@ -12059,14 +12563,14 @@ GRANT ALL ON TABLE public.bank_accounts TO service_role;
 REVOKE ALL ON FUNCTION app.billing_date(p_month date) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.billing_date(p_month date) TO service_role;
 GRANT ALL ON FUNCTION app.billing_date(p_month date) TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.pdf_templates TO authenticated;
+GRANT SELECT ON TABLE public.pdf_templates TO authenticated;
 GRANT ALL ON TABLE public.pdf_templates TO service_role;
 REVOKE ALL ON FUNCTION app.booking_added_flag(p_booking uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.booking_added_flag(p_booking uuid) TO authenticated;
 GRANT ALL ON FUNCTION app.booking_added_flag(p_booking uuid) TO service_role;
 GRANT ALL ON FUNCTION app.secondary_contact_ok(p jsonb) TO authenticated;
 GRANT ALL ON FUNCTION app.secondary_contact_ok(p jsonb) TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.bookings TO authenticated;
+GRANT SELECT ON TABLE public.bookings TO authenticated;
 GRANT ALL ON TABLE public.bookings TO service_role;
 REVOKE ALL ON FUNCTION app.booking_car(p_slug text) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.booking_car(p_slug text) TO anon;
@@ -12106,9 +12610,9 @@ GRANT ALL ON FUNCTION app.booking_status_booked(s public.booking_status) TO serv
 REVOKE ALL ON FUNCTION app.bug_report_may(p_user uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.bug_report_may(p_user uuid) TO authenticated;
 GRANT ALL ON FUNCTION app.bug_report_may(p_user uuid) TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.bug_reports TO authenticated;
+GRANT SELECT ON TABLE public.bug_reports TO authenticated;
 GRANT ALL ON TABLE public.bug_reports TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_buyouts TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_buyouts TO authenticated;
 GRANT ALL ON TABLE public.vehicle_buyouts TO service_role;
 REVOKE ALL ON FUNCTION app.calendar_preview_change(p_booking uuid, p_changes jsonb, p_now timestamp with time zone) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.calendar_preview_change(p_booking uuid, p_changes jsonb, p_now timestamp with time zone) TO service_role;
@@ -12127,20 +12631,27 @@ REVOKE ALL ON FUNCTION app.car_copy_apply_pre0104(p_vehicle uuid, p_copy jsonb, 
 GRANT ALL ON FUNCTION app.car_copy_apply_pre0104(p_vehicle uuid, p_copy jsonb, p_source text, p_facts_hash text) TO anon;
 GRANT ALL ON FUNCTION app.car_copy_apply_pre0104(p_vehicle uuid, p_copy jsonb, p_source text, p_facts_hash text) TO authenticated;
 GRANT ALL ON FUNCTION app.car_copy_apply_pre0104(p_vehicle uuid, p_copy jsonb, p_source text, p_facts_hash text) TO service_role;
+REVOKE ALL ON FUNCTION app.car_model_family(p_make text, p_model text, p_trim text) FROM PUBLIC;
+GRANT ALL ON FUNCTION app.car_model_family(p_make text, p_model text, p_trim text) TO anon;
 GRANT ALL ON FUNCTION app.car_model_family(p_make text, p_model text, p_trim text) TO authenticated;
 GRANT ALL ON FUNCTION app.car_model_family(p_make text, p_model text, p_trim text) TO service_role;
+GRANT ALL ON FUNCTION app.car_model_family_pre7441(p_make text, p_model text, p_trim text) TO authenticated;
+GRANT ALL ON FUNCTION app.car_model_family_pre7441(p_make text, p_model text, p_trim text) TO service_role;
 GRANT ALL ON FUNCTION app.car_name_case(p text, p_kind text) TO authenticated;
 GRANT ALL ON FUNCTION app.car_name_case(p text, p_kind text) TO service_role;
 GRANT ALL ON FUNCTION app.card_name_matches(p_card text, p_name text) TO authenticated;
 GRANT ALL ON FUNCTION app.card_name_matches(p_card text, p_name text) TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.channel_partners TO service_role;
+GRANT SELECT ON TABLE public.leads TO authenticated;
+GRANT ALL ON TABLE public.leads TO service_role;
 GRANT SELECT ON TABLE public.chauffeur_vehicles TO authenticated;
 GRANT ALL ON TABLE public.chauffeur_vehicles TO service_role;
 GRANT SELECT ON TABLE public.checkin_visits TO authenticated;
 GRANT ALL ON TABLE public.checkin_visits TO service_role;
 GRANT SELECT ON TABLE public.listing_jobs TO authenticated;
 GRANT ALL ON TABLE public.listing_jobs TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_class_rules TO authenticated;
+GRANT ALL ON TABLE public.claim_parts TO service_role;
+GRANT SELECT ON TABLE public.vehicle_class_rules TO authenticated;
 GRANT ALL ON TABLE public.vehicle_class_rules TO service_role;
 REVOKE ALL ON FUNCTION app.clean_vin(p_vin text) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.clean_vin(p_vin text) TO service_role;
@@ -12159,7 +12670,7 @@ GRANT ALL ON FUNCTION app.cookie_choice(p_visitor_id text) TO anon;
 GRANT ALL ON FUNCTION app.cookie_choice(p_visitor_id text) TO authenticated;
 GRANT ALL ON FUNCTION app.copy_shingles(p text) TO service_role;
 GRANT ALL ON FUNCTION app.copy_shingles(p text) TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_photos TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_photos TO authenticated;
 GRANT ALL ON TABLE public.vehicle_photos TO service_role;
 GRANT SELECT ON TABLE public.coverage_affiliate TO authenticated;
 GRANT ALL ON TABLE public.coverage_affiliate TO service_role;
@@ -12169,26 +12680,27 @@ GRANT ALL ON FUNCTION app.csv_field(p text) TO service_role;
 GRANT ALL ON FUNCTION app.csv_field(p text) TO authenticated;
 GRANT SELECT ON TABLE public.vehicle_term_changes TO authenticated;
 GRANT ALL ON TABLE public.vehicle_term_changes TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.coverage_proofs TO authenticated;
+GRANT SELECT ON TABLE public.coverage_proofs TO authenticated;
 GRANT ALL ON TABLE public.coverage_proofs TO service_role;
 REVOKE ALL ON FUNCTION app.days_in_month(p_on date) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.days_in_month(p_on date) TO service_role;
 GRANT ALL ON FUNCTION app.days_in_month(p_on date) TO authenticated;
 GRANT SELECT ON TABLE public.vin_decodes TO authenticated;
 GRANT ALL ON TABLE public.vin_decodes TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.deposits TO authenticated;
+GRANT SELECT ON TABLE public.deposits TO authenticated;
 GRANT ALL ON TABLE public.deposits TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.tasks TO authenticated;
+GRANT SELECT ON TABLE public.tasks TO authenticated;
 GRANT ALL ON TABLE public.tasks TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.notification_catalogue TO authenticated;
+GRANT SELECT ON TABLE public.notification_catalogue TO authenticated;
 GRANT ALL ON TABLE public.notification_catalogue TO service_role;
 REVOKE ALL ON FUNCTION app.direct_read_masked() FROM PUBLIC;
 GRANT ALL ON FUNCTION app.direct_read_masked() TO authenticated;
 GRANT ALL ON FUNCTION app.direct_read_masked() TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.promo_codes TO authenticated;
+GRANT SELECT ON TABLE public.promo_codes TO authenticated;
 GRANT ALL ON TABLE public.promo_codes TO service_role;
 GRANT SELECT ON TABLE public.rental_agreement_signers TO authenticated;
 GRANT ALL ON TABLE public.rental_agreement_signers TO service_role;
+GRANT ALL ON TABLE public.email_senders TO service_role;
 GRANT SELECT,INSERT,UPDATE ON TABLE public.esign_sessions TO service_role;
 GRANT SELECT,USAGE ON SEQUENCE public.etransfer_report_seq TO service_role;
 GRANT SELECT ON TABLE public.etransfer_reports TO authenticated;
@@ -12198,9 +12710,9 @@ GRANT SELECT ON TABLE public.etransfer_receipts TO authenticated;
 GRANT ALL ON TABLE public.etransfer_receipts TO service_role;
 GRANT SELECT ON TABLE public.app_events TO authenticated;
 GRANT ALL ON TABLE public.app_events TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.booking_extensions TO authenticated;
+GRANT SELECT ON TABLE public.booking_extensions TO authenticated;
 GRANT ALL ON TABLE public.booking_extensions TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.field_jobs TO authenticated;
+GRANT SELECT ON TABLE public.field_jobs TO authenticated;
 GRANT ALL ON TABLE public.field_jobs TO service_role;
 REVOKE ALL ON FUNCTION app.field_has_job(p_booking uuid, p_vehicle uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.field_has_job(p_booking uuid, p_vehicle uuid) TO service_role;
@@ -12210,7 +12722,7 @@ GRANT ALL ON FUNCTION app.field_job_is_move(p_kind text) TO service_role;
 GRANT ALL ON FUNCTION app.field_job_is_move(p_kind text) TO authenticated;
 GRANT ALL ON FUNCTION app.file_key_id(p_key text) TO service_role;
 GRANT ALL ON FUNCTION app.file_key_year(p_key text) TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.toll_import_profiles TO authenticated;
+GRANT SELECT ON TABLE public.toll_import_profiles TO authenticated;
 GRANT ALL ON TABLE public.toll_import_profiles TO service_role;
 GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_owner_arrangements TO service_role;
 REVOKE ALL ON FUNCTION app.fleet_count(p_on date, p_exclude_exit_notice boolean) FROM PUBLIC;
@@ -12280,13 +12792,14 @@ GRANT SELECT ON TABLE public.heal_incidents TO authenticated;
 GRANT ALL ON TABLE public.heal_incidents TO service_role;
 GRANT ALL ON TABLE public.hiring_decisions TO service_role;
 GRANT ALL ON TABLE public.calendar_invites TO service_role;
+GRANT ALL ON TABLE public.inbound_emails TO service_role;
 GRANT SELECT ON TABLE public.incorporation_affiliate TO authenticated;
 GRANT ALL ON TABLE public.incorporation_affiliate TO service_role;
 GRANT ALL ON TABLE public.insurer_authorizations TO service_role;
 GRANT USAGE ON SEQUENCE public.insurer_invoice_number_seq TO service_role;
-GRANT SELECT,UPDATE ON TABLE public.insurer_invoices TO authenticated;
+GRANT SELECT ON TABLE public.insurer_invoices TO authenticated;
 GRANT ALL ON TABLE public.insurer_invoices TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.investors TO authenticated;
+GRANT SELECT ON TABLE public.investors TO authenticated;
 GRANT ALL ON TABLE public.investors TO service_role;
 REVOKE ALL ON FUNCTION app.is_admin() FROM PUBLIC;
 GRANT ALL ON FUNCTION app.is_admin() TO service_role;
@@ -12320,8 +12833,6 @@ GRANT ALL ON FUNCTION app.is_va() TO service_role;
 GRANT ALL ON FUNCTION app.is_va() TO authenticated;
 GRANT ALL ON FUNCTION app.jaccard_bps(a text[], b text[]) TO service_role;
 GRANT ALL ON FUNCTION app.jaccard_bps(a text[], b text[]) TO authenticated;
-GRANT SELECT,UPDATE ON TABLE public.leads TO authenticated;
-GRANT ALL ON TABLE public.leads TO service_role;
 REVOKE ALL ON FUNCTION app.lead_is_mine(p_lead uuid, p_sourced_by uuid, p_assigned_to uuid, p_payload jsonb, p_outcome_by uuid, p_user uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.lead_is_mine(p_lead uuid, p_sourced_by uuid, p_assigned_to uuid, p_payload jsonb, p_outcome_by uuid, p_user uuid) TO authenticated;
 GRANT ALL ON FUNCTION app.lead_is_mine(p_lead uuid, p_sourced_by uuid, p_assigned_to uuid, p_payload jsonb, p_outcome_by uuid, p_user uuid) TO service_role;
@@ -12441,7 +12952,7 @@ GRANT ALL ON FUNCTION app.my_still_needed(p_booking uuid) TO service_role;
 REVOKE ALL ON FUNCTION app.norm_plate(p text) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.norm_plate(p text) TO service_role;
 GRANT ALL ON FUNCTION app.norm_plate(p text) TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.notification_outbox TO authenticated;
+GRANT SELECT ON TABLE public.notification_outbox TO authenticated;
 GRANT ALL ON TABLE public.notification_outbox TO service_role;
 REVOKE ALL ON FUNCTION app.ntf_payload_0037(p_code text, p_event public.app_events, p_to jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.ntf_payload_0037(p_code text, p_event public.app_events, p_to jsonb) TO anon;
@@ -12485,12 +12996,12 @@ GRANT ALL ON FUNCTION app.ntf_payload_pre0062(p_code text, p_event public.app_ev
 GRANT ALL ON FUNCTION app.ntf_payload_pre0062(p_code text, p_event public.app_events, p_to jsonb) TO service_role;
 GRANT USAGE ON SEQUENCE public.owner_invoice_number_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.owner_invoice_number_seq TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.owner_invoices TO authenticated;
+GRANT SELECT ON TABLE public.owner_invoices TO authenticated;
 GRANT ALL ON TABLE public.owner_invoices TO service_role;
 REVOKE ALL ON FUNCTION app.onboarding_options(p_held_by public.owner_type, p_title_status public.title_status, p_mode public.management_mode) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.onboarding_options(p_held_by public.owner_type, p_title_status public.title_status, p_mode public.management_mode) TO service_role;
 GRANT ALL ON FUNCTION app.onboarding_options(p_held_by public.owner_type, p_title_status public.title_status, p_mode public.management_mode) TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.documents TO authenticated;
+GRANT SELECT ON TABLE public.documents TO authenticated;
 GRANT ALL ON TABLE public.documents TO service_role;
 REVOKE ALL ON FUNCTION app.override_moves_vehicle(p_vehicle uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.override_moves_vehicle(p_vehicle uuid) TO service_role;
@@ -12505,7 +13016,7 @@ GRANT ALL ON FUNCTION app.owner_calc_data() TO service_role;
 REVOKE ALL ON FUNCTION app.owner_controls_blocked(p_vehicle uuid, p_at timestamp with time zone) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.owner_controls_blocked(p_vehicle uuid, p_at timestamp with time zone) TO service_role;
 GRANT ALL ON FUNCTION app.owner_controls_blocked(p_vehicle uuid, p_at timestamp with time zone) TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.owners TO authenticated;
+GRANT SELECT ON TABLE public.owners TO authenticated;
 GRANT ALL ON TABLE public.owners TO service_role;
 GRANT SELECT ON TABLE public.owner_recruit_requests TO authenticated;
 GRANT ALL ON TABLE public.owner_recruit_requests TO service_role;
@@ -12519,6 +13030,7 @@ GRANT ALL ON FUNCTION app.owns_vehicle(p_vehicle uuid) TO authenticated;
 GRANT USAGE ON SEQUENCE public.partner_number_seq TO service_role;
 GRANT SELECT ON TABLE public.partners TO authenticated;
 GRANT ALL ON TABLE public.partners TO service_role;
+GRANT ALL ON TABLE public.partner_files TO service_role;
 GRANT ALL ON TABLE public.partner_invites TO service_role;
 GRANT ALL ON TABLE public.partner_policies TO service_role;
 GRANT ALL ON TABLE public.partner_price_requests TO service_role;
@@ -12528,9 +13040,9 @@ GRANT ALL ON FUNCTION app.partner_selling_cents(p_listed_cents bigint, p_discoun
 GRANT ALL ON FUNCTION app.partner_selling_cents(p_listed_cents bigint, p_discount_bps integer) TO authenticated;
 GRANT ALL ON FUNCTION app.partner_selling_cents(p_listed_cents bigint, p_discount_bps integer) TO service_role;
 GRANT ALL ON TABLE public.staff_pay_identity TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.payments TO authenticated;
+GRANT SELECT ON TABLE public.payments TO authenticated;
 GRANT ALL ON TABLE public.payments TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.payouts TO authenticated;
+GRANT SELECT ON TABLE public.payouts TO authenticated;
 GRANT ALL ON TABLE public.payouts TO service_role;
 REVOKE ALL ON FUNCTION app.payout_date(p_statement_month date) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.payout_date(p_statement_month date) TO service_role;
@@ -12550,7 +13062,7 @@ REVOKE ALL ON FUNCTION app.phone_gate_rules() FROM PUBLIC;
 GRANT ALL ON FUNCTION app.phone_gate_rules() TO anon;
 GRANT ALL ON FUNCTION app.phone_gate_rules() TO authenticated;
 GRANT ALL ON FUNCTION app.phone_gate_rules() TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.photo_jobs TO authenticated;
+GRANT SELECT ON TABLE public.photo_jobs TO authenticated;
 GRANT ALL ON TABLE public.photo_jobs TO service_role;
 GRANT ALL ON FUNCTION app.price_limit_text(p_cents bigint) TO anon;
 GRANT ALL ON FUNCTION app.price_limit_text(p_cents bigint) TO authenticated;
@@ -12700,7 +13212,7 @@ GRANT ALL ON FUNCTION app.render_text(p_template text, p_vars jsonb) TO authenti
 GRANT ALL ON FUNCTION app.render_text(p_template text, p_vars jsonb) TO service_role;
 GRANT ALL ON TABLE public.rentalcover_quotes TO service_role;
 GRANT SELECT ON TABLE public.rentalcover_quotes TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.renters TO authenticated;
+GRANT SELECT ON TABLE public.renters TO authenticated;
 GRANT ALL ON TABLE public.renters TO service_role;
 REVOKE ALL ON FUNCTION app.required_shots_for(p_kind text, p_class public.vehicle_class) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.required_shots_for(p_kind text, p_class public.vehicle_class) TO service_role;
@@ -12784,15 +13296,18 @@ GRANT ALL ON FUNCTION app.sms_render(p_tpl text, p jsonb) TO anon;
 GRANT ALL ON FUNCTION app.sms_render(p_tpl text, p jsonb) TO authenticated;
 GRANT ALL ON FUNCTION app.sms_render(p_tpl text, p jsonb) TO service_role;
 GRANT ALL ON TABLE public.social_drafts TO service_role;
+GRANT SELECT ON TABLE public.auto_replies TO authenticated;
+GRANT ALL ON TABLE public.auto_replies TO service_role;
 GRANT SELECT ON TABLE public.social_queue TO authenticated;
 GRANT ALL ON TABLE public.social_queue TO service_role;
 GRANT ALL ON TABLE public.social_post_stats TO service_role;
 GRANT SELECT ON TABLE public.field_spends TO authenticated;
 GRANT ALL ON TABLE public.field_spends TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.staff_profiles TO authenticated;
+GRANT SELECT ON TABLE public.staff_profiles TO authenticated;
 GRANT ALL ON TABLE public.staff_profiles TO service_role;
-GRANT SELECT,UPDATE ON TABLE public.staff_alert_rules TO authenticated;
+GRANT SELECT ON TABLE public.staff_alert_rules TO authenticated;
 GRANT ALL ON TABLE public.staff_alert_rules TO service_role;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.staff_payout_accounts TO service_role;
 REVOKE ALL ON FUNCTION app.staff_field_jobs(p_staff uuid, p_day date) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.staff_field_jobs(p_staff uuid, p_day date) TO service_role;
 GRANT ALL ON FUNCTION app.staff_field_jobs(p_staff uuid, p_day date) TO authenticated;
@@ -12804,24 +13319,27 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.staff_phone_lines TO service_r
 REVOKE ALL ON FUNCTION app.staff_open_renter(p_renter uuid, p_reason text) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.staff_open_renter(p_renter uuid, p_reason text) TO service_role;
 GRANT ALL ON FUNCTION app.staff_open_renter(p_renter uuid, p_reason text) TO authenticated;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.staff_payout_accounts TO service_role;
 GRANT ALL ON TABLE public.staff_schedules TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.owner_statement_lines TO authenticated;
+GRANT SELECT ON TABLE public.owner_statement_lines TO authenticated;
 GRANT ALL ON TABLE public.owner_statement_lines TO service_role;
 GRANT ALL ON TABLE public.vehicle_stock_photos TO service_role;
+GRANT ALL ON TABLE public.suppliers TO service_role;
+GRANT ALL ON TABLE public.supplier_quotes TO service_role;
 GRANT SELECT ON TABLE public.sales_month_rates TO authenticated;
 GRANT ALL ON TABLE public.sales_month_rates TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.toll_tickets TO authenticated;
+GRANT SELECT ON TABLE public.toll_tickets TO authenticated;
 GRANT ALL ON TABLE public.toll_tickets TO service_role;
 GRANT SELECT ON TABLE public.tips TO authenticated;
 GRANT ALL ON TABLE public.tips TO service_role;
+GRANT SELECT ON TABLE public.api_previews TO authenticated;
+GRANT SELECT,INSERT,UPDATE ON TABLE public.api_previews TO service_role;
 GRANT ALL ON FUNCTION app.tracker_bool(p jsonb) TO authenticated;
 GRANT ALL ON FUNCTION app.tracker_bool(p jsonb) TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.tracker_status TO authenticated;
+GRANT SELECT ON TABLE public.tracker_status TO authenticated;
 GRANT ALL ON TABLE public.tracker_status TO service_role;
 GRANT SELECT ON TABLE public.tracker_evidence TO authenticated;
 GRANT ALL ON TABLE public.tracker_evidence TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.tracker_devices TO authenticated;
+GRANT SELECT ON TABLE public.tracker_devices TO authenticated;
 GRANT ALL ON TABLE public.tracker_devices TO service_role;
 GRANT ALL ON FUNCTION app.tracker_in_ontario(p_lat numeric, p_lng numeric) TO authenticated;
 GRANT ALL ON FUNCTION app.tracker_in_ontario(p_lat numeric, p_lng numeric) TO service_role;
@@ -12909,7 +13427,7 @@ REVOKE ALL ON FUNCTION app.vehicle_sitemap_files() FROM PUBLIC;
 GRANT ALL ON FUNCTION app.vehicle_sitemap_files() TO service_role;
 GRANT ALL ON FUNCTION app.vehicle_sitemap_files() TO anon;
 GRANT ALL ON FUNCTION app.vehicle_sitemap_files() TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_fee_history TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_fee_history TO authenticated;
 GRANT ALL ON TABLE public.vehicle_fee_history TO service_role;
 REVOKE ALL ON FUNCTION app.vehicle_terms(p_vehicle uuid, p_on date) FROM PUBLIC;
 GRANT ALL ON FUNCTION app.vehicle_terms(p_vehicle uuid, p_on date) TO service_role;
@@ -13534,6 +14052,7 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE app.ai_routes TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE app.ai_served TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE app.call_backfill TO service_role;
 GRANT ALL ON TABLE app.call_helper_items TO service_role;
+GRANT ALL ON TABLE app.gsc_image_daily TO service_role;
 GRANT ALL ON TABLE app.gsc_link TO service_role;
 GRANT ALL ON TABLE app.gsc_page_queries TO service_role;
 GRANT ALL ON TABLE app.gsc_page_query TO service_role;
@@ -13543,17 +14062,22 @@ GRANT ALL ON TABLE app.gsc_search_daily TO service_role;
 GRANT SELECT ON TABLE app.gsc_sitemap_latest TO service_role;
 GRANT ALL ON TABLE app.gsc_url_inspection TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE app.inbound_call_media TO service_role;
+GRANT SELECT ON TABLE public.insurer_adjusters TO authenticated;
+GRANT ALL ON TABLE public.insurer_adjusters TO service_role;
+GRANT SELECT ON TABLE public.insurers TO authenticated;
+GRANT ALL ON TABLE public.insurers TO service_role;
 GRANT SELECT,UPDATE ON TABLE app.notify_kick_state TO service_role;
 GRANT USAGE ON SEQUENCE public.chauffeur_request_seq TO service_role;
 GRANT SELECT ON TABLE public.chauffeur_requests TO authenticated;
 GRANT ALL ON TABLE public.chauffeur_requests TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.drivers TO authenticated;
+GRANT SELECT ON TABLE public.drivers TO authenticated;
 GRANT ALL ON TABLE public.drivers TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.user_roles TO authenticated;
+GRANT SELECT ON TABLE public.user_roles TO authenticated;
 GRANT ALL ON TABLE public.user_roles TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.users TO authenticated;
+GRANT SELECT ON TABLE public.users TO authenticated;
 GRANT ALL ON TABLE public.users TO service_role;
 GRANT ALL ON TABLE public.visitor_names TO service_role;
+GRANT SELECT ON TABLE app.quo_people_pre7406_v TO service_role;
 GRANT SELECT ON TABLE app.quo_people_v TO service_role;
 GRANT SELECT ON TABLE app.rate_limit_hits TO authenticated;
 GRANT ALL ON TABLE app.rate_limit_hits TO service_role;
@@ -13597,6 +14121,8 @@ GRANT SELECT ON TABLE public.agent_escalations TO authenticated;
 GRANT ALL ON TABLE public.agent_escalations TO service_role;
 GRANT SELECT ON TABLE public.agent_roles TO authenticated;
 GRANT ALL ON TABLE public.agent_roles TO service_role;
+GRANT SELECT ON TABLE public.agent_undos TO authenticated;
+GRANT ALL ON TABLE public.agent_undos TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.agent_wa_contacts TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.agent_wa_outbox TO service_role;
 GRANT ALL ON TABLE public.agreement_auto_runs TO service_role;
@@ -13609,24 +14135,18 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.agreement_versions TO service_
 GRANT SELECT ON TABLE public.ai_interview_answers TO authenticated;
 GRANT ALL ON TABLE public.ai_interview_answers TO service_role;
 GRANT ALL ON TABLE public.ai_interview_history TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.airports TO authenticated;
+GRANT SELECT ON TABLE public.airports TO authenticated;
 GRANT ALL ON TABLE public.airports TO service_role;
 GRANT ALL ON TABLE public.airwallex_beneficiaries TO service_role;
 GRANT SELECT,INSERT ON TABLE public.airwallex_sweeps TO service_role;
-GRANT SELECT ON TABLE public.api_calls TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.api_calls TO service_role;
 GRANT SELECT ON TABLE public.api_oauth_clients TO authenticated;
 GRANT SELECT,INSERT,UPDATE ON TABLE public.api_oauth_clients TO service_role;
 GRANT SELECT ON TABLE public.api_oauth_codes TO authenticated;
 GRANT SELECT,INSERT,UPDATE ON TABLE public.api_oauth_codes TO service_role;
-GRANT SELECT ON TABLE public.api_previews TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.api_previews TO service_role;
 GRANT SELECT ON TABLE public.audit_log TO authenticated;
 GRANT ALL ON TABLE public.audit_log TO service_role;
 GRANT USAGE ON SEQUENCE public.audit_log_id_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.audit_log_id_seq TO service_role;
-GRANT SELECT ON TABLE public.auto_replies TO authenticated;
-GRANT ALL ON TABLE public.auto_replies TO service_role;
 GRANT ALL ON TABLE public.balance_followups TO service_role;
 GRANT SELECT ON TABLE public.bank_balances TO authenticated;
 GRANT ALL ON TABLE public.bank_balances TO service_role;
@@ -13636,23 +14156,23 @@ GRANT SELECT ON TABLE public.bank_lines TO authenticated;
 GRANT ALL ON TABLE public.bank_lines TO service_role;
 GRANT SELECT ON TABLE public.booking_addons TO authenticated;
 GRANT SELECT ON TABLE public.booking_amendments TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.booking_cancellations TO authenticated;
+GRANT SELECT ON TABLE public.booking_cancellations TO authenticated;
 GRANT ALL ON TABLE public.booking_cancellations TO service_role;
 GRANT SELECT ON TABLE public.booking_change_requests TO authenticated;
 GRANT ALL ON TABLE public.booking_change_requests TO service_role;
 GRANT SELECT,INSERT ON TABLE public.booking_clause_overrides TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.booking_drivers TO authenticated;
+GRANT SELECT ON TABLE public.booking_drivers TO authenticated;
 GRANT ALL ON TABLE public.booking_drivers TO service_role;
 GRANT SELECT ON TABLE public.booking_events TO authenticated;
 GRANT ALL ON TABLE public.booking_events TO service_role;
 GRANT ALL ON TABLE public.booking_fee_changes TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.booking_fee_terms TO authenticated;
+GRANT SELECT ON TABLE public.booking_fee_terms TO authenticated;
 GRANT ALL ON TABLE public.booking_fee_terms TO service_role;
 GRANT SELECT ON TABLE public.booking_info_requests TO authenticated;
 GRANT ALL ON TABLE public.booking_info_requests TO service_role;
 GRANT SELECT ON TABLE public.booking_insurer_fees TO authenticated;
 GRANT ALL ON TABLE public.booking_insurer_fees TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.booking_line_items TO authenticated;
+GRANT SELECT ON TABLE public.booking_line_items TO authenticated;
 GRANT ALL ON TABLE public.booking_line_items TO service_role;
 GRANT ALL ON TABLE public.booking_line_overrides TO service_role;
 GRANT USAGE ON SEQUENCE public.booking_number_seq TO service_role;
@@ -13665,28 +14185,26 @@ GRANT SELECT,INSERT ON TABLE public.booking_owner_visibility_log TO service_role
 GRANT SELECT ON TABLE public.booking_partner_agreements TO authenticated;
 GRANT ALL ON TABLE public.booking_partner_agreements TO service_role;
 GRANT ALL ON TABLE public.booking_periods TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.booking_renewals TO authenticated;
+GRANT SELECT ON TABLE public.booking_renewals TO authenticated;
 GRANT ALL ON TABLE public.booking_renewals TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.booking_request_failures TO service_role;
 GRANT ALL ON TABLE public.booking_request_notes TO service_role;
 GRANT SELECT ON TABLE public.booking_request_snapshots TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.booking_splits TO authenticated;
+GRANT SELECT ON TABLE public.booking_splits TO authenticated;
 GRANT ALL ON TABLE public.booking_splits TO service_role;
 GRANT ALL ON TABLE public.booking_staff_edits TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.booking_statements TO authenticated;
+GRANT SELECT ON TABLE public.booking_statements TO authenticated;
 GRANT ALL ON TABLE public.booking_statements TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.booking_vehicle_swaps TO authenticated;
+GRANT SELECT ON TABLE public.booking_vehicle_swaps TO authenticated;
 GRANT ALL ON TABLE public.booking_vehicle_swaps TO service_role;
 GRANT SELECT ON TABLE public.booking_walkthrough_steps TO authenticated;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.booking_walkthrough_steps TO service_role;
 GRANT ALL ON TABLE public.ca_addresses TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.insurers TO authenticated;
-GRANT ALL ON TABLE public.insurers TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.turo_trips TO authenticated;
+GRANT SELECT ON TABLE public.turo_trips TO authenticated;
 GRANT ALL ON TABLE public.turo_trips TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_calendar_blocks TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_calendar_blocks TO authenticated;
 GRANT ALL ON TABLE public.vehicle_calendar_blocks TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_moves TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_moves TO authenticated;
 GRANT ALL ON TABLE public.vehicle_moves TO service_role;
 GRANT SELECT ON TABLE public.calendar_entries TO authenticated;
 GRANT ALL ON TABLE public.calendar_entries TO service_role;
@@ -13706,13 +14224,16 @@ GRANT ALL ON TABLE public.cash_drawer_counts TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.channel_bookings TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.channel_calls TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.channel_keys TO service_role;
+GRANT SELECT ON TABLE public.channel_posted_cars TO authenticated;
+GRANT ALL ON TABLE public.channel_posted_cars TO service_role;
 GRANT SELECT ON TABLE public.checkin_booking_switch TO authenticated;
 GRANT ALL ON TABLE public.checkin_booking_switch TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.claim_ledger_entries TO authenticated;
+GRANT SELECT ON TABLE public.claim_ledger_entries TO authenticated;
 GRANT ALL ON TABLE public.claim_ledger_entries TO service_role;
 GRANT USAGE ON SEQUENCE public.claim_number_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.claim_number_seq TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.claims TO authenticated;
+GRANT ALL ON TABLE public.claim_part_quotes TO service_role;
+GRANT SELECT ON TABLE public.claims TO authenticated;
 GRANT ALL ON TABLE public.claims TO service_role;
 GRANT ALL ON TABLE public.client_errors TO service_role;
 GRANT SELECT ON TABLE public.commission_requests TO authenticated;
@@ -13725,9 +14246,9 @@ GRANT SELECT ON TABLE public.company_document_signers TO authenticated;
 GRANT ALL ON TABLE public.company_document_signers TO service_role;
 GRANT SELECT ON TABLE public.company_documents TO authenticated;
 GRANT ALL ON TABLE public.company_documents TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.company_expense_categories TO authenticated;
+GRANT SELECT ON TABLE public.company_expense_categories TO authenticated;
 GRANT ALL ON TABLE public.company_expense_categories TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.company_expenses TO authenticated;
+GRANT SELECT ON TABLE public.company_expenses TO authenticated;
 GRANT ALL ON TABLE public.company_expenses TO service_role;
 GRANT SELECT ON TABLE public.company_statement_report TO authenticated;
 GRANT ALL ON TABLE public.company_statement_report TO service_role;
@@ -13737,13 +14258,13 @@ GRANT SELECT ON TABLE public.company_statement_totals TO authenticated;
 GRANT ALL ON TABLE public.company_statement_totals TO service_role;
 GRANT SELECT ON TABLE public.company_statement_vehicles TO authenticated;
 GRANT ALL ON TABLE public.company_statement_vehicles TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.condition_report_damages TO authenticated;
+GRANT SELECT ON TABLE public.condition_report_damages TO authenticated;
 GRANT ALL ON TABLE public.condition_report_damages TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.condition_report_photos TO authenticated;
+GRANT SELECT ON TABLE public.condition_report_photos TO authenticated;
 GRANT ALL ON TABLE public.condition_report_photos TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.condition_reports TO authenticated;
+GRANT SELECT ON TABLE public.condition_reports TO authenticated;
 GRANT ALL ON TABLE public.condition_reports TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.consents TO authenticated;
+GRANT SELECT ON TABLE public.consents TO authenticated;
 GRANT ALL ON TABLE public.consents TO service_role;
 GRANT SELECT ON TABLE public.contact_confirmations TO authenticated;
 GRANT ALL ON TABLE public.contact_confirmations TO service_role;
@@ -13753,10 +14274,10 @@ GRANT SELECT ON TABLE public.coverage_affiliate_payments TO authenticated;
 GRANT ALL ON TABLE public.coverage_affiliate_payments TO service_role;
 GRANT SELECT ON TABLE public.coverage_clicks TO authenticated;
 GRANT ALL ON TABLE public.coverage_clicks TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.coverage_prices TO authenticated;
+GRANT SELECT ON TABLE public.coverage_prices TO authenticated;
 GRANT ALL ON TABLE public.coverage_prices TO service_role;
 GRANT ALL ON TABLE public.crash_groups TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.daily_checks TO authenticated;
+GRANT SELECT ON TABLE public.daily_checks TO authenticated;
 GRANT ALL ON TABLE public.daily_checks TO service_role;
 GRANT USAGE ON SEQUENCE public.damage_intake_number_seq TO service_role;
 GRANT SELECT ON TABLE public.damage_intakes TO authenticated;
@@ -13771,33 +14292,34 @@ GRANT ALL ON TABLE public.data_check_answers TO service_role;
 GRANT SELECT ON TABLE public.data_checks TO authenticated;
 GRANT ALL ON TABLE public.data_checks TO service_role;
 GRANT ALL ON TABLE public.data_health_runs TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.deposit_events TO authenticated;
+GRANT SELECT ON TABLE public.deposit_events TO authenticated;
 GRANT ALL ON TABLE public.deposit_events TO service_role;
 GRANT ALL ON TABLE public.deposit_guard_state TO service_role;
+GRANT ALL ON TABLE public.deposit_message_checks TO service_role;
 GRANT ALL ON TABLE public.deposit_overrides TO service_role;
 GRANT ALL ON TABLE public.deposit_pendings TO service_role;
 GRANT ALL ON TABLE public.deposit_review_items TO service_role;
 GRANT ALL ON TABLE public.deposit_review_sweeps TO service_role;
 GRANT ALL ON TABLE public.deposit_review_ticket_checks TO service_role;
 GRANT ALL ON TABLE public.deposit_reviews TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.deposit_tiers TO authenticated;
+GRANT SELECT ON TABLE public.deposit_tiers TO authenticated;
 GRANT ALL ON TABLE public.deposit_tiers TO service_role;
 GRANT ALL ON TABLE public.deposit_waive_requests TO service_role;
 GRANT SELECT,INSERT,UPDATE ON TABLE public.dispute_packs TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.disputes TO authenticated;
+GRANT SELECT ON TABLE public.disputes TO authenticated;
 GRANT ALL ON TABLE public.disputes TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.drive_import_files TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.drive_import_folders TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.drive_imports TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.email_aliases TO authenticated;
+GRANT SELECT ON TABLE public.email_aliases TO authenticated;
 GRANT ALL ON TABLE public.email_aliases TO service_role;
 GRANT SELECT ON TABLE public.email_bounces TO authenticated;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.email_bounces TO service_role;
 GRANT SELECT ON TABLE public.email_provider_state TO authenticated;
 GRANT ALL ON TABLE public.email_provider_state TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.email_reply_to TO authenticated;
+GRANT SELECT ON TABLE public.email_reply_to TO authenticated;
 GRANT ALL ON TABLE public.email_reply_to TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.email_suppressions TO authenticated;
+GRANT SELECT ON TABLE public.email_suppressions TO authenticated;
 GRANT ALL ON TABLE public.email_suppressions TO service_role;
 GRANT SELECT,INSERT,UPDATE ON TABLE public.esign_events TO service_role;
 GRANT USAGE ON SEQUENCE public.esign_events_id_seq TO service_role;
@@ -13807,12 +14329,12 @@ GRANT SELECT ON TABLE public.expense_entries TO authenticated;
 GRANT ALL ON TABLE public.expense_entries TO service_role;
 GRANT SELECT ON TABLE public.expense_entry_photos TO authenticated;
 GRANT ALL ON TABLE public.expense_entry_photos TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.fee_defaults TO authenticated;
+GRANT SELECT ON TABLE public.fee_defaults TO authenticated;
 GRANT ALL ON TABLE public.fee_defaults TO service_role;
 GRANT ALL ON TABLE public.fee_evidence TO service_role;
 GRANT SELECT ON TABLE public.fee_evidence_rules TO authenticated;
 GRANT ALL ON TABLE public.fee_evidence_rules TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.fee_types TO authenticated;
+GRANT SELECT ON TABLE public.fee_types TO authenticated;
 GRANT ALL ON TABLE public.fee_types TO service_role;
 GRANT SELECT ON TABLE public.field_addon_ticks TO authenticated;
 GRANT ALL ON TABLE public.field_addon_ticks TO service_role;
@@ -13822,7 +14344,7 @@ GRANT SELECT ON TABLE public.field_car_updates TO authenticated;
 GRANT ALL ON TABLE public.field_car_updates TO service_role;
 GRANT SELECT ON TABLE public.field_clock_open_items TO authenticated;
 GRANT ALL ON TABLE public.field_clock_open_items TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.payment_methods TO authenticated;
+GRANT SELECT ON TABLE public.payment_methods TO authenticated;
 GRANT ALL ON TABLE public.payment_methods TO service_role;
 GRANT SELECT ON TABLE public.field_job_details TO authenticated;
 GRANT ALL ON TABLE public.field_job_details TO service_role;
@@ -13841,18 +14363,19 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.field_shift_plan_drafts TO ser
 GRANT SELECT ON TABLE public.field_shift_plans TO authenticated;
 GRANT ALL ON TABLE public.field_shift_plans TO service_role;
 GRANT ALL ON TABLE public.field_standing_skips TO service_role;
+GRANT ALL ON TABLE public.field_tray_photos TO service_role;
 GRANT SELECT ON TABLE public.filter_use_counts TO authenticated;
 GRANT ALL ON TABLE public.finance_model_actuals TO service_role;
 GRANT SELECT ON TABLE public.finance_model_actuals TO authenticated;
 GRANT ALL ON TABLE public.finance_model_settings TO service_role;
-GRANT SELECT,UPDATE ON TABLE public.finance_model_settings TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.fleet_counts TO authenticated;
+GRANT SELECT ON TABLE public.finance_model_settings TO authenticated;
+GRANT SELECT ON TABLE public.fleet_counts TO authenticated;
 GRANT ALL ON TABLE public.fleet_counts TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.fleet_insurance_policies TO authenticated;
+GRANT SELECT ON TABLE public.fleet_insurance_policies TO authenticated;
 GRANT ALL ON TABLE public.fleet_insurance_policies TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.fleet_report_vehicles TO authenticated;
+GRANT SELECT ON TABLE public.fleet_report_vehicles TO authenticated;
 GRANT ALL ON TABLE public.fleet_report_vehicles TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.fleet_reports TO authenticated;
+GRANT SELECT ON TABLE public.fleet_reports TO authenticated;
 GRANT ALL ON TABLE public.fleet_reports TO service_role;
 GRANT SELECT ON TABLE public.form_drafts TO authenticated;
 GRANT ALL ON TABLE public.form_drafts TO service_role;
@@ -13860,12 +14383,12 @@ GRANT SELECT ON TABLE public.gift_card_applications TO authenticated;
 GRANT ALL ON TABLE public.gift_card_applications TO service_role;
 GRANT SELECT ON TABLE public.gift_card_ledger TO authenticated;
 GRANT ALL ON TABLE public.gift_card_ledger TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.gl_account_map TO authenticated;
+GRANT SELECT ON TABLE public.gl_account_map TO authenticated;
 GRANT ALL ON TABLE public.gl_account_map TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.gl_accounts TO authenticated;
+GRANT SELECT ON TABLE public.gl_accounts TO authenticated;
 GRANT ALL ON TABLE public.gl_accounts TO service_role;
 GRANT ALL ON TABLE public.google_reviews TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.government_form_fields TO authenticated;
+GRANT SELECT ON TABLE public.government_form_fields TO authenticated;
 GRANT ALL ON TABLE public.government_form_fields TO service_role;
 GRANT SELECT ON TABLE public.government_form_fills TO authenticated;
 GRANT ALL ON TABLE public.government_form_fills TO service_role;
@@ -13893,6 +14416,7 @@ GRANT ALL ON TABLE public.guides TO service_role;
 GRANT SELECT ON TABLE public.handover_readings TO authenticated;
 GRANT ALL ON TABLE public.handover_readings TO service_role;
 GRANT ALL ON TABLE public.handover_resolutions TO service_role;
+GRANT SELECT,INSERT ON TABLE public.handover_saves TO service_role;
 GRANT SELECT ON TABLE public.heal_actions TO authenticated;
 GRANT ALL ON TABLE public.heal_actions TO service_role;
 GRANT SELECT ON TABLE public.heal_attempts TO authenticated;
@@ -13910,26 +14434,24 @@ GRANT ALL ON TABLE public.hiring_ai_moves TO service_role;
 GRANT ALL ON TABLE public.hiring_ai_outcomes TO service_role;
 GRANT ALL ON TABLE public.hiring_auto_hires TO service_role;
 GRANT ALL ON TABLE public.hiring_resends TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.holidays TO authenticated;
+GRANT SELECT ON TABLE public.holidays TO authenticated;
 GRANT ALL ON TABLE public.holidays TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.identity_verifications TO authenticated;
+GRANT SELECT ON TABLE public.identity_verifications TO authenticated;
 GRANT ALL ON TABLE public.identity_verifications TO service_role;
-GRANT ALL ON TABLE public.inbound_emails TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.incident_costs TO authenticated;
+GRANT SELECT ON TABLE public.incident_costs TO authenticated;
 GRANT ALL ON TABLE public.incident_costs TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.incident_events TO authenticated;
+GRANT SELECT ON TABLE public.incident_events TO authenticated;
 GRANT ALL ON TABLE public.incident_events TO service_role;
 GRANT USAGE ON SEQUENCE public.incident_number_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.incident_number_seq TO service_role;
-GRANT SELECT,UPDATE ON TABLE public.incident_steps TO authenticated;
+GRANT SELECT ON TABLE public.incident_steps TO authenticated;
 GRANT ALL ON TABLE public.incident_steps TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.incidents TO authenticated;
+GRANT SELECT ON TABLE public.incidents TO authenticated;
 GRANT ALL ON TABLE public.incidents TO service_role;
 GRANT SELECT ON TABLE public.incorporation_referrals TO authenticated;
 GRANT ALL ON TABLE public.incorporation_referrals TO service_role;
 GRANT ALL ON TABLE public.indexnow_sweep TO service_role;
-GRANT SELECT ON TABLE public.insurer_adjusters TO authenticated;
-GRANT ALL ON TABLE public.insurer_adjusters TO service_role;
+GRANT ALL ON TABLE public.insurer_contact_log TO service_role;
 GRANT SELECT ON TABLE public.insurer_invoice_versions TO authenticated;
 GRANT ALL ON TABLE public.insurer_invoice_versions TO service_role;
 GRANT ALL ON TABLE public.insurer_money_requests TO service_role;
@@ -13942,19 +14464,19 @@ GRANT ALL ON TABLE public.interview_scores TO service_role;
 GRANT SELECT ON TABLE public.interview_slots TO authenticated;
 GRANT ALL ON TABLE public.interview_slots TO service_role;
 GRANT USAGE ON SEQUENCE public.investment_agreement_number_seq TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.investment_agreements TO authenticated;
+GRANT SELECT ON TABLE public.investment_agreements TO authenticated;
 GRANT ALL ON TABLE public.investment_agreements TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.investment_elections TO authenticated;
+GRANT SELECT ON TABLE public.investment_elections TO authenticated;
 GRANT ALL ON TABLE public.investment_elections TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.investment_redemptions TO authenticated;
+GRANT SELECT ON TABLE public.investment_redemptions TO authenticated;
 GRANT ALL ON TABLE public.investment_redemptions TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.investment_returns TO authenticated;
+GRANT SELECT ON TABLE public.investment_returns TO authenticated;
 GRANT ALL ON TABLE public.investment_returns TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.investment_transfers TO authenticated;
+GRANT SELECT ON TABLE public.investment_transfers TO authenticated;
 GRANT ALL ON TABLE public.investment_transfers TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.investments TO authenticated;
+GRANT SELECT ON TABLE public.investments TO authenticated;
 GRANT ALL ON TABLE public.investments TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.investor_bank_accounts TO authenticated;
+GRANT SELECT ON TABLE public.investor_bank_accounts TO authenticated;
 GRANT ALL ON TABLE public.investor_bank_accounts TO service_role;
 GRANT SELECT ON TABLE public.investor_library_items TO authenticated;
 GRANT ALL ON TABLE public.investor_library_items TO service_role;
@@ -13964,7 +14486,7 @@ GRANT SELECT ON TABLE public.investor_library_versions TO authenticated;
 GRANT ALL ON TABLE public.investor_library_versions TO service_role;
 GRANT SELECT ON TABLE public.job_runs TO authenticated;
 GRANT ALL ON TABLE public.job_runs TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.km_allowance_choices TO authenticated;
+GRANT SELECT ON TABLE public.km_allowance_choices TO authenticated;
 GRANT ALL ON TABLE public.km_allowance_choices TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.late_return_decisions TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.lead_claim_log TO service_role;
@@ -13972,6 +14494,7 @@ GRANT USAGE ON SEQUENCE public.lead_claim_log_id_seq TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.lead_claims TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.lead_contacts TO service_role;
 GRANT ALL ON TABLE public.lead_first_calls TO service_role;
+GRANT ALL ON TABLE public.lead_follow_ups TO service_role;
 GRANT ALL ON TABLE public.lead_gen_credits TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.lead_holds TO service_role;
 GRANT ALL ON TABLE public.lead_phone_unlocks TO service_role;
@@ -13980,6 +14503,7 @@ GRANT ALL ON TABLE public.lens_frame TO service_role;
 GRANT ALL ON TABLE public.lens_recordings TO service_role;
 GRANT ALL ON TABLE public.lens_views TO service_role;
 GRANT ALL ON TABLE public.lens_watch TO service_role;
+GRANT ALL ON TABLE public.list_sorts TO service_role;
 GRANT SELECT ON TABLE public.listing_angle_makes TO authenticated;
 GRANT ALL ON TABLE public.listing_angle_makes TO service_role;
 GRANT ALL ON TABLE public.listing_channel_feed_stats TO service_role;
@@ -13990,24 +14514,25 @@ GRANT SELECT ON TABLE public.listing_intakes TO authenticated;
 GRANT ALL ON TABLE public.listing_intakes TO service_role;
 GRANT SELECT ON TABLE public.listing_r48_plates TO authenticated;
 GRANT ALL ON TABLE public.listing_r48_plates TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.listing_redirects TO authenticated;
+GRANT SELECT ON TABLE public.listing_redirects TO authenticated;
 GRANT ALL ON TABLE public.listing_redirects TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.listing_shot_types TO authenticated;
+GRANT SELECT ON TABLE public.listing_shot_types TO authenticated;
 GRANT ALL ON TABLE public.listing_shot_types TO service_role;
 GRANT SELECT ON TABLE public.listing_similarity_flags TO authenticated;
 GRANT ALL ON TABLE public.location_job_points TO service_role;
 GRANT ALL ON TABLE public.location_prefs TO service_role;
 GRANT ALL ON TABLE public.marketing_campaign_vehicles TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.marketing_sends TO authenticated;
+GRANT SELECT ON TABLE public.marketing_sends TO authenticated;
 GRANT ALL ON TABLE public.marketing_sends TO service_role;
 GRANT ALL ON TABLE public.marketplace_log TO service_role;
 GRANT ALL ON TABLE public.meeting_hours TO service_role;
 GRANT ALL ON TABLE public.meeting_people TO service_role;
 GRANT ALL ON TABLE public.message_channel_policy TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.message_templates TO authenticated;
+GRANT SELECT ON TABLE public.message_templates TO authenticated;
 GRANT ALL ON TABLE public.message_templates TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.messages TO authenticated;
+GRANT SELECT ON TABLE public.messages TO authenticated;
 GRANT ALL ON TABLE public.messages TO service_role;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.missed_call_replies TO service_role;
 GRANT ALL ON TABLE public.money_received_parts TO service_role;
 GRANT ALL ON TABLE public.money_syncs TO service_role;
 GRANT ALL ON TABLE public.msg_assignments TO service_role;
@@ -14020,9 +14545,9 @@ GRANT ALL ON TABLE public.msg_posts TO service_role;
 GRANT ALL ON TABLE public.msg_quick_replies TO service_role;
 GRANT ALL ON TABLE public.msg_state TO service_role;
 GRANT ALL ON TABLE public.msg_typing TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.name_change_requests TO authenticated;
+GRANT SELECT ON TABLE public.name_change_requests TO authenticated;
 GRANT ALL ON TABLE public.name_change_requests TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.notification_link_paths TO authenticated;
+GRANT SELECT ON TABLE public.notification_link_paths TO authenticated;
 GRANT ALL ON TABLE public.notification_link_paths TO service_role;
 GRANT ALL ON TABLE public.notification_low_priority TO service_role;
 GRANT SELECT ON TABLE public.notification_preferences TO authenticated;
@@ -14032,19 +14557,19 @@ GRANT USAGE ON SEQUENCE public.notify_digest_items_id_seq TO service_role;
 GRANT ALL ON TABLE public.notify_prefs TO service_role;
 GRANT ALL ON TABLE public.notify_profiles TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.official_form_originals TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.onboarding_checklist_items TO authenticated;
+GRANT SELECT ON TABLE public.onboarding_checklist_items TO authenticated;
 GRANT ALL ON TABLE public.onboarding_checklist_items TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.onboarding_method_info TO authenticated;
+GRANT SELECT ON TABLE public.onboarding_method_info TO authenticated;
 GRANT ALL ON TABLE public.onboarding_method_info TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.onboarding_situations TO authenticated;
+GRANT SELECT ON TABLE public.onboarding_situations TO authenticated;
 GRANT ALL ON TABLE public.onboarding_situations TO service_role;
 GRANT SELECT ON TABLE public.outbound_calls TO authenticated;
 GRANT ALL ON TABLE public.outbound_calls TO service_role;
 GRANT SELECT,INSERT,UPDATE ON TABLE public.outside_reviews TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.owner_agreement_forms TO authenticated;
+GRANT SELECT ON TABLE public.owner_agreement_forms TO authenticated;
 GRANT ALL ON TABLE public.owner_agreement_forms TO service_role;
 GRANT USAGE ON SEQUENCE public.owner_agreement_number_seq TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.owner_agreements TO authenticated;
+GRANT SELECT ON TABLE public.owner_agreements TO authenticated;
 GRANT ALL ON TABLE public.owner_agreements TO service_role;
 GRANT SELECT ON TABLE public.owner_application_notes TO authenticated;
 GRANT ALL ON TABLE public.owner_application_notes TO service_role;
@@ -14059,19 +14584,19 @@ GRANT SELECT ON TABLE public.owner_cosigners TO authenticated;
 GRANT ALL ON TABLE public.owner_cosigners TO service_role;
 GRANT SELECT ON TABLE public.owner_credits TO authenticated;
 GRANT ALL ON TABLE public.owner_credits TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.owner_deductions TO authenticated;
+GRANT SELECT ON TABLE public.owner_deductions TO authenticated;
 GRANT ALL ON TABLE public.owner_deductions TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.owner_fee_grid TO authenticated;
+GRANT SELECT ON TABLE public.owner_fee_grid TO authenticated;
 GRANT ALL ON TABLE public.owner_fee_grid TO service_role;
 GRANT ALL ON TABLE public.owner_fee_waivers TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.owner_fee_waivers TO authenticated;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.owner_invoice_lines TO authenticated;
+GRANT SELECT ON TABLE public.owner_fee_waivers TO authenticated;
+GRANT SELECT ON TABLE public.owner_invoice_lines TO authenticated;
 GRANT ALL ON TABLE public.owner_invoice_lines TO service_role;
 GRANT SELECT ON TABLE public.owner_payment_method_secrets TO authenticated;
 GRANT ALL ON TABLE public.owner_payment_method_secrets TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.owner_payment_methods TO authenticated;
+GRANT SELECT ON TABLE public.owner_payment_methods TO authenticated;
 GRANT ALL ON TABLE public.owner_payment_methods TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.owner_payout_accounts TO authenticated;
+GRANT SELECT ON TABLE public.owner_payout_accounts TO authenticated;
 GRANT ALL ON TABLE public.owner_payout_accounts TO service_role;
 GRANT SELECT ON TABLE public.owner_pipeline TO authenticated;
 GRANT ALL ON TABLE public.owner_pipeline TO service_role;
@@ -14085,11 +14610,11 @@ GRANT SELECT ON TABLE public.owner_stage_defs TO authenticated;
 GRANT ALL ON TABLE public.owner_stage_defs TO service_role;
 GRANT USAGE ON SEQUENCE public.owner_statement_number_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.owner_statement_number_seq TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.owner_statements TO authenticated;
+GRANT SELECT ON TABLE public.owner_statements TO authenticated;
 GRANT ALL ON TABLE public.owner_statements TO service_role;
 GRANT SELECT ON TABLE public.owner_statement_vehicle_lines TO authenticated;
 GRANT ALL ON TABLE public.owner_statement_vehicle_lines TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.owner_statement_vehicles TO authenticated;
+GRANT SELECT ON TABLE public.owner_statement_vehicles TO authenticated;
 GRANT ALL ON TABLE public.owner_statement_vehicles TO service_role;
 GRANT ALL ON TABLE public.owner_tracker_weeklies TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.owner_weekly_summaries TO service_role;
@@ -14108,7 +14633,7 @@ GRANT ALL ON TABLE public.passkey_challenges TO service_role;
 GRANT SELECT ON TABLE public.passkeys TO authenticated;
 GRANT ALL ON TABLE public.passkeys TO service_role;
 GRANT ALL ON TABLE public.pay_adjustments TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.payment_attempts TO authenticated;
+GRANT SELECT ON TABLE public.payment_attempts TO authenticated;
 GRANT ALL ON TABLE public.payment_attempts TO service_role;
 GRANT SELECT ON TABLE public.payment_method_secrets TO authenticated;
 GRANT ALL ON TABLE public.payment_method_secrets TO service_role;
@@ -14119,6 +14644,8 @@ GRANT ALL ON TABLE public.payout_reconciliation_items TO service_role;
 GRANT SELECT ON TABLE public.payout_reconciliations TO authenticated;
 GRANT ALL ON TABLE public.payout_reconciliations TO service_role;
 GRANT ALL ON TABLE public.payout_sources TO service_role;
+GRANT SELECT ON TABLE public.payroll_tax_rates TO authenticated;
+GRANT ALL ON TABLE public.payroll_tax_rates TO service_role;
 GRANT SELECT ON TABLE public.pdf_template_map_history TO authenticated;
 GRANT ALL ON TABLE public.pdf_template_map_history TO service_role;
 GRANT SELECT ON TABLE public.permit_reads TO authenticated;
@@ -14146,9 +14673,9 @@ GRANT SELECT ON TABLE public.promo_redemptions TO authenticated;
 GRANT ALL ON TABLE public.promo_redemptions TO service_role;
 GRANT SELECT ON TABLE public.provider_calls TO authenticated;
 GRANT ALL ON TABLE public.provider_calls TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.rate_cards TO authenticated;
+GRANT SELECT ON TABLE public.rate_cards TO authenticated;
 GRANT ALL ON TABLE public.rate_cards TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_listings TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_listings TO authenticated;
 GRANT ALL ON TABLE public.vehicle_listings TO service_role;
 GRANT SELECT ON TABLE public.public_vehicle_listings TO authenticated;
 GRANT SELECT ON TABLE public.public_vehicle_listings TO anon;
@@ -14160,7 +14687,7 @@ GRANT SELECT ON TABLE public.push_preferences TO authenticated;
 GRANT ALL ON TABLE public.push_preferences TO service_role;
 GRANT SELECT ON TABLE public.push_subscriptions TO authenticated;
 GRANT ALL ON TABLE public.push_subscriptions TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.quick_replies TO authenticated;
+GRANT SELECT ON TABLE public.quick_replies TO authenticated;
 GRANT ALL ON TABLE public.quick_replies TO service_role;
 GRANT ALL ON TABLE public.quo_contacts TO service_role;
 GRANT ALL ON TABLE public.quo_contacts_state TO service_role;
@@ -14168,14 +14695,14 @@ GRANT ALL ON TABLE public.receipt_inbox TO service_role;
 GRANT ALL ON TABLE public.recruit_calls TO service_role;
 GRANT ALL ON TABLE public.recruit_consents TO service_role;
 GRANT ALL ON TABLE public.recruit_messages TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.referral_kickbacks TO authenticated;
+GRANT SELECT ON TABLE public.referral_kickbacks TO authenticated;
 GRANT ALL ON TABLE public.referral_kickbacks TO service_role;
 GRANT ALL ON TABLE public.referral_partner_payout_accounts TO service_role;
 GRANT SELECT ON TABLE public.referral_partner_payouts TO authenticated;
 GRANT ALL ON TABLE public.referral_partner_payouts TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.refund_allocations TO authenticated;
+GRANT SELECT ON TABLE public.refund_allocations TO authenticated;
 GRANT ALL ON TABLE public.refund_allocations TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.refunds TO authenticated;
+GRANT SELECT ON TABLE public.refunds TO authenticated;
 GRANT ALL ON TABLE public.refunds TO service_role;
 GRANT SELECT ON TABLE public.rental_agreement_companions TO authenticated;
 GRANT ALL ON TABLE public.rental_agreement_companions TO service_role;
@@ -14191,12 +14718,12 @@ GRANT ALL ON TABLE public.renter_edits TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.renter_merges TO service_role;
 GRANT USAGE ON SEQUENCE public.renter_statement_number_seq TO service_role;
 GRANT ALL ON TABLE public.request_claims TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.required_shots TO authenticated;
+GRANT SELECT ON TABLE public.required_shots TO authenticated;
 GRANT ALL ON TABLE public.required_shots TO service_role;
 GRANT ALL ON TABLE public.review_google_link TO service_role;
 GRANT SELECT ON TABLE public.review_request_decisions TO authenticated;
 GRANT ALL ON TABLE public.review_request_decisions TO service_role;
-GRANT SELECT,UPDATE ON TABLE public.reviews TO authenticated;
+GRANT SELECT ON TABLE public.reviews TO authenticated;
 GRANT ALL ON TABLE public.reviews TO service_role;
 GRANT ALL ON TABLE public.revoked_bearers TO service_role;
 GRANT ALL ON TABLE public.reward_game_plays TO service_role;
@@ -14222,29 +14749,31 @@ GRANT ALL ON TABLE public.shift_feeds TO service_role;
 GRANT SELECT ON TABLE public.showroom_backgrounds TO authenticated;
 GRANT ALL ON TABLE public.showroom_backgrounds TO service_role;
 GRANT ALL ON TABLE public.sign_in_events TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.signature_records TO authenticated;
+GRANT SELECT ON TABLE public.signature_records TO authenticated;
 GRANT ALL ON TABLE public.signature_records TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.signature_requests TO authenticated;
+GRANT SELECT ON TABLE public.signature_requests TO authenticated;
 GRANT ALL ON TABLE public.signature_requests TO service_role;
 GRANT SELECT ON TABLE public.signing_package_documents TO authenticated;
 GRANT ALL ON TABLE public.signing_package_documents TO service_role;
 GRANT SELECT ON TABLE public.signing_packages TO authenticated;
 GRANT ALL ON TABLE public.signing_packages TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.site_content_blocks TO authenticated;
+GRANT SELECT ON TABLE public.site_content_blocks TO authenticated;
 GRANT ALL ON TABLE public.site_content_blocks TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.site_cutouts TO service_role;
 GRANT SELECT ON TABLE public.site_selfqa_runs TO authenticated;
 GRANT ALL ON TABLE public.site_selfqa_runs TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.site_settings TO authenticated;
+GRANT SELECT ON TABLE public.site_settings TO authenticated;
 GRANT ALL ON TABLE public.site_settings TO service_role;
 GRANT ALL ON TABLE public.social_calendars TO service_role;
 GRANT SELECT ON TABLE public.social_images TO authenticated;
 GRANT ALL ON TABLE public.social_images TO service_role;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.social_outbox TO service_role;
 GRANT SELECT ON TABLE public.social_post_log TO authenticated;
 GRANT ALL ON TABLE public.social_post_log TO service_role;
 GRANT USAGE ON SEQUENCE public.social_post_log_id_seq TO service_role;
 GRANT SELECT ON TABLE public.social_videos TO authenticated;
 GRANT ALL ON TABLE public.social_videos TO service_role;
+GRANT ALL ON TABLE public.sourcing_items TO service_role;
 GRANT ALL ON TABLE public.staff_activity TO service_role;
 GRANT ALL ON TABLE public.staff_agreement_auto TO service_role;
 GRANT SELECT ON TABLE public.staff_alert_prefs TO authenticated;
@@ -14256,7 +14785,8 @@ GRANT SELECT ON TABLE public.staff_commission_payouts TO authenticated;
 GRANT ALL ON TABLE public.staff_commission_payouts TO service_role;
 GRANT SELECT ON TABLE public.staff_commissions TO authenticated;
 GRANT ALL ON TABLE public.staff_commissions TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.staff_digest_items TO authenticated;
+GRANT ALL ON TABLE public.staff_details_asks TO service_role;
+GRANT SELECT ON TABLE public.staff_digest_items TO authenticated;
 GRANT ALL ON TABLE public.staff_digest_items TO service_role;
 GRANT SELECT ON TABLE public.staff_directory TO authenticated;
 GRANT ALL ON TABLE public.staff_directory TO service_role;
@@ -14282,7 +14812,7 @@ GRANT USAGE ON SEQUENCE public.status_history_id_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.status_history_id_seq TO service_role;
 GRANT SELECT ON TABLE public.status_transitions TO authenticated;
 GRANT ALL ON TABLE public.status_transitions TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.task_rules TO authenticated;
+GRANT SELECT ON TABLE public.task_rules TO authenticated;
 GRANT ALL ON TABLE public.task_rules TO service_role;
 GRANT SELECT ON TABLE public.team_followups TO authenticated;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.team_followups TO service_role;
@@ -14312,9 +14842,9 @@ GRANT ALL ON TABLE public.townhall_incident_picks TO service_role;
 GRANT ALL ON TABLE public.townhall_meetings TO service_role;
 GRANT ALL ON TABLE public.townhall_social TO service_role;
 GRANT ALL ON TABLE public.townhall_stories TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.tracker_access_blocks TO authenticated;
+GRANT SELECT ON TABLE public.tracker_access_blocks TO authenticated;
 GRANT ALL ON TABLE public.tracker_access_blocks TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.tracker_commands TO authenticated;
+GRANT SELECT ON TABLE public.tracker_commands TO authenticated;
 GRANT ALL ON TABLE public.tracker_commands TO service_role;
 GRANT SELECT ON TABLE public.tracker_harsh TO authenticated;
 GRANT ALL ON TABLE public.tracker_harsh TO service_role;
@@ -14328,7 +14858,7 @@ GRANT SELECT ON TABLE public.traction_metrics TO authenticated;
 GRANT ALL ON TABLE public.traction_monthly TO service_role;
 GRANT SELECT ON TABLE public.traction_monthly TO authenticated;
 GRANT ALL ON TABLE public.trip_close_decisions TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.turo_listings TO authenticated;
+GRANT SELECT ON TABLE public.turo_listings TO authenticated;
 GRANT ALL ON TABLE public.turo_listings TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.user_email_aliases TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.user_release_seen TO service_role;
@@ -14355,7 +14885,7 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.vehicle_catalog_trims TO servi
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.vehicle_catalog_years TO service_role;
 GRANT SELECT ON TABLE public.vehicle_class_links TO authenticated;
 GRANT ALL ON TABLE public.vehicle_class_links TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_classes TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_classes TO authenticated;
 GRANT ALL ON TABLE public.vehicle_classes TO service_role;
 GRANT SELECT ON TABLE public.vehicle_clean_checks TO authenticated;
 GRANT ALL ON TABLE public.vehicle_clean_checks TO service_role;
@@ -14363,30 +14893,30 @@ GRANT SELECT ON TABLE public.vehicle_colour_reads TO authenticated;
 GRANT ALL ON TABLE public.vehicle_colour_reads TO service_role;
 GRANT SELECT ON TABLE public.vehicle_colours TO authenticated;
 GRANT ALL ON TABLE public.vehicle_colours TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_exits TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_exits TO authenticated;
 GRANT ALL ON TABLE public.vehicle_exits TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_fee_overrides TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_fee_overrides TO authenticated;
 GRANT ALL ON TABLE public.vehicle_fee_overrides TO service_role;
 GRANT USAGE ON SEQUENCE public.vehicle_fleet_number_seq TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.vehicle_maintenance_costs TO service_role;
 GRANT SELECT ON TABLE public.vehicle_marketing_photos TO authenticated;
 GRANT ALL ON TABLE public.vehicle_marketing_photos TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_onboardings TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_onboardings TO authenticated;
 GRANT ALL ON TABLE public.vehicle_onboardings TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.vehicle_photo_versions TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_plate_history TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_plate_history TO authenticated;
 GRANT ALL ON TABLE public.vehicle_plate_history TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_prepaids TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_prepaids TO authenticated;
 GRANT ALL ON TABLE public.vehicle_prepaids TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_registrations TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_registrations TO authenticated;
 GRANT ALL ON TABLE public.vehicle_registrations TO service_role;
 GRANT USAGE ON SEQUENCE public.vehicle_schedule_number_seq TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_schedules TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_schedules TO authenticated;
 GRANT ALL ON TABLE public.vehicle_schedules TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.vehicle_specs TO service_role;
 GRANT ALL ON TABLE public.vehicle_stock_photo_checks TO service_role;
 GRANT ALL ON TABLE public.vehicle_stock_photo_runs TO service_role;
-GRANT SELECT,INSERT,UPDATE ON TABLE public.vehicle_transponders TO authenticated;
+GRANT SELECT ON TABLE public.vehicle_transponders TO authenticated;
 GRANT ALL ON TABLE public.vehicle_transponders TO service_role;
 GRANT SELECT ON TABLE public.verification_uploads TO authenticated;
 GRANT ALL ON TABLE public.verification_uploads TO service_role;
@@ -14396,7 +14926,9 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.visitor_daily TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.visitor_daily_top TO service_role;
 GRANT SELECT ON TABLE public.voice_presence TO authenticated;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.voice_presence TO service_role;
+GRANT ALL ON TABLE public.web_phrase_answers TO service_role;
 GRANT ALL ON TABLE public.web_presence_log TO service_role;
+GRANT ALL ON TABLE public.web_presence_months TO service_role;
 GRANT ALL ON TABLE public.web_presence_runs TO service_role;
 GRANT ALL ON TABLE public.web_presence_targets TO service_role;
 GRANT SELECT ON TABLE public.webhook_events TO authenticated;
@@ -14424,6 +14956,7 @@ begin
         'app.addr_norm(p text)',
         'app.ads_text_problem(p text)',
         'app.agent_finance_steps(p_type text)',
+        'app.agent_subject(p_source text, p_ref text)',
         'app.ai_feature_label(p_purpose text)',
         'app.ai_feature_label_pre0380(p_purpose text)',
         'app.ai_feature_label_pre0560(p_purpose text)',
@@ -14436,7 +14969,6 @@ begin
         'app.ai_tier(p_purpose text)',
         'app.ai_tier_pre5143(p_purpose text)',
         'app.ai_tier_pre5280(p_purpose text)',
-        'app.api_action(p_tool text)',
         'app.api_action_pre5115(p_tool text)',
         'app.api_action_pre5195(p_tool text)',
         'app.api_action_pre5531(p_tool text)',
@@ -14452,6 +14984,7 @@ begin
         'app.api_action_pre6613(p_tool text)',
         'app.api_action_pre6644(p_tool text)',
         'app.api_action_pre6706(p_tool text)',
+        'app.api_action_pre7342(p_tool text)',
         'app.api_calls_append_only()',
         'app.api_fields(p_tool text)',
         'app.api_tool_scope(p_tool text)',
@@ -14478,6 +15011,7 @@ begin
         'app.car_copy_apply_pre0104(p_vehicle uuid, p_copy jsonb, p_source text, p_facts_hash text)',
         'app.car_key(p text)',
         'app.car_model_family(p_make text, p_model text, p_trim text)',
+        'app.car_model_family_pre7441(p_make text, p_model text, p_trim text)',
         'app.car_name_case(p text, p_kind text)',
         'app.car_trim_clean(p_make text, p_family text, p_trim text)',
         'app.card_name_matches(p_card text, p_name text)',
@@ -14526,12 +15060,14 @@ begin
         'app.game_weights_ok(p jsonb)',
         'app.gearbox_case(p text)',
         'app.google_review_url()',
+        'app.guided_steps_ok(p jsonb)',
         'app.has_role(p_role public.app_role)',
         'app.heal_agent_ai_bots(p jsonb, p_now timestamp with time zone)',
         'app.heal_agent_crawl(p jsonb, p_now timestamp with time zone)',
         'app.heal_agent_done(p jsonb)',
         'app.heal_agent_tick(p jsonb)',
         'app.heard_about_options()',
+        'app.inbound_email_vendor_flag()',
         'app.insurer_not_from_rent()',
         'app.intent_extract(p_text text)',
         'app.is_admin()',
@@ -14714,6 +15250,7 @@ begin
         'app.staff_lock_reason_clear()',
         'app.staff_open_renter(p_renter uuid, p_reason text)',
         'app.street_parts(p text)',
+        'app.task_rule_needs_auto_close()',
         'app.today()',
         'app.tracker_bool(p jsonb)',
         'app.tracker_in_ontario(p_lat numeric, p_lng numeric)',
@@ -15072,4 +15609,14 @@ begin
   perform cron.schedule('carmacars-payroll-monthly', '0 14 * * *', 'select app.payroll_month_tick()');
   perform cron.schedule('carmacars-req1145-lead-reply-watch', '*/5 * * * *', 'select app.job_lead_reply_watch()');
   perform cron.schedule('carmacars-req1219-recover-charges', '40 * * * *', 'select app.job_recover_charges()');
+  perform cron.schedule('carmacars-payout-run-daily', '30 13 * * *', 'select app.payout_run_build(null)');
+  perform cron.schedule('carmacars-return-recheck', '23 * * * *', 'select app.job_return_recheck()');
+  perform cron.schedule('carmacars-unsigned-out', '37 * * * *', 'select app.job_unsigned_out()');
+  perform cron.schedule('carmacars-payout-todos', '3-59/10 * * * *', 'select app.payout_todos_settle()');
+  perform cron.schedule('carmacars-web-presence-month', '30 13 1-7 * *', 'select app.job_web_presence_month()');
+  perform cron.schedule('carmacars-etransfer-pair', '* * * * *', 'select app.job_etransfer_pair()');
+  perform cron.schedule('carmacars-lead-hot', '* * * * *', 'select app.job_lead_hot()');
+  perform cron.schedule('carmacars-short-deposits', '25 9 * * *', 'select app.deposit_short_waive()');
+  perform cron.schedule('carmacars-handover-chase', '52 * * * *', 'select app.job_handover_chase()');
+  perform cron.schedule('carmacars-staff-details', '15 15 * * *', 'select app.job_staff_details()');
 end $cron$;

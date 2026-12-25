@@ -18,6 +18,7 @@
 // Pure: the scripts, the page and the unit tests share it.
 
 // The areas, the types and the page's filter live in app-words (REQ-844: the app's Updates screen reads the same copy).
+import { createHash } from 'node:crypto';
 import { AREAS, type Area, type ReleaseNote, type Update } from '../app-words/investor-updates.ts';
 export { AREAS, filterUpdates, type Area, type ReleaseNote, type Update } from '../app-words/investor-updates.ts';
 
@@ -73,8 +74,6 @@ export const DENY: Array<[RegExp, string]> = [
   [/\bturo\b|ridealike|getaround/i, 'another business'], [/gohighlevel|\bghl\b/i, 'another business'],
   [/\bejar\b|zillions|piggybank|tokenrocket|cleanguys|avnts/i, 'another business'],
   [/\bstripe\b|\bresend\b|cloudflare|\bquo\b|onlinejobs|rentalcoverage|serviceontario|facebook|google|apple wallet/i, 'a vendor or another business'], [/App Store|Google Play/, 'a vendor or another business'],
-  // REQ-181: the owners' names are checked by web/tests/lint/private-names.mjs (held as hashes), never written here
-  [/\b(karan|max|yusuf|motala)\b/i, 'a personal name'],
   [/\b\d+\s+(cars|vehicles)\b|fleet\s+(size|of\s+\d)|\bcar\s+count/i, 'fleet size'],
   [/utili[sz]ation|occupancy/i, 'utilization'],
   [/premium|insurance|deductible/i, 'insurance details'],
@@ -86,10 +85,21 @@ export const DENY: Array<[RegExp, string]> = [
   [/incident|outage|\bdown\s?time|crash|backlog|overrun|\bwal\b|spam/i, 'an incident detail ("reliability improvements")'],
   [/\b0\d{3}\b|migration/i, 'internal detail']
 ];
+// First names of people we work with, as SHA-256 hashes: the repository is public (REQ-1382). The company owners' names are
+// checked by web/tests/lint/private-names.mjs.
+const PEOPLE = new Set([
+  '46ed260db5a4cb33871f0b308aae3e899602cd7f20c6841677e4079d8b9e5ec3',
+  '9baf3a40312f39849f46dad1040f2f039f1cffa1238c41e9db675315cfad39b6',
+  '55d9bf4f187ef3f961fc87c0435adbbc314a5aea9841e5b0c5090be25414016a',
+  'cbd06ca10eb05c747650f164ba18e5d3f3d6cffed3140c4d9c0ec5ea06784056'
+]);
+const isPerson = (word: string) => PEOPLE.has(createHash('sha256').update(word.toLowerCase()).digest('hex'));
 /** The deny-list hits in a text: [the words found, why]. */
 export function denyHits(text: string): Array<[string, string]> {
   const out: Array<[string, string]> = [];
   for (const [re, why] of DENY) { const m = re.exec(text); if (m) out.push([m[0], why]); }
+  const person = text.match(/\p{L}+/gu)?.find(isPerson);
+  if (person) out.push([person, 'a personal name']);
   return out;
 }
 

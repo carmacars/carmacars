@@ -5565,8 +5565,9 @@ export type Database = {
           auto_retry_at: string | null;
           auto_retry_note: string | null;
           auto_retry_count: number;
+          released: Json | null;
         };
-        Insert: Insert<Database['public']['Tables']['guide_sections']['Row'], 'id' | 'kind' | 'blurb' | 'body_md' | 'is_hidden' | 'draft_version' | 'published_title' | 'published_blurb' | 'published_md' | 'published_html' | 'published_hidden' | 'published_version' | 'published_at' | 'published_by' | 'created_by' | 'created_at' | 'updated_by' | 'updated_at' | 'needs_review' | 'review_note' | 'review_images' | 'review_flagged_at' | 'suggestion_md' | 'suggestion_at' | 'suggestion_model' | 'auto_updated_at' | 'auto_update_reason' | 'auto_update_run' | 'auto_prev' | 'auto_retry_at' | 'auto_retry_note' | 'auto_retry_count'>;
+        Insert: Insert<Database['public']['Tables']['guide_sections']['Row'], 'id' | 'kind' | 'blurb' | 'body_md' | 'is_hidden' | 'draft_version' | 'published_title' | 'published_blurb' | 'published_md' | 'published_html' | 'published_hidden' | 'published_version' | 'published_at' | 'published_by' | 'created_by' | 'created_at' | 'updated_by' | 'updated_at' | 'needs_review' | 'review_note' | 'review_images' | 'review_flagged_at' | 'suggestion_md' | 'suggestion_at' | 'suggestion_model' | 'auto_updated_at' | 'auto_update_reason' | 'auto_update_run' | 'auto_prev' | 'auto_retry_at' | 'auto_retry_note' | 'auto_retry_count' | 'released'>;
         Update: Partial<Database['public']['Tables']['guide_sections']['Row']>;
         Relationships: [];
       };
@@ -8471,8 +8472,9 @@ export type Database = {
           flat_arrangement_id: string | null;
           flat_month: string | null;
           claim_id: string | null;
+          credit_note_id: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['owner_credits']['Row'], 'id' | 'vehicle_id' | 'booking_id' | 'status' | 'owner_statement_id' | 'created_by' | 'created_at' | 'flat_arrangement_id' | 'flat_month' | 'claim_id'>;
+        Insert: Insert<Database['public']['Tables']['owner_credits']['Row'], 'id' | 'vehicle_id' | 'booking_id' | 'status' | 'owner_statement_id' | 'created_by' | 'created_at' | 'flat_arrangement_id' | 'flat_month' | 'claim_id' | 'credit_note_id'>;
         Update: Partial<Database['public']['Tables']['owner_credits']['Row']>;
         Relationships: [];
       };

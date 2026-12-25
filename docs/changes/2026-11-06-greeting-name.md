@@ -1,13 +1,13 @@
-# The greeting on Admin > To do: "Abbas and Mahad" (0324)
+# The greeting on Admin > To do: "Alex and Sam" (0324)
 
 The owners share one Admin login (rent@carmacars.ca, named "CarmaCars Admin"), so To do greeted "Good morning, CarmaCars".
 
 - **Settings > My profile** (new): the greeting name of the signed-in Admin (`users.greeting_name`, at most 60
-  characters). To do greets it whole ("Good morning, Abbas and Mahad"); empty, the first word of the account's name as
+  characters). To do greets it whole ("Good morning, Alex and Sam"); empty, the first word of the account's name as
   before (web/src/features/admin/today/greeting.ts).
-- The staff assistant uses the same name: its panel opens with "Hi Abbas and Mahad." and the assistant is given that name.
+- The staff assistant uses the same name: its panel opens with "Hi Alex and Sam." and the assistant is given that name.
 - `app.my_roles` and `app.admin_gate` carry it as `greeting`.
-- The migration sets "Abbas and Mahad" on the Admin account rent@carmacars.ca (the business address in
+- The migration sets the owners' first names on the Admin account rent@carmacars.ca (the business address in
   docs/email-aliases.md) only where it has no greeting name yet.
 
 ## Tests

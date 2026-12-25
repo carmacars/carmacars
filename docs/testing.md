@@ -1,6 +1,6 @@
 # How CarmaCars is tested (REQ-789, Dec 6 2026)
 
-Abbas, Dec 6: "U need to implement in the cicd, an ai code review to do all testing and fix them all before deployment.
+the owner, Dec 6: "U need to implement in the cicd, an ai code review to do all testing and fix them all before deployment.
 The test suite is also insane, u need to cut it down a lot and make sure only the mandatory rules. The whole testing
 process needs a thorough review"
 
@@ -15,7 +15,7 @@ Measured on train 2 (release/train2, Dec 5 03:36 to Dec 6 03:04 UTC) and its dep
 | In the browser jobs, the page crawls, link check, copy lint and SEO audit took 5 to 30 minutes each, more than the browser tests themselves. | step times of run 47597212231 (crawl va_cs 30 min, anon 24, va_finance 23, va_fleet 21) |
 | The failures that kept the train red were mostly in specs that guard no money, access or data: SEO coverage (30 failures across runs), vehicle pages (29), view-as (18), local SEO (15), pull to refresh (10), ads, portal design, motion. | project files train2/e2e-failures-run*.txt |
 | The suite had grown to 597 browser tests in 206 specs, 21,429 database checks in 610 files and 3,035 unit tests in 529 files. A test was added for every feature, including games, academy, townhall, marketing, SEO pages and page design, and nothing ever removed one. | counts on a72cf429 |
-| Many database base files (00_ to 98_) leave data that later files silently depend on (for example, 48_discount_games cleared events left by 43_rates_form_sample_delete). Removing an unrelated test could break an unrelated suite. | local base run, Dec 6 |
+| Many database base files (00_ to 98_) leave data that later files silently depend on (for example, 48_discount_games cleared events left by 43_rates_form_sample_delete). Removing an unrelated test could break an unrelated suite. Since Dec 25 (REQ-1387) only files 01 to 11 share a database; every other file has its own copy. | local base run, Dec 6 |
 | When a run went red, a person or a thread read the logs, fixed, pushed and started the 50-minute run again. Nobody fixed reds automatically. | train 2 history |
 
 ## 2. What is tested now
@@ -59,7 +59,7 @@ guards less.
 
 ### Every change ships with a test (REQ-937, Dec 12 2026)
 
-Abbas, Dec 7: "why r u regressing? this is becoming more and more buggy". Each change (the commits that name one REQ, or one
+the owner, Dec 7: "why r u regressing? this is becoming more and more buggy". Each change (the commits that name one REQ, or one
 commit with none) that touches code also touches a test that fails without it. A change of a kind section 2 gives no test
 (wording, layout, style, SEO, docs, CI, tooling) says so in a commit message line: `Test: none (layout) the card padding`.
 `node scripts/check-change-has-test.mjs --base <train base>` checks it in scripts/train-precheck.sh and branch-check.yml.
@@ -67,7 +67,7 @@ Generated files (requirements board, database types, schema marker) do not count
 
 ## 3. The AI review and AI fix (ci.yml)
 
-Choice: the Claude Code GitHub Action (anthropics/claude-code-action, pinned to v1.0.296) on Abbas's Claude subscription
+Choice: the Claude Code GitHub Action (anthropics/claude-code-action, pinned to v1.0.296) on the owner's Claude subscription
 through an OAuth token, not the server's own model. Cost: no API bill; each review or fix uses the subscription's usage
 limits (a review is a few minutes of Sonnet; a fix can be up to about an hour). The server's own model was rejected: it
 runs on the production server (a CI job there competes with the live site), and it cannot read a codebase this size,
@@ -93,7 +93,7 @@ GitHub Actions secrets and is used only by CI.
   ran but wrote no report fails, so the deploy waits.
 - Remaining risk, accepted: Claude reads CI logs and commit text written by people and threads with write access. A
   crafted text could try to make it misuse the OAuth token in its own job; the token can only spend subscription usage,
-  and Abbas can revoke it in claude.ai at any time.
+  and the owner can revoke it in claude.ai at any time.
 - Not on pull requests: a fork's code never meets the token. Without the secret both jobs pass with a notice.
 
 Owner step (once): on his laptop, run `claude setup-token`, then add the token as the repository secret

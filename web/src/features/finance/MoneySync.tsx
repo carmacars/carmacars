@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { moneyDo } from '@/server/actions/money-edits';
 
-// REQ-977 (Mahad doc 2 edit 27): the monthly money sync on the Finance overview and the Admin home: the month to sync, the
+// REQ-977 (co-owner doc 2 edit 27): the monthly money sync on the Finance overview and the Admin home: the month to sync, the
 // unmatched payments still waiting, Mark synced, and a warning for a month that was never marked.
 export interface MoneySyncState { sync_day: number; unmatched: number; latest: { month: string; label: string; raised_at: string; done_at: string | null; done_by: string | null } | null; missed: Array<{ month: string; label: string }> }
 

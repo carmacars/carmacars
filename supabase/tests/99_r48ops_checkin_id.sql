@@ -236,7 +236,7 @@ select test.iad_door('field_do', 'licence_approve_all', jsonb_build_object('face
 select test.eq('a refused licence reaches the office',
   (select status::text from tasks where dedupe_key = 'licence_exception:' || test.id('booking:IAD-2') || ':refused'), 'open');
 
--- REQ-1370, REQ-1371 (Abbas Dec 25): the doors behind photos in one go. A queued save sent twice answers once, the sorting
+-- REQ-1370, REQ-1371 (the owner Dec 25): the doors behind photos in one go. A queued save sent twice answers once, the sorting
 -- calls stop at their daily limit, and only someone who may hand over moves a photo. Fixtures start with "ph".
 grant usage on schema test to service_role;
 grant execute on all functions in schema test to authenticated, anon, service_role;

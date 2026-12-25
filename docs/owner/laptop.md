@@ -1,8 +1,8 @@
 # Laptop list
 
-One current list of the laptop work: what Abbas clicks, and what Claude does on his laptop. Claude takes each item to its last step first (page open, fields filled) so he only does the final click. Each item names the Chrome, the page, the button and what happens after. Checked Dec 24.
+One current list of the laptop work: what the owner clicks, and what Claude does on his laptop. Claude takes each item to its last step first (page open, fields filled) so he only does the final click. Each item names the Chrome, the page, the button and what happens after. Checked Dec 24.
 
-## Abbas clicks (all in the CarmaCars Chrome unless the item says otherwise)
+## Owner clicks (all in the CarmaCars Chrome unless the item says otherwise)
 
 1. **AI interview scores (optional).** Since Dec 21 the Cloudflare plan is the free one. The next deploy answers every other AI text with the free model; only interview scores stay off, and staff score by hand. To have the scores back: Page: https://dash.cloudflare.com/?to=/:account/workers/plans. Button: the one on the **Workers Paid** plan (US$5 a month), then **confirm the card**. After: scores start again by themselves; Claude checks with the vps-ops `ai-check` run.
 2. **Texts back on (Quo credits).** Page: https://my.quo.com > Settings > Billing. Button: **Add credits**, then switch on **Auto-recharge**. After: a test text goes within 30 minutes and texts start again by themselves, sign-in codes included. Quo has refused texts for lack of credits since Dec 24, 15:13 UTC.
@@ -26,13 +26,13 @@ Done since the last list: email for `in.carmacars.ca` (its mail records answer, 
 
 ## Waiting for the laptop (added Dec 22)
 
-1. **Turo trip emails (REQ-122).** The Turo account is turo@carmacars.ca and rent@ has never received a Turo email. Abbas signs in to turo@ in the CarmaCars Chrome: https://mail.google.com (if it is not a mailbox of its own, https://admin.google.com > Directory > Users or Groups shows what it is). Then Claude:
+1. **Turo trip emails (REQ-122).** The Turo account is turo@carmacars.ca and rent@ has never received a Turo email. the owner signs in to turo@ in the CarmaCars Chrome: https://mail.google.com (if it is not a mailbox of its own, https://admin.google.com > Directory > Users or Groups shows what it is). Then Claude:
    - searches `from:turo.com in:anywhere` in turo@ to confirm the trip emails are there;
    - opens https://script.google.com as turo@, pastes `scripts/turo-gmail.gs` and sets `MAILBOX` to turo@carmacars.ca;
-   - Abbas copies the token from the same script in rent@'s script.google.com (one token for both mailboxes), pastes it in `TOKEN`, runs `setup` and accepts Google's access screen (`setup` sends the last 30 days);
+   - the owner copies the token from the same script in rent@'s script.google.com (one token for both mailboxes), pastes it in `TOKEN`, runs `setup` and accepts Google's access screen (`setup` sends the last 30 days);
    - Claude checks a trip email arrives on the site.
 2. **rent@ trash, sorting, filters and auto-responses (REQ-576, REQ-116). Before Jan 2:** Gmail deletes trash after 30 days, and the mail trashed on Dec 3 goes then. With rent@ signed in, Claude:
-   - opens https://script.google.com as rent@, makes a new project, pastes `scripts/rent-organiser.gs` and runs `setup`; Abbas accepts Google's access screen. That brings wanted mail back from the trash under the label BACK FROM TRASH, sorts the inbox and starts the 8 AM digest;
+   - opens https://script.google.com as rent@, makes a new project, pastes `scripts/rent-organiser.gs` and runs `setup`; the owner accepts Google's access screen. That brings wanted mail back from the trash under the label BACK FROM TRASH, sorts the inbox and starts the 8 AM digest;
    - opens https://mail.google.com/mail/u/0/#settings/filters, lists every filter and removes only the "Delete it" action from any that has it;
    - opens https://mail.google.com/mail/u/0/#settings/general and reads the vacation responder;
    - sends one test email to contact@ and checks the automatic reply arrives.

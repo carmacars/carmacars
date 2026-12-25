@@ -1,4 +1,4 @@
-// REQ-UPSELL (Abbas Dec 12): a small nudge while a rental is requested: "add N more days and the weekly (or monthly) rate
+// REQ-UPSELL (owner Dec 12): a small nudge while a rental is requested: "add N more days and the weekly (or monthly) rate
 // applies". Built only from the car's real rates and the quote's rental charge, with the rule public.calc_rental_charge
 // uses (features/rates/rates.ts): 7 days cost the weekly rate, 30 days the monthly rate, and a shorter stay never costs
 // more than the longer one. No imports: the website's Estimate and the app's book.quote read this file as it is. Pure.

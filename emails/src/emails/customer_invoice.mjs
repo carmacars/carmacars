@@ -7,7 +7,7 @@ export default {
   category: 'transactional',
   from: FROM.billing,
   digest: false,
-  trigger: 'REQ-978 (6461, Mahad doc 2 edit 25): an invoice to anyone (a person or a company, with or without a booking) is sent from Finance > Invoices > New invoice (Send by email), sent again, or reminded once before and once after its due date. The links open the invoice PDF and the page that pays it by card (when card payments are on).',
+  trigger: 'REQ-978 (6461, co-owner doc 2 edit 25): an invoice to anyone (a person or a company, with or without a booking) is sent from Finance > Invoices > New invoice (Send by email), sent again, or reminded once before and once after its due date. The links open the invoice PDF and the page that pays it by card (when card payments are on).',
   timing: 'When Finance or an Admin sends it; the reminders on their days',
   subject: '{{reminder_line}} Invoice {{invoice_number}} from CarmaCars: {{invoice_total}}',
   preheader: 'Due {{due_on}}. Pay by card online, e-Transfer or cheque.',

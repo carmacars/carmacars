@@ -89,10 +89,6 @@ step app bash -c 'cd apps/carmacars && node scripts/check-app.mjs'
 # REQ-326 (Dec 20): a web style change left the native app's css.gen.ts stale twice; ci.yml fast runs the same check
 step css-native bash -c 'd="${TMPDIR:-/tmp}/cssdeps-$$"; npm i -s --no-save --no-package-lock --no-audit --no-fund --prefix "$d" css-tree@1.1.3 && cd apps/carmacars-native && NODE_PATH="$d/node_modules" node scripts/css-native.mjs --check; r=$?; rm -rf "$d"; exit $r'
 step guides-accuracy node scripts/check-guides-accuracy.mjs
-# REQ-1210 (Dec 18): CI's guides-published check was missing here, so an address change passed preflight and failed the train.
-# Same base as ci.yml: the file .github/train-base on a train branch, else origin/main.
-GBASE=origin/main; [ -f .github/train-base ] && GBASE="$(head -n1 .github/train-base | tr -d ' \r')"
-step guides-published node scripts/check-guides-published.mjs --base "$GBASE"
 if [ "$DBONLY" = 0 ]; then
   ( cd web && npm ci --no-audit --no-fund > "$LOGS/npm-ci.log" 2>&1 ) || { echo "  FAIL  npm ci"; FAIL=1; }
   step lint bash -c 'cd web && npm run lint'

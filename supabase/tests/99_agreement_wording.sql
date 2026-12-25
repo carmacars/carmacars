@@ -2,6 +2,7 @@
 -- Admin rewords a clause with a reason, it is kept with its history, the snapshot carries it, a change after signing is
 -- an amended version the renter does not sign again (5532, rental terms 15.4); required clauses are not removed, the consents not reworded, other staff refused.
 -- Uses 87's booking test.agb('a') (signed and countersigned) and its users.
+-- needs: 87_agreement_accuracy.sql
 select test.suite('99 agreement wording');
 
 select test.eq('snapshot: a booking with the standard wording has no wording key (nothing changes for other bookings)',

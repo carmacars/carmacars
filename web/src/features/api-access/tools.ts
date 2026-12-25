@@ -207,6 +207,8 @@ export const ADMIN_TOOLS: Tool[] = [
       recompute_statements: { type: 'boolean', description: 'With correction: recompute the owner\'s approved statements not paid out' } }),
   write('issue_owner_invoice', 'Issue an owner invoice', 'Issue a draft owner invoice.', ['id'], { id: id('The invoice') }),
   write('void_owner_invoice', 'Void an owner invoice', 'Void an owner invoice with the reason.', ['id', 'reason'], { id: id('The invoice'), reason: str('Why') }, true),
+  write('credit_owner_invoice', 'Credit a paid owner invoice', 'Take back an owner invoice that was already paid or deducted (it cannot be voided): a credit note for amount_cents, before HST, added to the owner\'s next payout. The month it billed is not billed again. All credits on one invoice are never more than was paid on it. The owner reads the reason; silent: true sends no email.', ['id', 'amount_cents', 'reason'],
+    { id: id('The invoice'), amount_cents: { type: 'integer', minimum: 1, description: 'The amount to credit, before HST' }, reason: str('Why (the owner reads it)') }),
   // REQ-1023 (6541): one master invoice with an owner's open invoices as its lines; it holds no money of its own
   write('combine_owner_invoices', 'Combine owner invoices into one', 'Make one combined (master) invoice of an owner\'s open invoices, one line each (at least 2): owner_id for every open or draft invoice with something owing, or ids for chosen invoices of one owner. Each invoice keeps its own amount; the master\'s totals are read from them. Starts as a draft the owner does not see.',
     [], { owner_id: id('The owner: every open invoice'), ids: { type: 'array', items: { type: 'string', format: 'uuid' }, description: 'Chosen invoices of one owner' } }),

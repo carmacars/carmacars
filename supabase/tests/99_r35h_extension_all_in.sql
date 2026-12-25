@@ -83,7 +83,7 @@ insert into booking_fee_terms (booking_id, fee_type_code, amount_cents, source, 
 select app.sync_booking_price(test.id('booking:CC-HZ2'));
 create temp table hz2 as select total_due_at_booking_cents t from bookings where id = test.id('booking:CC-HZ2');
 grant select on hz2 to public;
--- Mahad doc 2 edit 33 (6585): Show the effect runs the same edit and undoes it: the after total is what Save gives, nothing kept
+-- the co-owner doc 2 edit 33 (6585): Show the effect runs the same edit and undoes it: the after total is what Save gives, nothing kept
 create temp table hz_ev as select count(*) n from app_events;
 grant select on hz_ev to public;
 create temp table hz_pv as select public.door(test.id('hz_admin'), null, 'ops_read', 'booking_edit_preview', jsonb_build_object('booking', 'CC-HZ2', 'tell_renter', true, 'changes', jsonb_build_object('return_at',

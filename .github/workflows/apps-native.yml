@@ -583,7 +583,7 @@ jobs:
           cd apps/carmacars-native
           APP_REVIEW_PASSWORD="$PW" bundle exec fastlane ios review
 
-  # REQ-1281 (Abbas Dec 22: "A bunch of the stuff on the Karma Cars app results in the app crashing"): what crashed on the
+  # REQ-1281 (the owner Dec 22: "A bunch of the stuff on the Karma Cars app results in the app crashing"): what crashed on the
   # testers' phones, from App Store Connect. Logs are public: only the version, the iOS version and the stack are printed.
   crash-reports:
     if: inputs.platform == 'crash-reports'
@@ -689,7 +689,7 @@ jobs:
         env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
         run: bash scripts/tour-shots.sh "${{ github.run_id }}"
 
-  # REQ-1323 (Abbas Dec 24: "simulate all the app builds ... in iPhone Duo, iPad, regular iPhone, all of the modes"): the real app
+  # REQ-1323 (the owner Dec 24: "simulate all the app builds ... in iPhone Duo, iPad, regular iPhone, all of the modes"): the real app
   # with real touches on three devices. The site runs once on Linux and its answers are kept, so a Mac has only the Simulator.
   devices-site:
     if: inputs.platform == 'sim-devices'
@@ -806,7 +806,7 @@ jobs:
         if: always()
         with: { name: "video-web-${{ matrix.who }}-${{ matrix.size }}", retention-days: 3, compression-level: 0, path: "apps/carmacars-native/build/video.enc\napps/carmacars-native/build/video.key" }
 
-  # The walkthrough films (Abbas, Dec 24: "record a video for me of all of it"): walk-plan.mjs goes through every screen and button
+  # The walkthrough films (the owner, Dec 24: "record a video for me of all of it"): walk-plan.mjs goes through every screen and button
   # on Linux and keeps the answers, then each Mac films one portal of the real app (made-up people only). This repository is
   # public, so a film leaves the Mac encrypted: a key made for the run, itself encrypted for scripts/walk-video/video.pub.
   video-site:
@@ -870,7 +870,7 @@ jobs:
         if: always()
         with: { name: "video-${{ matrix.who }}", retention-days: 1, compression-level: 0, path: "apps/carmacars-native/build/video.enc\napps/carmacars-native/build/video.key" }
 
-  # REQ-1123: seen with data, not judged from the code (Abbas Dec 23: the widgets still said "Sign in", and a black box). The
+  # REQ-1123: seen with data, not judged from the code (the owner Dec 23: the widgets still said "Sign in", and a black box). The
   # app talks to a few saved answers (scripts/widget-check/api.json), not to a site and a database: with those beside it the
   # Simulator did not get through its first start in 30 minutes.
   # The app is built on one Mac and tried on another (Dec 23): these Macs have 7 GB, and a build beside the Simulator's first
