@@ -28,12 +28,14 @@ load() { sysctl -n vm.loadavg | awk '{print int($2)}'; }
 put() { xcrun simctl uninstall "$id" ca.carmacars.app 2>/dev/null; xcrun simctl install "$id" "$(ls -d build/"$1"/*.app | head -1)"; }
 xcrun simctl bootstatus "$id" -b > /dev/null
 for _ in $(seq 1 40); do [ "$(load)" -lt 25 ] && break; sleep 15; done; say "Simulator up, load $(load)"
-put after; say "app installed"
 command -v xcodegen >/dev/null || brew install -q xcodegen
 (cd scripts/widget-check && xcodegen -q) || exit 1
-node scripts/sim-widgets.mjs --udid "$id" --out "$out" --name after 2>&1 | tee -a "$out/log.txt"; ok=${PIPESTATUS[0]}
+ok=0
+# the Lock Screen first: a Mac at GitHub can be so slow that the job ends before the second half
 if [ -d build/nocode ]; then
   put nocode; say "app without the activity's drawing code installed"
-  node scripts/sim-widgets.mjs --udid "$id" --out "$out" --name nocode --only lock 2>&1 | tee -a "$out/log.txt"; [ "${PIPESTATUS[0]}" = 0 ] || ok=1
+  node scripts/sim-widgets.mjs --udid "$id" --out "$out" --name nocode --only lock 2>&1 | tee -a "$out/log.txt"; ok=${PIPESTATUS[0]}
 fi
+put after; say "app installed"
+node scripts/sim-widgets.mjs --udid "$id" --out "$out" --name after 2>&1 | tee -a "$out/log.txt"; [ "${PIPESTATUS[0]}" = 0 ] || ok=1
 exit $ok
