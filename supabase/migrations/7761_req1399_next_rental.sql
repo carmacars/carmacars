@@ -1,4 +1,4 @@
--- 7758 (REQ-1399, Abbas Dec 25 2026): every car coming back has its next rental lined up, by the agents, all the time. In order:
+-- 7761 (REQ-1399, the owner Dec 25 2026): every car coming back has its next rental lined up, by the agents, all the time. In order:
 --   1. A rental ends within 72 hours: Customer service asks the renter whether they keep the car (To do extend_ask, round 1).
 --      The renter writes back, or 6 hours pass (2 hours when the car is due within 12): another round reads the answer, chases
 --      once, then tells a person. The agent closes each round with a note; RETURNING or EXTENDING ends the asking.
@@ -12,7 +12,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7758: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '7761: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -50,13 +50,13 @@ language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare r record; l tasks; v_n integer := 0; v_round integer; v_car text; v_answer text;
 begin
   -- close what no longer applies: the return moved or the booking ended, or a rental now follows
-  update tasks t set status = 'done', completed_at = now(), completion_note = 'No longer needed: the return moved or a rental follows (7758).'
+  update tasks t set status = 'done', completed_at = now(), completion_note = 'No longer needed: the return moved or a rental follows (7761).'
    where t.task_type in ('extend_ask', 'next_rental') and t.status in ('open', 'in_progress', 'waiting')
      and not exists (select 1 from app.cars_due_back(p_now) c
                       where t.dedupe_key like t.task_type || ':' || c.key || '%' and (t.task_type = 'extend_ask' or not c.followed));
 
   -- an agent run that ended without closing its To do would stall the asking: close it so the next round starts (a hand-back stays)
-  update tasks t set status = 'done', completion_note = 'The agent run ended without an answer (7758).',
+  update tasks t set status = 'done', completion_note = 'The agent run ended without an answer (7761).',
          completed_at = coalesce((select max(e.finished_at) from agent_escalations e where e.source = 'todo' and e.source_ref = t.id::text), p_now)
    where t.task_type = 'extend_ask' and t.status = 'open' and t.assigned_to is null
      and exists (select 1 from agent_escalations e where e.source = 'todo' and e.source_ref = t.id::text
