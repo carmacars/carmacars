@@ -174,6 +174,9 @@ select test.eq('3 it is an owner lead at the first stage that names the car and 
   (select format('%s %s %s %s', l.kind, l.pipeline_stage, l.payload ->> 'vehicle', l.payload ->> 'channel') || ' ' || (select count(*) from vehicles v where v.created_at >= l.created_at)
      from leads l join channel_posted_cars c on c.lead_id = l.id where c.ref = 'car-0001'), 'owner_program new 2022 Honda Civic R1366 Site 0');
 select test.eq('3 the owner lead has its To do', (select count(*) from tasks t join channel_posted_cars c on c.lead_id = t.related_id where c.ref = 'car-0001'), 1::bigint);
+select test.eq('3 our receipt does not go to an address a site gives us; our staff are told', (select string_agg(e.code, ',' order by e.code) from app_events e join channel_posted_cars c on c.lead_id = e.entity_id where c.ref = 'car-0001'), 'staff_owner_application_received');
+select test.eq('3 over-long contact details and old or cut agreements are refused', (select string_agg(pg_temp.r66('car_post', p || x) ->> 'code', ',') from r66p, (values ('{"ref": "car-0009", "owner": {"name": "A", "phone": "4165550100416555010041655501004165550100"}}'::jsonb),
+  ('{"ref": "car-0009", "agreed_at": "-infinity"}'), (jsonb_build_object('ref', 'car-0009', 'agreed_text', repeat('a', 1001)))) v(x)), 'refused,refused,refused');
 select count(pg_temp.r66('car_post', (select p from r66p)));
 select test.eq('3 sending it again makes no second lead', (select count(*) from leads where email = 'r1366@example.test'), 1::bigint);
 select test.eq('3 another site cannot read it', pg_temp.r66('car_status', '{"ref": "car-0001"}', 'R1366 Other') ->> 'message', 'We have no car with this ref from you');
@@ -183,5 +186,5 @@ update leads set pipeline_stage = 'car_onboarded' where email = 'r1366@example.t
 select test.eq('3 a car on the site is live', pg_temp.r66('car_status', '{"ref": "car-0001"}') -> 'data' ->> 'status', 'live');
 select test.eq('3 no owner program emails follow: they agreed to be contacted about the car', (select followup_stopped_at is not null from leads where email = 'r1366@example.test'), true);
 select count(pg_temp.r66('car_post', (select p || '{"ref": "car-0002", "title": "2021 Honda Accord"}' from r66p)));
-select test.eq('3 a second car of the same owner is kept with its own reference', (select format('%s %s', x.car ->> 'title', pg_temp.r66('car_status', '{"ref": "car-0002"}') -> 'data' ->> 'status' in ('received', 'in_review')) from channel_posted_cars x where x.ref = 'car-0002'), '2021 Honda Accord t');
+select test.eq('3 a second car of the same owner is kept with its own reference', (select format('%s %s', x.car ->> 'title', pg_temp.r66('car_status', '{"ref": "car-0002"}') -> 'data' ->> 'status' = 'received') from channel_posted_cars x where x.ref = 'car-0002'), '2021 Honda Accord t');
 select test.eq('3 an automated address makes no lead and gets a plain answer', pg_temp.r66('car_post', (select p || '{"ref": "car-0003", "owner": {"name": "Robot", "email": "no-reply@example.test"}}' from r66p)) ->> 'message', 'We cannot take this car with these contact details');

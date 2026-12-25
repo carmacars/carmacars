@@ -40,8 +40,9 @@ grant select on channel_posted_cars to authenticated;
 grant all on channel_posted_cars to service_role;
 
 create function app.channel_car_state(l leads) returns text language sql immutable set search_path = public, app, pg_temp as $$
-  -- a lead joined to the owner's earlier one says no more than in_review: the site must not learn where another enquiry stands
-  select case when l.merged_into is not null then 'in_review' else case coalesce(l.pipeline_stage, 'new') when 'car_onboarded' then 'live' when 'lost' then 'closed' when 'new' then 'received' else 'in_review' end end $$;
+  -- a lead joined to the owner's earlier one stays 'received': the site must not learn that the person already has an enquiry
+  -- here, or where it stands. A lead that is gone is closed.
+  select case when l.id is null then 'closed' when l.merged_into is not null then 'received' else case coalesce(l.pipeline_stage, 'new') when 'car_onboarded' then 'live' when 'lost' then 'closed' when 'new' then 'received' else 'in_review' end end $$;
 
 create function app.channel_car_status(p_pt channel_partners, p_ref text) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
@@ -58,7 +59,7 @@ language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   v_ref text := btrim(coalesce(p ->> 'ref', ''));
   v_title text := left(btrim(regexp_replace(coalesce(p ->> 'title', ''), '\s+', ' ', 'g')), 160); v_name text := left(btrim(coalesce(p -> 'owner' ->> 'name', '')), 120);
-  v_agreed text := left(btrim(coalesce(p ->> 'agreed_text', '')), 1000); v_agreed_at timestamptz;
+  v_agreed text := btrim(coalesce(p ->> 'agreed_text', '')); v_agreed_at timestamptz;
   v_car jsonb; v_lead jsonb; v_id uuid;
 begin
   if v_ref !~ '^[A-Za-z0-9_-]{3,80}$' then raise exception 'ref is needed: your own reference of the car, 3 to 80 letters, digits, - or _' using errcode = '22023'; end if;
@@ -69,8 +70,9 @@ begin
   exception when others then raise exception 'agreed_at is a date and time' using errcode = '22023'; end;
   if length(v_title) < 5 then raise exception 'title is needed: the car in the owner''s words, best with its year, make and model' using errcode = '22023'; end if;
   if v_name = '' then raise exception 'owner.name is needed' using errcode = '22023'; end if;
-  if length(v_agreed) < 20 or v_agreed_at is null or v_agreed_at > now() + interval '5 minutes' then
-    raise exception 'The owner must agree that the car and their contact details come to us: send agreed_text (the words shown) and agreed_at' using errcode = '22023';
+  if length(p -> 'owner' ->> 'email') > 200 or length(p -> 'owner' ->> 'phone') > 30 then raise exception 'owner.email or owner.phone is too long' using errcode = '22023'; end if;
+  if length(v_agreed) not between 20 and 1000 or v_agreed_at is null or v_agreed_at not between now() - interval '1 year' and now() + interval '5 minutes' then
+    raise exception 'The owner must agree that the car and their contact details come to us: send agreed_text (the words shown, 20 to 1000 characters) and agreed_at (within the last year)' using errcode = '22023';
   end if;
   if not app.rate_limit('channel_cars:' || p_pt.id, 60, interval '1 hour') then
     raise exception 'Too many new cars in one hour: try again later' using errcode = '22023';
@@ -99,6 +101,15 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
+-- the sending site gives the address, so our owner program receipt does not go to it: only our staff are told
+select pg_temp.patch_fn('app.submit_lead_pre0097(jsonb, text)'::regprocedure,
+  $o$    perform app.emit_event('owner_application_received', 'lead', v_id,$o$,
+  $n$    if p ->> 'source' is distinct from 'channel' then perform app.emit_event('owner_application_received', 'lead', v_id,$n$);
+select pg_temp.patch_fn('app.submit_lead_pre0097(jsonb, text)'::regprocedure,
+  $o$':lead');
+    perform app.emit_event('staff_owner$o$,
+  $n$':lead'); end if;
+    perform app.emit_event('staff_owner$n$);
 select pg_temp.patch_fn('public.channel_api(text, text, jsonb)'::regprocedure,
   $o$when 'partner_leads' then 'partner:leads' end;$o$,
   $n$when 'partner_leads' then 'partner:leads'

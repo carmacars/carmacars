@@ -36,6 +36,7 @@ async function photos<T extends { photos?: unknown }>(rows: T[]): Promise<T[]> {
   const st = await storage();
   return rows.map((r) => ({ ...r, photos: Array.isArray(r.photos) ? (r.photos as string[]).map((p) => st.publicUrl(p)) : [] }));
 }
+function parse(raw: string): unknown { try { return JSON.parse(raw); } catch { return null; } }
 const json = (r: Res) => (r.ok ? NextResponse.json({ ok: true, data: r.data }, { headers: HEAD }) : NextResponse.json({ ok: false, code: r.code, message: r.message }, { status: r.status ?? 400, headers: HEAD }));
 
 export async function GET(req: Request, { params }: Params) {
@@ -77,7 +78,8 @@ export async function POST(req: Request, { params }: Params) {
     return xml(availRs(rq, (r.data?.vehicles as QuoteCar[]) ?? [], info));
   }
   if (what === 'bookings' || what === 'cars') {
-    const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    const raw = await req.text().catch(() => ''); // a booking or a car is a few hundred characters
+    const b = (raw.length > 20_000 ? null : parse(raw)) as Record<string, unknown> | null;
     if (!b || typeof b !== 'object') return NextResponse.json({ ok: false, code: 'body', message: what === 'cars' ? 'Send the car as JSON' : 'Send the booking as JSON' }, { status: 400, headers: HEAD });
     return json(await call(req, what === 'cars' ? 'car_post' : 'booking_create', b));
   }
